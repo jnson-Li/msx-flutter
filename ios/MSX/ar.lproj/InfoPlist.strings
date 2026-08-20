@@ -1,0 +1,16 @@
+/* 
+  InfoPlist.strings
+  JC
+
+  Created by jc on 2022/1/6.
+  Copyright © 2022 dz. All rights reserved.
+*/
+
+{
+    "NSCameraUsageDescription" = "اسمح بالوصول إلى الكاميرا لتسجيل التحقق والتعرف على رموز QR";
+    "NSFaceIDUsageDescription" = "استخدم Face ID لتسجيل الدخول بسرعة دون إدخال كلمة المرور في كل مرة";
+    "NSMicrophoneUsageDescription" = "اسمح بالوصول إلى الميكروفون لتسجيلات التحقق والمكالمات الصوتية";
+    "NSPhotoLibraryAddUsageDescription" = "احفظ الصور ولقطات الشاشة في مكتبة الصور الخاصة بك";
+    "NSPhotoLibraryUsageDescription" = "اختر صورًا من المكتبة لتحميل رموز QR أو مستندات التحقق";
+    "NSLocationWhenInUseUsageDescription" = "يُستخدم موقعك لإكمال التحقق من الهوية";
+}

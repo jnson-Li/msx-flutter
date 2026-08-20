@@ -1,0 +1,1816 @@
+// ignore_for_file: file_names, constant_identifier_names
+import 'dart:async';
+
+import 'package:dartx/dartx.dart';
+import 'package:flutter/services.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_stopPL_type_dialog.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_stop_pl_math.dart';
+import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_ui_common.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_select_trigger_type_dialog.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_diamond_node_slisder.dart';
+import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
+import 'package:msx/msx_widgets/msx_common_trade_textfield_widget.dart';
+import 'package:keyboard_actions/keyboard_actions.dart';
+
+import 'package:msx/main.dart';
+import 'package:msx/msx_widgets/msx_futures_input_view.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+
+// 弹窗点击确认按钮事件
+class MSXFuturesStopPLConfirmEvent {}
+
+// 修改订单的provider
+final modifyOrderPriceProvider = StateProvider((ref) => 0.decimal); // 价格
+final modifyOrderZhangProvider = StateProvider((ref) => 0.decimal); // 张数量
+
+enum MSXFuturesStopPLSettingsTabType {
+  order, // 下单区止盈止损
+  fixed, // 持仓止盈止损-固定数量
+  all, // 持仓止盈止损-全部仓位
+  copyTrade, //跟单止盈止损
+  modifyOrder, // 修改订单
+}
+
+enum MSXFuturesStopPLInputType {
+  p_trigger,
+  p_delegate,
+  p_updown,
+  l_trigger,
+  l_delegate,
+  l_updown,
+  amounts,
+}
+
+Decimal _maxPresent = 25.decimal;
+
+class MSXFuturesStopPLSettingsFormWidget extends ConsumerStatefulWidget {
+  const MSXFuturesStopPLSettingsFormWidget({
+    super.key,
+    required this.coinType,
+    required this.tabType,
+    this.isUpdate = false,
+    this.positionM,
+    this.isEnableConfirmBlock,
+  });
+  final MSXKlineMarketType coinType;
+  final MSXFuturesStopPLSettingsTabType tabType;
+  final MSXFuturesPositionModel? positionM;
+  final bool isUpdate;
+  final Function(bool value)? isEnableConfirmBlock;
+
+  @override
+  ConsumerState<ConsumerStatefulWidget> createState() {
+    return MSX_FuturesStopPLSettingsFormWidgetState();
+  }
+}
+
+class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesStopPLSettingsFormWidget>
+    with LifecycleAware, LifecycleMixin {
+  late Decimal _maxAmounts;
+  late Decimal _maxZhang;
+  late bool _enableStopProfit;
+  late bool _enableStopLoss;
+  late MSXJCCoinSelectedPrice _priceType;
+  late StreamSubscription<MSXFuturesStopPLConfirmEvent> _confirmEvent;
+
+  ///
+  late bool _pMarketSelected;
+  late bool _lMarketSelected;
+  Decimal _leverValue = 100.decimal;
+
+  ///
+  // String _pFloatPLValue = "--";
+  final _pFloatPLValueProvider = StateProvider((ref) => "--");
+
+  ///
+  // String _lFloatPLValue = "--";
+  final _lFloatPLValueProvider = StateProvider((ref) => "--");
+
+  ///
+  final _pTriggerController = TextEditingController();
+  final _pUpdownController = TextEditingController();
+  final _pDelegateController = TextEditingController();
+  final _pTriggerFocusNode = FocusNode();
+  final _pUpdownFocusNode = FocusNode();
+  final _pDelegateFocusNode = FocusNode();
+
+  ///
+  final _lTriggerController = TextEditingController();
+  final _lUpdownController = TextEditingController();
+  final _lDelegateController = TextEditingController();
+  final _lTriggerFocusNode = FocusNode();
+  final _lUpdownFocusNode = FocusNode();
+  final _lDelegateFocusNode = FocusNode();
+
+  ///
+  final _amountsController = TextEditingController();
+  final _amountsFocusNode = FocusNode();
+
+  ///
+  final _slisderStateKey = GlobalKey<MSXJCDiamondNodeSlisderState>();
+
+  int _currentPLever = 0;
+  int _currentLLever = 0;
+
+  bool get _isHideDelegate {
+    final flag = widget.tabType == MSXFuturesStopPLSettingsTabType.all ||
+        widget.tabType == MSXFuturesStopPLSettingsTabType.copyTrade;
+    return !flag;
+  }
+
+  MSXKlineMarketType get _coinType => widget.coinType;
+  bool get _isBuyLong {
+    final s = ref.read(_stateProvider);
+    return widget.tabType == MSXFuturesStopPLSettingsTabType.order
+        ? s.isBuyLong
+        : (widget.positionM?.isLong ?? true);
+  }
+
+  MSXFuturesSymbolModel get _symbolM {
+    if (widget.tabType == MSXFuturesStopPLSettingsTabType.order) {
+      return ref.read(futuresStateProvider(type: _coinType)).symbolM;
+    } else {
+      final symbol = widget.positionM?.symbol ?? "";
+      return MSXFuturesDataCenter.getSymbolModel(coinType: _coinType, symbol: symbol);
+    }
+  }
+
+  int get _pricePrecision {
+    return _symbolM.pricePrecision;
+  }
+
+  MSXUnitType get _unitType {
+    return ref.read(futuresStateProvider(type: _coinType)).unitType;
+  }
+
+  // 类型输入框精度
+  int get _typeInputPrecision {
+    return ref.read(stopPLTypeProvider) == MSXStopPLType.pnl ? _symbolM.coinPrecision : 2;
+  }
+
+  bool get _showClearP {
+    return _pTriggerController.text.isNotEmpty ||
+        _pDelegateController.text.isNotEmpty ||
+        _pUpdownController.text.isNotEmpty;
+  }
+
+  bool get _showClearL {
+    return _lTriggerController.text.isNotEmpty ||
+        _lDelegateController.text.isNotEmpty ||
+        _lUpdownController.text.isNotEmpty;
+  }
+
+  Decimal _getLeverage() {
+    var leverage = 0.decimal;
+    final longshortType = _isBuyLong ? MSXLongShortDirection.LONG : MSXLongShortDirection.SHORT;
+    switch (widget.tabType) {
+      case MSXFuturesStopPLSettingsTabType.order:
+        leverage =
+            ref.read(futuresStateProvider(type: _coinType)).getLeverage(longshortType).decimal;
+        break;
+      case MSXFuturesStopPLSettingsTabType.fixed:
+      case MSXFuturesStopPLSettingsTabType.all:
+      case MSXFuturesStopPLSettingsTabType.copyTrade:
+      case MSXFuturesStopPLSettingsTabType.modifyOrder:
+        leverage = (widget.positionM?.leverage ?? 0).decimal;
+        break;
+    }
+    return leverage;
+  }
+
+  Decimal _getZhang() {
+    var zhang = 0.decimal;
+
+    final longshortType = _isBuyLong ? MSXLongShortDirection.LONG : MSXLongShortDirection.SHORT;
+    final positionZhang = (widget.positionM?.positionSize ?? "0").decimal;
+    switch (widget.tabType) {
+      case MSXFuturesStopPLSettingsTabType.order:
+        zhang = ref.read(futuresStateProvider(type: _coinType)).getZhang(longshortType).decimal;
+        break;
+      case MSXFuturesStopPLSettingsTabType.fixed:
+        // 固定数量计算杠杆比例
+        // zhang = (positionZhang * _leverValue | 100.decimal).toBigInt().decimal;
+        zhang = MSXFuturesDataCenter.getZhang(
+                coinType: _coinType, symbol: _symbolM.symbol, count: _amountsController.text)
+            .decimal;
+        break;
+      case MSXFuturesStopPLSettingsTabType.all:
+        zhang = positionZhang;
+        break;
+      case MSXFuturesStopPLSettingsTabType.copyTrade:
+        zhang = positionZhang;
+        break;
+      case MSXFuturesStopPLSettingsTabType.modifyOrder:
+        zhang = ref.read(modifyOrderZhangProvider);
+        break;
+    }
+    return zhang;
+  }
+
+  // 获取止盈止损的委托价格
+  Decimal _getOrderPrice() {
+    final state = ref.read(futuresStateProvider(type: _coinType));
+
+    var orderPrice = 0.decimal;
+    switch (widget.tabType) {
+      case MSXFuturesStopPLSettingsTabType.order:
+        // 限价单/只做Maker返回输入框价格
+        if (state.orderType != MSXFuturesOrderType.MARKET) {
+          return state.priceInputValue.decimal;
+        }
+        orderPrice = MSXFuturesDataCenter.getMathPrice(
+                coinType: _coinType, symbol: _symbolM.symbol, priceType: _priceType)
+            .decimal;
+        break;
+      case MSXFuturesStopPLSettingsTabType.fixed:
+      case MSXFuturesStopPLSettingsTabType.all:
+      case MSXFuturesStopPLSettingsTabType.copyTrade:
+        orderPrice = (widget.positionM?.entryPrice ?? "0").decimal;
+        break;
+      case MSXFuturesStopPLSettingsTabType.modifyOrder:
+        orderPrice = ref.read(modifyOrderPriceProvider);
+        break;
+    }
+    return orderPrice;
+  }
+
+  StateController<MSXFuturesStopPLState> get _stateNotifier {
+    return ref.read(_stateProvider.notifier);
+  }
+
+  StateProvider<MSXFuturesStopPLState> get _stateProvider {
+    return stopPLProvider(coinType: _coinType, stopPLType: widget.tabType);
+  }
+
+  // 获取的计算步长后的价格
+  String _getFinalStepPrice(String value) {
+    final minStepPrice = _symbolM.minStepPrice.decimal;
+    var price = (value.decimal | minStepPrice).ceil() * minStepPrice;
+    final res = price.scaleString(digits: _symbolM.pricePrecision);
+    return res;
+  }
+
+  void _handleMinStepPrice({required TextEditingController inputController}) {
+    if (inputController.text.isNullOrEmpty) {
+      return;
+    }
+    inputController.text = _getFinalStepPrice(inputController.text);
+  }
+
+  TextSpan _getFooterTextV2({required bool isProfit}) {
+    var a = _priceType.title(context);
+    var b = isProfit ? _pTriggerController.text : _lTriggerController.text;
+    if (b.isNullOrEmpty || b.decimal <= 0.decimal) {
+      b = "--";
+    } else {
+      b = b.decimal.formatString(digits: _symbolM.pricePrecision);
+    }
+    bool flag = isProfit ? _pMarketSelected : _lMarketSelected;
+    final c = flag ? context.l10n().market_order : context.l10n().limit_order;
+    final text = context.l10n().futures_trigger_price_tip;
+    final t1 = text.split("%1\$s")[0];
+    final t2 = text.split("%1\$s")[1].split("%2\$s")[0];
+    final t3 = text.split("%1\$s")[1].split("%2\$s")[1].split("%3\$s")[0];
+    var t4 = text.split("%1\$s")[1].split("%2\$s")[1].split("%3\$s")[1].split("%4\$s")[0];
+    t4 = t4.replaceRange(t4.length - 1, t4.length, "");
+    final style1 = context.cvColors().textThird.s12W400;
+    final style2 = context.cvColors().textFirst.s12W500;
+    return TextSpan(children: [
+      TextSpan(text: t1, style: style1),
+      TextSpan(text: a, style: style2),
+      TextSpan(text: t2, style: style1),
+      TextSpan(text: b, style: style2),
+      TextSpan(text: t3, style: style1),
+      TextSpan(text: c, style: style2),
+      TextSpan(text: t4, style: style1),
+    ]);
+  }
+
+  // String _getFooterText({required bool isProfit}) {
+  //   var b = isProfit ? _pTriggerController.text : _lTriggerController.text;
+  //   if (b.isNullOrEmpty || b.decimal <= 0.decimal) {
+  //     b = "--";
+  //   } else {
+  //     b = b.decimal.formatString(digits: _symbolM.pricePrecision);
+  //   }
+  //   bool flag = isProfit ? _pMarketSelected : _lMarketSelected;
+  //   final c = flag ? context.l10n().market_order : context.l10n().limit_order;
+  //   // final text = '当$a达到 $b 时，它将触$c，预期盈亏为';
+  //   final text = context
+  //       .l10n()
+  //       .futures_trigger_price_tip
+  //       .format([_priceType.title(context), b, c, "@@", "@@"]);
+  //   var res = text.replaceAll(" @@ @@", "");
+  //   res = res.replaceRange(res.length - 1, res.length, "");
+  //   return res;
+  // }
+
+  void _updateSliderAmountsText({Decimal? orderZhang}) {
+    final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolM);
+    Decimal zhang = orderZhang ?? (_maxZhang * _leverValue | 100.decimal);
+    if (_leverValue > 0.decimal && zhang <= 1.decimal) {
+      zhang = 1.decimal;
+    }
+    Decimal amounts = 0.decimal;
+    if (orderZhang != null || [MSXUnitType.cont, MSXUnitType.amount].contains(_unitType)) {
+      amounts = MSXUnitConverter.getShowAmounts(
+        unitType: _unitType,
+        isUBased: _symbolM.isUBased,
+        zhang: zhang.toBigInt(),
+        par: _symbolM.contractSize.toString(),
+        price: _getOrderPrice().toString(),
+      ).decimal;
+    } else {
+      amounts = (_maxAmounts * _leverValue | 100.decimal);
+    }
+    if ((orderZhang == null && _leverValue >= 100.decimal) || amounts > _maxAmounts) {
+      amounts = _maxAmounts;
+    }
+    final amountsText = amounts.scaleString(digits: maxF);
+    _amountsController.text = amountsText.decimal > 0.decimal ? amountsText : "0";
+    TextSelection selection =
+        TextSelection.fromPosition(TextPosition(offset: _amountsController.text.length));
+    _amountsController.selection = selection;
+
+    final zhangStr = MSXDecimalEx.max(1.decimal, zhang).scaleString(digits: 0);
+    _stateNotifier.update((state) => state.copyWith(amounts: zhangStr));
+    _refreshConfirmButtonState();
+  }
+
+  void _initMaxAmounts() {
+    if (widget.positionM == null) {
+      return;
+    }
+    final m = widget.positionM!;
+    final zhang = m.positionSize.decimal;
+    final unitType = ref.read(futuresStateProvider(type: _coinType)).unitType;
+    final price = MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _symbolM.symbol);
+
+    /// 持仓数量, 张转为对应单位的数量
+    final amounts = MSXUnitConverter.getShowAmounts(
+      unitType: unitType,
+      isUBased: _symbolM.isUBased,
+      zhang: zhang.toBigInt(),
+      par: _symbolM.contractSize.toString(),
+      price: price,
+    ).decimal;
+    _maxZhang = zhang;
+    _maxAmounts = amounts;
+
+    final origZhang = widget.positionM?.origQty.decimal ?? 0.decimal;
+    Decimal? orderZhang;
+    if (widget.isUpdate && origZhang > 0.decimal) {
+      orderZhang = origZhang;
+    }
+    Future(() => _updateSliderAmountsText(orderZhang: orderZhang)).then((value) {
+      if (widget.isUpdate) {
+        _inputValueChanged(MSXFuturesStopPLInputType.amounts, _amountsController.text);
+
+        double progress = 0;
+        final amounts = _amountsController.text.decimal;
+        if (amounts > _maxAmounts) {
+          progress = 1;
+        } else if (amounts <= 0.decimal) {
+          progress = 0;
+        } else {
+          progress = (amounts | _maxAmounts).toDouble();
+        }
+        _leverValue = MSXDecimalEx.max((progress * 100).decimal, 0.decimal);
+        // setState(() {
+        //   _leverValue = MSXDecimalEx.max((progress * 100).decimal, 0.decimal);
+        //   // _slisderStateKey.currentState?.updateValue(progress);
+        // });
+      }
+    });
+  }
+
+  @override
+  void onLifecycleEvent(LifecycleEvent event) {
+    switch (event) {
+      case LifecycleEvent.visible:
+        break;
+      case LifecycleEvent.invisible:
+        kGlobalRef.invalidate(_stopPLPriceTypeProvider);
+        break;
+      default:
+        break;
+    }
+  }
+
+  @override
+  void dispose() {
+    _confirmEvent.cancel();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _initMaxAmounts();
+    _initFuturesStopPLState();
+    _addListener();
+  }
+
+  void _initFuturesStopPLState() {
+    final state = ref.read(_stateProvider);
+    _priceType = state.priceType;
+    _enableStopProfit = state.isEnableP;
+    _enableStopLoss = state.isEnableL;
+    _pMarketSelected = state.isProfitDelegateMarket;
+    _lMarketSelected = state.isLossDelegateMarket;
+    _pTriggerController.text = state.pTriggerPrice;
+    _pDelegateController.text = state.pDelegatePrice;
+    _lTriggerController.text = state.lTriggerPrice;
+    _lDelegateController.text = state.lDelegatePrice;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (state.pTriggerPrice.isNotEmpty) {
+        _inputValueChanged(MSXFuturesStopPLInputType.p_trigger, state.pTriggerPrice);
+      }
+      if (state.lTriggerPrice.isNotEmpty) {
+        _inputValueChanged(MSXFuturesStopPLInputType.l_trigger, state.lTriggerPrice);
+      }
+    });
+  }
+
+  void _addListener() {
+    _confirmEvent = eventBus.on<MSXFuturesStopPLConfirmEvent>().listen((event) {
+      _onTapConfirmButton();
+    });
+    _pTriggerController.addListener(() {
+      _stateNotifier.update((state) => state.copyWith(pTriggerPrice: _pTriggerController.text));
+    });
+    _pDelegateController.addListener(() {
+      _stateNotifier.update((state) => state.copyWith(pDelegatePrice: _pDelegateController.text));
+      // _inputValueChanged(
+      //     MSXFuturesStopPLInputType.p_delegate, _pDelegateController.text);
+    });
+    _pTriggerFocusNode.addListener(() {
+      if (_pTriggerFocusNode.hasFocus == false) {
+        _handleMinStepPrice(inputController: _pTriggerController);
+      }
+    });
+    _pDelegateFocusNode.addListener(() {
+      if (_pDelegateFocusNode.hasFocus == false) {
+        _handleMinStepPrice(inputController: _pDelegateController);
+      }
+    });
+    _pUpdownFocusNode.addListener(() {
+      // 买入开多和卖出开空是收益率、盈亏输入框的符号一样，涨跌幅的符号相反
+      if (_isBuyLong == false && ref.read(stopPLTypeProvider) == MSXStopPLType.updown) {
+        if (_pUpdownFocusNode.hasFocus && _pUpdownController.text.isEmpty) {
+          _pUpdownController.text = "-";
+        }
+        if (_pUpdownFocusNode.hasFocus == false && _pUpdownController.text == "-") {
+          _pUpdownController.text = "";
+        }
+      }
+    });
+    _lTriggerController.addListener(() {
+      _stateNotifier.update((state) => state.copyWith(lTriggerPrice: _lTriggerController.text));
+      // _inputValueChanged(
+      //     MSXFuturesStopPLInputType.l_trigger, _lTriggerController.text);
+    });
+    _lDelegateController.addListener(() {
+      _stateNotifier.update((state) => state.copyWith(lDelegatePrice: _lDelegateController.text));
+      // _inputValueChanged(
+      //     MSXFuturesStopPLInputType.l_delegate, _lDelegateController.text);
+    });
+    _lTriggerFocusNode.addListener(() {
+      if (_lTriggerFocusNode.hasFocus == false) {
+        _handleMinStepPrice(inputController: _lTriggerController);
+      }
+    });
+    _lDelegateFocusNode.addListener(() {
+      if (_lDelegateFocusNode.hasFocus == false) {
+        _handleMinStepPrice(inputController: _lDelegateController);
+      }
+    });
+    _lUpdownFocusNode.addListener(() {
+      // 买入开多和卖出开空是收益率、盈亏输入框的符号一样，涨跌幅的符号相反
+      if (_isBuyLong == false && ref.read(stopPLTypeProvider) == MSXStopPLType.updown) {
+        return;
+      }
+      if (_lUpdownFocusNode.hasFocus && _lUpdownController.text.isEmpty) {
+        _lUpdownController.text = "-";
+      }
+      if (_lUpdownFocusNode.hasFocus == false && _lUpdownController.text == "-") {
+        _lUpdownController.text = "";
+      }
+    });
+
+    _amountsFocusNode.addListener(() {
+      if (_amountsFocusNode.hasFocus == false) {
+        if (_amountsController.text.isEmpty) {
+          return;
+        }
+        final amounts = _amountsController.text.decimal;
+        double progress = 0;
+        if (amounts > _maxAmounts) {
+          progress = 1;
+        } else if (amounts <= 0.decimal) {
+          progress = 0;
+        } else {
+          return;
+        }
+        _leverValue = (progress * 100).decimal;
+        _slisderStateKey.currentState?.updateValue(progress);
+        _updateSliderAmountsText();
+      }
+    });
+
+    _amountsController.addListener(() {
+      if (mounted) {
+        _inputValueChanged(MSXFuturesStopPLInputType.amounts, _amountsController.text);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    /// 最新价格
+    ref.watch(
+        futuresStateProvider(type: _coinType).select((v) => v.allCoinTickersMap))[_symbolM.symbol];
+    ref.watch(
+        futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
+    ref.watch(
+        futuresStateProvider(type: _coinType).select((v) => v.allIndexPriceMap))[_symbolM.symbol];
+
+    // 价格类型变更
+    ref.listen(_stopPLPriceTypeProvider, (previous, next) {
+      if (next == null) {
+        return;
+      }
+      _priceType = next;
+      _stateNotifier.update((state) => state.copyWith(priceType: next));
+      _inputValueChanged(MSXFuturesStopPLInputType.p_trigger, _pTriggerController.text);
+      _inputValueChanged(MSXFuturesStopPLInputType.l_trigger, _lTriggerController.text);
+    });
+    // 止盈止损类型切换
+    ref.listen(stopPLTypeProvider, (previous, next) {
+      _pTriggerController.text = "";
+      _lTriggerController.text = "";
+      _inputValueChanged(MSXFuturesStopPLInputType.p_trigger, _pTriggerController.text);
+      _inputValueChanged(MSXFuturesStopPLInputType.l_trigger, _lTriggerController.text);
+    });
+    // 改单价格变动
+    ref.listen(modifyOrderPriceProvider, (previous, next) {
+      _inputValueChanged(
+          MSXFuturesStopPLInputType.amounts, ref.read(modifyOrderZhangProvider).toString());
+    });
+    // 改单数量变动
+    ref.listen(modifyOrderZhangProvider, (previous, next) {
+      _inputValueChanged(MSXFuturesStopPLInputType.amounts, next.toString());
+    });
+    // ref.listen(_stateProvider, (previous, next) {
+    //   // 切换买入卖出清空数据
+    //   if (previous != null && next.isBuyLong != previous.isBuyLong) {
+    //     setState(() {
+    //       _enableStopProfit = true;
+    //       _enableStopLoss = true;
+    //     });
+    //   }
+    //  });
+    // _inputValueChanged(MSXFuturesStopPLInputType.p_trigger, _pTriggerController.text);
+    // _inputValueChanged(MSXFuturesStopPLInputType.l_trigger, _lTriggerController.text);
+    // return SingleChildScrollView(child: widget.isAllTab ? _allTabFormBody() : _formBody());
+    switch (widget.tabType) {
+      case MSXFuturesStopPLSettingsTabType.order:
+        return SingleChildScrollView(
+            physics: const ClampingScrollPhysics(), child: _orderTabFormBody());
+      case MSXFuturesStopPLSettingsTabType.fixed:
+        return SingleChildScrollView(
+            physics: const ClampingScrollPhysics(), child: _fixedTabFormBody());
+      case MSXFuturesStopPLSettingsTabType.all:
+        return SingleChildScrollView(
+            physics: const ClampingScrollPhysics(), child: _allTabFormBody());
+      case MSXFuturesStopPLSettingsTabType.copyTrade:
+        return SingleChildScrollView(
+            physics: const ClampingScrollPhysics(), child: _allTabFormBody());
+      case MSXFuturesStopPLSettingsTabType.modifyOrder:
+        return SingleChildScrollView(
+            physics: const ClampingScrollPhysics(), child: _modifyOrderFormBody());
+    }
+  }
+
+  String _mathFloatPL({
+    required bool isLong,
+    required bool isProfit,
+  }) {
+    final isUBased = _coinType.isUBased;
+    final par = _symbolM.contractSize.decimal;
+
+    var zhang = _getZhang();
+    var orderPrice = _getOrderPrice();
+
+    String priceText = "";
+    if (isProfit && _pMarketSelected) {
+      priceText = _pTriggerController.text;
+    } else if (isProfit && !_pMarketSelected) {
+      priceText = _pDelegateController.text;
+    } else if (!isProfit && _lMarketSelected) {
+      priceText = _lTriggerController.text;
+    } else if (!isProfit && !_lMarketSelected) {
+      priceText = _lDelegateController.text;
+    }
+    if (priceText.isNullOrEmpty) {
+      return "--";
+    }
+    Decimal plPrice = priceText.decimal;
+
+    Decimal res = 0.decimal;
+    if (isUBased && isLong) {
+      res = zhang * par * (plPrice - orderPrice);
+    } else if (isUBased && !isLong) {
+      res = zhang * par * (orderPrice - plPrice);
+    } else if (!isUBased && isLong) {
+      res = zhang * par * ((1.decimal | orderPrice) - (1.decimal | plPrice));
+    } else if (!isUBased && !isLong) {
+      res = zhang * par * ((1.decimal | plPrice) - (1.decimal | orderPrice));
+    }
+    return res.formatString(digits: _symbolM.coinPrecision);
+  }
+
+  void _inputValueChanged(MSXFuturesStopPLInputType inputType, String text) {
+    Decimal mathPrice = _getOrderPrice();
+    final math = MSXFuturesStopPLMath(
+      type: ref.read(stopPLTypeProvider),
+      isUBased: _symbolM.isUBased,
+      isLong: _isBuyLong,
+      orderPrice: mathPrice,
+      zhang: _getZhang(),
+      par: _symbolM.contractSize.decimal,
+      lever: _getLeverage(),
+    );
+
+    Decimal res = 0.decimal;
+    switch (inputType) {
+      case MSXFuturesStopPLInputType.p_trigger:
+        if (text.isNullOrEmpty) {
+          _pUpdownController.text = "";
+          break;
+        }
+        res = math.mathTypeValue(triggerPrice: text.decimal);
+        _pUpdownController.text = res.scaleString(digits: _typeInputPrecision);
+        break;
+      case MSXFuturesStopPLInputType.p_updown:
+        if (text.isNullOrEmpty) {
+          _pTriggerController.text = "";
+          break;
+        }
+        res = math.mathTriggerPrice(typeValue: text.decimal);
+        _pTriggerController.text = _getFinalStepPrice(res.toString());
+        break;
+      case MSXFuturesStopPLInputType.l_trigger:
+        if (text.isNullOrEmpty) {
+          _lUpdownController.text = "";
+          break;
+        }
+        res = math.mathTypeValue(triggerPrice: text.decimal);
+        _lUpdownController.text = res.scaleString(digits: _typeInputPrecision);
+        break;
+      case MSXFuturesStopPLInputType.l_updown:
+        if (text.isNullOrEmpty) {
+          _lTriggerController.text = "";
+          break;
+        }
+        res = math.mathTriggerPrice(typeValue: text.decimal);
+        _lTriggerController.text = _getFinalStepPrice(res.toString());
+        break;
+      case MSXFuturesStopPLInputType.amounts:
+        double progress = 0;
+        final amounts = text.decimal;
+        if (amounts > _maxAmounts) {
+          progress = 1;
+        } else if (amounts <= 0.decimal) {
+          progress = 0;
+        } else {
+          progress = (amounts | _maxAmounts).toDouble();
+        }
+        final progressValue = MSXDecimalEx.max((progress * 100).decimal, 0.decimal);
+        // _slisderStateKey.currentState?.updateValue(progress);
+        // 更新下单的张数量
+        // final zhang = MSXDecimalEx.max(1.decimal,  _maxZhang * _leverValue | 100.decimal);
+        // final zhangStr = zhang.scaleString(digits: 0);
+        final p = widget.positionM!;
+        var inputZhang = 0.decimal;
+        // 单位为名义价值/成本价值时，平仓张数根据持仓张数*百分比计算，然后向下取整，不能超过持仓张数
+        final state = ref.read(futuresStateProvider(type: _coinType));
+        if ([MSXUnitType.nominalValue, MSXUnitType.costValue].contains(state.unitType)) {
+          final zhang = MSXDecimalEx.max(1.decimal, _maxZhang * progressValue | 100.decimal);
+          inputZhang = zhang.truncate(scale: 0);
+        } else {
+          inputZhang =
+              MSXFuturesDataCenter.getZhang(coinType: _coinType, symbol: p.symbol, count: text)
+                  .decimal;
+        }
+        if (inputZhang <= 1.decimal) {
+          inputZhang = 1.decimal;
+        } else if (inputZhang > _maxZhang) {
+          inputZhang = _maxZhang;
+        }
+        final zhangStr = inputZhang.toString();
+        _stateNotifier.update((state) => state.copyWith(amounts: zhangStr));
+        break;
+      default:
+        break;
+    }
+
+    _refreshFloatPL(inputType);
+    // 刷新确认按钮状态
+    _refreshConfirmButtonState();
+  }
+
+  void _refreshFloatPL(MSXFuturesStopPLInputType inputType) {
+    var p = _mathFloatPL(isLong: _isBuyLong, isProfit: true);
+    var l = _mathFloatPL(isLong: _isBuyLong, isProfit: false);
+    // 选择盈亏类型时, 计算的盈亏和输入框一致
+    if (ref.read(stopPLTypeProvider) == MSXStopPLType.pnl) {
+      if (_pMarketSelected) {
+        p = _pUpdownController.text.decimal.formatString(digits: _symbolM.coinPrecision);
+      }
+      if (_lMarketSelected) {
+        l = _lUpdownController.text.decimal.formatString(digits: _symbolM.coinPrecision);
+      }
+    }
+    // setState(() {
+    //   _pFloatPLValue = p;
+    //   _lFloatPLValue = l;
+    // });
+    ref.read(_pFloatPLValueProvider.notifier).update((state) => p);
+    ref.read(_lFloatPLValueProvider.notifier).update((state) => l);
+  }
+
+  /// 刷新确认按钮是否能点击的状态
+  void _refreshConfirmButtonState() {
+    // if (widget.tabType == MSXFuturesStopPLSettingsTabType.order) {
+    //   return;
+    // }
+    bool isEnable = true;
+    // if (_enableStopProfit) {
+    //   if (_pTriggerController.text.isNullOrEmpty) {
+    //     isEnable = false;
+    //   }
+    //   if (!_pMarketSelected && _pDelegateController.text.isNullOrEmpty) {
+    //     isEnable = false;
+    //   }
+    // }
+    // if (_enableStopLoss) {
+    //   if (_lTriggerController.text.isNullOrEmpty) {
+    //     isEnable = false;
+    //   }
+    //   if (!_lMarketSelected && _lDelegateController.text.isNullOrEmpty) {
+    //     isEnable = false;
+    //   }
+    // }
+
+    //! 优化需求： 当用户删除止盈止损触发价输入框内的价格后点击确认，代表取消当前全部仓位的止盈止损委托
+    // bool isEnable = true;
+    // if (_pTriggerController.text.isNullOrEmpty && _lTriggerController.text.isNullOrEmpty) {
+    //   isEnable = false;
+    // }
+    if (_amountsController.text.decimal <= 0.decimal) {
+      isEnable = false;
+    }
+    if (!_pMarketSelected &&
+        _pDelegateController.text.isNotEmpty &&
+        _pTriggerController.text.isNullOrEmpty) {
+      isEnable = false;
+    }
+    if (!_lMarketSelected &&
+        _lDelegateController.text.isNotEmpty &&
+        _lTriggerController.text.isNullOrEmpty) {
+      isEnable = false;
+    }
+    if (widget.isEnableConfirmBlock != null) {
+      widget.isEnableConfirmBlock!(isEnable);
+    }
+  }
+
+  /// 点击确定按钮
+  //! 2023-10-25 需求变更: 确认按钮不置灰，激活对应的输入框弹起键盘
+  void _onTapConfirmButton() {
+    // 非下单区可以不输入
+    // if (widget.tabType != MSXFuturesStopPLSettingsTabType.order) {
+    //   return;
+    // }
+    FocusNode? node;
+    if (_amountsController.text.decimal <= 0.decimal) {
+      node = _amountsFocusNode;
+    }
+    // if (_enableStopLoss) {
+    //   if (!_lMarketSelected && _lDelegateController.text.isNullOrEmpty) {
+    //     node = _lDelegateFocusNode;
+    //   }
+    //   if (_lTriggerController.text.isNullOrEmpty) {
+    //     node = _lTriggerFocusNode;
+    //   }
+    // }
+    // if (_enableStopProfit) {
+    //   if (!_pMarketSelected && _pDelegateController.text.isNullOrEmpty) {
+    //     node = _pDelegateFocusNode;
+    //   }
+    //   if (_pTriggerController.text.isNullOrEmpty) {
+    //     node = _pTriggerFocusNode;
+    //   }
+    // }
+    if (widget.tabType == MSXFuturesStopPLSettingsTabType.order &&
+        _pTriggerController.text.isNullOrEmpty &&
+        _lTriggerController.text.isNullOrEmpty) {
+      node = _pTriggerFocusNode;
+    }
+    if (widget.isUpdate == false &&
+        _pTriggerController.text.isNullOrEmpty &&
+        _lTriggerController.text.isNullOrEmpty) {
+      node = _pTriggerFocusNode;
+    }
+    if (_lTriggerController.text.isNullOrEmpty && _lDelegateController.text.isNotEmpty) {
+      node = _lTriggerFocusNode;
+    }
+    if (_pTriggerController.text.isNullOrEmpty && _pDelegateController.text.isNotEmpty) {
+      node = _pTriggerFocusNode;
+    }
+    FocusScope.of(context).requestFocus(node);
+  }
+
+  Widget _orderTabFormBody() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // MSXCommonDividerLine(),
+        // _checkBarWidget(),
+        // MSXFuturesPLPriceTypeWidget(
+        //   coinType: _coinType,
+        //   priceType: _priceType,
+        // ),
+        // Container(height: 1, color: context.cvColors().bgStrokePrimaryLine),
+        // MSXCommonDividerLine(),
+        Container(
+          margin: const EdgeInsets.only(left: 20, right: 20),
+          child: Column(
+            children: [
+              _stopProfitBody(),
+              // Padding(
+              //     padding: EdgeInsets.symmetric(vertical: MSXUIConstants.px_10),
+              //     child: MSXCommonDividerLine()),
+              _stopLossBody(),
+            ],
+          ),
+        )
+      ],
+    );
+  }
+
+  Widget _modifyOrderFormBody() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(height: 1, color: context.cvColors().bgStrokePrimaryLine),
+        // _checkBarWidget(),
+        // MSXFuturesPLPriceTypeWidget(
+        //   coinType: _coinType,
+        //   priceType: _priceType,
+        //   paddingLeft: 0,
+        // ),
+        // Container(
+        //     height: 1, color: context.cvColors().bgStrokePrimaryLine),
+        _stopProfitBody(),
+        _stopLossBody(),
+      ],
+    );
+  }
+
+  Widget _allTabFormBody() {
+    return Column(
+      children: [
+        // _checkBarWidget(),
+        // MSXFuturesPLPriceTypeWidget(
+        //   coinType: _coinType,
+        //   priceType: _priceType,
+        // ),
+        // Container(
+        //     height: 1, color: context.cvColors().bgStrokePrimaryLine),
+        Container(
+          margin: const EdgeInsets.only(left: 20, right: 20),
+          child: Column(
+            children: [
+              _stopProfitBody(),
+              _stopLossBody(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _fixedTabFormBody() {
+    final symbolM = MSXFuturesDataCenter.getSymbolModel(
+        coinType: _coinType, symbol: widget.positionM?.symbol ?? "");
+    final unit = _coinType.amountsUnit(ref: ref, symbolModel: symbolM);
+    final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolM);
+    final maxAmountsText = "${_maxAmounts.formatString(digits: maxF)} $unit";
+    final unitType = ref.read(futuresStateProvider(type: _coinType)).unitType;
+    return Column(
+      children: [
+        // _checkBarWidget(),
+        // Container(height: 1, color: context.cvColors().bgStrokePrimaryLine),
+        // MSXCommonDialogHeaderWidget(),
+        const MSXCommonDividerLine(),
+        // _postionTipsWidget(),
+        // MSXFuturesPLPriceTypeWidget(
+        //   coinType: _coinType,
+        //   priceType: _priceType,
+        // ),
+        // MSXCommonDividerLine(),
+        Container(
+          margin: const EdgeInsets.only(left: 20, right: 20),
+          child: Column(
+            children: [
+              // 止盈
+              _stopProfitBody(),
+              _stopLossBody(),
+              Container(
+                margin: const EdgeInsets.only(top: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                        child: MSXCommonTradeTextfieldWidget(
+                      // enableInput: widget.isUpdate == false,
+                      enableInput: true,
+                      maxAccuracy: unitType == MSXUnitType.cont ? 0 : maxF,
+                      //价格精度
+                      hintText: context.l10n().count,
+                      topText: '${context.l10n().count}($unit)',
+                      rightText: unit,
+                      focusNode: _amountsFocusNode,
+                      controller: _amountsController,
+                    )),
+                  ],
+                ),
+              ),
+              _sliderWidget(),
+              Container(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    /// 最大数量
+                    Text("${context.l10n().futures_max_count} $maxAmountsText",
+                        style: context
+                            .font12()
+                            .regular()
+                            .copyWith(color: context.cvColors().textFirst))
+                  ],
+                ),
+              ),
+            ],
+          ),
+        )
+      ],
+    );
+  }
+
+  // Widget _postionTipsWidget() {
+  //   return Visibility(
+  //     visible: !ref.read(stopPLIsCloseFixedTipsProvider),
+  //     child: Container(
+  //       width: double.infinity,
+  //       margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+  //       padding: const EdgeInsets.only(left: 12, right: 12, top: 8, bottom: 8),
+  //       decoration: BoxDecoration(
+  //         borderRadius: BorderRadius.circular(MSXUIConstants.px_8), // 圆角半径
+  //         // border: Border.all(color: context.cvColors().buttonBorder),
+  //         color: context.cvColors().orange.withOpacity(0.3),
+  //       ),
+  //       alignment: Alignment.topCenter,
+  //       child: Row(
+  //         crossAxisAlignment: CrossAxisAlignment.start,
+  //         children: [
+  //           Expanded(
+  //             child: Text(
+  //               context.l10n().futures_mark_force_tips,
+  //               style: context.font12().regular().copyWith(
+  //                   color: context.cvColors().textFirst, height: 1.5),
+  //             ),
+  //           ),
+  //           Container(
+  //             alignment: Alignment.topRight,
+  //             margin: const EdgeInsets.only(
+  //               left: 11,
+  //             ),
+  //             child: InkWell(
+  //               onTap: () {
+  //                 ref
+  //                     .read(stopPLIsCloseFixedTipsProvider.notifier)
+  //                     .update((state) => !state);
+  //                 setState(() {});
+  //               },
+  //               child: Padding(
+  //                 padding: const EdgeInsets.fromLTRB(
+  //                     MSXUIConstants.px_10, MSXUIConstants.px_2, 0, 0),
+  //                 child: SvgPicture.asset(
+  //                   context.asset(MsximageAsset.assetSvgMsxIconsColoseIcon, noDark: true),
+  //                   width: MSXUIConstants.px_16,
+  //                   height: MSXUIConstants.px_16,
+  //                   colorFilter: ColorFilter.mode(
+  //                       context.cvColors().iconFillColor, BlendMode.srcIn),
+  //                 ),
+  //               ),
+  //             ),
+  //           )
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
+
+  // ignore: unused_element
+  Widget _checkBarWidget() {
+    return Container(
+      height: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          MSXCheckboxView(
+            size: 14,
+            value: _enableStopProfit,
+            title: context.l10n().futures_take_profit,
+            textStyle: context
+                .h4()
+                .copyWith(color: context.cvColors().textFirst, fontWeight: FontWeight.w500),
+            onChanged: (value) {
+              if (_enableStopProfit && !_enableStopLoss) {
+                return;
+              }
+              setState(() {
+                _enableStopProfit = !_enableStopProfit;
+                _stateNotifier.update((s) => s.copyWith(isEnableP: _enableStopProfit));
+              });
+              _refreshConfirmButtonState();
+            },
+          ),
+          const SizedBox(
+            width: 20,
+          ),
+          MSXCheckboxView(
+            size: 14,
+            value: _enableStopLoss,
+            title: context.l10n().futures_stop_loss,
+            textStyle: context
+                .h4()
+                .copyWith(color: context.cvColors().textFirst, fontWeight: FontWeight.w500),
+            onChanged: (value) {
+              if (!_enableStopProfit && _enableStopLoss) {
+                return;
+              }
+              setState(() {
+                _enableStopLoss = !_enableStopLoss;
+                _stateNotifier.update((s) => s.copyWith(isEnableL: _enableStopLoss));
+              });
+              _refreshConfirmButtonState();
+            },
+          ),
+          const Expanded(child: Text("")),
+          // _priceTypeWidget(),
+        ],
+      ),
+    );
+  }
+
+  // 止盈
+  Widget _stopProfitBody() {
+    final isLeader = isLeaderFromleaderApplyState();
+    return Visibility(
+      visible: _enableStopProfit,
+      child: Column(
+        children: [
+          Container(
+            margin:
+                EdgeInsets.only(top: widget.tabType == MSXFuturesStopPLSettingsTabType.order ? 4 : 16),
+            child: Row(
+              children: [
+                Text(context.l10n().futures_take_profit,
+                    style: context.cvColors().textFirst.s14W500),
+                const Spacer(),
+                Visibility(
+                    visible: _showClearP,
+                    child: InkWell(
+                        onTap: () {
+                          _pDelegateController.text = "";
+                          _pTriggerController.text = "";
+                          _pUpdownController.text = "";
+                        },
+                        child: SvgPicture.asset(
+                          width: 14,
+                          height: 14,
+                          context.assetNoDark(MsximageAsset.assetSvgMsxQuotaSearchHistoryDelete),
+                          colorFilter: ColorFilter.mode(
+                            context.cvColors().textFirst,
+                            BlendMode.srcATop,
+                          ),
+                        ))),
+                Visibility(
+                    visible: _isHideDelegate,
+                    child: Container(
+                        margin: const EdgeInsets.only(left: 12),
+                        padding: const EdgeInsets.all(1),
+                        child: MSXCheckboxView(
+                          paddingTop: 0,
+                          size: 12,
+                          value: _pMarketSelected == false,
+                          title: context.l10n().limit_order,
+                          textStyle: context.cvColors().textFirst.s12W400,
+                          onChanged: (value) {
+                            // 带单员不支持限价止盈止损！（只有下单区）
+                            if (widget.tabType == MSXFuturesStopPLSettingsTabType.order && isLeader) {
+                              XCMToast.message(context.l10n().futures_leader_not_support_limit_stop_pl);
+                              return;
+                            }
+                            setState(() {
+                              _pMarketSelected = !_pMarketSelected;
+                              _stateNotifier.update(
+                                  (s) => s.copyWith(isProfitDelegateMarket: _pMarketSelected));
+                              if (_pMarketSelected) {
+                                _pDelegateController.text = "";
+                              }
+                            });
+                            _inputValueChanged(
+                                MSXFuturesStopPLInputType.p_delegate, _pDelegateController.text);
+                          },
+                        ))),
+              ],
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                Expanded(
+                    child: MSXCommonTradeTextfieldWidget(
+                  maxAccuracy: _pricePrecision,
+                  //价格精度
+                  hintText: context.l10n().futures_profit_trigger_price,
+                  topText:
+                      '${context.l10n().futures_profit_trigger_price}(${_symbolM.baseCoin.toUpperCase()})',
+                  rightText: _priceType.title(context),
+                  focusNode: _pTriggerFocusNode,
+                  controller: _pTriggerController,
+                  isRightCanClick: true,
+                  rightClickCallBack: () {
+                    _showCoinSelectedPrice(_priceType);
+                  },
+                  onChanged: (value) {
+                    _inputValueChanged(MSXFuturesStopPLInputType.p_trigger, value);
+                  },
+                )),
+                const SizedBox(width: MSXUIConstants.px_12),
+                SizedBox(
+                  width: 123,
+                  child: _inputWidget(
+                    inputType: MSXFuturesStopPLInputType.p_updown,
+                    hintText: ref
+                        .read(stopPLTypeProvider)
+                        .getHintText(context, isBuyLong: _isBuyLong, isProfit: true),
+                    suffixText: "",
+                    rightWidget: _stopPLTypeWidget(
+                        title: ref.read(stopPLTypeProvider).getTypeUnit(_symbolM.coinUnit)),
+                    digits: _typeInputPrecision,
+                    controller: _pUpdownController,
+                    focusNode: _pUpdownFocusNode,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Offstage(
+              offstage: ref.read(stopPLTypeProvider) == MSXStopPLType.pnl,
+              child: Container(
+                  margin: const EdgeInsets.only(top: 2),
+                  child: MSXFuturesLeverSliderWidget(
+                    key: ValueKey(_maxPresent),
+                    minLever: 0,
+                    bubbleUnit: "%",
+                    isInsideText: true,
+                    isShowBubble: true,
+                    maxLever: _maxPresent.toBigInt().toInt(),
+                    currentLever: _currentPLever,
+                    valueChanged: (change) {
+                      _currentPLever = change;
+                      var text = change.toString();
+                      if (_isBuyLong == false &&
+                          ref.read(stopPLTypeProvider) == MSXStopPLType.updown &&
+                          change > 0) {
+                        text = "-$text";
+                      }
+                      _pUpdownController.text = text;
+                      _inputValueChanged(MSXFuturesStopPLInputType.p_updown, _pUpdownController.text);
+                    },
+                  ))),
+          Offstage(
+              offstage: _pMarketSelected,
+              child: Visibility(
+                visible: _isHideDelegate,
+                child: Container(
+                  margin: const EdgeInsets.only(top: 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                          child: MSXCommonTradeTextfieldWidget(
+                        maxAccuracy: _pricePrecision,
+                        //价格精度
+                        hintText: _pMarketSelected
+                            ? context.l10n().jc_market_profit
+                            : context.l10n().futures_stop_profit_entrust_price,
+                        topText:
+                            '${_pMarketSelected ? context.l10n().jc_market_profit : context.l10n().futures_stop_profit_entrust_price}(${_symbolM.baseCoin.toUpperCase()})',
+                        rightText: _pMarketSelected ? "" : _symbolM.priceUnit,
+                        focusNode: _pDelegateFocusNode,
+                        controller: _pDelegateController,
+                        onChanged: (value) {
+                          _inputValueChanged(MSXFuturesStopPLInputType.p_delegate, value);
+                        },
+                      )),
+                    ],
+                  ),
+                ),
+              )),
+          Consumer(
+            builder: (context, ref, child) {
+              ref.watch(_stateProvider);
+              final pFloatPLValue = ref.watch(_pFloatPLValueProvider);
+              if (_pTriggerController.text.isEmpty) {
+                return const SizedBox();
+              }
+              var floatColor = pFloatPLValue.contains("-")
+                  ? context.cvColors().negative
+                  : context.cvColors().positive;
+              if (pFloatPLValue == "--") {
+                floatColor = context.cvColors().textDisable;
+              }
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.only(top: 12, bottom: 16),
+                child: Text.rich(TextSpan(
+                  children: [
+                    _getFooterTextV2(isProfit: true),
+                    // TextSpan(
+                    //     text: _getFooterText(isProfit: true),
+                    //     // style: TextStyle(
+                    //     //   fontSize: 11,
+                    //     //   color: context.cvColors().textDisable,
+                    //     // ),
+                    //     style: context.font12().regular().copyWith(
+                    //         color: context.cvColors().textThird)),
+                    TextSpan(
+                      text: " $pFloatPLValue ",
+                      // style: TextStyle(
+                      //   fontSize: 12,
+                      //   color: floatColor,
+                      // ),
+                      style: context.font12().medium().copyWith(color: floatColor),
+                    ),
+                    TextSpan(
+                      text: _symbolM.coinUnit,
+                      style: context.font12().medium().copyWith(color: floatColor),
+                    ),
+                  ],
+                )),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stopLossBody() {
+    final isLeader = isLeaderFromleaderApplyState();
+    return Visibility(
+      visible: _enableStopLoss,
+      child: Column(
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 16),
+            child: Row(
+              children: [
+                Text(context.l10n().futures_stop_loss,
+                    style: context.cvColors().textFirst.s14W500),
+                const Spacer(),
+                Visibility(
+                    visible: _showClearL,
+                    child: InkWell(
+                        onTap: () {
+                          _lDelegateController.text = "";
+                          _lTriggerController.text = "";
+                          _lUpdownController.text = "";
+                        },
+                        child: SvgPicture.asset(
+                          width: 14,
+                          height: 14,
+                          context.assetNoDark(MsximageAsset.assetSvgMsxQuotaSearchHistoryDelete),
+                          colorFilter: ColorFilter.mode(
+                            context.cvColors().textFirst,
+                            BlendMode.srcATop,
+                          ),
+                        ))),
+                Visibility(
+                    visible: _isHideDelegate,
+                    child: Container(
+                        margin: const EdgeInsets.only(left: 12),
+                        padding: const EdgeInsets.all(1),
+                        child: MSXCheckboxView(
+                          paddingTop: 0,
+                          size: 14,
+                          value: _lMarketSelected == false,
+                          title: context.l10n().limit_order,
+                          textStyle: context.cvColors().textFirst.s12W400,
+                          onChanged: (value) {
+                            // 带单员不支持限价止盈止损！（只有下单区）
+                            if (widget.tabType == MSXFuturesStopPLSettingsTabType.order && isLeader) {
+                              XCMToast.message(context.l10n().futures_leader_not_support_limit_stop_pl);
+                              return;
+                            }
+                            setState(() {
+                              _lMarketSelected = !_lMarketSelected;
+                              _stateNotifier.update(
+                                  (s) => s.copyWith(isLossDelegateMarket: _lMarketSelected));
+                              if (_lMarketSelected) {
+                                _lDelegateController.text = "";
+                              }
+                            });
+                            _inputValueChanged(
+                                MSXFuturesStopPLInputType.l_delegate, _lDelegateController.text);
+                          },
+                        ))),
+              ],
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                Expanded(
+                    child: MSXCommonTradeTextfieldWidget(
+                  maxAccuracy: _pricePrecision,
+                  //价格精度
+                  hintText: context.l10n().futures_stop_trigger_price,
+                  topText:
+                      '${context.l10n().futures_stop_trigger_price}(${_symbolM.baseCoin.toUpperCase()})',
+                  rightText: _priceType.title(context),
+                  focusNode: _lTriggerFocusNode,
+                  controller: _lTriggerController,
+                  isRightCanClick: true,
+                  rightClickCallBack: () {
+                    _showCoinSelectedPrice(_priceType);
+                  },
+                  onChanged: (value) {
+                    _inputValueChanged(MSXFuturesStopPLInputType.l_trigger, value);
+                  },
+                )),
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 123,
+                  child: _inputWidget(
+                    inputType: MSXFuturesStopPLInputType.l_updown,
+                    hintText: ref
+                        .read(stopPLTypeProvider)
+                        .getHintText(context, isBuyLong: _isBuyLong, isProfit: false),
+                    suffixText: "",
+                    rightWidget: _stopPLTypeWidget(
+                        title: ref.read(stopPLTypeProvider).getTypeUnit(_symbolM.coinUnit)),
+                    digits: _typeInputPrecision,
+                    controller: _lUpdownController,
+                    focusNode: _lUpdownFocusNode,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Offstage(
+              offstage: ref.read(stopPLTypeProvider) == MSXStopPLType.pnl,
+              child: Container(
+                  margin: const EdgeInsets.only(top: 2),
+                  child: MSXFuturesLeverSliderWidget(
+                    key: ValueKey(_maxPresent),
+                    minLever: 0,
+                    bubbleUnit: "%",
+                    isInsideText: true,
+                    isShowBubble: true,
+                    maxLever: _maxPresent.toBigInt().toInt(),
+                    currentLever: _currentLLever,
+                    valueChanged: (change) {
+                      _currentLLever = change;
+                      var text = change.toString();
+                      if (!(_isBuyLong == false &&
+                          ref.read(stopPLTypeProvider) == MSXStopPLType.updown)) {
+                        if (change > 0) {
+                          text = "-$text";
+                        }
+                      }
+                      _lUpdownController.text = text;
+                      _inputValueChanged(MSXFuturesStopPLInputType.l_updown, _lUpdownController.text);
+                    },
+                  ))),
+          Visibility(
+            visible: _isHideDelegate,
+            child: Offstage(
+                offstage: _lMarketSelected,
+                child: Container(
+                  margin: const EdgeInsets.only(top: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                          child: MSXCommonTradeTextfieldWidget(
+                        maxAccuracy: _pricePrecision,
+                        //价格精度
+                        hintText: _lMarketSelected
+                            ? context.l10n().jc_market_stop
+                            : context.l10n().futures_sl_order,
+                        topText:
+                            '${_lMarketSelected ? context.l10n().jc_market_stop : context.l10n().futures_sl_order}(${_symbolM.baseCoin.toUpperCase()})',
+                        rightText: _lMarketSelected ? "" : _symbolM.priceUnit,
+                        focusNode: _lDelegateFocusNode,
+                        controller: _lDelegateController,
+                        onChanged: (value) {
+                          _inputValueChanged(MSXFuturesStopPLInputType.l_delegate, value);
+                        },
+                      )),
+                    ],
+                  ),
+                )),
+          ),
+          Consumer(
+            builder: (context, ref, child) {
+              final lFloatPLValue = ref.watch(_lFloatPLValueProvider);
+              if (_lTriggerController.text.isEmpty) {
+                return const SizedBox();
+              }
+              var floatColor = lFloatPLValue.contains("-")
+                  ? context.cvColors().negative
+                  : context.cvColors().positive;
+              if (lFloatPLValue == "--") {
+                floatColor = context.cvColors().textDisable;
+              }
+              return Container(
+                width: double.infinity,
+                // padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+                padding: const EdgeInsets.only(top: 12, bottom: 16),
+                child: Text.rich(TextSpan(
+                  children: [
+                    _getFooterTextV2(isProfit: false),
+                    TextSpan(
+                      text: " $lFloatPLValue ",
+                      style: context.font12().medium().copyWith(color: floatColor),
+                    ),
+                    TextSpan(
+                      text: _symbolM.coinUnit,
+                      style: context.font12().medium().copyWith(color: floatColor),
+                    ),
+                  ],
+                )),
+              );
+            },
+          )
+        ],
+      ),
+    );
+  }
+
+  String get regexPart {
+    return r'^-?\d*[\.\,]?\d{0,';
+  }
+
+  String getDigitsPart({required int digits}) {
+    return "$digits}";
+  }
+
+  String getRegexString({required int digits}) {
+    final digitsPart = getDigitsPart(digits: digits);
+    return "$regexPart$digitsPart";
+  }
+
+  Widget _inputWidget({
+    required MSXFuturesStopPLInputType inputType,
+    required String hintText,
+    required int digits,
+    TextStyle? style,
+    String suffixText = "",
+    Widget? rightWidget,
+    Color? color,
+    Color? textColor,
+    bool? enabled,
+    TextEditingController? controller,
+    required FocusNode focusNode,
+  }) {
+    // final border = OutlineInputBorder(borderSide: BorderSide(color: context.cvColors().blackWhiteA8, width: 1));
+    const border = InputBorder.none;
+    // const regexPart = r'^-?\d*[\.\,]?\d{0,';
+    // final digitsPart = "$digits}";
+    // final regexString = "$regexPart$digitsPart";
+
+    return Container(
+      decoration: BoxDecoration(
+        color: color ?? context.cvColors().bgSecond,
+        borderRadius: BorderRadius.circular(6),
+        // border: Border.all(
+        //   // color: context.cvColors().textFirst,
+        //   width: 1,
+        // ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 40,
+              alignment: Alignment.center,
+              child: KeyboardActions(
+                config: buildConfig(context: context, focusNode: focusNode),
+                disableScroll: true,
+                child: Center(
+                  child: TextField(
+                    enabled: enabled,
+                    controller: controller,
+                    focusNode: focusNode,
+                    style: style ??
+                        context.font14().medium().copyWith(color: context.cvColors().textFirst),
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    textAlign: TextAlign.start,
+                    cursorColor: context.cvColors().main,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(getRegexString(digits: digits))),
+                    ],
+                    onChanged: (value) {
+                      _inputValueChanged(inputType, value);
+                    },
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      alignLabelWithHint: true,
+                      hintText: hintText,
+                      hintStyle: textColor == null
+                          ? orderHintStyleStyle(context)
+                          : orderHintStyleStyle(context).copyWith(color: textColor),
+                      prefixIcon: Text(
+                        "",
+                        style: orderInputStyle(context),
+                      ),
+
+                      /// 输入框右边的单位
+                      suffixIcon: rightWidget != null
+                          ? null
+                          : Padding(
+                              padding: const EdgeInsets.only(right: 10),
+                              child: Text(
+                                suffixText,
+                                style: orderInputRightStyle(context),
+                              ),
+                            ),
+                      prefixIconConstraints: const BoxConstraints(minWidth: 10),
+                      suffixIconConstraints: const BoxConstraints(minWidth: 10),
+                      border: border,
+                      enabledBorder: border,
+                      focusedBorder: border,
+                      disabledBorder: border,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (rightWidget != null) rightWidget,
+        ],
+      ),
+    );
+  }
+
+  // 止盈止损类型：涨跌幅，回报率，盈亏金额
+  Widget _stopPLTypeWidget({
+    required String title,
+  }) {
+    return InkWell(
+      onTap: () {
+        showStopPLTypeDialog(context: context, dialog: const MSXFuturesStopPLTypeDialog());
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Container(
+          //   width: 1,
+          //   height: 16,
+          //   margin: const EdgeInsets.only(right: 6),
+          //   color: context.cvColors().blackWhiteA20,
+          // ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 36),
+            child: FittedBox(
+              child: Text(
+                title,
+                style: context.font13().copyWith(color: context.cvColors().textFirst),
+              ),
+            ),
+          ),
+          const SizedBox(width: 2),
+          context.walletDropDownImage(),
+          const SizedBox(width: 6),
+        ],
+      ),
+    );
+  }
+
+  Widget _sliderWidget() {
+    return Container(
+        margin: const EdgeInsets.only(top: 2),
+        child: MSXFuturesLeverSliderWidget(
+          key: _slisderStateKey,
+          minLever: 0,
+          bubbleUnit: "%",
+          maxLever: 100,
+          isShowBubble: true,
+          isInsideText: true,
+          currentLever: _leverValue.toBigInt().toInt(),
+          valueChanged: (value) {
+            final lever = MSXDecimalEx.max(0.decimal, value.decimal);
+            _leverValue = lever;
+            _updateSliderAmountsText();
+            _refreshConfirmButtonState();
+            _inputValueChanged(MSXFuturesStopPLInputType.p_trigger, _pTriggerController.text);
+            _inputValueChanged(MSXFuturesStopPLInputType.l_trigger, _lTriggerController.text);
+            if (value <= 0) {
+              _slisderStateKey.currentState?.updateValue(0);
+            }
+          },
+        ));
+
+    // double sliderWidth = MediaQuery.of(context).size.width - 40;
+    // return MSXJCDiamondNodeSlisder(
+    //   bubbleUnit: "%",
+    //   key: _slisderStateKey,
+    //   value: 1,
+    //   width: sliderWidth.toDouble(),
+    //   isShowBubble: false,
+    //   valueChanged: (value) {
+    //     final lever = MSXDecimalEx.max(0.decimal, value.decimal);
+    //     setState(() {
+    //       _leverValue = lever;
+    //     });
+    //     _updateSliderAmountsText();
+    //     _refreshConfirmButtonState();
+    //     _inputValueChanged(
+    //         MSXFuturesStopPLInputType.p_trigger, _pTriggerController.text);
+    //     _inputValueChanged(
+    //         MSXFuturesStopPLInputType.l_trigger, _lTriggerController.text);
+    //     if (value <= 0) {
+    //       _slisderStateKey.currentState?.updateValue(0);
+    //     }
+    //   },
+    // );
+  }
+
+  /// 选择最新价格、标记价格和指数价格
+  /// 选择最新价格和标记价格
+  void _showCoinSelectedPrice(MSXJCCoinSelectedPrice? priceType) async {
+    // LocalDataStore localDataStore = LocalDataStore();
+    // localDataStore.getInt(kJCCoinSelectedPrice).then((value) {
+    //   _priceType = priceType ?? MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW;
+    //   showFuturesSelectTriggerTypeDialog(
+    //       context: context,
+    //       selectedPrice: _priceType,
+    //       onClick: (value) {
+    //         setState(() {
+    //           _priceType = value;
+    //           localDataStore.setInt(kJCCoinSelectedPrice, _priceType.value);
+    //         });
+    //         ref.read(_stopPLPriceTypeProvider.notifier).update((state) => _priceType);
+    //       });
+    // });
+
+    final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
+    _priceType = priceType ?? MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW;
+    showFuturesSelectTriggerTypeDialog(
+        context: context,
+        selectedPrice: _priceType,
+        onClick: (value) {
+          setState(() {
+            _priceType = value;
+            MSXMMKVUtil.setInt(kJCCoinSelectedPrice, _priceType.value);
+          });
+          ref.read(_stopPLPriceTypeProvider.notifier).update((state) => _priceType);
+        });
+  }
+}
+
+/// 价格类型选择
+final _stopPLPriceTypeProvider = StateProvider<MSXJCCoinSelectedPrice?>((ref) => null);
+
+// class MSXFuturesPLPriceTypeWidget extends ConsumerStatefulWidget {
+//   const MSXFuturesPLPriceTypeWidget({
+//     super.key,
+//     required this.coinType,
+//     required this.priceType,
+//     this.paddingLeft = 20,
+//   });
+//
+//   final MSXKlineMarketType coinType;
+//   final MSXJCCoinSelectedPrice priceType;
+//   final double paddingLeft;
+//
+//   @override
+//   ConsumerState<MSXFuturesPLPriceTypeWidget> createState() =>
+//       MSX_FuturesPLPriceTypeWidgetState();
+// }
+//
+// class MSX_FuturesPLPriceTypeWidgetState
+//     extends ConsumerState<MSXFuturesPLPriceTypeWidget> {
+//   /// 缓存
+//   final _localDataStore = LocalDataStore();
+//   late MSXJCCoinSelectedPrice _priceType = MSXJCCoinSelectedPrice.NEW;
+//
+//   // /// 获取本地缓存
+//   // void _initLocalDataStore() {
+//   //   _localDataStore.getInt(kJCCoinSelectedPrice).then((value) {
+//   //     final priceType = MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW;
+//   //     ref.invalidate(_stopPLPriceTypeProvider);
+//   //     ref.read(_stopPLPriceTypeProvider.notifier).update((state) => priceType);
+//   //     setState(() {
+//   //       _priceType = priceType;
+//   //     });
+//   //   });
+//   // }
+//
+//   @override
+//   void initState() {
+//     super.initState();
+//     // _initLocalDataStore();
+//     _priceType = widget.priceType;
+//   }
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     return Container(
+//       height: 40,
+//       alignment: Alignment.centerLeft,
+//       padding: EdgeInsets.only(left: widget.paddingLeft),
+//       child: _priceTypeWidget(),
+//     );
+//   }
+//
+//   // 价格类型选择
+//   Widget _priceTypeWidget() {
+//     return InkWell(
+//       onTap: () {
+//         setState(() {
+//           _showCoinSelectedPrice(_priceType);
+//         });
+//       },
+//       child: Row(
+//         mainAxisSize: MainAxisSize.min,
+//         children: [
+//           Text(
+//             _priceType.title(context),
+//             style: context.font12().copyWith(
+//                   color: context.cvColors().textSecond,
+//                   fontWeight: FontWeight.w400,
+//                 ),
+//           ),
+//           const SizedBox(
+//             width: 4,
+//           ),
+//           SvgPicture.asset(
+//               context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowDown,
+//                   noDark: true),
+//               colorFilter: ColorFilter.mode(
+//                   context.cvColors().iconFillColor, BlendMode.srcIn))
+//         ],
+//       ),
+//     );
+//   }
+//
+//   /// 选择最新价格、标记价格和指数价格
+//   /// 选择最新价格和标记价格
+//   void _showCoinSelectedPrice(MSXJCCoinSelectedPrice? priceType) async {
+//     _localDataStore.getInt(kJCCoinSelectedPrice).then((value) {
+//       _priceType = priceType ??
+//           MSXJCCoinSelectedPrice.fromInt(value) ??
+//           MSXJCCoinSelectedPrice.NEW;
+//       showFuturesSelectTriggerTypeDialog(
+//           context: context,
+//           selectedPrice: _priceType,
+//           onClick: (value) {
+//             setState(() {
+//               _priceType = value;
+//               _localDataStore.setInt(
+//                   kJCCoinSelectedPrice, _priceType.value);
+//             });
+//             ref
+//                 .read(_stopPLPriceTypeProvider.notifier)
+//                 .update((state) => _priceType);
+//           });
+//     });
+//   }
+// }

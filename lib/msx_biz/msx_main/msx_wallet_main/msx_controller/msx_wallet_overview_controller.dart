@@ -1,0 +1,386 @@
+import 'package:dartx/dartx.dart';
+import 'package:msx/msx_apis/msx_public/msx_futures_public_repository.dart';
+import 'package:msx/msx_apis/msx_wallest/msx_wallets_profit_loss_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_analysis_profit_loss/msx_utils/msx_analysis_data_utils.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_BaseGetxController.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_prefs.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_enum/msx_wallet_type_enum.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_select_fiat_currency.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_balance_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_overview_model.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_dateformat.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
+import 'dart:async';
+
+import 'package:msx/msx_home/msx_new/msx_chart/msx_balance_chart_view.dart';
+import 'package:msx/msx_home/msx_new/msx_model/msx_balance_analysis.dart';
+import 'package:msx/main.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_biz/msx_main/msx_interfaces/msx_refresh_interface.dart';
+
+class MSXWalletOverviewController extends MSXBaseGetxController {
+  late BuildContext context;
+
+  /// 等待加载数据
+  RxBool isWaitingLoad = true.obs;
+
+  //是不是子账户
+  RxBool isSubAccount = false.obs;
+
+  //是否是0资产
+  RxBool noAsset = false.obs;
+
+  //是否开通合约
+  RxBool ifOpenContract = false.obs;
+
+  //资金数据
+  Rx<MSXWalletOverViewModel> overViewModel = MSXWalletOverViewModel().obs;
+
+  //是否显示0资产账户
+  RxBool isShowZeroAsset = true.obs;
+
+  //当前主题色
+  RxBool isDark = false.obs;
+
+  ///头部model
+  Rx<MSXWalletBalanceModel> jubitWalletBalanceModel =
+      MSXWalletBalanceModel().obs;
+
+  ///折线图
+  Rx<MSXBalanceChartDataType> balanceChartInitType =
+      MSXBalanceChartDataType.oneDay.obs;
+  RxList<MSXAssetTrendItem>? initTrendItems = <MSXAssetTrendItem>[].obs;
+
+  //总览数据
+  RxString uFutureAmount = "0.00".obs;
+  RxString bFutureAmount = "0.00".obs;
+  RxString spotAmount = "0.00".obs;
+  RxString marginAmount = "0.00".obs;
+  RxString financeAmount = "0.00".obs;
+  RxString onChainAmount = "0.00".obs;
+  RxString juPayAmount = "0.00".obs;
+
+  RxBool spotShow = true.obs;
+
+  ///合约账户
+  RxBool uFutureShow = true.obs;
+  RxBool onChainShow = false.obs;
+
+  ///理财账户
+  RxBool financeShow = false.obs;
+  RxBool onJuPayShow = false.obs;
+  final repository = MSXWalletRepository().obs;
+  MSXRefreshListener? refreshListener;
+  final profitLossRepository =
+      MSXWalletsProfitLossRepository(MSXAnalysisAccountType.all);
+
+  // 事件订阅
+  StreamSubscription? _loginStatusSubscription;
+
+  void setContext(BuildContext ctx) {
+    context = ctx;
+  }
+
+  void setRefreshListener(MSXRefreshListener listener) {
+    refreshListener = listener;
+  }
+
+  void setWaitingLoad(bool isWaitingLoad) {
+    this.isWaitingLoad.value = isWaitingLoad;
+    update();
+  }
+
+  @override
+  void onInit() {
+    super.onInit();
+    _configData();
+    // 监听登录状态变化
+    _loginStatusSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+      _handleLoginStatusChange(event.isLogin);
+    });
+    
+    if (MSXUserInfoManager().isLogin()) {
+      getProfitLossStats();
+      gettingStatus();
+    } else {
+      // 如果未登录，清理数据
+      clearOverviewData();
+    }
+  }
+  void _configData(){
+    uFutureShow.value = Global.channelConfigModel?.appConfig?.hideFutures == false;
+    financeShow.value =
+        Global.channelConfigModel?.appConfig?.hideWealthManagement == false;
+    onChainShow.value = Global.channelConfigModel?.appConfig?.hideOnChain == false;
+    onJuPayShow.value = Global.channelConfigModel?.appConfig?.showFunds == true;
+  }
+  /// 处理登录状态变化
+  void _handleLoginStatusChange(bool isLoggedIn) {
+    if (isLoggedIn) {
+      // 登录时刷新数据
+      getProfitLossStats();
+      gettingStatus();
+    } else {
+      // 登出时清理数据
+      clearOverviewData();
+    }
+  }
+
+  void changeKCartType(int index) {
+    jubitWalletBalanceModel.value.kCartType.value = index;
+    update();
+  }
+
+  /// 刷新
+  void onRefresh() {
+    getCoinConvertRateList();
+  }
+
+  /// 法币切换弹框
+  void showCurrencyChose() {
+    showJCModalBottomSheet(context, context.l10n().change_coin_perform_setting,
+        const MSXWalletSelectFiatCurrency(), 620);
+  }
+
+  //获取金额显示状态
+  void gettingStatus() async {
+    MSXWalletPrefs.getAssetIsEyes().then((value) {
+      if (value == null) {
+        jubitWalletBalanceModel.value.isShowAsset.value = true;
+        changeAssetStatus(jubitWalletBalanceModel.value.isShowAsset.value);
+        update();
+      } else {
+        jubitWalletBalanceModel.value.isShowAsset.value = value;
+        update();
+      }
+    });
+  }
+
+  //设置金额显示状态
+  void changeAssetStatus(bool isShowAsset) {
+    MSXWalletPrefs.setAssetIsEyes(isShowAsset);
+    gettingStatus();
+  }
+
+  //获取折合汇率列表
+  void getCoinConvertRateList() async {
+    jubitWalletBalanceModel.value.isShowAsset.value =
+        (await MSXWalletPrefs.getAssetIsEyes())!;
+    _getContractState();
+    _getData();
+    // 盈亏数据
+    getProfitLossStats();
+    refreshListener?.refreshEnded(true);
+  }
+
+  //是否开通合约
+  void _getContractState() async {
+    final infoBean = await MSXFuturesPublicRepository()
+        .getContractState(futuresTypeApi: "future-u");
+    if (infoBean == null) {
+      ifOpenContract.value = false;
+    } else {
+      ifOpenContract.value = true;
+    }
+    update();
+  }
+
+  //资金数据
+  void _getData() async {
+    final fiat = (context as WidgetRef).read(fiatConvertProvider);
+
+    repository.value.getOverviewData(convert: fiat).then((value) {
+      //设置资金数据
+      if (value != null) {
+        overViewModel.value = value;
+        _settingData();
+      }
+      update();
+    }).onError((error, stackTrace) {
+      refreshListener?.refreshEnded(false);
+      update();
+    });
+  }
+
+  /// 获取盈亏数据
+  void getProfitLossStats() {
+    String type;
+    if (balanceChartInitType.value == MSXBalanceChartDataType.oneDay) {
+      type = '1';
+    } else if (balanceChartInitType.value ==
+        MSXBalanceChartDataType.sevenDay) {
+      type = '2';
+    } else {
+      type = '3';
+    }
+    // 初始化时设置为加载状态
+    isWaitingLoad.value = true;
+    profitLossRepository.analysis(type).then((value) {
+      isWaitingLoad.value = false;
+      if (value != null) {
+        jubitWalletBalanceModel.value.profitStats.value = value;
+        String amount;
+        initTrendItems?.value = value.trendList
+                ?.map((e) => MSXAssetTrendItem(
+                      period: e.period?.toInt() ?? 0,
+                      valuationUsdt: e.valuationUsdt ?? '',
+                    ))
+                .toList() ??
+            [];
+        if (initTrendItems != null) {
+          balanceChartInitType.value = MSXBalanceChartDataType.oneDay;
+        }
+        if (jubitWalletBalanceModel.value.coinCovert.toLowerCase() == "btc") {
+          jubitWalletBalanceModel.value.totalAssetsAmount.value =
+              value.totalBalanceBtc?.toTotalAssetDecimalString() ??
+                  getBtcZeroAssetText();
+          amount = getProfitLossString(
+              value.todayPnlBtc?.toTotalAssetDecimalString() ??
+                  getBtcZeroAssetText(),
+              value.todayPnlRate);
+        } else {
+          jubitWalletBalanceModel.value.totalAssetsAmount.value =
+              value.totalBalanceUsdt?.toTotalAssetDecimalString() ??
+                  getUSDTZeroAssetText();
+          amount = getProfitLossString(
+              value.todayPnl?.toTotalAssetDecimalString() ??
+                  getUSDTZeroAssetText(),
+              value.todayPnlRate);
+        }
+        jubitWalletBalanceModel.value.todayProfitLossAmount.value = amount;
+      }
+      update();
+    }).onError((error, stackTrace) {
+      isWaitingLoad.value = false;
+      update();
+    });
+  }
+
+  //设置数据
+  Future<void> _settingData() async {
+    String convertAmount = "0.00";
+
+    convertAmount = repository.value.calculatePricingCurrency(
+            "btc", overViewModel.value.totalBtcNetAmount ?? '0') ??
+        "0.00";
+
+    jubitWalletBalanceModel.value.totalAssetsConvertAmount.value =
+        convertAmount;
+    update();
+
+    if (overViewModel.value.totalBtcNetAmount == null ||
+        overViewModel.value.totalBtcNetAmount?.toDoubleOrNull() == 0) {
+      noAsset.value = true;
+    } else {
+      noAsset.value = false;
+    }
+    if (jubitWalletBalanceModel.value.coinCovert.toLowerCase() == "btc") {
+      // jubitWalletBalanceModel.value.totalAssetsAmount.value =
+      //     overViewModel.value.totalBtcNetAmount?.toTotalAssetDecimalString() ??
+      //         getBtcZeroAssetText();
+      //设置资产
+      spotAmount.value = overViewModel.value.assets?.spot?.netBtcAmount
+              ?.toTotalAssetDecimalString() ??
+          getBtcZeroAssetText();
+      marginAmount.value = overViewModel.value.assets?.lever?.netBtcAmount
+              ?.toTotalAssetDecimalString() ??
+          getBtcZeroAssetText();
+      uFutureAmount.value = overViewModel.value.assets?.futuresU?.netBtcAmount
+              ?.toTotalAssetDecimalString() ??
+          getBtcZeroAssetText();
+      bFutureAmount.value = overViewModel.value.assets?.futuresC?.netBtcAmount
+              ?.toTotalAssetDecimalString() ??
+          getBtcZeroAssetText();
+
+      onChainAmount.value = overViewModel.value.assets?.cedefi?.netBtcAmount
+              ?.toTotalAssetDecimalString() ??
+          getBtcZeroAssetText();
+      financeAmount.value = overViewModel.value.assets?.finance?.netBtcAmount
+              ?.toTotalAssetDecimalString() ??
+          getBtcZeroAssetText();
+      juPayAmount.value = overViewModel.value.assets?.jupay?.netBtcAmount
+              ?.toTotalAssetDecimalString() ??
+          getBtcZeroAssetText();
+    } else {
+      // jubitWalletBalanceModel.value.totalAssetsAmount.value =
+      //     overViewModel.value.totalUsdtAmount?.toTotalAssetDecimalString() ??
+      //         getUSDTZeroAssetText();
+      //设置资产
+      spotAmount.value = overViewModel.value.assets?.spot?.totalUsdtAmount
+              ?.toTotalAssetDecimalString() ??
+          getUSDTZeroAssetText();
+      marginAmount.value = overViewModel.value.assets?.lever?.totalUsdtAmount
+              ?.toTotalAssetDecimalString() ??
+          getUSDTZeroAssetText();
+      uFutureAmount.value = overViewModel
+              .value.assets?.futuresU?.totalUsdtAmount
+              ?.toTotalAssetDecimalString() ??
+          getUSDTZeroAssetText();
+      bFutureAmount.value = overViewModel
+              .value.assets?.futuresC?.totalUsdtAmount
+              ?.toTotalAssetDecimalString() ??
+          getUSDTZeroAssetText();
+      onChainAmount.value = overViewModel.value.assets?.cedefi?.totalUsdtAmount
+              ?.toTotalAssetDecimalString() ??
+          getUSDTZeroAssetText();
+      financeAmount.value = overViewModel.value.assets?.finance?.totalUsdtAmount
+              ?.toTotalAssetDecimalString() ??
+          getUSDTZeroAssetText();
+      juPayAmount.value = overViewModel.value.assets?.jupay?.totalUsdtAmount
+              ?.toTotalAssetDecimalString() ??
+          getUSDTZeroAssetText();
+    }
+  }
+
+  /// 清理概览数据（用户登出时调用）
+  void clearOverviewData() {
+    try {
+      // 重置所有概览相关数据
+      overViewModel.value = MSXWalletOverViewModel();
+      jubitWalletBalanceModel.value = MSXWalletBalanceModel();
+      
+      // 重置各账户金额
+      uFutureAmount.value = "0.00";
+      bFutureAmount.value = "0.00";
+      spotAmount.value = "0.00";
+      marginAmount.value = "0.00";
+      financeAmount.value = "0.00";
+      onChainAmount.value = "0.00";
+      juPayAmount.value = "0.00";
+      
+      // 重置状态
+      isWaitingLoad.value = true;
+      noAsset.value = false;
+      ifOpenContract.value = false;
+      isSubAccount.value = false;
+      
+      // 重置显示状态
+      spotShow.value = true;
+      _configData();
+      isShowZeroAsset.value = true;
+
+
+      // 清理图表数据
+      initTrendItems?.value = [];
+      balanceChartInitType.value = MSXBalanceChartDataType.oneDay;
+
+      update();
+    } catch (e) {
+    }
+  }
+
+  @override
+  void onClose() {
+    // 取消事件订阅
+    _loginStatusSubscription?.cancel();
+    _loginStatusSubscription = null;
+    
+    super.onClose();
+  }
+}

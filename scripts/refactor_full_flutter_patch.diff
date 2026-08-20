@@ -1,0 +1,715 @@
+From 2f074136454b1dec16f4e1f2500569d08b841ca9 Mon Sep 17 00:00:00 2001
+From: "casey.c" <casey.c@jcwork.net>
+Date: Wed, 14 Jan 2026 13:32:22 +0800
+Subject: [PATCH] =?UTF-8?q?feat:=E6=89=8B=E5=8A=A8=E4=BF=AE=E5=A4=8D=20?=
+ =?UTF-8?q?=E6=96=87=E4=BB=B6=E5=BC=95=E7=94=A8=E9=97=AE=E9=A2=98?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+NOTE: 此 diff 为历史补丁（cex / coinvex 时期），当前品牌为 MSX。
+请勿重新 apply。文件/目录前缀请以 scripts/refactor_full_flutter.py 的 NEW_PREFIX=msx 为准。
+
+---
+ .../cex_security_center_repository.dart       |  1 +
+ lib/cex_apis/pigeon/app_host_api_impl.dart    | 16 +++---
+ lib/cex_biz/cex_finance/cex_index.dart        |  3 +-
+ .../cex_coinvex_main_trade_page.dart          |  3 +-
+ .../cex_staking_lending_adjust_rate_page.dart |  2 +
+ .../cex_follow_senior_setting.dart            |  6 ---
+ .../cex_copy_trade_current_order_page.dart    |  4 --
+ lib/cex_dev_tool/cex_dev_tool_net_env.dart    |  2 +-
+ .../cex_dev_tool_router_page.dart             |  2 +-
+ .../assets/api/on_chain_asset_api.dart        | 13 ++---
+ .../assets/model/asset_list_model.dart        |  2 +-
+ .../model/asset_position_list_model.dart      |  5 +-
+ .../assets/user_asset_controller.dart         | 14 +++---
+ .../assets/user_asset_widget.dart             | 49 ++++++++++---------
+ .../cex_widget/cex_amount_screen_widget.dart  |  6 +--
+ .../cexpay_transfer_user_widget.dart          |  1 -
+ lib/cex_untils/cex_image_download_util.dart   | 18 +++----
+ .../cex_web3_wallets_import_controller.dart   |  4 +-
+ .../cex_model/cex_chain_info.g.dart           |  6 +--
+ .../cex_service/cex_web3_account_service.dart | 16 +++---
+ ...ex_import_private_key_by_chain_widget.dart |  2 +-
+ .../webview/controller/dapp_controller.dart   |  4 +-
+ .../slider_button/slider_button.dart          |  6 ++-
+ 23 files changed, 88 insertions(+), 97 deletions(-)
+
+diff --git a/lib/cex_apis/cex_security_center/cex_security_center_repository.dart b/lib/cex_apis/cex_security_center/cex_security_center_repository.dart
+index 175d695a5..83e8f195b 100644
+--- a/lib/cex_apis/cex_security_center/cex_security_center_repository.dart
++++ b/lib/cex_apis/cex_security_center/cex_security_center_repository.dart
+@@ -12,6 +12,7 @@ import 'package:coinvex/cex_biz/cex_security_center/cex_model/cex_security_ce
+ import 'package:coinvex/cex_common/cex_app_info_manager.dart';
+ import 'package:coinvex/cex_manager/cex_model/cex_user_model.dart';
+ 
++
+ class CVSecurityCenterRepository {
+   final String uaUserPath = '/ex/user';
+ 
+diff --git a/lib/cex_apis/pigeon/app_host_api_impl.dart b/lib/cex_apis/pigeon/app_host_api_impl.dart
+index 497bbae2a..6233445c1 100644
+--- a/lib/cex_apis/pigeon/app_host_api_impl.dart
++++ b/lib/cex_apis/pigeon/app_host_api_impl.dart
+@@ -1,8 +1,8 @@
+-import '../../common/common_export.dart';
++import '../../cex_untils/cex_image_download_util.dart';
++import '../../cex_untils/cex_open_system_util.dart';
++import '../../cex_untils/cex_share_util.dart';
+ import '../../main.dart';
+-import '../../untils/image_download_util.dart';
+-import '../../untils/open_system_util.dart';
+-import '../../untils/share_util.dart';
++
+ import 'AppHostApi.dart';
+ 
+ ///重写的方法，用flutter 实现的
+@@ -14,7 +14,7 @@ class AppHostApiImpl extends HostAppInfoApi{
+     if(imgBase64 == null || context == null){
+       return false;
+     }
+-    return ImageSaverService.saveBase64ImageResult(context:context,base64String:imgBase64);
++    return CVImageSaverService.saveBase64ImageResult(context:context,base64String:imgBase64);
+   }
+ 
+ 
+@@ -24,19 +24,19 @@ class AppHostApiImpl extends HostAppInfoApi{
+       if(imgBase64 == null || context == null){
+         return false;
+       }
+-      return ShareHelper.shareBase64Image(context: context,base64String:imgBase64);
++      return CVShareHelper.shareBase64Image(context: context,base64String:imgBase64);
+     }else if(type == 1){
+       if(text == null || context == null){
+         return false;
+       }
+-      return ShareHelper.shareText(context: context,text);
++      return CVShareHelper.shareText(context: context,text);
+     }
+     return false;
+   }
+ 
+ 
+   Future<bool> openSystemNotificationSetting() {
+-    return SystemSettingsUtil.openAppDetailsSettings();
++    return CVSystemSettingsUtil.openAppDetailsSettings();
+   }
+ 
+ 
+diff --git a/lib/cex_biz/cex_finance/cex_index.dart b/lib/cex_biz/cex_finance/cex_index.dart
+index e63215804..c06f7b86f 100644
+--- a/lib/cex_biz/cex_finance/cex_index.dart
++++ b/lib/cex_biz/cex_finance/cex_index.dart
+@@ -10,7 +10,6 @@ import 'package:coinvex/cex_biz/cex_finance/cex_savings/cex_finance_savings_p
+ import 'package:coinvex/cex_biz/cex_finance/cex_savings/cex_finance_savings_purchase_page.dart';
+ import 'package:coinvex/cex_biz/cex_finance/cex_wallet/cex_pages/cex_finance_recommend_list.dart';
+ import 'package:coinvex/cex_biz/cex_main/cex_wallet_main/cex_coinvex_wallet_financial_search_page.dart';
+-import 'package:coinvex/biz/staking_lending/index.dart';
+ import 'package:go_router/go_router.dart';
+ import 'package:coinvex/cex_biz/cex_staking_lending/cex_staking_lending_main_page.dart';
+ import 'package:coinvex/cex_biz/cex_finance/cex_FAQ/cex_finance_FAQ_page.dart';
+@@ -22,6 +21,8 @@ import 'package:coinvex/cex_biz/cex_finance/cex_pledge_mine/cex_pledge_mine_h
+ import 'package:coinvex/cex_biz/cex_finance/cex_shark_fin/cex_shark_fin_detail_page.dart';
+ import 'package:coinvex/cex_biz/cex_finance/cex_shark_fin/cex_shark_fin_page.dart';
+ 
++import '../cex_staking_lending/cex_index.dart';
++
+ /// 首页收缩页面
+ 
+ class CVFinanceRouters {
+diff --git a/lib/cex_biz/cex_main/cex_pages/cex_coinvex_main_trade_page.dart b/lib/cex_biz/cex_main/cex_pages/cex_coinvex_main_trade_page.dart
+index cfff91702..9aa9b5593 100644
+--- a/lib/cex_biz/cex_main/cex_pages/cex_coinvex_main_trade_page.dart
++++ b/lib/cex_biz/cex_main/cex_pages/cex_coinvex_main_trade_page.dart
+@@ -6,9 +6,10 @@ import 'package:coinvex/cex_notifications/cex_utils/cex_notification_popular_
+ import 'package:coinvex/cex_notifications/cex_widget/cex_notification_popular_activity_widget.dart';
+ import 'package:coinvex/cex_spot_trade/cex_all_order/cex_coinvex_spot_trade_enum.dart';
+ import 'package:coinvex/cex_spot_trade/cex_controller/cex_coinvex_symbol_change_controller.dart';
+-import 'package:coinvex/spot_trade/coinvex_main_trade_page.dart';
+ import 'package:lifecycle/lifecycle.dart';
+ 
++import '../../../cex_spot_trade/cex_coinvex_main_trade_page.dart';
++
+ class CVCoinVEXMainTradePage extends StatefulWidget {
+   const CVCoinVEXMainTradePage(
+       {super.key,
+diff --git a/lib/cex_biz/cex_staking_lending/cex_staking_lending_adjust_rate_page.dart b/lib/cex_biz/cex_staking_lending/cex_staking_lending_adjust_rate_page.dart
+index 6edbdec16..f52f4260f 100644
+--- a/lib/cex_biz/cex_staking_lending/cex_staking_lending_adjust_rate_page.dart
++++ b/lib/cex_biz/cex_staking_lending/cex_staking_lending_adjust_rate_page.dart
+@@ -32,6 +32,8 @@ import 'package:coinvex/cex_biz/cex_staking_lending/cex_widget/cex_staking_le
+ import 'package:coinvex/cex_biz/cex_staking_lending/cex_widget/cex_staking_lending_sure_button.dart';
+ import 'package:coinvex/cex_biz/cex_staking_lending/cex_widget/cex_staking_lending_title_view.dart';
+ 
++import '../cex_finance/cex_index.dart';
++
+ class CVStakingLendingAdjustRatePage extends StatefulWidget {
+   const CVStakingLendingAdjustRatePage({
+     super.key,
+diff --git a/lib/cex_copy_trade/cex_ui/cex_copy_setting/cex_follow_senior_setting.dart b/lib/cex_copy_trade/cex_ui/cex_copy_setting/cex_follow_senior_setting.dart
+index 161feef41..64d2f040f 100644
+--- a/lib/cex_copy_trade/cex_ui/cex_copy_setting/cex_follow_senior_setting.dart
++++ b/lib/cex_copy_trade/cex_ui/cex_copy_setting/cex_follow_senior_setting.dart
+@@ -4,8 +4,6 @@ import 'package:flutter/services.dart';
+ import 'package:coinvex/cex_common/cex_basic_data_ext.dart';
+ import 'package:coinvex/cex_common/cex_string_extension.dart';
+ import 'package:coinvex/cex_spot_trade/cex_data/cex_copy_trade_prefs.dart';
+-import 'package:coinvex/copy_trade/ui/copy_setting/futures_cb_dialog.dart';
+-import 'package:coinvex/copy_trade/widget/copy_futures_symbol_select_alert.dart';
+ import 'package:coinvex/cex_extension/cex_color_extensions.dart';
+ import 'package:coinvex/cex_futures/cex_core/cex_coinvex_futures_core.dart';
+ import 'package:coinvex/main.dart';
+@@ -14,20 +12,16 @@ import 'package:coinvex/cex_widgets/cex_app_bar.dart';
+ import 'package:lifecycle/lifecycle.dart';
+ 
+ import 'package:coinvex/cex_apis/cex_config/cex_spot_market_config_repository.dart';
+-import 'package:coinvex/cex_apis/pigeon/AppHostApi.dart';
+-import 'package:coinvex/cex_biz/cex_settings/cex_colors_settings/cex_up_down_colors_settings.dart';
+ import 'package:coinvex/cex_common/cex_app_info_manager.dart';
+ import 'package:coinvex/cex_common/cex_constants/cex_str_constants.dart';
+ import 'package:coinvex/cex_futures/cex_core/cex_coinvex_futures_lever_model_provider.dart';
+ import 'package:coinvex/cex_futures/cex_dialog/cex_coinvex_futures_adjust_lever_dialog.dart';
+ import 'package:coinvex/cex_home_futures/cex_widgets/cex_coinvex_diamond_node_slisder.dart';
+-import 'package:coinvex/cex_spot_trade/cex_data/cex_copy_trade_prefs.dart';
+ import 'package:coinvex/cex_untils/cex_mmkv_util.dart';
+ import 'package:coinvex/cex_widgets/cex_item_choose_dialog.dart';
+ import 'package:coinvex/cex_widgets/cex_toggle.dart';
+ import 'package:coinvex/cex_copy_trade/cex_copy_trade_enum.dart';
+ import 'package:coinvex/cex_copy_trade/cex_model/cex_copy_trade_model.dart';
+-import '../../repository/copy_futures_repository.dart';
+ import 'package:coinvex/cex_spot_trade/cex_repository/cex_copy_repository.dart';
+ import 'package:coinvex/generated/jc_assets.dart';
+ 
+diff --git a/lib/cex_copy_trade/cex_ui/cex_leader/cex_copy_trade_current_order_page.dart b/lib/cex_copy_trade/cex_ui/cex_leader/cex_copy_trade_current_order_page.dart
+index a82c7f12c..a61d757ab 100644
+--- a/lib/cex_copy_trade/cex_ui/cex_leader/cex_copy_trade_current_order_page.dart
++++ b/lib/cex_copy_trade/cex_ui/cex_leader/cex_copy_trade_current_order_page.dart
+@@ -9,13 +9,9 @@ import 'package:coinvex/cex_common/cex_toast.dart';
+ import 'package:coinvex/cex_copy_trade/cex_copy_trade_enum.dart';
+ import 'package:coinvex/cex_spot_trade/cex_repository/cex_copy_repository.dart';
+ import 'package:coinvex/cex_copy_trade/cex_ui/cex_leader/cex_copy_trade_history_order_page.dart';
+-import 'package:coinvex/copy_trade/ui/leader/copy_trade_leader_performance_page.dart';
+ import 'package:coinvex/cex_copy_trade/cex_pages/cex_leader/cex_leader_main_page/cex_provider/cex_copy_trade_provider.dart';
+-import 'package:coinvex/copy_trade/ui/leader/widget/close_order_widget.dart';
+-import 'package:coinvex/copy_trade/ui/leader/widget/copy_trade_order_widget.dart';
+ import 'package:coinvex/cex_copy_trade/cex_ui/cex_leader/cex_widget/cex_copy_trade_share_widget.dart';
+ import 'package:coinvex/cex_copy_trade/cex_ui/cex_leader/cex_widget/cex_stop_follow_tips_widget.dart';
+-import 'package:coinvex/copy_trade/ui/leader/widget/stop_profit_loss_widget.dart';
+ import 'package:coinvex/cex_copy_trade/cex_widget/cex_symbol_choose_widget.dart';
+ import 'package:coinvex/cex_copy_trade/cex_utils/cex_copy_trade_utils.dart';
+ import 'package:coinvex/cex_theme/cex_typography.dart';
+diff --git a/lib/cex_dev_tool/cex_dev_tool_net_env.dart b/lib/cex_dev_tool/cex_dev_tool_net_env.dart
+index 25001fb0b..ca1d32eb1 100644
+--- a/lib/cex_dev_tool/cex_dev_tool_net_env.dart
++++ b/lib/cex_dev_tool/cex_dev_tool_net_env.dart
+@@ -60,7 +60,7 @@ class CV_JCDevToolState extends State<CVJCDevTool> {
+       showModal: false,
+       initialWidth: double.infinity,
+       initialHeight: availableHeight,
+-      position: CVPositionType.bottom,
++      position: PositionType.bottom,
+       drag: false,
+       body: Container(
+         decoration: BoxDecoration(
+diff --git a/lib/cex_dev_tool/cex_dev_tool_router_page.dart b/lib/cex_dev_tool/cex_dev_tool_router_page.dart
+index d5dc131a0..951bfe9f1 100644
+--- a/lib/cex_dev_tool/cex_dev_tool_router_page.dart
++++ b/lib/cex_dev_tool/cex_dev_tool_router_page.dart
+@@ -81,7 +81,7 @@ class CV_JCDevTestPageState extends State<CVJCDevTestPage> with TickerProviderSt
+       showModal: false,
+       initialWidth: double.infinity,
+       initialHeight: availableHeight,
+-      position: CVPositionType.bottom,
++      position: PositionType.bottom,
+       drag: false,
+       body: FadeTransition(
+         opacity: _fadeAnimation,
+diff --git a/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/api/on_chain_asset_api.dart b/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/api/on_chain_asset_api.dart
+index 0c0494344..44a2ca2e9 100644
+--- a/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/api/on_chain_asset_api.dart
++++ b/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/api/on_chain_asset_api.dart
+@@ -3,10 +3,10 @@
+ 
+ 
+ 
+-import 'package:coinvex/common/request/http_request.dart';
+-import 'package:coinvex/k_line/on_chain/tab_page/assets/model/asset_list_model.dart';
+-import 'package:coinvex/k_line/on_chain/tab_page/assets/model/asset_position_list_model.dart';
+ 
++import '../../../../../cex_common/cex_request/cex_http_request.dart';
++import '../model/asset_list_model.dart';
++import '../model/asset_position_list_model.dart';
+ 
+ class OnChainAssetApi {
+ 
+@@ -14,8 +14,7 @@ class OnChainAssetApi {
+   //获取资产列表的接口
+   static Future<List<AssetListModel>?> getAssetList() async {
+     try {
+-      final resultJson =
+-      await Request().get(path: '/cedefi/private/api/ex/asset/list',);
++      final resultJson = await CVRequest().get(path: '/cedefi/private/api/ex/asset/list');
+ 
+       if (resultJson is List) {
+         return resultJson.map((e) => AssetListModel.fromJson(e)).toList();
+@@ -29,9 +28,7 @@ class OnChainAssetApi {
+   //获取资产列表的接口
+   static Future<List<AssetPositionListModel>?> getAssetPositionList() async {
+     try {
+-      final resultJson =
+-      await Request().get(path: '/cedefi/private/api/ex/asset/positions/list',);
+-
++      final resultJson = await CVRequest().get(path: '/cedefi/private/api/ex/asset/positions/list',);
+       if (resultJson is List) {
+         return resultJson.map((e) => AssetPositionListModel.fromJson(e)).toList();
+       }
+diff --git a/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/model/asset_list_model.dart b/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/model/asset_list_model.dart
+index 7ffbfd324..057b4e62c 100644
+--- a/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/model/asset_list_model.dart
++++ b/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/model/asset_list_model.dart
+@@ -1,5 +1,5 @@
+ 
+-import 'package:coinvex/extension/json_extension.dart';
++import '../../../../../cex_extension/cex_json_extension.dart';
+ 
+ class AssetListModel {
+   String? symbol;//币种
+diff --git a/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/model/asset_position_list_model.dart b/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/model/asset_position_list_model.dart
+index 2697b8b7f..18e5519b9 100644
+--- a/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/model/asset_position_list_model.dart
++++ b/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/model/asset_position_list_model.dart
+@@ -1,5 +1,6 @@
+-import 'package:coinvex/extension/json_extension.dart';
+-import 'package:coinvex/extension/string_extension.dart';
++
++import '../../../../../cex_extension/cex_json_extension.dart';
++import '../../../../../cex_extension/cex_string_extension.dart';
+ 
+ class AssetPositionListModel {
+   String? symbol;//币种
+diff --git a/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/user_asset_controller.dart b/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/user_asset_controller.dart
+index fda75a1aa..36fcc38f4 100644
+--- a/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/user_asset_controller.dart
++++ b/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/user_asset_controller.dart
+@@ -1,12 +1,12 @@
+ 
+ 
+ 
++import 'package:get/get_state_manager/src/simple/get_controllers.dart';
+ 
+-import 'package:coinvex/common/common_export.dart';
+-import 'package:coinvex/k_line/on_chain/tab_page/assets/api/on_chain_asset_api.dart';
+-import 'package:coinvex/k_line/on_chain/tab_page/assets/model/asset_list_model.dart';
+-import 'package:coinvex/k_line/on_chain/tab_page/assets/model/asset_position_list_model.dart';
+-import 'package:coinvex/manager/user_info_manager.dart';
++import '../../../../cex_manager/cex_user_info_manager.dart';
++import 'api/on_chain_asset_api.dart';
++import 'model/asset_list_model.dart';
++import 'model/asset_position_list_model.dart';
+ 
+ class UserAssetController extends GetxController {
+ 
+@@ -16,7 +16,7 @@ class UserAssetController extends GetxController {
+ 
+   
+   Future<void> getUserAsset() async {
+-    if (UserInfoManager().isLogin()) {
++    if (CVUserInfoManager().isLogin()) {
+       List<AssetListModel>? result = await OnChainAssetApi.getAssetList();
+ 
+       assetList.clear();
+@@ -31,7 +31,7 @@ class UserAssetController extends GetxController {
+   }
+ 
+   Future<void> getUserAssetPosition() async {
+-    if (UserInfoManager().isLogin()) {
++    if (CVUserInfoManager().isLogin()) {
+       List<AssetPositionListModel>? result = await OnChainAssetApi.getAssetPositionList();
+ 
+       assetPositionList.clear();
+diff --git a/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/user_asset_widget.dart b/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/user_asset_widget.dart
+index 04a8c51bf..f7c2ae18c 100644
+--- a/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/user_asset_widget.dart
++++ b/lib/cex_k_line/cex_on_chain/cex_tab_page/assets/user_asset_widget.dart
+@@ -1,12 +1,15 @@
+-import 'package:coinvex/common/common_export.dart';
+-import 'package:coinvex/extension/string_extension.dart';
+-import 'package:coinvex/k_line/on_chain/controller/on_chain_k_line_controller.dart';
+-import 'package:coinvex/k_line/on_chain/tab_page/assets/model/asset_list_model.dart';
+-import 'package:coinvex/k_line/on_chain/tab_page/assets/model/asset_position_list_model.dart';
+-import 'package:coinvex/k_line/on_chain/tab_page/assets/user_asset_controller.dart';
+-import 'package:coinvex/market/module/quota_on_chain/data/coinvex_on_chain_risk_notice_manager.dart';
+-import 'package:coinvex/market/module/quota_on_chain/on_chain_tracker.dart';
+-import 'package:coinvex/widgets/on_chain_symbol_avatar_widget.dart';
++
++
++import 'package:coinvex/cex_k_line/cex_on_chain/cex_tab_page/assets/user_asset_controller.dart';
++
++import '../../../../cex_common/cex_common_export.dart';
++import '../../../../cex_extension/cex_string_extension.dart';
++import '../../../../cex_market/cex_module/cex_quota_on_chain/cex_data/cex_coinvex_on_chain_risk_notice_manager.dart';
++import '../../../../cex_market/cex_module/cex_quota_on_chain/cex_on_chain_tracker.dart';
++import '../../../../cex_widgets/cex_on_chain_symbol_avatar_widget.dart';
++import '../../cex_controller/cex_on_chain_k_line_controller.dart';
++import 'model/asset_list_model.dart';
++import 'model/asset_position_list_model.dart';
+ 
+ class UserAssetWidget extends StatefulWidget {
+   @override
+@@ -16,7 +19,7 @@ class UserAssetWidget extends StatefulWidget {
+ class _UserAssetWidgetState extends State<UserAssetWidget>
+     with AutomaticKeepAliveClientMixin {
+   late UserAssetController assetController;
+-  OnChainKLineController klineController = Get.find<OnChainKLineController>();
++  CVOnChainKLineController klineController = Get.find<CVOnChainKLineController>();
+ 
+   @override
+   void initState() {
+@@ -73,7 +76,7 @@ class _UserAssetWidgetState extends State<UserAssetWidget>
+         header,
+         style: context.font15().copyWith(
+             color: context.jcColors().textSecondary,
+-            fontWeight: FontWeightXT.w500),
++            fontWeight: CVFontWeightXT.w500),
+       ),
+     );
+   }
+@@ -81,10 +84,10 @@ class _UserAssetWidgetState extends State<UserAssetWidget>
+   /// 切换币种
+   void jumpToChainKline(AssetPositionListModel position) {
+     if (position.isDeleted == true) {
+-      OnChainRiskNoticeManager.showDeletedToast(context: context);
++      CVOnChainRiskNoticeManager.showDeletedToast(context: context);
+       return;
+     }
+-    OnChainTracker.trackButtonClick(
++    CVOnChainTracker.trackButtonClick(
+       'OnChainK线页点击持仓',
+       screenName: 'k线页面',
+       extraData: {
+@@ -123,7 +126,7 @@ class _UserAssetWidgetState extends State<UserAssetWidget>
+           children: [
+             Padding(
+               padding: EdgeInsets.only(top: 5),
+-              child: OnChainSymbolAvatarWidget(
++              child: CVOnChainSymbolAvatarWidget(
+                 name: position.symbol ?? '',
+                 chainName: position.chainName ?? '',
+                 symbolImage: position.imageUrl,
+@@ -150,7 +153,7 @@ class _UserAssetWidgetState extends State<UserAssetWidget>
+                             position.symbol ?? '',
+                             style: context.font14().copyWith(
+                                 color: context.jcColors().textPrimary,
+-                                fontWeight: FontWeightXT.w500),
++                                fontWeight: CVFontWeightXT.w500),
+                           ),
+                           SizedBox(
+                             height: 4,
+@@ -159,7 +162,7 @@ class _UserAssetWidgetState extends State<UserAssetWidget>
+                             position.name ?? '',
+                             style: context.font11().copyWith(
+                                 color: context.jcColors().textTertiary,
+-                                fontWeight: FontWeightXT.w500),
++                                fontWeight: CVFontWeightXT.w500),
+                           ),
+                         ],
+                       ),
+@@ -170,7 +173,7 @@ class _UserAssetWidgetState extends State<UserAssetWidget>
+                             position.getAmount,
+                             style: context.font14().copyWith(
+                                 color: context.jcColors().textPrimary,
+-                                fontWeight: FontWeightXT.w500),
++                                fontWeight: CVFontWeightXT.w500),
+                           ),
+                           SizedBox(
+                             height: 4,
+@@ -179,7 +182,7 @@ class _UserAssetWidgetState extends State<UserAssetWidget>
+                             position.getValueInUsd,
+                             style: context.font11().copyWith(
+                                 color: context.jcColors().textTertiary,
+-                                fontWeight: FontWeightXT.w500),
++                                fontWeight: CVFontWeightXT.w500),
+                           ),
+                         ],
+                       ),
+@@ -283,7 +286,7 @@ class _UserAssetWidgetState extends State<UserAssetWidget>
+                     asset.symbol ?? '',
+                     style: context.font14().copyWith(
+                         color: context.jcColors().textPrimary,
+-                        fontWeight: FontWeightXT.w500),
++                        fontWeight: CVFontWeightXT.w500),
+                   ),
+                   SizedBox(
+                     height: 4,
+@@ -292,7 +295,7 @@ class _UserAssetWidgetState extends State<UserAssetWidget>
+                     asset.name ?? '',
+                     style: context.font11().copyWith(
+                         color: context.jcColors().textTertiary,
+-                        fontWeight: FontWeightXT.w500),
++                        fontWeight: CVFontWeightXT.w500),
+                   ),
+                 ],
+               ),
+@@ -305,7 +308,7 @@ class _UserAssetWidgetState extends State<UserAssetWidget>
+                 asset.totalAmount?.onChainQuantityFormat(showK: false) ?? '--',
+                 style: context.font14().copyWith(
+                     color: context.jcColors().textPrimary,
+-                    fontWeight: FontWeightXT.w500),
++                    fontWeight: CVFontWeightXT.w500),
+               ),
+             ],
+           ),
+@@ -326,13 +329,13 @@ class _UserAssetWidgetState extends State<UserAssetWidget>
+           label,
+           style: context.font11().copyWith(
+               color: context.jcColors().textSecondary,
+-              fontWeight: FontWeightXT.w400),
++              fontWeight: CVFontWeightXT.w400),
+         ),
+         Text(
+           content,
+           style: context.font13().copyWith(
+               color: context.jcColors().textSecondary,
+-              fontWeight: FontWeightXT.w400),
++              fontWeight: CVFontWeightXT.w400),
+         ),
+       ],
+     );
+diff --git a/lib/cex_pay/cex_p2p/cex_widget/cex_amount_screen_widget.dart b/lib/cex_pay/cex_p2p/cex_widget/cex_amount_screen_widget.dart
+index 7dc952ee3..7784ad144 100644
+--- a/lib/cex_pay/cex_p2p/cex_widget/cex_amount_screen_widget.dart
++++ b/lib/cex_pay/cex_p2p/cex_widget/cex_amount_screen_widget.dart
+@@ -1,11 +1,9 @@
+ import 'package:coinvex/cex_common/cex_common_export.dart';
+-import 'package:coinvex/cex_widgets/cex_dialogs/cex_common_dialog_header_widget.dart';
+-
+-import 'package:coinvex/cex_futures/cex_core/cex_coinvex_futures_core.dart';
+-import 'package:coinvex/cex_web3_wallet/cex_widget/cex_security_center/cex_softnote_textfield_widget.dart';
+ import 'package:coinvex/cex_widgets/cex_measure_size.dart';
+ import 'package:coinvex/cex_pay/cex_p2p/cex_p2p_enum.dart';
+ import 'package:coinvex/cex_pay/cex_p2p/cex_utils/cex_p2p_utils.dart';
++import '../../../cex_softnote/cex_widget/cex_softnote_textfield_widget.dart';
++
+ 
+ /// 显示更多金额弹框
+ void showP2pAmountWidget(
+diff --git a/lib/cex_pay/cex_pay/cex_widget/cexpay_transfer_user_widget.dart b/lib/cex_pay/cex_pay/cex_widget/cexpay_transfer_user_widget.dart
+index 145e7d0f0..bd372860a 100644
+--- a/lib/cex_pay/cex_pay/cex_widget/cexpay_transfer_user_widget.dart
++++ b/lib/cex_pay/cex_pay/cex_widget/cexpay_transfer_user_widget.dart
+@@ -11,7 +11,6 @@ import 'package:coinvex/cex_common/cex_common_export.dart';
+ import 'package:coinvex/cex_extension/cex_color_extensions.dart';
+ import 'package:coinvex/cex_futures/cex_core/cex_coinvex_futures_core.dart';
+ import 'package:coinvex/cex_softnote/cex_widget/cex_softnote_autotextfield_widget.dart';
+-import 'package:coinvex/cex_softnote/cex_widget/cex_softnote_textfield_widget.dart';
+ import 'package:coinvex/generated/jc_assets.dart';
+ 
+ import 'package:coinvex/cex_biz/cex_country_code/cex_model/cex_country_code_model.dart';
+diff --git a/lib/cex_untils/cex_image_download_util.dart b/lib/cex_untils/cex_image_download_util.dart
+index 8f5a1aa71..dbaf9d576 100644
+--- a/lib/cex_untils/cex_image_download_util.dart
++++ b/lib/cex_untils/cex_image_download_util.dart
+@@ -3,13 +3,11 @@ import 'dart:typed_data';
+ import 'dart:convert';
+ import 'package:dio/dio.dart';
+ import 'package:saver_gallery/saver_gallery.dart';
+-
+ import 'package:coinvex/cex_common/cex_common_export.dart';
+-import 'package:coinvex/cex_common/cex_toast.dart';
+ 
+ class CVImageSaverService {
+   /// 保存Base64图片到相册
+-  static Future<CVSaveResult> saveBase64Image(
++  static Future<SaveResult> saveBase64Image(
+       String base64String, {
+         String? customFileName,
+         int quality = 100,
+@@ -23,7 +21,7 @@ class CVImageSaverService {
+       try {
+         imageBytes = base64Decode(cleanBase64);
+       } catch (e) {
+-        return CVSaveResult(false, 'Base64解码失败: $e');
++        return SaveResult(false, 'Base64解码失败: $e');
+       }
+ 
+       String fileName = customFileName ??
+@@ -37,7 +35,7 @@ class CVImageSaverService {
+         androidExistNotSave: androidExistNotSave,
+       );
+     } catch (e) {
+-      return CVSaveResult(false, '保存失败: $e');
++      return SaveResult(false, '保存失败: $e');
+     }
+   }
+ 
+@@ -106,7 +104,7 @@ class CVImageSaverService {
+   }
+ 
+   /// 保存网络图片
+-  static Future<CVSaveResult> saveNetworkImage(
++  static Future<SaveResult> saveNetworkImage(
+       String imageUrl, {
+         String? customFileName,
+         int quality = 100,
+@@ -131,12 +129,12 @@ class CVImageSaverService {
+         androidExistNotSave: androidExistNotSave,
+       );
+     } catch (e) {
+-      return CVSaveResult(false, '下载保存失败: $e');
++      return SaveResult(false, '下载保存失败: $e');
+     }
+   }
+ 
+   /// 保存文件到相册
+-  static Future<CVSaveResult> saveImageFile(
++  static Future<SaveResult> saveImageFile(
+       File imageFile, {
+         String? customFileName,
+         String androidRelativePath = "Pictures",
+@@ -144,7 +142,7 @@ class CVImageSaverService {
+       }) async {
+     try {
+       if (!await imageFile.exists()) {
+-        return CVSaveResult(false, '文件不存在');
++        return SaveResult(false, '文件不存在');
+       }
+ 
+       String fileName = customFileName ??
+@@ -157,7 +155,7 @@ class CVImageSaverService {
+         androidExistNotSave: androidExistNotSave,
+       );
+     } catch (e) {
+-      return CVSaveResult(false, '保存文件失败: $e');
++      return SaveResult(false, '保存文件失败: $e');
+     }
+   }
+ }
+\ No newline at end of file
+diff --git a/lib/cex_web3_wallet/cex_controller/cex_web3_wallets_import_controller.dart b/lib/cex_web3_wallet/cex_controller/cex_web3_wallets_import_controller.dart
+index 3df4481e7..7f48c2cf1 100644
+--- a/lib/cex_web3_wallet/cex_controller/cex_web3_wallets_import_controller.dart
++++ b/lib/cex_web3_wallet/cex_controller/cex_web3_wallets_import_controller.dart
+@@ -7,9 +7,7 @@ import 'package:coinvex/cex_web3_wallet/cex_util/cex_utils.dart';
+ import 'package:coinvex/cex_web3_wallet/cex_widget/cex_import_private_key_by_chain_widget.dart';
+ import 'package:get/get.dart';
+ import 'package:wallet_core/plugin/wallet_core.g.dart';
+-
+ import 'package:coinvex/cex_Routers.dart';
+-import 'package:coinvex/cex_biz/cex_web3_assets/cex_web3_module/cex_select_create_wallet_type_dialog.dart';
+ import 'package:coinvex/cex_common/cex_common_export.dart';
+ import 'package:coinvex/cex_widgets/cex_loading.dart';
+ import 'package:coinvex/cex_web3_wallet/cex_model/chain_info.dart';
+@@ -76,7 +74,7 @@ class CVWeb3WalletsImportController extends CVBaseController {
+     } else {
+       WalletEntity? walletData;
+       //这里需要判断私钥格式
+-      CVWallet? wallet;
++      Wallet? wallet;
+       if (isValidateSolPrivateKey(value)) {
+         wallet = await WalletCoreApi().importWalletByPrivateKey("solana", value);
+         walletData = await CVDao.ins.wallet.getSolWalletsByAddress(wallet.address);
+diff --git a/lib/cex_web3_wallet/cex_model/cex_chain_info.g.dart b/lib/cex_web3_wallet/cex_model/cex_chain_info.g.dart
+index f3c0a90d5..ca20a66d5 100644
+--- a/lib/cex_web3_wallet/cex_model/cex_chain_info.g.dart
++++ b/lib/cex_web3_wallet/cex_model/cex_chain_info.g.dart
+@@ -46,7 +46,7 @@ Map<String, dynamic> _$ChainInfoToJson(ChainInfo instance) => <String, dynamic>{
+     };
+ 
+ const _$ChainTypeEnumMap = {
+-  ChainType.evm: 'evm',
+-  ChainType.sol: 'sol',
+-  ChainType.tron: 'tron',
++  CVChainType.evm: 'evm',
++  CVChainType.sol: 'sol',
++  CVChainType.tron: 'tron',
+ };
+diff --git a/lib/cex_web3_wallet/cex_service/cex_web3_account_service.dart b/lib/cex_web3_wallet/cex_service/cex_web3_account_service.dart
+index b8fbcfe0c..e0fd940fc 100644
+--- a/lib/cex_web3_wallet/cex_service/cex_web3_account_service.dart
++++ b/lib/cex_web3_wallet/cex_service/cex_web3_account_service.dart
+@@ -199,8 +199,8 @@ class CVWeb3AccountService with CVWeb3AccountBiometric {
+       var walletData = dataList.first;
+       var mnemonic = await getMnemonic(pwd: pwd, userId: userId);
+       var curAccount = account;
+-      CVWallet? solWallet = await WalletCoreApi().createWalletByAccount("solana", mnemonic, curAccount);
+-      CVWallet? tronWallet = await WalletCoreApi().createWalletByAccount("tron", mnemonic, curAccount);
++      Wallet? solWallet = await WalletCoreApi().createWalletByAccount("solana", mnemonic, curAccount);
++      Wallet? tronWallet = await WalletCoreApi().createWalletByAccount("tron", mnemonic, curAccount);
+ 
+       var solAddress = solWallet.address;
+       var tronAddress = tronWallet.address;
+@@ -249,9 +249,9 @@ class CVWeb3AccountService with CVWeb3AccountBiometric {
+     if (data != null) {
+       var mnemonic = await getMnemonic(pwd: pwd, userId: data.userId);
+       var curAccount = account ?? data.account + 1;
+-      CVWallet? wallet = await WalletCoreApi().createWalletByAccount("evm", mnemonic, curAccount);
+-      CVWallet? solWallet = await WalletCoreApi().createWalletByAccount("solana", mnemonic, curAccount);
+-      CVWallet? tronWallet = await WalletCoreApi().createWalletByAccount("tron", mnemonic, curAccount);
++      Wallet? wallet = await WalletCoreApi().createWalletByAccount("evm", mnemonic, curAccount);
++      Wallet? solWallet = await WalletCoreApi().createWalletByAccount("solana", mnemonic, curAccount);
++      Wallet? tronWallet = await WalletCoreApi().createWalletByAccount("tron", mnemonic, curAccount);
+ 
+       var address = wallet.address.toLowerCase();
+       var solAddress = solWallet.address;
+@@ -330,9 +330,9 @@ class CVWeb3AccountService with CVWeb3AccountBiometric {
+   /*添加新用户*/
+   Future<bool> addUser(bool isCreate, String pwd,
+       {String? mnemonic, String? privateKey, String? walletName, CVChainType importType = CVChainType.evm, bool? isVault = false}) async {
+-    CVWallet? wallet;
+-    CVWallet? solWallet;
+-    CVWallet? tronWallet;
++    Wallet? wallet;
++    Wallet? solWallet;
++    Wallet? tronWallet;
+     bool needUpdateMnemonicIndex = true;
+     bool isImportWalletByPrivateKey = false;
+     if (isCreate) {
+diff --git a/lib/cex_web3_wallet/cex_widget/cex_import_private_key_by_chain_widget.dart b/lib/cex_web3_wallet/cex_widget/cex_import_private_key_by_chain_widget.dart
+index 6c4319c67..e23e1f306 100644
+--- a/lib/cex_web3_wallet/cex_widget/cex_import_private_key_by_chain_widget.dart
++++ b/lib/cex_web3_wallet/cex_widget/cex_import_private_key_by_chain_widget.dart
+@@ -89,7 +89,7 @@ class CVImportPriKeyByChainWidget extends StatelessWidget {
+     var importType = importController.importType.value;
+     WalletEntity? walletData;
+     //这里需要判断私钥格式
+-    CVWallet? wallet;
++    Wallet? wallet;
+     switch (importType) {
+       case CVImportChainType.evm:
+         {
+diff --git a/lib/cex_web3_wallet/webview/controller/dapp_controller.dart b/lib/cex_web3_wallet/webview/controller/dapp_controller.dart
+index aa1d859ef..e55ecaccf 100644
+--- a/lib/cex_web3_wallet/webview/controller/dapp_controller.dart
++++ b/lib/cex_web3_wallet/webview/controller/dapp_controller.dart
+@@ -35,8 +35,8 @@ import 'package:coinvex/cex_web3_wallet/cex_models/cex_dapp_has_collect_model
+ import 'package:coinvex/cex_web3_wallet/cex_models/cex_dapp_type_select.dart';
+ import 'package:coinvex/cex_web3_wallet/cex_util/cex_limited_list.dart';
+ import 'package:coinvex/cex_web3_wallet/webview/js_bridge/solana_dapp_bridge_impl.dart';
+-part 'cex_dapp_inject.dart';
+-part 'cex_dapp_navigate.dart';
++part 'dapp_inject.dart';
++part 'dapp_navigate.dart';
+ 
+ class DappController extends CVBaseController with _DappInject, _DappNavigate {
+   DappController() {}
+diff --git a/lib/cex_widgets/slider_button/slider_button.dart b/lib/cex_widgets/slider_button/slider_button.dart
+index 1855e7023..b8bd98eb7 100644
+--- a/lib/cex_widgets/slider_button/slider_button.dart
++++ b/lib/cex_widgets/slider_button/slider_button.dart
+@@ -1,8 +1,10 @@
+ import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';
+-import 'package:coinvex/common/common_export.dart';
+-import 'package:coinvex/extension/color_extensions.dart';
++import 'package:flutter_svg/svg.dart';
++
+ import 'package:lottie/lottie.dart';
++import '../../cex_common/cex_context_extension.dart';
++import '../../cex_theme/cex_typography.dart';
+ import '../../generated/jc_assets.dart';
+ import 'src/action_slider_widget.dart';
+ 
+-- 
+2.46.0
+

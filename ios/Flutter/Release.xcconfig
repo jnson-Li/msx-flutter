@@ -1,0 +1,2 @@
+#include? "Pods/Target Support Files/Pods-MSX/Pods-MSX.release.xcconfig"
+#include "Generated.xcconfig"

@@ -1,0 +1,22 @@
+import 'package:k_chart/entity/obv_entity.dart';
+import 'package:k_chart/entity/stoch_rsi_entity.dart';
+
+import 'candle_entity.dart';
+import 'kdj_entity.dart';
+import 'macd_entity.dart';
+import 'rsi_entity.dart';
+import 'rw_entity.dart';
+import 'volume_entity.dart';
+import 'cci_entity.dart';
+
+class KEntity
+    with
+        CandleEntity,
+        VolumeEntity,
+        KDJEntity,
+        RSIEntity,
+        WREntity,
+        CCIEntity,
+        OBVEntity,
+        StochRSIEntity,
+        MACDEntity {}

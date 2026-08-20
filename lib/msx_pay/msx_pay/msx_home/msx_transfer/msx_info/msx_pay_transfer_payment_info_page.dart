@@ -1,0 +1,468 @@
+import 'package:auto_size_text/auto_size_text.dart';
+import 'package:flutter/services.dart';
+import 'package:msx/msx_apis/msx_pay/msx_pay_respository.dart';
+import 'package:msx/msx_common/msx_basic_extension.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_pay/msx_pay/msx_home/msx_pay_home_controller.dart';
+import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_transaction.dart';
+import 'package:msx/msx_pay/msx_pay/msx_home/msx_transfer/msx_arg/msx_pay_transfer_arg.dart';
+import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
+import 'package:msx/msx_widgets/msx_app_bar.dart';
+
+class MSXPayTransferPaymentInfoPage extends StatefulWidget {
+  final MSXPayTransactionRecordInfoArgs? args;
+
+  const MSXPayTransferPaymentInfoPage({Key? key, this.args}) : super(key: key);
+
+  @override
+  State<MSXPayTransferPaymentInfoPage> createState() => MSX_JuPayTransferPaymentInfoPageState();
+}
+
+class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentInfoPage> {
+  late MSXPayHomeController payHomeController;
+  final networkRepository = MSXPayRepository();
+  late MSXPayTransactionModel? _transaction;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    _setup();
+    super.initState();
+    _transaction = widget.args?.transaction;
+    if (_transaction?.status == 1) {
+      fetchHistoryDetail();
+    } else {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _setup() {
+    if (Get.isRegistered<MSXPayHomeController>()) {
+      payHomeController = Get.find<MSXPayHomeController>();
+    } else {
+      payHomeController = Get.put<MSXPayHomeController>(MSXPayHomeController());
+    }
+  }
+
+  void fetchHistoryDetail() async {
+    //is handling update status
+    if (_transaction?.txId != null && _transaction?.status == 1) {
+      final result = await networkRepository.fetchHistoryDetail(_transaction!.txId!);
+      if (result != null) {
+        if (widget.args?.transaction != null) widget.args?.transaction.status = result.status;
+        _transaction = result;
+        payHomeController.pullDownRequestData();
+      }
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double totalWidth = MediaQuery.of(context).size.width - 40 - 10;
+    final double rightItemWidth = totalWidth * 0.7;
+    final double leftItemWidth = totalWidth * 0.3;
+
+    return Scaffold(
+      appBar: MSXJCAppBar(
+        title:
+            '${_getTransactionDirectionText(context, _transaction ?? MSXPayTransactionModel(), payHomeController.userInfoModel?.userId ?? -1)}${context.l10n().jupay_detail}',
+        onWillPop: () {
+          if (widget.args?.isBackHome ?? false) {
+            context.popUntil(MSXPayRouterManifest.juPayHome);
+            return false;
+          }
+          return true;
+        },
+      ),
+      body: _isLoading
+          ? MSX_TransactionDetailShimmer()
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: 40,
+                ),
+                Container(
+                  child: AutoSizeText(
+                    "${_getFormattedAmount(_transaction, payHomeController.userInfoModel?.userId ?? -1)} ${_transaction?.currency?.toUpperCase() ?? ''}",
+                    style: context.font30().copyWith(
+                        color: context.cvColors().textFirst,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 44),
+                    maxLines: 1,
+                    maxFontSize: 44,
+                  ),
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
+                  alignment: Alignment.center,
+                ),
+                // SizedBox(
+                //   height: 31,
+                //   child: Row(
+                //       mainAxisAlignment: MainAxisAlignment.center,
+                //       children: [
+                //         Text(
+                //           _getFormattedAmount(_transaction,
+                //               payHomeController.userInfoModel?.userId ?? -1),
+                //           style: context.font30().copyWith(
+                //                 color: context.cvColors().textFirst,
+                //                 fontWeight: MSXFontWeightXT.bold,
+                //               ),
+                //         ),
+                //         const SizedBox(width: 8),
+                //         SizedBox(
+                //           width: 81,
+                //           child: Text(
+                //             _transaction?.currency?.toUpperCase() ?? '',
+                //             style: context.font30().copyWith(
+                //                   color: context.cvColors().textFirst,
+                //                   fontWeight: MSXFontWeightXT.bold,
+                //                 ),
+                //           ),
+                //         ),
+                //       ]),
+                // ),
+                SizedBox(height: MSXUIConstants.px_52),
+                Padding(
+                  padding: EdgeInsets.only(left: MSXUIConstants.px_20, right: MSXUIConstants.px_20),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start, // 支持多行文本顶部对齐
+                        children: [
+                          SizedBox(
+                            width: leftItemWidth,
+                            child: Text(
+                              context.l10n().jupay_date,
+                              style: context.font14().copyWith(
+                                  color: context.cvColors().textSecond,
+                                  fontWeight: FontWeight.w400),
+                              softWrap: true,
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          SizedBox(
+                            width: rightItemWidth,
+                            child: Text(
+                              textAlign: TextAlign.end,
+                              '${_transaction?.createTime?.formatAsDateTime()}',
+                              style: context.font14().copyWith(
+                                  color: context.cvColors().textFirst,
+                                  fontWeight: FontWeight.w500),
+                              softWrap: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start, // 支持多行文本顶部对齐
+                        children: [
+                          SizedBox(
+                            width: leftItemWidth,
+                            child: Text(
+                              context.l10n().ju_pay_order_no,
+                              style: context.font14().copyWith(
+                                  color: context.cvColors().textSecond,
+                                  fontWeight: FontWeight.w400),
+                              softWrap: true,
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          SizedBox(
+                            width: rightItemWidth - 26,
+                            child: Text(
+                              textAlign: TextAlign.end,
+                              '${_transaction?.txId}',
+                              style: context.font14().copyWith(
+                                  color: context.cvColors().textFirst,
+                                  fontWeight: FontWeight.w500),
+                              softWrap: true,
+                            ),
+                          ),
+                          SizedBox(width: 5),
+                          InkWell(
+                              onTap: () {
+                                Clipboard.setData(ClipboardData(text: _transaction?.txId ?? ''));
+                                XCMToast.success(context.l10n().copy_success);
+                                // childClickCallBack?.call();
+                              },
+                              child: SvgPicture.asset(
+                                  context.asset(MsximageAsset.assetSvgMsxUserCopyIcon, noDark: true),
+                                  width: 16,
+                                  height: 16,
+                                  colorFilter: ColorFilter.mode(
+                                    context.cvColors().textSecond,
+                                    BlendMode.srcIn,
+                                  )))
+                        ],
+                      ),
+                      SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start, // 支持多行文本顶部对齐
+                        children: [
+                          SizedBox(
+                            width: leftItemWidth,
+                            child: Text(
+                              context.l10n().jupay_type,
+                              style: context.font14().copyWith(
+                                  color: context.cvColors().textSecond,
+                                  fontWeight: FontWeight.w400),
+                              softWrap: true,
+                            ),
+                          ),
+                          SizedBox(width: 10), // 中间留点间距
+                          SizedBox(
+                            width: rightItemWidth,
+                            child: Text(
+                              textAlign: TextAlign.end,
+                              '${_getTransactionDirectionText(context, _transaction ?? MSXPayTransactionModel(), payHomeController.userInfoModel?.userId ?? -1)}',
+                              style: context.font14().copyWith(
+                                  color: context.cvColors().textFirst,
+                                  fontWeight: FontWeight.w500),
+                              softWrap: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start, // 支持多行文本顶部对齐
+                        children: [
+                          SizedBox(
+                            width: leftItemWidth,
+                            child: Text(
+                              context.l10n().jupay_recipient,
+                              style: context.font14().copyWith(
+                                  color: context.cvColors().textSecond,
+                                  fontWeight: FontWeight.w400),
+                              softWrap: true,
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          SizedBox(
+                            width: rightItemWidth,
+                            child: Text(
+                              textAlign: TextAlign.end,
+                              '${_transaction?.payeeName ?? ''}',
+                              style: context.font14().copyWith(
+                                  color: context.cvColors().textFirst,
+                                  fontWeight: FontWeight.w500),
+                              softWrap: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                )
+              ],
+            ),
+    );
+  }
+}
+
+String _getTransactionDirectionText(
+    BuildContext context, MSXPayTransactionModel tx, int currentUserId) {
+  //payer 付款人 payee收款人
+  final isCurrentUserPayer = tx.payerId == currentUserId;
+  final isCurrentUserPayee = tx.payeeId == currentUserId;
+
+  switch (tx.txType) {
+    case 1: // 扫码付款
+      return isCurrentUserPayer ? context.l10n().jupay_pay : context.l10n().jupay_receipt;
+
+    case 2: // 扫码收款
+      return isCurrentUserPayee ? context.l10n().jupay_receipt : context.l10n().jupay_pay;
+
+    case 3: // 转账
+      return isCurrentUserPayer ? context.l10n().jupay_transfer : context.l10n().jupay_transfer;
+
+    case 4: // 充值
+      return '';
+
+    case 5: // 理财申购
+      return '';
+
+    case 6: // 理财赎回
+      return '';
+    case 9: //扫码付款
+      return context.l10n().jupay_pay;
+
+    default:
+      return '';
+  }
+}
+
+class MSXItemRowText extends StatelessWidget {
+  final String leftText;
+  final String rightText;
+  final double removedSpace;
+
+  MSXItemRowText({
+    Key? key,
+    required this.leftText,
+    required this.rightText,
+    this.removedSpace = 80,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    // 计算宽度
+    final double totalWidth = MediaQuery.of(context).size.width - removedSpace;
+    final double itemWidth = totalWidth * 0.5;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 0), // 左右 40，共减 80
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start, // 支持多行文本顶部对齐
+        children: [
+          SizedBox(
+            width: itemWidth,
+            child: Text(
+              leftText,
+              style: context
+                  .font14()
+                  .copyWith(color: context.cvColors().textSecond, fontWeight: FontWeight.w400),
+              softWrap: true,
+            ),
+          ),
+          SizedBox(width: 10), // 中间留点间距
+          SizedBox(
+            width: itemWidth,
+            child: Text(
+              textAlign: TextAlign.end,
+              rightText,
+              style: context.font14().copyWith(
+                    color: context.cvColors().textFirst,
+                    fontWeight: FontWeight.w500,
+                  ),
+              softWrap: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class MSX_TransactionDetailShimmer extends StatelessWidget {
+  const MSX_TransactionDetailShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    const padding = 20.0;
+
+    Widget shimmerBox({double height = 16, double width = 100, BorderRadius? radius}) {
+      return Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          borderRadius: radius ?? BorderRadius.circular(4),
+        ),
+      ).intoShimmer(context);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 40),
+        Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              shimmerBox(height: 30, width: 200),
+              const SizedBox(width: 8),
+              shimmerBox(height: 30, width: 60),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        shimmerBox(height: 20, width: 120),
+        const SizedBox(height: 32),
+        Divider(),
+        const SizedBox(height: 20),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: padding),
+          child: Column(
+            children: [
+              shimmerBox(height: 20, width: 120),
+              const SizedBox(height: 12),
+              ...List.generate(6, (index) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      shimmerBox(width: 80),
+                      shimmerBox(width: screenWidth - 2 * padding - 100),
+                    ],
+                  ),
+                );
+              }),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  shimmerBox(width: 80),
+                  Row(
+                    children: [
+                      shimmerBox(width: screenWidth - 2 * padding - 100 - 26),
+                      const SizedBox(width: 10),
+                      shimmerBox(width: 16, height: 16, radius: BorderRadius.circular(4)),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+String _getFormattedAmount(MSXPayTransactionModel? tx, int currentUserId) {
+  if (tx == null) {
+    return '';
+  }
+  final amountStr = tx.amountStr;
+  final isIn = () {
+    switch (tx.txType) {
+      case 1: // 扫码付款
+      case 3: // 转账
+        return tx.payeeId == currentUserId;
+
+      case 2: // 扫码收款
+        return tx.payeeId == currentUserId;
+
+      case 4: // 充值
+      case 6: // 理财赎回
+        return true;
+
+      case 5: // 理财申购
+        return false;
+      case 9: // 扫码支付
+        return false;
+
+      default:
+        return false;
+    }
+  }();
+
+  return '${isIn ? '+' : '-'}$amountStr';
+}

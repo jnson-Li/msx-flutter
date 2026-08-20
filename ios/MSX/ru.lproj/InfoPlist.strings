@@ -1,0 +1,16 @@
+/* 
+  InfoPlist.strings
+  JC
+
+  Created by jc on 2022/1/6.
+  Copyright © 2022 dz. All rights reserved.
+*/
+
+{
+    "NSCameraUsageDescription" = "Разрешите доступ к камере для записи видео верификации и считывания QR-кодов";
+    "NSFaceIDUsageDescription" = "Используйте Face ID для быстрого входа без ввода пароля каждый раз";
+    "NSMicrophoneUsageDescription" = "Разрешите доступ к микрофону для записи верификации и голосовых звонков";
+    "NSPhotoLibraryAddUsageDescription" = "Сохраняйте изображения и скриншоты в вашу библиотеку фотографий";
+    "NSPhotoLibraryUsageDescription" = "Выбирайте фото из библиотеки для загрузки QR-кодов или документов верификации";
+    "NSLocationWhenInUseUsageDescription" = "Ваше местоположение используется для завершения верификации личности";
+}

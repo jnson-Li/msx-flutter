@@ -1,0 +1,209 @@
+import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
+
+import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
+import 'package:msx/msx_apis/msx_settings/msx_user_setting_repository.dart';
+import 'package:msx/msx_upgrade/msx_localization_utils.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+
+class MSXLanguageUtils {
+
+  static bool? isUpdateLanguage;
+
+  /// 获取 api接口 header 语言标识
+  /// headers[lang] = "zh"
+  static String getHttpApiLanguageCode(String language) {
+    if (language.isEmpty) {
+      return "en";
+    }
+
+    switch (language) {
+      case "zh_CN":
+        return "cn";
+      case "zh_TW":
+        return "hk";
+      default:
+        return language;
+    }
+  }
+
+  static String getApiLanuageToLocalLanguage(String apiLanguageCode) {
+    if (apiLanguageCode.isEmpty) {
+      return "en";
+    }
+
+    switch (apiLanguageCode) {
+      case "cn":
+        return "zh_CN";
+      case "hk":
+        return "zh_TW";
+      default:
+        return apiLanguageCode;
+    }
+  }
+
+  /// 获取[language]对应的 zendesk 语言标识
+  static String getZendeskLanguageCode(String language) {
+    if (language.isEmpty) {
+      return 'en-001';
+    }
+    switch (language) {
+      // case 'id':
+      //   return 'id-id';
+      case 'ko':
+        return 'ko-kr';
+      case 'ja':
+        return 'ja-jp';
+      case 'es':
+        return 'es-001';
+      case 'th':
+        return 'th';
+      case 'ja':
+        return 'ja';
+      case 'vi':
+        return 'vi-vn';
+      case 'zh_TW':
+        return 'zh-tw';
+      case 'zh_CN':
+        return 'zh-cn';
+      case 'tr':
+        return 'tr';
+      case 'hi':
+        return 'hi';
+      case 'in':
+        return 'in';
+      case 'fil':
+        return 'fil';
+      case 'km':
+        return 'km';
+      case 'ms':
+        return 'ms';
+      case 'pt':
+        return 'pt';
+      default:
+        return 'en-001';
+    }
+  }
+
+  /// 更新 api 请求的语言
+  static Future<bool?> updateApiLanguage() async {
+    if(!MSXUserInfoManager().isLogin()) return null;
+    if(isUpdateLanguage == true) return null;
+
+    try {
+      // 获取当前后端设置的语言
+      String? apiLanguageCode = await MSXUserSettingRepository().userGetPushLang();
+      final apiLanguage = getApiLanuageToLocalLanguage(apiLanguageCode ?? "");
+      final language = getHttpApiLanguageCode(apiLanguage);
+
+      String? localLanguageCode = MSXAppInfoManager().appInfo?.lang;
+
+      if(apiLanguage == localLanguageCode) return null;
+
+      //await updateLocalLanguage(language: language, apiLanguageCode: apiLanguageCode ?? 'en', setApiLang: false);
+      isUpdateLanguage = true;
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  /// 更新本地语言设置
+  static Future<bool> updateLocalLanguage(
+      {required String language, required String apiLanguageCode, bool setApiLang = true}) async {
+    try {
+      // 后端更新语言
+      if(setApiLang && MSXUserInfoManager().isLogin()) {
+        //final result = await MSXUserSettingRepository().userSetPushLang(language);
+      }
+
+      // 本地语言更新
+      await MSXHostAppRepository().languageChanged(apiLanguageCode);
+      MSXLocalizationUtils().saveLanguageToLocal(apiLanguageCode);
+      String? localLanguageCode = MSXAppInfoManager().appInfo?.lang;
+      eventBus.fire(MSXLanChangeNotify());
+
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  static void resetUpdateLanguage() {
+    isUpdateLanguage = false;
+  }
+}
+
+/// 服务器的语言映射关系
+class MSXApiParamsLangUtils {
+  String? tagToLangString(String tag) {
+    switch (tag) {
+      case "en":
+        return "English";
+      case 'ko':
+        return '한국어';
+      case "ja":
+        return "日本語";
+      case "hi":
+        return "हिन्दी";
+      // case "in":
+      //   return "Bahasa Indonesia";
+      case "ru":
+        return "Русский";
+      case "es":
+        return "Español";
+      case "tr":
+        return "Türkçe";
+      case "vi":
+        return "Tiếng Việt";
+      case "th":
+        return "ภาษาไทย";
+      case "hk":
+        return "繁體中文";
+      case "zh":
+      case "cn":
+        return "简体中文";
+      case "pt":
+        return "Portuguese";//葡萄牙
+      // case "ar":
+      //   return "Arabic";//阿拉伯语
+    }
+    return null;
+  }
+
+  String? langToTag(String lang) {
+    switch (lang) {
+      case "English":
+        return "en";
+      case '한국어':
+        return 'ko';
+      case "日本語":
+        return "ja";
+      case "हिन्दी":
+        return "hi";
+      // case "Bahasa Indonesia":
+      //   return "in";
+      case "Русский":
+        return "ru";
+      case "Español":
+        return "es";
+      case "Türkçe":
+        return "tr";
+      case "Tiếng Việt":
+        return "vi";
+      case "ภาษาไทย":
+        return "th";
+      case "繁體中文":
+        return "hk";
+      case "简体中文":
+        return "cn";
+      case "Portuguese":
+        return "pt";
+      // case "Arabic"://阿拉伯语
+      //   return "ar";
+    }
+    return null;
+  }
+}

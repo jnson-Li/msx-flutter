@@ -1,0 +1,160 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:msx/msx_apis/msx_notifications/msx_notifications_repository.dart';
+import 'package:msx/msx_biz/msx_settings/msx_index.dart';
+import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_common/msx_toast.dart';
+
+import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
+import 'package:msx/msx_notifications/msx_enum/msx_notifications_enum.dart';
+import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
+import 'package:msx/msx_notifications/msx_notifications_page.dart';
+import 'package:msx/msx_notifications/msx_widget/msx_notification_type_item_widget.dart'; // 新增
+import 'package:msx/msx_untils/msx_permission_utils.dart';
+import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:msx/generated/jc_assets.dart';
+
+/// 消息中心
+class MSXNotificationsMainPage extends StatefulWidget {
+  const MSXNotificationsMainPage({super.key, this.tag});
+
+  final MSXNotificationTag? tag;
+
+  @override
+  State<MSXNotificationsMainPage> createState() => MSX_NotificationsMainPageState();
+}
+
+class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
+  List<MSXUserLetterGroupModel>? _list;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.tag != MSXNotificationTag.copyTrading) {
+      _getData();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: MSXJCAppBar(
+        title: context.l10n().notifications,
+        actions: [
+          InkWell(
+            onTap: _readAll,
+            child: Padding(
+              padding: const EdgeInsets.all(5),
+              child: SvgPicture.asset(
+                context.asset(MsximageAsset.assetSvgMsxIconsNotificationClean,
+                    noDark: true),
+                width: 20,
+                height: 20,
+                colorFilter: ColorFilter.mode(
+                    context.cvColors().textFirst, BlendMode.srcATop),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          InkWell(
+            onTap: () {
+              context.push(MSXSettingsRouters.settingsNotificationPath);
+            },
+            child: Padding(
+              padding: const EdgeInsets.only(top: 5, left: 5, bottom: 5),
+              child: SvgPicture.asset(
+                context.asset(MsximageAsset.assetSvgMsxIconsNotificationSetting,
+                    noDark: true),
+                width: 20,
+                height: 20,
+                colorFilter: ColorFilter.mode(
+                    context.cvColors().textFirst, BlendMode.srcATop),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: widget.tag == MSXNotificationTag.copyTrading
+          ? MSXNotificationsPage(type: MSXNotificationType.system, tag: widget.tag,hasTitle: false,)
+          : ListView.builder(
+              padding: EdgeInsets.only(top: 8),
+              itemCount: _getNotificationTypes().length,
+              itemBuilder: (context, index) {
+                final type = _getNotificationTypes()[index];
+                int unreadCount = 0;
+                final content = _list?[index].content ?? '';
+                int createTime = _list?[index].createTime ?? 0;
+
+                if (_list != null) {
+                  for (var item in _list!) {
+                    if (item.type == type) {
+                      unreadCount = item.unreadNum ?? 0;
+                      break;
+                    }
+                  }
+                }
+
+                return MSXNotificationTypeItemWidget(
+                  type: type,
+                  unreadCount: unreadCount,
+                  content: content,
+                  createTime: createTime,
+                  onTap: () {
+                    _navigateToNotificationsPage(type);
+                  },
+                );
+              },
+            ),
+    );
+  }
+
+  List<MSXNotificationType> _getNotificationTypes() {
+    return [
+      MSXNotificationType.system,
+      MSXNotificationType.latestOnline,
+      MSXNotificationType.popularActivity,
+      MSXNotificationType.important
+    ];
+  }
+
+  void _navigateToNotificationsPage(MSXNotificationType type) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MSXNotificationsPage(
+          type: type,
+          onRead: _getData,
+        ),
+      ),
+    );
+  }
+
+  _getData() {
+    MSXNotificationsRepository().getUserLetterGroup().then((value) {
+      setState(() {
+        _list = value;
+      });
+    }).onError((error, stackTrace) {
+      logger.e(error.toString());
+    });
+  }
+
+  _readAll() {
+    MSXNotificationsRepository().userLetterRead().then((value) {
+      if (value == true) {
+        XCMToast.success(context.l10n().notification_read);
+      }
+      setState(() {
+        _list?.forEach((element) {
+          element.unreadNum = 0;
+        });
+      });
+      _getData();
+    }).onError((error, stackTrace) {
+      logger.e(error.toString());
+    });
+  }
+}

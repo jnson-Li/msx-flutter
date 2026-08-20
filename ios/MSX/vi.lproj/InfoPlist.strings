@@ -1,0 +1,16 @@
+/* 
+  InfoPlist.strings
+  JC
+
+  Created by jc on 2022/1/6.
+  Copyright © 2022 dz. All rights reserved.
+*/
+
+{
+    "NSCameraUsageDescription" = "Cho phép truy cập camera để quay video xác minh và nhận diện mã QR";
+    "NSFaceIDUsageDescription" = "Sử dụng Face ID để đăng nhập nhanh mà không cần nhập mật khẩu mỗi lần";
+    "NSMicrophoneUsageDescription" = "Cho phép truy cập microphone để ghi âm xác minh và thực hiện cuộc gọi thoại";
+    "NSPhotoLibraryAddUsageDescription" = "Lưu hình ảnh và ảnh chụp màn hình vào thư viện ảnh của bạn";
+    "NSPhotoLibraryUsageDescription" = "Chọn ảnh từ thư viện để tải lên mã QR hoặc tài liệu xác minh";
+    "NSLocationWhenInUseUsageDescription" = "Vị trí của bạn được sử dụng để hoàn tất xác minh danh tính";
+}

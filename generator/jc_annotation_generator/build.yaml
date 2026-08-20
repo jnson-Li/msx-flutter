@@ -1,0 +1,22 @@
+# Read about `build.yaml` at https://pub.dartlang.org/packages/build_config
+
+builders:
+
+  db_annotation:
+    import: "package:jc_annotation_generator/builder.dart"
+    builder_factories: [ "dbBuilder" ]
+    build_extensions: { ".dart": [ ".sql.dart" ] }
+    auto_apply: dependents
+    build_to: source
+    applies_builders: [ "source_gen|combining_builder" ]
+  # dao生成器 
+  dao_annotation:
+    import: "package:jc_annotation_generator/builder.dart"
+    builder_factories: [ "daoBuilder" ]
+    build_extensions: { ".dart": [ ".dao.dart" ] }
+    auto_apply: dependents
+    build_to: source
+    applies_builders: [ "source_gen|combining_builder" ]
+
+
+

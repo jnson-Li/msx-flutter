@@ -1,0 +1,19 @@
+<svg width="21" height="21" viewBox="0 0 21 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 89d4b7982ec26e488595879d31bbbbeeab872fe9255b15f85531ba86ea3a0512 -->
+
+  <!-- 460077 -->
+
+<mask id="path-1-inside-1_16507_58361" fill="white">
+<rect x="2" y="2" width="7.4375" height="7.4375" rx="1.0625"/>
+</mask>
+<rect x="2" y="2" width="7.4375" height="7.4375" rx="1.0625" stroke="black" stroke-opacity="0.4" stroke-width="3" mask="url(#path-1-inside-1_16507_58361)"/>
+<mask id="path-2-inside-2_16507_58361" fill="white">
+<rect x="2" y="11.5625" width="7.4375" height="7.4375" rx="1.0625"/>
+</mask>
+<rect x="2" y="11.5625" width="7.4375" height="7.4375" rx="1.0625" stroke="black" stroke-opacity="0.4" stroke-width="3" mask="url(#path-2-inside-2_16507_58361)"/>
+<rect x="12.3125" y="2.75" width="5.9375" height="5.9375" rx="2.96875" stroke="#FFBE40" stroke-width="1.5"/>
+<mask id="path-4-inside-3_16507_58361" fill="white">
+<rect x="11.5625" y="11.5625" width="7.4375" height="7.4375" rx="1.0625"/>
+</mask>
+<rect x="11.5625" y="11.5625" width="7.4375" height="7.4375" rx="1.0625" stroke="black" stroke-opacity="0.4" stroke-width="3" mask="url(#path-4-inside-3_16507_58361)"/>
+</svg>

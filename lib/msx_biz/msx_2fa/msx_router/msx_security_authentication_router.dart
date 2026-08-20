@@ -1,0 +1,155 @@
+import 'dart:convert';
+
+import 'package:msx/msx_common/msx_basic_data_ext.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
+import 'package:msx/msx_biz/msx_2fa/msx_security_authentication_code_main_page.dart';
+import 'package:msx/msx_biz/msx_2fa/msx_security_authentication_main_page.dart';
+
+class MSXSecurityAuthenticationRouters {
+  /// 2FA验证页面
+  static const securityAuthenticationPath =
+      '/security_authentication_main_page';
+
+  /// 2FA输入验证码页面
+  static const securityAuthenticationCodePath =
+      '/security_authentication_code_main_page';
+
+  /// flutter页面跳转到2fa验证页面，走这个方法
+  Future<String?> flutterPushToAuth(BuildContext context,
+      {required MSXFaBizType faBizType,
+      MSXFaAuthItemsModel? model,
+      String? puzzleValidateString,
+      bool? ifCloseLastPage = false,
+      MSXWithdrawDto? withdrawData,
+      MSXLoginType? loginType}) {
+    var valueJson = '';
+    try {
+      valueJson = jsonEncode(model?.toJson());
+    } catch (e) {
+    }
+
+    var withdrawJson = '';
+    try {
+      withdrawJson = jsonEncode(withdrawData?.toJson());
+    } catch (e) {
+    }
+    return context.push(
+        MSXSecurityAuthenticationRouters.securityAuthenticationMain(
+            faBizType: faBizType.value,
+            securityResp: valueJson,
+            puzzleValidateString: puzzleValidateString,
+            ifCloseLastPage: ifCloseLastPage,
+            withdrawData: withdrawJson,
+            loginType:loginType?.value));
+  }
+
+  /// 2fa验证页面
+  static String securityAuthenticationMain(
+      {required String faBizType,
+      required String securityResp,
+      String? puzzleValidateString,
+      bool? ifCloseLastPage = false,
+      String? withdrawData,
+      String? loginType}) {
+    String path = '${MSXSecurityAuthenticationRouters.securityAuthenticationPath}?'
+        'faBizType=$faBizType&securityResp=$securityResp'
+        '&puzzleValidateString=$puzzleValidateString'
+        '&ifCloseLastPage=$ifCloseLastPage'
+        '&withdrawData=$withdrawData'
+        '&loginType=$loginType';
+    return path;
+  }
+
+  /// 2fa输入验证码
+  static String securityAuthenticationCodePage(String securityResp, int type,
+      String faBizType, String? puzzleValidateString,String? withdrawData,
+      String? loginType) {
+    String path =
+        '${MSXSecurityAuthenticationRouters.securityAuthenticationCodePath}?securityResp=$securityResp'
+        '&type=$type&faBizType=$faBizType'
+        '&puzzleValidateString=$puzzleValidateString'
+        '&withdrawData=$withdrawData'
+        '&loginType=$loginType';
+    return path;
+  }
+
+  ///passkey验证跳转页面
+  static Future<String?> loginPasskeyPushToAuth(BuildContext context,
+      {String? faCheckId,
+      String? userName,
+      String securityResp = '',
+      MSXFaItemModel? item,
+      String? puzzleValidateString,
+      required MSXValidateItemType type,
+      required MSXFaBizType faBizType,
+      bool? ifCloseLastPage = false}) {
+    String path =
+        '${MSXSecurityAuthenticationRouters.securityAuthenticationCodePath}?securityResp=$securityResp'
+        '&type=${type.value}&faBizType=${faBizType.value}'
+        '&puzzleValidateString=$puzzleValidateString'
+        '&faCheckId=$faCheckId&userName=$userName'
+        '&ifCloseLastPage=$ifCloseLastPage';
+    return context.push(path, extra: item);
+  }
+
+  static final routersList = [
+    GoRoute(
+        path: MSXSecurityAuthenticationRouters.securityAuthenticationPath,
+        builder: (context, state) {
+          var faBizType =
+              MSXFaBizType.fromString(state.queryParams['faBizType']) ??
+                  MSXFaBizType.bindGa;
+          var securityResp = state.queryParams['securityResp'] ?? '';
+          var puzzleValidateString =
+              state.queryParams['puzzleValidateString'] ?? '';
+          var ifCloseLastPage = state.queryParams['ifCloseLastPage'] ?? "false";
+          var withdrawData = state.queryParams['withdrawData'] ?? '';
+          var loginType =
+              MSXLoginType.fromString(state.queryParams['loginType']) ??
+                  MSXLoginType.email;
+          return MSXSecurityAuthenticationMainPage(
+              faBizType: faBizType,
+              securityResp: securityResp,
+              puzzleValidateString: puzzleValidateString,
+              ifCloseLastPage: ifCloseLastPage.toBool(),
+              withdrawData: withdrawData,
+              loginType:loginType);
+        }),
+    GoRoute(
+        path: MSXSecurityAuthenticationRouters.securityAuthenticationCodePath,
+        builder: (context, state) {
+          var securityResp = state.queryParams['securityResp'] ?? '';
+          var userName = state.queryParams['userName'] ?? '';
+          var type = MSXValidateItemType.fromInt(state.queryParams['type']) ??
+              MSXValidateItemType.ga;
+          var faBizType =
+              MSXFaBizType.fromString(state.queryParams['faBizType']) ??
+                  MSXFaBizType.bindGa;
+          var puzzleValidateString =
+              state.queryParams['puzzleValidateString'] ?? '';
+          MSXFaItemModel? securityItem;
+          final extra = state.extra;
+          if (extra is MSXFaItemModel) {
+            securityItem = extra;
+          }
+          var faCheckId = state.queryParams['faCheckId'] ?? '';
+          var ifCloseLastPage = state.queryParams['ifCloseLastPage'] ?? "false";
+          var withdrawData = state.queryParams['withdrawData'] ?? '';
+          return MSXSecurityAuthenticationCodeMainPage(
+              securityResp: securityResp,
+              item: securityItem,
+              type: type,
+              faBizType: faBizType,
+              puzzleValidateString: puzzleValidateString,
+              faCheckId: faCheckId,
+              userName: userName,
+              ifCloseLastPage: ifCloseLastPage.toBool(),
+              withdrawData:withdrawData);
+        }),
+  ];
+}

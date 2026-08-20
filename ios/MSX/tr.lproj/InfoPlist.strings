@@ -1,0 +1,16 @@
+/* 
+  InfoPlist.strings
+  JC
+
+  Created by jc on 2022/1/6.
+  Copyright © 2022 dz. All rights reserved.
+*/
+
+{
+    "NSCameraUsageDescription" = "Kamera erişimine izin vererek doğrulama kaydı ve QR kod okuma işlemlerini gerçekleştirin";
+    "NSFaceIDUsageDescription" = "Her seferinde şifre girmeden hızlı giriş yapmak için Face ID kullanın";
+    "NSMicrophoneUsageDescription" = "Doğrulama kaydı ve sesli aramalar için mikrofon erişimine izin verin";
+    "NSPhotoLibraryAddUsageDescription" = "Görüntüleri ve ekran görüntülerini fotoğraf kütüphanenize kaydedin";
+    "NSPhotoLibraryUsageDescription" = "QR kodları veya doğrulama belgelerini yüklemek için kütüphanenizden fotoğraf seçin";
+    "NSLocationWhenInUseUsageDescription" = "Kimlik doğrulamanın tamamlanması için konum bilginiz kullanılır";
+}

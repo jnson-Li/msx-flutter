@@ -1,0 +1,16 @@
+/* 
+  InfoPlist.strings
+  JC
+
+  Created by jc on 2022/1/6.
+  Copyright © 2022 dz. All rights reserved.
+*/
+
+{
+    "NSCameraUsageDescription" = "कैमरा एक्सेस की अनुमति दें ताकि सत्यापन रिकॉर्डिंग और QR कोड पहचान की जा सके";
+    "NSFaceIDUsageDescription" = "हर बार पासवर्ड दर्ज किए बिना तेज़ी से साइन इन करने के लिए Face ID का उपयोग करें";
+    "NSMicrophoneUsageDescription" = "सत्यापन रिकॉर्डिंग और वॉयस कॉल के लिए माइक्रोफ़ोन एक्सेस की अनुमति दें";
+    "NSPhotoLibraryAddUsageDescription" = "छवियों और स्क्रीनशॉट को अपनी फ़ोटो लाइब्रेरी में सहेजें";
+    "NSPhotoLibraryUsageDescription" = "QR कोड या सत्यापन दस्तावेज़ अपलोड करने के लिए लाइब्रेरी से फ़ोटो चुनें";
+    "NSLocationWhenInUseUsageDescription" = "पहचान सत्यापन पूरा करने के लिए आपके स्थान का उपयोग किया जाता है";
+}

@@ -1,0 +1,284 @@
+import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
+import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
+import 'package:msx/msx_common/msx_basic_data_ext.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_web3_event.dart';
+import 'package:msx/msx_common/msx_scope_function.dart';
+import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/l10n/msx_supported_locales.dart';
+import 'package:msx/main.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_router/msx_uri_router_bridge.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
+import 'package:msx/msx_user_center/msx_repository/msx_user_center_repository.dart';
+import 'package:msx/msx_web3_wallet/msx_util/msx_clipboard_service.dart';
+import 'package:msx/msx_widgets/msx_refresh_widget.dart';
+import 'package:lottie/lottie.dart';
+import 'package:showcaseview/showcaseview.dart';
+
+import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
+import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
+
+class MSXApp extends ConsumerWidget {
+  const MSXApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    kGlobalRef = ref;
+    final appInfo = ref.watch(appInfoProvider);
+    return MSXAppTheme(
+        theme: appInfo?.themeMode == "dark"
+            ? MSXAppThemeData.dark()
+            : MSXAppThemeData.light(),
+        child: MSXJCApp(appInfo));
+  }
+}
+
+class MSXJCApp extends ConsumerStatefulWidget {
+  final MSXAppInfo? appInfo;
+
+  const MSXJCApp(this.appInfo, {Key? key}) : super(key: key);
+
+  @override
+  ConsumerState<MSXJCApp> createState() => MSX_JCAppState();
+}
+
+class MSX_JCAppState extends ConsumerState<MSXJCApp> with MSXAppInfoEventObserver {
+  //
+  final _navigatorKey = GlobalKey<NavigatorState>();
+
+
+
+  // 是否是红涨绿跌
+  var themeRedGreenUpDownColor = true;
+
+  LottieBuilder _lottie =
+      Lottie.asset(MsximageAsset.assetJsonMsxWeb3SwitchExchange, repeat: false);
+
+  bool _showLottie = false;
+  // bool _showPreheat = true;
+
+  //检查推送权限
+  // void _checkPushPermission() async {
+  //   await CVJPushUtil().checkAndRequestNotificationPermission();
+  // }
+
+  @override
+  void initState() {
+    super.initState();
+    //_checkPushPermission();
+    hostAppRepository.addAppInfoObserver(this);
+    MSXLoading.config(widget.appInfo?.themeMode == "dark");
+    MSXJCLokalise.updateTranslations();
+    final value =  MSXMMKVUtil.getString(MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,defaultValue: "")!;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      hostAppRepository.syncNativeThemeAndStatusBar(widget.appInfo?.themeMode);
+      if (mounted) {
+        bool themeRedGreenUpDownColor = value.isEmpty || value.toBool();
+        context.cvColors().changeUpDownColors(themeRedGreenUpDownColor);
+        setState(() {});
+      }
+    });
+    eventBus.on<MSXWeb3SwitchEvent>().listen((event) {
+      startLottieAnim(event.fromWeb3, event.goJuPay);
+    });
+
+    /// 用户登录状态
+    eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+      if (!event.isLogin) {
+        // 用户退出登录
+        MSXUserCenterRepository().logoutClearData();
+        MSXUserInfoManager().clearUserInfo();
+        Global.navigatorKey.currentState?.context.go('/');
+        if (event.toLoginPage == true) {
+          Global.navigatorKey.currentState?.context.let((self) {
+            MSXLoginRouters.startLoginPage(self);
+          });
+        }
+      }
+    });
+
+    // 初始化 URI 路由桥接器 - 延迟初始化确保 GoRouter 已就绪
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // 延迟一点时间确保 GoRouter 完全初始化
+      Future.delayed(const Duration(milliseconds: 100), () {
+        MSXUriRouterBridge.initialize();
+      });
+    });
+  }
+
+  @override
+  void appInfoChanged(MSXAppInfo appInfo) {
+    ref.read(appInfoProvider.notifier).update(appInfo);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 添加 Directionality 在最外层
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          MaterialApp.router(
+            debugShowCheckedModeBanner: false,
+            routerConfig: routers,
+            localizationsDelegates: MSXJCLokalise.localizationsDelegates,
+            supportedLocales: MSXJCLokalise.supported,
+            locale: MSXJCLokalise.getLocale(widget.appInfo?.lang ?? "en"),
+            key: _navigatorKey,
+            darkTheme: MSXJCThemeData.dark,
+            themeMode: widget.appInfo?.themeMode == "dark"
+                ? ThemeMode.dark
+                : ThemeMode.light,
+            theme: MSXJCThemeData.light,
+            builder: (context, child) {
+              return MSXAppRefreshWidget(
+                child: FlutterEasyLoading(
+                  child: MediaQuery(
+                    data: MediaQuery.of(context)
+                        .copyWith(textScaler: TextScaler.noScaling),
+                    child: ShowCaseWidget(builder: (context) {
+                      return Stack(
+                        children: [
+                          child ?? Container(),
+                          Visibility(
+                            visible: _showLottie,
+                            child: Container(
+                              alignment: Alignment.centerLeft,
+                              color: context.cvColors().bgFirst,
+                              child: _lottie,
+                            ),
+                          ),
+                        ],
+                      );
+                    }),
+                  ),
+                ),
+              );
+            },
+          ),
+          // IgnorePointer(
+          //   ignoring: !_showPreheat,
+          //   child: AnimatedOpacity(
+          //     opacity: _showPreheat ? 1.0 : 0.0,
+          //     duration: const Duration(milliseconds: 220),
+          //     curve: Curves.easeOut,
+          //     child: MSXPreheatWidget(
+          //       color: Colors.black,
+          //       onFinish: () {
+          //         if (mounted) {
+          //           setState(() {
+          //             _showPreheat = false;
+          //           });
+          //         }
+          //       },
+          //     ),
+          //   ),
+          // ),
+        ],
+      ),
+    );
+  }
+
+  void startLottieAnim(bool fromWeb3, bool goJuPay) {
+    bool dark = MSXAppInfoManager().isDark();
+    bool cn = MSXAppInfoManager().languageIsChinese();
+    if (goJuPay) {
+      // 增加支持切换juPay动画
+      _lottie = Lottie.asset(
+          dark
+              ? cn
+                  ? MsximageAsset.assetJsonMsxWeb3SwitchPayCnDark
+                  : MsximageAsset.assetJsonMsxWeb3SwitchPayDark
+              : cn
+                  ? MsximageAsset.assetJsonMsxWeb3SwitchPayCn
+                  : MsximageAsset.assetJsonMsxWeb3SwitchPay,
+          repeat: false, onLoaded: (composition) {
+        Future.delayed(composition.duration).then((value) {
+          setState(() {
+            _showLottie = false;
+          });
+        });
+      });
+    } else {
+      _lottie = Lottie.asset(
+          dark
+              ? fromWeb3
+                  ? cn
+                      ? MsximageAsset.assetJsonMsxWeb3SwitchExchangeCnDark
+                      : MsximageAsset.assetJsonMsxWeb3SwitchExchangeDark
+                  : cn
+                      ? MsximageAsset.assetJsonMsxWeb3SwitchWalletCnDark
+                      : MsximageAsset.assetJsonMsxWeb3SwitchWalletDark
+              : fromWeb3
+                  ? cn
+                      ? MsximageAsset.assetJsonMsxWeb3SwitchExchangeCn
+                      : MsximageAsset.assetJsonMsxWeb3SwitchExchange
+                  : cn
+                      ? MsximageAsset.assetJsonMsxWeb3SwitchWalletCn
+                      : MsximageAsset.assetJsonMsxWeb3SwitchWallet,
+          repeat: false, onLoaded: (composition) {
+        Future.delayed(composition.duration).then((value) {
+          setState(() {
+            _showLottie = false;
+          });
+        });
+      });
+    }
+    setState(() {
+      _showLottie = true;
+    });
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+    hostAppRepository.removeAppInfoObserver(this);
+    MSXClipboardService().dispose();
+    // try{
+    // MSXUserBehaviorTracker().dispose();
+    // }catch(e){}
+  }
+}
+
+class MSXPreheatWidget extends StatelessWidget {
+  final VoidCallback? onFinish;
+  final Color? color;
+
+  const MSXPreheatWidget({super.key, this.onFinish, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+        alignment: Alignment.center,
+        color:  color ?? Colors.black,
+        child: Lottie.asset(
+          MsximageAsset.assetJsonMsxLoginAppLaunchLottie,
+          fit: BoxFit.fitWidth,
+          repeat: false,
+          // 使用常量动画把帧定格在 1.0（最后一帧）
+          controller: const AlwaysStoppedAnimation<double>(1.0),
+            onLoaded: (_) {
+              Future.delayed(const Duration(milliseconds: 1000), () {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  onFinish?.call();
+                });
+              });
+            },
+          errorBuilder: (context, error, stack) {
+              Future.delayed(const Duration(milliseconds: 1000), () {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  onFinish?.call();
+                });
+              });
+            return const SizedBox.shrink();
+          },
+        ),
+      );
+  }
+}

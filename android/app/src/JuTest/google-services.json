@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1045547983396",
+    "project_id": "jutest-6e314",
+    "storage_bucket": "jutest-6e314.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1045547983396:android:8c03d4d7a39e2105486eb1",
+        "android_client_info": {
+          "package_name": "com.aiden"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQuqQJ1DJVZtiNVJCha-KBt14doT1LQj8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

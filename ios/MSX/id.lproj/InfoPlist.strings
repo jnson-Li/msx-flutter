@@ -1,0 +1,16 @@
+/* 
+  InfoPlist.strings
+  JC
+
+  Created by jc on 2022/1/6.
+  Copyright © 2022 dz. All rights reserved.
+*/
+
+{
+    "NSCameraUsageDescription" = "Izinkan akses kamera untuk merekam verifikasi dan membaca kode QR";
+    "NSFaceIDUsageDescription" = "Gunakan Face ID untuk masuk dengan cepat tanpa memasukkan kata sandi setiap kali";
+    "NSMicrophoneUsageDescription" = "Izinkan akses mikrofon untuk perekaman verifikasi dan panggilan suara";
+    "NSPhotoLibraryAddUsageDescription" = "Simpan gambar dan tangkapan layar ke perpustakaan foto Anda";
+    "NSPhotoLibraryUsageDescription" = "Pilih foto dari perpustakaan untuk mengunggah kode QR atau dokumen verifikasi";
+    "NSLocationWhenInUseUsageDescription" = "Lokasi Anda digunakan untuk menyelesaikan verifikasi identitas";
+}

@@ -1,0 +1,28 @@
+name: jc_annotation_generator
+description: A new Flutter package project.
+version: 0.0.1
+publish_to: none
+homepage: jucoin.vc
+
+environment:
+  sdk: '>=2.18.2 <3.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  source_gen: ^1.0.1
+  built_collection: ^5.0.0
+  source_helper: ^1.3.2
+  code_builder: ^4.0.0
+  dart_style: ^2.0.1
+  analyzer: ^6.0.0
+  json_annotation: ^4.4.0
+  glob: ^2.0.0
+  # 注解
+  jc_annotation:
+    path: ../jc_annotation
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0

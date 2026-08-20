@@ -1,0 +1,29 @@
+<svg width="96" height="92" viewBox="0 0 96 92" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- c58c50912715caf3b03fe277c52d7c8cd3b4bedda8d7faa543f06b7075ac57c2 -->
+
+  <!-- 298852 -->
+
+<rect y="10" width="96" height="82" rx="8" fill="#E0E0E0"/>
+<mask id="mask0_3806_36968" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="10" width="96" height="82">
+<rect y="10" width="96" height="82" rx="8" fill="#D9D9D9"/>
+</mask>
+<g mask="url(#mask0_3806_36968)">
+<rect x="7.5304" y="5.63489" width="6.20532" height="45.6274" fill="white"/>
+<rect x="52.4277" y="51.2623" width="6.20533" height="52.9278" transform="rotate(90 52.4277 51.2623)" fill="white"/>
+<rect x="102.435" y="74.2585" width="6.20533" height="70.8137" transform="rotate(90 102.435 74.2585)" fill="white"/>
+<rect x="96.729" y="7.15491" width="6.20533" height="121.682" transform="rotate(45 96.729 7.15491)" fill="white"/>
+</g>
+<circle cx="51.6977" cy="49.8973" r="19.711" fill="#D2D2D7"/>
+<mask id="mask1_3806_36968" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="31" y="30" width="41" height="40">
+<circle cx="51.6977" cy="49.8973" r="19.711" fill="black"/>
+</mask>
+<g mask="url(#mask1_3806_36968)">
+<rect x="52.4277" y="51.2623" width="6.20533" height="52.9278" transform="rotate(90 52.4277 51.2623)" fill="#F0F0F2"/>
+<rect x="96.729" y="7.15491" width="6.20533" height="121.682" transform="rotate(45 96.729 7.15491)" fill="#F0F0F2"/>
+</g>
+<circle cx="13.7357" cy="29.0913" r="4.01521" fill="#D2D2D7"/>
+<circle cx="73.2338" cy="72.5285" r="4.01521" fill="#D2D2D7"/>
+<path d="M51.2532 0.28894C60.1466 0.289096 67.3557 7.49898 67.3557 16.3925C67.3557 19.5583 66.4414 22.5101 64.8635 24.9999L51.2532 48.2889L37.6448 25.0048C36.0651 22.514 35.1497 19.5602 35.1497 16.3925C35.1497 7.49889 42.3596 0.28894 51.2532 0.28894Z" fill="#FB5151"/>
+<path d="M50.8924 9.45767C54.7253 9.2336 58.0155 12.158 58.2411 15.9893C58.4665 19.8203 55.5422 23.1072 51.7094 23.3313C47.8766 23.5553 44.5865 20.6317 44.3607 16.8007C44.1351 12.9695 47.0595 9.68173 50.8924 9.45767Z" fill="#FB5151" stroke="white" stroke-width="2.09957"/>
+<path d="M56.4147 10.5712L46.3901 21.7018" stroke="white" stroke-width="2.09957"/>
+</svg>

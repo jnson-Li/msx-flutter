@@ -1,0 +1,7 @@
+# Flutter 图片混淆脚本依赖
+# 安装命令: pip3 install -r scripts/obfuscate_images_requirements.txt
+
+
+Pillow>=9.0.0
+numpy>=1.21.0
+

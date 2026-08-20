@@ -1,0 +1,16 @@
+/* 
+  InfoPlist.strings
+  JC
+
+  Created by jc on 2022/1/6.
+  Copyright © 2022 dz. All rights reserved.
+*/
+
+{
+    "NSCameraUsageDescription" = "อนุญาตให้เข้าถึงกล้องเพื่อบันทึกวิดีโอยืนยันตัวตนและอ่านรหัส QR";
+    "NSFaceIDUsageDescription" = "ใช้ Face ID เพื่อเข้าสู่ระบบอย่างรวดเร็วโดยไม่ต้องใส่รหัสผ่านทุกครั้ง";
+    "NSMicrophoneUsageDescription" = "อนุญาตให้เข้าถึงไมโครโฟนเพื่อบันทึกการยืนยันตัวตนและโทรศัพท์ด้วยเสียง";
+    "NSPhotoLibraryAddUsageDescription" = "บันทึกรูปภาพและภาพหน้าจอลงในไลบรารีรูปภาพของคุณ";
+    "NSPhotoLibraryUsageDescription" = "เลือกรูปจากไลบรารีเพื่ออัปโหลดรหัส QR หรือเอกสารยืนยันตัวตน";
+    "NSLocationWhenInUseUsageDescription" = "ตำแหน่งของคุณจะถูกใช้เพื่อดำเนินการยืนยันตัวตนให้เสร็จสมบูรณ์";
+}

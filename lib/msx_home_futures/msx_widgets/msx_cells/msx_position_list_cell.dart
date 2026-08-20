@@ -1,0 +1,998 @@
+import 'package:auto_size_text/auto_size_text.dart';
+import 'package:dartx/dartx_io.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart';
+import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_widgets/msx_common_tips_bottom_sheet.dart';
+import 'package:msx/msx_widgets/msx_dialogs/msx_mxc_custom_dialogs.dart';
+import 'package:intl/intl.dart';
+
+import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_top_title_bottom_value.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_adjust_lever_dialog.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
+import 'package:msx/msx_tracker/msx_user_tracker.dart';
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_share.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_home_futures/msx_models/msx_futures_coin_adl_model.dart';
+import 'package:msx/msx_home_futures/msx_models/msx_futures_share_model.dart';
+import 'package:msx/msx_home_futures/msx_share_widgets/msx_enum/msx_futures_share_enum.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_entry_price_dialog_widget.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_adjust_margin_dialog.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_close_pop_widget.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_reveres_dialog.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_select_price_benchmark_widget.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_futures_position_status_widget.dart';
+
+class MSXJCPositionListCell extends ConsumerStatefulWidget {
+  const MSXJCPositionListCell({
+    super.key,
+    required this.coinType,
+    required this.positionModel,
+    required this.symbolChangeCallBack,
+    required this.closeMarketAllBlock,
+    required this.backHandOrderBlock,
+    required this.closePositionCallback,
+    required this.dealPosition,
+  });
+
+  // 币种
+  final MSXKlineMarketType coinType;
+
+  // 持仓数据模型
+  final MSXFuturesPositionModel positionModel;
+
+  // 点击了列表的交易对
+  final Function(String) symbolChangeCallBack;
+
+  // 市价全平
+  final Function(MSXFuturesPositionModel) closeMarketAllBlock;
+
+  // 平仓回调
+  final Function(MSXFuturesPositionModel) closePositionCallback;
+
+  final Function dealPosition;
+
+  // 反手下单
+  final Function(MSXFuturesPositionModel) backHandOrderBlock;
+
+  @override
+  ConsumerState<ConsumerStatefulWidget> createState() {
+    return MSX_JCPositionListCellState();
+  }
+}
+
+class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
+  // 订单类型
+  MSXKlineMarketType get _coinType {
+    return widget.coinType;
+  }
+
+  // 持仓数据模型
+  MSXFuturesPositionModel get _positionModel {
+    return widget.positionModel;
+  }
+
+  // 当前订单的交易对模型
+  MSXFuturesSymbolModel? _symbolM;
+
+  // 计算公式
+  MSXFuturesPositionMath? _positionMath;
+
+  @override
+  void initState() {
+    _initData();
+    super.initState();
+  }
+
+  @override
+  void didUpdateWidget(covariant MSXJCPositionListCell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.positionModel != widget.positionModel) {
+      _symbolM = MSXFuturesDataCenter.getSymbolModel(
+          coinType: _coinType, symbol: _positionModel.symbol);
+      _positionMath =
+          MSXFuturesPositionMath(coinType: _coinType, position: _positionModel);
+    }
+  }
+
+  void _initData() {
+    _symbolM = MSXFuturesDataCenter.getSymbolModel(
+        coinType: _coinType, symbol: _positionModel.symbol);
+    _positionMath =
+        MSXFuturesPositionMath(coinType: _coinType, position: _positionModel);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+        padding: const EdgeInsets.only(left: 16, right: 16),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: context.cvColors().inputBackground,
+            ),
+          ),
+        ),
+        child: Column(
+          children: [
+            //  Cell头部的视图
+            _cellTopheaderView(),
+            // 第一行数据
+            _cellDataFirstRow(),
+            // 第二行数据
+            _cellDataSecondRow(),
+            // 第三行数据
+            _cellDataThirdRow(),
+            // 第四行数据
+            _cellDataFourthRow(),
+            // 四个按钮
+            _cellDataButtons(),
+          ],
+        ));
+  }
+
+  // Cell头部的视图
+  Widget _cellTopheaderView() {
+    //
+    final bgColor = _positionModel.positionSide == "LONG"
+        ? context.cvColors().positive
+        : context.cvColors().negative;
+    // 多 空
+    final positionSideType = _positionModel.positionSide == "LONG"
+        ? context.l10n().futures_position_long
+        : context.l10n().futures_position_short;
+    // BTCUSDT
+    final title = _positionModel.symbol.toUpperCase().replaceAll("_", "");
+    // 永续
+    String contractTypeDec =
+        _positionModel.contractType.toUpperCase() == "PERPETUAL"
+            ? context.l10n().futures_perpetual
+            : context.l10n().futures_delivery;
+    // 全仓 26X
+    String contractTypeTitle = _positionModel.positionType == "ISOLATED"
+        ? context.l10n().futures_isolated
+        : context.l10n().full_warehouse;
+
+    /// 是不是体验金账户
+    final welfareAccount = _positionModel.welfareAccount;
+
+    return Container(
+      alignment: Alignment.center,
+      margin: const EdgeInsets.only(top: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InkWell(
+                onTap: () {
+                  widget.symbolChangeCallBack(_positionModel.symbol);
+                },
+                child: Row(
+                  children: [
+                    Text(
+                      title,
+                      textAlign: TextAlign.left,
+                      style: context.cvColors().textFirst.s14W600,
+                    ),
+                    Container(
+                      margin: const EdgeInsets.only(
+                        left: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.cvColors().bgSecond,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 2),
+                      child: Text(
+                        contractTypeDec,
+                        textAlign: TextAlign.left,
+                        style: context.cvColors().textFirst.s10W500,
+                      ),
+                    ),
+                    const SizedBox(
+                      width: 4,
+                    ),
+                    SvgPicture.asset(
+                      context.asset(
+                          MsximageAsset.assetSvgMsxIconsCommonArrowRight,
+                          noDark: true),
+                      width: 16,
+                      height: 16,
+                      colorFilter: ColorFilter.mode(
+                          context.cvColors().textThird, BlendMode.srcIn),
+                    )
+                  ],
+                ),
+              ),
+              const SizedBox(
+                height: 8,
+              ),
+              Row(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      color: bgColor.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    alignment: Alignment.center,
+                    child: Text(
+                      positionSideType,
+                      style: bgColor.s10W500,
+                    ),
+                  ),
+                  Container(
+                    margin: const EdgeInsets.only(left: 4),
+                    decoration: BoxDecoration(
+                      color: context.cvColors().bgSecond,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    alignment: Alignment.center,
+                    child: Text(
+                      contractTypeTitle,
+                      textAlign: TextAlign.left,
+                      style: context.cvColors().textFirst.s10W500,
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () {
+                      if (welfareAccount) {
+                        return;
+                      }
+                      MSXUserBehaviorTracker().trackButtonClick('合约仓位修改杠杆按钮点击',
+                          screenName: '合约主页面',
+                          extraData: {
+                            'symbol': _positionModel.symbol,
+                            'leverage': _positionModel.leverage,
+                            'positionSide': _positionModel.positionSide,
+                          });
+                      MSXUserBehaviorTracker()
+                          .trackPageView('合约仓位切换杠杆弹框', isDialog: true);
+                      showFuturesAdjustLeverDialog(context,
+                          dialog: MSXFuturesAdjustLeverDialog(
+                            coinType: _coinType,
+                            longShortType: _positionModel.longShortType,
+                            symbolM: MSXFuturesDataCenter.getSymbolModel(
+                                coinType: _coinType,
+                                symbol: _positionModel.symbol),
+                            positionM: _positionModel,
+                            isShowMarginType:
+                                ref.read(leverModelProvider).isSimpleMode ==
+                                    false,
+                          ));
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(left: 4),
+                      decoration: BoxDecoration(
+                        color: context.cvColors().bgSecond,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 2),
+                      alignment: Alignment.center,
+                      child: Row(
+                        children: [
+                          Text(
+                            '${_positionModel.leverage}X',
+                            textAlign: TextAlign.left,
+                            style: context.cvColors().textFirst.s10W500,
+                          ),
+                          Visibility(
+                            visible: !welfareAccount,
+                            child: const SizedBox(
+                              width: 2,
+                            ),
+                          ),
+                          Visibility(
+                            visible: !welfareAccount,
+                            child: SvgPicture.asset(
+                              MsximageAsset.assetSvgMsxThirdPayP2p,
+                              width: 13,
+                              height: 13,
+                              colorFilter: ColorFilter.mode(
+                                  context.cvColors().textFirst,
+                                  BlendMode.srcATop),
+                            ),
+                          )
+                        ],
+                      ),
+                    ),
+                  ),
+                  _adlWidget(),
+                  const SizedBox(
+                    width: 4,
+                  ),
+                  welfareAccount
+                      ? Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(4),
+                            color: context.cvColors().orangeA15,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 2),
+                          alignment: Alignment.center,
+                          child: Text(
+                            context.l10n().bonuses,
+                            style: context.cvColors().orange.s10W500,
+                          ),
+                        )
+                      : const SizedBox(),
+                ],
+              ),
+            ],
+          ),
+          InkWell(
+            onTap: () {
+              // 分享
+              _cellRightShareBtnClick(
+                positionModel: _positionModel,
+              );
+            },
+            child: SvgPicture.asset(
+              context.asset(
+                  MsximageAsset.assetSvgMsxFuturesFuturePositionShareIcon,
+                  noDark: true),
+              width: 20,
+              height: 20,
+              colorFilter: ColorFilter.mode(
+                  context.cvColors().textThird, BlendMode.srcATop),
+            ).paddingOnly(left: 10, bottom: 10),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ADL亮灯
+  Widget _adlWidget() {
+    return Consumer(
+      builder: (context, ref, child) {
+        // ADL信息（自动减仓）
+        final adls = ref.watch(futuresStateProvider(type: _coinType)
+            .select((value) => value.positionAdlList));
+        // 持仓状态
+        MSXJCFuturesCoinAdlModel? adlModel =
+            adls.firstWhereOrNull((e) => e.symbol == _positionModel.symbol);
+        //
+        int adl = 0;
+        if (adlModel != null) {
+          adl = _positionModel.positionSide == "LONG"
+              ? adlModel.longQuantile
+              : adlModel.shortQuantile;
+        }
+        return Container(
+          height: 14,
+          width: 18,
+          alignment: Alignment.center,
+          margin: const EdgeInsets.only(
+            left: 4,
+          ),
+          child: MSXJCFuturesPositionStatusView(adl: adl),
+        );
+      },
+    );
+  }
+
+  // 第一行数据
+  Widget _cellDataFirstRow() {
+    return Consumer(
+      builder: (context, ref, child) {
+        ref.watch(futuresStateProvider(type: _coinType)
+            .select((v) => v.allMarkPriceMap));
+
+        /// 未实现盈亏
+        final futuresPnl = context.l10n().futures_pnl;
+
+        /// 收益率
+        final futuresRoi = context.l10n().futures_roi;
+
+        /// 未实现盈亏只需要考虑自己的仓位
+        final floatRealised =
+            _positionMath!.mathFloatProfit(isMathOwn: true).toDouble();
+
+        /// 未实现盈亏值的颜色
+        final pnlValueColor = floatRealised < 0
+            ? context.cvColors().negative
+            : context.cvColors().positive;
+
+        /// 运算符
+        final operator = floatRealised < 0 ? "" : "+";
+
+        ///
+        String value = "--";
+        if (_coinType == MSXKlineMarketType.uType ||
+            _coinType == MSXKlineMarketType.simUType ||
+            _coinType == MSXKlineMarketType.forceType ||
+            _coinType == MSXKlineMarketType.deUType) {
+          late int maxF = _symbolM!.quoteCoinDisplayPrecision;
+          value = floatRealised
+              .toString()
+              .toDecimalString(minDigits: maxF, scale: maxF)!;
+        } else if (_coinType == MSXKlineMarketType.cType ||
+            _coinType == MSXKlineMarketType.simCType ||
+            _coinType == MSXKlineMarketType.deCType) {
+          late int maxF = _symbolM!.baseCoinDisplayPrecision;
+          value = floatRealised
+              .toString()
+              .toDecimalString(minDigits: maxF, scale: maxF)!;
+        }
+
+        /// 收益率value
+        final rate_100 =
+            (floatRealised / _positionModel.isolatedMargin.toDouble()) * 100;
+        // 收益率value
+        final futuresRoiValue =
+            "${rate_100.toDecimalString(minDigits: 2, scale: 2, mode: MSXRoundingMode.truncate) ?? "0.00"}%";
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              /// 未实现盈亏
+              Flexible(
+                child: MSXJCTopTitleBottomValue(
+                    title: "$futuresPnl(${_symbolM!.buySymble})",
+                    value: "$operator$value",
+                    width: null,
+                    valueStyle: pnlValueColor.s14W600,
+                    titleCallBack: () {
+                      _showCoinSelectedPrice();
+                    }),
+              ),
+              const SizedBox(
+                width: 20,
+              ),
+              MSXJCTopTitleBottomValue(
+                  title: futuresRoi,
+                  value: futuresRoiValue,
+                  alignment: Alignment.centerRight,
+                  valueStyle: pnlValueColor.s14W600),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // 第二行数据
+  Widget _cellDataSecondRow() {
+    /// 持仓数量
+    final futuresSize = context.l10n().futures_size;
+
+    /// 单位
+    final unitText = _coinType.amountsUnit(ref: ref, symbolModel: _symbolM);
+
+    /// 保证金
+    final futuresMargin = context.l10n().futures_margin;
+
+    /// 单位类型
+    final unitType = ref.read(futuresStateProvider(type: _coinType)).unitType;
+
+    /// 持仓数量, 张转为对应单位的数量
+    final price = MSXFuturesDataCenter.getMathPrice(
+        coinType: _coinType, symbol: _symbolM!.symbol);
+    final amount = MSXUnitConverter.getShowAmounts(
+      unitType: unitType,
+      isUBased: _coinType.isUBased,
+      zhang: _positionModel.positionSize.decimal.toBigInt(),
+      par: _symbolM!.contractSize.toString(),
+      price: price,
+    ).decimal;
+
+    final maxF = MSXFuturesDataCenter.getCountPrecision(
+        coinType: _coinType, symbolM: _symbolM!);
+    final futuresSizeValue = amount.formatString(digits: maxF);
+
+    /// 保证金的单位
+    final marginTitleUnit = _symbolM!.coinUnit;
+
+    ///
+    final marginValue = _positionModel.isolatedMargin.decimal.formatString(
+        digits: _symbolM!.coinPrecision, mode: MSXRoundingMode.ceil);
+
+    /// 是否显示添加的图标
+    bool isShowAdd = false;
+    if (_positionModel.positionType == "ISOLATED" &&
+        _positionModel.welfareAccount == false) {
+      isShowAdd = true;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: MSXJCTopTitleBottomValue(
+                title: "$futuresSize($unitText)", value: futuresSizeValue),
+          ),
+          const SizedBox(width: 24),
+          Expanded(
+            child: MSXJCTopTitleBottomValue(
+                title: "$futuresMargin($marginTitleUnit)",
+                value: marginValue,
+                alignment: Alignment.centerLeft,
+                isShowAdd: isShowAdd,
+                addBtnCallBack: () {
+                  /// 调整保证金
+                  MSXUserBehaviorTracker().trackButtonClick('合约逐仓仓位调整保证金按钮点击事件',
+                      screenName: '合约仓位',
+                      extraData: {
+                        'symbol': _positionModel.symbol,
+                        'leverage': _positionModel.leverage,
+                        'positionSide': _positionModel.positionSide,
+                        'positionType': _positionModel.positionType,
+                      });
+                  showAdjustMarginBottomSheet(context,
+                      coinType: _coinType,
+                      positionModel: _positionModel,
+                      symbolM: _symbolM!);
+                }),
+          ),
+
+          /// 保证金率
+          Expanded(child: _marginRatePosList()),
+        ],
+      ),
+    );
+  }
+
+  // 保证金率单独更新
+  Widget _marginRatePosList() {
+    return Consumer(
+      builder: (context, ref, child) {
+        ref.watch(futuresStateProvider(type: _coinType)
+            .select((v) => v.allMarkPriceMap));
+        ref.watch(futuresStateProvider(type: _coinType)
+            .select((v) => v.allCoinTickersMap));
+
+        /// 保证金率
+        final marginRatePoslist = context.l10n().futures_margin_rate_posList;
+
+        /// 保证金率值
+        final marginsRate = _positionMath!.mathMarginsRate();
+        final marginRatePosListValue = (marginsRate.decimal * 100.decimal)
+            .formatString(digits: 2, mode: MSXRoundingMode.ceil);
+        return MSXJCTopTitleBottomValue(
+            title: marginRatePoslist,
+            value: "$marginRatePosListValue%",
+            alignment: Alignment.centerRight,
+            titleCallBack: () {
+              showMarginRatePosListTips();
+            });
+      },
+    );
+  }
+
+  // 第三行数据
+  Widget _cellDataThirdRow() {
+    /// 持仓均价
+    final futuresEntryPrice = context.l10n().futures_entry_price;
+    final entryPriceUnit = _symbolM!.priceUnit;
+    final entryPriceValue = _positionModel.entryPrice.toDecimalString(
+            minDigits: _symbolM!.pricePrecision,
+            scale: _symbolM!.pricePrecision) ??
+        "--";
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: MSXJCTopTitleBottomValue(
+              title: "$futuresEntryPrice($entryPriceUnit)",
+              value: entryPriceValue,
+              titleCallBack: () {
+                showJuBitCustomDialogs(
+                  context: context,
+                  title: context.l10n().futures_entry_price,
+                  customWidget: MSXEntryPriceDialogWidget(
+                      entryPrice: entryPriceValue,
+                      coinType: _coinType,
+                      positionModel: _positionModel,
+                      symbolModel: _symbolM),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 24),
+          Expanded(child: _markPriceWidget()),
+          Expanded(child: _liqPriceWidget()),
+        ],
+      ),
+    );
+  }
+
+  // 强平价格单独刷新
+  Widget _liqPriceWidget() {
+    return Consumer(
+      builder: (context, ref, child) {
+        ref.watch(futuresStateProvider(type: _coinType)
+            .select((v) => v.allMarkPriceMap));
+        ref.watch(futuresStateProvider(type: _coinType)
+            .select((v) => v.allCoinTickersMap));
+
+        /// 强平价格
+        final futuresLiqPrice = context.l10n().futures_liq_price;
+        final liqPriceUnit = _symbolM!.priceUnit;
+        final liqPriceValue = _positionMath!.mathForcePrice();
+        return MSXJCTopTitleBottomValue(
+            title: "$futuresLiqPrice($liqPriceUnit)",
+            value: liqPriceValue,
+            alignment: Alignment.centerRight);
+      },
+    );
+  }
+
+  // 标记价格
+  Widget _markPriceWidget() {
+    return Consumer(
+      builder: (context, ref, child) {
+        final markPriceMap = ref.watch(futuresStateProvider(type: _coinType)
+            .select((v) => v.allMarkPriceMap));
+        final markPrice = markPriceMap[_symbolM!.symbol]?.p ?? "0";
+        final markPriceValue =
+            markPrice.decimal.formatString(digits: _symbolM!.pricePrecision);
+        return MSXJCTopTitleBottomValue(
+            title:
+                "${context.l10n().futures_mark_price}(${_symbolM!.priceUnit})",
+            value: markPriceValue);
+      },
+    );
+  }
+
+  // 第四行数据
+  Widget _cellDataFourthRow() {
+    // 从全部止盈止损数据列表中查找对应的全部仓位数据
+    final allList = ref.read(futuresStateProvider(type: _coinType)
+        .select((value) => value.allStopPLEntrustList));
+
+    /// 当前仓位的部分委托
+    var currentStoplist = allList
+        .where((e) =>
+            e.symbol.toLowerCase() == _positionModel.symbol.toLowerCase() &&
+            e.positionSide == _positionModel.positionSide &&
+            e.closeType == 'FIXED')
+        .toList();
+
+    /// 当前仓位的全部委托
+    var currentTpslAlllist = allList
+        .where((e) =>
+            e.symbol.toLowerCase() == _positionModel.symbol.toLowerCase() &&
+            e.positionSide == _positionModel.positionSide &&
+            e.closeType == 'ALL')
+        .toList();
+
+    if (currentTpslAlllist.isEmptyOrNull && currentStoplist.isEmptyOrNull) {
+      return const SizedBox();
+    }
+    MSXFuturesOrderModel? tplsOrder;
+    if (currentTpslAlllist.isNotEmpty) {
+      tplsOrder = currentTpslAlllist.first;
+    }
+
+    final profitPrice = tplsOrder?.triggerProfitPrice.decimal
+        .formatString(digits: _symbolM!.pricePrecision);
+    final stopPrice = tplsOrder?.triggerStopPrice.decimal
+        .formatString(digits: _symbolM!.pricePrecision);
+
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: 16,
+      ),
+      child: InkWell(
+        onTap: () {
+          var isEditAll = false;
+          if (currentTpslAlllist.isNotEmpty) {
+            isEditAll = true;
+          }
+          _showStopPLDialog(isEditAll: isEditAll, isUpdate: true);
+        },
+        child: Row(
+          children: [
+            Visibility(
+              visible: tplsOrder != null,
+              child: InkWell(
+                onTap: () {
+                  _showStopPLDialog(isEditAll: true, isUpdate: true);
+                },
+                child: Row(
+                  children: [
+                    Text(
+                      '${context.l10n().futures_tp_sl_divider}:',
+                      style: context.cvColors().textThird.s12W400,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      ((tplsOrder?.triggerProfitPrice.decimal ?? Decimal.zero) >
+                                  Decimal.zero
+                              ? profitPrice
+                              : '--') ??
+                          '--',
+                      style: context.cvColors().positive.s12W400,
+                    ),
+                    Text(
+                      '/',
+                      style: context.cvColors().textThird.s12W400,
+                    ),
+                    Text(
+                      ((tplsOrder?.triggerStopPrice.decimal ?? Decimal.zero) >
+                                  Decimal.zero
+                              ? stopPrice
+                              : '--') ??
+                          '--',
+                      style: context.cvColors().negative.s12W400,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Visibility(
+              visible: tplsOrder != null && currentStoplist.isNotEmpty,
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 8),
+                color: context.cvColors().borderSubtle,
+                width: 1,
+                height: 12,
+              ),
+            ),
+            Visibility(
+                visible: currentStoplist.isNotEmpty,
+                child: InkWell(
+                  onTap: () {
+                    _showStopPLDialog(isEditAll: false, isUpdate: true);
+                  },
+                  child: Text(
+                    '${context.l10n().futures_partial_positions}(${currentStoplist.length})',
+                    style: context.cvColors().textThird.s12W400,
+                  ),
+                )),
+            const Spacer(),
+            SvgPicture.asset(
+              context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight,
+                  noDark: true),
+              width: 12,
+              height: 12,
+              colorFilter: ColorFilter.mode(
+                  context.cvColors().textThird, BlendMode.srcIn),
+            )
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 底部的四个按钮
+  Widget _cellDataButtons() {
+    // 体验金平仓按钮
+    if (_positionModel.welfareAccount == true) {
+      return Container(
+        height: 28,
+        margin: const EdgeInsets.only(top: 16, bottom: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: _cellDataButton(
+                context.l10n().futures_market_price_close_all,
+                0,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      height: 30,
+      margin: const EdgeInsets.only(top: 16, bottom: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: _cellDataButton(context.l10n().futures_tp_sl, 0),
+          ),
+          const SizedBox(
+            width: 12,
+          ),
+          Expanded(
+            child: _cellDataButton(context.l10n().futures_close, 1),
+          ),
+          const SizedBox(
+            width: 12,
+          ),
+          Expanded(
+            child: _cellDataButton(context.l10n().futures_reveres, 2),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 一个按钮的样式
+  Widget _cellDataButton(
+    String title,
+    int index,
+  ) {
+    return InkWell(
+      onTap: () {
+        if (_positionModel.welfareAccount == true) {
+          MSXUserBehaviorTracker()
+              .trackButtonClick('合约体验金市价平仓按钮点击', screenName: '合约仓位cell');
+          _onTapCloseMarketAll();
+          return;
+        }
+        if (index == 0) {
+          ref
+              .read(stopPLProvider(
+                      coinType: _coinType,
+                      stopPLType: MSXFuturesStopPLSettingsTabType.fixed)
+                  .notifier)
+              .state = MSXFuturesStopPLState.init();
+          ref
+              .read(stopPLProvider(
+                      coinType: _coinType,
+                      stopPLType: MSXFuturesStopPLSettingsTabType.all)
+                  .notifier)
+              .state = MSXFuturesStopPLState.init();
+          MSXUserBehaviorTracker()
+              .trackButtonClick('合约仓位止盈止损按钮点击', screenName: '合约仓位cell');
+          showPositionTpslSettingDialog(
+              context: context,
+              coinType: _coinType,
+              positionM: _positionModel,
+              isSelectedAll: false,
+              isUpdate: false);
+        } else if (index == 1) {
+          MSXUserBehaviorTracker()
+              .trackButtonClick('合约仓位平仓按钮点击', screenName: '合约仓位cell');
+
+          /// 平仓
+          showCloseBottomSheet(context,
+              coinType: _coinType,
+              data: _positionModel, closePositionCallback: () {
+            widget.closePositionCallback(_positionModel);
+          }, dealPosition: () {
+            widget.dealPosition();
+          });
+        } else if (index == 2) {
+          /// 反手
+          MSXUserBehaviorTracker()
+              .trackButtonClick('合约仓位反手按钮点击事件', screenName: '合约仓位cell');
+          showReveresDialog();
+        }
+      },
+      child: Container(
+        height: 28,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(100),
+          color: context.cvColors().bgSecond,
+        ),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: AutoSizeText(
+          title,
+          minFontSize: 8,
+          maxLines: 1,
+          style: context.cvColors().textFirst.s12W500,
+        ),
+      ),
+    );
+  }
+
+  /// cell上面的分享
+  void _cellRightShareBtnClick({
+    required MSXFuturesPositionModel positionModel,
+  }) {
+    final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
+    late MSXJCFuturesShareModel shareBean = showShareDialogDelData(
+        ref,
+        context,
+        _coinType,
+        MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW,
+        positionModel);
+
+    showShareDialog(
+        context: context,
+        type: MSXFuturesShareType.position,
+        bean: shareBean,
+        shareTime: DateTime.now().millisecondsSinceEpoch,
+        priceText: "--");
+  }
+
+  /// 选择最新价格和标记价格
+  void _showCoinSelectedPrice() async {
+    final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
+    MSXJCCoinSelectedPrice priceType =
+        MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW;
+    showJuBitCustomDialogs(
+        context: context,
+        title: context.l10n().select_price_benchmark,
+        customWidget: MSXSelectPriceBenchmarkWidget(
+            jCCoinSelectedPrice: priceType,
+            coinType: _coinType,
+            positionModel: _positionModel,
+            onChange: (value) {
+              setState(() {
+                priceType = value;
+                MSXMMKVUtil.setInt(kJCCoinSelectedPrice, priceType.value);
+                ref
+                    .read(priceTypeProvider.notifier)
+                    .update((state) => priceType);
+              });
+            }));
+  }
+
+  /// 保证金率提示框
+  void showMarginRatePosListTips() {
+    showCommonTipsBottomSheetDialog(
+      context,
+      title: context.l10n().futures_margin_rate_posList,
+      content: context.l10n().futures_margin_rate_posList_tips,
+      btnText: context.l10n().i_know,
+    );
+  }
+
+  /// 修改止盈止损弹出框
+  void _showStopPLDialog({bool isEditAll = false, bool isUpdate = false}) {
+    ref
+        .read(stopPLProvider(
+                coinType: _coinType,
+                stopPLType: MSXFuturesStopPLSettingsTabType.fixed)
+            .notifier)
+        .state = MSXFuturesStopPLState.init();
+    ref
+        .read(stopPLProvider(
+                coinType: _coinType,
+                stopPLType: MSXFuturesStopPLSettingsTabType.all)
+            .notifier)
+        .state = MSXFuturesStopPLState.init();
+    MSXUserBehaviorTracker()
+        .trackButtonClick('仓位止盈止损确认按钮点击', screenName: '仓位cell');
+    showPositionTpslSettingDialog(
+        context: context,
+        coinType: _coinType,
+        positionM: _positionModel,
+        isSelectedAll: isEditAll,
+        isUpdate: false);
+  }
+
+  // 点击市价全平
+  void _onTapCloseMarketAll() {
+    showBasicDialog(
+      context: context,
+      title: context.l10n().hint,
+      content: context.l10n().jc_market_liq_tips,
+      negativeText: context.l10n().cancel,
+      positiveText: context.l10n().jc_sure,
+      positiveOnPressed: () {
+        Navigator.of(context).pop();
+        widget.closeMarketAllBlock.call(_positionModel);
+      },
+    );
+  }
+
+  /// 反手的弹窗
+  void showReveresDialog() {
+    final value = MSXMMKVUtil.getInt(kJCIsShowReveresDialogType);
+    MSXJCShowReveresDialogType showReveresDialogType =
+        MSXJCShowReveresDialogType.fromInt(value) ??
+            MSXJCShowReveresDialogType.all;
+    showReveresFirstDialog(
+        context, _coinType, showReveresDialogType, _positionModel, () {
+      widget.backHandOrderBlock.call(_positionModel);
+    });
+  }
+}

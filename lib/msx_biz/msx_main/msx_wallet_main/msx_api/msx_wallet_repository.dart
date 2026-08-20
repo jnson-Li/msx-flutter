@@ -1,0 +1,521 @@
+import 'package:dartx/dartx.dart';
+import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
+import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_asset_bill_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_asset_bill_symbol.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_bill_list_total.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_frozen_summary.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_onchain_list_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_detail_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_stock_model.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
+import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
+import 'package:msx/msx_k_line/msx_on_chain/msx_tab_page/assets/msx_model/msx_asset_position_list_model.dart';
+import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_lever_market_config_repository.dart';
+import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_limit_amount_config_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_contract_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_contract_total_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_hold_product_list.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_lever_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_make_third_party_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_onchain_total_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_overview_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
+
+class MSXWalletRepository {
+  String baseUrl = "/ex/spot/balance";
+
+  ///解锁记录
+  String unlockRecordPath =
+      '/ex/fund-trans/private/user-lock-position/unlockRecord';
+
+  ///冻结记录
+  String frozenSummaryPath =
+      '/ex/fund-trans/private/user-lock-position/frozen-summary';
+
+  /// 资金账单记录
+  String spotBillPath = '/ex/spot/balance/balance/bills';
+
+  ///资金账单提现v2详情
+  String spotBillWithdrawV2DetailPath = '/ex/spot/wallet/withdraw/detail/v2/';
+
+  ///资金账单充值详情
+  String spotBillRechageDetailPath = '/ex/spot/wallet/deposit/';
+
+  ///资金账单提现详情
+  String spotBillWithdrawDetailPath = '/ex/spot/wallet/withdraw/v2/';
+
+  String spotBillUrgeActionPath = '/ex/spot/wallet/withdraw/withdraw-urge/';
+
+  ///资金账单取消提现
+  String spotBillWithdrawCanclePath = '/ex/spot/wallet/withdraw/cancel/';
+
+  /// 合约币种体验金
+  final String _getFuturesTrialFundPath = '/user/welfare/bonus-detail-list';
+
+  // 获取所有币种折算价格
+  String get _priceCurrencyPath =>
+      "/ex/spot/balance/public/price/currency/convert";
+
+  /// 小额配置
+  Future<MSXLimitAmountConfigModel?> getLimitAmountConfig() async {
+    // final result =
+    //     await MSXRequest().get(path: "/ex/fund-trans/fund/convert/getConfig");
+    // return result == null ? null : LimitAmountConfigModel.fromJson(result);
+    return null;
+  }
+
+  /// 现货资产
+  Future<MSXWalletSpotViewModel?> getSpotAssetData(
+      {required String convert, required String currencies}) async {
+    final result = await MSXRequest().get(
+        path: "$baseUrl/balances",
+        queryParameters: {'convert': convert, 'currencies': currencies});
+    return result == null ? null : MSXWalletSpotViewModel.fromJson(result);
+  }
+
+  /// 资金总览页面数据
+  Future<MSXWalletOverViewModel?> getOverviewData(
+      {required String convert}) async {
+    final result =
+    await MSXRequest().get(path: "$baseUrl/balance/total", queryParameters: {
+      'convert': convert,
+    });
+    return result == null ? null : MSXWalletOverViewModel.fromJson(result);
+  }
+
+  /// 杠杆资产
+  Future<MSXWalletLeverViewModel?> getMarginAssetData(
+      {required String convert}) async {
+    final result = await MSXRequest().get(
+        path: "$baseUrl/lever/balances", queryParameters: {'convert': convert});
+    return result == null ? null : MSXWalletLeverViewModel.fromJson(result);
+  }
+
+  /// 合约U本位 币本位支持的币种列表
+  Future<List<String?>?> getFuturesUOrBSupportCoinList(
+      {required String urlStr}) async {
+    final result = await MSXRequest().get(
+      path: "/ex/$urlStr/user/public/compat/coins",
+    );
+    Map<String, dynamic> jsonResult = {"coinList": result};
+    MSXWalletContractAllCoinModel parsedList =
+        MSXWalletContractAllCoinModel.fromJson(jsonResult);
+    return result == null ? null : parsedList.coinList;
+  }
+
+  Future<double> fetchCouponBalance({bool isU = true}) async {
+    try {
+      final pathSegment = isU ? 'future-u' : 'future-b';
+      final response = await MSXRequest().get(
+        path: '/ex/$pathSegment/user/welfare/coupon',
+        queryParameters: {'coin': 'usdt'},
+      );
+      return _parseVoucherResponse(response);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  double _parseVoucherResponse(dynamic response) {
+    if (response == null) {
+      return 0;
+    }
+    if (response is num) {
+      return response.toDouble();
+    }
+    if (response is String) {
+      return double.tryParse(response) ?? 0;
+    }
+    if (response is Map) {
+      final candidates = [
+        response['amount'],
+        response['couponAmount'],
+        response['coupon'],
+        response['value'],
+        response['data'],
+      ];
+      for (final item in candidates) {
+        if (item == null) continue;
+        if (item is num) {
+          return item.toDouble();
+        }
+        if (item is String) {
+          final parsed = double.tryParse(item);
+          if (parsed != null) {
+            return parsed;
+          }
+        }
+      }
+    }
+    return 0;
+  }
+  /// 链上资产
+  Future<MSXWalletOnChainTotalModel?> getOnChainTotalAmount() async {
+    // final result = await MSXRequest().get(
+    //   path: "/cedefi/private/api/ex/asset/info",
+    // );
+    // return result == null ? null : MSXWalletOnChainTotalModel.fromJson(result);
+    return null;
+  }
+
+  /// 合约U本位 币本位总资产
+  Future<MSXWalletContractTotalModel?> getFuturesUOrBTotalAmount(
+      {required String urlStr}) async {
+    final result = await MSXRequest().get(
+      path: "/$urlStr/user/compat/balance/convert",
+    );
+    return result == null ? null : MSXWalletContractTotalModel.fromJson(result);
+  }
+
+  /// 链上资产列表
+  Future<List<MSXWalletOnchainListModel>?> getOnChainTotalList() async {
+    // final result = await MSXRequest().get(
+    //   path: "/cedefi/private/api/ex/asset/list",
+    // );
+    // if (result != null && result is List) {
+    //   return result.map((e) {
+    //     return MSXWalletOnchainListModel.fromJson(e);
+    //   }).toList();
+    // }
+    return null;
+  }
+
+  /// 获取链上资产流水列表
+  Future<List<MSXWalletAssetBillModel>?> getOnChainAssetBillList(
+      {int? pageNum,
+      String? startTime,
+      String? endTime,
+      String? symbol,
+      int? opCode}) async {
+    Map<String, dynamic> queryParameters = {'pageSize': 20};
+    queryParameters.addIf(pageNum != null, 'pageNum', pageNum!);
+    queryParameters.addIf(startTime != null, 'startTime', startTime!);
+    queryParameters.addIf(endTime != null, 'endTime', endTime!);
+    queryParameters.addIf(symbol != null, 'symbol', symbol!);
+    queryParameters.addIf(opCode != null, 'opCode', opCode!);
+
+    // final resultJson = await MSXRequest()
+    //     .get(
+    //         path: "/cedefi/private/api/ex/asset/bill/list",
+    //         queryParameters: queryParameters)
+    //     .onError((error, stackTrace) {
+    // });
+    //
+    // List<Map<String, dynamic>> jsonList = [];
+    // if (resultJson["items"] != null) {
+    //   jsonList = resultJson["items"].cast<Map<String, dynamic>>();
+    // }
+    //
+    // if (jsonList.length > 0) {
+    //   return jsonList.map((e) {
+    //     return MSXWalletAssetBillModel.fromJson(e);
+    //   }).toList();
+    // }
+    return [];
+  }
+
+  /// 获取链上资产持仓列表
+  Future<List<XCMAssetPositionListModel>?> getOnChainAssetPositionList() async {
+    // final resultJson = await MSXRequest()
+    //     .get(path: "/cedefi/private/api/ex/asset/positions/list")
+    //     .onError((error, stackTrace) {
+    // });
+    // if (resultJson is List) {
+    //   return resultJson.map((e) => XCMAssetPositionListModel.fromJson(e)).toList();
+    // }
+    return [];
+  }
+
+  /// 获取链上资产的筛选列表
+  Future<List<MSXWalletAssetBillSymbol>?> getChainSymbol() async {
+    // final result = await MSXRequest().get(
+    //   path: "/cedefi/private/api/ex/asset/bill/symbolList",
+    // );
+    //
+    // List<Map<String, dynamic>> jsonList = [];
+    // if (result["items"] != null) {
+    //   jsonList = result["items"].cast<Map<String, dynamic>>();
+    // }
+    //
+    // if (jsonList.length > 0) {
+    //   return jsonList.map((e) {
+    //     return MSXWalletAssetBillSymbol.fromJson(e);
+    //   }).toList();
+    // }
+    return [];
+  }
+
+  ///合约U本位 币本位资产列表
+  Future<String?> getWelfareCoupon(
+      {required String urlStr, String? coin = 'usdt'}) async {
+    final result = await MSXRequest().get(
+      queryParameters: {'coin': coin},
+      path: "/ex/$urlStr/user/welfare/coupon",
+    );
+    return result == null ? null : '$result';
+  }
+
+  ///理财资产列表
+  Future<MSXWalletFinancialCoinViewModel?> getFinancialAssetData(
+      {required String convert}) async {
+    final result = await MSXRequest().get(
+        path: "/ex/financial/v4/balance/balances",
+        queryParameters: {'convert': convert});
+    return result == null
+        ? null
+        : MSXWalletFinancialCoinViewModel.fromJson(result);
+  }
+
+  ///合约U本位 币本位资产列表
+  Future<List<MSXWalletContractModel?>?> getFuturesUOrBHaveAmountCoinList(
+      {required String urlStr}) async {
+    final result = await MSXRequest().get(
+      path: "/ex/$urlStr/user/compat/balance/list",
+    );
+    if (result != null && result is List) {
+      return result.map((e) {
+        return MSXWalletContractModel.fromJson(e);
+      }).toList();
+    }
+    return null;
+  }
+
+  /// 持有产品总资产
+  Future<MSXWalletFinancialProductViewModel?> getFinancialProductData(
+      {required String convert}) async {
+    final result = await MSXRequest().get(
+        path: "/ex/spot/balance/finance/balance",
+        queryParameters: {'scope': "SIMPLE_EARN"});
+    return result == null
+        ? null
+        : MSXWalletFinancialProductViewModel.fromJson(result);
+  }
+
+  /// 持有产品列表
+  ///
+  //1-抢购活动/2-新币staking/3-POS锁仓/4-定期宝/5-活期宝/6-云算力
+  Future<MSXWalletFinancialHoldProductListViewModel?> getFinancialProductListData(
+      {required int page, int? type}) async {
+    final result = await MSXRequest().get(
+        path: "/ex/financial/v4/holding/list",
+        queryParameters: {
+          'page': page,
+          'size': 20,
+          'lang=': "zh",
+          'type': type
+        });
+    return result == null
+        ? null
+        : MSXWalletFinancialHoldProductListViewModel.fromJson(result);
+  }
+
+  // 获取所有币种折算价格
+  Future<Map?> getCurrencyConvert({
+    String? converts = "usd,btc",
+  }) async {
+    var params = {
+      "converts": converts,
+    };
+    final result =
+        await MSXRequest().get(path: _priceCurrencyPath, queryParameters: params);
+    return result is Map ? result : null;
+  }
+
+  /// 数字币种进行计价币种转换
+  String? calculatePricingCurrency(String coinName, String coinAmount) {
+    return MSXAssistPriceRepository().calculateConvertPriceSting(
+        coin: coinName, amount: coinAmount, fiat: MSXConvertRepository().currency);
+  }
+
+  //获取所有市场的配置信息
+  Future<List<MSXSpotMarketConfig>> getMarketConfigList() async {
+    var list = await MSXSpotMarketConfigRepository().getSpotMarketConfigFromApi();
+    return list;
+  }
+
+  //用户是否显示第三方支付
+  Future<MSXWalletMakeThirdPartyModel?> getIfMakeThirdPartyPayments() async {
+    final result = await MSXRequest().get(
+      path: "/ex/spot/payment/trade/limit",
+    );
+    return result == null ? null : MSXWalletMakeThirdPartyModel.fromJson(result);
+  }
+
+  ///冻结记录
+  Future<List<MSXWalletFrozenSummary>?> getfFrozenSummary(String? currency) async {
+    final result = await MSXRequest()
+        .get(path: frozenSummaryPath, queryParameters: {'currency': currency!});
+    if (result == null) {
+      return null;
+    }
+    if (result is List) {
+      return result.map((e) => MSXWalletFrozenSummary.fromJson(e)).toList();
+    }
+    return [];
+  }
+
+  //获取所有杠杆市场的配置信息
+  Future<List<MSXLeverMarketConfig?>> getMarginMarketConfigList() {
+    return MSXLeverMarketConfigRepository().getLeverMarketConfigFromApi();
+  }
+
+  //获取现货币种配置列表
+  Future<List<MSXCurrencyConfig?>?> getSpotCoinList(List<int>? ids) {
+    return Future(() => MSXCurrencyConfigRepository().getSpotCoinList(ids));
+  }
+
+  ///解锁记录
+  Future<List<MSXWalletUnlockRecords>?> getUnlockRecords(
+      String? currency, String pageIndex) async {
+    final result = await MSXRequest().get(
+        path: unlockRecordPath,
+        queryParameters: {'currency': currency!, "pageIndex": pageIndex});
+    if (result == null) {
+      return null;
+    }
+    if (result['items'] is List) {
+      List records = result['items'];
+
+      return records.map((e) => MSXWalletUnlockRecords.fromJson(e)).toList();
+    }
+    return [];
+  }
+
+  ///获取充值详情
+  Future<MSXWalletsBillDetailModel?> getDepositDetail(String bizId) async {
+    String path = spotBillRechageDetailPath + bizId;
+    final result = await MSXRequest().get(path: path);
+    if (result == null) {
+      return null;
+    }
+    return MSXWalletsBillDetailModel.fromJson(result);
+  }
+
+  ///资金账单列表
+  Future<MSXWalletBillListTotal?> getSpotBills(
+      String currency, String types, String? fromId) async {
+    Map<String, String> params = {
+      'currency': currency,
+      'types': types,
+      'limit': '10'
+    };
+    if (fromId != null) {
+      params['fromId'] = fromId;
+    }
+    final result =
+    await MSXRequest().get(path: spotBillPath, queryParameters: params);
+    return result == null ? null : MSXWalletBillListTotal.fromJson(result);
+  }
+
+  ///获取提现详情
+  Future<MSXWalletsBillWithdrawDetailModel?> getWithdrawDetail(
+      String bizId, bool fromHistory) async {
+    String path = '';
+    if (fromHistory) {
+      path = spotBillWithdrawV2DetailPath + bizId;
+    } else {
+      path = spotBillWithdrawDetailPath + bizId;
+    }
+    final result = await MSXRequest().get(path: path);
+    if (result == null) {
+      return null;
+    }
+
+    return MSXWalletsBillWithdrawDetailModel.fromJson(result);
+  }
+
+  //提现加急
+  Future<dynamic> withdrawUrge(String id) async {
+    String url = spotBillUrgeActionPath + id;
+    final result = await MSXRequest().put(path: url);
+    return result;
+  }
+
+  ///取消提现
+  Future<dynamic> cancleWithdraw(String id) async {
+    String path = spotBillWithdrawCanclePath + id;
+    final result = await MSXRequest().delete(path: path);
+    return result;
+  }
+
+  ///获取币种的市场配置
+  Future<List<MSXSpotTicker24h>> getSpotCoinMarketConfig(String coin) async {
+    List<MSXSpotMarketConfig> coinMarketList = MSXSpotMarketConfigRepository()
+        .getAllMarketConfig()
+        .filter((element) {
+          String base = element.baseCurrency ?? '';
+          String quote = element.quoteCurrency ?? '';
+
+          return base.toLowerCase() == coin.toLowerCase() ||
+              quote.toLowerCase() == coin.toLowerCase();
+        })
+        .toList()
+        .filter((element) {
+          return element.displayLevel == MSXSpotMarketDisplayLevel.full ||
+              element.displayLevel == MSXSpotMarketDisplayLevel.search;
+        })
+        .toList();
+    coinMarketList = coinMarketList
+        .sortedWith(
+            (a, b) => (b.displayWeight ?? 0).compareTo(a.displayWeight ?? 0))
+        .toList();
+
+    if (coinMarketList.length >= 4) {
+      coinMarketList = coinMarketList.sublist(0, 4);
+    }
+    final symbols = coinMarketList.map((e) => e.symbol ?? '').toList();
+
+    final allTickerList = await MSXSpotRepository().tickers24hFromCache();
+    Map<String, MSXSpotTicker24h> tickers = {};
+
+    allTickerList?.forEach((element) {
+      tickers[element.symbol ?? ''] = element;
+    });
+    List<MSXSpotTicker24h> results = [];
+
+    for (var element in symbols) {
+      final ticker = tickers[element];
+      if (ticker != null) {
+        results.add(ticker);
+      } else {
+        results.add(MSXSpotTicker24h(symbol: element, changeRate: "0"));
+      }
+    }
+    return results;
+  }
+
+  /// 合约体验金列表
+  Future<List<MSXFuturesTrialFund>?> getFuturesTrialFundList(
+      String apiPath, String? currency) async {
+    final result = await MSXRequest()
+        .get(path: "/$apiPath$_getFuturesTrialFundPath?currency=$currency");
+    if (result == null) {
+      return null;
+    }
+    if (result['items'] is List) {
+      List records = result['items'];
+      return records.map((e) => MSXFuturesTrialFund.fromJson(e)).toList();
+    }
+    return [];
+  }
+
+  /// 股票持仓数据
+  Future<MSXWalletStockModel> getStockBalance() async {
+    final result = await MSXRequest()
+        .get(path: "/ex/equity/balance/balances");
+    if (result == null) {
+      return MSXWalletStockModel.fromJson({});
+    }
+    return MSXWalletStockModel.fromJson(result??{});
+  }
+
+  Future currencyConvert({String? convert}) async {}
+}

@@ -1,0 +1,16 @@
+/* 
+  InfoPlist.strings
+  JC
+
+  Created by jc on 2022/1/6.
+  Copyright © 2022 dz. All rights reserved.
+*/
+
+{
+    "NSCameraUsageDescription" = "Allow camera access to capture verification footage and scan QR codes";
+    "NSFaceIDUsageDescription" = "Use Face ID to sign in quickly without entering your password each time";
+    "NSMicrophoneUsageDescription" = "Allow microphone access for verification recordings and voice calls";
+    "NSPhotoLibraryAddUsageDescription" = "Save images and screenshots to your photo library";
+    "NSPhotoLibraryUsageDescription" = "Select photos from your library to upload QR codes or verification documents";
+    "NSLocationWhenInUseUsageDescription" = "Your location is used to complete identity verification";
+}

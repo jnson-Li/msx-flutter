@@ -1,0 +1,217 @@
+import 'package:flutter/services.dart';
+
+import 'package:msx/msx_common/msx_text-input-formatter/msx_editor.dart';
+import 'package:msx/msx_common/msx_text-input-formatter/msx_filter.dart';
+
+class MSXNumberTextInputFormatter extends TextInputFormatter {
+  static final numberTester = RegExp(r'^0*([1-9][0-9]*)(\.([0-9]+))?$');
+
+  /// Insert prefix after format.
+  final String? prefix;
+
+  /// Insert suffix after format.
+  final String? suffix;
+
+  /// Maximum value of integer.
+  late final String? maxInteger;
+
+  /// The maximum value of the decimal when the integer part reaches the maximum.
+  late final String? maxDecimal;
+
+  /// Maximum number of integer digits.
+  late final int? integerDigits;
+
+  /// Maximum number of decimal digits.
+  late final int? decimalDigits;
+
+  /// Decimal Separator: default is dot.
+  final String decimalSeparator;
+
+  /// Allow input of negative numbers?
+  final bool allowNegative;
+
+  /// Automatically insert decimal point.
+  final bool insertDecimalPoint;
+
+  /// Always add decimal digits.
+  final bool insertDecimalDigits;
+
+  /// 0. 后面补 0.0000这种形式
+  final bool insertMissDecimalDigits;
+
+  /// Allow to change decimal point position?
+  final bool overrideDecimalPoint;
+
+  /// Grouping of 2 or more digits with groupIntegerSeparator.
+  final int? groupDigits;
+
+  /// Grouping separator: default is comma.
+  final String groupSeparator;
+
+  MSXNumberTextInputFormatter({
+    this.prefix,
+    this.suffix,
+    int? integerDigits,
+    int? decimalDigits,
+    String? maxValue,
+    this.decimalSeparator = '.',
+    this.groupDigits,
+    this.groupSeparator = ',',
+    this.allowNegative = false,
+    this.overrideDecimalPoint = false,
+    this.insertDecimalPoint = false,
+    this.insertDecimalDigits = false,
+    this.insertMissDecimalDigits = false,
+  })  : assert(integerDigits == null || integerDigits > 0),
+        assert(decimalDigits == null || decimalDigits >= 0),
+        assert(decimalSeparator.length == 1),
+        assert(groupDigits == null || groupDigits > 1),
+        assert(groupSeparator.length == 1),
+        assert(decimalSeparator != groupSeparator) {
+    String? maxInteger;
+    String? maxDecimal;
+
+    if (maxValue != null) {
+      var maxValues = numberTester.matchAsPrefix(maxValue);
+      assert(maxValues != null && maxValues.groupCount > 0);
+      maxInteger = maxValues?.group(1);
+      maxDecimal = maxValues?.group(3);
+
+      if (integerDigits != null) {
+        if (maxInteger != null) {
+          if (maxInteger.length <= integerDigits) {
+            integerDigits = maxInteger.length;
+          } else {
+            maxInteger =
+                maxInteger.substring(maxInteger.length - integerDigits);
+          }
+        }
+      } else {
+        integerDigits = maxInteger?.length;
+      }
+
+      if (decimalDigits != null) {
+        if (maxDecimal != null) {
+          if (maxDecimal.length > decimalDigits) {
+            maxDecimal = maxDecimal.substring(0, decimalDigits);
+          } else if (maxDecimal.length < decimalDigits) {
+            maxDecimal += '0' * (decimalDigits - maxDecimal.length);
+          }
+        }
+      }
+    }
+
+    this.maxInteger = maxInteger;
+    this.maxDecimal = maxDecimal;
+    this.integerDigits = integerDigits;
+    this.decimalDigits = decimalDigits;
+  }
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (newValue.text.isEmpty == true) return newValue;
+
+    MSXTextValueEditor state = MSXTextValueEditor(newValue);
+    MSXTextNumberFilter(this, state)
+      ..prepare({'removing': oldValue.text.length - 1 == newValue.text.length})
+      ..filter();
+
+    if (state.isNotEmpty) {
+      if (prefix != null) {
+        state.prefix(prefix!);
+      }
+      if (suffix != null) {
+        state.suffix(suffix!);
+      }
+    }
+
+    return state.finalize();
+  }
+}
+
+class MSXCurrencyTextInputFormatter extends MSXNumberTextInputFormatter {
+  MSXCurrencyTextInputFormatter({
+    String? prefix,
+    String? suffix,
+    int? integerDigits,
+    int decimalDigits = 2,
+    String? maxValue,
+    bool allowNegative = false,
+    String decimalSeparator = '.',
+    int groupDigits = 3,
+    String groupSeparator = ',',
+    bool overrideDecimalPoint = false,
+    bool insertDecimalPoint = true,
+    bool insertDecimalDigits = false,
+  }) : super(
+          prefix: prefix,
+          suffix: suffix,
+          integerDigits: integerDigits,
+          decimalDigits: decimalDigits,
+          maxValue: maxValue,
+          allowNegative: allowNegative,
+          decimalSeparator: decimalSeparator,
+          groupDigits: groupDigits,
+          groupSeparator: groupSeparator,
+          overrideDecimalPoint: overrideDecimalPoint,
+          insertDecimalPoint: insertDecimalPoint,
+          insertDecimalDigits: insertDecimalDigits,
+        );
+}
+
+class MSXPercentageTextInputFormatter extends MSXNumberTextInputFormatter {
+  MSXPercentageTextInputFormatter({
+    String? prefix,
+    String? suffix,
+    int integerDigits = 3,
+    int decimalDigits = 0,
+    bool allowNegative = false,
+    String decimalSeparator = '.',
+    int? groupDigits,
+    String groupSeparator = ',',
+    bool overrideDecimalPoint = false,
+    bool insertDecimalPoint = false,
+    bool insertDecimalDigits = true,
+  })  : assert(integerDigits > 2),
+        super(
+          prefix: prefix,
+          suffix: suffix,
+          integerDigits: integerDigits,
+          decimalDigits: decimalDigits,
+          maxValue:
+              '1${'0' * (integerDigits - 1)}${decimalDigits > 0 ? '.${'0' * decimalDigits}' : ''}',
+          allowNegative: allowNegative,
+          decimalSeparator: decimalSeparator,
+          groupDigits: groupDigits,
+          groupSeparator: groupSeparator,
+          overrideDecimalPoint: overrideDecimalPoint,
+          insertDecimalPoint: insertDecimalPoint,
+          insertDecimalDigits: insertDecimalDigits,
+        );
+}
+
+class MSXMaxValueTextInputFormatter extends TextInputFormatter {
+  final String maxValue;
+
+  MSXMaxValueTextInputFormatter(this.maxValue);
+
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final double oldValueNumeric = double.tryParse(oldValue.text) ?? 0.0;
+    final double newValueNumeric = double.tryParse(newValue.text) ?? 0.0;
+    final double max = double.tryParse(maxValue) ?? 0.0;
+
+    if (oldValueNumeric > max) {
+      return newValue;
+    } else {
+      if (newValueNumeric > max) {
+        return oldValue;
+      }
+      return newValue;
+    }
+  }
+}

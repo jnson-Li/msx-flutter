@@ -1,0 +1,48 @@
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
+
+class MSXWebViewFail extends StatelessWidget {
+  final String? initUri;
+
+  MSXWebViewFail({super.key, this.initUri});
+
+  final controller = Get.find<MSXWebViewController>();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+        top: false,
+        child: Container(
+          alignment: Alignment.center,
+          color: context.cvColors().bgFirst,
+          child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Column(
+                children: [
+                  Spacer(),
+                  SvgPicture.asset(MsximageAsset.assetSvgMsxIconsWifiOffTurnOff, width: 64, height: 64),
+                  SizedBox(height: 16),
+                  Text(
+                    context.l10n().webview_load_fail,
+                    style: context.cvColors().textFirst.s20W600,
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    context.l10n().webview_load_again,
+                    style: context.cvColors().textSecond.s14W400,
+                  ),
+                  Spacer(),
+                  MSXCommonButton(
+                    context.l10n().jc_sure,
+                    onTap: () {
+                      controller.currentProcessUriRespError.value = null;
+                      controller.loadUrl(controller.currentProcessUri.value);
+                    },
+                  )
+                ],
+              )),
+        ));
+  }
+}

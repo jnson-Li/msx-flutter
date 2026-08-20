@@ -1,0 +1,361 @@
+import 'dart:async';
+import 'package:dartx/dartx.dart';
+import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
+import 'package:msx/msx_common/msx_events/msx_currency_event.dart';
+import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite/msx_fav_debug.dart';
+import 'package:msx/msx_quota/msx_repository/msx_tickers_repo.dart';
+import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
+import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_quota_event.dart';
+import 'package:msx/msx_common/msx_scope_function.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+
+/// 自选现货数据列表控制器
+class MSXFavSpotController extends GetxController implements MSXTickersListener {
+  static const String optionalListUpdate = 'optionalListUpdate';
+  static const String waitingStatusChange = 'waitingStatusChange';
+  static const String convertCoinUnitChange = 'convertCoinUnitChange';
+
+  MSXFavSpotController();
+
+  /// 页面列表数据
+  List<MSXSpotQuotaListModel> listData = [];
+
+  /// 列表数据api请求
+  late MSXQuotaRepo _quotaRepository;
+
+  /// 列表数据ws
+  late MSXTickersRepo _tickersRepository;
+
+  /// 排序方式
+  late MSXQuotaSortTypeEnum _sortType;
+
+  /// 是否正在请求api数据
+  bool isRefreshing = false;
+
+  /// 当前折合币种单位
+  String convertCoinUnit = '';
+
+  /// 是否正在等待数据，在数据到达之前显示骨架
+  bool isWaiting = true;
+
+  /// 自选是否为空
+  bool? isOptionalEmpty;
+
+  /// 批量添加列表
+  List<String> addToOptionalSymbolList = [];
+
+  /// 是否正在进行WebSocket订阅
+  bool isWsSubscribed = false;
+
+  /// 串行请求请求订阅
+  Future<void> _wsOpChain = Future.value();
+  int _wsRequestSeq = 0;
+  bool _wsDesired = false;
+
+  /// 订阅事件
+  StreamSubscription? _quotaEventSubscription;
+  StreamSubscription? _currencyEventSubscription;
+  StreamSubscription? _collectEventSubscription;
+  StreamSubscription? _loginEventSubscription;
+  StreamSubscription? _appTabSubscription;
+
+  @override
+  void onInit() {
+    super.onInit();
+
+    favLog("[FavListSpot] controller init");
+    _addListen();
+    _initData();
+  }
+
+  /// 实例化
+  void _initData() {
+    _tickersRepository = MSXSpotTickersRepos(delegate: this);
+    _quotaRepository = MSXQuotaRepo();
+    _sortType = MSXQuotaSortTypeEnum.none;
+  }
+
+  /// 事件监听
+  void _addListen() {
+    // 自选编辑页面更新自选事件
+    _quotaEventSubscription = eventBus.on<MSXQuotaEvent>().listen((event) {
+      refreshData(forceRefresh: true);
+    });
+    // 其他页面收藏、取消收藏按钮点击事件（K线、交易页、侧边栏、搜索页面）
+    _collectEventSubscription = eventBus.on<MSXCollectEvent>().listen((event) {
+      if (event.page == 'spotList') {
+        refreshData(forceRefresh: true);
+      }
+    });
+    // 用户登录状态
+    _loginEventSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((_) {
+      refreshData(forceRefresh: true);
+    });
+    // 折合单位
+    _currencyEventSubscription = eventBus.on<MSXCurrencyEvent>().listen((_) async {
+      try {
+        convertCoinUnit = await _quotaRepository.obtainConvertCoinUnit();
+        update([convertCoinUnitChange]);
+      } catch (_) {}
+    });
+    // app底部tab切换事件监听
+    _appTabSubscription = eventBus.on<MSXAppTabSelectEvent>().listen((event) {
+      favLog('[FavListSpot] app底部tab切换，type: ${event.type}, index: ${event.index}', tag: '[FavSpotUI]');
+      if (event.type == 'market' && event.index == 1) {
+        refreshData(forceRefresh: true);
+        startWsFollow();
+      } else {
+        stopWsFollow();
+      }
+    });
+  }
+
+  @override
+  void onClose() {
+    super.onClose();
+
+    favLog("[FavListSpot] controller onClose");
+    stopWsFollow();
+    _quotaEventSubscription?.cancel();
+    _currencyEventSubscription?.cancel();
+    _collectEventSubscription?.cancel();
+    _loginEventSubscription?.cancel();
+    _appTabSubscription?.cancel();
+  }
+
+  /// 跳转到现货行情一级板块All页面
+  void gotoSpotAllTab() {
+    eventBus.fire(
+      MSXMarketTabSelectEvent(firstTab: "spot", secondTab: "all"),
+      sticky: true,
+    );
+  }
+
+  /// 批量添加自选
+  void mutiAddFavorite() {
+    if (addToOptionalSymbolList.isNotEmpty) {
+      _quotaRepository.add2SpotOptional(addToOptionalSymbolList).then((value) {
+        eventBus.fire(MSXCollectEvent(page: 'spotList'));
+        refreshData(forceRefresh: true);
+      });
+    }
+  }
+
+  /// 删除自选:如果用户未登录，删除本地
+  void deleteFavorite({
+    required BuildContext context,
+    required String symbol,
+    bool isPopup = false,
+  }) {
+    _quotaRepository.changeOptional(symbol, type: 1).then((value) {
+      XCMToast.success(context.l10n().cancel_collect_success);
+      listData.removeWhere((element) => element.symbol == symbol);
+      eventBus.fire(MSXCollectEvent(page: 'spotList'));
+      refreshData();
+    }).onError((error, stackTrace) {
+      logger.e("$error");
+    });
+  }
+
+  /// 拖拽重排
+  void reOrder({required int oldIndex, required int newIndex}) {
+    if (oldIndex < newIndex) {
+      newIndex -= 1;
+    }
+    listData.insert(
+      newIndex,
+      listData.removeAt(oldIndex),
+    );
+    List<MSXSpotSymbolStar>? postList = listData.map((e) {
+      return MSXSpotSymbolStar(symbol: e.symbol);
+    }).toList();
+    updateFavorite(postList);
+  }
+
+  /// 置顶
+  void singleTop({required String symbol}) {
+    var bean = listData
+        .firstOrNullWhere((element) => element.symbol == symbol);
+    if (bean != null) {
+      listData.remove(bean);
+      listData.insert(0, bean);
+    }
+    List<MSXSpotSymbolStar>? postList = listData.map((e) {
+      return MSXSpotSymbolStar(symbol: e.symbol);
+    }).toList();
+    updateFavorite(postList);
+  }
+
+  /// 跳转到自选编辑页面
+  void gotoFavoriteEdit({required BuildContext context}) {
+    context.push(MSXRouterManifest.editOptionalPage(index: 0));
+  }
+
+  /// 更新自选数据
+  /// 置顶、拖拽重排，没有数据源改变，仅刷新列表
+  void updateFavorite(List<MSXSpotSymbolStar>? postList) {
+    _quotaRepository
+        .updateOptionalLists(postList, null, null)
+        .then((value) {
+      update([optionalListUpdate]);
+      refreshData(forceRefresh: true);
+    });
+  }
+
+  /// api请求数据
+  void refreshData({bool forceRefresh = false, VoidCallback? completeCallback}) {
+    favApiLog('[FavListSpot] app底部tab切换，isRefreshing: $isRefreshing, forceRefresh: $forceRefresh');
+    if (isRefreshing) {
+      return;
+    }
+    isRefreshing = true;
+    try {
+      List<Future> tasks = [
+        _getConvertCoinUnit(),
+        _getTabSymbolList(forceRefresh: forceRefresh),
+      ];
+      Future.wait(tasks).then((value) {
+        completeCallback?.call();
+        isRefreshing = false;
+      });
+    } catch (e) {
+      isRefreshing = false;
+    } finally {
+      isRefreshing = false;
+    }
+  }
+
+  /// 获取当前折合币种单位
+  Future<void> _getConvertCoinUnit() async {
+    _quotaRepository.obtainConvertCoinUnit().then((value) {
+      convertCoinUnit = value;
+      // 折合单位改变刷新整个列表，初始请求不刷新，依赖于列表数据更新展示首次的折合单位
+    }).onError((error, stackTrace) {});
+  }
+
+  /// 获取交易对信息列表数据
+  Future<void> _getTabSymbolList({
+    bool forceRefresh = false,
+  }) async {
+    final value = await _quotaRepository.obtainTabSymbolList(
+      quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.optional.value),
+      bizType: MSXBizType.spot,
+      isPopup: false,
+    );
+    bool firstReq = listData.isEmpty;
+    bool optionEmptyStatusChange = value.first != isOptionalEmpty;
+    bool listLenChange = value.second.length != listData.length;
+    if (firstReq || optionEmptyStatusChange || listLenChange || forceRefresh) {
+      isOptionalEmpty = value.first;
+      listData = value.second;
+
+      if (isOptionalEmpty == true) {
+        var addToOptionalList = listData.map((e) => e.symbol ?? '');
+        addToOptionalSymbolList.clear();
+        addToOptionalSymbolList.addAll(addToOptionalList);
+      }
+      if (isWaiting) {
+        isWaiting = false;
+        update([waitingStatusChange]);
+      }
+    }
+    final value2 = await _quotaRepository.getTabSymbolTickers(
+      tabList: listData,
+      isToConverIn: true,
+    );
+    final value3 = await _quotaRepository.sortSpotQuotaList(
+      value2,
+      _sortType,
+      true,
+    );
+    listData = value3;
+    update([optionalListUpdate]);
+  }
+
+  /// 行情列表排序
+  void sortList(MSXQuotaSortTypeEnum type) {
+    _sortType = type;
+    _quotaRepository
+        .sortSpotQuotaList(listData, _sortType, true)
+        .then((value) {
+      listData = value;
+      update([optionalListUpdate]);
+    });
+  }
+
+
+  /// 开始WebSocket订阅
+  void startWsFollow() {
+    // 向前兼容：作为串行请求的包装器
+    requestWsFollow(true);
+  }
+
+  /// 停止WebSocket订阅
+  void stopWsFollow() {
+    // 向前兼容：作为串行请求的包装器
+    requestWsFollow(false);
+  }
+
+  /// 串行请求 WS 订阅状态，确保按请求顺序生效（最后一次请求赢）
+  Future<void> requestWsFollow(bool enable) {
+    _wsDesired = enable;
+    final int currentSeq = ++_wsRequestSeq;
+    _wsOpChain = _wsOpChain.then((_) async {
+      // 只处理“最后一次”请求
+      if (currentSeq != _wsRequestSeq) return;
+      try {
+        if (_wsDesired && !isWsSubscribed) {
+          _tickersRepository.startTickerFollow();
+          isWsSubscribed = true;
+          favWsLog('[FavListSpot] WS订阅: started');
+        } else if (!_wsDesired && isWsSubscribed) {
+          _tickersRepository.stopTickerFollow();
+          isWsSubscribed = false;
+          favWsLog('[FavListSpot] WS订阅: stopped');
+        }
+      } catch (e) {
+      }
+    });
+    return _wsOpChain;
+  }
+
+  @override
+  void didReceiveFuturesTickersData(
+      List<MSXTickerModel> data, MSXKlineMarketType type) {
+    // 合约回调，不用实现，
+  }
+
+  @override
+  void didReceiveTickersData(List<MSXTickerModel> data) {
+    favWsLog('[FavListSpot] WS数据，收到${data.length}条数据');
+    if (listData.isEmpty) {
+      return;
+    }
+    favWsLog('[FavListSpot] WS数据，开始加工接收到的数据');
+    _quotaRepository.dealWsTickersDatas(data, listData).then((value) {
+      value?.let((self) {
+        if (self.isEmpty) {
+          return;
+        }
+
+        favWsLog('[FavListSpot] WS数据，排序并刷新页面');
+        _quotaRepository
+            .sortSpotQuotaList(value, _sortType, true, sortDefault: false)
+            .then((value) {
+          listData = value;
+          update([optionalListUpdate]);
+        });
+      });
+    }).onError((error, stackTrace) {});
+  }
+}

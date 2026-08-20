@@ -1,0 +1,16 @@
+/* 
+  InfoPlist.strings
+  JC
+
+  Created by jc on 2022/1/6.
+  Copyright © 2022 dz. All rights reserved.
+*/
+
+{
+    "NSCameraUsageDescription" = "Permita el acceso a la cámara para grabar verificaciones y leer códigos QR";
+    "NSFaceIDUsageDescription" = "Use Face ID para iniciar sesión rápidamente sin ingresar su contraseña cada vez";
+    "NSMicrophoneUsageDescription" = "Permita el acceso al micrófono para grabaciones de verificación y llamadas de voz";
+    "NSPhotoLibraryAddUsageDescription" = "Guarde imágenes y capturas de pantalla en su biblioteca de fotos";
+    "NSPhotoLibraryUsageDescription" = "Seleccione fotos de su biblioteca para subir códigos QR o documentos de verificación";
+    "NSLocationWhenInUseUsageDescription" = "Su ubicación se utiliza para completar la verificación de identidad";
+}

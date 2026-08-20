@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日志分析器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #202124;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 24px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 400;
+            margin-bottom: 16px;
+            color: #202124;
+        }
+
+        .controls {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 8px 24px;
+            background-color: #1a73e8;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        .file-input-label:hover {
+            background-color: #1765cc;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 300px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 40px 10px 16px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: #1a73e8;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #5f6368;
+        }
+
+        .stats {
+            display: flex;
+            gap: 24px;
+            padding: 16px 24px;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .stat-item {
+            font-size: 14px;
+            color: #5f6368;
+        }
+
+        .stat-value {
+            font-weight: 500;
+            color: #202124;
+            margin-left: 4px;
+        }
+
+        .stat-error {
+            color: #d32f2f;
+            font-weight: 600;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            overflow-y: auto;
+            max-height: calc(100vh - 300px);
+        }
+
+        .log-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .log-table thead {
+            position: sticky;
+            top: 0;
+            background-color: #f8f9fa;
+            z-index: 10;
+        }
+
+        .log-table th {
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 500;
+            color: #5f6368;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .log-table th.col-expand {
+            width: 48px;
+        }
+
+        .log-table th.col-index {
+            width: 60px;
+        }
+
+        .log-table th.col-time {
+            width: 200px;
+        }
+
+        .log-table th.col-source {
+            width: 150px;
+        }
+
+        .log-table tbody tr.log-row {
+            border-bottom: 1px solid #e0e0e0;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .log-table tbody tr.log-row:hover {
+            background-color: #f8f9fa;
+        }
+
+        .log-table tbody tr.log-row.expanded {
+            background-color: #f1f3f4;
+        }
+
+        /* 错误行特殊样式 - 非常显眼的红色边框和背景 */
+        .log-table tbody tr.log-row.error-row {
+            background-color: #ffebee;
+            border-left: 4px solid #d32f2f;
+        }
+
+        .log-table tbody tr.log-row.error-row:hover {
+            background-color: #ffcdd2;
+        }
+
+        .log-table tbody tr.log-row.error-row.expanded {
+            background-color: #ef9a9a;
+        }
+
+        .log-table td {
+            padding: 12px 16px;
+            font-size: 14px;
+            vertical-align: middle;
+        }
+
+        .expand-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            transition: transform 0.2s;
+            color: #5f6368;
+        }
+
+        .expand-icon.expanded {
+            transform: rotate(0deg);
+        }
+
+        .expand-icon.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .source-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 8px;
+            background-color: #e8f0fe;
+            color: #1967d2;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .source-icon.error {
+            background-color: #ffcdd2;
+            color: #c62828;
+        }
+
+        .details-row {
+            display: none;
+            background-color: #f8f9fa;
+        }
+
+        .details-row.expanded {
+            display: table-row;
+        }
+
+        .details-row.error-details {
+            background-color: #ffebee;
+        }
+
+        .details-cell {
+            padding: 0 !important;
+        }
+
+        .details-content {
+            padding: 16px 24px 16px 88px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .details-title {
+            font-size: 12px;
+            font-weight: 500;
+            color: #5f6368;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .details-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 12px;
+        }
+
+        .detail-item {
+            display: flex;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .detail-key {
+            color: #5f6368;
+            margin-right: 8px;
+            white-space: nowrap;
+        }
+
+        .detail-key::after {
+            content: ':';
+        }
+
+        .detail-value {
+            color: #202124;
+            word-break: break-word;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        .no-logs {
+            padding: 48px;
+            text-align: center;
+            color: #5f6368;
+        }
+
+        .no-logs-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 0;
+            padding: 0 24px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .filter-tab {
+            padding: 12px 24px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #5f6368;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .filter-tab:hover {
+            background-color: #f8f9fa;
+        }
+
+        .filter-tab.active {
+            color: #1a73e8;
+            border-bottom-color: #1a73e8;
+        }
+
+        /* 错误标签特殊样式 */
+        .filter-tab.error-tab.active {
+            color: #d32f2f;
+            border-bottom-color: #d32f2f;
+        }
+
+        .loading {
+            display: none;
+            padding: 24px;
+            text-align: center;
+            color: #5f6368;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .event-type-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .event-type-button_click {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .event-type-api_request {
+            background-color: #e3f2fd;
+            color: #1565c0;
+        }
+
+        /* 错误类型 - 醒目的红色 */
+        .event-type-api_request_error {
+            background-color: #d32f2f;
+            color: white;
+            font-weight: 600;
+            padding: 3px 10px;
+            box-shadow: 0 2px 4px rgba(211, 47, 47, 0.3);
+        }
+
+        .event-type-screen_view {
+            background-color: #fff3e0;
+            color: #e65100;
+        }
+
+        .event-type-base_info {
+            background-color: #f3e5f5;
+            color: #6a1b9a;
+        }
+
+        .event-type-default {
+            background-color: #f5f5f5;
+            color: #616161;
+        }
+
+        .time-sort {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .time-sort:hover {
+            color: #1a73e8;
+        }
+
+        .sort-arrow {
+            display: inline-block;
+            margin-left: 4px;
+            font-size: 10px;
+        }
+
+        /* 错误图标 */
+        .error-icon {
+            display: inline-block;
+            margin-right: 6px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>日志分析器</h1>
+            <div class="controls">
+                <div class="file-input-wrapper">
+                    <label for="fileInput" class="file-input-label">选择日志文件</label>
+                    <input type="file" id="fileInput" accept=".json,.txt">
+                </div>
+                <div class="search-box">
+                    <input type="text" class="search-input" id="searchInput" placeholder="过滤日志...">
+                    <span class="search-icon">🔍</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-tabs">
+            <button class="filter-tab active" data-filter="all">全部</button>
+            <button class="filter-tab error-tab" data-filter="api_request_error">❌ 错误</button>
+            <button class="filter-tab" data-filter="button_click">按钮点击</button>
+            <button class="filter-tab" data-filter="api_request">API请求</button>
+            <button class="filter-tab" data-filter="screen_view">页面浏览</button>
+            <button class="filter-tab" data-filter="base_info">基础信息</button>
+        </div>
+
+        <div class="stats" id="stats" style="display: none;">
+            <div class="stat-item">
+                总日志数: <span class="stat-value" id="totalLogs">0</span>
+            </div>
+            <div class="stat-item">
+                显示数: <span class="stat-value" id="displayedLogs">0</span>
+            </div>
+            <div class="stat-item">
+                错误数: <span class="stat-value stat-error" id="errorLogs">0</span>
+            </div>
+            <div class="stat-item">
+                时间范围: <span class="stat-value" id="timeRange">-</span>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            加载中...
+        </div>
+
+        <div class="table-container" id="tableContainer">
+            <div class="no-logs">
+                <div class="no-logs-icon">📋</div>
+                <div>请选择日志文件开始分析</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allLogs = [];
+        let filteredLogs = [];
+        let expandedRows = new Set();
+        let currentFilter = 'all';
+        let sortMode = 'original'; // 'original', 'time_desc', 'time_asc'
+
+        // 文件选择处理
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                loadLogFile(file);
+            }
+        });
+
+        // 搜索处理
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            filterAndRenderLogs();
+        });
+
+        // 过滤标签处理
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.dataset.filter;
+                filterAndRenderLogs();
+            });
+        });
+
+        // 加载日志文件
+        function loadLogFile(file) {
+            document.getElementById('loading').classList.add('show');
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const content = e.target.result;
+                    allLogs = JSON.parse(content);
+                    
+                    if (!Array.isArray(allLogs)) {
+                        alert('日志文件格式错误：应该是JSON数组格式');
+                        return;
+                    }
+
+                    // 添加索引和解析时间，保持原始顺序
+                    allLogs = allLogs.map((log, index) => ({
+                        ...log,
+                        _index: index + 1,
+                        _originalIndex: index + 1,
+                        _timestamp: parseTimestamp(log),
+                        _isError: isErrorLog(log)
+                    }));
+
+                    // 重置排序模式为原始顺序
+                    sortMode = 'original';
+                    
+                    document.getElementById('loading').classList.remove('show');
+                    document.getElementById('stats').style.display = 'flex';
+                    filterAndRenderLogs();
+                    updateStats();
+                } catch (error) {
+                    alert('解析日志文件失败：' + error.message);
+                    document.getElementById('loading').classList.remove('show');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // 判断是否为错误日志
+        function isErrorLog(log) {
+            const eventType = log.event_type || log.entry_type || '';
+            return eventType.toLowerCase().includes('error') || 
+                   eventType.toLowerCase().includes('fail');
+        }
+
+        // 解析时间戳
+        function parseTimestamp(log) {
+            if (log.generated_at) return new Date(log.generated_at);
+            if (log.timestamp) return new Date(log.timestamp);
+            return new Date(0);
+        }
+
+        // 排序日志
+        function sortLogs() {
+            if (sortMode === 'original') {
+                // 按原始顺序排序
+                allLogs.sort((a, b) => a._originalIndex - b._originalIndex);
+            } else if (sortMode === 'time_asc') {
+                // 按时间从旧到新
+                allLogs.sort((a, b) => {
+                    const timeA = a._timestamp.getTime();
+                    const timeB = b._timestamp.getTime();
+                    return timeA - timeB;
+                });
+            } else if (sortMode === 'time_desc') {
+                // 按时间从新到旧
+                allLogs.sort((a, b) => {
+                    const timeA = a._timestamp.getTime();
+                    const timeB = b._timestamp.getTime();
+                    return timeB - timeA;
+                });
+            }
+        }
+
+        // 过滤和渲染日志
+        function filterAndRenderLogs() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            filteredLogs = allLogs.filter(log => {
+                // 过滤类型
+                if (currentFilter !== 'all') {
+                    const eventType = log.event_type || log.entry_type || '';
+                    if (eventType !== currentFilter) return false;
+                }
+
+                // 搜索过滤
+                if (searchTerm) {
+                    const logStr = JSON.stringify(log).toLowerCase();
+                    if (!logStr.includes(searchTerm)) return false;
+                }
+
+                return true;
+            });
+
+            renderLogs();
+            updateStats();
+        }
+
+        // 渲染日志表格
+        function renderLogs() {
+            const container = document.getElementById('tableContainer');
+            
+            if (filteredLogs.length === 0) {
+                container.innerHTML = `
+                    <div class="no-logs">
+                        <div class="no-logs-icon">🔍</div>
+                        <div>没有找到匹配的日志</div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 获取排序显示文本
+            let sortText = '';
+            let sortArrow = '';
+            if (sortMode === 'original') {
+                sortText = '原始顺序';
+                sortArrow = '⇅';
+            } else if (sortMode === 'time_desc') {
+                sortText = '由新到旧';
+                sortArrow = '↓';
+            } else if (sortMode === 'time_asc') {
+                sortText = '由旧到新';
+                sortArrow = '↑';
+            }
+
+            let html = `
+                <table class="log-table">
+                    <thead>
+                        <tr>
+                            <th class="col-expand"></th>
+                            <th class="col-index">#</th>
+                            <th class="col-time time-sort" onclick="toggleSort()">
+                                时间 <span class="sort-arrow">${sortArrow}</span>
+                                <span style="font-size: 10px; margin-left: 4px;">(${sortText})</span>
+                            </th>
+                            <th class="col-source">来源</th>
+                            <th>日志</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            filteredLogs.forEach((log, index) => {
+                const eventType = log.event_type || log.entry_type || 'unknown';
+                const isExpanded = expandedRows.has(log._index);
+                const isError = log._isError;
+                const errorClass = isError ? 'error-row' : '';
+                const errorDetailsClass = isError ? 'error-details' : '';
+                
+                html += `
+                    <tr class="log-row ${errorClass} ${isExpanded ? 'expanded' : ''}" onclick="toggleRow(${log._index})">
+                        <td>
+                            <div class="expand-icon ${isExpanded ? 'expanded' : 'collapsed'}">▼</div>
+                        </td>
+                        <td>${index + 1}</td>
+                        <td>${formatTime(log._timestamp)}</td>
+                        <td><span class="source-icon ${isError ? 'error' : ''}">📊</span></td>
+                        <td>
+                            ${getEventBadge(eventType)}
+                            ${getLogMessage(log)}
+                        </td>
+                    </tr>
+                    <tr class="details-row ${errorDetailsClass} ${isExpanded ? 'expanded' : ''}" id="details-${log._index}">
+                        <td colspan="5" class="details-cell">
+                            <div class="details-content">
+                                <div class="details-title">详细信息</div>
+                                <div class="details-container">
+                                    ${renderDetails(log)}
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        // 切换排序
+        function toggleSort() {
+            // 循环切换排序模式：原始 -> 从新到旧 -> 从旧到新 -> 原始
+            if (sortMode === 'original') {
+                sortMode = 'time_desc';
+            } else if (sortMode === 'time_desc') {
+                sortMode = 'time_asc';
+            } else {
+                sortMode = 'original';
+            }
+            
+            sortLogs();
+            
+            // 重新分配显示索引
+            allLogs = allLogs.map((log, index) => ({
+                ...log,
+                _index: index + 1
+            }));
+            
+            filterAndRenderLogs();
+        }
+
+        // 切换行展开/折叠
+        function toggleRow(index) {
+            if (expandedRows.has(index)) {
+                expandedRows.delete(index);
+            } else {
+                expandedRows.add(index);
+            }
+            renderLogs();
+        }
+
+        // 格式化时间
+        function formatTime(date) {
+            if (!date || date.getTime() === 0) return '-';
+            
+            const hours = date.getHours();
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+            const milliseconds = String(date.getMilliseconds()).padStart(3, '0');
+            const period = hours >= 12 ? '下午' : '上午';
+            const displayHours = hours % 12 || 12;
+            
+            return `${displayHours}:${minutes}:${seconds}.${milliseconds} ${period}`;
+        }
+
+        // 获取事件类型标签
+        function getEventBadge(eventType) {
+            const className = `event-type-${eventType.replace(/\s+/g, '_')}`;
+            return `<span class="event-type-badge ${className}">${eventType}</span>`;
+        }
+
+        // 获取日志消息
+        function getLogMessage(log) {
+            const eventType = log.event_type || log.entry_type || 'unknown';
+            
+            if (log.event_type === 'button_click') {
+                return log.button_name || 'Button Click';
+            } else if (log.event_type === 'api_request') {
+                return `${log.method || 'GET'} ${log.api_path || ''}`;
+            } else if (log.event_type === 'api_request_error') {
+                return `<span class="error-icon">❌</span>${log.method || 'GET'} ${log.api_path || ''} <strong>失败</strong>`;
+            } else if (log.event_type === 'screen_view') {
+                return `Screen: ${log.screen_name || 'Unknown'}`;
+            } else if (log.entry_type === 'base_info') {
+                return '应用基础信息';
+            }
+            
+            // 其他包含error的类型
+            if (log._isError) {
+                return `<span class="error-icon">❌</span>${eventType}`;
+            }
+            
+            return eventType;
+        }
+
+        // 渲染详细信息
+        function renderDetails(log) {
+            const details = [];
+            const excludeKeys = ['_index', '_timestamp', '_originalIndex', '_isError'];
+
+            function flattenObject(obj, prefix = '') {
+                for (const key in obj) {
+                    if (excludeKeys.includes(key)) continue;
+                    
+                    const value = obj[key];
+                    const fullKey = prefix ? `${prefix}.${key}` : key;
+                    
+                    if (value === null || value === undefined) {
+                        details.push({ key: fullKey, value: 'null' });
+                    } else if (typeof value === 'object' && !Array.isArray(value)) {
+                        flattenObject(value, fullKey);
+                    } else if (Array.isArray(value)) {
+                        details.push({ key: fullKey, value: JSON.stringify(value, null, 2) });
+                    } else {
+                        details.push({ key: fullKey, value: String(value) });
+                    }
+                }
+            }
+
+            flattenObject(log);
+
+            return details.map(({ key, value }) => `
+                <div class="detail-item">
+                    <div class="detail-key">${key}</div>
+                    <div class="detail-value">${escapeHtml(value)}</div>
+                </div>
+            `).join('');
+        }
+
+        // 转义HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 更新统计信息
+        function updateStats() {
+            document.getElementById('totalLogs').textContent = allLogs.length;
+            document.getElementById('displayedLogs').textContent = filteredLogs.length;
+            
+            // 统计错误数
+            const errorCount = allLogs.filter(log => log._isError).length;
+            document.getElementById('errorLogs').textContent = errorCount;
+            
+            if (allLogs.length > 0) {
+                const times = allLogs.map(log => log._timestamp).filter(t => t.getTime() !== 0);
+                if (times.length > 0) {
+                    const minTime = new Date(Math.min(...times.map(t => t.getTime())));
+                    const maxTime = new Date(Math.max(...times.map(t => t.getTime())));
+                    document.getElementById('timeRange').textContent = 
+                        `${formatTime(minTime)} - ${formatTime(maxTime)}`;
+                }
+            }
+        }
+    </script>
+</body>
+</html>

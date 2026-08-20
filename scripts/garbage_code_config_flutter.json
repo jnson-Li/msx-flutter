@@ -1,0 +1,49 @@
+{
+  "packageName": "mxcm",
+  "helperClassName": "LogicGate",
+  "helperImportPath": "msx_untils/msx_logic_gate.dart",
+  "safeMethod": "isXcmLoginNormal",
+  "riskMethod": "isXcmLoginExpired",
+  "varPrefix": "Xcm",
+  "garbageCodeCachePath": "scripts/garbagecode.json",
+  "folderBlacklist": [
+    "l10n",
+    "i18n",
+    "generated",
+    "test",
+    "third_party",
+    "proto",
+    "msx_quota",
+    "msx_futures",
+    "msx_wallets",
+    "msx_spot_trade",
+    "msx_home"
+  ],
+  "fileBlacklist": [
+    ".g.dart",
+    ".freezed.dart",
+    ".gen.dart",
+    "msx_logic_gate.dart",
+    "messages_",
+    "route_generator_script.dart"
+  ],
+  "methodBlacklist": [
+    "build",
+    "createState",
+    "initState",
+    "dispose",
+    "didChangeDependencies",
+    "didUpdateWidget",
+    "setState",
+    "main",
+    "toJson",
+    "fromJson",
+    "toString",
+    "hashCode",
+    "==",
+    "copyWith",
+    "toMap",
+    "fromMap",
+    "debugFillProperties"
+  ]
+}

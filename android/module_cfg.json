@@ -1,0 +1,28 @@
+[
+  {
+    "useModule": true,
+    "module_name": "xtLib",
+    "module_dir": "./xtLib",
+    "module_group": "com.jc.android:xtlib"
+  },
+  {
+    "useModule": false,
+    "module_name": "uiKit",
+    "module_dir": "./uiKit",
+    "module_group": "com.jc.android:ui-kit"
+  },
+
+  {
+    "useModule": true,
+    "module_name": "fw-network-okhttp",
+    "module_dir": "./frameworks/network-rxhttp",
+    "module_group": "com.jc.android:fw-network-okhttp"
+  },
+
+  {
+    "useModule": false,
+    "module_name": "fw-rxwebsocket-okhttp",
+    "module_dir": "./frameworks/websocket",
+    "module_group": "com.jc.android:fw-rxwebsoket-okhttp"
+  }
+]

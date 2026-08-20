@@ -1,0 +1,725 @@
+import 'package:dartx/dartx_io.dart';
+import 'package:flutter/services.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/main.dart';
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
+import 'package:msx/msx_widgets/msx_common_trade_textfield_widget.dart';
+
+import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
+import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
+import 'package:msx/msx_biz/msx_futures/msx_dialogs/msx_futures_update_order_dialog.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_stopPL_type_dialog.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_ui_common.dart';
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_order_controller.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_sheet_title_widget.dart';
+
+enum MSXJCInputType {
+  price, // 价格
+  count, // 数量
+  tpTrigger, // 止盈触发价
+  tpIncrease, // 止盈涨幅
+  tpOrder, // 止盈委托价
+  slTrigger, // 止损触发价
+  slDecline, // 止损跌幅
+  slOrder, // 止损委托价
+}
+
+/// 合约修改订单
+void showOrderModifySheet(
+  BuildContext context, {
+  required MSXKlineMarketType coinType,
+  // required GestureTapCallback confirmTap,
+  required MSXFuturesOrderModel orderModel,
+  // 更新列表
+  GestureTapCallback? reloadDataBlcok,
+}) {
+  // 初始化改单止盈止损数据
+  final notifier = kGlobalRef.read(
+      stopPLProvider(coinType: coinType, stopPLType: MSXFuturesStopPLSettingsTabType.modifyOrder)
+          .notifier);
+  var s = MSXFuturesStopPLState.initPositionM(orderModel.toPostionModel());
+  notifier.update((state) => s);
+  MSXUserBehaviorTracker().trackPageView('合约修改订单弹出框', isDialog: true, extraData: {
+    "symbol": orderModel.symbol,
+    'orderId': orderModel.id,
+    'profitId': orderModel.profitId,
+    'trackId': orderModel.trackId
+  });
+  showModalBottomSheet(
+      isScrollControlled: true,
+      isDismissible: true,
+      useSafeArea: true,
+      enableDrag: true,
+      context: context,
+      backgroundColor: context.cvColors().bgFirst,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
+      builder: (context) {
+        return MSXJCFuturesOrderModifyDialog(
+          coinType: coinType,
+          orderModel: orderModel,
+          reloadDataBlcok: reloadDataBlcok,
+          // confirmTap: confirmTap,
+        );
+      });
+}
+
+class MSXJCFuturesOrderModifyDialog extends ConsumerStatefulWidget {
+  const MSXJCFuturesOrderModifyDialog({
+    super.key,
+    required this.coinType,
+    required this.orderModel,
+    required this.reloadDataBlcok,
+  });
+
+  // 币种类型
+  final MSXKlineMarketType coinType;
+
+  // 订单模型
+  final MSXFuturesOrderModel orderModel;
+
+  //
+  final GestureTapCallback? reloadDataBlcok;
+
+  @override
+  ConsumerState<ConsumerStatefulWidget> createState() => MSXJCFuturesOrderModifyDialogState();
+}
+
+class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrderModifyDialog> {
+  //
+  MSXKlineMarketType get _coinType => widget.coinType;
+
+  //
+  MSXFuturesState get _futuresState {
+    return ref.read(futuresStateProvider(type: _coinType));
+  }
+
+  // 接口
+  MSXFuturesRepository get _apiServer {
+    return MSXFuturesRepository(type: _coinType);
+  }
+
+  //
+  MSXFuturesOrderModel get _orderModel {
+    return widget.orderModel;
+  }
+
+  MSXFuturesStopPLState get _stopPLState {
+    return ref.read(
+        stopPLProvider(coinType: _coinType, stopPLType: MSXFuturesStopPLSettingsTabType.modifyOrder));
+  }
+
+  int get _countPrecision {
+    return MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolModel);
+  }
+
+  // 缓存
+  // final _localDataStore = LocalDataStore();
+
+  //
+  late MSXFuturesSymbolModel _symbolModel;
+
+  // 价格
+  final _priceController = TextEditingController();
+  final _priceFocusNode = FocusNode();
+
+  // 数量
+  final _countController = TextEditingController();
+  final _countFocusNode = FocusNode();
+
+  late MSXLongShortDirection _direction;
+
+  // 预估保证金
+  // late Decimal _costValue = 0.decimal;
+  //
+  late int _pricePrecision = 0;
+
+  // 最新价格
+  Decimal _newestPrice = 0.decimal;
+
+  // 标记价格
+  Decimal _markPrice = 0.decimal;
+
+  // 指数价格
+  Decimal _indexPrice = 0.decimal;
+
+  // 价格类型
+  late MSXJCCoinSelectedPrice _priceType = MSXJCCoinSelectedPrice.NEW;
+
+  // 数量
+  late Decimal _zhangOrigQty = 0.decimal;
+
+  // 按钮是否可以点击
+  late bool _isEnable = false;
+
+  // 是否更新订单正在加载中
+  late bool _isUpdateLoading = false;
+
+  // 滚动控制，键盘弹出时滚动到底避免遮挡
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    _initLocalDataStore();
+    _initData();
+    _initListener();
+  }
+
+  @override
+  void dispose() {
+    _priceController.dispose();
+    _priceFocusNode.dispose();
+    _countFocusNode.dispose();
+    _countController.dispose;
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _initLocalDataStore() {
+
+    final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted){
+        setState(() {
+          _priceType = MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW;
+        });
+      }
+    });
+  }
+
+  void _initData() {
+    final symbolModel = MSXFuturesMarketConfigRepository()
+        .getFuturesMarketConfig(symbol: widget.orderModel.symbol, isUFutures: _coinType.isUBased);
+    setState(() {
+      _symbolModel = symbolModel ?? MSXFuturesSymbolModel.fromMap({});
+    });
+    //
+    final direction =
+        MSXLongShortDirection.fromSting(widget.orderModel.positionSide) ?? MSXLongShortDirection.LONG;
+    //
+    // final positionModel = _getPosition(direction);
+    //
+    Decimal price = widget.orderModel.price.decimal;
+    // 数量
+    Decimal origQty = widget.orderModel.origQty.decimal;
+    // 触发价格类型
+    MSXJCCoinSelectedPrice priceType =
+        MSXJCCoinSelectedPrice.fromType(widget.orderModel.triggerPriceType) ?? MSXJCCoinSelectedPrice.NEW;
+    // 价格
+    String priceText = "";
+    if (price > 0.decimal) {
+      priceText = price.scaleString(digits: symbolModel?.pricePrecision ?? 0);
+    }
+    // 根据之前的成交张数转为对应单位的数量
+    final showAmounts = MSXFuturesDataCenter.zhangToShowAmounts(
+        coinType: _coinType,
+        symbolM: _symbolModel,
+        zhang: origQty.toBigInt(),
+        price: _orderModel.price);
+    //
+    setState(() {
+      // _positionModel = positionModel;
+      _pricePrecision = _symbolModel.pricePrecision;
+      _direction = direction;
+      _priceType = priceType;
+      _zhangOrigQty = origQty;
+      _countController.text = showAmounts.decimal.scaleString(digits: _countPrecision);
+      _priceController.text = priceText;
+    });
+    // 价格和数量变化了
+    // 更新最大可开数量和预估保证金
+    // _updateMaxAmountsAndCostValue();
+
+    // 回填指引止损的数据
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initTpSlTrigger();
+    });
+  }
+
+  void _initListener() {
+    _countFocusNode.addListener(() {
+      if (_countFocusNode.hasFocus == false) {
+        if (_countController.text.isEmpty) {
+          _countController.text = "";
+        } else {
+          final inputCount = _countController.text;
+          final price = _priceController.text;
+          // 输入的数量转化为张
+          late Decimal inputZhang = MSXFuturesDataCenter.getZhang(
+            coinType: _coinType,
+            symbol: _symbolModel.symbol,
+            count: inputCount,
+            inputPrice: price,
+            // leverage:  BigInt.parse("${_orderModel.leverage}"),
+          ).decimal;
+          setState(() {
+            _zhangOrigQty = inputZhang;
+          });
+          // final showAmounts = MSXFuturesDataCenter.zhangToShowAmounts(coinType: _coinType, symbolM: _symbolModel, zhang: inputZhang.toBigInt());
+          // _countController.text = showAmounts.decimal.scaleString(digits: _countPrecision);
+          _refreshConfirmButtonState();
+        }
+      }
+    });
+    _countController.addListener(() {
+      _inputValueChanged(inputType: MSXJCInputType.count, text: _countController.text);
+    });
+    _priceController.addListener(() {
+      _inputValueChanged(inputType: MSXJCInputType.price, text: _priceController.text);
+    });
+    _priceFocusNode.addListener(() {
+      if (_priceFocusNode.hasFocus == false) {
+        if (_priceController.text.isEmpty) {
+          _priceController.text = "";
+        } else {
+          final priceText = _priceController.text;
+          _priceController.text = priceText.decimal.scaleString(digits: _pricePrecision);
+        }
+      }
+    });
+  }
+
+  void _initBuildData() {
+    // 最新价格
+    final tickerM = ref.watch(futuresStateProvider(type: _coinType)
+        .select((v) => v.allCoinTickersMap))[_symbolModel.symbol];
+    // 标记价格
+    final markPriceM = ref.watch(futuresStateProvider(type: _coinType)
+        .select((v) => v.allMarkPriceMap))[_symbolModel.symbol];
+    // 指数价格
+    final indexPriceM = ref.watch(futuresStateProvider(type: _coinType)
+        .select((v) => v.allIndexPriceMap))[_symbolModel.symbol];
+
+    _newestPrice = tickerM?.c.decimal ?? 0.decimal;
+    _markPrice = markPriceM?.p.decimal ?? 0.decimal;
+    _indexPrice = indexPriceM?.p.decimal ?? 0.decimal;
+    // if (widget.orderModel.isOpenSide == false &&
+    //     _expectedPl.isNullOrEmpty) {
+    //   _updateFloatMargins();
+    // }
+    _refreshConfirmButtonState();
+  }
+
+  void _initTpSlTrigger() {
+    ref.read(modifyOrderPriceProvider.notifier).update((state) => _priceController.text.decimal);
+    ref.read(modifyOrderZhangProvider.notifier).update((state) => _zhangOrigQty);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _initBuildData();
+    // _addBuildListen();
+    final newKeyboardHeight = MediaQuery.of(context).viewInsets.bottom;
+    final lever = _orderModel.leverage;
+    final longshortType = _orderModel.toPostionModel().longShortType;
+    final positonM = MSXFuturesDataCenter.getPositionModel(
+        coinType: _coinType, longshortType: longshortType, symbol: _orderModel.symbol);
+    String leverTypeText =
+        positonM.isIsolated ? context.l10n().futures_isolated : context.l10n().full_warehouse;
+    leverTypeText = "$leverTypeText ${lever}X";
+    // 最新价格
+    String newestPrice = _newestPrice.formatString(digits: _pricePrecision);
+    newestPrice = "$newestPrice ${_symbolModel.priceUnit}";
+    // 标记价格
+    String markPrice = _markPrice.formatString(digits: _symbolModel.pricePrecision);
+    markPrice = "$markPrice ${_symbolModel.priceUnit}";
+    // 最大数量和持仓数量的单位
+    final amountsUnit = _coinType.amountsUnit(ref: ref, symbolModel: _symbolModel);
+    // final maxAmountsText = _amountsOrigQty == "--" ? "--" : _amountsOrigQty.decimal.formatString(digits: _countPrecision);
+    final sideValue = _orderModel.getSideValue(context);
+    final sideColor = _orderModel.getSideColor(context);
+    return GestureDetector(
+      onTap: () {
+        FocusManager.instance.primaryFocus?.unfocus();
+      },
+      child: SafeArea(
+        maintainBottomViewPadding: true,
+        child: Container(
+          padding: EdgeInsets.only(
+            top: 0,
+            right: 16,
+            left: 16,
+            bottom: kJCScreenUtil.sheetBottomPadding + MediaQuery.of(context).viewInsets.bottom,
+          ),
+          decoration: BoxDecoration(
+            color: context.cvColors().bgFirst,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            // keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.only(
+              bottom: MSXJCScreenUtil.getKeyboardH(context),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 修改订单
+                MSXJCFuturesSheetTitleWidget(
+                  coinType: _coinType,
+                  title: context.l10n().modify_order,
+                  singleShowName: _symbolModel.singleShowName(context),
+                  direction: _direction,
+                  leverTypeText: leverTypeText,
+                  sideValue: sideValue,
+                  sideColor: sideColor,
+                ),
+                // title: "最新价格", value: "1200.00 USDT"
+                MSXJCTitleValueRowWidget(
+                    title: context.l10n().jc_last_price, value: newestPrice, marginTop: 14),
+                // title: "标记价格", value: "1200.00 USDT"
+                MSXJCTitleValueRowWidget(
+                    title: context.l10n().flutter_futures_mark_price,
+                    value: markPrice,
+                    marginTop: 14),
+                // 价格输入框
+                const SizedBox(
+                  height: 14,
+                ),
+                MSXCommonTradeTextfieldWidget(
+                  hintText: context.l10n().price,
+                  topText: '${context.l10n().price}(USDT)',
+                  focusNode: _priceFocusNode,
+                  controller: _priceController,
+                  // onChanged: (text) {
+                  //
+                  // },
+                ),
+                const SizedBox(
+                  height: 14,
+                ),
+                // 数量
+                MSXCommonTradeTextfieldWidget(
+                  hintText: context.l10n().wallet_fiat_deposit_amount,
+                  topText: '${context.l10n().wallet_fiat_deposit_amount}($amountsUnit)',
+                  // rightButtonTitle: context.l10n().all,
+                  focusNode: _countFocusNode,
+                  controller: _countController,
+                ),
+                const SizedBox(height: 20),
+                widget.orderModel.isOpenSide
+                    ? Padding(
+                        padding: const EdgeInsetsGeometry.only(bottom: 14),
+                        child: MSXFuturesStopPLSettingsFormWidget(
+                          coinType: _coinType,
+                          tabType: MSXFuturesStopPLSettingsTabType.modifyOrder,
+                          isUpdate: true,
+                          positionM: widget.orderModel.toPostionModel(),
+                          isEnableConfirmBlock: (value) {},
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+                _bottomButtonWidget(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget get _customRightBtn {
+    final typeUnit = ref.read(stopPLTypeProvider).getTypeUnit(_symbolModel.coinUnit);
+    return Container(
+      height: 16,
+      padding: const EdgeInsets.only(left: 6),
+      alignment: Alignment.centerLeft,
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(
+            width: 1,
+            color: context.cvColors().textIconCommonQuaternary,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 36),
+            child: FittedBox(
+              child: Text(typeUnit,
+                  style: orderInputRightStyle(context),
+                  strutStyle: const StrutStyle(
+                    forceStrutHeight: true,
+                  )),
+            ),
+          ),
+          const SizedBox(width: 3),
+          Image.asset(
+            MsximageAsset.assetWebpMsxIconsFuturesInfoArrowDropDown,
+            color: context.cvColors().textDisable,
+            width: 8,
+            height: 4,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 底部按钮
+  Widget _bottomButtonWidget() {
+    return MSXCommonButton(
+      context.l10n().confirm,
+      enable: _isEnable,
+      onTap: () {
+        if (_isEnable) {
+          _updateOrder();
+        }
+      },
+    );
+  }
+
+  void _inputValueChanged({required MSXJCInputType inputType, required String text}) {
+    if (inputType == MSXJCInputType.price) {
+      ref.read(modifyOrderPriceProvider.notifier).update((state) => text.decimal);
+    }
+    if (inputType == MSXJCInputType.count) {
+      Decimal inputZhang = MSXFuturesDataCenter.getZhang(
+        coinType: _coinType,
+        symbol: _symbolModel.symbol,
+        count: text,
+        inputPrice: _priceController.text,
+      ).decimal;
+      _zhangOrigQty = inputZhang;
+      ref.read(modifyOrderZhangProvider.notifier).update((state) => inputZhang);
+    }
+
+    // 刷新确认按钮状态
+    _refreshConfirmButtonState();
+  }
+
+  // 刷新确认按钮状态
+  void _refreshConfirmButtonState() {
+    bool isEnable = true;
+    if (_priceController.text.isNullOrEmpty) {
+      // 请输入价格
+      isEnable = false;
+    } else if (_countController.text.isNullOrEmpty) {
+      // 请输入数量
+      isEnable = false;
+    }
+    setState(() {
+      _isEnable = isEnable;
+    });
+  }
+
+  List<TextInputFormatter>? _inputFormatters({required int digits}) {
+    const regexPart = r'^-?\d*[\.\,]?\d{0,';
+    final digitsPart = "$digits}";
+    final regexString = "$regexPart$digitsPart";
+    return [
+      FilteringTextInputFormatter.allow(RegExp(regexString)),
+    ];
+  }
+
+  // 获取的计算步长后的价格
+  String _getFinalStepPrice(String value) {
+    final minStepPrice = _symbolModel.minStepPrice.decimal;
+    var price = (value.decimal | minStepPrice).ceil() * minStepPrice;
+    if (price < 0.decimal) {
+      return 0.decimal.scaleString(digits: _symbolModel.pricePrecision);
+    }
+    final res = price.scaleString(digits: _symbolModel.pricePrecision, mode: MSXRoundingMode.floor);
+    return res;
+  }
+
+  // 名义价值数量校验
+  bool _isNominalValid() {
+    final String priceText = _priceController.text;
+    final Decimal price = priceText.decimal;
+    if (priceText.isEmpty || price == 0.decimal) {
+      // 请输入价格
+      XCMToast.warning(context.l10n().jc_enter_price);
+      return false;
+    }
+    final String countText = _countController.text;
+    final Decimal inputCount = countText.decimal;
+    if (countText.isEmpty || inputCount == 0.decimal) {
+      // 请输入数量
+      XCMToast.warning(context.l10n().jc_enter_count);
+      return false;
+    }
+    final countUnit = _coinType.amountsUnit(ref: ref);
+    // 最小名义价值校验
+    Decimal nominalValue = _symbolModel.minNotional.decimal;
+    Decimal par = _symbolModel.contractSize.decimal;
+    Decimal zhangValue;
+    if (_symbolModel.isUBased) {
+      zhangValue = nominalValue | price | par;
+    } else {
+      zhangValue = nominalValue * price | par;
+    }
+    final minZhang = zhangValue.scaleString(digits: 0, mode: MSXRoundingMode.ceil);
+    final minCount = MSXUnitConverter.getShowAmounts(
+        unitType: _futuresState.unitType,
+        isUBased: _symbolModel.isUBased,
+        zhang: BigInt.parse(minZhang),
+        par: _symbolModel.contractSize.toString(),
+        price: priceText,
+        lever: _orderModel.leverage);
+    // 最大名义价值校验
+    // final max =_futuresState.getValidAmounts(
+    //     longshortType: longshortType,
+    //     nominalValue: _symbolModel.maxNotional.decimal,
+    //     zhangMode: MSXRoundingMode.floor
+    // );
+    // 是否大于最大名义价值数量 - 数量不能高于
+    // if (_zhangOrigQty > max.decimal) {
+    //   var text = context.l10n().jc_count_cannot_be_greater_than.format([max, countUnit]);
+    //   XCMToast.error(text);
+    //   return false;
+    // }
+    // 是否低于最小名义价值数量 - 数量不能低于
+    if (inputCount < minCount.decimal) {
+      var text = context.l10n().toast_num_min_error.format([minCount, countUnit]);
+      XCMToast.error(text);
+      return false;
+    }
+    // 是否大于最大可开数量
+    // if (_zhangOrigQty > _maxZhang) {
+    //   var text = context.l10n().jc_count_cannot_be_greater_than.format(["$_maxZhang", countUnit]);
+    //   XCMToast.error(text);
+    //   return false;
+    // }
+
+    return true;
+  }
+
+  // 修改订单接口
+  void _updateOrder() {
+    if (_isNominalValid() == false) {
+      return;
+    }
+    Decimal price = _priceController.text.decimal;
+    Decimal? triggerProfitPrice;
+    Decimal? profitDelegatePrice;
+    String? profitDelegateOrderType;
+    String? profitDelegateTimeInForce;
+    Decimal? triggerStopPrice;
+    Decimal? stopDelegatePrice;
+    String? stopDelegateOrderType;
+    String? stopDelegateTimeInForce;
+    String? triggerPriceType;
+    if (widget.orderModel.isOpenSide) {
+      // ---------- 止盈相关 ----------
+      if (_stopPLState.pTriggerPrice.isNotNullOrEmpty) {
+        triggerProfitPrice = _stopPLState.pTriggerPrice.decimal;
+        profitDelegateOrderType = _stopPLState.isProfitDelegateMarket ? "MARKET" : "LIMIT";
+        profitDelegateTimeInForce = _stopPLState.isProfitDelegateMarket ? "IOC" : "GTC";
+        if (!_stopPLState.isProfitDelegateMarket) {
+          profitDelegatePrice = _stopPLState.pDelegatePrice.decimal;
+        }
+      }
+
+      // ---------- 止损相关 ----------
+      if (_stopPLState.lTriggerPrice.isNotNullOrEmpty) {
+        triggerStopPrice = _stopPLState.lTriggerPrice.decimal;
+        stopDelegateOrderType = _stopPLState.isLossDelegateMarket ? "MARKET" : "LIMIT";
+        stopDelegateTimeInForce = _stopPLState.isLossDelegateMarket ? "IOC" : "GTC";
+        if (!_stopPLState.isLossDelegateMarket) {
+          stopDelegatePrice = _stopPLState.lDelegatePrice.decimal;
+        }
+      }
+
+      if (_stopPLState.pTriggerPrice.isNotNullOrEmpty ||
+          _stopPLState.lTriggerPrice.isNotNullOrEmpty) {
+        // 触发价格类型
+        triggerPriceType = _priceType.triggerPriceType;
+      }
+    }
+
+    final updateOrderModel = MSXJCUpdateOrderModel(
+      price: price,
+      triggerProfitPrice: triggerProfitPrice,
+      profitDelegatePrice: profitDelegatePrice,
+      profitDelegateOrderType: profitDelegateOrderType,
+      profitDelegateTimeInForce: profitDelegateTimeInForce,
+      triggerStopPrice: triggerStopPrice,
+      stopDelegatePrice: stopDelegatePrice,
+      stopDelegateOrderType: stopDelegateOrderType,
+      stopDelegateTimeInForce: stopDelegateTimeInForce,
+      triggerPriceType: triggerPriceType,
+      inputCount: _countController.text,
+    );
+
+
+
+
+    final value = MSXMMKVUtil.getBool(kJCFuturesModifyOrderDialog);
+    final modifyOrderIsOn = value ?? true;
+    if (modifyOrderIsOn) {
+      showUpdateOrderConfirmSheet(
+        context,
+        coinType: widget.coinType,
+        updateOrderModel: updateOrderModel,
+        orderModel: _orderModel,
+        confirmTap: () {
+          Navigator.of(context).pop();
+          _fetchUpdateOrder(model: updateOrderModel);
+        },
+      );
+    } else {
+      _fetchUpdateOrder(model: updateOrderModel);
+    }
+
+  }
+
+  void _fetchUpdateOrder({
+    required MSXJCUpdateOrderModel model,
+  }) {
+    MSXLoading.show();
+    if (_isUpdateLoading == true) {
+      return;
+    }
+    _isUpdateLoading = true;
+    MSXUserBehaviorTracker().trackButtonClick('当前委托修改订单确定点击事件', screenName: '修改订单弹框', extraData: {
+      "orderId": _orderModel.id,
+      "origQty": _zhangOrigQty,
+      "price": model.price,
+    });
+    _apiServer
+        .updateOrder(
+      orderId: _orderModel.id,
+      origQty: _zhangOrigQty,
+      price: model.price,
+      // 止盈
+      triggerProfitPrice: model.triggerProfitPrice,
+      profitDelegatePrice: model.profitDelegatePrice,
+      profitDelegateOrderType: model.profitDelegateOrderType,
+      profitDelegateTimeInForce: model.profitDelegateTimeInForce,
+      // 止损
+      triggerStopPrice: model.triggerStopPrice,
+      stopDelegatePrice: model.stopDelegatePrice,
+      stopDelegateOrderType: model.stopDelegateOrderType,
+      stopDelegateTimeInForce: model.stopDelegateTimeInForce,
+      //
+      triggerPriceType: _stopPLState.priceType.triggerPriceType,
+    )
+        .then((value) {
+      MSXLoading.dismiss();
+      XCMToast.success(context.l10n().delegated_successfully);
+      ref.invalidate(refreshPositionDataProvoider);
+      ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
+      // 下单成功
+      eventBus.fire(const MSXJCFuturesOrderNotification(isSuccess: true));
+      //
+      _isUpdateLoading = false;
+      Navigator.of(context).pop();
+      widget.reloadDataBlcok?.call();
+    }).onError((error, stackTrace) {
+      _isUpdateLoading = false;
+      MSXLoading.dismiss();
+      widget.reloadDataBlcok?.call();
+    });
+  }
+}

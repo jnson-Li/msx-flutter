@@ -1,0 +1,16 @@
+/* 
+  InfoPlist.strings
+  JC
+
+  Created by jc on 2022/1/6.
+  Copyright © 2022 dz. All rights reserved.
+*/
+
+{
+    "NSCameraUsageDescription" = "カメラへのアクセスを許可し、本人確認の録画やQRコードの読み取りに使用します";
+    "NSFaceIDUsageDescription" = "Face IDを使用して、毎回パスワードを入力せずに素早くログインします";
+    "NSMicrophoneUsageDescription" = "マイクへのアクセスを許可し、本人確認の録画や音声通話に使用します";
+    "NSPhotoLibraryAddUsageDescription" = "画像やスクリーンショットをフォトライブラリに保存します";
+    "NSPhotoLibraryUsageDescription" = "フォトライブラリからQRコードや本人確認用の画像を選択してアップロードします";
+    "NSLocationWhenInUseUsageDescription" = "本人確認の完了にあたり、位置情報を使用します";
+}

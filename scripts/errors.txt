@@ -1,0 +1,24 @@
+lib/cex_biz/cex_main/cex_wallet_main/cex_coinvex_wallet_spot_bill.dart:700:6: Error: Member not found: 'assetSvgCoinvexIconsWalletIconSeeEyes'.
+    .assetSvgCoinvexIconsWalletIconSeeEyes
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lib/cex_biz/cex_main/cex_wallet_main/cex_coinvex_wallet_spot_bill.dart:702:6: Error: Member not found: 'assetSvgCoinvexIconsWalletIconHideEyes'.
+    .assetSvgCoinvexIconsWalletIconHideEyes,
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lib/cex_biz/cex_main/cex_wallet_main/cex_coinvex_wallet_spot_bill.dart:797:6: Error: Member not found: 'assetSvgCoinvexWalletsNoAvalibleToRight'.
+    .assetSvgCoinvexWalletsNoAvalibleToRight))
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lib/cex_biz/cex_main/cex_wallet_main/cex_coinvex_wallet_spot_bill_detail.dart:928:6: Error: Member not found: 'assetSvgCoinvexWalletsWalletCopy'.
+    .assetSvgCoinvexWalletsWalletCopy)),
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lib/cex_user_center/cex_ui/cex_link_account_page.dart:269:6: Error: Member not found: 'assetSvgCoinvexSecurityFaEnabledErr'.
+    .assetSvgCoinvexSecurityFaEnabledErr),
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lib/cex_home_futures/cex_widgets/cex_coinvex_futures_trade_form_stack.dart:876:6: Error: Member not found: 'assetSvgCoinvexFuturesSimAdd'.
+    .assetSvgCoinvexFuturesSimAdd)),
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lib/cex_web3_wallet/cex_page/cex_wallet_home_tab_wallet_page_new.dart:397:6: Error: Member not found: 'assetSvgCoinvexHomeNavigationDropdown'.
+    .assetSvgCoinvexHomeNavigationDropdown,
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lib/cex_home_futures/cex_widgets/cex_cells/cex_coinvex_position_list_cell.dart:303:6: Error: Member not found: 'assetSvgCoinvexFuturesLeverModifyIcon'.
+    .assetSvgCoinvexFuturesLeverModifyIcon,
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

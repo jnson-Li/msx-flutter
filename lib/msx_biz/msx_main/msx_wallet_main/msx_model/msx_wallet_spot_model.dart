@@ -1,0 +1,95 @@
+class MSXAsset {
+  String? currency;
+  int? currencyId;
+  String? frozenAmount;
+  String? availableAmount;
+  String? totalAmount;
+  String? convertBtcAmount;
+  String? convertUsdtAmount;
+  String? freeze;
+
+  ///冻结
+  String? copyTrade; //跟单
+  String? lock;
+
+  ///锁仓
+  String? trade;
+
+  ///委托冻结
+  String? withdraw;
+
+  ///提现冻结
+
+  MSXAsset(
+      {this.currency,
+      this.currencyId,
+      this.frozenAmount,
+      this.availableAmount,
+      this.totalAmount,
+      this.convertBtcAmount,
+      this.convertUsdtAmount,
+      this.freeze,
+      this.copyTrade,
+      this.lock,
+      this.trade,
+      this.withdraw});
+
+  MSXAsset.fromJson(Map<String, dynamic> json) {
+    currency = json['currency'];
+    currencyId = json['currencyId'];
+    frozenAmount = json['frozenAmount'];
+    availableAmount = json['availableAmount'];
+    totalAmount = json['totalAmount'];
+    convertBtcAmount = json['convertBtcAmount'];
+    convertUsdtAmount = json['convertUsdtAmount'];
+    freeze = json['freeze'];
+    copyTrade = json['copyTrade'];
+    lock = json['lock'];
+    trade = json['trade'];
+    withdraw = json['withdraw'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['currency'] = currency;
+    data['currencyId'] = currencyId;
+    data['frozenAmount'] = frozenAmount;
+    data['availableAmount'] = availableAmount;
+    data['totalAmount'] = totalAmount;
+    data['convertBtcAmount'] = convertBtcAmount;
+    data['convertUsdtAmount'] = convertUsdtAmount;
+    data['freeze'] = freeze;
+    data['copyTrade'] = copyTrade;
+    data['lock'] = lock;
+    data['trade'] = trade;
+    data['withdraw'] = withdraw;
+    return data;
+  }
+}
+
+class MSXWalletSpotViewModel {
+  String? totalUsdtAmount;
+  String? totalBtcAmount;
+  List<MSXAsset?>? assets;
+
+  MSXWalletSpotViewModel({this.totalUsdtAmount, this.totalBtcAmount, this.assets});
+
+  MSXWalletSpotViewModel.fromJson(Map<String, dynamic> json) {
+    totalUsdtAmount = json['totalUsdtAmount'];
+    totalBtcAmount = json['totalBtcAmount'];
+    if (json['assets'] != null) {
+      assets = <MSXAsset>[];
+      json['assets'].forEach((v) {
+        assets!.add(MSXAsset.fromJson(v));
+      });
+    }
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['totalUsdtAmount'] = totalUsdtAmount;
+    data['totalBtcAmount'] = totalBtcAmount;
+    data['assets'] = assets?.map((v) => v?.toJson()).toList();
+    return data;
+  }
+}

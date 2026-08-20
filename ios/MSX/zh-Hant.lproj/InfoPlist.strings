@@ -1,0 +1,16 @@
+/* 
+  InfoPlist.strings
+  JC
+
+  Created by jc on 2022/1/6.
+  Copyright © 2022 dz. All rights reserved.
+*/
+
+{
+    "NSCameraUsageDescription" = "申請使用相機，用於身份認證錄影及二維碼識別";
+    "NSFaceIDUsageDescription" = "申請使用 Face ID，以便快速自動登入";
+    "NSMicrophoneUsageDescription" = "申請使用麥克風，用於身份認證錄影及語音通話";
+    "NSPhotoLibraryAddUsageDescription" = "申請寫入相簿，以便保存圖片和截圖";
+    "NSPhotoLibraryUsageDescription" = "申請存取相簿，以便選取二維碼或身份認證相關圖片";
+    "NSLocationWhenInUseUsageDescription" = "身份認證過程中需要使用您的地理位置";
+}
