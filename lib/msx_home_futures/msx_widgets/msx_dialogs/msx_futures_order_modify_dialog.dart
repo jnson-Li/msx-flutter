@@ -1,6 +1,7 @@
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:dartx/dartx_io.dart';
 import 'package:flutter/services.dart';
+import 'package:msx/msx_common/msx_order_input_validation.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/main.dart';
@@ -77,6 +78,8 @@ class MSXJCFuturesOrderModifyDialog extends ConsumerStatefulWidget {
     required this.coinType,
     required this.orderModel,
     required this.reloadDataBlcok,
+    this.marketDataRepository,
+    this.selectedPriceLoader,
   });
 
   // 币种类型
@@ -87,6 +90,10 @@ class MSXJCFuturesOrderModifyDialog extends ConsumerStatefulWidget {
 
   //
   final GestureTapCallback? reloadDataBlcok;
+
+  // 配置和偏好允许注入，以便在无 HTTP、WS 或原生存储的环境中验证完整弹窗。
+  final MSXFuturesMarketDataRepository? marketDataRepository;
+  final int? Function()? selectedPriceLoader;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => MSXJCFuturesOrderModifyDialogState();
@@ -182,14 +189,16 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
     _priceController.dispose();
     _priceFocusNode.dispose();
     _countFocusNode.dispose();
-    _countController.dispose;
+    _countController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
   void _initLocalDataStore() {
 
-    final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
+    final value = widget.selectedPriceLoader != null
+        ? widget.selectedPriceLoader!()
+        : MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted){
         setState(() {
@@ -200,7 +209,8 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
   }
 
   void _initData() {
-    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, widget.orderModel.symbol);
+    final symbolModel = (widget.marketDataRepository ?? MSXFuturesMarketDataRepository.instance)
+        .symbol(_coinType, widget.orderModel.symbol);
     setState(() {
       _symbolModel = symbolModel ?? MSXFuturesSymbolModel.fromMap({});
     });
@@ -343,6 +353,8 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
     // final maxAmountsText = _amountsOrigQty == "--" ? "--" : _amountsOrigQty.decimal.formatString(digits: _countPrecision);
     final sideValue = _orderModel.getSideValue(context);
     final sideColor = _orderModel.getSideColor(context);
+    final invalidPrice = msxHasInvalidOrderInput(_priceController.text);
+    final invalidCount = msxHasInvalidOrderInput(_countController.text);
     return GestureDetector(
       onTap: () {
         FocusManager.instance.primaryFocus?.unfocus();
@@ -401,6 +413,10 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
                   //
                   // },
                 ),
+                // 两类合约与现货一致，在对应输入框下方实时提示，保留输入便于修正。
+                if (invalidPrice) _inputError(
+                  context.l10n().spot_modify_order_price_must_be_positive,
+                  const ValueKey('modify-order-price-error')),
                 const SizedBox(
                   height: 14,
                 ),
@@ -416,6 +432,9 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
                     onRejected: () => XCMToast.error(context.l10n().futures_quantity_precision_error.format(['$_countPrecision'])),
                   )],
                 ),
+                if (invalidCount) _inputError(
+                  context.l10n().spot_modify_order_quantity_must_be_positive,
+                  const ValueKey('modify-order-quantity-error')),
                 const SizedBox(height: 20),
                 widget.orderModel.isOpenSide
                     ? Padding(
@@ -476,6 +495,14 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
     );
   }
 
+  /// 当前字段的实时校验提示。
+  Widget _inputError(String message, Key key) => Padding(
+    key: key,
+    padding: const EdgeInsets.only(top: 6),
+    child: Text(message,
+      style: context.h4().copyWith(color: context.cvColors().negative)),
+  );
+
   /// 底部按钮
   Widget _bottomButtonWidget() {
     return MSXCommonButton(
@@ -513,14 +540,9 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
 
   // 刷新确认按钮状态
   void _refreshConfirmButtonState() {
-    bool isEnable = true;
-    if (_priceController.text.isNullOrEmpty) {
-      // 请输入价格
-      isEnable = false;
-    } else if (_countController.text.isNullOrEmpty) {
-      // 请输入数量
-      isEnable = false;
-    }
+    // 输入时禁用无效改单；不等到提交时才用价格步长或名义价值 Toast 兜底。
+    final isEnable = !msxHasInvalidOrderInput(_priceController.text) &&
+        !msxHasInvalidOrderInput(_countController.text);
     setState(() {
       _isEnable = isEnable;
     });
@@ -616,6 +638,11 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
 
   // 修改订单接口
   void _updateOrder() {
+    // 二次校验当前文本，防止输入改变后沿用旧按钮状态进入确认或请求链路。
+    if (msxHasInvalidOrderInput(_priceController.text) ||
+        msxHasInvalidOrderInput(_countController.text)) {
+      return;
+    }
     if (!_isManualPriceOnTick(_priceController.text) ||
         !_isManualPriceOnTick(_stopPLState.pTriggerPrice) ||
         !_isManualPriceOnTick(_stopPLState.lTriggerPrice) ||

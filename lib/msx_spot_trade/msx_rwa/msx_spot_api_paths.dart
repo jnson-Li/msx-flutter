@@ -35,4 +35,10 @@ class MSXSpotApiPaths {
   String get balances => product == MSXSpotProduct.rwa
       ? '/ex/spot/balance/rwa/balances'
       : '/ex/spot/balance/balances';
+
+  /// RWA 余额请求全部资产，不传筛选或折算法币；普通现货保留原参数。
+  Map<String, dynamic>? balancesQuery({String? convert, String? currencies}) =>
+      product == MSXSpotProduct.rwa
+          ? null
+          : {'convert': convert, 'currencies': currencies};
 }

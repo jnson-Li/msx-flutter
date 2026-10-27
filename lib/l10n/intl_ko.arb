@@ -6744,6 +6744,8 @@
     "spot_lock_type": "잠금 해제 유형",
     "spot_market_buy": "시장 구매",
     "spot_market_sell": "시장가로 팔다",
+    "spot_modify_order_price_must_be_positive": "가격은 0보다 커야 합니다",
+    "spot_modify_order_quantity_must_be_positive": "수량은 0보다 커야 합니다",
     "spot_new_error": "주문 실패",
     "spot_no_entrust": "주문이 없습니다.",
     "spot_order_canceled": "주문 취소",
@@ -10824,5 +10826,6 @@
   "dev_env_pending": "적용 대기 환경",
     "spot_modify_cost_title": "평균 매입가 수정",
     "spot_modify_cost_failed": "평균 매입가를 수정하지 못했습니다. 다시 시도해 주세요.",
+    "spot_modify_cost_invalid_price": "유효한 가격을 입력하세요",
     "spot_modify_cost_refresh_failed": "평균 매입가는 수정되었으나 자산을 새로고침하지 못했습니다."
 }

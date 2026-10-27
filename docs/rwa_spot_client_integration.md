@@ -25,7 +25,7 @@ Flutter 已有 RWA 现货入口，原先与币币共用交易页面、`SPOT` 业
 
 - RWA 和币币都是 `bizType=SPOT`；不能用 `bizType` 或订单 `type` 替代客户端产品标识。行情查询的 `assetType=0/1` 由产品标识生成。
 - 两栏交易对配置和最近选中交易对独立缓存。请求 `/public/symbol` 与 `/public/ticker/24h` 时必须显式传 `assetType=0/1`；`version` 一致且返回空 `symbols` 时保留缓存，版本改变且返回空列表时清空缓存。
-- 订单与余额属于登录后数据；公共交易对和行情可在未登录时展示。交易页余额快照按产品选择接口；RWA 使用 `/ex/spot/balance/rwa/balances`，传原有的 `currencies` 与 `convert` 查询参数。其他资产管理入口保持原接口。
+- 订单与余额属于登录后数据；公共交易对和行情可在未登录时展示。RWA 现货的资产列表、交易可用余额和资产页余额统一使用 `/ex/spot/balance/rwa/balances` 请求全部资产，不传 `currencies` 或 `convert`（也不传空字符串）。普通现货保持原路径和查询参数。
 - 私有 WS 仍订阅现有 `order`、`trade`、`balance`；订单按交易对归属过滤，余额按消息的 `z` 字段分栏。文档未给独立的 RWA WS 地址。
 
 ## 尚未覆盖与联调风险

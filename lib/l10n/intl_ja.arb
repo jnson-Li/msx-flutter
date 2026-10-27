@@ -6744,6 +6744,8 @@
     "spot_lock_type": "ロック解除タイプ",
     "spot_market_buy": "成行買い",
     "spot_market_sell": "成行売り",
+    "spot_modify_order_price_must_be_positive": "価格は0より大きい値を入力してください",
+    "spot_modify_order_quantity_must_be_positive": "数量は0より大きい値を入力してください",
     "spot_new_error": "注文に失敗しました",
     "spot_no_entrust": "オーダーがありません",
     "spot_order_canceled": "注文はキャンセルされました",
@@ -10824,5 +10826,6 @@
   "dev_env_pending": "適用待ちの環境",
     "spot_modify_cost_title": "取得単価を変更",
     "spot_modify_cost_failed": "取得単価を変更できませんでした。再試行してください。",
+    "spot_modify_cost_invalid_price": "有効な価格を入力してください",
     "spot_modify_cost_refresh_failed": "取得単価を変更しましたが、資産を更新できませんでした。"
 }

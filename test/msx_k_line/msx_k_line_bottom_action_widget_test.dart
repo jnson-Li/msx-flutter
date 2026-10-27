@@ -25,68 +25,90 @@ void main() {
     return container.decoration! as BoxDecoration;
   }
 
-  testWidgets('现货 K 线底部只保留预警图标和交易按钮，不再展示合约入口', (tester) async {
-    await tester.pumpWidget(host(MSXKLineBottomActionWidget(
-      marketType: MSXKlineMarketType.spot,
-      symbol: 'btc_usdt',
-      // 现货页当前不支持杠杆入口，合约入口已按设计稿移除
-      isLever: false,
-      isSpot: false,
-      onBuy: () {},
-      onEarlyWarning: () {},
-    )));
-    await tester.pumpAndSettle();
+  // 普通现货、RWA 现货（stock）及各类合约统一暂停预警，交易入口与回调保留。
+  for (final market in [
+    MSXKlineMarketType.spot,
+    MSXKlineMarketType.stock,
+    MSXKlineMarketType.uType,
+    MSXKlineMarketType.cType,
+    MSXKlineMarketType.deUType,
+    MSXKlineMarketType.deCType,
+    MSXKlineMarketType.simUType,
+    MSXKlineMarketType.simCType,
+    MSXKlineMarketType.forceType,
+    MSXKlineMarketType.rwaFutures,
+  ]) {
+    testWidgets('${market.name} K 线底部隐藏预警且交易按钮铺满可用宽度', (tester) async {
+      var warningTaps = 0;
+      var tradeTaps = 0;
+      await tester.pumpWidget(host(MSXKLineBottomActionWidget(
+        marketType: market,
+        symbol: 'btc_usdt',
+        // 现货页当前不支持杠杆入口，合约入口已按设计稿移除
+        isLever: false,
+        isSpot: false,
+        onBuy: () => tradeTaps++,
+        onEarlyWarning: () => warningTaps++,
+      )));
+      await tester.pumpAndSettle();
 
-    final buttons = find.byType(MSXGeneralButton);
-    expect(buttons, findsNWidgets(2));
+      final buttons = find.byType(MSXGeneralButton);
+      expect(buttons, findsOneWidget);
+      expect(find.byType(MSXGeneralButtonIcon), findsNothing);
 
-    final iconButton = tester.widget<MSXGeneralButton>(buttons.at(0));
-    expect(iconButton.onlyIcon, isTrue);
-    expect(iconButton.style, MSXGeneralButtonStyle.secondary);
-    expect(iconButton.size, MSXGeneralButtonSize.s40);
+      final tradeButton = tester.widget<MSXGeneralButton>(buttons);
+      expect(tradeButton.onlyIcon, isFalse);
+      expect(tradeButton.style, MSXGeneralButtonStyle.primary);
+      expect(tradeButton.size, MSXGeneralButtonSize.s40);
+      expect(tradeButton.expanded, isTrue);
+      expect(tester.getSize(buttons).width,
+          tester.getSize(find.byType(Scaffold)).width - 32);
+      await tester.tap(buttons);
+      await tester.pumpAndSettle();
+      expect(tradeTaps, 1);
+      expect(warningTaps, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
-    final tradeButton = tester.widget<MSXGeneralButton>(buttons.at(1));
-    expect(tradeButton.onlyIcon, isFalse);
-    expect(tradeButton.style, MSXGeneralButtonStyle.primary);
-    expect(tradeButton.size, MSXGeneralButtonSize.s40);
-    expect(tradeButton.expanded, isTrue);
-    expect(tester.takeException(), isNull);
-  });
+  for (final screenWidth in [320.0, 430.0]) {
+    testWidgets('底部交易按钮在 $screenWidth 宽屏幕保持 40 高、圆角和两侧留白 16', (tester) async {
+      tester.view.physicalSize = Size(screenWidth, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(host(MSXKLineBottomActionWidget(
+        marketType: MSXKlineMarketType.spot,
+        symbol: 'btc_usdt',
+        onBuy: () {},
+        onEarlyWarning: () {},
+      )));
+      await tester.pumpAndSettle();
 
-  testWidgets('底部按钮组还原设计稿尺寸：40 高、圆形图标按钮、间距 12、留白 16', (tester) async {
-    await tester.pumpWidget(host(MSXKLineBottomActionWidget(
-      marketType: MSXKlineMarketType.spot,
-      symbol: 'btc_usdt',
-      onBuy: () {},
-      onEarlyWarning: () {},
-    )));
-    await tester.pumpAndSettle();
+      final buttons = find.byType(MSXGeneralButton);
+      expect(buttons, findsOneWidget);
+      expect(tester.getSize(buttons), Size(screenWidth - 32, 40));
+      expect(tester.getTopLeft(buttons).dx, 16);
+      expect(screenWidth - tester.getTopRight(buttons).dx, 16);
 
-    final buttons = find.byType(MSXGeneralButton);
-    expect(tester.getSize(buttons.at(0)), const Size(40, 40));
-    expect(tester.getSize(buttons.at(1)).height, 40);
+      // 交易按钮沿用设计系统圆角；删除预警后不残留图标间距。
+      expect(
+        decorationOf(tester, buttons).borderRadius,
+        BorderRadius.circular(40),
+      );
 
-    // 图标按钮圆角取按钮高度，渲染为整圆
-    expect(
-      decorationOf(tester, buttons.at(0)).borderRadius,
-      BorderRadius.circular(40),
-    );
-    expect(
-      decorationOf(tester, buttons.at(1)).borderRadius,
-      BorderRadius.circular(40),
-    );
-
-    expect(
-      find.byWidgetPredicate(
-          (widget) => widget is SizedBox && widget.width == 12),
-      findsOneWidget,
-    );
-    expect(
-      find.byWidgetPredicate((widget) =>
-          widget is Padding && widget.padding == const EdgeInsets.all(16)),
-      findsOneWidget,
-    );
-  });
+      expect(
+        find.byWidgetPredicate(
+            (widget) => widget is SizedBox && widget.width == 12),
+        findsNothing,
+      );
+      expect(
+        find.byWidgetPredicate((widget) =>
+            widget is Padding && widget.padding == const EdgeInsets.all(16)),
+        findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('底部按钮组使用设计系统按钮色，与设计稿 token 取值一致', (tester) async {
     await tester.pumpWidget(host(MSXKLineBottomActionWidget(
@@ -104,15 +126,15 @@ void main() {
     expect(colors.textInverseMain, const Color(0xFFF2F4F6));
 
     final buttons = find.byType(MSXGeneralButton);
-    expect(decorationOf(tester, buttons.at(0)).color, colors.btnSoft);
-    expect(decorationOf(tester, buttons.at(1)).color, colors.btnPrimary);
+    expect(buttons, findsOneWidget);
+    expect(decorationOf(tester, buttons).color, colors.btnPrimary);
   });
 
-  testWidgets('预警和交易按钮各自触发对应回调', (tester) async {
+  testWidgets('杠杆市场保留预警和交易按钮各自的回调', (tester) async {
     var warningTaps = 0;
     var buyTaps = 0;
     await tester.pumpWidget(host(MSXKLineBottomActionWidget(
-      marketType: MSXKlineMarketType.spot,
+      marketType: MSXKlineMarketType.margin,
       symbol: 'btc_usdt',
       onBuy: () => buyTaps++,
       onEarlyWarning: () => warningTaps++,

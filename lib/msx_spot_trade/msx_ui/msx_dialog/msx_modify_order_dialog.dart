@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:msx/msx_common/msx_order_input_validation.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
@@ -236,10 +237,30 @@ class MSXModifyOrderDialogState extends State<MSXModifyOrderDialog>
     _tickersRepository.stopTickerFollow();
   }
 
+  // 两类现货改单均拦截空值与非正数；保留零值输入以便继续键入 0.1 等小数。
+  // 键入、粘贴与初始回填均实时展示对应字段错误，提交时再次检查原始输入。
+  bool _hasInvalidRequiredInput(TextEditingController controller) {
+    return msxHasInvalidOrderInput(controller.text.doubleSubmit());
+  }
+
+  void _onInputChanged(String value) {
+    setState(() {});
+  }
+
+  // 错误紧随对应输入框展示，不占用原有 46px 输入行和右侧币种单位的空间。
+  Widget _inputError(String message, Key key) => Padding(
+    key: key,
+    padding: const EdgeInsets.only(top: 6),
+    child: Text(message,
+      style: context.h4().copyWith(color: context.cvColors().negative)),
+  );
+
   @override
   Widget build(BuildContext context) {
     var quantityPrecision = _config?.quantityPrecision ?? 8;
     var pricePrecision = _config?.pricePrecision ?? 8;
+    final invalidPrice = _hasInvalidRequiredInput(_textEditingPriceController);
+    final invalidAmount = _hasInvalidRequiredInput(_textEditingAmountController);
     return SingleChildScrollView(
       child: Column(
         children: [
@@ -343,6 +364,7 @@ class MSXModifyOrderDialogState extends State<MSXModifyOrderDialog>
                                   autofocus: false,
                                   minLines: 1,
                                   controller: _textEditingPriceController,
+                                  onChanged: _onInputChanged,
                                   focusNode: _focusPriceNode,
                                   style: context.h8().copyWith(
                                       height: 1,
@@ -372,6 +394,9 @@ class MSXModifyOrderDialogState extends State<MSXModifyOrderDialog>
                         ],
                       ),
                     ),
+                    if (invalidPrice) _inputError(
+                      context.l10n().spot_modify_order_price_must_be_positive,
+                      const ValueKey('modify-order-price-error')),
                     Container(
                       height: 46,
                       margin: const EdgeInsets.only(top: 8),
@@ -407,6 +432,7 @@ class MSXModifyOrderDialogState extends State<MSXModifyOrderDialog>
                                   autofocus: false,
                                   minLines: 1,
                                   controller: _textEditingAmountController,
+                                  onChanged: _onInputChanged,
                                   focusNode: _focusAmountNode,
                                   style: context.h8().copyWith(
                                       height: 1,
@@ -463,6 +489,9 @@ class MSXModifyOrderDialogState extends State<MSXModifyOrderDialog>
                         ],
                       ),
                     ),
+                    if (invalidAmount) _inputError(
+                      context.l10n().spot_modify_order_quantity_must_be_positive,
+                      const ValueKey('modify-order-quantity-error')),
                     // Padding(
                     //   padding: const EdgeInsets.only(top: 6.0),
                     //   child: Text.rich(
@@ -488,16 +517,10 @@ class MSXModifyOrderDialogState extends State<MSXModifyOrderDialog>
                     Container(
                       margin: const EdgeInsets.only(top: 30),
                       child: InkWell(
-                        onTap: () {
-                          // RWA 限价改单先拦截价格和数量的零值，保留弹窗供用户修正；
-                          // 按本地小数分隔符解析，并用 Decimal 避免微小正数被误判为零。
-                          if (widget.product == MSXSpotProduct.rwa &&
-                              (Decimal.tryParse(_textEditingPriceController
-                                          .text.doubleSubmit()) == Decimal.zero ||
-                                  Decimal.tryParse(_textEditingAmountController
-                                          .text.doubleSubmit()) == Decimal.zero)) {
-                            XCMToast.error(context.l10n()
-                                .rwa_spot_modify_order_zero_input);
+                        onTap: invalidPrice || invalidAmount ? null : () {
+                          // 提交前仍检查当前值；错误已在输入框下方展示，不再弹 Toast。
+                          if (_hasInvalidRequiredInput(_textEditingPriceController) ||
+                              _hasInvalidRequiredInput(_textEditingAmountController)) {
                             return;
                           }
                           Map<String,String?> map = {

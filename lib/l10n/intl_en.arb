@@ -6749,6 +6749,8 @@
     "spot_lock_type": "Unlock type",
     "spot_market_buy": "Buy Market",
     "spot_market_sell": "Sell Market",
+    "spot_modify_order_price_must_be_positive": "Price must be greater than 0",
+    "spot_modify_order_quantity_must_be_positive": "Quantity must be greater than 0",
     "spot_new_error": "Order failed",
     "spot_no_entrust": "No Orders",
     "spot_order_canceled": "Order cancelled",
@@ -10829,5 +10831,6 @@
   "dev_env_pending": "Pending environment",
     "spot_modify_cost_title": "Edit cost price",
     "spot_modify_cost_failed": "Unable to update cost price. Please try again.",
+    "spot_modify_cost_invalid_price": "Please enter a valid price",
     "spot_modify_cost_refresh_failed": "Cost price updated, but assets could not be refreshed."
 }

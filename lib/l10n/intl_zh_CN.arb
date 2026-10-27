@@ -6749,6 +6749,8 @@
     "spot_lock_type": "解锁类型",
     "spot_market_buy": "市价买入",
     "spot_market_sell": "市价卖出",
+    "spot_modify_order_price_must_be_positive": "价格必须大于0",
+    "spot_modify_order_quantity_must_be_positive": "数量必须大于0",
     "spot_new_error": "报单失败",
     "spot_no_entrust": "没有委托",
     "spot_order_canceled": "订单已撤销",
@@ -10829,5 +10831,6 @@
   "dev_env_pending": "待生效环境",
     "spot_modify_cost_title": "修改成本价",
     "spot_modify_cost_failed": "成本价修改失败，请重试",
+    "spot_modify_cost_invalid_price": "请输入有效价格",
     "spot_modify_cost_refresh_failed": "成本价已修改，资产刷新失败，请稍后刷新"
 }

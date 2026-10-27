@@ -38,11 +38,15 @@ class MSXSpotTradeRepository {
     this.product = MSXSpotProduct.spot,
     MSXWalletRepository? walletRepository,
     MSXSpotUserBalanceRepositor? balanceRepository,
+    MSXRequest? balanceRequest,
   }) : _walletRepository = walletRepository ?? MSXWalletRepository(),
-       _balanceRepository = balanceRepository ?? MSXSpotUserBalanceRepositor();
+       _balanceRepository = balanceRepository ?? MSXSpotUserBalanceRepositor(),
+       _balanceRequest = balanceRequest;
 
   final MSXWalletRepository _walletRepository;
   final MSXSpotUserBalanceRepositor _balanceRepository;
+  // 与资产列表一样，交易可用余额请求使用可注入客户端验证接口契约。
+  final MSXRequest? _balanceRequest;
   List<MSXCurrencyConfig> _rwaAssetCurrencies = const [];
 
   final MSXSpotProduct product;
@@ -309,12 +313,13 @@ class MSXSpotTradeRepository {
     return null;
   }
 
-  //获取币种资产-现货
+  // RWA 可用余额请求全部资产，普通现货继续按币种筛选和当前法币折算。
   Future<MSXSpotCoinAmountModel?> getCoinAmount({List<String?>? coinName}) async {
     final convert = MSXConvertRepository().currency;
-    final resultJson = await MSXRequest().get(
+    final resultJson = await (_balanceRequest ?? MSXRequest()).get(
         path: _paths.balances,
-        queryParameters: {"currencies": coinName?.join(','), "convert": convert.toLowerCase()});
+        queryParameters: _paths.balancesQuery(
+            currencies: coinName?.join(','), convert: convert.toLowerCase()));
     return resultJson == null ? null : MSXSpotCoinAmountModel.fromJson(resultJson);
   }
 

@@ -1118,19 +1118,28 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         !MSXUserInfoManager().isLogin()) {
       return;
     }
+    // 资产列表可编辑非当前币种，按产品隔离的配置匹配该资产，避免串用价格精度。
+    final pricePrecision = MSXSpotAssetCostRepository.pricePrecisionForAsset(
+      currency: currency,
+      currentMarket: currentSymbolConfig,
+      usdtMarket: _spotMarketConfigRepository.peekSpotMarketConfig(
+        symbol: '${currency.toLowerCase()}_usdt'),
+    );
     final session = MSXUserInfoManager().getUserInfo()?.token;
     bool validSession() => mounted && MSXUserInfoManager().isLogin() &&
         session == MSXUserInfoManager().getUserInfo()?.token;
     try {
       final saved = await showModifyAssetCostDialog(context,
         initialPrice: asset.costPrice ?? '',
+        pricePrecision: pricePrecision,
         onSubmit: (price) async {
           if (!validSession()) throw StateError('Asset cost session changed');
           _assetCostSaving = true;
           ++_spotAssetGeneration;
           try {
             await MSXSpotAssetCostRepository().save(
-              currency: currency, costPrice: price);
+              currency: currency, costPrice: price,
+              pricePrecision: pricePrecision);
           } catch (error) {
             _assetCostSaving = false;
             logger.e('现货成本价保存失败 type=${error.runtimeType}');

@@ -6744,6 +6744,8 @@
     "spot_lock_type": "解鎖類型",
     "spot_market_buy": "市價買入",
     "spot_market_sell": "市價賣出",
+    "spot_modify_order_price_must_be_positive": "價格必須大於0",
+    "spot_modify_order_quantity_must_be_positive": "數量必須大於0",
     "spot_new_error": "報單失敗",
     "spot_no_entrust": "沒有委託",
     "spot_order_canceled": "訂單已撤銷",
@@ -10824,5 +10826,6 @@
   "dev_env_pending": "待生效環境",
     "spot_modify_cost_title": "修改成本價",
     "spot_modify_cost_failed": "成本價修改失敗，請重試",
+    "spot_modify_cost_invalid_price": "請輸入有效價格",
     "spot_modify_cost_refresh_failed": "成本價已修改，資產重新整理失敗，請稍後重試"
 }

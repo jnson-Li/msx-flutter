@@ -40,6 +40,12 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_overvi
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 
 class MSXWalletRepository {
+  MSXWalletRepository({MSXRequest? balanceRequest})
+      : _balanceRequest = balanceRequest;
+
+  // 余额请求允许注入客户端，测试可验证实际参数而不访问外部服务。
+  final MSXRequest? _balanceRequest;
+
   String baseUrl = "/ex/spot/balance";
 
   ///解锁记录
@@ -86,17 +92,18 @@ class MSXWalletRepository {
   Future<MSXWalletSpotViewModel?> getSpotAssetData(
       {required String convert, required String currencies,
       MSXSpotProduct product = MSXSpotProduct.spot}) async {
-    final result = await MSXRequest().get(
-        path: MSXSpotApiPaths(product).balances,
-        queryParameters: {'convert': convert, 'currencies': currencies});
+    final paths = MSXSpotApiPaths(product);
+    final result = await (_balanceRequest ?? MSXRequest()).get(
+        path: paths.balances,
+        queryParameters: paths.balancesQuery(
+            convert: convert, currencies: currencies));
     return result == null ? null : MSXWalletSpotViewModel.fromJson(result);
   }
 
-  /// RWA 现货资产。折 U 无法解析时返回 null，页面显示 --，不用 0 代替失败。
+  /// RWA 现货请求全部资产，不传查询参数。折 U 无法解析时返回 null，页面显示 --。
   Future<MSXWalletSpotViewModel?> getRwaSpotBalances() async {
-    final result = await MSXRequest().get(
+    final result = await (_balanceRequest ?? MSXRequest()).get(
       path: '$baseUrl/rwa/balances',
-      queryParameters: {'convert': '', 'currencies': ''},
     );
     return MSXRwaSpotBalanceDisplay.tryParse(result);
   }

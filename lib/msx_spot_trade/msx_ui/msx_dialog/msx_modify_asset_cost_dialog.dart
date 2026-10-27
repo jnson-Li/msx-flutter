@@ -7,6 +7,7 @@ import 'package:msx/msx_apis/msx_spot_trade/msx_spot_asset_cost_repository.dart'
 Future<bool?> showModifyAssetCostDialog(
   BuildContext context, {
   required String initialPrice,
+  required int? pricePrecision,
   required Future<void> Function(String price) onSubmit,
 }) =>
     showModalBottomSheet<bool>(
@@ -20,14 +21,17 @@ Future<bool?> showModifyAssetCostDialog(
       ),
       builder: (_) => MSXModifyAssetCostDialog(
         initialPrice: initialPrice,
+        pricePrecision: pricePrecision,
         onSubmit: onSubmit,
       ),
     );
 
 class MSXModifyAssetCostDialog extends StatefulWidget {
   const MSXModifyAssetCostDialog(
-      {super.key, required this.initialPrice, required this.onSubmit});
+      {super.key, required this.initialPrice, required this.pricePrecision,
+      required this.onSubmit});
   final String initialPrice;
+  final int? pricePrecision;
   final Future<void> Function(String price) onSubmit;
 
   @override
@@ -47,7 +51,8 @@ class _ModifyAssetCostState extends State<MSXModifyAssetCostDialog> {
   }
 
   Future<void> _submit() async {
-    if (_saving || !MSXSpotAssetCostRepository.isValidPrice(_input.text)) {
+    if (_saving || !MSXSpotAssetCostRepository.isValidPrice(
+        _input.text, pricePrecision: widget.pricePrecision)) {
       return;
     }
     setState(() {
@@ -70,11 +75,13 @@ class _ModifyAssetCostState extends State<MSXModifyAssetCostDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final valid = MSXSpotAssetCostRepository.isValidPrice(_input.text);
+    // 沿用原始输入显示错误，键入、粘贴和初始回填都经过同一位数校验。
+    final valid = MSXSpotAssetCostRepository.isValidPrice(
+        _input.text, pricePrecision: widget.pricePrecision);
     final error = _failed
         ? context.l10n().spot_modify_cost_failed
         : (!valid && _input.text.isNotEmpty
-            ? context.l10n().invalid_price
+            ? context.l10n().spot_modify_cost_invalid_price
             : null);
     // 与委托改价统一：左对齐标题、右侧关闭、46px 无边框输入和44px主题色确认。
     // 只保留成本价输入；键盘抬升与平台底部留白沿用委托弹框的布局规则。

@@ -47,12 +47,19 @@ class MSXKLineBottomActionWidget extends StatelessWidget {
 
   bool get _isEnableSpot => marketType == MSXKlineMarketType.margin && isSpot;
 
+  /// 现货、RWA 现货及两类合约暂时下线预警入口，杠杆等其他入口保持原规则。
+  bool get _showEarlyWarning => isEnableWarning &&
+      marketType != MSXKlineMarketType.spot &&
+      marketType != MSXKlineMarketType.stock &&
+      marketType != MSXKlineMarketType.rwaFutures &&
+      !marketType.isFutures;
+
   @override
   Widget build(BuildContext context) {
-    // 底部按钮组：左侧是圆形软色图标按钮（预警和其他市场入口），
-    // 右侧是占满剩余宽度的交易主按钮，两者间距 12、四周留白 16。
+    // 底部交易按钮占满可用宽度；存在侧边入口时保留 12 间距，四周留白 16。
+    // 预警暂时下线的市场不生成侧边按钮及其间距，交易按钮自动铺满。
     final leadingActions = <Widget>[
-      if (isEnableWarning)
+      if (_showEarlyWarning)
         _iconAction(
           label: context.l10n().early_warning_tab_title,
           icon: const MSXGeneralButtonIcon(
