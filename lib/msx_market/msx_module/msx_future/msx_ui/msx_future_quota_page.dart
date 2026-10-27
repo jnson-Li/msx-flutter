@@ -339,7 +339,7 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
               msxQuotaCapsuleTabBar(
                 context: context,
                 controller: _tabController,
-                top: 0,
+                top: 8,
                 bottom: 8,
                 labels: controller.tabs
                     .map((item) => _plateLabel(context, item))

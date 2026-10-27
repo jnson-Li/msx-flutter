@@ -5,6 +5,7 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_market_ranking_list_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
 
+import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 
 class MSXHomeFavStockEmptyItem extends StatefulWidget {
@@ -86,13 +87,9 @@ class MSX_HomeFavStockEmptyItemState extends State<MSXHomeFavStockEmptyItem> {
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    widget.bean?.ticker.value?.changeRate ?? '--',
-                    style:
-                        (widget.bean?.ticker.value?.changeRate?.contains('-') ==
-                                true)
-                            ? context.cvColors().negative.s12W500
-                            : context.cvColors().positive.s12W500,
+                  MSXQuotaChangeLabel(
+                    change: widget.bean?.ticker.value?.changeRate,
+                    medium: true,
                   ),
                 ],
               ),

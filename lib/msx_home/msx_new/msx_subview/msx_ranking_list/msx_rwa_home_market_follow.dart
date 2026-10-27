@@ -86,6 +86,11 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
   int _spotFavoriteEpoch = 0;
   int _futuresFavoriteEpoch = 0;
   bool _started = false;
+  // 收藏接口返回前，空名单和「用户没有自选」无法区分。两个标记都就绪才刷新自选。
+  bool _spotFavoritesReady = false;
+  bool _spotCatalogReady = false;
+  bool _futuresFavoritesReady = false;
+  bool _futuresCatalogReady = false;
   StreamSubscription<MSXCollectEvent>? _collectSubscription;
   StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
 
@@ -130,6 +135,10 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
     _futuresLoadEpoch++;
     _spotFavoriteEpoch++;
     _futuresFavoriteEpoch++;
+    _spotFavoritesReady = false;
+    _spotCatalogReady = false;
+    _futuresFavoritesReady = false;
+    _futuresCatalogReady = false;
     _collectSubscription?.cancel();
     _loginSubscription?.cancel();
     _collectSubscription = null;
@@ -246,6 +255,7 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
         return;
       }
       _spotQuotes = quotes;
+      _spotCatalogReady = true;
       _paintSpotQuotes();
       _publishSpot();
     } catch (error, stackTrace) {
@@ -267,6 +277,7 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
         return;
       }
       _futuresQuotes = quotes;
+      _futuresCatalogReady = true;
       _paintFuturesQuotes();
       _publishFutures();
     } catch (error, stackTrace) {
@@ -286,7 +297,8 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
         return;
       }
       _spotFavoriteSymbols = symbols;
-      if (_spotQuotes.isEmpty) {
+      _spotFavoritesReady = true;
+      if (!_spotCatalogReady) {
         final quotes = await _spotRepository.getSymbols(
           plateId: MSXRwaSpotPlateId.all,
         );
@@ -294,15 +306,14 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
           return;
         }
         _spotQuotes = quotes;
+        _spotCatalogReady = true;
         _paintSpotQuotes();
         _publishSpotRanks();
       }
       _publishSpotFavorites();
     } catch (error, stackTrace) {
+      // 失败时不把空列表交给界面，首页继续骨架屏，和币币自选请求失败一样。
       logger.e('RWA现货首页自选加载失败', error: error, stackTrace: stackTrace);
-      if (epoch == _spotFavoriteEpoch && _started) {
-        listener.didReceiveRwaSpotFavorites(const [], true);
-      }
     }
   }
 
@@ -313,7 +324,8 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
         return;
       }
       _futuresFavoriteSymbols = symbols;
-      if (_futuresQuotes.isEmpty) {
+      _futuresFavoritesReady = true;
+      if (!_futuresCatalogReady) {
         final quotes = await _futuresRepository.getSymbols(
           plateId: msxRwaFuturesAllPlateId,
         );
@@ -321,15 +333,14 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
           return;
         }
         _futuresQuotes = quotes;
+        _futuresCatalogReady = true;
         _paintFuturesQuotes();
         _publishFuturesRanks();
       }
       _publishFuturesFavorites();
     } catch (error, stackTrace) {
+      // 失败时保留当前界面。首次失败继续骨架屏，已有列表时不改成暂无数据。
       logger.e('RWA合约首页自选加载失败', error: error, stackTrace: stackTrace);
-      if (epoch == _futuresFavoriteEpoch && _started) {
-        listener.didReceiveRwaFuturesFavorites(const [], true);
-      }
     }
   }
 
@@ -410,6 +421,10 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
   }
 
   void _publishSpotFavorites() {
+    // 行情推送可能先到。收藏和目录都未完成时，空名单不是「没有自选」。
+    if (!_spotFavoritesReady || !_spotCatalogReady) {
+      return;
+    }
     final slice = msxRwaHomeFavoriteSlice<MSXSpotQuotaListModel>(
       favoriteSymbols: _spotFavoriteSymbols,
       catalog: _spotQuotes,
@@ -420,6 +435,9 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
   }
 
   void _publishFuturesFavorites() {
+    if (!_futuresFavoritesReady || !_futuresCatalogReady) {
+      return;
+    }
     final slice = msxRwaHomeFavoriteSlice<MSXFuturesQuotaListBean>(
       favoriteSymbols: _futuresFavoriteSymbols,
       catalog: _futuresQuotes,

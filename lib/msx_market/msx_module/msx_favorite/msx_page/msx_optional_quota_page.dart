@@ -13,18 +13,22 @@ class MSXOptionalQuotaPage extends StatefulWidget {
     super.key,
     required this.tabs,
     required this.pages,
-    this.bubbleTop = 16,
+    this.bubbleTop = 8,
     this.bubbleBottom = 0,
+    this.mediumCompact = false,
   });
 
   final List<Widget> pages;
   final List<MSXQuotaItemModel> tabs;
 
-  /// 气泡离上一行的距离。美股自选保持 16，加密货币贴住文字 Tab。
+  /// 气泡离上一行分割线的距离。美股和加密货币自选都是 8。
   final double bubbleTop;
 
   /// 气泡离表头的距离。加密货币留 8。
   final double bubbleBottom;
+
+  /// 美股自选胶囊：字重 500、间距 8。加密货币保持字重 400、间距 12。
+  final bool mediumCompact;
 
   @override
   State<MSXOptionalQuotaPage> createState() => MSXOptionalQuotaPageState();
@@ -98,9 +102,8 @@ class MSXOptionalQuotaPageState extends State<MSXOptionalQuotaPage>
   }
 
   Widget _createTabBar() {
-    // 自选行情二级筛选标签栏：选中项使用灰色圆角胶囊背景，严格对齐设计稿
-    // 背景 cmpt/container(#F2F4F6)、圆角 999、文字 12 号 Regular、标签间距 12。
-    // 加密货币气泡贴住文字 Tab，下面留 8。美股自选仍是上面 16、下面 0。
+    // 选中项灰色圆角胶囊。加密货币字重 400、间距 12；美股 mediumCompact 为字重 500、间距 8。
+    // 加密货币气泡上面 8、下面 8。美股自选上面 8、下面 0。
     return Padding(
       padding: EdgeInsets.only(top: widget.bubbleTop),
       child: Row(
@@ -127,11 +130,15 @@ class MSXOptionalQuotaPageState extends State<MSXOptionalQuotaPage>
                     borderRadius: const BorderRadius.all(Radius.circular(999)),
                   ),
                   labelColor: context.cvColors().textFirst,
-                  labelStyle: context.cvColors().textFirst.s12W400,
+                  labelStyle: widget.mediumCompact
+                      ? context.cvColors().textFirst.s12W500
+                      : context.cvColors().textFirst.s12W400,
                   unselectedLabelColor: context.cvColors().textThird,
-                  unselectedLabelStyle: context.cvColors().textThird.s12W400,
-                  // 标签间距 12px（设计稿 gap-12）
-                  labelPadding: const EdgeInsets.only(right: 12),
+                  unselectedLabelStyle: widget.mediumCompact
+                      ? context.cvColors().textThird.s12W500
+                      : context.cvColors().textThird.s12W400,
+                  labelPadding:
+                      EdgeInsets.only(right: widget.mediumCompact ? 8 : 12),
                   tabs: widget.tabs
                       .map((item) => msxQuotaCapsuleTab(
                             (item.i18nNameBuilder?.call(context) ??

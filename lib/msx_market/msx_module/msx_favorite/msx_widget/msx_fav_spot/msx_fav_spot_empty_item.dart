@@ -4,6 +4,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_spot_list_controller.dart';
+import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
 import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 
 /// 自选空态卡片左下角展示最新价，没有价格时用占位符。
@@ -91,12 +92,7 @@ class MSX_FavSpotEmptyItemState extends State<MSXFavSpotEmptyItem> {
                     style: context.cvColors().textFirst.s12W400,
                   ),
                 ),
-                Text(
-                  widget.bean?.cr ?? '--',
-                  style: widget.bean?.cr?.contains('-') == true
-                      ? context.cvColors().negative.s12W400
-                      : context.cvColors().positive.s12W400,
-                ),
+                MSXQuotaChangeLabel(change: widget.bean?.cr),
               ],
             ),
           ],

@@ -1,6 +1,7 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
 import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 
 /// 自选空态卡片。现货显示名称/报价，合约显示去掉下划线的合约名。
@@ -68,12 +69,7 @@ class MSXFavRwaEmptyCard extends StatelessWidget {
                     style: context.cvColors().textFirst.s12W400,
                   ),
                 ),
-                Text(
-                  change ?? '--',
-                  style: change?.contains('-') == true
-                      ? context.cvColors().negative.s12W400
-                      : context.cvColors().positive.s12W400,
-                ),
+                MSXQuotaChangeLabel(change: change),
               ],
             ),
           ],

@@ -139,7 +139,7 @@ class _MSXRwaFuturesQuotaListState extends State<MSXRwaFuturesQuotaList>
     );
   }
 
-  /// 三级胶囊：高 28，内边距左右 10、上下 5.5，间距 12。
+  /// 三级胶囊：高 28，内边距左右 10、上下 5.5，间距 8，字重 500。
   Widget _buildSubplates(MSXRwaFuturesQuotaListController controller) {
     final tabController = _subplateController;
     if (tabController == null) {
@@ -165,10 +165,10 @@ class _MSXRwaFuturesQuotaListState extends State<MSXRwaFuturesQuotaList>
             borderRadius: const BorderRadius.all(Radius.circular(999)),
           ),
           labelColor: context.cvColors().textFirst,
-          labelStyle: context.cvColors().textFirst.s12W400,
+          labelStyle: context.cvColors().textFirst.s12W500,
           unselectedLabelColor: context.cvColors().textThird,
-          unselectedLabelStyle: context.cvColors().textThird.s12W400,
-          labelPadding: const EdgeInsets.only(right: 12),
+          unselectedLabelStyle: context.cvColors().textThird.s12W500,
+          labelPadding: const EdgeInsets.only(right: 8),
           onTap: (index) {
             controller.selectSubplate(controller.subplates[index]);
           },

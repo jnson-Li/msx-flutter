@@ -172,11 +172,9 @@ class _MSXRwaSpotQuotaPageState extends State<MSXRwaSpotQuotaPage>
             MSXMarketPopupTabBar(
               controller: _tabController,
               tabs: tabs,
-            )
-          else
-            const SizedBox(height: 8),
+            ),
           if (!widget.isPopup)
-            // 二级板块铺满屏幕宽度；自选那一行才给右侧编辑按钮留空
+            // 距热门榜单分割线 8，与自选气泡上边距一致。板块铺满屏幕宽度。
             Container(
               height: 36,
               width: double.infinity,
@@ -197,10 +195,10 @@ class _MSXRwaSpotQuotaPageState extends State<MSXRwaSpotQuotaPage>
                     borderRadius: const BorderRadius.all(Radius.circular(999)),
                   ),
                   labelColor: context.cvColors().textFirst,
-                  labelStyle: context.cvColors().textFirst.s12W400,
+                  labelStyle: context.cvColors().textFirst.s12W500,
                   unselectedLabelColor: context.cvColors().textThird,
-                  unselectedLabelStyle: context.cvColors().textThird.s12W400,
-                  labelPadding: const EdgeInsets.only(right: 12),
+                  unselectedLabelStyle: context.cvColors().textThird.s12W500,
+                  labelPadding: const EdgeInsets.only(right: 8),
                   tabs: tabs
                       .map((item) => msxQuotaCapsuleTab(item.name ?? ''))
                       .toList(),

@@ -1,4 +1,3 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -7,6 +6,7 @@ import 'package:msx/msx_home/msx_new/msx_controller/msx_market_ranking_list_cont
 import 'package:msx/msx_market/msx_module/msx_quota_constants.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_market_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_ticker_model.dart';
+import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
 import 'package:msx/msx_widgets/msx_on_chain_symbol_avatar_widget.dart';
 
 class MSXHomeFavOnChainEmptyItem extends StatefulWidget {
@@ -137,14 +137,9 @@ class MSX_HomeFavOnChainEmptyItemState extends State<MSXHomeFavOnChainEmptyItem>
       priceChangeString = '${priceChange.toDecimalString(scale: 2)}%';
     }
 
-    return AutoSizeText(
-      priceChangeString,
-      maxLines: 1,
-      minFontSize: 8,
-      overflow: TextOverflow.ellipsis,
-      style: priceChangeString.contains('-') == true
-          ? context.cvColors().negative.s12W500
-          : context.cvColors().positive.s12W500,
+    return MSXQuotaChangeLabel(
+      change: priceChangeString,
+      medium: true,
     );
   }
 }

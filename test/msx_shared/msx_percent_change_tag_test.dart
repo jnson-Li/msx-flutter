@@ -152,4 +152,46 @@ void main() {
     expect(msxPopupChangeTextColor(context, '+1.20%'), colors.positive);
     expect(msxPopupChangeTextColor(context, '-1.20%'), colors.negative);
   });
+
+  testWidgets('推荐卡片涨跌幅缺失或为 0 时用灰色，且 0 不带正负号', (tester) async {
+    final colors = MSXAppThemeData.light().colors;
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                MSXQuotaChangeLabel(change: '+0.00%'),
+                MSXQuotaChangeLabel(change: '-0.00%'),
+                MSXQuotaChangeLabel(change: null),
+                MSXQuotaChangeLabel(change: '-0.18%'),
+                MSXQuotaChangeLabel(change: '+0.56%'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final zeros = tester.widgetList<Text>(find.text('0.00%'));
+    expect(zeros, hasLength(2));
+    for (final text in zeros) {
+      expect(text.style?.color, colors.textDisable);
+    }
+    expect(find.text('+0.00%'), findsNothing);
+    expect(find.text('-0.00%'), findsNothing);
+    expect(
+      tester.widget<Text>(find.text('--')).style?.color,
+      colors.textDisable,
+    );
+    expect(
+      tester.widget<Text>(find.text('-0.18%')).style?.color,
+      colors.negative,
+    );
+    expect(
+      tester.widget<Text>(find.text('+0.56%')).style?.color,
+      colors.positive,
+    );
+  });
 }

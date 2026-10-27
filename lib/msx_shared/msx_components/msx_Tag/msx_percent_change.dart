@@ -1,6 +1,7 @@
 import 'package:auto_size_text/auto_size_text.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 
 /**
  *
@@ -91,6 +92,31 @@ bool msxPercentChangeIsZero(String? change) {
     return false;
   }
   return !digits.contains(RegExp(r'[1-9]'));
+}
+
+/// 推荐自选卡片上的涨跌幅。缺失和 0 用禁用灰，0 去掉正负号，与行情列表标签一致。
+class MSXQuotaChangeLabel extends StatelessWidget {
+  const MSXQuotaChangeLabel({
+    super.key,
+    required this.change,
+    this.medium = false,
+  });
+
+  final String? change;
+
+  /// 为 true 时使用 12 号中黑，链上和部分首页卡片沿用这个字重。
+  final bool medium;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = msxPopupChangeTextColor(context, change);
+    return Text(
+      msxPercentChangeDisplayText(change),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: medium ? color.s12W500 : color.s12W400,
+    );
+  }
 }
 
 /// 平盘不展示方向。`+0.00%`、`-0.00%` 显示为 `0.00%`，非 0 和占位文案保持原样。

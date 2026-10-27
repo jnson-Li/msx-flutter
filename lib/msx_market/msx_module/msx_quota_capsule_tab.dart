@@ -15,7 +15,8 @@ Tab msxQuotaCapsuleTab(String label) {
   );
 }
 
-/// 行情页板块胶囊条。默认上方 8、下方 0。加密货币传入上方 0、下方 8。
+/// 行情页板块胶囊条。默认上方 8、下方 0，字重 400、间距 12。
+/// 美股传入 [mediumCompact]：字重 500、间距 8。加密货币保持默认。
 Widget msxQuotaCapsuleTabBar({
   required BuildContext context,
   required TabController controller,
@@ -23,7 +24,14 @@ Widget msxQuotaCapsuleTabBar({
   ValueChanged<int>? onTap,
   double top = 8,
   double bottom = 0,
+  bool mediumCompact = false,
 }) {
+  final selectedStyle = mediumCompact
+      ? context.cvColors().textFirst.s12W500
+      : context.cvColors().textFirst.s12W400;
+  final normalStyle = mediumCompact
+      ? context.cvColors().textThird.s12W500
+      : context.cvColors().textThird.s12W400;
   return Container(
     height: 28 + top + bottom,
     width: double.infinity,
@@ -45,10 +53,10 @@ Widget msxQuotaCapsuleTabBar({
           borderRadius: const BorderRadius.all(Radius.circular(999)),
         ),
         labelColor: context.cvColors().textFirst,
-        labelStyle: context.cvColors().textFirst.s12W400,
+        labelStyle: selectedStyle,
         unselectedLabelColor: context.cvColors().textThird,
-        unselectedLabelStyle: context.cvColors().textThird.s12W400,
-        labelPadding: const EdgeInsets.only(right: 12),
+        unselectedLabelStyle: normalStyle,
+        labelPadding: EdgeInsets.only(right: mediumCompact ? 8 : 12),
         tabs: labels.map(msxQuotaCapsuleTab).toList(),
       ),
     ),

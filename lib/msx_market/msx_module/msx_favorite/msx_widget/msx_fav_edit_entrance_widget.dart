@@ -7,13 +7,13 @@ class MSXFavEditEntranceWidget extends StatelessWidget {
   const MSXFavEditEntranceWidget({
     super.key,
     required this.index,
-    this.top = 16,
+    this.top = 8,
     this.bottom = 0,
   });
 
   final int index;
 
-  /// 和气泡行对齐。美股自选上面 16、下面 0；加密货币上面 0、下面 8。
+  /// 和气泡行对齐。美股自选上面 8、下面 0；加密货币上面 8、下面 8。
   final double top;
   final double bottom;
 

@@ -103,13 +103,14 @@ class MSX_FavFutureListState extends State<MSXFavFutureList>
           id: MSXFavFutureController.optionalListUpdate,
           builder: (MSXFavFutureController c) {
             if (c.listData.isEmpty || c.isOptionalEmpty == true) {
-              return const SizedBox(height: 40);
+              // 空态留出气泡行：上 8、胶囊 28、下 8。
+              return const SizedBox(height: 44);
             } else {
               return Column(
                 children: [
                   MSXFavEditEntranceWidget(
                     index: widget.index,
-                    top: 0,
+                    top: 8,
                     bottom: 8,
                   ),
                   MSXFavListHeader(

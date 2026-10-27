@@ -221,7 +221,7 @@ class MSX_JuSpotQuotaPageState extends State<MSXSpotQuotaPage>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 加密货币气泡贴住上方文字 Tab，下面留 8。
+            // 加密货币气泡距上方分割线 8，下面留 8。
             widget.isPopup
                 ? MSXMarketPopupTabBar(
                     controller: _tabController,
@@ -234,11 +234,11 @@ class MSX_JuSpotQuotaPageState extends State<MSXSpotQuotaPage>
                     },
                   )
                 : Container(
-                          height: 36,
+                          height: 44,
                           width: double.infinity,
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                           color: context.cvColors().bgFirst,
-                          // 加密货币气泡上方留 0，下方留 8。
+                          // 距上方分割线 8，下方留 8。
                           child: SizedBox(
                               height: 28,
                               width: double.infinity,

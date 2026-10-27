@@ -14,7 +14,6 @@ import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_spot/m
 import 'package:msx/msx_market/msx_module/msx_future/msx_ui/msx_future_quota_page.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures_quota_page.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_ui/msx_rwa_spot_quota_page.dart';
-import 'package:msx/msx_market/msx_module/msx_quota_capsule_tab.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_spot_quota_page.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_list_skeletion.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
@@ -83,6 +82,7 @@ class _MSXUsStockQuotaPageState extends State<MSXUsStockQuotaPage>
       children: [
         MSXQuotaTextTabBar(
           controller: _tabController,
+          underlined: true,
           labels: [
             context.l10n().wallet_overview,
             context.l10n().quota_earnings_calendar,
@@ -222,6 +222,7 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
     // 美股自选只有 RWA 现货和 RWA 合约，气泡文案用「现货 / 合约」。
     return MSXOptionalQuotaPage(
       key: ValueKey('us-optional-$_optionalGeneration'),
+      mediumCompact: true,
       tabs: [
         MSXQuotaItemModel(name: context.l10n().flutter_spot, id: 'rwaSpot'),
         MSXQuotaItemModel(
@@ -253,10 +254,11 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
               ),
             ),
           ),
+          // 热门榜单二级 Tab：文字样式，选中项不画短横线，不再用灰色胶囊。
           SliverToBoxAdapter(
-            child: msxQuotaCapsuleTabBar(
-              context: context,
+            child: MSXQuotaTextTabBar(
               controller: _tabController,
+              underlined: true,
               labels: [
                 context.l10n().futures_favorites,
                 context.l10n().home_rwa_spot,
@@ -405,7 +407,7 @@ class _MSXCryptoQuotaPageState extends State<MSXCryptoQuotaPage>
     // 加密货币自选只保留币币现货和币币合约，不再放「全部」、股票和链上。
     return MSXOptionalQuotaPage(
       key: ValueKey('crypto-optional-$_optionalGeneration'),
-      bubbleTop: 0,
+      bubbleTop: 8,
       bubbleBottom: 8,
       tabs: [
         MSXQuotaItemModel(name: context.l10n().flutter_spot, id: 'spot'),
@@ -444,6 +446,7 @@ class _MSXCryptoQuotaPageState extends State<MSXCryptoQuotaPage>
         children: [
           MSXQuotaTextTabBar(
             controller: _tabController,
+            underlined: true,
             labels: [
               context.l10n().futures_favorites,
               context.l10n().quota_crypto_spot,

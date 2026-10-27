@@ -1,4 +1,3 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -6,6 +5,7 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_fav_stock_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
 
+import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
 
 class MSXFavStocksEmptyItem extends StatefulWidget {
@@ -124,17 +124,6 @@ class MSX_FavStocksEmptyItemState extends State<MSXFavStocksEmptyItem> {
         ? '${ticker?.changeRate?.contains('-') == true ? '' : '+'}${stringToPercentValue(ticker?.changeRate)}'
         : '--';
 
-    final isNegative = changeRate.contains('-') == true;
-    final color =
-        isNegative ? context.cvColors().negative : context.cvColors().positive;
-
-    return AutoSizeText(
-      changeRate,
-      minFontSize: 8,
-      textAlign: TextAlign.center,
-      style: color.s12W400,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
+    return MSXQuotaChangeLabel(change: changeRate);
   }
 }

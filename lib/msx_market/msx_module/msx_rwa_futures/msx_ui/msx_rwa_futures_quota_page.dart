@@ -165,15 +165,14 @@ class _MSXRwaFuturesQuotaPageState extends State<MSXRwaFuturesQuotaPage>
               controller: _tabController,
               tabs: tabs,
             )
-          else ...[
-            const SizedBox(height: 8),
-            // 行情页一级板块与现货一致，用灰色气泡；弹层保持文字 Tab。
+          else
+            // 距热门榜单分割线 8，与自选气泡上边距一致。弹层仍走文字 Tab。
             msxQuotaCapsuleTabBar(
               context: context,
               controller: _tabController,
+              mediumCompact: true,
               labels: tabs.map((item) => item.name ?? '').toList(),
             ),
-          ],
           if (widget.isPopup) const MSXCommonDividerLine(),
           Expanded(
             child: ExtendedTabBarView(
