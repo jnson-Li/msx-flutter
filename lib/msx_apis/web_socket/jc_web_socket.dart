@@ -1,8 +1,9 @@
+import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
+import 'owned_web_socket_client.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/logger.dart';
@@ -18,12 +19,26 @@ enum _WSConnectStatus {
 
 class JCWebSocket with WidgetsBindingObserver {
   JCWebSocket(StringCallback wsHost, WebSocketListener listener) {
+    MSXEnvironmentSwitchGate.register(_pauseForEnvironmentSwitch);
     _wsHost = wsHost;
     _listener = listener;
     _bindServer();
     _startRepeatConnectTimer();
     // 添加应用生命周期监听
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  bool _hasChannel = false;
+
+  // 只停止当前已经建立的连接；握手中的连接由 _bindServer 返回后再检查并关闭。
+  void _pauseForEnvironmentSwitch() {
+    _stopRepeatConnectTimer();
+    _stopPingTimer();
+    if (_hasChannel) {
+      unawaited(_channel.close().then<void>((_) {}, onError: (Object error) {
+        logger.w('Environment WebSocket close failed: ${error.runtimeType}');
+      }));
+    }
   }
 
   /// host
@@ -87,6 +102,7 @@ class JCWebSocket with WidgetsBindingObserver {
 
   /// 消息关闭
   onDone() {
+    if (MSXEnvironmentSwitchGate.blocked) return;
     // logger.d('[WS_OPT] onDone closeCode=${_channel.closeCode}');
     _wsConnectStatus = _WSConnectStatus.connectFailed;
     _channel.close().then((value) {
@@ -114,6 +130,7 @@ class JCWebSocket with WidgetsBindingObserver {
 
   /// 接收推送
   onData(event) {
+    if (MSXEnvironmentSwitchGate.blocked) return;
     _wsConnectStatus = _WSConnectStatus.connected;
     if (event != "pong") {
       try {
@@ -123,15 +140,16 @@ class JCWebSocket with WidgetsBindingObserver {
           _listener.distributePacket(this, data);
         }
       } catch (e) {
-        logger.e('[WS_OPT] onData decode error: $e');
-        MSXUserBehaviorTracker()
-            .trackUserWebScoketEvent(topic: 'error', extraData: {'error': e.toString()});
+        // logger.e('[WS_OPT] onData decode error: ${e.runtimeType}');
+        MSXUserBehaviorTracker().trackUserWebScoketEvent(
+            topic: 'error', extraData: {'error_type': e.runtimeType.toString()});
       }
     }
   }
 
   /// 重连
   void rebindServer() {
+    if (MSXEnvironmentSwitchGate.blocked) return;
     _wsConnectStatus = _WSConnectStatus.connectFailed;
     // logger.d('[WS_OPT] rebindServer called');
     _channel.close().then((value) {
@@ -142,6 +160,7 @@ class JCWebSocket with WidgetsBindingObserver {
 
   /// 断开连接
   void leaveServer() {
+    if (MSXEnvironmentSwitchGate.blocked) return;
     _wsConnectStatus = _WSConnectStatus.connectFailed;
     // logger.d('[WS_OPT] leaveServer called');
     _listener.networkDidChanged(this);
@@ -150,11 +169,13 @@ class JCWebSocket with WidgetsBindingObserver {
 
   /// 是否建立连接
   bool isConnected() {
+    if (MSXEnvironmentSwitchGate.blocked) return false;
     return _wsConnectStatus == _WSConnectStatus.connected;
   }
 
   /// 发送请求
   void request(String data) {
+    if (MSXEnvironmentSwitchGate.blocked) return;
     if (isConnected()) {
       _channel.add(data);
       // logger.d('[WS_OPT] request sent on open connection');
@@ -176,6 +197,7 @@ class JCWebSocket with WidgetsBindingObserver {
 
   /// 连接 websocket
   Future<bool?> _bindServer() async {
+    if (MSXEnvironmentSwitchGate.blocked) return false;
     // logger.d("_bindServer $_wsConnectStatus");
     if (isConnected()) {
       return Future.value(true);
@@ -189,21 +211,14 @@ class JCWebSocket with WidgetsBindingObserver {
       var host = _wsHost.call();
       // logger.d('[WS_OPT] connect attempt -> $host');
       _wsConnectStatus = _WSConnectStatus.connecting;
-      var client = HttpClient();
-      client.connectionTimeout = const Duration(seconds: 8);
-
-      // 添加Charles代理支持
-      if (MSXDevToolConfig.proxyIp.isNotEmpty) {
-        client.findProxy = (uri) {
-          return "PROXY ${MSXDevToolConfig.proxyIp}:${MSXDevToolConfig.proxyPort};";
-        };
-        // 允许自签名证书（用于Charles HTTPS抓包）
-        client.badCertificateCallback = (X509Certificate cert, String host, int port) => true;
-        // logger.d("已启用代理: ${MSXDevToolConfig.proxyIp}:${MSXDevToolConfig.proxyPort}");
+      // 每次握手拥有独立 HttpClient，成功/失败均由 helper 在 finally 中释放。
+      // 成功升级后的 Socket 归 WebSocket 管理，继续沿用原有订阅、心跳和重连流程。
+      _channel = await connectWithOwnedHttpClient(host);
+      _hasChannel = true;
+      if (MSXEnvironmentSwitchGate.blocked) {
+        await _channel.close();
+        return false;
       }
-
-      _channel = await WebSocket.connect(host,
-          customClient: client, headers: {'Sec-WebSocket-Extensions': 'permessage-deflate'});
       _channel.listen(onData, onError: onError, onDone: onDone);
       if (_channel.closeCode == null && _channel.closeReason == null) {
         // logger.d('[WS_OPT] connect success -> $host');
@@ -228,8 +243,10 @@ class JCWebSocket with WidgetsBindingObserver {
 
   /// 开启重连定时器
   void _startRepeatConnectTimer() {
+    if (MSXEnvironmentSwitchGate.blocked) return;
     // logger.d("---------request  _startRepeatConnectTimer");
-    _repeatConnectTimer ??= Timer.periodic(Duration(seconds: _repeatConnectInterval), (timer) {
+    _repeatConnectTimer ??=
+        Timer.periodic(Duration(seconds: _repeatConnectInterval), (timer) {
       if (_wsConnectStatus == _WSConnectStatus.connecting) {
         // logger.d('[WS_OPT] reconnect tick skipped: still connecting');
         return;
@@ -250,6 +267,7 @@ class JCWebSocket with WidgetsBindingObserver {
 
   /// 开启 ping 定时器
   void _startPingTimer() {
+    if (MSXEnvironmentSwitchGate.blocked) return;
     _pingTimer ??= Timer.periodic(Duration(seconds: _pingInterval), (timer) {
       sendPing();
     });

@@ -33,11 +33,11 @@ class MSXPayBottomBar extends StatelessWidget {
     // final offset = (MediaQuery.of(context).size.width - 279) * 0.5;
     const double offset = 16;
     return Container(
-        margin: EdgeInsets.fromLTRB(offset, 0, offset, 20),
+        margin: const EdgeInsets.fromLTRB(offset, 0, offset, 20),
         height: totalHeight,
         child: ClipRRect(
             borderRadius:
-                BorderRadius.vertical(top: Radius.circular(35), bottom: Radius.circular(35)),
+                const BorderRadius.vertical(top: Radius.circular(35), bottom: Radius.circular(35)),
             child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
                 child: Stack(children: [
@@ -47,7 +47,7 @@ class MSXPayBottomBar extends StatelessWidget {
                       top: 1,
                       bottom: 1,
                       child: ClipRRect(
-                        borderRadius: BorderRadius.vertical(
+                        borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(35), bottom: Radius.circular(35)),
                         child: BackdropFilter(
                             filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
@@ -71,14 +71,14 @@ class MSXPayBottomBar extends StatelessWidget {
                     height: 1,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Color(0x33BDBDBD).withAlpha(100),
+                        color: const Color(0x33BDBDBD).withAlpha(100),
                       ),
                     ),
                   ),
                   Container(
                     height: height - 0.5,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.vertical(
+                      borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(35), bottom: Radius.circular(35)),
                       color: Colors.transparent,
                       border: Border(
@@ -100,11 +100,11 @@ class MSXPayBottomBar extends StatelessWidget {
                     height: height - 0.5,
                     child: Container(
                       height: height - 0.5,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         borderRadius: BorderRadius.vertical(
                             top: Radius.circular(35), bottom: Radius.circular(35)),
                         color: Colors.transparent,
-                        border: const Border(
+                        border: Border(
                           right: BorderSide(
                             color: Color(0xFFBDBDBD),
                             width: 1,
@@ -121,16 +121,16 @@ class MSXPayBottomBar extends StatelessWidget {
                     child: Container(
                       height: height - 0.5,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.vertical(
+                        borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(35), bottom: Radius.circular(35)),
                         color: Colors.transparent,
                         border: Border(
                           right: BorderSide(
-                            color: Color(0x55BDBDBD).withAlpha(100),
+                            color: const Color(0x55BDBDBD).withAlpha(100),
                             width: 0.5,
                           ),
                           top: BorderSide(
-                            color: Color(0x55BDBDBD).withAlpha(100),
+                            color: const Color(0x55BDBDBD).withAlpha(100),
                             width: 0.5,
                           ),
                         ),
@@ -144,12 +144,12 @@ class MSXPayBottomBar extends StatelessWidget {
                     child: Container(
                       height: height * 0.5,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.vertical(
+                        borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(35), bottom: Radius.circular(0)),
                         color: Colors.transparent,
                         border: Border(
                           left: BorderSide(
-                            color: Color(0xFF000000).withAlpha(90),
+                            color: const Color(0xFF000000).withAlpha(90),
                             width: 1,
                           ),
                         ),
@@ -163,12 +163,12 @@ class MSXPayBottomBar extends StatelessWidget {
                     child: Container(
                       height: height * 0.5 - 1,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.vertical(
+                        borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(0), bottom: Radius.circular(35)),
                         color: Colors.transparent,
                         border: Border(
                           left: BorderSide(
-                            color: Color(0xFF000000).withAlpha(80),
+                            color: const Color(0xFF000000).withAlpha(80),
                             width: 1,
                           ),
                         ),
@@ -182,7 +182,7 @@ class MSXPayBottomBar extends StatelessWidget {
                     height: height - 1,
                     child: Container(
                       height: height - 1,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         borderRadius: BorderRadius.vertical(
                             top: Radius.circular(35), bottom: Radius.circular(35)),
                         color: Colors.transparent,
@@ -226,11 +226,11 @@ class MSXPayBottomBar extends StatelessWidget {
               }),
             ),
             AnimatedPositioned(
-              duration: Duration(milliseconds: 300),
+              duration: const Duration(milliseconds: 300),
               curve: Curves.easeOutCubic,
               left: _calculateIndicatorPosition(constraints.maxWidth),
               child: AnimatedContainer(
-                duration: Duration(milliseconds: 300),
+                duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOutCubic,
                 width: _getItemWidth(selectedIndex),
                 height: height - 9,
@@ -241,7 +241,7 @@ class MSXPayBottomBar extends StatelessWidget {
                 child: Container(
                   // width: 112,
                   // color: Colors.red,
-                  padding: EdgeInsets.only(left: 4, right: 4),
+                  padding: const EdgeInsets.only(left: 4, right: 4),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -281,7 +281,7 @@ class MSXPayBottomBar extends StatelessWidget {
     return InkWell(
       onTap: () => onTabSelected(index),
       child: AnimatedContainer(
-          duration: Duration(milliseconds: 300),
+          duration: const Duration(milliseconds: 300),
           curve: Curves.easeOutCubic,
           width: _getItemWidth(index),
           height: height - padding.vertical,

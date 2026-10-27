@@ -132,7 +132,7 @@ enum MSXSecurityFaType {
   email('EMAIL'),
 
   /// 手机
-  mobile('MOBILE'),
+  // mobile('MOBILE'),
 
   /// 通行密钥
   passkey('PASSKEY');
@@ -150,8 +150,8 @@ enum MSXSecurityFaType {
         return context.l10n().ga_verify;
       case MSXSecurityFaType.email:
         return context.l10n().email_auth;
-      case MSXSecurityFaType.mobile:
-        return context.l10n().phone_verify;
+      // case MSXSecurityFaType.mobile:
+      //   return context.l10n().phone_verify;
       case MSXSecurityFaType.passkey:
         return context.l10n().passkey_fido_title;
     }
@@ -164,8 +164,8 @@ enum MSXSecurityFaType {
         return context.l10n().had_no_bind_ga;
       case MSXSecurityFaType.email:
         return context.l10n().had_no_bind_email;
-      case MSXSecurityFaType.mobile:
-        return context.l10n().had_no_bind_phone;
+      // case MSXSecurityFaType.mobile:
+      //   return context.l10n().had_no_bind_phone;
       case MSXSecurityFaType.passkey:
         return context.l10n().passkey_list_empty;
     }
@@ -178,8 +178,8 @@ enum MSXSecurityFaType {
         return context.l10n().had_bind_ga;
       case MSXSecurityFaType.email:
         return context.l10n().had_bind_email;
-      case MSXSecurityFaType.mobile:
-        return context.l10n().had_bind_phone;
+      // case MSXSecurityFaType.mobile:
+      //   return context.l10n().had_bind_phone;
       case MSXSecurityFaType.passkey:
         return '';
     }
@@ -192,8 +192,8 @@ enum MSXSecurityFaType {
         return context.l10n().bind_enable_ga;
       case MSXSecurityFaType.email:
         return context.l10n().bind_enable_email;
-      case MSXSecurityFaType.mobile:
-        return context.l10n().bind_enable_phone;
+      // case MSXSecurityFaType.mobile:
+      //   return context.l10n().bind_enable_phone;
       case MSXSecurityFaType.passkey:
         return '';
     }
@@ -206,8 +206,8 @@ enum MSXSecurityFaType {
         return context.l10n().change_ga;
       case MSXSecurityFaType.email:
         return context.l10n().change_email;
-      case MSXSecurityFaType.mobile:
-        return context.l10n().change_phone;
+      // case MSXSecurityFaType.mobile:
+      //   return context.l10n().change_phone;
       case MSXSecurityFaType.passkey:
         return '';
     }
@@ -218,8 +218,8 @@ enum MSXSecurityFaType {
     switch (this) {
       case MSXSecurityFaType.ga:
         return context.l10n().unbind_ga;
-      case MSXSecurityFaType.mobile:
-        return context.l10n().unbind_phone;
+      // case MSXSecurityFaType.mobile:
+      //   return context.l10n().unbind_phone;
       default:
         return '';
     }
@@ -232,8 +232,8 @@ enum MSXSecurityFaType {
         return context.l10n().ga_tips;
       case MSXSecurityFaType.email:
         return context.l10n().email_tips;
-      case MSXSecurityFaType.mobile:
-        return context.l10n().phone_tips;
+      // case MSXSecurityFaType.mobile:
+      //   return context.l10n().phone_tips;
       case MSXSecurityFaType.passkey:
         return '';
     }
@@ -246,8 +246,8 @@ enum MSXSecurityFaType {
         return MsximageAsset.assetSvgMsxSecurityFaGoogleLogo;
       case MSXSecurityFaType.email:
         return MsximageAsset.assetSvgMsxSecurityFaEmailLogo;
-      case MSXSecurityFaType.mobile:
-        return MsximageAsset.assetSvgMsxSecurityFaMobileLogo;
+      // case MSXSecurityFaType.mobile:
+      //   return MsximageAsset.assetSvgMsxSecurityFaMobileLogo;
       case MSXSecurityFaType.passkey:
         return '';
     }

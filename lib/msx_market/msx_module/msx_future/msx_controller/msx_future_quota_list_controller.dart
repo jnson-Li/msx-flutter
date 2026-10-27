@@ -42,7 +42,7 @@ class MSXFutureQuotaListController extends GetxController {
   /// 行情类型，U本位
   final MSXKlineMarketType marketType = MSXKlineMarketType.uType;
 
-  String get apiType => marketType.futuresTypeApi();
+  String get apiType => marketType.futuresMarketKey();
 
   /// 父容器页面Controller引用 - 用于监听WebSocket数据
   MSXFutureQuotaPageController? pageController;

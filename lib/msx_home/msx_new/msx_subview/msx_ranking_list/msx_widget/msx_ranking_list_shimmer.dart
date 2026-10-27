@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -10,35 +9,35 @@ class MSXRankingListShimmer extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
-          SizedBox(
+          const SizedBox(
             height: 10,
           ),
           shimmerItem(context),
-          SizedBox(
+          const SizedBox(
             height: 30,
           ),
           shimmerItem(context),
-          SizedBox(
+          const SizedBox(
             height: 30,
           ),
           shimmerItem(context),
-          SizedBox(
+          const SizedBox(
             height: 30,
           ),
           shimmerItem(context),
-          SizedBox(
+          const SizedBox(
             height: 30,
           ),
           shimmerItem(context),
-          SizedBox(
+          const SizedBox(
             height: 30,
           ),
           shimmerItem(context),
-          SizedBox(
+          const SizedBox(
             height: 30,
           ),
           shimmerItem(context),
-          SizedBox(
+          const SizedBox(
             height: 30,
           ),
           shimmerItem(context),

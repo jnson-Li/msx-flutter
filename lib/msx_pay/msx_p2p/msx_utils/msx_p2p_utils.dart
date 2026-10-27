@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:msx/msx_common/msx_toast.dart';
 import 'package:path/path.dart' as path;
 
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_apis/web_socket/p2p_chat_socket_manager.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';

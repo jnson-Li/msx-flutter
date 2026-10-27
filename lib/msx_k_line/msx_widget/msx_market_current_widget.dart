@@ -1,13 +1,10 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
-import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_market_info_widget.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 
 class MSXMarketCurrentHeaderWidgetModel {
   /// 交易对
@@ -66,6 +63,21 @@ class MSXMarketCurrentHeaderWidgetModel {
 
   String? netAsset;
 
+  /// ticker 原始开盘价
+  String? rawOpen;
+
+  /// 涨跌额
+  String? changeValue;
+
+  /// 交易时段代码
+  String? marketSession;
+
+  /// 供应商事件时间，毫秒
+  int? eventTime;
+
+  /// RWA ticker 附加字段，详情页用来展示行情质量和来源。
+  MSXRwaTickerExtra? rwaExtra;
+
   MSXMarketCurrentHeaderWidgetModel({
     this.symbol,
     this.base,
@@ -86,6 +98,11 @@ class MSXMarketCurrentHeaderWidgetModel {
     this.quotePrecision,
     this.isEnableNetAsset = false,
     this.netAsset,
+    this.rawOpen,
+    this.changeValue,
+    this.marketSession,
+    this.eventTime,
+    this.rwaExtra,
   });
 
   MSXMarketCurrentHeaderWidgetModel copyWith({
@@ -108,6 +125,11 @@ class MSXMarketCurrentHeaderWidgetModel {
     int? quotePrecision,
     bool? isEnableNetAsset,
     String? netAsset,
+    String? rawOpen,
+    String? changeValue,
+    String? marketSession,
+    int? eventTime,
+    MSXRwaTickerExtra? rwaExtra,
   }) {
     return MSXMarketCurrentHeaderWidgetModel(
       symbol: symbol ?? this.symbol,
@@ -129,6 +151,11 @@ class MSXMarketCurrentHeaderWidgetModel {
       quotePrecision: quotePrecision ?? this.quotePrecision,
       isEnableNetAsset: isEnableNetAsset ?? this.isEnableNetAsset,
       netAsset: netAsset ?? this.netAsset,
+      rawOpen: rawOpen ?? this.rawOpen,
+      changeValue: changeValue ?? this.changeValue,
+      marketSession: marketSession ?? this.marketSession,
+      eventTime: eventTime ?? this.eventTime,
+      rwaExtra: rwaExtra ?? this.rwaExtra,
     );
   }
 }
@@ -200,27 +227,6 @@ class MSXMarketCurrentHeaderWidget extends StatelessWidget {
           model?.volume?.toAbbreviationString(context, minDigits: 2, scale: 2);
     }
 
-    List<Widget> plateWidgets = [];
-    for (var i = 0; i < plates.length; i++) {
-      final plate = plates[i];
-      plateWidgets.add(Container(
-        height: 16,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: context.cvColors().mainA10,
-          borderRadius: BorderRadius.circular(2),
-        ),
-        child: Text(
-          plate,
-          style: context.h6().copyWith(color: context.cvColors().main),
-        ),
-      ));
-      if (i < plates.length - 1) {
-        plateWidgets.add(const SizedBox(width: 6));
-      }
-    }
-
     return Row(
       children: [
         Expanded(
@@ -228,25 +234,22 @@ class MSXMarketCurrentHeaderWidget extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 2),
-              SizedBox(
-                height: 34,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    price?.toIndentString() ?? '--',
-                    style: (price == null
-                            ? context.cvColors().textFirst
-                            : (model?.priceCompare ?? 0) == 0
-                                ? context.cvColors().textFirst
-                                : (model?.priceCompare ?? 0) == -1
-                                    ? context.cvColors().negative
-                                    : context.cvColors().positive)
-                        .s26W600,
-                  ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  price?.toIndentString() ?? '--',
+                  style: (price == null
+                          ? context.cvColors().textFirst
+                          : (model?.priceCompare ?? 0) == 0
+                              ? context.cvColors().textFirst
+                              : (model?.priceCompare ?? 0) == -1
+                                  ? context.cvColors().negative
+                                  : context.cvColors().positive)
+                      .s28W600,
                 ),
               ),
-              // const SizedBox(height: 4),
+              const SizedBox(height: 4),
               Row(
                 children: [
                   Text(
@@ -261,25 +264,21 @@ class MSXMarketCurrentHeaderWidget extends StatelessWidget {
                             : rate < 0
                                 ? context.cvColors().negative
                                 : context.cvColors().positive)
-                        .s12W500,
+                        .s10W500,
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              SizedBox(
-                height: 14,
-                child: Row(
-                  children: _additionWidgets(
-                    context,
-                    markPrice: markPrice,
-                    netAsset: netAsset,
-                  ),
-                ),
+              ..._leftBottomWidgets(
+                context,
+                markPrice: markPrice,
+                netAsset: netAsset,
               ),
             ],
           ),
         ),
+        const SizedBox(width: 12),
         MSXMarketInfoWidget(
+          stacked: true,
           item1Title: context.l10n().k_line_24h_high,
           item1Value: high?.toIndentString() ?? '--',
           item2Title: context.l10n().k_line_24h_low,
@@ -299,29 +298,38 @@ class MSXMarketCurrentHeaderWidget extends StatelessWidget {
     );
   }
 
+  /// 左侧底部：合约展示标记价格，ETF 展示净值，现货仅在有板块时展示。
+  /// 不展示 Figma 中的 No.1 / Exchange Tokens；现货 ticker 接口无 markPrice。
+  List<Widget> _leftBottomWidgets(BuildContext context,
+      {String? markPrice, String? netAsset}) {
+    final children = _additionWidgets(
+      context,
+      markPrice: markPrice,
+      netAsset: netAsset,
+    );
+    if (children.isEmpty) {
+      return const [];
+    }
+    return [
+      const SizedBox(height: 4),
+      Row(
+        children: children,
+      ),
+    ];
+  }
+
   /// 板块/标记价格/净值
   List<Widget> _additionWidgets(BuildContext context,
       {String? markPrice, String? netAsset}) {
     if (model?.isEnableMarkPrice == true) {
-      // 标记价格
+      // 标记价格：合约独立 markPrice 通道才有数据，现货 ticker 不返回该字段
       return [
-        Container(
-          height: 16,
-          alignment: Alignment.center,
+        Flexible(
           child: Text(
-            context.l10n().flutter_futures_mark_price,
+            '${context.l10n().flutter_futures_mark_price} ${markPrice ?? '--'}',
             style: context.cvColors().textThird.s10W400,
-            textAlign: TextAlign.center,
-          ),
-        ),
-        const SizedBox(width: 2),
-        Container(
-          height: 16,
-          alignment: Alignment.center,
-          child: Text(
-            markPrice ?? '--',
-            textAlign: TextAlign.center,
-            style: context.cvColors().textThird.s10W400,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ];

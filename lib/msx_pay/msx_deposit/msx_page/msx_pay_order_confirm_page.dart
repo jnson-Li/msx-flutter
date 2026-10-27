@@ -46,6 +46,6 @@ class MSXPayOrderConfirmPageState extends State<MSXPayOrderConfirmPage> {
     } else if (widget.channelCode?.toUpperCase() == ALCHEMY_INDIA) {
       return MSXPayInrConfirmOrderPage(widget.extra);
     }
-    return MSXPaySavoOrder();
+    return const MSXPaySavoOrder();
   }
 }

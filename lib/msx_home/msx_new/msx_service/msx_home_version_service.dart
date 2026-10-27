@@ -1,16 +1,17 @@
-import 'package:flutter/src/widgets/framework.dart';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
 import 'package:msx/msx_common/msx_app_version_manager.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version.dart';
 import 'package:get/get.dart';
-import 'dart:io';
 
 import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version_enum.dart';
 
 /// 首页版本检测服务
 class MSXHomeVersionService extends GetxService {
-  /// 是否正在审核中
-  final RxBool isAuditing = false.obs;
+  /// iOS 固定按审核中展示，初始化期间也不暴露审核完成状态。
+  final RxBool isAuditing = Platform.isIOS.obs;
   
   /// 当前版本信息
   final RxString currentVersion = ''.obs;
@@ -45,37 +46,30 @@ class MSXHomeVersionService extends GetxService {
     try {
       // 使用MSXCheckVersionUtils检查版本
       await MSXCheckVersionUtils().checkVersion(context, MSXCheckVersionType.home);
-    } catch (e, stackTrace) {
+    } catch (e) {
+      logger.e('MSXHomeVersionService: 检查应用更新失败：${e.runtimeType}');
     }
   }
 
-  /// 检查是否为审核版本
-  bool get isAuditVersion => isAuditing.value;
+  /// 固定的平台规则不受缓存、远端响应或 Rx 状态写入影响。
+  bool get isAuditVersion => Platform.isIOS;
 
-  /// 根据审核状态过滤数据
+  /// iOS 所有版本执行原审核中过滤规则，Android 保持原数据。
   List<T> filterDataForAudit<T>(List<T> data, {
     required bool Function(T item) shouldFilter,
     List<T> Function(List<T> items)? customFilter,
   }) {
-    if (!isAuditing.value) {
-      return data;
-    }
-    
-    if (customFilter != null) {
-      return customFilter(data);
-    }
-    
+    if (!isAuditVersion) return data;
+    if (customFilter != null) return customFilter(data);
     return data.where((item) => !shouldFilter(item)).toList();
   }
 
-  /// 检查iOS审核状态并过滤数据
+  /// iOS 固定执行过滤，不再由动态审核状态切换。
   List<T> filterDataForIOSAudit<T>(List<T> data, {
     required bool Function(T item) shouldFilter,
   }) {
-    if (Platform.isIOS && isAuditing.value) {
-      return data.where((item) => !shouldFilter(item)).toList();
-    }
-    return data;
+    if (!isAuditVersion) return data;
+    return data.where((item) => !shouldFilter(item)).toList();
   }
 
 }

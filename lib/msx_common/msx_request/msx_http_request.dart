@@ -1,11 +1,16 @@
+import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
+import 'package:msx/msx_common/msx_request/msx_platform_headers.dart';
 import 'dart:convert';
+import 'dart:developer' as developer;
+import 'package:msx/msx_common/msx_request/msx_biz_error_debug.dart';
+import 'package:msx/msx_common/msx_request/msx_error_feedback.dart';
+import 'package:msx/msx_common/msx_request/msx_auth_diagnostics.dart';
 import 'dart:io';
 
 import 'package:dartx/dartx.dart';
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
-import 'package:dio_http2_adapter/dio_http2_adapter.dart';
-import 'package:dio_opentelemetry/dio_opentelemetry.dart';
+import 'package:msx/msx_common/msx_request/msx_debug_proxy.dart';
+// import 'package:dio_opentelemetry/dio_opentelemetry.dart';
 import 'package:flutter/foundation.dart';
 import 'package:msx/msx_common/msx_app_network_util.dart';
 import 'package:msx/msx_common/msx_device_info_util.dart';
@@ -36,6 +41,10 @@ import 'package:msx/msx_widgets/msx_loading.dart';
 typedef ApiErrorHandler = bool Function(MSXJCBizError error);
 
 class MSXRequest {
+  static final RegExp _suppressedZendeskNoticePath =
+      RegExp(
+          r'^/api/v2/help_center/[^/]+/sections/5491827681310/articles\.json$');
+
   late Dio _dio;
   var headers = <String, String>{};
   // static const String _riskTrace = '[RISK_TOKEN_TRACE]';
@@ -44,6 +53,10 @@ class MSXRequest {
   MSXAppInfo? appInfo;
 
   String? host;
+
+  /// 注入无网络 Dio，验证日志持久化等待不会改变交易响应或触发重复请求。
+  @visibleForTesting
+  MSXRequest.forTesting(Dio dio, {required this.host}) : _dio = dio;
 
   static final MSXRequest _instance = MSXRequest._internal();
   static final MSXRequest _instance2 = MSXRequest._internal();
@@ -91,27 +104,35 @@ class MSXRequest {
           cancelToken: cancelToken);
 
       final dataJSON = MSXDioWrapper.responseWrapper(response);
+      // 成功响应脱敏日志：原始响应体必须经过 msxAuthLogValue 处理，避免 token、邮箱等敏感信息直接输出
+      // if (kDebugMode) {
+      //   logger.i(
+      //       "==========> ✅ post success url = ${Uri.tryParse(url)?.path}, httpStatus = ${response.statusCode}, response = ${msxAuthLogValue(response.data, response: true)}");
+      // }
       if (isBehaviorTracker) {
-        MSXUserBehaviorTracker().trackApiRequest(url,
+        // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
+        // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
+        await MSXUserBehaviorTracker().trackApiRequest(url,
             method: Request_Api_Post,
             statusCode: response.statusCode,
             header: headers,
-            responseData: response.data,
             requestData: queryParameters ?? data);
       }
       return dataJSON;
     } catch (error) {
       if (error is MSXJCBizError) {
         logger.e(
-            "==========> ⛔ post error.code = ${error.code}, error.message = ${error.message}, url = $url");
+            "==========> ⛔ post error.code = ${msxAuthLogValue(error.code, response: true, key: "code")}, error.type = ${error.runtimeType}, url = ${Uri.tryParse(url)?.path}");
       } else {
-        logger.e("==========> ⛔ post error = $error, url = $url");
+        logger.e(
+            "==========> ⛔ post error = ${error.runtimeType}, url = ${Uri.tryParse(url)?.path}");
       }
       if (queryParameters != null) {
-        logger.e("==========> ⛔ post queryParameters = $queryParameters");
+        logger.e(
+            "==========> ⛔ post queryParameters = ${msxAuthLogValue(queryParameters)}");
       }
       if (data != null) {
-        logger.e("==========> ⛔ post data = $data");
+        logger.e("==========> ⛔ post data = ${msxAuthLogValue(data)}");
       }
       _resolveResponseError(
           url: url,
@@ -141,7 +162,8 @@ class MSXRequest {
       checkNetWork();
     }
     final url = "${_getSchemata()}://$baseHost$path";
-    logger.e("==========> post url = $url, queryParameters = $queryParameters");
+    logger.e(
+        "==========> post url = ${Uri.tryParse(url)?.path}, queryParameters = ${msxAuthLogValue(queryParameters)}");
     try {
       final response = await _dio.post(url,
           data: formData ?? data,
@@ -150,26 +172,29 @@ class MSXRequest {
           cancelToken: cancelToken);
       final dataJSON = MSXDioWrapper.responseWrapper(response);
       if (isBehaviorTracker) {
-        MSXUserBehaviorTracker().trackApiRequest(url,
+        // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
+        // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
+        await MSXUserBehaviorTracker().trackApiRequest(url,
             method: Request_Api_Post,
             statusCode: response.statusCode,
             header: headers,
-            responseData: response.data,
             requestData: queryParameters ?? data);
       }
       return dataJSON;
     } catch (error) {
       if (error is MSXJCBizError) {
         logger.e(
-            "==========> ⛔ post error.code = ${error.code}, error.message = ${error.message}, url = $url");
+            "==========> ⛔ post error.code = ${msxAuthLogValue(error.code, response: true, key: "code")}, error.type = ${error.runtimeType}, url = ${Uri.tryParse(url)?.path}");
       } else {
-        logger.e("==========> ⛔ post error = $error, url = $url");
+        logger.e(
+            "==========> ⛔ post error = ${error.runtimeType}, url = ${Uri.tryParse(url)?.path}");
       }
       if (queryParameters != null) {
-        logger.e("==========> ⛔ post queryParameters = $queryParameters");
+        logger.e(
+            "==========> ⛔ post queryParameters = ${msxAuthLogValue(queryParameters)}");
       }
       if (data != null) {
-        logger.e("==========> ⛔ post data = $data");
+        logger.e("==========> ⛔ post data = ${msxAuthLogValue(data)}");
       }
       _resolveResponseError(
         url: url,
@@ -208,26 +233,29 @@ class MSXRequest {
           cancelToken: cancelToken);
       final dataJSON = MSXDioWrapper.responseWrapper(response);
       if (isBehaviorTracker) {
-        MSXUserBehaviorTracker().trackApiRequest(url,
+        // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
+        // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
+        await MSXUserBehaviorTracker().trackApiRequest(url,
             method: Request_Api_Post,
             statusCode: response.statusCode,
             header: headers,
-            responseData: response.data,
             requestData: queryParameters ?? data);
       }
       return dataJSON;
     } catch (error) {
       if (error is MSXJCBizError) {
         logger.e(
-            "==========> ⛔ post error.code = ${error.code}, error.message = ${error.message}, url = $url");
+            "==========> ⛔ post error.code = ${msxAuthLogValue(error.code, response: true, key: "code")}, error.type = ${error.runtimeType}, url = ${Uri.tryParse(url)?.path}");
       } else {
-        logger.e("==========> ⛔ post error = $error, url = $url");
+        logger.e(
+            "==========> ⛔ post error = ${error.runtimeType}, url = ${Uri.tryParse(url)?.path}");
       }
       if (queryParameters != null) {
-        logger.e("==========> ⛔ post queryParameters = $queryParameters");
+        logger.e(
+            "==========> ⛔ post queryParameters = ${msxAuthLogValue(queryParameters)}");
       }
       if (data != null) {
-        logger.e("==========> ⛔ post data = $data");
+        logger.e("==========> ⛔ post data = ${msxAuthLogValue(data)}");
       }
       _resolveResponseError(
         url: url,
@@ -267,10 +295,11 @@ class MSXRequest {
           cancelToken: cancelToken);
       final dataJSON = MSXDioWrapper.responseWrapper(response);
       if (isBehaviorTracker) {
-        MSXUserBehaviorTracker().trackApiRequest(url,
+        // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
+        // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
+        await MSXUserBehaviorTracker().trackApiRequest(url,
             method: Request_Api_Get,
             statusCode: response.statusCode,
-            responseData: response.data,
             requestData: queryParameters ?? data,
             header: this.headers);
       }
@@ -278,15 +307,17 @@ class MSXRequest {
     } catch (error) {
       if (error is MSXJCBizError) {
         logger.e(
-            "==========> ⛔ get url = $url ,error_code = ${error.code}, error_message = ${error.message}");
+            "==========> ⛔ get url = ${Uri.tryParse(url)?.path} ,error_code = ${msxAuthLogValue(error.code, response: true, key: "code")}, error_type = ${error.runtimeType}");
       } else {
-        logger.e("==========> ⛔ get url = $url ,error = $error");
+        logger.e(
+            "==========> ⛔ get url = ${Uri.tryParse(url)?.path} ,error = ${error.runtimeType}");
       }
       if (queryParameters != null) {
-        logger.e("==========> ⛔ get queryParameters = $queryParameters");
+        logger.e(
+            "==========> ⛔ get queryParameters = ${msxAuthLogValue(queryParameters)}");
       }
       if (data != null) {
-        logger.e("==========> ⛔ get data = $data");
+        logger.e("==========> ⛔ get data = ${msxAuthLogValue(data)}");
       }
       _resolveResponseError(
           url: url,
@@ -324,11 +355,17 @@ class MSXRequest {
           queryParameters: queryParameters,
           cancelToken: cancelToken);
       final dataJSON = MSXDioWrapper.responseWrapper(response);
+      // 成功响应脱敏日志：原始响应体必须经过 msxAuthLogValue 处理，避免 token、邮箱等敏感信息直接输出
+      // if (kDebugMode || kEnableDevTool) {
+      //   logger.i(
+      //       "==========> ✅ get success url = ${Uri.tryParse(url)?.path}, httpStatus = ${response.statusCode}, response = ${msxAuthLogValue(response.data, response: true)}");
+      // }
       if (isBehaviorTracker) {
-        MSXUserBehaviorTracker().trackApiRequest(url,
+        // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
+        // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
+        await MSXUserBehaviorTracker().trackApiRequest(url,
             method: Request_Api_Get,
             statusCode: response.statusCode,
-            responseData: response.data,
             requestData: queryParameters ?? data,
             header: this.headers);
       }
@@ -336,15 +373,20 @@ class MSXRequest {
     } catch (error) {
       if (error is MSXJCBizError) {
         logger.e(
-            "==========> ⛔ get url = $url ,error_code = ${error.code}, error_message = ${error.message}");
+            "==========> ⛔ get url = ${Uri.tryParse(url)?.path} ,error_code = ${msxAuthLogValue(error.code, response: true, key: "code")}, error_type = ${error.runtimeType}, reason = ${error.message}, responseBody = ${msxAuthLogValue(error.responseBody, response: true)}");
+      } else if (error is DioException) {
+        logger.e(
+            "==========> ⛔ get url = ${Uri.tryParse(url)?.path} ,statusCode = ${error.response?.statusCode}, error = ${error.message}, responseBody = ${msxAuthLogValue(error.response?.data, response: true)}");
       } else {
-        logger.e("==========> ⛔ get url = $url ,error = $error");
+        logger.e(
+            "==========> ⛔ get url = ${Uri.tryParse(url)?.path} ,error = $error");
       }
       if (queryParameters != null) {
-        logger.e("==========> ⛔ get queryParameters = $queryParameters");
+        logger.e(
+            "==========> ⛔ get queryParameters = ${msxAuthLogValue(queryParameters)}");
       }
       if (data != null) {
-        logger.e("==========> ⛔ get data = $data");
+        logger.e("==========> ⛔ get data = ${msxAuthLogValue(data)}");
       }
       _resolveResponseError(
           url: url,
@@ -375,13 +417,16 @@ class MSXRequest {
     final url = "${_getSchemata()}://$baseHost$path";
     try {
       final response = await _dio.put(url,
-          data: data, queryParameters: queryParameters, cancelToken: cancelToken);
+          data: data,
+          queryParameters: queryParameters,
+          cancelToken: cancelToken);
       final dataJSON = MSXDioWrapper.responseWrapper(response);
       if (isBehaviorTracker) {
-        MSXUserBehaviorTracker().trackApiRequest(url,
+        // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
+        // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
+        await MSXUserBehaviorTracker().trackApiRequest(url,
             method: "put",
             statusCode: response.statusCode,
-            responseData: response.data,
             requestData: queryParameters ?? data,
             header: headers);
       }
@@ -412,13 +457,16 @@ class MSXRequest {
     final url = "${_getSchemata()}://$baseHost$path";
     try {
       final response = await _dio.delete(url,
-          data: data, queryParameters: queryParameters, cancelToken: cancelToken);
+          data: data,
+          queryParameters: queryParameters,
+          cancelToken: cancelToken);
       final dataJSON = MSXDioWrapper.responseWrapper(response);
       if (isBehaviorTracker) {
-        MSXUserBehaviorTracker().trackApiRequest(url,
+        // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
+        // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
+        await MSXUserBehaviorTracker().trackApiRequest(url,
             method: Request_Api_Delete,
             statusCode: response.statusCode,
-            responseData: response.data,
             requestData: queryParameters ?? data,
             header: headers);
       }
@@ -470,13 +518,24 @@ class MSXRequest {
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
   }) async {
+    // https://msx.zendesk.com/api/v2/help_center/zh-cn/sections/5491827681310/articles.json
+    // 目前接口固定失败，先屏蔽返回，后续迁移改造
+    // 暂时保留公告调用链，但在 Dio 发送前拦截该 Zendesk 公告请求。
+    final requestUri = Uri.tryParse(url);
+    if (requestUri != null &&
+        requestUri.host == 'msx.zendesk.com' &&
+        _suppressedZendeskNoticePath.hasMatch(requestUri.path)) {
+      return {'articles': <dynamic>[]};
+    }
+
     try {
-      final response = await _dio.get(url, data: data, queryParameters: queryParameters);
+      final response =
+          await _dio.get(url, data: data, queryParameters: queryParameters);
       if (response.statusCode == 200) {
         return response.data;
       } else {
         throw MSXJCBizError.other(
-          // 其他 报错
+            // 其他 报错
             requestOptions: response.requestOptions,
             code: response.statusCode.toString(),
             reason: response.toString());
@@ -503,41 +562,47 @@ class MSXRequest {
           options: Options(headers: headers),
           queryParameters: queryParameters,
           cancelToken: cancelToken);
-      // logger.e("==========> get url = $url");
-      // logger.e("==========> get queryParameters = $queryParameters");
+      // logger.e("==========> get url = ${Uri.tryParse(url)?.path}");
+      // logger.e("==========> get queryParameters = ${msxAuthLogValue(queryParameters)}");
       return response.data;
     } catch (error) {
       if (error is MSXJCBizError) {
         logger.e(
-            "==========> ⛔ get url = $url ,error_code = ${error.code}, error_message = ${error.message}");
+            "==========> ⛔ get url = ${Uri.tryParse(url)?.path} ,error_code = ${msxAuthLogValue(error.code, response: true, key: "code")}, error_type = ${error.runtimeType}");
       } else {
-        logger.e("==========> ⛔ get url = $url ,error = $error");
+        logger.e(
+            "==========> ⛔ get url = ${Uri.tryParse(url)?.path} ,error = ${error.runtimeType}");
       }
       if (queryParameters != null) {
-        logger.e("==========> ⛔ get queryParameters = $queryParameters");
+        logger.e(
+            "==========> ⛔ get queryParameters = ${msxAuthLogValue(queryParameters)}");
       }
       if (data != null) {
-        logger.e("==========> ⛔ get data = $data");
+        logger.e("==========> ⛔ get data = ${msxAuthLogValue(data)}");
       }
-      _resolveResponseError(url: url, e: error, apiErrorHandler: apiErrorHandler);
+      _resolveResponseError(
+          url: url, e: error, apiErrorHandler: apiErrorHandler);
       rethrow;
     }
   }
 
   _resolveResponseError(
       {required String url,
-        required Object e,
-        ApiErrorHandler? apiErrorHandler,
-        String? method,
-        Map<String, dynamic>? requestData,
-        Map<String, dynamic>? headers,
-        bool isBehaviorTracker = false}) {
+      required Object e,
+      ApiErrorHandler? apiErrorHandler,
+      String? method,
+      Map<String, dynamic>? requestData,
+      Map<String, dynamic>? headers,
+      bool isBehaviorTracker = false}) {
     // 接口请求失败关闭loading
     MSXLoading.dismiss();
     if (e is DioException) {
       if (e.response?.statusCode == 401) {
+        MSXErrorFeedback.markHandled(e);
         MSXDioWrapper.handlerJcBizError(MSXJCBizError.unauthorized(
-            requestOptions: e.requestOptions, code: "401", reason: "unauthorized"));
+            requestOptions: e.requestOptions,
+            code: "401",
+            reason: "unauthorized"));
       } else {
         MSXDioWrapper.handlerDioError(e);
       }
@@ -552,13 +617,22 @@ class MSXRequest {
           };
           MSXUserBehaviorTracker().trackApiRequestError(url,
               method: method ?? '', requestData: requestData, error: errorMap);
-        } catch (e) {
-        }
+        } catch (e) {}
       }
       return;
     }
 
     if (e is MSXJCBizError) {
+      // 在业务自定义处理之前捕获交易对错误，便于检查 e.requestOptions 和 e.responseBody。
+      // 仅 Debug 暂停，不影响 Profile/TestFlight/Release，也不改变后续错误处理。
+      if (msxShouldBreakOnInvalidSymbol(
+        isDebug: kDebugMode,
+        code: e.code,
+        message: e.message,
+        mc: e.mc,
+      )) {
+        developer.debugger(message: 'invalid_symbol 业务错误');
+      }
       if (isBehaviorTracker) {
         MSXUserBehaviorTracker().trackApiRequestError(url,
             method: method ?? '', requestData: requestData, error: e.toMap());
@@ -573,16 +647,45 @@ class MSXRequest {
         MSXDioWrapper.handlerJcBizError(e);
         return;
       }
+      MSXErrorFeedback.markHandled(e);
       return;
     }
 
     if (isBehaviorTracker) {
-      MSXUserBehaviorTracker()
-          .trackApiRequestError(url, method: method ?? '', requestData: requestData, error: '其他错误');
+      MSXUserBehaviorTracker().trackApiRequestError(url,
+          method: method ?? '', requestData: requestData, error: '其他错误');
     }
     // todo 需要处理其他错误
-    MSXDioWrapper.handlerJcBizError(MSXJCBizError.other(
-        requestOptions: RequestOptions(baseUrl: url), code: "-1", reason: e.toString()));
+    final feedbackError = MSXJCBizError.other(
+        requestOptions: RequestOptions(baseUrl: url),
+        code: "-1",
+        reason: e.toString());
+    MSXDioWrapper.handlerJcBizError(feedbackError);
+    if (MSXErrorFeedback.wasHandled(feedbackError))
+      MSXErrorFeedback.markHandled(e);
+  }
+
+  // 事务开始后关闭已存在的业务客户端，并拒绝迟到响应；直到下一进程启动才恢复。
+  void _installEnvironmentGate(Dio dio) {
+    MSXEnvironmentSwitchGate.register(() => dio.close(force: true));
+    dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) {
+        if (MSXEnvironmentSwitchGate.blocked) {
+          handler.reject(DioException(requestOptions: options,
+              type: DioExceptionType.cancel, error: 'environment_switch'));
+        } else {
+          handler.next(options);
+        }
+      },
+      onResponse: (response, handler) {
+        if (MSXEnvironmentSwitchGate.blocked) {
+          handler.reject(DioException(requestOptions: response.requestOptions,
+              type: DioExceptionType.cancel, error: 'environment_switch'));
+        } else {
+          handler.next(response);
+        }
+      },
+    ));
   }
 
   MSXRequest._internal() {
@@ -591,13 +694,13 @@ class MSXRequest {
         receiveTimeout: const Duration(seconds: 25),
         sendTimeout: const Duration(seconds: 25));
     _dio = Dio(options);
-    _dio.httpClientAdapter = Http2Adapter(
-      ConnectionManager(idleTimeout: const Duration(seconds: 100)), // 管理连接复用
-    );
-    _dio.interceptors.add(OpenTelemetryDioInterceptor());
-    _dio.interceptors.add(InterceptorsWrapper(
-      onRequest: (options, handler) {
-      if (userInfo != null && userInfo?.token != null && userInfo?.token?.isNotEmpty == true) {
+    _installEnvironmentGate(_dio);
+    _dio.httpClientAdapter = _createNetworkAdapter();
+    // _dio.interceptors.add(OpenTelemetryDioInterceptor());
+    _dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      if (userInfo != null &&
+          userInfo?.token != null &&
+          userInfo?.token?.isNotEmpty == true) {
         options.headers["Authorization"] = "Bearer ${userInfo!.token!}";
         if (userInfo!.userId != null) {
           options.headers["userId"] = userInfo!.userId!;
@@ -609,14 +712,16 @@ class MSXRequest {
       if (options.method == 'POST') {
         // 判断请求方法
         String riskToken = MSXUserInfoCase().riskToken ?? "";
-        options.headers['X-FINGER-TOKEN'] = riskToken.length <= 40 ? riskToken : "AS_FALLBACK";
+        options.headers['X-FINGER-TOKEN'] =
+            riskToken.length <= 40 ? riskToken : "AS_FALLBACK";
         // logger.i(
         //   '$_riskTrace dio_onRequest => ${options.method} ${options.uri} '
         //   'X-FINGER-TOKEN=${options.headers['X-FINGER-TOKEN']}',
         // );
       }
       // options.headers["Content-Type"] = "application/json";
-      options.headers["lang"] = MSXLanguageUtils.getHttpApiLanguageCode(appInfo?.lang ?? "en");
+      options.headers["lang"] =
+          MSXLanguageUtils.getHttpApiLanguageCode(appInfo?.lang ?? "en");
       options.headers['Accept'] = 'application/json';
       options.headers["device"] = "app";
       options.headers["client-code"] = appInfo?.deviceId ?? "";
@@ -624,7 +729,7 @@ class MSXRequest {
       options.headers["jc-host"] = baseHost;
       options.headers["app-channel"] = appInfo?.appChannel ?? "";
       options.headers["mobile"] = appInfo?.os ?? "Flutter";
-      options.headers["app-os"] = appInfo?.os ?? "Flutter";
+      msxApplyPlatformHeaders(options.headers, isIOS: Platform.isIOS, isAndroid: Platform.isAndroid);
       options.headers["app-version-code"] = appInfo?.versionCode ?? "";
       options.headers["app-version-name"] = appInfo?.versionName ?? "";
       if (appInfo?.userAgent?.isNotEmpty == true) {
@@ -657,12 +762,17 @@ class MSXRequest {
       // does extend Interceptor correctly) and forwarding to it sidesteps
       // the bug without touching the third-party package.
       final manaDioCollector = ManaDioCollector();
+      // listen-key 响应本身就是私有订阅凭据，不交给调试采集器保存请求或响应。
+      bool isPrivateStreamKey(RequestOptions options) =>
+          options.uri.path.endsWith('/user/listen-key');
       _dio.interceptors.add(InterceptorsWrapper(
-        onRequest: (o, h) => manaDioCollector.onRequest(o, h),
-        onResponse: (r, h) => manaDioCollector.onResponse(r, h),
-        onError: (e, h) => manaDioCollector.onError(e, h),
+        onRequest: (o, h) => isPrivateStreamKey(o)
+            ? h.next(o) : manaDioCollector.onRequest(o, h),
+        onResponse: (r, h) => isPrivateStreamKey(r.requestOptions)
+            ? h.next(r) : manaDioCollector.onResponse(r, h),
+        onError: (e, h) => isPrivateStreamKey(e.requestOptions)
+            ? h.next(e) : manaDioCollector.onError(e, h),
       ));
-      configProxy();
     }
   }
 
@@ -672,14 +782,15 @@ class MSXRequest {
         receiveTimeout: const Duration(seconds: 25),
         sendTimeout: const Duration(seconds: 25));
     final dio = Dio(options);
+    _installEnvironmentGate(dio);
     // final httpClient = rhttp.RhttpCompatibleClient.createSync();
     // dio.httpClientAdapter = ConversionLayerAdapter(httpClient);
-    dio.httpClientAdapter = Http2Adapter(
-      ConnectionManager(idleTimeout: const Duration(seconds: 100)),
-    );
-    dio.interceptors.add(OpenTelemetryDioInterceptor());
+    dio.httpClientAdapter = _createNetworkAdapter();
+    // dio.interceptors.add(OpenTelemetryDioInterceptor());
     dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
-      if (userInfo != null && userInfo?.token != null && userInfo?.token?.isNotEmpty == true) {
+      if (userInfo != null &&
+          userInfo?.token != null &&
+          userInfo?.token?.isNotEmpty == true) {
         options.headers["Authorization"] = "Bearer ${userInfo!.token!}";
         if (userInfo!.userId != null) {
           options.headers["userId"] = userInfo!.userId!;
@@ -690,10 +801,11 @@ class MSXRequest {
       }
       if (options.method == 'POST') {
         String riskToken = MSXUserInfoCase().riskToken ?? "";
-        options.headers['X-FINGER-TOKEN'] = riskToken.length <= 40 ? riskToken : "AS_FALLBACK";
-        // print("RiskSdk X-FINGER-TOKEN => $riskToken");
+        options.headers['X-FINGER-TOKEN'] =
+            riskToken.length <= 40 ? riskToken : "AS_FALLBACK";
       }
-      options.headers["lang"] = MSXLanguageUtils.getHttpApiLanguageCode(appInfo?.lang ?? "en");
+      options.headers["lang"] =
+          MSXLanguageUtils.getHttpApiLanguageCode(appInfo?.lang ?? "en");
       options.headers['Accept'] = 'application/json';
       options.headers["device"] = "app";
       options.headers["client-code"] = appInfo?.deviceId ?? "";
@@ -701,7 +813,7 @@ class MSXRequest {
       options.headers["jc-host"] = baseHost;
       options.headers["app-channel"] = appInfo?.appChannel ?? "";
       options.headers["mobile"] = appInfo?.os ?? "Flutter";
-      options.headers["app-os"] = appInfo?.os ?? "Flutter";
+      msxApplyPlatformHeaders(options.headers, isIOS: Platform.isIOS, isAndroid: Platform.isAndroid);
       options.headers["app-version-code"] = appInfo?.versionCode ?? "";
       options.headers["app-version-name"] = appInfo?.versionName ?? "";
       if (appInfo?.userAgent?.isNotEmpty == true) {
@@ -730,7 +842,6 @@ class MSXRequest {
         onResponse: (r, h) => manaDioCollector.onResponse(r, h),
         onError: (e, h) => manaDioCollector.onError(e, h),
       ));
-      _configProxyForDio(dio);
     }
 
     return dio;
@@ -740,55 +851,28 @@ class MSXRequest {
   checkNetWork() {
     MSXAppNetworkUtil().isConnected().then((value) {
       if (!value) {
-        EasyDebounce.debounce("no_network_connect", const Duration(milliseconds: 1000), () {
-          XCMToast.error('The current network is unavailable, please check your network settings');
+        EasyDebounce.debounce(
+            "no_network_connect", const Duration(milliseconds: 1000), () {
+          XCMToast.error(
+              'The current network is unavailable, please check your network settings');
         });
       }
     });
   }
 
+  // 所有主 API 与独立 Dio 共用代理策略；清除手动代理后自动回到系统代理。
+  HttpClientAdapter _createNetworkAdapter() => msxCreateNetworkAdapter(
+    manualProxy: () => msxParseProxy(
+      MSXDevToolConfig.proxyIp, MSXDevToolConfig.proxyPort),
+  );
+
   void configProxy() {
-    // Dio 6.x 计划让你通过继承 IOHttpClientAdapter 并重写 createHttpClient 实现自定义代理。
-    // 但目前（5.x）直接重写 createHttpClient 会报错（如你前面遇到的），所以只能用 onHttpClientCreate。
-    if (MSXDevToolConfig.proxyIp.isNotEmpty) {
-
-      ///改造////
-      _dio.httpClientAdapter = IOHttpClientAdapter();
-
-      final adapter = _dio.httpClientAdapter as IOHttpClientAdapter;
-      adapter.onHttpClientCreate = (HttpClient client) {
-        client.findProxy = (uri) {
-          return "PROXY ${MSXDevToolConfig.proxyIp}:${MSXDevToolConfig.proxyPort};";
-        };
-        client.badCertificateCallback =
-            (X509Certificate cert, String host, int port) => true;
-        return client;
-      };
-    }
+    _dio.httpClientAdapter.close(force: false);
+    _dio.httpClientAdapter = _createNetworkAdapter();
   }
 
-  void resetProxy() {
-    final adapter = IOHttpClientAdapter();
-    _dio.httpClientAdapter = adapter;
-  }
+  void resetProxy() => configProxy();
 
-  void _configProxyForDio(Dio target) {
-    if (MSXDevToolConfig.proxyIp.isNotEmpty) {
-
-      /// 改造 ///
-      target.httpClientAdapter = IOHttpClientAdapter();
-
-      final adapter = target.httpClientAdapter as IOHttpClientAdapter;
-      adapter.onHttpClientCreate = (HttpClient client) {
-        client.findProxy = (uri) {
-          return "PROXY ${MSXDevToolConfig.proxyIp}:${MSXDevToolConfig.proxyPort};";
-        };
-        client.badCertificateCallback =
-            (X509Certificate cert, String host, int port) => true;
-        return client;
-      };
-    }
-  }
 }
 
 class MSXDioWrapper {
@@ -813,27 +897,27 @@ class MSXDioWrapper {
         XCMToast.error("${e.message} ${e.requestOptions.path}");
       }
     } else if (e.type == DioExceptionType.badResponse) {
-      logger.e("请求错误 ${e.message}");
+      logger.e("请求错误 ${e.type}");
     } else if (e.type == DioExceptionType.connectionError) {
-      logger.e("请求错误 ${e.message}");
+      logger.e("请求错误 ${e.type}");
     } else if (e.type == DioExceptionType.cancel) {
-      logger.e("取消 ${e.message}");
+      logger.e("取消 ${e.type}");
     } else if (e.type == DioExceptionType.unknown) {
-      logger.e("未知错误 ${e.message}");
+      logger.e("未知错误 ${e.type}");
       if (e.error is SocketException) {
         final socketException = e.error as SocketException;
-        logger.e("未知错误 ${socketException.message}");
+        logger.e("未知错误 ${socketException.runtimeType}");
         if (socketException.message.startsWith("Failed host")) {}
       }
     }
   }
-
 
   ///只打开一次登录页面的标识位
   static bool hasInLoginPage = false;
 
   static void handlerJcBizError(MSXJCBizError e) {
     if (e.type == MSXJCErrorType.unauthorized) {
+      MSXErrorFeedback.markHandled(e);
       logger.e("登录失效");
       MSXUserCenterRepository().logoutClearData();
       MSXUserInfoManager().clearUserInfo();
@@ -844,51 +928,90 @@ class MSXDioWrapper {
         pushToLogin();
       }
     } else {
+      // RWA 与普通合约共用服务端错误码，只按请求所属市场区分未开通提示。
+      if (e.isRwaContractNotOpen) {
+        final context = Global.navigatorKey.currentContext;
+        if (context != null && context.mounted) {
+          XCMToast.error(context.l10n().rwa_contract_not_open);
+          MSXErrorFeedback.markHandled(e);
+        }
+        return;
+      }
       switch (e.type) {
         case MSXJCErrorType.jc3:
-          if (e.message.isNotEmpty) {
+          final context = Global.navigatorKey.currentContext;
+          if (context != null && context.mounted) {
             final maList = e.ma.map((it) => it.toString()).toList();
-            final context = Global.navigatorKey.currentContext;
-            if(context != null && context.mounted){
-              var value =  MSXLocalizationUtils.getString(context,e.message,args: maList);
-              String subtitle = "";
-              if (kDebugMode) {
-                subtitle = e.requestOptions.path;
+            String? displayMsg;
+
+            // 1. 优先尝试使用业务错误码（如 UC_SERVICE_USER_IMPL_037）到本地语言包匹配
+            if (e.code.isNotEmpty) {
+              final localized = MSXLocalizationUtils.getString(context, e.code,
+                  args: maList);
+              if (localized != e.code) {
+                displayMsg = localized;
               }
-              XCMToast.error(value, subtitle: subtitle);
-              //adjust loginFailure
-              MSXAdjustManager().setAdjustEvent(MSXAdjustCode().loginFailure, MSXAdEventType.Other);
             }
-          } else if (e.code.isNotEmpty) {
-            final context = Global.navigatorKey.currentContext;
-            if(context != null && context.mounted){
-              var value =  MSXLocalizationUtils.getString(context,e.code);
-              String subtitle = "";
-              if (kDebugMode) {
-                subtitle = e.requestOptions.path;
+
+            // 2. 若 code 未在语言包中匹配，再尝试使用 e.message 作为 key 匹配
+            if (displayMsg == null && e.message.isNotEmpty) {
+              final localized = MSXLocalizationUtils.getString(context, e.message,
+                  args: maList);
+              if (localized != e.message) {
+                displayMsg = localized;
               }
-              XCMToast.error(value, subtitle: subtitle);
             }
+
+            // 3. 兜底展示：若均未在语言包中匹配，则展示后端返回的原始文本或错误码
+            displayMsg ??= e.message.isNotEmpty ? e.message : e.code;
+
+            // 接口地址保留在请求日志中，用户提示只展示业务错误文案。
+            XCMToast.error(displayMsg);
+            if (displayMsg.isNotEmpty) MSXErrorFeedback.markHandled(e);
+            // adjust loginFailure
+            MSXAdjustManager().setAdjustEvent(
+                MSXAdjustCode().loginFailure, MSXAdEventType.Other);
           }
           break;
         case MSXJCErrorType.jc4:
-          final maList = e.ma.map((it) => it.toString()).toList();
           final context = Global.navigatorKey.currentContext;
-          if(context != null && context.mounted){
-            var value =  MSXLocalizationUtils.getString(context,e.mc,args:  maList);
-            String subtitle = "";
-            if (kDebugMode) {
-              subtitle = e.requestOptions.path;
+          if (context != null && context.mounted) {
+            final maList = e.ma.map((it) => it.toString()).toList();
+            String? displayMsg;
+
+            // 1. 优先使用错误码匹配本地语言包
+            if (e.code.isNotEmpty) {
+              final localized = MSXLocalizationUtils.getString(context, e.code,
+                  args: maList);
+              if (localized != e.code) {
+                displayMsg = localized;
+              }
             }
-            XCMToast.error(value, subtitle: subtitle);
+
+            // 2. 若 code 未匹配到，再尝试使用 mc 作为 key 匹配
+            if (displayMsg == null && e.mc.isNotEmpty) {
+              final localized =
+                  MSXLocalizationUtils.getString(context, e.mc, args: maList);
+              if (localized != e.mc) {
+                displayMsg = localized;
+              }
+            }
+
+            // 3. 兜底展示
+            displayMsg ??= e.mc.isNotEmpty ? e.mc : e.code;
+
+            // 接口地址保留在请求日志中，用户提示只展示业务错误文案。
+            XCMToast.error(displayMsg);
+            if (displayMsg.isNotEmpty) MSXErrorFeedback.markHandled(e);
           }
           break;
         default:
-          String subtitle = "";
-          if (kDebugMode) {
-            subtitle = e.requestOptions.path;
+          // 接口地址保留在请求日志中，用户提示只展示业务错误文案。
+          XCMToast.error(e.message);
+          if (Global.navigatorKey.currentState?.context.mounted == true &&
+              e.message.isNotEmpty) {
+            MSXErrorFeedback.markHandled(e);
           }
-          XCMToast.error(e.message, subtitle: subtitle);
       }
     }
   }
@@ -940,7 +1063,9 @@ class MSXDioWrapper {
 
       if (data['code'] == 401) {
         throw MSXJCBizError.unauthorized(
-            requestOptions: response.requestOptions, code: "401", reason: "unauthorized");
+            requestOptions: response.requestOptions,
+            code: "401",
+            reason: "unauthorized");
       }
 
       dynamic msgInfo = data['msgInfo'];
@@ -958,8 +1083,8 @@ class MSXDioWrapper {
             ma: (args is List)
                 ? args.map((e) => e.toString()).toList()
                 : (args is String)
-                ? [args]
-                : [],
+                    ? [args]
+                    : [],
             reason: msgInfo['code']);
       }
       if (data["code"] != null) {
@@ -971,8 +1096,8 @@ class MSXDioWrapper {
             ma: (args is List)
                 ? args.map((e) => e.toString()).toList()
                 : (args is String)
-                ? [args]
-                : [],
+                    ? [args]
+                    : [],
             reason: data['info'] ?? data['msg'] ?? "");
       }
 
@@ -985,8 +1110,8 @@ class MSXDioWrapper {
             ma: (args is List)
                 ? args.map((e) => e.toString()).toList()
                 : (args is String)
-                ? [args]
-                : [],
+                    ? [args]
+                    : [],
             reason: data['error']['msg'] ?? '');
       }
 
@@ -994,19 +1119,30 @@ class MSXDioWrapper {
       throw MSXJCBizError.other(
           requestOptions: response.requestOptions,
           code: response.statusCode.toString(),
+          response: response,
+          responseBody: response.data,
           reason: response.toString());
     } else if (response.statusCode == 401 || response.statusCode == 302) {
-      logger.d(response);
+      logger.d({
+        'httpStatus': response.statusCode,
+        'body': msxAuthLogValue(response.data, response: true)
+      });
       throw MSXJCBizError.unauthorized(
           requestOptions: response.requestOptions,
           code: response.statusCode.toString(),
+          responseBody: response.data,
           reason: "unauthorized");
     } else {
-      logger.d(response);
+      logger.d({
+        'httpStatus': response.statusCode,
+        'body': msxAuthLogValue(response.data, response: true)
+      });
       throw MSXJCBizError.other(
-        // 其他 报错
+          // 其他 报错
           requestOptions: response.requestOptions,
           code: response.statusCode.toString(),
+          response: response,
+          responseBody: response.data,
           reason: response.toString());
     }
   }

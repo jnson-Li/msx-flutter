@@ -93,7 +93,7 @@ class MSXStockTradeBottomWidgetState
                   controller: widget.tabController,
                   isScrollable: true,
                   // indicatorWeight: 2,
-                  indicator: MSXJCCustomIndicator(radius: 1),
+                  indicator: const MSXJCCustomIndicator(radius: 1),
                   padding: const EdgeInsets.only(left: 16),
                   labelPadding: const EdgeInsets.fromLTRB(0, 0, 16, 0),
                   labelStyle: context.cvColors().textFirst.s14W500,

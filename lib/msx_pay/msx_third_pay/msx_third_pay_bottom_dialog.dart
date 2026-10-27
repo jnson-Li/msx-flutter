@@ -1,11 +1,8 @@
 
 
 
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dashed_underline_painter_vertial.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
-import 'package:go_router/go_router.dart';
 typedef ConfirmCallback = Function();
 
 Future showThirdPayBottomSheet(
@@ -78,8 +75,8 @@ class MSX_SThirdPayBottomSheetDialogState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              MSXCommonDialogHeaderWidget(),
-              SizedBox(height: 6,),
+              const MSXCommonDialogHeaderWidget(),
+              const SizedBox(height: 6,),
               if (widget.title.isNotEmpty) SizedBox(
                 height: 48.0,
                 child: Text(
@@ -176,7 +173,7 @@ class MSX_SThirdPayBottomSheetDialogState
 
 
   void _startCountDown(){
-    Future.delayed(Duration(seconds: 1),(){
+    Future.delayed(const Duration(seconds: 1),(){
       if(countDown<=0){
         if (widget.callback != null) {
           context.pop();

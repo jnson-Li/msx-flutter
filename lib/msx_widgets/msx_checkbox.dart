@@ -16,10 +16,15 @@ class MSXCheckbox extends StatelessWidget {
   //
   final TextStyle? textStyle;
 
+  final Color? unCheckedBoxColor;
+
   // 复选框的宽高
   final double size;
 
   final bool noWithText;
+
+  /// 图标与文字间距，设计稿中 Size=12 时默认 4，Size=14 时默认 8
+  final double gap;
 
   const MSXCheckbox(
       {super.key,
@@ -28,21 +33,25 @@ class MSXCheckbox extends StatelessWidget {
       this.title,
       this.textStyle,
       this.size = 16,
-      this.noWithText = false});
+      this.noWithText = false,
+      this.gap = 6, 
+      this.unCheckedBoxColor
+      });
 
   @override
   Widget build(BuildContext context) {
-    final uncheckedColor = textStyle?.color ?? context.cvColors().blackWhiteA60;
+    final uncheckedColor = unCheckedBoxColor ?? textStyle?.color ?? context.cvColors().blackWhiteA60;
     return InkWell(
       onTap: () {
         onChanged?.call(!value);
       },
       child: Padding(
         padding: const EdgeInsets.only(top: 5.0, bottom: 5.0),
-        child: Stack(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Positioned(
-                child: SvgPicture.asset(
+            SvgPicture.asset(
               value
                   ? MsximageAsset.assetSvgMsxIconsCommonSquareCheckedIcon
                   : MsximageAsset.assetSvgMsxIconsCommonSquareUncheckedIcon,
@@ -51,14 +60,15 @@ class MSXCheckbox extends StatelessWidget {
               colorFilter: ColorFilter.mode(
                   value ? context.cvColors().textFirst : uncheckedColor,
                   BlendMode.srcATop),
-            )),
-            Padding(
-              padding: const EdgeInsets.only(left: 22),
-              child: Text(
-                title ?? '',
-                style: textStyle?.copyWith(height: size / 12),
-              ),
             ),
+            if (!noWithText)
+              Padding(
+                padding: EdgeInsets.only(left: gap),
+                child: Text(
+                  title ?? '',
+                  style: textStyle,
+                ),
+              ),
           ],
         ),
       ),
@@ -266,34 +276,46 @@ class MSXCheckboxView extends StatelessWidget {
 
   Widget _getIconWidget(BuildContext context) {
     String checkedIcon = MsximageAsset.assetSvgMsxIconsCommonSquareCheckedIcon;
-    Color checkedColor = context.cvColors().main;
-    // Color uncheckedColor = textStyle?.color ?? context.cvColors().blackWhiteA60;
-    Color uncheckedColor = context.cvColors().iconFillColor;
+    Color checkedColor = context.cvColors().textFirst;
+    Color uncheckedColor = context.cvColors().borderStrong;
+
+    // 禁用态：已选中颜色降级为 borderDefault；未选中同样用 borderDefault
     if (isClickable == false) {
-      checkedIcon = MsximageAsset.assetSvgMsxIconsCommonSquareUncheckedIcon;
-      // checkedColor = context.cvColors().mainA40;
+      checkedColor = context.cvColors().borderDefault;
+      uncheckedColor = context.cvColors().borderDefault;
     }
-    return SvgPicture.asset(
+
+    final svgWidget = SvgPicture.asset(
       context.asset(
           value
               ? cbCheckIcon ?? checkedIcon
-              : cbUncheckIcon ?? MsximageAsset.assetSvgMsxIconsCommonSquareUncheckedIcon,
+              : cbUncheckIcon ??
+                  MsximageAsset.assetSvgMsxIconsCommonSquareUncheckedIcon,
           noDark: true),
       width: size,
       height: size,
-      // colorFilter: noWithTextColor
-      //     ? null
-      //     : ColorFilter.mode(value ? context.cvColors().main : uncheckedColor,
-      //         BlendMode.srcIn),
       colorFilter: noWithTextColor
           ? null
           : ColorFilter.mode(
-              iconColor ??
-                  (value
-                      ? context.cvColors().textFirst
-                      : context.cvColors().borderStrong),
+              iconColor ?? (value ? checkedColor : uncheckedColor),
               BlendMode.srcIn),
     );
+
+    // 禁用且未选中时，方块内部填充 bgInput 背景色（设计稿 #F2F4F6）
+    if (isClickable == false && !value) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: context.cvColors().bgInput,
+            borderRadius: BorderRadius.circular(1.5),
+          ),
+          child: svgWidget,
+        ),
+      );
+    }
+    return svgWidget;
   }
 }
 
@@ -320,6 +342,9 @@ class MSXCheckboxUnderlineView extends StatelessWidget {
   /// 复选框颜色
   final Color? iconColor;
 
+  /// 可点击热区边长，大于 size 时图标保持原尺寸、热区向外扩大，便于点按
+  final double hitArea;
+
   const MSXCheckboxUnderlineView({
     super.key,
     required this.value,
@@ -329,6 +354,7 @@ class MSXCheckboxUnderlineView extends StatelessWidget {
     this.size = 16,
     this.iconColor,
     this.textStyle,
+    this.hitArea = 32,
   });
 
   @override
@@ -344,24 +370,29 @@ class MSXCheckboxUnderlineView extends StatelessWidget {
             onTap: () {
               onChanged?.call(!value);
             },
-            child: SizedBox(
+            // 用 hitArea 扩大点按热区：图标保持 size 尺寸居左，其余区域也可点击
+            child: Container(
+              width: hitArea,
+              height: hitArea,
+              alignment: Alignment.centerLeft,
+              child: SvgPicture.asset(
+                context.asset(
+                    value
+                        ? MsximageAsset
+                            .assetSvgMsxIconsCommonSquareCheckedIcon
+                        : MsximageAsset
+                            .assetSvgMsxIconsCommonSquareUncheckedIcon,
+                    noDark: true),
                 width: size,
                 height: size,
-                child: SvgPicture.asset(
-                  context.asset(
-                      value
-                          ? MsximageAsset.assetSvgMsxIconsCommonSquareCheckedIcon
-                          : MsximageAsset.assetSvgMsxIconsCommonSquareUncheckedIcon,
-                      noDark: true),
-                  width: size,
-                  height: size,
-                  colorFilter: ColorFilter.mode(
-                      iconColor ??
-                          (value
-                              ? context.cvColors().textFirst
-                              : context.cvColors().borderStrong),
-                      BlendMode.srcATop),
-                )),
+                colorFilter: ColorFilter.mode(
+                    iconColor ??
+                        (value
+                            ? context.cvColors().textFirst
+                            : context.cvColors().borderStrong),
+                    BlendMode.srcATop),
+              ),
+            ),
           ),
           InkWell(
             onTap: () {
@@ -425,21 +456,21 @@ class MSXShareCheckbox extends StatelessWidget {
 
   const MSXShareCheckbox(
       {super.key,
-        required this.value,
-        this.isSingle = false,
-        this.onChanged,
-        this.title,
-        this.textStyle,
-        this.size = 15,
-        this.noWithText = false,
-        this.iconPadding = 8});
+      required this.value,
+      this.isSingle = false,
+      this.onChanged,
+      this.title,
+      this.textStyle,
+      this.size = 15,
+      this.noWithText = false,
+      this.iconPadding = 8});
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
         // 单选只有选中时才出触发回调，复选选中取消都会触发回调
-        if(!isSingle||!value){
+        if (!isSingle || !value) {
           onChanged?.call(!value);
         }
       },

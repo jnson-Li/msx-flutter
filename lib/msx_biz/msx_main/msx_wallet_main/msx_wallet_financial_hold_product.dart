@@ -6,7 +6,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_f
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_expansion_tile.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_math/msx_pledge_mine_math.dart';
-import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -15,7 +14,6 @@ import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -254,7 +252,7 @@ class MSXWalletFinancialHoldProductState extends State<MSXWalletFinancialHoldPro
                   ),
                 ],
               ),
-              SizedBox(height: MSXUIConstants.px_9,),
+              const SizedBox(height: MSXUIConstants.px_9,),
               // 云算力不展示汇率
               category == MSXJCFinanceCategoryType.HASH_RATE
                   ? const SizedBox()
@@ -278,7 +276,7 @@ class MSXWalletFinancialHoldProductState extends State<MSXWalletFinancialHoldPro
               if (subItem.productType != MSXJCFinanceProductType.SHARK_FIN)
                 Row(
                   children: [
-                    SizedBox(width: MSXUIConstants.px_28,),
+                    const SizedBox(width: MSXUIConstants.px_28,),
                     Text(
                       context.l10n().flutter_finance_cumulative_income,
                       style: context.cvColors().textThird.s12W400,
@@ -293,7 +291,7 @@ class MSXWalletFinancialHoldProductState extends State<MSXWalletFinancialHoldPro
               if (subItem.productType == MSXJCFinanceProductType.SHARK_FIN)
                 Row(
                   children: [
-                    SizedBox(width: MSXUIConstants.px_28,),
+                    const SizedBox(width: MSXUIConstants.px_28,),
                     Text(
                       context.l10n().finance_priceRange,
                       style: context.h4(),

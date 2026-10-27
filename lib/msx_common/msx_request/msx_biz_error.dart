@@ -28,6 +28,15 @@ class MSXJCBizError implements Exception {
 
   final String mc;
 
+  /// 仅按失败请求的 RWA 路径区分文案，不能根据当前 Tab 改写普通合约的错误。
+  /// future 响应可能将业务码放在 msgInfo.code，解包后对应 message/mc。
+  bool get isRwaContractNotOpen =>
+      (code == 'contract_not_open' ||
+          message == 'contract_not_open' ||
+          mc == 'contract_not_open') &&
+      RegExp(r'^/ex/future-u/(user|trade|market)/rwa(/|$)')
+          .hasMatch(requestOptions.uri.path);
+
   // INSERT_YOUR_CODE
   Map<String, dynamic> toMap() {
     try {
@@ -104,13 +113,18 @@ class MSXJCBizError implements Exception {
           mc: mc);
 
   factory MSXJCBizError.other(
-          {required RequestOptions requestOptions, required String code, required String reason}) =>
+          {required RequestOptions requestOptions,
+          required String code,
+          required String reason,
+          dynamic response,
+          dynamic responseBody}) =>
       MSXJCBizError(
           type: MSXJCErrorType.other,
           code: code,
           message: reason,
           requestOptions: requestOptions,
-          response: null,
+          response: response,
+          responseBody: responseBody,
           ma: [],
           mc: "");
 }

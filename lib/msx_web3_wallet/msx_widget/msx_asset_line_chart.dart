@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
@@ -106,8 +105,8 @@ class MSX_AssetLineChartState extends State<MSXAssetLineChart> {
     final midY = (widget.minY ?? 0) + ((widget.maxY ?? 1) - (widget.minY ?? 0)) / 2;
 
     return LineChartData(
-      gridData: FlGridData(show: false),
-      titlesData: FlTitlesData(show: false),
+      gridData: const FlGridData(show: false),
+      titlesData: const FlTitlesData(show: false),
       borderData: FlBorderData(show: false),
       minX: 0,
       maxX: 1,
@@ -125,10 +124,10 @@ class MSX_AssetLineChartState extends State<MSXAssetLineChart> {
           isStrokeCapRound: true,
           dashArray: widget.isDashed ? [4, 3] : null,
           belowBarData: BarAreaData(show: false),
-          dotData: FlDotData(show: false),
+          dotData: const FlDotData(show: false),
         ),
       ],
-      lineTouchData: LineTouchData(enabled: false),
+      lineTouchData: const LineTouchData(enabled: false),
     );
   }
 
@@ -237,13 +236,13 @@ class MSX_AssetLineChartState extends State<MSXAssetLineChart> {
         isStrokeCapRound: true,
         dashArray: widget.isDashed ? [4, 3] : null,
         belowBarData: BarAreaData(show: false),
-        dotData: FlDotData(show: false),
+        dotData: const FlDotData(show: false),
       ),
       LineChartBarData(
         spots: widget.spots,
         isCurved: false,
         barWidth: 2,
-        dotData: FlDotData(show: false),
+        dotData: const FlDotData(show: false),
         belowBarData: BarAreaData(show: false),
         gradient: LinearGradient(
           colors: [widget.lineColor, Colors.transparent],
@@ -256,15 +255,15 @@ class MSX_AssetLineChartState extends State<MSXAssetLineChart> {
     ];
 
     return LineChartData(
-      gridData: FlGridData(show: false),
-      titlesData: FlTitlesData(show: false),
+      gridData: const FlGridData(show: false),
+      titlesData: const FlTitlesData(show: false),
       borderData: FlBorderData(show: false),
       minX: widget.spots.isNotEmpty ? widget.spots.first.x : 0,
       maxX: widget.spots.isNotEmpty ? widget.spots.last.x : 0,
       minY: widget.minY ?? (widget.spots.isNotEmpty ? _calculateMinY() : 0),
       maxY: widget.maxY ?? (widget.spots.isNotEmpty ? _calculateMaxY() : 0),
       lineBarsData: lineBarsData,
-      lineTouchData: LineTouchData(enabled: false),
+      lineTouchData: const LineTouchData(enabled: false),
     );
   }
 
@@ -429,7 +428,7 @@ class MSX_TouchIndicatorPainter extends CustomPainter {
 
 
     final linePaint = Paint()
-      ..color = Color(0xFF14AE69)
+      ..color = const Color(0xFF14AE69)
       ..strokeWidth = 1.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -476,7 +475,7 @@ class MSX_TouchIndicatorPainter extends CustomPainter {
 
     // 最后绘制圆点
     canvas.drawCircle(Offset(xPos, yPos), 4,
-        Paint()..color = Color(0xFF14AE69));
+        Paint()..color = const Color(0xFF14AE69));
 
   }
 

@@ -4,7 +4,6 @@
 
 
 
-import '../../../../../msx_common/msx_request/msx_http_request.dart';
 import '../msx_model/msx_asset_list_model.dart';
 import '../msx_model/msx_asset_position_list_model.dart';
 

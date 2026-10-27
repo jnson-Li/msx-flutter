@@ -3,8 +3,17 @@ import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_api_paths.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_symbol.dart';
 
 class MSXSpotRepository {
+  MSXSpotRepository({this.product = MSXSpotProduct.spot});
+
+  final MSXSpotProduct product;
+  MSXSpotApiPaths get _paths => MSXSpotApiPaths(product);
   final String _spotV4Market = '/ex/spot/market';
 
   final String _spotV4Account = '/ex/spot/account';
@@ -27,6 +36,7 @@ class MSXSpotRepository {
       final result = await MSXRequest().get(path: '$_spotV4Market/public/time');
       return result['serverTime'];
     } catch (e) {
+      logger.e(e);
     }
     return null;
   }
@@ -34,8 +44,8 @@ class MSXSpotRepository {
   /// 查询币种ticker
   Future<MSXTickerModel?> symbolTicker({required String symbol}) async {
     final result = await MSXRequest().get(
-        path: '$_spotV4Market/public/ticker/24h',
-        queryParameters: {'symbol': symbol});
+        path: _paths.ticker24h,
+        queryParameters: _paths.ticker24hQuery(symbol: symbol));
     MSXSpotTicker24h spotTicker24h = MSXSpotTicker24h.fromJson(result[0]);
     return spotTicker24h.toTickerModel();
   }
@@ -53,7 +63,9 @@ class MSXSpotRepository {
         path: '$_spotV4Market/public/trade/recent',
         queryParameters: {'symbol': symbol, 'limit': limit});
     if (result is List) {
-      return result.map((e) => MSXSpotTrade.fromJson(e, symbol: symbol)).toList();
+      return result
+          .map((e) => MSXSpotTrade.fromJson(e, symbol: symbol))
+          .toList();
     }
     return null;
   }
@@ -63,16 +75,80 @@ class MSXSpotRepository {
     return MSXSpotTickerCacheManager().get24HTickerFromCache();
   }
 
-  /// 24h统计行情
-  Future<List<MSXSpotTicker24h>?> ticker24h(
-      {String? symbol, List<String>? symbols}) async {
-    // final result = await MSXRequest().get(
-    //     path: '$_spotV4Market/public/ticker/24h',
-    //     queryParameters: {'symbol': symbol, 'symbols': symbols});
-    // if (result is List) {
-    //   return result.map((e) => MSXSpotTicker24h.fromJson(e)).toList();
-    // }
+  /// RWA 现货交易对配置和 ext_info。路径与现货交易对接口相同，只取当前 symbol。
+  Future<MSXRwaSpotSymbolSnapshot?> rwaSpotSymbol({required String symbol}) async {
+    final result = await MSXRequest().get(
+      path: '$_spotV4Market/public/symbol',
+      queryParameters: {
+        'symbol': symbol,
+        'assetType': msxRwaSpotAssetType,
+      },
+    );
+    return MSXRwaSpotSymbolSnapshot.parse(result, symbol);
+  }
+
+  /// RWA 现货交易时段。symbolId 来自交易对配置 id，响应里的 data 由请求层拆出。
+  Future<MSXRwaSpotSession?> rwaSpotSession({required int symbolId}) async {
+    final result = await MSXRequest().get(
+      path: msxRwaSpotSessionPath,
+      queryParameters: {'symbolId': symbolId},
+    );
+    return MSXRwaSpotSession.parse(
+      result,
+      receivedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  /// 24h统计行情。RWA 现货传 [assetType]=1，解析仍走现货 ticker。
+  Future<List<MSXSpotTicker24h>?> ticker24h({
+    String? symbol,
+    List<String>? symbols,
+    int? assetType,
+  }) async {
+    final result = await _ticker24hResult(
+      symbol: symbol,
+      symbols: symbols,
+      assetType: assetType,
+    );
+    if (result is List) {
+      return result.map((e) => MSXSpotTicker24h.fromJson(e)).toList();
+    }
     return null;
+  }
+
+  /// 24h 原始行情。RWA 列表自己套开盘价，不能走现货 ticker 模型里的开盘价缓存。
+  Future<List<Map<String, dynamic>>> ticker24hMaps({
+    String? symbol,
+    List<String>? symbols,
+    int? assetType,
+  }) async {
+    final result = await _ticker24hResult(
+      symbol: symbol,
+      symbols: symbols,
+      assetType: assetType,
+    );
+    if (result is! List) {
+      return [];
+    }
+    return [
+      for (final item in result)
+        if (item is Map) Map<String, dynamic>.from(item),
+    ];
+  }
+
+  Future<dynamic> _ticker24hResult({
+    String? symbol,
+    List<String>? symbols,
+    int? assetType,
+  }) {
+    return MSXRequest().get(
+      path: '$_spotV4Market/public/ticker/24h',
+      queryParameters: {
+        'symbol': symbol,
+        'symbols': symbols,
+        if (assetType != null) 'assetType': assetType,
+      },
+    );
   }
 
   /// k线数据
@@ -95,7 +171,8 @@ class MSXSpotRepository {
     });
     if (result is List) {
       return result
-          .map((e) => MSXSpotKline.fromJson(e, symbol: symbol, interval: interval))
+          .map((e) =>
+              MSXSpotKline.fromJson(e, symbol: symbol, interval: interval))
           .toList();
     }
     return null;
@@ -106,7 +183,9 @@ class MSXSpotRepository {
     final result = await MSXRequest().get(
         path: '$_spotV4Market/public/depth',
         queryParameters: {'symbol': symbol, 'limit': limit});
-    return result != null ? MSXSpotDepth.fromJson(result, symbol: symbol) : null;
+    return result != null
+        ? MSXSpotDepth.fromJson(result, symbol: symbol)
+        : null;
   }
 
   /// 深度信息
@@ -114,15 +193,19 @@ class MSXSpotRepository {
       {required String symbol, int? limit}) async {
     final result = await MSXRequest().get(
         path: _preDepth, queryParameters: {'symbol': symbol, 'limit': limit});
-    return result != null ? MSXSpotDepth.fromJson(result, symbol: symbol) : null;
+    return result != null
+        ? MSXSpotDepth.fromJson(result, symbol: symbol)
+        : null;
   }
 
   // MARK: - ACCOUNT
 
-  /// 收藏列表
-  Future<List<MSXSpotSymbolStar>?> getSymbolStar() async {
-    final result =
-        await MSXRequest().get(path: '$_spotV4Account/symbol-star/list');
+  /// 收藏列表。RWA 现货传 [assetType]=1，不传只返回币币收藏。
+  Future<List<MSXSpotSymbolStar>?> getSymbolStar({int? assetType}) async {
+    final result = await MSXRequest().get(
+      path: '$_spotV4Account/symbol-star/list',
+      queryParameters: assetType == null ? null : {'assetType': assetType},
+    );
     if (result is List) {
       return result.map((e) => MSXSpotSymbolStar(symbol: e)).toList();
     }
@@ -137,10 +220,25 @@ class MSXSpotRepository {
     return;
   }
 
-  /// 取消收藏
+  /// 取消收藏。单个取消不区分资产类型。
   Future<dynamic> deleteSymbolStar({required String symbol}) async {
-    await MSXRequest().delete(path: '$_spotV4Account/symbol-star/cancel/$symbol');
+    await MSXRequest()
+        .delete(path: '$_spotV4Account/symbol-star/cancel/$symbol');
     return;
+  }
+
+  /// 按完整列表覆盖收藏。RWA 现货必须传 [assetType]=1，否则只会改币币收藏。
+  Future<void> editSymbolStar({
+    required String symbols,
+    int? assetType,
+  }) async {
+    await MSXRequest().post(
+      path: '$_spotV4Account/symbol-star/edit',
+      data: {
+        'symbols': symbols,
+        if (assetType != null) 'assetType': assetType,
+      },
+    );
   }
 
   // MARK: - BALANCE
@@ -164,17 +262,21 @@ class MSXSpotRepository {
   }
 
   /// 概览和价格变化百分比
-  Future<MSXCurrencyOverview?> currencyOverview({required String currency}) async {
-    final result =
-        await MSXRequest().get(path: '/ex/price/public/currency/price/$currency');
+  Future<MSXCurrencyOverview?> currencyOverview(
+      {required String currency}) async {
+    final result = await MSXRequest()
+        .get(path: '/ex/price/public/currency/price/$currency');
     return result != null ? MSXCurrencyOverview.fromJson(result) : null;
   }
 
   // MARK: - 板块
 
-  /// 获取所有板块
-  Future<List<MSXPlateConfig>?> plate() async {
-    final result = await MSXRequest().get(path: '$_spotV4Market/public/plate');
+  /// 获取所有板块。RWA 现货传 [assetType]=1。
+  Future<List<MSXPlateConfig>?> plate({int? assetType}) async {
+    final result = await MSXRequest().get(
+      path: '$_spotV4Market/public/plate',
+      queryParameters: assetType == null ? null : {'assetType': assetType},
+    );
     if (result is List) {
       return result.map((e) => MSXPlateConfig.fromJson(e)).toList();
     }

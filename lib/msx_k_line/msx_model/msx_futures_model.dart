@@ -1,5 +1,7 @@
 import 'package:dartx/dartx.dart';
+import 'package:msx/main.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 import 'package:msx/msx_quota/msx_open_price/msx_open_price_manager.dart';
 import 'package:k_chart/entity/order_entity.dart';
 
@@ -24,11 +26,11 @@ class MSXFuturesTrade {
   MSXFuturesTrade({this.time, this.price, this.amount, this.type, this.symbol});
 
   MSXFuturesTrade.fromJson(Map<String, dynamic> json) {
-    symbol = json['s'];
-    time = json['t'];
-    price = json['p'];
-    amount = json['a'];
-    type = json['m'];
+    symbol = json['s']?.toString();
+    time = _futuresTickerMillis(json['t']);
+    price = json['p']?.toString();
+    amount = json['a']?.toString();
+    type = json['m']?.toString();
   }
 }
 
@@ -198,6 +200,15 @@ class MSXFuturesTicker {
   /// 时间戳
   int? timestamp;
 
+  /// ticker 原始开盘价。时区开盘价缓存不会改这个值。
+  String? rawOpen;
+
+  /// 交易时段，如 REGULAR、CLOSED。
+  String? marketSession;
+
+  /// 供应商事件时间。没有 et 时用 ticker 时间 t。
+  int? eventTime;
+
   MSXFuturesTicker(
       {this.symbol,
       this.timestamp,
@@ -212,7 +223,10 @@ class MSXFuturesTicker {
     changeRate = MSXOpenPriceManager().getFuturePriceChangeOrigin(symbol ?? '', close, changeRate);
   }
 
-  MSXFuturesTicker.fromJson(Map<String, dynamic> json) {
+  MSXFuturesTicker.fromJson(
+    Map<String, dynamic> json, {
+    bool applyOpenPrice = true,
+  }) {
     symbol = json['s'];
     timestamp = json['t'];
     low = json['l'];
@@ -220,10 +234,29 @@ class MSXFuturesTicker {
     close = json['c'];
     quantity = json['a'];
     volume = json['v'];
+    rawOpen = json['o']?.toString();
+    final session = json['ss']?.toString().trim() ?? '';
+    marketSession = session.isEmpty ? null : session;
+    eventTime = _futuresTickerMillis(json['et']) ?? _futuresTickerMillis(json['t']);
 
-    /// 开盘价和涨跌幅需要根据时区改变
-    open = MSXOpenPriceManager().getFutureOpenPrice(symbol ?? '', json['o']);
-    changeRate = MSXOpenPriceManager().getFuturePriceChangeOrigin(symbol ?? '', close, json['r']);
+    // RWA 合约只查自己的今开表。普通合约在允许改写时查普通今开表，否则保留 `r`。
+    final manager = MSXOpenPriceManager();
+    final rate24h = json['r']?.toString();
+    if (msxFuturesTickerUsesRwaOpenPrice(json)) {
+      open = manager.getRwaFutureOpenPrice(symbol ?? '', json['o']?.toString());
+      changeRate = manager.getRwaFuturePriceChangeOrigin(
+        symbol ?? '',
+        close,
+        rate24h,
+      );
+    } else if (applyOpenPrice) {
+      open = manager.getFutureOpenPrice(symbol ?? '', json['o']);
+      changeRate =
+          manager.getFuturePriceChangeOrigin(symbol ?? '', close, rate24h);
+    } else {
+      open = json['o']?.toString();
+      changeRate = rate24h;
+    }
   }
 
   Map<String, dynamic> toMap() {
@@ -239,6 +272,21 @@ class MSXFuturesTicker {
       't': timestamp,
     };
   }
+}
+
+int? _futuresTickerMillis(dynamic value) {
+  if (value == null) {
+    return null;
+  }
+  if (value is num) {
+    if (!value.isFinite) return null;
+    return value.toInt();
+  }
+  final text = value.toString().trim();
+  if (text.isEmpty || text == 'null') {
+    return null;
+  }
+  return int.tryParse(text);
 }
 
 enum MSXFuturesMarkIndexPriceType {
@@ -1186,20 +1234,25 @@ class MSXFuturesChartCurrentOrderEntity {
     required MSXKlineMarketType marketType,
   }) {
     final symbolM = MSXFuturesDataCenter.getSymbolModel(coinType: marketType, symbol: model.symbol);
-    BigInt zhang;
-    if (type == MSXFuturesEntrustTabType.limit) {
-      zhang = model.origQty.decimal.toBigInt() - model.executedQty.decimal.toBigInt();
-    } else {
-      zhang = model.origQty.decimal.toBigInt();
-    }
-    var amount = MSXFuturesDataCenter.zhangToShowAmounts(
+    // 后台数量均为张，剩余委托也先以 Decimal 相减，再按页面单位换算一次。
+    // 禁止把不足一张的原值当作币数量兜底；成本单位使用该笔订单杠杆。
+    final zhang = type == MSXFuturesEntrustTabType.limit
+        ? model.origQty.decimal - model.executedQty.decimal
+        : model.origQty.decimal;
+    final amountValue = MSXFuturesDataCenter.zhangDecimalToShowAmounts(
       coinType: marketType,
       symbolM: symbolM,
       zhang: zhang,
-      price: model.price.isEmpty ? null : model.price,
+      price: model.quantityDisplayPrice,
+      leverage: model.leverage,
     );
-    final precision = MSXFuturesDataCenter.getCountPrecision(coinType: marketType, symbolM: symbolM);
-    amount = amount.toDecimalString(scale: precision, mode: MSXRoundingMode.floor) ?? amount;
+    var precision = MSXFuturesDataCenter.getCountPrecision(coinType: marketType, symbolM: symbolM);
+    final unit = kGlobalRef.read(futuresStateProvider(type: marketType)).unitType;
+    if (unit == MSXUnitType.cont || unit == MSXUnitType.amount) {
+      final valueScale = Decimal.tryParse(amountValue)?.scale ?? 0;
+      if (valueScale > precision) precision = valueScale;
+    }
+    final amount = amountValue.quantityFormat(digits: precision);
 
     var entity = <CurrentOrderEntity>[];
     switch (type) {

@@ -25,7 +25,7 @@ class MSX_DraggableListViewState<T> extends State<MSXDraggableListView<T>> {
   @override
   Widget build(BuildContext context) {
     return ReorderableListView.builder(
-      physics: NeverScrollableScrollPhysics(),
+      physics: const NeverScrollableScrollPhysics(),
       itemCount: widget.items.length,
       onReorder: (oldIndex, newIndex) {
         setState(() => _draggingIndex = null);
@@ -128,17 +128,4 @@ class MSX_DragItemWrapperState extends State<MSX_DragItemWrapper> {
     );
   }
 
-  void _showItemMenu(BuildContext context, double top) {
-    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
-    final screenHeight = overlay.size.height;
-
-    showMenu(
-      context: context,
-      position: RelativeRect.fromLTRB(0, top, 0, screenHeight - top),
-      items: [
-        const PopupMenuItem(child: Text("编辑")),
-        const PopupMenuItem(child: Text("删除")),
-      ],
-    );
-  }
 }

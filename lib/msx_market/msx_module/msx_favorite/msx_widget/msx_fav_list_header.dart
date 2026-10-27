@@ -37,60 +37,63 @@ class MSX_FavListHeaderState extends State<MSXFavListHeader> {
       alignment: Alignment.centerLeft,
       child: Row(
         children: [
+          // 左侧名称 + 最新价右对齐，与列表项 Expanded 区域对齐
           Expanded(
-            child: Container(
-              alignment: Alignment.centerLeft,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  Flexible(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Container(
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
-                        SizedBox(height: MSXQuotaConstants.sortTitleH),
-                        _obtainTabItem(
-                          context,
-                          name: context.l10n().qutoa_symbol_name,
-                          type: 0,
-                        ),
+                        Flexible(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                  height: MSXQuotaConstants.sortTitleH),
+                              _obtainTabItem(
+                                context,
+                                name: context.l10n().qutoa_symbol_name,
+                                type: 0,
+                              ),
+                            ],
+                          ),
+                        ), //交易对
                       ],
                     ),
-                  ), //交易对
-                  const SizedBox(width: 2),
-                  Text('/', style: context.cvColors().textThird.s12W400),
-                  const SizedBox(width: 2),
-                  Flexible(
+                  ),
+                ),
+                // 最新价列：右对齐，与下方列表价格数据对齐
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
                     child: _obtainTabItem(
                       context,
-                      name: '${context.l10n().qutoa_vol_name}',
-                      type: 1,
+                      name: context.l10n().last_price,
+                      type: 2,
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+          // 间距与列表项中价格和涨跌幅按钮之间的间距一致（16px）
+          const SizedBox(width: 16),
+          // 涨跌幅列：固定宽度与列表涨跌幅按钮宽度一致（76px）
+          SizedBox(
+            width: 76,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: _obtainTabItem(
+                context,
+                name: context.l10n().futures_sliderSortViewChange,
+                type: 3,
+                hasExpand: true,
               ),
-            ),
-          ),
-          SizedBox(width: 25),
-          Container(
-            constraints: BoxConstraints(maxWidth: 90),
-            alignment: Alignment.centerRight,
-            child: _obtainTabItem(
-              context,
-              name: context.l10n().last_price,
-              type: 2,
-            ),
-          ),
-          SizedBox(width: 25),
-          Container(
-            constraints: BoxConstraints(maxWidth: 74),
-            alignment: Alignment.centerRight,
-            child: _obtainTabItem(
-              context,
-              name: context.l10n().futures_sliderSortViewChange,
-              type: 3,
-              hasExpand: true,
             ),
           ),
         ],
@@ -159,7 +162,7 @@ class MSX_FavListHeaderState extends State<MSXFavListHeader> {
         }
         widget.sortTypeCallback.call(quotaST);
       },
-      child: Container(
+      child: SizedBox(
         height: 32,
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -174,12 +177,10 @@ class MSX_FavListHeaderState extends State<MSXFavListHeader> {
               ),
             ),
             const SizedBox(width: 2),
-            Container(
-              child: SvgPicture.asset(
-                context.asset(imgPath),
-                width: 6,
-                height: 16,
-              ),
+            SvgPicture.asset(
+              context.asset(imgPath),
+              width: 6,
+              height: 16,
             )
           ],
         ),
@@ -190,7 +191,7 @@ class MSX_FavListHeaderState extends State<MSXFavListHeader> {
   Widget _obtainPopupBody() {
     return Container(
       height: 36,
-      padding: EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       alignment: Alignment.centerLeft,
       child: Row(
         children: [
@@ -199,12 +200,12 @@ class MSX_FavListHeaderState extends State<MSXFavListHeader> {
               alignment: Alignment.centerLeft,
               child: _obtainTabItem(
                 context,
-                name: context.l10n().qutoa_vol_name,
-                type: 1,
+                name: context.l10n().qutoa_symbol_name,
+                type: 0,
               ),
             ),
           ),
-          SizedBox(width: 25),
+          const SizedBox(width: 25),
           Expanded(
             child: Container(
               alignment: Alignment.centerRight,

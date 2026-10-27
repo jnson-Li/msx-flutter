@@ -1,7 +1,10 @@
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_rwa_contract_balance_refresh_event.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_transfer/msx_funding_transfer_rule.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/msx_transfer/msx_transfer_amount_model.dart';
-import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_apis/msx_transfer/msx_margin_symbol_model.dart';
@@ -193,6 +196,11 @@ class MSXTransferRepository {
 
   ///请求划转
   Future<int?> doTransfer(MSXTransferReq bean) async {
+    // 划转完成时只通知原登录会话；请求期间退出或切账号不能刷新另一账号。
+    final userManager = MSXUserInfoManager();
+    final session = userManager.isLogin() ? userManager.getUserInfo()?.token : null;
+    final involvesRwa = bean.from == MSXFundingTransferRule.rwaContractAccount ||
+        bean.to == MSXFundingTransferRule.rwaContractAccount;
     var params = {
       "bizId": bean.bizId,
       "from": bean.from,
@@ -205,6 +213,10 @@ class MSXTransferRepository {
       path: _doTransfer,
       data: params,
     );
+    if (involvesRwa && session != null && userManager.isLogin() &&
+        userManager.getUserInfo()?.token == session) {
+      eventBus.fire(const MSXRwaContractBalanceRefreshEvent());
+    }
     return result;
   }
 
@@ -229,6 +241,11 @@ class MSXTransferRepository {
         if (Global.channelConfigModel?.appConfig?.hideStock == false){
           return await getStockCoinSupportCoinList();
         }
+        return null;
+      case 'FUND':
+      case 'RWA_SPOT':
+      case 'FUTURES_RWA_U':
+        return <String?>['usdt'];
     }
     return null;
   }

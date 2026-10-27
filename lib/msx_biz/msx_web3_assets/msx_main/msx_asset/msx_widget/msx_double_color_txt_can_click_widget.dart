@@ -27,8 +27,8 @@ class MSXDoubleTextWithClickWidget extends StatelessWidget {
                     color: context.cvColors().textThird,
                     fontWeight: FontWeight.w400),
           ),
-          WidgetSpan(
-            child: const SizedBox(width: 5,)
+          const WidgetSpan(
+            child: SizedBox(width: 5,)
           ),
           WidgetSpan(
             alignment: PlaceholderAlignment.baseline,

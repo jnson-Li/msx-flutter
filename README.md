@@ -1,5 +1,11 @@
 # MSX
 
+## 工程文档
+
+新人请先阅读 [docs/README.md](docs/README.md)，其中包含本地运行、整体架构、业务模块、路由数据流、原生构建和排障说明。
+
+环境参数、Debug 与 DevTool 的优先级、切换清理和重启规则见 [DevTool 环境切换与数据清理](docs/DevTool环境切换与数据清理.md#启动参数与环境切换优先级)。
+
 
 
 ## Getting started
@@ -15,14 +21,15 @@ Already a pro? Just edit this README.md and make it your own. Want to make it ea
 
 ```
 cd existing_repo
-git remote add origin https://gitlab.jcwork.net/app/mxcm.git
+# 将占位符替换为团队提供的实际 MSX 仓库地址
+git remote add origin <MSX仓库地址>
 git branch -M main
 git push -uf origin main
 ```
 
 ## Integrate with your tools
 
-- [ ] [Set up project integrations](https://gitlab.jcwork.net/app/mxcm/-/settings/integrations)
+- [ ] 在当前 MSX GitLab 项目的 Settings → Integrations 中配置集成。
 
 ## Collaborate with your team
 
@@ -90,3 +97,15 @@ For open source projects, say how it is licensed.
 
 ## Project status
 If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+
+## Android本地打包上传fir
+1.打包
+fvm flutter build apk --release --flavor JuTest --dart-define=MSXEnv=develop --dart-define=ENABLE_DEVTOOL=false --target-platform=android-arm64
+2.上传
+bash scripts/upload_fir.sh build/app/outputs/flutter-apk/app-jutest-release.apk
+
+## IOS本地打包上传tf
+bundle exec fastlane beta netenv:develop
+
+## 本地打包之前执行项目专属的多语言生成脚本
+sh tool/ensure_l10n_generated.sh --force

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -57,7 +56,11 @@ class MSXAssetsLimitState extends State<MSXAssetsLimit> {
           const SizedBox(
             height: MSXUIConstants.px_16,
           ),
-          MSXCommonButton(context.l10n().home_deposit_now, height: MSXUIConstants.px_40, onTap: () {
+          MSXCommonButton(
+            context.l10n().home_deposit_now, 
+            height: MSXUIConstants.px_40,
+            borderRadius: 20, 
+            onTap: () {
             _trackDepositGuideClick(); // 充值引导点击埋点
             pushDepositDialog(context, type: '');
           })

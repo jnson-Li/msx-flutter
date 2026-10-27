@@ -84,7 +84,7 @@ class MSX_P2pQuickMessageEditPageState extends State<MSXP2pQuickMessageEditPage>
         ],
       ),
       body: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
         child: Column(
           children: [
             Expanded(

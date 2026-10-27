@@ -3,10 +3,8 @@ import 'dart:io';
 import 'package:easy_rich_text/easy_rich_text.dart';
 import 'package:flutter/gestures.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXP2pCommonProblemPage extends StatefulWidget {
@@ -24,7 +22,7 @@ class MSX_P2pCommonProblemPageState extends State<MSXP2pCommonProblemPage> {
       body: Column(
         children: [
           // _headerWidget(context),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_20,
           ),
           Expanded(
@@ -163,7 +161,7 @@ class MSX_FAQItemWidgetState extends State<MSX_FAQItemWidget> {
     }
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: MSXUIConstants.commonPageMargin),
+      padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.commonPageMargin),
       child: Column(
         children: [
           InkWell(
@@ -220,9 +218,9 @@ class MSX_FAQItemWidgetState extends State<MSX_FAQItemWidget> {
                                         //   MSXLoading.dismiss();
                                         //   if (value != null) {
                                         //     // pushToWebView(url: value);
-                                        //     final url = MSXZendeskHelper
+                                        //     final url = MSXHelpCenter
                                         //         .getZendeskPathUrlWith(
-                                        //             MSXZendeskHelper
+                                        //             MSXHelpCenter
                                         //                 .c2cMerchantCertification);
                                         //     pushToWebView(url: url);
                                         //   }
@@ -231,21 +229,21 @@ class MSX_FAQItemWidgetState extends State<MSX_FAQItemWidget> {
                                         //   logger.e(error.toString());
                                         // });
                                         final url =
-                                            MSXZendeskHelper.getZendeskPathUrlWith(
-                                                MSXZendeskHelper
+                                            MSXHelpCenter.getZendeskPathUrlWith(
+                                                MSXHelpCenter
                                                     .c2cMerchantCertification);
                                         pushToWebView(url: url);
                                         break;
                                       case 2:
                                         final url =
-                                            MSXZendeskHelper.getZendeskPathUrlWith(
-                                                MSXZendeskHelper.c2cTradingGuide);
+                                            MSXHelpCenter.getZendeskPathUrlWith(
+                                                MSXHelpCenter.c2cTradingGuide);
                                         pushToWebView(url: url);
                                         break;
                                       case 6:
                                         final url =
-                                            MSXZendeskHelper.getZendeskPathUrlWith(
-                                                MSXZendeskHelper
+                                            MSXHelpCenter.getZendeskPathUrlWith(
+                                                MSXHelpCenter
                                                     .kycCertificationGuide);
                                         pushToWebView(url: url);
                                         break;

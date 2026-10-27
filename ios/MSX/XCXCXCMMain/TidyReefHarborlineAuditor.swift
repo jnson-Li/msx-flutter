@@ -44,16 +44,16 @@ class TidyReefHarborlineAuditor: NSObject {
     static var onlineCode: String = "91"
     static var onlineCountryId: String = "219"
     static var userCode: String {
-        if mxcmUM.countryCode.isEmpty {
+        if msxUM.countryCode.isEmpty {
             return onlineCode
         }
-        return mxcmUM.countryCode
+        return msxUM.countryCode
     }
     static var userCountryId: String {
-        if mxcmUM.countryId.isEmpty {
+        if msxUM.countryId.isEmpty {
             return onlineCountryId
         }
-        return mxcmUM.countryId
+        return msxUM.countryId
     }
     
     // kyc
@@ -63,7 +63,7 @@ class TidyReefHarborlineAuditor: NSObject {
     convenience init(json: JSON) {
         self.init()
         self.id = json["id"].stringValue
-        switch mxcmUM.currentLanguage {
+        switch msxUM.currentLanguage {
         case .ChineseSimplified:
             self.name = json["name"].stringValue
         default:

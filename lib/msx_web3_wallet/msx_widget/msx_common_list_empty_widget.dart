@@ -35,7 +35,7 @@ class MSXCommonListEmptyWidget extends StatelessWidget {
           height: 12,
         ),
         Container(
-          padding: EdgeInsets.only(left: 20, right: 20),
+          padding: const EdgeInsets.only(left: 20, right: 20),
           child: Text(
             emptyContent ?? context.l10n().had_not_deal_content,
             textAlign: TextAlign.center,
@@ -52,7 +52,7 @@ class MSXCommonListEmptyWidget extends StatelessWidget {
   Widget lastWidget(){
     return InkWell(
       onTap: callback,
-      child: childWidget ?? SizedBox(),
+      child: childWidget ?? const SizedBox(),
     );
   }
 }

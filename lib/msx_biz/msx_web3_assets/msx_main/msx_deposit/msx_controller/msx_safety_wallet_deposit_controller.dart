@@ -3,7 +3,6 @@ import 'package:easy_debounce/easy_throttle.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_user_balance_repository.dart';
-import 'package:msx/msx_apis/msx_wallest/msx_wallets_repository.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';

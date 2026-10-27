@@ -149,7 +149,7 @@ class MSX_JuPayQrSettingReceivePageState extends State<MSXPayQrSettingReceivePag
                               '${_currentAsset?.currencyConfig?.displayName ?? _currentAsset?.currency?.toUpperCase() ?? ''}',
                               style: context.cvColors().textFirst.s14W500,
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text(
                               '${_currentAsset?.currencyConfig?.fullName ?? ''}',
                               style: context.cvColors().textThird.s12W400,

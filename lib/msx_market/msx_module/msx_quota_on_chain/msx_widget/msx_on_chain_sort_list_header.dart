@@ -86,7 +86,7 @@ class MSXOnChainSortListHeaderState extends State<MSXOnChainSortListHeader> {
         }
         widget.sortTypeCallback.call(quotaST);
       },
-      child: Container(
+      child: SizedBox(
         height: 16,
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -101,12 +101,10 @@ class MSXOnChainSortListHeaderState extends State<MSXOnChainSortListHeader> {
               ),
             ),
             const SizedBox(width: 2),
-            Container(
-              child: SvgPicture.asset(
-                context.asset(imgPath),
-                width: 6,
-                height: 16,
-              ),
+            SvgPicture.asset(
+              context.asset(imgPath),
+              width: 6,
+              height: 16,
             )
           ],
         ),
@@ -121,61 +119,65 @@ class MSXOnChainSortListHeaderState extends State<MSXOnChainSortListHeader> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
+          // 左侧名称 + 最新价右对齐，与列表项 Expanded 区域对齐
           Expanded(
-            child: Container(
-              alignment: Alignment.centerLeft,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  Flexible(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Container(
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
-                        SizedBox(height: MSXQuotaConstants.sortTitleH),
-                        _getTabItem(
-                          context,
-                          name: context.l10n().recharge_fast_coin_name,
-                          type: 0,
-                        ),
+                        Flexible(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                  height: MSXQuotaConstants.sortTitleH),
+                              _getTabItem(
+                                context,
+                                name:
+                                    context.l10n().recharge_fast_coin_name,
+                                type: 0,
+                              ),
+                            ],
+                          ),
+                        ), //交易对
                       ],
                     ),
-                  ), //交易对
-                  const SizedBox(width: 2),
-                  Text('/', style: context.cvColors().textThird.s12W400),
-                  const SizedBox(width: 2),
-                  Flexible(
+                  ),
+                ),
+                // 最新价列：右对齐，与下方列表价格数据对齐
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
                     child: _getTabItem(
                       context,
-                      name: '${context.l10n().qutoa_vol_name}',
-                      type: 1,
+                      name: context.l10n().last_price,
+                      type: 2,
                     ),
-                  ), // 成交额
-                ],
-              ),
+                  ),
+                ),
+              ],
             ),
           ),
+          // 间距与链上列表项中价格和涨跌幅按钮之间的间距一致（25px）
           const SizedBox(width: 25),
-          Container(
-            constraints: BoxConstraints(maxWidth: 90),
-            alignment: Alignment.centerRight,
-            child: _getTabItem(
-              context,
-              name: context.l10n().last_price,
-              type: 2,
-            ), // 最新价
-          ),
-          const SizedBox(width: 25),
-          Container(
-            constraints: BoxConstraints(maxWidth: 74),
-            alignment: Alignment.centerRight,
-            child: _getTabItem(
-              context,
-              name: context.l10n().futures_sliderSortViewChange,
-              type: 3,
-              hasExpand: true,
-            ), // 涨跌幅
+          // 涨跌幅列：固定宽度与链上列表涨跌幅按钮默认宽度一致（74px）
+          SizedBox(
+            width: 74,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: _getTabItem(
+                context,
+                name: context.l10n().futures_sliderSortViewChange,
+                type: 3,
+                hasExpand: true,
+              ),
+            ),
           ),
         ],
       ),
@@ -194,12 +196,12 @@ class MSXOnChainSortListHeaderState extends State<MSXOnChainSortListHeader> {
               alignment: Alignment.centerLeft,
               child: _getTabItem(
                 context,
-                name: context.l10n().qutoa_vol_name,
-                type: 1,
+                name: context.l10n().recharge_fast_coin_name,
+                type: 0,
               ),
             ),
           ),
-          SizedBox(width: 25),
+          const SizedBox(width: 25),
           Expanded(
             child: Container(
               alignment: Alignment.centerRight,
@@ -227,7 +229,7 @@ class MSXOnChainSortListHeaderState extends State<MSXOnChainSortListHeader> {
                   Flexible(
                     child: _getTabItem(
                       context,
-                      name: '${context.l10n().futures_sliderSortViewChange}',
+                      name: context.l10n().futures_sliderSortViewChange,
                       type: 3,
                     ),
                   )

@@ -1,15 +1,9 @@
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_security_center/msx_security_center_input_widget.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_web3_entry_button.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_web3_module/msx_select_create_wallet_type_dialog.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_web3_module/msx_vault_account_tool.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_home/msx_new/msx_dialog/msx_mode_selection_dialog.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_all_account_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_wallets_entry_controller.dart';
@@ -17,7 +11,6 @@ import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_web3_event.dart';
-import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_web3_entry_button_new.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_text_high_light.dart';
 
@@ -52,10 +45,10 @@ class MSX_Web3WalletsEntryPageState
       },
       child:Column(
         children: [
-          MSXWeb3SwitchButtonNew(fromWeb3: true),
+          const MSXWeb3SwitchButtonNew(fromWeb3: true),
           Center(
             child: Padding(
-              padding: EdgeInsets.only(top: 20, left: 40, right: 40),
+              padding: const EdgeInsets.only(top: 20, left: 40, right: 40),
               child:
                   Lottie.asset(MsximageAsset.assetJsonMsxWeb3EntryLogoLottieAnimation),
             ),
@@ -64,7 +57,7 @@ class MSX_Web3WalletsEntryPageState
             height: 40,
           ),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: MSXTextHighLight(
               text: context.l10n().web3_splash_text,
               keywords: ["Ju.com", "MSXWallet"],

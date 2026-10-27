@@ -181,7 +181,10 @@ enum MSXKlineInterval {
       case MSXKlineInterval.week1:
         return 60 * 60 * 24 * 7;
       case MSXKlineInterval.month1:
-        return 60 * 60 * 24 * 30;
+        // 月 K 线周期长度随自然月变化，不能固定按 30 天计算倒计时。
+        final now = DateTime.now();
+        final daysInCurrentMonth = DateTime(now.year, now.month + 1, 0).day;
+        return 60 * 60 * 24 * daysInCurrentMonth;
     }
   }
 
@@ -223,7 +226,22 @@ enum MSXKlineInterval {
       case MSXKlineInterval.week1:
         return date.add(Duration(minutes: 1 * 60 * 24 * 7 * index));
       case MSXKlineInterval.month1:
-        return date.add(Duration(minutes: 1 * 60 * 24 * 30 * index));
+        // 月 K 线按自然月计算，避免固定 30 天导致跨月时历史数据范围偏移。
+        final targetMonth = DateTime(date.year, date.month + index, 1);
+        final lastDayOfTargetMonth =
+            DateTime(targetMonth.year, targetMonth.month + 1, 0).day;
+        final targetDay =
+            date.day < lastDayOfTargetMonth ? date.day : lastDayOfTargetMonth;
+        return DateTime(
+          targetMonth.year,
+          targetMonth.month,
+          targetDay,
+          date.hour,
+          date.minute,
+          date.second,
+          date.millisecond,
+          date.microsecond,
+        );
     }
   }
 

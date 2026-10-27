@@ -206,7 +206,7 @@ class MSX_Web3ShowPrivateKeyPageState extends MSXWalletBaseState<
                                     context.cvColors().textFirst,
                                     BlendMode.srcIn),
                               ),
-                              SizedBox(height: 10),
+                              const SizedBox(height: 10),
                               Text(
                                 context
                                     .l10n()

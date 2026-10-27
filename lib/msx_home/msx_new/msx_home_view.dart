@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
@@ -88,6 +87,8 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
     // 延迟设置页面为可见状态
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateWebSocketPageState(true);
+      // 暂不在首页请求 ATT；保留调用方法，后续确定授权时机后再启用。
+      // MSXAdjustManager().requestTrackingAuthorizationIfNeeded();
       MSXLocalAuthManager().showLockView();
       // 检查应用版本更新
       try {
@@ -178,7 +179,6 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
           // 默认：刷新所有数据
           await controller.refreshAllCardsData(context);
       }
-    } catch (e) {
     } finally {
       _isRefreshing = false;
     }
@@ -265,12 +265,10 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
             backgroundColor: context.cvColors().whiteBlack,
             extendBodyBehindAppBar: !_isLogin,
             appBar: PreferredSize(
-                preferredSize: Size.fromHeight(kToolbarHeight),
+                preferredSize: const Size.fromHeight(kToolbarHeight),
                 child: MSXHomeNavigationBar(
                   bgOpacity: _appBarOpacity,
                   currentModeType: controller.currentModeType.value,
-                  unreadNoticeNum: controller.notificationCardController.unreadNum,
-                  imUnreadImNum: controller.notificationCardController.imUnreadNum,
                   onUser: () {
                     try {
                       // 头像点击埋点
@@ -278,7 +276,7 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
                         subTab: _getCurrentSubTab(),
                         objId: MSXHomeElementIds.avatar,
                       );
-                      context.push(MSXUserCenterRouters.userCenterPath);
+                      context.push(MSXUserCenterRouters.personalCenterPath);
                     } catch (e) {}
                   },
                   onChangedModel: () {
@@ -315,10 +313,10 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
               children: [
                 // 主要内容
                 Container(
-                  // 设置 SmartRefresher 背景色，与整体背景色保持一致
+                  // 列表没撑满时，按钮下方露出的底色和列表一致，避免再出现一块灰色。
                   color: isDark
-                      ? const Color(0xFF070708) // 黑夜模式
-                      : const Color(0xFFF7F7F7), // 白天模式
+                      ? const Color(0xFF000000)
+                      : const Color(0xFFFFFFFF),
                   child: SmartRefresher(
                     controller: _refreshController,
                     scrollController: _scrollController,

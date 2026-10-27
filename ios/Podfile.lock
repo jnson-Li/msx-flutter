@@ -1,0 +1,722 @@
+PODS:
+  - Adjust (5.0.1):
+    - Adjust/Adjust (= 5.0.1)
+  - Adjust/Adjust (5.0.1):
+    - AdjustSignature (~> 3.18)
+  - adjust_sdk (5.0.3):
+    - Adjust (= 5.0.1)
+    - Flutter
+  - AdjustSignature (3.67.0)
+  - app_installer (1.3.1):
+    - Flutter
+  - app_settings (5.1.1):
+    - Flutter
+  - AppAuth (1.7.6):
+    - AppAuth/Core (= 1.7.6)
+    - AppAuth/ExternalUserAgent (= 1.7.6)
+  - AppAuth/Core (1.7.6)
+  - AppAuth/ExternalUserAgent (1.7.6):
+    - AppAuth/Core
+  - background_downloader (0.0.1):
+    - Flutter
+  - BigInt (5.2.0)
+  - camera_avfoundation (0.0.1):
+    - Flutter
+  - connectivity_plus (0.0.1):
+    - Flutter
+  - device_info_plus (0.0.1):
+    - Flutter
+  - DeviceKit (5.8.0)
+  - DXRisk (1.0.0)
+  - Firebase/Analytics (10.9.0):
+    - Firebase/Core
+  - Firebase/Core (10.9.0):
+    - Firebase/CoreOnly
+    - FirebaseAnalytics (~> 10.9.0)
+  - Firebase/CoreOnly (10.9.0):
+    - FirebaseCore (= 10.9.0)
+  - Firebase/Crashlytics (10.9.0):
+    - Firebase/CoreOnly
+    - FirebaseCrashlytics (~> 10.9.0)
+  - Firebase/Performance (10.9.0):
+    - Firebase/CoreOnly
+    - FirebasePerformance (~> 10.9.0)
+  - firebase_analytics (10.4.1):
+    - Firebase/Analytics (= 10.9.0)
+    - firebase_core
+    - Flutter
+  - firebase_core (2.13.0):
+    - Firebase/CoreOnly (= 10.9.0)
+    - Flutter
+  - firebase_crashlytics (3.3.1):
+    - Firebase/Crashlytics (= 10.9.0)
+    - firebase_core
+    - Flutter
+  - firebase_performance (0.9.2-1):
+    - Firebase/Performance (= 10.9.0)
+    - firebase_core
+    - Flutter
+  - FirebaseABTesting (10.29.0):
+    - FirebaseCore (~> 10.0)
+  - FirebaseAnalytics (10.9.0):
+    - FirebaseAnalytics/AdIdSupport (= 10.9.0)
+    - FirebaseCore (~> 10.0)
+    - FirebaseInstallations (~> 10.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 7.11)
+    - GoogleUtilities/MethodSwizzler (~> 7.11)
+    - GoogleUtilities/Network (~> 7.11)
+    - "GoogleUtilities/NSData+zlib (~> 7.11)"
+    - nanopb (< 2.30910.0, >= 2.30908.0)
+  - FirebaseAnalytics/AdIdSupport (10.9.0):
+    - FirebaseCore (~> 10.0)
+    - FirebaseInstallations (~> 10.0)
+    - GoogleAppMeasurement (= 10.9.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 7.11)
+    - GoogleUtilities/MethodSwizzler (~> 7.11)
+    - GoogleUtilities/Network (~> 7.11)
+    - "GoogleUtilities/NSData+zlib (~> 7.11)"
+    - nanopb (< 2.30910.0, >= 2.30908.0)
+  - FirebaseCore (10.9.0):
+    - FirebaseCoreInternal (~> 10.0)
+    - GoogleUtilities/Environment (~> 7.8)
+    - GoogleUtilities/Logger (~> 7.8)
+  - FirebaseCoreExtension (10.29.0):
+    - FirebaseCore (~> 10.0)
+  - FirebaseCoreInternal (10.29.0):
+    - "GoogleUtilities/NSData+zlib (~> 7.8)"
+  - FirebaseCrashlytics (10.9.0):
+    - FirebaseCore (~> 10.5)
+    - FirebaseInstallations (~> 10.0)
+    - FirebaseSessions (~> 10.5)
+    - GoogleDataTransport (~> 9.2)
+    - GoogleUtilities/Environment (~> 7.8)
+    - nanopb (< 2.30910.0, >= 2.30908.0)
+    - PromisesObjC (~> 2.1)
+  - FirebaseInstallations (10.29.0):
+    - FirebaseCore (~> 10.0)
+    - GoogleUtilities/Environment (~> 7.8)
+    - GoogleUtilities/UserDefaults (~> 7.8)
+    - PromisesObjC (~> 2.1)
+  - FirebasePerformance (10.9.0):
+    - FirebaseCore (~> 10.5)
+    - FirebaseInstallations (~> 10.0)
+    - FirebaseRemoteConfig (~> 10.0)
+    - FirebaseSessions (~> 10.5)
+    - GoogleDataTransport (~> 9.2)
+    - GoogleUtilities/Environment (~> 7.8)
+    - GoogleUtilities/ISASwizzler (~> 7.8)
+    - GoogleUtilities/MethodSwizzler (~> 7.8)
+    - nanopb (< 2.30910.0, >= 2.30908.0)
+  - FirebaseRemoteConfig (10.29.0):
+    - FirebaseABTesting (~> 10.0)
+    - FirebaseCore (~> 10.0)
+    - FirebaseInstallations (~> 10.0)
+    - FirebaseRemoteConfigInterop (~> 10.23)
+    - FirebaseSharedSwift (~> 10.0)
+    - GoogleUtilities/Environment (~> 7.8)
+    - "GoogleUtilities/NSData+zlib (~> 7.8)"
+  - FirebaseRemoteConfigInterop (10.29.0)
+  - FirebaseSessions (10.29.0):
+    - FirebaseCore (~> 10.5)
+    - FirebaseCoreExtension (~> 10.0)
+    - FirebaseInstallations (~> 10.0)
+    - GoogleDataTransport (~> 9.2)
+    - GoogleUtilities/Environment (~> 7.13)
+    - GoogleUtilities/UserDefaults (~> 7.13)
+    - nanopb (< 2.30911.0, >= 2.30908.0)
+    - PromisesSwift (~> 2.1)
+  - FirebaseSharedSwift (10.29.0)
+  - Flutter (1.0.0)
+  - flutter_archive (0.0.1):
+    - Flutter
+    - ZIPFoundation (= 0.9.19)
+  - flutter_idensic_mobile_sdk_plugin (1.45.1):
+    - Flutter
+    - IdensicMobileSDK (= 1.45.1)
+    - IdensicMobileSDK/VideoIdent (= 1.45.1)
+  - flutter_inappwebview_ios (0.0.1):
+    - Flutter
+    - flutter_inappwebview_ios/Core (= 0.0.1)
+    - OrderedSet (~> 6.0.3)
+  - flutter_inappwebview_ios/Core (0.0.1):
+    - Flutter
+    - OrderedSet (~> 6.0.3)
+  - flutter_keyboard_visibility (0.0.1):
+    - Flutter
+  - flutter_pdfview (1.0.2):
+    - Flutter
+  - flutter_secure_storage (6.0.0):
+    - Flutter
+  - fvp (0.35.2):
+    - Flutter
+    - FlutterMacOS
+    - mdk (~> 0.35.1)
+  - google_sign_in_ios (0.0.1):
+    - AppAuth (>= 1.7.4)
+    - Flutter
+    - FlutterMacOS
+    - GoogleSignIn (~> 7.1)
+    - GTMSessionFetcher (>= 3.4.0)
+  - GoogleAppMeasurement (10.9.0):
+    - GoogleAppMeasurement/AdIdSupport (= 10.9.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 7.11)
+    - GoogleUtilities/MethodSwizzler (~> 7.11)
+    - GoogleUtilities/Network (~> 7.11)
+    - "GoogleUtilities/NSData+zlib (~> 7.11)"
+    - nanopb (< 2.30910.0, >= 2.30908.0)
+  - GoogleAppMeasurement/AdIdSupport (10.9.0):
+    - GoogleAppMeasurement/WithoutAdIdSupport (= 10.9.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 7.11)
+    - GoogleUtilities/MethodSwizzler (~> 7.11)
+    - GoogleUtilities/Network (~> 7.11)
+    - "GoogleUtilities/NSData+zlib (~> 7.11)"
+    - nanopb (< 2.30910.0, >= 2.30908.0)
+  - GoogleAppMeasurement/WithoutAdIdSupport (10.9.0):
+    - GoogleUtilities/AppDelegateSwizzler (~> 7.11)
+    - GoogleUtilities/MethodSwizzler (~> 7.11)
+    - GoogleUtilities/Network (~> 7.11)
+    - "GoogleUtilities/NSData+zlib (~> 7.11)"
+    - nanopb (< 2.30910.0, >= 2.30908.0)
+  - GoogleDataTransport (9.4.1):
+    - GoogleUtilities/Environment (~> 7.7)
+    - nanopb (< 2.30911.0, >= 2.30908.0)
+    - PromisesObjC (< 3.0, >= 1.2)
+  - GoogleSignIn (7.1.0):
+    - AppAuth (< 2.0, >= 1.7.3)
+    - GTMAppAuth (< 5.0, >= 4.1.1)
+    - GTMSessionFetcher/Core (~> 3.3)
+  - GoogleUtilities/AppDelegateSwizzler (7.13.3):
+    - GoogleUtilities/Environment
+    - GoogleUtilities/Logger
+    - GoogleUtilities/Network
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/Environment (7.13.3):
+    - GoogleUtilities/Privacy
+    - PromisesObjC (< 3.0, >= 1.2)
+  - GoogleUtilities/ISASwizzler (7.13.3):
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/Logger (7.13.3):
+    - GoogleUtilities/Environment
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/MethodSwizzler (7.13.3):
+    - GoogleUtilities/Logger
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/Network (7.13.3):
+    - GoogleUtilities/Logger
+    - "GoogleUtilities/NSData+zlib"
+    - GoogleUtilities/Privacy
+    - GoogleUtilities/Reachability
+  - "GoogleUtilities/NSData+zlib (7.13.3)":
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/Privacy (7.13.3)
+  - GoogleUtilities/Reachability (7.13.3):
+    - GoogleUtilities/Logger
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/UserDefaults (7.13.3):
+    - GoogleUtilities/Logger
+    - GoogleUtilities/Privacy
+  - gt4_flutter_plugin (0.0.2):
+    - Flutter
+    - gt4_flutter_plugin/Vendor (= 0.0.2)
+  - gt4_flutter_plugin/Vendor (0.0.2):
+    - Flutter
+  - GTMAppAuth (4.1.1):
+    - AppAuth/Core (~> 1.7)
+    - GTMSessionFetcher/Core (< 4.0, >= 3.3)
+  - GTMSessionFetcher (3.5.0):
+    - GTMSessionFetcher/Full (= 3.5.0)
+  - GTMSessionFetcher/Core (3.5.0)
+  - GTMSessionFetcher/Full (3.5.0):
+    - GTMSessionFetcher/Core
+  - http_proxy (0.0.1):
+    - Flutter
+  - IdensicMobileSDK (1.45.1):
+    - IdensicMobileSDK/Default (= 1.45.1)
+  - IdensicMobileSDK/Core (1.45.1)
+  - IdensicMobileSDK/Default (1.45.1):
+    - IdensicMobileSDK/Core
+  - IdensicMobileSDK/VideoIdent (1.45.1):
+    - IdensicMobileSDK/VideoIdent-latest
+  - IdensicMobileSDK/VideoIdent-latest (1.45.1):
+    - IdensicMobileSDK/Core
+    - TwilioVideo (>= 5.8.2)
+  - image_cropper (0.0.4):
+    - Flutter
+    - TOCropViewController (~> 2.7.4)
+  - image_picker_ios (0.0.1):
+    - Flutter
+  - Intercom (19.8.4)
+  - intercom_flutter (9.0.0):
+    - Flutter
+    - Intercom (= 19.8.4)
+  - libwebp (1.6.0):
+    - libwebp/demux (= 1.6.0)
+    - libwebp/mux (= 1.6.0)
+    - libwebp/sharpyuv (= 1.6.0)
+    - libwebp/webp (= 1.6.0)
+  - libwebp/demux (1.6.0):
+    - libwebp/webp
+  - libwebp/mux (1.6.0):
+    - libwebp/demux
+  - libwebp/sharpyuv (1.6.0)
+  - libwebp/webp (1.6.0):
+    - libwebp/sharpyuv
+  - local_auth_darwin (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - mdk (0.35.1)
+  - MMKV (1.3.17):
+    - MMKVCore (~> 1.3.17)
+  - mmkv_ios (1.0.10):
+    - Flutter
+    - MMKV (< 2.0, >= 1.3.17)
+  - MMKVCore (1.3.17)
+  - mobile_scanner (7.0.0):
+    - Flutter
+    - FlutterMacOS
+  - MTPush (5.4.1)
+  - nanopb (2.30909.1):
+    - nanopb/decode (= 2.30909.1)
+    - nanopb/encode (= 2.30909.1)
+  - nanopb/decode (2.30909.1)
+  - nanopb/encode (2.30909.1)
+  - OrderedSet (6.0.3)
+  - package_info_plus (0.4.5):
+    - Flutter
+  - path_provider_foundation (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - permission_handler_apple (9.4.8):
+    - Flutter
+  - PKHUD (5.3.0)
+  - PromisesObjC (2.4.1)
+  - PromisesSwift (2.4.1):
+    - PromisesObjC (= 2.4.1)
+  - rate_my_app (2.3.2):
+    - Flutter
+    - FlutterMacOS
+  - rive_native (0.0.1):
+    - Flutter
+  - saver_gallery (0.0.1):
+    - Flutter
+  - screen_brightness_ios (2.1.3):
+    - Flutter
+  - screen_capture_event (0.0.1):
+    - Flutter
+  - sensors_analytics_flutter_plugin (4.2.3):
+    - Flutter
+    - SensorsAnalyticsSDK (>= 4.9.0)
+  - SensorsAnalyticsSDK (5.0.10):
+    - SensorsAnalyticsSDK/Core (= 5.0.10)
+  - SensorsAnalyticsSDK/Core (5.0.10)
+  - share_plus (0.0.1):
+    - Flutter
+  - shared_preferences_foundation (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - sign_in_with_apple (0.0.1):
+    - Flutter
+  - smart_auth (0.0.1):
+    - Flutter
+  - sqflite_darwin (0.0.4):
+    - Flutter
+    - FlutterMacOS
+  - SwiftKeychainWrapper (4.0.1)
+  - SwiftyJSON (4.3.0)
+  - TOCropViewController (2.7.4)
+  - TrustWalletCore (4.3.6):
+    - TrustWalletCore/Core (= 4.3.6)
+  - TrustWalletCore/Core (4.3.6):
+    - TrustWalletCore/Types
+  - TrustWalletCore/Types (4.3.6):
+    - WalletCoreSwiftProtobuf
+  - TwilioVideo (5.11.3)
+  - url_launcher_ios (0.0.1):
+    - Flutter
+  - URLNavigator (2.5.1)
+  - video_player_avfoundation (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - video_thumbnail (0.0.1):
+    - Flutter
+    - libwebp
+  - wakelock_plus (0.0.1):
+    - Flutter
+  - wallet_core (0.0.1):
+    - BigInt (= 5.2.0)
+    - Flutter
+    - TrustWalletCore (= 4.3.6)
+  - WalletCoreSwiftProtobuf (1.29.0)
+  - webview_flutter_wkwebview (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - Zendesk (3.2.1):
+    - ZendeskSDKConversationKit (~> 6.1.1)
+    - ZendeskSDKCoreUtilities (~> 2.4.0)
+  - zendesk_messaging (2.24.0):
+    - Flutter
+    - ZendeskSDKMessaging (= 2.24.0)
+  - ZendeskSDKConversationKit (6.1.1):
+    - ZendeskSDKCoreUtilities (~> 2.4.0)
+    - ZendeskSDKFayeClient (~> 1.9.0)
+    - ZendeskSDKHTTPClient (~> 0.16.1)
+    - ZendeskSDKStorage (~> 1.1.0)
+  - ZendeskSDKCoreUtilities (2.4.0)
+  - ZendeskSDKFayeClient (1.9.0):
+    - ZendeskSDKLogger (~> 0.10.0)
+    - ZendeskSDKSocketClient (~> 1.8.0)
+  - ZendeskSDKGuideKit (1.1.1):
+    - ZendeskSDKCoreUtilities (~> 2.4.0)
+    - ZendeskSDKHTTPClient (~> 0.16.1)
+    - ZendeskSDKLogger (~> 0.10.0)
+    - ZendeskSDKStorage (~> 1.1.0)
+  - ZendeskSDKHTTPClient (0.16.1):
+    - ZendeskSDKLogger (~> 0.10.0)
+  - ZendeskSDKLogger (0.10.0)
+  - ZendeskSDKMessaging (2.24.0):
+    - Zendesk (~> 3.2.0)
+    - ZendeskSDKConversationKit (~> 6.1.0)
+    - ZendeskSDKCoreUtilities (~> 2.4.0)
+    - ZendeskSDKGuideKit (~> 1.1.0)
+    - ZendeskSDKUIComponents (~> 9.2.0)
+  - ZendeskSDKSocketClient (1.8.0):
+    - ZendeskSDKLogger (~> 0.10.0)
+  - ZendeskSDKStorage (1.1.0):
+    - ZendeskSDKLogger (~> 0.10.0)
+  - ZendeskSDKUIComponents (9.2.0):
+    - ZendeskSDKCoreUtilities (~> 2.4.0)
+  - ZIPFoundation (0.9.19)
+
+DEPENDENCIES:
+  - adjust_sdk (from `.symlinks/plugins/adjust_sdk/ios`)
+  - app_installer (from `.symlinks/plugins/app_installer/ios`)
+  - app_settings (from `.symlinks/plugins/app_settings/ios`)
+  - background_downloader (from `.symlinks/plugins/background_downloader/ios`)
+  - camera_avfoundation (from `.symlinks/plugins/camera_avfoundation/ios`)
+  - connectivity_plus (from `.symlinks/plugins/connectivity_plus/ios`)
+  - device_info_plus (from `.symlinks/plugins/device_info_plus/ios`)
+  - DeviceKit (= 5.8.0)
+  - DXRisk (from `MSX/DXRisk`)
+  - firebase_analytics (from `.symlinks/plugins/firebase_analytics/ios`)
+  - firebase_core (from `.symlinks/plugins/firebase_core/ios`)
+  - firebase_crashlytics (from `.symlinks/plugins/firebase_crashlytics/ios`)
+  - firebase_performance (from `.symlinks/plugins/firebase_performance/ios`)
+  - Flutter (from `Flutter`)
+  - flutter_archive (from `.symlinks/plugins/flutter_archive/ios`)
+  - flutter_idensic_mobile_sdk_plugin (from `.symlinks/plugins/flutter_idensic_mobile_sdk_plugin/ios`)
+  - flutter_inappwebview_ios (from `.symlinks/plugins/flutter_inappwebview_ios/ios`)
+  - flutter_keyboard_visibility (from `.symlinks/plugins/flutter_keyboard_visibility/ios`)
+  - flutter_pdfview (from `.symlinks/plugins/flutter_pdfview/ios`)
+  - flutter_secure_storage (from `.symlinks/plugins/flutter_secure_storage/ios`)
+  - fvp (from `.symlinks/plugins/fvp/darwin`)
+  - google_sign_in_ios (from `.symlinks/plugins/google_sign_in_ios/darwin`)
+  - gt4_flutter_plugin (from `.symlinks/plugins/gt4_flutter_plugin/ios`)
+  - http_proxy (from `.symlinks/plugins/http_proxy/ios`)
+  - image_cropper (from `.symlinks/plugins/image_cropper/ios`)
+  - image_picker_ios (from `.symlinks/plugins/image_picker_ios/ios`)
+  - intercom_flutter (from `.symlinks/plugins/intercom_flutter/ios`)
+  - local_auth_darwin (from `.symlinks/plugins/local_auth_darwin/darwin`)
+  - mmkv_ios (from `.symlinks/plugins/mmkv_ios/ios`)
+  - mobile_scanner (from `.symlinks/plugins/mobile_scanner/darwin`)
+  - MTPush (= 5.4.1)
+  - OrderedSet (= 6.0.3)
+  - package_info_plus (from `.symlinks/plugins/package_info_plus/ios`)
+  - path_provider_foundation (from `.symlinks/plugins/path_provider_foundation/darwin`)
+  - permission_handler_apple (from `.symlinks/plugins/permission_handler_apple/ios`)
+  - PKHUD (= 5.3.0)
+  - rate_my_app (from `.symlinks/plugins/rate_my_app/darwin`)
+  - rive_native (from `.symlinks/plugins/rive_native/ios`)
+  - saver_gallery (from `.symlinks/plugins/saver_gallery/ios`)
+  - screen_brightness_ios (from `.symlinks/plugins/screen_brightness_ios/ios`)
+  - screen_capture_event (from `.symlinks/plugins/screen_capture_event/ios`)
+  - sensors_analytics_flutter_plugin (from `.symlinks/plugins/sensors_analytics_flutter_plugin/ios`)
+  - SensorsAnalyticsSDK (= 5.0.10)
+  - share_plus (from `.symlinks/plugins/share_plus/ios`)
+  - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
+  - sign_in_with_apple (from `.symlinks/plugins/sign_in_with_apple/ios`)
+  - smart_auth (from `.symlinks/plugins/smart_auth/ios`)
+  - sqflite_darwin (from `.symlinks/plugins/sqflite_darwin/darwin`)
+  - SwiftKeychainWrapper (= 4.0.1)
+  - SwiftyJSON (= 4.3.0)
+  - url_launcher_ios (from `.symlinks/plugins/url_launcher_ios/ios`)
+  - URLNavigator (= 2.5.1)
+  - video_player_avfoundation (from `.symlinks/plugins/video_player_avfoundation/darwin`)
+  - video_thumbnail (from `.symlinks/plugins/video_thumbnail/ios`)
+  - wakelock_plus (from `.symlinks/plugins/wakelock_plus/ios`)
+  - wallet_core (from `.symlinks/plugins/wallet_core/ios`)
+  - webview_flutter_wkwebview (from `.symlinks/plugins/webview_flutter_wkwebview/darwin`)
+  - zendesk_messaging (from `.symlinks/plugins/zendesk_messaging/ios`)
+
+SPEC REPOS:
+  https://github.com/CocoaPods/Specs.git:
+    - Adjust
+    - AdjustSignature
+    - AppAuth
+    - BigInt
+    - DeviceKit
+    - Firebase
+    - FirebaseABTesting
+    - FirebaseAnalytics
+    - FirebaseCore
+    - FirebaseCoreExtension
+    - FirebaseCoreInternal
+    - FirebaseCrashlytics
+    - FirebaseInstallations
+    - FirebasePerformance
+    - FirebaseRemoteConfig
+    - FirebaseRemoteConfigInterop
+    - FirebaseSessions
+    - FirebaseSharedSwift
+    - GoogleAppMeasurement
+    - GoogleDataTransport
+    - GoogleSignIn
+    - GoogleUtilities
+    - GTMAppAuth
+    - GTMSessionFetcher
+    - Intercom
+    - libwebp
+    - mdk
+    - MMKV
+    - MMKVCore
+    - MTPush
+    - nanopb
+    - OrderedSet
+    - PKHUD
+    - PromisesObjC
+    - PromisesSwift
+    - SensorsAnalyticsSDK
+    - SwiftKeychainWrapper
+    - SwiftyJSON
+    - TOCropViewController
+    - TrustWalletCore
+    - TwilioVideo
+    - URLNavigator
+    - WalletCoreSwiftProtobuf
+    - Zendesk
+    - ZendeskSDKConversationKit
+    - ZendeskSDKCoreUtilities
+    - ZendeskSDKFayeClient
+    - ZendeskSDKGuideKit
+    - ZendeskSDKHTTPClient
+    - ZendeskSDKLogger
+    - ZendeskSDKMessaging
+    - ZendeskSDKSocketClient
+    - ZendeskSDKStorage
+    - ZendeskSDKUIComponents
+    - ZIPFoundation
+  https://github.com/SumSubstance/Specs.git:
+    - IdensicMobileSDK
+
+EXTERNAL SOURCES:
+  adjust_sdk:
+    :path: ".symlinks/plugins/adjust_sdk/ios"
+  app_installer:
+    :path: ".symlinks/plugins/app_installer/ios"
+  app_settings:
+    :path: ".symlinks/plugins/app_settings/ios"
+  background_downloader:
+    :path: ".symlinks/plugins/background_downloader/ios"
+  camera_avfoundation:
+    :path: ".symlinks/plugins/camera_avfoundation/ios"
+  connectivity_plus:
+    :path: ".symlinks/plugins/connectivity_plus/ios"
+  device_info_plus:
+    :path: ".symlinks/plugins/device_info_plus/ios"
+  DXRisk:
+    :path: MSX/DXRisk
+  firebase_analytics:
+    :path: ".symlinks/plugins/firebase_analytics/ios"
+  firebase_core:
+    :path: ".symlinks/plugins/firebase_core/ios"
+  firebase_crashlytics:
+    :path: ".symlinks/plugins/firebase_crashlytics/ios"
+  firebase_performance:
+    :path: ".symlinks/plugins/firebase_performance/ios"
+  Flutter:
+    :path: Flutter
+  flutter_archive:
+    :path: ".symlinks/plugins/flutter_archive/ios"
+  flutter_idensic_mobile_sdk_plugin:
+    :path: ".symlinks/plugins/flutter_idensic_mobile_sdk_plugin/ios"
+  flutter_inappwebview_ios:
+    :path: ".symlinks/plugins/flutter_inappwebview_ios/ios"
+  flutter_keyboard_visibility:
+    :path: ".symlinks/plugins/flutter_keyboard_visibility/ios"
+  flutter_pdfview:
+    :path: ".symlinks/plugins/flutter_pdfview/ios"
+  flutter_secure_storage:
+    :path: ".symlinks/plugins/flutter_secure_storage/ios"
+  fvp:
+    :path: ".symlinks/plugins/fvp/darwin"
+  google_sign_in_ios:
+    :path: ".symlinks/plugins/google_sign_in_ios/darwin"
+  gt4_flutter_plugin:
+    :path: ".symlinks/plugins/gt4_flutter_plugin/ios"
+  http_proxy:
+    :path: ".symlinks/plugins/http_proxy/ios"
+  image_cropper:
+    :path: ".symlinks/plugins/image_cropper/ios"
+  image_picker_ios:
+    :path: ".symlinks/plugins/image_picker_ios/ios"
+  intercom_flutter:
+    :path: ".symlinks/plugins/intercom_flutter/ios"
+  local_auth_darwin:
+    :path: ".symlinks/plugins/local_auth_darwin/darwin"
+  mmkv_ios:
+    :path: ".symlinks/plugins/mmkv_ios/ios"
+  mobile_scanner:
+    :path: ".symlinks/plugins/mobile_scanner/darwin"
+  package_info_plus:
+    :path: ".symlinks/plugins/package_info_plus/ios"
+  path_provider_foundation:
+    :path: ".symlinks/plugins/path_provider_foundation/darwin"
+  permission_handler_apple:
+    :path: ".symlinks/plugins/permission_handler_apple/ios"
+  rate_my_app:
+    :path: ".symlinks/plugins/rate_my_app/darwin"
+  rive_native:
+    :path: ".symlinks/plugins/rive_native/ios"
+  saver_gallery:
+    :path: ".symlinks/plugins/saver_gallery/ios"
+  screen_brightness_ios:
+    :path: ".symlinks/plugins/screen_brightness_ios/ios"
+  screen_capture_event:
+    :path: ".symlinks/plugins/screen_capture_event/ios"
+  sensors_analytics_flutter_plugin:
+    :path: ".symlinks/plugins/sensors_analytics_flutter_plugin/ios"
+  share_plus:
+    :path: ".symlinks/plugins/share_plus/ios"
+  shared_preferences_foundation:
+    :path: ".symlinks/plugins/shared_preferences_foundation/darwin"
+  sign_in_with_apple:
+    :path: ".symlinks/plugins/sign_in_with_apple/ios"
+  smart_auth:
+    :path: ".symlinks/plugins/smart_auth/ios"
+  sqflite_darwin:
+    :path: ".symlinks/plugins/sqflite_darwin/darwin"
+  url_launcher_ios:
+    :path: ".symlinks/plugins/url_launcher_ios/ios"
+  video_player_avfoundation:
+    :path: ".symlinks/plugins/video_player_avfoundation/darwin"
+  video_thumbnail:
+    :path: ".symlinks/plugins/video_thumbnail/ios"
+  wakelock_plus:
+    :path: ".symlinks/plugins/wakelock_plus/ios"
+  wallet_core:
+    :path: ".symlinks/plugins/wallet_core/ios"
+  webview_flutter_wkwebview:
+    :path: ".symlinks/plugins/webview_flutter_wkwebview/darwin"
+  zendesk_messaging:
+    :path: ".symlinks/plugins/zendesk_messaging/ios"
+
+SPEC CHECKSUMS:
+  Adjust: f27daaa40d0df5550b89dd428cd8545d812e1f6d
+  adjust_sdk: 2141d5419ea56e7883ba7ce530419dbb4c9a0470
+  AdjustSignature: 9498705a4ac67b719e31828be4d74fbb8656950c
+  app_installer: 33dc04135cd44cbeadf243d332a717b2bc761a6c
+  app_settings: 58017cd26b604ae98c3e65acbdd8ba173703cc82
+  AppAuth: d4f13a8fe0baf391b2108511793e4b479691fb73
+  background_downloader: 6f55e5548875be2ad4bb91b542558b5be22f339a
+  BigInt: f668a80089607f521586bbe29513d708491ef2f7
+  camera_avfoundation: 281867ff09f1da66f031a184ecfbc6f2e625c9f5
+  connectivity_plus: 2a701ffec2c0ae28a48cf7540e279787e77c447d
+  device_info_plus: c6fb39579d0f423935b0c9ce7ee2f44b71b9fce6
+  DeviceKit: 57636054c827d171a22baa3fd320b65a70f3fda7
+  DXRisk: 45cc2b598eae4a705941061a14a1bc079a491087
+  Firebase: bd152f0f3d278c4060c5c71359db08ebcfd5a3e2
+  firebase_analytics: 24c9089f960ea2255654488d219cb15a913adf8e
+  firebase_core: fc68c0f9eec4e800b9418deff14a7e0a504016f3
+  firebase_crashlytics: 6c82b5f80f225b2429ebc5fdadde5b7e7735ed4e
+  firebase_performance: 516fbfa3ace3c84add028be727ff08f15d8a3502
+  FirebaseABTesting: d87f56707159bae64e269757a6e963d490f2eebe
+  FirebaseAnalytics: 5ea0db4893825e7b0149d575352cd838236313dc
+  FirebaseCore: b68d3616526ec02e4d155166bbafb8eca64af557
+  FirebaseCoreExtension: 705ca5b14bf71d2564a0ddc677df1fc86ffa600f
+  FirebaseCoreInternal: df84dd300b561c27d5571684f389bf60b0a5c934
+  FirebaseCrashlytics: b60329455285aff853e54139d8ddbfe1e5f2b9f9
+  FirebaseInstallations: 913cf60d0400ebd5d6b63a28b290372ab44590dd
+  FirebasePerformance: eee2f5da94fd7e5d15487649f8fe10a90c87c174
+  FirebaseRemoteConfig: 48ef3f243742a8d72422ccfc9f986e19d7de53fd
+  FirebaseRemoteConfigInterop: 6efda51fb5e2f15b16585197e26eaa09574e8a4d
+  FirebaseSessions: dbd14adac65ce996228652c1fc3a3f576bdf3ecc
+  FirebaseSharedSwift: 20530f495084b8d840f78a100d8c5ee613375f6e
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  flutter_archive: cb3e0219e555897ba4b36f166baa1eca394890b9
+  flutter_idensic_mobile_sdk_plugin: c657773e13f9771a61dfbee3bd585c2b6141b884
+  flutter_inappwebview_ios: 6f63631e2c62a7c350263b13fa5427aedefe81d4
+  flutter_keyboard_visibility: 0339d06371254c3eb25eeb90ba8d17dca8f9c069
+  flutter_pdfview: 2e4d13ffb774858562ffbdfdb61b40744b191adc
+  flutter_secure_storage: d33dac7ae2ea08509be337e775f6b59f1ff45f12
+  fvp: 56f8d6682e0282ded5b0f9c485ab8d50123400b8
+  google_sign_in_ios: 07375bfbf2620bc93a602c0e27160d6afc6ead38
+  GoogleAppMeasurement: 373bcbead1bb6a85be7a64d5d8f96284b762ea9c
+  GoogleDataTransport: 6c09b596d841063d76d4288cc2d2f42cc36e1e2a
+  GoogleSignIn: d4281ab6cf21542b1cfaff85c191f230b399d2db
+  GoogleUtilities: ea963c370a38a8069cc5f7ba4ca849a60b6d7d15
+  gt4_flutter_plugin: ae48f65b28e35f8ad870f5301b771309a54bca31
+  GTMAppAuth: f69bd07d68cd3b766125f7e072c45d7340dea0de
+  GTMSessionFetcher: 5aea5ba6bd522a239e236100971f10cb71b96ab6
+  http_proxy: 20f129d3e1c70cfdef92530b374c619832027729
+  IdensicMobileSDK: b32caa39919bd9d0ad64897b2a17de81e16f23fd
+  image_cropper: 37d40f62177c101ff4c164906d259ea2c3aa70cf
+  image_picker_ios: 4f2f91b01abdb52842a8e277617df877e40f905b
+  Intercom: 6a6f36f0d54de1855b682d6dce7ecb1229755f59
+  intercom_flutter: 8848bd801d0e33152e79a26d6163adc59290dd65
+  libwebp: af5937a13536ef73f3784d69cc342b98961acf33
+  local_auth_darwin: 63c73d6d28cc3e239be2b6aa460ea6e317cd5100
+  mdk: 59bbe9e2ac2a052455ab1b076c245680d66cf6c0
+  MMKV: fb4ef6cbecd2111d12b2e7c75db592abd107eeca
+  mmkv_ios: 12712e5d4dd33dda83c2a437c1f6194a78c09b3b
+  MMKVCore: 56663e48f339bc59825df178e5cac760ceaab943
+  mobile_scanner: 77265f3dc8d580810e91849d4a0811a90467ed5e
+  MTPush: b567b59e88108263b64a121c28e00623fbe7ed03
+  nanopb: d4d75c12cd1316f4a64e3c6963f879ecd4b5e0d5
+  OrderedSet: e539b66b644ff081c73a262d24ad552a69be3a94
+  package_info_plus: c0502532a26c7662a62a356cebe2692ec5fe4ec4
+  path_provider_foundation: 0b743cbb62d8e47eab856f09262bb8c1ddcfe6ba
+  permission_handler_apple: ee2fe0fd04551b304eb002714ff067c371c822ed
+  PKHUD: 98f3e4bc904b9c916f1c5bb6d765365b5357291b
+  PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
+  PromisesSwift: 217dea0fd5d2ad65222a109c48698add13cc1c5b
+  rate_my_app: 32114ed340bfb4be961f4ce59211af3684adb700
+  rive_native: 6fd739ece3e1976374c6804badde07053aa05b36
+  saver_gallery: 76172dc4bf6b40e66d694948ada9ff402304dd87
+  screen_brightness_ios: fa64120f0275d4b30407e349ec3e198679f4b92f
+  screen_capture_event: bcf965bb31968a51c08ad3698725c5ad8c597124
+  sensors_analytics_flutter_plugin: 3f8dc985cc6cfb39a23ad3506c43a804cf3bff6a
+  SensorsAnalyticsSDK: 93e7c6c040e98725e4a9782d73ce958536d21769
+  share_plus: c3fef564749587fc939ef86ffb283ceac0baf9f5
+  shared_preferences_foundation: 5086985c1d43c5ba4d5e69a4e8083a389e2909e6
+  sign_in_with_apple: f3bf75217ea4c2c8b91823f225d70230119b8440
+  smart_auth: 4bedbc118723912d0e45a07e8ab34039c19e04f2
+  sqflite_darwin: 5a7236e3b501866c1c9befc6771dfd73ffb8702d
+  SwiftKeychainWrapper: 807ba1d63c33a7d0613288512399cd1eda1e470c
+  SwiftyJSON: 6faa0040f8b59dead0ee07436cbf76b73c08fd08
+  TOCropViewController: 80b8985ad794298fb69d3341de183f33d1853654
+  TrustWalletCore: b66bebe684e3d733aa0f4055452e89491f0a6321
+  TwilioVideo: 446b82f75575e0ee1e15a24afcea47f626bf8b50
+  url_launcher_ios: bb13df5870e8c4234ca12609d04010a21be43dfa
+  URLNavigator: e9c0426ba6e6ac57f34d018bbf3df840797f984d
+  video_player_avfoundation: e54d03b3b19f64f2c557354f72ce538387541ba6
+  video_thumbnail: c4e2a3c539e247d4de13cd545344fd2d26ffafd1
+  wakelock_plus: 76957ab028e12bfa4e66813c99e46637f367fc7e
+  wallet_core: 642e53b79f679882b64aafc30b1eac4dddabb731
+  WalletCoreSwiftProtobuf: a4798576a2d309511fc45f81843d348732ec571d
+  webview_flutter_wkwebview: 29eb20d43355b48fe7d07113835b9128f84e3af4
+  Zendesk: 8064ce247fad2fd009480cb6001a7d44444f7f33
+  zendesk_messaging: 79254b394ad15def944e7ca5afcb93fc8f2ccc88
+  ZendeskSDKConversationKit: f10664e797ccb15e86cd85af9057d3eec0ce9a95
+  ZendeskSDKCoreUtilities: 49a26605c3852322ad19a403519306eedb1e1576
+  ZendeskSDKFayeClient: 4ad18d64d3c40f73acc131c0ae877fdabd07aeb6
+  ZendeskSDKGuideKit: f369856660d7e8afd57a132ca7d3fe70a2ac56c4
+  ZendeskSDKHTTPClient: 5603e960f42f1cdc906fe67c3a6e8a2521029cdc
+  ZendeskSDKLogger: fe3963f7a9c3cc28d3337ce4a4f66efdfc65563c
+  ZendeskSDKMessaging: b3392e84b9a39c756c6dd6536d505549be53899e
+  ZendeskSDKSocketClient: 1df89a081d6f707da66f160ec16b89d1b0f83628
+  ZendeskSDKStorage: 601155a625e2cb720e43c4a37aaaa644c0e2b94e
+  ZendeskSDKUIComponents: d21d5d74344c6cd84ae4d0dff8d901f4b8e5a6ea
+  ZIPFoundation: b8c29ea7ae353b309bc810586181fd073cb3312c
+
+PODFILE CHECKSUM: 9897cb9c1fd6b41dfd53343703370e0312262d31
+
+COCOAPODS: 1.17.0

@@ -11,15 +11,29 @@ import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_optional/msx_rwa_optional_list.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_mock.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_quota_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_star_repository.dart';
 
 ///编辑自选的列表页面
 class MSXEditOptionalListWidget extends StatefulWidget {
-  const MSXEditOptionalListWidget(
-      {super.key, required this.bizType, required this.lastSymbolCallback});
+  const MSXEditOptionalListWidget({
+    super.key,
+    required this.bizType,
+    required this.lastSymbolCallback,
+    this.rwaMarket,
+  });
 
   final ValueChanged<List<MSXSpotSymbolStar?>> lastSymbolCallback;
 
   final MSXBizType bizType;
+
+  /// 有值时读写 RWA 本地自选，不再请求现货或合约自选接口。
+  final MSXRwaOptionalMarket? rwaMarket;
 
   @override
   State<MSXEditOptionalListWidget> createState() => MSXEditOptionalListWidgetState();
@@ -57,6 +71,10 @@ class MSXEditOptionalListWidgetState extends State<MSXEditOptionalListWidget> {
 
   //获取bizType类型下的市场列表
   void _obtainSymbolList() {
+    if (widget.rwaMarket != null) {
+      _obtainRwaSymbolList();
+      return;
+    }
     if (widget.bizType == MSXBizType.spot) {
       _quotaRepository.obtainOptionalList().then((value) {
         setState(() {
@@ -77,6 +95,53 @@ class MSXEditOptionalListWidgetState extends State<MSXEditOptionalListWidget> {
         });
       });
     }
+  }
+
+  /// 按本地收藏顺序生成编辑行。现货名称用 AAPL_USDT，合约名称用 NVDA_USDT。
+  Future<void> _obtainRwaSymbolList() async {
+    final market = widget.rwaMarket!;
+    final favoriteSymbols = market == MSXRwaOptionalMarket.spot
+        ? await MSXRwaSpotStarRepository().symbols()
+        : await MSXRwaFuturesStarRepository().symbols();
+    final Map<String, String> displayNames = {};
+    if (market == MSXRwaOptionalMarket.spot) {
+      final catalog = await MSXRwaSpotQuotaRepository()
+          .getSymbols(plateId: MSXRwaSpotPlateId.all);
+      for (final item in catalog) {
+        final symbol = item.symbol;
+        if (symbol == null || symbol.isEmpty) {
+          continue;
+        }
+        displayNames[symbol] =
+            '${item.baseCurrencyDisplayName ?? ''}_${item.quoteCurrency?.toUpperCase() ?? ''}';
+      }
+    } else {
+      final catalog = await MSXRwaFuturesQuotaRepository()
+          .getSymbols(plateId: msxRwaFuturesAllPlateId);
+      for (final item in catalog) {
+        final symbol = item.symbol;
+        if (symbol == null || symbol.isEmpty) {
+          continue;
+        }
+        displayNames[symbol] = symbol.toUpperCase();
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      symbolList = [
+        for (final symbol in favoriteSymbols)
+          if (displayNames.containsKey(symbol))
+            MSXSpotSymbolStar(
+              symbol: symbol,
+              symbolDisplayName: displayNames[symbol],
+              contractType: market == MSXRwaOptionalMarket.futures
+                  ? 'PERPETUAL'
+                  : null,
+            ),
+      ];
+    });
   }
 
   Widget _obtainBody(BuildContext context) {

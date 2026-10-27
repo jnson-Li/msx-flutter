@@ -1,3 +1,4 @@
+import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_preference.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -488,7 +489,7 @@ class MSXStockPreferenceSettingPageState
     setState(() {
       _jcMiniKlinePosition = position;
 
-      MSXMMKVUtil.setInt(kTradePageShowKchartPosition, position.value);
+      MSXTradeKlinePreference.instance.save(position.value);
     });
   }
 }

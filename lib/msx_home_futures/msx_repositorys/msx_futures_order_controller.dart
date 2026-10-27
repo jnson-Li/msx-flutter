@@ -13,9 +13,11 @@ class MSXJCFuturesOrderController extends ChangeNotifier {
 
 class MSXJCFuturesOrderNotification extends Notification {
   final bool isSuccess;
+  final bool clearOrderStopPL;
 
   const MSXJCFuturesOrderNotification({
-    required this.isSuccess
+    required this.isSuccess,
+    this.clearOrderStopPL = false,
   });
 }
 

@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:on_chain/ethereum/ethereum.dart';
 import 'package:blockchain_utils/service/models/params.dart';
 import 'package:on_chain/on_chain.dart';
 

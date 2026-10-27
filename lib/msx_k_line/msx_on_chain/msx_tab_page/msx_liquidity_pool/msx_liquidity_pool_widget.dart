@@ -1,9 +1,7 @@
 import 'package:dartx/dartx.dart';
-import 'package:dio/dio.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_extension/msx_string_extension.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_k_line/msx_on_chain/msx_controller/msx_on_chain_k_line_controller.dart';
 import 'package:msx/msx_k_line/msx_on_chain/msx_tab_page/msx_liquidity_pool/msx_liquidity_pool_info_dialog.dart';
@@ -14,13 +12,15 @@ import 'package:msx/msx_widgets/msx_show_bottom_sheet2.dart';
 
 /// 流动性池UI
 class MSXLiquidityPoolWidget extends StatelessWidget {
+  const MSXLiquidityPoolWidget({super.key});
+
   @override
   Widget build(BuildContext context) {
     MSXOnChainKLineController controller = Get.find<MSXOnChainKLineController>();
 
     return SingleChildScrollView(
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Obx(() {
           MSXOnChainTokenDetailModel? detail = controller.tokenDetail.value;
           return Column(
@@ -60,7 +60,7 @@ class MSXLiquidityPoolWidget extends StatelessWidget {
         return Container(
           height: 56,
           alignment: Alignment.centerLeft,
-          margin: EdgeInsets.symmetric(vertical: 5),
+          margin: const EdgeInsets.symmetric(vertical: 5),
           child: Row(
             children: [
               Flexible(
@@ -69,7 +69,7 @@ class MSXLiquidityPoolWidget extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     _buildIcon(context: context, liquidity: liquidity),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     _buildNameAndPair(context: context, liquidity: liquidity),
                   ],
                 ),
@@ -130,7 +130,7 @@ class MSXLiquidityPoolWidget extends StatelessWidget {
       width: 28,
       decoration: BoxDecoration(
         color: context.cvColors().bgThird,
-        borderRadius: BorderRadius.all(
+        borderRadius: const BorderRadius.all(
           Radius.circular(14),
         ),
       ),
@@ -187,101 +187,3 @@ Widget _image1({
   );
 }
 
-
-
-Widget _image2({
-  required BuildContext context,
-  required MSXLiquidity liquidity,
-}) {
-  return Image.network(
-    'https://chocolate-select-snake-472.mypinata.cloud/ipfs/bafkreidm2korxffdq4x6duca4fwqdxmxwharilk6ypd4mhzfpqgym67cwe',
-    width: 28,
-    height: 28,
-    errorBuilder: (_, __, ___) {
-      return SvgPicture.network(
-        'https://chocolate-select-snake-472.mypinata.cloud/ipfs/bafkreidm2korxffdq4x6duca4fwqdxmxwharilk6ypd4mhzfpqgym67cwe',
-        width: 28,
-        height: 28,
-        errorBuilder: (_, __, ___) {
-          return Center(
-            child: Text(
-              (liquidity.dexName?.isNotEmpty ?? false)
-                  ? liquidity.dexName![0]
-                  : '',
-              style: context.font12().copyWith(
-                height: 1,
-                fontWeight: MSXFontWeightXT.regular,
-                color: context.cvColors().buttonDisabledColor,
-              ),
-            ),
-          );
-        },
-      );
-    },
-  );
-}
-
-Widget _image3({
-  required BuildContext context,
-  required MSXLiquidity liquidity,
-}) {
-  return MSXColorFixedSvg(
-    url: 'https://chocolate-select-snake-472.mypinata.cloud/ipfs/bafkreidm2korxffdq4x6duca4fwqdxmxwharilk6ypd4mhzfpqgym67cwe',
-  );
-}
-
-
-class MSXColorFixedSvg extends StatelessWidget {
-  final String url;
-  final Map<String, Color> colorMapping;
-
-  const MSXColorFixedSvg({
-    super.key,
-    required this.url,
-    this.colorMapping = const {},
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<String>(
-      future: _loadAndFixSvg(),
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          return SvgPicture.string(
-            snapshot.data!,
-            width: 28,
-            height: 28,
-          );
-        } else if (snapshot.hasError) {
-          return const Icon(Icons.error);
-        } else {
-          return const CircularProgressIndicator();
-        }
-      },
-    );
-  }
-
-  Future<String> _loadAndFixSvg() async {
-    final dio = Dio();
-    final response = await dio.get(
-      url,
-      options: Options(responseType: ResponseType.plain),
-    );
-
-    String svgContent = response.data.toString();
-
-    // 应用颜色映射
-    colorMapping.forEach((colorValue, newColor) {
-      svgContent = svgContent.replaceAll(
-        'fill="$colorValue"',
-        'fill="${_colorToHex(newColor)}"',
-      );
-    });
-
-    return svgContent;
-  }
-
-  String _colorToHex(Color color) {
-    return '#${color.value.toRadixString(16).padLeft(8, '0').toUpperCase().substring(2)}';
-  }
-}

@@ -112,6 +112,16 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="tencent-meeting" />
         </intent>
+    </queries>
+    <queries>
+        <package android:name="com.twitter.android" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.telegram.messenger.web" />
+        <package android:name="org.thunderdog.challegram" />
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="image/*" />
+        </intent>
     </queries> <!-- 系统悬浮窗权限 -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
@@ -134,6 +144,21 @@
         tools:overrideLibrary="com.google.zxing.client.android,androidx.fragment"
         tools:replace="android:allowBackup,android:label,android:supportsRtl,android:usesCleartextTraffic"
         >
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/mtpush_notification_icon" />
+        <!-- Google FCM 只注册宿主分发服务；两个 SDK 的默认 Service 与重复广播处理移除。 -->
+        <service android:name="io.intercom.android.sdk.fcm.IntercomFcmMessengerService" tools:node="remove" />
+        <service android:name="com.engagelab.privates.push.platform.google.callback.MTGoogleCallback" tools:node="remove" />
+        <service android:name="com.app.cv.PushMessagingService" android:exported="false">
+            <intent-filter android:priority="10"><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
+        <service android:name="com.app.cv.PushUserService" android:exported="false" android:process="${ENGAGELAB_PRIVATES_PROCESS}">
+            <intent-filter><action android:name="com.engagelab.privates.intent.USER_SERVICE" /></intent-filter>
+        </service>
+        <receiver android:name="io.maido.intercom.PushInterceptReceiver" tools:node="remove" />
+        <receiver android:name="com.app.cv.PushReceiver" android:exported="false">
+            <intent-filter><action android:name="com.engagelab.privates.intent.USER_RECEIVER" /></intent-filter>
+        </receiver>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -200,8 +225,7 @@
 
                 <data
                     android:host="app.com"
-                    android:scheme="mxcmappinternal" />
-
+                    android:scheme="msxpro" />
             </intent-filter>
 
         </activity>
@@ -235,28 +259,6 @@
             android:name="notch.config"
             android:value="portrait|landscape" />
 
-        <!-- 由于此类具有长连接功能，手机厂商省电优化时可能直接杀死包名带Engagelab字样的service -->
-        <!-- 所以需要开发者继承com.engagelab.app.component.MTCommonService，提升长连接存活率，已达到提高消息到达率的目的 -->
-<!--        <service-->
-<!--            android:name="com.app.jc.sdks.jpush.UserService"-->
-<!--            android:exported="true"-->
-<!--            android:process=":pushcore">-->
-<!--            <intent-filter>-->
-<!--                <action android:name="cn.jiguang.user.service.action" />-->
-
-<!--            </intent-filter>-->
-<!--        </service>-->
-
-        <!-- 用于接收Engagelab业务的回调，包含了长连接状态/通知开关状态/通知消息到达/通知消息点击/通知消息删除/自定义消息/厂商token回调 -->
-        <!-- 不需要配置子进程，此回调中在主进程中，方便业务操作 -->
-<!--        <receiver-->
-<!--            android:name="com.app.jc.sdks.jpush.UserReceiver"-->
-<!--            android:exported="true">-->
-<!--            <intent-filter>-->
-<!--                <action android:name="cn.jpush.android.intent.RECEIVE_MESSAGE" />-->
-<!--                <category android:name="${APPLICATION_ID}" />-->
-<!--            </intent-filter>-->
-<!--        </receiver>-->
     </application>
 
 </manifest>

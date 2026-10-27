@@ -7,12 +7,12 @@ import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_controller/msx_spot_quota_page_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_spot_quota_list.dart';
-import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_custom_indicator.dart';
+import 'package:msx/msx_market/msx_module/msx_market_popup_tab_bar.dart';
+import 'package:msx/msx_market/msx_module/msx_quota_capsule_tab.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_quota_shimmer_widget.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_spot_debug.dart';
-import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import 'package:msx/msx_quota/msx_track/msx_quota_main_tracker.dart';
@@ -113,6 +113,9 @@ class MSX_JuSpotQuotaPageState extends State<MSXSpotQuotaPage>
 
     _lanChangeSubscription =
         eventBus.on<MSXLanChangeNotify>().listen((event) {
+      if (!mounted) {
+        return;
+      }
       controller.loadInitialData(context);
     });
 
@@ -190,13 +193,13 @@ class MSX_JuSpotQuotaPageState extends State<MSXSpotQuotaPage>
             tag: 'SpotUI');
         if (controller.tabs.isEmpty) {
           spotLog('[MSXSpotQuotaPage] build - tabs为空', tag: 'SpotUI');
-          return const MSXSpotQuotaShimmerWidget();
+          return MSXSpotQuotaShimmerWidget(isPopup: widget.isPopup);
         }
 
         // 安全检查：确保TabController长度与tabs数量匹配
         if (_tabController.length != controller.tabs.length) {
           spotLog('[MSXSpotQuotaPage] build - TabController长度不匹配', tag: 'SpotUI');
-          return const MSXSpotQuotaShimmerWidget();
+          return MSXSpotQuotaShimmerWidget(isPopup: widget.isPopup);
         }
 
         spotLog(
@@ -218,51 +221,79 @@ class MSX_JuSpotQuotaPageState extends State<MSXSpotQuotaPage>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              height: widget.isPopup ? 44 : 40,
-              child: TabBar(
-                tabAlignment: TabAlignment.start,
-                controller: _tabController,
-                isScrollable: true,
-                dividerHeight: 0,
-                onTap: (int index) {
-                  controller.currentTabIndex.value = index;
-                  if (index >= 0 && index < controller.tabs.length) {
-                    controller.currentTab.value = controller.tabs[index];
-                  }
-                  spotLog(
-                      '[MSXSpotQuotaPage] TabBar onTap - index: $index, currentTab: ${controller.currentTab.value?.name}',
-                      tag: 'SpotUI');
-                },
-                padding: const EdgeInsets.only(left: 8, right: 16),
-                labelColor: context.cvColors().textFirst,
-                unselectedLabelColor: context.cvColors().textThird,
-                labelStyle: widget.isPopup
-                    ? context.cvColors().textFirst.s16W600
-                    : context.cvColors().textFirst.s14W500,
-                unselectedLabelStyle: widget.isPopup
-                    ? context.cvColors().textThird.s16W600
-                    : context.cvColors().textThird.s14W500,
-                labelPadding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
-                indicator: widget.isPopup
-                    ? MSXSpotCustomIndicator(radius: 1)
-                    : const UnderlineTabIndicator(
-                        borderSide: BorderSide.none, // 设置边框为无
-                      ),
-                tabs: controller.tabs
-                    .map((item) => Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
-                          child: Tab(
-                            text: item.name ?? '',
-                            height: widget.isPopup ? 44 : 40,
-                          ),
-                        ))
-                    .toList(),
-              ),
-            ),
-            // const MSXCommonDividerLine(),
-            // SizedBox(height: widget.isPopup ? 1 : 0),
-            // Divider(height: 1, color: context.cvColors().borderSubtle),
+            // 加密货币气泡贴住上方文字 Tab，下面留 8。
+            widget.isPopup
+                ? MSXMarketPopupTabBar(
+                    controller: _tabController,
+                    tabs: controller.tabs,
+                    onTap: (int index) {
+                      controller.currentTabIndex.value = index;
+                      if (index >= 0 && index < controller.tabs.length) {
+                        controller.currentTab.value = controller.tabs[index];
+                      }
+                    },
+                  )
+                : Container(
+                          height: 36,
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          color: context.cvColors().bgFirst,
+                          // 加密货币气泡上方留 0，下方留 8。
+                          child: SizedBox(
+                              height: 28,
+                              width: double.infinity,
+                              child: TabBar(
+                                dividerHeight: 0,
+                                indicatorWeight: 0,
+                                tabAlignment: TabAlignment.start,
+                                controller: _tabController,
+                                isScrollable: true,
+                                onTap: (int index) {
+                                  controller.currentTabIndex.value =
+                                      index;
+                                  if (index >= 0 &&
+                                      index < controller.tabs.length) {
+                                    controller.currentTab.value =
+                                        controller.tabs[index];
+                                  }
+                                  spotLog(
+                                      '[MSXSpotQuotaPage] TabBar onTap - index: $index, currentTab: ${controller.currentTab.value?.name}',
+                                      tag: 'SpotUI');
+                                },
+                                // 指示器宽度收窄到文字胶囊，高度即 TabBar 高度(28)
+                                indicatorSize:
+                                    TabBarIndicatorSize.label,
+                                // 选中态背景：灰色扁平胶囊（设计稿 cmpt/container + 999 圆角）
+                                indicator: BoxDecoration(
+                                  color:
+                                      context.cvColors().container,
+                                  borderRadius:
+                                      const BorderRadius.all(
+                                          Radius.circular(999)),
+                                ),
+                                labelColor:
+                                    context.cvColors().textFirst,
+                                labelStyle: context
+                                    .cvColors()
+                                    .textFirst
+                                    .s12W400,
+                                unselectedLabelColor:
+                                    context.cvColors().textThird,
+                                unselectedLabelStyle: context
+                                    .cvColors()
+                                    .textThird
+                                    .s12W400,
+                                // 标签间距 12px（设计稿 gap-12）
+                                labelPadding:
+                                    const EdgeInsets.only(right: 12),
+                                tabs: controller.tabs
+                                    .map((item) =>
+                                        msxQuotaCapsuleTab(item.name ?? ''))
+                                    .toList(),
+                              ),
+                            ),
+                        ),
+            if (widget.isPopup) const MSXCommonDividerLine(),
             Expanded(
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
@@ -356,7 +387,7 @@ class MSX_JuSpotQuotaPageState extends State<MSXSpotQuotaPage>
   }
 }
 
-extension MSX_TabControllerListener on MSX_JuSpotQuotaPageState {
+extension MSXTabControllerListener on MSX_JuSpotQuotaPageState {
   void _attachTabControllerListener() {
     _tabController.addListener(_onTabControllerTick);
   }

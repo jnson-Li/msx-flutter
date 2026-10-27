@@ -1,6 +1,5 @@
 import 'package:collection/collection.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart';
 
 class MSXAppNetworkUtil {
   // 私有构造函数
@@ -56,7 +55,7 @@ class MSXAppNetworkUtil {
   Future<void> _initializeCurrentStatus() async {
     try {
       final results = await Connectivity().checkConnectivity().timeout(
-        Duration(seconds: 1),
+        const Duration(seconds: 1),
         onTimeout: () {
           return [ConnectivityResult.none];
         }

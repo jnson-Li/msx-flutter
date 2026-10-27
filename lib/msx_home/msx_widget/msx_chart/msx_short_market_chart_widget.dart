@@ -160,7 +160,7 @@ class MSXChartPainter extends CustomPainter {
 class MSXMyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       home: Scaffold(
         backgroundColor: Colors.white,
         body: Center(

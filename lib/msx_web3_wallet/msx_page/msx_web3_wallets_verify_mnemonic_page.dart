@@ -1,10 +1,7 @@
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_wallet_container_controller.dart';
-import 'package:get/get.dart';
-import 'package:go_router/go_router.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_web3_module/msx_vault_account_tool.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_wallets_verify_mnemonic_controller.dart';
@@ -33,7 +30,7 @@ class MSX_Web3WalletsVerifyMnemonicPageState
 
   @override
   PreferredSizeWidget? buildAppBar(BuildContext context) {
-    return MSXJCAppBar();
+    return const MSXJCAppBar();
   }
 
   Widget? buildBottomNavigationBar(BuildContext context) {
@@ -104,9 +101,9 @@ class MSX_Web3WalletsVerifyMnemonicPageState
           Obx(() {
             return GridView.builder(
                 shrinkWrap: true,
-                physics: NeverScrollableScrollPhysics(),
+                physics: const NeverScrollableScrollPhysics(),
                 itemCount: controller.mneList.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
@@ -128,7 +125,7 @@ class MSX_Web3WalletsVerifyMnemonicPageState
   Widget canntEditWidget(int index) {
     return Container(
       alignment: Alignment.center,
-      padding: EdgeInsets.only(left: 16, right: 16, top: 5, bottom: 5),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 5, bottom: 5),
       decoration: BoxDecoration(
           color: context.cvColors().bgSecond,
           border: Border.all(color: context.cvColors().divideSecondLine, width: 0.5),

@@ -1,25 +1,47 @@
+import 'package:msx/msx_widgets/msx_order_book_depth_area.dart';
 import 'dart:async';
 import 'dart:math';
+
+import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
 
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_depth_repository.dart';
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_app_lifecycle_manager.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_futures_ws_helper.dart';
 import 'package:msx/msx_k_line/msx_depth_page.dart';
 import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
-import 'package:msx/msx_biz/msx_settings/msx_colors_settings/msx_up_down_colors_settings.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_trade_book_cell.dart';
+
+/// Calculates the number of fixed-height depth rows that fit beside the order form.
+/// The safety inset absorbs small differences between estimated and measured
+/// header/footer heights so the row list cannot overflow its fixed-height parent.
+int calculateFuturesDepthShowCount({
+  required double tradeFormHeight,
+  required double otherFormHeight,
+  required bool isSingleSide,
+}) {
+  const rowHeight = 20.0;
+  const safetyInset = 4.0;
+  final availableHeight = tradeFormHeight - otherFormHeight - safetyInset;
+  if (availableHeight <= 0) {
+    return 0;
+  }
+  final rowsPerSide = (availableHeight / 2 / rowHeight).floor();
+  return isSingleSide ? rowsPerSide * 2 : rowsPerSide;
+}
 
 class MSXJCFuturesTradeBookStackWidget extends ConsumerStatefulWidget {
   final MSXKlineMarketType coinType;
@@ -59,9 +81,18 @@ class MSXJCFuturesTradeBookStackWidget extends ConsumerStatefulWidget {
   }
 }
 
-class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTradeBookStackWidget>
+class MSXJCFuturesTradeBookStackWidgetState
+    extends ConsumerState<MSXJCFuturesTradeBookStackWidget>
     with LifecycleAware, LifecycleMixin
     implements MSXDepthListener {
+  // 保留原始盘口，单位或杠杆变化时从原数量重算，避免对已换算金额重复计算。
+  List<MSXDepthItemModel> _rawBids = [];
+  List<MSXDepthItemModel> _rawAsks = [];
+  int _depthRevision = 0;
+  bool _isDepthVisible = true;
+  bool _appWasBackground = false;
+  bool _restoreDepthOnForeground = false;
+
   // 结算时间定时器
   Timer? _settleTimer;
 
@@ -108,11 +139,6 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
 
   /// 资金费率
   String _rateText = "--/";
-
-
-
-  //
-  final String _depthPath = MsximageAsset.assetSvgMsxSpotBuySellLittleIcon;
 
   //
   MSXJCFuturesWSHelper? _wsHelper;
@@ -163,9 +189,11 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
     //   isShowValidCoupons: widget.isShowValidCoupons,
     //   depthChoose: _currentDepthChoose,
     // );
-    var countNum = ((widget.tradeFormHeight - _getOtherFormHeight()) / 2) ~/ 20;
-    var count = _currentDepthChoose == MSXJCDepthChooseType.defaultText ? countNum : countNum * 2;
-    return count;
+    return calculateFuturesDepthShowCount(
+      tradeFormHeight: widget.tradeFormHeight,
+      otherFormHeight: _getOtherFormHeight(),
+      isSingleSide: _currentDepthChoose != MSXJCDepthChooseType.defaultText,
+    );
   }
 
   // 合约市场配置
@@ -185,14 +213,16 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
   @override
   Widget build(BuildContext context) {
     _depthRepository?.updateOrderbookShowcount(_listShowCount);
-    ref.listen(futuresStateProvider(type: _coinType).select((value) => value.symbolM),
+    ref.listen(
+        futuresStateProvider(type: _coinType).select((value) => value.symbolM),
         (previous, next) {
       setState(() {
         _markPriceText = "--";
         _newestPriceText = "--";
       });
     });
-    ref.listen(futuresStateProvider(type: _coinType).select((v) => v.fundRateM), (previous, next) {
+    ref.listen(futuresStateProvider(type: _coinType).select((v) => v.fundRateM),
+        (previous, next) {
       int nextCollectionTime = next.nextCollectionTime;
       if (next.symbol.isNotNullOrEmpty && nextCollectionTime > 0) {
         _nextCollectionTime = next.nextCollectionTime;
@@ -217,26 +247,45 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
 
   @override
   void didReceiveDepthData(
-      {required String symbol, required List<MSXDepthItem> asks, required List<MSXDepthItem> bids}) {
+      {required String symbol,
+      required List<MSXDepthItem> asks,
+      required List<MSXDepthItem> bids}) {
     // logger.v("ws深度数据: ${asks.length} --- ${bids.length}");
   }
 
   @override
-  void didReceiveFormattedDepthData(
-      String symbol, List<MSXDepthItemModel> listBuy, List<MSXDepthItemModel> listSell) async {
+  void didReceiveFormattedDepthData(String symbol,
+      List<MSXDepthItemModel> listBuy, List<MSXDepthItemModel> listSell) async {
     if (symbol != _symbolM.symbol) {
       return;
     }
-    final amountsType = ref.read(futuresStateProvider(type: _coinType)).unitType;
-    final tickerM = ref.read(futuresStateProvider(type: _coinType)).tickerM;
-    final currentPrice = tickerM.c;
+    _rawBids = List.of(listBuy);
+    _rawAsks = List.of(listSell);
+    final amountsType =
+        ref.read(futuresStateProvider(type: _coinType)).unitType;
+    _recalcDepth(listBuy: listBuy, listSell: listSell, unitType: amountsType);
+  }
+
+  /// 按指定单位对盘口数据重新换算并更新列表（盘口数量跟随下单面板单位切换）。
+  /// WS 推送新深度时用最新单位重算；切换单位时也复用当前缓存数据本地重算，
+  /// 避免 WS 无新数据推送时盘口停留在旧单位数值。
+  Future<void> _recalcDepth({
+    required List<MSXDepthItemModel> listBuy,
+    required List<MSXDepthItemModel> listSell,
+    required MSXUnitType unitType,
+  }) async {
+    final revision = ++_depthRevision;
+    final state = ref.read(futuresStateProvider(type: _coinType));
+    final currentPrice = state.latestTradeOrTickerPrice;
     final message = MSXJCDepthComputeMessage(
       marketType: _coinType,
       currentPrice: currentPrice,
       asks: listSell,
       bids: listBuy,
       futuresMarketConfig: _symbolM,
-      futuresUnitType: amountsType,
+      futuresUnitType: unitType,
+      bidLeverage: state.getLeverage(MSXLongShortDirection.LONG).toInt(),
+      askLeverage: state.getLeverage(MSXLongShortDirection.SHORT).toInt(),
       isChineseLang: MSXAppInfoManager().languageIsChinese(),
       isChineseSimple: MSXAppInfoManager().languageIsSimpleChinese(),
       mGroupingSeparator: MSXAppInfoManager().groupSeparator(),
@@ -244,7 +293,9 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
     );
 
     /// 子isolate 进行计算逻辑 [listBuy, listSell];
+    // 盘口数量跟随下单面板的单位设置切换（张/数量/名义价值/成本）
     _wsHelper!.recalculateDepthAmount(message).then((value) {
+      if (!mounted || revision != _depthRevision) return;
       // _listBuy = value[0];
       // _listSell = value[1];
       ref.read(_listBuyProvider.notifier).update((state) => value[0]);
@@ -252,14 +303,20 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
 
       // 添加空安全校验，防止空引用错误
       ref.read(buyFirstPriceProvider(_coinType).notifier).state =
-          (value[0].isNotEmpty && value[0].first.price != null) ? value[0].first.price! : "";
+          (value[0].isNotEmpty && value[0].first.price != null)
+              ? value[0].first.price!
+              : "";
       ref.read(sellFirstPriceProvider(_coinType).notifier).state =
-          (value[1].isNotEmpty && value[1].first.price != null) ? value[1].first.price! : "";
+          (value[1].isNotEmpty && value[1].first.price != null)
+              ? value[1].first.price!
+              : "";
     });
   }
 
   @override
   void dispose() {
+    _isDepthVisible = false;
+    MSXAppLifecycleManager().removeLifecycleStateListener(_onAppLifecycleStateChanged);
     _settleTimer?.cancel();
     _stopWsFollow();
     super.dispose();
@@ -268,34 +325,79 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
   @override
   void initState() {
     super.initState();
+    // 杠杆与模式切换后立即重算缓存盘口；listenManual 随页面销毁自动释放。
+    for (final side in MSXLongShortDirection.values) {
+      ref.listenManual(
+          futuresStateProvider(type: _coinType).select((state) => state.getLeverage(side)),
+          (previous, next) => _refreshCostDepth());
+    }
+    ref.listenManual(leverModelProvider(_coinType), (previous, next) => _refreshCostDepth());
+    ref.listenManual(
+        futuresStateProvider(type: _coinType)
+            .select((state) => state.latestTradeOrTickerPrice),
+        (previous, next) => _refreshCostDepth());
+    ref.listenManual(futuresDepthRefreshProvider(_coinType), (previous, next) {
+      if (mounted && _isDepthVisible) _startWsFollow(symbol: _symbolM.symbol);
+    });
     _initData();
     _initlocalDataStore();
+    final appLifecycle = MSXAppLifecycleManager();
+    _appWasBackground = !appLifecycle.isAppForeground;
+    _restoreDepthOnForeground = _appWasBackground && _isDepthVisible;
+    if (_appWasBackground) _isDepthVisible = false;
+    appLifecycle.addLifecycleStateListener(_onAppLifecycleStateChanged);
     Future.microtask(() {
       _startWsFollow(symbol: _symbolM.symbol);
     });
   }
 
+  // 直接监听 App 前后台，补偿嵌套 Tab 未转发 visible/active 的情况。
+  // 只恢复切后台前可见的订单簿，后台和销毁时停止订阅及待执行同步任务。
+  void _onAppLifecycleStateChanged(AppLifecycleState state) {
+    if (!mounted) return;
+    if (state != AppLifecycleState.resumed) {
+      if (!_appWasBackground) {
+        _restoreDepthOnForeground = _isDepthVisible;
+        _appWasBackground = true;
+        _isDepthVisible = false;
+        _stopWsFollow();
+      }
+      return;
+    }
+    final restore = _appWasBackground && _restoreDepthOnForeground;
+    _appWasBackground = false;
+    _restoreDepthOnForeground = false;
+    if (restore) {
+      _isDepthVisible = true;
+      _startWsFollow(symbol: _symbolM.symbol);
+    }
+  }
+
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     if (LifecycleEvent.push == event ||
-        LifecycleEvent.pop == event ||
-        LifecycleEvent.active == event) {
-      _loadDepthPath();
+        LifecycleEvent.pop == event) {
+      _loadDepthColorSettings();
       return;
+    }
+    // 配置尚未到达时也记录可见性，避免后台配置返回后误开订阅，或前台无法恢复。
+    if (event == LifecycleEvent.invisible) {
+      _isDepthVisible = false;
+      _stopWsFollow();
+      return;
+    }
+    if (event == LifecycleEvent.visible || event == LifecycleEvent.active) {
+      _isDepthVisible = true;
     }
     final symbol = _symbolM.symbol;
     if (symbol.isNullOrEmpty) return;
     switch (event) {
       case LifecycleEvent.visible:
+      case LifecycleEvent.active:
 
-        /// ---- 页面出来了 ----
+        // visible 与 active 均可恢复，重复通知交给深度仓库合并。
         _startWsFollow(symbol: symbol);
-        _loadDepthPath();
-        break;
-      case LifecycleEvent.invisible:
-
-        /// ---- 页面消失了 ----
-        _stopWsFollow(symbol: symbol);
+        _loadDepthColorSettings();
         break;
       default:
         break;
@@ -303,14 +405,15 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
   }
 
   // 卖盘
-  Widget _askDepthView() {
+  Widget _askDepthView(int count) {
     return Consumer(
       builder: (context, ref, child) {
         final list = ref.watch(_listSellProvider);
         return MSXJCFuturesTradeBookCellWidget(
+        coinType: _coinType,
           formWidth: widget.width,
           // formHeight: _getFormHeight(),
-          listShowCount: _listShowCount,
+          listShowCount: min(count, _listShowCount),
           isSell: true,
           depthList: list,
           depthChoose: _currentDepthChoose,
@@ -322,14 +425,15 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
   }
 
   // 买盘
-  Widget _bidDepthView() {
+  Widget _bidDepthView(int count) {
     return Consumer(
       builder: (context, ref, child) {
         final list = ref.watch(_listBuyProvider);
         return MSXJCFuturesTradeBookCellWidget(
+        coinType: _coinType,
           formWidth: widget.width,
           // formHeight: _getFormHeight(),
-          listShowCount: _listShowCount,
+          listShowCount: min(count, _listShowCount),
           isSell: false,
           depthList: list,
           depthChoose: _currentDepthChoose,
@@ -363,6 +467,10 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
 
   // 资金费率/结算时间
   Widget _fundRateSettlementTime() {
+    if (_symbolM.isDelivery &&
+        !shouldShowFuturesDeliveryCountdown(_coinType)) {
+      return const SizedBox.shrink();
+    }
     return Container(
       alignment: widget.orderLayoutType == MSXJCOrderLayoutType.left
           ? Alignment.centerRight
@@ -392,7 +500,11 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
                 });
                 showCommonTipsBottomSheetDialog(context,
                     title: context.l10n().funding_fee,
-                    content: context.l10n().flutter_funding_rates_tips_new.format([n]));
+                    content: context
+                        .l10n()
+                        .flutter_funding_rates_tips_new
+                        .format([n]),
+                    useInverseButtonStyle: true);
               },
               child: Container(
                 decoration: BoxDecoration(
@@ -433,89 +545,38 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
   }
 
   /// 获取最新价的颜色
-  Color _getLatestPriceColor(MSXFuturesTickertModel tickerM) {
+  Color _getLatestPriceColor(String price) {
     /// 原来iOS中的默认颜色是红色
-    Color color = context.cvColors().negative;
+    Color color = context.cvColors().textFirst;
     Decimal newDecimal = 0.decimal;
     Decimal oldDecimal = 0.decimal;
-    if (tickerM.c.isNotNullOrEmpty) {
-      newDecimal = tickerM.c.decimal;
+    if (price.isNotNullOrEmpty) {
+      newDecimal = price.decimal;
     }
     if (_lastTikerModel!.c.isNotNullOrEmpty) {
       oldDecimal = _lastTikerModel!.c.decimal;
     }
+    if (newDecimal == Decimal.zero) {
+      return context.cvColors().textFirst;
+    }
     if (newDecimal == oldDecimal) {
-      return _lastNewColor ?? context.cvColors().positive;
+      return _lastNewColor ?? context.cvColors().textFirst;
     }
     if (newDecimal > oldDecimal) {
       // 上涨
-      color = context.cvColors().positive;
+      color = context.cvColors().tradeBuy;
     } else {
       // 下跌
-      color = context.cvColors().negative;
+      color = context.cvColors().tradeSell;
     }
-    _lastTikerModel = tickerM;
+    _lastTikerModel = MSXFuturesTickertModel.fromMap({'c': price});
     _lastNewColor = color;
     return color;
   }
 
-  Widget _getOnlySeeBuyOrderWidget() {
-    return Container(
-      alignment: Alignment.center,
-      height: widget.tradeFormHeight,
-      child: Column(
-        children: [
-          // 资金费率/结算时间
-          _fundRateSettlementTime(),
-          // 价格 和 数量
-          _topTitleView(),
+  Widget _getOnlySeeBuyOrderWidget() => _getTradeBookWidget();
 
-          /// 间距
-          _spaceContainer(),
-          // 最新价格&标记价格
-          _tickerView(),
-          // 买盘
-          _bidDepthView(),
-          // 间距 20
-          const Spacer(),
-          // 表尾
-          _tbfooterView(),
-          const SizedBox(
-            height: 16,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _getOnlySeeSellOrderWidget() {
-    return Container(
-      alignment: Alignment.center,
-      height: widget.tradeFormHeight,
-      child: Column(
-        children: [
-          // 资金费率/结算时间
-          _fundRateSettlementTime(),
-          // 价格 和 数量
-          _topTitleView(),
-
-          /// 间距
-          _spaceContainer(),
-          // 卖盘
-          _askDepthView(),
-          // 最新价格&标记价格
-          _tickerView(),
-          // 间距
-          const Spacer(),
-          // 表尾
-          _tbfooterView(),
-          const SizedBox(
-            height: 16,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _getOnlySeeSellOrderWidget() => _getTradeBookWidget();
 
   //
   double _getOtherFormHeight() {
@@ -551,15 +612,16 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
           _topTitleView(),
           // 间距
           _spaceContainer(),
-          // 卖盘
-          _askDepthView(),
-          // 最新价格&标记价格
-          const Spacer(),
-          _tickerView(),
-          const Spacer(),
-          // 买盘
-          _bidDepthView(),
-          const Spacer(),
+          // 盘口按实际约束分配行数，兼容单双边模式及下单面板高度变化。
+          Expanded(
+            child: MSXOrderBookDepthArea(
+              ticker: _tickerView(),
+              askBuilder: _askDepthView,
+              bidBuilder: _bidDepthView,
+              showAsks: _currentDepthChoose != MSXJCDepthChooseType.onlySeeBuyorder,
+              showBids: _currentDepthChoose != MSXJCDepthChooseType.onlySeeSellOrder,
+            ),
+          ),
           // 表尾
           _tbfooterView(),
           const SizedBox(
@@ -579,11 +641,14 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
     if (isDelivery) {
       _rateText = "";
       final settleShowText = _deliveryDateText(_symbolM.deliveryDate);
-      ref.read(_settleShowTextProvider.notifier).update((state) => settleShowText);
+      ref
+          .read(_settleShowTextProvider.notifier)
+          .update((state) => settleShowText);
       return;
     }
     // 永续合约
-    final milliseconds = max(DateTime.now().millisecondsSinceEpoch, _nextCollectionTime - tick);
+    final milliseconds =
+        max(DateTime.now().millisecondsSinceEpoch, _nextCollectionTime - tick);
     final timeText = milliseconds.millisecondsToHHmmss();
     if (timeText != "00:00:00") {
       ref.read(_settleShowTextProvider.notifier).update((state) => timeText);
@@ -605,7 +670,7 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
         _handleSettlementTimerEvent(timer.tick);
       }
     });
-    
+
     // 缓存 symbolM，避免在回调中访问 ref
     MSXFuturesSymbolModel? cachedSymbolM;
     try {
@@ -615,9 +680,10 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
     } catch (e) {
       cachedSymbolM = MSXFuturesSymbolModel.fromMap({});
     }
-    
-    final symbolMForCallback = cachedSymbolM ?? MSXFuturesSymbolModel.fromMap({});
-    
+
+    final symbolMForCallback =
+        cachedSymbolM ?? MSXFuturesSymbolModel.fromMap({});
+
     _depthRepository = MSXFuturesDepthRepository(
         type: _coinType,
         getAmountPrecision: () {
@@ -645,19 +711,28 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
   }
 
   void _initlocalDataStore() {
-
     final value = MSXMMKVUtil.getInt(kJCCurrentDepthChoose);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         setState(() {
-          _currentDepthChoose = MSXJCDepthChooseType.fromInt(value) ?? MSXJCDepthChooseType.defaultText;
+          _currentDepthChoose = MSXJCDepthChooseType.fromInt(value) ??
+              MSXJCDepthChooseType.defaultText;
         });
       }
     });
   }
 
+  void _refreshCostDepth() {
+    if (!mounted) return;
+    final unit = ref.read(futuresStateProvider(type: _coinType)).unitType;
+    if (unit == MSXUnitType.costValue) {
+      _recalcDepth(listBuy: _rawBids, listSell: _rawAsks, unitType: unit);
+    }
+  }
+
   void _loadDepthData() {
-    ref.listen(futuresStateProvider(type: _coinType).select((value) => value.symbolM),
+    ref.listen(
+        futuresStateProvider(type: _coinType).select((value) => value.symbolM),
         (previous, next) {
       if (next.symbol.isNullOrEmpty) {
         return;
@@ -665,6 +740,9 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
       // 切换交易对时重置数据
       setState(() {
         if (_lastSymbol != next.symbol && _lastSymbol.isNotNullOrEmpty) {
+          _rawBids = [];
+          _rawAsks = [];
+          _depthRevision++;
           ref.read(_listBuyProvider.notifier).update((state) => []);
           ref.read(_listSellProvider.notifier).update((state) => []);
           _nextCollectionTime = 0;
@@ -685,25 +763,33 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
       _startWsFollow(symbol: next.symbol);
 
       // 修改当前交易对的深度步进
-      final depthStep = pow(10, -_selectedPricePrecision).toDecimalString() ?? '-';
+      final depthStep =
+          pow(10, -_selectedPricePrecision).toDecimalString() ?? '-';
       _depthRepository!.changeDepthStep(depthStep);
     });
 
-    /// 切换单位重新订阅
-    ref.listen(futuresStateProvider(type: _coinType).select((value) => value.unitType),
+    /// 切换单位：重新订阅 WS，并用最新单位对当前盘口数据本地重算，
+    /// 避免 WS 无新数据推送时盘口停留在旧单位数值。
+    ref.listen(
+        futuresStateProvider(type: _coinType).select((value) => value.unitType),
         (previous, next) {
-      final symbol = ref.read(futuresStateProvider(type: _coinType)).symbolM.symbol;
+      final symbol =
+          ref.read(futuresStateProvider(type: _coinType)).symbolM.symbol;
       _startWsFollow(symbol: symbol);
+      final currentBuy = _rawBids;
+      final currentSell = _rawAsks;
+      if (currentBuy.isNotEmpty || currentSell.isNotEmpty) {
+        _recalcDepth(listBuy: currentBuy, listSell: currentSell, unitType: next);
+      }
     });
   }
 
-  void _loadDepthPath() {
-
-
-
-    final value = MSXMMKVUtil.getString(MSXMmkvKeyConstants.MSXUpDownColorSettingsPage, defaultValue: "")!;
+  void _loadDepthColorSettings() {
+    final value = MSXMMKVUtil.getString(
+        MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
+        defaultValue: "")!;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted){
+      if (mounted) {
         setState(() {
           _isGreenUpRedDown = value.isEmpty || value.toBool();
         });
@@ -720,7 +806,8 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
 
   /// 开始订阅
   void _startWsFollow({required String symbol}) {
-    if (symbol.isEmpty) {
+    if (!mounted || !_isDepthVisible || symbol.isEmpty ||
+        !MSXAppLifecycleManager().isAppForeground) {
       return;
     }
     // logger.i('切换币对，重新订阅消息， --- symbol $symbol');
@@ -728,8 +815,7 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
     // EasyThrottle.throttle('starWSFollow', const Duration(milliseconds: 200),
     //     () {
     // });
-    _stopWsFollow();
-    _depthRepository!.startDepthFollow(symbol: symbol, limit: kDepthRepositoryLimit);
+    _depthRepository?.synchronizeDepth(symbol: symbol, limit: kDepthRepositoryLimit);
   }
 
   /// 停止订阅
@@ -737,7 +823,7 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
     // if (symbol.isNullOrEmpty) {
     //   return;
     // }
-    _depthRepository!.stopDepthFollow(symbol: symbol);
+    _depthRepository?.stopDepthFollow(symbol: symbol);
   }
 
   // 切换盘口显示类型
@@ -747,13 +833,15 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
         int index = 0;
         if (_currentDepthChoose == MSXJCDepthChooseType.defaultText) {
           index = 1;
-        } else if (_currentDepthChoose == MSXJCDepthChooseType.onlySeeSellOrder) {
+        } else if (_currentDepthChoose ==
+            MSXJCDepthChooseType.onlySeeSellOrder) {
           index = 2;
         } else {
           index = 0;
         }
         setState(() {
-          _currentDepthChoose = MSXJCDepthChooseType.fromInt(index) ?? MSXJCDepthChooseType.defaultText;
+          _currentDepthChoose = MSXJCDepthChooseType.fromInt(index) ??
+              MSXJCDepthChooseType.defaultText;
 
           MSXMMKVUtil.setInt(kJCCurrentDepthChoose, _currentDepthChoose.value);
         });
@@ -793,7 +881,7 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
                 child: Text(value, style: context.cvColors().textFirst.s10W400),
               ),
             ),
-           context.walletDropDownImage()
+            context.walletDropDownImage()
           ],
         ),
       ),
@@ -802,9 +890,12 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
 
   /// 切换盘口显示价格精度
   void _switchShowPrecision() {
-    String selectedText = pow(10, -_selectedPricePrecision).toDecimalString() ?? '-';
-    var titles = List.generate(_symbolM.depthPrecisionMerge,
-        (index) => pow(10, index - _symbolM.pricePrecision).toDecimalString() ?? '-');
+    String selectedText =
+        pow(10, -_selectedPricePrecision).toDecimalString() ?? '-';
+    var titles = List.generate(
+        _symbolM.depthPrecisionMerge,
+        (index) =>
+            pow(10, index - _symbolM.pricePrecision).toDecimalString() ?? '-');
     showItemChooseDialog(context,
             title: context.l10n().futures_order_book_depth,
             list: titles,
@@ -839,15 +930,15 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
   Widget _tickerView() {
     return Consumer(
       builder: (context, ref, child) {
-        final tikcerM =
-            ref.watch(futuresStateProvider(type: _coinType).select((value) => value.tickerM));
-        final markPriceM =
-            ref.watch(futuresStateProvider(type: _coinType).select((value) => value.markPriceM));
-        final symbolM =
-            ref.read(futuresStateProvider(type: _coinType).select((value) => value.symbolM));
+        final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
+            .select((value) => value.latestTradeOrTickerPrice));
+        final markPriceM = ref.watch(futuresStateProvider(type: _coinType)
+            .select((value) => value.markPriceM));
+        final symbolM = ref.read(futuresStateProvider(type: _coinType)
+            .select((value) => value.symbolM));
         final digits = symbolM.pricePrecision;
-        if (tikcerM.c.isNotNullOrEmpty && tikcerM.s == _symbolM.symbol) {
-          _newestPriceText = tikcerM.c.decimal.formatString(digits: digits);
+        if (latestPrice.isNotNullOrEmpty) {
+          _newestPriceText = latestPrice.decimal.formatString(digits: digits);
         } else {
           _newestPriceText = "--";
         }
@@ -858,7 +949,7 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
         }
 
         ///
-        Color textColor = _getLatestPriceColor(tikcerM);
+        Color textColor = _getLatestPriceColor(latestPrice);
         return Container(
           margin: const EdgeInsets.only(bottom: 4),
           alignment: Alignment.centerLeft,
@@ -885,6 +976,7 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
                     context,
                     title: context.l10n().futures_mark_price,
                     content: context.l10n().futures_handicap_tips,
+                    useInverseButtonStyle: true,
                   );
                 },
                 child: Padding(
@@ -940,6 +1032,7 @@ class MSXJCFuturesTradeBookStackWidgetState extends ConsumerState<MSXJCFuturesTr
     String price = context.l10n().price;
     String count = context.l10n().count;
     final priceUnit = _coinType.isUBased ? "USDT" : "USD";
+    // 数量单位跟随下单面板的单位设置切换（张/数量/名义价值/成本），与 main 分支一致
     final countUnit = _coinType.amountsUnit(ref: ref);
     return Container(
       margin: const EdgeInsets.only(top: 7),

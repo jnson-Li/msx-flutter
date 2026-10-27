@@ -5,6 +5,7 @@ import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart'
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_sheet_title_widget.dart';
+import 'package:msx/msx_widgets/msx_trade_fee_deduction.dart';
 
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
@@ -14,6 +15,7 @@ void showOrderConfirmSheet(
   required MSXKlineMarketType coinType,
   required bool isBuy,
   required GestureTapCallback confirmTap,
+  double feeDiscountPercent = 0,
 }) {
   showModalBottomSheet(
       isScrollControlled: true,
@@ -28,8 +30,38 @@ void showOrderConfirmSheet(
           coinType: coinType,
           isBuy: isBuy,
           confirmTap: confirmTap,
+          feeDiscountPercent: feeDiscountPercent,
         );
       });
+}
+
+/// 合约下单确认页中的手续费抵扣行。
+///
+/// 比例由合约页面从手续费抵扣接口读取后传入。
+class MSXFuturesOrderConfirmFeeDeduction extends StatelessWidget {
+  const MSXFuturesOrderConfirmFeeDeduction({
+    super.key,
+    this.discountPercent = 0,
+    this.initialEnabled = false,
+    this.onChanged,
+  });
+
+  final double discountPercent;
+  final bool initialEnabled;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: MSXTradeFeeDeduction(
+        discountPercent: discountPercent,
+        symbol: '',
+        initialEnabled: initialEnabled,
+        onChanged: onChanged,
+      ),
+    );
+  }
 }
 
 class MSXJCFuturesOrderConfirmDialog extends ConsumerStatefulWidget {
@@ -38,11 +70,13 @@ class MSXJCFuturesOrderConfirmDialog extends ConsumerStatefulWidget {
     required this.coinType,
     required this.isBuy,
     this.confirmTap,
+    this.feeDiscountPercent = 0,
   });
 
   final MSXKlineMarketType coinType;
   final bool isBuy;
   final GestureTapCallback? confirmTap;
+  final double feeDiscountPercent;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -154,6 +188,16 @@ class MSXJCFuturesOrderConfirmDialogState
         leverTypeText: leverTypeText,
       ),
 
+      // 确认单沿用下单面板的手续费抵扣入口，并保持折扣比例可配置。
+      MSXFuturesOrderConfirmFeeDeduction(
+        key: const ValueKey('futures-order-confirm-fee-deduction'),
+        discountPercent: widget.feeDiscountPercent,
+        initialEnabled: ref.watch(msxFeeDeductionProvider(_coinType)),
+        onChanged: (enabled) => ref
+            .read(msxFeeDeductionProvider(_coinType).notifier)
+            .state = enabled,
+      ),
+
       /// title: "类型", value: "市价单"
       MSXJCTitleValueRowWidget(
           title: context.l10n().jc_type,
@@ -200,7 +244,7 @@ class MSXJCFuturesOrderConfirmDialogState
       Decimal price;
       switch (_futuresState.priceType) {
         case MSXJCCoinSelectedPrice.NEW:
-          price = _futuresState.tickerM.c.decimal;
+          price = _futuresState.latestTradeOrTickerPrice.decimal;
           break;
         case MSXJCCoinSelectedPrice.MARK:
           price = _futuresState.markPriceM.p.decimal;
@@ -301,9 +345,10 @@ class MSXJCFuturesOrderConfirmDialogState
           value: costText,
           marginTop: marginTop,
           titleClickCallBack: () {
-            showCommonTipsBottomSheetDialog(context,
-                title: context.l10n().futures_margin,
-                content: context.l10n().futures_open_cost_tips);
+          showCommonTipsBottomSheetDialog(context,
+              title: context.l10n().futures_margin,
+              content: context.l10n().futures_open_cost_tips,
+              useInverseButtonStyle: true);
           },
         ),
       );
@@ -321,13 +366,14 @@ class MSXJCFuturesOrderConfirmDialogState
         MSXJCTitleValueRowWidget(
           title: context.l10n().liquidate_price,
           value: liqPriceText,
-          valueStyle: context.cvColors().main.s14W500,
+          valueStyle: context.cvColors().positive.s14W500,
           marginTop: marginTop,
           titleClickCallBack: () {
             showCommonTipsBottomSheetDialog(
               context,
               title: context.l10n().jc_reminder,
               content: context.l10n().liquidate_price_order_desc,
+              useInverseButtonStyle: true,
             );
           },
         ),
@@ -353,6 +399,7 @@ class MSXJCFuturesOrderConfirmDialogState
               context,
               title: context.l10n().jc_reminder,
               content: context.l10n().liquidate_price_minus_mark_price_desc,
+              useInverseButtonStyle: true,
             );
           },
         ),
@@ -494,15 +541,15 @@ class MSXJCFuturesOrderConfirmDialogState
       },
       child: Container(
         margin: const EdgeInsets.only(top: 12, bottom: 0),
-        height: 40,
+        height: 48,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: context.cvColors().main,
-          borderRadius: BorderRadius.circular(8),
+          color: context.cvColors().bgInversePrimary,
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Text(
           context.l10n().confirm,
-          style: context.cvColors().black.s16W500,
+          style: context.cvColors().textInverseMain.s16W500,
         ),
       ),
     );

@@ -85,7 +85,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
             context.l10n().ju_pay_payment_amount,
             style: context.cvColors().textThird.s14W400,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_8,
           ),
           Skeletonizer(
@@ -98,7 +98,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
               maxFontSize: 64,
             ),
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_32,
           ),
           _buildOrderInfo(),
@@ -118,7 +118,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
               controller.reset();
             },
           ),
-          SizedBox(height: MSXUIConstants.px_12,),
+          const SizedBox(height: MSXUIConstants.px_12,),
           // MSXCommonButton(
           //   context.l10n().continue_txt,
           //   enable: _juPayVndController.isCanNextConirmOrder.value,
@@ -170,7 +170,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
                 )),
               ],
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_12,
             ),
             Row(
@@ -190,7 +190,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
                 ),
               ],
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_12,
             ),
             Row(
@@ -200,7 +200,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
                   context.l10n().jupay_remittance_payment_channel,
                   style: context.cvColors().textThird.s14W400.copyWith(height: 1),
                 ),
-                Expanded(
+                const Expanded(
                   child: SizedBox(),
                 ),
                 Row(
@@ -217,7 +217,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
                         borderRadius: MSXUIConstants.px_4,
                       ),
                     ),
-                    SizedBox(
+                    const SizedBox(
                       width: MSXUIConstants.px_8,
                     ),
                     Text(
@@ -227,7 +227,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
                     GestureDetector(
                       child: Container(
                         color: Colors.transparent,
-                        padding: EdgeInsetsDirectional.only(
+                        padding: const EdgeInsetsDirectional.only(
                             start: MSXUIConstants.px_8),
                         child: SvgPicture.asset(
                           context

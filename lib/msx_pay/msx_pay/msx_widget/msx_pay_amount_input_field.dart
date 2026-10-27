@@ -547,7 +547,7 @@ class MSX_AmountWithUnitFieldState extends State<MSXAmountWithUnitField> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center, // 确保 Row 水平居中
       children: [
-        Spacer(),
+        const Spacer(),
         Container(
           width: _textFileWidth,
           child: Center(
@@ -581,7 +581,7 @@ class MSX_AmountWithUnitFieldState extends State<MSXAmountWithUnitField> {
             ),
           ),
         ),
-        SizedBox(
+        const SizedBox(
           width: 4,
         ),
         Container(
@@ -597,7 +597,7 @@ class MSX_AmountWithUnitFieldState extends State<MSXAmountWithUnitField> {
           )),
           // color: Colors.blue,
         ),
-        Spacer(),
+        const Spacer(),
       ],
     );
   }

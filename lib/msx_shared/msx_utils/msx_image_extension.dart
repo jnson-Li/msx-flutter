@@ -1,4 +1,3 @@
-import 'package:path/path.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -77,7 +76,7 @@ extension MSXImageExtension on BuildContext {
        width: width,
        assetNoDark(MsximageAsset.assetSvgMsxWalletsWalletTip),
        colorFilter: ColorFilter.mode(
-         color != null ? color : cvColors().textThird,
+         color != null ? color : cvColors().textFirst,
          BlendMode.srcATop,
        )
      );

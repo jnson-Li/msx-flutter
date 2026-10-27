@@ -12,7 +12,6 @@ import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_secur
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_util/msx_security_center_utils.dart';
-import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -44,7 +43,8 @@ class MSXSecurityCenterTabPage extends StatefulWidget {
   const MSXSecurityCenterTabPage({super.key});
 
   @override
-  State<MSXSecurityCenterTabPage> createState() => MSX_SecurityCenterTabPageState();
+  State<MSXSecurityCenterTabPage> createState() =>
+      MSX_SecurityCenterTabPageState();
 }
 
 class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
@@ -52,7 +52,6 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
   @override
   bool get wantKeepAlive => true;
   final _hostRepository = MSXHostAppRepository();
-
 
   final withdrawSettingsGroup = [
     MSXSecurityCenterMainItem.quickWithdraw,
@@ -86,16 +85,14 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
   /// 是否设置过密码
   bool? _isSetPwd;
 
-
   @override
   void initState() {
     super.initState();
     setMethodCallHandler(context);
   }
 
-
   //是否支持指纹识别
-  Future getAndroidFinger() async{
+  Future getAndroidFinger() async {
     var fingerEnable = await MSXLocalAuth().canCheckBiometrics();
     _androidLocalAuthEnable = fingerEnable;
   }
@@ -136,13 +133,14 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
       twoFAGroup = [
         MSXSecurityCenterMainItem.google,
         MSXSecurityCenterMainItem.email,
-        MSXSecurityCenterMainItem.mobile,
       ];
-      if (_isEnablePasskeys) {
+      // 通行密钥设置入口：当前暂不启用通行密钥功能，隐藏安全中心内的通行密钥配置项
+      if (kEnablePasskeysFeature && _isEnablePasskeys) {
         twoFAGroup.add(MSXSecurityCenterMainItem.passkeys);
       }
 
-      passwordAndLoginManagementGroup.add(MSXSecurityCenterMainItem.loginPassword);
+      passwordAndLoginManagementGroup
+          .add(MSXSecurityCenterMainItem.loginPassword);
     }
     if (Platform.isAndroid) {
       //这是原来的逻辑（要开始指纹识别，打开这里）
@@ -166,18 +164,19 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
       }
     }
 
-    return GroupedListView<MSXSecurityCenterMainItem, MSXSecurityCenterMainGroup>(
+    return GroupedListView<MSXSecurityCenterMainItem,
+        MSXSecurityCenterMainGroup>(
       elements: isSubAccount
           ? [
-        ...twoFAGroup,
-        ...passwordAndLoginManagementGroup,
-      ]
+              ...twoFAGroup,
+              ...passwordAndLoginManagementGroup,
+            ]
           : [
-        ...twoFAGroup,
-        ...passwordAndLoginManagementGroup,
-        ...withdrawSettingsGroup,
-        ...accountManagementGroup,
-      ],
+              ...twoFAGroup,
+              ...passwordAndLoginManagementGroup,
+              ...withdrawSettingsGroup,
+              ...accountManagementGroup,
+            ],
       groupBy: (element) => element.group,
       useStickyGroupSeparators: false,
       stickyHeaderBackgroundColor: Colors.transparent,
@@ -256,43 +255,42 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
   }
 
   void _getLocalAuthInfo() {
-
-
-    final key =
-    Platform.isAndroid ? MSXMmkvKeyConstants.kAndroidLocalAuthOpenKey : MSXMmkvKeyConstants.kIOSLocalAuthOpenKey;
-    final originalValue = MSXMMKVUtil.getBool(key,defaultValue: false)!;
+    final key = Platform.isAndroid
+        ? MSXMmkvKeyConstants.kAndroidLocalAuthOpenKey
+        : MSXMmkvKeyConstants.kIOSLocalAuthOpenKey;
+    final originalValue = MSXMMKVUtil.getBool(key, defaultValue: false)!;
     bool isOpen;
-      if (!originalValue) {
-        isOpen = false;
-      } else {
-        isOpen = originalValue;
-      }
+    if (!originalValue) {
+      isOpen = false;
+    } else {
+      isOpen = originalValue;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted){
+      if (mounted) {
         setState(() {
           _isLocalAuthOpened = isOpen;
         });
       }
     });
-    final value = MSXMMKVUtil.getBool(MSXMmkvKeyConstants.kLocalAuthOpenKey, defaultValue: false);
+    final value = MSXMMKVUtil.getBool(MSXMmkvKeyConstants.kLocalAuthOpenKey,
+        defaultValue: false);
     if (value != isOpen) {
       MSXMMKVUtil.setBool(MSXMmkvKeyConstants.kLocalAuthOpenKey, isOpen);
     }
 
     if (Platform.isAndroid) {
+      final originalValue = MSXMMKVUtil.getString(
+          MSXMmkvKeyConstants.kGesturePasswordValueKey,
+          defaultValue: "")!;
 
-
-      final originalValue = MSXMMKVUtil.getString(MSXMmkvKeyConstants.kGesturePasswordValueKey,defaultValue:"")!;
-
-        setState(() {
-          _isGesturePasswordOpened = originalValue.isNotEmpty;
-        });
+      setState(() {
+        _isGesturePasswordOpened = originalValue.isNotEmpty;
+      });
       if (originalValue.isEmpty) {
         MSXMMKVUtil.remove(MSXMmkvKeyConstants.kGesturePasswordValueKey);
       }
     }
   }
-
 
   /// 分组头 widget
   Widget _groupSeparatorBuilder(MSXSecurityCenterMainGroup group) {
@@ -300,8 +298,12 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
     final configs = _configs;
     if (group == MSXSecurityCenterMainGroup.twoFA && configs != null) {
       topWidget = Padding(
-        padding: EdgeInsets.only(left: 16, right: 16, top: 8),
-        child: MSXSecurityLevelWidget(current: configs.levelNum(hasLoginPwd: true)),
+        padding: const EdgeInsets.only(left: 16, right: 16, top: 8),
+        child: MSXSecurityLevelWidget(
+          current: configs.levelNum(hasLoginPwd: true),
+          configs: configs,
+          authLevel: MSXUserInfoManager().getUserInfo()?.authLevel,
+        ),
       );
     } else {
       topWidget = const SizedBox();
@@ -310,18 +312,27 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Visibility(visible: group == MSXSecurityCenterMainGroup.twoFA, child: topWidget),
           Visibility(
-              visible: group != MSXSecurityCenterMainGroup.twoFA,
-              child: MSXCommonDividerLine(color: context.cvColors().borderSubtle)
-                  .marginSymmetric(horizontal: MSXUIConstants.px_16,vertical: MSXUIConstants.px_8)),
-          SizedBox(height: MSXUIConstants.px_12),
-          Padding(
-            padding: EdgeInsets.only(
-                left: MSXUIConstants.px_16, right: MSXUIConstants.px_16, bottom: MSXUIConstants.px_4),
+              visible: group == MSXSecurityCenterMainGroup.twoFA,
+              child: topWidget),
+          group != MSXSecurityCenterMainGroup.twoFA ? Visibility(
+              visible: true,
+              child:
+                  MSXCommonDividerLine(color: context.cvColors().borderSubtle)
+                      .marginSymmetric(
+                          horizontal: MSXUIConstants.px_16,
+                          vertical: MSXUIConstants.px_8)):const SizedBox(height: MSXUIConstants.px_20),
+
+          const SizedBox(height: MSXUIConstants.px_10),
+
+          Container(
+            padding: const EdgeInsets.only(
+                left: MSXUIConstants.px_16,
+                right: MSXUIConstants.px_16),
+                height: 30,
             child: AutoSizeText(
               group.title(context),
-              style: context.cvColors().textThird.s12W400,
+              style: context.cvColors().textSecond.s14W400,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -334,18 +345,20 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
   /// 设置项 widget
   Widget _itemBuilder(BuildContext context, MSXSecurityCenterMainItem item) {
     Widget rightWidget;
+    TextStyle style = context.cvColors().textFirst.s15W400;
     switch (item) {
-      case MSXSecurityCenterMainItem.google:
-        rightWidget =
-            _arrowWidget(context, enable: _configs?.ga.status == MSXSecurityFaStatus.enabled);
-        break;
       case MSXSecurityCenterMainItem.email:
-        rightWidget =
-            _arrowWidget(context, enable: _configs?.email.status == MSXSecurityFaStatus.enabled);
+        rightWidget = _arrowWidget(context,
+            enable: _configs?.email.status == MSXSecurityFaStatus.enabled);
         break;
       case MSXSecurityCenterMainItem.mobile:
-        rightWidget =
-            _arrowWidget(context, enable: _configs?.mobile.status == MSXSecurityFaStatus.enabled);
+        // rightWidget =
+        //     _arrowWidget(context, enable: _configs?.mobile.status == MSXSecurityFaStatus.enabled);
+        rightWidget = const SizedBox();
+        break;
+      case MSXSecurityCenterMainItem.google:
+        rightWidget = _arrowWidget(context,
+            enable: _configs?.ga.status == MSXSecurityFaStatus.enabled);
         break;
       case MSXSecurityCenterMainItem.passkeys:
         rightWidget = _arrowWidget(context,
@@ -376,14 +389,14 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
                       //   _getLocalAuthInfo();
                       // });
 
-
-                      MSXMMKVUtil.setBool(MSXMmkvKeyConstants.kLocalAuthOpenKey, isOpen);
+                      MSXMMKVUtil.setBool(
+                          MSXMmkvKeyConstants.kLocalAuthOpenKey, isOpen);
                       _getLocalAuthInfo();
 
-
-                      final key =  Platform.isAndroid ? MSXMmkvKeyConstants.kAndroidLocalAuthOpenKey : MSXMmkvKeyConstants.kIOSLocalAuthOpenKey;
+                      final key = Platform.isAndroid
+                          ? MSXMmkvKeyConstants.kAndroidLocalAuthOpenKey
+                          : MSXMmkvKeyConstants.kIOSLocalAuthOpenKey;
                       MSXMMKVUtil.setBool(key, isOpen);
-
                     } else {
                       XCMToast.warning(context.l10n().verify_failure);
                     }
@@ -430,18 +443,20 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
                       positiveOnPressed: () {
                         context.popHybrid();
                         getFaCheckItem(
-                            faBizType: MSXFaBizType.innerFastWithdraw.value,
-                            faCheckId: null,
-                            userName: null)
+                                faBizType: MSXFaBizType.innerFastWithdraw.value,
+                                faCheckId: null,
+                                userName: null)
                             .then((value) {
                           MSXSecurityAuthenticationRouters()
                               .flutterPushToAuth(context,
-                              faBizType: MSXFaBizType.innerFastWithdraw,
-                              model: value,
-                              puzzleValidateString: "")
+                                  faBizType: MSXFaBizType.innerFastWithdraw,
+                                  model: value,
+                                  puzzleValidateString: "")
                               .then((faResultId) {
-                            if (faResultId != null && faResultId.isNotNullOrBlank) {
-                              _changeQuickWithdrawStatus(status: '1', faResultId: faResultId);
+                            if (faResultId != null &&
+                                faResultId.isNotNullOrBlank) {
+                              _changeQuickWithdrawStatus(
+                                  status: '1', faResultId: faResultId);
                             }
                           });
                         });
@@ -451,7 +466,8 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
                     showBasicDialog(
                       context: context,
                       title: context.l10n().jc_reminder,
-                      content: context.l10n().wallet_quick_withdrawals_close_remind,
+                      content:
+                          context.l10n().wallet_quick_withdrawals_close_remind,
                       negativeText: context.l10n().cancel,
                       positiveText: context.l10n().confirm,
                       positiveOnPressed: () {
@@ -468,6 +484,7 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
         );
         break;
       case MSXSecurityCenterMainItem.closeAccount:
+        style = context.cvColors().textError.s15W400;
         rightWidget = _arrowWidget(context);
         break;
     }
@@ -477,16 +494,16 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
         _onTapItem(item);
       },
       child: Container(
-        height: MSXUIConstants.px_56,
-        padding: EdgeInsets.symmetric(horizontal: 16),
+        height: MSXUIConstants.px_53,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         alignment: Alignment.center,
         child: Row(
           children: [
             Text(
               item.title(context),
-              style: context.cvColors().textFirst.s15W400,
+              style: style,
             ),
-            Spacer(),
+            const Spacer(),
             rightWidget,
           ],
         ),
@@ -495,11 +512,12 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
   }
 
   /// 改变快捷提币状态
-  void _changeQuickWithdrawStatus({required String status, String faResultId = ''}) {
+  void _changeQuickWithdrawStatus(
+      {required String status, String faResultId = ''}) {
     MSXLoading.show();
     _repository
         .fastWithdrawChangeStatus(
-        faResultId: faResultId, fastWithdrawStatus: status)
+            faResultId: faResultId, fastWithdrawStatus: status)
         .then((value) {
       MSXLoading.dismiss();
       XCMToast.success(context.l10n().jc_operation_successful);
@@ -517,11 +535,15 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           enable != null
-              ? SvgPicture.asset(enable ? MsximageAsset.assetSvgMsxSecurityFaEnabledSucc : MsximageAsset.assetSvgMsxSecurityFaEnabledErr)
+              ? Text(
+                enable?context.l10n().recharge_change:context.l10n().safewallet_status_unbind,
+                style: context.cvColors().textSecond.s14W400,
+              )
               : const SizedBox(),
           const SizedBox(width: MSXUIConstants.px_4),
           SvgPicture.asset(
-            context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight, noDark: true),
+            context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight,
+                noDark: true),
             width: 18,
             height: 18,
             colorFilter: ColorFilter.mode(
@@ -543,10 +565,10 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
         MSXSecurityCenterRouters.goFaItemManagementPage(context,
             faType: MSXSecurityFaType.email, configs: _configs);
         break;
-      case MSXSecurityCenterMainItem.mobile:
-        MSXSecurityCenterRouters.goFaItemManagementPage(context,
-            faType: MSXSecurityFaType.mobile, configs: _configs);
-        break;
+      // case MSXSecurityCenterMainItem.mobile:
+      //   MSXSecurityCenterRouters.goFaItemManagementPage(context,
+      //       faType: MSXSecurityFaType.mobile, configs: _configs);
+      //   break;
       case MSXSecurityCenterMainItem.passkeys:
         final configs = _configs;
         if (configs != null) {
@@ -561,16 +583,17 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
         if (_isSetPwd == null) {
           return;
         }
+
+        /// 创建过密码
         if (_isSetPwd!) {
-          /// 创建过密码
-          showBasicDialog(
-            context: context,
+          showConfirmChoiceBottomSheetDialog(
+            context,
             title: context.l10n().jc_reminder,
             content: context.l10n().tfa_google_update_tips,
-            negativeText: context.l10n().cancel,
-            positiveText: context.l10n().jc_sure,
-            positiveOnPressed: () {
-              context.popHybrid();
+            cancelText: context.l10n().cancel,
+            confirmText: context.l10n().jc_sure,
+            showCheckbox: true,
+            onConfirm: () {
               MSXSecurityFaItemCheckHelper.getCheckItem(context,
                   faBizType: MSXFaBizType.changePassword);
             },

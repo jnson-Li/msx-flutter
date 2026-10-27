@@ -49,7 +49,7 @@ class MSXBuyCoinPartnersItemView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(height: 8,),
+            const SizedBox(height: 8,),
             getRowTemplate(context,context.l10n().wallet_fiat_order_id,orderId),
             getRowTemplate(context,context.l10n().time,time),
             getRowTemplate(context,context.l10n().third_party_channels,channel),
@@ -80,8 +80,8 @@ class MSXBuyCoinPartnersItemView extends StatelessWidget {
             getRowTemplate(context,context.l10n().jc_money,'${amount} ${fiatUnit}'),
             getRowTemplate(context,context.l10n().finance_order_status,getOrderStat(context,status)),
             toPay(context,status,orderId),
-            SizedBox(height: 16,),
-            MSXCommonDividerLine()
+            const SizedBox(height: 16,),
+            const MSXCommonDividerLine()
           ],
         ),
 

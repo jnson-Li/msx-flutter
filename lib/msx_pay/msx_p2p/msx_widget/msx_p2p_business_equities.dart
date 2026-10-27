@@ -1,6 +1,5 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 
 import 'package:msx/msx_pay/msx_p2p/msx_model/msx_business_equities_level_model.dart';
 
@@ -50,13 +49,13 @@ class MSX_P2pBusinessEquitesDialogState extends State<MSXP2pBusinessEquitesDialo
           MSXCommonDialogHeaderWidget(
             title: context.l10n().c2c_merchant_equity,
           ),
-          SizedBox(
+          const SizedBox(
             height: 8,
           ),
           Expanded(
               child: SingleChildScrollView(
             child: Padding(
-              padding: EdgeInsets.symmetric(
+              padding: const EdgeInsets.symmetric(
                   horizontal: MSXUIConstants.commonPageMargin,
                   vertical: MSXUIConstants.px_20),
               child: Column(
@@ -85,7 +84,7 @@ class MSX_P2pBusinessEquitesDialogState extends State<MSXP2pBusinessEquitesDialo
       children: [
         Visibility(
             visible: index != 0,
-            child: SizedBox(
+            child: const SizedBox(
               height: 16,
             )),
         Row(
@@ -95,7 +94,7 @@ class MSX_P2pBusinessEquitesDialogState extends State<MSXP2pBusinessEquitesDialo
               width: 20,
               height: 20,
             ),
-            SizedBox(
+            const SizedBox(
               width: 8,
             ),
             Text(
@@ -106,7 +105,7 @@ class MSX_P2pBusinessEquitesDialogState extends State<MSXP2pBusinessEquitesDialo
             ),
           ],
         ),
-        SizedBox(
+        const SizedBox(
           height: 16,
         ),
         Row(
@@ -117,7 +116,7 @@ class MSX_P2pBusinessEquitesDialogState extends State<MSXP2pBusinessEquitesDialo
                   fontWeight: FontWeight.w400,
                   color: context.cvColors().textSecond),
             ),
-            Spacer(),
+            const Spacer(),
             Text(
               '${levelModel?.dailySellAmount.toString().toDecimalString()} USDT',
               style: context.font14().copyWith(
@@ -126,7 +125,7 @@ class MSX_P2pBusinessEquitesDialogState extends State<MSXP2pBusinessEquitesDialo
             ),
           ],
         ),
-        SizedBox(
+        const SizedBox(
           height: 12,
         ),
         Row(
@@ -137,7 +136,7 @@ class MSX_P2pBusinessEquitesDialogState extends State<MSXP2pBusinessEquitesDialo
                   fontWeight: FontWeight.w400,
                   color: context.cvColors().textSecond),
             ),
-            Spacer(),
+            const Spacer(),
             Text(
               '${levelModel?.dailyBuyAmount.toString().toDecimalString()} USDT',
               style: context.font14().copyWith(
@@ -146,7 +145,7 @@ class MSX_P2pBusinessEquitesDialogState extends State<MSXP2pBusinessEquitesDialo
             ),
           ],
         ),
-        SizedBox(
+        const SizedBox(
           height: 12,
         ),
         Row(
@@ -157,7 +156,7 @@ class MSX_P2pBusinessEquitesDialogState extends State<MSXP2pBusinessEquitesDialo
                   fontWeight: FontWeight.w400,
                   color: context.cvColors().textSecond),
             ),
-            Spacer(),
+            const Spacer(),
             Text(
               '${levelModel?.bondQuantity.toString().toDecimalString()} USDT',
               style: context.font14().copyWith(
@@ -166,7 +165,7 @@ class MSX_P2pBusinessEquitesDialogState extends State<MSXP2pBusinessEquitesDialo
             ),
           ],
         ),
-        SizedBox(
+        const SizedBox(
           height: 16,
         ),
         MSXCommonDividerLine(

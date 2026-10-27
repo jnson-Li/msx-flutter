@@ -101,7 +101,7 @@ class MSXPurchaseDialog extends StatelessWidget {
         clickBack();
       },
       child: Container(
-        padding: EdgeInsets.fromLTRB(MSXUIConstants.px_10, MSXUIConstants.px_12,
+        padding: const EdgeInsets.fromLTRB(MSXUIConstants.px_10, MSXUIConstants.px_12,
             MSXUIConstants.px_16, MSXUIConstants.px_12),
         decoration: BoxDecoration(
             border: Border.all(color: context.cvColors().borderSubtle),
@@ -121,7 +121,7 @@ class MSXPurchaseDialog extends StatelessWidget {
               title,
               style: context.cvColors().textFirst.s16W500,
             ),
-            Spacer(),
+            const Spacer(),
             SvgPicture.asset(
               context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowNextRight,
                   noDark: true),

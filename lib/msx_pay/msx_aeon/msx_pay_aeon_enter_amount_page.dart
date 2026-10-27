@@ -43,7 +43,7 @@ class MSX_JpAeonEnterAmountPageState extends State<MSXJpAeonEnterAmountPage> {
         appBar: MSXJCAppBar(
           title: context.l10n().jupay_enter_amount,
         ),
-        body: Obx(() => controller.qrModel.value == null ? MSX_AmountPageShimmer() : _getBody()));
+        body: Obx(() => controller.qrModel.value == null ? const MSX_AmountPageShimmer() : _getBody()));
   }
 
   Widget _getBody() {

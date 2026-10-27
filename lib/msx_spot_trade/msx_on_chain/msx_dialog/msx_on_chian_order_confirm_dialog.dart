@@ -2,7 +2,6 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_token_detail_model.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 import 'package:msx/msx_widgets/msx_on_chain_symbol_avatar_widget.dart';
 
 /// 链上交易下单确认弹框
@@ -121,7 +120,7 @@ class MSXOnChianOrderConfirmDialogState extends State<MSXOnChianOrderConfirmDial
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
+                    padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
                     child: Column(
                       children: [
                         MSXCommonDialogHeaderWidget(
@@ -174,19 +173,19 @@ class MSXOnChianOrderConfirmDialogState extends State<MSXOnChianOrderConfirmDial
                       ],
                     ),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     height: MSXUIConstants.px_20,
                   ),
-                  MSXCommonDividerLine(),
-                  SizedBox(
+                  const MSXCommonDividerLine(),
+                  const SizedBox(
                     height: MSXUIConstants.px_20,
                   ),
                   _buildContent2Widget(),
-                  SizedBox(
+                  const SizedBox(
                     height: MSXUIConstants.px_20,
                   ),
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
+                    padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
                     child: Column(
                       children: [
                         MSXCheckboxView(
@@ -203,7 +202,7 @@ class MSXOnChianOrderConfirmDialogState extends State<MSXOnChianOrderConfirmDial
                               color: context.cvColors().textSecond),
                           isAutoSize: true,
                         ),
-                        SizedBox(
+                        const SizedBox(
                           height: MSXUIConstants.px_16,
                         ),
                         InkWell(
@@ -322,7 +321,7 @@ class MSXOnChianOrderConfirmDialogState extends State<MSXOnChianOrderConfirmDial
       ];
     }
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         children: [...itemChildren],
       ),

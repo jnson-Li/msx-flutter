@@ -2,7 +2,6 @@
 import 'dart:convert';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:msx/msx_common/msx_common_export.dart';
 
 enum MSXJsEmitHandler {
   // Solana 以sol开头

@@ -1,11 +1,10 @@
+import 'dart:io' show Platform;
+
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
-import 'package:flick_video_player/flick_video_player.dart';
-import 'package:video_player/video_player.dart';
 
 class MSXHomeUnLoginTopView extends StatefulWidget {
   const MSXHomeUnLoginTopView({super.key});
@@ -15,10 +14,6 @@ class MSXHomeUnLoginTopView extends StatefulWidget {
 }
 
 class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
-  FlickManager? flickManager;
-  VideoPlayerController videoPlayerController =
-      VideoPlayerController.asset(MsximageAsset.assetVideoMsxHomeUnloginAmin);
-
   @override
   void initState() {
     super.initState();
@@ -26,17 +21,6 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
       _trackSignUpHintExposure();
       _trackGuidedTasksSignupExposure();
     });
-    flickManager = FlickManager(
-        videoPlayerController: videoPlayerController
-          ..setLooping(true)
-          ..setVolume(0));
-    flickManager?.flickControlManager?.play();
-  }
-
-  @override
-  void dispose() {
-    flickManager?.dispose();
-    super.dispose();
   }
 
   /// 注册提示曝光埋点
@@ -63,21 +47,7 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
   Widget build(BuildContext context) {
     final Color pageBg = context.cvColors().whiteBlack;
     return Stack(children: [
-      ClipRect(
-        child: SizedBox(
-          width: kJCScreenUtil.screenWidth,
-          height: 488,
-          child: FlickVideoPlayer(
-            flickManager: flickManager!,
-            flickVideoWithControls: const FlickVideoWithControls(
-              videoFit: BoxFit.cover,
-              playerLoadingFallback: SizedBox(),
-              playerErrorFallback: SizedBox(),
-              controls: null,
-            ),
-          ),
-        ),
-      ),
+      SizedBox(width: kJCScreenUtil.screenWidth, height: 432),
       Positioned(
         top: 0,
         left: 0,
@@ -94,6 +64,22 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
                 pageBg.withValues(alpha: 0.52),
                 pageBg.withValues(alpha: 0)
               ])),
+        ),
+      ),
+      // Keep the artwork below the transparent navigation bar and above its fading background.
+      Positioned(
+        top: MediaQuery.paddingOf(context).top +
+            (Platform.isAndroid ? 50.0 : 44.0) +
+            8,
+        left: 0,
+        right: 0,
+        child: Center(
+          child: Image.asset(
+            'assets/msxImage/msx_home_unlogin_gift_static.png',
+            width: 156,
+            height: 155,
+            fit: BoxFit.contain,
+          ),
         ),
       ),
       Positioned(
@@ -126,7 +112,10 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
                         const SizedBox(height: 12),
                         Text(
                           context.l10n().home_your_crypto_journey_begins_here,
-                          style: MSXColors.dark().textFirst.s18W600.copyWith(height: 28 / 20),
+                          style: context.cvColors()
+                              .textFirst
+                              .s18W600
+                              .copyWith(height: 28 / 20),
                           textAlign: TextAlign.center,
                         ),
                         RichText(
@@ -139,8 +128,10 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
                             children: [
                               TextSpan(
                                   text: context.l10n().home_sign_up_to_get,
-                                  style:
-                                      MSXColors.dark().textFirst.s18W600.copyWith(height: 24 / 16)),
+                                  style: context.cvColors()
+                                      .textFirst
+                                      .s18W600
+                                      .copyWith(height: 24 / 16)),
                             ],
                           ),
                         ),
@@ -157,10 +148,11 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
                               child: Container(
                                 width: 157,
                                 alignment: AlignmentDirectional.center,
-                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
                                 decoration: BoxDecoration(
                                   color: MSXColors.light().bgInput,
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
                                   context.l10n().partner_jc_login,
@@ -179,10 +171,11 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
                               child: Container(
                                 width: 157,
                                 alignment: AlignmentDirectional.center,
-                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
                                 decoration: BoxDecoration(
                                   color: context.cvColors().main,
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
                                   context.l10n().jc_register,

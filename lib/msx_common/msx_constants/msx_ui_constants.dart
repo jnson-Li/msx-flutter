@@ -52,6 +52,31 @@ class MSXUIConstants {
   static const textSize42 = 42.0;
   static const textSize44 = 44.0;
   static const textSize48 = 48.0;
+  static const textSize56 = 56.0;
+
+  // 圆角规格：统一的 border radius 档位，新增 UI 一律从这里取值
+  static const radius0 = 0.0; // 无圆角或方形外观，用于 Alert、Popup/header、Share/footer
+  static const radius2 = 2.0; // 标签圆角，用于 Tabs Card/item 24px、Tag
+  static const radius4 = 4.0; // 小幅圆角，用于 Selector Outlined 28px、Tabs Card、Dropdown
+  static const radius6 = 6.0; // 默认圆角（常用默认高度40px），用于 Selector Outlined 40px、Reminder、Tooltips/item、Tabs Card、Crypto_/Up-down、Dropdown（仅设计侧使用）、Stepper、TimePicker/date input
+  static const radius8 = 8.0; // 中等圆角，用于 Selector Des、Dialog、Notification、PopMenu、Toast、Tooltips/item、UserGuide/item、NumberInput/status、NumberKeyBoard/item
+  static const radius12 = 12.0; // 大圆角（常用Popup header），用于 Popup/header
+  static const radius999 = 999.0; // 全圆角，用于 Button、Switch、Badge
+
+  // 间距规格：统一的 spacing 档位，新增 UI 的 padding、margin、SizedBox 一律从这里取值
+  static const spacing0 = 0.0; // 元素完全贴合，极少使用；需谨慎，避免挤压视觉或交互空间；用于subtitle与数值上下组合、小Banner标题与文本、Input label和helper上下间距等
+  static const spacing2 = 2.0; // 极小间距，通常用于精细对齐或视觉微调；用于Selector筛选面板 Option和description上下组合、Tabbar的icon与文字上下组合、表单的Title+排序等
+  static const spacing4 = 4.0; // 小的常规间距，用于12px icon与文本间距（标签）、一般情况下数值距USDT间距,但40和64x字号除外等
+  static const spacing6 = 6.0; // 默认间距，用于14px和16px icon与文本间距（selector）等
+  static const spacing8 = 8.0; // 中间距、最常用的基础单位，通用性强；用于20px icon、头像、币种与文本间距，Title+description（Alert、Notification、Reminder、Toast）带有状态icon距离容器间距，Tabs多icon水平组合等
+  static const spacing10 = 10.0; // 大间距，用于三级Tabs左右Padding、Cell title+description上下padding
+  static const spacing12 = 12.0; // 超大间距，用于分容器、多按钮组合、多24*24icon组合等
+  static const spacing16 = 16.0; // 常规内容区块间距, 页面左右Padding值，用于内容分区、Result、文字按钮与面性按钮组合、下拉收起、描述列表等
+  static const spacing20 = 20.0; // 小型区块分隔，用于带图片弹窗上Padding值
+  static const spacing24 = 24.0; // 常规区块分隔，模块之间的间距，内容区域与标题之间，弹窗距最底部留24px间距
+  static const spacing32 = 32.0; // 中等区块或结构层级分隔，模块之间的缓冲间距
+  static const spacing40 = 40.0; // 页面级结构分隔，页面距最底部留40px间距
+  static const spacing48 = 48.0; // 超大页面板块大分隔，用于社交页面，排版松散
 
   static const commonPageMargin = 20.0;
   static const commonPageMarginPro = 16.0;
@@ -229,5 +254,4 @@ class MSXUIConstants {
   static const px_533 = 533.0;
   static const px_588 = 588.0;
   static const px_600 = 600.0;
-
 }

@@ -1,0 +1,48 @@
+{
+  "name": "msx-entry-isolate-resumer",
+  "displayName": "MSX Dart Entry Isolate Resumer",
+  "description": "Resume Dart/Flutter isolates paused on entry with one command.",
+  "version": "0.1.6",
+  "publisher": "msx",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "files": [
+    "extension.js",
+    "pause_registry.js",
+    "README.md"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "msxEntryIsolateResumer.continueEntryIsolates",
+        "title": "MSX: Continue All Entry-Paused Workers",
+        "category": "Run and Debug",
+        "icon": "$(debug-continue)"
+      }
+    ],
+    "menus": {
+      "debug/toolBar": [
+        {
+          "command": "msxEntryIsolateResumer.continueEntryIsolates",
+          "when": "inDebugMode && debugType == dart && msxEntryIsolateResumer.hasEntryPausedThreads",
+          "group": "navigation@80"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^4.0.0"
+  }
+}

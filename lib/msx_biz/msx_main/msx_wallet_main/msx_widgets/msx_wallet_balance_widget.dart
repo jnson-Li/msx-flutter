@@ -144,6 +144,11 @@ class MSXWalletBalanceWidgetState extends State<MSXWalletBalanceWidget> {
   }
 
   void showDiaLog(String contentText) {
-    showCommonTipsBottomSheetDialog(context, title: context.l10n().hint, content: contentText);
+    showCommonTipsBottomSheetDialog(
+      context,
+      title: context.l10n().hint,
+      content: contentText,
+      useInverseButtonStyle: true,
+    );
   }
 }

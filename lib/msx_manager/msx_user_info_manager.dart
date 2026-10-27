@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,8 +17,11 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_service/msx_user_info_service.dart';
+import 'package:msx/msx_untils/msx_intercom_service.dart';
 
 class MSXUserInfoManager extends MSXIUserInfoService {
+  MSXUserInfoManager({MSXIntercomService? intercom}) : _intercom = intercom;
+  final MSXIntercomService? _intercom;
   final String _userInfoCacheName = 'jc-userinfo';
 
   @override
@@ -45,6 +49,11 @@ class MSXUserInfoManager extends MSXIUserInfoService {
 
   @override
   Future clearUserInfo() async {
+    try {
+      await (_intercom ?? MSXIntercomService.instance).clearSession();
+    } catch (error) {
+      logger.e('Intercom logout failed during user cleanup: ${error.runtimeType}');
+    }
     MSXMMKVUtil.setString(_userInfoCacheName, '');
     updateUserInfo(userInfo: null);
     MSXCurrentUserApiCityCodeRepository().refresh();//切换账号，清除下缓存的cityCode
@@ -76,6 +85,13 @@ class MSXUserInfoManager extends MSXIUserInfoService {
   @override
   void updateUserInfo({MSXUserInfoModel? userInfo}) {
     MSXUserInfoCase().setUserInfoCase = userInfo;
+    // 昵称可能在客服打开后才加载或修改；补同步同账号已建立的 Intercom 会话。
+    // 无客服会话、退出或换账号时由 Service 拦截，异步同步不阻塞业务资料更新。
+    unawaited((_intercom ?? MSXIntercomService.instance).refreshProfile().catchError(
+      (Object error) {
+        logger.w('Intercom profile refresh failed: type=${error.runtimeType}');
+      },
+    ));
   }
 
   String? get userId => getUserInfo()?.userId?.toString();
@@ -118,7 +134,7 @@ class MSXUserInfoManager extends MSXIUserInfoService {
     try {
       user = jsonEncode(userInfo.toJson());
     } catch (e) {
-      logger.e("$e");
+      logger.e('User info cache serialization failed: type=${e.runtimeType}');
     }
     MSXMMKVUtil.setString(_userInfoCacheName, user);
   }

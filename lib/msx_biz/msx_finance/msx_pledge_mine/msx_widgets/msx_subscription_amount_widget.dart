@@ -228,7 +228,7 @@ class MSX_JCSubscriptionAmountWidgetState
             width: 1,
             height: 15,
             color: context.cvColors().textDisable,
-            margin: EdgeInsets.only(left: 10,right: 10),
+            margin: const EdgeInsets.only(left: 10,right: 10),
 
           ),
           Text(

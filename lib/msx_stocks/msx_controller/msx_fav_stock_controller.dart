@@ -7,16 +7,13 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_stocks/msx_api/msx_stocks_api.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_favorite_prefs.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
 import 'package:msx/msx_stocks/msx_util/msx_stocks_sort_util.dart';
-import 'package:get/get.dart';
 
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 MSXFavStockController get favStockController {
   if (Get.isRegistered<MSXFavStockController>()) {

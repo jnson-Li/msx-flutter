@@ -71,7 +71,7 @@ class MSXPaySettingPage extends StatelessWidget {
         title: '${context.l10n().jupay_setting}',
       ),
       body: Padding(
-        padding: EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.only(top: 12),
         child: ListView.builder(
           itemCount: items.length,
           itemBuilder: (context, index) {

@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 import 'package:msx/msx_single_webview/msx_js_bridge/msx_webview_bridge.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_appbar.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_fail.dart';
+import 'package:msx/msx_single_webview/msx_widget/msx_webview_scaffold.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_state.dart';
 
 class MSXInitRequest {
@@ -29,20 +28,18 @@ class MSXWebViewPage extends StatefulWidget {
 class MSX_DappPageState
     extends MSXBaseState<MSXWebViewPage, MSXWebViewController> {
   @override
-  MSXWebViewController? createController() =>
-      MSXWebViewController(title: widget.initRequest.title,sourceUrl: widget.initRequest.url);
+  MSXWebViewController? createController() => MSXWebViewController(
+      title: widget.initRequest.title, sourceUrl: widget.initRequest.url);
 
   @override
   void onReady() {
     final webViewBridge = MSXWebViewBridge(context: context);
-    controller.webViewController
-        .addJavaScriptObject(webViewBridge);
+    controller.webViewController.addJavaScriptObject(webViewBridge);
     controller.webViewController.addJavaScriptChannel("jc_h5",
         onMessageReceived: (message) {
-          webViewBridge.handleOldVersionJs(message.message);
+      webViewBridge.handleOldVersionJs(message.message);
     });
-    controller.webViewController
-        .setBackgroundColor(context.cvColors().bgFirst);
+    controller.webViewController.setBackgroundColor(context.cvColors().bgFirst);
     controller.loadUrl(widget.initRequest.url);
     super.onReady();
   }
@@ -64,29 +61,17 @@ class MSX_DappPageState
     if (wantKeepAlive) {
       super.build(context);
     }
-    return Scaffold(
-      body: Obx(() => SafeArea(
-            top: false,
-            bottom:
-                Platform.isAndroid && hasVirtualNavigationBar(context) ? true : false,
-            left: controller.safeArea.value,
-            right: controller.safeArea.value,
-            child: buildBody(context),
-          )),
-      appBar: buildAppBar(context),
-      resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-      bottomNavigationBar: buildBottomNavigationBar(context),
-    );
-  }
-
-  bool hasVirtualNavigationBar(BuildContext context) {
-
-    final mediaQuery = MediaQuery.of(context);
-    // 排除键盘弹起的情况
-    if (mediaQuery.viewInsets.bottom > 0) {
-      return false;
-    }
-    return mediaQuery.padding.bottom > 0;
+    // 导航栏状态变化时同步更新 Scaffold，确保隐藏原生栏后系统顶部安全区仍有效。
+    return Obx(() => MSXWebViewScaffold(
+          hideNavigationBar: controller.needHideNav.value,
+          fullScreen: controller.needFullScreen.value,
+          horizontalSafeArea: controller.safeArea.value,
+          backgroundColor: context.cvColors().bgFirst,
+          appBar: buildAppBar(context),
+          resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+          bottomNavigationBar: buildBottomNavigationBar(context),
+          child: buildBody(context),
+        ));
   }
 
   @override
@@ -99,13 +84,28 @@ class MSX_DappPageState
           onPopInvokedWithResult: (didPop, result) {
             controller.webViewController.goBack();
             controller.needFullScreen.value = false;
-            controller.needHideNav.value =
-                controller.forceHideNav ?? false;
+            // goBack() 时将 hidNav 状态重置回入口 URL 的初始值，与 AppBar.onWillPop 保持一致。
+            controller.resetHidNavOnGoBack();
             controller.safeArea.value = false;
           },
           child: Stack(
             children: [
               MSXWebView(initUri: url),
+              // 加载未完成时遮住 H5 的中间内容并阻止点击；进度达到 100% 后显示网页。
+              // 遮罩位于进度条和错误页下方，保留加载反馈及失败后的重试入口。
+              if (controller.loadProgress.value < 100)
+                Positioned.fill(
+                  child: AbsorbPointer(
+                    child: ColoredBox(
+                      color: context.cvColors().bgFirst,
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: context.cvColors().main,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               _buildLoadProgressUI(),
               Offstage(offstage: isOffstage, child: MSXWebViewFail())
             ],

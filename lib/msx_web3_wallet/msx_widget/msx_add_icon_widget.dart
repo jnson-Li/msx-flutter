@@ -14,8 +14,8 @@ class MSXAddIconWidget extends StatelessWidget {
       child: IntrinsicWidth(
         child: Container(
           height: 36,
-          margin: EdgeInsets.only(top: 12, bottom: 12),
-          padding: EdgeInsets.symmetric(horizontal: 20),
+          margin: const EdgeInsets.only(top: 12, bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(100),
             border: Border.all(color: context.cvColors().divideSecondLine),
@@ -35,7 +35,7 @@ class MSXAddIconWidget extends StatelessWidget {
                       ),
                     ),
                   ),
-                  WidgetSpan(child: SizedBox(width: 2)),
+                  const WidgetSpan(child: SizedBox(width: 2)),
                   TextSpan(
                     text: context.l10n().add_coin,
                     style: context.font14(),

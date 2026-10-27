@@ -1,16 +1,17 @@
+import 'package:msx/msx_home_futures/msx_widgets/msx_futures_margin_format.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_futures_max_refresh_provider.dart';
 import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
 
 import 'package:msx/msx_futures/msx_math/msx_futures_liquidate_price_math.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_open_max_diagnostics.dart';
 
 class MSXJCFuturesBuySellButtonWidget extends ConsumerStatefulWidget {
   const MSXJCFuturesBuySellButtonWidget({
@@ -88,21 +89,42 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
       final symbolM = state.symbolM;
       final amountsUnit = _coinType.amountsUnit(ref: ref);
       final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: symbolM);
+      // Max 的展示精度需覆盖最小数量，不能只按面值为 1 推导出零位小数。
+      final maxDisplayPrecision = MSXUnitConverter.maxDisplayPrecision(
+          unitType: state.unitType, symbol: symbolM, unitPrecision: maxF);
       final costF = symbolM.coinPrecision;
       final longMath = state.getMath(MSXLongShortDirection.LONG);
       final shortMath = state.getMath(MSXLongShortDirection.SHORT);
-      final longMax =
-          state.getShowAmounts(longMath.openLongAmounts().toBigInt(), isLong: true).decimal;
+      final longMaxZhang = longMath.openLongDisplayAmounts();
+      final longMax = state.getShowDecimalAmounts(longMaxZhang, isLong: true).decimal;
       final longCost = longMath.openLongMargins().ceil(scale: costF);
-      final shortMax =
-          state.getShowAmounts(shortMath.openShortAmounts().toBigInt(), isLong: false).decimal;
+      final shortMaxZhang = shortMath.openShortDisplayAmounts();
+      final shortMax = state.getShowDecimalAmounts(shortMaxZhang, isLong: false).decimal;
       final shortCost = shortMath.openShortMargins().ceil(scale: costF);
-      final closeLong = state.unitType == MSXUnitType.costValue
-          ? longMath.longPosition.isolatedMargin.decimal
-          : state.getShowAmounts(longMath.closeLongAmounts().toBigInt(), isLong: true).decimal;
-      final closeShort = state.unitType == MSXUnitType.costValue
-          ? shortMath.shortPosition.isolatedMargin.decimal
-          : state.getShowAmounts(shortMath.closeShortAmounts().toBigInt(), isLong: false).decimal;
+      // Max 展示若对应小数张，记录显示值与整数张可提交上限的差异。
+      final longWholeZhang = Decimal.fromBigInt(longMaxZhang.toBigInt());
+      if (longMaxZhang != longWholeZhang) {
+        MSXFuturesOpenMaxDiagnostics.log(
+          key: '${symbolM.symbol}:LONG:display-unit',
+          message: 'stage=display-unit unit=$amountsUnit displayedMax=$longMax '
+              'displayedContracts=$longMaxZhang wholeContractMax=$longWholeZhang '
+              'contractSize=${symbolM.contractSize} minQty=${symbolM.minQty}',
+        );
+      }
+      final shortWholeZhang = Decimal.fromBigInt(shortMaxZhang.toBigInt());
+      if (shortMaxZhang != shortWholeZhang) {
+        MSXFuturesOpenMaxDiagnostics.log(
+          key: '${symbolM.symbol}:SHORT:display-unit',
+          message: 'stage=display-unit unit=$amountsUnit displayedMax=$shortMax '
+              'displayedContracts=$shortMaxZhang wholeContractMax=$shortWholeZhang '
+              'contractSize=${symbolM.contractSize} minQty=${symbolM.minQty}',
+        );
+      }
+      // 可平展示从扣除挂单后的真实张数换算，成本与输入换算保持同一口径。
+      final closeLong = state.getShowDecimalAmounts(
+          longMath.closeLongAmounts(), isLong: true).decimal;
+      final closeShort = state.getShowDecimalAmounts(
+          shortMath.closeShortAmounts(), isLong: false).decimal;
 
       // 计算预估强平价格
       final longPosition = MSXFuturesDataCenter.getPositionModel(
@@ -133,25 +155,25 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
         setState(() {
           _longLiqPriceText = "$longLiqPrice ${symbolM.priceUnit}";
           _longMaxText =
-              "${longMax.formatString(digits: maxF, mode: MSXRoundingMode.floor)} $amountsUnit";
+              "${longMax.formatString(digits: maxDisplayPrecision, mode: MSXRoundingMode.floor)} $amountsUnit";
           _longCostText =
-              "${longCost.formatString(digits: costF, mode: MSXRoundingMode.ceil)} ${symbolM.coinUnit}";
+              "${formatFuturesMargin(longCost, precision: costF)} ${symbolM.coinUnit}";
 
           _shortLiqPriceText = "$shortLiqPrice ${symbolM.priceUnit}";
           _shortMaxText =
-              "${shortMax.formatString(digits: maxF, mode: MSXRoundingMode.floor)} $amountsUnit";
+              "${shortMax.formatString(digits: maxDisplayPrecision, mode: MSXRoundingMode.floor)} $amountsUnit";
           _shortCostText =
-              "${shortCost.formatString(digits: costF, mode: MSXRoundingMode.ceil)} ${symbolM.coinUnit}";
+              "${formatFuturesMargin(shortCost, precision: costF)} ${symbolM.coinUnit}";
 
           final closeMode =
               state.unitType == MSXUnitType.costValue ? MSXRoundingMode.ceil : MSXRoundingMode.floor;
-          _closeLongText = "${closeLong.formatString(digits: maxF, mode: closeMode)} $amountsUnit";
+          _closeLongText = "${closeLong.formatString(digits: maxDisplayPrecision, mode: closeMode)} $amountsUnit";
           _closeShortText =
-              "${closeShort.formatString(digits: maxF, mode: closeMode)} $amountsUnit";
+              "${closeShort.formatString(digits: maxDisplayPrecision, mode: closeMode)} $amountsUnit";
         });
       }
-    } catch (e, stackTrace) {
-      // 如果出错，不执行任何操作，避免崩溃
+    } catch (e) {
+      logger.e('合约 Max 数量刷新失败，异常类型: ${e.runtimeType}');
     }
   }
 
@@ -162,6 +184,11 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
     }
 
     try {
+      ref.listen(futuresMaxRefreshProvider(_coinType), (previous, next) {
+        if (mounted) {
+          _refreshData2();
+        }
+      });
       ref.listen(futuresStateProvider(type: _coinType).select((value) => value.orderType),
           (previous, next) {
         if (mounted) {
@@ -186,8 +213,10 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
           _refreshData2();
         }
       });
-      ref.listen<MSXFuturesTickertModel>(
-          futuresStateProvider(type: _coinType).select((value) => value.tickerM), (previous, next) {
+      ref.listen<String>(
+          futuresStateProvider(type: _coinType)
+              .select((value) => value.latestTradeOrTickerPrice),
+          (previous, next) {
         if (mounted) {
           _refreshData2();
         }
@@ -232,8 +261,8 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
           _refreshData2();
         }
       });
-    } catch (e, stackTrace) {
-      // 如果出错，返回一个空的widget，避免崩溃
+    } catch (e) {
+      logger.e('合约下单按钮监听初始化失败，异常类型: ${e.runtimeType}');
       return const SizedBox.shrink();
     }
 
@@ -257,10 +286,8 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
   // 获取一个button视图
   Widget _getOneButtonWidget(isBuyKaiduo, kaiduoValue, marginVaule, liquidatePrice) {
     final orderSide = ref.read(futuresStateProvider(type: _coinType)).orderSide;
-    final isCanPlaceOrder = ref.read(futuresStateProvider(type: _coinType)).isCanPlaceOrder;
     String buttonTitle = "";
     String firstTitle = "";
-    Color buttonColor;
     List<Widget> children = [];
     TextStyle titleStyle = context.cvColors().textThird.s12W400;
     TextStyle titleStyleOnTap = context.cvColors().textThird.s12W400;
@@ -288,8 +315,6 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
         buttonTitle = MSXUserInfoManager().isLogin()
             ? context.l10n().futures_buy_open_long
             : context.l10n().login;
-        buttonColor =
-            isCanPlaceOrder ? context.cvColors().positive : context.cvColors().positiveA40;
 
         /// 可开多
         firstTitle = context.l10n().futures_max;
@@ -298,8 +323,6 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
         buttonTitle = MSXUserInfoManager().isLogin()
             ? context.l10n().futures_sell_open_short
             : context.l10n().login;
-        buttonColor =
-            isCanPlaceOrder ? context.cvColors().negative : context.cvColors().negativeA40;
 
         /// 可开空
         firstTitle = context.l10n().futures_empty;
@@ -325,14 +348,15 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
           titleClickCallBack: () {
             showCommonTipsBottomSheetDialog(context,
                 title: context.l10n().futures_margin,
-                content: context.l10n().futures_open_cost_tips);
+                content: context.l10n().futures_open_cost_tips,
+                useInverseButtonStyle: true);
           },
         ),
       );
       children.add(
         /// 按钮
         _oneButtonWidget(
-            buttonTitle: buttonTitle, buttonColor: buttonColor, isBuyKaiduo: isBuyKaiduo),
+            buttonTitle: buttonTitle, isBuyKaiduo: isBuyKaiduo),
       );
     } else {
       // 平仓
@@ -341,8 +365,6 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
         buttonTitle = MSXUserInfoManager().isLogin()
             ? context.l10n().futures_buy_close_short
             : context.l10n().login;
-        buttonColor =
-            isCanPlaceOrder ? context.cvColors().positive : context.cvColors().positiveA40;
 
         /// 可平空
         firstTitle = context.l10n().futures_to_short;
@@ -351,8 +373,6 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
         buttonTitle = MSXUserInfoManager().isLogin()
             ? context.l10n().futures_sell_close_long
             : context.l10n().login;
-        buttonColor =
-            isCanPlaceOrder ? context.cvColors().negative : context.cvColors().negativeA40;
 
         /// 可平多
         firstTitle = context.l10n().futures_to_long;
@@ -368,7 +388,7 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
       children.add(
         /// 按钮
         _oneButtonWidget(
-            buttonTitle: buttonTitle, buttonColor: buttonColor, isBuyKaiduo: isBuyKaiduo),
+            buttonTitle: buttonTitle, isBuyKaiduo: isBuyKaiduo),
       );
     }
 
@@ -379,7 +399,6 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
 
   Widget _oneButtonWidget({
     required String buttonTitle,
-    required Color buttonColor,
     required bool isBuyKaiduo,
   }) {
     final orderSide = ref.read(futuresStateProvider(type: _coinType)).orderSide;
@@ -395,41 +414,67 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
     }
     final showCount = state.getFinalOrderCount(longshortType);
     final counUnit = _coinType.amountsUnit(ref: ref);
+    // 配色与现货共用规则；只让按钮局部响应按压，保留双行数量提示和原下单校验。
+    // 未登录时登录按钮可用；已登录但不可下单时显示通用灰色禁用态。
+    final visuallyEnabled = !MSXUserInfoManager().isLogin() || isCanPlaceOrder;
+    var pressed = false;
     return Container(
       margin: const EdgeInsets.only(top: 8),
-      child: InkWell(
-        onTap: () {
-          //防止抖动连点
-          EasyThrottle.throttle(kThrottleFuturesOrderButtonClick, const Duration(milliseconds: 500),
-              () {
-            if (MSXUserInfoManager().isLogin()) {
-              if (isCanPlaceOrder == false) {
-                return;
-              }
-              widget.addOrderCallback(isBuyKaiduo);
-            } else {
-              pushToLogin();
-            }
-          });
+      child: StatefulBuilder(
+        builder: (context, setButtonState) {
+          final visual = MSXGeneralButtonVisual.resolve(
+            colors: context.cvColors(),
+            style: isBuyKaiduo
+                ? MSXGeneralButtonStyle.green
+                : MSXGeneralButtonStyle.red,
+            enabled: visuallyEnabled,
+            pressed: pressed && visuallyEnabled,
+          );
+          return InkWell(
+            onHighlightChanged: (value) {
+              setButtonState(() => pressed = value);
+            },
+            onTap: () {
+              // 防止抖动连点，保留现有登录跳转和下单资格校验。
+              EasyThrottle.throttle(
+                  kThrottleFuturesOrderButtonClick,
+                  const Duration(milliseconds: 500), () {
+                if (MSXUserInfoManager().isLogin()) {
+                  if (isCanPlaceOrder == false) return;
+                  widget.addOrderCallback(isBuyKaiduo);
+                } else {
+                  pushToLogin();
+                }
+              });
+            },
+            // 40px 胶囊按钮：主文案和数量提示一起使用当前状态的前景色。
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 80),
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: visual.background,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    MSXUserInfoManager().isLogin()
+                        ? buttonTitle : context.l10n().login,
+                    style: visual.foreground.s14W500.copyWith(height: 1.3),
+                  ),
+                  Visibility(
+                    visible: _sliderValue > 0 && showCount.decimal > 0.decimal,
+                    child: Text("≈$showCount $counUnit",
+                        style: visual.foreground.s10W400),
+                  ),
+                ],
+              ),
+            ),
+          );
         },
-        child: Container(
-            height: 35,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: buttonColor, borderRadius: BorderRadius.circular(6)),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  MSXUserInfoManager().isLogin() ? buttonTitle : context.l10n().login,
-                  style: context.cvColors().white.s12W500.copyWith(height: 16 / 12),
-                ),
-                Visibility(
-                  visible: _sliderValue > 0 && showCount.decimal > 0.decimal,
-                  child: Text("≈$showCount $counUnit", style: context.cvColors().white.s10W400),
-                ),
-              ],
-            )),
       ),
     );
   }

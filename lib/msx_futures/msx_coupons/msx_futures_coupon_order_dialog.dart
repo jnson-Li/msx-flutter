@@ -8,7 +8,7 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_order_controller.dart';
 
 /// 体验金下单确认的弹窗
-void showCouponOrderConfirmDialog(BuildContext context, {required MSXFuturesCouponModel couponM}) {
+void showCouponOrderConfirmDialog(BuildContext context, {required MSXKlineMarketType coinType, required MSXFuturesCouponModel couponM}) {
   MSXUserBehaviorTracker().trackPageView('体验金下单确认弹框',
       isDialog: true, extraData: {'couponId': couponM.welfareId});
   showModalBottomSheet(
@@ -21,14 +21,16 @@ void showCouponOrderConfirmDialog(BuildContext context, {required MSXFuturesCoup
           borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
       builder: (context) {
         return MSXFuturesCouponOrderDialog(
+          coinType: coinType,
           couponM: couponM,
         );
       });
 }
 
 class MSXFuturesCouponOrderDialog extends ConsumerStatefulWidget {
-  const MSXFuturesCouponOrderDialog({super.key, required this.couponM});
+  const MSXFuturesCouponOrderDialog({super.key, required this.coinType, required this.couponM});
   final MSXFuturesCouponModel couponM;
+  final MSXKlineMarketType coinType;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => MSX_FuturesCouponOrderDialogState();
@@ -36,11 +38,12 @@ class MSXFuturesCouponOrderDialog extends ConsumerStatefulWidget {
 
 class MSX_FuturesCouponOrderDialogState extends ConsumerState<MSXFuturesCouponOrderDialog> {
   MSXKlineMarketType get _coinType {
-    return MSXJCHomeFuturesPageState.of(context)?.coinType ?? MSXKlineMarketType.uType;
+    return widget.coinType;
   }
 
-  BigInt _maxLongCont = BigInt.zero;
-  BigInt _maxShortCont = BigInt.zero;
+  // 接口 origQty 使用 Decimal 承载整数张，序列化前仍由统一数量规则校验。
+  Decimal _maxLongCont = Decimal.zero;
+  Decimal _maxShortCont = Decimal.zero;
 
   void _fetchAddOrder({required bool isBuyLong}) {
     final symbolM = ref.read(futuresStateProvider(type: _coinType)).symbolM;
@@ -48,6 +51,10 @@ class MSX_FuturesCouponOrderDialogState extends ConsumerState<MSXFuturesCouponOr
     final orderSide = isBuyLong ? "BUY" : "SELL";
     final positionSide = isBuyLong ? "LONG" : "SHORT";
     final origQty = isBuyLong ? _maxLongCont : _maxShortCont;
+    if (!MSXFuturesOrderQuantity.isValid(origQty, minQty: symbolM.minQty.decimal)) {
+      XCMToast.error(MSXFuturesQuantityText.error(context, symbolM, origQty));
+      return;
+    }
 
     MSXUserBehaviorTracker().trackButtonClick('合约体验金下单按钮点击',
         screenName: '体验金弹出框',
@@ -133,14 +140,23 @@ class MSX_FuturesCouponOrderDialogState extends ConsumerState<MSXFuturesCouponOr
       // 可开 = 可用/【面值*(起始保证金率 + Taker费率)/价格】
       zhang = count | (par * ((1.decimal | lever) + takerFee) | price);
     }
+    final normalizedZhang = MSXUnitConverter.normalizeOrderZhang(
+      value: zhang,
+      minimum: symbolM.minQty.decimal,
+    );
     if (longshortType.isLong) {
-      _maxLongCont = zhang.toBigInt();
+      _maxLongCont = normalizedZhang;
     } else {
-      _maxShortCont = zhang.toBigInt();
+      _maxShortCont = normalizedZhang;
     }
-    final res = ref
-        .read(futuresStateProvider(type: _coinType))
-        .getShowAmounts(zhang.toBigInt(), isLong: longshortType.isLong);
+    final res = MSXUnitConverter.getShowDecimalAmounts(
+      unitType: state.unitType,
+      isUBased: symbolM.isUBased,
+      zhang: normalizedZhang,
+      par: symbolM.contractSize.toString(),
+      price: price.toString(),
+      lever: widget.couponM.leverage,
+    );
     return res.decimal;
   }
 

@@ -1,10 +1,8 @@
-import 'dart:io';
 
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_pay/msx_card/msx_model/msx_cexcard_model.dart';
 
@@ -49,37 +47,37 @@ class MSX_JuCarrdDescribeState extends State<MSXCarrdDescribe> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Container(
-        padding: EdgeInsets.only(
+        padding: const EdgeInsets.only(
             left: 16.0, right: 16.0,bottom: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
+            const SizedBox(
               height: 20,
             ),
             Text(
               widget.title,
               style: context.cvColors().textFirst.s18W600,
             ),
-            SizedBox(
+            const SizedBox(
               height: 20,
             ),
             _cardDesItem(
               context.l10n().jucard_card,
               widget.mJuCardDes?.cardNumber ?? '',
             ),
-            SizedBox(
+            const SizedBox(
               height: 16,
             ),
             _cardDesItem(
                 context.l10n().jucard_cvv, widget.mJuCardDes?.cvv ?? ''),
-            SizedBox(
+            const SizedBox(
               height: 16,
             ),
             _cardDesItem(context.l10n().jucard_card_deadline,
                 widget.mJuCardDes?.expiryDate ?? ''),
-            SizedBox(
+            const SizedBox(
               height: 32,
             ),
             Row(
@@ -103,7 +101,7 @@ class MSX_JuCarrdDescribeState extends State<MSXCarrdDescribe> {
                     ),
                   ),
                 ),
-                SizedBox(
+                const SizedBox(
                   width: 10,
                 ),
                 Expanded(

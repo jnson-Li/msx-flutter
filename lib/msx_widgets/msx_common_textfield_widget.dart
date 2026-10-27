@@ -3,10 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_common_keyboard_action.dart';
-import 'package:flutter_svg/svg.dart';
 
 class MSXCommonTextfieldWidget extends StatefulWidget {
   const MSXCommonTextfieldWidget(
@@ -161,7 +159,7 @@ class MSX_CommonTextfieldWidgetState extends State<MSXCommonTextfieldWidget> {
                   Visibility(
                     visible: widget.isShowSuffixIcon ?? false,
                     child: Padding(
-                      padding: EdgeInsets.only(left: MSXUIConstants.px_6),
+                      padding: const EdgeInsets.only(left: MSXUIConstants.px_6),
                       child: context.walletDropDownImage()
                     ),
                   )

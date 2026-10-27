@@ -70,7 +70,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
             context.l10n().ju_pay_payment_amount,
             style: context.cvColors().textThird.s14W400,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_8,
           ),
           Skeletonizer(
@@ -83,7 +83,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
               maxFontSize: 64,
             ),
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_32,
           ),
           _buildOrderInfo(),
@@ -147,7 +147,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
                 )),
               ],
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_12,
             ),
             Row(
@@ -175,7 +175,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
                 ),
               ],
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_12,
             ),
             Row(
@@ -189,7 +189,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
                       .s14W400
                       .copyWith(height: 1),
                 ),
-                Expanded(
+                const Expanded(
                   child: SizedBox(),
                 ),
                 Row(
@@ -206,7 +206,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
                         borderRadius: MSXUIConstants.px_4,
                       ),
                     ),
-                    SizedBox(
+                    const SizedBox(
                       width: MSXUIConstants.px_8,
                     ),
                     Text(

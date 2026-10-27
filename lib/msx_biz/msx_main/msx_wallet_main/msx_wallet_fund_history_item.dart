@@ -1,4 +1,3 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_asset_bill_model.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:intl/intl.dart';
@@ -27,7 +26,7 @@ class MSXWalletFundHistoryItem extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: EdgeInsets.only(
+          padding: const EdgeInsets.only(
               left: MSXUIConstants.commonPageMargin,
               top: MSXUIConstants.px_14,
               right: MSXUIConstants.commonPageMargin,

@@ -247,7 +247,7 @@ class MSXHomeBarState extends State<MSXHomeBar> {
                 height: 16,
                 colorFilter: ColorFilter.mode(context.cvColors().textDisable, BlendMode.srcATop),
               ),
-              SizedBox(
+              const SizedBox(
                 width: MSXUIConstants.px_8,
               ),
               Expanded(

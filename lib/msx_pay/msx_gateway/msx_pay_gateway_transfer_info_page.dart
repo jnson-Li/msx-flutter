@@ -82,11 +82,11 @@ class MSX_JuPayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferI
         },
       ),
       body: _isLoading
-          ? MSX_TransactionDetailShimmer()
+          ? const MSX_TransactionDetailShimmer()
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
+                const SizedBox(
                   height: 40,
                 ),
                 Container(
@@ -102,10 +102,10 @@ class MSX_JuPayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferI
                 const SizedBox(height: 8),
                 _getTransferStatus(_transaction?.status),
                 const SizedBox(height: 32),
-                MSXCommonDividerLine(),
+                const MSXCommonDividerLine(),
                 const SizedBox(height: 20),
                 Padding(
-                  padding: EdgeInsets.only(left: 16, right: 16),
+                  padding: const EdgeInsets.only(left: 16, right: 16),
                   child: Column(
                     children: [
                       MSXPayTransferInfoRow(
@@ -275,7 +275,7 @@ class MSXItemRowText extends StatelessWidget {
               softWrap: true,
             ),
           ),
-          SizedBox(width: 10), // 中间留点间距
+          const SizedBox(width: 10), // 中间留点间距
           SizedBox(
             width: itemWidth,
             child: Text(

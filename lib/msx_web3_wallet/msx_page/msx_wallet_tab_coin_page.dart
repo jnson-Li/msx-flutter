@@ -1,12 +1,10 @@
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_token/token_entity.dart';
-import 'package:msx/msx_web3_wallet/msx_dialog/msx_dialog_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_common_dialog_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_setups_wallet_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_single_input_widget.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
@@ -55,7 +53,7 @@ class MSX_WalletTabCoinPageState
   @override
   void onInit() {
     _rotationController = AnimationController(
-      duration: Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 500),
       vsync: this,
     );
   }
@@ -92,7 +90,7 @@ class MSX_WalletTabCoinPageState
                               BlendMode.srcATop),
                         ),
                       )),
-                  Spacer(),
+                  const Spacer(),
                   InkWell(
                     onTap: widget.addClick,
                     child: SvgPicture.asset(
@@ -129,9 +127,9 @@ class MSX_WalletTabCoinPageState
                   ),
                 ],
               )),
-          Visibility(
+          const Visibility(
               visible: false,
-              child: const SizedBox(
+              child: SizedBox(
                 height: 12,
               )),
           Expanded(
@@ -184,7 +182,7 @@ class MSX_WalletTabCoinPageState
         });
       },
       child: Padding(
-        padding: EdgeInsets.only(bottom: 12, top: 12),
+        padding: const EdgeInsets.only(bottom: 12, top: 12),
         child: Row(
           children: [
             MSXRoundedNetworkImage(
@@ -214,7 +212,7 @@ class MSX_WalletTabCoinPageState
                               style: context.font12().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400)),
-                          WidgetSpan(
+                          const WidgetSpan(
                             child: SizedBox(
                               width: 2,
                             ),
@@ -250,7 +248,7 @@ class MSX_WalletTabCoinPageState
                                 style: context.font12().copyWith(
                                     color: context.cvColors().textSecond,
                                     fontWeight: FontWeight.w400)),
-                            WidgetSpan(
+                            const WidgetSpan(
                               child: SizedBox(
                                 width: 2,
                               ),
@@ -278,8 +276,8 @@ class MSX_WalletTabCoinPageState
       child: IntrinsicWidth(
         child: Container(
           height: 36,
-          margin: EdgeInsets.only(top: 12, bottom: 12),
-          padding: EdgeInsets.symmetric(horizontal: 20),
+          margin: const EdgeInsets.only(top: 12, bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(100),
             border: Border.all(color: context.cvColors().divideSecondLine),
@@ -300,7 +298,7 @@ class MSX_WalletTabCoinPageState
                       ),
                     ),
                   ),
-                  WidgetSpan(child: SizedBox(width: 2)),
+                  const WidgetSpan(child: SizedBox(width: 2)),
                   TextSpan(
                     text: context.l10n().add_coin,
                     style: context.font14(),

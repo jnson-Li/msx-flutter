@@ -10,6 +10,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 class MSXJCFuturesTradeBookCellWidget extends ConsumerStatefulWidget {
   const MSXJCFuturesTradeBookCellWidget({
     super.key,
+    required this.coinType,
     required this.formWidth,
     required this.listShowCount,
     required this.isSell,
@@ -40,6 +41,9 @@ class MSXJCFuturesTradeBookCellWidget extends ConsumerStatefulWidget {
   /// 是否显示可用体验金券
   final bool isShowValidCoupons;
 
+  /// 所属市场由入口传入，独立 RWA 页面不依赖普通合约页面祖先。
+  final MSXKlineMarketType coinType;
+
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
     return MSXJCFuturesTradeBookCellWidgetState();
@@ -55,7 +59,7 @@ class MSXJCFuturesTradeBookCellWidgetState extends ConsumerState<MSXJCFuturesTra
 
   ///
   MSXKlineMarketType get _coinType {
-    return MSXJCHomeFuturesPageState.of(context)?.coinType ?? MSXKlineMarketType.uType;
+    return widget.coinType;
   }
 
   @override
@@ -130,16 +134,16 @@ class MSXJCFuturesTradeBookCellWidgetState extends ConsumerState<MSXJCFuturesTra
   Widget _getTradeBookCellWidget() {
     Color bgColor;
     if (widget.isSell) {
-      bgColor = context.cvColors().negativeA10;
+      bgColor = context.cvColors().tradeSell.withValues(alpha: 0.1);
     } else {
-      bgColor = context.cvColors().positiveA10;
+      bgColor = context.cvColors().tradeBuy.withValues(alpha: 0.1);
     }
     // 字体颜色
     Color leftTextColor;
     if (widget.isSell) {
-      leftTextColor = context.cvColors().negative;
+      leftTextColor = context.cvColors().tradeSell;
     } else {
-      leftTextColor = context.cvColors().positive;
+      leftTextColor = context.cvColors().tradeBuy;
     }
     // double cellHeight = widget.formHeight / _listShowCount;
     double cellHeight = 20.0;

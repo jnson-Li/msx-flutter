@@ -1,0 +1,59 @@
+import java.util.Properties
+
+fun loadReleaseSigning(): Map<String, String?> {
+    val signingProperties = Properties().apply {
+        val propertiesFile = rootProject.file("key.properties")
+        if (propertiesFile.exists()) propertiesFile.inputStream().use { load(it) }
+    }
+    fun signingValue(propertyName: String, environmentName: String): String? =
+        System.getenv(environmentName)?.takeIf { it.isNotBlank() }
+            ?: signingProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+
+    return mapOf(
+        "storeFile" to (signingValue("storeFile", "MSX_ANDROID_KEYSTORE_PATH") ?: "keystore/msx.jks"),
+        "storePassword" to signingValue("storePassword", "MSX_ANDROID_STORE_PASSWORD"),
+        "keyAlias" to (signingValue("keyAlias", "MSX_ANDROID_KEY_ALIAS") ?: "MSXCoin"),
+        "keyPassword" to signingValue("keyPassword", "MSX_ANDROID_KEY_PASSWORD")
+    )
+}
+
+// 普通任务只读取公开默认值和环境变量；本地 key.properties 延迟到正式任务图确定后读取。
+val releaseSigning = mutableMapOf(
+    "storeFile" to (System.getenv("MSX_ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+        ?: "keystore/msx.jks"),
+    "storePassword" to System.getenv("MSX_ANDROID_STORE_PASSWORD")?.takeIf { it.isNotBlank() },
+    "keyAlias" to (System.getenv("MSX_ANDROID_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+        ?: "MSXCoin"),
+    "keyPassword" to System.getenv("MSX_ANDROID_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+)
+extra["msxReleaseSigning"] = releaseSigning
+
+// 将验证作为正式 Release 变体任务的依赖，而不是依据命令行任务名提前抛错。
+// 聚合任务或其他任务间接依赖正式 Release 时同样触发；普通配置和测试任务不执行。
+val validateReleaseSigning = tasks.register("validateMsxReleaseSigning") {
+    doLast {
+        val requiredFields = mapOf(
+            "storePassword" to "MSX_ANDROID_STORE_PASSWORD",
+            "keyPassword" to "MSX_ANDROID_KEY_PASSWORD"
+        )
+        val missing = requiredFields.filterKeys { releaseSigning[it].isNullOrBlank() }
+            .map { "${it.key} (${it.value})" }.toMutableList()
+        if (!rootProject.file(releaseSigning.getValue("storeFile")!!).isFile) {
+            missing.add("storeFile (MSX_ANDROID_KEYSTORE_PATH)")
+        }
+        if (missing.isNotEmpty()) {
+            // 只报告字段名，不输出密码、别名值或证书路径。
+            throw GradleException("Missing Android release signing configuration: ${missing.joinToString()}")
+        }
+    }
+}
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.name == validateReleaseSigning.name }) {
+        releaseSigning.putAll(loadReleaseSigning())
+    }
+}
+tasks.configureEach {
+    if (Regex("JuPro(?:Gp)?Release", RegexOption.IGNORE_CASE).containsMatchIn(name)) {
+        dependsOn(validateReleaseSigning)
+    }
+}

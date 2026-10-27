@@ -66,7 +66,7 @@ class MSXBuyCoinOverTransactionsItemView extends StatelessWidget {
                         )
                       ],
                     ),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_6,
                     ),
                     Text(
@@ -82,7 +82,7 @@ class MSXBuyCoinOverTransactionsItemView extends StatelessWidget {
                       status,
                       style: context.font14().copyWith(
                           color: context.cvColors().textSecond),
-                      strutStyle: StrutStyle(forceStrutHeight: true),
+                      strutStyle: const StrutStyle(forceStrutHeight: true),
                     ),
                     if (type == 1)
                       SvgPicture.asset(

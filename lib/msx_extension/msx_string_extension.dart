@@ -3,7 +3,6 @@ import 'package:crypto/crypto.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 
-import 'package:msx/msx_common/msx_common_export.dart';
 
 extension MSXJCStringEx on String {
   /// md5 加密

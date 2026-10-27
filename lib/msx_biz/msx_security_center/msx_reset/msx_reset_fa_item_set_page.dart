@@ -1,24 +1,19 @@
 import 'dart:async';
 
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_reset_warning_banner.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 
 import 'package:msx/msx_common/logger.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_untils/msx_gt4_utils.dart';
 import 'package:msx/msx_widgets/msx_futures_input_view.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_widgets/msx_button.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
-import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_reset_title_widget.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_center_input_widget.dart';
 
 class MSXResetFaItemSetPage extends StatefulWidget {
@@ -70,6 +65,7 @@ class MSX_ResetFaItemSetPageState extends State<MSXResetFaItemSetPage> {
 
   @override
   Widget build(BuildContext context) {
+    // 底部随键盘弹起时补充工具栏高度，避免输入框被键盘遮挡
     return Padding(
       padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom > 0
@@ -85,17 +81,22 @@ class MSX_ResetFaItemSetPageState extends State<MSXResetFaItemSetPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const MSXResetTitleWidget(),
-                const SizedBox(height: 4),
+                // 顶部区域：按业务类型显示“重置邮箱/重置手机”等大标题 + 24 小时交易限制警告条
+                _titleWidget(context),
+                const MSXResetWarningBanner(),
+                const SizedBox(height: 32),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
                     children: [
                       _inputWidget(context),
                       const SizedBox(height: 40),
-
+                      // 下一步：校验通过后提交 resetFaItemAuth 进入答题/KYC 环节
                       MSXCommonButton(
                         context.l10n().copytrade_next_step,
+                        height: 48,
+                        borderRadius: 24,
+                        btnStyle: MSXCommonButtonStyle.black,
                         onTap: _onNext,
                         enable: _submitEnable,
                       ),
@@ -107,6 +108,31 @@ class MSX_ResetFaItemSetPageState extends State<MSXResetFaItemSetPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// 大标题：按重置业务类型选用多语言文案，组合重置类型统一使用“重置安全验证”
+  Widget _titleWidget(BuildContext context) {
+    String title;
+    switch (widget.faBizType) {
+      case MSXFaBizType.resetEmail:
+      case MSXFaBizType.notLoginResetEmail:
+        title = context.l10n().tfa_resetEmail;
+        break;
+      case MSXFaBizType.resetMobile:
+      case MSXFaBizType.notLoginResetMobile:
+        title = context.l10n().reset_phone;
+        break;
+      default:
+        title = context.l10n().tfa_reset_auth;
+        break;
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      child: Text(
+        title,
+        style: context.font28().copyWith(fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -163,7 +189,7 @@ class MSX_ResetFaItemSetPageState extends State<MSXResetFaItemSetPage> {
       ),
       MSXSecurityCenterInputWidget(
         inputType: MSXSecurityCenterInputType.mobileCode,
-        title: context.l10n().tfa_reset_phone_tips,
+        title: context.l10n().tfa_reset_phone_code_title,
         hintText: context.l10n().toast_input_code,
         onChanged: (text) {
           _inputMobileCode = text;
@@ -224,7 +250,7 @@ class MSX_ResetFaItemSetPageState extends State<MSXResetFaItemSetPage> {
       ),
       MSXSecurityCenterInputWidget(
         inputType: MSXSecurityCenterInputType.emailCode,
-        title: context.l10n().tfa_reset_email_tips,
+        title: context.l10n().tfa_reset_email_code_title,
         hintText: context.l10n().toast_input_code,
         onChanged: (text) {
           _inputEmailCode = text;

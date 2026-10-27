@@ -159,7 +159,7 @@ class MSX_AutoDepositDialogWidgetState extends State<MSXAutoDepositDialogWidget>
             backgroundColor: context.cvColors().bgSecond,
             playerLoadingFallback:
                 Center(child: CircularProgressIndicator(color: context.cvColors().main)),
-            controls: MSXFlickPlayAndPauseControls(),
+            controls: const MSXFlickPlayAndPauseControls(),
           ),
         ),
       ),
@@ -246,7 +246,7 @@ class MSXFlickPlayAndPauseControls extends StatelessWidget {
               child: FlickPlayToggle(
                 size: 30,
                 color: Colors.black,
-                padding: EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Colors.white70,
                   borderRadius: BorderRadius.circular(40),

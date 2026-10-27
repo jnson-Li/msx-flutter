@@ -1,10 +1,7 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_web3_wallet/msx_controller/msx_recever_send_crypto_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_crypto_item_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_web3_search_box_widget.dart';
-import 'package:msx/msx_widgets/msx_search_box_widget.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_web3_wallet/msx_model/web3_model.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -89,7 +86,7 @@ class MSX_CryptoListSearchState extends State<MSXCryptoListSearch> {
                 ),
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: 6,
             ),
             Container(
@@ -121,14 +118,14 @@ class MSX_CryptoListSearchState extends State<MSXCryptoListSearch> {
                 },
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: 20,
             ),
             Text(
               context.l10n().coin_list,
               style: context.font16().copyWith(fontWeight: MSXFontWeightXT.w500),
             ),
-            SizedBox(
+            const SizedBox(
               height: 12,
             ),
             Expanded(

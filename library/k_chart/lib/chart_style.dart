@@ -7,32 +7,32 @@ class DepthChartColors {
   DepthChartColors();
 
   //深度颜色
-  Color depthBuyColor = Color(0xff14AE69);
-  Color depthSellColor = Color(0xffEB6462);
+  Color depthBuyColor = const Color(0xff14AE69);
+  Color depthSellColor = const Color(0xffEB6462);
 
   //选中后显示值边框颜色
-  Color selectBorderColor = Color(0xff6C7A86);
+  Color selectBorderColor = const Color(0xff6C7A86);
 
   //选中后显示值背景的填充颜色
-  Color selectFillColor = Color(0xff0D1722);
+  Color selectFillColor = const Color(0xff0D1722);
 
-  Color buyPathColor = Color(0xff0D1722);
+  Color buyPathColor = const Color(0xff0D1722);
 
-  Color sellPathColor = Color(0xff0D1722);
+  Color sellPathColor = const Color(0xff0D1722);
 
-  TextStyle defaultTextStyle = TextStyle(color: Colors.white, fontSize: 10);
+  TextStyle defaultTextStyle = const TextStyle(color: Colors.white, fontSize: 10);
 
   factory DepthChartColors.light() {
     var colors = DepthChartColors();
-    colors.selectFillColor = Color(0xFFFFFFFF);
-    colors.defaultTextStyle = TextStyle(color: Color(0x66000000), fontSize: 10);
+    colors.selectFillColor = const Color(0xFFFFFFFF);
+    colors.defaultTextStyle = const TextStyle(color: Color(0x66000000), fontSize: 10);
     return colors;
   }
 
   factory DepthChartColors.dark() {
     var colors = DepthChartColors();
-    colors.selectFillColor = Color(0xFF262626);
-    colors.defaultTextStyle = TextStyle(color: Colors.white, fontSize: 10);
+    colors.selectFillColor = const Color(0xFF262626);
+    colors.defaultTextStyle = const TextStyle(color: Colors.white, fontSize: 10);
     return colors;
   }
 }
@@ -40,137 +40,137 @@ class DepthChartColors {
 class ChartColors {
   factory ChartColors.light() {
     ChartColors chartColors = ChartColors();
-    chartColors.gridColor = Color(0x08000000);
-    chartColors.bgColor1 = Color(0xFFEBEBEB);
-    chartColors.bgColor = Color(0xFFFFFFFF);
-    chartColors.volColor = Color(0x66000000);
-    chartColors.nowPriceRectFillColor = Color(0xFF151517);
-    chartColors.nowPriceTextColor = Color(0xFFF7F7FA);
-    chartColors.nowPriceUpColor = Color(0x66000000);
-    chartColors.nowPriceDnColor = Color(0x66000000);
-    chartColors.defaultTextColor = Color(0xff8e8e92);
-    chartColors.sellerBuyer1stTextColor = Color(0xFFFFFFFF);
+    chartColors.gridColor = const Color(0x08000000);
+    chartColors.bgColor1 = const Color(0xFFEBEBEB);
+    chartColors.bgColor = const Color(0xFFFFFFFF);
+    chartColors.volColor = const Color(0x66000000);
+    chartColors.nowPriceRectFillColor = const Color(0xFF151517);
+    chartColors.nowPriceTextColor = const Color(0xFFF7F7FA);
+    chartColors.nowPriceUpColor = const Color(0x66000000);
+    chartColors.nowPriceDnColor = const Color(0x66000000);
+    chartColors.defaultTextColor = const Color(0xff8e8e92);
+    chartColors.sellerBuyer1stTextColor = const Color(0xFFFFFFFF);
     //选中后显示值边框颜色
-    chartColors.selectBorderColor = Color(0xFFFFFFFF);
+    chartColors.selectBorderColor = const Color(0xFFFFFFFF);
     //选中后显示值背景的填充颜色
     // 弹窗说明颜色
-    chartColors.infoWindowBgColor = Color(0xe5F7F7FA);
-    chartColors.infoWindowTitleColor = Color(0xFF8E8E92);
-    chartColors.infoWindowValueTextColor = Color(0xFF151517);
+    chartColors.infoWindowBgColor = const Color(0xe5F7F7FA);
+    chartColors.infoWindowTitleColor = const Color(0xFF8E8E92);
+    chartColors.infoWindowValueTextColor = const Color(0xFF151517);
 
     // 长按十字指标颜色
-    chartColors.crossTextColor = Color(0xFFFFFFFF);
-    chartColors.crossTextBgColor = Color(0xFF5B5B5B);
-    chartColors.hCrossColor = Color(0x66000000);
-    chartColors.vCrossColor = Color(0x66000000);
+    chartColors.crossTextColor = const Color(0xFFFFFFFF);
+    chartColors.crossTextBgColor = const Color(0xFF5B5B5B);
+    chartColors.hCrossColor = const Color(0x66000000);
+    chartColors.vCrossColor = const Color(0x66000000);
 
     //当前显示内最大和最小值的颜色
-    chartColors.maxPriceColor = Color(0xCC000000);
-    chartColors.minPriceColor = Color(0xCC000000);
-    chartColors.normalColor = Color(0x66000000);
+    chartColors.maxPriceColor = const Color(0xCC000000);
+    chartColors.minPriceColor = const Color(0xCC000000);
+    chartColors.normalColor = const Color(0x66000000);
 
-    chartColors.positionAmountTextColors = Color(0xCC000000);
+    chartColors.positionAmountTextColors = const Color(0xCC000000);
     return chartColors;
   }
 
   factory ChartColors.dark() {
     ChartColors chartColors = ChartColors();
-    chartColors.gridColor = Color(0x08FFFFFF);
-    chartColors.bgColor = Color(0xFF262626);
-    chartColors.bgColor1 = Color(0xFF373737);
-    chartColors.volColor = Color(0xCCFFFFFF);
-    chartColors.defaultTextColor = Color(0xff8e8e92);
-    chartColors.nowPriceRectFillColor = Color(0xFFF7F7FA);
-    chartColors.nowPriceTextColor = Color(0xFF151517);
-    chartColors.nowPriceUpColor = Color(0x66FFFFFF);
-    chartColors.nowPriceDnColor = Color(0x66FFFFFF);
-    chartColors.sellerBuyer1stTextColor = Color(0xFFFFFFFF);
+    chartColors.gridColor = const Color(0x08FFFFFF);
+    chartColors.bgColor = const Color(0xFF262626);
+    chartColors.bgColor1 = const Color(0xFF373737);
+    chartColors.volColor = const Color(0xCCFFFFFF);
+    chartColors.defaultTextColor = const Color(0xff8e8e92);
+    chartColors.nowPriceRectFillColor = const Color(0xFFF7F7FA);
+    chartColors.nowPriceTextColor = const Color(0xFF151517);
+    chartColors.nowPriceUpColor = const Color(0x66FFFFFF);
+    chartColors.nowPriceDnColor = const Color(0x66FFFFFF);
+    chartColors.sellerBuyer1stTextColor = const Color(0xFFFFFFFF);
     //选中后显示值边框颜色
-    chartColors.selectBorderColor = Color(0xFF262626);
+    chartColors.selectBorderColor = const Color(0xFF262626);
     // 弹窗说明颜色
-    chartColors.infoWindowBgColor = Color(0xe52A2B2E);
-    chartColors.infoWindowValueTextColor = Color(0xFFF7F7FA);
-    chartColors.infoWindowTitleColor = Color(0xFF8E8E92);
+    chartColors.infoWindowBgColor = const Color(0xe52A2B2E);
+    chartColors.infoWindowValueTextColor = const Color(0xFFF7F7FA);
+    chartColors.infoWindowTitleColor = const Color(0xFF8E8E92);
 
     // 长按十字指标颜色
-    chartColors.crossTextColor = Color(0xFF262626);
-    chartColors.crossTextBgColor = Color(0xFF9E9E9E);
-    chartColors.hCrossColor = Color(0x66FFFFFF);
-    chartColors.vCrossColor = Color(0x66FFFFFF);
+    chartColors.crossTextColor = const Color(0xFF262626);
+    chartColors.crossTextBgColor = const Color(0xFF9E9E9E);
+    chartColors.hCrossColor = const Color(0x66FFFFFF);
+    chartColors.vCrossColor = const Color(0x66FFFFFF);
 
     //当前显示内最大和最小值的颜色
-    chartColors.maxPriceColor = Color(0xffB1B1B4);
-    chartColors.minPriceColor = Color(0xffB1B1B4);
+    chartColors.maxPriceColor = const Color(0xffB1B1B4);
+    chartColors.minPriceColor = const Color(0xffB1B1B4);
 
-    chartColors.positionAmountTextColors = Color(0xFFFFFFFF);
-    chartColors.normalColor = Color(0x66FFFFFF);
+    chartColors.positionAmountTextColors = const Color(0xFFFFFFFF);
+    chartColors.normalColor = const Color(0x66FFFFFF);
 
     return chartColors;
   }
 
   ChartColors();
 
-  Color bgColor = Color(0xff18191d);
+  Color bgColor = const Color(0xff18191d);
 
   //分割线颜色
-  Color gridColor = Color(0x08000000);
+  Color gridColor = const Color(0x08000000);
 
   //折折线颜色
-  Color kLineColor = Color(0xFFBCFF2F);
-  Color lineFillColor = Color(0x66BCFF2F);
-  Color lineFillInsideColor = Color(0x00BCFF2F);
-  Color upColor = Color(0xff17C186);
-  Color dnColor = Color(0xffFD5760);
+  Color kLineColor = const Color(0xFFBCFF2F);
+  Color lineFillColor = const Color(0x66BCFF2F);
+  Color lineFillInsideColor = const Color(0x00BCFF2F);
+  Color upColor = const Color(0xff17C186);
+  Color dnColor = const Color(0xffFD5760);
 
-  Color normalColor = Color(0x66000000);
+  Color normalColor = const Color(0x66000000);
 
-  Color volColor = Color(0xffFD5760);
+  Color volColor = const Color(0xffFD5760);
 
-  Color defaultTextColor = Color(0xff8e8e92E);
+  Color defaultTextColor = const Color(0xff8e8e92E);
 
   // 最新价文字浮层涨色边框颜色
-  Color nowPriceUpColor = Color(0x66000000);
+  Color nowPriceUpColor = const Color(0x66000000);
   // 最新价文字浮层跌色边框颜色
-  Color nowPriceDnColor = Color(0x66000000);
+  Color nowPriceDnColor = const Color(0x66000000);
   // 最新价文字浮层填充颜色
-  Color nowPriceRectFillColor = Color(0xffffffff);
+  Color nowPriceRectFillColor = const Color(0xffffffff);
   // 最新价文字颜色
-  Color nowPriceTextColor = Color(0xffffffff);
+  Color nowPriceTextColor = const Color(0xffffffff);
 
   // 买盘买盘 文字颜色
-  Color sellerBuyer1stTextColor = Color(0xffffffff);
+  Color sellerBuyer1stTextColor = const Color(0xffffffff);
 
   //选中后显示值边框颜色
-  Color selectBorderColor = Color(0xff6C7A86);
+  Color selectBorderColor = const Color(0xff6C7A86);
 
   // 弹窗说明颜色
-  Color infoWindowBgColor = Color(0xe5F7F7FA);
-  Color infoWindowTitleColor = Color(0x8E8E92);
-  Color infoWindowValueTextColor = Color(0x151517);
-  Color infoWindowUpColor = Color(0xff17C186);
-  Color infoWindowDnColor = Color(0xffFD5760);
+  Color infoWindowBgColor = const Color(0xe5F7F7FA);
+  Color infoWindowTitleColor = const Color(0x8E8E92);
+  Color infoWindowValueTextColor = const Color(0x151517);
+  Color infoWindowUpColor = const Color(0xff17C186);
+  Color infoWindowDnColor = const Color(0xffFD5760);
 
   // 长按十字指标颜色
-  Color hCrossColor = Color(0x66000000);
-  Color vCrossColor = Color(0x66000000);
-  Color crossTextColor = Color(0xffffffff);
-  Color crossTextBgColor = Color(0x66000000);
+  Color hCrossColor = const Color(0x66000000);
+  Color vCrossColor = const Color(0x66000000);
+  Color crossTextColor = const Color(0xffffffff);
+  Color crossTextBgColor = const Color(0x66000000);
 
   // 十字星中心点颜色
-  Color crossCenterPointColor = Color(0xFF02B7CF);
+  Color crossCenterPointColor = const Color(0xFF02B7CF);
 
   //当前显示内最大和最小值的颜色
-  Color maxPriceColor = Color(0xFF646468);
-  Color minPriceColor = Color(0xFF646468);
+  Color maxPriceColor = const Color(0xFF646468);
+  Color minPriceColor = const Color(0xFF646468);
 
-  Color bgColor1 = Color(0xffEBEBEB);
+  Color bgColor1 = const Color(0xffEBEBEB);
 
   // 持仓数量文字颜色
-  Color positionAmountTextColors = Color(0xCC000000);
+  Color positionAmountTextColors = const Color(0xCC000000);
 }
 
 class MainChartStyle {
-  TextStyle defaultTextStyle = TextStyle(fontSize: 10, height: 1);
+  TextStyle defaultTextStyle = const TextStyle(fontSize: 10, height: 1);
 
   // ma 周期设置
   List<MAIndicatorSetting> maSettings = [
@@ -241,7 +241,7 @@ class MainChartStyle {
 }
 
 class SecondaryChartStyle {
-  TextStyle defaultTextStyle = TextStyle(fontSize: 10);
+  TextStyle defaultTextStyle = const TextStyle(fontSize: 10);
 
   List<VolIndicatorSetting> volSetting = [
     VolIndicatorSetting.vol5(),

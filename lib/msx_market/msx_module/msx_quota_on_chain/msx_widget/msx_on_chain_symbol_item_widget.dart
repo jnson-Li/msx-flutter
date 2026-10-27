@@ -19,7 +19,7 @@ import 'package:msx/msx_widgets/msx_on_chain_symbol_icon_widget.dart';
 import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
 
 class MSXOnChainSymbolItemWidget extends StatefulWidget {
-  MSXOnChainSymbolItemWidget({
+  const MSXOnChainSymbolItemWidget({super.key, 
     required this.data,
     this.index,
     this.showOptionIcon = true,
@@ -27,11 +27,11 @@ class MSXOnChainSymbolItemWidget extends StatefulWidget {
     this.needLongPress = true,
   });
 
-  int? index;
-  MSXOnChainMarketModel data;
-  bool showOptionIcon;
-  bool isOptionPage;
-  bool needLongPress;
+  final int? index;
+  final MSXOnChainMarketModel data;
+  final bool showOptionIcon;
+  final bool isOptionPage;
+  final bool needLongPress;
 
   @override
   State<MSXOnChainSymbolItemWidget> createState() =>
@@ -96,7 +96,7 @@ class MSXOnChainSymbolItemWidgetState
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             _buildName(),
-                            _buildFavAndVol(ticker),
+                            _buildFavAndVol(),
                           ],
                         ),
                         const SizedBox(width: 25),
@@ -126,7 +126,7 @@ class MSXOnChainSymbolItemWidgetState
         isOptionalPage: widget.isOptionPage,
         isAddOptional: !widget.data.isFavorite.value,
         symbol: widget.data.symbol.contractAddress,
-        top: (key.globalPaintBounds?.top ?? 65) - statusBarHeight - 40)
+        top: (key.globalPaintBounds?.top ?? 65) - statusBarHeight)
         .then((value) {
       if (value != null) {
         var valueAs = value['item'] as List<dynamic>;
@@ -185,10 +185,9 @@ class MSXOnChainSymbolItemWidgetState
     );
   }
 
-  /// 自选icon & 成交额
-  Widget _buildFavAndVol(MSXOnChainTickerModel? ticker) {
-    String vol =
-        ticker?.vol ?? widget.data.symbol.formattedTradingVolume ?? '--';
+  /// 自选星标和标的名称。链上没有 baseCurrency，用代币 symbol。
+  Widget _buildFavAndVol() {
+    final symbol = widget.data.symbol.symbol?.trim() ?? '';
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -208,7 +207,7 @@ class MSXOnChainSymbolItemWidgetState
           );
         }),
         Text(
-          vol,
+          symbol.isEmpty ? '--' : symbol.toUpperCase(),
           style: context.cvColors().textThird.s12W400,
         ),
       ],
@@ -280,8 +279,12 @@ class MSXOnChainSymbolItemWidgetState
           },
         );
         ///删除自选，如果用户未登录，删除本地的记录
+        final successText = context.l10n().cancel_collect_success;
         await optionLogic.setOptional(widget.data, false);
-        XCMToast.success(context.l10n().cancel_collect_success);
+        if (!mounted) {
+          return;
+        }
+        XCMToast.success(successText);
         break;
       case 3:
 

@@ -161,7 +161,7 @@ class MSXP2pAdvPageState extends State<MSXP2pAdvPage>
     return LifecycleWrapper(
       onLifecycleEvent: onLifecycleEvent,
       child: Padding(
-        padding: EdgeInsets.only(top: MSXUIConstants.px_8),
+        padding: const EdgeInsets.only(top: MSXUIConstants.px_8),
         child: Column(
           children: [
             Padding(
@@ -171,8 +171,8 @@ class MSXP2pAdvPageState extends State<MSXP2pAdvPage>
                 children: [
                   Container(
                     height: MSXUIConstants.px_32,
-                    margin: EdgeInsets.only(left: MSXUIConstants.px_20),
-                    padding: EdgeInsets.all(MSXUIConstants.px_3),
+                    margin: const EdgeInsets.only(left: MSXUIConstants.px_20),
+                    padding: const EdgeInsets.all(MSXUIConstants.px_3),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
                       color: context.cvColors().bgSecond,
@@ -271,7 +271,7 @@ class MSXP2pAdvPageState extends State<MSXP2pAdvPage>
                       //             BlendMode.srcIn)),
                       //   ),
                       // ),
-                      SizedBox(
+                      const SizedBox(
                         width: MSXUIConstants.px_18,
                       ),
                     ],

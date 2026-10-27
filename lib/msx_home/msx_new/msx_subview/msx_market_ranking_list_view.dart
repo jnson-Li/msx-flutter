@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -10,7 +9,6 @@ import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_ranking_li
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_ranking_list_losers.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_ranking_list_new.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_symbol_view_shimmer.dart';
-import 'package:get/get.dart';
 
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_custom_indicator.dart';
@@ -40,9 +38,15 @@ class MSXHomeMarketRankingListViewState
     _tabController =
         TabController(length: 5, vsync: this, initialIndex: logic.mainTabIndex);
     _tabController.addListener(() {
+      if (_tabController.indexIsChanging) {
+        return;
+      }
       logic.saveTabIndex(_tabController.index, 0);
       // 排行榜 tabbar 点击埋点
       _trackRankingTabClick(_tabController.index);
+      if (mounted) {
+        setState(() {});
+      }
     });
 
     logic.initCacheTabIndex().then((v) {
@@ -114,37 +118,33 @@ class MSXHomeMarketRankingListViewState
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.only(left: 16, right: 16, top: 10, bottom: 12),
-      // decoration: BoxDecoration(
-      //   color: context.cvColors().bgSecondTwo,
-      // ),
+      padding: const EdgeInsets.only(top: 10, bottom: 12),
       child: Column(
         children: [
           _buildTabBar(context),
-          _buildContent(logic),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _buildContent(logic),
+          ),
         ],
       ),
     );
   }
 
+  /// 按当前一级 Tab 直接排内容，高度跟列表走，不再用固定高度把查看更多顶到底部。
   Widget _buildContent(MSXMarketRankingListController controller) {
-    if (controller.isDataReady) {
-      return SizedBox(
-        height: logic.currentHeight,
-        child: TabBarView(
-          controller: _tabController,
-          children: [
-            MSXRankingListFavorites(),
-            MSXRankingListHot(),
-            MSXRankingListNew(),
-            MSXRankingListGainers(),
-            MSXRankingListLosers(),
-          ],
-        ),
-      );
-    } else {
+    if (!controller.isDataReady) {
       return _buildShimmer();
     }
+    final pages = <Widget>[
+      MSXRankingListFavorites(),
+      MSXRankingListHot(),
+      MSXRankingListNew(),
+      MSXRankingListGainers(),
+      MSXRankingListLosers(),
+    ];
+    final index = _tabController.index.clamp(0, pages.length - 1);
+    return pages[index];
   }
 
   Widget _buildShimmer() {
@@ -157,32 +157,47 @@ class MSXHomeMarketRankingListViewState
     );
   }
 
+  /// 一级 Tab：高 44、左右 16、项间距 24，选中 16 medium，底部 16×3 指示条和 0.5 分割线。
   Widget _buildTabBar(BuildContext context) {
+    final labelStyle =
+        context.cvColors().textFirst.s16W500.copyWith(height: 1.3);
+    final unselectedStyle =
+        context.cvColors().textThird.s16W500.copyWith(height: 1.3);
     return Container(
-      height: 40,
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       alignment: Alignment.centerLeft,
-      // padding: EdgeInsets.only(left: 4, right: 4),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: context.cvColors().borderSubtle,
+            width: 0.5,
+          ),
+        ),
+      ),
       child: TabBar(
         dividerHeight: 0,
         tabAlignment: TabAlignment.start,
         controller: _tabController,
         isScrollable: true,
-        indicator: MSXSpotCustomIndicator(radius: 1),
-        labelPadding: EdgeInsets.fromLTRB(0, 0, 16, 0),
+        indicator: MSXSpotCustomIndicator(radius: 0),
+        indicatorWeight: 0,
+        labelPadding: const EdgeInsets.only(right: 24),
         labelColor: context.cvColors().textFirst,
         unselectedLabelColor: context.cvColors().textThird,
-        labelStyle: context.cvColors().textFirst.s16W500,
-        unselectedLabelStyle: context.cvColors().textThird.s16W500,
+        labelStyle: labelStyle,
+        unselectedLabelStyle: unselectedStyle,
         tabs: [
           Tab(
             text: context.l10n().futures_favorites,
-            height: 36,
+            height: 44,
           ),
           Tab(
             text: context.l10n().home_hot_coin_list,
-            height: 36,
+            height: 44,
           ),
           Tab(
+            height: 44,
             child: Container(
               clipBehavior: Clip.none,
               child: Stack(
@@ -193,27 +208,28 @@ class MSXHomeMarketRankingListViewState
                     top: -4,
                     right: -8,
                     child: Visibility(
-                        visible: logic.hasNewComing(),
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
-                              color: context.cvColors().red),
-                        )),
+                      visible: logic.hasNewComing(),
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          color: context.cvColors().red,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            height: 36,
           ),
           Tab(
             text: context.l10n().home_increase_list,
-            height: 36,
+            height: 44,
           ),
           Tab(
             text: context.l10n().home_decrease_list,
-            height: 36,
+            height: 44,
           ),
         ],
       ),

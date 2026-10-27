@@ -64,14 +64,14 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
         child: Obx(
               () => Column(
             children: [
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_40,
               ),
               Text(
                 context.l10n().ju_pay_payment_amount,
                 style: context.cvColors().textFirst.s14W400,
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_8,
               ),
               AutoSizeText(
@@ -84,14 +84,14 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
                     .s28W600
                     .copyWith(fontSize: 64, fontWeight: FontWeight.w500),
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_32,
               ),
               GestureDetector(
                 child: Container(
                   width: double.infinity,
                   height: MSXUIConstants.px_66,
-                  padding: EdgeInsetsDirectional.symmetric(
+                  padding: const EdgeInsetsDirectional.symmetric(
                       horizontal: MSXUIConstants.px_16),
                   decoration: BoxDecoration(
                       border: Border.all(
@@ -131,7 +131,7 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
                                   "${getNick(remittanceModel.cardBrand ?? "")} ${remittanceModel.cardNum}",
                                   style: context.cvColors().textFirst.s14W500,
                                 ),
-                                SizedBox(
+                                const SizedBox(
                                   height: MSXUIConstants.px_2,
                                 ),
                                 Text(
@@ -174,16 +174,16 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
                       shape: const RoundedRectangleBorder(
                           borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
                       builder: (context) {
-                        return SafeArea(
+                        return const SafeArea(
                           child: MSXJpRemittancePaymentType(),
                         );
                       }).then((value){
                   });
                 },
               ),
-              SizedBox(height: MSXUIConstants.px_16,),
+              const SizedBox(height: MSXUIConstants.px_16,),
               if (_mController.bankCard.value != null) _buildOrderInfo(),
-              Expanded(child: SizedBox()),
+              const Expanded(child: SizedBox()),
               SliderButton(
                 text: context.l10n().ju_pay_slide_to_confirm_payment,
                 enabled: _mController.bankCard.value != null,
@@ -195,12 +195,12 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
                   });
                 },
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_12,
               ),
             ],
           ).intoPadding(
-              padding: EdgeInsetsGeometry.only(
+              padding: const EdgeInsetsGeometry.only(
                   left: MSXUIConstants.commonPageMarginPro,
                   right: MSXUIConstants.commonPageMarginPro,
                   top: MSXUIConstants.px_12,)),
@@ -272,7 +272,7 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
                   ),
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 width: MSXUIConstants.px_8,
               ),
               Text(

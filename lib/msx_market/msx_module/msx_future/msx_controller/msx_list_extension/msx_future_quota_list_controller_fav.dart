@@ -18,7 +18,8 @@ extension MSXFav on MSXFutureQuotaListController {
     String? cnName,
     String? enName,
   }) {
-    void Function() add = () {
+    final successText = context.l10n().collect_success;
+    void add() {
       apiRepo
           .setOptional(
         symbol,
@@ -29,7 +30,7 @@ extension MSXFav on MSXFutureQuotaListController {
         enName: enName,
       )
           .then((_) {
-        XCMToast.success(context.l10n().collect_success);
+        XCMToast.success(successText);
         for (var element in listData) {
           if (element.symbol == symbol) {
             element.isOptional = true;
@@ -39,7 +40,7 @@ extension MSXFav on MSXFutureQuotaListController {
         eventBus.fire(MSXCollectEvent(page: 'drawer'));
         refreshData();
       });
-    };
+    }
 
     // 合约开通判断，开通后执行添加自选
     if (MSXUserInfoManager().isLogin()) {
@@ -61,6 +62,7 @@ extension MSXFav on MSXFutureQuotaListController {
       String? contractType,
       String? cnName,
       String? enName}) {
+    final successText = context.l10n().cancel_collect_success;
     apiRepo
         .setOptional(
       symbol,
@@ -71,7 +73,7 @@ extension MSXFav on MSXFutureQuotaListController {
       enName: enName,
     )
         .then((value) {
-      XCMToast.success(context.l10n().cancel_collect_success);
+      XCMToast.success(successText);
       for (var element in listData) {
         if (element.symbol == symbol) {
           element.isOptional = false;
@@ -87,7 +89,7 @@ extension MSXFav on MSXFutureQuotaListController {
   void handleCollectEvent() async {
     try {
       futureApiLog('[FutureQuotaList] MSXAPI 开始处理收藏事件 [${tabBean.name ?? tabBean.id}]');
-      final updatedList = await apiRepo.refreshFavoriteLists(
+      await apiRepo.refreshFavoriteLists(
         List<MSXFuturesQuotaListBean>.from(listData),
         tabBean,
       );

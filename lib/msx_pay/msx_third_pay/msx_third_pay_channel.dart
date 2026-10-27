@@ -1,12 +1,9 @@
 import 'package:msx/msx_apis/msx_third_pay/msx_pay_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:go_router/go_router.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_pay/msx_p2p/msx_p2p_routers.dart';
@@ -91,7 +88,7 @@ class MSX_ThirdPayChannel extends State<MSXThirdPayChannel> {
                   .copyWith(color: context.cvColors().textSecond,
                   fontWeight: FontWeight.w400),
             ),
-            SizedBox(height: 16,),
+            const SizedBox(height: 16,),
             Row(
               children: [
                 Text(
@@ -101,7 +98,7 @@ class MSX_ThirdPayChannel extends State<MSXThirdPayChannel> {
                       .copyWith(color: context.cvColors().textSecond,
                       fontWeight: FontWeight.w400),
                 ),
-                SizedBox(width: 6,),
+                const SizedBox(width: 6,),
                 Text('${widget.amount} ${widget.tradeType==MSXThirdPayTradeType.buy?widget.fiat:widget.crypto}',
                      style: context.font12().copyWith(
                        color: context.cvColors().textFirst,
@@ -109,7 +106,7 @@ class MSX_ThirdPayChannel extends State<MSXThirdPayChannel> {
                      ),)
               ],
             ),
-            SizedBox(height: 14,),
+            const SizedBox(height: 14,),
             Expanded(
                 child: ListView(
               padding: EdgeInsets.zero,
@@ -142,7 +139,7 @@ class MSX_ThirdPayChannel extends State<MSXThirdPayChannel> {
                 context.push(router);
               },
             ),
-            SizedBox(height:  34,)
+            const SizedBox(height:  34,)
           ],
         ),
       ),
@@ -152,7 +149,7 @@ class MSX_ThirdPayChannel extends State<MSXThirdPayChannel> {
   List<Widget> getChannelList() {
     return widget.channels.map((e) => Column(children: [
       getThirdPayChannelItem(e),
-      SizedBox(height: 14,)
+      const SizedBox(height: 14,)
     ],) ).toList();
   }
 
@@ -243,7 +240,7 @@ class MSX_ThirdPayChannel extends State<MSXThirdPayChannel> {
                       ),
                       model.best == true
                           ? Container(
-                             padding: EdgeInsets.only(top: 1.0),
+                             padding: const EdgeInsets.only(top: 1.0),
                               height: 18,
                               width: 48,
                               decoration: BoxDecoration(

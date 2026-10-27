@@ -35,7 +35,7 @@ class MSXAdaptiveRowTextWidget extends StatelessWidget {
               softWrap: true,
             ),
           ),
-          SizedBox(width: 10), // 中间留点间距
+          const SizedBox(width: 10), // 中间留点间距
           SizedBox(
             width: itemWidth,
             child: Text(
@@ -77,7 +77,7 @@ class MSXAdaptiveRowTextShimmerWidget extends StatelessWidget {
             width: itemWidth,
             height: 16,
           ).intoShimmer(context),
-          SizedBox(width: 40), // 中间留点间距
+          const SizedBox(width: 40), // 中间留点间距
           SizedBox(
             width: itemWidth,
             height: 16,

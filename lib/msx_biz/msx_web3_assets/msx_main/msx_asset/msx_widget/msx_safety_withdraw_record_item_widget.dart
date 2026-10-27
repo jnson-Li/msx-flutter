@@ -3,7 +3,6 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_time_utils.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/safety_deposit_record_model.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/safety_withdraw_list_model.dart';
 
 class MSXSafetyWithdrawRecordItemWidget extends StatelessWidget {
@@ -94,7 +93,7 @@ class MSXSafetyWithdrawRecordItemWidget extends StatelessWidget {
       case "3":
         return Text(context.l10n().safety_wallet_failed, style: context.cvColors().red.s11W500);
       default:
-        return SizedBox();
+        return const SizedBox();
     }
   }
 }

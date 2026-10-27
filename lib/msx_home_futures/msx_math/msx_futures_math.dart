@@ -1,8 +1,6 @@
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/main.dart';
 
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 
 class MSXJCFuturesMath {
   MSXKlineMarketType coinType = MSXKlineMarketType.uType;

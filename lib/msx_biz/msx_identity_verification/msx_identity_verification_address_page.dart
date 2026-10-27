@@ -1,8 +1,6 @@
 import 'dart:io';
 
 import 'package:dartx/dartx.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 
@@ -16,10 +14,6 @@ import 'package:msx/msx_stocks/msx_controller/msx_stock_check_kyc_controller.dar
 import 'package:msx/msx_untils/msx_permission_utils.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
-import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
-import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
-import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
-import 'package:msx/msx_biz/msx_country_code/msx_router/msx_country_code_router.dart';
 
 class MSXIdentityVerificationAddressPage extends StatefulWidget {
   const MSXIdentityVerificationAddressPage({super.key});
@@ -173,8 +167,8 @@ class MSX_IdentityVerificationAddressPageState
         decoration: BoxDecoration(
             color: context.cvColors().bgInput,
             borderRadius: BorderRadius.circular(6)),
-        padding: EdgeInsets.symmetric(horizontal: 8),
-        margin: EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        margin: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -199,8 +193,8 @@ class MSX_IdentityVerificationAddressPageState
       decoration: BoxDecoration(
           color: context.cvColors().bgInput,
           borderRadius: BorderRadius.circular(6)),
-      padding: EdgeInsets.symmetric(horizontal: 8),
-      margin: EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      margin: const EdgeInsets.symmetric(vertical: 4),
       child: TextField(
         controller: _controller,
         decoration: InputDecoration(

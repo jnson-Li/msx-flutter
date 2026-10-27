@@ -1,4 +1,3 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx_io.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -73,7 +72,7 @@ class MSX_HistoryItemWidget extends StatelessWidget {
   final MSXFuturesSymbolModel infoItem;
   final MSXKlineMarketType coinType;
 
-  const MSX_HistoryItemWidget({
+  const MSX_HistoryItemWidget({super.key, 
     required this.infoItem,
     required this.coinType,
   });
@@ -85,7 +84,7 @@ class MSX_HistoryItemWidget extends StatelessWidget {
     final typeName = coinType.getPerpetualName(
         context, infoItem.symbol, MSXFuturesSymbolModel.fromNativeModel(infoItem));
     if (symbolName.isNullOrEmpty) {
-      return SizedBox.shrink();
+      return const SizedBox.shrink();
     }
     return InkWell(
       onTap: () => context.popHybrid(infoItem),

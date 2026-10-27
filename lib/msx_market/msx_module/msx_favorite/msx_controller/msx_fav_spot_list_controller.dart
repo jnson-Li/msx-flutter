@@ -157,8 +157,9 @@ class MSXFavSpotController extends GetxController implements MSXTickersListener 
     required String symbol,
     bool isPopup = false,
   }) {
+    final successText = context.l10n().cancel_collect_success;
     _quotaRepository.changeOptional(symbol, type: 1).then((value) {
-      XCMToast.success(context.l10n().cancel_collect_success);
+      XCMToast.success(successText);
       listData.removeWhere((element) => element.symbol == symbol);
       eventBus.fire(MSXCollectEvent(page: 'spotList'));
       refreshData();
@@ -323,7 +324,8 @@ class MSXFavSpotController extends GetxController implements MSXTickersListener 
           isWsSubscribed = false;
           favWsLog('[FavListSpot] WS订阅: stopped');
         }
-      } catch (e) {
+      } catch (e, stackTrace) {
+        logger.e('现货自选行情 WebSocket 订阅切换失败', error: e, stackTrace: stackTrace);
       }
     });
     return _wsOpChain;

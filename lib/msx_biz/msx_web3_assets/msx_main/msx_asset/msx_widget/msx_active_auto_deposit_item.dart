@@ -262,7 +262,7 @@ class MSX_ActiveAutoDepositItemState extends State<MSXActiveAutoDepositItem> {
           color: context.cvColors().borderSubtle,
         ),
         Padding(
-          padding: EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(16.0),
           child: Column(
             children: [
               Row(
@@ -456,7 +456,7 @@ class MSX_ActiveAutoDepositItemState extends State<MSXActiveAutoDepositItem> {
               style: context.font14().copyWith(fontWeight: MSXFontWeightXT.w500),
             ),
           ),
-          SizedBox(width: 4),
+          const SizedBox(width: 4),
           isTime == false
               ? Container(
             height: 28,
@@ -472,7 +472,7 @@ class MSX_ActiveAutoDepositItemState extends State<MSXActiveAutoDepositItem> {
                   focusNode: _amountFocusNode,
                   autofocus: isEditAmount,
                   keyboardType:
-                  TextInputType.numberWithOptions(decimal: true),
+                  const TextInputType.numberWithOptions(decimal: true),
                   style: context.font14().copyWith(
                     color: context.cvColors().textFirst,
                     fontWeight: FontWeight.w700,
@@ -493,7 +493,7 @@ class MSX_ActiveAutoDepositItemState extends State<MSXActiveAutoDepositItem> {
                     focusedBorder: InputBorder.none,
                     disabledBorder: InputBorder.none,
                     filled: false,
-                    contentPadding: EdgeInsets.symmetric(vertical: 5),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 5),
                     isDense: true,
                     isCollapsed: true,
                   ),
@@ -539,7 +539,7 @@ class MSX_ActiveAutoDepositItemState extends State<MSXActiveAutoDepositItem> {
                           focusedBorder: InputBorder.none,
                           disabledBorder: InputBorder.none,
                           filled: false,
-                          contentPadding: EdgeInsets.symmetric(vertical: 5),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 5),
                           isDense: true,
                           isCollapsed: true,
                         ),
@@ -570,7 +570,7 @@ class MSX_ActiveAutoDepositItemState extends State<MSXActiveAutoDepositItem> {
             '≥',
             style: context.font14().copyWith(fontWeight: MSXFontWeightXT.w500),
           ),
-          SizedBox(width: 4),
+          const SizedBox(width: 4),
           if (!isTime)
             Text(
               _amountDisplayText,

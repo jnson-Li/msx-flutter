@@ -32,6 +32,7 @@ class MSXTimeZoneSettingController extends GetxController {
 
   RxInt timezoneRx = (24 * 3600).obs;
 
+  @override
   void onInit() {
     super.onInit();
     initTimezone();

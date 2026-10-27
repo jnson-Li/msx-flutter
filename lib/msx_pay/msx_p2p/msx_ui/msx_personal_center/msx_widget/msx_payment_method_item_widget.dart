@@ -89,8 +89,8 @@ class MSXPaymentMethodItemWidget extends StatelessWidget {
     }
 
     return Container(
-      margin: EdgeInsets.only(bottom: MSXUIConstants.px_16),
-      padding: EdgeInsets.all(MSXUIConstants.px_16),
+      margin: const EdgeInsets.only(bottom: MSXUIConstants.px_16),
+      padding: const EdgeInsets.all(MSXUIConstants.px_16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(MSXUIConstants.px_8), // 圆角半径
         border: Border.all(color: context.cvColors().divideFirstLine,width: 0.5),

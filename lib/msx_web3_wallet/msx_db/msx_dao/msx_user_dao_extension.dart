@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_user/msx_user_entity.dao.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_user/user_entity.dart' as user;

@@ -75,7 +75,7 @@ class MSX_Web3SwapHistoryPageState
     Widget widget = Row(
       children: [
         moreWidget,
-        SizedBox(width: 16),
+        const SizedBox(width: 16),
       ],
     );
 
@@ -180,7 +180,7 @@ class MSX_Web3SwapHistoryPageState
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           if (controller.loadState.value == MSXLoadState2.loading) {
-            return SizedBox();
+            return const SizedBox();
           }
 
           return Padding(
@@ -198,7 +198,7 @@ class MSX_Web3SwapHistoryPageState
                       isFirst: index == 0,
                       isLast: index == controller.allData.length - 1,
                     )
-                  : SizedBox());
+                  : const SizedBox());
         },
         childCount: controller.loadState.value == MSXLoadState2.loading
             ? 1

@@ -1,8 +1,6 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
-import 'package:go_router/go_router.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_pay/msx_p2p/msx_model/msx_business_equities_level_model.dart';
@@ -99,7 +97,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
                 ? context.l10n().c2c_upgrade_merchant_level
                 : context.l10n().c2c_select_certified_merchant_level,
           ),
-          SizedBox(
+          const SizedBox(
             height: 16,
           ),
           SingleChildScrollView(
@@ -110,20 +108,20 @@ class MSX_P2pSelectedBusinessEquitesDialogState
                     itemCount: filterbusinessLevelList.length,
                     shrinkWrap: true,
                     padding: EdgeInsets.zero,
-                    physics: BouncingScrollPhysics()),
-                padding: EdgeInsets.symmetric(
+                    physics: const BouncingScrollPhysics()),
+                padding: const EdgeInsets.symmetric(
                   horizontal: MSXUIConstants.commonPageMargin,
                 ),
                 constraints: BoxConstraints(
                   maxHeight: screenHeight * 2 / 3, // 设置最大高度
                 )),
           ),
-          SizedBox(
+          const SizedBox(
             height: 16,
           ),
           _buildRowItem(),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: MSXCommonButton(
               context.l10n().confirm,
               enable: _selectIndex != null,
@@ -150,7 +148,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
               },
             ),
           ),
-          SizedBox(
+          const SizedBox(
             height: 30,
           )
         ],
@@ -168,8 +166,8 @@ class MSX_P2pSelectedBusinessEquitesDialogState
       },
       child: Stack(children: [
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          margin: EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          margin: const EdgeInsets.only(top: 12),
           decoration: BoxDecoration(
             color: context.cvColors().bgCommonQuaternary,
             borderRadius: BorderRadius.circular(12),
@@ -190,7 +188,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
                     width: 20,
                     height: 20,
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 8,
                   ),
                   Text(
@@ -201,7 +199,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
                   ),
                 ],
               ),
-              SizedBox(
+              const SizedBox(
                 height: 20,
               ),
               Row(
@@ -212,7 +210,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
                         fontWeight: FontWeight.w400,
                         color: context.cvColors().textSecond),
                   ),
-                  Spacer(),
+                  const Spacer(),
                   Text(
                     '${levelModel.dailySellAmount.toString().toDecimalString()} USDT',
                     style: context.font14().copyWith(
@@ -221,7 +219,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
                   ),
                 ],
               ),
-              SizedBox(
+              const SizedBox(
                 height: 12,
               ),
               Row(
@@ -232,7 +230,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
                         fontWeight: FontWeight.w400,
                         color: context.cvColors().textSecond),
                   ),
-                  Spacer(),
+                  const Spacer(),
                   Text(
                     '${levelModel.dailyBuyAmount.toString().toDecimalString()} USDT',
                     style: context.font14().copyWith(
@@ -241,7 +239,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
                   ),
                 ],
               ),
-              SizedBox(
+              const SizedBox(
                 height: 12,
               ),
               Row(
@@ -252,7 +250,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
                         fontWeight: FontWeight.w400,
                         color: context.cvColors().textSecond),
                   ),
-                  Spacer(),
+                  const Spacer(),
                   Text(
                     '${levelModel.bondQuantity.toString().toDecimalString()} USDT',
                     style: context.font14().copyWith(
@@ -271,7 +269,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
               right: 0,
               child: ClipRRect(
                 borderRadius:
-                    BorderRadius.only(bottomRight: Radius.circular(12)),
+                    const BorderRadius.only(bottomRight: Radius.circular(12)),
                 child: SvgPicture.asset(
                   context.asset(MsximageAsset.assetSvgMsxFuturesFutureBonusSelected,
                       noDark: false),
@@ -303,7 +301,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
     return Visibility(
       visible: widget.isUpgrade ?? false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
         child: Row(
           children: [
             Text(
@@ -312,7 +310,7 @@ class MSX_P2pSelectedBusinessEquitesDialogState
                   fontWeight: FontWeight.w400,
                   color: context.cvColors().textSecond),
             ),
-            Spacer(),
+            const Spacer(),
             Text(
               '${getPaidAmount} USDT',
               style: context.font14().copyWith(

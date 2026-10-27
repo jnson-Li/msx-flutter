@@ -76,7 +76,7 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                     model?.lastName = value;
                     _mController?.isAddCardCanNext(model);
                   }),
-                  SizedBox(
+                  const SizedBox(
                     height: 20,
                   ),
                   _buildBankItem(context.l10n().jupay_remittance_last_name, model?.firstName,
@@ -87,7 +87,7 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                     model?.firstName = value;
                     _mController?.isAddCardCanNext(model);
                   }),
-                  SizedBox(
+                  const SizedBox(
                     height: 20,
                   ),
                   _buildBankItem(
@@ -105,7 +105,7 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                     model?.cardNum = value;
                     _mController?.isAddCardCanNext(model);
                   }, showHideIcon: widget.type == ALIPAY),
-                  SizedBox(
+                  const SizedBox(
                     height: 20,
                   ),
                   _buildBankItem(context.l10n().jupay_remittance_certificate_num,
@@ -116,7 +116,7 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                     model?.certificateNum = value;
                     _mController?.isAddCardCanNext(model);
                   }),
-                  SizedBox(
+                  const SizedBox(
                     height: 20,
                   ),
                   _buildBirthDay(context.l10n().jupay_remittance_birthday, model?.birthDay,
@@ -126,7 +126,7 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                       _mController?.isAddCardCanNext(model);
                     });
                   }),
-                  SizedBox(
+                  const SizedBox(
                     height: 20,
                   ),
                   _buildBankItem(context.l10n().jupay_remittance_city, model?.city,
@@ -137,7 +137,7 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                     model?.city = value;
                     _mController?.isAddCardCanNext(model);
                   }),
-                  SizedBox(
+                  const SizedBox(
                     height: 20,
                   ),
                   _buildBankItem(context.l10n().jupay_remittance_address, model?.address,
@@ -148,14 +148,14 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                     model?.address = value;
                     _mController?.isAddCardCanNext(model);
                   }),
-                  SizedBox(
+                  const SizedBox(
                     height: 20,
                   ),
                   MSXCommonDividerLine(
                     lineHeight: 0.5,
                     color: context.cvColors().borderSubtle,
                   ),
-                  SizedBox(
+                  const SizedBox(
                     height: 12,
                   ),
                   _buildMethodDes(),
@@ -225,7 +225,7 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
             key,
             style: context.cvColors().textFirst.s14W400,
           ),
-          SizedBox(
+          const SizedBox(
             height: 4,
           ),
           Container(
@@ -288,7 +288,7 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                 ))
           ],
         ),
-        SizedBox(
+        const SizedBox(
           height: 4,
         ),
         Container(
@@ -324,7 +324,7 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
     return Padding(
       padding: const EdgeInsets.only(bottom: MSXUIConstants.px_24),
       child: Container(
-        padding: EdgeInsetsGeometry.all(MSXUIConstants.px_12),
+        padding: const EdgeInsetsGeometry.all(MSXUIConstants.px_12),
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(MSXUIConstants.px_12),
             color: context.cvColors().layerCard),

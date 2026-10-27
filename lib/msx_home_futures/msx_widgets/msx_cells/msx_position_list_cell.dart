@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_widgets/msx_futures_margin_format.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx_io.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -6,16 +7,13 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
-import 'package:msx/msx_widgets/msx_common_tips_bottom_sheet.dart';
 import 'package:msx/msx_widgets/msx_dialogs/msx_mxc_custom_dialogs.dart';
-import 'package:intl/intl.dart';
 
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_top_title_bottom_value.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_adjust_lever_dialog.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
-import 'package:msx/msx_tracker/msx_user_tracker.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_share.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
@@ -26,6 +24,8 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_entry_price_dia
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_adjust_margin_dialog.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_close_pop_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_reveres_dialog.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
+import 'package:msx/msx_home_futures/msx_position_profit_precision.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_select_price_benchmark_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_position_status_widget.dart';
 
@@ -131,7 +131,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
             _cellDataThirdRow(),
             // 第四行数据
             _cellDataFourthRow(),
-            // 四个按钮
+            // 止盈止损、平仓和反手操作
             _cellDataButtons(),
           ],
         ));
@@ -140,9 +140,14 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
   // Cell头部的视图
   Widget _cellTopheaderView() {
     //
-    final bgColor = _positionModel.positionSide == "LONG"
-        ? context.cvColors().positive
-        : context.cvColors().negative;
+    final Color bgColor;
+    if (_positionModel.positionSide == "LONG") {
+      bgColor = context.cvColors().positive;
+    } else if (_positionModel.positionSide == "SHORT") {
+      bgColor = context.cvColors().negative;
+    } else {
+      bgColor = context.cvColors().textFirst;
+    }
     // 多 空
     final positionSideType = _positionModel.positionSide == "LONG"
         ? context.l10n().futures_position_long
@@ -177,26 +182,24 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
                   widget.symbolChangeCallBack(_positionModel.symbol);
                 },
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
                       title,
                       textAlign: TextAlign.left,
-                      style: context.cvColors().textFirst.s14W600,
+                      style: context.cvColors().textFirst.s16W600,
                     ),
                     Container(
-                      margin: const EdgeInsets.only(
-                        left: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.cvColors().bgSecond,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                      // decoration: BoxDecoration(
+                      //   color: context.cvColors().bgSecond,
+                      //   borderRadius: BorderRadius.circular(4),
+                      // ),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 4, vertical: 2),
                       child: Text(
                         contractTypeDec,
                         textAlign: TextAlign.left,
-                        style: context.cvColors().textFirst.s10W500,
+                        style: context.cvColors().textFirst.s16W600,
                       ),
                     ),
                     const SizedBox(
@@ -270,7 +273,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
                                 symbol: _positionModel.symbol),
                             positionM: _positionModel,
                             isShowMarginType:
-                                ref.read(leverModelProvider).isSimpleMode ==
+                                ref.read(leverModelProvider(_coinType)).isSimpleMode ==
                                     false,
                           ));
                     },
@@ -293,15 +296,16 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
                           Visibility(
                             visible: !welfareAccount,
                             child: const SizedBox(
-                              width: 2,
+                              width: 4,
                             ),
                           ),
                           Visibility(
                             visible: !welfareAccount,
+                            // 杠杆编辑入口使用线性编辑图标；第三方支付资源带圆形底，不适合此处。
                             child: SvgPicture.asset(
-                              MsximageAsset.assetSvgMsxThirdPayP2p,
-                              width: 13,
-                              height: 13,
+                              ImagesIconAsset.assetSvgEditSimpleLine,
+                              width: 10,
+                              height: 10,
                               colorFilter: ColorFilter.mode(
                                   context.cvColors().textFirst,
                                   BlendMode.srcATop),
@@ -390,64 +394,74 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
   Widget _cellDataFirstRow() {
     return Consumer(
       builder: (context, ref, child) {
-        ref.watch(futuresStateProvider(type: _coinType)
-            .select((v) => v.allMarkPriceMap));
+        // 按价格基准仅监听当前持仓的价格，避免其他交易对或无关价格更新触发重算。
+        // 切换基准时重新选择行情来源，收益额和收益率一起刷新。
+        final priceType = ref.watch(priceTypeProvider);
+        final symbol = _positionModel.symbol;
+        ref.watch(futuresStateProvider(type: _coinType).select((state) {
+          switch (priceType) {
+            case MSXJCCoinSelectedPrice.NEW:
+              return state.allCoinTickersMap[symbol]?.c;
+            case MSXJCCoinSelectedPrice.MARK:
+              return state.allMarkPriceMap[symbol]?.p;
+            case MSXJCCoinSelectedPrice.INDEX:
+              return state.allIndexPriceMap[symbol]?.p;
+          }
+        }));
 
-        /// 未实现盈亏
-        final futuresPnl = context.l10n().futures_pnl;
+        /// 持仓收益额
+        final futuresPnl = context.l10n().futures_position_profit_amount;
 
         /// 收益率
         final futuresRoi = context.l10n().futures_roi;
 
-        /// 未实现盈亏只需要考虑自己的仓位
+        /// 收益额只需要考虑自己的仓位
         final floatRealised =
             _positionMath!.mathFloatProfit(isMathOwn: true).toDouble();
 
-        /// 未实现盈亏值的颜色
-        final pnlValueColor = floatRealised < 0
-            ? context.cvColors().negative
-            : context.cvColors().positive;
-
-        /// 运算符
-        final operator = floatRealised < 0 ? "" : "+";
-
-        ///
-        String value = "--";
-        if (_coinType == MSXKlineMarketType.uType ||
-            _coinType == MSXKlineMarketType.simUType ||
-            _coinType == MSXKlineMarketType.forceType ||
-            _coinType == MSXKlineMarketType.deUType) {
-          late int maxF = _symbolM!.quoteCoinDisplayPrecision;
-          value = floatRealised
-              .toString()
-              .toDecimalString(minDigits: maxF, scale: maxF)!;
-        } else if (_coinType == MSXKlineMarketType.cType ||
-            _coinType == MSXKlineMarketType.simCType ||
-            _coinType == MSXKlineMarketType.deCType) {
-          late int maxF = _symbolM!.baseCoinDisplayPrecision;
-          value = floatRealised
-              .toString()
-              .toDecimalString(minDigits: maxF, scale: maxF)!;
+        /// 收益额和收益率使用交易区颜色；为零时回退到默认文字颜色。
+        Color valueColor(double value) {
+          if (value > 0) return context.cvColors().positive;
+          if (value < 0) return context.cvColors().negative;
+          return context.cvColors().textFirst;
         }
 
-        /// 收益率value
+        final pnlValueColor = valueColor(floatRealised);
+
+        ///
+        var value = "--";
+        final profitPrecision = futuresPositionProfitPrecision(
+          market: _coinType,
+          quotePrecision: _symbolM!.quoteCoinDisplayPrecision,
+          basePrecision: _symbolM!.baseCoinDisplayPrecision,
+        );
+        if (profitPrecision != null) {
+          value = floatRealised
+              .toString()
+              .toDecimalString(
+                  minDigits: profitPrecision, scale: profitPrecision)!;
+        }
+
+        /// 收益率使用同一收益额计算结果，并在正数前补充加号。
         final rate_100 =
             (floatRealised / _positionModel.isolatedMargin.toDouble()) * 100;
-        // 收益率value
+        final roiPrefix = rate_100 > 0 ? "+" : "";
         final futuresRoiValue =
-            "${rate_100.toDecimalString(minDigits: 2, scale: 2, mode: MSXRoundingMode.truncate) ?? "0.00"}%";
+            "$roiPrefix${rate_100.toDecimalString(minDigits: 2, scale: 2, mode: MSXRoundingMode.truncate) ?? "0.00"}%";
+        final roiValueColor = valueColor(rate_100);
+        final pnlPrefix = floatRealised > 0 ? "+" : "";
         return Padding(
           padding: const EdgeInsets.only(top: 16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              /// 未实现盈亏
+              /// 持仓收益额
               Flexible(
                 child: MSXJCTopTitleBottomValue(
                     title: "$futuresPnl(${_symbolM!.buySymble})",
-                    value: "$operator$value",
+                    value: "$pnlPrefix$value",
                     width: null,
-                    valueStyle: pnlValueColor.s14W600,
+                    valueStyle: pnlValueColor.s16W600,
                     titleCallBack: () {
                       _showCoinSelectedPrice();
                     }),
@@ -459,7 +473,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
                   title: futuresRoi,
                   value: futuresRoiValue,
                   alignment: Alignment.centerRight,
-                  valueStyle: pnlValueColor.s14W600),
+                  valueStyle: roiValueColor.s16W600),
             ],
           ),
         );
@@ -467,10 +481,10 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     );
   }
 
-  // 第二行数据
+  // 持仓数量、保证金及维持保证金率：与收益行保持 8px 间距。
   Widget _cellDataSecondRow() {
-    /// 持仓数量
-    final futuresSize = context.l10n().futures_size;
+    /// 持仓量
+    final futuresSize = context.l10n().futures_position_size_label;
 
     /// 单位
     final unitText = _coinType.amountsUnit(ref: ref, symbolModel: _symbolM);
@@ -484,17 +498,18 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     /// 持仓数量, 张转为对应单位的数量
     final price = MSXFuturesDataCenter.getMathPrice(
         coinType: _coinType, symbol: _symbolM!.symbol);
-    final amount = MSXUnitConverter.getShowAmounts(
+    final amount = MSXUnitConverter.getShowDecimalAmounts(
       unitType: unitType,
       isUBased: _coinType.isUBased,
-      zhang: _positionModel.positionSize.decimal.toBigInt(),
+      zhang: _positionModel.positionSize.decimal,
       par: _symbolM!.contractSize.toString(),
       price: price,
-    ).decimal;
+      lever: _positionModel.leverage,
+    );
 
     final maxF = MSXFuturesDataCenter.getCountPrecision(
         coinType: _coinType, symbolM: _symbolM!);
-    final futuresSizeValue = amount.formatString(digits: maxF);
+    final futuresSizeValue = amount.quantityFormat(digits: maxF);
 
     /// 保证金的单位
     final marginTitleUnit = _symbolM!.coinUnit;
@@ -511,19 +526,24 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.only(top: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
             child: MSXJCTopTitleBottomValue(
-                title: "$futuresSize($unitText)", value: futuresSizeValue),
+                title: "$futuresSize($unitText)",
+                value: futuresSizeValue,
+                titleStyle: context.cvColors().textSecond.s10W400,
+                valueStyle: context.cvColors().textFirst.s14W400),
           ),
           const SizedBox(width: 24),
           Expanded(
             child: MSXJCTopTitleBottomValue(
                 title: "$futuresMargin($marginTitleUnit)",
                 value: marginValue,
+                titleStyle: context.cvColors().textSecond.s10W400,
+                valueStyle: context.cvColors().textFirst.s14W400,
                 alignment: Alignment.centerLeft,
                 isShowAdd: isShowAdd,
                 addBtnCallBack: () {
@@ -559,16 +579,18 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         ref.watch(futuresStateProvider(type: _coinType)
             .select((v) => v.allCoinTickersMap));
 
-        /// 保证金率
-        final marginRatePoslist = context.l10n().futures_margin_rate_posList;
+        /// 维持保证金率
+        final marginRatePoslist =
+            context.l10n().futures_position_maintenance_margin_rate;
 
         /// 保证金率值
         final marginsRate = _positionMath!.mathMarginsRate();
-        final marginRatePosListValue = (marginsRate.decimal * 100.decimal)
-            .formatString(digits: 2, mode: MSXRoundingMode.ceil);
+        final marginRatePosListValue = formatFuturesRiskRate(marginsRate);
         return MSXJCTopTitleBottomValue(
             title: marginRatePoslist,
-            value: "$marginRatePosListValue%",
+            value: marginRatePosListValue,
+            titleStyle: context.cvColors().textSecond.s10W400,
+            valueStyle: context.cvColors().textFirst.s14W400,
             alignment: Alignment.centerRight,
             titleCallBack: () {
               showMarginRatePosListTips();
@@ -577,7 +599,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     );
   }
 
-  // 第三行数据
+  // 开仓价、标记价和强平价：延续上一行的三列对齐与 8px 间距。
   Widget _cellDataThirdRow() {
     /// 持仓均价
     final futuresEntryPrice = context.l10n().futures_entry_price;
@@ -588,7 +610,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         "--";
 
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.only(top: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -596,6 +618,8 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
             child: MSXJCTopTitleBottomValue(
               title: "$futuresEntryPrice($entryPriceUnit)",
               value: entryPriceValue,
+              titleStyle: context.cvColors().textSecond.s10W400,
+              valueStyle: context.cvColors().textFirst.s14W400,
               titleCallBack: () {
                 showJuBitCustomDialogs(
                   context: context,
@@ -621,18 +645,24 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
   Widget _liqPriceWidget() {
     return Consumer(
       builder: (context, ref, child) {
-        ref.watch(futuresStateProvider(type: _coinType)
-            .select((v) => v.allMarkPriceMap));
-        ref.watch(futuresStateProvider(type: _coinType)
-            .select((v) => v.allCoinTickersMap));
+        final stateProvider = futuresStateProvider(type: _coinType);
+        // The estimate reads account, position, mark, and risk-tier state synchronously.
+        // Watch every input so late RWA responses recalculate even while its market is closed.
+        ref.watch(stateProvider.select((state) => state.allMarkPriceMap));
+        ref.watch(stateProvider.select((state) => state.balanceModelList));
+        ref.watch(stateProvider.select((state) => state.allPositionList));
+        ref.watch(stateProvider.select((state) => state.allLeverList));
 
-        /// 强平价格
-        final futuresLiqPrice = context.l10n().futures_liq_price;
+        /// 预估强平价
+        final futuresLiqPrice =
+            context.l10n().futures_position_liquidation_price_label;
         final liqPriceUnit = _symbolM!.priceUnit;
         final liqPriceValue = _positionMath!.mathForcePrice();
         return MSXJCTopTitleBottomValue(
             title: "$futuresLiqPrice($liqPriceUnit)",
             value: liqPriceValue,
+            titleStyle: context.cvColors().textSecond.s10W400,
+            valueStyle: context.cvColors().textWarning.s14W400,
             alignment: Alignment.centerRight);
       },
     );
@@ -650,7 +680,9 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         return MSXJCTopTitleBottomValue(
             title:
                 "${context.l10n().futures_mark_price}(${_symbolM!.priceUnit})",
-            value: markPriceValue);
+            value: markPriceValue,
+            titleStyle: context.cvColors().textSecond.s10W400,
+            valueStyle: context.cvColors().textFirst.s14W400);
       },
     );
   }
@@ -723,7 +755,10 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
                               ? profitPrice
                               : '--') ??
                           '--',
-                      style: context.cvColors().positive.s12W400,
+                      style: (tplsOrder?.triggerProfitPrice.decimal ?? Decimal.zero) >
+                              Decimal.zero
+                          ? context.cvColors().positive.s12W400
+                          : context.cvColors().textFirst.s12W400,
                     ),
                     Text(
                       '/',
@@ -735,7 +770,10 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
                               ? stopPrice
                               : '--') ??
                           '--',
-                      style: context.cvColors().negative.s12W400,
+                      style: (tplsOrder?.triggerStopPrice.decimal ?? Decimal.zero) >
+                              Decimal.zero
+                          ? context.cvColors().negative.s12W400
+                          : context.cvColors().textFirst.s12W400,
                     ),
                   ],
                 ),
@@ -776,12 +814,12 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     );
   }
 
-  // 底部的四个按钮
+  // 持仓操作区：三个等宽 36px 胶囊按钮，按钮间隔 8px。
   Widget _cellDataButtons() {
     // 体验金平仓按钮
     if (_positionModel.welfareAccount == true) {
       return Container(
-        height: 28,
+        height: 36,
         margin: const EdgeInsets.only(top: 16, bottom: 16),
         child: Row(
           children: [
@@ -797,7 +835,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     }
 
     return Container(
-      height: 30,
+      height: 36,
       margin: const EdgeInsets.only(top: 16, bottom: 16),
       child: Row(
         children: [
@@ -805,13 +843,13 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
             child: _cellDataButton(context.l10n().futures_tp_sl, 0),
           ),
           const SizedBox(
-            width: 12,
+            width: 8,
           ),
           Expanded(
             child: _cellDataButton(context.l10n().futures_close, 1),
           ),
           const SizedBox(
-            width: 12,
+            width: 8,
           ),
           Expanded(
             child: _cellDataButton(context.l10n().futures_reveres, 2),
@@ -875,7 +913,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         }
       },
       child: Container(
-        height: 28,
+        height: 36,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(100),
           color: context.cvColors().bgSecond,
@@ -886,7 +924,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
           title,
           minFontSize: 8,
           maxLines: 1,
-          style: context.cvColors().textFirst.s12W500,
+          style: context.cvColors().textFirst.s14W500,
         ),
       ),
     );
@@ -905,6 +943,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         positionModel);
 
     showShareDialog(
+        coinType: _coinType,
         context: context,
         type: MSXFuturesShareType.position,
         bean: shareBean,
@@ -942,6 +981,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
       title: context.l10n().futures_margin_rate_posList,
       content: context.l10n().futures_margin_rate_posList_tips,
       btnText: context.l10n().i_know,
+      useInverseButtonStyle: true,
     );
   }
 
@@ -970,7 +1010,14 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
   }
 
   // 点击市价全平
-  void _onTapCloseMarketAll() {
+  void _onTapCloseMarketAll() async {
+    final limitOnly = await loadRwaFuturesLimitOnly(context,
+        market: _coinType, symbols: [_symbolM!]);
+    if (limitOnly == null || !mounted) return;
+    if (limitOnly) {
+      showRwaFuturesMarketClosedTip(context);
+      return;
+    }
     showBasicDialog(
       context: context,
       title: context.l10n().hint,
@@ -985,7 +1032,14 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
   }
 
   /// 反手的弹窗
-  void showReveresDialog() {
+  void showReveresDialog() async {
+    final limitOnly = await loadRwaFuturesLimitOnly(context,
+        market: _coinType, symbols: [_symbolM!]);
+    if (limitOnly == null || !mounted) return;
+    if (limitOnly) {
+      showRwaFuturesMarketClosedTip(context);
+      return;
+    }
     final value = MSXMMKVUtil.getInt(kJCIsShowReveresDialogType);
     MSXJCShowReveresDialogType showReveresDialogType =
         MSXJCShowReveresDialogType.fromInt(value) ??

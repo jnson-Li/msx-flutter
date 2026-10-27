@@ -1,10 +1,16 @@
 import 'dart:async';
 
+import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
 import 'package:msx/msx_common/msx_events/msx_currency_event.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_home/msx_model/msx_top_market_repository_new.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_rwa_home_market_follow.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_rwa_home_ranking_data.dart';
+import 'package:msx/msx_quota/msx_widgets/msx_edit_optional_page.dart';
 import 'package:msx/msx_home/msx_widget/msx_home_list_widget.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_fav_debug.dart';
@@ -14,20 +20,26 @@ import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_ch
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_market_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_option_cache_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_quota_model.dart';
+import 'package:msx/msx_quota/msx_dialog/msx_spot_item_select_dialog.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_fav_stock_controller.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
+import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
+import 'package:msx/cex_copy_trade/msx_utils/msx_copy_trade_utils.dart';
 
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_constants/msx_on_chain_constant.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_data/msx_on_chain_quota_prefs.dart';
 import 'package:msx/msx_stocks/msx_mixin/msx_fav_stocks_listener_mixin.dart';
 
+/// 首页榜单所属市场。长按收藏按这个区分币币和 RWA 的接口。
+enum MSXHomeRankingMarket { spot, futures, rwaSpot, rwaFutures }
+
 class MSXMarketRankingListController extends GetxController
     with MSXFavStocksListenerMixin
-    implements MSXTopMarketNewListener {
+    implements MSXTopMarketNewListener, MSXRwaHomeMarketListener {
   static const String homeRankingIndexCacheKey = 'homeRankingIndexCacheKey';
 
   static const String rankingListBlockUpdate = 'rankingListBlockUpdate';
@@ -38,9 +50,7 @@ class MSXMarketRankingListController extends GetxController
       'rankingListOptionalDataUpdate';
   static const String onChainRankingListOptionalDataUpdate =
       'onChainRankingListOptionalDataUpdate';
-  static const String multiAddButtonStatusUpdate =
-      'multiAddButtonStatusUpdate';
-
+  static const String multiAddButtonStatusUpdate = 'multiAddButtonStatusUpdate';
 
   // 股票自选标识
   static const String rankingListStockOptionalDataUpdate =
@@ -51,9 +61,13 @@ class MSXMarketRankingListController extends GetxController
 
   MSXMarketRankingListController() {
     _topMarketRepository = MSXTopMarketNewRepository(
-      itemCount: maxItemCount, 
-      newestItemCount: newestItemCount,
-      delegate: this
+        itemCount: maxItemCount,
+        newestItemCount: newestItemCount,
+        delegate: this);
+    _rwaFollow = MSXRwaHomeMarketFollow(
+      listener: this,
+      rankLimit: maxItemCount,
+      newestLimit: newestItemCount,
     );
   }
 
@@ -66,10 +80,21 @@ class MSXMarketRankingListController extends GetxController
   List<MSXHomeListWidgetModel>? hotContractSymbols;
   List<MSXHomeListWidgetModel>? increaseContractSymbols;
   List<MSXHomeListWidgetModel>? decreaseContractSymbols;
+  List<MSXHomeListWidgetModel>? newContractSymbols;
+
+  List<MSXHomeListWidgetModel>? hotRwaSpotSymbols;
+  List<MSXHomeListWidgetModel>? increaseRwaSpotSymbols;
+  List<MSXHomeListWidgetModel>? decreaseRwaSpotSymbols;
+  List<MSXHomeListWidgetModel>? newRwaSpotSymbols;
+  List<MSXHomeListWidgetModel>? newRwaFuturesSymbols;
+  List<MSXHomeListWidgetModel>? hotRwaFuturesSymbols;
+  List<MSXHomeListWidgetModel>? increaseRwaFuturesSymbols;
+  List<MSXHomeListWidgetModel>? decreaseRwaFuturesSymbols;
 
   List<MSXOnChainMarketModel> hotOnChainList = [];
 
   late MSXTopMarketNewRepository _topMarketRepository;
+  late MSXRwaHomeMarketFollow _rwaFollow;
 
   String fiatUnit = MSXConvertRepository().getLegalTenderUnit();
   StreamSubscription<dynamic>? fiatStreamSubscription;
@@ -81,6 +106,16 @@ class MSXMarketRankingListController extends GetxController
   List<MSXFuturesQuotaListBean> futureOptionListData = [];
   bool isFutureOptionalEmpty = true;
   List<String> addFutureToOptionalSymbolList = [];
+
+  List<MSXSpotQuotaListModel> rwaSpotOptionListData = [];
+  bool isRwaSpotOptionalEmpty = true;
+  bool rwaSpotFavoriteReady = false;
+  List<String> addRwaSpotToOptionalSymbolList = [];
+
+  List<MSXFuturesQuotaListBean> rwaFutureOptionListData = [];
+  bool isRwaFutureOptionalEmpty = true;
+  bool rwaFutureFavoriteReady = false;
+  List<String> addRwaFutureToOptionalSymbolList = [];
 
   List<MSXOnChainMarketModel> _onChainOptionListData = [];
   List<MSXOnChainMarketModel> onChainOptionListViewData = [];
@@ -96,7 +131,8 @@ class MSXMarketRankingListController extends GetxController
 
   int mainTabIndex = 0;
   int subTabIndex = 0;
-  double currentHeight = 580;
+  /// 二级胶囊行比原来的 40 高 8，这里一起加上，避免榜单底部溢出。
+  double currentHeight = 588;
 
   bool hasStartTicker = false;
 
@@ -116,11 +152,16 @@ class MSXMarketRankingListController extends GetxController
   }
 
   bool hasNewComing() {
-    return newSymbols?.firstWhereOrNull((e) => e.isUpcoming ?? false) != null;
+    bool upcoming(List<MSXHomeListWidgetModel>? list) {
+      return list?.any((item) => item.isUpcoming == true) == true;
+    }
+
+    return upcoming(newSymbols) || upcoming(newRwaSpotSymbols);
   }
 
   @override
   void onClose() {
+    _rwaFollow.stop();
     super.onClose();
     fiatStreamSubscription?.cancel();
   }
@@ -134,6 +175,7 @@ class MSXMarketRankingListController extends GetxController
     List<MSXHomeListWidgetModel>? hotFutures,
     List<MSXHomeListWidgetModel>? upFutures,
     List<MSXHomeListWidgetModel>? downFutures,
+    List<MSXHomeListWidgetModel>? newestFutures,
   }) {
     hotSymbols = hot;
     newSymbols = newest;
@@ -142,8 +184,94 @@ class MSXMarketRankingListController extends GetxController
     hotContractSymbols = hotFutures;
     increaseContractSymbols = upFutures;
     decreaseContractSymbols = downFutures;
+    newContractSymbols = newestFutures;
     isDataReady = true;
     update([rankingListDataUpdate]);
+  }
+
+  @override
+  void didReceiveRwaSpotRankings(MSXRwaHomeSpotRanks ranks) {
+    hotRwaSpotSymbols = ranks.hot;
+    increaseRwaSpotSymbols = ranks.up;
+    decreaseRwaSpotSymbols = ranks.down;
+    newRwaSpotSymbols = ranks.newest;
+    update([rankingListDataUpdate]);
+  }
+
+  @override
+  void didReceiveRwaFuturesRankings(MSXRwaHomeFuturesRanks ranks) {
+    hotRwaFuturesSymbols = ranks.hot;
+    increaseRwaFuturesSymbols = ranks.up;
+    decreaseRwaFuturesSymbols = ranks.down;
+    newRwaFuturesSymbols = ranks.newest;
+    update([rankingListDataUpdate]);
+  }
+
+  @override
+  void didReceiveRwaSpotFavorites(
+    List<MSXSpotQuotaListModel> list,
+    bool isOptionalEmpty,
+  ) {
+    _applyFavoriteSelection(
+      previous: rwaSpotOptionListData.map((item) => item.symbol ?? ''),
+      next: list.map((item) => item.symbol ?? ''),
+      isOptionalEmpty: isOptionalEmpty,
+      selected: addRwaSpotToOptionalSymbolList,
+    );
+    rwaSpotOptionListData = list;
+    isRwaSpotOptionalEmpty = isOptionalEmpty;
+    rwaSpotFavoriteReady = true;
+    update([rankingListOptionalDataUpdate]);
+  }
+
+  @override
+  void didReceiveRwaFuturesFavorites(
+    List<MSXFuturesQuotaListBean> list,
+    bool isOptionalEmpty,
+  ) {
+    _applyFavoriteSelection(
+      previous: rwaFutureOptionListData.map((item) => item.symbol ?? ''),
+      next: list.map((item) => item.symbol ?? ''),
+      isOptionalEmpty: isOptionalEmpty,
+      selected: addRwaFutureToOptionalSymbolList,
+    );
+    rwaFutureOptionListData = list;
+    isRwaFutureOptionalEmpty = isOptionalEmpty;
+    rwaFutureFavoriteReady = true;
+    update([rankingListOptionalDataUpdate]);
+  }
+
+  /// 行情推送只改价格时保留用户已经勾掉的推荐。交易对集合变了才重新全选。
+  void _applyFavoriteSelection({
+    required Iterable<String> previous,
+    required Iterable<String> next,
+    required bool isOptionalEmpty,
+    required List<String> selected,
+  }) {
+    final nextSymbols = next.where((symbol) => symbol.isNotEmpty).toList();
+    if (!isOptionalEmpty) {
+      selected.clear();
+      return;
+    }
+    if (_sameSymbols(previous, nextSymbols)) {
+      return;
+    }
+    selected
+      ..clear()
+      ..addAll(nextSymbols);
+  }
+
+  bool _sameSymbols(Iterable<String> previous, List<String> next) {
+    final left = previous.where((symbol) => symbol.isNotEmpty).toList();
+    if (left.length != next.length) {
+      return false;
+    }
+    for (var i = 0; i < left.length; i++) {
+      if (left[i] != next[i]) {
+        return false;
+      }
+    }
+    return true;
   }
 
   void startTopMarketFollow() {
@@ -155,11 +283,13 @@ class MSXMarketRankingListController extends GetxController
     // loadOnChainFavoritesData();
     // loadStockFavoritesData();
     _topMarketRepository.startTopMarketFollow();
+    _rwaFollow.start();
   }
 
   void stopTopMarketFollow() {
     hasStartTicker = false;
     _topMarketRepository.stopTopMarketFollow();
+    _rwaFollow.stop();
   }
 
   @override
@@ -175,13 +305,12 @@ class MSXMarketRankingListController extends GetxController
     map['type'] = MSXListType.hot.name;
     map['interval'] = MSXOnChainInterval.hour4.key;
 
-    MSXOnChainQuotaList? result =
-        await MSXOnChainQuotaApi.getQuotaLists(map);
+    MSXOnChainQuotaList? result = await MSXOnChainQuotaApi.getQuotaLists(map);
 
     hotOnChainList.clear();
     if (result?.items?.isNotEmpty ?? false) {
-      hotOnChainList.addAll(
-          MSXOnChainDataManager().mapToMarketList(result!.items ?? []));
+      hotOnChainList
+          .addAll(MSXOnChainDataManager().mapToMarketList(result!.items ?? []));
     }
     update([rankingListHotOnChainDataUpdate]);
   }
@@ -221,7 +350,8 @@ class MSXMarketRankingListController extends GetxController
       map['chain'] = 'all';
       List<MSXOnChainQuotaModel>? result =
           await MSXOnChainQuotaApi.getOptionalQuotaLists(map);
-      favApiLog("[FavOnChain-Home] 用户已登录，从接口获取自选数据，result：${result?.map((e) => "${e.symbol}: ${e.contractAddress}").toList().join(', ')}");
+      favApiLog(
+          "[FavOnChain-Home] 用户已登录，从接口获取自选数据，result：${result?.map((e) => "${e.symbol}: ${e.contractAddress}").toList().join(', ')}");
       if (result?.isNotEmpty ?? false) {
         _onChainOptionListData.clear();
         _onChainOptionListData.addAll(MSXOnChainDataManager()
@@ -230,19 +360,23 @@ class MSXMarketRankingListController extends GetxController
       }
     } else {
       // 1. 从本地取出未登录状态下的自选代币数据
-      List<MSXOptionalSymbolCacheModel> cacheList = await MSXOnChainQuotaPrefs.getOptionalSymbol();
-      favApiLog("[FavOnChain-Home] 未登录，从本地获取自选数据，result：${cacheList.map((e) => "${e.symbol}: ${e.address}").toList().join(', ')}");
+      List<MSXOptionalSymbolCacheModel> cacheList =
+          await MSXOnChainQuotaPrefs.getOptionalSymbol();
+      favApiLog(
+          "[FavOnChain-Home] 未登录，从本地获取自选数据，result：${cacheList.map((e) => "${e.symbol}: ${e.address}").toList().join(', ')}");
       if (cacheList.isNotEmpty) {
         List<Map<String, dynamic>> tokens = [];
         cacheList.take(maxItemCount).forEach((e) {
           Map<String, dynamic> token = e.toJson();
           tokens.add(token);
         });
-        List<MSXOnChainQuotaModel>? result = await MSXOnChainQuotaApi.getBatchQuotaLists(
+        List<MSXOnChainQuotaModel>? result =
+            await MSXOnChainQuotaApi.getBatchQuotaLists(
           params: {"tokens": tokens},
         );
         if (result != null && result.isNotEmpty) {
-          favApiLog("[FavOnChain-Home] 未登录，通过本地自选数据获取最新的代币信息，result：${result.map((e) => "${e.symbol}: ${e.contractAddress}").toList().join(', ')}");
+          favApiLog(
+              "[FavOnChain-Home] 未登录，通过本地自选数据获取最新的代币信息，result：${result.map((e) => "${e.symbol}: ${e.contractAddress}").toList().join(', ')}");
           _onChainOptionListData.clear();
           _onChainOptionListData.addAll(MSXOnChainDataManager()
               .mapToMarketList(result, isFavorite: true)
@@ -250,11 +384,13 @@ class MSXMarketRankingListController extends GetxController
         }
       }
     }
-    favApiLog("[FavOnChain-Home] 获取自选数据，结束，已添加的自选代币数量为：${_onChainOptionListData.length}");
+    favApiLog(
+        "[FavOnChain-Home] 获取自选数据，结束，已添加的自选代币数量为：${_onChainOptionListData.length}");
 
     if (_onChainOptionListData.isEmpty) {
       favApiLog("[FavOnChain-Home] 开始请求默认推荐的自选代币信息");
-      List<MSXOnChainFavRecommendModel> result = await MSXOnChainQuotaApi.getOptionRecommend();
+      List<MSXOnChainFavRecommendModel> result =
+          await MSXOnChainQuotaApi.getOptionRecommend();
       List<MSXOnChainQuotaModel> wrapperRes = result.map((e) {
         return e.toQuotaModel();
       }).toList();
@@ -267,13 +403,15 @@ class MSXMarketRankingListController extends GetxController
       isOnChainOptionalEmpty = true;
       addOnChainToOptionalSymbolList.clear();
       addOnChainToOptionalSymbolList.addAll(_onChainOptionListData);
-      favApiLog("[FavOnChain-Home] 推荐的自选代币：${_onChainOptionListData.map((e) => "\n${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(', ')}");
+      favApiLog(
+          "[FavOnChain-Home] 推荐的自选代币：${_onChainOptionListData.map((e) => "\n${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(', ')}");
     } else {
       isOnChainOptionalEmpty = false;
       _onChainOptionListData.forEach((e) {
         e.isFavorite.value = true;
       });
-      favApiLog("[FavOnChain-Home] 已添加的自选代币：${_onChainOptionListData.map((e) => "\n${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(', ')}");
+      favApiLog(
+          "[FavOnChain-Home] 已添加的自选代币：${_onChainOptionListData.map((e) => "\n${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(', ')}");
     }
     onChainOptionListViewData.clear();
     onChainOptionListViewData.addAll(_onChainOptionListData);
@@ -324,14 +462,11 @@ class MSXMarketRankingListController extends GetxController
       this.subTabIndex = subIndex;
     }
 
-
-
-    MSXMMKVUtil.setString(homeRankingIndexCacheKey, '$mainTabIndex-$subTabIndex');
+    MSXMMKVUtil.setString(
+        homeRankingIndexCacheKey, '$mainTabIndex-$subTabIndex');
   }
 
   Future<void> initCacheTabIndex() async {
-
-
     String? cache = MSXMMKVUtil.getString(
       homeRankingIndexCacheKey,
     );
@@ -363,7 +498,255 @@ class MSXMarketRankingListController extends GetxController
       if (addOnChainToOptionalSymbolList.isNotEmpty) {
         // _addOnChainFavorites();
       }
+    } else if (tab == 4) {
+      _addRwaFavorites(addRwaSpotToOptionalSymbolList, futures: false);
+    } else if (tab == 5) {
+      _addRwaFavorites(addRwaFutureToOptionalSymbolList, futures: true);
     }
+  }
+
+  /// 空态里勾选的 RWA 交易对按收藏顺序整表保存，和行情自选的一键添加一致。
+  Future<void> _addRwaFavorites(
+    List<String> symbols, {
+    required bool futures,
+  }) async {
+    if (symbols.isEmpty) {
+      MSXLoading.dismiss();
+      return;
+    }
+    try {
+      if (futures) {
+        await _rwaFollow.addFuturesFavorites(symbols);
+      } else {
+        await _rwaFollow.addSpotFavorites(symbols);
+      }
+    } catch (error, stackTrace) {
+      logger.e('RWA首页批量收藏失败', error: error, stackTrace: stackTrace);
+    } finally {
+      MSXLoading.dismiss();
+    }
+  }
+
+  void onSymbolLongPress({
+    required BuildContext context,
+    required LongPressStartDetails details,
+    required String symbol,
+    required bool isFuture,
+    required bool isOptionalTab,
+    String? contractType,
+    String? cnName,
+    String? enName,
+    MSXHomeRankingMarket? market,
+  }) {
+    if (symbol.isEmpty) {
+      return;
+    }
+    final resolved =
+        market ?? (isFuture ? MSXHomeRankingMarket.futures : MSXHomeRankingMarket.spot);
+    final itemTop = details.globalPosition.dy - details.localPosition.dy;
+    final window = WidgetsBinding.instance.platformDispatcher.views.first;
+    final statusBarHeight = window.viewPadding.top / window.devicePixelRatio;
+    final top = itemTop - statusBarHeight;
+    final isFavorite = _isFavorite(resolved, symbol);
+
+    showSpotItemSelectedDialog(
+      context: context,
+      isOptionalPage: isOptionalTab,
+      isAddOptional: isOptionalTab ? false : !isFavorite,
+      symbol: symbol,
+      top: top,
+    ).then((value) {
+      if (value == null) {
+        return;
+      }
+      final valueAs = value['item'] as List<dynamic>;
+      _dealFavoriteAction(
+        context: context,
+        itemId: valueAs[1] as int,
+        symbol: '${valueAs[0]}',
+        add: valueAs[2] == true,
+        isFuture: resolved == MSXHomeRankingMarket.futures ||
+            resolved == MSXHomeRankingMarket.rwaFutures,
+        market: resolved,
+        contractType: contractType,
+        cnName: cnName,
+        enName: enName,
+      );
+    });
+  }
+
+  bool _isFavorite(MSXHomeRankingMarket market, String symbol) {
+    switch (market) {
+      case MSXHomeRankingMarket.spot:
+        return _topMarketRepository.isSpotFavorite(symbol);
+      case MSXHomeRankingMarket.futures:
+        return _topMarketRepository.isFutureFavorite(symbol);
+      case MSXHomeRankingMarket.rwaSpot:
+        return _rwaFollow.isSpotFavorite(symbol);
+      case MSXHomeRankingMarket.rwaFutures:
+        return _rwaFollow.isFuturesFavorite(symbol);
+    }
+  }
+
+  void _dealFavoriteAction({
+    required BuildContext context,
+    required int itemId,
+    required String symbol,
+    required bool add,
+    required bool isFuture,
+    String? contractType,
+    String? cnName,
+    String? enName,
+    MSXHomeRankingMarket? market,
+  }) {
+    final resolved =
+        market ?? (isFuture ? MSXHomeRankingMarket.futures : MSXHomeRankingMarket.spot);
+    switch (itemId) {
+      case 0:
+        _changeFavorite(
+          context: context,
+          symbol: symbol,
+          add: add,
+          market: resolved,
+          contractType: contractType,
+          cnName: cnName,
+          enName: enName,
+        );
+        break;
+      case 1:
+        _pinFavorite(symbol: symbol, market: resolved);
+        break;
+      case 2:
+        _changeFavorite(
+          context: context,
+          symbol: symbol,
+          add: false,
+          market: resolved,
+          contractType: contractType,
+          cnName: cnName,
+          enName: enName,
+        );
+        break;
+      case 3:
+        context.push(MSXRouterManifest.editOptionalPage(
+          index: _editOptionalIndex(resolved),
+        ));
+        break;
+    }
+  }
+
+  int _editOptionalIndex(MSXHomeRankingMarket market) {
+    switch (market) {
+      case MSXHomeRankingMarket.spot:
+        return MSXEditOptionalTabIndex.spot;
+      case MSXHomeRankingMarket.futures:
+        return MSXEditOptionalTabIndex.futures;
+      case MSXHomeRankingMarket.rwaSpot:
+        return MSXEditOptionalTabIndex.rwaSpot;
+      case MSXHomeRankingMarket.rwaFutures:
+        return MSXEditOptionalTabIndex.rwaFutures;
+    }
+  }
+
+  void _changeFavorite({
+    required BuildContext context,
+    required String symbol,
+    required bool add,
+    required MSXHomeRankingMarket market,
+    String? contractType,
+    String? cnName,
+    String? enName,
+  }) {
+    void doChange() {
+      final future = _changeFavoriteRequest(
+        symbol: symbol,
+        add: add,
+        market: market,
+        contractType: contractType,
+        cnName: cnName,
+        enName: enName,
+      );
+      future.then((_) {
+        XCMToast.success(
+          add
+              ? context.l10n().collect_success
+              : context.l10n().cancel_collect_success,
+        );
+        if (market == MSXHomeRankingMarket.spot ||
+            market == MSXHomeRankingMarket.futures) {
+          eventBus.fire(MSXCollectEvent(
+            page: market == MSXHomeRankingMarket.futures
+                ? 'futureList'
+                : 'spotList',
+          ));
+        }
+      }).onError((error, stackTrace) {
+        logger.e('$error');
+      });
+    }
+
+    if (market == MSXHomeRankingMarket.futures &&
+        add &&
+        MSXUserInfoManager().isLogin()) {
+      doNextIfFuturesOpened(
+        context,
+        copyTradeType: MSXCopyTradeType.futures,
+        doNext: doChange,
+      );
+      return;
+    }
+    doChange();
+  }
+
+  /// RWA 收藏走各自的 assetType，成功后由收藏事件刷新首页自选，这里不再发币币事件。
+  Future<void> _changeFavoriteRequest({
+    required String symbol,
+    required bool add,
+    required MSXHomeRankingMarket market,
+    String? contractType,
+    String? cnName,
+    String? enName,
+  }) {
+    switch (market) {
+      case MSXHomeRankingMarket.spot:
+        return _topMarketRepository.changeSpotFavorite(symbol, add: add);
+      case MSXHomeRankingMarket.futures:
+        return _topMarketRepository.changeFutureFavorite(
+          symbol,
+          add: add,
+          contractType: contractType,
+          cnName: cnName,
+          enName: enName,
+        );
+      case MSXHomeRankingMarket.rwaSpot:
+        return _rwaFollow.changeSpotFavorite(symbol, add: add);
+      case MSXHomeRankingMarket.rwaFutures:
+        return _rwaFollow.changeFuturesFavorite(symbol, add: add);
+    }
+  }
+
+  void _pinFavorite({
+    required String symbol,
+    required MSXHomeRankingMarket market,
+  }) {
+    final Future<void> future;
+    switch (market) {
+      case MSXHomeRankingMarket.spot:
+        future = _topMarketRepository.pinSpotFavorite(symbol);
+        break;
+      case MSXHomeRankingMarket.futures:
+        future = _topMarketRepository.pinFutureFavorite(symbol);
+        break;
+      case MSXHomeRankingMarket.rwaSpot:
+        future = _rwaFollow.pinSpotFavorite(symbol);
+        break;
+      case MSXHomeRankingMarket.rwaFutures:
+        future = _rwaFollow.pinFuturesFavorite(symbol);
+        break;
+    }
+    future.onError((error, stackTrace) {
+      logger.e('$error');
+    });
   }
 
   // 新增股票批量添加自选方法
@@ -373,10 +756,8 @@ class MSXMarketRankingListController extends GetxController
       await stockController.patchAddFavorite(symbols);
       // 重新加载数据
       await loadStockFavoritesData();
-    } catch (e) {
-    }
+    } catch (e) {}
   }
-
 
   /// 更新一键添加的按钮状态，没有选中的代币时按钮置灰
   void updateMultiAddButtonStatus() {
@@ -389,7 +770,8 @@ class MSXMarketRankingListController extends GetxController
     try {
       if (addOnChainToOptionalSymbolList.isNotEmpty) {
         if (MSXUserInfoManager().isLogin()) {
-          favLog("[FavOnChain-Home] 已登录，调用api批量添加：${addOnChainToOptionalSymbolList.map((e) => "${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(", ")}");
+          favLog(
+              "[FavOnChain-Home] 已登录，调用api批量添加：${addOnChainToOptionalSymbolList.map((e) => "${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(", ")}");
           List<Map<String, dynamic>> symbols = [];
           addOnChainToOptionalSymbolList.forEach((e) {
             Map<String, dynamic> map = {};
@@ -401,12 +783,14 @@ class MSXMarketRankingListController extends GetxController
           Map<String, dynamic> params = {'items': symbols};
           await MSXOnChainQuotaApi.addOptionList(params);
         } else {
-          favLog("[FavOnChain-Home] 未登录，调用api批量添加：${addOnChainToOptionalSymbolList.map((e) => "${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(", ")}");
+          favLog(
+              "[FavOnChain-Home] 未登录，调用api批量添加：${addOnChainToOptionalSymbolList.map((e) => "${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(", ")}");
           List<MSXOptionalSymbolCacheModel> symbolList = [];
           addOnChainToOptionalSymbolList.forEach((e) {
-            symbolList.add(MSXOptionalSymbolCacheModel.fromQuotaModel(e.symbol));
+            symbolList
+                .add(MSXOptionalSymbolCacheModel.fromQuotaModel(e.symbol));
           });
-           MSXOnChainQuotaPrefs.updateOptionalList(symbolList);
+          MSXOnChainQuotaPrefs.updateOptionalList(symbolList);
         }
         await loadOnChainFavoritesData();
       } else {
@@ -419,9 +803,9 @@ class MSXMarketRankingListController extends GetxController
 
   void _calcHeight() {
     double height = 0;
-    double subBarHeight = 40;
+    double subBarHeight = 48;
     double titleHeight = 24;
-    double itemHeight = 52;
+    double itemHeight = 60;
     double moreHeight = 36;
     switch (mainTabIndex) {
       case 0:
@@ -429,9 +813,10 @@ class MSXMarketRankingListController extends GetxController
         if (subTabIndex == 0) {
           if (isSpotOptionalEmpty) {
             int row = (spotOptionListData.length / 2).round();
-            height += row * (58 + 12);
+            height += row * (86 + 8);
+            height += 8;
             height += 40;
-            height += 16;
+            height += 32;
           } else {
             height += titleHeight;
             height += spotOptionListData.length * itemHeight;
@@ -440,9 +825,10 @@ class MSXMarketRankingListController extends GetxController
         } else if (subTabIndex == 1) {
           if (isFutureOptionalEmpty) {
             int row = (futureOptionListData.length / 2).round();
-            height += row * (58 + 12);
+            height += row * (86 + 8);
+            height += 8;
             height += 40;
-            height += 16;
+            height += 32;
           } else {
             height += titleHeight;
             height += futureOptionListData.length * itemHeight;
@@ -452,9 +838,10 @@ class MSXMarketRankingListController extends GetxController
           // 新增股票自选高度计算
           if (isStockOptionalEmpty) {
             int row = (stockOptionListData.length / 2).round();
-            height += row * (58 + 12);
+            height += row * (86 + 8);
+            height += 8;
             height += 40;
-            height += 16;
+            height += 32;
           } else {
             height += titleHeight;
             height += stockOptionListData.length * itemHeight;

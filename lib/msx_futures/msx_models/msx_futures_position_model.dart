@@ -1,6 +1,8 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_futures/msx_models/msx_futures_contract_type.dart';
+import 'package:msx/msx_futures/msx_models/msx_rwa_contract_types.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 import 'package:msx/msx_futures/msx_enums.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
@@ -20,8 +22,8 @@ extension MSXFuturesPositionModelEx on MSXFuturesPositionModel {
   /// 是否是预测
   bool get isPredict => contractType == "PREDICT";
 
-  /// 是否是交割
-  bool get isDelivery => !isPerpetual && !isPredict;
+  /// 与交易对共用明确的交割类型，避免 RWA 仓位被当成交割仓位。
+  bool get isDelivery => isFuturesDeliveryContractType(contractType);
 
   MSXLongShortDirection get longShortType {
     return isLong ? MSXLongShortDirection.LONG : MSXLongShortDirection.SHORT;
@@ -144,6 +146,8 @@ class MSXFuturesPositionModel {
 
   /// 带单员id
   int? leaderAccountId;
+  String instrumentId = "";
+  MSXStockType? stockType;
 
   MSXFuturesPositionModel({
     required this.contactMessage,
@@ -174,6 +178,8 @@ class MSXFuturesPositionModel {
     required this.totalFundFee,
     this.leaderAccountId,
     this.accountId,
+    this.instrumentId = "",
+    this.stockType,
   });
 
   Map<String, dynamic> toMap() {
@@ -206,6 +212,8 @@ class MSXFuturesPositionModel {
       'totalFundFee': totalFundFee,
       'leaderAccountId': leaderAccountId,
       'accountId': accountId,
+      'instrumentId': instrumentId,
+      'stockType': stockType?.apiValue,
     };
   }
 
@@ -213,7 +221,7 @@ class MSXFuturesPositionModel {
     return MSXFuturesPositionModel(
       contactMessage: map['contactMessage'].toString() ?? '',
       autoMargin: map['autoMargin'] ?? false,
-      closeOrderSize: map['closeOrderXSize'].toString() ?? '',
+      closeOrderSize: map['closeOrderSize']?.toString() ?? '',
       entryPrice: map['entryPrice'].toString() ?? '',
       isolatedMargin: map['isolatedMargin'].toString() ?? '',
       leverage: int.tryParse('${map['leverage']}') ?? 0,
@@ -240,6 +248,8 @@ class MSXFuturesPositionModel {
       leaderAccountId:
           map['leaderAccountId'] == null ? null : int.tryParse('${map['leaderAccountId']}'),
       accountId: map['accountId'] == null ? null : int.tryParse('${map['accountId']}'),
+      instrumentId: map['instrumentId']?.toString() ?? '',
+      stockType: MSXStockType.fromApiValue(map['stockType']),
     );
   }
 }

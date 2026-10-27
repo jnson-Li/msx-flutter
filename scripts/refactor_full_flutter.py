@@ -157,7 +157,7 @@ CONFIG = {
 
     # 5. 项目包名别名:
     #    代码里仍有 import package:msx/... 时，当作本项目 import 修复。
-    "PACKAGE_ALIASES": ["msx", "jubit_app", "mxcm"],
+    "PACKAGE_ALIASES": ["msx", "jubit_app"],
 
     # ------------------ 忽略与保护配置 ------------------
 

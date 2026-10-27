@@ -15,7 +15,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_stocks/msx_api/msx_stocks_api.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
@@ -352,10 +352,10 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
                                   .textFirst
                                   .s16W500
                                   .copyWith(height: 1.2))),
-                      SizedBox(width: MSXUIConstants.px_4),
+                      const SizedBox(width: MSXUIConstants.px_4),
                       if (item.pledgable)
                         Container(
-                            padding: EdgeInsets.symmetric(
+                            padding: const EdgeInsets.symmetric(
                                 horizontal: MSXUIConstants.px_4,
                                 vertical: MSXUIConstants.px_2),
                             decoration: BoxDecoration(
@@ -431,7 +431,7 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
             // 跳转交易
             pushToStockTrade(symbol: item.symbolRow);
           })),
-          if (item.pledgable) SizedBox(width: MSXUIConstants.px_12),
+          if (item.pledgable) const SizedBox(width: MSXUIConstants.px_12),
           if (item.pledgable)
             Expanded(
                 child: Container(
@@ -458,11 +458,11 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
   /// 首次引导快速开始
   Widget _quickStartBuilder(BuildContext context) {
     return Container(
-      margin: EdgeInsets.only(
+      margin: const EdgeInsets.only(
           top: MSXUIConstants.commonPageMarginPro,
           left: MSXUIConstants.commonPageMarginPro,
           right: MSXUIConstants.commonPageMarginPro),
-      padding: EdgeInsets.symmetric(
+      padding: const EdgeInsets.symmetric(
           horizontal: MSXUIConstants.px_8, vertical: MSXUIConstants.px_9),
       decoration: BoxDecoration(
           color: context.cvColors().textSuccess.withValues(alpha: 0.08),
@@ -475,13 +475,13 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
             width: MSXUIConstants.px_18,
             height: MSXUIConstants.px_18,
           ),
-          SizedBox(width: MSXUIConstants.px_6),
+          const SizedBox(width: MSXUIConstants.px_6),
           Expanded(
               child: Text(
             context.l10n().stock_qucik_start,
             style: context.cvColors().textFirst.s12W400,
           )),
-          SizedBox(width: MSXUIConstants.px_8),
+          const SizedBox(width: MSXUIConstants.px_8),
           SvgPicture.asset(
               context.assetNoDark(MsximageAsset.assetSvgMsxIconsCommonArrowRight),
               colorFilter: ColorFilter.mode(
@@ -490,7 +490,7 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
       ),
     ).onTap(() {
       final url =
-          MSXZendeskHelper.getZendeskPathUrlWith(MSXZendeskHelper.stockQuickStart);
+          MSXHelpCenter.getZendeskPathUrlWith(MSXHelpCenter.stockQuickStart);
       pushToWebView(url: url);
     });
   }
@@ -498,11 +498,11 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
   /// 三方应用下载引导
   Widget _appDownloadBuilder(BuildContext context) {
     return Container(
-      margin: EdgeInsets.only(
+      margin: const EdgeInsets.only(
           top: MSXUIConstants.commonPageMarginPro,
           left: MSXUIConstants.commonPageMarginPro,
           right: MSXUIConstants.commonPageMarginPro),
-      padding: EdgeInsets.symmetric(
+      padding: const EdgeInsets.symmetric(
           horizontal: MSXUIConstants.px_12, vertical: MSXUIConstants.px_8),
       decoration: BoxDecoration(
           color: context.cvColors().bgOrange,
@@ -515,7 +515,7 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
             width: MSXUIConstants.px_16,
             height: MSXUIConstants.px_16,
           ),
-          SizedBox(width: MSXUIConstants.px_8),
+          const SizedBox(width: MSXUIConstants.px_8),
           Expanded(
               child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -529,7 +529,7 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
                     .s12W400
                     .copyWith(height: 1.2),
               ),
-              SizedBox(height: MSXUIConstants.px_9),
+              const SizedBox(height: MSXUIConstants.px_9),
               Row(
                 children: [
                   Text(
@@ -540,7 +540,7 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
                         .s14W500
                         .copyWith(height: 1),
                   ),
-                  SizedBox(width: MSXUIConstants.px_4),
+                  const SizedBox(width: MSXUIConstants.px_4),
                   SvgPicture.asset(
                       context.assetNoDark(MsximageAsset.assetSvgMsxIconsCommonArrowRight),
                       width: MSXUIConstants.px_14,

@@ -8,7 +8,6 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_user_center/msx_utils/msx_user_center_util.dart';
-import 'package:msx/msx_user_center/msx_widget/msx_vip_icon_widget.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_user_center/msx_data/msx_user_center_prefs.dart';
@@ -47,6 +46,10 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
       child: Column(
         children: [
           _identityTipWidget(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: MSXCommonDividerLine(color: context.cvColors().borderSubtle),
+          ),
           // 个人信息列表
           _buildPersonalInfoList(),
           Padding(
@@ -58,7 +61,7 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
             _itemLayout(
                 title: context.l10n().logout,
                 rightIcon: MsximageAsset.assetSvgMsxUserArrowRight,
-                titleColor: context.cvColors().red,
+                titleColor: context.cvColors().textError,
                 itemClickCallBack: () {
                   _showLogoutDialog();
                 }),
@@ -69,7 +72,7 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
   }
 
   Widget _buildPersonalInfoList() {
-    final vipLevel = widget.userInfoModel?.realUserVipLevel ?? 0;
+    // final vipLevel = widget.userInfoModel?.realUserVipLevel ?? 0;
     String userName = MSXUserCenterUtil.getHideVisibleName(
         widget.userInfoModel?.userName,
         countryCode: widget.userInfoModel?.countryCode,
@@ -84,19 +87,18 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
                 ? context.l10n().user_center_no_verify
                 : context.l10n().center_certified,
             titleValueColor: widget.userInfoModel?.isNotAuth() == true
-                ? context.cvColors().textDisable
+                ? context.cvColors().textSecond
                 : context.cvColors().textSuccess,
             rightIcon: MsximageAsset.assetSvgMsxUserArrowRight,
             itemClickCallBack: _goToVerification,
           ),
-        // VIP等级
-        _itemLayout(
-          title: context.l10n().user_center_vip,
-          // titleValue: context.l10n().ordinary_user,
-          valueWidget: MSXVipIconWidget(vipLevel),
-          rightIcon: MsximageAsset.assetSvgMsxUserArrowRight,
-          itemClickCallBack: pushToRateDiscount,
-        ),
+        // VIP等级（已隐藏）
+        // _itemLayout(
+        //   title: context.l10n().user_center_vip,
+        //   valueWidget: MSXVipIconWidget(vipLevel),
+        //   rightIcon: MsximageAsset.assetSvgMsxUserArrowRight,
+        //   itemClickCallBack: pushToRateDiscount,
+        // ),
         // UID布局（可复制）
         _itemLayout(
           title: "UID",
@@ -124,11 +126,14 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
       child: InkWell(
         onTap: _goToVerification,
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          margin: EdgeInsets.only(top: 8, bottom: 12, left: 16, right: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          margin: const EdgeInsets.only(top: 8, bottom: 12, left: 16, right: 16),
           decoration: BoxDecoration(
-            color: context.cvColors().bgSecond,
+            // color: context.cvColors().bgSecond,
             borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+                color: context.cvColors().borderSubtle,
+                width: 0.5)
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -139,12 +144,12 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
                   Row(
                     children: [
                       Text(context.l10n().user_center_identity_verification,
-                          style: context.cvColors().textFirst.s15W500),
-                      const SizedBox(height: 4),
+                          style: context.cvColors().textFirst.s15W400),
+                      const SizedBox(width: 4),
                       SvgPicture.asset(
                         context.assetNoDark(MsximageAsset.assetSvgMsxUserArrowRight),
-                        width: 12,
-                        height: 12,
+                        width: 16,
+                        height: 16,
                         colorFilter:
                         ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcATop),
                       ),
@@ -156,8 +161,8 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
                 ],
               )),
               const SizedBox(width: 25),
-              SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxUserIdentityVerify),
-                  width: 72, height: 72),
+              Image.asset(context.asset(MsximageAsset.assetPngMsxUserIdentityVerify),
+                  width: 70, height: 70),
             ],
           ),
         ),
@@ -188,6 +193,7 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
       context: context,
       title: context.l10n().hint,
       content: context.l10n().mine_login_out_title,
+      showIconWidget: true,
       negativeText: context.l10n().cancel,
       positiveText: context.l10n().jc_sure,
       positiveOnPressed: _performLogout,
@@ -223,6 +229,7 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
       onTap: itemClickCallBack,
       child: Container(
         padding: const EdgeInsets.all(16),
+        height: 55,
         child: Row(
           children: [
             Text(
@@ -230,25 +237,23 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
               style:
                   titleColor?.s15W400 ?? context.cvColors().textFirst.s15W400,
             ),
-            Spacer(),
+            const Spacer(),
             InkWell(
               onTap: childClickCallBack,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  valueWidget != null
-                      ? valueWidget
-                      : Text(
+                  (valueWidget ?? Text(
                           titleValue ?? '',
                           style: titleValueColor?.s14W400.copyWith(height: 1.2) ??
                               context.cvColors().textSecond.s14W400.copyWith(height: 1.2),
-                        ),
+                        )),
                   Container(
-                    padding: EdgeInsets.only(left: 4,top: 2,bottom: 2),
+                    padding: const EdgeInsets.only(left: 4,top: 2,bottom: 2),
                     child: SvgPicture.asset(
                       context.assetNoDark(rightIcon),
-                      width: 18,
-                      height: 18,
+                      width: 16,
+                      height: 16,
                       colorFilter: ColorFilter.mode(
                         context.cvColors().textThird,
                         BlendMode.srcATop,

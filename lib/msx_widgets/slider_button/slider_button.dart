@@ -257,7 +257,7 @@ class _SliderButtonState extends State<SliderButton> {
       toggleWidth: widget.toggleWidth,
       iconAlignment: Alignment.centerRight,
       borderWidth: widget.borderWidth,
-      style:SliderStyle(toggleColor:Colors.transparent) ,
+      style:const SliderStyle(toggleColor:Colors.transparent) ,
       customOuterBackgroundBuilder: (context, state, child) {
         return Container(
           child: child,

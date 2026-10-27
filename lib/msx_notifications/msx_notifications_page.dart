@@ -81,7 +81,7 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
                     ? 1
                     : mList.length,
             separatorBuilder: (context, index) =>
-                MSXCommonDividerLine(),
+                const MSXCommonDividerLine(),
             itemBuilder: (context, index) {
               return _itemBuilder(context: context, index: index, transactionType: transactionType);
             }),

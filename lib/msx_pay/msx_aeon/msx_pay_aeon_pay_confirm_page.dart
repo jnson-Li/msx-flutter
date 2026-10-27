@@ -73,7 +73,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
         body: LifecycleWrapper(
             onLifecycleEvent: _onLifecycleEvent,
             child: Obx(
-                () => controller.orderModel.value == null ? MSX_AmountPageShimmer() : _getBody())));
+                () => controller.orderModel.value == null ? const MSX_AmountPageShimmer() : _getBody())));
   }
 
   Widget _getBody() {
@@ -121,7 +121,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
                     style: context.cvColors().textThird.s14W400),
               ),
               Obx(() => controller.isBalanceSufficientForTransfer.value == true
-                  ? SizedBox(
+                  ? const SizedBox(
                       height: 16,
                     )
                   : SizedBox(
@@ -172,7 +172,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
               leftText: context.l10n().ju_pay_trade_cost,
               rightText:
                   '${controller.orderModel.value?.exchangeRate.isNotNullOrEmpty == true ? '1USDT ≈ ${controller.orderModel.value?.exchangeRate}${controller.orderModel.value?.fiat ?? ''}' : '--'}')),
-          SizedBox(
+          const SizedBox(
             height: 12,
           ),
           Obx(
@@ -181,7 +181,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
               rightText: '${controller.usdtAsset.value?.availableAmount ?? '0.0'} USDT',
             ),
           ),
-          SizedBox(
+          const SizedBox(
             height: 12,
           ),
           Obx(
@@ -266,7 +266,7 @@ class MSX_AdaptiveRowText extends StatelessWidget {
               softWrap: true,
             ),
           ),
-          SizedBox(width: 10), // 中间留点间距
+          const SizedBox(width: 10), // 中间留点间距
           SizedBox(
             width: rightWidth,
             child: Text(

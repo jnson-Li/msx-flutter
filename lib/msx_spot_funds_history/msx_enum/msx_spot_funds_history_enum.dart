@@ -167,24 +167,68 @@ String getBuyCoinStatus(BuildContext context, int? type) {
   }
 }
 
-String getTransferAccount(BuildContext context, String? type) {
-  switch (type?.toUpperCase()) {
-    case "SPOT":
-      return context.l10n().wallet_spot_account_f;
-    case "LEVER":
-      return context.l10n().wallet_lever_account_f;
-    case "FUTURES_U":
-      return context.l10n().wallet_u_contract_account_f;
-    case "FUTURES_C":
-      return context.l10n().wallet_b_contract_account_f;
-    case "CE_DEFI":
-      return context.l10n().wallet_b_chain_account_f;
-    case "JU_PAY":
-      return context.l10n().wallet_b_jupay_account_f;
-    case "EQUITY":
-      return context.l10n().home_stocks;
+/// 划转记录方向里的账户。未识别的类型仍按现货展示。
+enum MSXTransferDirectionAccount {
+  spot,
+  margin,
+  usdtFutures,
+  coinFutures,
+  chain,
+  juPay,
+  stock,
+  fund,
+  rwaSpot,
+  rwaContract,
+}
+
+MSXTransferDirectionAccount transferDirectionAccount(String? type) {
+  switch (type?.trim().toUpperCase()) {
+    case 'LEVER':
+      return MSXTransferDirectionAccount.margin;
+    case 'FUTURES_U':
+      return MSXTransferDirectionAccount.usdtFutures;
+    case 'FUTURES_C':
+      return MSXTransferDirectionAccount.coinFutures;
+    case 'CE_DEFI':
+      return MSXTransferDirectionAccount.chain;
+    case 'JU_PAY':
+      return MSXTransferDirectionAccount.juPay;
+    case 'EQUITY':
+      return MSXTransferDirectionAccount.stock;
+    case 'FUND':
+      return MSXTransferDirectionAccount.fund;
+    case 'RWA_SPOT':
+      return MSXTransferDirectionAccount.rwaSpot;
+    case 'FUTURES_RWA_U':
+      return MSXTransferDirectionAccount.rwaContract;
+    case 'SPOT':
     default:
-      return context.l10n().wallet_spot_account_f;
+      return MSXTransferDirectionAccount.spot;
+  }
+}
+
+String getTransferAccount(BuildContext context, String? type) {
+  switch (transferDirectionAccount(type)) {
+    case MSXTransferDirectionAccount.margin:
+      return context.l10n().wallet_lever_account_f;
+    case MSXTransferDirectionAccount.usdtFutures:
+      return context.l10n().wallet_crypto_contract_account;
+    case MSXTransferDirectionAccount.coinFutures:
+      return context.l10n().wallet_b_contract_account_f;
+    case MSXTransferDirectionAccount.chain:
+      return context.l10n().wallet_b_chain_account_f;
+    case MSXTransferDirectionAccount.juPay:
+      return context.l10n().wallet_b_jupay_account_f;
+    case MSXTransferDirectionAccount.stock:
+      return context.l10n().home_stocks;
+    case MSXTransferDirectionAccount.fund:
+      return context.l10n().wallet_new_funding_account;
+    case MSXTransferDirectionAccount.rwaSpot:
+      return context.l10n().wallet_rwa_spot_tab;
+    case MSXTransferDirectionAccount.rwaContract:
+      return context.l10n().wallet_rwa_contract_tab;
+    case MSXTransferDirectionAccount.spot:
+      return context.l10n().wallet_crypto_spot_account;
   }
 }
 

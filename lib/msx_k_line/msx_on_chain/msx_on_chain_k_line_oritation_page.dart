@@ -1,7 +1,4 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
-import 'package:msx/msx_k_line/msx_k_line_fullscreen_page.dart';
-import 'package:msx/msx_k_line/msx_k_line_main_page.dart';
 import 'package:msx/msx_k_line/msx_on_chain/msx_controller/msx_on_chain_k_line_controller.dart';
 import 'package:msx/msx_k_line/msx_on_chain/msx_on_chain_k_line_fullscreen_page.dart';
 import 'package:msx/msx_k_line/msx_on_chain/msx_on_chain_k_line_main_page.dart';
@@ -71,7 +68,7 @@ class MSX_OnChainKlineOrientationPageState
             enterFrom: widget.enterFrom,
           );
         } else {
-          return MSXOnChainKLineFullscreenPage();
+          return const MSXOnChainKLineFullscreenPage();
         }
       },
     );

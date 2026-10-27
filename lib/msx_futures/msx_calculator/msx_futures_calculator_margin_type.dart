@@ -69,11 +69,11 @@ class MSX_CalculatorMarginTypeDialogState extends ConsumerState<MSXCalculatorMar
             child: Container(
               height: 48,
               margin: const EdgeInsets.only(left: 16, right: 16, top: 30),
-              decoration: BoxDecoration(color: context.cvColors().main, borderRadius: BorderRadius.circular(50)),
+              decoration: BoxDecoration(color: context.cvColors().btnPrimary, borderRadius: BorderRadius.circular(50)),
               child: Center(
                 child: Text(
                   context.l10n().confirm,
-                  style: context.h2().copyWith(color: context.cvColors().white),
+                  style: context.h2().copyWith(color: context.cvColors().textInverseMain, fontWeight: MSXFontWeightXT.w500),
                 ),
               ),
             ),
@@ -90,7 +90,7 @@ class MSX_CalculatorMarginTypeDialogState extends ConsumerState<MSXCalculatorMar
         children: [
           Expanded(
               child: Text(
-            context.l10n().futures_lever,
+               context.l10n().futures_lever,
             style:
                 TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.cvColors().textFirst),
           )),
@@ -111,7 +111,7 @@ class MSX_CalculatorMarginTypeDialogState extends ConsumerState<MSXCalculatorMar
   Widget _titleWidget(){
     return Center(
       child: Text(
-        context.l10n().futures_lever,
+        context.l10n().futures_margin_type,
         style:
         TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.cvColors().textFirst),
       ),

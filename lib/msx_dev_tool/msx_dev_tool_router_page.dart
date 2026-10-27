@@ -680,8 +680,8 @@ class MSX_JCDevTestPageState extends State<MSXJCDevTestPage> with TickerProvider
       
       // 调用原生端主题切换
       final repository = MSXHostAppRepository();
+      await MSXAppThemeUtils().saveAppThemeToLocal(newTheme);
       repository.themeChanged(newTheme == 'light' ? 0 : 1);
-      MSXAppThemeUtils().saveAppThemeToLocal(newTheme == 'light');
       final appInfo = await MSXAppInfoUtils().getAppInfo();
       MSXRequest().appInfo = appInfo;
       

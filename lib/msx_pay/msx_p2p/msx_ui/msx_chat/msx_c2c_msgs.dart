@@ -1,13 +1,6 @@
 import 'package:collection/collection.dart';
-import 'package:dartx/dartx.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_easyloading/flutter_easyloading.dart';
-import 'package:msx/msx_apis/msx_spot_funds_history/msx_spot_funds_history_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
-import 'package:lifecycle/lifecycle.dart';
 
 import 'package:msx/msx_pay/msx_p2p/msx_model/msx_p2p_model.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_p2p_enum.dart';
@@ -75,11 +68,11 @@ class MSXC2cMsgsState extends State<MSXC2cMsgs> with SingleTickerProviderStateMi
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: TabBar(
-          padding: EdgeInsets.only(left: 20),
+          padding: const EdgeInsets.only(left: 20),
           isScrollable: true,
           dividerHeight: 0,
           tabAlignment: TabAlignment.start,
-          labelPadding: EdgeInsets.fromLTRB(0, 0, MSXUIConstants.px_8, 0),
+          labelPadding: const EdgeInsets.fromLTRB(0, 0, MSXUIConstants.px_8, 0),
           labelStyle: TextStyle(
               color: context.cvColors().textFirst,
               fontSize: MSXUIConstants.textSize12,
@@ -89,7 +82,7 @@ class MSXC2cMsgsState extends State<MSXC2cMsgs> with SingleTickerProviderStateMi
               color: context.cvColors().textThird,
               fontSize: MSXUIConstants.textSize12,
               fontWeight: FontWeight.w500),
-          indicator: MSXJCCustomIndicator(indHeight: 0, indWidth: 0),
+          indicator: const MSXJCCustomIndicator(indHeight: 0, indWidth: 0),
           controller: _tabController,
           tabs: orderStatusHead
               .mapIndexed((index, e) => getTab(e.name, index))

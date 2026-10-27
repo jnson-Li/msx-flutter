@@ -1,0 +1,492 @@
+import 'dart:async';
+
+import 'package:extended_tabs/extended_tabs.dart';
+import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite/msx_page/msx_optional_quota_page.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_future/msx_fav_future_list.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_rwa/msx_fav_rwa_futures_list.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_rwa/msx_fav_rwa_spot_list.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_spot/msx_fav_spot_list.dart';
+import 'package:msx/msx_market/msx_module/msx_future/msx_ui/msx_future_quota_page.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures_quota_page.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_ui/msx_rwa_spot_quota_page.dart';
+import 'package:msx/msx_market/msx_module/msx_quota_capsule_tab.dart';
+import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_spot_quota_page.dart';
+import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_list_skeletion.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
+import 'package:msx/msx_quota/msx_quota_open_target.dart';
+// import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
+import 'package:msx/msx_quota/msx_quota_text_tab_bar.dart';
+import 'package:visibility_detector/visibility_detector.dart';
+
+/// 美股行情：总览、财报日历、分红日历。后两项先只占住 Tab，内容以后再接。
+class MSXUsStockQuotaPage extends StatefulWidget {
+  const MSXUsStockQuotaPage({super.key});
+
+  @override
+  State<MSXUsStockQuotaPage> createState() => _MSXUsStockQuotaPageState();
+}
+
+class _MSXUsStockQuotaPageState extends State<MSXUsStockQuotaPage>
+    with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+  late final TabController _tabController;
+  StreamSubscription<MSXMarketTabSelectEvent>? _marketSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+    _marketSubscription =
+        eventBus.onSticky<MSXMarketTabSelectEvent>().listen((event) {
+      // 粘性事件可能在 initState 里同步回放，等这一帧结束后再切 Tab。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        final target = resolveMSXQuotaOpenTarget(
+          firstTab: event.firstTab,
+          secondTab: event.secondTab,
+        );
+        if (target == null || target.market != MSXQuotaRootMarket.usStock) {
+          return;
+        }
+        _animateTo(target.usSection);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _marketSubscription?.cancel();
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  void _animateTo(int index) {
+    if (index < 0 || index >= _tabController.length) {
+      return;
+    }
+    if (_tabController.index != index) {
+      _tabController.animateTo(index);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        MSXQuotaTextTabBar(
+          controller: _tabController,
+          labels: [
+            context.l10n().wallet_overview,
+            context.l10n().quota_earnings_calendar,
+            context.l10n().quota_dividend_calendar,
+          ],
+        ),
+        Expanded(
+          child: ExtendedTabBarView(
+            controller: _tabController,
+            children: const [
+              MSXQuotaHotRankPage(),
+              SizedBox.expand(),
+              SizedBox.expand(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  bool get wantKeepAlive => true;
+}
+
+/// 美股总览。热门榜单仍走现有行情。三大指数、名人持仓、宏观数据先不展示。
+class MSXQuotaHotRankPage extends StatefulWidget {
+  const MSXQuotaHotRankPage({super.key});
+
+  @override
+  State<MSXQuotaHotRankPage> createState() => _MSXQuotaHotRankPageState();
+}
+
+class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
+    with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+  late final TabController _tabController;
+  StreamSubscription<MSXMarketTabSelectEvent>? _marketSubscription;
+  StreamSubscription<MSXLanChangeNotify>? _lanSubscription;
+
+  Widget? _optionalPage;
+  Widget? _rwaSpotPage;
+  Widget? _rwaFuturesPage;
+  int _optionalGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(_onTabTick);
+    _marketSubscription =
+        eventBus.onSticky<MSXMarketTabSelectEvent>().listen((event) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        final target = resolveMSXQuotaOpenTarget(
+          firstTab: event.firstTab,
+          secondTab: event.secondTab,
+        );
+        if (target?.market != MSXQuotaRootMarket.usStock ||
+            target?.hotRank == null) {
+          return;
+        }
+        _show(target!.hotRank!);
+      });
+    });
+    _lanSubscription = eventBus.on<MSXLanChangeNotify>().listen((_) {
+      if (!mounted) {
+        return;
+      }
+      // 自选气泡文案在创建时写入，切换语言后换一个新实例。
+      _optionalGeneration++;
+      _optionalPage = null;
+      if (_tabController.index == 0) {
+        _show(0);
+      } else {
+        setState(() {});
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _show(0);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _marketSubscription?.cancel();
+    _lanSubscription?.cancel();
+    _tabController.removeListener(_onTabTick);
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  void _onTabTick() {
+    if (_tabController.indexIsChanging) {
+      return;
+    }
+    _show(_tabController.index);
+  }
+
+  /// 只创建当前看到的榜单，避免一进美股就同时打 RWA 现货和合约的板块接口。
+  void _show(int index) {
+    if (!mounted || index < 0 || index >= _tabController.length) {
+      return;
+    }
+    var created = false;
+    switch (index) {
+      case 0:
+        if (_optionalPage == null) {
+          _optionalPage = _buildOptional();
+          created = true;
+        }
+        break;
+      case 1:
+        if (_rwaSpotPage == null) {
+          _rwaSpotPage = const MSXRwaSpotQuotaPage();
+          created = true;
+        }
+        break;
+      case 2:
+        if (_rwaFuturesPage == null) {
+          _rwaFuturesPage = const MSXRwaFuturesQuotaPage();
+          created = true;
+        }
+        break;
+    }
+    if (created) {
+      setState(() {});
+    }
+    if (_tabController.index != index) {
+      _tabController.animateTo(index);
+    }
+  }
+
+  Widget _buildOptional() {
+    // 美股自选只有 RWA 现货和 RWA 合约，气泡文案用「现货 / 合约」。
+    return MSXOptionalQuotaPage(
+      key: ValueKey('us-optional-$_optionalGeneration'),
+      tabs: [
+        MSXQuotaItemModel(name: context.l10n().flutter_spot, id: 'rwaSpot'),
+        MSXQuotaItemModel(
+          name: context.l10n().flutter_futures,
+          id: 'rwaFutures',
+        ),
+      ],
+      pages: const [
+        MSXFavRwaSpotList(index: 0),
+        MSXFavRwaFuturesList(index: 1),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    // 三大指数、名人持仓、宏观数据先不挂上，实现留在 MSXQuotaOverviewSections。
+    return NestedScrollView(
+      headerSliverBuilder: (context, innerBoxIsScrolled) {
+        return [
+          // const SliverToBoxAdapter(child: MSXQuotaOverviewSections()),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Text(
+                context.l10n().quota_hot_rank,
+                style: context.cvColors().textFirst.s16W600,
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: msxQuotaCapsuleTabBar(
+              context: context,
+              controller: _tabController,
+              labels: [
+                context.l10n().futures_favorites,
+                context.l10n().home_rwa_spot,
+                context.l10n().home_rwa_futures,
+              ],
+            ),
+          ),
+        ];
+      },
+      body: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (!_isOwnHorizontalPage(notification)) {
+            return false;
+          }
+          final metrics = notification.metrics;
+          if (notification is ScrollEndNotification &&
+              metrics is PageMetrics &&
+              metrics.page != null &&
+              (metrics.page! - metrics.page!.roundToDouble()).abs() < 1e-6) {
+            _show(metrics.page!.round());
+          }
+          return false;
+        },
+        child: ExtendedTabBarView(
+          controller: _tabController,
+          children: [
+            _optionalPage ?? const MSXSpotListSkeleton(),
+            _rwaSpotPage ?? const MSXSpotListSkeleton(),
+            _rwaFuturesPage ?? const MSXSpotListSkeleton(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool get wantKeepAlive => true;
+}
+
+/// 加密货币行情：自选、币币现货、币币合约。合约开关不再藏起币币合约。
+class MSXCryptoQuotaPage extends StatefulWidget {
+  const MSXCryptoQuotaPage({super.key});
+
+  @override
+  State<MSXCryptoQuotaPage> createState() => _MSXCryptoQuotaPageState();
+}
+
+class _MSXCryptoQuotaPageState extends State<MSXCryptoQuotaPage>
+    with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+  late final TabController _tabController;
+  StreamSubscription<MSXMarketTabSelectEvent>? _marketSubscription;
+  StreamSubscription<MSXLanChangeNotify>? _lanSubscription;
+
+  Widget? _optionalPage;
+  Widget? _spotPage;
+  Widget? _futuresPage;
+  int _optionalGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(_onTabTick);
+    _marketSubscription =
+        eventBus.onSticky<MSXMarketTabSelectEvent>().listen((event) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        final target = resolveMSXQuotaOpenTarget(
+          firstTab: event.firstTab,
+          secondTab: event.secondTab,
+        );
+        if (target?.market != MSXQuotaRootMarket.crypto ||
+            target?.cryptoTab == null) {
+          return;
+        }
+        _show(target!.cryptoTab!);
+      });
+    });
+    _lanSubscription = eventBus.on<MSXLanChangeNotify>().listen((_) {
+      if (!mounted) {
+        return;
+      }
+      _optionalGeneration++;
+      _optionalPage = null;
+      if (_tabController.index == 0) {
+        _show(0);
+      } else {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _marketSubscription?.cancel();
+    _lanSubscription?.cancel();
+    _tabController.removeListener(_onTabTick);
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  void _onTabTick() {
+    if (_tabController.indexIsChanging) {
+      return;
+    }
+    _show(_tabController.index);
+  }
+
+  /// 币币现货和币币合约各自会拉板块并订阅行情，切到对应 Tab 再创建。
+  void _show(int index) {
+    if (!mounted || index < 0 || index >= _tabController.length) {
+      return;
+    }
+    var created = false;
+    switch (index) {
+      case 0:
+        if (_optionalPage == null) {
+          _optionalPage = _buildOptional();
+          created = true;
+        }
+        break;
+      case 1:
+        if (_spotPage == null) {
+          _spotPage = const MSXSpotQuotaPage();
+          created = true;
+        }
+        break;
+      case 2:
+        if (_futuresPage == null) {
+          _futuresPage = const MSXFutureQuotaPage();
+          created = true;
+        }
+        break;
+    }
+    if (created) {
+      setState(() {});
+    }
+    if (_tabController.index != index) {
+      _tabController.animateTo(index);
+    }
+  }
+
+  Widget _buildOptional() {
+    // 加密货币自选只保留币币现货和币币合约，不再放「全部」、股票和链上。
+    return MSXOptionalQuotaPage(
+      key: ValueKey('crypto-optional-$_optionalGeneration'),
+      bubbleTop: 0,
+      bubbleBottom: 8,
+      tabs: [
+        MSXQuotaItemModel(name: context.l10n().flutter_spot, id: 'spot'),
+        MSXQuotaItemModel(name: context.l10n().flutter_futures, id: 'futures'),
+      ],
+      pages: const [
+        MSXFavSpotList(index: 0),
+        MSXFavFutureList(index: 1),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    // 加密货币不是默认页。真正露出来后再建自选，避免和美股热门榜单一起打收藏接口。
+    return VisibilityDetector(
+      key: const Key('crypto_quota_page'),
+      onVisibilityChanged: (info) {
+        if (info.visibleFraction < 0.5) {
+          return;
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) {
+            return;
+          }
+          if (_optionalPage == null &&
+              _spotPage == null &&
+              _futuresPage == null) {
+            _show(_tabController.index);
+          }
+        });
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          MSXQuotaTextTabBar(
+            controller: _tabController,
+            labels: [
+              context.l10n().futures_favorites,
+              context.l10n().quota_crypto_spot,
+              context.l10n().futures_crypto_contract,
+            ],
+          ),
+          Expanded(
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (!_isOwnHorizontalPage(notification)) {
+                  return false;
+                }
+                final metrics = notification.metrics;
+                if (notification is ScrollEndNotification &&
+                    metrics is PageMetrics &&
+                    metrics.page != null &&
+                    (metrics.page! - metrics.page!.roundToDouble()).abs() <
+                        1e-6) {
+                  _show(metrics.page!.round());
+                }
+                return false;
+              },
+              child: ExtendedTabBarView(
+                controller: _tabController,
+                children: [
+                  _optionalPage ?? const MSXSpotListSkeleton(),
+                  _spotPage ?? const MSXSpotListSkeleton(),
+                  _futuresPage ?? const MSXSpotListSkeleton(),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool get wantKeepAlive => true;
+}
+
+/// 只处理这一层 TabBarView 自己的横向翻页，忽略里面板块和列表的滚动。
+bool _isOwnHorizontalPage(ScrollNotification notification) {
+  return notification.depth == 0 &&
+      notification.metrics.axis == Axis.horizontal;
+}

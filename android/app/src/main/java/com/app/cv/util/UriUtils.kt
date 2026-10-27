@@ -16,7 +16,7 @@ import com.app.cv.flutter.FlutterEvent
  * @Description : Uri 统一协议 跳转 工具类
  */
 enum class UriType(val typeString: String) {
-    NATIVE("mxcmappinternal")
+    INTERNAL("msxpro")
 }
 
 interface IUriUtils {
@@ -29,7 +29,7 @@ interface IUriUtils {
         try {
             val mUri = Uri.parse(uri.trim())
             when {
-                mUri.scheme?.startsWith(UriType.NATIVE.typeString) == true -> {
+                UriType.values().any { mUri.scheme == it.typeString } -> {
                     openNative(mUri, name, showError)
                 }
 
@@ -52,7 +52,9 @@ class UriUtils(val context: Context, val name: String? = "") : IUriUtils {
 
 
     fun parseUri(data: Uri) {
-        if (data.scheme?.startsWith("http") == true || (data.host == "app.com" && data.scheme == "mxcmappinternal")) {
+        if (data.scheme?.startsWith("http") == true ||
+            (data.host == "app.com" && data.scheme == "msxpro")
+        ) {
             UriUtils(context).open(data.toString(), showError = false)
         } else if (data.host?.startsWith("wwww.jcwork.com") == true ||
             data.host?.startsWith("www.jcwork.cn") == true
@@ -139,5 +141,3 @@ private fun parse(context: Context, uri: Uri, name: String? = "", showError: Boo
         }
     }
 }
-
-

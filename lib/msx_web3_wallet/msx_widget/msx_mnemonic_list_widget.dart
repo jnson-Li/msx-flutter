@@ -30,7 +30,7 @@ class MSX_MnemonicListWidgetState extends State<MSXMnemonicListWidget> {
     return SafeArea(
         child: SingleChildScrollView(
             child: Container(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: Column(
         children: [
           Center(

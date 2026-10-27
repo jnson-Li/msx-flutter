@@ -12,10 +12,15 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.credentials.CreatePublicKeyCredentialRequest
 import androidx.credentials.CreatePublicKeyCredentialResponse
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetPublicKeyCredentialOption
+import androidx.credentials.PublicKeyCredential
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.CredentialManager
 import androidx.credentials.exceptions.CreateCredentialCancellationException
 import androidx.lifecycle.lifecycleScope
 import com.app.cv.bridge.FlutterChannelManager
+import com.app.cv.bridge.MsxSocialShareChannel
 import com.app.cv.flutter.DefaultPageDelegate
 import com.app.cv.flutter.EngineBindings
 import com.app.cv.flutter.EngineBindingsDelegate
@@ -25,7 +30,6 @@ import com.app.cv.flutter.HostContainerDelegate
 import com.app.cv.flutter.IFlutterMainPageLifecycleDelegate
 import com.app.cv.sdks.risk.JcRiskSdk
 import com.app.cv.sdks.risk.JcRiskSdk.OnRiskCallBack
-import com.app.cv.ui.LoadingDialog
 import com.app.cv.util.SPSettings
 import com.app.cv.util.isNotificationEnabled
 import com.tamsiree.rxkit.RxTool
@@ -106,6 +110,13 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
             )
         super.onCreate(savedInstanceState)
         engineBindings.attach()
+        // Android 13+ 两类通知共用系统权限；拒绝后不在每次启动重复弹窗。
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+            !getPreferences(MODE_PRIVATE).getBoolean("pushPermissionRequested", false)) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("pushPermissionRequested", true).apply()
+            requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
         initRiskToken()
         handleDeepLink(intent)
     }
@@ -114,6 +125,8 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         FlutterChannelManager.init(flutterEngine)
+        MsxSocialShareChannel.register(flutterEngine, this)
+        MsxEnvironmentBootstrap.register(flutterEngine, this)
         GeneratedPluginRegistrant.registerWith(flutterEngine);
     }
 
@@ -157,22 +170,24 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
         val data = intent?.data
 
         if (Intent.ACTION_VIEW == action && data != null) {
-            val scheme = data.scheme
-            val host = data.host
-            val path = data.path
-            Log.e("FlutterChannel","scheme:${scheme}host:${host}path:${path}")
+            Log.d("FlutterChannel", "Dispatch native route")
                 FlutterChannelManager.callFlutterMethod(
-                    methodName = "handleInternalUri",
+                    methodName = if (intent.getBooleanExtra("msxPushNotification", false)) "handlePushLink" else "handleInternalUri",
                     args = mapOf("uri" to data.toString(), "isPresent" to false),
                     callback = { result, errorCode, errorMsg ->
                         if (errorCode != null) {
-                            Log.e("FlutterChannel", "调用失败: $errorCode - $errorMsg")
+                            Log.e("FlutterChannel", "Native route failed: $errorCode")
                         } else {
                             Log.d("FlutterChannel", "Flutter 返回结果: $result")
                         }
                     }
                 )
-
+            // 通知点击参数消费一次，避免 Activity 重建后重复导航。
+            if (intent.getBooleanExtra("msxPushNotification", false)) {
+                intent.removeExtra("msxPushNotification")
+                intent.action = null
+                intent.data = null
+            }
         }
     }
 
@@ -250,31 +265,48 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
     }
 
 
-    private var loadingPop: LoadingDialog? = null
+    private var passkeyBusy = false
 
-    private fun getPassKeyResponseJsonFromGoogle(
-        authOptions: String,
-        callback: (Result<String>) -> Unit
-    ) {
+    // 创建与认证共享互斥锁；所有退出路径回调 Flutter，避免取消后页面永久等待。
+    private fun runPasskey(callback: (Result<String>) -> Unit, operation: suspend () -> String) {
+        if (passkeyBusy) {
+            callback(Result.failure(IllegalStateException("PASSKEY_BUSY")))
+            return
+        }
+        passkeyBusy = true
         lifecycleScope.launch {
-            loadingPop = LoadingDialog(this@MainActivity)
-            loadingPop?.show()
-            var response: CreatePublicKeyCredentialResponse? = null
-            try {
-                val request = CreatePublicKeyCredentialRequest(authOptions)
-                response = CredentialManager.create(this@MainActivity).createCredential(
-                    request, this@MainActivity
-                ) as CreatePublicKeyCredentialResponse
-            } catch (e: Exception) {
-                loadingPop?.dismiss()
-                if (e !is CreateCredentialCancellationException) {
+            val result = try {
+                Result.success(operation())
+            } catch (error: Exception) {
+                val cancelled = error is CreateCredentialCancellationException ||
+                    error is GetCredentialCancellationException ||
+                    error is kotlinx.coroutines.CancellationException
+                // 不把平台异常中的凭证、challenge 或账户信息传入日志和 UI。
+                Result.failure<String>(IllegalStateException(
+                    if (cancelled) "PASSKEY_CANCELLED" else "PASSKEY_FAILED"))
+            } finally {
+                passkeyBusy = false
+            }
+            callback(result)
+        }
+    }
 
-                }
-            }
-            loadingPop?.dismiss()
-            response?.let {
-                callback.invoke(Result.success(it.registrationResponseJson.trim()))
-            }
+    private fun getPassKeyResponseJsonFromGoogle(authOptions: String, callback: (Result<String>) -> Unit) {
+        runPasskey(callback) {
+            val response = CredentialManager.create(this@MainActivity).createCredential(
+                this@MainActivity, CreatePublicKeyCredentialRequest(authOptions)
+            ) as CreatePublicKeyCredentialResponse
+            response.registrationResponseJson
+        }
+    }
+
+    override fun passkeysVerify(authOptions: String, callback: (Result<String>) -> Unit) {
+        runPasskey(callback) {
+            val request = GetCredentialRequest(listOf(GetPublicKeyCredentialOption(authOptions)))
+            val response = CredentialManager.create(this@MainActivity).getCredential(this@MainActivity, request)
+            val credential = response.credential as? PublicKeyCredential
+                ?: throw IllegalStateException("PASSKEY_INVALID_RESULT")
+            credential.authenticationResponseJson
         }
     }
 

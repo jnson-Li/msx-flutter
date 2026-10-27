@@ -58,7 +58,7 @@ class MSXWeb3SwitchButtonNew extends StatelessWidget {
                         child: Container(
                           height: 32,
                           margin: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
-                          padding: EdgeInsets.only(
+                          padding: const EdgeInsets.only(
                             left: MSXUIConstants.px_15 + 16,
                             right: 16,
                           ),

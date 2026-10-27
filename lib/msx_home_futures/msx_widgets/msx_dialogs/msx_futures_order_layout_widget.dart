@@ -1,7 +1,7 @@
 
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_layout_preference.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
 class MSXJCFuturesOrderLayoutWidget extends ConsumerStatefulWidget {
   const MSXJCFuturesOrderLayoutWidget({
@@ -28,7 +28,7 @@ class MSXJCFuturesOrderLayoutWidgetState extends ConsumerState<MSXJCFuturesOrder
 
 
 
-    final value = MSXMMKVUtil.getInt(kJCOrderLayoutType);
+    final value = MSXFuturesOrderLayoutPreference.instance.value;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted){
         setState(() {
@@ -84,7 +84,7 @@ class MSXJCFuturesOrderLayoutWidgetState extends ConsumerState<MSXJCFuturesOrder
           setState(() {
             _orderLayoutType = orderLayoutType;
 
-            MSXMMKVUtil.setInt(kJCOrderLayoutType, _orderLayoutType.value);
+            MSXFuturesOrderLayoutPreference.instance.save(_orderLayoutType.value);
           });
           widget.onChanged!();
         }

@@ -5,7 +5,6 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_api/msx_web3_wallet_repository.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_chain.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_base/msx_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_future_ext.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
 import 'package:msx/msx_web3_wallet/msx_model/dapp_type_model.dart';
@@ -14,11 +13,9 @@ import 'package:msx/msx_web3_wallet/msx_service/msx_web3_chain_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
 import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:get/get.dart';
 
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_limited_list.dart';
 
 class MSXWeb3DappSearchPage extends StatefulWidget {
@@ -173,7 +170,7 @@ class MSX_Web3DappSearchPageState extends MSXWalletBaseState<MSXWeb3DappSearchPa
                   decoration: InputDecoration(
                     border: InputBorder.none,
                     isCollapsed: true,
-                    contentPadding: EdgeInsets.only(top: 2),
+                    contentPadding: const EdgeInsets.only(top: 2),
                     suffixIcon: _suffixIcon(context),
                     suffixIconConstraints: const BoxConstraints(maxHeight: 20),
                     hintText: context.l10n().dapp_search,
@@ -183,7 +180,7 @@ class MSX_Web3DappSearchPageState extends MSXWalletBaseState<MSXWeb3DappSearchPa
                         ),
                   ),
                 )),
-                SizedBox(width: 12)
+                const SizedBox(width: 12)
               ],
             ),
           )),
@@ -211,7 +208,7 @@ class MSX_Web3DappSearchPageState extends MSXWalletBaseState<MSXWeb3DappSearchPa
   Widget _clearWidget(BuildContext context) {
     return Obx(() {
       if (!controller.showClear.value) {
-        return SizedBox();
+        return const SizedBox();
       }
       return InkWell(
         onTap: () {
@@ -263,7 +260,7 @@ class MSX_Web3DappSearchPageState extends MSXWalletBaseState<MSXWeb3DappSearchPa
           ],
         );
       }
-      return SizedBox();
+      return const SizedBox();
     });
   }
 
@@ -275,8 +272,8 @@ class MSX_Web3DappSearchPageState extends MSXWalletBaseState<MSXWeb3DappSearchPa
       icon: tmpModel.logo,
     );
     return Container(
-      padding: EdgeInsets.only(top: 10, bottom: 10, left: 20, right: 20),
-      margin: EdgeInsets.only(bottom: 0),
+      padding: const EdgeInsets.only(top: 10, bottom: 10, left: 20, right: 20),
+      margin: const EdgeInsets.only(bottom: 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -300,7 +297,7 @@ class MSX_Web3DappSearchPageState extends MSXWalletBaseState<MSXWeb3DappSearchPa
               fit: BoxFit.cover,
             ),
           ),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,

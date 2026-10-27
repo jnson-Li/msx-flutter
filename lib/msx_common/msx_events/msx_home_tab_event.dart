@@ -1,5 +1,6 @@
+import 'package:msx/msx_futures/msx_core/msx_futures_enum_extension.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
-import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 
 //
 const String kCopyTradeFutures = "copy-trade-futures";
@@ -8,7 +9,6 @@ const String kFuturesU = "futures-u";
 //
 const String kFuturesC = "futures-c";
 const String kFuturesSim = "futures-sim";
-
 
 class MSXHomeTabSelectEvent {}
 
@@ -30,11 +30,12 @@ class MSXMarketTabSelectEvent {
 
 ///现货交易侧边栏
 class MSXSpotTabSelectEvent {
-  final String? secondTab;//plate
+  final String? secondTab; //plate
   final String? thirdTab;
 
   MSXSpotTabSelectEvent({this.secondTab, this.thirdTab});
 }
+
 /// 交易
 class MSXTradeTabSelectEvent {
   // 现货还是杠杆 spot margin
@@ -52,7 +53,13 @@ class MSXTradeTabSelectEvent {
   // 合约地址 on chain专用
   final String? address;
 
-  MSXTradeTabSelectEvent(this.symbol, this.side, this.type,{this.tabIndex, this.chain, this.address});
+  final MSXSpotProduct spotProduct;
+
+  MSXTradeTabSelectEvent(this.symbol, this.side, this.type,
+      {this.tabIndex,
+      this.chain,
+      this.address,
+      this.spotProduct = MSXSpotProduct.spot});
 }
 
 class MSXFuturesTabSelectEvent {
@@ -65,7 +72,38 @@ class MSXFuturesTabSelectEvent {
   // 体验金券ID
   final String? experienceId;
 
-  MSXFuturesTabSelectEvent({this.type, this.symbol, this.side, this.experienceId});
+  MSXFuturesTabSelectEvent(
+      {this.type, this.symbol, this.side, this.experienceId});
+}
+
+/// 交易页 query 里 `product=rwa` 表示落到 RWA 合约 Tab。
+const String msxRwaFuturesTradeProduct = 'rwa';
+
+/// 把交易按钮的 market、side、product 收成合约页能识别的事件。
+MSXFuturesTabSelectEvent msxFuturesTabEventFromTradeQuery({
+  required String? market,
+  required String? side,
+  String? product,
+  String? experienceId,
+}) {
+  final isRwa = product == msxRwaFuturesTradeProduct;
+  return MSXFuturesTabSelectEvent(
+    type: isRwa ? MSXKlineMarketType.rwaFutures.futuresMarketKey() : kFuturesU,
+    side: side?.toLowerCase() == 'sell' ? 'close' : 'open',
+    symbol: market,
+    experienceId: isRwa ? null : experienceId,
+  );
+}
+
+/// RWA 合约页只接收自己的跳转，普通 U 本位页不接收 RWA 交易对。
+bool msxFuturesTabEventMatches(MSXKlineMarketType coinType, String? eventType) {
+  if (eventType == MSXKlineMarketType.rwaFutures.futuresMarketKey()) {
+    return coinType == MSXKlineMarketType.rwaFutures;
+  }
+  if (coinType == MSXKlineMarketType.rwaFutures) {
+    return false;
+  }
+  return (eventType == kFuturesU) == coinType.isUBased;
 }
 
 // 合约交易页面U本位、币本位tab切换
@@ -104,9 +142,9 @@ class MSXFinanceContractSelectEvent {
 }
 
 class MSXAppTabSelectEvent {
-  
   final String? type;
   final int? index;
+
   /// 是否应该自动切换到「我的卡券」tab（当合约气泡显示时）
   final bool? shouldAutoSwitchToCoupons;
 

@@ -1,9 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:lifecycle/lifecycle.dart';
 
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
@@ -160,10 +156,10 @@ class MSX_SpotQuotaState extends State<MSXPlateSpotQuotaWidget>
                       .toList(),
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_1,
               ),
-              MSXCommonDividerLine(),
+              const MSXCommonDividerLine(),
               Expanded(
                   child: PageViewLifecycleWrapper(
                     child: TabBarView(

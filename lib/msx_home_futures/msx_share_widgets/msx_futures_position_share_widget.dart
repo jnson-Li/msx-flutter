@@ -266,8 +266,8 @@ Widget _buildBottomSection(bool showUserInfo, MSXUserInfoModel? userInfo,
                       bottom: 0,
                       child: Container(
                         constraints:
-                            BoxConstraints(minWidth: 15, minHeight: 15),
-                        padding: EdgeInsets.all(2),
+                            const BoxConstraints(minWidth: 15, minHeight: 15),
+                        padding: const EdgeInsets.all(2),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                             shape: BoxShape.circle,
@@ -367,7 +367,7 @@ Widget _buildSymbolRow(MSXJCFuturesShareModel bean, Color color) {
     children: [
       // 币对
       ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 150),
+        constraints: const BoxConstraints(maxWidth: 150),
         child: AutoSizeText(
           /// BTCUSDT
           bean.title.trim(),

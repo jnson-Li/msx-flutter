@@ -1,9 +1,6 @@
-import 'dart:math';
-
+import 'package:msx/msx_widgets/msx_order_book_depth_area.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
-import 'package:msx/msx_biz/msx_settings/msx_colors_settings/msx_up_down_colors_settings.dart';
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
@@ -20,8 +17,11 @@ import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_k_line/msx_depth_page.dart';
+import 'package:msx/msx_k_line/msx_depth_progress.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_spot_trade/msx_data/msx_spot_trade_prefs.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_pair_labels.dart';
+import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
 enum MSXCompare {
   small, //成交价比上次小
@@ -48,6 +48,9 @@ class MSXSpotTradeRightWidget extends StatefulWidget {
   //当前市场配置
   final MSXSpotMarketConfig? currentSymbolConfig;
 
+  /// 父页面已从对应产品仓库取配置，RWA 最新价不能再查询普通现货缓存。
+  int get lastPricePrecision => currentSymbolConfig?.pricePrecision ?? 0;
+
   //最新价的点击事件
   final ValueChanged<String?> lastPriceOnclick;
 
@@ -57,8 +60,9 @@ class MSXSpotTradeRightWidget extends StatefulWidget {
   //点击精度选择的回调
   final ValueChanged<String> precisionCallback;
 
-  //当前的精度
-  // final String currentPrecision;
+  ///当前的精度：父页面持有的权威值，组件重建后据此恢复选中态
+  final String? currentPrecision;
+
   final MSXDepthPrecisionController depthPrecisionController;
 
   //点击价格的点击回调
@@ -82,6 +86,7 @@ class MSXSpotTradeRightWidget extends StatefulWidget {
       // required this.orderType,
       required this.priceClickCallback,
       required this.depthPrecisionList,
+      this.currentPrecision,
       // required this.controller,
       required this.depthPrecisionController,
       required this.lastPriceOnclick,
@@ -102,7 +107,14 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
   MSXStepLast? _stepLast;
   var type = MSXCompare.custom;
 
-  String currentPrecision = '';
+  ///本组件内用户最近一次选择的步进，可能因组件重建而丢失
+  String _localPrecision = '';
+
+  String get _selectedPrecision => resolveSelectedDepthPrecision(
+        precisionList: widget.depthPrecisionList,
+        localPrecision: _localPrecision,
+        pagePrecision: widget.currentPrecision,
+      );
 
   //默认,只看卖单,只看买单
   List<String> depthChooseList = [];
@@ -110,14 +122,26 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
   //当前选择的是上面哪个
   int currentDepthChoose = 0;
 
-  final double _otherLayoutHeight = 110;
-
   MSXDepthType _depthType = MSXDepthType.countBase;
-
-
 
   /// 绿涨红跌
   bool _isGreenUpRedDown = true;
+
+  Color get _upColor => _isGreenUpRedDown
+      ? context.cvColors().tradeBuy
+      : context.cvColors().tradeSell;
+
+  Color get _downColor => _isGreenUpRedDown
+      ? context.cvColors().tradeSell
+      : context.cvColors().tradeBuy;
+
+  Color get _upBgColor => _isGreenUpRedDown
+      ? context.cvColors().tradeBuyDisable
+      : context.cvColors().tradeSellDisable;
+
+  Color get _downBgColor => _isGreenUpRedDown
+      ? context.cvColors().tradeSellDisable
+      : context.cvColors().tradeBuyDisable;
 
   String get getDepthPath {
     if (_isGreenUpRedDown) {
@@ -192,25 +216,39 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
     super.initState();
     _getSpotDepthType();
 
-    widget.depthPrecisionController.addListener(() {
-      if (widget.depthPrecisionController.currentPrecision != null) {
-        setState(() {
-          currentPrecision = widget.depthPrecisionController.currentPrecision!;
-        });
+    widget.depthPrecisionController.addListener(_onPrecisionChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.depthPrecisionController.removeListener(_onPrecisionChanged);
+    super.dispose();
+  }
+
+  /// 父页面重置步进时同步本地选中值；控制器是一次性通知，值取完即被清空。
+  void _onPrecisionChanged() {
+    final precision = widget.depthPrecisionController.currentPrecision;
+    if (precision != null && precision != _localPrecision) {
+      setState(() {
+        _localPrecision = precision;
+      });
+    }
+    _refreshUpDownColorPreference();
+  }
+
+  /// 读取涨跌色偏好（空配置按默认绿涨红跌），只在与当前取值不同时刷新，
+  /// 避免精度回调和页面可见事件每次都重建整个盘口。
+  void _refreshUpDownColorPreference() {
+    final value = MSXMMKVUtil.getString(
+        MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
+        defaultValue: "")!;
+    final isGreenUpRedDown = value.isEmpty || value.toBool();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || isGreenUpRedDown == _isGreenUpRedDown) {
+        return;
       }
-
-
-
-
-      final value = MSXMMKVUtil.getString(MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,defaultValue: "")!;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          if (value != _depthType) {
-            setState(() {
-              _isGreenUpRedDown = value.isEmpty || value.toBool();
-            });
-          }
-        }
+      setState(() {
+        _isGreenUpRedDown = isGreenUpRedDown;
       });
     });
   }
@@ -219,17 +257,7 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
   void onLifecycleEvent(LifecycleEvent event) {
     if (event == LifecycleEvent.visible) {
       _getSpotDepthType();
-
-
-      final value = MSXMMKVUtil.getString(MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,defaultValue: "")!;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            _isGreenUpRedDown = value.isEmpty || value.toBool();
-          });
-        }
-      });
-
+      _refreshUpDownColorPreference();
     }
   }
 
@@ -247,14 +275,16 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
               Expanded(
                   child: Column(
                 children: [
+                  // 使用标题、最新价和底栏布局后的实际剩余高度计算盘口档位。
                   Expanded(
-                      child: Column(
-                    children: [
-                      _getSellDepth(),
-                      _getLastPriceWidget(),
-                      _getBuyDepth(),
-                    ],
-                  )),
+                    child: MSXOrderBookDepthArea(
+                      ticker: _getLastPriceWidget(),
+                      askBuilder: _getSellDepth,
+                      bidBuilder: _getBuyDepth,
+                      showAsks: currentDepthChoose != 2,
+                      showBids: currentDepthChoose != 1,
+                    ),
+                  ),
                   _getPrecisionMerge()
                 ],
               ))
@@ -271,38 +301,15 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
   }
 
   //买盘盘口
-  Widget _getBuyDepth() {
-    var countNum = ((widget.height - _otherLayoutHeight) / 2) ~/ 20;
-    var count = currentDepthChoose == 0
-        ? countNum
-        : currentDepthChoose == 1
-            ? 0
-            : countNum * 2;
-
+  Widget _getBuyDepth(int count) {
     var endIndex = count;
     if ((widget.bidLists?.length ?? 0) < count) {
       endIndex = widget.bidLists?.length ?? 0;
     }
 
-    var endIndexAsk = count - 1;
-    if ((widget.askLists?.length ?? 0) < count) {
-      if ((widget.askLists?.length ?? 0) > 0) {
-        endIndexAsk = (widget.askLists?.length ?? 0) - 1;
-      } else {
-        endIndexAsk = 0;
-      }
-    }
-
     var subList = widget.bidLists?.sublist(0, endIndex);
+    final maxAmount = maxDepthAmount(subList ?? const <MSXDepthItemModel>[]);
 
-    var maxTotalAmount = 0.0;
-    try {
-      maxTotalAmount = max(
-          widget.bidLists?[endIndex > 0 ? endIndex - 1 : 0].totalAmount
-                  ?.toDouble() ??
-              0,
-          widget.askLists?[endIndexAsk].totalAmount?.toDouble() ?? 0);
-    } catch (e) {}
     return ListView.builder(
         padding: const EdgeInsets.only(top: 0),
         itemCount: count,
@@ -334,8 +341,7 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
                 break;
             }
             try {
-              progress = (subList[index].totalAmount?.toDouble() ?? 0) /
-                  maxTotalAmount;
+              progress = depthAmountProgress(subList[index], maxAmount);
             } catch (e) {
               progress = 0;
             }
@@ -367,8 +373,19 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
                     width: double.infinity,
                     child: Stack(
                       alignment: AlignmentDirectional.centerEnd,
-                      // alignment: Alignment.centerRight,
                       children: [
+                        AnimatedFractionallySizedBox(
+                          alignment: Alignment.center,
+                          widthFactor: (progress.isFinite
+                                  ? progress.clamp(0.0, 1.0)
+                                  : 0.0)
+                              .toDouble(),
+                          curve: Curves.easeInOut,
+                          duration: const Duration(milliseconds: 500),
+                          child: Container(
+                            color: _upBgColor,
+                          ),
+                        ),
                         Padding(
                           padding: const EdgeInsets.only(right: 2, left: 2),
                           child: Row(
@@ -379,31 +396,17 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     minFontSize: 1,
-                                    style: context.font12().copyWith(
-                                        color: context.cvColors().positive)),
+                                    style: _upColor.s12W400),
                               ),
                               AutoSizeText(amount.toIndentString() ?? amount,
                                   textAlign: TextAlign.end,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   minFontSize: 1,
-                                  style: context.font12().copyWith(
-                                      color: context.cvColors().textSecond)),
+                                  style: context.cvColors().textFirst.s12W400),
                             ],
                           ),
                         ),
-                        AnimatedFractionallySizedBox(
-                          alignment: Alignment.center,
-                          widthFactor: (progress.isFinite
-                                  ? progress.clamp(0.0, 1.0)
-                                  : 0.0)
-                              .toDouble(),
-                          curve: Curves.easeInOut,
-                          duration: const Duration(milliseconds: 500),
-                          child: Container(
-                            color: context.cvColors().positiveA10,
-                          ),
-                        )
                       ],
                     ),
                   ),
@@ -433,19 +436,14 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
         stepLastPrice: widget.spotTicker24h?.close,
         symbol: widget.spotTicker24h?.symbol);
 
-    int pricePrecision = MSXSpotMarketConfigRepository()
-            .getSpotMarketConfig(
-                symbol: widget.currentSymbolConfig?.symbol ?? '')
-            ?.pricePrecision ??
-        0;
+    final pricePrecision = widget.lastPricePrecision;
     return InkWell(
       onTap: () {
         widget.lastPriceOnclick.call(widget.spotTicker24h?.close);
       },
       child: Container(
         alignment: Alignment.centerLeft,
-        padding:
-            const EdgeInsets.only(top: 8, left: MSXUIConstants.px_6, bottom: 8),
+        padding: const EdgeInsets.only(left: MSXUIConstants.px_6, bottom: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -456,19 +454,27 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
                         ?.toIndentString() ??
                     '--',
                 maxLines: 1,
-                style: context.cvColors().textFirst.s18W700.copyWith(
+                style: context.cvColors().textFirst.s18W600.copyWith(
                     color: type == MSXCompare.small
-                        ? context.cvColors().negative
+                        ? _downColor
                         : type == MSXCompare.big
-                            ? context.cvColors().positive
+                            ? _upColor
                             : context.cvColors().textFirst)),
-            const SizedBox(
-              height: 2,
+            Container(
+              decoration: BoxDecoration(
+                border: RDottedLineBorder(
+                  dottedLength: 3,
+                  dottedSpace: 2,
+                  bottom: BorderSide(
+                    color: context.cvColors().textSecond,
+                  ),
+                ),
+              ),
+              child: AutoSizeText(
+                  '${widget.convertCoin ?? ''} ${widget.convertAmount?.toIndentString() ?? '--'}',
+                  maxLines: 1,
+                  style: context.cvColors().textSecond.s10W400),
             ),
-            AutoSizeText(
-                '${widget.convertCoin ?? ''} ${widget.convertAmount?.toIndentString() ?? '--'}',
-                maxLines: 1,
-                style: context.cvColors().textSecond.s10W400),
           ],
         ),
       ),
@@ -484,7 +490,8 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
           color: context.cvColors().bgFirst,
           image: DecorationImage(
             fit: BoxFit.fill,
-            image: AssetImage(context.asset(MsximageAsset.assetWebpMsxSpotDepthBg)),
+            image: AssetImage(
+                context.asset(MsximageAsset.assetWebpMsxSpotDepthBg)),
           )),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -501,9 +508,8 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
           ),
           Text(
             context.l10n().pause_trade, //暂停交易
-            style: context
-                .font16()
-                .copyWith(color: context.cvColors().textSecond),
+            style:
+                context.font16().copyWith(color: context.cvColors().textSecond),
           )
         ],
       ),
@@ -513,8 +519,7 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
   //精度合并，买卖盘口小图标
   Widget _getPrecisionMerge() {
     return Container(
-      padding:
-          const EdgeInsets.only(left: MSXUIConstants.px_6, top: MSXUIConstants.px_10),
+      padding: const EdgeInsets.only(left: MSXUIConstants.px_6, top: 8),
       child: Row(
         children: [
           Expanded(
@@ -529,31 +534,31 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
                         title: context.l10n().futures_order_book_depth,
                         list: widget.depthPrecisionList,
                         showList: showList,
-                        selectedText: currentPrecision)
+                        selectedText: _selectedPrecision)
                     .then((value) {
                   if (value == null) {
                     return;
                   }
                   setState(() {
-                    currentPrecision = value["selectItem"];
+                    _localPrecision = value["selectItem"];
                   });
-                  widget.precisionCallback.call(currentPrecision);
+                  widget.precisionCallback.call(_localPrecision);
                 });
               },
               child: Container(
-                height: 20,
-                padding: const EdgeInsets.only(left: 10, right: 8),
+                height: 24,
+                padding: const EdgeInsets.only(left: 12, right: 8),
                 decoration: BoxDecoration(
-                    color: context.cvColors().bgSecond,
-                    borderRadius: BorderRadius.circular(2)),
+                    color: context.cvColors().bgInput,
+                    borderRadius: BorderRadius.circular(4)),
                 child: Row(
                   children: [
                     Expanded(
                         child: Text(
-                            currentPrecision.toIndentString() ??
-                                currentPrecision,
-                            style: context.cvColors().textFirst.s10W400)),
-                    context.walletDropDownImage(height: 14,width: 14)
+                            _selectedPrecision.toIndentString() ??
+                                _selectedPrecision,
+                            style: context.cvColors().textFirst.s12W400)),
+                    context.walletDropDownImage(height: 14, width: 14)
                   ],
                 ),
               ),
@@ -572,12 +577,17 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
               });
             },
             child: Container(
-              // padding: const EdgeInsets.all(5),
+              width: 24,
+              height: 24,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: context.cvColors().bgInput,
+                borderRadius: BorderRadius.circular(4),
+              ),
               child: SvgPicture.asset(
-                // widget.depthPath,
                 context.asset(getDepthPath),
-                width: 20,
-                height: 20,
+                width: 24,
+                height: 24,
               ),
             ),
           )
@@ -587,37 +597,14 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
   }
 
   //卖盘盘口
-  Widget _getSellDepth() {
-    var countNum = ((widget.height - _otherLayoutHeight) / 2) ~/ 20;
-    var count = currentDepthChoose == 0
-        ? countNum
-        : currentDepthChoose == 1
-            ? countNum * 2
-            : 0;
-
+  Widget _getSellDepth(int count) {
     var endIndex = count;
     if ((widget.askLists?.length ?? 0) < count) {
       endIndex = widget.askLists?.length ?? 0;
     }
 
-    var endIndexBid = count - 1;
-    if ((widget.bidLists?.length ?? 0) < count) {
-      if ((widget.bidLists?.length ?? 0) > 0) {
-        endIndexBid = (widget.bidLists?.length ?? 0) - 1;
-      } else {
-        endIndexBid = 0;
-      }
-    }
-
     var subList = widget.askLists?.sublist(0, endIndex);
-    var maxTotalAmount = 0.0;
-    try {
-      maxTotalAmount = max(
-          widget.askLists?[endIndex > 0 ? endIndex - 1 : 0].totalAmount
-                  ?.toDouble() ??
-              0,
-          widget.bidLists?[endIndexBid].totalAmount?.toDouble() ?? 0);
-    } catch (e) {}
+    final maxAmount = maxDepthAmount(subList ?? const <MSXDepthItemModel>[]);
     return ListView.builder(
         padding: const EdgeInsets.only(top: 0),
         itemCount: count,
@@ -650,8 +637,7 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
                 break;
             }
             try {
-              progress = (subList[index].totalAmount?.toDouble() ?? 0) /
-                  maxTotalAmount;
+              progress = depthAmountProgress(subList[index], maxAmount);
             } catch (e) {
               progress = 0;
             }
@@ -682,8 +668,19 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
                     height: 20,
                     child: Stack(
                       alignment: AlignmentDirectional.centerEnd,
-                      // alignment: Alignment.centerRight,
                       children: [
+                        AnimatedFractionallySizedBox(
+                          alignment: Alignment.center,
+                          widthFactor: (progress.isFinite
+                                  ? progress.clamp(0.0, 1.0)
+                                  : 0.0)
+                              .toDouble(),
+                          curve: Curves.easeInOut,
+                          duration: const Duration(milliseconds: 500),
+                          child: Container(
+                            color: _downBgColor,
+                          ),
+                        ),
                         Padding(
                           padding: const EdgeInsets.only(right: 2, left: 2),
                           child: Row(
@@ -694,31 +691,17 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     minFontSize: 1,
-                                    style: context.font12().copyWith(
-                                        color: context.cvColors().negative)),
+                                    style: _downColor.s12W400),
                               ),
                               AutoSizeText(amount.toIndentString() ?? amount,
                                   textAlign: TextAlign.end,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   minFontSize: 1,
-                                  style: context.font12().copyWith(
-                                      color: context.cvColors().textSecond)),
+                                  style: context.cvColors().textFirst.s12W400),
                             ],
                           ),
                         ),
-                        AnimatedFractionallySizedBox(
-                          alignment: Alignment.center,
-                          widthFactor: (progress.isFinite
-                                  ? progress.clamp(0.0, 1.0)
-                                  : 0.0)
-                              .toDouble(),
-                          curve: Curves.easeInOut,
-                          duration: const Duration(milliseconds: 500),
-                          child: Container(
-                            color: context.cvColors().negativeA10,
-                          ),
-                        )
                       ],
                     ),
                   ),
@@ -741,24 +724,26 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
 
   //价格，数量标题栏
   Widget _getTitle() {
-    String baseCurrency = MSXCurrencyConfigRepository()
+    // 与可买/可卖和输入框使用同一单位规则；普通缓存缺少 RWA 时从币对保留 .M。
+    // 表头和数量类型弹框共用这两个名称，切换数量/累计后单位保持一致。
+    final labels = MSXSpotPairLabels(config: widget.currentSymbolConfig);
+    final baseCurrency = labels.availableBaseUnit(MSXCurrencyConfigRepository()
             .getCurrencyConfig(
                 currency: widget.currentSymbolConfig?.baseCurrency ?? '')
-            ?.displayName ??
-        '';
-    String quoteCurrency = MSXCurrencyConfigRepository()
+            ?.displayName);
+    final quoteCurrency = labels.availableQuoteUnit(MSXCurrencyConfigRepository()
             .getCurrencyConfig(
                 currency: widget.currentSymbolConfig?.quoteCurrency ?? '')
-            ?.displayName ??
-        '';
+            ?.displayName);
 
     return Container(
-      padding:
-          const EdgeInsets.only(left: MSXUIConstants.px_6, bottom: 10, right: 0),
+      padding: const EdgeInsets.only(
+          left: MSXUIConstants.px_6, bottom: 8, right: 0),
       child: Row(
         children: [
           Text('${context.l10n().price}\n($quoteCurrency)',
-              style: context.cvColors().textThird.s10W400),
+              textAlign: TextAlign.left,
+              style: context.cvColors().textSecond.s10W400),
           Expanded(
               child: InkWell(
             onTap: () {
@@ -784,8 +769,8 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
                         depthType: _depthType,
                         baseCurrency: baseCurrency,
                         quoteCurrency: quoteCurrency),
-                    textAlign: TextAlign.end,
-                    style: context.cvColors().textThird.s10W400),
+                    textAlign: TextAlign.right,
+                    style: context.cvColors().textSecond.s10W400),
                 const SizedBox(
                   width: 2,
                 ),

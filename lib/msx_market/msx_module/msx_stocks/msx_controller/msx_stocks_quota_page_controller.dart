@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_spot_debug.dart';
@@ -42,7 +43,7 @@ class MSXStocksQuotaPageController extends GetxController {
       if (results.contains(ConnectivityResult.mobile) ||
           results.contains(ConnectivityResult.wifi)) {
         final navigatorContext = Global.navigatorKey.currentState?.context;
-        if (navigatorContext != null) {
+        if (navigatorContext != null && navigatorContext.mounted) {
           loadInitialData(navigatorContext);
         }
       }
@@ -56,17 +57,13 @@ class MSXStocksQuotaPageController extends GetxController {
     // });
   }
 
-  @override
-  void onClose() {
-    super.onClose();
-  }
 
   /// 带重试机制的获取股票分区列表
   Future<List<MSXStocksPlate>> _getStocksPlateListWithRetry(
       {int retryCount = 0}) async {
     try {
       return await MSXStocksApi.getStocksPlateList();
-    } catch (e, s) {
+    } catch (e) {
       if (retryCount < _maxRetryCount - 1) {
         await Future.delayed(_retryDelay);
         return await _getStocksPlateListWithRetry(retryCount: retryCount + 1);
@@ -81,6 +78,7 @@ class MSXStocksQuotaPageController extends GetxController {
     if (_isLoading) {
       return;
     }
+    final favoritesName = context.l10n().futures_favorites;
 
     // 设置加载状态
     _isLoading = true;
@@ -95,7 +93,7 @@ class MSXStocksQuotaPageController extends GetxController {
       // 添加自选tab到列表开头
       if (needFav) {
         tabList.add(MSXQuotaItemModel(
-            name: context.l10n().futures_favorites,
+            name: favoritesName,
             id: 'stocks_favorites_tab'));
       }
 
@@ -109,7 +107,8 @@ class MSXStocksQuotaPageController extends GetxController {
       spotApiLog('[MSXStocksQuotaPage] tabs 最终数量: ${tabs.length}');
       isInitialDataLoaded.value = true;
       update();
-    } catch (e, s) {
+    } catch (e, stackTrace) {
+      logger.e('股票行情页初始数据加载失败', error: e, stackTrace: stackTrace);
     } finally {
       _isLoading = false;
     }

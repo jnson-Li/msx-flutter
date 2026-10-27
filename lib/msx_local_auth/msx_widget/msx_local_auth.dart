@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_scope_function.dart';
-import 'package:msx/main.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_darwin/local_auth_darwin.dart';
 import 'package:local_auth_android/src/auth_messages_android.dart';
@@ -30,14 +28,20 @@ class MSXLocalAuth {
     return await localAuth.getAvailableBiometrics();
   }
 
+  /// 移除并清空锁屏覆盖层，避免成功验证或改用密码登录后仍拦截首页触摸。
+  void dismissBackground() {
+    final currentEntry = entry;
+    entry = null;
+    if (currentEntry?.mounted == true) {
+      currentEntry!.remove();
+    }
+  }
+
   Future<bool> authenticate(BuildContext context, {bool showBackground = false, Widget? background, VoidCallback? onNotOpen}) async {
       //有传入的context，则展示退出后的封面图
       if (showBackground) {
           if (entry != null) {
-            try {
-              entry?.remove();
-              entry = null;
-            } catch (_) {}
+            dismissBackground();
           }
           entry = OverlayEntry(
             builder: (_) {
@@ -95,15 +99,12 @@ class MSXLocalAuth {
             // android 只使用生物识别
             authMessages: [iosStrings, androidStrings]).then((value) {
           if (showBackground && value) {
-            entry?.remove();
-            entry = null;
+            dismissBackground();
           }
           return value;
         });
       } on PlatformException catch (e) {
-        if (showBackground) {
-          // entry?.remove();
-        }
+        // 认证失败时继续显示锁屏页，提供重试和密码登录入口，不能解锁底层页面。
         lastErrorCode = e.code;
         if (lastErrorCode == "auth_in_progress") {
           lastErrorCode = "LockedOut";

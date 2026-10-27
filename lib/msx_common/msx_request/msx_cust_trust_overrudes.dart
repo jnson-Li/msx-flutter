@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 class MSXMyHttpOverrides extends HttpOverrides {
   late String proxySetting;

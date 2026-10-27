@@ -148,7 +148,8 @@ class MSXTextNumberFilter {
     return allow;
   }
 
-  bool filterMaximumInteger(int value, int index, MSXLookupTextValueEditor state) {
+  bool filterMaximumInteger(
+      int value, int index, MSXLookupTextValueEditor state) {
     if (options.maxInteger != null &&
         options.maxInteger!.length == maxIntegerDigits) {
       var codes = options.maxInteger!.codeUnits;
@@ -175,7 +176,8 @@ class MSXTextNumberFilter {
     return false;
   }
 
-  bool filterDecimalPoint(int value, int index, MSXLookupTextValueEditor state) {
+  bool filterDecimalPoint(
+      int value, int index, MSXLookupTextValueEditor state) {
     if (hasDecimalPoint && allowDecimalPoint) {
       if (integerDigits == 0) {
         if (!allowing && startPosition < state.index) {
@@ -215,7 +217,8 @@ class MSXTextNumberFilter {
     return allow;
   }
 
-  bool filterMaximumDecimal(int value, int index, MSXLookupTextValueEditor state) {
+  bool filterMaximumDecimal(
+      int value, int index, MSXLookupTextValueEditor state) {
     var codes = options.maxDecimal!.codeUnits;
     var char = codes[state.index - decimalPoint! - 1];
     if (value < char) {

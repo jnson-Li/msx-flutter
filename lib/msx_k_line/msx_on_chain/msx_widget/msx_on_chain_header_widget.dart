@@ -12,8 +12,6 @@ import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_data/msx_on_cha
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_ticker_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_token_detail_model.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
-import 'package:k_chart/flutter_k_chart.dart';
 
 class MSXOnChainHeaderWidget extends StatelessWidget {
   const MSXOnChainHeaderWidget({
@@ -177,7 +175,7 @@ class MSXOnChainHeaderWidget extends StatelessWidget {
           address.omitAddress(),
           style: context.cvColors().textSecond.s12W400,
         ),
-        SizedBox(
+        const SizedBox(
           width: 4,
         ),
         InkWell(
@@ -211,7 +209,7 @@ class MSXOnChainHeaderWidget extends StatelessWidget {
               maxLines: 1,
             ),
           ),
-          SizedBox(
+          const SizedBox(
             width: 12,
           ),
           Row(

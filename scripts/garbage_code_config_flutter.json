@@ -1,5 +1,5 @@
 {
-  "packageName": "mxcm",
+  "packageName": "msx",
   "helperClassName": "LogicGate",
   "helperImportPath": "msx_untils/msx_logic_gate.dart",
   "safeMethod": "isXcmLoginNormal",

@@ -16,7 +16,7 @@ import 'package:msx/msx_widgets/msx_on_chain_symbol_avatar_widget.dart';
 import 'package:msx/msx_widgets/msx_on_chain_symbol_icon_widget.dart';
 
 class MSXFavOnChainListItem extends StatefulWidget {
-  MSXFavOnChainListItem({
+  const MSXFavOnChainListItem({super.key, 
     required this.data,
     required this.index,
   });
@@ -50,12 +50,12 @@ class MSX_FavOnChainListItemState extends State<MSXFavOnChainListItem> {
         onLongPress: longPress,
         onTap: tap,
         splashColor: Colors.transparent,
-        highlightColor: context.cvColors().bgSecond,
+        highlightColor: context.cvColors().cellClick,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           color: onLongPress
-              ? context.cvColors().bgSecond
+              ? context.cvColors().cellClick
               : Colors.transparent,
           child: Obx(() {
             MSXOnChainTickerModel? ticker = widget.data.ticker.value;
@@ -68,7 +68,7 @@ class MSX_FavOnChainListItemState extends State<MSXFavOnChainListItem> {
                     _buildIcon(),
                   ],
                 ),
-                SizedBox(width: 13),
+                const SizedBox(width: 13),
                 Expanded(
                   child: Row(
                     mainAxisSize: MainAxisSize.max,
@@ -79,7 +79,7 @@ class MSX_FavOnChainListItemState extends State<MSXFavOnChainListItem> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           _buildName(),
-                          _buildVol(ticker),
+                          _buildVol(),
                         ],
                       ),
                       const SizedBox(width: 25),
@@ -133,12 +133,11 @@ class MSX_FavOnChainListItemState extends State<MSXFavOnChainListItem> {
     );
   }
 
-  /// 交易量
-  Widget _buildVol(MSXOnChainTickerModel? ticker) {
-    String vol =
-        ticker?.vol ?? widget.data.symbol.formattedTradingVolume ?? '--';
+  /// 名称下方展示代币名称。链上没有 baseCurrency，用 symbol。
+  Widget _buildVol() {
+    final symbol = widget.data.symbol.symbol?.trim() ?? '';
     return Text(
-      vol,
+      symbol.isEmpty ? '--' : symbol.toUpperCase(),
       style: context.cvColors().textThird.s12W400,
     );
   }
@@ -186,7 +185,7 @@ class MSX_FavOnChainListItemState extends State<MSXFavOnChainListItem> {
             isOptionalPage: false,
             isAddOptional: !widget.data.isFavorite.value,
             symbol: widget.data.symbol.contractAddress,
-            top: getBoundsFromGlobalPosition(context).top - 40)
+            top: getBoundsFromGlobalPosition(context).top)
         .then((value) {
       if (value != null) {
         var valueAs = value['item'] as List<dynamic>;
@@ -242,8 +241,12 @@ class MSX_FavOnChainListItemState extends State<MSXFavOnChainListItem> {
           },
         );
         ///删除自选，如果用户未登录，删除本地的记录
+        final successText = context.l10n().cancel_collect_success;
         await optionLogic.setOptional(widget.data, false);
-        XCMToast.success(context.l10n().cancel_collect_success);
+        if (!mounted) {
+          return;
+        }
+        XCMToast.success(successText);
         break;
       case 3:
 

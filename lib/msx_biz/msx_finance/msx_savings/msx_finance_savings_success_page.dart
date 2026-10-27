@@ -6,7 +6,6 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_common.dart';
-import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_public_widget.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_uis/msx_finance_buy_suc_bottom_widget.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_widgets/msx_finance_time_axis_widget.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_widgets/msx_reference_income_widget.dart';

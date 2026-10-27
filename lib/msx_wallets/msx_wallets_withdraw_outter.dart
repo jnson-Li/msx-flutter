@@ -7,7 +7,7 @@ import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_user_balance_repository.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_user_balance_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
@@ -39,7 +39,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_reposito
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
-import 'package:msx/msx_widgets/msx_button.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -64,9 +63,6 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
   /// 币种列表
   List<MSXCurrencyConfig> coinList = [];
 
-  ///余额列表
-  List<MSXWalletUserBalanceModel> balanceList = [];
-
   ///当前币种链的集合
   List<MSXWalletsChainInfoModel> chainList = [];
 
@@ -79,9 +75,13 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
   ///当前选择币种
   MSXCurrencyConfig? selectCoin;
 
-  ///当前选择的币种余额
+  /// 当前币种的资金账户可用额。null 表示未加载或查询失败。
+  String? fundAvailable;
 
-  MSXWalletUserBalanceModel? selectCoinBalance;
+  /// 资金账户余额查询失败，可用额显示 --。
+  bool fundBalanceFailed = false;
+
+  int _fundBalanceRequestId = 0;
 
   ///提现输入框
   TextEditingController inputAmountC = TextEditingController();
@@ -168,11 +168,7 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
                 escortFee = value.toString();
               });
             }
-            _getBalance().then((value) {
-              if (inputAmountC.text.isNotEmpty) {
-                updateInputeAmountError(inputAmountC.text);
-              }
-            });
+            _loadFundAvailable();
             _getOpenFastSetting();
             isWhiteListAddress(inputAddressC.text);
             _getWithdrawLimitMode();
@@ -416,24 +412,28 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     }
   }
 
-//WalletUserBalanceModel
-  Future<void> _getBalance() async {
-    final bList = await MSXSpotUserBalanceRepositor().getSpotBalance();
-    final tempBalanceList =
-        bList.whereType<MSXWalletUserBalanceModel>().toList();
-
-    final filterSelectCoinBalance = tempBalanceList
-        .filter(
-            (element) => element.coinName?.toLowerCase() == _coin.toLowerCase())
-        .toList();
-
+  /// 提现扣资金账户，可用额只取资金账户。旧请求晚到时丢弃；
+  /// 失败时置空可用额，展示 -- 并由余额校验拦截提交，不用 0 或旧值代替。
+  Future<void> _loadFundAvailable() async {
+    final requestId = ++_fundBalanceRequestId;
+    final coin = _coin;
+    String? available;
+    try {
+      available = await MSXWalletRepository().getFundAccountAvailableOf(coin);
+    } catch (e) {
+      logger.e('withdraw outter load fund balance failed, '
+          'coin: $coin, error: ${e.runtimeType}');
+    }
+    if (!mounted || requestId != _fundBalanceRequestId) {
+      return;
+    }
     setState(() {
-      if (filterSelectCoinBalance.isNotEmpty) {
-        selectCoinBalance = filterSelectCoinBalance.first;
-      } else {
-        selectCoinBalance = null;
-      }
+      fundAvailable = available;
+      fundBalanceFailed = available == null;
     });
+    if (inputAmountC.text.isNotEmpty) {
+      updateInputeAmountError(inputAmountC.text);
+    }
   }
 
   void _getCoinConfig() {
@@ -449,14 +449,7 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     try {
       _getCoinConfig();
 
-      final bList = await MSXSpotUserBalanceRepositor().getSpotBalance();
-      final tempBalanceList =
-          bList.whereType<MSXWalletUserBalanceModel>().toList();
-
-      final filterSelectCoinBalance = tempBalanceList
-          .filter((element) =>
-              element.coinName?.toLowerCase() == _coin.toLowerCase())
-          .toList();
+      await _loadFundAvailable();
 
       final tempChainList = await MSXWalletsReposity()
           .getCoinChain(selectCoin?.id?.toString() ?? '');
@@ -467,12 +460,6 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
       _refreshController.refreshCompleted();
 
       setState(() {
-        balanceList = tempBalanceList;
-        if (filterSelectCoinBalance.isNotEmpty) {
-          selectCoinBalance = filterSelectCoinBalance.first;
-        } else {
-          selectCoinBalance = null;
-        }
         chainList = tempChainList;
         _getWithdrawFee();
       });
@@ -586,9 +573,8 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     }
     double dValue = value.reverseFormat() ?? 0;
 
-    double userBalance =
-        double.tryParse(selectCoinBalance?.coinAvailableAmount ?? '0') ?? 0;
-    if (dValue > userBalance) {
+    if (MSXNewFundingWithdraw.isInsufficient(
+        available: fundAvailable, amount: dValue)) {
       setState(() {
         calculatorFee();
         inputAmountErrorText = context.l10n().insufficient_balance;
@@ -1039,6 +1025,9 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     return MSXCommonButton(
       context.l10n().wallet_withdrawal,
       enable: can,
+      enableBackgroundColor: context.cvColors().btnPrimary,
+      enableTextColor: context.cvColors().btnTextPrimary,
+      borderRadius: 9999,
       onTap: () {
         if (can) {
           EasyThrottle.throttle("_withdrawOutter", const Duration(seconds: 1),
@@ -1206,6 +1195,9 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
       can = false;
     }
     if (selectChain == null) {
+      can = false;
+    }
+    if (fundAvailable == null) {
       can = false;
     }
     return can;
@@ -1414,8 +1406,11 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
             },
             child: context.walletSelectUserImg(),
           ),
-          const SizedBox(
-            width: 16,
+          Container(
+            width: 1,
+            height: 14,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: context.cvColors().textDisable,
           ),
           InkWell(
               onTap: () {
@@ -1844,12 +1839,18 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
                 color: context.cvColors().textFirst,
                 fontWeight: FontWeight.w500),
           ),
-          const SizedBox(
-            width: 12,
+          Container(
+            width: 1,
+            height: 14,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            color: context.cvColors().textDisable,
           ),
           InkWell(
             onTap: () {
-              String amount = selectCoinBalance?.coinAvailableAmount ?? '';
+              final amount = fundAvailable;
+              if (amount == null) {
+                return;
+              }
               inputAmountC.text = amount.toDecimalString() ?? '0';
               updateInputePresion();
               updateInputeAmountError(inputAmountC.text);
@@ -1857,7 +1858,8 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
             child: Text(
               context.l10n().all,
               style: context.h3().copyWith(
-                  color: context.cvColors().main, fontWeight: FontWeight.w500),
+                  color: context.cvColors().textBrand,
+                  fontWeight: FontWeight.w500),
             ),
           )
         ],
@@ -1865,8 +1867,7 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
       inputType: const TextInputType.numberWithOptions(decimal: true),
       focusNode: amountF,
       formatList: [
-        MSXMaxValueTextInputFormatter(
-            selectCoinBalance?.coinAvailableAmount ?? '0.0'),
+        MSXMaxValueTextInputFormatter(fundAvailable ?? '0.0'),
         MSXNumberTextInputFormatter(
             decimalSeparator: MSXAppInfoManager().decimalSeparator(),
             decimalDigits: getWithdrawPresion(),
@@ -1898,10 +1899,11 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
 
   Widget _buildBalance() {
     final mini = selectCoin?.maxPrecision ?? 16;
-    final amount = selectCoinBalance?.coinAvailableAmount
-            ?.toString()
-            .toDecimalString(scale: mini, mode: MSXRoundingMode.floor) ??
-        '0';
+    final amount = fundBalanceFailed
+        ? MSXNewFundingBalanceDisplay.failedText
+        : fundAvailable?.toDecimalString(
+                scale: mini, mode: MSXRoundingMode.floor) ??
+            '0';
     return Row(
       children: [
         Text(
@@ -1914,8 +1916,7 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
         if (Global.channelConfigModel?.appConfig?.showTransfer == true)
           InkWell(
             onTap: () {
-              pushToTransfer(
-                  from: 'FUTURES_U', to: 'SPOT', currency: widget.coin);
+              pushToTransfer(from: 'SPOT', to: 'FUND', currency: widget.coin);
             },
             child: SvgPicture.asset(
               context.asset(MsximageAsset.assetSvgMsxWalletsTransferAccount),

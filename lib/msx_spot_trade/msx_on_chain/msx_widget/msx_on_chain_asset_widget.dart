@@ -1,5 +1,4 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_extension/msx_string_extension.dart';
@@ -121,7 +120,7 @@ class MSXOnChainAssetWidgetState extends State<MSXOnChainAssetWidget> {
         // context.push(MSXWalletMainRouters.spotBillPage(currency: currencyName));
       },
       child: Container(
-        margin: EdgeInsets.only(
+        margin: const EdgeInsets.only(
           left: 16,
           right: 16,
           bottom: 8,
@@ -129,7 +128,7 @@ class MSXOnChainAssetWidgetState extends State<MSXOnChainAssetWidget> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
           color: context.cvColors().bgCommonQuaternary,
-          borderRadius: BorderRadius.all(
+          borderRadius: const BorderRadius.all(
             Radius.circular(8),
           ),
         ),
@@ -141,7 +140,7 @@ class MSXOnChainAssetWidgetState extends State<MSXOnChainAssetWidget> {
               width: 24,
               decoration: BoxDecoration(
                 color: context.cvColors().bgDisable,
-                borderRadius: BorderRadius.all(
+                borderRadius: const BorderRadius.all(
                   Radius.circular(100),
                 ),
               ),
@@ -180,7 +179,7 @@ class MSXOnChainAssetWidgetState extends State<MSXOnChainAssetWidget> {
                   bean?.symbol ?? '',
                   style: context.cvColors().textFirst.s14W500,
                 ),
-                SizedBox(
+                const SizedBox(
                   height: 4,
                 ),
                 Text(
@@ -189,7 +188,7 @@ class MSXOnChainAssetWidgetState extends State<MSXOnChainAssetWidget> {
                 ),
               ],
             ),
-            Spacer(),
+            const Spacer(),
             Column(
               children: [
                 Text(
@@ -242,7 +241,7 @@ class MSXOnChainAssetWidgetState extends State<MSXOnChainAssetWidget> {
         );
       },
       child: Container(
-        margin: EdgeInsets.only(
+        margin: const EdgeInsets.only(
           left: 16,
           right: 16,
           bottom: 8,
@@ -250,7 +249,7 @@ class MSXOnChainAssetWidgetState extends State<MSXOnChainAssetWidget> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
           color: context.cvColors().bgCommonQuaternary,
-          borderRadius: BorderRadius.all(
+          borderRadius: const BorderRadius.all(
             Radius.circular(8),
           ),
         ),
@@ -262,7 +261,7 @@ class MSXOnChainAssetWidgetState extends State<MSXOnChainAssetWidget> {
               width: 24,
               decoration: BoxDecoration(
                 color: context.cvColors().bgDisable,
-                borderRadius: BorderRadius.all(
+                borderRadius: const BorderRadius.all(
                   Radius.circular(100),
                 ),
               ),
@@ -298,7 +297,7 @@ class MSXOnChainAssetWidgetState extends State<MSXOnChainAssetWidget> {
               bean?.symbol ?? '',
               style: context.cvColors().textFirst.s14W500,
             ),
-            Spacer(),
+            const Spacer(),
             Column(
               children: [
                 Text(

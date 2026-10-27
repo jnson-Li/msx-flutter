@@ -2,6 +2,7 @@ import 'package:msx/main.dart';
 import 'package:msx/msx_invitation/msx_invitation_provider.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
 //用户返佣信息的数据类
 class MSXProfileInfo {
   double? highCommissionRate; // 最高佣金比例
@@ -403,5 +404,104 @@ class MSXInvitationFriendItem{
     data['inviteeSpotCommissionRate'] = inviteeSpotCommissionRate;
     data['inviteeFuturesCommissionRate'] = inviteeFuturesCommissionRate;
     return data;
+  }
+}
+
+/// 合伙人海报分享配置数据项
+class MSXShareConfigItem {
+  String? lang;
+  String? content;
+  String? posterUrl;
+
+  MSXShareConfigItem({this.lang, this.content, this.posterUrl});
+
+  MSXShareConfigItem.fromJson(Map<String, dynamic> json) {
+    lang = json['lang'];
+    content = json['content'];
+    posterUrl = json['posterUrl'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final data = <String, dynamic>{};
+    data['lang'] = lang;
+    data['content'] = content;
+    data['posterUrl'] = posterUrl;
+    return data;
+  }
+
+  /// 根据当前语言匹配最合适的海报配置项：
+  /// 1. 优先匹配当前语言且有海报或文案内容的配置项；
+  /// 2. 兜底匹配英文 (en) 且有内容的配置项；
+  /// 3. 兜底匹配任意有内容的配置项；
+  /// 4. 匹配当前语言配置项（即使为空）；
+  /// 5. 兜底英文配置项；
+  /// 6. 兜底列表第一项。
+  static MSXShareConfigItem? matchByLang(
+    List<MSXShareConfigItem>? configs, {
+    String? currentLang,
+  }) {
+    if (configs == null || configs.isEmpty) return null;
+    final rawLang = currentLang ?? MSXAppInfoManager().appInfo?.lang ?? 'en';
+    final lang = rawLang.toLowerCase().replaceAll('_', '-');
+
+    final candidates = <String>[lang];
+    if (lang == 'zh-cn' || lang == 'zh') {
+      candidates.addAll(['zh', 'zh-cn', 'cn']);
+    } else if (lang == 'zh-tw' || lang == 'zh-hk') {
+      candidates.addAll(['zh-hk', 'zh-tw', 'hk']);
+    } else if (lang == 'ko' || lang == 'kr') {
+      candidates.addAll(['kr', 'ko']);
+    } else if (lang == 'vi' || lang == 'vn') {
+      candidates.addAll(['vn', 'vi']);
+    } else if (lang == 'in' || lang == 'id') {
+      candidates.addAll(['in', 'id']);
+    }
+
+    // 1. 优先匹配当前语言且有海报或文案内容的配置项
+    for (final candidate in candidates) {
+      for (final item in configs) {
+        if (item.lang?.toLowerCase() == candidate &&
+            ((item.posterUrl?.isNotEmpty ?? false) ||
+                (item.content?.isNotEmpty ?? false))) {
+          return item;
+        }
+      }
+    }
+
+    // 2. 兜底英文且有内容的配置项
+    for (final item in configs) {
+      if (item.lang?.toLowerCase() == 'en' &&
+          ((item.posterUrl?.isNotEmpty ?? false) ||
+              (item.content?.isNotEmpty ?? false))) {
+        return item;
+      }
+    }
+
+    // 3. 兜底任意有内容的配置项
+    for (final item in configs) {
+      if ((item.posterUrl?.isNotEmpty ?? false) ||
+          (item.content?.isNotEmpty ?? false)) {
+        return item;
+      }
+    }
+
+    // 4. 匹配当前语言的配置项（即使海报/文案为空）
+    for (final candidate in candidates) {
+      for (final item in configs) {
+        if (item.lang?.toLowerCase() == candidate) {
+          return item;
+        }
+      }
+    }
+
+    // 5. 兜底英文项
+    for (final item in configs) {
+      if (item.lang?.toLowerCase() == 'en') {
+        return item;
+      }
+    }
+
+    // 6. 最终兜底列表首项
+    return configs.first;
   }
 }

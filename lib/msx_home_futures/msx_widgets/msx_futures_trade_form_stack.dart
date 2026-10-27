@@ -1,3 +1,4 @@
+import 'package:msx/msx_widgets/msx_trade_fee_deduction.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:custom_sliding_segmented_control/custom_sliding_segmented_control.dart';
 import 'package:dartx/dartx.dart';
@@ -27,6 +28,7 @@ import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_diamond_node_slisder.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_buy_sell_button.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_stop_profit_loss.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_futures_margin_format.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_activate_price.dart';
 
 /// 合约交易左侧面板
@@ -34,6 +36,7 @@ class MSXJCFuturesTradeFormStackWidget extends ConsumerStatefulWidget {
   const MSXJCFuturesTradeFormStackWidget({
     super.key,
     required this.width,
+    this.futuresFeeDiscountPercent = 0,
     required this.coinType,
     required this.tpSlCallBack,
     required this.activatePriceBack,
@@ -46,8 +49,12 @@ class MSXJCFuturesTradeFormStackWidget extends ConsumerStatefulWidget {
     this.unitCallBack,
     this.seniorCallBack,
     this.orderTypeCallback,
+    this.feeDeductionChanged,
     required this.onRealHeightChange,
   });
+
+  /// 手续费折扣百分比，后续由接口配置传入；与另一交易面板独立。
+  final double futuresFeeDiscountPercent;
 
   /// 容器宽度
   final double width;
@@ -78,6 +85,9 @@ class MSXJCFuturesTradeFormStackWidget extends ConsumerStatefulWidget {
 
   /// 委托类型的改变
   final Function(MSXFuturesOrderType orderType)? orderTypeCallback;
+
+  /// 手续费抵扣开关变化
+  final ValueChanged<bool>? feeDeductionChanged;
 
   /// 显示/隐藏禁止开仓提示 (交割) 交割时间小于<=10分钟
   final bool isShowForbid;
@@ -150,6 +160,10 @@ class MSXJCFuturesTradeFormStackWidgetState
 
   ///
   final _slisderStateKey = GlobalKey<MSXJCDiamondNodeSlisderState>();
+
+  /// 下单成功事件需要清空止盈止损输入框。
+  final _stopProfitLossKey =
+      GlobalKey<MSXJCFuturesStopProfitLossWidgetState>();
 
   /// 计划委托的最新按钮
   final _marketPriceGlobalKey = GlobalKey();
@@ -277,8 +291,7 @@ class MSXJCFuturesTradeFormStackWidgetState
           _controllerPrice!.text = '';
           return;
         }
-        _controllerPrice!.text =
-            _futuresState.getFinalStepPrice(_controllerPrice!.text);
+        _alignManualPriceAfterEditing();
       }
     });
     // 监听计划委托价格输入框焦点变化
@@ -288,14 +301,16 @@ class MSXJCFuturesTradeFormStackWidgetState
           _controllerPrice!.text = '';
           return;
         }
-        _controllerPrice!.text =
-            _futuresState.getFinalStepPrice(_controllerPrice!.text);
+        _alignManualPriceAfterEditing();
       }
     });
 
     // 监听下单成功的回调
     eventBus.on<MSXJCFuturesOrderNotification>().listen((event) {
       if (event.isSuccess) {
+        if (event.clearOrderStopPL) {
+          _stopProfitLossKey.currentState?.clearOrderInputs();
+        }
         // _localDataStore!.getBool(kContinuouslyPlacingOrdersIsOn).then((value) {
         //   bool isPlaceOrder = value ?? false;
         //   if (!isPlaceOrder) {
@@ -383,6 +398,23 @@ class MSXJCFuturesTradeFormStackWidgetState
         _setTrackingController(callbackVal);
       }
     });
+  }
+
+  // 只在手工价格偏离 tick 网格时改为向上档位，并通过 Toast 明示最终值。
+  void _alignManualPriceAfterEditing() {
+    final rawPrice = _controllerPrice!.text;
+    final price = rawPrice.decimal;
+    final tickSize = _futuresState.symbolM.minStepPrice.decimal;
+    if (price <= Decimal.zero ||
+        MSXFuturesPriceRule.isOnTick(price: price, tickSize: tickSize)) {
+      return;
+    }
+    final alignedPrice = _futuresState.getFinalStepPrice(rawPrice);
+    _controllerPrice!.text = alignedPrice;
+    XCMToast.message(context.l10n().jc_price_tick_aligned.format([
+      tickSize.toString(),
+      alignedPrice,
+    ]));
   }
 
   void _addRefListen() {
@@ -489,7 +521,7 @@ class MSXJCFuturesTradeFormStackWidgetState
       _adjustingTheLever(),
       // 开仓 平仓
       Container(
-        margin: const EdgeInsets.only(top: 10),
+        margin: const EdgeInsets.only(top: 8),
         child: _getBuySellTypeWidget(),
       ),
       //  输入框相关
@@ -553,7 +585,8 @@ class MSXJCFuturesTradeFormStackWidgetState
         : context.l10n().futures_isolated;
 
     // 是否为简约模式
-    bool isSimpleMode = ref.read(leverModelProvider).isSimpleMode;
+    bool isSimpleMode = ref.watch(leverModelProvider(widget.coinType)
+        .select((value) => value.isSimpleMode));
 
     List<Widget> rowChildren = [];
     if (widget.orderLayoutType == MSXJCOrderLayoutType.left) {
@@ -668,46 +701,41 @@ class MSXJCFuturesTradeFormStackWidgetState
     );
   }
 
-  /// 买入卖出按钮
+  /// 开平仓切换与现货买卖切换共用配色：容器底轨、激活层滑块及主／次文字色。
   Widget _getBuySellTypeWidget() {
+    final colors = context.cvColors();
     return CustomSlidingSegmentedControl<int>(
       height: 28,
       isStretch: true,
       initialValue: _selectedTradeState == MSXPositionDirection.OPEN ? 0 : 1,
       children: {
         0: Padding(
-          padding: EdgeInsetsGeometry.all(2),
+          padding: const EdgeInsetsGeometry.all(2),
           child: AutoSizeText(context.l10n().flutter_futures_open_position,
               minFontSize: 8,
               softWrap: false,
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
-              style: context.font12().medium().copyWith(
-                  color: _selectedTradeState == MSXPositionDirection.OPEN
-                      ? context.cvColors().textWhite
-                      : context.cvColors().textThird)),
+              style: (_selectedTradeState == MSXPositionDirection.OPEN
+                      ? colors.textFirst : colors.textSecond).s14W500),
         ),
         1: Padding(
-          padding: EdgeInsetsGeometry.all(2),
+          padding: const EdgeInsetsGeometry.all(2),
           child: AutoSizeText(context.l10n().flutter_futures_close_position,
               minFontSize: 8,
               softWrap: false,
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
-              style: context.font12().medium().copyWith(
-                  color: _selectedTradeState == MSXPositionDirection.OPEN
-                      ? context.cvColors().textThird
-                      : context.cvColors().textWhite)),
+              style: (_selectedTradeState == MSXPositionDirection.OPEN
+                      ? colors.textSecond : colors.textFirst).s14W500),
         ),
       },
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        color: context.cvColors().bgSecond,
+        borderRadius: BorderRadius.circular(6),
+        color: colors.container,
       ),
       thumbDecoration: BoxDecoration(
-        color: _selectedTradeState == MSXPositionDirection.OPEN
-            ? context.cvColors().positive
-            : context.cvColors().negative,
+        color: colors.layerActive,
         borderRadius: BorderRadius.circular(4),
       ),
       onValueChanged: (v) {
@@ -735,9 +763,9 @@ class MSXJCFuturesTradeFormStackWidgetState
   Widget _fullWarehouseWidget(MSXJCStoreType storeType, String typeText, value) {
     Color textColor;
     if (storeType == MSXJCStoreType.longStore) {
-      textColor = context.cvColors().positive;
+      textColor = context.cvColors().tradeBuy;
     } else {
-      textColor = context.cvColors().negative;
+      textColor = context.cvColors().tradeSell;
     }
     return Container(
       height: 24,
@@ -798,6 +826,16 @@ class MSXJCFuturesTradeFormStackWidgetState
         _countInput(),
         // 滑杆
         _customSlider(),
+        // 数量滑杆下展示折扣标签和开关，状态同步到合约下单请求。
+        MSXTradeFeeDeduction(
+          discountPercent: widget.futuresFeeDiscountPercent,
+          symbol: _futuresState.symbolM.symbol,
+          showWhenNoDiscount:
+              widget.coinType == MSXKlineMarketType.rwaFutures,
+          initialEnabled:
+              ref.watch(msxFeeDeductionProvider(_coinType)),
+          onChanged: widget.feeDeductionChanged,
+        ),
         // 可用金额
         _availableAmount(),
       ],
@@ -814,15 +852,33 @@ class MSXJCFuturesTradeFormStackWidgetState
             .select((value) => value.symbolM));
         ref.watch(futuresStateProvider(type: widget.coinType)
             .select((value) => value.balanceM));
+        // 可用金额优先使用余额列表，监听列表提交以覆盖 HTTP 和 WS 的余额更新。
         ref.watch(futuresStateProvider(type: widget.coinType)
-            .select((value) => value.tickerM));
+            .select((value) => value.balanceModelList));
+        // 可用余额还依赖全仓盈亏和维持保证金；持仓、行情或风险档位就绪后立即重算。
+        ref.watch(futuresStateProvider(type: widget.coinType)
+            .select((value) => value.allPositionList));
+        ref.watch(futuresStateProvider(type: widget.coinType)
+            .select((value) => value.allMarkPriceMap));
+        // 全仓可用依赖所有持仓行情，其他币对价格变化也必须触发重算。
+        ref.watch(futuresStateProvider(type: widget.coinType)
+            .select((value) => value.allCoinTickersMap));
+        ref.watch(futuresStateProvider(type: widget.coinType)
+            .select((value) => value.allLeverList));
+        ref.watch(futuresStateProvider(type: widget.coinType)
+            .select((value) => value.allSymbolList));
+        ref.watch(futuresStateProvider(type: widget.coinType)
+            .select((value) => value.allSymbolListComplete));
+        ref.watch(leverModelProvider(widget.coinType));
         ref.watch(futuresStateProvider(type: widget.coinType)
             .select((value) => value.markPriceM));
-        // 去除尾数无效0
+        // 按结算币精度固定小数位，保证可用余额显示对齐。
         final availableBalance = MSXUserInfoManager().isLogin()
-            ? _futuresState
-                .getRealAvailableBalance(scale: symbolM.coinPrecision)
-                .removeTrailingZeros()
+            ? formatFuturesAvailableBalance(
+                _futuresState.getRealAvailableBalance(
+                    scale: symbolM.coinPrecision),
+                precision: symbolM.coinPrecision,
+              )
             : "--";
         final unit =
             widget.coinType.isUBased ? symbolM.quoteCoin : symbolM.baseCoin;
@@ -934,7 +990,7 @@ class MSXJCFuturesTradeFormStackWidgetState
         height: 28,
         margin: const EdgeInsets.only(top: 8),
         decoration: BoxDecoration(
-          color: context.cvColors().bgSecond,
+          color: context.cvColors().bgInput,
           borderRadius: const BorderRadius.all(Radius.circular(4)),
         ),
         child: Row(
@@ -950,13 +1006,14 @@ class MSXJCFuturesTradeFormStackWidgetState
                 onTap: () {
                   showCommonTipsBottomSheetDialog(context,
                       title: context.l10n().futures_tracking,
-                      content: context.l10n().futures_tracking_tips);
+                      content: context.l10n().futures_tracking_tips,
+                      useInverseButtonStyle: true);
                 },
                 child: Padding(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   child: SvgPicture.asset(
-                    context.assetNoDark('assets/icons/common_tips.svg'),
+                    context.assetNoDark(MsximageAsset.assetSvgMsxIconsCommonTips),
                     width: 12,
                     height: 12,
                     colorFilter: ColorFilter.mode(
@@ -1006,7 +1063,7 @@ class MSXJCFuturesTradeFormStackWidgetState
           padding: const EdgeInsets.only(left: 8, right: 8),
           alignment: Alignment.centerLeft,
           decoration: BoxDecoration(
-            color: context.cvColors().bgSecond,
+            color: context.cvColors().bgInput,
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
@@ -1145,7 +1202,7 @@ class MSXJCFuturesTradeFormStackWidgetState
                   ? _marketPriceGlobalKey
                   : null,
               decoration: BoxDecoration(
-                color: context.cvColors().bgThird,
+                color: context.cvColors().bgInput,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
@@ -1162,33 +1219,132 @@ class MSXJCFuturesTradeFormStackWidgetState
 
   // 数量
   Widget _countInput() {
-    final maxF = MSXFuturesDataCenter.getCountPrecision(
-        coinType: _coinType, symbolM: _symbolM);
     final unitType = ref.watch(futuresStateProvider(type: _coinType)
         .select((value) => value.unitType));
+    final maxF = _futuresState.getOrderCountPrecision();
     var hintText = unitType.getName(context);
     final unitText =
         _coinType.amountsUnit(ref: context as WidgetRef, unitType: unitType);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: MSXCommonTradeTextfieldWidget(
-        height: 36,
-        textSize: 12,
-        rightTextSize: 12,
-        maxAccuracy: unitType == MSXUnitType.cont ? 0 : maxF,
-        focusNode: _focusNodeCount!,
-        controller: _controllerCount!,
-        hintText: hintText,
-        rightText: unitText,
-        topText: '$hintText($unitText)',
-        isRightCanClick: true,
-        rightClickCallBack: () {
-          MSXUserBehaviorTracker()
-              .trackButtonClick('合约切换单位点击事件', screenName: '合约主页面', extraData: {
-            'unitType': unitType.value,
-          });
-          widget.unitCallBack!();
-        },
+      // 数量输入与合约规则说明放在同一区域，提交数量不再二次取整。
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          MSXCommonTradeTextfieldWidget(
+            height: 36,
+            textSize: 12,
+            rightTextSize: 12,
+            // 张单位允许录入待校验小数，由底部提示说明整张规则；币数量单位仍按面值精度限制输入。
+            maxAccuracy: maxF,
+            inputFormatters: [
+              MSXFuturesQuantityFormatter(
+                digits: maxF,
+                allowFractionalInput: unitType == MSXUnitType.cont,
+                onRejected: unitType == MSXUnitType.cont
+                    ? null
+                    : () => XCMToast.error(context
+                        .l10n()
+                        .futures_quantity_precision_error
+                        .format(['$maxF'])),
+              )
+            ],
+            focusNode: _focusNodeCount!,
+            controller: _controllerCount!,
+            hintText: hintText,
+            rightText: unitText,
+            topText: '$hintText($unitText)',
+            isRightCanClick: true,
+            rightClickCallBack: () {
+              MSXUserBehaviorTracker().trackButtonClick('合约切换单位点击事件',
+                  screenName: '合约主页面',
+                  extraData: {
+                    'unitType': unitType.value,
+                  });
+              widget.unitCallBack!();
+            },
+          ),
+          // 数量和滑竿状态异步变化时重算校验文案，并在可提交数量恢复后还原普通颜色。
+          Consumer(
+            builder: (context, ref, child) {
+              final state = ref.watch(futuresStateProvider(type: _coinType));
+              final inputQuantities = [
+                state.getZhang(MSXLongShortDirection.LONG),
+                state.getZhang(MSXLongShortDirection.SHORT),
+              ];
+              // 输入框共用多空状态，取两侧各自的较高最低价值，确保提示对买卖方向都成立。
+              Decimal? minimumCostValue;
+              Decimal? minimumNominalValue;
+              if (state.unitType == MSXUnitType.costValue ||
+                  state.unitType == MSXUnitType.nominalValue) {
+                for (final direction in [
+                  MSXLongShortDirection.LONG,
+                  MSXLongShortDirection.SHORT,
+                ]) {
+                  final price = state.getMathPrice(direction).decimal;
+                  if (price <= Decimal.zero) continue;
+                  if (state.unitType == MSXUnitType.nominalValue) {
+                    final sideValue =
+                        MSXFuturesQuantityText.minimumNominalValue(
+                      symbol: state.symbolM,
+                      price: price,
+                    );
+                    if (minimumNominalValue == null ||
+                        sideValue > minimumNominalValue) {
+                      minimumNominalValue = sideValue;
+                    }
+                    continue;
+                  }
+                  final leverage = state.getLeverage(direction);
+                  if (leverage <= BigInt.zero) {
+                    continue;
+                  }
+                  final sideCost = MSXFuturesQuantityText.minimumCostValue(
+                    symbol: state.symbolM,
+                    price: price,
+                    leverage: leverage,
+                  );
+                  if (minimumCostValue == null ||
+                      sideCost > minimumCostValue) {
+                    minimumCostValue = sideCost;
+                  }
+                }
+              }
+              final hasInvalidInput = MSXFuturesQuantityText.hasInvalidInput(
+                input: state.countInputValue,
+                sliderActive: state.sliderValue > 0,
+                quantities: inputQuantities,
+                minQty: state.symbolM.minQty.decimal,
+                unitType: state.unitType,
+              );
+              if (!hasInvalidInput) {
+                return const SizedBox.shrink();
+              }
+              final invalidQuantity = inputQuantities.firstWhere(
+                (quantity) => !MSXFuturesOrderQuantity.isValid(
+                  quantity,
+                  minQty: state.symbolM.minQty.decimal,
+                ),
+                orElse: () => inputQuantities.first,
+              );
+              return Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  MSXFuturesQuantityText.inputError(
+                    context,
+                    state.symbolM,
+                    input: state.countInputValue,
+                    quantity: invalidQuantity,
+                    unitType: state.unitType,
+                    minimumCostValue: minimumCostValue,
+                    minimumNominalValue: minimumNominalValue,
+                  ),
+                  style: context.cvColors().textError.s10W400,
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
@@ -1248,7 +1404,7 @@ class MSXJCFuturesTradeFormStackWidgetState
                   '合约主页面体验金点击',
                   screenName: '合约主页面',
                 );
-                showSelectCouponDialog(context);
+                showSelectCouponDialog(context, coinType: widget.coinType);
               } else {
                 // 弹窗开通合约
                 showOpenFuturesAlert(
@@ -1280,8 +1436,7 @@ class MSXJCFuturesTradeFormStackWidgetState
                   width: 4,
                 ),
                 SvgPicture.asset(
-                  context.asset(
-                      MsximageAsset.assetSvgMsxIconsRightArrowIcon,
+                  context.asset(MsximageAsset.assetSvgMsxIconsRightArrowIcon,
                       noDark: true),
                   width: 10,
                   height: 10,
@@ -1299,6 +1454,7 @@ class MSXJCFuturesTradeFormStackWidgetState
   // 止盈止损
   Widget _stopProfitLoss() {
     return MSXJCFuturesStopProfitLossWidget(
+      key: _stopProfitLossKey,
       width: widget.width,
       coinType: widget.coinType,
       seniorCallBack: () {
@@ -1322,13 +1478,14 @@ class MSXJCFuturesTradeFormStackWidgetState
 
   /// 当下单类型改变了，或者开平仓改变了，更新最新价
   void _updateUIValue() {
-    final tikcerM = ref.read(
-        futuresStateProvider(type: _coinType).select((value) => value.tickerM));
+    final latestPrice = ref.read(
+        futuresStateProvider(type: _coinType)
+            .select((value) => value.latestTradeOrTickerPrice));
     final symbolM = ref.read(futuresStateProvider(type: widget.coinType)
         .select((value) => value.symbolM));
     String newestPriceText = "";
-    if (tikcerM.c.decimal != 0.decimal) {
-      newestPriceText = tikcerM.c.decimal
+    if (latestPrice.decimal != 0.decimal) {
+      newestPriceText = latestPrice.decimal
               .formatString(digits: symbolM.pricePrecision)
               .removeGroupingSeparator() ??
           "";
@@ -1371,7 +1528,7 @@ class MSXJCFuturesTradeFormStackWidgetState
             child: Container(
               height: 36,
               decoration: BoxDecoration(
-                  color: context.cvColors().bgSecond,
+                  color: context.cvColors().bgInput,
                   borderRadius: BorderRadius.circular(MSXUIConstants.px_4)),
               child: Row(
                 children: [
@@ -1520,7 +1677,7 @@ class MSXJCFuturesTradeFormStackWidgetState
         margin: const EdgeInsets.only(left: 8),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: context.cvColors().bgSecond,
+          color: context.cvColors().bgInput,
           borderRadius: BorderRadius.circular(4),
           border: null,
         ),

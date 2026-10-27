@@ -6,15 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_wallets_repository.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 
-import 'package:msx/msx_common/msx_string_extension.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
-import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_recharge_model.dart';
@@ -23,15 +19,10 @@ import 'package:msx/msx_wallets/msx_widget/msx_wallets_change_account.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_currency_chain_list.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_future_info.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_recharge_title.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
-import 'package:msx/msx_apis/firebase/firebase_analytics.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/main.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
@@ -259,7 +250,7 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
         children: [
           _buildCurrencyChain(),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: MSXCommonDividerLine(
                 color: context.cvColors().divideSecondLine, lineHeight: 0.5),
           ),
@@ -267,7 +258,7 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
           Visibility(
             visible: (coinAddressModel?.memo ?? '').isNotEmpty,
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: MSXCommonDividerLine(
                   color: context.cvColors().divideSecondLine, lineHeight: 0.5),
             ),
@@ -517,25 +508,27 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
     }
   }
 
+  /// 底部操作栏：保存图片、复制地址，均为浅灰胶囊按钮
   Widget _buildBottomTradeAction() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-            child: MSXCommonButton(
-              height: 40,
-              context.l10n().jc_save_pic,
-              btnStyle: MSXCommonButtonStyle.gray,
-              onTap: () {
-                String coin = _coin;
-                String name = coinItem?.fullName ?? '';
-                String chain = selectChain?.chain ?? '';
-                String memo = coinAddressModel?.memo ?? '';
-                String address = showAddress ?? '';
-                String coinUrl = coinItem?.logo ?? '';
-                String path = MSXWalletsRouters.rechargeSaveAddressQr(
-                    coin, name, chain, memo, address, coinUrl);
-                context.push(path);
+          child: MSXCommonButton(
+            context.l10n().jc_save_pic,
+            height: 40,
+            borderRadius: MSXUIConstants.radius999,
+            btnStyle: MSXCommonButtonStyle.gray,
+            onTap: () {
+              String coin = _coin;
+              String name = coinItem?.fullName ?? '';
+              String chain = selectChain?.chain ?? '';
+              String memo = coinAddressModel?.memo ?? '';
+              String address = showAddress ?? '';
+              String coinUrl = coinItem?.logo ?? '';
+              String path = MSXWalletsRouters.rechargeSaveAddressQr(
+                  coin, name, chain, memo, address, coinUrl);
+              context.push(path);
               }
             )
 
@@ -571,14 +564,16 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
           width: 11,
         ),
         Expanded(
-            child: MSXCommonButton(
-                context.l10n().wallet_network_china_copy_address,
-                height: 40,
-                onTap: () {
-                    String address = showAddress ?? '';
-                    Clipboard.setData(ClipboardData(text: address));
-                    XCMToast.success(context.l10n().copy_success);
-                  },
+          child: MSXCommonButton(
+            context.l10n().wallet_network_china_copy_address,
+            height: 40,
+            borderRadius: MSXUIConstants.radius999,
+            btnStyle: MSXCommonButtonStyle.gray,
+            onTap: () {
+              String address = showAddress ?? '';
+              Clipboard.setData(ClipboardData(text: address));
+              XCMToast.success(context.l10n().copy_success);
+            },
             )
         //     InkWell(
         //   onTap: () {
@@ -650,12 +645,12 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
                 ),
               ),
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
               _coin.toUpperCase(),
               style: context.h7().copyWith(fontWeight: FontWeight.w400),
             ),
-            Spacer(),
+            const Spacer(),
             SvgPicture.asset(
               context.assetNoDark(MsximageAsset.assetSvgMsxWalletsMoreRightArrow),
               width: 8,
@@ -696,13 +691,29 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
           }
         }
       } else {
-        return SizedBox(
-          width: 163,
-          height: 160,
+        // 白底静区 + 黑码，避免 dark 下二维码边缘和页面背景糊在一起。
+        return Container(
+          width: 176,
+          height: 176,
+          padding: const EdgeInsets.all(8),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: context.cvColors().borderSubtle, width: 1),
+          ),
           child: QrImageView(
-            padding: const EdgeInsets.all(4),
             data: showAddress ?? '',
+            padding: EdgeInsets.zero,
             backgroundColor: Colors.white,
+            eyeStyle: const QrEyeStyle(
+              color: Colors.black,
+              eyeShape: QrEyeShape.square,
+            ),
+            dataModuleStyle: const QrDataModuleStyle(
+              color: Colors.black,
+              dataModuleShape: QrDataModuleShape.square,
+            ),
           ),
         );
       }
@@ -1020,8 +1031,8 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
           height: 16,
         ),
         value: selectAccount == "SPOT"
-            ? context.l10n().wallet_spot_account
-            : context.l10n().wallet_contract_account,
+            ? context.l10n().wallet_crypto_spot_account
+            : context.l10n().wallet_crypto_contract_account,
         rightAction: InkWell(
           onTap: () {
             showAccountChange(

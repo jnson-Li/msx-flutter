@@ -218,6 +218,7 @@ class MSX_FuturesCalculatorOpenPricePageState
         TextPosition(offset: controller.text.length));
     return MSXCommonTextfieldWidget(
       height: 40,
+      backgroundColor: context.cvColors().bgInput,
       controller: controller,
       onChanged: onChanged,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),

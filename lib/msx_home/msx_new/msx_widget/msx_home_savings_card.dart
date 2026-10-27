@@ -5,7 +5,6 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_config_service.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_market_data_model.dart';
-import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:go_router/go_router.dart';

@@ -1,14 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_gt4_utils.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_util/msx_regexp.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_pay/msx_card/msx_common/msx_commons_params.dart';
 import 'package:msx/msx_pay/msx_card/msx_repository/msx_cexcard_repository.dart' show MSXCardRepository;
@@ -234,7 +231,7 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
       child: SingleChildScrollView(
         child: SizedBox(
           child: Padding(
-            padding: EdgeInsets.only(
+            padding: const EdgeInsets.only(
                 left: 16.0, right: 16.0, top: 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,25 +241,25 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
                   widget.title,
                   style: context.cvColors().textFirst.s18W600,
                 ),
-                SizedBox(
+                const SizedBox(
                   height: 12,
                 ),
                 Text(
                   '${context.l10n().jucard_old_phone_num} （$_oldPhoneNum）',
                   style: context.cvColors().textFirst.s14W400,
                 ),
-                SizedBox(
+                const SizedBox(
                   height: 4,
                 ),
                 verifyCodeWidget(),
-                SizedBox(
+                const SizedBox(
                   height: 24,
                 ),
                 Text(
                   context.l10n().jucard_new_phone_num,
                   style: context.cvColors().textFirst.s14W400,
                 ),
-                SizedBox(
+                const SizedBox(
                   height: 4,
                 ),
                 JuCardPhoneWidget(
@@ -289,7 +286,7 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
                     sendPhoneCode(true);
                   }
                 }, true),
-                SizedBox(
+                const SizedBox(
                   height: 16,
                 ),
                 InkWell(
@@ -329,7 +326,7 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
 
   Widget verifyCodeWidget() {
     return Container(
-      padding: EdgeInsets.only(left: 8, right: 8),
+      padding: const EdgeInsets.only(left: 8, right: 8),
       decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(6),
           color: context.cvColors().bgInput),

@@ -1,10 +1,6 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_widget/msx_pinput_example.dart';
-import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
-import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_center_input_widget.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_pay/msx_widgets/msx_keyboard/msx_cexpay_custom_numeric_keyword.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
@@ -78,7 +74,7 @@ class MSX_JuPaySettingPayPwdPageState extends State<MSXPaySettingPayPwdPage>
                         color: context.cvColors().textSecond)),
                 const SizedBox(height: 24),
                 _buildCodeTextField(context),
-                Spacer(),
+                const Spacer(),
                 MSXPayCustomNumericKeyword(pinController,keyboardType: JYPAY_KEYBOARD_PASSWORD,),
               ],
             ),

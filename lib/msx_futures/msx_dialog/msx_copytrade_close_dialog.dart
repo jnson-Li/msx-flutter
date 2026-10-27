@@ -120,6 +120,9 @@ class MSX_FuturesCopyTradeCloseDialogState extends ConsumerState<MSX_FuturesCopy
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: MSXCommonButton(
                   context.l10n().confirm,
+                  btnStyle: MSXCommonButtonStyle.black,
+                  height: 48,
+                  borderRadius: 24,
                   onTap: widget.confirmTap,
                 ))
           ],

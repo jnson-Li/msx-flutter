@@ -519,3 +519,9 @@
 -keep class vi.com.** {*;}
 -keep class com.baidu.vi.** {*;}
 -dontwarn com.baidu.**
+
+# EngageLab 内部回调通过反射创建，保留厂商解码与长连接收件组件。
+-keep class com.engagelab.** { *; }
+-dontwarn com.engagelab.**
+-keep class com.app.cv.PushReceiver { *; }
+-keep class com.app.cv.PushUserService { *; }

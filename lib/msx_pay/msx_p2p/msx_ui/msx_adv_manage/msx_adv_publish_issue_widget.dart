@@ -6,14 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_config/msx_p2p_market_config_repository.dart';
 import 'package:msx/msx_biz/msx_finance/msx_repository/msx_pledge_mine_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_string_extension.dart';
-import 'package:msx/msx_routers_host.dart';
-import 'package:lifecycle/lifecycle.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_repository.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
@@ -708,7 +704,7 @@ class MSX_AdvPublishIssueWidgetState extends State<MSXAdvPublishIssueWidget> {
                       children: [
                         Text(context.l10n().partner_jc_apply_remark,
                             style: context.font14()),
-                        Expanded(
+                        const Expanded(
                           child: Text(''), // 中间用Expanded控件
                         ),
                         Text(

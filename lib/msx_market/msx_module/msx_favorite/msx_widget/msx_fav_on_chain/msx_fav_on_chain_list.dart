@@ -1,6 +1,5 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_fav_debug.dart';
-import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_edit_entrance_widget.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_list_header.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_on_chain/msx_fav_on_chain_empty_widget.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_on_chain/msx_fav_on_chain_list_item.dart';
@@ -88,14 +87,14 @@ class MSX_FavOnChainListState extends State<MSXFavOnChainList>
             if (logic.listData.isEmpty || logic.isOptionalEmpty) {
               return Visibility(
                 visible: widget.sceneType != MSXSceneType.drawer,
-                child: SizedBox(height: 40),
+                child: const SizedBox(height: 40),
               );
             } else {
               return Column(
                 children: [
                   Visibility(
                     visible: widget.sceneType != MSXSceneType.drawer,
-                    child: SizedBox(height: 40),
+                    child: const SizedBox(height: 40),
                   ),
                   // MSXFavEditEntranceWidget(index: widget.index),
                   MSXFavListHeader(
@@ -123,7 +122,7 @@ class MSX_FavOnChainListState extends State<MSXFavOnChainList>
               id: MSXFavOnChainController.onChainOptionalQuotaListUpdate,
               builder: (logic) {
                 if (logic.isWaiting) {
-                  return MSXFavQuotaShimmerWidget();
+                  return const MSXFavQuotaShimmerWidget();
                 } else {
                   return _createDataReadyView();
                 }
@@ -149,7 +148,7 @@ class MSX_FavOnChainListState extends State<MSXFavOnChainList>
     if (widget.sceneType == MSXSceneType.drawer || logic.listData.isEmpty) {
       return const MSXEmptyDataWidget(top: 90);
     } else {
-      return MSXFavOnChainEmptyWidget();
+      return const MSXFavOnChainEmptyWidget();
     }
   }
 
@@ -160,7 +159,7 @@ class MSX_FavOnChainListState extends State<MSXFavOnChainList>
       shrinkWrap: true,
       itemCount: logic.listData.length,
       padding: EdgeInsets.zero,
-      physics: NeverScrollableScrollPhysics(),
+      physics: const NeverScrollableScrollPhysics(),
       itemBuilder: (context, index) {
         if (widget.sceneType == MSXSceneType.drawer) {
           return _drawerItem(index);

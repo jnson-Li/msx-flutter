@@ -43,8 +43,8 @@ class MSX_ThirdPayMain extends ConsumerState<MSXThirdPayMain>
               alignment: Alignment.centerLeft,
               child: Container(
                 height: MSXUIConstants.px_32,
-                margin: EdgeInsets.only(left: MSXUIConstants.commonPageMarginPro),
-                padding: EdgeInsets.all(MSXUIConstants.px_3),
+                margin: const EdgeInsets.only(left: MSXUIConstants.commonPageMarginPro),
+                padding: const EdgeInsets.all(MSXUIConstants.px_3),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
                   color: context.cvColors().bgSecond,

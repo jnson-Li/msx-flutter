@@ -57,10 +57,10 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
   Widget _buildSheetTitle() {
     return Column(
       children: [
-        Center(
+        const Center(
           child: MSXCommonDialogHeaderWidget(),
         ),
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_14,
         ),
         Row(
@@ -69,7 +69,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
               context.l10n().jupay_krw_select_payment_bank,
               style: context.cvColors().textFirst.s18W600,
             ),
-            Expanded(child: SizedBox()),
+            const Expanded(child: SizedBox()),
             InkWell(
                 onTap: () {
                   context.push(
@@ -88,7 +88,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
                 )),
           ],
         ),
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_8,
         ),
       ],

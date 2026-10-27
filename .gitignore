@@ -4,7 +4,6 @@
 .packages
 .pub/
 
-.vscode/
 .idea/
 .vagrant/
 .sconsign.dblite
@@ -15,7 +14,6 @@
 
 migrate_working_dir/
 
-*.lock
 *.swp
 profile
 
@@ -41,19 +39,25 @@ DerivedData/
 .tags*
 
 build/
+# 打包序号 .msx_local_build_sequence 保留在 Git 变更中；Debug 序号位于 .dart_tool 并被忽略。
+# GitLab Runner 在本机 checkout 生成的临时工作区，不属于项目源代码。
+builds/
 .android/
 .flutter-plugins
 .flutter-plugins-dependencies
-pubspec.lock
 .android/.gradle
 .gradle
 local.properties
+# library、generator 下的独立包属于库工程，锁文件仅用于各自本地开发，不提交主应用仓库。
+library/**/pubspec.lock
+generator/**/pubspec.lock
+# third_party 下的独立 Flutter package 锁文件仅用于本地开发，不提交主应用仓库。
+third_party/**/pubspec.lock
 # Symbolication related
 app.*.symbols
 
 # Obfuscation related
 app.*.map.json
-.vscode/launch.json
 daemon/
 caches/
 native/
@@ -62,9 +66,7 @@ lib/l10n/generated/
 scripts/logs/
 
 
-.fvmrc
 .metadata
-analysis_options.yaml
 msx.iml
 linux/CMakeLists.txt
 linux/flutter/CMakeLists.txt
@@ -133,3 +135,39 @@ android/msx_android.iml
 ios/Pods
 
 testFiles/
+node_modules
+
+# fastlane 打包
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/
+fastlane/spec_summary.html
+fastlane/.env
+fastlane/.env.*
+
+# 本机 iOS 签名产物（证书私钥和 provisioning profile 不提交仓库）
+ios/signing/
+*.p12
+*.mobileprovision
+
+# bundler 本地配置
+.bundle/
+
+# FIR CLI 上传结果（可能包含应用下载地址或版本信息）
+fir-cli-upload-info.json
+
+# Widget Preview related
+.widget_preview/
+cache
+vendor
+flutter-build-raw.log
+fir-cli-answer.json
+
+# Generated from the centralized mobile SDK configuration by pod install.
+ios/Flutter/PushConfig.plist
+
+artifacts
+
+# Store AAB and matching deobfuscation symbols are build artifacts.
+/artifacts/android-store/
+.msx_debug_build_sequence

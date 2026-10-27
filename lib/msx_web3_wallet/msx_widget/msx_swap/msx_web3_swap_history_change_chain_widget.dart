@@ -25,7 +25,7 @@ class MSXWeb3SwapHistoryChangeChainWidget extends StatelessWidget {
         ),
         Center(
           child: Padding(
-            padding: EdgeInsets.only(top: 12, bottom: 12),
+            padding: const EdgeInsets.only(top: 12, bottom: 12),
             child: Text(
               context.l10n().change_network,
               style: context.font17().medium(),
@@ -46,7 +46,7 @@ class MSXWeb3SwapHistoryChangeChainWidget extends StatelessWidget {
     ChainInfo info = list[index];
     return Container(
       height: 48,
-      padding: EdgeInsets.only(left: 20, right: 20),
+      padding: const EdgeInsets.only(left: 20, right: 20),
       child: InkWell(
         onTap: () {
           onConfirm.call(list[index]);
@@ -63,7 +63,7 @@ class MSXWeb3SwapHistoryChangeChainWidget extends StatelessWidget {
                 list[index].name,
                 style: context.font14(),
               ),
-              Spacer(),
+              const Spacer(),
               Visibility(
                   visible: list[index].chainId == selectChainId,
                   child: SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxWalletsWeb3CheckImg, noDark: true),

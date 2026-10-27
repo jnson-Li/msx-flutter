@@ -6,7 +6,6 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_on_chain/msx_fav_on_chain_list.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_constants.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_constants/msx_on_chain_constant.dart';
@@ -36,11 +35,16 @@ class MSXMainOnChainQuotaPage extends StatefulWidget {
   final ValueChanged<MSXOnChainQuotaModel>? clickSymbolCallback;
 
   @override
-  State<MSXMainOnChainQuotaPage> createState() => MSX_MainOnChainQuotaPageState();
+  State<MSXMainOnChainQuotaPage> createState() =>
+      MSX_MainOnChainQuotaPageState();
 }
 
 class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
-    with TickerProviderStateMixin, AutomaticKeepAliveClientMixin, LifecycleAware, LifecycleMixin {
+    with
+        TickerProviderStateMixin,
+        AutomaticKeepAliveClientMixin,
+        LifecycleAware,
+        LifecycleMixin {
   late MSXMainOnChainQuotaLogic logic;
 
   late TabController _chainTabController;
@@ -55,11 +59,12 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
 
   @override
   void initState() {
-    MSXOnChainTracker.trackNormalEvent(widget.isPopup ? 'OnChain币对选择页初始化' : 'OnChain行情页初始化');
+    MSXOnChainTracker.trackNormalEvent(
+        widget.isPopup ? 'OnChain币对选择页初始化' : 'OnChain行情页初始化');
     super.initState();
 
     _visibleTimestamp = DateTime.now().millisecondsSinceEpoch;
-    
+
     if (Get.isRegistered<MSXMainOnChainQuotaLogic>(tag: widget.tag)) {
       logic = Get.find<MSXMainOnChainQuotaLogic>(tag: widget.tag);
     } else {
@@ -68,7 +73,8 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
 
     _chainTabController = TabController(length: 1, vsync: this);
 
-    _marketTabSubscription = eventBus.onSticky<MSXMarketTabSelectEvent>().listen(
+    _marketTabSubscription =
+        eventBus.onSticky<MSXMarketTabSelectEvent>().listen(
       (event) {
         if (widget.isPopup) {
           return;
@@ -94,8 +100,12 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
 
     chanListWorker?.dispose();
     chanListWorker = ever(logic.chainList, (List<MSXChainListModel> chainList) {
-      onChainLog("[OnChainQuotaPage] isPopup: ${widget.isPopup}, build - 监听到链配置数据，TabBarController长度 => 旧：${_chainTabController.length} 新：${chainList.length}", tag: "OnChainUI");
-      if (mounted && chainList.isNotEmpty && _chainTabController.length != chainList.length) {
+      onChainLog(
+          "[OnChainQuotaPage] isPopup: ${widget.isPopup}, build - 监听到链配置数据，TabBarController长度 => 旧：${_chainTabController.length} 新：${chainList.length}",
+          tag: "OnChainUI");
+      if (mounted &&
+          chainList.isNotEmpty &&
+          _chainTabController.length != chainList.length) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             setState(() {
@@ -129,18 +139,21 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
           logic.getChainList(context: context, isPopup: widget.isPopup),
           logic.getPlateList(context: context, isPopup: widget.isPopup),
         ]).then((_) {
+          if (!mounted) {
+            return;
+          }
           logic.processConfigData(context: context, isPopup: widget.isPopup);
         });
       }
     });
-
   }
 
   void _tabBarControllerListen() {
     if (!widget.isPopup) {
       return;
     }
-    if (!_chainTabController.indexIsChanging && _chainTabController.index == 0) {
+    if (!_chainTabController.indexIsChanging &&
+        _chainTabController.index == 0) {
       eventBus.fire(MSXOnChainFavLoadEvent());
     }
   }
@@ -164,7 +177,8 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
 
   @override
   void dispose() {
-    MSXOnChainTracker.trackNormalEvent(widget.isPopup ? 'OnChain币对选择页销毁' : 'OnChain行情页销毁');
+    MSXOnChainTracker.trackNormalEvent(
+        widget.isPopup ? 'OnChain币对选择页销毁' : 'OnChain行情页销毁');
 
     // 页面销毁时上报停留时长
     _trackStayTime();
@@ -182,7 +196,7 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
     if (widget.isPopup) {
       return;
     }
-    
+
     if (_visibleTimestamp != null) {
       final leaveTimestamp = DateTime.now().millisecondsSinceEpoch;
       MSXQuotaMainTracker.trackQuotaStayTime(
@@ -200,7 +214,8 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
       return;
     }
     MSXOnChainTracker.trackPageView('OnChain行情页生命周期: $event');
-    onChainLog('[OnChainQuotaPage] LifecycleEvent: ${event.name}', tag: 'OnChainUI');
+    onChainLog('[OnChainQuotaPage] LifecycleEvent: ${event.name}',
+        tag: 'OnChainUI');
 
     switch (event) {
       case LifecycleEvent.push:
@@ -249,24 +264,34 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
 
   Widget _getBody(BuildContext context) {
     return Obx(() {
-      onChainLog("[OnChainQuotaPage] isPopup: ${widget.isPopup}, build - tabs数量: ${logic.chainList.length}", tag: "OnChainUI");
+      onChainLog(
+          "[OnChainQuotaPage] isPopup: ${widget.isPopup}, build - tabs数量: ${logic.chainList.length}",
+          tag: "OnChainUI");
       if (!Get.isRegistered<MSXMainOnChainQuotaLogic>(tag: widget.tag)) {
-        onChainLog("[OnChainQuotaPage] build - MSXMainOnChainQuotaLogic页面控制器未注册", tag: "OnChainUI");
+        onChainLog(
+            "[OnChainQuotaPage] build - MSXMainOnChainQuotaLogic页面控制器未注册",
+            tag: "OnChainUI");
         return const MSXSpotQuotaShimmerWidget();
       }
 
       if (logic.chainList.isEmpty || logic.plateList.isEmpty) {
-        onChainLog("[OnChainQuotaPage] isPopup: ${widget.isPopup}, build - tabs为空", tag: "OnChainUI");
+        onChainLog(
+            "[OnChainQuotaPage] isPopup: ${widget.isPopup}, build - tabs为空",
+            tag: "OnChainUI");
         return const MSXSpotQuotaShimmerWidget();
       }
 
       if (_chainTabController.length != logic.chainList.length) {
-        onChainLog("[OnChainQuotaPage] isPopup: ${widget.isPopup}, build - TabController长度不匹配", tag: "OnChainUI");
+        onChainLog(
+            "[OnChainQuotaPage] isPopup: ${widget.isPopup}, build - TabController长度不匹配",
+            tag: "OnChainUI");
         return const MSXSpotQuotaShimmerWidget();
       }
 
-      onChainLog("[OnChainQuotaPage] isPopup: ${widget.isPopup}, build - 准备渲染Column, TabController长度: ${_chainTabController.length}", tag: "OnChainUI");
-      
+      onChainLog(
+          "[OnChainQuotaPage] isPopup: ${widget.isPopup}, build - 准备渲染Column, TabController长度: ${_chainTabController.length}",
+          tag: "OnChainUI");
+
       // 仅上报一次加载时长
       if (!_hasReportedLoadTime && _visibleTimestamp != null) {
         _hasReportedLoadTime = true;
@@ -276,9 +301,10 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
           subTab: 'OnChain',
           loadTimeDiff: loadTimeDiff,
         );
-        onChainLog('[OnChainQuotaPage] 上报加载时长埋点: $loadTimeDiff ms', tag: 'OnChainUI');
+        onChainLog('[OnChainQuotaPage] 上报加载时长埋点: $loadTimeDiff ms',
+            tag: 'OnChainUI');
       }
-      
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -297,7 +323,7 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
   /// 行情页：不展示，直接将一级榜单的TabBar作为第二层级展示内容；针对行情页，一级榜单的TabBar会增加链的选择入口
   /// 币对选择弹窗：链列表
   Widget _createTabBar() {
-    return Container(
+    return SizedBox(
       height: 44,
       width: MediaQuery.of(context).size.width,
       child: TabBar(
@@ -313,10 +339,14 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
         labelStyle: context.cvColors().textFirst.s16W600,
         unselectedLabelColor: context.cvColors().textThird,
         unselectedLabelStyle: context.cvColors().textThird.s16W600,
-        tabs: logic.chainList.map((chainModel) => Tab(
-          text: chainModel.isAll ? context.l10n().on_chain_all_chain : chainModel.dispChainName ?? '',
-          height: 44,
-        )).toList(),
+        tabs: logic.chainList
+            .map((chainModel) => Tab(
+                  text: chainModel.isAll
+                      ? context.l10n().on_chain_all_chain
+                      : chainModel.dispChainName ?? '',
+                  height: 44,
+                ))
+            .toList(),
       ),
     );
   }
@@ -362,8 +392,10 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
         int? index = await showItemChooseDialogV3(
           context,
           title: context.l10n().on_chain_select_chain,
-          list: logic.chainList.map((e) {
-            return e.isAll ? context.l10n().on_chain_all_chain : e.dispChainName ?? "";
+          list: logic.chainList.map<String>((e) {
+            return e.isAll
+                ? context.l10n().on_chain_all_chain
+                : e.dispChainName ?? "";
           }).toList(),
           imageItems: logic.chainList.map((e) {
             return MSXDialogImageItem(
@@ -402,11 +434,13 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
                   _buildImageWidget(chain),
                   const SizedBox(width: 4),
                   ConstrainedBox(
-                    constraints: BoxConstraints(
+                    constraints: const BoxConstraints(
                       maxWidth: 60,
                     ),
                     child: AutoSizeText(
-                      chain.isAll ? context.l10n().qutoa_all_name : chain.dispChainName ?? "",
+                      chain.isAll
+                          ? context.l10n().qutoa_all_name
+                          : chain.dispChainName ?? "",
                       style: context.cvColors().textFirst.s12W500,
                       strutStyle: const StrutStyle(
                         forceStrutHeight: true,

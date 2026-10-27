@@ -28,4 +28,14 @@ class MSXMmkvKeyConstants{
 
 class MSXConstants{
   static final defaultCoinList =  ["btc_usdt", "eth_usdt", "xrp_usdt", "sol_usdt", "bnb_usdt", "trx_usdt"];
+
+  /// RWA 现货、RWA 合约自选为空时的推荐交易对。顺序即空态卡片顺序。
+  static final defaultRwaCoinList = [
+    "aapl_usdt",
+    "amzn_usdt",
+    "googl_usdt",
+    "meta_usdt",
+    "nvda_usdt",
+    "tsla_usdt",
+  ];
 }

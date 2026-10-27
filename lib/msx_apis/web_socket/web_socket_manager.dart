@@ -1,6 +1,5 @@
 import 'dart:convert' as convert;
 
-import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/web_socket/jc_web_socket.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 

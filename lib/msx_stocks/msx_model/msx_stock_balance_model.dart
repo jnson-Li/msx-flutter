@@ -1,4 +1,3 @@
-import 'package:msx/msx_common/msx_common_export.dart';
 
 class MSXStockAsset {
   String? currency;

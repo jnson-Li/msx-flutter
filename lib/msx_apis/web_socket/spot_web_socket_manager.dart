@@ -37,9 +37,8 @@ enum SpotPublicEvent {
 
   final String value;
 
-  static SpotPublicEvent? fromString(dynamic value) =>
-      SpotPublicEvent.values
-          .firstOrNullWhere((element) => element.value == value);
+  static SpotPublicEvent? fromString(dynamic value) => SpotPublicEvent.values
+      .firstOrNullWhere((element) => element.value == value);
 }
 
 class SpotPublicTopic implements Topic {
@@ -108,9 +107,13 @@ class SpotPublicListener implements Listener {
   void didReceiveTickerData(
       SpotPublicWsManager manager, MSXSpotTicker24h data, String symbol) {}
 
-  /// 所有 ticker
+  /// 所有 ticker。不带范围时只包含币币。
   void didReceiveTickersData(
       SpotPublicWsManager manager, List<MSXSpotTicker24h> list) {}
+
+  /// 带范围的全量 ticker，例如 `tickers@rwa` 的 scope 是 `rwa`。
+  void didReceiveScopedTickersData(SpotPublicWsManager manager,
+      List<MSXSpotTicker24h> list, String scope) {}
 
   /// 净值
   void didReceiveNetAssetData(
@@ -126,8 +129,7 @@ class SpotPublicListener implements Listener {
 
 class SpotPublicWsManager extends WebSocketManager
     implements MSXStreamHostEventObserver {
-  static final SpotPublicWsManager _manager =
-      SpotPublicWsManager._internal();
+  static final SpotPublicWsManager _manager = SpotPublicWsManager._internal();
 
   factory SpotPublicWsManager() {
     return _manager;
@@ -150,12 +152,11 @@ class SpotPublicWsManager extends WebSocketManager
             _parseTradeData(json['data'], topic.args?.first);
             break;
           case SpotPublicEvent.kline:
-            _parseKlineData(json['data'], topic.args?.first,
-                topic.args?[1], int.tryParse(topic.args?[2]) ?? 0);
+            _parseKlineData(json['data'], topic.args?.first, topic.args?[1],
+                int.tryParse(topic.args?[2]) ?? 0);
             break;
           case SpotPublicEvent.depth:
-            _parseDepthData(
-                json['data'], topic.args?.first, topic.args?.last);
+            _parseDepthData(json['data'], topic.args?.first, topic.args?.last);
             break;
           case SpotPublicEvent.depthUpdate:
             _parseDepthUpdateData(json['data'], topic.args?.first);
@@ -164,7 +165,8 @@ class SpotPublicWsManager extends WebSocketManager
             _parseTickerData(json['data'], topic.args?.first);
             break;
           case SpotPublicEvent.tickers:
-            _parseTickersData(json['data']);
+            // `tickers` 与 `tickers@rwa` 事件名不同，范围留在订阅参数里。
+            _parseTickersData(json['data'], scope: topic.args?.first?.toString());
             break;
           case SpotPublicEvent.netAsset:
             _parseNetAssetData(json['data'], topic.args?.first);
@@ -188,13 +190,12 @@ class SpotPublicWsManager extends WebSocketManager
     }
   }
 
-  void _parseKlineData(Map<String, dynamic> data, String symbol,
-      String interval, int timezone) {
+  void _parseKlineData(
+      Map<String, dynamic> data, String symbol, String interval, int timezone) {
     final model = MSXSpotKline.fromWsJson(data);
     for (var element in listeners) {
       if (element is SpotPublicListener) {
-        element.didReceiveKlineData(
-            this, model, symbol, interval, timezone);
+        element.didReceiveKlineData(this, model, symbol, interval, timezone);
       }
     }
   }
@@ -227,11 +228,18 @@ class SpotPublicWsManager extends WebSocketManager
     }
   }
 
-  void _parseTickersData(List<dynamic> datas) {
+  void _parseTickersData(List<dynamic> datas, {String? scope}) {
     final list = datas.map((e) => MSXSpotTicker24h.fromJson(e)).toList();
+    final eventScope = scope?.trim();
     for (var element in listeners) {
-      if (element is SpotPublicListener) {
+      if (element is! SpotPublicListener) {
+        continue;
+      }
+      // 币币监听只收不带范围的推送，RWA 监听只收自己订阅的范围。
+      if (eventScope == null || eventScope.isEmpty) {
         element.didReceiveTickersData(this, list);
+      } else {
+        element.didReceiveScopedTickersData(this, list, eventScope);
       }
     }
   }
@@ -284,9 +292,8 @@ enum SpotPrivateEvent {
 
   final String value;
 
-  static SpotPrivateEvent? fromString(dynamic value) =>
-      SpotPrivateEvent.values
-          .firstOrNullWhere((element) => element.value == value);
+  static SpotPrivateEvent? fromString(dynamic value) => SpotPrivateEvent.values
+      .firstOrNullWhere((element) => element.value == value);
 }
 
 class SpotPrivateTopic implements Topic {
@@ -342,8 +349,7 @@ class SpotPrivateListener implements Listener {
 
 class SpotPrivateWsManager extends WebSocketManager
     implements MSXStreamHostEventObserver {
-  static final SpotPrivateWsManager _manager =
-      SpotPrivateWsManager._internal();
+  static final SpotPrivateWsManager _manager = SpotPrivateWsManager._internal();
 
   factory SpotPrivateWsManager() {
     return _manager;
@@ -424,7 +430,8 @@ class SpotPrivateWsManager extends WebSocketManager
             final data = json['data'];
             for (var element in listeners) {
               if (element is SpotPrivateListener) {
-                element.didReceiveEventOrderChange(this, MSXEventTradeOrderData.fromWsJson(data));
+                element.didReceiveEventOrderChange(
+                    this, MSXEventTradeOrderData.fromWsJson(data));
               }
             }
             break;
@@ -459,8 +466,7 @@ class SpotMarginListener implements Listener {
 
 class SpotMarginWsManager extends WebSocketManager
     implements MSXStreamHostEventObserver {
-  static final SpotMarginWsManager _manager =
-      SpotMarginWsManager._internal();
+  static final SpotMarginWsManager _manager = SpotMarginWsManager._internal();
 
   factory SpotMarginWsManager() {
     return _manager;
@@ -497,9 +503,7 @@ class SpotMarginWsManager extends WebSocketManager
   void parseData(Map<String, dynamic> json) {
     final data = json['data'];
     final topic = SpotPrivateTopic.fromString(json['event']);
-    if (data != null &&
-        topic != null &&
-        topic.event.value == "lever_balance") {
+    if (data != null && topic != null && topic.event.value == "lever_balance") {
       final balance = MSXMarginBalance.fromJson(data);
       for (var element in listeners) {
         if (element is SpotMarginListener) {

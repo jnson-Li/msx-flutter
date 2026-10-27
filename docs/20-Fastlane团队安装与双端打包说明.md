@@ -1,0 +1,558 @@
+# Fastlane 团队环境安装与双端打包说明
+
+本文用于指导团队成员在 `flutter_jc` 项目中安装 Fastlane 环境，并分别打包 iOS IPA、Android 内部分发 APK 和 Google Play AAB。
+
+## 发版打包
+
+以下命令均在项目根目录执行，目标环境为 `prd`。
+
+### iOS Store
+
+```bash
+bundle exec fastlane ios_store netenv:prd
+```
+
+本地执行会使用 `Store` scheme 和 `Release-Store` 配置构建 IPA，并在 macOS 上打开产物目录；不会自动上传 TestFlight。需要上传时，在 GitLab CI 的 `ios_store_testflight` 手动任务执行，任务只在 `main` 分支和 tag 流水线显示，构建后上传 TestFlight，不加入外部分组。
+
+产物目录：`build/ios/ipa/`。
+
+### Android 正式包
+
+```bash
+bundle exec fastlane android_store netenv:prd
+```
+
+使用 `JuProGp` flavor 和 Release 构建 AAB，强制开启 R8、资源压缩和 Dart 混淆。也可继续执行 `bundle exec fastlane android netenv:prd`，两种命令进入同一 Store 构建分支。本地成功后打开成套产物目录，不自动上传 Google Play、FIR 或发送 Lark 通知。
+
+产物与符号目录：`artifacts/android-store/JuProGp/<构建号及唯一后缀>/`。原始 AAB 也会保留在 `build/app/outputs/bundle/`。
+
+## 快速开始：常用 6 个打包命令
+
+以下命令均在项目根目录执行。首次使用前，请完成 `fvm install`、依赖安装、iOS `pod install`，并在项目外配置 `FIR_API_TOKEN` 或 App Store Connect 凭据。
+
+### Android：构建并上传 FIR
+
+```bash
+# 测试环境：JuTest internal，arm64-v8a，上传 FIR
+bundle exec fastlane android_test_release_fir netenv:test upload_fir:true
+
+# 预发环境：JuTest release，arm64-v8a，上传 FIR
+bundle exec fastlane android_test_release_fir netenv:pre upload_fir:true
+```
+
+### iOS：构建 Release Ad Hoc 并上传 FIR
+
+```bash
+# 测试环境
+bundle exec fastlane ios_test_release_fir netenv:test
+
+# 预发环境
+bundle exec fastlane ios_test_release_fir netenv:pre
+```
+
+### iOS：Ad Hoc 构建并上传 TestFlight
+
+```bash
+# 测试环境
+bundle exec fastlane ios netenv:test upload_testflight:true
+
+# 预发环境
+bundle exec fastlane ios netenv:pre upload_testflight:true
+```
+
+规则说明：
+
+- Android 使用 `android_test_release_fir` lane，默认开启 `split_per_abi:true`；只有显式传入 `upload_fir:true` 才上传 FIR。
+- iOS `ios` lane 未指定 `upload_testflight:true` 时，默认上传 FIR；指定 `upload_testflight:true` 后上传 TestFlight，不上传 FIR。
+- 六个本地命令在 macOS 上完成后会自动打开安装包目录。
+- Android 只生成/上传 `arm64-v8a` 架构产物；iOS 真机包使用 `arm64` 架构。
+- Android 产物目录通常为 `build/app/outputs/apk/JuTest/internal/` 或 `build/app/outputs/flutter-apk/`；iOS 产物目录为 `build/ios/ipa/`。
+- 测试环境和预发环境由 `netenv:test`、`netenv:pre` 控制，不要省略环境参数。
+
+### FIR Token 配置
+
+本地 FIR 上传从项目外的私密文件读取 Token：
+
+```bash
+mkdir -p ~/.config/msx-fastlane
+chmod 700 ~/.config/msx-fastlane
+touch ~/.config/msx-fastlane/appstore-connect.env
+chmod 600 ~/.config/msx-fastlane/appstore-connect.env
+```
+
+写入以下内容，不要提交到 Git：
+
+```dotenv
+FIR_API_TOKEN=你的FIR_API_TOKEN
+```
+
+### 指定版本号和构建号
+
+iOS 和 Android 都支持追加构建参数，默认构建号统一为 10 位 Unix 秒级时间戳。第四段展示序号独立于原生构建号；本地 `ios_store` 不生成第四段，仅显示三段版本号和括号内的原生构建号。
+
+```bash
+build_name:1.10.1 build_number:1791871506
+```
+
+例如：
+
+```bash
+bundle exec fastlane ios netenv:test build_name:1.10.1 build_number:1791871506
+bundle exec fastlane android netenv:test build_type:internal build_name:1.10.1 build_number:1791871506
+```
+
+### 上传到 S3（可选）
+
+构建成功后，如需上传 S3，在命令末尾增加 `upload_s3:true`：
+
+```bash
+bundle exec fastlane ios netenv:test upload_s3:true
+bundle exec fastlane android netenv:pre build_type:internal upload_s3:true
+```
+
+### iOS CI TestFlight 上传凭据
+
+CI 任务需要配置 `APP_STORE_CONNECT_KEY_ID`、`APP_STORE_CONNECT_ISSUER_ID` 和 `APP_STORE_CONNECT_API_KEY_BASE64`。本地 `ios_store` 只构建 IPA，不需要 App Store Connect 凭据。
+
+## 1. 适用范围
+
+- Flutter：已安装，项目版本为 3.38.10，由 FVM 管理
+- Dart：随 Flutter 3.38.10 使用
+- Ruby：已安装
+- CocoaPods：已安装
+- Android：JDK 17、Android SDK、项目自带 Gradle Wrapper
+- iOS：macOS、Xcode、CocoaPods、有效的 Apple Developer 签名证书和描述文件
+- Fastlane：通过项目 `Gemfile` 和 `bundle exec` 运行，避免团队成员使用不同版本
+
+所有命令均应在项目根目录执行：
+
+```bash
+cd /path/to/flutter_jc
+```
+
+请将 `/path/to/flutter_jc` 替换为本机项目根目录，不要直接复制本机绝对路径到团队文档或提交记录中。
+
+## 2. 环境检查
+
+### 2.1 检查基础工具
+
+项目已要求预先安装 Ruby、Flutter 和 CocoaPods。请先确认命令可用：
+
+```bash
+ruby -v
+flutter --version
+pod --version
+```
+
+项目实际 Flutter 版本由 FVM 控制，后续项目命令统一使用 FVM 版本。
+
+确认 FVM：
+
+```bash
+dart pub global activate fvm
+fvm --version
+```
+
+确认 Xcode 命令行工具：
+
+```bash
+xcodebuild -version
+```
+
+Android 环境需要确认：
+
+```bash
+java -version
+adb version
+```
+
+Java 主版本必须为 17。若使用 Android Studio，可在其 SDK Manager 中安装项目所需的 Android SDK 和构建工具。
+
+### 2.2 检查项目锁定的 Flutter SDK
+
+项目根目录的 `.fvmrc` 已指定 Flutter 3.38.10：
+
+```bash
+fvm install
+fvm use 3.38.10
+fvm flutter --version
+```
+
+输出版本应为 Flutter 3.38.10。之后项目内 Flutter、Dart 命令统一使用 `fvm flutter` 或 `fvm dart`。
+
+## 3. Fastlane 安装与项目初始化
+
+### 3.1 安装项目 Ruby 依赖和 Fastlane
+
+项目 `Gemfile` 已声明 Fastlane 和 CocoaPods 依赖，在项目根目录执行：
+
+期待 Ruby 3.3.x（项目当前锁定 3.3.6）和 Bundler 2.6.9。
+
+```bash
+rbenv install 3.3.6
+rbenv local 3.3.6
+gem install bundler -v 2.6.9 --no-document
+bundle config set path vendor/bundle
+bundle _2.6.9_ install
+bundle exec fastlane --version
+```
+
+项目根目录的 `.ruby-version` 用于让 rbenv 自动选择 Ruby 3.3.6；`Gemfile.lock` 的 `BUNDLED WITH` 与 CI 统一为 2.6.9。不要使用系统 Ruby 或 Ruby 4.x 直接执行项目打包命令。
+
+以后不要直接使用全局 `fastlane`，统一使用：
+
+```bash
+bundle exec fastlane <platform> <options>
+```
+
+原因：`bundle exec` 会按照项目 `Gemfile` 和 `Gemfile.lock` 选择项目声明的 Fastlane、插件及 Ruby Gem 版本，避免使用每个人电脑上不同的全局 Fastlane 版本。这样可以减少本地与 CI 的行为差异，也能避免插件版本不兼容、参数解析差异和 CocoaPods/Ruby 环境串用等问题。
+
+如果 CocoaPods 报 Ruby 版本不一致，先确认 Bundler 使用的 Ruby：
+
+```bash
+which ruby
+ruby -v
+which pod
+bundle exec pod --version
+```
+
+再在当前 Ruby 环境中重新执行：
+
+```bash
+bundle install
+cd ios && pod install
+```
+
+### 3.2 通用项目初始化
+
+首次拉取代码或依赖变更后执行：
+
+```bash
+fvm flutter pub get
+```
+
+iOS 首次构建前执行：
+
+```bash
+cd ios && pod install
+```
+
+检查 Fastlane 配置是否可以加载：
+
+```bash
+bundle exec fastlane lanes
+```
+
+当前主要 lane：
+
+| Lane | 用途 |
+|---|---|
+| `ios` | 构建 iOS IPA，默认 Profile + Ad Hoc；未指定 `upload_testflight:true` 时默认上传 FIR |
+| `ios_store` | 本地构建 iOS Store IPA；CI 构建后上传 TestFlight |
+| `android` | Store 输出混淆 AAB；内部包输出 APK，沿用 arm64-v8a 范围 |
+| `android_store` | Google Play AAB 快捷入口，强制 Release、优化和符号归档 |
+| `android_test_release_fir` | 构建测试/预发 arm64-v8a 包；FIR 上传需显式传 `upload_fir:true` |
+
+网络环境参数支持：`develop`、`test`、`pre`、`prd`。`ios` 和 `android` 未传入时默认使用 `test`，`ios_store` 未传入时默认使用 `prd`；团队打包时建议始终显式指定 `netenv`。
+
+## 4. iOS 打包
+
+### 4.1 签名准备
+
+iOS 打包必须在 macOS 上完成。打包电脑需要具备：
+
+1. 已登录有权限的 Apple Developer 账号。
+2. Team ID：开发 / Ad Hoc 使用 `36QCPL8SQX`；App Store / TestFlight 使用 `T976SHD946`。
+3. App Store Bundle ID：`com.msxfintech.msxex`；Ad Hoc 内部分发仍使用 `com.dac.msx`。
+4. Apple Distribution 证书。
+5. 与项目匹配的 Ad Hoc 描述文件 `com.dac.msx AdHoc.mobileprovision`（内部 Name 为 `com.dac.msx AdHoc`，需包含 Associated Domains 权限）。
+6. 描述文件包含待安装测试设备的 UDID。
+
+证书和描述文件由项目负责人或 iOS 管理员统一分发。不要把证书私钥、Provisioning Profile、Apple API Key 或密码提交到 Git。
+
+检查本机签名身份：
+
+```bash
+security find-identity -v -p codesigning
+```
+
+如果没有有效的 Apple Distribution 身份，Fastlane 不能替代证书配置，需要先在 Xcode 或 Apple Developer 后台完成签名配置。
+
+### 4.2 默认测试环境 Ad Hoc 打包并上传 FIR
+
+```bash
+bundle exec fastlane ios netenv:test
+```
+
+`ios` 未指定 `upload_testflight:true` 时，构建完成后默认调用 `scripts/upload_fir.sh` 上传 FIR；在本地 macOS 上还会自动打开 `build/ios/ipa` 目录。只构建不上传时显式关闭：
+
+```bash
+bundle exec fastlane ios netenv:test upload_fir:false
+```
+
+该命令等价于以下构建意图：
+
+```bash
+fvm flutter build ipa \
+  --profile \
+  --export-options-plist=ios/ExportOptionsDev.plist \
+  --dart-define=MSXEnv=test \
+  --dart-define=ENABLE_DEVTOOL=true
+```
+
+### 4.3 iOS Store 发布包
+
+本地使用 `Store` scheme 和 `Release-Store` 配置生成 IPA，不上传 TestFlight：
+
+```bash
+bundle exec fastlane ios_store netenv:prd
+```
+
+本地关于页显示如 `1.10.1(1792775250)`，不读取或递增 `.msx_local_build_sequence`。构建前仍检查工作区是否干净并拉取当前分支的 upstream；Xcode 构建号在构建期间临时写入，成功或失败均恢复原工程，因此重复执行本地 Store 打包不会再因展示计数和 Xcode 构建号留下改动。既有的其他工作区改动仍需先处理。Ad Hoc 和 CI 展示规则保持原状。
+
+CI 通过 `ios_store_testflight` 手动任务构建并上传 TestFlight。Store Bundle ID 为 `com.msxfintech.msxex`，App Store 描述文件为 `MSXFlutterAppStore`，DevTool 默认关闭。
+
+需要在本机用开发签名验证 Store 配置的编译、归档与开发 IPA 导出时，执行：
+
+```bash
+bundle exec fastlane ios_store netenv:prd signing_mode:development
+```
+
+该模式保持 `--release`、`Store` scheme、生产业务配置及 Store Bundle ID，临时将导出方式切换为 `debugging`，从本机动态匹配相同 Team 和 App ID 的开发描述文件，以及带私钥的开发证书。开发描述文件必须未过期且包含测试设备；其他 App ID 的描述文件不能替代。导出后成功或失败都会恢复工程签名设置，源 Store 导出配置不变，非 Store 构建配置不受影响。
+
+开发验证 IPA 仅可用于对应已注册设备，不能上传 App Store 或 TestFlight；CI 会拒绝此模式。不传 `signing_mode` 或指定 `signing_mode:distribution` 时，继续使用正式分发签名流程。该命令不会自动创建或下载 Apple 签名材料。
+
+### 4.4 Store 包上传 TestFlight
+
+正式 Store 包通过 GitLab CI 的 `ios_store_testflight` 手动任务上传 TestFlight；该任务在 `main` 分支和 tag 流水线显示，不加入外部分组。CI 需要配置 App Store Connect API 凭据。开发者本地执行 `bundle exec fastlane ios_store netenv:prd` 只构建 IPA，不执行上传。
+
+### 4.5 外部测试分组 TestFlight 打包
+
+GitLab CI 提供独立任务 `ios_test_adhoc_testflight_public`。该任务沿用 Ad Hoc 签名，上传后等待 App Store Connect 处理完成，并自动加入外部测试分组“外部测试分组”，同时通知该分组测试人员。
+
+使用前需要：
+
+- App Store Connect 中已创建名称完全一致的外部测试分组：`外部测试分组`。
+- CI 已配置 `APP_STORE_CONNECT_KEY_ID`、`APP_STORE_CONNECT_ISSUER_ID` 和 `APP_STORE_CONNECT_API_KEY_BASE64`。
+- 该 Build 已满足 Apple 外部测试审核要求；自动加入分组不会绕过 Beta App Review。
+
+在 GitLab Pipeline 页面手动启动：
+
+```text
+ios_test_adhoc_testflight_public
+```
+
+普通任务 `ios_test_adhoc_testflight` 不会自动加入外部测试分组，避免误将每个测试包发布给外部用户。
+
+### 4.5 Ad Hoc 与 TestFlight 的选择
+
+- 需要快速发给已登记设备安装、验证当前开发功能并上传 FIR：使用 `bundle exec fastlane ios netenv:test`。
+- 只生成 Ad Hoc 包、不上传 FIR：使用 `bundle exec fastlane ios netenv:test upload_fir:false`。
+- 需要沿用 Ad Hoc 签名并在构建后上传 TestFlight：使用 `bundle exec fastlane ios netenv:test upload_testflight:true`。
+- 需要构建 Store 包并由 CI 上传 TestFlight：使用 `ios_store_testflight`；本地命令 `bundle exec fastlane ios_store netenv:prd` 只生成 IPA。
+- `ios` lane 追加 `upload_testflight:true` 后仍使用当前 Ad Hoc 导出配置；`ios_store` 使用 App Store 导出配置和 `Release-Store`。
+- 同一个 `netenv:test` 只控制 Flutter 连接的后台环境，不代表分发渠道是“测试包”或“正式包”。分发渠道由 lane、签名和导出配置决定。
+
+产物位于：
+
+```text
+build/ios/ipa/*.ipa
+```
+
+### 4.6 指定网络环境、版本号或 Release 配置
+
+```bash
+# 预发布环境
+bundle exec fastlane ios netenv:pre
+
+# Release 配置
+bundle exec fastlane ios netenv:test build_config:Release
+
+# 指定展示版本和构建号
+bundle exec fastlane ios netenv:test build_name:1.10.1 build_number:1791871506
+
+```
+
+`netenv` 会转换为 Flutter 的 `--dart-define=MSXEnv=...`。Ad Hoc 内部分发包固定开启 DevTool；正式 App Store 导出包固定关闭。iOS 最低支持版本当前为 iOS 15，若修改原生工程配置，需同步验证 TestFlight/Ad Hoc 安装。
+
+### 4.7 iOS 常见问题
+
+- `No signing certificate "iOS Distribution" found`：本机没有有效的 Apple Distribution 证书，或证书链不完整。
+- `Provisioning profile ... doesn't match`：Bundle ID、Team ID、证书或描述文件不匹配。
+- `CocoaPods is installed but broken`：Ruby 与 CocoaPods 安装环境不一致，使用 `bundle exec pod --version` 和 `bundle install` 修复。
+- `Runner couldn't be removed because you don't have permission`：检查工程目录、`ios/Pods`、DerivedData 的文件属主和权限，避免用 root 运行 Xcode/Fastlane。
+- `invalid signature`：先确认签名证书有效，再执行 `fvm flutter clean`、`cd ios && pod install` 后重新归档；不要只清理 Flutter 缓存。
+
+## 5. Android 打包
+
+### 5.1 构建类型和 flavor
+
+当前 Android 支持以下 flavor：
+
+| 网络环境 | 默认 flavor | 说明 |
+|---|---|---|
+| `develop` / `test` / `pre` | `JuTest` | 测试包配置，包名 `com.aiden`；环境由 `MSXEnv` 区分 |
+| `prd` Store Release | `JuProGp` | Google Play AAB；当前正式渠道临时沿用测试包名 `com.aiden` |
+| `prd` 显式 `distribution:internal` | `JuPro` | 内部分发 APK；当前包名同为 `com.aiden` |
+
+支持的 `build_type`：
+
+- `debug`：调试包，可调试，构建较快。
+- `internal`：内部功能测试包，使用 Release 签名但关闭 R8 混淆和资源压缩，适合测试分发。
+- `release`：Store 强制启用 R8 和资源压缩；内部 Release 的 CI 构建默认关闭，可用 `optimize:true` 开启。本地内部 Release 保留原有 R8 默认开启行为。
+
+### 5.2 内部功能测试 APK（推荐）
+
+```bash
+bundle exec fastlane android netenv:test build_type:internal
+```
+
+Android 默认开启 `split_per_abi:true`，只生成 arm64-v8a；需要上传 FIR 时显式增加 `upload_fir:true`。本地 macOS 打包成功后会自动打开 APK 所在目录。
+
+Android 非正式商店包启用 DevTool 网络代理并信任用户安装的 CA，可使用 Charles 抓包；正式 `prd` Release 商店包始终关闭该能力。
+
+产物通常位于：
+
+```text
+build/app/outputs/apk/JuTest/internal/*.apk
+```
+
+该类型用于内部测试，启动和运行行为接近 Release，但关闭代码混淆，可明显减少构建等待时间。它不等同于正式发布包，不能替代 `release` 包进行上线前最终验证。
+
+### 5.3 Debug 和 Release APK
+
+```bash
+# 测试 flavor Debug 包
+bundle exec fastlane android netenv:test build_type:debug
+
+# 测试 flavor Release 包
+bundle exec fastlane android netenv:test build_type:release
+
+# 正式 flavor 的内部分发 Release APK
+bundle exec fastlane android netenv:prd build_type:release distribution:internal
+```
+
+也可以显式指定 flavor：
+
+```bash
+bundle exec fastlane android \
+  netenv:test \
+  flavor:JuTest \
+  build_type:internal \
+  build_name:1.10.1 \
+  build_number:1791871506
+```
+
+Release 产物位于：
+
+```text
+build/app/outputs/flutter-apk/*JuTest*release*.apk
+```
+
+Debug 产物位于：
+
+```text
+build/app/outputs/flutter-apk/*JuTest*debug*.apk
+```
+
+### Google Play Store AAB 与符号归档
+
+```bash
+bundle exec fastlane android_store netenv:prd
+# 等价入口
+bundle exec fastlane android netenv:prd distribution:store
+```
+
+Store 只接受 `prd` 环境与 `release` 构建，默认选择 `JuProGp`，也允许显式指定 `JuPro`。`optimize:false` 不能关闭 Store 优化：Fastlane 强制设置 `CI_ANDROID_OPTIMIZE=true`，Release 在本地和 CI 都启用代码压缩与资源压缩。`split_per_abi` 不应用于 AAB；本次仍只构建 arm64-v8a，未扩展已有设备架构支持范围。
+
+Dart 使用 Flutter 官方的 `--obfuscate --split-debug-info=...` 组合；只对 Store 开启。Java/Kotlin 使用 R8，原生符号配置为 `SYMBOL_TABLE`，可提取的原生符号由 Android Gradle Plugin 放入 AAB；已经剥离的第三方预编译库无法补回符号。Dart 混淆只重命名符号，不能保护客户端中的秘密或加密资源。
+
+每次构建保留独立目录，重复构建同一版本号也不会覆盖：
+
+```text
+artifacts/android-store/<flavor>/<构建号及唯一后缀>/
+  *.aab
+  dart/app.android-arm64.symbols
+  r8/mapping.txt
+  build-info.json
+```
+
+`build-info.json` 记录 versionCode、flavor、架构、优化设置和 AAB 的 SHA-256。缺失 AAB、Dart SYMBOLS 或 R8 mapping 时会报告失败。仅清理目标 flavor 的旧 AAB 和旧 mapping，防止失败后拿到陈旧产物。整个归档目录应备份到团队受控的发布产物存储；此目录已被 Git 忽略，不要只保存 AAB。手工加入 CI 时应将整个目录作为受控 artifact 保留，不能只依赖 Runner 本地磁盘。
+
+AAB 不能直接安装或上传 FIR；本地安装验证继续使用 `distribution:internal` 的 APK，商店分发验证通过 Play Console 的测试轨道进行。当前没有自动上传 Google Play；已有 Play 应用必须使用原包名及匹配的上传密钥。当前临时包名 `com.aiden` 是否能用于目标 Play 应用，需要在发布前确认。
+
+还原 Dart 栈示例：
+
+```bash
+fvm flutter symbolize -i crash.txt -d artifacts/android-store/<flavor>/<构建目录>/dart/app.android-arm64.symbols
+```
+
+Dart SYMBOLS 与 R8 mapping 作用不同，不可相互替代。Crashlytics 的 Dart 符号上传需使用对应 Firebase App 配置另行处理；本次只归档，不自动上传符号或修改现有 Crashlytics 上传开关。
+
+依据：[Google Play AAB 要求](https://developer.android.com/guide/app-bundle)、[Flutter Dart 混淆与符号](https://docs.flutter.dev/deployment/obfuscate)、[Android 原生调试符号](https://developer.android.com/build/include-native-symbols)。
+
+本次验证：`fvm flutter test test/tool/android_store_build_test.dart test/tool/ci_android_environment_test.dart test/tool/build_devtool_config_test.dart` 共 39 项通过；覆盖 Store 强制优化及 Dart 参数、AAB 与符号归档、缺失文件失败、FIR 参数拒绝、内部 APK 与网络环境回归。Dart 分析、Ruby 语法和差异空白检查通过。测试使用替身和临时文件，尚未执行真实 Gradle AAB 构建或 Google Play 上传。
+
+### 5.4 Android 签名和配置注意事项
+
+项目当前使用 `android/keystore/msx.jks` 及对应 release 签名配置。签名密码不得写入文档、日志或提交记录；团队应通过安全渠道获取，并确保 CI 使用同一份 keystore。
+
+本地正式签名凭据保存在被 Git 忽略的 `android/key.properties`（权限应为 `600`），可从 `android/key.properties.example` 复制后通过安全渠道填写。`JuTest` 和 `JuTestGp` 测试 flavor 使用 Android 默认 debug 证书；`JuPro` 和 `JuProGp` 正式 flavor 使用 `android/keystore/msx.jks`（别名 `MSXCoin`）。
+
+CI 可通过以下环境变量覆盖本机配置，密码由 CI Secret 注入，禁止写入命令、日志和仓库：
+
+| 环境变量 | 用途 |
+| --- | --- |
+| `MSX_ANDROID_KEYSTORE_PATH` | 相对 `android/` 的签名文件路径，默认 `keystore/msx.jks` |
+| `MSX_ANDROID_KEY_ALIAS` | 密钥别名，默认 `MSXCoin` |
+| `MSX_ANDROID_STORE_PASSWORD` | 正式 flavor 使用的 keystore 密码，必须提供 |
+| `MSX_ANDROID_KEY_PASSWORD` | 正式 flavor 使用的私钥条目密码，必须提供 |
+
+CI 构建 `JuTest` / `JuTestGp` 测试包无需配置以上正式签名密码；构建 `JuPro` / `JuProGp` 正式 flavor 时，缺少配置会由 Gradle 明确报出缺失字段，不再使用源码中的明文密码。
+
+
+构建前确认 JDK：
+
+```bash
+java -version
+cd android
+./gradlew --version
+cd ..
+```
+
+如果 Gradle 首次构建时间较长，通常是下载 Gradle、Android SDK、NDK 或 Maven 依赖。依赖缓存完成后，`internal` 和后续构建会明显缩短。
+
+## 6. 上传说明
+
+iOS `ios` lane 未指定 `upload_testflight:true` 时默认上传 FIR；Android 需要显式传入 `upload_fir:true` 才上传 FIR。S3 上传仍需要显式传入：
+
+```bash
+bundle exec fastlane ios netenv:test upload_s3:true
+bundle exec fastlane android netenv:test build_type:internal upload_s3:true
+```
+
+需要分发时使用 S3 上传或直接使用本地构建产物。
+
+## 7. 打包前检查清单
+
+- [ ] 当前目录是项目根目录。
+- [ ] `fvm flutter --version` 为 3.38.10。
+- [ ] `bundle exec fastlane --version` 可正常执行。
+- [ ] 已执行 `fvm flutter pub get`。
+- [ ] iOS 已执行 CocoaPods 安装，且证书/描述文件有效。
+- [ ] Android 使用 JDK 17，keystore 可用。
+- [ ] 已确认 `netenv`、flavor 和 build type。
+- [ ] 已确认版本号和 build number 不与已发布版本冲突。
+- [ ] 内部测试使用 `internal`，正式发布使用 `release`。
+- [ ] 未在命令行、日志或提交中暴露密钥。
+
+## 8. 提交问题排查
+
+若提交代码时 Husky 阻止提交，先执行：
+
+```bash
+fvm dart format <本次修改的 Dart 文件>
+fvm dart analyze <本次修改的 Dart 文件>
+```
+
+项目 pre-commit 会自动格式化并分析暂存的 Dart 文件。warning/info 会提示但不会阻止提交，真正的 analyzer error 或命令执行异常会阻止提交。

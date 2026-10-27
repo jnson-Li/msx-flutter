@@ -1,4 +1,7 @@
 //项目统一配置
+// Default local/Android Studio builds use Unix epoch seconds; Fastlane may override it via Gradle.
+def localAndroidVersionCode = (System.currentTimeMillis() / 1000L).toInteger()
+
 ext {
 
     android = [
@@ -7,19 +10,17 @@ ext {
             buildToolsVersion   : '36.1.0',
             minSdkVersion       : 24,
             targetSdkVersion    : 36,
-            versionCode         : 10002,
-            versionName         : '1.0.2',
+            versionCode         : localAndroidVersionCode,
+            versionName         : '1.10.1',
             sourceCompattibility: 17,
             targetCompattibility: 17,
             jvmTarget           : '17',
-            applicationId       : "com.app.mxcm",
+            applicationId       : "com.app.msx",
             testAppId           : "com.aiden",
-            app_name         : "MSX"
+            app_name         : "MSX Pro"
     ]
 
     pushConfigDebug = [//包名是com.aiden
-                       JPUSH_APPKEY  : "fe7b93f6b3a0a27c4b0f6aa8", //JPush 上注册的包名对应的 Appkey.
-                       JPUSH_CHANNEL : "developer-default", //暂时填写默认值即可.
                        //若不集成厂商通道，可直接跳过以下配置
                        MEIZU_APPKEY  : "0b22be58e23848388232338017fd3bec",
                        MEIZU_APPID   : "155291",
@@ -33,8 +34,6 @@ ext {
                        HONOR_APPID   : "104494174",
     ]
     pushConfigRelease = [
-            JPUSH_APPKEY  : "385d30990f863412adbc6694", //JPush 上注册的包名对应的 Appkey.
-            JPUSH_CHANNEL : "developer-default", //暂时填写默认值即可.
             //若不集成厂商通道，可直接跳过以下配置
             MEIZU_APPKEY  : "9f593fc798124551b840f097f1490c8f",
             MEIZU_APPID   : "155262",
@@ -47,27 +46,12 @@ ext {
             VIVO_APPID    : "105882445",
             HONOR_APPID   : "104492799",
     ]
-//    googleConfigRelease = [
-//            JPUSH_APPKEY  : "175a85987de7143c24b09951", //JPush 上注册的包名对应的 Appkey.
-//            JPUSH_CHANNEL : "developer-default", //暂时填写默认值即可.
-//            //若不集成厂商通道，可直接跳过以下配置
-//            MEIZU_APPKEY  : "aa5f92ef3b0d462697397e41aa7d033d",
-//            MEIZU_APPID   : "155523",
-//            XIAOMI_APPID  : "2882303761520417495",
-//            XIAOMI_APPKEY : "5492041756495",
-//            OPPO_APPKEY   : "9d6afc9e578a4a46b466f15a2991047c",
-//            OPPO_APPID    : "33363295",
-//            OPPO_APPSECRET: "b09161042ed54a669d85a1f693ff14b5",
-//            VIVO_APPKEY   : "971226c2ab5695ff8b3e01757fc3a360",
-//            VIVO_APPID    : "105908499",
-//            HONOR_APPID   : "104501782",
-//    ]
 
     googleSdkVerion = [
             navigationVersion : "2.4.1",
             appcompatVersion  : "1.6.1",
             lifecycleVersion  : "2.5.1",
-            credentialsVersion: "1.0.0-alpha02",
+            credentialsVersion: "1.3.0",
     ]
 
     // Support Libraries
@@ -177,17 +161,9 @@ ext {
 
             /*eventbus*/
             eventbus               : 'org.greenrobot:eventbus:3.3.1',
-            /*极光*/
-            jpush                  : 'cn.jiguang.sdk:jpush:5.5.3',
+            /*厂商基础 SDK*/
             /*华为push*/
             hw_psuh                : 'com.huawei.hms:push:6.12.0.300',
-            hw_psuh_plugin         : 'cn.jiguang.sdk.plugin:huawei:5.5.3',
-            fb_psuh                : 'com.google.firebase:firebase-messaging:23.2.0',
-            fcm_plugin             : 'cn.jiguang.sdk.plugin:fcm:5.5.3',
-            mz_push                : 'cn.jiguang.sdk.plugin:meizu:5.5.3',
-            vivo_push              : 'cn.jiguang.sdk.plugin:vivo:5.5.3.a',
-            oppo_push              : 'cn.jiguang.sdk.plugin:oppo:5.5.3',
-            xm_push                : 'cn.jiguang.sdk.plugin:xiaomi:5.5.3',
             /*zxing*/
 
 //            DSBridge               : 'com.github.wendux:dsbridge-android:3.0.0',

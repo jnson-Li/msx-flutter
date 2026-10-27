@@ -16,7 +16,11 @@ import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
 
-/// 合约持仓修改止盈止损弹出框
+/// 旧版持仓止盈止损更新弹窗实现。
+///
+/// 当前仓库未发现 showPositionUpdateTpslDialog 的调用点。主持仓列表使用
+/// showPositionTpslSettingDialog，止盈止损/当前委托列表使用 showTpslSettingDialog；
+/// 本文件保留期间不要把它误认为上述入口的实现。若恢复调用，应重新核对数量同步与提交状态。
 void showPositionUpdateTpslDialog({
   required BuildContext context,
   required MSXKlineMarketType coinType,
@@ -574,7 +578,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
           .font12()
           .medium()
           .copyWith(color: context.cvColors().textFirst, height: 1.333);
-      String singleShowName = _symbolM.singleShowName(context);
+      String singleOnlyName = _symbolM.singleOnlyName(context);
       MSXLongShortDirection longshortType = widget.positionM.positionSide == "LONG"
           ? MSXLongShortDirection.LONG
           : MSXLongShortDirection.SHORT;
@@ -586,7 +590,8 @@ class MSX_FuturesStopPLSettingsPositionDialogState
             /// 持仓里面的，设置止盈止损
             MSXJCFuturesSymbolNameWidget(
               coinType: _coinType,
-              singleShowName: singleShowName,
+              singleShowName: singleOnlyName,
+              futureType: _symbolM.futureType(context),
               direction: longshortType,
               leverTypeText: leverTypeText,
               isClose: true,

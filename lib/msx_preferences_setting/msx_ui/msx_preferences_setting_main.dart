@@ -22,6 +22,7 @@ import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_biz/msx_settings/msx_index.dart';
+import 'package:msx/msx_upgrade/msx_app_theme_utils.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -30,7 +31,11 @@ import 'package:msx/msx_untils/msx_deep_link_util.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_futures_input_view.dart';
 import 'package:msx/msx_preferences_setting/msx_ui/msx_currency_set_page.dart';
+import 'package:msx/msx_preferences_setting/msx_ui/msx_diagnostic_log_confirmation.dart';
 import 'package:msx/msx_preferences_setting/msx_ui/msx_lan_change_page.dart';
+
+const bool _isStorePackage =
+    String.fromEnvironment('MSX_PACKAGE_PURPOSE', defaultValue: '') == 'store';
 
 class MSXPreferencesSettingMain extends ConsumerStatefulWidget {
   const MSXPreferencesSettingMain({Key? key}) : super(key: key);
@@ -40,10 +45,9 @@ class MSXPreferencesSettingMain extends ConsumerStatefulWidget {
       MSXPreferencesSettingMainState();
 }
 
-class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSettingMain>
+class MSXPreferencesSettingMainState
+    extends ConsumerState<MSXPreferencesSettingMain>
     with LifecycleAware, LifecycleMixin {
-
-
   bool? _isGreenUpRedDown;
 
   String? currentLanKeyValue;
@@ -54,21 +58,23 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
 
   MSXNetworkLine _currentLine = MSXLineSwitchManager().currentLine;
 
-  var currentTheme = MSXAppInfoManager().appInfo?.themeMode;
+  String? currentTheme;
 
   final _webRouterController = TextEditingController();
 
-  var showLan  = "English";
+  var showLan = "English";
 
   @override
   void initState() {
     super.initState();
     setMethodCallHandler(context);
-    MSXLocalizationUtils().getCurrentLan().then((value){
-      if(value == "cn"){
+    // 从本地存储读取用户偏好，而不是从 appInfo 读取实际生效主题。
+    _loadCurrentTheme();
+    MSXLocalizationUtils().getCurrentLan().then((value) {
+      if (value == "cn") {
         currentLanKeyValue = "zh_CN";
         showLan = lanKeyShowContent();
-      }else{
+      } else {
         setState(() {
           currentLanKeyValue = value;
           showLan = lanKeyShowContent();
@@ -83,6 +89,28 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
     });
   }
 
+  Future<void> _loadCurrentTheme() async {
+    final theme = await MSXAppThemeUtils().getAppTheme();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      currentTheme = theme;
+    });
+  }
+
+  // 获取主题模式的显示文本
+  String _getThemeDisplayText(BuildContext context) {
+    if (currentTheme == 'light') {
+      return context.l10n().user_center_day_mode;
+    } else if (currentTheme == 'dark') {
+      return context.l10n().user_center_night_mode;
+    } else if (currentTheme == 'system') {
+      return context.l10n().user_center_system_mode;
+    }
+    return context.l10n().user_center_day_mode;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -91,11 +119,8 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 16, top: 12, bottom: 4),
-              child: Text(context.l10n().general_settings,
-                  style: context.cvColors().textThird.s12W400),
-            ),
+            _buidlSectionTitle(context.l10n().general_settings),
+
             _buildItem(context,
                 leftTitle: context.l10n().mine_language,
                 rightText: showLan, onTap: () {
@@ -126,12 +151,10 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
             }),
             _buildItem(context,
                 leftTitle: context.l10n().user_center_theme_mode,
-                rightText: currentTheme == 'light'
-                    ? context.l10n().user_center_day_mode
-                    : context.l10n().user_center_night_mode, onTap: () {
+                rightText: _getThemeDisplayText(context), onTap: () {
               context.push(MSXSettingsRouters.themeModelPath).then((value) {
-                currentTheme =
-                    currentTheme = MSXAppInfoManager().appInfo?.themeMode;
+                // 从本地存储重新加载用户的主题选择
+                _loadCurrentTheme();
               });
             }),
             Visibility(
@@ -149,23 +172,25 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
                 rightText: MSXTimeZoneSettingController.getTimeZoneString(
                     context, timeZoneSettingController.timezoneInHour),
                 onTap: () {
-              context.push(MSXRouterManifest.klineTimeZoneSetting).then((value) {
+              context
+                  .push(MSXRouterManifest.klineTimeZoneSetting)
+                  .then((value) {
                 setState(() {});
               });
             }),
             MSXCommonDividerLine(
-                color: context.cvColors().borderSubtle, lineHeight: 0.5).marginSymmetric(horizontal: MSXUIConstants.px_16),
-            Padding(
-              padding: const EdgeInsets.only(left: 16, top: 20, bottom: 4),
-              child: Text(context.l10n().network_settings,
-                  style: context.cvColors().textThird.s12W400),
-            ),
+                    color: context.cvColors().borderSubtle, lineHeight: 0.5)
+                .marginSymmetric(horizontal: MSXUIConstants.px_16),
+
+            _buidlSectionTitle(context.l10n().network_settings),
+
             _buildItem(context,
                 leftTitle: context.l10n().center_clean_stash,
                 rightText: '${_cacheSize.toDecimalString()} MB', onTap: () {
               showBasicDialog(
                 context: context,
                 title: context.l10n().confirm_clear_title,
+                showIconWidget: true,
                 content: context.l10n().confirm_clear_content,
                 negativeText: context.l10n().cancel,
                 positiveText: context.l10n().jc_sure,
@@ -187,24 +212,24 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
                 rightText: _currentLine.name, onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => MSXLineSwitchPage()),
+                MaterialPageRoute(builder: (context) => const MSXLineSwitchPage()),
               );
             }),
             MSXCommonDividerLine(
-                color: context.cvColors().borderSubtle, lineHeight: 0.5).marginSymmetric(horizontal: MSXUIConstants.px_16),
-            Padding(
-              padding: const EdgeInsets.only(left: 16, top: 20, bottom: 4),
-              child: Text(context.l10n().jc_other,
-                  style: context.cvColors().textThird.s12W400),
-            ),
+                    color: context.cvColors().borderSubtle, lineHeight: 0.5)
+                .marginSymmetric(horizontal: MSXUIConstants.px_16),
+
+            _buidlSectionTitle(context.l10n().jc_other),
+            
             _buildItem(context, leftTitle: context.l10n().about_us, onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                    builder: (context) => const MSXAboutJCPage()),
+                MaterialPageRoute(builder: (context) => const MSXAboutJCPage()),
               );
             }),
-            _buildItem(context, leftTitle: context.l10n().evaluation_and_suggestions, onTap: () {
+            _buildItem(context,
+                leftTitle: context.l10n().evaluation_and_suggestions,
+                onTap: () {
               /// 评价框
               if (MSXUserInfoManager().isLogin()) {
                 showAppFeedbackBottomSheet(context);
@@ -212,22 +237,12 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
                 pushToLogin();
               }
             }),
-            // if (MSXUserInfoManager().isLogin())
-            //   _buildItem(context, leftTitle: context.l10n().send_log_feedback, onTap: () {
-            //     EasyThrottle.throttle(
-            //         'app-send-log', const Duration(milliseconds: 1000), () {
-            //       showBasicDialog(
-            //         context: context,
-            //         title: context.l10n().hint,
-            //         content: context.l10n().send_log_dialog_content,
-            //         negativeText: context.l10n().cancel,
-            //         positiveText: context.l10n().send,
-            //         positiveOnPressed: () {
-            //           _sendLogToServer(context);
-            //         },
-            //       );
-            //     });
-            //   }),
+            if (!_isStorePackage)
+              _buildItem(
+                context,
+                leftTitle: context.l10n().send_diagnostic_logs,
+                onTap: () => _confirmDiagnosticLogUpload(context),
+              ),
             _debugWidget()
           ],
         ),
@@ -243,7 +258,8 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             MSXCommonDividerLine(
-                color: context.cvColors().borderSubtle, lineHeight: 0.5).marginSymmetric(horizontal: MSXUIConstants.px_16),
+                    color: context.cvColors().borderSubtle, lineHeight: 0.5)
+                .marginSymmetric(horizontal: MSXUIConstants.px_16),
             Padding(
               padding: const EdgeInsets.only(left: 16, top: 24, bottom: 4),
               child: Text('工具相关(测试阶段可见)',
@@ -277,7 +293,7 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
                     }
                   });
             }),
-          _buildItem(context, leftTitle: '生成本地日志', onTap: () {
+            _buildItem(context, leftTitle: '生成本地日志', onTap: () {
               EasyThrottle.throttle(
                   'app-send-log', const Duration(milliseconds: 1000), () {
                 showBasicDialog(
@@ -294,6 +310,14 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
             }),
           ],
         ));
+  }
+
+  Widget _buidlSectionTitle(String titleText) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 16, top: 26, bottom: 10, right: 16),
+      child: Text(titleText,
+          style: context.cvColors().textThird.s14W400),
+    );
   }
 
   Widget _buildItem(
@@ -334,11 +358,16 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
           Stack(
             children: [
               rightSvg != null
-                  ? SvgPicture.asset(context.assetNoDark(rightSvg), width: 18, height: 18)
+                  ? SvgPicture.asset(context.assetNoDark(rightSvg),
+                      width: 18, height: 18)
                   : Text(
                       rightText ?? '',
                       textAlign: TextAlign.end,
-                      style: context.cvColors().textSecond.s14W400.copyWith(height: 18/14),
+                      style: context
+                          .cvColors()
+                          .textSecond
+                          .s14W400
+                          .copyWith(height: 18 / 14),
                     ),
               if (isShowUpgradeRed == true) ...[
                 Positioned(
@@ -357,7 +386,8 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
           ),
           const SizedBox(width: 4),
           SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight, noDark: true),
+              context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight,
+                  noDark: true),
               width: MSXUIConstants.px_18,
               height: MSXUIConstants.px_18,
               colorFilter: ColorFilter.mode(
@@ -368,9 +398,9 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
   }
 
   void getUpDownColor() {
-
-
-    final value = MSXMMKVUtil.getString(MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,defaultValue: "")!;
+    final value = MSXMMKVUtil.getString(
+        MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
+        defaultValue: "")!;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         setState(() {
@@ -386,6 +416,8 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
       setState(() {
         _currentLine = MSXLineSwitchManager().currentLine;
       });
+      // 从本地存储重新加载用户的主题选择，确保从主题模式页面返回后显示正确
+      _loadCurrentTheme();
       getUpDownColor();
       _getCacheSize();
     }
@@ -394,12 +426,14 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
   String lanKeyShowContent() {
     var list = MSXLanModel.getAllLan();
     return list.firstWhereOrNull((element) {
-      // 如果 currentLanKeyValue 是 'zh'，则匹配 'zh_CN'
-      // 否则，直接匹配 currentLanKeyValue
-      return (currentLanKeyValue == 'zh' || currentLanKeyValue == "cn") ? element.keyValue == 'zh_CN' : element.keyValue == currentLanKeyValue;
-    })?.content ?? 'English';  // 如果没有找到匹配的项，返回 'English'
+          // 如果 currentLanKeyValue 是 'zh'，则匹配 'zh_CN'
+          // 否则，直接匹配 currentLanKeyValue
+          return (currentLanKeyValue == 'zh' || currentLanKeyValue == "cn")
+              ? element.keyValue == 'zh_CN'
+              : element.keyValue == currentLanKeyValue;
+        })?.content ??
+        'English'; // 如果没有找到匹配的项，返回 'English'
   }
-
 
   void _getCacheSize() {
     getCacheSize().then((value) {
@@ -429,31 +463,45 @@ class MSXPreferencesSettingMainState extends ConsumerState<MSXPreferencesSetting
     Directory cacheDir = await getTemporaryDirectory();
     if (cacheDir.existsSync()) {
       await cacheDir.delete(recursive: true);
-    } else {
-    }
+    } else {}
   }
-  
-  void _sendLogToServer(BuildContext context) { 
+
+  void _sendLogToServer(BuildContext context) {
     String? uid = MSXUserInfoManager().getUserInfo()?.userId?.toString();
     if (uid == null) {
-      XCMToast.error('UID is null');
+      pushToLogin();
       return;
     }
     MSXLoading.show();
     MSXUserBehaviorTracker().uploadLogArchive(
         uid: uid,
-        onSendProgress: (count, total) {
-        },
+        onSendProgress: (count, total) {},
         onCompleted: (success, file) {
           MSXLoading.dismiss();
+          if (!mounted) return;
           if (success) {
             XCMToast.success(context.l10n().send_log_success);
           } else {
             XCMToast.error(context.l10n().send_log_failure);
           }
-          context.popHybrid();
         });
   }
+
+  // 上传前必须让用户知情并确认；取消或关闭弹窗时不触发归档生成和网络请求。
+  void _confirmDiagnosticLogUpload(BuildContext context) {
+    if (MSXUserInfoManager().getUserInfo()?.userId == null) {
+      pushToLogin();
+      return;
+    }
+    EasyThrottle.throttle('app-send-diagnostic-log',
+        const Duration(milliseconds: 1000), () {
+      showDiagnosticLogUploadConfirmation(
+        context: context,
+        onConfirm: () => _sendLogToServer(context),
+      );
+    });
+  }
+
   void _generateLocalLog(BuildContext context) {
     MSXLoading.show();
     MSXUserBehaviorTracker().debugCreateLogArchive().then((value) {

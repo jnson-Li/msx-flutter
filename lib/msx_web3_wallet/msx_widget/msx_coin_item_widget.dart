@@ -1,16 +1,10 @@
-import 'package:msx/msx_web3_wallet/msx_controller/msx_recever_send_crypto_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_web3_common_token_and_chain_icon_widget.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_token/token_entity.dart';
-import 'package:msx/msx_web3_wallet/msx_dialog/msx_crypto_detail_dialog.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
-import 'package:msx/msx_web3_wallet/msx_model/web3_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_new_home_entity.dart';
-import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
 
 class MSXCoinItemWidget extends StatelessWidget {
   const MSXCoinItemWidget(
@@ -69,7 +63,7 @@ class MSXCoinItemWidget extends StatelessWidget {
                               style: context.font12().copyWith(
                                   color: context.cvColors().textThird,
                                   fontWeight: FontWeight.w400)),
-                          WidgetSpan(
+                          const WidgetSpan(
                             child: SizedBox(
                               width: 2,
                             ),

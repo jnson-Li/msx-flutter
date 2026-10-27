@@ -113,7 +113,7 @@ class MSXLaunchpadMyExceedWidgetState extends State<MSXLaunchpadMyExceedWidget>
                 },
               ),
             ),
-            SizedBox(width: 16),
+            const SizedBox(width: 16),
             Expanded(
               child: MSXRoundedButton(
                 context.l10n().continue_purchase,

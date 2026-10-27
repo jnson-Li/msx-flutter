@@ -1,10 +1,8 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 
-import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_spot_trade/msx_event_trading/msx_controller/msx_event_trading_controller.dart';
 
 ///现货交易底部当前委托，资产

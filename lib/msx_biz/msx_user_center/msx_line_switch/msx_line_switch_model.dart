@@ -1,3 +1,20 @@
+/// 线路里的 WebSocket 地址只取 scheme + host。
+/// 开发环境远程配置会把 `/market` 写进 spotWs / futureWs，
+/// 客户端再拼 `/public` 或 `/market` 后会变成不存在的路径，握手 404，行情停在 HTTP 快照。
+String wsOrigin(String? raw) {
+  if (raw == null || raw.trim().isEmpty) {
+    return '';
+  }
+  final value = raw.trim();
+  final withScheme = value.startsWith('ws') ? value : 'wss://$value';
+  final uri = Uri.tryParse(withScheme);
+  if (uri == null || uri.host.isEmpty) {
+    return withScheme;
+  }
+  final port = uri.hasPort ? ':${uri.port}' : '';
+  return '${uri.scheme}://${uri.host}$port';
+}
+
 class MSXNetworkLine {
   String? name;
   String? mainHost;
@@ -12,10 +29,11 @@ class MSXNetworkLine {
 
   String get appBaseUrl => mainHost?.startsWith('http') == true ? (mainHost ?? '') : 'https://$mainHost';
   String get appHost => appBaseUrl.replaceFirst('http://', '').replaceFirst('https://', '');
-  String get spotWssUrl => spotWs?.startsWith('ws') == true ? (spotWs ?? '') : 'wss://$spotWs';
+  // 现货、合约客户端会自行拼接 /public、/market 等频道路径，这里只保留源站。
+  String get spotWssUrl => wsOrigin(spotWs);
   String get chainWssUrl => onChainWs?.startsWith('ws') == true ? (onChainWs ?? '') : 'wss://$onChainWs';
   String get stocksWssUrl => stocksWs?.startsWith('ws') == true ? (stocksWs ?? '') : 'wss://$stocksWs';
-  String get futureWsUrl => futureWs?.startsWith('ws') == true ? (futureWs ?? '') : 'wss://$futureWs';
+  String get futureWsUrl => wsOrigin(futureWs);
   String get webBaseUrl => h5BaseUrl?.startsWith('http') == true ? (h5BaseUrl ?? '') : 'https://$h5BaseUrl';
   String get webHost => webBaseUrl.replaceFirst('http://', '').replaceFirst('https://', '');
 

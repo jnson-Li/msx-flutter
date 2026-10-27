@@ -1,25 +1,17 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:go_router/go_router.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:msx/msx_invitation/msx_invitation_provider.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_setting/msx_change_recommend_dialog.dart';
-import 'package:msx/msx_invitation/msx_widget/msx_main/msx_invitation_code_dialog.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 ///更改推荐设置的组件
@@ -96,7 +88,7 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
           const SizedBox(height: 20),
           Container(
             decoration: BoxDecoration(
-              color: context.cvColors().bgThird,
+              color: context.cvColors().bgSecond,
               borderRadius: const BorderRadius.all(Radius.circular(12)),
             ),
             child: Column(
@@ -118,7 +110,7 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
                         _buildNormalCommissionSection(context),
                       ],
                       const SizedBox(height: 16),
-                      MSXCommonDividerLine(),
+                      const MSXCommonDividerLine(),
                       const SizedBox(height: 12),
                       _buildMiddleMainRow(context, context.l10n().referral_code, widget.profileInfo?.inviteCode ?? ""),
                       _buildMiddleMainRow(
@@ -139,48 +131,32 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
                         child: Row(
                           children: [
                             Expanded(
-                                child: MSXCommonButton(
+                                child: MSXRoundedButton(
                                 context.l10n().invitation_friend,
-                                onTap: () {
+                                borderRadius: 24,
+                                onPressed: () {
                                   showJcAppShareWidget(context);
                                 },
-                              // child: Container(
-                              //   height: 48.0,
-                              //   alignment: Alignment.center,
-                              //   padding: const EdgeInsets.symmetric(horizontal: 16),
-                              //   decoration: BoxDecoration(
-                              //       borderRadius: BorderRadius.circular(24), color: context.cvColors().main),
-                              //   child: AutoSizeText(
-                              //     context.l10n().invitation_friend,
-                              //     maxLines: 1,
-                              //     textAlign: TextAlign.center,
-                              //     overflow: TextOverflow.ellipsis,
-                              //     softWrap: true,
-                              //     style: TextStyle(
-                              //         fontSize: 16,
-                              //         color: context.cvColors().textWhite,
-                              //         fontWeight: MSXUIConstants.fontWeight600),
-                              //   ),
-                              // ),
                             )),
                             const SizedBox(width: 10),
                             InkWell(
                                 onTap: () {
-                                  // myVCode(context, _inviteText().data);
                                   showJcAppShareWidget(context,code: _inviteText().data);
                                 },
                                 child: Container(
                                   height: 48,
                                   width: 48,
-                                  padding: EdgeInsets.all(MSXUIConstants.px_12),
+                                  padding: const EdgeInsets.all(MSXUIConstants.px_12),
                                   decoration: BoxDecoration(
-                                      color: context.cvColors().bgIconBgBlack,
+                                      // color: context.cvColors().bgIconBgBlack,
+                                      border: Border.all(color: context.cvColors().borderSubtle, width: 0.5),
                                       borderRadius: const BorderRadius.all(Radius.circular(24))),
                                   child: SvgPicture.asset(
-                                    isDark
-                                        ? MsximageAsset.assetSvgMsxInvitationLittleVcodeDark
-                                        : MsximageAsset.assetSvgMsxInvitationLittleVcode,
-                                    height: 24,
+                                    context.asset(MsximageAsset.assetSvgMsxInvitationLittleVcode,noDark: true),
+                                    width: 20,
+                                    height: 20,
+                                    colorFilter: ColorFilter.mode(
+                                    context.cvColors().textFirst, BlendMode.srcIn)
                                   ),
                                 )),
                           ],
@@ -195,7 +171,7 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
                   },
                   child: Container(
                     height: 48.0,
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                         borderRadius:
                             BorderRadius.only(bottomLeft: Radius.circular(16), bottomRight: Radius.circular(16))),
                     child: Padding(

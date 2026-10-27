@@ -1,39 +1,43 @@
-import 'package:auto_size_text/auto_size_text.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_company_name.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_controller/msx_spot_quota_list_controller.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
+import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 import 'package:intl/intl.dart';
 
 /// 现货行情item
 class MSXSpotQuotaItem extends StatefulWidget {
   final MSXSpotQuotaListModel bean;
   final int index;
-  final MSXSpotQuotaListController controller;
+
+  /// 现货列表用来标记长按高亮。RWA 现货复用本行时不传，长按不做收藏。
+  final MSXSpotQuotaListController? controller;
   final String? convertCoinUnit;
   final Function(LongPressStartDetails) onLongPress;
   final VoidCallback onTap;
+
+  /// 长按收藏气泡打开期间保持 cellClick，和现货列表的按下态一致。
+  final bool highlighted;
 
   const MSXSpotQuotaItem({
     super.key,
     required this.bean,
     required this.index,
-    required this.controller,
+    this.controller,
     required this.convertCoinUnit,
     required this.onLongPress,
     required this.onTap,
+    this.highlighted = false,
   });
 
   // 静态样式缓存，避免重复创建
   static const EdgeInsets _itemPadding = EdgeInsets.symmetric(horizontal: 16);
-  static const EdgeInsets _iconPadding = EdgeInsets.only(right: 2, top: 1);
-  static const SizedBox _horizontalSpace = SizedBox(width: 28);
+  static const SizedBox _logoSpace = SizedBox(width: 8);
+  static const SizedBox _horizontalSpace = SizedBox(width: 16);
   static const double _maxCurrencyWidth = 160; // 固定最大宽度，避免屏幕计算
-
-  // 涨跌幅按钮的固定样式
-  static const double _buttonWidth = 80;
 
   static bool isShowStateTime = false;
 
@@ -47,8 +51,12 @@ class MSX_JuSpotQuotaItemState extends State<MSXSpotQuotaItem> {
     return GestureDetector(
       onLongPressStart: widget.onLongPress,
       onLongPressEnd: (details) {
+        final pressedController = widget.controller;
+        if (pressedController == null) {
+          return;
+        }
         setState(() {
-          widget.controller.onLongPressedIndex = null;
+          pressedController.onLongPressedIndex = null;
         });
       },
       child: Material(
@@ -56,17 +64,26 @@ class MSX_JuSpotQuotaItemState extends State<MSXSpotQuotaItem> {
         child: InkWell(
           onTap: widget.onTap,
           splashColor: Colors.transparent,
-          highlightColor: context.cvColors().bgSecond,
+          highlightColor: context.cvColors().cellClick,
+          // CryptoCell：高 60、左右 16；logo 24 与文案间距 8，涨跌幅前间距 16
           child: Container(
+            height: 60,
             alignment: Alignment.centerLeft,
             padding: MSXSpotQuotaItem._itemPadding,
-            color: widget.controller.onLongPressedIndex == widget.index
-                ? context.cvColors().bgSecond
+            color: widget.highlighted ||
+                    widget.controller?.onLongPressedIndex == widget.index
+                ? context.cvColors().cellClick
                 : Colors.transparent,
             child: Row(
               children: [
+                MSXQuotaCoinIcon(
+                  logo: widget.bean.logo,
+                  symbol: widget.bean.baseCurrency,
+                ),
+                MSXSpotQuotaItem._logoSpace,
                 Expanded(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Row(
@@ -78,20 +95,8 @@ class MSX_JuSpotQuotaItemState extends State<MSXSpotQuotaItem> {
                         ],
                       ),
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // 自选标记（外层节点，加入轻微上移偏移）
-                          if (widget.bean.isOptional == true)
-                            Padding(
-                              padding: MSXSpotQuotaItem._iconPadding,
-                              child: SvgPicture.asset(
-                                MsximageAsset.assetSvgMsxQuotaFavStarFill,
-                                width: 12,
-                                height: 12,
-                              ),
-                            ),
-                          // 成交量（包含可选星标，采用基线/中线对齐）
                           Expanded(
                             child: _buildVolume(context),
                           ),
@@ -116,23 +121,30 @@ class MSX_JuSpotQuotaItemState extends State<MSXSpotQuotaItem> {
   }
 
   Widget _buildCurrencyName(BuildContext context) {
+    // 币种名 15 Medium，报价 13 Regular，基线间距 2
     return ConstrainedBox(
       constraints: const BoxConstraints(
-        maxWidth: MSXSpotQuotaItem._maxCurrencyWidth, // 使用固定宽度，避免屏幕计算
+        maxWidth: MSXSpotQuotaItem._maxCurrencyWidth,
       ),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-                text: widget.bean.baseCurrencyDisplayName ?? '',
-                style: context.cvColors().textFirst.s16W500),
-            TextSpan(
-                text: ' / ${widget.bean.quoteCurrency?.toUpperCase() ?? ''}',
-                style: context.cvColors().textThird.s12W400),
-          ],
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Flexible(
+            child: Text(
+              widget.bean.baseCurrencyDisplayName ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.cvColors().textFirst.s15W500,
+            ),
+          ),
+          const SizedBox(width: 2),
+          Text(
+            '/${widget.bean.quoteCurrency?.toUpperCase() ?? ''}',
+            style: context.cvColors().textSecond.s13W400,
+          ),
+        ],
       ),
     );
   }
@@ -141,16 +153,22 @@ class MSX_JuSpotQuotaItemState extends State<MSXSpotQuotaItem> {
     return Text(
       widget.bean.close ?? '--',
       maxLines: 1,
-      overflow: TextOverflow.ellipsis, // 添加溢出处理
+      overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.end,
-      style: context.cvColors().textFirst.s16W500,
+      style: context.cvColors().textFirst.s15W500,
     );
   }
 
+  /// 名称下方：RWA 按语言展示公司名，普通现货仍展示标的币种。
   Widget _buildVolume(BuildContext context) {
     return Text(
-      '${widget.bean.vol?.toAbbreviationString(context) ?? '--'} ${widget.bean.quoteCurrency?.toUpperCase()}',
-      style: context.cvColors().textThird.s12W400,
+      msxRwaCompanyLabel(
+        chinese: MSXAppInfoManager().languageIsChinese(),
+        companyNameZh: widget.bean.companyNameZh,
+        companyNameEn: widget.bean.companyNameEn,
+        baseCurrency: widget.bean.baseCurrency,
+      ),
+      style: context.cvColors().textSecond.s12W400,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
@@ -161,14 +179,20 @@ class MSX_JuSpotQuotaItemState extends State<MSXSpotQuotaItem> {
       widget.bean.convert == null
           ? '--'
           : '${widget.convertCoinUnit ?? 'USDT'}${widget.bean.convert}',
-      style: context.cvColors().textThird.s12W400,
+      style: context.cvColors().textSecond.s12W400,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
   }
 
   Widget _buildChangeRateButton(BuildContext context) {
-    return MSXPercentChangeTag(change:widget.bean.cr, isOnline: widget.bean.isOnLine);
+    return MSXPercentChangeTag(
+      change: widget.bean.cr,
+      isOnline: widget.bean.isOnLine,
+      width: 76,
+      height: 28,
+      borderRadius: 6,
+    );
   }
 
   Widget _buildStateTime(BuildContext context) {

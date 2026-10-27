@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:msx/main.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
 import 'package:msx/msx_apis/web_socket/jc_web_socket.dart';
@@ -87,8 +88,8 @@ class StockPublicListener implements Listener {
       String symbol, String interval, int timezone) {}
 
   /// 有限深度
-  void onReceiveDepthData(
-      StockPublicWsManager manager, MSXSpotDepth data, String symbol, int limit) {}
+  void onReceiveDepthData(StockPublicWsManager manager, MSXSpotDepth data,
+      String symbol, int limit) {}
 
   /// ticker
   void didReceiveTickerData(
@@ -114,7 +115,10 @@ class StockPublicWsManager extends WebSocketManager
     return _manager;
   }
 
+  bool get skipWs => Global.channelConfigModel?.appConfig?.hideStock != false;
   StockPublicWsManager._internal() {
+    if (skipWs) return;
+
     MSXHostAppRepository().addObserver(this);
     wsService = JCWebSocket(() {
       return '${MSXLineSwitchManager().stocksWssUrl}/equity/public';
@@ -131,7 +135,11 @@ class StockPublicWsManager extends WebSocketManager
             _parseTradeData(json['data'], topic.args?.first);
             break;
           case StockPublicEvent.kline:
-            _parseKlineData(json['data'], topic.args?.first, topic.args?[1],);
+            _parseKlineData(
+              json['data'],
+              topic.args?.first,
+              topic.args?[1],
+            );
             break;
           case StockPublicEvent.depth:
             _parseDepthData(json['data'], topic.args?.first, topic.args?.last);
@@ -162,7 +170,10 @@ class StockPublicWsManager extends WebSocketManager
   }
 
   void _parseKlineData(
-      Map<String, dynamic> data, String symbol, String interval,) {
+    Map<String, dynamic> data,
+    String symbol,
+    String interval,
+  ) {
     final model = MSXSpotKline.fromWsJson(data);
     for (var element in listeners) {
       if (element is StockPublicListener) {

@@ -1,8 +1,6 @@
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_common/msx_color_ext.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_spot_funds_history/msx_model/msx_spot_funds_model.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_search_box_widget.dart';
 import 'package:go_router/go_router.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -105,7 +103,7 @@ class MSX_ThirdPayFiatListSearch extends State<MSXThirdPayFiatListSearch> {
                ) ,),
              ),
            ),
-            SizedBox(height: 6,),
+            const SizedBox(height: 6,),
             Container(
               height: 36,
               child: MSXSearchBoxWidget(
@@ -148,7 +146,7 @@ class MSX_ThirdPayFiatListSearch extends State<MSXThirdPayFiatListSearch> {
                 },
               ),
             ),
-            SizedBox(height: 12,),
+            const SizedBox(height: 12,),
             Expanded(
                 child:  ListView(
                 children: getFiatList(),

@@ -31,7 +31,7 @@ class MSXSymbolCurrencyChooseSearchWidget extends ConsumerWidget {
         children: [
           Expanded(
             child: Container(
-              margin: EdgeInsets.only(
+              margin: const EdgeInsets.only(
                   left: MSXUIConstants.px_20, right: MSXUIConstants.px_20),
               height: 36,
               alignment: Alignment.center,

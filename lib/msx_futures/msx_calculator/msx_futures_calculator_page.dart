@@ -132,10 +132,10 @@ class MSX_FuturesCalculatorPageState extends State<MSXFuturesCalculatorPage>
         indicator: const MSXJCCustomIndicator(),
         labelColor: context.cvColors().textFirst,
         unselectedLabelColor: context.cvColors().textDisable,
-        labelStyle: context.font14().copyWith(
+        labelStyle: context.font16().copyWith(
               fontWeight: MSXFontWeightXT.w500,
             ),
-        unselectedLabelStyle: context.font14().copyWith(
+        unselectedLabelStyle: context.font16().copyWith(
               fontWeight: MSXFontWeightXT.w500,
             ),
         tabs: _tabs.map((e) => Tab(text: e)).toList(),

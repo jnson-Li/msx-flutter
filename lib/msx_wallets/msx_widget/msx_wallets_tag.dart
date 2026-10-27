@@ -25,7 +25,7 @@ class MSXWalletsTag extends StatelessWidget {
         child: Center(
           child: Text(
             text,
-            style: context.h4().copyWith(color: textColor),
+            style: context.h6().copyWith(color: textColor),
           ),
         ),
       ),

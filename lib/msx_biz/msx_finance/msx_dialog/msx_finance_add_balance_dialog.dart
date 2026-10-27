@@ -137,7 +137,7 @@ class MSX_FinanceAddBalanceDialogState extends State<MSXFinanceAddBalanceDialog>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              padding:  EdgeInsets.all(8),
+              padding:  const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(100),
                 color: context.cvColors().bgSecond

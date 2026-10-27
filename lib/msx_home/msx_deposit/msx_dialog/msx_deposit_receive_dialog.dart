@@ -58,11 +58,11 @@ class MSX_AwardAlertBasicState extends State<MSXAwardAlertBasic> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxHomeDepositAward),width: MSXUIConstants.px_64,height:MSXUIConstants.px_64 ,),
-          SizedBox(height: MSXUIConstants.px_12,),
+          const SizedBox(height: MSXUIConstants.px_12,),
           Text(context.l10n().home_reward_dialog_congratulations ,style: context.cvColors().textFirst.s18W600,),
-          SizedBox(height: MSXUIConstants.px_8,),
+          const SizedBox(height: MSXUIConstants.px_8,),
           _getHighlightText(context.l10n().home_reward_dialog_content,'30 USDT'),
-          SizedBox(height: MSXUIConstants.px_24,),
+          const SizedBox(height: MSXUIConstants.px_24,),
           Container(
             height: MSXUIConstants.px_40,
             alignment: Alignment.center,

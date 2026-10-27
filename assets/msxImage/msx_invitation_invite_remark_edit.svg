@@ -1,8 +1,3 @@
-<svg width="13" height="12" viewBox="0 0 13 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- a6d49518efc3546e80362390abfd317b4b6629168917ea754e6d0cca4940eb01 -->
-
-  <!-- 733078 -->
-
-<path d="M6.5 2H2V10H10V6.5" stroke="#525252" stroke-width="2"/>
-<path d="M11.5 1.5L7 5.5" stroke="#525252" stroke-width="2"/>
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M14.6094 5.66669L7.60938 12.6667H14V14H2V9.38153L10.3438 1.40106L14.6094 5.66669ZM3.33333 9.95119V12.6667H5.72396L10.9557 7.43426L8.46615 5.04104L3.33333 9.95119ZM9.43034 4.11851L11.8984 6.49156L12.724 5.66669L10.3229 3.26565L9.43034 4.11851Z" fill="#0D0E0F"/>
 </svg>

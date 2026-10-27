@@ -220,7 +220,7 @@ class MSX_OnChainSlippageSettingDialogState
                     inputFormatters: [
                       MSXNumberTextInputFormatter(maxValue: '50', decimalDigits: 0),
                     ],
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       isCollapsed: true,
                       border: InputBorder.none,
                       counterText: "",

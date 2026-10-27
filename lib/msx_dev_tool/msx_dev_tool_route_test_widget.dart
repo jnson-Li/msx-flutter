@@ -1,12 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_router/msx_generated_route_navigation.dart';
-import 'package:msx/msx_router/msx_generated_typed_params.dart';
 import 'package:msx/msx_router/msx_route_config_manager.dart';
 import 'package:msx/msx_router/msx_native_route_handler.dart';
-import 'package:go_router/go_router.dart';
 
-import 'package:msx/msx_routers_host.dart';
 
 /// DevTool 路由测试组件
 /// 专门为 DevTool 集成优化的路由测试页面
@@ -178,7 +173,7 @@ class MSX_DevToolRouteTestWidgetState extends State<MSXDevToolRouteTestWidget> {
               child: TextField(
                 controller: _urlController,
                 decoration: InputDecoration(
-                  hintText: 'mxcmappinternal://app.com/finance/launchpool',
+                  hintText: 'msxpro://app.com/finance/launchpool',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -591,4 +586,4 @@ class MSX_DevToolRouteTestWidgetState extends State<MSXDevToolRouteTestWidget> {
       ),
     );
   }
-} 
+}

@@ -217,7 +217,7 @@ class MSXRouteGeneratorScript {
       }
     }
     
-    await File('lib/router/ROUTE_DOCUMENTATION.md').writeAsString(buffer.toString());
+    await File('lib/msx_router/路由清单.md').writeAsString(buffer.toString());
   }
 
 
@@ -488,7 +488,7 @@ class MSXRouteGeneratorScript {
     buffer.writeln('              child: TextField(');
     buffer.writeln('                controller: _urlController,');
     buffer.writeln('                decoration: InputDecoration(');
-    buffer.writeln('                  hintText: \'mxcmappinternal://app.com/finance/launchpool\',');
+    buffer.writeln('                  hintText: \'msxpro://app.com/finance/launchpool\',');
     buffer.writeln('                  border: OutlineInputBorder(');
     buffer.writeln('                    borderRadius: BorderRadius.circular(8),');
     buffer.writeln('                  ),');
@@ -971,4 +971,4 @@ void main(List<String> args) async {
       default:
     }
   }
-} 
+}

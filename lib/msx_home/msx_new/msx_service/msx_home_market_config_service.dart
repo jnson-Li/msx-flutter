@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_fear_greed_view.dart';
 import 'package:get/get.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';

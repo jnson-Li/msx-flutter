@@ -1,7 +1,6 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
-import 'package:lifecycle/lifecycle.dart';
 
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -172,7 +171,7 @@ class MSXSpotQuotaState extends State<MSXSpotQuota>
                   labelStyle:
                   context.font14().copyWith(fontWeight: FontWeight.w500, height: 1),
                   labelPadding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
-                  indicator: MSXJCCustomIndicator(),
+                  indicator: const MSXJCCustomIndicator(),
                   tabs: widget.tabs
                       .map((item) => Padding(
                     padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
@@ -184,10 +183,10 @@ class MSXSpotQuotaState extends State<MSXSpotQuota>
                       .toList(),
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 height: 1,
               ),
-              MSXCommonDividerLine(),
+              const MSXCommonDividerLine(),
               Expanded(
                   child: TabBarView(
                     physics: widget.canScroll
@@ -215,7 +214,7 @@ class MSXSpotQuotaState extends State<MSXSpotQuota>
             child: Column(
               children: [
                 Container(
-                  margin: EdgeInsets.only(left: MSXUIConstants.px_20),
+                  margin: const EdgeInsets.only(left: MSXUIConstants.px_20),
                   width: MediaQuery.of(context).size.width,
                   child: TabBar(
                     dividerHeight: 0,
@@ -223,12 +222,12 @@ class MSXSpotQuotaState extends State<MSXSpotQuota>
                     controller: _tabController,
                     isScrollable: true,
                     indicator: widget.isShowindicator
-                        ? MSXJCCustomIndicator()
-                        : MSXJCCustomIndicator(indHeight: 0, indWidth: 0),
+                        ? const MSXJCCustomIndicator()
+                        : const MSXJCCustomIndicator(indHeight: 0, indWidth: 0),
                     indicatorWeight: 0,
-                    indicatorPadding: EdgeInsets.only(bottom: 1),
+                    indicatorPadding: const EdgeInsets.only(bottom: 1),
                     labelPadding:
-                    EdgeInsets.fromLTRB(0, 0, MSXUIConstants.px_16, 0),
+                    const EdgeInsets.fromLTRB(0, 0, MSXUIConstants.px_16, 0),
                     labelStyle: context.font14().copyWith(
                         fontSize: widget.fontSize,
                         fontWeight: widget.fWeight ??MSXFontWeightXT.w500,
@@ -249,25 +248,25 @@ class MSXSpotQuotaState extends State<MSXSpotQuota>
                 ),
                 Visibility(
                   visible: widget.showSizeBox,
-                  child: SizedBox(
+                  child: const SizedBox(
                     height:0.3,
                   ),
                 ),
-                widget.isShowBottomLine ? Padding(
-                  padding: const EdgeInsets.only(top: 1.0),
+                widget.isShowBottomLine ? const Padding(
+                  padding: EdgeInsets.only(top: 1.0),
                   child: MSXCommonDividerLine(),
                 ) : Container(),
                 Visibility(
                     visible: widget.showSizeBox,
-                    child: SizedBox(
+                    child: const SizedBox(
                       height: MSXUIConstants.px_5,
                     )),
-                SizedBox(
+                const SizedBox(
                   height: 0.3,
                 ),
                 //widget.isShowBottomLine ? MSXCommonDividerLine() : Container(),
                 widget.isShowTabBottomWhite
-                    ? SizedBox(height: MSXUIConstants.px_5)
+                    ? const SizedBox(height: MSXUIConstants.px_5)
                     : Container(),
                 Expanded(
                     child: TabBarView(

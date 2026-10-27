@@ -201,7 +201,7 @@ class MSX_WalletsWithdrawTitle extends State<MSXWalletsWithdrawTitle> {
                     color: context.cvColors().textDisable,
                   ),
                 ))
-                : BoxDecoration(),
+                : const BoxDecoration(),
             child: Text(
               widget.title,
               style: context.font14().copyWith(

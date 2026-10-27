@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:msx/msx_biz/msx_login/msx_service/msx_auth_security_service.dart';
+import 'package:msx/msx_biz/msx_login/msx_service/msx_login_challenge_service.dart';
 
 import 'package:msx/msx_biz/msx_2fa/msx_security_authentication_code_main_page.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_security_authentication_new_page.dart';
@@ -17,7 +19,10 @@ class MSXSecurityAuthenticationMainPage extends StatefulWidget {
       this.puzzleValidateString,
       this.ifCloseLastPage,
       this.withdrawData,
-      this.loginType});
+      this.loginType, this.securityService, this.challengeService, this.passkeySupported});
+  final MSXAuthSecurityService? securityService;
+  final MSXLoginChallengeService? challengeService;
+  final Future<bool> Function()? passkeySupported;
 
   /// 业务类型
   final MSXFaBizType faBizType;
@@ -61,14 +66,16 @@ class MSX_SecurityAuthenticationMainPage
     Map<String, dynamic> jsonMap = {};
     try {
       jsonMap = json.decode(widget.securityResp);
-    } catch (e) {
+    } catch (_) {
+      logger.w('Invalid authentication factor parameters');
     }
     setState(() {
       data = MSXFaAuthItemsModel.fromMap(jsonMap);
     });
 
     /// 安全密钥是否可用
-    passkeysEnable().then((value) {
+    (widget.passkeySupported ?? passkeysEnable)().then((value) {
+      if (!mounted) return;
       setState(() {
         passKeyCanUse = (data.passkeyEnable == true && value);
       });
@@ -77,10 +84,23 @@ class MSX_SecurityAuthenticationMainPage
 
   @override
   Widget build(BuildContext context) {
-    ////data.faType ==1直接跳转到单项验证页面(可切换)
-    return data.faType == 1
+    // 登录/找回只有一个必验项时直接进入验证码页；多项仍按原流程全部验证。
+    // 不改写服务端 faType；单项完成后仍须向服务端换取最终凭证。
+    final authFlow = widget.faBizType == MSXFaBizType.login ||
+        widget.faBizType == MSXFaBizType.forgetPassword ||
+        widget.faBizType == MSXFaBizType.oldUserChangePassword;
+    final singleRequired = authFlow && data.faType == 2 && data.faItems?.length == 1 &&
+        const [MSXValidateItemType.email, MSXValidateItemType.mobile, MSXValidateItemType.ga]
+            .contains(data.faItems!.single.validateItemType);
+    return data.faType == 1 || singleRequired
         ? MSXSecurityAuthenticationCodeMainPage(
+            item: singleRequired ? data.faItems!.single : null,
+            completeSingleFactor: singleRequired,
+            securityService: widget.securityService,
+            challengeService: widget.challengeService,
+            passkeySupported: widget.passkeySupported,
             securityResp: widget.securityResp,
+            puzzleValidateString: widget.puzzleValidateString,
             type: (data.passkeyEnable == true && passKeyCanUse)
                 ? MSXValidateItemType.passKey
                 : null,

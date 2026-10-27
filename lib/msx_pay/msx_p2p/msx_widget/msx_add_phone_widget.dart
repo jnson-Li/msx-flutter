@@ -1,10 +1,7 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_center_input_widget.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_security_center/msx_softnote_textfield_widget.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
-import 'package:go_router/go_router.dart';
 
 /// 添加联系方式弹框
 void showAddPhoneDialog(
@@ -16,7 +13,7 @@ void showAddPhoneDialog(
       context: context,
       barrierColor: context.cvColors().toastBackground,
       backgroundColor: context.cvColors().bgFirst,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
           borderRadius:
               BorderRadius.vertical(top: Radius.circular(MSXUIConstants.px_20))),
       builder: (context) {
@@ -112,7 +109,7 @@ class MSX_AddPhoneDialogState extends State<MSXAddPhoneDialog>
                     title: context.l10n().c2c_please_add_contact_information,
                   ),
                 ),
-                SizedBox(
+                const SizedBox(
                   height: MSXUIConstants.px_20,
                 ),
                 TabBar(
@@ -135,7 +132,7 @@ class MSX_AddPhoneDialogState extends State<MSXAddPhoneDialog>
                     '邮箱',
                   ].map((e) => Tab(text: e)).toList(),
                 ),
-                SizedBox(
+                const SizedBox(
                   height: MSXUIConstants.px_6,
                 ),
                 _buildTextFieldWidget(),

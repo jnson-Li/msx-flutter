@@ -1,25 +1,17 @@
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_controller/msx_safety_auto_invest_controller.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
-import 'package:get/get_rx/src/rx_types/rx_types.dart';
-import 'package:pull_to_refresh/pull_to_refresh.dart';
 
-import 'package:msx/msx_web3_wallet/msx_api/msx_web3_wallet_repository.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_wallet/wallet_entity.dart';
-import 'package:msx/msx_web3_wallet/msx_model/web3_new_home_entity.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_time_utils.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_api/msx_saftey_wallet_spot_repository.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_api/msx_saftey_wallet_web3_repository.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_saftey_wallet_manger.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_model/saftey_wallet_spot_model.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/msx_safety_home_data.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/safety_web3_home_assets_model.dart';
 
 
 enum MSXAccountType{
@@ -282,7 +274,7 @@ class MSXSafetyHomeAssetController extends MSXBaseController{
 
       //ios 貌似connectivityResult有延迟，而且没准，所以在lookup一个
       final result = await InternetAddress.lookup('example.com')
-          .timeout(Duration(seconds: 3));
+          .timeout(const Duration(seconds: 3));
       return result.isNotEmpty && result[0].rawAddress.isNotEmpty;
     } catch (_) {
       return false;

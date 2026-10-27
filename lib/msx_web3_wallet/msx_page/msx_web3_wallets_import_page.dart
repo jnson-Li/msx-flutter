@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_wallet_container_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_web3_module/msx_select_create_wallet_type_dialog.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_web3_module/msx_vault_account_tool.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
@@ -59,7 +58,7 @@ class MSX_Web3WalletsImportPageState extends MSXWalletBaseState<MSXWeb3WalletsIm
       return MSXEditOneButtonWidget(
         btnTxt: context.l10n().import_txt,
         onClickCallback: () async {
-          await Clipboard.setData(ClipboardData(text: ''));
+          await Clipboard.setData(const ClipboardData(text: ''));
           controller.importWallet().then((value) {
             if (value == true) {
               if(MSXVaultAccountTool.ins.isBindPush == true){
@@ -109,7 +108,7 @@ class MSX_Web3WalletsImportPageState extends MSXWalletBaseState<MSXWeb3WalletsIm
               color: context.cvColors().bgInput,
               borderRadius: BorderRadius.circular(8),
             ),
-            padding: EdgeInsets.symmetric(horizontal: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 11),
             child: Platform.isIOS
                 ? _getTextField()
                 : Listener(
@@ -145,14 +144,14 @@ class MSX_Web3WalletsImportPageState extends MSXWalletBaseState<MSXWeb3WalletsIm
       if (controller.showClean.value) {
         return Row(
           children: [
-            Spacer(),
+            const Spacer(),
             InkWell(
               onTap: () async {
                 controller.delete();
               },
               child: Container(
                 padding:
-                    EdgeInsets.only(left: 12, right: 12, top: 5, bottom: 5),
+                    const EdgeInsets.only(left: 12, right: 12, top: 5, bottom: 5),
                 decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(100),
                     border: Border.all(color: context.cvColors().borderStrong)),
@@ -185,13 +184,13 @@ class MSX_Web3WalletsImportPageState extends MSXWalletBaseState<MSXWeb3WalletsIm
 
       return Row(
         children: [
-          Spacer(),
+          const Spacer(),
           InkWell(
             onTap: () async {
               controller.onScan();
             },
             child: Container(
-              padding: EdgeInsets.only(left: 12, right: 12, top: 5, bottom: 5),
+              padding: const EdgeInsets.only(left: 12, right: 12, top: 5, bottom: 5),
               decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(100),
                   border: Border.all(color: context.cvColors().borderStrong)),
@@ -230,7 +229,7 @@ class MSX_Web3WalletsImportPageState extends MSXWalletBaseState<MSXWeb3WalletsIm
               }
             },
             child: Container(
-              padding: EdgeInsets.only(left: 12, right: 12, top: 5, bottom: 5),
+              padding: const EdgeInsets.only(left: 12, right: 12, top: 5, bottom: 5),
               decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(100),
                   border: Border.all(color: context.cvColors().borderStrong)),
@@ -271,7 +270,7 @@ class MSX_Web3WalletsImportPageState extends MSXWalletBaseState<MSXWeb3WalletsIm
             .medium()
             .copyWith(color: context.cvColors().textDisable),
         border: InputBorder.none,
-        contentPadding: EdgeInsets.only(left: 5, right: 5, top: 10, bottom: 10),
+        contentPadding: const EdgeInsets.only(left: 5, right: 5, top: 10, bottom: 10),
       ),
       style: context.font14(),
       maxLines: null,

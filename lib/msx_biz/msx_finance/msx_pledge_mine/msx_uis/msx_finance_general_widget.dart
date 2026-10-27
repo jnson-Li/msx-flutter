@@ -120,7 +120,7 @@ class MSX_JCFinanceGeneralWidgetState extends ConsumerState<MSXJCFinanceGeneralW
                 ),
               )
             : const SizedBox(),
-        Expanded(child: SizedBox()),
+        const Expanded(child: SizedBox()),
         Expanded(
             child: Text(value ?? "",
                 textAlign: TextAlign.right,

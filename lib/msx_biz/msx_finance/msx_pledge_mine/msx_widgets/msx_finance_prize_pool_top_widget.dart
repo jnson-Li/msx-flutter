@@ -2,7 +2,6 @@ import 'package:dartx/dartx_io.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_public_widget.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_tag_icon_widget.dart';
 import 'package:msx/generated/jc_assets.dart';
 

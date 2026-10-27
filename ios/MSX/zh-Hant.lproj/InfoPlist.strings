@@ -7,6 +7,7 @@
 */
 
 {
+    "NSLocalNetworkUsageDescription" = "允許連接區域網路內的電腦，用於內部偵錯和網路診斷";
     "NSCameraUsageDescription" = "申請使用相機，用於身份認證錄影及二維碼識別";
     "NSFaceIDUsageDescription" = "申請使用 Face ID，以便快速自動登入";
     "NSMicrophoneUsageDescription" = "申請使用麥克風，用於身份認證錄影及語音通話";

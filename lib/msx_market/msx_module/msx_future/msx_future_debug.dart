@@ -11,6 +11,9 @@ class MSXFutureDebug {
   /// WebSocket 相关日志
   static bool ws = false;
 
+  /// BTCUSDT ticker 诊断日志，默认关闭，仅用于本地 Debug 排查。
+  static bool btcTicker = false;
+
   /// MSXAPI/数据处理相关日志
   static bool api = false;
 }

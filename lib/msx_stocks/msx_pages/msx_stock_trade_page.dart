@@ -344,7 +344,7 @@ class MSXStockTradePageState extends ConsumerState<MSXStockTradePage>
                             ),
                             _bottomWidget(),
                             // 底部让出80导航栏高度，避免滑到底部展示不全
-                            SliverToBoxAdapter(child: SizedBox(height: 80)),
+                            const SliverToBoxAdapter(child: SizedBox(height: 80)),
                           ]))),
                 ],
               ),
@@ -885,6 +885,8 @@ class MSXStockTradePageState extends ConsumerState<MSXStockTradePage>
       _stockTradeRepository.cancelOrder(value).then((value) {
         XCMToast.success(context.l10n().spot_order_canceled); //订单已撤销
         MSXLoading.dismiss();
+        // 撤单接口成功不保证收到逐笔 WebSocket 事件，主动刷新当前委托列表。
+        getTradeEntrust();
       }).onError((error, stackTrace) {
         MSXLoading.dismiss();
       });
@@ -908,6 +910,8 @@ class MSXStockTradePageState extends ConsumerState<MSXStockTradePage>
               .then((value) {
             XCMToast.success(context.l10n().spot_all_order_cancel); //全部订单已撤销
             MSXLoading.dismiss();
+            // 批量撤单可能没有逐笔推送，刷新接口结果以同步页面状态。
+            getTradeEntrust();
           }).onError((error, stackTrace) {
             MSXLoading.dismiss();
           });

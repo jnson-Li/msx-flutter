@@ -1,11 +1,7 @@
-import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_web3_wallet/msx_page/msx_web3_wallets_entry_page.dart';
 import 'package:msx/msx_web3_wallet/msx_page/msx_web3_wallets_home_page.dart';
-import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
-import 'package:get/get.dart';
-import 'package:go_router/go_router.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_wallet_container_controller.dart';
 
@@ -86,7 +82,7 @@ class MSX_Web3WalletContainerPageState extends MSXWalletBaseState<MSXWeb3WalletC
         // return MSXWeb3WalletsEntryPage();
 
         //这是正常逻辑
-        return controller.hasWallet.value ? MSXWeb3WalletsHomePage() : MSXWeb3WalletsEntryPage();
+        return controller.hasWallet.value ? const MSXWeb3WalletsHomePage() : const MSXWeb3WalletsEntryPage();
       }))
     ],);
   }

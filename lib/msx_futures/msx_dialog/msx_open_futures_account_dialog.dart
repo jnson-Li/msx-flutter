@@ -1,11 +1,11 @@
 import 'package:flutter/gestures.dart';
-import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
+import 'package:msx/msx_apis/msx_futures/msx_futures_account_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/main.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 
@@ -35,20 +35,23 @@ class MSX_JcOpenFuturesAccountDialogState
   bool _isShowError = false;
   // 是否可以点击开通合约
   bool _isEnableOpen = false;
-
-  MSXFuturesRepository get _apiServer {
-    return MSXFuturesRepository(
-        type: widget.coinType.isDemoFutures()
-            ? MSXKlineMarketType.simUType
-            : MSXKlineMarketType.uType);
-  }
+  bool _isSubmitting = false;
+  late final MSXFuturesAccountRepository _account;
 
   @override
   void initState() {
     super.initState();
+    _account = MSXFuturesAccountRepository(widget.coinType);
     if (widget.needAuthCode != true) {
       _isEnableOpen = true;
     }
+  }
+
+  @override
+  void dispose() {
+    EasyDebounce.cancel(_debounceInputTextTag);
+    _codeController.dispose();
+    super.dispose();
   }
 
   @override
@@ -60,17 +63,24 @@ class MSX_JcOpenFuturesAccountDialogState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          margin: const EdgeInsets.only(top: 20),
-          width: double.infinity,
-          // color: Colors.red.shade100,
-          child: SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxFuturesOpenBg)),
+        // 开通合约插图：透明 PNG 居中显示，固定 152 尺寸并保持原图比例。
+        Padding(
+          padding: const EdgeInsets.only(top: 20),
+          child: Center(
+            child: Image.asset(
+              MsximageAsset.assetPngMsxFuturesOpenLogo,
+              width: 152,
+              height: 152,
+              fit: BoxFit.contain,
+            ),
+          ),
         ),
         const SizedBox(height: 16),
         Center(
           child: Text(
-            context.l10n().open_futures_account,
+            widget.coinType == MSXKlineMarketType.rwaFutures
+                ? context.l10n().open_rwa_futures_account
+                : context.l10n().open_futures_account,
             style: context.cvColors().textFirst.s18W600,
           ),
         ),
@@ -121,8 +131,8 @@ class MSX_JcOpenFuturesAccountDialogState
                 style: context.cvColors().main.s12W400,
                 recognizer: TapGestureRecognizer()
                   ..onTap = () {
-                    final url = MSXZendeskHelper.getZendeskPathUrlWith(
-                        MSXZendeskHelper.contractOpenAgreement);
+                    final url = MSXHelpCenter.getZendeskPathUrlWith(
+                        MSXHelpCenter.contractOpenAgreement);
                     pushToWebView(url: url);
                   },
               ),
@@ -132,12 +142,12 @@ class MSX_JcOpenFuturesAccountDialogState
         const SizedBox(height: 10),
         MSXCommonButton(
           context.l10n().jc_sure,
-          enable: _isEnableOpen,
-          enableBackgroundColor:context.cvColors().main,
-          enableTextColor: context.cvColors().black,
-          height: 40,
+          btnStyle: MSXCommonButtonStyle.black,
+          enable: _isEnableOpen && !_isSubmitting,
+          height: 48,
+          borderRadius: 24,
           onTap: () {
-            if (!_isEnableOpen) {
+            if (!_isEnableOpen || _isSubmitting) {
               return;
             }
             _onTapOpenFutures();
@@ -198,56 +208,48 @@ class MSX_JcOpenFuturesAccountDialogState
     });
   }
 
-  void _onTapOpenFutures() {
-    // 点击了开通合约
-    _apiServer
-        .openFutures(
-            recommendCode: _codeController.text,
-            apiErrorHandler: (error) => true)
-        .then((value) {
-      if (value == true) {
-        if (widget.needReadRiskBook == true) {
-          _fetchReadRiskbook();
-          return;
-        }
-        widget.coinType.setIsOpenFuture(true);
-        kGlobalRef
-            .read(isNewUserOpenFuturesProvider.notifier)
-            .update((state) => true);
-        XCMToast.success(context.l10n().jc_open_futures_success);
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        }
-      } else {
+  // Open and optional acknowledgement share the same market and login session.
+  // Ignore late responses after leaving the page or switching accounts.
+  Future<void> _onTapOpenFutures() async {
+    if (_isSubmitting || !_account.isCurrentSession) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final opened = await _account.open(recommendCode: _codeController.text);
+      if (!mounted || !_account.isCurrentSession) return;
+      if (!opened) {
         XCMToast.error(context.l10n().jc_open_futures_fail);
-      }
-    }).onError((error, stackTrace) {
-      if (error is MSXJCBizError && error.mc == 'user_is_not_whiteList') {
-        XCMToast.error(context.l10n().contract_commissioning_error_message);
         return;
       }
-      setState(() {
-        _isShowError = true;
-      });
-    });
-  }
-
-  void _fetchReadRiskbook() {
-    _apiServer.readRiskBook().then((value) {
-      if (value == true) {
-        //todo 暂时去掉部分埋点
-        // FirebaseAnalyticsUtil.logEvent(FireBaseEnum.APP_Futures_Confirm_click);
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
+      if (widget.needReadRiskBook == true) {
+        final acknowledged = await _account.readRiskBook();
+        if (!mounted || !_account.isCurrentSession) return;
+        if (!acknowledged) {
+          XCMToast.error(context.l10n().jc_open_futures_fail);
+          return;
         }
-        widget.coinType.setIsOpenFuture(true);
-        kGlobalRef
-            .read(isNewUserOpenFuturesProvider.notifier)
+      }
+      widget.coinType.setIsOpenFuture(true);
+      widget.coinType.setIsRefuseOpenFuture(false);
+      // Keep the ordinary-contract new-user flag independent of RWA opening.
+      if (widget.coinType != MSXKlineMarketType.rwaFutures) {
+        kGlobalRef.read(isNewUserOpenFuturesProvider.notifier)
             .update((state) => true);
-        XCMToast.success(context.l10n().jc_open_futures_success);
+      }
+      widget.onTapOpen?.call();
+      if (!mounted) return;
+      XCMToast.success(context.l10n().jc_open_futures_success);
+      if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+    } catch (error) {
+      logger.w('Futures account opening failed: market=${widget.coinType.name}, error=${error.runtimeType}');
+      if (!mounted || !_account.isCurrentSession) return;
+      if (error is MSXJCBizError && error.mc == 'user_is_not_whiteList') {
+        XCMToast.error(context.l10n().contract_commissioning_error_message);
       } else {
+        setState(() => _isShowError = true);
         XCMToast.error(context.l10n().jc_open_futures_fail);
       }
-    });
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 }

@@ -272,7 +272,7 @@ class MSX_FinanceFilterDialogNewState extends ConsumerState<MSXFinanceFilterDial
                   Divider(color: context.cvColors().divideSecondLine,),
                   Container(
                     alignment: Alignment.center,
-                    padding: EdgeInsets.only(top: 15,bottom: 15),
+                    padding: const EdgeInsets.only(top: 15,bottom: 15),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -404,7 +404,7 @@ class MSX_FinanceFilterDialogNewState extends ConsumerState<MSXFinanceFilterDial
       child:Column(
         children: [
           Container(
-            padding: EdgeInsets.only(left: 16,right: 16),
+            padding: const EdgeInsets.only(left: 16,right: 16),
             height: 60,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,

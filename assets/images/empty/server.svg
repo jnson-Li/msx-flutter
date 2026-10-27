@@ -1,0 +1,13 @@
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Server icon">
+<g id="container">
+<rect id="background" x="13.5913" y="13.5906" width="68.8182" height="18.6364" rx="1.68182" fill="white" stroke="#0D0E0F"/>
+<rect id="background_2" x="13.5913" y="38.6828" width="68.8182" height="18.6364" rx="1.68182" fill="white" stroke="#0D0E0F"/>
+<rect id="background_3" x="13.5913" y="63.7703" width="68.8182" height="18.6364" rx="1.68182" fill="white" stroke="#0D0E0F"/>
+<rect id="background_4" x="18.9553" y="19.0469" width="7.72727" height="7.72727" rx="0.590909" fill="white" stroke="#0D0E0F"/>
+<rect id="background_5" x="18.9553" y="44.1344" width="7.72727" height="7.72727" rx="0.590909" fill="white" stroke="#0D0E0F"/>
+<rect id="background_6" x="18.9553" y="68.1344" width="7.72727" height="7.72727" rx="0.590909" fill="white" stroke="#0D0E0F"/>
+</g>
+<path id="Subtract" d="M81.2725 78.541H81.8174C82.4199 78.541 82.9082 79.0293 82.9082 79.6318V81.8135C82.9081 82.4159 82.4198 82.9043 81.8174 82.9043H52.3633C51.761 82.9042 51.2726 82.4158 51.2725 81.8135V79.6318C51.2725 79.0294 51.7609 78.5411 52.3633 78.541H53.6357L54.4795 75.166H80.4287L81.2725 78.541ZM79.0684 69.7256H55.8398L57.4561 63.2598H77.4521L79.0684 69.7256ZM73.6025 51.2686C74.103 51.2686 74.5397 51.6101 74.6611 52.0957L76.0918 57.8193H58.8164L60.2471 52.0957C60.3684 51.6102 60.8053 51.2688 61.3057 51.2686H73.6025Z" fill="#0D0E0F"/>
+</g>
+</svg>

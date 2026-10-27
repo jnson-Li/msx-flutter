@@ -214,7 +214,7 @@ extension MSXAPI on MSXFutureQuotaListController {
         if (!isActive || isScrolling) {
           if (shouldLogWsDebug()) {
             futureWsLog(
-                '[FutureQuotaList] WS回调跳过 [${tabBean.name}] active: ${isActive}, hScroll: ${isHorizontalScrolling}, vScroll: ${isVerticalScrolling}');
+                '[FutureQuotaList] WS回调跳过 [${tabBean.name}] active: $isActive, hScroll: $isHorizontalScrolling, vScroll: $isVerticalScrolling');
           }
           return;
         }

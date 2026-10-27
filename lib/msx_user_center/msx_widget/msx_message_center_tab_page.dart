@@ -102,11 +102,12 @@ class MSX_MessageCenterTabPageState extends State<MSXMessageCenterTabPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 16, top: 16, bottom: 4),
+        Container(
+          padding: const EdgeInsets.only(left: 16, right: 16),
+          height: 26,
           child: Text(
             context.l10n().general_settings,
-            style: context.cvColors().textThird.s12W400,
+            style: context.cvColors().textSecond.s14W400,
           ),
         ),
         _buildItem(
@@ -131,7 +132,7 @@ class MSX_MessageCenterTabPageState extends State<MSXMessageCenterTabPage>
               children: [
                 Text(_currentLang,
                     style: context.cvColors().textSecond.s14W400),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 SvgPicture.asset(
                   context.assetNoDark(MsximageAsset.assetSvgMsxUserRightIcon),
                   width: 16,
@@ -154,11 +155,12 @@ class MSX_MessageCenterTabPageState extends State<MSXMessageCenterTabPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 16, top: 12, bottom: 4),
+        Container(
+          padding: const EdgeInsets.only(left: 16, right: 16),
+          height: 26,
           child: Text(
             context.l10n().app_system_notification,
-            style: context.cvColors().textThird.s12W400,
+            style: context.cvColors().textThird.s14W400,
           ),
         ),
         _buildItem(
@@ -271,7 +273,7 @@ class MSX_MessageCenterTabPageState extends State<MSXMessageCenterTabPage>
                   children: [
                     Text(
                       title,
-                      style: context.cvColors().textFirst.s15W400,
+                      style: context.cvColors().textFirst.s16W400,
                     ),
                     Visibility(
                       visible: showTitleTipsIcon ?? false,
@@ -280,7 +282,7 @@ class MSX_MessageCenterTabPageState extends State<MSXMessageCenterTabPage>
                           tipsIconTap?.call();
                         },
                         child: Container(
-                          margin: EdgeInsets.only(left: 4, top: 2),
+                          margin: const EdgeInsets.only(left: 4, top: 2),
                           child:
                           SvgPicture.asset(
                             context.assetNoDark(MsximageAsset.assetSvgMsxIconsTipsIcon),
@@ -304,7 +306,7 @@ class MSX_MessageCenterTabPageState extends State<MSXMessageCenterTabPage>
               ],
             ),
           ),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           otherWidget ?? MSXJCSwitch(value: value!, onToggle: onChanged!),
         ],
       ),

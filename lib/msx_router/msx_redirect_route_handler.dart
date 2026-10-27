@@ -11,6 +11,8 @@ import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_router/msx_route_scheme.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 
 /// 初始路由处理器
 /// 专门处理 initialRoute 和内部 URI 格式的路由
@@ -33,7 +35,8 @@ class MSXRedirectRouteHandler {
 
     try {
       // 处理内部 URI 格式
-      if (location.startsWith('mxcmappinternal://app.com/')) {
+      final locationUri = Uri.tryParse(location);
+      if (locationUri != null && MSXRouteScheme.isInternalUri(locationUri)) {
         return _handleInternalUri(location);
       }
 
@@ -130,6 +133,7 @@ class MSXRedirectRouteHandler {
           queryParams['market'],
           queryParams['side'],
           MSXKlineMarketType.spot,
+          spotProduct: msxSpotProductFromTradeQuery(queryParams['product']),
         );
         return "/"; // 使用事件处理，不重定向
 
@@ -305,6 +309,7 @@ class MSXRedirectRouteHandler {
     MSXKlineMarketType marketType, {
     String? chain,
     String? address,
+    MSXSpotProduct spotProduct = MSXSpotProduct.spot,
   }) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
               eventBus.fire(
@@ -314,6 +319,7 @@ class MSXRedirectRouteHandler {
           marketType,
           chain: chain,
           address: address,
+          spotProduct: spotProduct,
         ),
         sticky: true,
       );
@@ -378,23 +384,26 @@ class MSXRedirectRouteHandler {
     });
   }
 
-  /// 发送U本位合约事件
+  /// 发送U本位合约事件。product=rwa 时同时切到 RWA 合约交易 Tab。
   static void _fireFuturesUsdMEvent(Map<String, String> queryParams) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final symbol = queryParams['market'];
-      String side = 'open';
-      side = queryParams['side']?.toLowerCase() == 'sell' ? 'close' : 'open';
-      final experienceId = queryParams['experienceId'];
-
-      eventBus.fire(
-        MSXFuturesTabSelectEvent(
-          type: 'futures-u',
-          side: side,
-          symbol: symbol,
-          experienceId: experienceId,
-        ),
-        sticky: true,
+      final futuresEvent = msxFuturesTabEventFromTradeQuery(
+        market: queryParams['market'],
+        side: queryParams['side'],
+        product: queryParams['product'],
+        experienceId: queryParams['experienceId'],
       );
+      if (queryParams['product'] == msxRwaFuturesTradeProduct) {
+        eventBus.fire(
+          MSXTradeTabSelectEvent(
+            futuresEvent.symbol,
+            queryParams['side'],
+            MSXKlineMarketType.rwaFutures,
+          ),
+          sticky: true,
+        );
+      }
+      eventBus.fire(futuresEvent, sticky: true);
     });
   }
 

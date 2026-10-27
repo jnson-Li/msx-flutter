@@ -334,8 +334,9 @@ enum MSXJCFuturesMoreType {
         if (Global.channelConfigModel?.appConfig?.showTransfer == true)
           MSXJCFuturesMoreType.transfer,
         MSXJCFuturesMoreType.settings,
-        if (coinType != MSXKlineMarketType.stock)
-          MSXJCFuturesMoreType.tradeFee,
+        // 现货更多功能暂不展示交易费率入口。
+        // if (coinType != MSXKlineMarketType.stock)
+        //   MSXJCFuturesMoreType.tradeFee,
         // MSXJCFuturesMoreType.beginnerGuide,
         // MSXJCFuturesMoreType.tradingTutorial,
       ];

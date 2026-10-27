@@ -134,9 +134,9 @@ class MSX_JuPayTransferPageState extends State<MSXPayTransferPage>
                         onTap: () => _tabController.animateTo(index),
                         child: AnimatedContainer(
                           height: MSXUIConstants.px_32,
-                          duration: Duration(milliseconds: 200),
-                          padding: EdgeInsets.symmetric(horizontal: 16),
-                          margin: EdgeInsets.only(right: 8),
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          margin: const EdgeInsets.only(right: 8),
                           decoration: BoxDecoration(
                             color: selected
                                 ? context.cvColors().main
@@ -196,7 +196,7 @@ class MSX_JuPayTransferPageState extends State<MSXPayTransferPage>
                           ))
                     ],
                   ),
-                  Spacer(),
+                  const Spacer(),
                   _bottomWidget(),
                 ],
               ),

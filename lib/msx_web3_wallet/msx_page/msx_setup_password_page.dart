@@ -2,10 +2,7 @@ import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_edit_one_button_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:get/get.dart';
-import 'package:go_router/go_router.dart';
 
-import 'package:msx/msx_biz/msx_web3_assets/msx_web3_module/msx_select_create_wallet_type_dialog.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_setup_password_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
@@ -39,7 +36,7 @@ class MSX_SetupPasswordPageState
 
   @override
   PreferredSizeWidget? buildAppBar(BuildContext context) {
-    return MSXJCAppBar();
+    return const MSXJCAppBar();
   }
 
   Widget? buildBottomNavigationBar(BuildContext context) {

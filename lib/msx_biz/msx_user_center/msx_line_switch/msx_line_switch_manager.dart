@@ -1,24 +1,42 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_env_config.dart';
 import 'package:get/get_navigation/src/root/parse_route.dart';
 import 'package:http/http.dart' as http;
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
+import 'package:msx/msx_tracker/msx_user_tracker.dart';
 
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_native_events.dart';
-import 'package:msx/msx_widgets/msx_alert.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_env.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_config_diagnostics.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_config_console.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_model.dart';
-import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_page.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_ping.dart';
 
 class MSXLineSwitchManager with WidgetsBindingObserver {
+  static final _configConsole = MSXLineConfigConsole(
+    isEnabled: () => MSXLineConfigConsole.shouldEnable(
+      isDebug: kDebugMode,
+      devToolEnabled: const bool.fromEnvironment('ENABLE_DEVTOOL'),
+      isStorePackage: const String.fromEnvironment('MSX_PACKAGE_PURPOSE') == 'store',
+      devToolOpen: MSXDevToolConfig.devOpen,
+    ),
+    emit: (message) => debugPrint(message),
+  );
+
+  /// DevTool 在应用启动流程后段才注册，补发启动阶段暂存的 config 诊断摘要。
+  static void enableDebugConfigConsoleLogging() {
+    _configConsole.enable();
+  }
+
   /// 单利
   MSXLineSwitchManager._() {
     // 监听应用生命周期
@@ -27,7 +45,7 @@ class MSXLineSwitchManager with WidgetsBindingObserver {
     _initNetworkListener();
   }
 
-  static late final _instance = MSXLineSwitchManager._();
+  static final _instance = MSXLineSwitchManager._();
 
   factory MSXLineSwitchManager() => _instance;
 
@@ -35,13 +53,13 @@ class MSXLineSwitchManager with WidgetsBindingObserver {
     if (isDevelopEnv) {
       return MSXLineSwitchEnv.develop;
     } else if (isTestEnv) {
-      return MSXLineSwitchEnv.qa;
+      return MSXLineSwitchEnv.test;
     } else if (isPreEnv) {
       return MSXLineSwitchEnv.pre;
     } else if (isPrdEnv) {
-      return MSXLineSwitchEnv.line;
+      return MSXLineSwitchEnv.prod;
     }
-    return MSXLineSwitchEnv.line;
+    return MSXLineSwitchEnv.prod;
   }
 
   // 返回网络线路列表
@@ -73,7 +91,8 @@ class MSXLineSwitchManager with WidgetsBindingObserver {
   String get h5Host => currentLine.webHost;
 
   //web3 h5
-  String get webWalletBaseUrl => currentLine.webBaseUrl.replaceFirst("www", "wallet");
+  String get webWalletBaseUrl =>
+      currentLine.webBaseUrl.replaceFirst("www", "wallet");
 
   // 线路流数据
   final _lineListStreamController =
@@ -86,15 +105,11 @@ class MSXLineSwitchManager with WidgetsBindingObserver {
   Stream<List<MSXNetworkLine>> get lineListStream =>
       _lineListStreamController.stream;
 
-  Stream<MSXNetworkLine> get networkLineStream =>
-      _lineStreamController.stream;
+  Stream<MSXNetworkLine> get networkLineStream => _lineStreamController.stream;
 
   Stream<String> get spotWsUrlStream => _spotWsUrlStreamController.stream;
 
   Stream<String> get futureWsUrlStream => _futureWsUrlStreamController.stream;
-
-  // 是否在自动切换中
-  bool _autoSwitching = false;
 
   // 测速任务
   List<Future>? _speedFuture;
@@ -103,7 +118,7 @@ class MSXLineSwitchManager with WidgetsBindingObserver {
   Timer? _checkLineTimer;
 
   // 不再提示
-  bool _noTipsAgain = false;
+  final bool _noTipsAgain = false;
 
   // 是否正在检测线路中
   bool _isLineChecking = false;
@@ -121,27 +136,38 @@ class MSXLineSwitchManager with WidgetsBindingObserver {
   void _initNetworkListener() {
     // 初始化当前网络状态
     Connectivity().checkConnectivity().then((results) {
-      ConnectivityResult? result = results.firstWhereOrNull((r) => r != ConnectivityResult.none);
+      ConnectivityResult? result =
+          results.firstWhereOrNull((r) => r != ConnectivityResult.none);
       _lastNetworkStatus = result ?? ConnectivityResult.none;
+    }).catchError((_) {
+      // Unit tests and some host environments do not expose the native
+      // connectivity channel. Treat that the same as an unavailable network
+      // instead of leaving an unhandled platform-channel exception.
+      _lastNetworkStatus = ConnectivityResult.none;
     });
 
     // 监听网络状态变化
-    _networkSubscription = Connectivity().onConnectivityChanged.listen((List<ConnectivityResult> results) {
-      ConnectivityResult? currentResult = results.firstWhereOrNull((r) => r != ConnectivityResult.none);
-      ConnectivityResult currentStatus = currentResult ?? ConnectivityResult.none;
+    _networkSubscription = Connectivity().onConnectivityChanged.listen(
+        (List<ConnectivityResult> results) {
+      ConnectivityResult? currentResult =
+          results.firstWhereOrNull((r) => r != ConnectivityResult.none);
+      ConnectivityResult currentStatus =
+          currentResult ?? ConnectivityResult.none;
 
       // 如果从无网络变为有网络，且还没有因为网络恢复而更新过
-      if (_lastNetworkStatus == ConnectivityResult.none && 
-          currentStatus != ConnectivityResult.none && 
+      if (_lastNetworkStatus == ConnectivityResult.none &&
+          currentStatus != ConnectivityResult.none &&
           !_hasUpdatedOnNetworkRestore) {
         _hasUpdatedOnNetworkRestore = true;
         // 延迟一下，确保网络完全就绪
         Future.delayed(const Duration(seconds: 1), () {
-          loadNetworkLineList();
+          loadNetworkLineList(trigger: 'network_restored');
         });
       }
 
       _lastNetworkStatus = currentStatus;
+    }, onError: (_) {
+      // The stream is optional in non-plugin test hosts.
     });
   }
 
@@ -167,10 +193,31 @@ class MSXLineSwitchManager with WidgetsBindingObserver {
   }
 
   /// 加载线路列表
-  Future<bool> loadNetworkLineList() async {
-    void setDefault() {
+  Future<bool> loadNetworkLineList({String trigger = 'startup'}) async {
+    await _recordConfigDiagnostic({
+      'stage': 'load_start',
+      'trigger': trigger,
+      'environment': _lineEnv.name,
+    });
+
+    Future<void> setDefault(String reason) async {
       networkLineList = _lineEnv.defalutLineList;
       currentLine = networkLineList.first;
+      await _recordConfigDiagnostic({
+        'stage': 'fallback',
+        'outcome': 'default_line_applied',
+        'reason': reason,
+        'trigger': trigger,
+        'environment': _lineEnv.name,
+        'line_name': currentLine.name,
+        'app_host': currentLine.appHost,
+        'app_base_url': currentLine.appBaseUrl,
+        'spot_ws_url': currentLine.spotWssUrl,
+        'chain_ws_url': currentLine.chainWssUrl,
+        'stocks_ws_url': currentLine.stocksWssUrl,
+        'future_ws_url': currentLine.futureWsUrl,
+        'h5_base_url': currentLine.webBaseUrl,
+      });
       tryAutoSwitch();
       startCheckLineTimer();
       _notifyNativeUpdateHost(currentLine.appHost);
@@ -178,23 +225,52 @@ class MSXLineSwitchManager with WidgetsBindingObserver {
 
     // 检查网络是否可用
     final connectivityResults = await Connectivity().checkConnectivity();
-    final hasNetwork = connectivityResults.any((result) => result != ConnectivityResult.none);
-    
+    final hasNetwork =
+        connectivityResults.any((result) => result != ConnectivityResult.none);
+
     if (!hasNetwork) {
-      setDefault();
+      await _recordConfigDiagnostic({
+        'stage': 'connectivity',
+        'outcome': 'no_network',
+        'environment': _lineEnv.name,
+      });
+      await setDefault('no_network');
       return false;
     }
 
-    var lineList = await _fetchNetworkLineList().timeout(
+    var didTimeout = false;
+    var lineList = await _fetchNetworkLineList(trigger: trigger).timeout(
       const Duration(seconds: 15),
-      onTimeout: () {
-        setDefault();
+      onTimeout: () async {
+        didTimeout = true;
+        await _recordConfigDiagnostic({
+          'stage': 'load',
+          'outcome': 'timeout',
+          'timeout_ms': 15000,
+          'trigger': trigger,
+          'environment': _lineEnv.name,
+        });
         return null;
       },
     );
     if (null != lineList && lineList.isNotEmpty) {
       networkLineList = lineList;
       currentLine = networkLineList.first;
+      await _recordConfigDiagnostic({
+        'stage': 'apply_config',
+        'outcome': 'config_applied',
+        'trigger': trigger,
+        'environment': _lineEnv.name,
+        'line_count': networkLineList.length,
+        'line_name': currentLine.name,
+        'app_host': currentLine.appHost,
+        'app_base_url': currentLine.appBaseUrl,
+        'spot_ws_url': currentLine.spotWssUrl,
+        'chain_ws_url': currentLine.chainWssUrl,
+        'stocks_ws_url': currentLine.stocksWssUrl,
+        'future_ws_url': currentLine.futureWsUrl,
+        'h5_base_url': currentLine.webBaseUrl,
+      });
       tryAutoSwitch();
       startCheckLineTimer();
       _notifyNativeUpdateHost(currentLine.appHost);
@@ -202,7 +278,12 @@ class MSXLineSwitchManager with WidgetsBindingObserver {
       _hasUpdatedOnNetworkRestore = true;
       return true;
     }
-    setDefault();
+    final fallbackReason = didTimeout
+        ? 'config_load_timeout'
+        : lineList == null
+            ? 'all_config_requests_failed'
+            : 'empty_line_list';
+    await setDefault(fallbackReason);
     return false;
   }
 
@@ -240,12 +321,10 @@ class MSXLineSwitchManager with WidgetsBindingObserver {
     if (!silently) {
       EasyLoading.show();
     }
-    // _autoSwitching = true;
     final fastestLine = await _findFastestLine();
     if (null != fastestLine) {
       switchLine(fastestLine);
     }
-    // _autoSwitching = false;
     if (!silently) {
       EasyLoading.dismiss();
     }
@@ -278,9 +357,32 @@ class MSXLineSwitchManager with WidgetsBindingObserver {
   }
 }
 
+String? _responseBodyPreview(http.Response response) {
+  final body = utf8.decode(response.bodyBytes, allowMalformed: true);
+  return MSXLineConfigDiagnostics.responseBodyPreview(body);
+}
+
 extension on MSXLineSwitchManager {
+  Future<void> _recordConfigDiagnostic(Map<String, dynamic> data) async {
+    MSXLineSwitchManager._configConsole.record(data);
+
+    try {
+      final result = await MSXUserBehaviorTracker().trackNormalEvent(
+        'line_config_request',
+        extraData: data,
+      );
+      if (!result.isDurable) {
+        logger.w('线路配置诊断日志未持久化：${result.status.name}');
+      }
+    } catch (error) {
+      // 日志故障不能阻断线路配置加载。
+      logger.w('线路配置诊断日志写入失败：${error.runtimeType}');
+    }
+  }
+
   /// 请求线路列表（并发请求多个地址，取最先成功的结果）
-  Future<List<MSXNetworkLine>?> _fetchNetworkLineList() async {
+  Future<List<MSXNetworkLine>?> _fetchNetworkLineList(
+      {required String trigger}) async {
     final urls = _lineEnv.networkLineListUrls;
     if (urls.isEmpty) return null;
 
@@ -299,25 +401,116 @@ extension on MSXLineSwitchManager {
     }
 
     for (final url in urls) {
-      _fetchLineListFromUrl(url).then(onResult);
+      _fetchLineListFromUrl(url, trigger: trigger).then(onResult);
     }
 
     return completer.future;
   }
 
   /// 从单个地址请求并解析线路列表
-  Future<List<MSXNetworkLine>?> _fetchLineListFromUrl(String url) async {
+  Future<List<MSXNetworkLine>?> _fetchLineListFromUrl(String url,
+      {required String trigger}) async {
+    // 启动阶段的 config 请求不经过 Dio，因此将最小诊断信息写入行为日志归档，
+    // 以便用户通过现有日志上传流程提供给排查人员。只保留 URL 主机/路径和结果元数据，
+    // 不保存响应正文、请求头、查询参数或异常原文，避免意外采集服务端配置及秘密信息。
+    final stopwatch = Stopwatch()..start();
+    final uri = Uri.tryParse(url);
+    final safeUrl = uri == null
+        ? 'invalid_url'
+        : '${uri.scheme}://${uri.host}${uri.path}';
+    final requestId = DateTime.now().microsecondsSinceEpoch.toString();
+    await _recordConfigDiagnostic({
+      'stage': 'request_start',
+      'trigger': trigger,
+      'request_id': requestId,
+      'environment': _lineEnv.name,
+      'url': safeUrl,
+    });
+    http.Response? response;
+    var parsingResponse = false;
     try {
-      final response = await http.get(Uri.parse(url));
+      response = await http.get(Uri.parse(url));
       if (response.statusCode == 200) {
-        final Map<dynamic, dynamic> jsonMap = jsonDecode(response.body);
+        parsingResponse = true;
+        final decoded = jsonDecode(response.body);
+        if (decoded is! Map) {
+          await _recordConfigDiagnostic({
+            'stage': 'response',
+            'trigger': trigger,
+            'request_id': requestId,
+            'environment': _lineEnv.name,
+            'url': safeUrl,
+            'status_code': response.statusCode,
+            'elapsed_ms': stopwatch.elapsedMilliseconds,
+            'outcome': 'invalid_json_shape',
+            'response_body_bytes': response.bodyBytes.length,
+            'response_body_preview': _responseBodyPreview(response),
+          });
+          return null;
+        }
+        final Map<dynamic, dynamic> jsonMap = decoded;
         final dataJson = jsonMap['lineswitch'];
         if (dataJson is List) {
-          return dataJson.map((e) => MSXNetworkLine.fromMap(e)).toList();
+          final lines = dataJson.map((e) => MSXNetworkLine.fromMap(e)).toList();
+          parsingResponse = false;
+          await _recordConfigDiagnostic({
+            'stage': 'response',
+            'trigger': trigger,
+            'request_id': requestId,
+            'environment': _lineEnv.name,
+            'url': safeUrl,
+            'status_code': response.statusCode,
+            'elapsed_ms': stopwatch.elapsedMilliseconds,
+            'outcome': 'success',
+            'line_count': lines.length,
+            'response_body_bytes': response.bodyBytes.length,
+            'response_body_preview': _responseBodyPreview(response),
+          });
+          return lines;
         }
+        await _recordConfigDiagnostic({
+          'stage': 'response',
+          'trigger': trigger,
+          'request_id': requestId,
+          'environment': _lineEnv.name,
+          'url': safeUrl,
+          'status_code': response.statusCode,
+          'elapsed_ms': stopwatch.elapsedMilliseconds,
+          'outcome': 'missing_lineswitch',
+          'response_body_bytes': response.bodyBytes.length,
+          'response_body_preview': _responseBodyPreview(response),
+        });
+        return null;
       }
+      await _recordConfigDiagnostic({
+        'stage': 'response',
+        'request_id': requestId,
+        'environment': _lineEnv.name,
+        'url': safeUrl,
+        'status_code': response.statusCode,
+        'elapsed_ms': stopwatch.elapsedMilliseconds,
+        'outcome': 'http_error',
+        'response_body_bytes': response.bodyBytes.length,
+        'response_body_preview': _responseBodyPreview(response),
+      });
       return null;
-    } catch (e) {
+    } catch (error) {
+      await _recordConfigDiagnostic({
+        'stage': 'request_error',
+        'trigger': trigger,
+        'request_id': requestId,
+        'environment': _lineEnv.name,
+        'url': safeUrl,
+        'elapsed_ms': stopwatch.elapsedMilliseconds,
+        if (response != null) 'status_code': response.statusCode,
+        if (response != null) 'response_body_bytes': response.bodyBytes.length,
+        if (response != null)
+          'response_body_preview':
+              _responseBodyPreview(response),
+        'outcome': 'exception',
+        ...MSXLineConfigDiagnostics.errorFields(error),
+        if (parsingResponse) 'failure_category': 'response_parse',
+      });
       return null;
     }
   }

@@ -1,0 +1,694 @@
+# GitLab CI 配置：MSX Flutter 双端打包
+# 内部分发和商店任务均关闭 DevTool；需要调试抓包时通过本地调试构建单独开启。
+#
+# Runner 建议：
+# - android：macOS/Linux 均可，需安装 FVM、Flutter 3.38.10、JDK 17、Ruby 和 Bundler。
+# - ios：必须使用 macOS Runner，需安装 Xcode、CocoaPods、FVM、Flutter 3.38.10、Ruby 和 Bundler。
+#
+# 敏感信息全部通过 GitLab Settings > CI/CD > Variables 配置，不要写入仓库：
+# - APP_STORE_CONNECT_KEY_ID
+# - APP_STORE_CONNECT_ISSUER_ID
+# - APP_STORE_CONNECT_API_KEY_BASE64
+# - IOS_DISTRIBUTION_CERTIFICATE_BASE64
+# - IOS_DISTRIBUTION_CERTIFICATE_PASSWORD
+# - IOS_ADHOC_PROFILE_BASE64
+# - IOS_STORE_PROFILE_BASE64（所有 TestFlight 任务使用的 App Store Connect profile）
+# - FIR_API_TOKEN（Android/iOS FIR 任务需要）
+# - lark_notify_robot（打包完成后的飞书/Lark 卡片通知机器人 webhook，格式
+#   https://open.larksuite.com/open-apis/bot/v2/hook/<token>；
+#   本地手动打包时可省略，脚本会回退读取 ~/.config/msx-fastlane/appstore-connect.env 同名变量）
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+
+stages:
+  # MR 检查（自动）：flutter analyze + flutter test
+  - check
+  - build
+  # 独立分组以控制 GitLab 流水线图的展示顺序；这些手动任务互不依赖。
+  - pre_ios_testflight_public
+  - pre_android_fir
+  - pre_ios_fir
+  - test_ios_testflight_public
+  - test_android_fir
+  - test_ios_fir
+  - ios_store_testflight
+
+variables:
+  FLUTTER_VERSION: "3.38.10"
+  # 使用项目专属变量名，避免被 GitLab Runner 或项目级同名变量覆盖。
+  MSX_RUBY_VERSION: "3.3.6"
+  MSX_BUNDLER_VERSION: "2.6.9"
+  COCOAPODS_VERSION: "1.17.0"
+  GIT_DEPTH: "1"
+  # 默认只构建/上传到 TestFlight，不把 IPA/APK 再上传一份到 GitLab。
+  # 手动运行流水线时设置为 true 可开启 GitLab 制品上传。
+  UPLOAD_GITLAB_ARTIFACTS: "false"
+
+default:
+  interruptible: true
+  cache:
+    key:
+      prefix: "ruby-${MSX_RUBY_VERSION}-bundler-${MSX_BUNDLER_VERSION}"
+      files:
+        - pubspec.lock
+        - Gemfile.lock
+    policy: pull-push
+    paths:
+      - .pub-cache/
+      - android/.gradle/
+
+.flutter_job:
+  before_script:
+    # 后台 Runner 可能使用 US-ASCII；在启动 Ruby/CocoaPods 前统一使用 UTF-8。
+    - export LANG=en_US.UTF-8
+    - export LC_ALL=en_US.UTF-8
+    # 每个任务开始前清理当前项目上一次构建残留；依赖缓存不在此处删除。
+    - rm -rf -- "$CI_PROJECT_DIR/build" "$CI_PROJECT_DIR/ci-artifacts" "$CI_PROJECT_DIR/ci-failure-logs"
+    # GitLab Runner 作为后台服务启动时不会继承交互式终端的 PATH，必须显式加载 rbenv/Homebrew Ruby。
+    - |
+      if [ -x "/opt/homebrew/bin/brew" ]; then
+        export PATH="/opt/homebrew/bin:$PATH"
+      elif [ -x "/usr/local/bin/brew" ]; then
+        export PATH="/usr/local/bin:$PATH"
+      fi
+      # CI 无交互确认：自动准备项目要求的 Ruby 3.3.x。
+      if ! command -v rbenv >/dev/null 2>&1 && command -v brew >/dev/null 2>&1; then
+        brew install rbenv ruby-build
+      fi
+      command -v rbenv >/dev/null 2>&1 || { echo "rbenv is required to prepare Ruby $MSX_RUBY_VERSION"; exit 1; }
+      if ! rbenv commands 2>/dev/null | grep -qx install && command -v brew >/dev/null 2>&1; then
+        brew install ruby-build
+      fi
+      eval "$(rbenv init - --no-rehash bash)"
+      rbenv install -s "$MSX_RUBY_VERSION"
+      export RBENV_VERSION="$MSX_RUBY_VERSION"
+      # 必须让当前任务使用 rbenv 的 Ruby，而不是 Homebrew 的 Ruby 4.x。
+      export PATH="$(rbenv root)/shims:$(rbenv root)/bin:$PATH"
+      if ! rbenv rehash; then
+        # rbenv 被中断时可能残留临时 shim；只清理这个明确的临时文件，不能阻断 CI。
+        rbenv_shim_tmp="$(rbenv root)/shims/.rbenv-shim"
+        if [ -f "$rbenv_shim_tmp" ]; then
+          rm -f -- "$rbenv_shim_tmp" || true
+        fi
+        rbenv rehash || true
+      fi
+      hash -r 2>/dev/null || true
+      ruby -e 'required=Gem::Version.new(ENV.fetch("MSX_RUBY_VERSION")); actual=Gem::Version.new(RUBY_VERSION); abort("Ruby #{ENV.fetch("MSX_RUBY_VERSION")} is required, found #{RUBY_VERSION}") unless actual.segments[0, 2] == required.segments[0, 2]'
+      if ! ruby -e 'exit Gem::Specification.find_all_by_name("bundler", ENV.fetch("MSX_BUNDLER_VERSION")).any?' >/dev/null 2>&1; then
+        # 安装到当前 rbenv Ruby，而不是用户 gem 目录，确保 bundle 能找到对应版本。
+        gem install --force bundler -v "$MSX_BUNDLER_VERSION" --no-document
+        rbenv rehash || true
+      fi
+      bundler_gem_path="$(ruby -e 'spec=Gem::Specification.find_by_name("bundler", ENV.fetch("MSX_BUNDLER_VERSION")); puts spec.full_gem_path' 2>/dev/null || true)"
+      test -n "$bundler_gem_path" && test -d "$bundler_gem_path" || { echo "Bundler $MSX_BUNDLER_VERSION was not installed for Ruby $MSX_RUBY_VERSION"; gem env; exit 1; }
+      hash -r 2>/dev/null || true
+      command -v ruby | grep -q '/\.rbenv/' || { echo "CI Ruby PATH is not using rbenv"; exit 1; }
+      command -v bundle | grep -q '/\.rbenv/' || { echo "CI Bundler PATH is not using rbenv"; exit 1; }
+      bundle _${MSX_BUNDLER_VERSION}_ --version
+      command -v fvm >/dev/null 2>&1 || { echo "FVM is not available in the GitLab Runner PATH"; exit 1; }
+    - fvm install "$FLUTTER_VERSION"
+    - fvm use "$FLUTTER_VERSION"
+    # rive_native 的 Gradle setup 脚本直接调用 dart，不会自动走 fvm；
+    # 将当前项目锁定 SDK 的 bin 放入 PATH，确保 Flutter 与 Dart 版本一致。
+    - export PATH="$CI_PROJECT_DIR/.fvm/flutter_sdk/bin:$PATH"
+    - command -v dart
+    - dart --version
+    - fvm flutter --version
+    # 长期复用的 macOS Runner 使用用户目录保存 Ruby gems，避免工作目录变化或
+    # 本机无共享 GitLab cache 时，每个 CI 任务重复下载 Fastlane/CocoaPods。
+    - export BUNDLE_PATH="$HOME/.cache/msx-bundle/ruby-${MSX_RUBY_VERSION}-bundler-${MSX_BUNDLER_VERSION}"
+    - mkdir -p "$BUNDLE_PATH"
+    - bundle config set path "$BUNDLE_PATH"
+    - |
+      if bundle _${MSX_BUNDLER_VERSION}_ check; then
+        echo "Ruby dependencies are already installed; skip bundle install"
+      else
+        bundle _${MSX_BUNDLER_VERSION}_ install --jobs 4 --retry 3
+      fi
+    - fvm flutter pub get
+    # 生成目录不提交 Git；仅在缺失或 ARB 校验文件过期时生成本地化代码。
+    - bash tool/ensure_l10n_generated.sh
+
+android_test_fir:
+  stage: test_android_fir
+  needs: []
+  tags:
+    - android
+  extends: .flutter_job
+  # 打包任务是按需手动触发，构建完成后直接上传 FIR，不上传 GitLab Artifact。
+  allow_failure: true
+  variables:
+    UPLOAD_GITLAB_ARTIFACTS: "false"
+  script:
+    - 'test -n "$FIR_API_TOKEN" || { echo "Missing CI variable: FIR_API_TOKEN"; exit 1; }'
+    # Android versionCode 使用 Unix 秒级时间戳；统一由 Fastlane 生成，不使用 CI_PIPELINE_IID。
+    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane android netenv:test flavor:JuTest build_type:internal distribution:internal split_per_abi:true enable_devtool:true
+    - |
+      shopt -s nullglob
+      apk_files=(build/app/outputs/apk/JuTest/internal/*arm64-v8a*.apk)
+      test "${#apk_files[@]}" -gt 0 || { echo "未找到 Android 测试 APK"; exit 1; }
+      for apk in "${apk_files[@]}"; do
+        bash scripts/upload_fir.sh "$apk" test
+      done
+    # 打包完成：发送飞书/Lark 卡片通知（含 FIR 下载入口），版本/分支/Commit 自动填充。
+    # 通知失败不阻断构建结果（打包与 FIR 上传已成功），错误保留在日志便于排查。
+    - bash scripts/notify_lark_card.sh --platform android --netenv test || echo "⚠️ Lark 通知失败（Android 测试包已生成并上传 FIR，不影响构建结果）"
+  after_script:
+    - |
+      if [ "${CI_JOB_STATUS:-}" != "success" ]; then
+        mkdir -p ci-failure-logs
+        {
+          echo "CI job failed: ${CI_JOB_NAME:-unknown}"
+          echo "Commit: ${CI_COMMIT_SHA:-unknown}"
+          echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
+          if [ -d build/reports ]; then
+            echo "Gradle reports:"
+            find build/reports -type f -maxdepth 5 -print
+            cp -R build/reports ci-failure-logs/gradle-reports
+          fi
+        } > ci-failure-logs/diagnostics.txt 2>&1
+        echo "WARNING: CI failed; build directory is preserved for inspection"
+      else
+        rm -rf -- "$CI_PROJECT_DIR/build" "$CI_PROJECT_DIR/ci-artifacts" "$CI_PROJECT_DIR/ci-failure-logs"
+      fi
+  artifacts:
+    when: on_failure
+    expire_in: 3 days
+    paths:
+      - ci-failure-logs/
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      when: manual
+    - if: '$CI_COMMIT_TAG'
+      when: manual
+
+android_pre_fir:
+  stage: pre_android_fir
+  needs: []
+  tags:
+    - android
+  extends: .flutter_job
+  allow_failure: true
+  variables:
+    UPLOAD_GITLAB_ARTIFACTS: "false"
+  script:
+    - 'test -n "$FIR_API_TOKEN" || { echo "Missing CI variable: FIR_API_TOKEN"; exit 1; }'
+    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane android netenv:pre flavor:JuTest build_type:release distribution:internal split_per_abi:true enable_devtool:true
+    - |
+      shopt -s nullglob
+      apk_files=(build/app/outputs/flutter-apk/*arm64-v8a*jutest*release*.apk)
+      test "${#apk_files[@]}" -gt 0 || { echo "未找到 Android 预发 APK"; exit 1; }
+      for apk in "${apk_files[@]}"; do
+        bash scripts/upload_fir.sh "$apk" pre
+      done
+    # 打包完成：发送飞书/Lark 卡片通知（含 FIR 下载入口）；失败不阻断构建结果
+    - bash scripts/notify_lark_card.sh --platform android --netenv pre || echo "⚠️ Lark 通知失败（Android 预发包已生成并上传 FIR，不影响构建结果）"
+  after_script:
+    - |
+      if [ "${CI_JOB_STATUS:-}" != "success" ]; then
+        mkdir -p ci-failure-logs
+        {
+          echo "CI job failed: ${CI_JOB_NAME:-unknown}"
+          echo "Commit: ${CI_COMMIT_SHA:-unknown}"
+          echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
+          if [ -d build/reports ]; then
+            echo "Gradle reports:"
+            find build/reports -maxdepth 5 -type f -print
+            cp -R build/reports ci-failure-logs/gradle-reports
+          fi
+        } > ci-failure-logs/diagnostics.txt 2>&1
+        echo "WARNING: CI failed; build directory is preserved for inspection"
+      else
+        rm -rf -- "$CI_PROJECT_DIR/build" "$CI_PROJECT_DIR/ci-artifacts" "$CI_PROJECT_DIR/ci-failure-logs"
+      fi
+  artifacts:
+    when: on_failure
+    expire_in: 3 days
+    paths:
+      - ci-failure-logs/
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      when: manual
+    - if: '$CI_COMMIT_TAG'
+      when: manual
+
+.ios_job:
+  tags:
+    - ios
+  extends: .flutter_job
+  # iOS 签名、归档和上传耗时较长，不能因新流水线启动而自动取消当前打包。
+  interruptible: false
+  before_script:
+    # 此列表覆盖公共 before_script，必须独立设置 UTF-8，避免读取工程中文内容失败。
+    - export LANG=en_US.UTF-8
+    - export LC_ALL=en_US.UTF-8
+    # 清理 Runner 异常中断遗留超过 24 小时的本项目临时钥匙串文件，限定前缀避免误删其他文件。
+    - find /tmp -type f -name 'msx-build-signing-*.keychain-db' -mmin +1440 -exec rm -f -- {} + 2>/dev/null || true
+    # 仅清理当前用户 DerivedData 中超过 7 天的目录，保留近期缓存以减少 Xcode 构建时间。
+    - find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf -- {} + 2>/dev/null || true
+    # Runner 服务不会继承终端 PATH；iOS 打包必须先加载 rbenv/Homebrew Ruby，避免使用系统 Ruby 2.6。
+    - |
+      if [ -x "/opt/homebrew/bin/brew" ]; then
+        export PATH="/opt/homebrew/bin:$PATH"
+      elif [ -x "/usr/local/bin/brew" ]; then
+        export PATH="/usr/local/bin:$PATH"
+      fi
+      # CI 无交互确认：自动准备项目要求的 Ruby 3.3.x。
+      if ! command -v rbenv >/dev/null 2>&1 && command -v brew >/dev/null 2>&1; then
+        brew install rbenv ruby-build
+      fi
+      command -v rbenv >/dev/null 2>&1 || { echo "rbenv is required to prepare Ruby $MSX_RUBY_VERSION"; exit 1; }
+      if ! rbenv commands 2>/dev/null | grep -qx install && command -v brew >/dev/null 2>&1; then
+        brew install ruby-build
+      fi
+      eval "$(rbenv init - --no-rehash bash)"
+      rbenv install -s "$MSX_RUBY_VERSION"
+      export RBENV_VERSION="$MSX_RUBY_VERSION"
+      # 必须让当前任务使用 rbenv 的 Ruby，而不是 Homebrew 的 Ruby 4.x。
+      export PATH="$(rbenv root)/shims:$(rbenv root)/bin:$PATH"
+      if ! rbenv rehash; then
+        # rbenv 被中断时可能残留临时 shim；只清理这个明确的临时文件，不能阻断 CI。
+        rbenv_shim_tmp="$(rbenv root)/shims/.rbenv-shim"
+        if [ -f "$rbenv_shim_tmp" ]; then
+          rm -f -- "$rbenv_shim_tmp" || true
+        fi
+        rbenv rehash || true
+      fi
+      hash -r 2>/dev/null || true
+      ruby -e 'required=Gem::Version.new(ENV.fetch("MSX_RUBY_VERSION")); actual=Gem::Version.new(RUBY_VERSION); abort("Ruby #{ENV.fetch("MSX_RUBY_VERSION")} is required, found #{RUBY_VERSION}") unless actual.segments[0, 2] == required.segments[0, 2]'
+      if ! ruby -e 'exit Gem::Specification.find_all_by_name("bundler", ENV.fetch("MSX_BUNDLER_VERSION")).any?' >/dev/null 2>&1; then
+        # 安装到当前 rbenv Ruby，而不是用户 gem 目录，确保 bundle 能找到对应版本。
+        gem install --force bundler -v "$MSX_BUNDLER_VERSION" --no-document
+        rbenv rehash || true
+      fi
+      bundler_gem_path="$(ruby -e 'spec=Gem::Specification.find_by_name("bundler", ENV.fetch("MSX_BUNDLER_VERSION")); puts spec.full_gem_path' 2>/dev/null || true)"
+      test -n "$bundler_gem_path" && test -d "$bundler_gem_path" || { echo "Bundler $MSX_BUNDLER_VERSION was not installed for Ruby $MSX_RUBY_VERSION"; gem env; exit 1; }
+      hash -r 2>/dev/null || true
+      command -v ruby | grep -q '/\.rbenv/' || { echo "CI Ruby PATH is not using rbenv"; exit 1; }
+      command -v bundle | grep -q '/\.rbenv/' || { echo "CI Bundler PATH is not using rbenv"; exit 1; }
+      bundle _${MSX_BUNDLER_VERSION}_ --version
+      command -v fvm >/dev/null 2>&1 || { echo "FVM is not available in the GitLab Runner PATH"; exit 1; }
+    - fvm install "$FLUTTER_VERSION"
+    - fvm use "$FLUTTER_VERSION"
+    - fvm flutter --version
+    # iOS 与 Android 共用同一台打包机时，按 Ruby/Bundler 版本复用本机 gems。
+    - export BUNDLE_PATH="$HOME/.cache/msx-bundle/ruby-${MSX_RUBY_VERSION}-bundler-${MSX_BUNDLER_VERSION}"
+    - mkdir -p "$BUNDLE_PATH"
+    - bundle config set path "$BUNDLE_PATH"
+    - |
+      if bundle _${MSX_BUNDLER_VERSION}_ check; then
+        echo "Ruby dependencies are already installed; skip bundle install"
+      else
+        bundle _${MSX_BUNDLER_VERSION}_ install --jobs 4 --retry 3
+      fi
+    # 确保当前 Ruby 环境的全局 CocoaPods 与项目推荐版本一致；CI 无交互确认，自动安装。
+    - |
+      installed_cocoapods="$(pod --version 2>/dev/null || true)"
+      if [ "$installed_cocoapods" != "$COCOAPODS_VERSION" ]; then
+        echo "Installing CocoaPods $COCOAPODS_VERSION for Ruby $MSX_RUBY_VERSION (found ${installed_cocoapods:-none})"
+        gem install cocoapods -v "$COCOAPODS_VERSION" --no-document
+        if ! rbenv rehash; then
+          rbenv_shim_tmp="$(rbenv root)/shims/.rbenv-shim"
+          if [ -f "$rbenv_shim_tmp" ]; then
+            rm -f -- "$rbenv_shim_tmp" || true
+          fi
+          rbenv rehash || true
+        fi
+      fi
+      installed_cocoapods="$(pod --version 2>/dev/null || true)"
+      test "$installed_cocoapods" = "$COCOAPODS_VERSION" || {
+        echo "CocoaPods $COCOAPODS_VERSION is required for Ruby $MSX_RUBY_VERSION, found ${installed_cocoapods:-none}"
+        exit 1
+      }
+      bundled_cocoapods="$(bundle _${MSX_BUNDLER_VERSION}_ exec pod --version 2>/dev/null || true)"
+      test "$bundled_cocoapods" = "$COCOAPODS_VERSION" || {
+        echo "Bundler resolved CocoaPods $bundled_cocoapods, expected $COCOAPODS_VERSION"
+        exit 1
+      }
+      echo "CocoaPods $installed_cocoapods verified for Ruby $MSX_RUBY_VERSION"
+    - fvm flutter pub get
+    # 先安装；仅明确缺失 Spec / 源过期时刷新索引并重试，完整输出保留到失败日志。
+    - bash scripts/run_ci_logged.sh ci-failure-logs/pods.log bash scripts/install_ci_ios_pods.sh
+
+# 隐藏模板：TestFlight 统一使用 App Store Connect 分发 profile。
+.ios_store_testflight_base:
+  stage: build
+  extends: .ios_job
+  allow_failure: true
+  resource_group: ios-signing
+  script:
+    - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_BASE64"; exit 1; }'
+    - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_PASSWORD"; exit 1; }'
+    - 'test -n "$IOS_STORE_PROFILE_BASE64" || { echo "Missing CI variable: IOS_STORE_PROFILE_BASE64"; exit 1; }'
+    # 只使用当前 Job 的临时钥匙串，不读取或修改本机登录钥匙串；每个 Job 使用唯一文件避免并发冲突。
+    - export CI_KEYCHAIN_PATH="/tmp/msx-build-signing-${CI_PIPELINE_ID}-${CI_JOB_ID}.keychain-db"
+    - export CI_KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+    - security create-keychain -p "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"
+    - security set-keychain-settings -lut 21600 "$CI_KEYCHAIN_PATH"
+    - security unlock-keychain -p "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"
+    - printf '%s' "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" | base64 -D > "$CI_PROJECT_DIR/distribution.p12" 2>/dev/null || printf '%s' "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" | base64 --decode > "$CI_PROJECT_DIR/distribution.p12"
+    - security import "$CI_PROJECT_DIR/distribution.p12" -P "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$CI_KEYCHAIN_PATH"
+    - security list-keychains -d user -s "$CI_KEYCHAIN_PATH"
+    - 'security set-key-partition-list -S apple-tool:,apple: -s -k "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"'
+    - mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles" ios/signing
+    - printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 -D > ios/signing/MSXFlutterAppStore.mobileprovision 2>/dev/null || printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 --decode > ios/signing/MSXFlutterAppStore.mobileprovision
+    - security cms -D -i ios/signing/MSXFlutterAppStore.mobileprovision > "$CI_PROJECT_DIR/appstore-profile.plist"
+    - export APPSTORE_PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$CI_PROJECT_DIR/appstore-profile.plist")"
+    - cp ios/signing/MSXFlutterAppStore.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/${APPSTORE_PROFILE_UUID}.mobileprovision"
+    - 'test -n "$APP_STORE_CONNECT_KEY_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_KEY_ID"; exit 1; }'
+    - 'test -n "$APP_STORE_CONNECT_ISSUER_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_ISSUER_ID"; exit 1; }'
+    - 'test -n "$APP_STORE_CONNECT_API_KEY_BASE64" || { echo "Missing CI variable: APP_STORE_CONNECT_API_KEY_BASE64"; exit 1; }'
+    # 导出 plist 不控制归档签名；根据已安装 profile 覆盖当前 CI 工作副本的签名设置。
+    - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/appstore-profile.plist" ios/ExportOptionsAppStore.plist
+    # iOS 使用 Unix 秒级时间戳；生成 IPA 后直接上传，由 Apple 校验构建号。
+    # 更新说明固定标记测试环境，同时保留 CI 自定义的版本说明。
+    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:test export_options:ios/ExportOptionsAppStore.plist upload_testflight:true enable_devtool:false public_testflight:"${PUBLIC_TESTFLIGHT:-false}" testflight_group:"${TESTFLIGHT_EXTERNAL_GROUP:-}" changelog:"[Test] ${TESTFLIGHT_CHANGELOG:-Improved usability and stability.}"
+    # 普通任务在这里通知；公开任务由子任务统一通知。
+    - |
+      if [ "${MSX_DEFER_LARK:-false}" != "true" ]; then
+        bash scripts/notify_lark_card.sh --platform ios --netenv test \
+          --download-url "https://testflight.apple.com/join/PszZs2Np" \
+          || echo "⚠️ Lark 通知失败（TestFlight 上传已完成，不影响构建结果）"
+      fi
+  after_script:
+    # Runner 使用的是临时钥匙串；任务结束后恢复登录钥匙串，避免工作目录删除后留下失效路径。
+    - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
+    - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
+    # 临时钥匙串已从搜索列表移除；仅清理本 Job 创建的固定 /tmp 文件，不调用 delete-keychain API。
+    - 'case "$CI_KEYCHAIN_PATH" in /tmp/msx-build-signing-*.keychain-db) rm -f -- "$CI_KEYCHAIN_PATH" ;; *) echo "Skip unsafe keychain cleanup path" ;; esac'
+    - rm -f "$CI_PROJECT_DIR/distribution.p12" "$CI_PROJECT_DIR/appstore-profile.plist"
+    - |
+      if [ "${CI_JOB_STATUS:-}" != "success" ]; then
+        mkdir -p ci-failure-logs
+        {
+          echo "CI job failed: ${CI_JOB_NAME:-unknown}"
+          echo "Commit: ${CI_COMMIT_SHA:-unknown}"
+          echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
+          if [ -d build/reports ]; then
+            echo "Gradle reports:"
+            find build/reports -maxdepth 5 -type f -print
+            cp -R build/reports ci-failure-logs/gradle-reports
+          fi
+        } > ci-failure-logs/diagnostics.txt 2>&1
+        echo "WARNING: CI failed; build directory is preserved for inspection"
+      else
+        rm -rf -- "$CI_PROJECT_DIR/build" "$CI_PROJECT_DIR/ci-artifacts" "$CI_PROJECT_DIR/ci-failure-logs"
+      fi
+  artifacts:
+    when: on_failure
+    expire_in: 3 days
+    paths:
+      - ci-failure-logs/
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      when: manual
+    - if: '$CI_COMMIT_TAG'
+      when: manual
+
+ios_pre_store_testflight_public:
+  stage: pre_ios_testflight_public
+  needs: []
+  extends: .ios_job
+  variables:
+    PUBLIC_TESTFLIGHT: "true"
+    TESTFLIGHT_EXTERNAL_GROUP: "外部测试分组"
+  allow_failure: true
+  resource_group: ios-signing
+  script:
+    - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_BASE64"; exit 1; }'
+    - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_PASSWORD"; exit 1; }'
+    - 'test -n "$IOS_STORE_PROFILE_BASE64" || { echo "Missing CI variable: IOS_STORE_PROFILE_BASE64"; exit 1; }'
+    # 只使用当前 Job 的临时钥匙串，不读取或修改本机登录钥匙串；每个 Job 使用唯一文件避免并发冲突。
+    - export CI_KEYCHAIN_PATH="/tmp/msx-build-signing-${CI_PIPELINE_ID}-${CI_JOB_ID}.keychain-db"
+    - export CI_KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+    - security create-keychain -p "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"
+    - security set-keychain-settings -lut 21600 "$CI_KEYCHAIN_PATH"
+    - security unlock-keychain -p "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"
+    - printf '%s' "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" | base64 -D > "$CI_PROJECT_DIR/distribution.p12" 2>/dev/null || printf '%s' "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" | base64 --decode > "$CI_PROJECT_DIR/distribution.p12"
+    - security import "$CI_PROJECT_DIR/distribution.p12" -P "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$CI_KEYCHAIN_PATH"
+    - security list-keychains -d user -s "$CI_KEYCHAIN_PATH"
+    - 'security set-key-partition-list -S apple-tool:,apple: -s -k "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"'
+    - mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles" ios/signing
+    - printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 -D > ios/signing/MSXFlutterAppStore.mobileprovision 2>/dev/null || printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 --decode > ios/signing/MSXFlutterAppStore.mobileprovision
+    - security cms -D -i ios/signing/MSXFlutterAppStore.mobileprovision > "$CI_PROJECT_DIR/appstore-profile.plist"
+    - export APPSTORE_PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$CI_PROJECT_DIR/appstore-profile.plist")"
+    - cp ios/signing/MSXFlutterAppStore.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/${APPSTORE_PROFILE_UUID}.mobileprovision"
+    - 'test -n "$APP_STORE_CONNECT_KEY_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_KEY_ID"; exit 1; }'
+    - 'test -n "$APP_STORE_CONNECT_ISSUER_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_ISSUER_ID"; exit 1; }'
+    - 'test -n "$APP_STORE_CONNECT_API_KEY_BASE64" || { echo "Missing CI variable: APP_STORE_CONNECT_API_KEY_BASE64"; exit 1; }'
+    # 导出 plist 不控制归档签名；根据已安装 profile 覆盖当前 CI 工作副本的签名设置。
+    - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/appstore-profile.plist" ios/ExportOptionsAppStore.plist
+    # 更新说明固定标记预发环境，同时保留 CI 自定义的版本说明。
+    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:pre export_options:ios/ExportOptionsAppStore.plist upload_testflight:true enable_devtool:false public_testflight:"${PUBLIC_TESTFLIGHT:-true}" testflight_group:"${TESTFLIGHT_EXTERNAL_GROUP:-}" changelog:"[Pre-release] ${TESTFLIGHT_CHANGELOG:-Improved usability and stability.}"
+    - bash scripts/notify_lark_card.sh --platform ios --netenv pre --download-url "https://testflight.apple.com/join/PszZs2Np" || echo "⚠️ Lark 通知失败（不影响构建结果）"
+  after_script:
+    # Runner 使用的是临时钥匙串；任务结束后恢复登录钥匙串，避免工作目录删除后留下失效路径。
+    - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
+    - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
+    # 临时钥匙串已从搜索列表移除；仅清理本 Job 创建的固定 /tmp 文件，不调用 delete-keychain API。
+    - 'case "$CI_KEYCHAIN_PATH" in /tmp/msx-build-signing-*.keychain-db) rm -f -- "$CI_KEYCHAIN_PATH" ;; *) echo "Skip unsafe keychain cleanup path" ;; esac'
+    - rm -f "$CI_PROJECT_DIR/distribution.p12" "$CI_PROJECT_DIR/appstore-profile.plist"
+    - |
+      if [ "${CI_JOB_STATUS:-}" != "success" ]; then
+        mkdir -p ci-failure-logs
+        {
+          echo "CI job failed: ${CI_JOB_NAME:-unknown}"
+          echo "Commit: ${CI_COMMIT_SHA:-unknown}"
+          echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
+          if [ -d build/reports ]; then
+            echo "Gradle reports:"
+            find build/reports -maxdepth 5 -type f -print
+            cp -R build/reports ci-failure-logs/gradle-reports
+          fi
+        } > ci-failure-logs/diagnostics.txt 2>&1
+        echo "WARNING: CI failed; build directory is preserved for inspection"
+      else
+        rm -rf -- "$CI_PROJECT_DIR/build" "$CI_PROJECT_DIR/ci-artifacts" "$CI_PROJECT_DIR/ci-failure-logs"
+      fi
+  artifacts:
+    when: on_failure
+    expire_in: 3 days
+    paths:
+      - ci-failure-logs/
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      when: manual
+    - if: '$CI_COMMIT_TAG'
+      when: manual
+
+ios_test_store_testflight_public:
+  stage: test_ios_testflight_public
+  needs: []
+  extends: .ios_store_testflight_base
+  variables:
+    PUBLIC_TESTFLIGHT: "true"
+    MSX_DEFER_LARK: "true"
+    TESTFLIGHT_EXTERNAL_GROUP: "外部测试分组"
+  script:
+    # 子任务 script 会覆盖父任务，显式复用证书准备、编译和 TestFlight 上传流程。
+    - !reference [.ios_store_testflight_base, script]
+    - bash scripts/notify_lark_card.sh --platform ios --netenv test --download-url "https://testflight.apple.com/join/PszZs2Np" || echo "⚠️ Lark 通知失败（不影响构建结果）"
+
+# iOS FIR 上传共用 Ad Hoc 签名流程；FIR_API_TOKEN 必须配置在 GitLab CI/CD Variables。
+.ios_fir_adhoc:
+  stage: build
+  extends: .ios_job
+  allow_failure: true
+  resource_group: ios-signing
+  script:
+    - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_BASE64"; exit 1; }'
+    - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_PASSWORD"; exit 1; }'
+    - 'test -n "$IOS_ADHOC_PROFILE_BASE64" || { echo "Missing CI variable: IOS_ADHOC_PROFILE_BASE64"; exit 1; }'
+    - 'test -n "$FIR_API_TOKEN" || { echo "Missing CI variable: FIR_API_TOKEN"; exit 1; }'
+    # 只使用当前 Job 的临时钥匙串，不读取或修改本机登录钥匙串；每个 Job 使用唯一文件避免并发冲突。
+    - export CI_KEYCHAIN_PATH="/tmp/msx-build-signing-${CI_PIPELINE_ID}-${CI_JOB_ID}.keychain-db"
+    - export CI_KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+    - security create-keychain -p "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"
+    - security set-keychain-settings -lut 21600 "$CI_KEYCHAIN_PATH"
+    - security unlock-keychain -p "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"
+    - printf '%s' "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" | base64 -D > "$CI_PROJECT_DIR/distribution.p12" 2>/dev/null || printf '%s' "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" | base64 --decode > "$CI_PROJECT_DIR/distribution.p12"
+    - security import "$CI_PROJECT_DIR/distribution.p12" -P "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$CI_KEYCHAIN_PATH"
+    - security list-keychains -d user -s "$CI_KEYCHAIN_PATH"
+    - 'security set-key-partition-list -S apple-tool:,apple: -s -k "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"'
+    - mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles" ios/signing
+    - printf '%s' "$IOS_ADHOC_PROFILE_BASE64" | base64 -D > "ios/signing/com.dac.msx AdHoc.mobileprovision" 2>/dev/null || printf '%s' "$IOS_ADHOC_PROFILE_BASE64" | base64 --decode > "ios/signing/com.dac.msx AdHoc.mobileprovision"
+    - security cms -D -i "ios/signing/com.dac.msx AdHoc.mobileprovision" > "$CI_PROJECT_DIR/adhoc-profile.plist"
+    - export ADHOC_PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$CI_PROJECT_DIR/adhoc-profile.plist")"
+    - cp "ios/signing/com.dac.msx AdHoc.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/${ADHOC_PROFILE_UUID}.mobileprovision"
+    # 导出 plist 不控制归档签名；根据已安装 profile 覆盖当前 CI 工作副本的签名设置。
+    - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/adhoc-profile.plist" ios/ExportOptionsDev.plist
+    # iOS 与 Android 一致：Fastlane 只负责生成 IPA，退出 bundle exec 后再执行 FIR 上传。
+    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios_test_release_fir netenv:"$FIR_NETENV" export_options:ios/ExportOptionsDev.plist upload_fir:false enable_devtool:true
+    - |
+      shopt -s nullglob
+      ipa_files=(build/ios/ipa/*.ipa)
+      test "${#ipa_files[@]}" -gt 0 || { echo "未找到 iOS IPA 产物"; exit 1; }
+      for ipa in "${ipa_files[@]}"; do
+        bash scripts/upload_fir.sh "$ipa" "$FIR_NETENV"
+      done
+    # 打包完成：发送飞书/Lark 卡片通知（含 FIR 下载入口）；环境取自本 Job 的 FIR_NETENV。
+    # 通知失败不阻断构建结果（打包与 FIR 上传已成功）。
+    - bash scripts/notify_lark_card.sh --platform ios --netenv "$FIR_NETENV" || echo "⚠️ Lark 通知失败（iOS ${FIR_NETENV} 包已生成并上传 FIR，不影响构建结果）"
+  after_script:
+    # 仅恢复本机钥匙串搜索路径，并清理当前 Job 创建的临时文件，不删除本机钥匙串。
+    - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
+    - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
+    - 'case "$CI_KEYCHAIN_PATH" in /tmp/msx-build-signing-*.keychain-db) rm -f -- "$CI_KEYCHAIN_PATH" ;; *) echo "Skip unsafe keychain cleanup path" ;; esac'
+    - rm -f "$CI_PROJECT_DIR/distribution.p12" "$CI_PROJECT_DIR/adhoc-profile.plist"
+    - |
+      if [ "${CI_JOB_STATUS:-}" != "success" ]; then
+        mkdir -p ci-failure-logs
+        {
+          echo "CI job failed: ${CI_JOB_NAME:-unknown}"
+          echo "Commit: ${CI_COMMIT_SHA:-unknown}"
+          echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
+          if [ -d build/reports ]; then
+            echo "Gradle reports:"
+            find build/reports -maxdepth 5 -type f -print
+            cp -R build/reports ci-failure-logs/gradle-reports
+          fi
+        } > ci-failure-logs/diagnostics.txt 2>&1
+        echo "WARNING: CI failed; build directory is preserved for inspection"
+      else
+        rm -rf -- "$CI_PROJECT_DIR/build" "$CI_PROJECT_DIR/ci-artifacts" "$CI_PROJECT_DIR/ci-failure-logs"
+      fi
+  artifacts:
+    when: on_failure
+    expire_in: 3 days
+    paths:
+      - ci-failure-logs/
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      when: manual
+    - if: '$CI_COMMIT_TAG'
+      when: manual
+
+ios_test_adhoc_fir:
+  stage: test_ios_fir
+  needs: []
+  extends: .ios_fir_adhoc
+  variables:
+    FIR_NETENV: "test"
+    FIR_ARTIFACT_NAME: "test-fir"
+
+ios_pre_adhoc_fir:
+  stage: pre_ios_fir
+  needs: []
+  extends: .ios_fir_adhoc
+  variables:
+    FIR_NETENV: "pre"
+    FIR_ARTIFACT_NAME: "pre-fir"
+
+# Store 包通过 App Store Connect 上传 TestFlight，仅供内部测试，不配置外部分组。
+# 任务位于最后一个 stage；使用 Release-Store 和 App Store 专用签名配置。
+# Store 构建及 TestFlight 上传均不发送 Lark 通知。
+ios_store_testflight:
+  stage: ios_store_testflight
+  extends: .ios_job
+  allow_failure: true
+  resource_group: ios-signing
+  script:
+    - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_BASE64"; exit 1; }'
+    - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_PASSWORD"; exit 1; }'
+    # 只使用当前 Job 的临时钥匙串，不读取或修改本机登录钥匙串；每个 Job 使用唯一文件避免并发冲突。
+    - export CI_KEYCHAIN_PATH="/tmp/msx-build-signing-${CI_PIPELINE_ID}-${CI_JOB_ID}.keychain-db"
+    - export CI_KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+    - security create-keychain -p "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"
+    - security set-keychain-settings -lut 21600 "$CI_KEYCHAIN_PATH"
+    - security unlock-keychain -p "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"
+    - printf '%s' "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" | base64 -D > "$CI_PROJECT_DIR/distribution.p12" 2>/dev/null || printf '%s' "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" | base64 --decode > "$CI_PROJECT_DIR/distribution.p12"
+    - security import "$CI_PROJECT_DIR/distribution.p12" -P "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$CI_KEYCHAIN_PATH"
+    - security list-keychains -d user -s "$CI_KEYCHAIN_PATH"
+    - 'security set-key-partition-list -S apple-tool:,apple: -s -k "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"'
+    - mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles" ios/signing
+    - test -n "$IOS_STORE_PROFILE_BASE64"
+    - printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 -D > ios/signing/MSXFlutterAppStore.mobileprovision 2>/dev/null || printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 --decode > ios/signing/MSXFlutterAppStore.mobileprovision
+    - security cms -D -i ios/signing/MSXFlutterAppStore.mobileprovision > "$CI_PROJECT_DIR/appstore-profile.plist"
+    - export APPSTORE_PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$CI_PROJECT_DIR/appstore-profile.plist")"
+    - cp ios/signing/MSXFlutterAppStore.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/${APPSTORE_PROFILE_UUID}.mobileprovision"
+    - 'test -n "$APP_STORE_CONNECT_KEY_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_KEY_ID"; exit 1; }'
+    - 'test -n "$APP_STORE_CONNECT_ISSUER_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_ISSUER_ID"; exit 1; }'
+    - 'test -n "$APP_STORE_CONNECT_API_KEY_BASE64" || { echo "Missing CI variable: APP_STORE_CONNECT_API_KEY_BASE64"; exit 1; }'
+    - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/appstore-profile.plist" ios/ExportOptionsAppStore.plist
+    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios_store netenv:prd
+  after_script:
+    # Runner 使用的是临时钥匙串；任务结束后恢复登录钥匙串，避免工作目录删除后留下失效路径。
+    - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
+    - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
+    # 临时钥匙串已从搜索列表移除；仅清理本 Job 创建的固定 /tmp 文件，不调用 delete-keychain API。
+    - 'case "$CI_KEYCHAIN_PATH" in /tmp/msx-build-signing-*.keychain-db) rm -f -- "$CI_KEYCHAIN_PATH" ;; *) echo "Skip unsafe keychain cleanup path" ;; esac'
+    - rm -f "$CI_PROJECT_DIR/distribution.p12" "$CI_PROJECT_DIR/appstore-profile.plist"
+    - |
+      if [ "${CI_JOB_STATUS:-}" != "success" ]; then
+        mkdir -p ci-failure-logs
+        {
+          echo "CI job failed: ${CI_JOB_NAME:-unknown}"
+          echo "Commit: ${CI_COMMIT_SHA:-unknown}"
+          echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
+          if [ -d build/reports ]; then
+            echo "Gradle reports:"
+            find build/reports -maxdepth 5 -type f -print
+            cp -R build/reports ci-failure-logs/gradle-reports
+          fi
+        } > ci-failure-logs/diagnostics.txt 2>&1
+        echo "WARNING: CI failed; build directory is preserved for inspection"
+      else
+        rm -rf -- "$CI_PROJECT_DIR/build" "$CI_PROJECT_DIR/ci-artifacts" "$CI_PROJECT_DIR/ci-failure-logs"
+      fi
+  artifacts:
+    when: on_failure
+    expire_in: 3 days
+    paths:
+      - ci-failure-logs/
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+    - if: '$CI_COMMIT_TAG'
+      when: manual
+    - when: never
+
+# ---- MR 检查：每个 MR 自动跑静态分析和单元测试（上面的打包任务不变）----
+# 分析任务只准备 Flutter；测试任务还会执行 Ruby/Gradle 脚本，需准备对应运行环境。
+.flutter_check:
+  stage: check
+  needs: []
+  tags:
+    - android
+  before_script:
+    - export LANG=en_US.UTF-8
+    - export LC_ALL=en_US.UTF-8
+    - |
+      if [ -x "/opt/homebrew/bin/brew" ]; then
+        export PATH="/opt/homebrew/bin:$PATH"
+      elif [ -x "/usr/local/bin/brew" ]; then
+        export PATH="/usr/local/bin:$PATH"
+      fi
+      command -v fvm >/dev/null 2>&1 || { echo "FVM is not available in the GitLab Runner PATH"; exit 1; }
+    - fvm install "$FLUTTER_VERSION"
+    - fvm use "$FLUTTER_VERSION"
+    - export PATH="$CI_PROJECT_DIR/.fvm/flutter_sdk/bin:$PATH"
+    - fvm flutter pub get
+    # 有生成本地化代码的脚本时才执行（dev 分支上还没有这个脚本）
+    - if [ -f tool/ensure_l10n_generated.sh ]; then bash tool/ensure_l10n_generated.sh; fi
+
+flutter-analyze:
+  extends: .flutter_check
+  script:
+    # 只有 error 才算失败，warning 和 info 只显示不阻断流水线。
+    - fvm flutter analyze --no-fatal-warnings --no-fatal-infos
+
+flutter-test:
+  extends: .flutter_check
+  before_script:
+    # 复用 Ruby 3.3.6、Bundler 和锁定 Gem 的准备流程，缓存命中时不重复安装。
+    - !reference [.flutter_job, before_script]
+    - source scripts/prepare_ci_test_java.sh
+    # 先验证测试子进程需要的库可见，避免几十个签名用例重复报 LoadError。
+    - bundle _${MSX_BUNDLER_VERSION}_ exec ruby -e 'require "xcodeproj"; require "cfpropertylist"; puts "CI test Ruby dependencies ready"'
+  script:
+    # Bundler 环境会传给测试启动的 Ruby 子进程，统一使用 Gemfile.lock 中的依赖。
+    - bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test

@@ -3,7 +3,6 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
 import 'package:intl/intl.dart';
 
@@ -62,7 +61,7 @@ class MSX_StockTradeRecordPageState extends State<MSXStockTradeRecordPage> {
               ),
             ),
             AnimatedList(
-              physics: NeverScrollableScrollPhysics(),
+              physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               shrinkWrap: true,
               initialItemCount: widget.datas == null

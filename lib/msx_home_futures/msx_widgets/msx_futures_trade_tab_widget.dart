@@ -1,3 +1,4 @@
+import 'package:msx/msx_rwa/msx_rwa_market_policy.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
 import 'package:msx/msx_biz/msx_futures/msx_index.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
@@ -5,6 +6,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:msx/msx_welfare_center/msx_enum/msx_welfare_center_enum.dart';
@@ -18,14 +20,24 @@ import 'dart:async';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 
+int countActiveFuturesPositions(Iterable<MSXFuturesPositionModel> positions) {
+  return positions
+      .where((position) => position.positionSize.decimal > 0.decimal)
+      .length;
+}
+
 // 合约交易底部持仓，当前委托
 class MSXJCFuturesTradeTabWidget extends ConsumerStatefulWidget {
   const MSXJCFuturesTradeTabWidget({
     super.key,
+    required this.coinType,
     required this.tabController,
   });
 
   final TabController tabController;
+
+  /// 所属市场由入口传入，独立 RWA 页面不依赖普通合约页面祖先。
+  final MSXKlineMarketType coinType;
 
   @override
   ConsumerState<MSXJCFuturesTradeTabWidget> createState() {
@@ -36,8 +48,7 @@ class MSXJCFuturesTradeTabWidget extends ConsumerStatefulWidget {
 class MSXJCFuturesTradeTabWidgetState
     extends ConsumerState<MSXJCFuturesTradeTabWidget> {
   MSXKlineMarketType get _coinType {
-    return MSXJCHomeFuturesPageState.of(context)?.coinType ??
-        MSXKlineMarketType.uType;
+    return widget.coinType;
   }
 
   // 顶部高度
@@ -57,6 +68,8 @@ class MSXJCFuturesTradeTabWidgetState
 
   StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
 
+  bool _didAddListen = false;
+
   @override
   void initState() {
     super.initState();
@@ -68,6 +81,21 @@ class MSXJCFuturesTradeTabWidgetState
         setState(() {});
       }
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _configTabCount();
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 市场监听在依赖就绪后统一注册一次，避免重复进入造成等价订阅。
+    if (!_didAddListen) {
+      _didAddListen = true;
+      _addListen();
+    }
   }
 
   @override
@@ -202,10 +230,11 @@ class MSXJCFuturesTradeTabWidgetState
 
   @override
   Widget build(BuildContext context) {
-    if (mounted) {
-      _addListen();
-      _configTabCount();
-    }
+    // 顶部数量直接监听底部列表对应的 Provider，避免列表更新后仍使用旧缓存。
+    final positionCount = countActiveFuturesPositions(ref.watch(
+        futuresStateProvider(type: _coinType)
+            .select((value) => value.allPositionList)));
+    final entrustCount = ref.watch(allEntrustProvider(_coinType)).length;
     double labelPaddingSize = MSXAppInfoManager().languageIsEn() ? 8 : 10;
     double paddingSize = 16 - labelPaddingSize;
     final isSimType = _coinType == MSXKlineMarketType.simUType ||
@@ -216,12 +245,14 @@ class MSXJCFuturesTradeTabWidgetState
       return const SizedBox.shrink();
     }
 
-    final futuresPageTypes = List<MSXJCFuturesPageType>.from(
-      ref.read(futuresStateProvider(type: _coinType)).futuresPageTypes,
+    // 标题和内容、TabController 共用可见页规则，RWA 的卡券入口须一起移除。
+    final futuresPageTypes = visibleFuturesPages(
+      market: _coinType,
+      pageTypes: ref.read(futuresStateProvider(type: _coinType)).futuresPageTypes,
     );
 
     /// 币本位只有持仓和委托
-    if (_coinType.isCBased || _coinType.isDemoFutures()) {
+    if (!shouldLoadOrdinaryCopyTrade(_coinType) || _coinType.isCBased || _coinType.isDemoFutures()) {
       futuresPageTypes.remove(MSXJCFuturesPageType.leader);
     }
 
@@ -235,38 +266,20 @@ class MSXJCFuturesTradeTabWidgetState
     for (var element in futuresPageTypes) {
       final title = element.title(context, isLeader);
       if (element == MSXJCFuturesPageType.position) {
-        tabs.add(
-          Tab(
-            text: '$title($_allPositionListCount)',
-            height: 40,
-          ),
-        );
+        tabs.add(_buildTradeTab('$title($positionCount)'));
       } else if (element == MSXJCFuturesPageType.orders) {
-        tabs.add(
-          Tab(
-            text: '$title($_allEntrustCount)',
-            height: 40,
-          ),
-        );
+        tabs.add(_buildTradeTab('$title($entrustCount)'));
       } else if (element == MSXJCFuturesPageType.coupons) {
         final couponTitle =
             _couponsCount > 0 ? '$title($_couponsCount)' : title;
-        tabs.add(
-          Tab(
-            text: couponTitle,
-            height: 40,
-          ),
-        );
+        tabs.add(_buildTradeTab(couponTitle));
       } else if (element == MSXJCFuturesPageType.leader) {
         tabs.add(
           Visibility(
             visible: _coinType.isUBased &&
                 !isSimType &&
                 MSXUserInfoManager().isSubAccount() == false,
-            child: Tab(
-              text: '$title($_allLeaderCount)',
-              height: 40,
-            ),
+            child: _buildTradeTab('$title($_allLeaderCount)'),
           ),
         );
       }
@@ -276,6 +289,8 @@ class MSXJCFuturesTradeTabWidgetState
       width: double.infinity,
       height: 40,
       decoration: BoxDecoration(
+          // 横栏作为吸顶内容独立绘制背景，避免 Sliver 复用旧图层时露出白色或黑色底色。
+          color: context.cvColors().bgFirst,
           border: Border(
               bottom: BorderSide(
                   color: context.cvColors().borderSubtle, width: 0.5))),
@@ -324,6 +339,27 @@ class MSXJCFuturesTradeTabWidgetState
     );
   }
 
+  /// 统一 Tab 文案行高并靠近底部对齐，避免中英文数字混排时视觉基线偏移。
+  Widget _buildTradeTab(String title) {
+    return Tab(
+      height: 40,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 5),
+          child: Text(
+            title,
+            strutStyle: const StrutStyle(
+              fontSize: 14,
+              height: 20 / 14,
+              forceStrutHeight: true,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// 跳转到订单记录的页面
   void _pushRecordVC() {
     if (!mounted) {
@@ -347,7 +383,7 @@ class MSXJCFuturesTradeTabWidgetState
   }
 
   void _addListen() {
-    ref.listen(futuresStateProvider(type: _coinType).select((v) => v.symbolM),
+    ref.listenManual(futuresStateProvider(type: _coinType).select((v) => v.symbolM),
         (previous, next) {
       if (mounted) {
         _configTabCount(title: "symbolM");
@@ -355,7 +391,7 @@ class MSXJCFuturesTradeTabWidgetState
       }
     });
     // 限价市价
-    ref.listen(
+    ref.listenManual(
         futuresStateProvider(type: _coinType)
             .select((v) => v.allLimitMarketEntrustList), (previous, next) {
       if (mounted) {
@@ -363,7 +399,7 @@ class MSXJCFuturesTradeTabWidgetState
       }
     });
     // 止盈止损
-    ref.listen(
+    ref.listenManual(
         futuresStateProvider(type: _coinType)
             .select((v) => v.allStopPLEntrustList), (previous, next) {
       if (mounted) {
@@ -371,7 +407,7 @@ class MSXJCFuturesTradeTabWidgetState
       }
     });
     // 计划委托
-    ref.listen(
+    ref.listenManual(
         futuresStateProvider(type: _coinType)
             .select((v) => v.allPlanEntrustList), (previous, next) {
       if (mounted) {
@@ -379,7 +415,7 @@ class MSXJCFuturesTradeTabWidgetState
       }
     });
     // 跟踪委托
-    ref.listen(
+    ref.listenManual(
         futuresStateProvider(type: _coinType)
             .select((v) => v.allTrackOrdersList), (previous, next) {
       if (mounted) {
@@ -387,7 +423,7 @@ class MSXJCFuturesTradeTabWidgetState
       }
     });
     // 所有的持仓
-    ref.listen(
+    ref.listenManual(
         futuresStateProvider(type: _coinType).select((v) => v.allPositionList),
         (previous, next) {
       if (mounted) {
@@ -395,14 +431,14 @@ class MSXJCFuturesTradeTabWidgetState
       }
     });
     // 数量单位类型
-    ref.listen(futuresStateProvider(type: _coinType).select((v) => v.unitType),
+    ref.listenManual(futuresStateProvider(type: _coinType).select((v) => v.unitType),
         (previous, next) {
       if (mounted) {
         _configTabCount(title: "unitType");
       }
     });
     // 用户资金列表
-    ref.listen(
+    ref.listenManual(
         futuresStateProvider(type: _coinType).select((v) => v.balanceModelList),
         (previous, next) {
       if (mounted) {
@@ -410,7 +446,7 @@ class MSXJCFuturesTradeTabWidgetState
       }
     });
     // 监听杠杆分层数据
-    ref.listen(
+    ref.listenManual(
         futuresStateProvider(type: _coinType).select((v) => v.allLeverList),
         (previous, next) {
       if (mounted) {
@@ -418,22 +454,22 @@ class MSXJCFuturesTradeTabWidgetState
       }
     });
     // 是否隐藏其他合约
-    ref.listen(hideOtherSymbolProvider, (previous, next) {
+    ref.listenManual(hideOtherSymbolProvider, (previous, next) {
       if (mounted) {
         _configTabCount(title: "hideOtherSymbolProvider");
       }
     });
-    ref.listen(leaderSummaryListProvider, (previous, next) {
+    ref.listenManual(leaderSummaryListProvider, (previous, next) {
       if (mounted) {
         _configTabCount(title: "leaderListProvider(2)");
       }
     });
-    ref.listen(followerSummaryListProvider, (previous, next) {
+    ref.listenManual(followerSummaryListProvider, (previous, next) {
       if (mounted) {
         _configTabCount(title: "followerListProvider(2)");
       }
     });
-    ref.listen(copyTradeListTypeProvider, (previous, next) {
+    ref.listenManual(copyTradeListTypeProvider, (previous, next) {
       if (mounted) {
         _configTabCount(title: "copyTradeListTypeProvider");
       }

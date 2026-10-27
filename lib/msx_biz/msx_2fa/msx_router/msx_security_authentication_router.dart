@@ -30,13 +30,15 @@ class MSXSecurityAuthenticationRouters {
     var valueJson = '';
     try {
       valueJson = jsonEncode(model?.toJson());
-    } catch (e) {
+    } catch (_) {
+      logger.w('Unable to encode authentication routing parameters');
     }
 
     var withdrawJson = '';
     try {
       withdrawJson = jsonEncode(withdrawData?.toJson());
-    } catch (e) {
+    } catch (_) {
+      logger.w('Unable to encode authentication routing parameters');
     }
     return context.push(
         MSXSecurityAuthenticationRouters.securityAuthenticationMain(
@@ -149,7 +151,8 @@ class MSXSecurityAuthenticationRouters {
               faCheckId: faCheckId,
               userName: userName,
               ifCloseLastPage: ifCloseLastPage.toBool(),
-              withdrawData:withdrawData);
+              withdrawData:withdrawData,
+              loginType: MSXLoginType.fromString(state.queryParams['loginType']));
         }),
   ];
 }

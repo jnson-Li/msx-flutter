@@ -13,27 +13,45 @@ class MSXWebViewFail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-        top: false,
-        child: Container(
-          alignment: Alignment.center,
-          color: context.cvColors().bgFirst,
-          child: Padding(
+      top: false,
+      child: Container(
+        alignment: Alignment.center,
+        color: context.cvColors().bgFirst,
+        child: Stack(
+          children: [
+            // hidNav=true 时原生导航栏也会隐藏，失败页自行提供返回入口。
+            Positioned(
+              top: 0,
+              left: 0,
+              child: SafeArea(
+                bottom: false,
+                child: IconButton(
+                  onPressed: () => context.popHybrid(),
+                  icon: Icon(
+                    Icons.arrow_back,
+                    color: context.cvColors().textFirst,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
               padding: const EdgeInsets.all(6),
               child: Column(
                 children: [
-                  Spacer(),
-                  SvgPicture.asset(MsximageAsset.assetSvgMsxIconsWifiOffTurnOff, width: 64, height: 64),
-                  SizedBox(height: 16),
+                  const Spacer(),
+                  SvgPicture.asset(MsximageAsset.assetSvgMsxIconsWifiOffTurnOff,
+                      width: 64, height: 64),
+                  const SizedBox(height: 16),
                   Text(
                     context.l10n().webview_load_fail,
                     style: context.cvColors().textFirst.s20W600,
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
                     context.l10n().webview_load_again,
                     style: context.cvColors().textSecond.s14W400,
                   ),
-                  Spacer(),
+                  const Spacer(),
                   MSXCommonButton(
                     context.l10n().jc_sure,
                     onTap: () {
@@ -42,7 +60,11 @@ class MSXWebViewFail extends StatelessWidget {
                     },
                   )
                 ],
-              )),
-        ));
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

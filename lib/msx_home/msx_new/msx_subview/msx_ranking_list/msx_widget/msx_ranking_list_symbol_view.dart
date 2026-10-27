@@ -1,13 +1,21 @@
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_constants.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
+import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
+import 'package:msx/msx_widgets/msx_future_perpetual_tag_widget.dart';
+import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
-import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
+
+/// 名称下方的标的代码，与行情列表一致。链上没有独立代码时用名称。
+String msxHomeRankingBaseCode({
+  String? baseCode,
+  String? symbolName,
+}) {
+  final code = (baseCode ?? symbolName ?? '').trim();
+  return code.isEmpty ? '--' : code.toUpperCase();
+}
 
 class MSXRankingListSymbolView extends StatelessWidget {
   MSXRankingListSymbolView({
@@ -19,6 +27,7 @@ class MSXRankingListSymbolView extends StatelessWidget {
     this.isSpot = true,
     this.quoteName,
     this.change,
+    this.baseCode,
     this.logo,
     this.logoWidget,
     this.showLogo = false,
@@ -28,30 +37,35 @@ class MSXRankingListSymbolView extends StatelessWidget {
     this.isStocks = false,
     this.stocksCodeMarket,
     this.onTap,
+    this.onLongPressStart,
     this.objId,
     this.objText,
     this.coinType,
   });
 
-  String symbolName;
-  String? closePrice;
-  String? convertPrice;
-  bool isSpot;
-  String? quoteName;
-  double? change;
-  String? logo;
-  Widget? logoWidget;
-  bool showLogo;
-  String? typeName;
-  int? pricePrecision;
-  bool isOnChain;
-  bool isStocks;
-  String? stocksCodeMarket;
-  Widget? nameSuffixWidget;
-  Function()? onTap;
-  String? objId;
-  String? objText;
-  String? coinType;
+  final String symbolName;
+  final String? closePrice;
+  final String? convertPrice;
+  final bool isSpot;
+  final String? quoteName;
+  final double? change;
+
+  /// 名称下方的标的代码。不传时用 [symbolName]。
+  final String? baseCode;
+  final String? logo;
+  final Widget? logoWidget;
+  final bool showLogo;
+  final String? typeName;
+  final int? pricePrecision;
+  final bool isOnChain;
+  final bool isStocks;
+  final String? stocksCodeMarket;
+  final Widget? nameSuffixWidget;
+  final Function()? onTap;
+  final GestureLongPressStartCallback? onLongPressStart;
+  final String? objId;
+  final String? objText;
+  final String? coinType;
 
   @override
   Widget build(BuildContext context) {
@@ -68,48 +82,53 @@ class MSXRankingListSymbolView extends StatelessWidget {
         // 执行原有的点击回调
         onTap?.call();
       },
+      onLongPressStart: onLongPressStart,
       behavior: HitTestBehavior.opaque,
+      // CryptoCell：高 60；logo 24 间距 8，涨跌幅 76×28 圆角 6
       child: Container(
         height: 60,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
         alignment: Alignment.center,
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
+            if (_shouldShowLogo()) ...[
+              logoWidget ??
+                  MSXQuotaCoinIcon(
+                    logo: logo,
+                    symbol: symbolName,
+                    size: MSXUIConstants.px_24,
+                  ),
+              const SizedBox(width: 8),
+            ],
             Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (isSpot)
-                    _buildSpotSymbolWidget(
-                      context,
-                      symbolName,
-                      quoteName ?? '',
-                      logo,
-                    )
-                  else if(isOnChain)
-                    _buildOnChainSymbolWidget(
-                      context,
-                      symbolName,
-                      quoteName ?? '',
-                      logo,
-                    )
-                  else if(isStocks)
-                    _buildStockSymbolWidget(
-                      context,
-                      symbolName,
-                      quoteName ?? '',
-                      stocksCodeMarket ?? '--',
-                    )
-                  else
-                    _buildFutureSymbolWidget(
-                      context,
-                      symbolName,
-                      typeName ?? '',
-                      logo,
-                    ),
-                  _buildPriceWidget(context, closePrice, convertPrice),
+                  Row(
+                    children: [
+                      _buildNameWidget(context),
+                      Expanded(child: _buildClosePrice(context)),
+                    ],
+                  ),
+                  // 第二行与行情列表一致：左侧标的代码，右侧法币折合。
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isStocks
+                              ? (stocksCodeMarket ?? '--')
+                              : msxHomeRankingBaseCode(
+                                  baseCode: baseCode,
+                                  symbolName: symbolName,
+                                ),
+                          style: context.cvColors().textSecond.s12W400,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      _buildConvertPrice(context),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -121,31 +140,37 @@ class MSXRankingListSymbolView extends StatelessWidget {
     );
   }
 
-  Widget _buildOnChainSymbolWidget(
-      BuildContext context,
-      String baseName,
-      String quoteName,
-      String? logo,
-      ) {
+  bool _shouldShowLogo() {
+    if (isStocks) {
+      return false;
+    }
+    return logoWidget != null || showLogo || !isOnChain;
+  }
+
+  Widget _buildNameWidget(BuildContext context) {
+    if (isSpot) {
+      return _buildSpotSymbolWidget(context, symbolName, quoteName ?? '');
+    }
+    if (isOnChain) {
+      return _buildOnChainSymbolWidget(context, symbolName);
+    }
+    if (isStocks) {
+      return _buildStockSymbolWidget(context, symbolName, quoteName ?? '');
+    }
+    return MSXPerpetualTagWidget(
+      leftTitle: symbolName,
+      leftTextStyle: context.cvColors().textFirst.s15W500,
+      shouldAddSizedBox: true,
+      rightTitle: typeName ?? '',
+    );
+  }
+
+  Widget _buildOnChainSymbolWidget(BuildContext context, String baseName) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        logoWidget ?? Visibility(
-          visible: showLogo,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: SizedBox(
-              width: 28,
-              height: 28,
-              child: MSXJCNetWorkImage(
-                logo ?? '',
-                placeholderWidget: SvgPicture.asset(MsximageAsset.assetSvgMsxIconsCoinDefault),
-              ),
-            ),
-          ),
-        ),
-        Container(
+        ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: kJCScreenUtil.screenWidth - 220,
           ),
@@ -153,196 +178,126 @@ class MSXRankingListSymbolView extends StatelessWidget {
             baseName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.cvColors().textFirst.s16W500,
+            style: context.cvColors().textFirst.s15W500,
           ),
         ),
-        if (nameSuffixWidget != null)
-          nameSuffixWidget!,
+        if (nameSuffixWidget != null) nameSuffixWidget!,
       ],
     );
   }
 
+  /// 现货：BTC 15/500 + /USDT 13/400，基线间距 2
   Widget _buildSpotSymbolWidget(
     BuildContext context,
     String baseName,
     String quoteName,
-    String? logo,
   ) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        logoWidget ?? Visibility(
-          visible: showLogo,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: SizedBox(
-              width: 28,
-              height: 28,
-              child: MSXJCNetWorkImage(
-                logo ?? '',
-                placeholderWidget: SvgPicture.asset(MsximageAsset.assetSvgMsxIconsCoinDefault),
-              ),
-            ),
-          ),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(baseName, style: context.cvColors().textFirst.s15W500),
-            if (quoteName.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text('/$quoteName', style: context.cvColors().textThird.s12W400),
-              )
-          ],
-        ),
-
-      ],
-    );
-  }
-
-  Widget _buildFutureSymbolWidget(
-    BuildContext context,
-    String symbolName,
-    String typeName,
-    String? logo,
-  ) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AutoSizeText(
-          symbolName,
-          maxLines: 1,
-          style: context.cvColors().textFirst.s16W500,
-        ),
-        const SizedBox(
-          width: 4,
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-          decoration: BoxDecoration(
-            color: context.cvColors().bgSecond,
-            borderRadius: const BorderRadius.all(
-              Radius.circular(3),
-            ),
-          ),
-          child: Text(
-            typeName,
-            style: context.cvColors().textFirst.s10W400,
-          ),
-        ),
-        // _tagWidget(context, model: model),
-      ],
-    );
-  }
-
-  Widget _buildStockSymbolWidget(
-      BuildContext context,
-      String baseName,
-      String quoteName,
-      String codeMarket
-      ) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: kJCScreenUtil.screenWidth - 220,
-                  ),
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                            text: baseName,
-                            style: context.cvColors().textFirst.s16W500),
-                        TextSpan(
-                            text: '/$quoteName',
-                            style: context.cvColors().textThird.s12W400),
-                      ],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            Text(
-              codeMarket,
-              style: context.cvColors().textThird.s12W400,
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: kJCScreenUtil.screenWidth - 220,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Flexible(
+            child: Text(
+              baseName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-            )
-          ],
-        ),
-
-      ],
-    );
-  }
-
-  Widget _buildPriceWidget(BuildContext context, String? close, String? convert) {
-    final groupingSeparator = MSXAppInfoManager().groupSeparator();
-    final decimalSeparator = MSXAppInfoManager().decimalSeparator();
-
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          AutoSizeText(
-            (pricePrecision == null ? close : close?.toDecimalString(
-                minDigits: pricePrecision!,
-                scale: pricePrecision!,
-                mDecimalSeparator: decimalSeparator,
-                mGroupingSeparator: groupingSeparator)) ?? '--',
-            maxLines: 1,
-            textAlign: TextAlign.end,
-            style: context.cvColors().textFirst.s15W500,
+              style: context.cvColors().textFirst.s15W500,
+            ),
           ),
-          if(!isStocks)...[
+          if (quoteName.isNotEmpty) ...[
+            const SizedBox(width: 2),
             Text(
-              convert ?? '--',
-              style: context.cvColors().textThird.s12W400,
-            )
-          ]
+              '/$quoteName',
+              style: context.cvColors().textSecond.s13W400,
+            ),
+          ],
         ],
       ),
     );
   }
 
+  Widget _buildStockSymbolWidget(
+    BuildContext context,
+    String baseName,
+    String quoteName,
+  ) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: kJCScreenUtil.screenWidth - 220,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Flexible(
+            child: Text(
+              baseName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.cvColors().textFirst.s15W500,
+            ),
+          ),
+          if (quoteName.isNotEmpty) ...[
+            const SizedBox(width: 2),
+            Text(
+              '/$quoteName',
+              style: context.cvColors().textSecond.s13W400,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildClosePrice(BuildContext context) {
+    final groupingSeparator = MSXAppInfoManager().groupSeparator();
+    final decimalSeparator = MSXAppInfoManager().decimalSeparator();
+    return AutoSizeText(
+      (pricePrecision == null
+              ? closePrice
+              : closePrice?.toDecimalString(
+                  minDigits: pricePrecision!,
+                  scale: pricePrecision!,
+                  mDecimalSeparator: decimalSeparator,
+                  mGroupingSeparator: groupingSeparator)) ??
+          '--',
+      maxLines: 1,
+      textAlign: TextAlign.end,
+      style: context.cvColors().textFirst.s15W500,
+    );
+  }
+
+  Widget _buildConvertPrice(BuildContext context) {
+    return Text(
+      convertPrice ?? '--',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: context.cvColors().textSecond.s12W400,
+    );
+  }
+
   /// 涨跌幅
   Widget _changeWidget(BuildContext context, double? change) {
-
-    String changeRate =change != null ? '${change < 0 ? '' : '+'}${stringToPercentValue(change.toString())}' : '--';
-    final isNegative = changeRate.contains('-') == true;
-    final color = isNegative ? context.cvColors().negative : context.cvColors().positive;
-    if (isOnChain && change != null && change * 100 > MSXQuotaConstants.onChainMaxPriceChange) {
+    String changeRate = change != null
+        ? '${change < 0 ? '' : '+'}${stringToPercentValue(change.toString())}'
+        : '--';
+    if (isOnChain &&
+        change != null &&
+        change * 100 > MSXQuotaConstants.onChainMaxPriceChange) {
       changeRate = '>${MSXQuotaConstants.onChainMaxDisplayPC}%';
     }
 
-    return Container(
-      width: 74,
-      height: 30,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        color: color,
-      ),
-      child: AutoSizeText(
-        changeRate,
-        maxLines: 1,
-        minFontSize: 8,
-        overflow: TextOverflow.ellipsis,
-        style: context.cvColors().colorWhite.s14W500.copyWith(height: 1.2),
-      ),
+    return MSXPercentChangeTag(
+      change: changeRate,
+      width: 76,
+      height: 28,
+      borderRadius: 6,
     );
   }
 }

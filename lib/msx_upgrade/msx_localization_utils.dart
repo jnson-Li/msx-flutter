@@ -96,7 +96,7 @@ class MSXLocalizationUtils {
     // 使用 PlatformDispatcher 获取当前的系统语言
     final systemLocale = PlatformDispatcher.instance.locales.isNotEmpty
         ? PlatformDispatcher.instance.locales.first
-        : Locale('en', ''); // 默认返回英语
+        : const Locale('en', ''); // 默认返回英语
 
     return systemLocale;
   }

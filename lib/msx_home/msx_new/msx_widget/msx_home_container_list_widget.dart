@@ -1,9 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:get/get.dart';
 import 'package:msx/msx_common/logger.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
-import 'package:msx/msx_home/msx_new/msx_controller/msx_theme_mode_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_home_card_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_home_card_model.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_card_widget.dart';
@@ -88,7 +84,7 @@ class MSX_HomeListViewState extends State<MSX_HomeListView> with AutomaticKeepAl
   Widget build(BuildContext context) {
     super.build(context);
       return Container(
-        padding: EdgeInsets.only(bottom: 80), // 为底部导航栏留出空间
+        padding: const EdgeInsets.only(bottom: 80), // 为底部导航栏留出空间
         color: context.cvColors().whiteBlack,
         child: ListView.builder(
           shrinkWrap: true,

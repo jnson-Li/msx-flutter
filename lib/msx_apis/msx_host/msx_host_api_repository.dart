@@ -16,6 +16,7 @@ import 'package:sensors_analytics_flutter_plugin/sensors_analytics_flutter_plugi
 
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_apis/pigeon/app_host_api_impl.dart';
 
@@ -111,6 +112,28 @@ class MSXHostAppRepository {
   static setup() {
     FlutterAppInfoApi.setUp(_flutterHandler);
   }
+
+  /// 应用商店下载地址：Telegram 分享附带的落地链接，与 RN 侧保持一致
+  static String appStoreUrl() {
+    return Platform.isAndroid
+        ? 'https://play.google.com/store/apps/details?id=com.msx.exapp'
+        : 'https://apps.apple.com/us/app/msx-buy-bitcoin-crypto/id6759999989';
+  }
+
+  /// 构造 Telegram 分享链接：t.me/share/url?text=文案&url=链接
+  static Uri telegramShareUri(String text, String url) {
+    return Uri.parse(
+      'https://t.me/share/url?text=${Uri.encodeComponent(text)}&url=${Uri.encodeComponent(url)}',
+    );
+  }
+
+  /// 构造 X App 深链：twitter://post?message=文案
+  static Uri xAppUri(String text) =>
+      Uri.parse('twitter://post?message=${Uri.encodeComponent(text)}');
+
+  /// 构造 X Web 分享页链接：https://x.com/intent/post?text=文案
+  static Uri xWebUri(String text) =>
+      Uri.parse('https://x.com/intent/post?text=${Uri.encodeComponent(text)}');
 }
 
 class MSXFlutterAppInfoHandler extends FlutterAppInfoApi {
@@ -230,5 +253,49 @@ class MSXFlutterAppInfoHandler extends FlutterAppInfoApi {
   void emitRiskToken(String? riskToken) {
     logger.i('$_riskTrace flutter_received => len=${riskToken?.length ?? 0}, token=$riskToken');
     MSXUserInfoCase().setRiskToken=riskToken;
+  }
+}
+
+/// 分享动作扩展：封装 Telegram / X 的唤起跳转与分享文案复制，
+/// 行为与 RN 侧 ShareModal / InviteShareModal 的四个分享按钮保持一致。
+extension share on MSXHostAppRepository {
+  /// 唤起 Telegram 分享：携带文案与链接跳转 Telegram 分享页
+  Future<void> shareToTelegram({
+    required String text,
+    required String url,
+  }) async {
+    try {
+      await launchUrl(
+        MSXHostAppRepository.telegramShareUri(text, url),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (e) {
+      // 未安装 Telegram 或系统拦截跳转时仅记录日志，不中断分享弹层
+      logger.e('shareToTelegram failed: $e');
+    }
+  }
+
+  /// 唤起 X（Twitter）分享：优先深链拉起 App，未安装时回退 Web 分享页
+  Future<void> shareToX({required String text}) async {
+    final appUri = MSXHostAppRepository.xAppUri(text);
+    final webUri = MSXHostAppRepository.xWebUri(text);
+    try {
+      if (await canLaunchUrl(appUri)) {
+        final appLaunched =
+            await launchUrl(appUri, mode: LaunchMode.externalApplication);
+        if (appLaunched) return;
+      }
+      await launchUrl(webUri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      logger.e('shareToX failed: $e');
+    }
+  }
+
+  /// 复制分享文案到剪贴板，并提示复制成功
+  Future<void> copyShareText(BuildContext context, String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (context.mounted) {
+      XCMToast.message(context.l10n().copy_success);
+    }
   }
 }

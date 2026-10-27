@@ -20,6 +20,8 @@ FuturesStateNotifierProvider futuresStateProvider({required MSXKlineMarketType t
       return _simUFuturesStateProvider;
     case MSXKlineMarketType.simCType:
       return _simCFuturesStateProvider;
+    case MSXKlineMarketType.rwaFutures:
+      return _rwaFuturesStateProvider;
     default:
       return _uFuturesStateProvider;
   }
@@ -38,6 +40,11 @@ final _simUFuturesStateProvider =
     FuturesStateNotifierProvider((ref) => MSXFuturesSateNotifier(MSXKlineMarketType.simUType));
 final _simCFuturesStateProvider =
     FuturesStateNotifierProvider((ref) => MSXFuturesSateNotifier(MSXKlineMarketType.simCType));
+final _rwaFuturesStateProvider =
+    FuturesStateNotifierProvider((ref) => MSXFuturesSateNotifier(MSXKlineMarketType.rwaFutures));
+
+// RWA 交易状态 WS 仅通知头部补拉 session，HTTP 仍统一校验交易时段和服务器时钟。
+final rwaMarketStateRefreshProvider = StateProvider<int>((ref) => 0);
 
 // 是否为新用户开通合约
 final isNewUserOpenFuturesProvider = StateProvider<bool?>((ref) => null);
@@ -49,7 +56,7 @@ final cFuturesBalanceNeedAlertProvider = StateProvider((ref) => true);
 final futuresBalanceTipsValidProvider =
     StateProvider.family<int?, MSXKlineMarketType>((ref, coinType) {
   final isOpen = ref
-      .watch(openFutureProvider.select((v) => coinType.isDemoFutures() ? v.simIsOpen : v.isOpen));
+      .watch(openFutureProvider.select((v) => v.isOpenFor(coinType)));
   final balanceM = ref.watch(futuresStateProvider(type: coinType).select((v) => v.balanceM));
   if (isOpen == true && balanceM.coin.isNotNullOrEmpty) {
     return DateTime.now().millisecondsSinceEpoch;
@@ -61,12 +68,25 @@ final futuresBalanceTipsValidProvider =
 final sellFirstPriceProvider = StateProvider.family<String, MSXKlineMarketType>((ref, coinType) => "");
 final buyFirstPriceProvider = StateProvider.family<String, MSXKlineMarketType>((ref, coinType) => "");
 
+/// 交易页主动刷新深度的通知，按市场隔离，由可见订单簿响应。
+final futuresDepthRefreshProvider = StateProvider.family<int, MSXKlineMarketType>(
+    (ref, coinType) => 0);
+
 // 下单预估强平价格
 final longLiqPriceProvider = StateProvider((ref) => "--");
 final shortLiqPriceProvider = StateProvider((ref) => "--");
 
 /// 价格类型
 final priceTypeProvider = StateProvider<MSXJCCoinSelectedPrice>((ref) => MSXJCCoinSelectedPrice.NEW);
+
+/// 合约下单是否使用 MSX 手续费抵扣，按合约类型隔离，供下单面板和确认弹窗共享。
+final msxFeeDeductionProvider = StateProvider.family<bool, MSXKlineMarketType>(
+    (ref, coinType) => false);
+
+/// 合约手续费抵扣比例（百分数），由账户手续费抵扣接口下发。
+/// 未登录或接口暂未返回时为 0，暂不展示抵扣入口。
+final msxFeeDiscountPercentProvider =
+    StateProvider.family<double, MSXKlineMarketType>((ref, coinType) => 0);
 
 /// 刷新持仓区数据
 final refreshPositionDataProvoider = StateProvider<bool?>((ref) => null);

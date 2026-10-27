@@ -1,8 +1,5 @@
-import 'package:flutter/cupertino.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_web3_wallet/msx_controller/msx_recever_send_crypto_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_web3_common_token_and_chain_icon_widget.dart';
 
 class MSXWeb3SwapHistorySubitemWidget extends StatelessWidget {
@@ -20,13 +17,13 @@ class MSXWeb3SwapHistorySubitemWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(top: 12, bottom: 12),
+      padding: const EdgeInsets.only(top: 12, bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // icon + 名称
           Expanded(child: cryptoIconAndNameWidget(context),),
-          SizedBox(width: 20),
+          const SizedBox(width: 20),
           // 金额
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -60,7 +57,7 @@ class MSXWeb3SwapHistorySubitemWidget extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.only(top: 4),
                 child: MSXWeb3CommonTokenAndChainIconWidget(
                   tokenLogUrl: tokenIcon,
                   chainLogVisible:true,

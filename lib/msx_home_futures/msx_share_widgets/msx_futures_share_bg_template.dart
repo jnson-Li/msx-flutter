@@ -1,7 +1,5 @@
 import 'package:carousel_slider/carousel_slider.dart';
-import 'package:flutter/widgets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_home/msx_widget/msx_home_bar.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXFuturesShareBGTemplate extends StatefulWidget {

@@ -256,7 +256,7 @@ class MSXLaunchpadSubscribeExceedWidgetState
                 //     height: 14,
                 //   ),
                 // ),
-                Spacer(),
+                const Spacer(),
                 Text(
                   '${_availableAmount?.toDecimalString(scale: payPrecision, mode: MSXRoundingMode.floor) ?? zeroFormatted()}',
                   style: context.h4().copyWith(
@@ -296,7 +296,7 @@ class MSXLaunchpadSubscribeExceedWidgetState
                     ),
                   ),
                 ),
-                Spacer(),
+                const Spacer(),
                 Text(
                   '${_maxSubscribe.toDouble().toDecimalString(scale: payPrecision, mode: MSXRoundingMode.floor) ?? '-'}',
                   style: context.h4().copyWith(
@@ -336,7 +336,7 @@ class MSXLaunchpadSubscribeExceedWidgetState
                     ),
                   ),
                 ),
-                Spacer(),
+                const Spacer(),
                 Text(
                   _expectGet,
                   style: context.h4().copyWith(
@@ -357,7 +357,7 @@ class MSXLaunchpadSubscribeExceedWidgetState
                     style: context.h4(),
                   ),
                 ),
-                Spacer(),
+                const Spacer(),
                 Text(
                   '1 $currencyReceiveName = ${_exceedModel?.price?.toDecimalString(scale: payPrecision, mode: MSXRoundingMode.ceil) ?? '--'} $currencyPayName',
                   style: context.h4().copyWith(
@@ -397,7 +397,7 @@ class MSXLaunchpadSubscribeExceedWidgetState
                     ),
                   ),
                 ),
-                Spacer(),
+                const Spacer(),
                 Text(
                   _expectReturn,
                   style: context.h4().copyWith(

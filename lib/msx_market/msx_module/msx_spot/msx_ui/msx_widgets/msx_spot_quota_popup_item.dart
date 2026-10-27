@@ -1,12 +1,13 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_company_name.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_controller/msx_spot_quota_list_controller.dart';
+import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
-
-import '../../../../../msx_k_line/msx_widget/msx_favorite_button.dart';
 
 /// 现货行情item
 class MSXSpotQuotaPopupItem extends StatelessWidget {
@@ -18,6 +19,9 @@ class MSXSpotQuotaPopupItem extends StatelessWidget {
   final Function() onSelectOptional;
   final bool isShowRank;
 
+  /// 为 true 时即使没有现货列表 controller 也显示收藏星。
+  final bool showFavorite;
+
   const MSXSpotQuotaPopupItem({
     super.key,
     required this.bean,
@@ -27,26 +31,23 @@ class MSXSpotQuotaPopupItem extends StatelessWidget {
     required this.onTap,
     required this.onSelectOptional,
     this.isShowRank = false,
+    this.showFavorite = false,
   });
 
-  // 静态样式缓存，避免重复创建
-  static const EdgeInsets _itemPadding =
-      EdgeInsets.symmetric(horizontal: 16, vertical: 9);
   static const double _maxCurrencyWidth = 160; // 固定最大宽度，避免屏幕计算
 
   @override
   Widget build(BuildContext context) {
+    // 弹窗 CryptoCell：高 56、左右 12；星标 16 与标题间距 12，右侧价格列 98
     return Material(
-      color: context.cvColors().bgFirst,
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         splashColor: Colors.transparent,
         highlightColor: context.cvColors().bgSecond,
         child: Container(
-          height: 60,
-          padding: controller != null && !isShowRank
-              ? const EdgeInsets.only(right: 16, top: 9, bottom: 9)
-              : _itemPadding,
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
               // 排名数字显示
@@ -65,54 +66,34 @@ class MSXSpotQuotaPopupItem extends StatelessWidget {
                 ),
               ),
               Visibility(
-                visible: controller != null && !isShowRank,
+                visible: !isShowRank && (showFavorite || controller != null),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onSelectOptional,
-                  child: Container(
-                    height: 40,
-                    width: 28,
-                    alignment: Alignment.centerLeft,
-                    margin: const EdgeInsets.only(left: 16),
-                    child: SvgPicture.asset(
-                      context.assetNoDark(MsximageAsset.assetSvgMsxKStar),
-                      width: 16,
-                      height: 16,
-                      colorFilter: ColorFilter.mode(
-                          bean.isOptional == true ||
-                                  controller?.tabBean.id ==
-                                      MSXQuotaItemIdEnum.optional.value
-                              ? context.cvColors().main
-                              : context.cvColors().textDisable,
-                          BlendMode.srcATop),
-                    ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: _buildFavoriteIcon(context),
                   ),
                 ),
               ),
               Expanded(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Row(
-                      children: [
-                        _buildCurrencyName(context),
-                        Expanded(
-                          child: _buildPrice(context),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // 成交量（包含可选星标，采用基线/中线对齐）
-                        Expanded(
-                          child: _buildVolume(context),
-                        ),
-                        // 涨跌幅
-                        _buildChangeRate(context),
-                      ],
-                    ),
+                    _buildCurrencyName(context),
+                    _buildVolume(context),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: 98,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildPrice(context),
+                    _buildChangeRate(context),
                   ],
                 ),
               ),
@@ -121,6 +102,26 @@ class MSXSpotQuotaPopupItem extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _buildFavoriteIcon(BuildContext context) {
+    final isFavorite = bean.isOptional == true ||
+        controller?.tabBean.id == MSXQuotaItemIdEnum.optional.value;
+    return isFavorite
+        ? SvgPicture.asset(
+            MsximageAsset.assetSvgMsxQuotaFavStarFill,
+            width: 16,
+            height: 16,
+          )
+        : SvgPicture.asset(
+            MsximageAsset.assetSvgMsxQuotaFavStar,
+            width: 16,
+            height: 16,
+            colorFilter: ColorFilter.mode(
+              context.cvColors().textDisable,
+              BlendMode.srcATop,
+            ),
+          );
   }
 
   Widget _buildCurrencyName(BuildContext context) {
@@ -133,18 +134,10 @@ class MSXSpotQuotaPopupItem extends StatelessWidget {
           children: [
             TextSpan(
                 text: bean.baseCurrencyDisplayName ?? '',
-                style: context
-                    .cvColors()
-                    .textFirst
-                    .s16W500
-                    .copyWith(height: 1.5)),
+                style: context.cvColors().textFirst.s15W500),
             TextSpan(
                 text: ' / ${bean.quoteCurrency?.toUpperCase() ?? ''}',
-                style: context
-                    .cvColors()
-                    .textThird
-                    .s12W400
-                    .copyWith(height: 1.333)),
+                style: context.cvColors().textSecond.s12W400),
           ],
         ),
         maxLines: 1,
@@ -157,33 +150,34 @@ class MSXSpotQuotaPopupItem extends StatelessWidget {
     return Text(
       bean.close ?? '--',
       maxLines: 1,
-      overflow: TextOverflow.ellipsis, // 添加溢出处理
+      overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.end,
-      style: context.cvColors().textFirst.s16W500,
+      style: context.cvColors().textFirst.s15W500,
     );
   }
 
+  /// 名称下方：RWA 按语言展示公司名，普通现货仍展示标的币种。
   Widget _buildVolume(BuildContext context) {
     return Text(
-      '${bean.vol?.toAbbreviationString(context) ?? '--'} ${bean.quoteCurrency?.toUpperCase()}',
-      style: context.cvColors().textThird.s12W400.copyWith(height: 1.333),
+      msxRwaCompanyLabel(
+        chinese: MSXAppInfoManager().languageIsChinese(),
+        companyNameZh: bean.companyNameZh,
+        companyNameEn: bean.companyNameEn,
+        baseCurrency: bean.baseCurrency,
+      ),
+      style: context.cvColors().textSecond.s12W400,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
   }
 
   Widget _buildChangeRate(BuildContext context) {
-    final isNegative = bean.cr?.contains('-') == true;
-    final color =
-        isNegative ? context.cvColors().negative : context.cvColors().positive;
+    final color = msxPopupChangeTextColor(context, bean.cr);
 
     return AutoSizeText(
-      bean.cr ?? '--',
-      style: context
-          .cvColors()
-          .white
-          .s12W500
-          .copyWith(color: color, height: 1.333),
+      msxPercentChangeDisplayText(bean.cr),
+      textAlign: TextAlign.end,
+      style: color.s12W400,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );

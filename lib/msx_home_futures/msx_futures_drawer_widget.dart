@@ -3,6 +3,7 @@ import 'package:msx/msx_apis/msx_futures_api_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_quota/msx_widgets/msx_spot_quota.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_home_futures/msx_futures_symbol_selector.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_singleton.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
@@ -11,6 +12,7 @@ import 'package:msx/msx_spot_trade/msx_controller/msx_keywords_search_controller
 import 'package:msx/msx_home_futures/msx_futures_drawer_list_widget.dart';
 import 'package:msx/msx_home_futures/msx_futures_drawer_quota_widget.dart';
 import 'package:msx/msx_home_futures/msx_futures_drawer_search_page.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXJCFuturesDrawerWidget extends ConsumerStatefulWidget {
@@ -20,6 +22,7 @@ class MSXJCFuturesDrawerWidget extends ConsumerStatefulWidget {
     this.clickSymbolCallback,
     this.fromGrid = false,
     this.fromPageName,
+    this.showHeader = true,
   });
 
   ///
@@ -33,12 +36,16 @@ class MSXJCFuturesDrawerWidget extends ConsumerStatefulWidget {
 
   final String? fromPageName;
 
+  /// 弹窗复用外层标题和搜索框时隐藏本组件自带的头部。
+  final bool showHeader;
+
   @override
   ConsumerState<MSXJCFuturesDrawerWidget> createState() =>
       MSXJCFuturesDrawerWidgetState();
 }
 
-class MSXJCFuturesDrawerWidgetState extends ConsumerState<MSXJCFuturesDrawerWidget>
+class MSXJCFuturesDrawerWidgetState
+    extends ConsumerState<MSXJCFuturesDrawerWidget>
     with SingleTickerProviderStateMixin {
   /// 搜索框
   final TextEditingController _controller = TextEditingController();
@@ -155,6 +162,8 @@ class MSXJCFuturesDrawerWidgetState extends ConsumerState<MSXJCFuturesDrawerWidg
       title = context.l10n().jc_u_test;
     } else if (_coinType == MSXKlineMarketType.simCType) {
       title = context.l10n().jc_b_test;
+    } else if (_coinType == MSXKlineMarketType.rwaFutures) {
+      title = context.l10n().home_rwa_futures;
     }
 
     ///
@@ -172,16 +181,15 @@ class MSXJCFuturesDrawerWidgetState extends ConsumerState<MSXJCFuturesDrawerWidg
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// 标题
-          Container(
-              margin: const EdgeInsets.fromLTRB(20, 60, 20, 0),
-              child: Text(
-                title,
-                style: context.font18().copyWith(fontWeight: FontWeight.w500),
-              )),
+          if (widget.showHeader)
+            Container(
+                margin: const EdgeInsets.fromLTRB(20, 60, 20, 0),
+                child: Text(
+                  title,
+                  style: context.font18().copyWith(fontWeight: FontWeight.w500),
+                )),
 
-          /// 输入框
-          _getInputWidget(),
+          if (widget.showHeader) _getInputWidget(),
 
           /// 列表
           Expanded(
@@ -265,7 +273,8 @@ class MSXJCFuturesDrawerWidgetState extends ConsumerState<MSXJCFuturesDrawerWidg
                   SvgPicture.asset(
                     width: 16,
                     height: 16,
-                    context.asset(MsximageAsset.assetSvgMsxQuotaSearchIcon, noDark: true),
+                    context.asset(MsximageAsset.assetSvgMsxQuotaSearchIcon,
+                        noDark: true),
                     colorFilter: ColorFilter.mode(
                         context.cvColors().iconFillColor, BlendMode.srcIn),
                   ),
@@ -286,8 +295,7 @@ class MSXJCFuturesDrawerWidgetState extends ConsumerState<MSXJCFuturesDrawerWidg
                             // hintText: context.l10n().input_coin_symbol,
                             hintText: context.l10n().jc_search,
                             hintStyle: context.font16().copyWith(
-                                  color:
-                                      context.cvColors().textDisable,
+                                  color: context.cvColors().textDisable,
                                 ),
                             counterText: "")),
                   )),
@@ -300,7 +308,8 @@ class MSXJCFuturesDrawerWidgetState extends ConsumerState<MSXJCFuturesDrawerWidg
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: SvgPicture.asset(
-                            context.asset(MsximageAsset.assetSvgMsxIconsSearchCleanIcon),
+                            context.asset(
+                                MsximageAsset.assetSvgMsxIconsSearchCleanIcon),
                             width: 20,
                             height: 20,
                             colorFilter: ColorFilter.mode(
@@ -367,9 +376,9 @@ class MSXJCFuturesDrawerWidgetState extends ConsumerState<MSXJCFuturesDrawerWidg
 
     await Future.wait(futures);
 
-    /// 区分永续和交割
+    /// RWA 不属于传统永续/交割合约类型，但抽屉只有永续列表 Tab，需将有效 RWA 币对放入该列表。
     for (MSXFuturesSymbolModel model in allSymbolList) {
-      if (model.isPerpetual && model.isDisplay == true) {
+      if (isFuturesDrawerPrimarySymbol(_coinType, model)) {
         // 永续
         perpetualSymbolList.add(model);
       } else if (model.isDelivery && model.isDisplay == true) {
@@ -421,7 +430,9 @@ class MSXJCFuturesDrawerWidgetState extends ConsumerState<MSXJCFuturesDrawerWidg
       }
       result = thisResult;
     } else {
-      if (_coinType == MSXKlineMarketType.uType) {
+      if (_coinType == MSXKlineMarketType.rwaFutures) {
+        result = await MSXRwaFuturesHttpMarketSource().fetchSymbols();
+      } else if (_coinType == MSXKlineMarketType.uType) {
         // U本位
         result = await _futuresCoreRepository.getFuturesUMarketConfigList(
             noCache: noCache);

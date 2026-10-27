@@ -12,9 +12,9 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 
 import '../../../msx_common/msx_textfield_widget.dart';
 
@@ -210,7 +210,7 @@ class MSXJupayTransferUserWidgetState extends State<MSXpayTransferUserWidget> {
         Visibility(
           visible: widget.title != null,
           child: Padding(
-            padding: EdgeInsets.only(bottom: MSXUIConstants.px_12),
+            padding: const EdgeInsets.only(bottom: MSXUIConstants.px_12),
             child: Text(
               widget.title ?? '',
               style: context
@@ -243,15 +243,13 @@ class MSXJupayTransferUserWidgetState extends State<MSXpayTransferUserWidget> {
                           color: context.cvColors().borderSubtle, width: 0.5)),
                   child: Row(
                     children: [
-                      SizedBox(
+                      // 国家国旗区域：优先展示内置本地国旗，并提供降级占位支持
+                      MSXCountryFlagWidget.fromCountry(
+                        _userCountry,
                         width: 32,
                         height: 32,
-                        child: MSXJCNetWorkImage(
-                          _userCountry?.nationalFlagIcon ?? '',
-                          fit: BoxFit.fill,
-                          placeholderWidget: SvgPicture.asset(
-                              MsximageAsset.assetSvgMsxIconsCoinDefault),
-                        ),
+                        fit: BoxFit.fill,
+                        isCircle: true,
                       ),
                       const SizedBox(width: 12),
                       Text(
@@ -260,7 +258,7 @@ class MSXJupayTransferUserWidgetState extends State<MSXpayTransferUserWidget> {
                             : '--',
                         style: context.cvColors().textFirst.s16W500,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       SvgPicture.asset(
                         width: 16,
                         height: 16,
@@ -347,7 +345,7 @@ class MSXJupayTransferUserWidgetState extends State<MSXpayTransferUserWidget> {
                   ),
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 width: 8,
               ),
               Visibility(

@@ -1,7 +1,16 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_rwa_currency_config_cache.dart';
+import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_api_paths.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_spot_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_record.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_pre_ipo_api.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_asset_bill_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_asset_bill_symbol.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_bill_list_total.dart';
@@ -13,6 +22,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
 import 'package:msx/msx_k_line/msx_on_chain/msx_tab_page/assets/msx_model/msx_asset_position_list_model.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
@@ -74,11 +84,150 @@ class MSXWalletRepository {
 
   /// 现货资产
   Future<MSXWalletSpotViewModel?> getSpotAssetData(
-      {required String convert, required String currencies}) async {
+      {required String convert, required String currencies,
+      MSXSpotProduct product = MSXSpotProduct.spot}) async {
     final result = await MSXRequest().get(
-        path: "$baseUrl/balances",
+        path: MSXSpotApiPaths(product).balances,
         queryParameters: {'convert': convert, 'currencies': currencies});
     return result == null ? null : MSXWalletSpotViewModel.fromJson(result);
+  }
+
+  /// RWA 现货资产。折 U 无法解析时返回 null，页面显示 --，不用 0 代替失败。
+  Future<MSXWalletSpotViewModel?> getRwaSpotBalances() async {
+    final result = await MSXRequest().get(
+      path: '$baseUrl/rwa/balances',
+      queryParameters: {'convert': '', 'currencies': ''},
+    );
+    return MSXRwaSpotBalanceDisplay.tryParse(result);
+  }
+
+  final _rwaCurrencies = MSXRwaCurrencyConfigCache();
+
+  /// 固定 assetType=1，首次传空版本，后续传上次完整配置的版本。
+  Future<List<MSXCurrencyConfig>> getRwaCurrencies() {
+    return _rwaCurrencies.load((version) => MSXHomeRepository().currencies(
+          version: version,
+          assetType: msxRwaSpotAssetType,
+        ));
+  }
+
+  /// RWA 现货 USDT 可用额，供划转使用。没有 USDT 时返回 0。请求失败向外抛出。
+  Future<String?> getRwaSpotAvailableAmount() async {
+    final balances = await getRwaSpotBalances();
+    if (balances == null) {
+      return null;
+    }
+    return MSXRwaSpotBalanceDisplay.usdtAvailableAmount(balances);
+  }
+
+  /// RWA 合约是否已开通。data 为 null 时返回 null。结构异常向外抛出。
+  Future<MSXRwaContractAccountInfo?> getRwaContractAccountInfo() async {
+    final result = await MSXRequest().get(
+      path: '/ex/future-u/user/rwa/account/info',
+    );
+    return MSXRwaContractBalanceDisplay.tryParseAccount(result);
+  }
+
+  /// 开通 RWA 合约。accountType 固定 20。只有 data 为 true 才算成功。
+  Future<bool> openRwaContractAccount() async {
+    final result = await MSXRequest().post(
+      path: '/ex/future-u/user/rwa/account/open',
+      queryParameters: {'accountType': 20},
+    );
+    if (!MSXRwaContractBalanceDisplay.isOpened(result)) {
+      throw const FormatException('RWA contract open did not succeed');
+    }
+    return true;
+  }
+
+  /// RWA 合约余额列表。响应不是数组时返回 null，页面显示失败而不是 0。
+  Future<List<MSXRwaContractBalance>?> getRwaContractBalances() async {
+    final result = await MSXRequest().get(
+      path: '/ex/future-u/user/rwa/balance/list',
+    );
+    return MSXRwaContractBalanceDisplay.tryParseList(result);
+  }
+
+  /// RWA 合约 USDT 可用额，供划转使用。没有 USDT 时返回 0。列表无法解析时返回 null。
+  Future<String?> getRwaContractAvailableAmount() async {
+    final balances = await getRwaContractBalances();
+    if (balances == null) {
+      return null;
+    }
+    return MSXRwaContractBalanceDisplay.usdtAvailableAmount(balances);
+  }
+
+  /// 资金账户资产。折 U 估值无法解析时返回 null，页面显示 --，不用 0 代替失败。
+  Future<MSXFundAccountBalances?> getFundAccountBalances() async {
+    final result = await MSXRequest().get(
+      path: '$baseUrl/fundAccount/balances',
+    );
+    return MSXFundAccountBalances.tryParse(result);
+  }
+
+  /// 资金账户 USDT 可用额，供划转使用。没有 USDT 时返回 0。请求失败向外抛出。
+  Future<String?> getFundAccountAvailableAmount() async {
+    final balances = await getFundAccountBalances();
+    if (balances == null) {
+      return null;
+    }
+    return balances.usdtWalletBalance;
+  }
+
+  /// 资金账户指定币种可用额，供提现使用。没有该币时返回 0。解析失败返回 null。请求失败向外抛出。
+  Future<String?> getFundAccountAvailableOf(String currency) async {
+    final balances = await getFundAccountBalances();
+    return balances?.walletBalanceOf(currency);
+  }
+
+  /// 资金账户流水。响应无法解析时返回 null，由页面显示失败而不是空列表。
+  Future<MSXNewFundingRecordPage?> getFundRecords(
+    MSXNewFundingRecordQuery query,
+  ) async {
+    final result = await MSXRequest().get(
+      path: '$baseUrl/fund/records',
+      queryParameters: query.toParameters(),
+    );
+    return MSXNewFundingRecordPage.tryParse(result);
+  }
+
+  /// Pre-IPO 持仓。解析失败返回 null，页面显示加载失败，不用空列表代替。
+  Future<MSXPreIpoAssetPage?> getPreIpoAssets({int pageIndex = 1}) async {
+    final result = await MSXRequest().post(
+      path: '/api/v1/ipo/asset/myAsset',
+      data: MSXPreIpoQuery.parameters(pageIndex: pageIndex),
+    );
+    return MSXPreIpoAssetPage.tryParse(result);
+  }
+
+  /// Pre-IPO 认购订单。解析失败返回 null。
+  Future<MSXPreIpoSubscriptionPage?> getPreIpoSubscriptions({
+    int pageIndex = 1,
+  }) async {
+    final result = await MSXRequest().get(
+      path: '/api/v1/ipo/asset/subscription/list',
+      queryParameters: MSXPreIpoQuery.parameters(pageIndex: pageIndex),
+    );
+    return MSXPreIpoSubscriptionPage.tryParse(result);
+  }
+
+  /// Pre-IPO 全部剩余持仓的 USDT 估值。解析失败返回 null，页面显示 --。
+  Future<MSXPreIpoValuation?> getPreIpoValuation() async {
+    final result = await MSXRequest().get(
+      path: '/api/v1/ipo/asset/valuation',
+    );
+    return MSXPreIpoValuation.tryParse(result);
+  }
+
+  /// Pre-IPO 赎回订单。解析失败返回 null。
+  Future<MSXPreIpoRedemptionPage?> getPreIpoRedemptions({
+    int pageIndex = 1,
+  }) async {
+    final result = await MSXRequest().get(
+      path: '/api/v1/ipo/asset/redemption/list',
+      queryParameters: MSXPreIpoQuery.parameters(pageIndex: pageIndex),
+    );
+    return MSXPreIpoRedemptionPage.tryParse(result);
   }
 
   /// 资金总览页面数据
@@ -447,8 +596,14 @@ class MSXWalletRepository {
   }
 
   ///获取币种的市场配置
-  Future<List<MSXSpotTicker24h>> getSpotCoinMarketConfig(String coin) async {
-    List<MSXSpotMarketConfig> coinMarketList = MSXSpotMarketConfigRepository()
+  Future<List<MSXSpotTicker24h>> getSpotCoinMarketConfig(String coin,
+      {MSXSpotProduct product = MSXSpotProduct.spot}) async {
+    // RWA 详情先加载本产品交易对，再用 assetType=1 查询行情，避免混入普通现货。
+    final marketRepository = MSXSpotMarketConfigRepository.forProduct(product);
+    if (product == MSXSpotProduct.rwa) {
+      await marketRepository.updateMarketConfigFuture();
+    }
+    List<MSXSpotMarketConfig> coinMarketList = marketRepository
         .getAllMarketConfig()
         .filter((element) {
           String base = element.baseCurrency ?? '';
@@ -473,7 +628,11 @@ class MSXWalletRepository {
     }
     final symbols = coinMarketList.map((e) => e.symbol ?? '').toList();
 
-    final allTickerList = await MSXSpotRepository().tickers24hFromCache();
+    if (symbols.isEmpty) return [];
+    final allTickerList = product == MSXSpotProduct.rwa
+        ? await MSXSpotRepository(product: product).ticker24h(
+            symbols: symbols, assetType: msxRwaSpotAssetType)
+        : await MSXSpotRepository().tickers24hFromCache();
     Map<String, MSXSpotTicker24h> tickers = {};
 
     allTickerList?.forEach((element) {

@@ -1,12 +1,9 @@
 import 'dart:io';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_ui_common.dart';
 import 'package:msx/msx_widgets/msx_futures_input_view.dart';
 import 'package:keyboard_actions/keyboard_actions.dart';
 
-import 'package:msx/msx_common/msx_app_info_manager.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 class MSXJCFuturesAmountInput extends StatefulWidget {
   const MSXJCFuturesAmountInput({

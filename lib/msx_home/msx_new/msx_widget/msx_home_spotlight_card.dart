@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:get/get.dart';

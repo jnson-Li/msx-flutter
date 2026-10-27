@@ -1,6 +1,4 @@
-import 'dart:io';
 
-import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_pay/msx_pay_krw_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
@@ -109,11 +107,11 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
         },
       ),
       body: _isLoading
-          ? MSX_TransactionDetailShimmer()
+          ? const MSX_TransactionDetailShimmer()
           : SafeArea(child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
+          const SizedBox(
             height: 40,
           ),
           SizedBox(
@@ -128,13 +126,13 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
           const SizedBox(height: 14),
           _getOrderStatue(context, _orderModel),
           const SizedBox(height: 32),
-          MSXCommonDividerLine(),
+          const MSXCommonDividerLine(),
           const SizedBox(height: 20),
           Padding(
-              padding: EdgeInsets.only(left: 16, right: 16),
+              padding: const EdgeInsets.only(left: 16, right: 16),
               child:
               _buildOrderInfoList(context, _orderModel, leftItemWidth, rightItemWidth)),
-          Spacer(),
+          const Spacer(),
           Visibility(
               visible: _isDisplayBottomButton,
               child: InkWell(

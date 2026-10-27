@@ -1,9 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_tab_helper.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_chain_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_stock_page.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_contract_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_financial_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_overview_page.dart';
@@ -11,14 +9,15 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_page.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_widgets/msx_tab_controller.dart';
-import 'package:go_router/go_router.dart';
-import 'package:lifecycle/lifecycle.dart';
 
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_controller_manager.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_fund_page.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_rwa_controller.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_page.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_pre_ipo_page.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_rwa_page.dart';
 
 import '../../../msx_apis/msx_config/msx_currency_config_repository.dart';
 
@@ -65,13 +64,19 @@ class MSXWalletMainPageState extends State<MSXWalletMainPage> {
     List<Widget> bodyList = []; //tab指示器下面的内容Widget
 
     tabs.add(context.l10n().wallet_overview);
-    tabs.add(context.l10n().wallet_spot);
+    // 顶栏与总览账户名一致，用新建键，不改 Lokalise 短标签。
+    tabs.add(context.l10n().wallet_crypto_spot_account);
     bodyList.add(MSXWalletOverviewPage(tabControl: jcTabControl));
     bodyList.add(const MSXWalletSpotPage());
     if (Global.channelConfigModel?.appConfig?.hideFutures == false) {
-      tabs.add(context.l10n().wallet_contract);
+      tabs.add(context.l10n().wallet_crypto_contract_account);
       bodyList.add(const MSXWalletContractPage());
     }
+    // RWA 账户始终在合约之后，不随 hideFutures 隐藏。
+    tabs.add(context.l10n().wallet_rwa_spot_tab);
+    bodyList.add(const MSXWalletRwaPage(type: MSXWalletRwaAccountType.spot));
+    tabs.add(context.l10n().wallet_rwa_contract_tab);
+    bodyList.add(const MSXWalletRwaPage(type: MSXWalletRwaAccountType.contract));
 
     //股票
     if (Global.channelConfigModel?.appConfig?.hideStock == false){
@@ -93,6 +98,12 @@ class MSXWalletMainPageState extends State<MSXWalletMainPage> {
       tabs.add(context.l10n().wallet_b_jupay_account_f);
       bodyList.add(const MSXWalletFundHomePage());
     }
+    // 顶栏与总览行都用「资金账户」，和 JuPay 资金页分开。
+    tabs.add(context.l10n().wallet_new_funding_account);
+    bodyList.add(const MSXWalletNewFundingPage());
+    // Pre-IPO 在资金账户之后。总览有对应一行，但不计入头部总资产。
+    tabs.add(context.l10n().wallet_pre_ipo_tab);
+    bodyList.add(const MSXWalletPreIpoPage());
 
     return ChildPageLifecycleWrapper(
       index: 4,

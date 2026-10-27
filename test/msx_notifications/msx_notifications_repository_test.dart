@@ -1,0 +1,109 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_apis/msx_notifications/msx_notifications_repository.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+
+// 捕获 Repository 传给请求层的错误回调，不访问网络或触发登录导航。
+class _FakeRequest implements MSXRequest {
+  ApiErrorHandler? errorHandler;
+  String? path;
+  Map<String, dynamic>? query;
+  dynamic result = <dynamic>[];
+  Object? failure;
+
+  @override
+  Future<dynamic> get({
+    required String path,
+    Map<String, dynamic>? data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? headers,
+    CancelToken? cancelToken,
+    String? topDomain,
+    ApiErrorHandler? apiErrorHandler,
+    bool showNetError = false,
+    bool isBehaviorTracker = false,
+  }) async {
+    this.path = path;
+    query = queryParameters;
+    errorHandler = apiErrorHandler;
+    if (failure != null) throw failure!;
+    return result;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  // 两种构建模式都覆盖业务错误和鉴权边界；true 表示拦截统一 Toast。
+  for (final isDebug in [true, false]) {
+    group('isDebugMode=$isDebug', () {
+      late _FakeRequest request;
+      late MSXNotificationsRepository repository;
+
+      setUp(() {
+        request = _FakeRequest();
+        repository = MSXNotificationsRepository.forTesting(
+          request,
+          isDebugMode: isDebug,
+        );
+      });
+
+      test('business errors are silent only outside Debug', () async {
+        await repository.getUserLetterGroup();
+        for (final type in MSXJCErrorType.values) {
+          final error = MSXJCBizError(
+            requestOptions: RequestOptions(path: request.path!),
+            mc: '',
+            code: 'test',
+            type: type,
+            message: 'test error',
+            ma: [],
+          );
+          expect(
+            request.errorHandler!(error),
+            !isDebug && type != MSXJCErrorType.unauthorized,
+            reason: 'error type: $type',
+          );
+        }
+      });
+
+      test('preserves path, tag and successful model conversion', () async {
+        request.result = [
+          {'name': 'notice', 'unreadNum': 2},
+        ];
+        final groups = await repository.getUserLetterGroup(tag: 'COPY_TRADING');
+        expect(request.path, '/ex/message/private/user-letter/group');
+        expect(request.query, {'tag': 'COPY_TRADING'});
+        expect(groups!.single.name, 'notice');
+        expect(groups.single.unreadNum, 2);
+      });
+
+      test('preserves empty and null results', () async {
+        expect(await repository.getUserLetterGroup(), isEmpty);
+        expect(request.query, {'tag': null});
+        request.result = null;
+        expect(await repository.getUserLetterGroup(), isNull);
+      });
+
+      test('errors still propagate to the caller', () async {
+        final error = StateError('request failed');
+        request.failure = error;
+        await expectLater(
+            repository.getUserLetterGroup(), throwsA(same(error)));
+      });
+
+      test('returns null and skips network request when feature is disabled', () async {
+        final disabledRepo = MSXNotificationsRepository.forTesting(
+          request,
+          isDebugMode: isDebug,
+          isFeatureEnabled: false,
+        );
+        final result = await disabledRepo.getUserLetterGroup();
+        expect(result, isNull);
+        expect(request.path, isNull);
+      });
+    });
+  }
+}

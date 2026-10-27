@@ -129,7 +129,7 @@ class MSXAdvListWidget extends StatelessWidget {
                               ),
                             ),
                           ),
-                    SizedBox(
+                    const SizedBox(
                       width: MSXUIConstants.px_6,
                     ),
                     Flexible(
@@ -175,7 +175,7 @@ class MSXAdvListWidget extends StatelessWidget {
                         [model?.user?.merchant?.tradeCount?.toString() ?? '']),
                     style: context.font12().copyWith(
                         color: context.cvColors().textSecond),
-                    strutStyle: StrutStyle(forceStrutHeight: true),
+                    strutStyle: const StrutStyle(forceStrutHeight: true),
                   ),
                   const SizedBox(
                     width: 6,
@@ -192,13 +192,13 @@ class MSXAdvListWidget extends StatelessWidget {
                     '${model?.user?.merchant?.tradeRate}%',
                     style: context.font12().copyWith(
                         color: context.cvColors().textSecond),
-                    strutStyle: StrutStyle(forceStrutHeight: true),
+                    strutStyle: const StrutStyle(forceStrutHeight: true),
                   )
                 ],
               )
             ],
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_16,
           ),
           Row(
@@ -217,7 +217,7 @@ class MSXAdvListWidget extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_10,
           ),
           InkWell(
@@ -237,7 +237,7 @@ class MSXAdvListWidget extends StatelessWidget {
                               color:
                                   context.cvColors().textSecond),
                         ),
-                        SizedBox(
+                        const SizedBox(
                           width: MSXUIConstants.px_6,
                         ),
                         Flexible(
@@ -252,7 +252,7 @@ class MSXAdvListWidget extends StatelessWidget {
                         )
                       ],
                     ),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_6,
                     ),
                     Row(

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
@@ -54,11 +53,12 @@ class MSX_JCPositionTitleViewState extends ConsumerState<MSXJCPositionTitleView>
   @override
   Widget build(BuildContext context) {
     _addListen();
+    // 持仓区域先展示筛选和批量操作，盈亏汇总紧邻下方的持仓列表。
     return Column(
       children: [
-        if (_allPositionListCount > 1)
+        _hideCancelLayout(),
+        if (shouldShowTotalPnl(_allPositionListCount))
           MSXPositionsTotalPnlWidget(coinType: _coinType),
-        _hideCancelLayout()
       ],
     );
   }
@@ -91,7 +91,7 @@ class MSX_JCPositionTitleViewState extends ConsumerState<MSXJCPositionTitleView>
               },
             ),
           ),
-          SizedBox(
+          const SizedBox(
             width: 20,
           ),
           _allPositionListCount > 0

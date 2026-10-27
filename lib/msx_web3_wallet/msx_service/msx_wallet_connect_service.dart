@@ -12,7 +12,6 @@ import 'package:reown_walletkit/reown_walletkit.dart';
 import 'package:solana/base58.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/logger.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_chain.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_wallet_home_tab_wallet_controller.dart';
@@ -184,7 +183,7 @@ class MSXWalletConnectService {
       var reownProjectId = 'ff00a59f1de91afd254f2772b6a11fe8';
       reownWalletKit = ReownWalletKit(
         core: ReownCore(projectId: reownProjectId),
-        metadata: PairingMetadata(
+        metadata: const PairingMetadata(
           name: 'Ju MSXWallet',
           description: 'Ju MSXWallet',
           url: 'https://www.ju.com/en',
@@ -545,7 +544,7 @@ class MSXWalletConnectService {
           response: JsonRpcResponse(
             id: requestId,
             jsonrpc: '2.0',
-            error: JsonRpcError(
+            error: const JsonRpcError(
               code: 5001,
               message: "MSXUser canceled signing",
             ),
@@ -700,7 +699,7 @@ class MSXWalletConnectService {
           response: JsonRpcResponse(
             id: requestId,
             jsonrpc: '2.0',
-            error: JsonRpcError(
+            error: const JsonRpcError(
               code: 5001,
               message: "MSXUser canceled signing",
             ),
@@ -757,7 +756,7 @@ class MSXWalletConnectService {
           response: JsonRpcResponse(
             id: requestId,
             jsonrpc: '2.0',
-            error: JsonRpcError(
+            error: const JsonRpcError(
               code: 5001,
               message: "MSXUser canceled signing",
             ),
@@ -821,7 +820,7 @@ class MSXWalletConnectService {
           response: JsonRpcResponse(
             id: requestId,
             jsonrpc: '2.0',
-            error: JsonRpcError(
+            error: const JsonRpcError(
               code: 5001,
               message: "MSXUser canceled signing",
             ),
@@ -964,7 +963,7 @@ class MSXWalletConnectService {
           response: JsonRpcResponse(
             id: requestId,
             jsonrpc: '2.0',
-            error: JsonRpcError(
+            error: const JsonRpcError(
               code: 5001,
               message: "MSXUser canceled signing",
             ),
@@ -1112,7 +1111,7 @@ class MSXWalletConnectService {
           response: JsonRpcResponse(
             id: requestId,
             jsonrpc: '2.0',
-            error: JsonRpcError(
+            error: const JsonRpcError(
               code: 5001,
               message: "MSXUser canceled signing",
             ),

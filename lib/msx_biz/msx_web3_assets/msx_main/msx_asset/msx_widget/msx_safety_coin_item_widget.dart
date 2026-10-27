@@ -1,5 +1,4 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
@@ -51,7 +50,7 @@ class MSX_CryptoItemState extends State<MSXSafetyCoinItemWidget> {
                   style: context.font11().copyWith(color: context.cvColors().textSecond),
                 )
               ]),
-          Spacer(),
+          const Spacer(),
           Text(
             MSXNumberUtils.commonFormatNumber(input:widget.model?.amount,decimalDigits: 8),
             style: context.font16().copyWith(fontWeight: MSXFontWeightXT.w500),

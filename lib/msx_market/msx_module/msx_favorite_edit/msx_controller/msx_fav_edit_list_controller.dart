@@ -2,20 +2,46 @@ import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_quota_event.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_api/msx_on_chain_quota_api.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_optional/msx_rwa_optional_list.dart';
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_mock.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_quota_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_star_repository.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 
 class MSXFavEditListController extends GetxController {
   MSXFavEditListController({
     required this.bizType,
+    this.rwaMarket,
   });
 
-  /// 一级tab类型（all、spot、future、on_chain）
+  /// 一级tab类型（all、spot、future、on_chain）。RWA 编辑时只用来决定名称样式。
   final MSXBizType bizType;
+
+  /// 有值时读写对应 RWA 市场的自选。登录走收藏接口，未登录写本地。
+  final MSXRwaOptionalMarket? rwaMarket;
+
+  static String tagOf({
+    required MSXBizType bizType,
+    MSXRwaOptionalMarket? rwaMarket,
+  }) {
+    if (rwaMarket == MSXRwaOptionalMarket.spot) {
+      return 'rwa_spot';
+    }
+    if (rwaMarket == MSXRwaOptionalMarket.futures) {
+      return 'rwa_futures';
+    }
+    return bizType.value;
+  }
 
   late MSXQuotaRepo _quotaRepository;
 
@@ -50,6 +76,10 @@ class MSXFavEditListController extends GetxController {
 
   /// 获取bizType类型下收藏列表数据
   void _obtainSymbolList() {
+    if (rwaMarket != null) {
+      _obtainRwaSymbolList();
+      return;
+    }
     if (bizType == MSXBizType.spot) {
       _quotaRepository.obtainOptionalList().then((value) {
         value?.let((self) => symbolList.addAll(self));
@@ -123,8 +153,76 @@ class MSXFavEditListController extends GetxController {
     updateFavorite();
   }
 
+  /// 按本地收藏顺序生成编辑行。现货名称用 AAPL_USDT，合约名称用 NVDA_USDT。
+  Future<void> _obtainRwaSymbolList() async {
+    final market = rwaMarket!;
+    final favoriteSymbols = market == MSXRwaOptionalMarket.spot
+        ? await MSXRwaSpotStarRepository().symbols()
+        : await MSXRwaFuturesStarRepository().symbols();
+    final displayNames = <String, String>{};
+    if (market == MSXRwaOptionalMarket.spot) {
+      final catalog = await MSXRwaSpotQuotaRepository()
+          .getSymbols(plateId: MSXRwaSpotPlateId.all);
+      for (final item in catalog) {
+        final symbol = item.symbol;
+        if (symbol == null || symbol.isEmpty) {
+          continue;
+        }
+        displayNames[symbol] =
+            '${item.baseCurrencyDisplayName ?? ''}_${item.quoteCurrency?.toUpperCase() ?? ''}';
+      }
+    } else {
+      final catalog = await MSXRwaFuturesQuotaRepository()
+          .getSymbols(plateId: msxRwaFuturesAllPlateId);
+      for (final item in catalog) {
+        final symbol = item.symbol;
+        if (symbol == null || symbol.isEmpty) {
+          continue;
+        }
+        displayNames[symbol] = symbol.toUpperCase();
+      }
+    }
+    if (isClosed) {
+      return;
+    }
+    symbolList.value = [
+      for (final symbol in favoriteSymbols)
+        if (displayNames.containsKey(symbol))
+          MSXSpotSymbolStar(
+            symbol: symbol,
+            symbolDisplayName: displayNames[symbol],
+            contractType:
+                market == MSXRwaOptionalMarket.futures ? 'PERPETUAL' : null,
+          ),
+    ];
+  }
+
   /// 更新行情数据
   void updateFavorite() {
+    if (rwaMarket != null) {
+      final symbols = symbolList
+          .map((item) => item?.symbol ?? '')
+          .where((symbol) => symbol.isNotEmpty)
+          .toList();
+      if (rwaMarket == MSXRwaOptionalMarket.spot) {
+        MSXRwaSpotStarRepository().replace(symbols).then((_) {
+          eventBus.fire(
+            MSXCollectEvent(page: MSXRwaSpotStarRepository.eventPage),
+          );
+        }).catchError((Object e, StackTrace s) {
+          logger.e('RWA现货自选编辑保存失败', error: e, stackTrace: s);
+        });
+        return;
+      }
+      MSXRwaFuturesStarRepository().replace(symbols).then((_) {
+        eventBus.fire(
+          MSXCollectEvent(page: MSXRwaFuturesStarRepository.eventPage),
+        );
+      }).catchError((Object e, StackTrace s) {
+        logger.e('RWA合约自选编辑保存失败', error: e, stackTrace: s);
+      });
+      return;
+    }
     final spotList = bizType == MSXBizType.spot ? symbolList : null;
     final futureList = bizType == MSXBizType.futures ? symbolList : null;
     final onChainList = bizType == MSXBizType.onChain ? symbolList : null;

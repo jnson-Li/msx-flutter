@@ -2,7 +2,6 @@ import 'package:msx/msx_apis/msx_wallest/msx_wallets_repository.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_api/msx_saftey_wallet_spot_repository.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_model/saftey_wallet_spot_model.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_wallets/msx_models/msx_wallets_recharge_model.dart';
 
 import 'package:msx/msx_biz/msx_web3_assets/msx_api/msx_saftey_wallet_web3_repository.dart';
 

@@ -1,5 +1,4 @@
 import 'package:dartx/dartx_io.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
 enum MSXWeb3WalletTabType {

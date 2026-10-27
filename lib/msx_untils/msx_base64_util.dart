@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:msx/msx_common/msx_common_export.dart';
 ///原生的自定义的Base64Util方法
 class MSXBase64Util {
   static final List<String> _base64EncodeChars = [

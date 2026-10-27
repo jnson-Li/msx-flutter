@@ -10,6 +10,7 @@ import 'package:msx/generated/jc_assets.dart';
 class MSXJCFuturesCountInput extends ConsumerStatefulWidget {
   const MSXJCFuturesCountInput({
     super.key,
+    required this.coinType,
     this.maxAccuracy = 16,
     this.enableInput = true,
     this.enableShowText,
@@ -34,6 +35,9 @@ class MSXJCFuturesCountInput extends ConsumerStatefulWidget {
   // 点击动画
   final AnimationController animationController;
 
+  /// 所属市场由入口传入，独立 RWA 页面不依赖普通合约页面祖先。
+  final MSXKlineMarketType coinType;
+
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
       MSX_JCFuturesCountInputState();
@@ -45,8 +49,7 @@ class MSX_JCFuturesCountInputState extends ConsumerState<MSXJCFuturesCountInput>
 
   ///
   MSXKlineMarketType get _coinType {
-    return MSXJCHomeFuturesPageState.of(context)?.coinType ??
-        MSXKlineMarketType.uType;
+    return widget.coinType;
   }
 
   /// 填充字体变大然后恢复原状
@@ -148,7 +151,7 @@ class MSX_JCFuturesCountInputState extends ConsumerState<MSXJCFuturesCountInput>
                           style: orderInputRightStyle(context),
                         ),
                         Padding(
-                          padding: EdgeInsets.only(
+                          padding: const EdgeInsets.only(
                               left: MSXUIConstants.px_6, right: MSXUIConstants.px_8),
                           child: SvgPicture.asset(
                             context.asset(
@@ -187,14 +190,12 @@ class MSX_JCFuturesCountInputState extends ConsumerState<MSXJCFuturesCountInput>
           // ),
           style: orderInputStyle(context),
           scrollPadding: EdgeInsets.zero,
-          keyboardType: TextInputType.numberWithOptions(
-              decimal: unitType == MSXUnitType.cont ? false : true),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [
-            MSXNumberTextInputFormatter(
-                decimalSeparator: MSXAppInfoManager().decimalSeparator(),
-                groupSeparator: MSXAppInfoManager().groupSeparator(),
-                decimalDigits:
-                    unitType == MSXUnitType.cont ? 0 : widget.maxAccuracy),
+            MSXFuturesQuantityFormatter(
+              digits: widget.maxAccuracy,
+              onRejected: () => XCMToast.error(context.l10n().futures_quantity_precision_error.format(['${widget.maxAccuracy}'])),
+            ),
           ],
           minLines: 1,
           decoration: InputDecoration(
@@ -222,19 +223,19 @@ class MSX_JCFuturesCountInputState extends ConsumerState<MSXJCFuturesCountInput>
     final state = ref.read(futuresStateProvider(type: _coinType));
     final longZhang = state.getZhang(MSXLongShortDirection.LONG);
     final shortZhang = state.getZhang(MSXLongShortDirection.SHORT);
-    final digits = _coinType.isUBased ? symbolM.parPrecision : 0;
     final unit = _coinType.isUBased
         ? symbolM.baseCoin.toUpperCase()
         : context.l10n().futures_cont;
 
-    String longText = "$longZhang";
-    String shortText = "$shortZhang";
-    if (_coinType.isUBased) {
-      longText = (symbolM.contractSize.decimal * longZhang.decimal)
-          .formatString(digits: digits);
-      shortText = (symbolM.contractSize.decimal * shortZhang.decimal)
-          .formatString(digits: digits);
-    }
+    final digits = state.getOrderCountPrecision();
+    final longText = state
+        .getShowDecimalAmounts(longZhang, isLong: true)
+        .decimal
+        .formatString(digits: digits);
+    final shortText = state
+        .getShowDecimalAmounts(shortZhang, isLong: false)
+        .decimal
+        .formatString(digits: digits);
 
     var visible = true;
     if (state.priceInputValue.isNullOrEmpty ||

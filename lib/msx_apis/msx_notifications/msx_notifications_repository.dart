@@ -1,12 +1,41 @@
 import 'package:dartx/dartx.dart';
+import 'package:flutter/foundation.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
 
 class MSXNotificationsRepository {
+  /// 后端尚未开启 /ex/message/private/user-letter/group 功能，默认关闭以避免持续报错。
+  static const bool isUserLetterGroupEnabled = false;
+
+  final MSXRequest Function() _request;
+  final bool _isDebugMode;
+  final bool _isFeatureEnabled;
+
+  MSXNotificationsRepository({bool isFeatureEnabled = isUserLetterGroupEnabled})
+      : _request = MSXRequest.new,
+        _isDebugMode = kDebugMode,
+        _isFeatureEnabled = isFeatureEnabled;
+
+  /// 注入请求和构建模式，离线验证分组接口的提示策略。
+  @visibleForTesting
+  MSXNotificationsRepository.forTesting(MSXRequest request,
+      {required bool isDebugMode, bool isFeatureEnabled = true})
+      : _request = (() => request),
+        _isDebugMode = isDebugMode,
+        _isFeatureEnabled = isFeatureEnabled;
+
   /// 站内信分组
   Future<List<MSXUserLetterGroupModel>?> getUserLetterGroup({String? tag}) async {
-    final result = await MSXRequest().get(
+    // 后端功能未开启时阻断网络请求，直接返回 null 避免持续 502/异常报错
+    if (!_isFeatureEnabled) {
+      return null;
+    }
+    final result = await _request().get(
         path: '/ex/message/private/user-letter/group',
+        // 非 Debug 拦截普通业务错误提示；登录失效仍由统一鉴权处理。
+        apiErrorHandler: (error) =>
+            !_isDebugMode && error.type != MSXJCErrorType.unauthorized,
         queryParameters: {'tag': tag});
     if (result is List) {
       return result

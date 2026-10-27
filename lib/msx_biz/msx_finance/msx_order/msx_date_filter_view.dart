@@ -2,10 +2,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_biz/msx_finance/msx_order/msx_date_picker.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_typedef.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_widgets/msx_button.dart';
 import 'package:intl/intl.dart';
 
 class MSXDateTimeFilterView extends StatefulWidget {
@@ -13,6 +10,7 @@ class MSXDateTimeFilterView extends StatefulWidget {
       {super.key,
       required this.defaultDateRange,
       required this.onDatePicked,
+      this.onReset,
       this.addSixMonth = false,
       this.padding = const EdgeInsets.symmetric(horizontal: 16)});
 
@@ -21,6 +19,9 @@ class MSXDateTimeFilterView extends StatefulWidget {
 
   //
   final CallBackParam<MSXFilterDateActionData> onDatePicked;
+
+  /// 传入时由调用方处理重置。不传则仍重置为近 30 天，其他页面行为不变。
+  final VoidCallback? onReset;
 
   //
   final bool addSixMonth;
@@ -243,57 +244,48 @@ class MSX_DateTimeFilterViewState extends State<MSXDateTimeFilterView> {
           ),
           Row(
             children: [
-                 Expanded(
-                    child: MSXCommonButton(
-                      context.l10n().reset,
-                      btnStyle: MSXCommonButtonStyle.gray,
-                      onTap:() {
-                        setState(() {
-                          var last30 = getSubtractDay(30);
-                          _startTime = last30.first;
-                          _endTime = last30.second;
-                          setLastDayState();
-                          });
-                        },
-                    )
-
-              //     MSXSquareJCButton(
-              //   context.l10n().reset,
-              //   textColor: context.cvColors().textFirst,
-              //   height: 48,
-              //   fontSize: MSXUIConstants.textSize15,
-              //   onPressed: () {
-              //     setState(() {
-              //       var last30 = getSubtractDay(30);
-              //       _startTime = last30.first;
-              //       _endTime = last30.second;
-              //       setLastDayState();
-              //     });
-              //   },
-              //   backgroundColor: context.cvColors().bgButtonGray,
-              // )
-              ),
-              const SizedBox(
-                width: 12,
-              ),
+              // 浅灰次按钮与黑色主按钮使用统一尺寸的胶囊样式，贴近新弹窗的底部操作区。
               Expanded(
-                  child: MSXCommonButton(
-                      context.l10n().confirm,
-                      onTap: (){
-                        widget.onDatePicked(MSXFilterDateActionData(_startTime, _endTime,
-                        _isLast7, _isLast30, _isLast90, _isLast180));
-                      },
-                  )
-                  // MSXSquareJCButton(context.l10n().confirm,
-                  //     height: 48,
-                  //     backgroundColor: context.cvColors().textFirst,
-                  //     fontSize: MSXUIConstants.textSize15,
-                  //     textColor: context.cvColors().textFirstWhiteBlack,
-                  //     onPressed: () {
-                  //   widget.onDatePicked(MSXFilterDateActionData(_startTime, _endTime,
-                  //   _isLast7, _isLast30, _isLast90, _isLast180));
-                  // })
-
+                child: MSXGeneralButton(
+                  label: context.l10n().reset,
+                  style: MSXGeneralButtonStyle.secondary,
+                  size: MSXGeneralButtonSize.s40,
+                  maxRadius: true,
+                  expanded: true,
+                  onTap: () {
+                    final reset = widget.onReset;
+                    if (reset != null) {
+                      reset();
+                      return;
+                    }
+                    setState(() {
+                      final last30 = getSubtractDay(30);
+                      _startTime = last30.first;
+                      _endTime = last30.second;
+                      setLastDayState();
+                    });
+                  },
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: MSXGeneralButton(
+                  label: context.l10n().confirm,
+                  style: MSXGeneralButtonStyle.primary,
+                  size: MSXGeneralButtonSize.s40,
+                  maxRadius: true,
+                  expanded: true,
+                  onTap: () {
+                    widget.onDatePicked(MSXFilterDateActionData(
+                      _startTime,
+                      _endTime,
+                      _isLast7,
+                      _isLast30,
+                      _isLast90,
+                      _isLast180,
+                    ));
+                  },
+                ),
               ),
             ],
           )

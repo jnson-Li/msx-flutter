@@ -74,7 +74,7 @@ class MSXCurrencySetPageState extends State<MSXCurrencySetPage> {
           ),
           Expanded(
             child: filteredList.isEmpty
-                ? MSXEmptyDataWidget()
+                ? const MSXEmptyDataWidget()
                 : ListView.builder(
                     itemBuilder: _itemBuilder,
                     shrinkWrap: true,
@@ -96,7 +96,7 @@ class MSXCurrencySetPageState extends State<MSXCurrencySetPage> {
         context.popHybrid(item);
       },
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         height: 56,
         alignment: Alignment.center,
         child: Row(

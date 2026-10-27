@@ -19,7 +19,6 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_common_trade_textfield_widget.dart';
 import 'package:keyboard_actions/keyboard_actions.dart';
 
-import 'package:msx/main.dart';
 import 'package:msx/msx_widgets/msx_futures_input_view.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
@@ -58,12 +57,14 @@ class MSXFuturesStopPLSettingsFormWidget extends ConsumerStatefulWidget {
     this.isUpdate = false,
     this.positionM,
     this.isEnableConfirmBlock,
+    this.forceLimitOnly = false,
   });
   final MSXKlineMarketType coinType;
   final MSXFuturesStopPLSettingsTabType tabType;
   final MSXFuturesPositionModel? positionM;
   final bool isUpdate;
   final Function(bool value)? isEnableConfirmBlock;
+  final bool forceLimitOnly;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -79,10 +80,23 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
   late bool _enableStopLoss;
   late MSXJCCoinSelectedPrice _priceType;
   late StreamSubscription<MSXFuturesStopPLConfirmEvent> _confirmEvent;
+  late ProviderContainer _providerContainer;
+
+  @override
+  void didChangeDependencies() {
+    // LifecycleMixin 在销毁时也会派发 invisible，提前保存容器以免访问已失效的 WidgetRef。
+    _providerContainer = ProviderScope.containerOf(context, listen: false);
+    super.didChangeDependencies();
+  }
 
   ///
   late bool _pMarketSelected;
   late bool _lMarketSelected;
+  bool _limitOnlyOverride = false;
+  bool get _limitOnly => (widget.forceLimitOnly || _limitOnlyOverride) &&
+      _coinType == MSXKlineMarketType.rwaFutures &&
+      (widget.tabType == MSXFuturesStopPLSettingsTabType.fixed ||
+          widget.tabType == MSXFuturesStopPLSettingsTabType.order);
   Decimal _leverValue = 100.decimal;
 
   ///
@@ -192,14 +206,15 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     final positionZhang = (widget.positionM?.positionSize ?? "0").decimal;
     switch (widget.tabType) {
       case MSXFuturesStopPLSettingsTabType.order:
-        zhang = ref.read(futuresStateProvider(type: _coinType)).getZhang(longshortType).decimal;
+        zhang = ref.read(futuresStateProvider(type: _coinType)).getZhang(longshortType);
         break;
       case MSXFuturesStopPLSettingsTabType.fixed:
         // 固定数量计算杠杆比例
         // zhang = (positionZhang * _leverValue | 100.decimal).toBigInt().decimal;
         zhang = MSXFuturesDataCenter.getZhang(
-                coinType: _coinType, symbol: _symbolM.symbol, count: _amountsController.text)
-            .decimal;
+            coinType: _coinType,
+            symbol: _symbolM.symbol,
+            count: _amountsController.text);
         break;
       case MSXFuturesStopPLSettingsTabType.all:
         zhang = positionZhang;
@@ -249,19 +264,44 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     return stopPLProvider(coinType: _coinType, stopPLType: widget.tabType);
   }
 
+  /// 父弹窗提交前同步当前数量输入，确保提交读到与可见表单相同的 provider 状态。
+  void syncQuantityInputToState() {
+    if (widget.positionM == null ||
+        (widget.tabType != MSXFuturesStopPLSettingsTabType.fixed &&
+            widget.tabType != MSXFuturesStopPLSettingsTabType.all)) {
+      return;
+    }
+    _inputValueChanged(MSXFuturesStopPLInputType.amounts, _amountsController.text);
+  }
+
   // 获取的计算步长后的价格
   String _getFinalStepPrice(String value) {
-    final minStepPrice = _symbolM.minStepPrice.decimal;
-    var price = (value.decimal | minStepPrice).ceil() * minStepPrice;
-    final res = price.scaleString(digits: _symbolM.pricePrecision);
-    return res;
+    final alignedPrice = MSXFuturesPriceRule.alignUp(
+      price: value.decimal,
+      tickSize: _symbolM.minStepPrice.decimal,
+    );
+    return alignedPrice.scale <= _symbolM.pricePrecision
+        ? alignedPrice.scaleString(digits: _symbolM.pricePrecision)
+        : alignedPrice.toString();
   }
 
   void _handleMinStepPrice({required TextEditingController inputController}) {
     if (inputController.text.isNullOrEmpty) {
       return;
     }
-    inputController.text = _getFinalStepPrice(inputController.text);
+    final rawPrice = inputController.text;
+    final price = rawPrice.decimal;
+    final tickSize = _symbolM.minStepPrice.decimal;
+    if (price <= Decimal.zero ||
+        MSXFuturesPriceRule.isOnTick(price: price, tickSize: tickSize)) {
+      return;
+    }
+    final alignedPrice = _getFinalStepPrice(rawPrice);
+    inputController.text = alignedPrice;
+    XCMToast.message(context.l10n().jc_price_tick_aligned.format([
+      tickSize.toString(),
+      alignedPrice,
+    ]));
   }
 
   TextSpan _getFooterTextV2({required bool isProfit}) {
@@ -313,33 +353,46 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
   // }
 
   void _updateSliderAmountsText({Decimal? orderZhang}) {
-    final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolM);
+    final unitPrecision = MSXFuturesDataCenter.getCountPrecision(
+        coinType: _coinType, symbolM: _symbolM);
+    final maxF = MSXUnitConverter.maxDisplayPrecision(
+      unitType: _unitType,
+      symbol: _symbolM,
+      unitPrecision: unitPrecision,
+    );
     Decimal zhang = orderZhang ?? (_maxZhang * _leverValue | 100.decimal);
-    if (_leverValue > 0.decimal && zhang <= 1.decimal) {
-      zhang = 1.decimal;
+    // modifyOrder 的 orderZhang 来自后台 origQty，回填输入框时不做取整或最小量对齐。
+    if (orderZhang == null) {
+      zhang = MSXUnitConverter.normalizeOrderZhang(
+        value: zhang,
+        minimum: _symbolM.minQty.decimal,
+      );
     }
     Decimal amounts = 0.decimal;
     if (orderZhang != null || [MSXUnitType.cont, MSXUnitType.amount].contains(_unitType)) {
-      amounts = MSXUnitConverter.getShowAmounts(
+      amounts = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _symbolM.isUBased,
-        zhang: zhang.toBigInt(),
+        zhang: zhang,
         par: _symbolM.contractSize.toString(),
         price: _getOrderPrice().toString(),
+        lever: _getLeverage().toDouble().toInt(),
       ).decimal;
     } else {
       amounts = (_maxAmounts * _leverValue | 100.decimal);
     }
-    if ((orderZhang == null && _leverValue >= 100.decimal) || amounts > _maxAmounts) {
+    if (orderZhang == null && (_leverValue >= 100.decimal || amounts > _maxAmounts)) {
       amounts = _maxAmounts;
     }
-    final amountsText = amounts.scaleString(digits: maxF);
+    final amountsText = orderZhang != null && _unitType == MSXUnitType.cont
+        ? amounts.toString()
+        : amounts.scaleString(digits: maxF);
     _amountsController.text = amountsText.decimal > 0.decimal ? amountsText : "0";
     TextSelection selection =
         TextSelection.fromPosition(TextPosition(offset: _amountsController.text.length));
     _amountsController.selection = selection;
 
-    final zhangStr = MSXDecimalEx.max(1.decimal, zhang).scaleString(digits: 0);
+    final zhangStr = zhang.toString();
     _stateNotifier.update((state) => state.copyWith(amounts: zhangStr));
     _refreshConfirmButtonState();
   }
@@ -354,12 +407,13 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     final price = MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _symbolM.symbol);
 
     /// 持仓数量, 张转为对应单位的数量
-    final amounts = MSXUnitConverter.getShowAmounts(
+    final amounts = MSXUnitConverter.getShowDecimalAmounts(
       unitType: unitType,
       isUBased: _symbolM.isUBased,
-      zhang: zhang.toBigInt(),
+      zhang: zhang,
       par: _symbolM.contractSize.toString(),
       price: price,
+      lever: _getLeverage().toDouble().toInt(),
     ).decimal;
     _maxZhang = zhang;
     _maxAmounts = amounts;
@@ -372,6 +426,14 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     Future(() => _updateSliderAmountsText(orderZhang: orderZhang)).then((value) {
       if (widget.isUpdate) {
         _inputValueChanged(MSXFuturesStopPLInputType.amounts, _amountsController.text);
+
+        // 编辑持仓止盈止损时，收益率反算依赖回填后的数量；在数量同步后重算已恢复的触发价。
+        if (_pTriggerController.text.isNotEmpty) {
+          _inputValueChanged(MSXFuturesStopPLInputType.p_trigger, _pTriggerController.text);
+        }
+        if (_lTriggerController.text.isNotEmpty) {
+          _inputValueChanged(MSXFuturesStopPLInputType.l_trigger, _lTriggerController.text);
+        }
 
         double progress = 0;
         final amounts = _amountsController.text.decimal;
@@ -397,7 +459,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
       case LifecycleEvent.visible:
         break;
       case LifecycleEvent.invisible:
-        kGlobalRef.invalidate(_stopPLPriceTypeProvider);
+        _providerContainer.invalidate(_stopPLPriceTypeProvider);
         break;
       default:
         break;
@@ -423,14 +485,16 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     _priceType = state.priceType;
     _enableStopProfit = state.isEnableP;
     _enableStopLoss = state.isEnableL;
-    _pMarketSelected = state.isProfitDelegateMarket;
-    _lMarketSelected = state.isLossDelegateMarket;
+    _pMarketSelected = !_limitOnly && state.isProfitDelegateMarket;
+    _lMarketSelected = !_limitOnly && state.isLossDelegateMarket;
     _pTriggerController.text = state.pTriggerPrice;
     _pDelegateController.text = state.pDelegatePrice;
     _lTriggerController.text = state.lTriggerPrice;
     _lDelegateController.text = state.lDelegatePrice;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_limitOnly) requireLimitOrders();
       if (state.pTriggerPrice.isNotEmpty) {
         _inputValueChanged(MSXFuturesStopPLInputType.p_trigger, state.pTriggerPrice);
       }
@@ -438,6 +502,23 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         _inputValueChanged(MSXFuturesStopPLInputType.l_trigger, state.lTriggerPrice);
       }
     });
+  }
+
+  // RWA 休市时，下单及持仓部分仓位止盈止损只允许限价；同步委托草稿并保留用户输入。
+  void requireLimitOrders() {
+    if (!mounted || _coinType != MSXKlineMarketType.rwaFutures ||
+        (widget.tabType != MSXFuturesStopPLSettingsTabType.fixed &&
+            widget.tabType != MSXFuturesStopPLSettingsTabType.order)) {
+      return;
+    }
+    setState(() {
+      _limitOnlyOverride = true;
+      _pMarketSelected = false;
+      _lMarketSelected = false;
+    });
+    _stateNotifier.update((state) => state.copyWith(
+        isProfitDelegateMarket: false, isLossDelegateMarket: false));
+    _refreshConfirmButtonState();
   }
 
   void _addListener() {
@@ -696,24 +777,22 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         }
         final progressValue = MSXDecimalEx.max((progress * 100).decimal, 0.decimal);
         // _slisderStateKey.currentState?.updateValue(progress);
-        // 更新下单的张数量
-        // final zhang = MSXDecimalEx.max(1.decimal,  _maxZhang * _leverValue | 100.decimal);
-        // final zhangStr = zhang.scaleString(digits: 0);
+        // 滑杆百分比是系统计算量，按整数张向下取整，不能因最小张数配置而补量。
         final p = widget.positionM!;
         var inputZhang = 0.decimal;
         // 单位为名义价值/成本价值时，平仓张数根据持仓张数*百分比计算，然后向下取整，不能超过持仓张数
         final state = ref.read(futuresStateProvider(type: _coinType));
         if ([MSXUnitType.nominalValue, MSXUnitType.costValue].contains(state.unitType)) {
-          final zhang = MSXDecimalEx.max(1.decimal, _maxZhang * progressValue | 100.decimal);
-          inputZhang = zhang.truncate(scale: 0);
+          inputZhang = MSXUnitConverter.normalizeOrderZhang(
+            value: _maxZhang * progressValue | 100.decimal,
+            minimum: _symbolM.minQty.decimal,
+          );
         } else {
           inputZhang =
-              MSXFuturesDataCenter.getZhang(coinType: _coinType, symbol: p.symbol, count: text)
-                  .decimal;
+              MSXFuturesDataCenter.getZhang(
+                  coinType: _coinType, symbol: p.symbol, count: text);
         }
-        if (inputZhang <= 1.decimal) {
-          inputZhang = 1.decimal;
-        } else if (inputZhang > _maxZhang) {
+        if (inputZhang > _maxZhang) {
           inputZhang = _maxZhang;
         }
         final zhangStr = inputZhang.toString();
@@ -797,6 +876,13 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
   /// 点击确定按钮
   //! 2023-10-25 需求变更: 确认按钮不置灰，激活对应的输入框弹起键盘
   void _onTapConfirmButton() {
+    // 提交事件由外层弹窗触发；提交前以输入框为准回写价格，数量由输入监听同步。
+    _stateNotifier.update((state) => state.copyWithInputValues(
+          pTriggerPrice: _pTriggerController.text,
+          pDelegatePrice: _pDelegateController.text,
+          lTriggerPrice: _lTriggerController.text,
+          lDelegatePrice: _lDelegateController.text,
+        ));
     // 非下单区可以不输入
     // if (widget.tabType != MSXFuturesStopPLSettingsTabType.order) {
     //   return;
@@ -1117,33 +1203,30 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
                         ))),
                 Visibility(
                     visible: _isHideDelegate,
-                    child: Container(
-                        margin: const EdgeInsets.only(left: 12),
-                        padding: const EdgeInsets.all(1),
-                        child: MSXCheckboxView(
-                          paddingTop: 0,
-                          size: 12,
-                          value: _pMarketSelected == false,
-                          title: context.l10n().limit_order,
-                          textStyle: context.cvColors().textFirst.s12W400,
-                          onChanged: (value) {
-                            // 带单员不支持限价止盈止损！（只有下单区）
-                            if (widget.tabType == MSXFuturesStopPLSettingsTabType.order && isLeader) {
-                              XCMToast.message(context.l10n().futures_leader_not_support_limit_stop_pl);
-                              return;
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: _limitOrderToggle(
+                        isSelected: !_pMarketSelected,
+                        onTap: () {
+                          if (_limitOnly) return;
+                          // 带单员不支持限价止盈止损！（只有下单区）
+                          if (widget.tabType == MSXFuturesStopPLSettingsTabType.order && isLeader) {
+                            XCMToast.message(context.l10n().futures_leader_not_support_limit_stop_pl);
+                            return;
+                          }
+                          setState(() {
+                            _pMarketSelected = !_pMarketSelected;
+                            _stateNotifier.update(
+                                (s) => s.copyWith(isProfitDelegateMarket: _pMarketSelected));
+                            if (_pMarketSelected) {
+                              _pDelegateController.text = "";
                             }
-                            setState(() {
-                              _pMarketSelected = !_pMarketSelected;
-                              _stateNotifier.update(
-                                  (s) => s.copyWith(isProfitDelegateMarket: _pMarketSelected));
-                              if (_pMarketSelected) {
-                                _pDelegateController.text = "";
-                              }
-                            });
-                            _inputValueChanged(
-                                MSXFuturesStopPLInputType.p_delegate, _pDelegateController.text);
-                          },
-                        ))),
+                          });
+                          _inputValueChanged(
+                              MSXFuturesStopPLInputType.p_delegate, _pDelegateController.text);
+                        },
+                      ),
+                    )),
               ],
             ),
           ),
@@ -1180,6 +1263,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
                     suffixText: "",
                     rightWidget: _stopPLTypeWidget(
                         title: ref.read(stopPLTypeProvider).getTypeUnit(_symbolM.coinUnit)),
+                    color: context.cvColors().bgInput,
                     digits: _typeInputPrecision,
                     controller: _pUpdownController,
                     focusNode: _pUpdownFocusNode,
@@ -1210,6 +1294,8 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
                       }
                       _pUpdownController.text = text;
                       _inputValueChanged(MSXFuturesStopPLInputType.p_updown, _pUpdownController.text);
+                      // 滑竿反算触发价后显式同步 Provider，确保提交时读取到最新止盈价。
+                      _stateNotifier.update((state) => state.copyWith(pTriggerPrice: _pTriggerController.text));
                     },
                   ))),
           Offstage(
@@ -1321,33 +1407,30 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
                         ))),
                 Visibility(
                     visible: _isHideDelegate,
-                    child: Container(
-                        margin: const EdgeInsets.only(left: 12),
-                        padding: const EdgeInsets.all(1),
-                        child: MSXCheckboxView(
-                          paddingTop: 0,
-                          size: 14,
-                          value: _lMarketSelected == false,
-                          title: context.l10n().limit_order,
-                          textStyle: context.cvColors().textFirst.s12W400,
-                          onChanged: (value) {
-                            // 带单员不支持限价止盈止损！（只有下单区）
-                            if (widget.tabType == MSXFuturesStopPLSettingsTabType.order && isLeader) {
-                              XCMToast.message(context.l10n().futures_leader_not_support_limit_stop_pl);
-                              return;
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: _limitOrderToggle(
+                        isSelected: !_lMarketSelected,
+                        onTap: () {
+                          if (_limitOnly) return;
+                          // 带单员不支持限价止盈止损！（只有下单区）
+                          if (widget.tabType == MSXFuturesStopPLSettingsTabType.order && isLeader) {
+                            XCMToast.message(context.l10n().futures_leader_not_support_limit_stop_pl);
+                            return;
+                          }
+                          setState(() {
+                            _lMarketSelected = !_lMarketSelected;
+                            _stateNotifier.update(
+                                (s) => s.copyWith(isLossDelegateMarket: _lMarketSelected));
+                            if (_lMarketSelected) {
+                              _lDelegateController.text = "";
                             }
-                            setState(() {
-                              _lMarketSelected = !_lMarketSelected;
-                              _stateNotifier.update(
-                                  (s) => s.copyWith(isLossDelegateMarket: _lMarketSelected));
-                              if (_lMarketSelected) {
-                                _lDelegateController.text = "";
-                              }
-                            });
-                            _inputValueChanged(
-                                MSXFuturesStopPLInputType.l_delegate, _lDelegateController.text);
-                          },
-                        ))),
+                          });
+                          _inputValueChanged(
+                              MSXFuturesStopPLInputType.l_delegate, _lDelegateController.text);
+                        },
+                      ),
+                    )),
               ],
             ),
           ),
@@ -1384,6 +1467,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
                     suffixText: "",
                     rightWidget: _stopPLTypeWidget(
                         title: ref.read(stopPLTypeProvider).getTypeUnit(_symbolM.coinUnit)),
+                    color: context.cvColors().bgInput,
                     digits: _typeInputPrecision,
                     controller: _lUpdownController,
                     focusNode: _lUpdownFocusNode,
@@ -1415,6 +1499,8 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
                       }
                       _lUpdownController.text = text;
                       _inputValueChanged(MSXFuturesStopPLInputType.l_updown, _lUpdownController.text);
+                      // 滑竿反算触发价后显式同步 Provider，确保提交时读取到最新止损价。
+                      _stateNotifier.update((state) => state.copyWith(lTriggerPrice: _lTriggerController.text));
                     },
                   ))),
           Visibility(
@@ -1583,6 +1669,38 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
             ),
           ),
           if (rightWidget != null) rightWidget,
+        ],
+      ),
+    );
+  }
+
+  // 限价单控件将标签放在方框左侧，供止盈和止损标题行共用。
+  Widget _limitOrderToggle({
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final icon = isSelected
+        ? MsximageAsset.assetSvgMsxIconsCommonSquareCheckedIcon
+        : MsximageAsset.assetSvgMsxIconsCommonSquareUncheckedIcon;
+    return InkWell(
+      onTap: onTap,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(context.l10n().limit_order,
+              style: context.cvColors().textFirst.s12W400),
+          const SizedBox(width: 4),
+          SvgPicture.asset(
+            context.asset(icon, noDark: true),
+            width: 14,
+            height: 14,
+            colorFilter: ColorFilter.mode(
+              isSelected
+                  ? context.cvColors().textFirst
+                  : context.cvColors().borderStrong,
+              BlendMode.srcIn,
+            ),
+          ),
         ],
       ),
     );

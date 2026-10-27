@@ -1,12 +1,9 @@
 import 'dart:convert';
 
 import 'package:convert/convert.dart';
-import 'package:flutter/foundation.dart';
-import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_qr_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_wallet_connect_service.dart';
 import 'package:reown_walletkit/reown_walletkit.dart';
 
-import 'package:msx/msx_common/msx_common_export.dart';
 
 class MSXEthUtils {
   static final addressRegEx = RegExp(

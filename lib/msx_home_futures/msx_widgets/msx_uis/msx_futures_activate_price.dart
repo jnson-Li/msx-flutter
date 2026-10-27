@@ -4,6 +4,7 @@ import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_widgets/msx_common_trade_textfield_widget.dart';
 import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
@@ -33,8 +34,7 @@ class MSXJCFuturesActivatePriceViewState
     extends ConsumerState<MSXJCFuturesActivatePriceView> {
   // 币种
   MSXKlineMarketType get _coinType {
-    return MSXJCHomeFuturesPageState.of(context)?.coinType ??
-        MSXKlineMarketType.uType;
+    return widget.coinType;
   }
 
   // 合约监听
@@ -192,12 +192,13 @@ class MSXJCFuturesActivatePriceViewState
                 onTap: () {
                   showCommonTipsBottomSheetDialog(context,
                       title: context.l10n().futures_activate_price,
-                      content: context.l10n().futures_activate_price_tips);
+                      content: context.l10n().futures_activate_price_tips,
+                      useInverseButtonStyle: true);
                 },
                 child: Container(
                     margin: const EdgeInsets.only(left: 3),
                     child: SvgPicture.asset(
-                      context.assetNoDark('assets/icons/common_tips.svg'),
+                      context.assetNoDark(MsximageAsset.assetSvgMsxIconsCommonTips),
                       width: 12,
                       height: 12,
                       colorFilter: ColorFilter.mode(

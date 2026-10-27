@@ -134,7 +134,7 @@ class MSXPayOrderCellWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 第一行：付款 和 金额
-          SizedBox(
+          const SizedBox(
             height: 16,
           ),
           Row(
@@ -147,7 +147,7 @@ class MSXPayOrderCellWidget extends StatelessWidget {
                     colorFilter: ColorFilter.mode(
                         context.cvColors().textFirst, BlendMode.srcIn),
                   )),
-              SizedBox(
+              const SizedBox(
                 width: MSXUIConstants.px_16,
               ),
               Expanded(
@@ -272,10 +272,10 @@ class MSXPayOrderCellWidget extends StatelessWidget {
               ))
             ],
           ),
-          SizedBox(
+          const SizedBox(
             height: 16,
           ),
-          MSXCommonDividerLine()
+          const MSXCommonDividerLine()
         ],
       ),
     );

@@ -1,19 +1,17 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_controller/msx_future_quota_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_ui/msx_widget/msx_drawer/msx_future_drawer_search_list_item.dart';
 import 'package:msx/msx_quota/msx_dialog/msx_spot_item_select_dialog.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 import 'package:msx/msx_widgets/msx_future_perpetual_tag_widget.dart';
-import 'package:intl/intl.dart';
 
 import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
+import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 
 class MSXFutureQuotaNormalItem extends StatefulWidget {
   const MSXFutureQuotaNormalItem({
@@ -52,19 +50,26 @@ class MSX_JuFutureQuotaNormalItemState extends State<MSXFutureQuotaNormalItem> {
         child: InkWell(
           onTap: onTap,
           splashColor: Colors.transparent,
-          highlightColor: context.cvColors().bgSecond,
+          highlightColor: context.cvColors().cellClick,
+          // CryptoCell：高 60、左右 16；logo 24 与文案间距 8，涨跌幅前间距 16
           child: Container(
+            height: 60,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.center,
             color: _onLongPressedIndex == widget.index
-                ? context.cvColors().bgSecond
+                ? context.cvColors().cellClick
                 : Colors.transparent,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
+                MSXQuotaCoinIcon(
+                  logo: widget.bean.logo,
+                  symbol: widget.bean.baseCurrency,
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       _createNameAndPrice(),
@@ -72,7 +77,7 @@ class MSX_JuFutureQuotaNormalItemState extends State<MSXFutureQuotaNormalItem> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 25),
+                const SizedBox(width: 16),
                 _createChange(),
               ],
             ),
@@ -156,38 +161,36 @@ class MSX_JuFutureQuotaNormalItemState extends State<MSXFutureQuotaNormalItem> {
   Widget _createChange() {
     return Align(
       alignment: Alignment.centerRight,
-      child: MSXPercentChangeTag(change:widget.bean.cr)
+      child: MSXPercentChangeTag(
+        change: widget.bean.cr,
+        width: 76,
+        height: 28,
+        borderRadius: 6,
+      )
     );
   }
 
-  /// 交易量 & 折合
+  /// 名称下方展示标的币种，右侧仍是折合价。
   Widget _createVolAndConvert() {
+    final base = widget.bean.baseCurrency?.trim() ?? '';
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Offstage(
-          offstage: widget.bean.isOptional != true,
-          child: Container(
-            padding: const EdgeInsets.only(right: 2),
-            child: SvgPicture.asset(
-              MsximageAsset.assetSvgMsxQuotaFavStarFill,
-              width: 12,
-              height: 12,
-            ),
-          ),
-        ),
         Expanded(
           child: Text(
-            '${widget.bean.vol?.toAbbreviationString(context) ?? '--'} ${widget.bean.quoteCurrency?.toUpperCase()}',
-            style: context.cvColors().textThird.s12W400,
+            base.isEmpty ? '--' : base.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.cvColors().textSecond.s12W400,
           ),
         ),
         Text(
           widget.bean.convert == null
               ? '--'
               : '${controller.convertCoinUnit}${widget.bean.convert}',
-          style: context.cvColors().textThird.s12W400,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.cvColors().textSecond.s12W400,
         )
       ],
     );
@@ -208,6 +211,7 @@ class MSX_JuFutureQuotaNormalItemState extends State<MSXFutureQuotaNormalItem> {
       children: [
         MSXPerpetualTagWidget(
           leftTitle: _getSymbolShow(widget.bean),
+          leftTextStyle: context.cvColors().textFirst.s15W500,
           shouldAddSizedBox: true,
           rightTitle: _getTypeName(widget.bean),
           type: getDrawerIconType(widget.bean),
@@ -217,7 +221,7 @@ class MSX_JuFutureQuotaNormalItemState extends State<MSXFutureQuotaNormalItem> {
             widget.bean.close ?? '--',
             maxLines: 1,
             textAlign: TextAlign.end,
-            style: context.cvColors().textFirst.s16W500,
+            style: context.cvColors().textFirst.s15W500,
           ),
         ),
       ],
@@ -234,7 +238,7 @@ class MSX_JuFutureQuotaNormalItemState extends State<MSXFutureQuotaNormalItem> {
             isOptionalPage: false,
             isAddOptional: widget.bean.isOptional != true,
             symbol: widget.bean.symbol,
-            top: getBoundsFromGlobalPosition(context).top - 40)
+            top: getBoundsFromGlobalPosition(context).top)
         .then((value) {
       if (value != null) {
         var valueAs = value['item'] as List<dynamic>;

@@ -27,6 +27,23 @@ pip3 install -r scripts/requirements.txt
 
 ## 使用方法
 
+### 按当前资源刷新历史映射
+
+当资源已经整理完成，只需要使四份 `image_path_mapping*.json` 的右侧目标与现有文件、`lib/generated/jc_assets.dart` 一致时，在项目根目录运行：
+
+```bash
+python3 scripts/refresh_resource_mappings.py
+python3 scripts/refresh_resource_mappings.py --check
+```
+
+刷新工具不改动资源、业务源码或生成的资源常量文件。它按准确常量、实际路径和唯一内容 MD5 匹配目标；旧路径、旧常量名及 MD5 查找键保持原含义，不按名称相似度猜测替代资源。
+
+找不到现存资源或存在多个候选的记录，从有效映射移入 `scripts/image_path_mapping.unresolved.json`，保留原查找键和待确认的 MSX 目标。后续补齐资源并重新生成常量后，再运行刷新工具即可重试这些记录。`--check` 仅检查是否需要刷新，不写文件。
+
+本次刷新后的路径映射、常量映射、常量到路径映射各有 1,154 条有效记录，MD5 映射有 1,152 条；每份映射各保留 173 条未解析记录。`msx_icons_coin_default` 的目标已按现有常量从 `.webp` 修正为 `.svg`。
+
+验证：`fvm flutter test test/tool/refresh_resource_mappings_test.dart --reporter expanded` 的 6 项测试通过；`fvm dart analyze test/tool/refresh_resource_mappings_test.dart` 无问题；`python3 scripts/refresh_resource_mappings.py --check` 通过。测试覆盖准确匹配、扩展名变化、唯一内容匹配、缺失项恢复、歧义隔离及重复执行。
+
 ### 基本使用
 
 ```bash
@@ -206,4 +223,3 @@ python3 scripts/obfuscate_images.py --restore
 ## 许可证
 
 本脚本为项目内部工具，遵循项目许可证。
-

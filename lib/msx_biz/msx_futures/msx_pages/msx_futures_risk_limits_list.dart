@@ -1,6 +1,6 @@
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 
 import 'package:dartx/dartx_io.dart';
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_futures_api_repository.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_uis/msx_back_to_top_widget.dart';
@@ -214,7 +214,7 @@ class MSX_JCFuturesRiskLimitsListState extends ConsumerState<MSXJCFuturesRiskLim
   }
 
   void _getSymbolInfo() {
-    var config = MSXFuturesMarketConfigRepository().getFuturesMarketConfig(symbol: widget.symbol, isUFutures:  _coinType == MSXKlineMarketType.uType);
+    var config = MSXFuturesMarketDataRepository.instance.symbol(_coinType, widget.symbol);
     setState(() {
       if (config?.underlyingType == "U_BASED") {
         _positionUnit = config?.quoteCoin.toUpperCase();
@@ -230,22 +230,22 @@ class MSX_JCFuturesRiskLimitsListState extends ConsumerState<MSXJCFuturesRiskLim
   }) async {
     // 模拟盘数据
     if (_coinType.isDemoFutures()) {
-      var list = await _apiServer.allSymbolList();
+      var list = await MSXFuturesCoreRepository().getMarketConfigList(_coinType, noCache: noCache);
       if (list.isEmpty) {
         return false;
       }
+      if (!mounted) return false;
       _stateNotifier.updateAllSymbolList(list);
       return true;
     } else {
       // 实盘数据
       var list = await (
-          _coinType.isUBased ?
-          MSXFuturesCoreRepository().getFuturesUMarketConfigList(noCache: noCache) :
-          MSXFuturesCoreRepository().getFuturesBMarketConfigList(noCache: noCache)
+          MSXFuturesCoreRepository().getMarketConfigList(_coinType, noCache: noCache)
       ).timeout(
         const Duration(seconds: 5),
       );
-      _stateNotifier.updateAllSymbolList(list ?? []);
+      if (!mounted) return false;
+      _stateNotifier.updateAllSymbolList(list);
       return false;
     }
   }

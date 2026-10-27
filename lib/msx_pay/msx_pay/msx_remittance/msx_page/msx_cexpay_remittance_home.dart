@@ -97,7 +97,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(height: MSXUIConstants.px_20,),
+            const SizedBox(height: MSXUIConstants.px_20,),
             Expanded(
                 child: SingleChildScrollView(
               child: Column(
@@ -129,7 +129,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                       },
                     ),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     height: MSXUIConstants.px_32,
                   ),
                   Padding(
@@ -152,20 +152,20 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                       },
                     ),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     height: MSXUIConstants.px_32,
                   )
                 ],
               ),
             )),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_8,
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.commonPageMarginPro),
               child: Container(
                 height: MSXUIConstants.px_64,
-                padding: EdgeInsetsDirectional.symmetric(
+                padding: const EdgeInsetsDirectional.symmetric(
                     horizontal: MSXUIConstants.px_16),
                 decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(MSXUIConstants.px_12),
@@ -175,7 +175,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                 child: _buildPaymentChannel(),
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_12,
             ),
             Padding(
@@ -193,7 +193,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                 },
               ),
             ),
-            SizedBox(height: MSXUIConstants.px_12,),
+            const SizedBox(height: MSXUIConstants.px_12,),
             Container(child: MSXPayCustomNumericKeyword(
               null,
               buttonColor: context.cvColors().bgFirst,
@@ -239,7 +239,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                 }
               },
             )),
-            SizedBox(height: MSXUIConstants.px_12),
+            const SizedBox(height: MSXUIConstants.px_12),
           ],
         ),
       ),
@@ -284,7 +284,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                 ),
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.px_12,
             ),
             Expanded(
@@ -302,7 +302,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                     ),
                     if (_mController.channels.value?.isNotEmpty == true &&
                         _mController.channels.first == channel)
-                      SizedBox(
+                      const SizedBox(
                         width: MSXUIConstants.px_4,
                       ),
                     if (_mController.channels.value?.isNotEmpty == true &&
@@ -321,7 +321,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                       )
                   ],
                 ),
-                SizedBox(
+                const SizedBox(
                   height: MSXUIConstants.px_2,
                 ),
                 Text(
@@ -332,7 +332,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                 ),
               ],
             )),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.px_12,
             ),
               Text(
@@ -394,25 +394,25 @@ class MSXPayChannelWidget extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
+          const Center(
             child: MSXCommonDialogHeaderWidget(),
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_14,
           ),
           Text(
             context.l10n().jupay_remittance_payment_channel,
             style: context.cvColors().textFirst.s18W600,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_4,
           ),
           ...controller.channels.value.mapIndexed((index, channel) {
             return GestureDetector(
               child: Obx(() {
                 return Container(
-                  margin: EdgeInsetsDirectional.only(top: MSXUIConstants.px_12),
-                  padding: EdgeInsetsDirectional.symmetric(
+                  margin: const EdgeInsetsDirectional.only(top: MSXUIConstants.px_12),
+                  padding: const EdgeInsetsDirectional.symmetric(
                       horizontal: MSXUIConstants.px_16,
                       vertical: MSXUIConstants.px_16),
                   child: Row(
@@ -433,7 +433,7 @@ class MSXPayChannelWidget extends StatelessWidget {
                           ),
                         ),
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: MSXUIConstants.px_12,
                       ),
                       Expanded(
@@ -451,7 +451,7 @@ class MSXPayChannelWidget extends StatelessWidget {
                                       .copyWith(height: 1),
                                 ),
                                 if (index == 0)
-                                  SizedBox(
+                                  const SizedBox(
                                     width: MSXUIConstants.px_4,
                                   ),
                                 if (index == 0)
@@ -472,7 +472,7 @@ class MSXPayChannelWidget extends StatelessWidget {
                                   )
                               ],
                             ),
-                            SizedBox(height: MSXUIConstants.px_2,),
+                            const SizedBox(height: MSXUIConstants.px_2,),
                             Text(
                               '1 ${controller.crypto.value.currency} ≈ ${channel.cryptoFiatRate} ${controller.fiat.value.currency}',
                               style: context.cvColors().textThird.s12W400,
@@ -499,7 +499,7 @@ class MSXPayChannelWidget extends StatelessWidget {
           }),
         ],
       ),
-      padding: EdgeInsets.only(
+      padding: const EdgeInsets.only(
         left: MSXUIConstants.px_16,
         right: MSXUIConstants.px_16,
         bottom: MSXUIConstants.px_8,

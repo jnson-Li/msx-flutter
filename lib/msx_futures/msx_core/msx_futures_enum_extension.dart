@@ -42,6 +42,7 @@ extension MSXFuturesTypeEx on MSXKlineMarketType {
       case MSXKlineMarketType.deUType:
       case MSXKlineMarketType.forceType:
       case MSXKlineMarketType.simUType:
+      case MSXKlineMarketType.rwaFutures:
         return true;
       default:
         return false;

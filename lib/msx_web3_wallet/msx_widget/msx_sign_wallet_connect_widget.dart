@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_row_two_button_widget2.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -118,7 +116,7 @@ class MSXSignWalletConnectWidget extends StatelessWidget {
             elevation: 2,
             child: Container(
               width: size.width,
-              padding: EdgeInsets.symmetric(vertical: 16),
+              padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
                   border: Border.all(
                     color: context.cvColors().borderSubtle,
@@ -138,7 +136,7 @@ class MSXSignWalletConnectWidget extends StatelessWidget {
                     padding: EdgeInsets.symmetric(
                       vertical: size.height * 0.012,
                     ),
-                    child: MSXCommonDividerLine(),
+                    child: const MSXCommonDividerLine(),
                   ),
                   Visibility(
                     visible: nonce!.isNotEmpty,
@@ -168,7 +166,7 @@ class MSXSignWalletConnectWidget extends StatelessWidget {
                           padding: EdgeInsets.symmetric(
                             vertical: size.height * 0.02,
                           ),
-                          child: MSXCommonDividerLine(),
+                          child: const MSXCommonDividerLine(),
                         ),
                       ],
                     ),
@@ -199,7 +197,7 @@ class MSXSignWalletConnectWidget extends StatelessWidget {
             elevation: 2,
             child: Container(
               width: size.width,
-              padding: EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
               decoration: BoxDecoration(
                   border: Border.all(
                     color: context.cvColors().borderSubtle,
@@ -240,7 +238,7 @@ class MSXSignWalletConnectWidget extends StatelessWidget {
               ),
             ),
           ),
-          Spacer(),
+          const Spacer(),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),

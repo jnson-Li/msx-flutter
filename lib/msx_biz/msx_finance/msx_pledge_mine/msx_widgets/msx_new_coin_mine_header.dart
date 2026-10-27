@@ -6,7 +6,6 @@ import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 
 import 'package:msx/msx_common/msx_app_info_manager.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 class MSXJCNewCoinMineHeaderModel {
   //

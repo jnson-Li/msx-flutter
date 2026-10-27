@@ -94,7 +94,7 @@ class MSX_Web3AddressBookPageState
       child: Column(
         children: [
           Container(
-              padding: EdgeInsets.only(left: 20, right: 20, top: 12, bottom: 12),
+              padding: const EdgeInsets.only(left: 20, right: 20, top: 12, bottom: 12),
               child: Row(
                 children: [
                   Image.asset(

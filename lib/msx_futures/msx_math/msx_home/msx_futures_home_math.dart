@@ -61,7 +61,7 @@ abstract class MSXFuturesMath {
   Decimal get shortLever {
     var p = shortPosition;
     // 简约模式取多仓杠杆倍数
-    if (kGlobalRef.read(leverModelProvider).isSimpleMode) {
+    if (kGlobalRef.read(leverModelProvider(coinType)).isSimpleMode) {
       p = longPosition;
     }
     return p.leverage.decimal > 0.decimal ? p.leverage.decimal : symbolM.initLeverage.decimal;
@@ -102,6 +102,17 @@ abstract class MSXFuturesMath {
 
   /// 可开空数量
   Decimal openShortAmounts();
+
+  /// Max 展示允许支持小数数量的市场保留精度；旧市场仍按整数张展示。
+  Decimal openLongDisplayAmounts() => openLongAmounts().floor();
+  Decimal openShortDisplayAmounts() => openShortAmounts().floor();
+
+  /// 扣除平仓挂单占用后计算可平张数；异常负数按零处理，不能放大持仓额度。
+  static Decimal closableQuantity(MSXFuturesPositionModel position) {
+    final size = MSXDecimalEx.max(position.positionSize.decimal, Decimal.zero);
+    final frozen = MSXDecimalEx.max(position.closeOrderSize.decimal, Decimal.zero);
+    return MSXDecimalEx.max(size - frozen, Decimal.zero);
+  }
 
   /// 可平多数量
   Decimal closeLongAmounts();

@@ -1,7 +1,5 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:msx/msx_biz/msx_2fa/msx_enum/msx_security_authentication_enum.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_router/msx_country_code_router.dart';
@@ -9,8 +7,6 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 ///号码模块
 Widget JuCardPhoneWidget(
@@ -35,7 +31,7 @@ Widget JuCardPhoneWidget(
   return Column(
     children: [
       Container(
-        padding: EdgeInsets.only(left: 8, right: 8),
+        padding: const EdgeInsets.only(left: 8, right: 8),
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(5),
             color: context.cvColors().bgInput),
@@ -62,11 +58,11 @@ Widget JuCardPhoneWidget(
                           ? context.cvColors().textFirst
                           : context.cvColors().textThird))),
             ),
-            SizedBox(
+            const SizedBox(
               width: 4,
             ),
             context.walletDropDownImage(),
-            SizedBox(
+            const SizedBox(
               width: 8,
             ),
             Expanded(
@@ -95,11 +91,11 @@ Widget JuCardPhoneWidget(
           ],
         ),
       ),
-      SizedBox(
+      const SizedBox(
         height: 16,
       ),
       Container(
-        padding: EdgeInsets.only(left: 8, right: 8),
+        padding: const EdgeInsets.only(left: 8, right: 8),
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(6),
             color: context.cvColors().bgInput),
@@ -147,5 +143,5 @@ Widget JuCardPhoneWidget(
         ),
       )
     ],
-  ).intoPadding(padding: EdgeInsets.only(bottom: 8));
+  ).intoPadding(padding: const EdgeInsets.only(bottom: 8));
 }

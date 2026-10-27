@@ -1,11 +1,8 @@
-import 'package:dio/dio.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_web3_wallet/msx_model/web3_model.dart';
 
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_env_config.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/safety_status_model.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/safety_web3_home_assets_model.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/safety_withdraw_list_model.dart';
 

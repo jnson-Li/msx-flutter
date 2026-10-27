@@ -2,8 +2,6 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_wallets_create_mnemonic_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
-import 'package:get/get.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -27,7 +25,7 @@ class MSX_Web3WalletsCreateMnemonicPageState extends MSXWalletBaseState<
     MSXWeb3WalletsCreateMnemonicPage, MSXWeb3WalletsCreateMnemonicController> {
   @override
   PreferredSizeWidget? buildAppBar(BuildContext context) {
-    return MSXJCAppBar(
+    return const MSXJCAppBar(
       backIconShow: false,
     );
   }

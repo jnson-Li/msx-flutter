@@ -1,3 +1,5 @@
+import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_preference.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_layout_preference.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
@@ -210,7 +212,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
       }
     });
 
-    final kJCOrderLayoutValue = MSXMMKVUtil.getInt(kJCOrderLayoutType);
+    final kJCOrderLayoutValue = MSXFuturesOrderLayoutPreference.instance.value;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         setState(() {
@@ -335,6 +337,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                 title: context.l10n().price_diff_protection,
                 content: context.l10n().price_diff_protection_tips,
                 btnText: context.l10n().ok,
+                useInverseButtonStyle: true,
               );
             },
             onChanged: (value) {
@@ -355,6 +358,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                 title: context.l10n().click_k_input_price,
                 content: context.l10n().click_k_input_price_tips,
                 btnText: context.l10n().ok,
+                useInverseButtonStyle: true,
               );
             },
             onChanged: (value) {
@@ -375,6 +379,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                 title: context.l10n().continuously_placing_orders,
                 content: context.l10n().continuously_placing_orders_tips,
                 btnText: context.l10n().ok,
+                useInverseButtonStyle: true,
               );
             },
             onChanged: (value) {
@@ -423,6 +428,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                 title: context.l10n().trade_page_show_kchart,
                 content: context.l10n().trade_page_show_kchart_tips,
                 btnText: context.l10n().ok,
+                useInverseButtonStyle: true,
               );
             },
           ),
@@ -480,6 +486,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                 title: context.l10n().jc_order_layout_title,
                 content: context.l10n().jc_order_layout_tips,
                 btnText: context.l10n().ok,
+                useInverseButtonStyle: true,
               );
             },
           ),
@@ -502,8 +509,8 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                   setState(() {
                     _orderLayoutType = MSXJCOrderLayoutType.left;
 
-                    MSXMMKVUtil.setInt(
-                        kJCOrderLayoutType, _orderLayoutType.value);
+                    MSXFuturesOrderLayoutPreference.instance
+                        .save(_orderLayoutType.value);
                   });
                   XCMToast.success(context.l10n().set_success);
                 }),
@@ -520,8 +527,8 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                   setState(() {
                     _orderLayoutType = MSXJCOrderLayoutType.right;
 
-                    MSXMMKVUtil.setInt(
-                        kJCOrderLayoutType, _orderLayoutType.value);
+                    MSXFuturesOrderLayoutPreference.instance
+                        .save(_orderLayoutType.value);
                   });
                   XCMToast.success(context.l10n().set_success);
                 }),
@@ -549,7 +556,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
     setState(() {
       _jcMiniKlinePosition = position;
 
-      MSXMMKVUtil.setInt(kTradePageShowKchartPosition, position.value);
+      MSXTradeKlinePreference.instance.save(position.value);
     });
   }
 

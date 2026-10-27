@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
@@ -13,11 +12,9 @@ import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
 import 'package:msx/msx_web3_wallet/webview/dialog/sign_base.dart';
 import 'package:msx/msx_web3_wallet/webview/dialog/sign_message.dart';
 import 'package:msx/msx_web3_wallet/webview/dialog/sign_transaction.dart';
-import 'package:get/get.dart';
 import 'package:wallet_core/plugin/wallet_core.ext.dart';
 import 'package:wallet_core/plugin/wallet_core.g.dart';
 import 'package:web3dart/crypto.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_constant/msx_web3_constant.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
 import 'package:msx/msx_web3_wallet/webview/dapp_webview_page.dart';

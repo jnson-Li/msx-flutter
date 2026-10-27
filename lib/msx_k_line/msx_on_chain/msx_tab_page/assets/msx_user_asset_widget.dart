@@ -12,6 +12,8 @@ import 'msx_model/msx_asset_list_model.dart';
 import 'msx_model/msx_asset_position_list_model.dart';
 
 class XCMUserAssetWidget extends StatefulWidget {
+  const XCMUserAssetWidget({super.key});
+
   @override
   State<XCMUserAssetWidget> createState() => XCM_UserAssetWidgetState();
 }
@@ -47,17 +49,17 @@ class XCM_UserAssetWidgetState extends State<XCMUserAssetWidget>
           if (controller.assetList.isNotEmpty) {
             list.add(_buildHeader(context.l10n().on_chain_kline_asset_label));
 
-            assetController.assetList.forEach((e) {
+            for (var e in assetController.assetList) {
               list.add(_buildAllAsset(e));
-            });
+            }
           }
 
           if (controller.assetPositionList.isNotEmpty) {
             list.add(_buildHeader(context.l10n().on_chain_kline_hold_position));
 
-            controller.assetPositionList.forEach((e) {
+            for (var e in controller.assetPositionList) {
               list.add(_buildPosition(e));
-            });
+            }
           }
 
           return Column(
@@ -115,17 +117,17 @@ class XCM_UserAssetWidgetState extends State<XCMUserAssetWidget>
       child: Container(
         decoration: BoxDecoration(
           border: Border.all(color: context.cvColors().buttonBorder, width: 0.5),
-          borderRadius: BorderRadius.all(
+          borderRadius: const BorderRadius.all(
             Radius.circular(8),
           ),
         ),
-        padding: EdgeInsets.all(16),
-        margin: EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        margin: const EdgeInsets.only(bottom: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: EdgeInsets.only(top: 5),
+              padding: const EdgeInsets.only(top: 5),
               child: MSXOnChainSymbolAvatarWidget(
                 name: position.symbol ?? '',
                 chainName: position.chainName ?? '',
@@ -137,7 +139,7 @@ class XCM_UserAssetWidgetState extends State<XCMUserAssetWidget>
                 chainHeight: 11,
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: 12,
             ),
             Expanded(
@@ -155,7 +157,7 @@ class XCM_UserAssetWidgetState extends State<XCMUserAssetWidget>
                                 color: context.cvColors().textFirst,
                                 fontWeight: MSXFontWeightXT.w500),
                           ),
-                          SizedBox(
+                          const SizedBox(
                             height: 4,
                           ),
                           Text(
@@ -175,7 +177,7 @@ class XCM_UserAssetWidgetState extends State<XCMUserAssetWidget>
                                 color: context.cvColors().textFirst,
                                 fontWeight: MSXFontWeightXT.w500),
                           ),
-                          SizedBox(
+                          const SizedBox(
                             height: 4,
                           ),
                           Text(
@@ -188,7 +190,7 @@ class XCM_UserAssetWidgetState extends State<XCMUserAssetWidget>
                       ),
                     ],
                   ),
-                  SizedBox(
+                  const SizedBox(
                     height: 12,
                   ),
                   Row(
@@ -247,12 +249,12 @@ class XCM_UserAssetWidgetState extends State<XCMUserAssetWidget>
     return Container(
       decoration: BoxDecoration(
         color: context.cvColors().bgCommonQuaternary,
-        borderRadius: BorderRadius.all(
+        borderRadius: const BorderRadius.all(
           Radius.circular(10),
         ),
       ),
-      margin: EdgeInsets.only(bottom: 12),
-      padding: EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -263,7 +265,7 @@ class XCM_UserAssetWidgetState extends State<XCMUserAssetWidget>
                 width: 24,
                 decoration: BoxDecoration(
                   color: context.cvColors().fillThirdColor,
-                  borderRadius: BorderRadius.all(
+                  borderRadius: const BorderRadius.all(
                     Radius.circular(100),
                   ),
                 ),
@@ -272,11 +274,11 @@ class XCM_UserAssetWidgetState extends State<XCMUserAssetWidget>
                     asset.imageUrl ?? '',
                     width: 24,
                     height: 24,
-                    errorBuilder: (_, __, ___) => SizedBox.shrink(),
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 width: 12,
               ),
               Column(
@@ -288,7 +290,7 @@ class XCM_UserAssetWidgetState extends State<XCMUserAssetWidget>
                         color: context.cvColors().textFirst,
                         fontWeight: MSXFontWeightXT.w500),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     height: 4,
                   ),
                   Text(

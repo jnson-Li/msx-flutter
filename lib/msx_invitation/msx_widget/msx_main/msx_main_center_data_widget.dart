@@ -1,8 +1,10 @@
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dashed_underline_painter.dart';
+import 'package:msx/msx_invitation/msx_invitation_routers.dart';
 import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
-import 'package:msx/msx_widgets/msx_custom_indicator.dart';
+
 
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
@@ -88,6 +90,7 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
   Widget _centerDataWidget(BuildContext context, bool? isPartner) {
     bool isDark = MSXAppInfoManager().appInfo?.themeMode == "dark";
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -110,8 +113,6 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
               },
               child:
               SvgPicture.asset(
-                isDark ?
-                MsximageAsset.assetSvgMsxInvitationInviteTips:
                 MsximageAsset.assetSvgMsxInvitationInviteTips,
                 height: 18,
                 width: 18,
@@ -191,7 +192,7 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
                 InkWell(
                   onTap: btnCanClick
                       ? () {
-                          MSXInvitationUtils.getApplyH5Url();
+                          MSXInvitationRouters.startPartnerApplyPage(context);
                         }
                       : null,
                   child: Container(
@@ -288,32 +289,90 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
     ).intoContainer(margin: const EdgeInsets.only(bottom: 20));
   }
 
+  // 自定义 tab 行：完全控制左边距，与下方内容严格左对齐
   Widget _buildTabs(BuildContext context) {
-    return TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          indicatorWeight: 2,
-          indicator: const MSXJCCustomIndicator(),
-          labelStyle: context
-              .font16()
-              .copyWith(
+    final labels = [
+      context.l10n().all_time,
+      context.l10n().yesterday,
+      context.l10n().last_7_days,
+      context.l10n().last_30_days,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // tab 文字行，不设 mainAxisSize 以占满全宽，确保左对齐
+        Row(
+          children: labels.asMap().entries.map((entry) {
+            final isSelected = entry.key == mCurrentIndex;
+            return GestureDetector(
+              onTap: () {
+                setState(() {
+                  mCurrentIndex = entry.key;
+                  _tabController.animateTo(entry.key);
+                  getDataSummary();
+                });
+              },
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                // 各 tab 右侧间距，最后一项不加
+                padding: EdgeInsets.only(
+                    right: entry.key < labels.length - 1 ? 20 : 0),
+                child: Text(
+                  entry.value,
+                  style: isSelected
+                      ? context.cvColors().textFirst.s12W400
+                      : context.cvColors().textThird.s12W400,
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 6),
+        // 选中指示线：与选中 tab 文字左对齐
+        _buildIndicator(context, labels),
+      ],
+    );
+  }
+
+  // 计算选中项左边偏移，绘制 16px 宽指示线
+  Widget _buildIndicator(BuildContext context, List<String> labels) {
+    return LayoutBuilder(builder: (context, constraints) {
+      // 通过 TextPainter 测量各 tab 文字宽度，计算指示线的 left offset
+      double leftOffset = 0;
+      const tabSpacing = 20.0;
+      final style = context.cvColors().textFirst.s12W400;
+      for (int i = 0; i < mCurrentIndex; i++) {
+        final tp = TextPainter(
+          text: TextSpan(text: labels[i], style: style),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        leftOffset += tp.width + tabSpacing;
+      }
+      // 当前选中 tab 的文字宽度，用于指示线居中
+      final selectedTp = TextPainter(
+        text: TextSpan(text: labels[mCurrentIndex], style: style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final tabWidth = selectedTp.width;
+      // 指示线在 tab 文字内居中
+      final indLeft = leftOffset + (tabWidth - 16) / 2;
+      return Stack(
+        children: [
+          SizedBox(width: constraints.maxWidth, height: 3),
+          Positioned(
+            left: indLeft,
+            child: Container(
+              width: 16,
+              height: 3,
+              decoration: BoxDecoration(
                 color: context.cvColors().textFirst,
-                fontWeight: FontWeight.w600,
+                borderRadius: BorderRadius.circular(2),
               ),
-          unselectedLabelStyle: context
-              .font16()
-              .copyWith(
-                color: context.cvColors().textThird,
-                fontWeight: FontWeight.w600,
-              ),
-          unselectedLabelColor: context.cvColors().textThird,
-          tabs: [
-            Tab(text: context.l10n().all_time),
-            Tab(text: context.l10n().yesterday),
-            Tab(text: context.l10n().last_7_days),
-            Tab(text: context.l10n().last_30_days),
-          ],
-        );
+            ),
+          ),
+        ],
+      );
+    });
   }
 
   Widget _getTabTextView(

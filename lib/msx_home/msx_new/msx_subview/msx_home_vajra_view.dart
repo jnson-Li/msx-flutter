@@ -8,7 +8,6 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_vajra_card_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
-import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -89,6 +88,7 @@ class MSXHomeVajraView extends StatefulWidget {
 class MSXHomeVajraViewState extends State<MSXHomeVajraView> {
   late MSXVajraCardController controller;
 
+  @override
   void initState() {
     try {
       if (!Get.isRegistered<MSXVajraCardController>()) {
@@ -124,6 +124,7 @@ class MSXHomeVajraViewState extends State<MSXHomeVajraView> {
     }
   }
 
+  @override
   void dispose() {
     Get.delete<MSXVajraCardController>();
     MSXHomeVajraView.myController = null;
@@ -133,11 +134,14 @@ class MSXHomeVajraViewState extends State<MSXHomeVajraView> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
+      if (controller.isLoaded.value && controller.customVajras.isEmpty) {
+        return const SizedBox.shrink();
+      }
       const horizontal = 0.0;
       const crossAxisCount = 5;
-      final itemHeight = 60.0;
+      const itemHeight = 60.0;
       final screenWidth = MediaQuery.of(context).size.width;
-      final margin = 4.0;
+      const margin = 4.0;
       final itemCount = controller.customVajras.isEmpty ? 5 : controller.customVajras.length;
       var itemWidth = (screenWidth - 24 - margin * itemCount) / itemCount;
       final crossAxisSpacing =
@@ -149,28 +153,28 @@ class MSXHomeVajraViewState extends State<MSXHomeVajraView> {
               height: 16 / 12,
               color: context.cvColors().textFirst,
             );
-        controller.customVajras.forEach((item) {
+        for (var item in controller.customVajras) {
           final tmp = _calculateLineCount(text: item.name ?? '', maxWidth: itemWidth, style: style);
           controller.textMaxLineCount =
               controller.textMaxLineCount > tmp ? controller.textMaxLineCount : tmp;
-        });
+        }
         controller.textMaxLineCount = controller.textMaxLineCount.clamp(1, 2);
       }
       return Container(
-        margin: EdgeInsets.only(bottom: 16, top: 0, left: 12, right: 12),
+        margin: const EdgeInsets.only(bottom: 16, top: 0, left: 12, right: 12),
         width: screenWidth,
         height: controller.textMaxLineCount == 1 ? 70 : 86,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
-          itemCount: controller.customVajras.length < 1 ? 5 : controller.customVajras.length,
+          itemCount: controller.customVajras.isEmpty ? 5 : controller.customVajras.length,
           itemBuilder: (context, index) {
-            return Container(
+            return SizedBox(
                 // width: index == 0 ? itemWidth + 2 * margin : itemWidth + margin,
                 width: itemWidth + margin,
                 child: Padding(
                     padding: index == 0
-                        ? EdgeInsets.only(left: margin, right: margin, top: 4, bottom: 4)
-                        : EdgeInsets.only(right: margin, top: 4, bottom: 4),
+                        ? const EdgeInsets.only(left: margin, right: margin, top: 4, bottom: 4)
+                        : const EdgeInsets.only(right: margin, top: 4, bottom: 4),
                     child: _buildItem(context, index, itemWidth, itemHeight, crossAxisSpacing)));
           },
         ),
@@ -255,7 +259,7 @@ enum MSXEditVajraState {
 
 class MSXVajraItemWidget extends StatelessWidget {
   const MSXVajraItemWidget(
-      {required this.item,
+      {super.key, required this.item,
       required this.maxWidth,
       this.state = MSXEditVajraState.show,
       this.onSelected});
@@ -293,7 +297,7 @@ class MSXVajraItemWidget extends StatelessWidget {
         break;
     }
 
-    final topMargin = 4.0;
+    const topMargin = 4.0;
 
     return InkWell(
       onTap: () => onSelected?.call(item, state),
@@ -340,6 +344,13 @@ class MSXVajraItemWidget extends StatelessWidget {
                                   ),
                                   width: 24,
                                   height: 24,
+                                  // 网络图标失败时使用高对比度占位图，确保日间和夜间主题都可见。
+                                  colorFilter: ColorFilter.mode(
+                                    Theme.of(context).brightness == Brightness.dark
+                                        ? Colors.white
+                                        : Colors.black,
+                                    BlendMode.srcIn,
+                                  ),
                                 ),
                               ),
                             ),
@@ -413,7 +424,7 @@ class MSXVajraItemWidget extends StatelessWidget {
  */
 
 class MSX_VajraItemShimmerWidget extends StatelessWidget {
-  const MSX_VajraItemShimmerWidget({this.state = MSXEditVajraState.show});
+  const MSX_VajraItemShimmerWidget({super.key, this.state = MSXEditVajraState.show});
 
   final MSXEditVajraState state;
 

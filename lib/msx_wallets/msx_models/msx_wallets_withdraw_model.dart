@@ -14,13 +14,13 @@ extension MSXWalletsWithdrawTypeExtension on MSXWalletsWithdrawType {
   }
 }
 
-enum MSXWalletsWithdrawAccountType { phone, email, userID }
+enum MSXWalletsWithdrawAccountType { email, userID }
 
 extension MSXWalletsWithdrawAccountTypeExtension on MSXWalletsWithdrawAccountType {
   String name(BuildContext context) {
     switch (this) {
-      case MSXWalletsWithdrawAccountType.phone:
-        return context.l10n().wallet_withdraw_phone_number;
+      // case MSXWalletsWithdrawAccountType.phone:
+      //   return context.l10n().wallet_withdraw_phone_number;
       case MSXWalletsWithdrawAccountType.email:
         return context.l10n().wallet_withdraw_email;
       case MSXWalletsWithdrawAccountType.userID:
@@ -32,8 +32,8 @@ extension MSXWalletsWithdrawAccountTypeExtension on MSXWalletsWithdrawAccountTyp
     switch (type) {
       case 1:
         return MSXWalletsWithdrawAccountType.email;
-      case 2:
-        return MSXWalletsWithdrawAccountType.phone;
+      // case 2:
+      //   return MSXWalletsWithdrawAccountType.phone;
       case 3:
         return MSXWalletsWithdrawAccountType.userID;
       default:
@@ -44,8 +44,8 @@ extension MSXWalletsWithdrawAccountTypeExtension on MSXWalletsWithdrawAccountTyp
   //////1邮箱 2手机号 3用户ID
   String httpValue() {
     switch (this) {
-      case MSXWalletsWithdrawAccountType.phone:
-        return "2";
+      // case MSXWalletsWithdrawAccountType.phone:
+      //   return "2";
       case MSXWalletsWithdrawAccountType.email:
         return "1";
       case MSXWalletsWithdrawAccountType.userID:
@@ -55,8 +55,8 @@ extension MSXWalletsWithdrawAccountTypeExtension on MSXWalletsWithdrawAccountTyp
 
   RegExp regExp() {
     switch (this) {
-      case MSXWalletsWithdrawAccountType.phone:
-        return RegExp(r'^[0-9]{4,20}$');
+      // case MSXWalletsWithdrawAccountType.phone:
+      //   return RegExp(r'^[0-9]{4,20}$');
       case MSXWalletsWithdrawAccountType.email:
         return RegExp(r'^[\w-]+(\.[\w-]+)*@([\w-]+\.)+[a-zA-Z]{2,7}$');
       case MSXWalletsWithdrawAccountType.userID:
@@ -66,8 +66,8 @@ extension MSXWalletsWithdrawAccountTypeExtension on MSXWalletsWithdrawAccountTyp
 
   String regularWarning(BuildContext context) {
     switch (this) {
-      case MSXWalletsWithdrawAccountType.phone:
-        return context.l10n().tfa_input_right_phone;
+      // case MSXWalletsWithdrawAccountType.phone:
+      //   return context.l10n().tfa_input_right_phone;
       case MSXWalletsWithdrawAccountType.email:
         return context.l10n().tfa_input_right_email;
       case MSXWalletsWithdrawAccountType.userID:
@@ -77,8 +77,8 @@ extension MSXWalletsWithdrawAccountTypeExtension on MSXWalletsWithdrawAccountTyp
 
   String placeHold(BuildContext context) {
     switch (this) {
-      case MSXWalletsWithdrawAccountType.phone:
-        return context.l10n().wallet_withdraw_account_remind_phone;
+      // case MSXWalletsWithdrawAccountType.phone:
+      //   return context.l10n().wallet_withdraw_account_remind_phone;
       case MSXWalletsWithdrawAccountType.email:
         return context.l10n().wallet_withdraw_account_remind_mail;
       case MSXWalletsWithdrawAccountType.userID:

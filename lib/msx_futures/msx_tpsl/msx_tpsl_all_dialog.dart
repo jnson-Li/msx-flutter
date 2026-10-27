@@ -10,7 +10,12 @@ import 'package:msx/main.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
-/// 合约止盈止损设置，更新弹出框
+/// 止盈止损委托列表和当前委托列表使用的设置/编辑弹窗。
+///
+/// 入口包括部分/全部止盈止损列表项，以及当前委托列表里的止盈止损操作。弹窗围绕被
+/// 点击的委托记录打开：isUpdate=true 表示编辑已有记录，isSelectedAll 决定处理全部
+/// 仓位还是部分仓位。它不是主持仓列表从持仓行直接新建止盈止损的路由；后者使用
+/// msx_position_tpsl_setting_dialog.dart 中的 showPositionTpslSettingDialog。
 void showTpslSettingDialog({
   required BuildContext context,
   required MSXKlineMarketType coinType,
@@ -67,6 +72,7 @@ void showTpslSettingDialog({
 
 class MSX_FuturesStopPLSettingsPositionDialog extends ConsumerStatefulWidget {
   const MSX_FuturesStopPLSettingsPositionDialog({
+    super.key,
     required this.coinType,
     required this.positionM,
     required this.isSelectedAll,
@@ -109,6 +115,8 @@ class MSX_FuturesStopPLSettingsPositionDialogState
   late MSX_CustomStopPlTabController _tabController;
   late MSXFuturesSymbolModel _symbolM;
   final _isEnableConfirmProvider = StateProvider((ref) => true);
+  final _fixedFormKey = GlobalKey<MSX_FuturesStopPLSettingsFormWidgetState>();
+  final _allFormKey = GlobalKey<MSX_FuturesStopPLSettingsFormWidgetState>();
 
   MSXKlineMarketType get _coinType => widget.coinType;
   bool get _isAllTab => widget.isSelectedAll;
@@ -140,7 +148,17 @@ class MSX_FuturesStopPLSettingsPositionDialogState
   }
 
   void _onTapConfirm() {
+    // 该入口复用同一数量表单；在异步事件派发前同步选中页数量，保证校验读取当前输入。
+    (_isAllTab ? _allFormKey : _fixedFormKey).currentState?.syncQuantityInputToState();
     eventBus.fire(MSXFuturesStopPLConfirmEvent());
+    // 表单通过事件监听器回写输入框状态；等待事件分发完成后再读取，避免误判为空。
+    Future.microtask(_continueTapConfirm);
+  }
+
+  void _continueTapConfirm() {
+    if (!mounted) {
+      return;
+    }
     final isEnableConfirm = ref.read(_isEnableConfirmProvider);
     if (isEnableConfirm) {
       final state = ref.read(_stateProvider);
@@ -174,6 +192,16 @@ class MSX_FuturesStopPLSettingsPositionDialogState
   /// 创建止盈止损委托
   void _fetchCreate() {
     final state = ref.read(_stateProvider);
+    // 固定数量和全部仓位最终都提交 origQty；在发请求前校验整数张、最小张数和持仓上限。
+    final quantity = state.amounts.decimal;
+    if (!MSXFuturesOrderQuantity.isValid(quantity, minQty: _symbolM.minQty.decimal)) {
+      XCMToast.error(MSXFuturesQuantityText.error(context, _symbolM, quantity));
+      return;
+    }
+    if (quantity > widget.positionM.positionSize.decimal) {
+      XCMToast.error(context.l10n().toast_num_can_close_max_error);
+      return;
+    }
     // 修改止盈止损接口
     if (_isUpdate(_isAllTab)) {
       MSXLoading.show();
@@ -305,10 +333,12 @@ class MSX_FuturesStopPLSettingsPositionDialogState
               Consumer(builder: (context, ref, child) {
                 final isEnableConfirm = ref.watch(_isEnableConfirmProvider);
                 return Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                   child: MSXCommonButton(
                     context.l10n().confirm,
+                    btnStyle: MSXCommonButtonStyle.black,
                     height: 48,
+                    borderRadius: 24,
                     enable: isEnableConfirm,
                     onTap: () {
                       _onTapConfirm();
@@ -328,6 +358,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
         ? Container(
             color: context.cvColors().bgFirst,
             child: MSXFuturesStopPLSettingsFormWidget(
+              key: _allFormKey,
               coinType: _coinType,
               tabType: MSXFuturesStopPLSettingsTabType.all,
               isUpdate: widget.isUpdate,
@@ -340,6 +371,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
         : Container(
             color: context.cvColors().bgFirst,
             child: MSXFuturesStopPLSettingsFormWidget(
+              key: _fixedFormKey,
               coinType: _coinType,
               tabType: MSXFuturesStopPLSettingsTabType.fixed,
               isUpdate: widget.isUpdate,
@@ -398,7 +430,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
           .copyWith(color: context.cvColors().textThird, height: 1.333);
       final rTextStyle =
           context.font12().medium().copyWith(color: context.cvColors().textFirst, height: 1.333);
-      String singleShowName = _symbolM.singleShowName(context);
+      String singleOnlyName = _symbolM.singleOnlyName(context);
       MSXLongShortDirection longshortType = widget.positionM.positionSide == "LONG"
           ? MSXLongShortDirection.LONG
           : MSXLongShortDirection.SHORT;
@@ -410,7 +442,8 @@ class MSX_FuturesStopPLSettingsPositionDialogState
             /// 持仓里面的，设置止盈止损
             MSXJCFuturesSymbolNameWidget(
               coinType: _coinType,
-              singleShowName: singleShowName,
+              singleShowName: singleOnlyName,
+              futureType: _symbolM.futureType(context),
               direction: longshortType,
               leverTypeText: leverTypeText,
               isClose: true,

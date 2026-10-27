@@ -8,11 +8,11 @@ import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_az_list_index_bar.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:go_router/go_router.dart';
@@ -254,15 +254,12 @@ class MSX_CountryCodePageState extends State<MSXCountryCodePage> {
             children: [
               Row(
                 children: [
-                  SizedBox(
+                  // 国家国旗区域：优先加载内置本地高清国旗（230个国家），无本地资源时尝试远端图片并降级中性占位图
+                  MSXCountryFlagWidget.fromCountry(
+                    item.data,
                     width: 24,
                     height: 24,
-                    child: MSXJCNetWorkImage(
-                      item.data?.nationalFlagIcon ?? '',
-                      fit: BoxFit.fill,
-                      placeholderWidget:
-                      SvgPicture.asset(MsximageAsset.assetSvgMsxIconsCoinDefault),
-                    ),
+                    fit: BoxFit.fill,
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -376,22 +373,26 @@ class MSX_CountryCodePageState extends State<MSXCountryCodePage> {
     });
   }
 
-  /// 搜索更新
+  /// 搜索更新：支持按拼音、国家名称、国家代码（如 MO/CN）、本地名称（如 澳門）及电话区号综合检索
   void _updateSearchText(String text) {
+    final query = text.trim().toLowerCase();
     _searchList = _sourceList.filter((element) {
       final sortKeyContains =
-          element.sortKey?.toLowerCase().contains(text.toLowerCase()) ?? false;
+          element.sortKey?.toLowerCase().contains(query) ?? false;
       final nameContains =
-          element.data?.name?.toLowerCase().contains(text.toLowerCase()) ??
-              false;
-      if (widget.isOnlyLocation) {
-        return sortKeyContains || nameContains;
-      } else {
-        final codeContains =
-            element.data?.code?.toLowerCase().contains(text.toLowerCase()) ??
-                false;
-        return sortKeyContains || nameContains || codeContains;
-      }
+          element.data?.name?.toLowerCase().contains(query) ?? false;
+      final shortNameContains =
+          element.data?.shortName?.toLowerCase().contains(query) ?? false;
+      final desContains =
+          element.data?.des?.toLowerCase().contains(query) ?? false;
+      final codeContains =
+          element.data?.code?.toLowerCase().contains(query) ?? false;
+
+      return sortKeyContains ||
+          nameContains ||
+          shortNameContains ||
+          desContains ||
+          codeContains;
     }).toList();
     setState(() {
       _searchText = text;

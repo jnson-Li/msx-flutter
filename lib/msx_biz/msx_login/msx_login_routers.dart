@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:msx/msx_biz/msx_2fa/msx_util/msx_login_fa_model.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_biz/msx_login/msx_ui/msx_forget_pwd_page.dart';
@@ -10,9 +10,9 @@ import 'package:msx/msx_biz/msx_login/msx_ui/msx_register_page.dart';
 import 'package:msx/msx_biz/msx_login/msx_ui/msx_set_pwd_page.dart';
 import 'package:msx/msx_biz/msx_login/msx_ui/msx_to_set_country.dart';
 import 'package:msx/msx_biz/msx_login/msx_ui/msx_welcome_join_page.dart';
-import 'package:msx/msx_biz/msx_login/msx_ui/msx_connect_account_page.dart';
-import 'package:msx/msx_biz/msx_login/msx_model/msx_login_model.dart';
 import 'package:go_router/go_router.dart';
+import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 
 ///登录路由
@@ -64,18 +64,48 @@ class MSXLoginRouters {
   }
 
   ///跳转到忘记密码页面
-  static void startForgetPwdPage(BuildContext context) {
-    context.push(forgetPwdPage);
+  static void startForgetPwdPage(BuildContext context, {String? email}) {
+    context.push(forgetPwdPage, extra: email);
   }
 
   ///跳转到重置密码页面
-  static void startSetPwdPage(BuildContext context, {String? faResultId}) {
-    context.push('$setPwdPage?faResultId=$faResultId');
+  static void startSetPwdPage(BuildContext context, {String? faResultId, String? email}) {
+    context.push(Uri(path: setPwdPage, queryParameters: {'faResultId': faResultId ?? ''}).toString(), extra: email);
+  }
+
+  /// 更换登录邮箱或重置成功恢复：优先退回到已有的登录第一步页面，保留底层历史路由栈，避免销毁前置路由导致返回失效。
+  static void restartEmailLogin(
+    BuildContext context, {
+    String email = '',
+    bool passwordStep = false,
+  }) {
+    // 销毁旧认证栈与 2FA 凭据，防止残留未消费状态
+    MSXLoginFaModel().clear();
+    final resume = MSXLoginResume(email: email, passwordStep: passwordStep);
+    // 优先退回栈中已有的登录页并通知状态重置，保留最底层的首页/前置路由历史
+    if (context.canPoPLocation(loginPage)) {
+      eventBus.fire(resume);
+      context.popUntil(loginPage);
+    } else {
+      context.pushReplacement(loginPage, extra: resume);
+    }
   }
 
   /// 跳转到注册页面
   static void startRegisterPage(BuildContext context) {
     context.push(registerPage);
+  }
+
+  /// 更换注册邮箱：优先退回到已有的注册第一步页面，保留底层历史路由栈，避免销毁前置路由导致返回失效。
+  static void restartEmailRegistration(BuildContext context) {
+    MSXLoginFaModel().clear();
+    if (context.canPoPLocation(registerPage)) {
+      context.popUntil(registerPage);
+    } else if (Navigator.of(context).canPop()) {
+      context.pop();
+    } else {
+      context.pushReplacement(registerPage);
+    }
   }
 
   /// 跳转并替换原有页面到注册页面
@@ -127,23 +157,24 @@ class MSXLoginRouters {
     GoRoute(
         path: loginPage,
         builder: (context, state) {
-          return const MSXLoginPage();
+          return MSXLoginPage(key: ValueKey(state.extra),
+              resume: state.extra is MSXLoginResume ? state.extra as MSXLoginResume : null);
         }),
     GoRoute(
         path: forgetPwdPage,
         builder: (context, state) {
-          return const MSXForgetPwdPage();
+          return MSXForgetPwdPage(initialEmail: state.extra is String ? state.extra as String : '');
         }),
     GoRoute(
         path: setPwdPage,
         builder: (context, state) {
           String? faResultId = state.queryParams['faResultId'];
-          return MSXSetPwdPage(faResultId: faResultId);
+          return MSXSetPwdPage(faResultId: faResultId, resetEmail: state.extra is String ? state.extra as String : null);
         }),
     GoRoute(
         path: registerPage,
         builder: (context, state) {
-          return const MSXRegisterPage();
+          return MSXRegisterPage(key: ValueKey(state.extra));
         }),
     GoRoute(
         path: registerInputVCodePage,
@@ -187,6 +218,7 @@ class MSXLoginRouters {
         }),
     GoRoute(
         path: registerGuidePage,
+        redirect: (context, state) => '/',
         builder: (context, state) {
           return const MSXRegisterGuidePagePage();
         }),
@@ -198,9 +230,17 @@ class MSXLoginRouters {
               state.queryParams['clientIpCountryCode'];
           String? setPwdId = state.queryParams['setPwdId'];
           return MSXWelcomeJoinPage(
+              registrationComplete: state.extra == true,
               accessToken: accessToken,
               clientIpCountryCode: clientIpCountryCode,
               setPwdId: setPwdId);
         }),
   ];
+}
+
+/// 仅在内存路由中传递登录恢复意图；密码和验证码不进入路由参数。
+class MSXLoginResume {
+  const MSXLoginResume({required this.email, this.passwordStep = false});
+  final String email;
+  final bool passwordStep;
 }

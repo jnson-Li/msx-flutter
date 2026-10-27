@@ -67,7 +67,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                   shrinkWrap: true,
                   children: [
                     Center(child: Text(context.l10n().jupay_deposit_payamount)),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_8,
                     ),
                     Row(
@@ -99,7 +99,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                                     '${_juPayKrwController.krwOrderDetail.value?.fiatAmount ?? '0'}');
                               },
                               child: Padding(
-                                padding: EdgeInsetsDirectional.symmetric(
+                                padding: const EdgeInsetsDirectional.symmetric(
                                     horizontal: MSXUIConstants.px_6),
                                 child: SvgPicture.asset(
                                   context.asset(
@@ -113,7 +113,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                             )
                         ],
                     ),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_8,
                     ),
                     Center(
@@ -122,15 +122,15 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                         child: Text(context.l10n().jupay_deposit_krw_payment_countdown.format(['${_juPayKrwController.getMinute(_juPayKrwController.countDown.value)}:${ _juPayKrwController.getSecond(_juPayKrwController.countDown.value)}']),style: context.cvColors().textWarning.s14W400,),
                       ),
                     ),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_32,
                     ),
                     _buildPaymentInfo(),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_20,
                     ),
                     _buildPaymentCollectInfo(),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_20,
                     ),
                     _buildBankDes(),
@@ -165,7 +165,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
             context.l10n().jupay_deposit_order_info,
             style: context.cvColors().textFirst.s12W500,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_16,
           ),
           Column(
@@ -183,7 +183,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                   )
                 ],
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_16,
               ),
               Row(
@@ -200,7 +200,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                         '${_juPayKrwController.krwOrderDetail.value?.payMethod?.name ?? '--'}',
                         style: context.cvColors().textFirst.s14W500,
                       ),
-                      SizedBox(
+                      const SizedBox(
                         height: MSXUIConstants.px_2,
                       ),
                       Text(
@@ -232,7 +232,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
             context.l10n().jupay_deposit_payment_information,
             style: context.cvColors().textFirst.s12W500,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_16,
           ),
           Column(
@@ -250,7 +250,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                         textAlign: TextAlign.right,
                         style: context.cvColors().textFirst.s14W500,
                       )),
-                  SizedBox(
+                  const SizedBox(
                     width: MSXUIConstants.px_8,
                   ),
                   InkWell(
@@ -271,7 +271,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                   )
                 ],
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_16,
               ),
               Row(
@@ -287,7 +287,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                         textAlign: TextAlign.right,
                         style: context.cvColors().textFirst.s14W500,
                       )),
-                  SizedBox(
+                  const SizedBox(
                     width: MSXUIConstants.px_8,
                   ),
                   InkWell(
@@ -330,7 +330,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
             context.l10n().jupay_remittance_bank_instructions,
             style: context.cvColors().textFirst.s12W500,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_8,
           ),
           Text(
@@ -375,7 +375,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
             ),
           ),
         )),
-        SizedBox(
+        const SizedBox(
           width: MSXUIConstants.px_12,
         ),
         Expanded(

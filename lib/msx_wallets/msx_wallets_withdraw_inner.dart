@@ -6,13 +6,12 @@ import 'package:flutter/gestures.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
-import 'package:msx/msx_apis/msx_config/msx_spot_user_balance_repository.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_user_balance_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
@@ -23,20 +22,19 @@ import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_shared/msx_components/msx_Tag/msx_common_tip_widget.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_widgets/msx_reminder.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_withdraw_model.dart';
 import 'package:msx/msx_wallets/msx_wallets_const.dart';
 import 'package:msx/msx_wallets/msx_wallets_withdraw_order_confirm.dart';
 import 'package:msx/msx_wallets/msx_wallets_withdraw_temp_manage.dart';
-import 'package:msx/msx_wallets/msx_widget/msx_wallets_recharge_title.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_withdraw_input.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
@@ -64,14 +62,16 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
   /// 币种列表
   List<MSXCurrencyConfig> coinList = [];
 
-  ///余额列表
-  List<MSXWalletUserBalanceModel> balanceList = [];
-
   ///当前选择币种
   MSXCurrencyConfig? selectCoin;
 
-  ///当前选择的币种余额
-  MSXWalletUserBalanceModel? selectCoinBalance;
+  /// 当前币种的资金账户可用额。null 表示未加载或查询失败。
+  String? fundAvailable;
+
+  /// 资金账户余额查询失败，可用额显示 --。
+  bool fundBalanceFailed = false;
+
+  int _fundBalanceRequestId = 0;
 
   ///提现输入框
   TextEditingController inputAmountC = TextEditingController();
@@ -116,7 +116,12 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
   String lastFaResuld = '';
 
   late StreamSubscription selectAddressEvent;
-  final List<MSXWalletsWithdrawAccountType> accountTypeList = MSXWalletsWithdrawAccountType.values;
+  // 临时隐藏手机号提现入口，恢复时改回 MSXWalletsWithdrawAccountType.values
+  final List<MSXWalletsWithdrawAccountType> accountTypeList = [
+    // MSXWalletsWithdrawAccountType.phone,
+    MSXWalletsWithdrawAccountType.email,
+    MSXWalletsWithdrawAccountType.userID,
+  ];
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -127,11 +132,7 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
         onLifecycleEvent: (event) {
           if (event == LifecycleEvent.visible) {
             // _getCoinListAndBalance();
-            _getBalance().then((value) {
-              if (inputAmountC.text.isNotEmpty) {
-                updateInputeAmountError(inputAmountC.text);
-              }
-            });
+            _loadFundAvailable();
             _getOpenFastSetting();
             isWhiteListAddress(inputAccountC.text);
             _getWithdrawLimitMode();
@@ -177,9 +178,10 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
         inputAccountC.text = event.address ?? '';
       });
       isWhiteListAddress(event.address ?? '');
-      if (event.accountType == 2) {
-        userAreaCode = event.countryCode ?? '';
-      }
+      // 手机号类型已移除，不再从地址事件中恢复国家区号
+      // if (event.accountType == 2) {
+      //   userAreaCode = event.countryCode ?? '';
+      // }
       checkValid(event.address ?? '');
       checkUserInfo(event.address ?? '');
     });
@@ -225,45 +227,38 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
       final tempSelectCoin = list.firstOrNullWhere(
           (element) => element.currency?.toLowerCase() == _coin.toLowerCase());
 
-      final bList = await MSXSpotUserBalanceRepositor().getSpotBalance();
-      final tempBalanceList =
-          bList.whereType<MSXWalletUserBalanceModel>().toList();
-
-      final filterSelectCoinBalance = tempBalanceList
-          .filter((element) =>
-              element.coinName?.toLowerCase() == _coin.toLowerCase())
-          .toList();
+      coinList = list;
+      selectCoin = tempSelectCoin;
+      await _loadFundAvailable();
       _refreshController.refreshCompleted();
-      setState(() {
-        coinList = list;
-        balanceList = tempBalanceList;
-        selectCoin = tempSelectCoin;
-        if (filterSelectCoinBalance.isNotEmpty) {
-          selectCoinBalance = filterSelectCoinBalance.first;
-        }
-      });
     } catch (e) {
       _refreshController.refreshFailed();
       logger.i(e.toString());
     }
   }
 
-  Future<void> _getBalance() async {
-    final bList = await MSXSpotUserBalanceRepositor().getSpotBalance();
-    final tempBalanceList = bList.whereType<MSXWalletUserBalanceModel>().toList();
-
-    final filterSelectCoinBalance = tempBalanceList
-        .filter(
-            (element) => element.coinName?.toLowerCase() == _coin.toLowerCase())
-        .toList();
-
+  /// 内部转账同样扣资金账户，可用额只取资金账户。旧请求晚到时丢弃；
+  /// 失败时置空可用额，展示 -- 并由余额校验拦截提交，不用 0 或旧值代替。
+  Future<void> _loadFundAvailable() async {
+    final requestId = ++_fundBalanceRequestId;
+    final coin = _coin;
+    String? available;
+    try {
+      available = await MSXWalletRepository().getFundAccountAvailableOf(coin);
+    } catch (e) {
+      logger.e('withdraw inner load fund balance failed, '
+          'coin: $coin, error: ${e.runtimeType}');
+    }
+    if (!mounted || requestId != _fundBalanceRequestId) {
+      return;
+    }
     setState(() {
-      if (filterSelectCoinBalance.isNotEmpty) {
-        selectCoinBalance = filterSelectCoinBalance.first;
-      } else {
-        selectCoinBalance = null;
-      }
+      fundAvailable = available;
+      fundBalanceFailed = available == null;
     });
+    if (inputAmountC.text.isNotEmpty) {
+      updateInputeAmountError(inputAmountC.text);
+    }
   }
 
   ///打开快捷提币设置
@@ -324,7 +319,7 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
         ),
         _buildInputAmount(),
         const SizedBox(
-          height: 5,
+          height: 4,
         ),
         _buildBalance(),
         const SizedBox(
@@ -336,8 +331,10 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
   }
 
   Widget _withDrawInnerTipsWidget() {
-    return MSXCommonTipWidget(
-      tip: context.l10n().withdraw_inner_tips,
+    return MSXReminder(
+      width: double.infinity,
+      itemIcon: MSXReminderItemIcon.none,
+      message: context.l10n().withdraw_inner_tips,
     );
   }
 
@@ -441,22 +438,21 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
     return Container(
         width: double.maxFinite,
         padding: const EdgeInsets.only(left: 20, right: 20, top: 12,bottom: 12),
+        // 底部操作区：顶部 0.5 分割线替代阴影
         decoration: BoxDecoration(
             color: context.cvColors().bgFirst,
-            boxShadow: [
-              BoxShadow(
-                color: context.cvColors().blackWhiteA8,
-                spreadRadius: 5,
-                blurRadius: 7,
-                offset: const Offset(0, 3), // 阴影的偏移量
+            border: Border(
+              top: BorderSide(
+                color: context.cvColors().borderSubtle,
+                width: 0.5,
               ),
-            ]
+            ),
         ),
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildNetFeePart(fee),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               _buildArriveAmountPart(amount),
               const SizedBox(height: 20),
               _buildBtn(),
@@ -489,15 +485,13 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
                 )),
             child: Text(
               context.l10n().wallet_withdraw_fee_amount_only,
-              style: context.h4(),
+              style: context.cvColors().textSecond.s14W400.copyWith(height: 1.3),
             ),
           ),
         ),
         Text(
           fee,
-          style: context.h4().copyWith(
-              color: context.cvColors().textFirst,
-              fontWeight: MSXFontWeightXT.medium),
+          style: context.cvColors().textFirst.s14W500.copyWith(height: 1.3),
         )
       ],
     );
@@ -508,11 +502,11 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
         children: [
           Text(
             context.l10n().arrive_amount,
-            style: context.h4(),
+            style: context.cvColors().textSecond.s14W400.copyWith(height: 1.3),
           ),
           Text(
             amount,
-            style: context.display3(),
+            style: context.cvColors().textFirst.s18W600.copyWith(height: 1.3),
           )
         ]
     );
@@ -522,6 +516,9 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
     return  MSXCommonButton(
       context.l10n().wallet_withdrawal,
       enable: can,
+      enableBackgroundColor: context.cvColors().btnPrimary,
+      enableTextColor: context.cvColors().btnTextPrimary,
+      borderRadius: 9999,
       onTap: () async {
         MSXLoading.show();
         await checkUserInfo(inputAccountC.text);
@@ -585,9 +582,11 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
     String arrive = inputAmountC.text.reverseFormatNormalString() ?? '';
     String fee = '0';
     String amount = inputAmountC.text;
-    String address = selectAccountType == MSXWalletsWithdrawAccountType.phone
-        ? ("+${userAreaCode!} ${inputAccountC.text}")
-        : inputAccountC.text;
+    String address = inputAccountC.text;
+    // 手机号类型已移除，地址不再拼接国家区号
+    // String address = selectAccountType == MSXWalletsWithdrawAccountType.phone
+    //     ? ("+${userAreaCode!} ${inputAccountC.text}")
+    //     : inputAccountC.text;
     String currency = selectCoin?.currency?.toUpperCase() ?? '';
 
     String convertDataUnit = MSXConvertRepository().getLegalTenderUnit();
@@ -641,9 +640,10 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
       String address = inputAccountC.text;
       String currencyId = selectCoin?.id?.toString() ?? '';
       String? countryCode;
-      if (selectAccountType == MSXWalletsWithdrawAccountType.phone) {
-        countryCode = userAreaCode;
-      }
+      // 手机号类型已移除，不再传国家区号
+      // if (selectAccountType == MSXWalletsWithdrawAccountType.phone) {
+      //   countryCode = userAreaCode;
+      // }
       int flag = 0;
       if (selectSaveAddress) {
         flag = 1;
@@ -686,23 +686,23 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
       can = false;
     } else {
       String inputAmount = inputAmountC.text;
-      String userBalance = selectCoinBalance?.coinAvailableAmount ?? '';
       double dInputAmount = double.tryParse(inputAmount) ?? 0;
-      double dUserBalance = double.tryParse(userBalance) ?? 0;
-      if (dInputAmount > dUserBalance || dUserBalance == 0) {
+      if (MSXNewFundingWithdraw.isInsufficient(
+              available: fundAvailable, amount: dInputAmount) ||
+          MSXNewFundingBalanceDisplay.isZero(fundAvailable)) {
         can = false;
       }
-      if (selectAccountType == MSXWalletsWithdrawAccountType.phone) {
-        if (userAreaCode == null || accountErrorText != null) {
-          can = false;
-        }
-      } else {
-        if (accountErrorText != null) {
-          can = false;
-        }
+      // 手机号类型已移除，仅校验账号错误提示
+      // if (selectAccountType == MSXWalletsWithdrawAccountType.phone) {
+      //   if (userAreaCode == null || accountErrorText != null) {
+      //     can = false;
+      //   }
+      // } else {
+      if (accountErrorText != null) {
+        can = false;
       }
+      // }
     }
-
     return can;
   }
 
@@ -722,13 +722,14 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
       content: null,
       placeHold: selectAccountType.placeHold(context),
       textController: inputAccountC,
-      inputType: selectAccountType == MSXWalletsWithdrawAccountType.phone
-          ? TextInputType.phone
-          : null,
+      // 手机号类型已移除，输入框不再按手机号限制键盘和格式
+      // inputType: selectAccountType == MSXWalletsWithdrawAccountType.phone
+      //     ? TextInputType.phone
+      //     : null,
       error: accountErrorText,
-      formatList: selectAccountType == MSXWalletsWithdrawAccountType.phone ? [
-        MSXNumberTextInputFormatter(decimalDigits: 0),
-      ] : null,
+      // formatList: selectAccountType == MSXWalletsWithdrawAccountType.phone ? [
+      //   MSXNumberTextInputFormatter(decimalDigits: 0),
+      // ] : null,
       rightActionWidget: Row(
         children: [
           selectAddress == null
@@ -770,46 +771,47 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
           ),
         ],
       ),
-      leftActionWidget: selectAccountType == MSXWalletsWithdrawAccountType.phone
-          ? InkWell(
-              onTap: () async {
-                String? code =
-                    await context.push(MSXWalletsRouters.withdrawArea());
-                setState(() {
-                  if (code != null) {
-                    userAreaCode = code;
-                  }
-                });
-              },
-              child: Row(
-                children: [
-                  Text(selectAddress?.countryCode != null
-                      ? ("+ ${selectAddress!.countryCode}")
-                      : ("+$userAreaCode")),
-                  const SizedBox(
-                    width: 5,
-                  ),
-                  SvgPicture.asset(
-                    context.asset(
-                        MsximageAsset.assetSvgMsxIconsSpotFundsHistoryArrow),
-                    width: 8,
-                    height: 6,
-                  ),
-                  const SizedBox(
-                    width: 5,
-                  ),
-                  Container(
-                    width: 1,
-                    height: 13,
-                    color: context.cvColors().blackWhiteA20,
-                  ),
-                  const SizedBox(
-                    width: 8,
-                  )
-                ],
-              ),
-            )
-          : null,
+      // 手机号类型已移除，不再展示国家区号选择入口
+      // leftActionWidget: selectAccountType == MSXWalletsWithdrawAccountType.phone
+      //     ? InkWell(
+      //         onTap: () async {
+      //           String? code =
+      //               await context.push(MSXWalletsRouters.withdrawArea());
+      //           setState(() {
+      //             if (code != null) {
+      //               userAreaCode = code;
+      //             }
+      //           });
+      //         },
+      //         child: Row(
+      //           children: [
+      //             Text(selectAddress?.countryCode != null
+      //                 ? ("+ ${selectAddress!.countryCode}")
+      //                 : ("+$userAreaCode")),
+      //             const SizedBox(
+      //               width: 5,
+      //             ),
+      //             SvgPicture.asset(
+      //               context.asset(
+      //                   MsximageAsset.assetSvgMsxIconsSpotFundsHistoryArrow),
+      //               width: 8,
+      //               height: 6,
+      //             ),
+      //             const SizedBox(
+      //               width: 5,
+      //             ),
+      //             Container(
+      //               width: 1,
+      //               height: 13,
+      //               color: context.cvColors().blackWhiteA20,
+      //             ),
+      //             const SizedBox(
+      //               width: 8,
+      //             )
+      //           ],
+      //         ),
+      //       )
+      //     : null,
       onChanged: (value) {
         EasyDebounce.debounce(
             "innerTextOnChange", const Duration(milliseconds: 500), () {
@@ -826,6 +828,7 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
       },
       onEditingComplete: () {},
       edit: selectAddress == null,
+      standardStyle: true,
     );
   }
 
@@ -849,10 +852,12 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
 
   /// 检测用户ID
   Future<void> checkUserInfo(String name) async {
-    String? countryCode =
-    selectAccountType == MSXWalletsWithdrawAccountType.phone
-        ? userAreaCode
-        : null;
+    // 手机号类型已移除，校验用户信息不再传国家区号
+    String? countryCode;
+    // String? countryCode =
+    // selectAccountType == MSXWalletsWithdrawAccountType.phone
+    //     ? userAreaCode
+    //     : null;
 
     MSXUserInfoModel? userInfoModel =
     await MSXWithdrawRepository().checkUserInfo(countryCode, name, (e) {
@@ -908,9 +913,43 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
           style: context.font14().copyWith(color: context.cvColors().textFirst),
         ),
         const SizedBox(height: 12),
-        MSXCustomTabBar(
+        // 账号类型标签栏：14 Medium，选中 textFirst + 16×3 底部线条，Tab 间距 16；
+        // 项目使用 Material 2，TabBar 自带分割线不绘制，这里在底层垫一条 0.5 通栏分割线，
+        // 选中线条绘制在其上方
+        SizedBox(
+          width: double.infinity,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  height: 0.5,
+                  color: context.cvColors().borderSubtle,
+                ),
+              ),
+              _buildAccountTypeTabBar(),
+            ],
+          ),
+        ),
+      ]
+    );
+
+  }
+
+  Widget _buildAccountTypeTabBar() {
+    return MSXCustomTabBar(
           defaultSelectedIndex: accountTypeList.indexOf(selectAccountType),
           titleList:accountTypeList.map((e) => e.name(context)).toList(),
+          height: 40,
+          indicatorStyle: MSXCustomTabBarIndicatorStyle.indicatorBottomLine,
+          indicatorSize: const Size(16, 3),
+          indicatorColor: context.cvColors().textFirst,
+          tabPadding: const EdgeInsets.only(right: 16),
+          itemTitlePadding: EdgeInsets.zero,
+          labelStyle: context.cvColors().textFirst.s14W500,
+          unselectedLabelStyle: context.cvColors().textThird.s14W500,
           tabValueChanged: (index ){
             logger.i("选择Item = $index");
             setState(() {
@@ -922,10 +961,7 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
               selectAccountType = accountTypeList[index];
             });
           },
-        ),
-      ]
-    );
-
+        );
   }
 
   Widget _buildInputAmount() {
@@ -976,16 +1012,20 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
         children: [
           Text(
             _coin.toUpperCase(),
-            style: context.h3().copyWith(
-                color: context.cvColors().textFirst,
-                fontWeight: FontWeight.w500),
+            style: context.cvColors().textFirst.s14W400.copyWith(height: 1.3),
           ),
-          const SizedBox(
-            width: 12,
+          Container(
+            width: 1,
+            height: 16,
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            color: context.cvColors().borderDefault,
           ),
           InkWell(
             onTap: () {
-              String amount = selectCoinBalance?.coinAvailableAmount ?? '';
+              final amount = fundAvailable;
+              if (amount == null) {
+                return;
+              }
 
               inputAmountC.text = amount.toDecimalString(
                       scale: selectCoin?.maxPrecision ?? 16,
@@ -996,16 +1036,15 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
             },
             child: Text(
               context.l10n().all,
-              style: context.h3().copyWith(
-                  color: context.cvColors().main, fontWeight: FontWeight.w500),
+              style: context.cvColors().textBrand.s14W400.copyWith(height: 1.3),
             ),
           )
         ],
       ),
+      standardStyle: true,
       inputType: const TextInputType.numberWithOptions(decimal: true),
       formatList: [
-        MSXMaxValueTextInputFormatter(
-            selectCoinBalance?.coinAvailableAmount ?? '0.0'),
+        MSXMaxValueTextInputFormatter(fundAvailable ?? '0.0'),
         MSXNumberTextInputFormatter(
             decimalSeparator: MSXAppInfoManager().decimalSeparator(),
             decimalDigits: selectCoin?.maxPrecision ?? 6,
@@ -1026,9 +1065,8 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
     } else {
       int maxPrecision = selectCoin?.maxPrecision ?? 1;
       double dValue = value.reverseFormat() ?? 0;
-      double userBalance =
-          double.tryParse(selectCoinBalance?.coinAvailableAmount ?? '0') ?? 0;
-      if (dValue > userBalance) {
+      if (MSXNewFundingWithdraw.isInsufficient(
+          available: fundAvailable, amount: dValue)) {
         setState(() {
           inputAmountErrorText = context.l10n().insufficient_balance;
         });
@@ -1064,11 +1102,14 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
 
   Widget _buildBalance() {
     final mini = selectCoin?.maxPrecision ?? 16;
-    final amount = selectCoinBalance?.coinAvailableAmount
-            ?.toString()
-            .toDecimalString(scale: mini, mode: MSXRoundingMode.floor) ??
-        '0';
+    final amount = fundBalanceFailed
+        ? MSXNewFundingBalanceDisplay.failedText
+        : fundAvailable?.toDecimalString(
+                scale: mini, mode: MSXRoundingMode.floor) ??
+            '0';
+    // 可用余额行：左侧标签，右侧余额 + 16 划转图标（textThird），两端对齐
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           '${context.l10n().wallets_avaliable}:',
@@ -1076,27 +1117,38 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
               .font14()
               .copyWith(color: context.cvColors().textSecond),
         ),
-        SizedBox(width: 4),
-        Text(
-          '$amount ${_coin.toUpperCase()}',
-          style: context
-              .font14()
-              .copyWith(color: context.cvColors().textFirst),
-        ),
-        const SizedBox(
-          width: 6,
-        ),
-        InkWell(
-          onTap: () {
-            pushToTransfer(
-                from: 'FUTURES_U', to: 'SPOT', currency: widget.coin);
-          },
-          child: SvgPicture.asset(
-            context.asset(MsximageAsset.assetSvgMsxWalletsTransferAccount),
-            width: 15,
-            height: 12,
+        const SizedBox(width: 4),
+        Flexible(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  '$amount ${_coin.toUpperCase()}',
+                  style: context
+                      .font14()
+                      .copyWith(color: context.cvColors().textFirst),
+                ),
+              ),
+              const SizedBox(width: 4),
+              InkWell(
+                onTap: () {
+                  pushToTransfer(
+                      from: 'SPOT', to: 'FUND', currency: widget.coin);
+                },
+                child: SvgPicture.asset(
+                  ImagesPersonalCenterAsset.assetSvgSwap1,
+                  width: 16,
+                  height: 16,
+                  colorFilter: ColorFilter.mode(
+                    context.cvColors().textThird,
+                    BlendMode.srcIn,
+                  ),
+                ),
+              ),
+            ],
           ),
-        )
+        ),
       ],
     );
   }
@@ -1114,9 +1166,10 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
     String address = inputAccountC.text;
     String currencyId = selectCoin?.id?.toString() ?? '';
     String? countryCode;
-    if (selectAccountType == MSXWalletsWithdrawAccountType.phone) {
-      countryCode = userAreaCode;
-    }
+    // 手机号类型已移除，不再传国家区号
+    // if (selectAccountType == MSXWalletsWithdrawAccountType.phone) {
+    //   countryCode = userAreaCode;
+    // }
     int flag = 0;
     if (selectSaveAddress) {
       flag = 1;

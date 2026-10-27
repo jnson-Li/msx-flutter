@@ -6,16 +6,11 @@ import 'package:msx/msx_apis/msx_user_center/msx_user_center_repository.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version_enum.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_version_reminder_store.dart';
 
 
 /// 用于检查是否有最新版本
 class MSXCheckVersionUtils {
-  static const String _mmkvLastAlertBuildKey =
-      'mxcm_check_version_last_alert_build';
-  static const String _mmkvLastAlertTimestampKey =
-      'mxcm_check_version_last_alert_timestamp';
-  static const Duration _remindInterval = Duration(days: 7);
-
   Future<String?> checkVersion(BuildContext context, MSXCheckVersionType type) async {
     final versionInfo = await MSXUserCenterRepository().getAppVersion();
 
@@ -48,29 +43,20 @@ class MSXCheckVersionUtils {
     return null;
   }
 
-  bool _shouldShowVersionReminder(int build) {
+  MSXVersionReminderStore _reminderStore() {
     final mmkv = MMKV.defaultMMKV();
-    final int? lastAlertBuild = mmkv.decodeInt(_mmkvLastAlertBuildKey);
-    final int? lastAlertTimestamp = mmkv.decodeInt(_mmkvLastAlertTimestampKey);
+    return MSXVersionReminderStore(
+      // MMKV 缺失整数默认返回 0；显式区分缺失记录，确保首次检查允许提醒。
+      readInt: (key) => mmkv.containsKey(key) ? mmkv.decodeInt(key) : null,
+      writeInt: (key, value) => mmkv.encodeInt(key, value),
+    );
+  }
 
-    if (lastAlertBuild == null || lastAlertTimestamp == null) {
-      return true;
-    }
-
-    if (lastAlertBuild != build) {
-      return true;
-    }
-
-    final int now = DateTime.now().millisecondsSinceEpoch;
-    return now - lastAlertTimestamp >= _remindInterval.inMilliseconds;
+  bool _shouldShowVersionReminder(int build) {
+    return _reminderStore().shouldShow(build, now: DateTime.now());
   }
 
   void _recordVersionReminder(int build) {
-    final mmkv = MMKV.defaultMMKV();
-    mmkv.encodeInt(_mmkvLastAlertBuildKey, build);
-    mmkv.encodeInt(
-      _mmkvLastAlertTimestampKey,
-      DateTime.now().millisecondsSinceEpoch,
-    );
+    _reminderStore().record(build, now: DateTime.now());
   }
 }

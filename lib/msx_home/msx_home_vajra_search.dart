@@ -107,7 +107,7 @@ class MSX_HomeVajraSearchPageState extends State<MSXHomeVajraSearchPage> {
                     border: InputBorder.none,
                     isCollapsed: true,
                     counterText: '',
-                    contentPadding: EdgeInsets.only(top: 2),
+                    contentPadding: const EdgeInsets.only(top: 2),
                     suffixIcon: _suffixIcon(context),
                     suffixIconConstraints: const BoxConstraints(maxHeight: 20),
                     hintText: context.l10n().dapp_search,
@@ -117,7 +117,7 @@ class MSX_HomeVajraSearchPageState extends State<MSXHomeVajraSearchPage> {
                         ),
                   ),
                 )),
-                SizedBox(width: 8)
+                const SizedBox(width: 8)
               ],
             ),
           )),
@@ -151,7 +151,7 @@ class MSX_HomeVajraSearchPageState extends State<MSXHomeVajraSearchPage> {
   Widget _clearWidget(BuildContext context) {
     return Obx(() {
       if (!showClear.value) {
-        return SizedBox();
+        return const SizedBox();
       }
       return InkWell(
         onTap: () {
@@ -192,8 +192,8 @@ class MSX_HomeVajraSearchPageState extends State<MSXHomeVajraSearchPage> {
         }
       },
       child: Container(
-          padding: EdgeInsets.only(top: 10, bottom: 10, left: 20, right: 20),
-          margin: EdgeInsets.only(bottom: 0),
+          padding: const EdgeInsets.only(top: 10, bottom: 10, left: 20, right: 20),
+          margin: const EdgeInsets.only(bottom: 0),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             mainAxisAlignment: MainAxisAlignment.start,
@@ -217,7 +217,7 @@ class MSX_HomeVajraSearchPageState extends State<MSXHomeVajraSearchPage> {
                   ),
                 ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
                 model.name ?? '',
                 maxLines: 1,

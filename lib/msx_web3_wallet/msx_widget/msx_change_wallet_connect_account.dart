@@ -1,7 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_dao/msx_wallet_dao_extension.dart';
-import 'package:flutter_svg/svg.dart';
 
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_wallet_connect_controller.dart';
@@ -27,7 +25,7 @@ class MSXChangeWalletConnectAccount extends StatelessWidget {
           ),
           Center(
             child: Padding(
-              padding: EdgeInsets.only(top: 12, bottom: 12),
+              padding: const EdgeInsets.only(top: 12, bottom: 12),
               child: Text(
                 context.l10n().select_account,
                 style: context.font17().semiBold(),
@@ -61,8 +59,8 @@ class MSXChangeWalletConnectAccount extends StatelessWidget {
                             )),
                         Container(
                           height: 60,
-                          padding: EdgeInsets.only(left: 10, right: 10),
-                          margin: EdgeInsets.only(top: 22),
+                          padding: const EdgeInsets.only(left: 10, right: 10),
+                          margin: const EdgeInsets.only(top: 22),
                           decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(

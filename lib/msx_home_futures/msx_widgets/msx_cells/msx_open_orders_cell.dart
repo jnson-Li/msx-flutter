@@ -11,7 +11,6 @@ import 'package:msx/msx_futures/msx_dialog/msx_stopPL_review_dialog.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_ui_common.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_order_modify_dialog.dart';
 
 class MSXJCOpenOrdersCell extends ConsumerStatefulWidget {
@@ -129,11 +128,13 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
             if (_tabType == MSXFuturesEntrustTabType.stopPL) ...[_stopPLOrderCellWidget()],
             if (_tabType == MSXFuturesEntrustTabType.plan) ...[_limitOrPlanOrderCellWidget()],
             if (_tabType == MSXFuturesEntrustTabType.tracking) ...[_trackingOrderCellWidget()],
+            const SizedBox(height: 16),
+            _bottomActions(),
           ],
         ));
   }
 
-  Widget _rowButtons() {
+  Widget _executionProgress() {
     final amountLeft = _orderM.executedQty.decimal;
     final amountRight = _orderM.origQty.decimal;
 
@@ -150,25 +151,6 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // 修改订单
-        _tabType == MSXFuturesEntrustTabType.stopPL
-            ? InkWell(
-                child: SvgPicture.asset(
-                  MsximageAsset.assetSvgMsxFuturesModify,
-                  width: 16,
-                  height: 16,
-                  colorFilter: ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcATop),
-                ),
-                onTap: () {
-                  if (MSXFuturesEntrustTabType.limit == _tabType) {
-                    _modifyOrder();
-                  } else if (MSXFuturesEntrustTabType.stopPL == _tabType) {
-                    _showStopPLDialog();
-                  }
-                },
-              )
-            : const SizedBox(),
-        //
         _tabType == MSXFuturesEntrustTabType.limit
             ? Container(
                 child: Column(
@@ -201,11 +183,52 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
                 ),
               )
             : const SizedBox(),
-        // 撤单
-        smallButtonWidget(context, title: context.l10n().spot_cancel_order, onTap: () {
-          widget.cancelEntrustBlock?.call(_orderM);
-        }),
       ],
+    );
+  }
+
+  // 委托操作固定在数据区之后：撤单独占整行；止盈止损委托左右等宽排列。
+  // 保留原有操作回调，仅将头部图标/小按钮改为底部圆角按钮。
+  Widget _bottomActions() {
+    return Row(
+      children: [
+        if (_tabType == MSXFuturesEntrustTabType.stopPL) ...[
+          Expanded(
+            child: _actionButton(
+              context.l10n().futures_tp_sl,
+              _showStopPLDialog,
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
+          child: _actionButton(context.l10n().spot_cancel_order, () {
+            widget.cancelEntrustBlock?.call(_orderM);
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _actionButton(String title, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(100),
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: context.cvColors().bgSecond,
+          borderRadius: BorderRadius.circular(100),
+        ),
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.cvColors().textFirst.s14W500,
+        ),
+      ),
     );
   }
 
@@ -221,32 +244,33 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             InkWell(
               onTap: () {
                 widget.symbolChangeCallBack(_symbol);
               },
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
                     title,
                     textAlign: TextAlign.left,
-                    style: context.cvColors().textFirst.s14W600,
+                    style: context.cvColors().textFirst.s16W600,
                   ),
                   Container(
                     margin: const EdgeInsets.only(
                       left: 4,
                     ),
-                    decoration: BoxDecoration(
-                      color: context.cvColors().bgSecond,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    // decoration: BoxDecoration(
+                    //   color: context.cvColors().bgSecond,
+                    //   borderRadius: BorderRadius.circular(4),
+                    // ),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
                     child: Text(
                       contractTypeDec,
                       textAlign: TextAlign.left,
-                      style: context.cvColors().textFirst.s10W500,
+                      style: context.cvColors().textFirst.s16W600,
                     ),
                   ),
                   const SizedBox(
@@ -261,7 +285,7 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
                 ],
               ),
             ),
-            _rowButtons(),
+            _executionProgress(),
           ],
         ),
         _cellDataFirstRow(),
@@ -359,14 +383,23 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
     final isMarketPrice = _orderM.entrustType.contains("MARKET");
     final price = isMarketPrice ? newestPrice : _orderM.price;
     // 数量
-    final executedZhang = _orderM.executedQty.decimal.toBigInt();
-    final zhang = _orderM.origQty.decimal.toBigInt();
-    final amountLeft = MSXFuturesDataCenter.zhangToShowAmounts(
-        coinType: _coinType, symbolM: _symbolM!, zhang: executedZhang, price: price);
-    final amountRight = MSXFuturesDataCenter.zhangToShowAmounts(
-        coinType: _coinType, symbolM: _symbolM!, zhang: zhang, price: price);
-    final leftText = amountLeft.decimal.formatString(digits: _maxF, mode: MSXRoundingMode.floor);
-    final rightText = amountRight.decimal.formatString(digits: _maxF, mode: MSXRoundingMode.floor);
+    final executedZhang = _orderM.executedQty.decimal;
+    final zhang = _orderM.origQty.decimal;
+    final amountLeft = MSXFuturesDataCenter.zhangDecimalToShowAmounts(
+        coinType: _coinType,
+        symbolM: _symbolM!,
+        zhang: executedZhang,
+        price: price,
+        leverage: _orderM.leverage);
+    final amountRight = MSXFuturesDataCenter.zhangDecimalToShowAmounts(
+        coinType: _coinType,
+        symbolM: _symbolM!,
+        zhang: zhang,
+        price: price,
+        leverage: _orderM.leverage);
+    final isContractUnit = ref.read(futuresStateProvider(type: _coinType)).unitType == MSXUnitType.cont;
+    final leftText = isContractUnit ? amountLeft : amountLeft.decimal.formatString(digits: _maxF, mode: MSXRoundingMode.floor);
+    final rightText = isContractUnit ? amountRight : amountRight.decimal.formatString(digits: _maxF, mode: MSXRoundingMode.floor);
     final countText = isPlan ? "$rightText $_unitText" : "$leftText/$rightText $_unitText";
     // 价格
     String priceTypeText;
@@ -418,17 +451,14 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             _rightTitleText(countText),
-            Row(
-              children: [
-                _rightTitleText(priceText),
-                modifyOrderIcon(
-                    context: context,
-                    visible: [MSXFuturesEntrustTabType.limit].contains(_tabType),
-                    onTap: () {
-                      _modifyOrder();
-                    }),
-              ],
-            ),
+            // 交易页的委托价格和编辑图标共用改单入口，保留限价委托的可编辑条件。
+            modifyOrderPrice(
+                context: context,
+                price: _rightTitleText(priceText),
+                visible: [MSXFuturesEntrustTabType.limit].contains(_tabType),
+                onTap: () {
+                  _modifyOrder();
+                }),
             if (postOnly) _rightTitleText(context.l10n().futures_postonly_value),
             if (isPlan) ...[_rightTitleText("$priceTypeText$sign$stopPrice")],
             if (isShowStopPL) ...[
@@ -448,10 +478,15 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
 
   // 止盈止损
   Widget _stopPLOrderCellWidget() {
-    final zhang = _orderM.origQty.decimal.toBigInt();
-    final amounts =
-        MSXFuturesDataCenter.zhangToShowAmounts(coinType: _coinType, symbolM: _symbolM!, zhang: zhang);
-    var amountsText = amounts.decimal.formatString(digits: _maxF);
+    final zhang = _orderM.origQty.decimal;
+    final amounts = MSXFuturesDataCenter.zhangDecimalToShowAmounts(
+        coinType: _coinType,
+        symbolM: _symbolM!,
+        zhang: zhang,
+        leverage: _orderM.leverage);
+    var amountsText = ref.read(futuresStateProvider(type: _coinType)).unitType == MSXUnitType.cont
+        ? amounts
+        : amounts.decimal.formatString(digits: _maxF);
     if (_orderM.closeType == "ALL") {
       amountsText = context.l10n().futures_all_position;
     } else {
@@ -522,10 +557,15 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
 
   /// 跟踪委托
   Widget _trackingOrderCellWidget() {
-    final zhang = _orderM.origQty.decimal.toBigInt();
-    final amounts =
-        MSXFuturesDataCenter.zhangToShowAmounts(coinType: _coinType, symbolM: _symbolM!, zhang: zhang);
-    var amountsText = amounts.decimal.formatString(digits: _maxF);
+    final zhang = _orderM.origQty.decimal;
+    final amounts = MSXFuturesDataCenter.zhangDecimalToShowAmounts(
+        coinType: _coinType,
+        symbolM: _symbolM!,
+        zhang: zhang,
+        leverage: _orderM.leverage);
+    var amountsText = ref.read(futuresStateProvider(type: _coinType)).unitType == MSXUnitType.cont
+        ? amounts
+        : amounts.decimal.formatString(digits: _maxF);
     if (_orderM.closeType == "ALL") {
       amountsText = context.l10n().futures_all_position;
     } else {

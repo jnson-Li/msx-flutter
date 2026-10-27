@@ -5,11 +5,8 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-import 'package:go_router/go_router.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:mmkv/mmkv.dart';
 
 class MSXWalletSelectFiatCurrency extends ConsumerStatefulWidget {
   const MSXWalletSelectFiatCurrency({super.key});
@@ -66,7 +63,7 @@ class MSXWalletSelectFiatCurrencyState
         unselectedLabelStyle:context.cvColors().textThird.s18W700,
           labelStyle: context.cvColors().textFirst.s18W700,
         ),
-        SizedBox(height: MSXUIConstants.commonPageMarginPro,),
+        const SizedBox(height: MSXUIConstants.commonPageMarginPro,),
         tabIndex == 0
             ?  Expanded(
                 child: ListView.builder(
@@ -83,7 +80,7 @@ class MSXWalletSelectFiatCurrencyState
                   return getItem(FIATS[index]);
                 }),
               ),
-        SizedBox(height: MSXUIConstants.px_36,)
+        const SizedBox(height: MSXUIConstants.px_36,)
       ],
     );
   }
@@ -141,7 +138,7 @@ class MSXWalletSelectFiatCurrencyState
                   child: Text(
                     currency,
                     style: context.cvColors().textFirst.s16W400,
-                    strutStyle: StrutStyle(forceStrutHeight: true),
+                    strutStyle: const StrutStyle(forceStrutHeight: true),
                   ),
                 )
               ],

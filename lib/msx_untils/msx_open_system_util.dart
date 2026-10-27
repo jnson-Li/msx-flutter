@@ -1,6 +1,5 @@
 import 'package:app_settings/app_settings.dart';
 
-import 'package:msx/msx_common/msx_common_export.dart';
 
 /// 打开系统设置工具类
 class MSXSystemSettingsUtil {

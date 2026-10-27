@@ -69,7 +69,7 @@ class MSX_JuSpotDrawerSeachWidgetState extends State<MSXSpotDrawerSeachWidget> {
       behavior: HitTestBehavior.translucent,
       onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
       child: Container(
-        color: context.cvColors().bgFirst,
+        color: context.cvColors().layerModel,
         child: Obx(() {
           // 添加空值安全检查，确保controller已初始化
           if (!Get.isRegistered<MSXSpotDrawerSeachController>(
@@ -92,11 +92,11 @@ class MSX_JuSpotDrawerSeachWidgetState extends State<MSXSpotDrawerSeachWidget> {
         // 确保控制器已注册
         if (!Get.isRegistered<MSXSpotDrawerSeachController>(
             tag: widget.inputKey)) {
-          return const MSXSpotListSkeleton(showTabHeader: false);
+          return const MSXSpotListSkeleton(showTabHeader: false, isPopup: true);
         }
 
         if (controller.isTopLoading) {
-          return const MSXSpotListSkeleton(showTabHeader: false);
+          return const MSXSpotListSkeleton(showTabHeader: false, isPopup: true);
         }
         return ScrollConfiguration(
           behavior: ScrollConfiguration.of(context).copyWith(
@@ -129,7 +129,7 @@ class MSX_JuSpotDrawerSeachWidgetState extends State<MSXSpotDrawerSeachWidget> {
                     padding: const EdgeInsets.only(
                         left: 16, right: 16, top: 16, bottom: 8),
                     alignment: Alignment.centerLeft,
-                    color: context.cvColors().bgFirst,
+                    color: context.cvColors().layerModel,
                     child: Text(
                       context.l10n().search_tob_tab,
                       style: context
@@ -164,11 +164,11 @@ class MSX_JuSpotDrawerSeachWidgetState extends State<MSXSpotDrawerSeachWidget> {
         // 确保控制器已注册
         if (!Get.isRegistered<MSXSpotDrawerSeachController>(
             tag: widget.inputKey)) {
-          return const MSXSpotListSkeleton(showTabHeader: false);
+          return const MSXSpotListSkeleton(showTabHeader: false, isPopup: true);
         }
 
         if (controller.isResultLoading) {
-          return const MSXSpotListSkeleton(showTabHeader: false);
+          return const MSXSpotListSkeleton(showTabHeader: false, isPopup: true);
         }
         return _buildSearchList(controller.searchResultSpotList);
       },
@@ -206,10 +206,12 @@ class MSX_JuSpotDrawerSeachWidgetState extends State<MSXSpotDrawerSeachWidget> {
                     tag: widget.inputKey)) {
                   return const SizedBox();
                 }
+                // 关键字结果对齐合约搜索行：透明底上展示收藏星，热门区仍用排名。
                 return MSXSpotQuotaPopupItem(
                   bean: bean,
                   index: index,
                   isShowRank: false,
+                  showFavorite: true,
                   convertCoinUnit: null,
                   controller: null,
                   onTap: () => _onSearchItemTap(bean, index),
@@ -284,12 +286,23 @@ class MSX_JuSpotDrawerSeachWidgetState extends State<MSXSpotDrawerSeachWidget> {
     }
   }
 
-  void _onSearchFavoriteTap(MSXSpotQuotaListModel bean) {
-    if (Get.isRegistered<MSXSpotDrawerSeachController>(tag: widget.inputKey)) {
-      final controller =
-          Get.find<MSXSpotDrawerSeachController>(tag: widget.inputKey);
-      controller.onFavoriteChangedBySymbol(
-          bean.symbol ?? '', !(bean.isOptional == true));
+  Future<void> _onSearchFavoriteTap(MSXSpotQuotaListModel bean) async {
+    if (!Get.isRegistered<MSXSpotDrawerSeachController>(tag: widget.inputKey)) {
+      return;
+    }
+    final symbol = bean.symbol ?? '';
+    if (symbol.isEmpty) {
+      return;
+    }
+    final adding = bean.isOptional != true;
+    final successText = adding
+        ? context.l10n().collect_success
+        : context.l10n().cancel_collect_success;
+    final controller =
+        Get.find<MSXSpotDrawerSeachController>(tag: widget.inputKey);
+    final saved = await controller.onFavoriteChangedBySymbol(symbol, adding);
+    if (saved && mounted) {
+      XCMToast.success(successText);
     }
   }
 

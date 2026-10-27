@@ -1,0 +1,341 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_spot_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_prefs.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
+import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
+
+/// RWA 现货和 RWA 合约共用状态。现货走 rwa/balances，合约走开通查询和余额列表。
+enum MSXWalletRwaAccountType {
+  spot,
+  contract;
+
+  /// GetX 分实例标记，避免两个 Tab 共用同一份搜索状态。
+  String get tag => name;
+
+  bool get showWithdraw => this == MSXWalletRwaAccountType.spot;
+
+  /// 合约页对齐现有合约账户的交易入口。RWA 交易页未接入，点击不跳转。
+  bool get showTrade => this == MSXWalletRwaAccountType.contract;
+}
+
+class MSXWalletRwaController extends GetxController {
+  MSXWalletRwaController(this.type, {MSXWalletRepository? repository})
+      : repository = repository ?? MSXWalletRepository();
+
+  final MSXWalletRwaAccountType type;
+  final MSXWalletRepository repository;
+
+  /// 与其他资产页共用眼睛显隐。
+  final RxBool isShowAsset = true.obs;
+
+  /// 勾选后隐藏余额为 0 的资产行。查询失败没有资产行。
+  final RxBool hideZeroBalance = false.obs;
+
+  /// 搜索关键字。展开和收起由搜索框自己处理。
+  final RxString searchKeyword = ''.obs;
+
+  /// 折 U 估值。失败或清空时为 null。
+  final RxnString totalUsdtAmount = RxnString();
+
+  /// 折 BTC 估值。服务端没给时为 null，只影响头部。
+  final RxnString totalBtcAmount = RxnString();
+
+  /// 接口返回的资产，未做隐藏 0 和搜索。
+  final RxList<MSXAsset> assets = <MSXAsset>[].obs;
+
+  /// RWA 币种配置。和现货币种缓存分开，失败时清空。
+  final RxList<MSXCurrencyConfig> currencies = <MSXCurrencyConfig>[].obs;
+
+  final Rx<MSXNewFundingBalanceKind> balanceKind =
+      MSXNewFundingBalanceKind.cleared.obs;
+
+  /// 现货首次加载是否结束。结束前页面不显示「暂无数据」，避免进入时先闪空态。
+  final RxBool hasLoaded = false.obs;
+
+  /// 现货请求进行中。页面创建和生命周期回调会连续触发刷新，进行中时不重复请求。
+  bool _spotLoading = false;
+
+  /// 合约页状态。现货实例不使用。
+  final Rx<MSXRwaContractViewKind> contractKind =
+      MSXRwaContractViewKind.cleared.obs;
+
+  /// 合约余额原列表，未做隐藏 0 和搜索。
+  final RxList<MSXRwaContractBalance> contractBalances =
+      <MSXRwaContractBalance>[].obs;
+
+  /// 合约币种 logo，键是小写币种。来自现货币种配置，没有时页面用默认图标。
+  final RxMap<String, String> contractLogos = <String, String>{}.obs;
+
+  int _balanceRequestId = 0;
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
+
+  @override
+  void onInit() {
+    super.onInit();
+    gettingStatus();
+    // 现货和合约各自刷新自己的余额，退出登录时丢掉上一用户数据。
+    _loginStatusSubscription =
+        eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+      if (event.isLogin) {
+        loadBalance();
+      } else if (type == MSXWalletRwaAccountType.spot) {
+        clearBalance();
+      } else {
+        clearContract();
+      }
+    });
+    if (!MSXUserInfoManager().isLogin()) {
+      if (type == MSXWalletRwaAccountType.spot) {
+        clearBalance();
+      } else {
+        clearContract();
+      }
+      return;
+    }
+    loadBalance();
+  }
+
+  @override
+  void onClose() {
+    _loginStatusSubscription?.cancel();
+    _loginStatusSubscription = null;
+    super.onClose();
+  }
+
+  /// 读取资产金额显隐，供 Tab 切换时同步。
+  void gettingStatus() {
+    MSXWalletPrefs.getAssetIsEyes().then((value) {
+      isShowAsset.value = value ?? true;
+    });
+  }
+
+  /// 切换金额显隐并写回现有偏好。
+  void changeAssetStatus() {
+    final next = !isShowAsset.value;
+    isShowAsset.value = next;
+    MSXWalletPrefs.setAssetIsEyes(next);
+  }
+
+  void toggleHideZero() {
+    hideZeroBalance.value = !hideZeroBalance.value;
+  }
+
+  void updateSearch(String value) {
+    searchKeyword.value = value;
+  }
+
+  /// 清除按钮收起搜索框时同步清空关键字。
+  void clearSearch(String value) {
+    searchKeyword.value = value;
+  }
+
+  /// 退出登录或未登录时丢掉上一用户余额和币种配置，不用配置币冒充 0。
+  /// 进行中的请求作废，登录后可立即重新请求；页面直接按已清空展示。
+  void clearBalance() {
+    _balanceRequestId++;
+    _spotLoading = false;
+    totalUsdtAmount.value = null;
+    totalBtcAmount.value = null;
+    assets.clear();
+    currencies.clear();
+    balanceKind.value = MSXNewFundingBalanceKind.cleared;
+    hasLoaded.value = true;
+  }
+
+  /// 余额成功后才合并配置。失败或清空时返回空列表，页面保持原有空态。
+  List<MSXRwaSpotAssetRow> get visibleAssets {
+    if (balanceKind.value != MSXNewFundingBalanceKind.success) {
+      return const <MSXRwaSpotAssetRow>[];
+    }
+    return MSXRwaSpotBalanceDisplay.visibleAssets(
+      assets: assets.toList(),
+      currencies: currencies.toList(),
+      hideZeroBalance: hideZeroBalance.value,
+      searchKeyword: searchKeyword.value,
+    );
+  }
+
+  /// 现货拉余额和币种配置。合约先查是否开通，已开通再拉余额列表。
+  Future<void> loadBalance() async {
+    if (type != MSXWalletRwaAccountType.spot) {
+      await _loadContract();
+      return;
+    }
+    if (!MSXUserInfoManager().isLogin()) {
+      clearBalance();
+      return;
+    }
+    if (_spotLoading) {
+      return;
+    }
+    _spotLoading = true;
+    final requestId = ++_balanceRequestId;
+    // 余额和配置并发请求，都结束后一次性提交。刷新期间保留上一份数据，
+    // 列表不会因为配置先清空或晚到而闪一下空态。切换用户由 clearBalance 清掉旧配置。
+    final currenciesFuture = _loadCurrencies();
+    try {
+      final balances = await repository.getRwaSpotBalances();
+      final configs = await currenciesFuture;
+      if (isClosed || requestId != _balanceRequestId) {
+        return;
+      }
+      if (!MSXUserInfoManager().isLogin()) {
+        clearBalance();
+        return;
+      }
+      // 折 U 缺失算失败。没有资产时列表为空，不把失败显示成 0。
+      if (balances == null) {
+        _markBalanceFailed();
+        return;
+      }
+      totalUsdtAmount.value = balances.totalUsdtAmount;
+      totalBtcAmount.value = balances.totalBtcAmount;
+      assets.assignAll(
+        (balances.assets ?? const <MSXAsset?>[]).whereType<MSXAsset>(),
+      );
+      // 配置失败只清 logo 和占位，不改余额状态。
+      currencies.assignAll(configs ?? const <MSXCurrencyConfig>[]);
+      balanceKind.value = MSXNewFundingBalanceKind.success;
+    } catch (error, stackTrace) {
+      if (isClosed || requestId != _balanceRequestId) {
+        return;
+      }
+      _markBalanceFailed();
+      debugPrint(
+        'MSXWalletRwaController loadBalance failed: ${error.runtimeType}\n$stackTrace',
+      );
+    } finally {
+      // 只收口仍对应当前刷新的请求。已被 clearBalance 作废的请求不改加载状态。
+      if (!isClosed && requestId == _balanceRequestId) {
+        _spotLoading = false;
+        hasLoaded.value = true;
+      }
+    }
+  }
+
+  /// RWA 币种配置。失败返回 null，由调用方清掉 logo 和占位。
+  Future<List<MSXCurrencyConfig>?> _loadCurrencies() async {
+    try {
+      return await repository.getRwaCurrencies();
+    } catch (error, stackTrace) {
+      debugPrint(
+        'MSXWalletRwaController load currencies failed: ${error.runtimeType}\n$stackTrace',
+      );
+      return null;
+    }
+  }
+
+  /// 未登录时丢掉合约余额，不用上一用户的开通状态。
+  void clearContract() {
+    _balanceRequestId++;
+    contractBalances.clear();
+    contractLogos.clear();
+    contractKind.value = MSXRwaContractViewKind.cleared;
+  }
+
+  /// 先确认账户已开通。未开通不请求余额，查询失败不用 0 代替。
+  Future<void> _loadContract() async {
+    if (!MSXUserInfoManager().isLogin()) {
+      clearContract();
+      return;
+    }
+    final requestId = ++_balanceRequestId;
+    try {
+      final account = await repository.getRwaContractAccountInfo();
+      if (isClosed || requestId != _balanceRequestId) {
+        return;
+      }
+      if (!MSXUserInfoManager().isLogin()) {
+        clearContract();
+        return;
+      }
+      if (account == null || !account.open) {
+        contractBalances.clear();
+        contractKind.value = MSXRwaContractViewKind.notOpened;
+        return;
+      }
+      final balances = await repository.getRwaContractBalances();
+      if (isClosed || requestId != _balanceRequestId) {
+        return;
+      }
+      if (!MSXUserInfoManager().isLogin()) {
+        clearContract();
+        return;
+      }
+      if (balances == null) {
+        _markContractFailed();
+        return;
+      }
+      contractBalances.assignAll(balances);
+      contractKind.value = MSXRwaContractViewKind.success;
+      unawaited(_loadContractLogos(balances, requestId));
+    } catch (error, stackTrace) {
+      if (isClosed || requestId != _balanceRequestId) {
+        return;
+      }
+      _markContractFailed();
+      debugPrint(
+        'MSXWalletRwaController loadContract failed: ${error.runtimeType}\n$stackTrace',
+      );
+    }
+  }
+
+  List<MSXRwaContractBalance> get visibleContractBalances {
+    return MSXRwaContractBalanceDisplay.visibleBalances(
+      kind: contractKind.value,
+      balances: contractBalances.toList(),
+      hideZeroBalance: hideZeroBalance.value,
+      searchKeyword: searchKeyword.value,
+    );
+  }
+
+  void _markContractFailed() {
+    contractBalances.clear();
+    contractLogos.clear();
+    contractKind.value = MSXRwaContractViewKind.failed;
+  }
+
+  /// 用现货币种配置补 logo。配置没有或请求失败时留空，页面显示默认币图标。
+  Future<void> _loadContractLogos(
+    List<MSXRwaContractBalance> balances,
+    int requestId,
+  ) async {
+    final logos = <String, String>{};
+    for (final balance in balances) {
+      try {
+        final config = await MSXCurrencyConfigRepository()
+            .getCurrencyConfigSync(currency: balance.coin);
+        final logo = config?.logo?.trim() ?? '';
+        if (logo.isNotEmpty) {
+          logos[balance.coin.toLowerCase()] = logo;
+        }
+      } catch (error, stackTrace) {
+        debugPrint(
+          'MSXWalletRwaController loadContractLogo failed: ${error.runtimeType}\n$stackTrace',
+        );
+      }
+    }
+    if (isClosed || requestId != _balanceRequestId) {
+      return;
+    }
+    contractLogos.assignAll(logos);
+  }
+
+  void _markBalanceFailed() {
+    totalUsdtAmount.value = null;
+    totalBtcAmount.value = null;
+    assets.clear();
+    currencies.clear();
+    balanceKind.value = MSXNewFundingBalanceKind.failed;
+  }
+}

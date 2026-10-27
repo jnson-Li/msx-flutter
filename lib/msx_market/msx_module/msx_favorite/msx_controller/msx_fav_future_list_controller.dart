@@ -4,6 +4,7 @@ import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
 import 'package:msx/msx_common/msx_events/msx_currency_event.dart';
@@ -281,7 +282,8 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
     String? cnName,
     String? enName,
   }) {
-    void Function() add = () {
+    final successText = context.l10n().collect_success;
+    void add() {
       _futuresQuotaRepository
           .setOptional(
         symbol,
@@ -292,7 +294,7 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
         enName: enName,
       )
           .then((_) {
-        XCMToast.success(context.l10n().collect_success);
+        XCMToast.success(successText);
         for (var element in listData) {
           if (element.symbol == symbol) {
             element.isOptional = true;
@@ -301,7 +303,7 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
         eventBus.fire(MSXCollectEvent(page: 'futureList'));
         refreshData();
       });
-    };
+    }
 
     // 合约开通判断，开通后执行添加自选
     if (MSXUserInfoManager().isLogin()) {
@@ -325,6 +327,7 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
     String? enName,
     bool toggleOnly = false,
   }) {
+    final successText = context.l10n().cancel_collect_success;
     _futuresQuotaRepository
         .setOptional(
       symbol,
@@ -335,7 +338,7 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
       enName: enName,
     )
         .then((value) {
-      XCMToast.success(context.l10n().cancel_collect_success);
+      XCMToast.success(successText);
       if (toggleOnly) {
         for (var element in listData) {
           if (element.symbol == symbol) {
@@ -385,7 +388,8 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
           isWsSubscribed = false;
           favWsLog('[FavListFuture] WS订阅: stopped');
         }
-      } catch (e) {
+      } catch (e, stackTrace) {
+        logger.e('合约自选行情 WebSocket 订阅切换失败', error: e, stackTrace: stackTrace);
       }
     });
     return _wsOpChain;

@@ -2,7 +2,6 @@ import 'dart:math';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
-import 'package:get/get_utils/get_utils.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_web3_wallet/msx_constant_enum/msx_web3_swap_enum.dart';

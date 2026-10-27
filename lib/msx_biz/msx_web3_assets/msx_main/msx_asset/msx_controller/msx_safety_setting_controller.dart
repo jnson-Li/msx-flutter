@@ -4,8 +4,6 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
-import 'package:get/get_rx/src/rx_types/rx_types.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_api/msx_saftey_wallet_spot_repository.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_saftey_wallet_manger.dart';
 
@@ -221,7 +219,7 @@ class MSXSafetySettingController extends MSXBaseController {
 
       //ios 貌似connectivityResult有延迟，而且没准，所以在lookup一个
       final result = await InternetAddress.lookup('example.com')
-          .timeout(Duration(seconds: 3));
+          .timeout(const Duration(seconds: 3));
       return result.isNotEmpty && result[0].rawAddress.isNotEmpty;
     } catch (_) {
       return false;

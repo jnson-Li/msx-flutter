@@ -1,6 +1,7 @@
 import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
@@ -15,17 +16,23 @@ import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_trade_model.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_item/msx_spot/msx_history_deal_item.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_widget/msx_spot_trade_list_shimmer_widget.dart';
+import 'package:msx/msx_spot_trade/msx_all_order/msx_page/msx_spot/msx_history_deal_page_merge.dart';
+import 'package:msx/msx_spot_trade/msx_all_order/msx_page/msx_spot/msx_history_order_logo.dart';
 
 ///历史委托详情
 class MSXHistoryOrderDetailWidget extends StatefulWidget {
   const MSXHistoryOrderDetailWidget(
-      {super.key, required this.bizType, this.spotOrderInfo});
+      {super.key, required this.bizType, this.spotOrderInfo,
+      this.product = MSXSpotProduct.spot});
 
   final MSXBizType bizType;
+  final MSXSpotProduct product;
 
   final MSXSpotOrderInfo? spotOrderInfo;
 
@@ -38,12 +45,16 @@ class MSXHistoryOrderDetailWidgetState
     extends State<MSXHistoryOrderDetailWidget> {
   late RefreshController refreshController;
   bool isLoading = true;
+  bool _isLoadingDeals = false;
+  bool _isLoadingLogo = false;
+  String _logo = '';
+  final _walletRepository = MSXWalletRepository();
 
   ///原始数据
   List<MSXSpotDealHistoryItemModel> listData =
       <MSXSpotDealHistoryItemModel>[];
 
-  final _spotTradeRepository = MSXSpotTradeRepository();
+  late final _spotTradeRepository = MSXSpotTradeRepository(product: widget.product);
 
   @override
   void initState() {
@@ -52,11 +63,18 @@ class MSXHistoryOrderDetailWidgetState
       isLoading = false;
     }
     refreshController = RefreshController(initialRefresh: false);
+    _loadHeaderLogo();
+  }
+
+  @override
+  void dispose() {
+    refreshController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final symbolConfig = MSXSpotMarketConfigRepository()
+    final symbolConfig = MSXSpotMarketConfigRepository.forProduct(widget.product)
         .getSpotMarketConfig(symbol: widget.spotOrderInfo?.symbol ?? '');
     String symbolName = symbolConfig?.displayName ??
         widget.spotOrderInfo?.symbol?.toUpperCase() ??
@@ -84,6 +102,8 @@ class MSXHistoryOrderDetailWidgetState
       case LifecycleEvent.invisible:
         break;
       case LifecycleEvent.pop:
+        break;
+      default:
         break;
     }
   }
@@ -122,6 +142,7 @@ class MSXHistoryOrderDetailWidgetState
                         return _getHead(context);
                       }
                       return MSXHistoryDealItem(
+                        product: widget.product,
                         bizType: widget.bizType,
                         itemModel: listData[index - 1],
                         isDetailPage: true,
@@ -137,13 +158,9 @@ class MSXHistoryOrderDetailWidgetState
         activeState: widget.spotOrderInfo?.activeState,
         type: widget.spotOrderInfo?.type);
 
-    //币种图标
-    var symbolConfig = MSXSpotMarketConfigRepository()
+    // 图标由独立的产品币种请求加载，返回后刷新，避免首次缓存为空时一直占位。
+    var symbolConfig = MSXSpotMarketConfigRepository.forProduct(widget.product)
         .getSpotMarketConfig(symbol: widget.spotOrderInfo?.symbol ?? '');
-    String logo = MSXCurrencyConfigRepository()
-            .getCurrencyConfig(currency: symbolConfig?.baseCurrency ?? '')
-            ?.logo ??
-        '';
 
     String side = '';
     switch (widget.spotOrderInfo?.type) {
@@ -171,6 +188,9 @@ class MSXHistoryOrderDetailWidgetState
       case MSXSpotDoOrderModel.tracking:
         side =
             '${widget.spotOrderInfo?.type == MSXSpotDoOrderModel.profitLoss ? context.l10n().futures_tp_sl : context.l10n().futures_tracking}/${widget.spotOrderInfo?.side == MSXSpotTradeSide.buy ? context.l10n().flutter_buy : context.l10n().flutter_sell}';
+        break;
+      case null:
+        break;
     }
 
     String feeContent = '';
@@ -232,11 +252,14 @@ class MSXHistoryOrderDetailWidgetState
             color: context.cvColors().blackWhiteA8,
             shape: BoxShape.circle,
           ),
-          child: logo.isEmpty == true
-              ? Container()
-              : Image.network(
-                  logo,
+          // 与现货资产列表一致：SVG 和加载失败都走统一网络图，避免出现红叉
+          child: _logo.isEmpty
+              ? const SizedBox.shrink()
+              : MSXJCNetWorkImage(
+                  _logo,
+                  isCircle: true,
                   fit: BoxFit.cover,
+                  placeholderWidget: const SizedBox.shrink(),
                 ),
         ),
         const SizedBox(
@@ -521,50 +544,80 @@ class MSXHistoryOrderDetailWidgetState
     );
   }
 
-  void _getData({bool isRefresh = false}) {
-    if (!_isMarketOrLimit()) {
+  // 页面进入和刷新时加载图标；共用仓库保留 RWA version，重复可见事件不并发请求。
+  // 即使成交记录请求失败或订单不支持成交列表，图标也能独立返回并刷新。
+  Future<void> _loadHeaderLogo() async {
+    if (_isLoadingLogo) return;
+    _isLoadingLogo = true;
+    try {
+      final symbol = widget.spotOrderInfo?.symbol ?? '';
+      final config = MSXSpotMarketConfigRepository.forProduct(widget.product)
+          .peekSpotMarketConfig(symbol: symbol);
+      final logo = await loadHistoryOrderLogo(
+        product: widget.product,
+        baseCurrency: config?.baseCurrency ?? symbol.split('_').first,
+        loadRwaCurrencies: _walletRepository.getRwaCurrencies,
+        loadSpotCurrency: (currency) async {
+          final currencies = await MSXCurrencyConfigRepository()
+              .asynGetAllCurrencyConfig();
+          return currencies?.firstWhereOrNull(
+              (config) => config.currency?.toLowerCase() == currency);
+        },
+      );
+      if (!mounted) return;
+      setState(() => _logo = logo);
+    } catch (error) {
+      logger.w('History order logo load failed: '
+          'product=${widget.product.name}, errorType=${error.runtimeType}');
+    } finally {
+      _isLoadingLogo = false;
+    }
+  }
+
+  Future<void> _getData({bool isRefresh = false}) async {
+    if (isRefresh) _loadHeaderLogo();
+    if (!_isMarketOrLimit() || _isLoadingDeals) {
       return;
     }
-    _spotTradeRepository
-        .getHistoryDeal(
+    _isLoadingDeals = true;
+    try {
+      final value = await _spotTradeRepository.getHistoryDeal(
             bizType: widget.bizType,
-            fromId: isRefresh ? null : listData.last.orderId,
+            fromId: isRefresh || listData.isEmpty ? null : listData.last.orderId,
             orderId: widget.spotOrderInfo?.orderId,
             screenData: MSXScreenData(
               hasSelectSymbol:
                   MSXSpotMarketConfig(symbol: widget.spotOrderInfo?.symbol),
-            ))
-        .then((value) {
-      isLoading = false;
-      if (value?.hasPrev == false) {
-        refreshController.refreshCompleted(
-            resetFooterState: value?.hasNext == true);
-        setState(() {
-          value?.items?.let((self) => listData = self);
-        });
-        if (value?.hasNext == false) {
-          refreshController.loadNoData();
-        }
-      } else {
-        setState(() {
-          value?.items?.let((self) => listData.addAll(self));
-        });
-        if (value?.hasNext == false) {
-          refreshController.loadNoData();
-          refreshController.refreshCompleted();
-        } else {
-          refreshController.loadComplete();
-          refreshController.refreshCompleted();
-        }
-      }
-    }).onError((error, stackTrace) {
+            ));
+      if (!mounted) return;
+      final hasNext = value?.hasNext == true;
+      // 页面重新可见时会刷新第一页；必须替换旧列表，只有翻页才追加。
       setState(() {
         isLoading = false;
+        listData = mergeHistoryDealPage(
+          listData,
+          value?.items,
+          isRefresh: isRefresh,
+        );
       });
-      refreshController.refreshFailed();
-      refreshController.loadComplete();
-      refreshController.refreshCompleted();
-    });
+      if (!hasNext) {
+        refreshController.loadNoData();
+      } else {
+        refreshController.loadComplete();
+      }
+      refreshController.refreshCompleted(resetFooterState: hasNext);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+        refreshController.refreshFailed();
+        refreshController.loadComplete();
+        refreshController.refreshCompleted();
+      }
+    } finally {
+      _isLoadingDeals = false;
+    }
   }
 
   Widget getLineBgWidget(BuildContext context,

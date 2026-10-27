@@ -110,9 +110,15 @@ class MSX_FuturesCopyTradeOpenPriceHistoryDialogState
               //     ),
               //   ),
               // )
-              MSXCommonButton(onTap: () {
-                context.popHybrid();
-              }, context.l10n().i_know)
+              MSXCommonButton(
+                context.l10n().i_know,
+                btnStyle: MSXCommonButtonStyle.black,
+                height: 48,
+                borderRadius: 24,
+                onTap: () {
+                  context.popHybrid();
+                },
+              )
             ],
           ),
         ),

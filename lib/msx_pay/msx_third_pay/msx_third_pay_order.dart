@@ -7,7 +7,6 @@ import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_pay/msx_third_pay/msx_third_pay_bottom_dialog.dart';
 import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -223,7 +222,7 @@ class MSX_ThirdPayOrder extends State<MSXThirdPayOrder>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(
+                    const SizedBox(
                       height: 8,
                     ),
                     getOrderHeader(),
@@ -309,7 +308,7 @@ class MSX_ThirdPayOrder extends State<MSXThirdPayOrder>
                     )),
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: 16,
             ),
             Expanded(
@@ -342,13 +341,13 @@ class MSX_ThirdPayOrder extends State<MSXThirdPayOrder>
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             color: isDark
-                ? Color.fromARGB(07, 255, 255, 255)
-                : Color.fromARGB(04, 0, 0, 0)),
+                ? const Color.fromARGB(07, 255, 255, 255)
+                : const Color.fromARGB(04, 0, 0, 0)),
         child: Row(
           children: [
             SvgPicture.asset(
                 context.asset(MsximageAsset.assetSvgMsxThirdIcPayOrderHint)),
-            SizedBox(
+            const SizedBox(
               width: 4,
             ),
             Expanded(
@@ -396,19 +395,19 @@ class MSX_ThirdPayOrder extends State<MSXThirdPayOrder>
   Widget getOrderHeader() {
     if (orderStatus.value == MSXThirdPayStatus.PENDING.value) {
       return Padding(
-          padding: EdgeInsets.only(top: 16, bottom: 24),
+          padding: const EdgeInsets.only(top: 16, bottom: 24),
           child: Text(getBuySellHint(context), style: context.h3()));
     } else if (orderStatus.value != MSXThirdPayStatus.all.value &&
         orderStatus.value != MSXThirdPayStatus.PENDING.value) {
       return Column(
         children: [
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           SvgPicture.asset(context.asset(
               noDark: true,
               (orderStatus.value == MSXThirdPayStatus.COMPLETED.value)
                   ? MsximageAsset.assetSvgMsxThirdIcThirdPayOrderComplete
                   : MsximageAsset.assetSvgMsxThirdIcThirdPayOrderFail)),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           Text(
             ((orderStatus.value == MSXThirdPayStatus.COMPLETED.value))
                 ? context.l10n().third_pay_order_complete_hint
@@ -416,7 +415,7 @@ class MSX_ThirdPayOrder extends State<MSXThirdPayOrder>
             style: context.h3(),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 32),
+          const SizedBox(height: 32),
         ],
       );
     } else {
@@ -493,7 +492,7 @@ class MSX_ThirdPayOrder extends State<MSXThirdPayOrder>
             ),
             isLast
                 ? const SizedBox()
-                : SizedBox(
+                : const SizedBox(
                     height: 24,
                   )
           ],
@@ -504,7 +503,7 @@ class MSX_ThirdPayOrder extends State<MSXThirdPayOrder>
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
+            const SizedBox(
               height: 7,
             ),
             Text(
@@ -513,7 +512,7 @@ class MSX_ThirdPayOrder extends State<MSXThirdPayOrder>
                   .h4()
                   .copyWith(color: context.cvColors().textSecond),
             ),
-            SizedBox(
+            const SizedBox(
               height: 4,
             ),
             Text(
@@ -577,7 +576,7 @@ class MSX_ThirdPayOrder extends State<MSXThirdPayOrder>
                         ),
                         fit: BoxFit.contain),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 6,
                   ),
                   Text(

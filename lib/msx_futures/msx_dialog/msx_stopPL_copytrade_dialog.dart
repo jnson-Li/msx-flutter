@@ -159,17 +159,17 @@ class MSX_FuturesStopPLCopyTradeDialogState extends ConsumerState<MSX_FuturesSto
                       }
                     },
                     child: Container(
-                      height: 40,
+                      height: 48,
                       margin: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                          color: context.cvColors().main,
-                          borderRadius: BorderRadius.circular(8)),
+                          color: context.cvColors().bgInversePrimary,
+                          borderRadius: BorderRadius.circular(24)),
                       child: Center(
                         child: Text(
                           context.l10n().confirm,
                           style: context
                               .font15()
-                              .copyWith(color: context.cvColors().black),
+                              .copyWith(color: context.cvColors().textInverseMain),
                         ),
                       ),
                     ),

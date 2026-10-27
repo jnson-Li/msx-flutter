@@ -3,7 +3,6 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_row_two_button_self_widget.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_row_two_button_widget2.dart';
 
 class MSXEnableVaultDialog extends StatelessWidget {
 
@@ -14,11 +13,11 @@ class MSXEnableVaultDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-        minimum: EdgeInsets.only(bottom: 20),
+        minimum: const EdgeInsets.only(bottom: 20),
         maintainBottomViewPadding: true,
         child: SingleChildScrollView(
             child: Container(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

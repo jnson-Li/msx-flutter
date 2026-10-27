@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_utils.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -378,9 +377,9 @@ class MSX_Web3QrPageState extends MSXWalletBaseState<MSXWeb3QrPage, MSXWeb3QrCon
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
-                                      Color(0xffff6f23).withOpacity(0.1),
-                                      Color(0xffff6f23),
-                                      Color(0xffff6f23).withOpacity(0.1),
+                                      const Color(0xffff6f23).withOpacity(0.1),
+                                      const Color(0xffff6f23),
+                                      const Color(0xffff6f23).withOpacity(0.1),
                                     ],
                                   ),
                                 ),
@@ -401,7 +400,7 @@ class MSX_Web3QrPageState extends MSXWalletBaseState<MSXWeb3QrPage, MSXWeb3QrCon
                       context.l10n().web3_scan_tips,
                       textAlign: TextAlign.center,
                       style: context.font16().copyWith(
-                            color: Color(0xFFf5f5f7),
+                            color: const Color(0xFFf5f5f7),
                             fontWeight: MSXFontWeightXT.w500,
                           ),
                     ),
@@ -477,7 +476,7 @@ class MSX_Web3QrPageState extends MSXWalletBaseState<MSXWeb3QrPage, MSXWeb3QrCon
                 Text(
                   context.l10n().support_qr_type,
                   style: context.font16().copyWith(
-                        color: Color(0xFFf5f5f7),
+                        color: const Color(0xFFf5f5f7),
                         fontWeight: MSXFontWeightXT.w500,
                       ),
                 ),
@@ -502,7 +501,7 @@ class MSX_Web3QrPageState extends MSXWalletBaseState<MSXWeb3QrPage, MSXWeb3QrCon
                             Text(
                               context.l10n().qr_address,
                               style: context.font14().copyWith(
-                                    color: Color(0xFFf5f5f7),
+                                    color: const Color(0xFFf5f5f7),
                                     fontWeight: MSXFontWeightXT.w500,
                                   ),
                             )
@@ -526,7 +525,7 @@ class MSX_Web3QrPageState extends MSXWalletBaseState<MSXWeb3QrPage, MSXWeb3QrCon
                             Text(
                               context.l10n().wallet_connect_en,
                               style: context.font14().copyWith(
-                                    color: Color(0xFFf5f5f7),
+                                    color: const Color(0xFFf5f5f7),
                                     fontWeight: MSXFontWeightXT.w500,
                                   ),
                             )
@@ -686,7 +685,7 @@ class MSX_CornerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Color(0xffff6f23)
+      ..color = const Color(0xffff6f23)
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke;
 

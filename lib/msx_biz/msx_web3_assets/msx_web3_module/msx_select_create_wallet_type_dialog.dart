@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
 import 'package:msx/generated/jc_assets.dart';
@@ -124,7 +123,7 @@ class MSX_JuSelectCreateWalletTypeDialogState
           ),
 
           Container(
-            padding: EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(16.0),
             alignment: Alignment.centerLeft,
             child: Text(
               context.l10n().safewallet_create_wallet_type_title,

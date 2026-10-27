@@ -1,4 +1,3 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
@@ -13,7 +12,7 @@ import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
 
 class MSXFavStocksListItem extends StatefulWidget {
-  MSXFavStocksListItem({
+  const MSXFavStocksListItem({super.key, 
     required this.data,
     required this.index,
   });
@@ -48,12 +47,12 @@ class MSX_FavStocksListItemState extends State<MSXFavStocksListItem> {
         onLongPress: longPress,
         onTap: () => _onTap(symbol),
         splashColor: Colors.transparent,
-        highlightColor: context.cvColors().bgSecond,
+        highlightColor: context.cvColors().cellClick,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           color:
-              onLongPress ? context.cvColors().bgSecond : Colors.transparent,
+              onLongPress ? context.cvColors().cellClick : Colors.transparent,
           child: Obx(() {
             MSXStocksTicker24h? ticker = widget.data.ticker.value;
             return Row(
@@ -162,7 +161,7 @@ class MSX_FavStocksListItemState extends State<MSXFavStocksListItem> {
             isOptionalPage: false,
             isAddOptional: !widget.data.isFavorite.value,
             symbol: widget.data.symbol.symbol,
-            top: getBoundsFromGlobalPosition(context).top - 40)
+            top: getBoundsFromGlobalPosition(context).top)
         .then((value) {
       if (value != null) {
         var valueAs = value['item'] as List<dynamic>;

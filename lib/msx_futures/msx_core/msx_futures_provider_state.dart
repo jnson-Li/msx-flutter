@@ -5,12 +5,61 @@ import 'package:msx/msx_home_futures/msx_models/msx_futures_coin_adl_model.dart'
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 
 import 'package:msx/msx_futures/msx_models/msx_futures_tips_config_model.dart';
+import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart' show MSXFuturesTrade;
 
 export 'package:msx/msx_futures/msx_core/msx_futures_provider_state_extension.dart';
+
+/// 最近成交独立于 ticker 保存，成交时间用于 HTTP 与 WS 的去重和乱序保护。
+class MSXFuturesLatestTrade {
+  const MSXFuturesLatestTrade(this.price, this.time);
+  final String price;
+  final int time;
+}
+
+/// HTTP 请求开始时的行情版本；只记录本市场状态，不使用本机时间冒充行情时间。
+class MSXFuturesTickerSnapshot {
+  const MSXFuturesTickerSnapshot._(this._owner, this._request, this._liveVersions);
+  final Object _owner;
+  final int _request;
+  final Map<String, int> _liveVersions;
+}
 
 class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
   MSXFuturesSateNotifier(MSXKlineMarketType coinType)
       : super(MSXFuturesState.init(coinType));
+  final Map<String, int> _tickerLiveVersions = {};
+  final Map<String, int> _tickerSnapshotRequests = {};
+  int _tickerRequestSequence = 0;
+
+  /// 在发起 HTTP 前捕获版本；同币对 WS 更新和并发快照分别检查，互不误伤。
+  MSXFuturesTickerSnapshot beginTickerSnapshot() => MSXFuturesTickerSnapshot._(
+      this, ++_tickerRequestSequence, Map.unmodifiable(_tickerLiveVersions));
+
+  // 有可比服务端时间时以时间为准；缺时间时，只保护请求期间更新过的币对。
+  // 已接受较晚发起的 HTTP 后，较早请求的无时间响应也不能反向覆盖。
+  bool _acceptTickerSnapshot(MSXFuturesTickertModel ticker,
+      MSXFuturesTickertModel? old, MSXFuturesTickerSnapshot? request) {
+    if (request != null && !identical(request._owner, this)) return false;
+    if (old == null) return true;
+    if (_isOlderTicker(ticker, old)) return false;
+    if (_tickerTime(ticker) > 0 && _tickerTime(old) > 0) return true;
+    // 兼容旧调用方：未捕获请求版本时，仍不能证明无时间戳快照足够新。
+    if (request == null) return false;
+    final key = ticker.s.trim().toLowerCase();
+    return (_tickerLiveVersions[key] ?? 0) == (request._liveVersions[key] ?? 0) &&
+        request._request >= (_tickerSnapshotRequests[key] ?? 0);
+  }
+
+  void _recordTickerUpdate(String symbol, MSXFuturesTickerSnapshot? request) {
+    final key = symbol.trim().toLowerCase();
+    if (request == null) {
+      _tickerLiveVersions[key] = (_tickerLiveVersions[key] ?? 0) + 1;
+    } else {
+      final previous = _tickerSnapshotRequests[key] ?? 0;
+      if (request._request > previous) _tickerSnapshotRequests[key] = request._request;
+    }
+  }
+
   // 重置数据
   void clearLastSymbolData(MSXFuturesSymbolModel newSymbolM) {
     final s = state.copyWith(orderSide: state.orderSide);
@@ -28,7 +77,13 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
     if (s.coinType.isUBased == false) {
       s.balanceM = MSXFuturesBalanceModel.fromMap({});
     }
-    s.tickerM = MSXFuturesTickertModel.fromMap({});
+    // 普通合约和 RWA 切换币对均恢复本市场有效缓存，HTTP/WS 到达后再更新。
+    final cachedTicker = _cachedTicker(s.allCoinTickersMap, newSymbolM.symbol);
+    s.tickerM = cachedTicker != null
+        ? MSXFuturesTickertModel.fromMap({
+            ...cachedTicker.toMap(), 's': newSymbolM.symbol,
+          })
+        : MSXFuturesTickertModel.fromMap({});
     s.indexPriceM =
         MSXFuturesPriceModel.fromMap({}).copyWith(type: MSXJCCoinSelectedPrice.INDEX);
     s.markPriceM =
@@ -94,7 +149,11 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
     if (state.countInputValue == value) {
       return;
     }
-    state = state.copyWith(countInputValue: value);
+    // 手动输入金额后需退出滑杆模式，否则下单张数仍会优先按旧百分比计算。
+    state = state.copyWith(
+      countInputValue: value,
+      sliderValue: value.trim().isNotEmpty ? 0 : state.sliderValue,
+    );
     updateIsShowLiqPrice(state.isShowLiquidatePrice());
   }
 
@@ -136,8 +195,15 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
   }
 
   /// Biz数据
-  void updateAllSymbolList(List<MSXFuturesSymbolModel> list) {
-    state = state.copyWith(allSymbolList: list);
+  /// [complete] 为 true 表示本市场全量配置刚从网络加载成功；为 false 表示来自本地缓存等
+  /// 不完整来源；不传时沿用原标记（其他页面写入的同源网络快照）。空列表一律视为未就绪。
+  /// 可用余额只在配置完整时才跳过列表中不存在的仓位，避免冷启动时漏算其他仓位亏损。
+  void updateAllSymbolList(List<MSXFuturesSymbolModel> list, {bool? complete}) {
+    state = state.copyWith(
+      allSymbolList: list,
+      allSymbolListComplete:
+          list.isNotEmpty && (complete ?? state.allSymbolListComplete),
+    );
   }
 
   void updateAllLeverList(List<MSXFuturesLeverageResult> list) {
@@ -148,8 +214,78 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
     state = state.copyWith(symbolM: model);
   }
 
+  /// 调整杠杆成功后同步本地展示（无持仓时页面读 initLeverage）
+  void applyLeverageChange({
+    required String symbol,
+    required int leverage,
+    required String positionSide,
+    String? positionType,
+    bool isSimpleMode = false,
+  }) {
+    MSXFuturesSymbolModel updateSymbolInit(MSXFuturesSymbolModel model) {
+      final map = model.toMap();
+      map['initLeverage'] = leverage;
+      if (positionType != null) {
+        map['initPositionType'] = positionType;
+      }
+      return MSXFuturesSymbolModel.fromMap(map);
+    }
+
+    final nextSymbol = state.symbolM.symbol.toLowerCase() == symbol.toLowerCase()
+        ? updateSymbolInit(state.symbolM)
+        : null;
+
+    final nextSymbolList = [
+      for (final item in state.allSymbolList)
+        if (item.symbol.toLowerCase() == symbol.toLowerCase())
+          updateSymbolInit(item)
+        else
+          item
+    ];
+
+    final nextPositions = [
+      for (final item in state.allPositionList)
+        if (item.symbol.toLowerCase() == symbol.toLowerCase() &&
+            item.welfareAccount == false &&
+            (isSimpleMode || item.positionSide == positionSide))
+          item
+            ..leverage = leverage
+            ..positionType = positionType ?? item.positionType
+        else
+          item
+    ];
+
+    state = state.copyWith(
+      symbolM: nextSymbol,
+      allSymbolList: nextSymbolList,
+      allPositionList: nextPositions,
+    );
+  }
+
   void updateBalanceModelList(List<MSXFuturesBalanceModel> list) {
+    if (list.isEmpty) {
+      return;
+    }
     state = state.copyWith(balanceModelList: list);
+  }
+
+  /// 账号身份变化时清理账号私有数据，避免新账号请求完成前展示旧账号信息。
+  void clearAccountScopedData() {
+    state = state.copyWith(
+      balanceM: MSXFuturesBalanceModel.fromMap({}),
+      balanceModelList: [],
+      allPositionList: [],
+      allLimitMarketEntrustList: [],
+      allStopPLEntrustList: [],
+      allPlanEntrustList: [],
+      allTrackOrdersList: [],
+      stepRateM: MSXFuturesUserStepRateModel.fromMap({}),
+      validCouponList: [],
+      bonusCongList: [],
+      positionAdlList: [],
+      profileInfoM: MSXProfileInfo.fromJson({}),
+      futuresPageTypes: MSXJCFuturesPageType.none.defaultSort,
+    );
   }
 
   void updateBalanceM(MSXFuturesBalanceModel balanceM) {
@@ -159,23 +295,111 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
       state = state.copyWith(balanceModelList: [balanceM]);
       return;
     }
-    final index =
-        state.balanceModelList.indexWhere((e) => e.coin == balanceM.coin);
+    final index = state.balanceModelList.indexWhere(
+        (e) => e.coin.toLowerCase() == balanceM.coin.toLowerCase());
+    final list = state.balanceModelList
+        .map((e) => MSXFuturesBalanceModel.fromMap(e.toMap()))
+        .toList();
     if (index != -1) {
-      state.balanceModelList[index] = balanceM;
-      List<MSXFuturesBalanceModel> list = state.balanceModelList
-          .map((e) => MSXFuturesBalanceModel.fromMap(e.toMap()))
-          .toList();
-      state = state.copyWith(balanceModelList: list);
+      list[index] = balanceM;
+    } else {
+      list.add(balanceM);
     }
+    state = state.copyWith(balanceModelList: list);
   }
 
-  void updateTicker(MSXFuturesTickertModel m) {
+  // 合约只接收当前币对的正数价格，空值和较旧时间戳不能清空或回退有效行情。
+  // 市场隔离由各自的 StateNotifier 保证，币对只规范大小写，不猜测别名。
+  bool _isValidTicker(MSXFuturesTickertModel m) =>
+      m.s.trim().isNotEmpty &&
+      (Decimal.tryParse(m.c) ?? Decimal.zero) > Decimal.zero;
+
+  double _tickerTime(MSXFuturesTickertModel m) {
+    if (!m.t.isFinite || m.t <= 0) return 0;
+    return m.t < 100000000000 ? m.t * 1000 : m.t;
+  }
+
+  bool _isOlderTicker(MSXFuturesTickertModel m, MSXFuturesTickertModel old) =>
+      _tickerTime(m) > 0 && _tickerTime(old) > 0 &&
+      _tickerTime(m) < _tickerTime(old);
+
+  // 保留原有缓存键的公开契约；先精确查找，再兼容大小写与首尾空白。
+  // 无效记录不能作为切换币对或全量快照的兜底价格。
+  MSXFuturesTickertModel? _cachedTicker(
+      Map<String, MSXFuturesTickertModel> map, String symbol) {
+    final key = symbol.trim().toLowerCase();
+    final exact = map[symbol] ?? map[key];
+    MSXFuturesTickertModel? result = exact != null && _isValidTicker(exact) &&
+        exact.s.trim().toLowerCase() == key ? exact : null;
+    for (final ticker in map.values) {
+      if (ticker.s.trim().toLowerCase() == key && _isValidTicker(ticker)) {
+        if (result == null || _isOlderTicker(result, ticker)) result = ticker;
+      }
+    }
+    return result;
+  }
+
+  bool updateTicker(MSXFuturesTickertModel m,
+      {MSXFuturesTickerSnapshot? snapshotRequest}) {
+    final symbol = state.symbolM.symbol;
+    if (!_isValidTicker(m) ||
+        m.s.trim().toLowerCase() != symbol.trim().toLowerCase()) {
+      return false;
+    }
+    if (_isValidTicker(state.tickerM) && _isOlderTicker(m, state.tickerM)) {
+      return false;
+    }
+    // 全量 WS 可能先更新持仓价格缓存，晚到的单币快照不能把该缓存回写为旧值。
+    final cached = _cachedTicker(state.allCoinTickersMap, symbol);
+    if (cached != null && _isOlderTicker(m, cached)) return false;
+    if (snapshotRequest != null &&
+        (!_acceptTickerSnapshot(m, cached, snapshotRequest) ||
+            !_acceptTickerSnapshot(m,
+                _isValidTicker(state.tickerM) ? state.tickerM : null, snapshotRequest))) {
+      return false;
+    }
+    _recordTickerUpdate(symbol, snapshotRequest);
+    m = MSXFuturesTickertModel.fromMap({...m.toMap(), 's': symbol});
     var dic = <String, MSXFuturesTickertModel>{};
     dic.addAll(state.allCoinTickersMap);
-    dic[m.s] = m;
+    dic[state.coinType == MSXKlineMarketType.rwaFutures
+        ? m.s.trim().toLowerCase() : m.s] = m;
     state = state.copyWith(allCoinTickersMap: dic);
     state = state.copyWith(tickerM: m);
+    return true;
+  }
+
+  // HTTP 列表按成交时间选最新一笔，不能假设接口排序；WS 与 HTTP 共用正数价格、
+  // 币对和时间校验。快照同时间不覆盖已接收数据，未知时间不冒充最新成交。
+  bool updateLatestTrades(List<MSXFuturesTrade> trades,
+      {bool snapshot = false, String? positionSymbol}) {
+    // 非当前持仓也需要成交快照兜底；仍按显式币对和成交时间隔离缓存。
+    final symbol = (positionSymbol ?? state.symbolM.symbol).trim().toLowerCase();
+    if (symbol.isEmpty) return false;
+    final previous = state.latestTrades[symbol];
+    MSXFuturesLatestTrade? candidate;
+    for (final trade in trades) {
+      if (trade.symbol?.trim().toLowerCase() != symbol) continue;
+      final price = trade.price?.trim() ?? '';
+      final rawTime = trade.time ?? 0;
+      if ((Decimal.tryParse(price) ?? Decimal.zero) <= Decimal.zero || rawTime <= 0) {
+        continue;
+      }
+      final time = rawTime < 100000000000 ? rawTime * 1000 : rawTime;
+      if (candidate == null || time > candidate.time) {
+        candidate = MSXFuturesLatestTrade(price, time);
+      }
+    }
+    if (candidate == null ||
+        (previous != null && (candidate.time < previous.time ||
+            (candidate.time == previous.time &&
+                (snapshot || candidate.price == previous.price))))) {
+      return false;
+    }
+    state = state.copyWith(latestTrades: {
+      ...state.latestTrades, symbol: candidate,
+    });
+    return true;
   }
 
   void updateMarkPrice(MSXFuturesPriceModel m) {
@@ -242,19 +466,48 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
     state = state.copyWith(positionAdlList: list);
   }
 
-  void updateAllCoinTickerList(List<MSXFuturesTickertModel> list) {
-    var dic = <String, MSXFuturesTickertModel>{};
-    dic.addAll(state.allCoinTickersMap);
-    for (var e in list) {
-      dic[e.s] = e;
+  void updateAllCoinTickerList(List<MSXFuturesTickertModel> list,
+      {bool snapshot = true, MSXFuturesTickerSnapshot? snapshotRequest}) {
+    // HTTP 携带请求起始版本：无时间戳且期间未更新的币对允许刷新。
+    // WS 不经过 HTTP 并发保护；服务端时间更旧的数据始终拒绝。
+    // 仅在当前单币价格缺失时提升缓存，不使用其他币对或标记价冒充成交价。
+    final map = {...state.allCoinTickersMap};
+    // 为批量合并建立临时索引，避免每条 ticker 都遍历整个缓存。
+    final indexed = <String, MSXFuturesTickertModel>{};
+    for (final ticker in map.values) {
+      if (!_isValidTicker(ticker)) continue;
+      final key = ticker.s.trim().toLowerCase();
+      final old = indexed[key];
+      if (old == null || _isOlderTicker(old, ticker)) indexed[key] = ticker;
     }
-    state = state.copyWith(allCoinTickersMap: dic);
+    for (final ticker in list) {
+      if (!_isValidTicker(ticker)) continue;
+      final key = state.coinType == MSXKlineMarketType.rwaFutures
+          ? ticker.s.trim().toLowerCase() : ticker.s;
+      final normalizedSymbol = ticker.s.trim().toLowerCase();
+      final old = indexed[normalizedSymbol];
+      if (snapshot
+          ? !_acceptTickerSnapshot(ticker, old, snapshotRequest)
+          : old != null && _isOlderTicker(ticker, old)) {
+        continue;
+      }
+      _recordTickerUpdate(ticker.s, snapshot ? snapshotRequest : null);
+      map[key] = ticker;
+      indexed[normalizedSymbol] = ticker;
+    }
+    state = state.copyWith(allCoinTickersMap: map);
+    final cached = _cachedTicker(map, state.symbolM.symbol);
+    if (!_isValidTicker(state.tickerM) && cached != null) {
+      // 缓存提升不属于新的 WS 事件，不额外推进实时版本。
+      state = state.copyWith(tickerM: MSXFuturesTickertModel.fromMap({
+        ...cached.toMap(), 's': state.symbolM.symbol,
+      }));
+    }
   }
 
   void updateAllCoinTicker(MSXFuturesTickertModel model) {
-    var dic = state.allCoinTickersMap;
-    dic[model.s] = model;
-    state = state.copyWith(allCoinTickersMap: dic);
+    // 抽屉的单条行情来自 WS，不能误按 HTTP 快照拦截缺时间戳的更新。
+    updateAllCoinTickerList([model], snapshot: false);
   }
 
   void updateAllIndexPriceList(List<MSXFuturesPriceModel> list) {
@@ -302,7 +555,10 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
 }
 
 class MSXFuturesState {
-  MSXFuturesState.init(this.coinType);
+  MSXFuturesState.init(this.coinType) {
+    // 保持 U 本位默认按币数量展示；用户可在单位设置中主动切换为张。
+    unitType = coinType.isUBased ? MSXUnitType.amount : MSXUnitType.cont;
+  }
 
   /// UI数据
   // 合约类型
@@ -354,6 +610,8 @@ class MSXFuturesState {
   /// Biz数据
   // 原生所有交易对列表
   List<MSXFuturesSymbolModel> allSymbolList = [];
+  // 交易对列表是否为本市场网络加载成功的完整配置，缓存或空列表为 false
+  bool allSymbolListComplete = false;
   // 所有交易对杠杆分层数据
   List<MSXFuturesLeverageResult> allLeverList = [];
 
@@ -363,6 +621,44 @@ class MSXFuturesState {
   MSXFuturesBalanceModel balanceM = MSXFuturesBalanceModel.fromMap({});
   // 交易对行情（最新价格）
   MSXFuturesTickertModel tickerM = MSXFuturesTickertModel.fromMap({});
+  Map<String, MSXFuturesLatestTrade> latestTrades = const {};
+
+  /// 交易页面/交互使用：当前币对最近成交优先，缺失时回退 ticker。
+  String get latestTradeOrTickerPrice =>
+      latestTradeOrTickerPriceFor(symbolM.symbol);
+
+  String latestTradeOrTickerPriceFor(String symbol) {
+    final key = symbol.trim().toLowerCase();
+    final trade = latestTrades[key];
+    // 其他持仓币对不使用可能过期的最近成交缓存，优先读取持续更新的 ticker。
+    if (key == symbolM.symbol.trim().toLowerCase() && trade != null) return trade.price;
+    final tickerPrice = tickerLastPriceFor(symbol);
+    return tickerPrice.isNotEmpty ? tickerPrice : trade?.price ?? '';
+  }
+
+  /// 可用余额估算使用：只读全市场 ticker 快照，不回退最近成交或单币行情。
+  String balanceTickerPriceFor(String symbol) {
+    final key = symbol.trim().toLowerCase();
+    final ticker = allCoinTickersMap[symbol] ?? allCoinTickersMap[key];
+    return _validTickerLastPrice(ticker, key);
+  }
+
+  /// 普通行情回退：当前币对 tickerM 优先，其他币对读全量 ticker 缓存。
+  String tickerLastPriceFor(String symbol) {
+    final key = symbol.trim().toLowerCase();
+    final current = _validTickerLastPrice(tickerM, key);
+    if (current.isNotEmpty && tickerM.s.trim().toLowerCase() == key) return current;
+    final cached = allCoinTickersMap[symbol] ?? allCoinTickersMap[key];
+    return _validTickerLastPrice(cached, key);
+  }
+
+  String _validTickerLastPrice(MSXFuturesTickertModel? ticker, String key) {
+    if (ticker == null || ticker.s.trim().toLowerCase() != key ||
+        (Decimal.tryParse(ticker.c) ?? Decimal.zero) <= Decimal.zero) {
+      return '';
+    }
+    return ticker.c;
+  }
   // 指数价格
   MSXFuturesPriceModel indexPriceM =
       MSXFuturesPriceModel.fromMap({}).copyWith(type: MSXJCCoinSelectedPrice.INDEX);
@@ -448,10 +744,12 @@ class MSXFuturesState {
     required this.activationPriceType,
     required this.isCanPlaceOrder,
     required this.allSymbolList,
+    this.allSymbolListComplete = false,
     required this.allLeverList,
     required this.symbolM,
     required this.balanceM,
     required this.tickerM,
+    this.latestTrades = const {},
     required this.indexPriceM,
     required this.markPriceM,
     required this.stepRateM,
@@ -502,10 +800,12 @@ class MSXFuturesState {
     MSXJCCoinSelectedPrice? activationPriceType,
     bool? isCanPlaceOrder,
     List<MSXFuturesSymbolModel>? allSymbolList,
+    bool? allSymbolListComplete,
     List<MSXFuturesLeverageResult>? allLeverList,
     MSXFuturesSymbolModel? symbolM,
     MSXFuturesBalanceModel? balanceM,
     MSXFuturesTickertModel? tickerM,
+    Map<String, MSXFuturesLatestTrade>? latestTrades,
     MSXFuturesPriceModel? indexPriceM,
     MSXFuturesPriceModel? markPriceM,
     MSXFuturesUserStepRateModel? stepRateM,
@@ -558,10 +858,13 @@ class MSXFuturesState {
       activationPriceType: activationPriceType ?? this.activationPriceType,
       isCanPlaceOrder: isCanPlaceOrder ?? this.isCanPlaceOrder,
       allSymbolList: allSymbolList ?? this.allSymbolList,
+      allSymbolListComplete:
+          allSymbolListComplete ?? this.allSymbolListComplete,
       allLeverList: allLeverList ?? this.allLeverList,
       symbolM: symbolM ?? this.symbolM,
       balanceM: balanceM ?? this.balanceM,
       tickerM: tickerM ?? this.tickerM,
+      latestTrades: latestTrades ?? this.latestTrades,
       indexPriceM: indexPriceM ?? this.indexPriceM,
       markPriceM: markPriceM ?? this.markPriceM,
       stepRateM: stepRateM ?? this.stepRateM,

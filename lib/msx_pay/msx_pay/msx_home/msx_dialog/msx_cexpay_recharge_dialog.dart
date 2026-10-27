@@ -48,7 +48,7 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
       child: SizedBox(
         height: (16 + 48 + 208 + 48 + 20+20 + kJCScreenUtil.sheetBottomPadding),
         child: Padding(
-          padding: EdgeInsets.only(left: 16.0, right: 16.0, bottom: 16),
+          padding: const EdgeInsets.only(left: 16.0, right: 16.0, bottom: 16),
           child: Column(
             children: [
               SizedBox(
@@ -78,7 +78,7 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
+        const SizedBox(
           height: 8,
         ),
         Row(
@@ -99,20 +99,20 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
                       context.l10n().jupay_trade_and_future,
                       MsximageAsset.assetSvgMsxWalletsWalletWithdraw)),
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_16,
             ),
             Expanded(child: Container()),
           ],
         ),
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_24,
         ),
         Text(
           context.l10n().future_digital_assets,
           style: context.cvColors().textFirst.s18W600,
         ),
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_16,
         ),
         Row(
@@ -125,7 +125,7 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
                   child: getTradeWidget(context, 'C2C', context.l10n().jupay_flexible_options_no_fees,
                       MsximageAsset.assetSvgMsxJupayC2c)),
             ),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.commonPageMarginPro,
             ),
             Expanded(
@@ -171,7 +171,7 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
                   minFontSize: 8,
                   title, style: context.cvColors().textFirst.s14W500),
             ),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.px_4,
             ),
             Padding(

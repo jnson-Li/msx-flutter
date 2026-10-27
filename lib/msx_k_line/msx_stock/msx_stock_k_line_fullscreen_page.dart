@@ -1,23 +1,14 @@
 import 'dart:io';
 
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:msx/msx_extension/msx_string_extension.dart';
-import 'package:msx/msx_k_line/msx_on_chain/msx_controller/msx_on_chain_k_line_controller.dart';
-import 'package:msx/msx_k_line/msx_on_chain/msx_widget/msx_on_chain_header_fullscreen_widget.dart';
 import 'package:msx/msx_k_line/msx_stock/msx_controller/msx_stock_k_line_controller.dart';
 import 'package:msx/msx_k_line/msx_stock/msx_widget/msx_stock_kline_header_fullscreen_widget.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_kline_settings_local_repository.dart';
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/logger.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_interval_enum.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_draw_tool_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_drawing_progress_overlay.dart';
@@ -26,13 +17,10 @@ import 'package:msx/msx_k_line/msx_widget/msx_k_line_fullscreen_chart_setting_wi
 import 'package:msx/msx_k_line/msx_widget/msx_kline_chart_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_time_interval_widget.dart';
 import 'package:msx/main.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_multi_selector_tab_widget.dart';
-import 'package:go_router/go_router.dart';
 import 'package:k_chart/flutter_k_chart.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_widgets/msx_alert.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_drawing_toolkit_overlay.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -54,7 +42,7 @@ class MSX_StockKLineFullscreenPageState
   MSXStockKLineController controller = Get.find();
 
   /// 市场类型
-  MSXKlineMarketType _marketType = MSXKlineMarketType.stock;
+  final MSXKlineMarketType _marketType = MSXKlineMarketType.stock;
 
   /// 主表选项
   static const List<MainState> _mainStates = [
@@ -120,12 +108,15 @@ class MSX_StockKLineFullscreenPageState
     final mKlineDrawParamsWatcher = ref.watch(klineDrawParamsProvider);
     final isDrawing = mKlineDrawParamsWatcher.isDrawing;
 
-    return WillPopScope(
-      onWillPop: () async {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) {
+          return;
+        }
         if (Platform.isAndroid) {
           _onClosed();
         }
-        return false;
       },
       child: Scaffold(
         body: Container(
@@ -229,8 +220,8 @@ class MSX_StockKLineFullscreenPageState
         builder: (logic) {
           return LayoutBuilder(
             builder: (context, constraints) {
-              final mKlineDataParamsWatcher =
-                  ref.watch(klineDataParamsProvider);
+              // 订阅指标参数，副图配置变化时重建全屏图表。
+              ref.watch(klineDataParamsProvider);
               int? pricePrecision = 2;
               MSXKlineInterval selectedInterval = controller.currentInterval;
 

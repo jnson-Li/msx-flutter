@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
-import 'package:path/path.dart';
 
 class EthereumBridgeJs {
   // ******************* 返回结果

@@ -159,7 +159,7 @@ class MSXJCFuturesDrawerQuotaWidgetState
                     .toList(),
               ),
             ),
-            MSXCommonDividerLine(),
+            const MSXCommonDividerLine(),
             //
             Expanded(
                 child: PageViewLifecycleWrapper(

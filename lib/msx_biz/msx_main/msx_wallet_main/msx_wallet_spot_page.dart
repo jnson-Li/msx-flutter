@@ -4,7 +4,7 @@ import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_spot_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_functions_widget.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_functions_widget_v2.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_head_widget.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -130,7 +130,7 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
             },
             child: MSXKeepAliveWrapper(
               child: mController.isWaitingLoad.value
-                  ? MSXWalletShimmerWidget(
+                  ? const MSXWalletShimmerWidget(
                       rowNum: 4,
                     )
                   : Stack(
@@ -159,7 +159,7 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
                                           }),
 
                                       ///功能区域
-                                      const MSXWalletFunctionsWidget(type: WALLET_SPOT),
+                                      const MSXWalletFunctionsWidgetV2(type: WALLET_SPOT),
 
                                       /// 小币种兑换ju, 暂时注释
                                       // const  MSXWalletSmallAssetsToJuInWidget(),
@@ -182,7 +182,7 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
                                       childCount: 1),
                                 ),
                                 // 底部让出80导航栏高度，避免滑到底部展示不全
-                                SliverToBoxAdapter(child: SizedBox(height: 80)),
+                                const SliverToBoxAdapter(child: SizedBox(height: 80)),
                               ]),
                         ),
                         MSXJCBackToTopWidget(controller: mController.controller),
@@ -226,7 +226,7 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
                   child: Text(
                     context.l10n().wallet_hide_zero_asset,
                     style: context.cvColors().textFirst.s12W400,
-                    strutStyle: StrutStyle(
+                    strutStyle: const StrutStyle(
                       forceStrutHeight: true,
                       fontWeight: MSXFontWeightXT.w400,
                       fontSize: MSXUIConstants.px_12,
@@ -301,10 +301,10 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        MSXCommonDividerLine(),
-        SizedBox(height: 14),
+        const MSXCommonDividerLine(),
+        const SizedBox(height: 14),
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: InkWell(
             onTap: () {
               showBasicDialog(
@@ -330,7 +330,7 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
             ),
           ),
         ),
-        SizedBox(height: 12),
+        const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.only(bottom: 50),
           child: Column(
@@ -436,7 +436,7 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
                     height: 60,
                     child: (safetyWalletInfo.bindStatus == 1 && safetyWalletInfo.openStatus == 1)
                         ? MSXSafetyAssetsRiveWidget(type: MSXSafetyAssetsRiveType.shieldSmall)
-                        : MSXSafetyAssetLogo(
+                        : const MSXSafetyAssetLogo(
                             isUnableImg: true,
                             imgBgHeight: 50,
                             imgBgWidth: 50,

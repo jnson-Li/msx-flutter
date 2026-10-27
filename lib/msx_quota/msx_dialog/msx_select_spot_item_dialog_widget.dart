@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:msx/msx_widgets/msx_tooltip.dart';
 
 class MSXSelectSpotItemDialogWidget extends StatelessWidget {
   const MSXSelectSpotItemDialogWidget(
@@ -21,129 +20,45 @@ class MSXSelectSpotItemDialogWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          width: onlyOneItem ? 40 : 110,
-          height: 48,
-          child: SvgPicture.asset(
-            context.assetNoDark(
-              onlyOneItem
-                  ? MsximageAsset.assetSvgMsxQuotaFavDealOne
-                  : MsximageAsset.assetSvgMsxQuotaFavDealThree,
-            ),
-            colorFilter: ColorFilter.mode(
-              context.cvColors().bgInverseSecondary,
-              BlendMode.srcATop,
-            ),
-          ),
-        ),
-        Positioned(
-          top: 0,
-          child: Container(
-            width: onlyOneItem ? 40 : 110,
-            height: 40,
-            child: onlyOneItem
-                ? _oneButton(context)
-                : _threeButton(context),
-          ),
+    return onlyOneItem ? _oneButton() : _threeButton();
+  }
+
+  /// 现货/合约长按：深色 Only Icon 气泡，仅收藏星标
+  Widget _oneButton() {
+    final bool addOptional = isAddOptional == true;
+    return MSXTooltip(
+      type: MSXTooltipType.onlyIcon,
+      position: MSXTooltipPosition.top,
+      actions: [
+        MSXTooltipAction(
+          icon: addOptional
+              ? ImagesIconAsset.assetSvgFavoriteStar
+              : ImagesIconAsset.assetSvgFavoriteFill,
+          onTap: () => onClick.call([symbol, 0, isAddOptional]),
         ),
       ],
     );
   }
 
-  Widget _oneButton(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: [
-        isAddOptional == true
-            ? _onlyOne(
-          context,
-          content: context
-              .assetNoDark(MsximageAsset.assetSvgMsxQuotaFavStar),
-          id: 0,
-          colorFilter: ColorFilter.mode(
-            context.cvColors().textInverseMain,
-            BlendMode.srcATop,
-          ),
-        )
-            : _onlyOne(
-          context,
-          content: context
-              .assetNoDark(MsximageAsset.assetSvgMsxQuotaFavStarFill),
-          id: 0,
-          colorFilter: ColorFilter.mode(
-            context.cvColors().main,
-            BlendMode.srcATop,
-          ),
+  /// 自选长按：深色 Only Icon 气泡，顺序为取消自选、置顶、编辑
+  Widget _threeButton() {
+    return MSXTooltip(
+      type: MSXTooltipType.onlyIcon,
+      position: MSXTooltipPosition.top,
+      actions: [
+        MSXTooltipAction(
+          icon: ImagesIconAsset.assetSvgFavoriteFill,
+          onTap: () => onClick.call([symbol, 2, isAddOptional]),
+        ),
+        MSXTooltipAction(
+          icon: ImagesIconAsset.assetSvgArrowLineUp,
+          onTap: () => onClick.call([symbol, 1, isAddOptional]),
+        ),
+        MSXTooltipAction(
+          icon: ImagesIconAsset.assetSvgEditSimpleLine,
+          onTap: () => onClick.call([symbol, 3, isAddOptional]),
         ),
       ],
-    );
-  }
-
-  Widget _threeButton(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: [
-        _onlyOne(
-          context,
-          content: context.assetNoDark(MsximageAsset.assetSvgMsxQuotaFavSingalTop),
-          id: 1,
-          colorFilter: ColorFilter.mode(
-            context.cvColors().textInverseMain,
-            BlendMode.srcATop,
-          ),
-        ),
-        _onlyOne(
-          context,
-          content: context.assetNoDark(MsximageAsset.assetSvgMsxQuotaFavStarFill),
-          id: 2,
-          colorFilter: ColorFilter.mode(
-            context.cvColors().main,
-            BlendMode.srcATop,
-          ),
-        ),
-        _onlyOne(
-          context,
-          content: context.assetNoDark(MsximageAsset.assetSvgMsxQuotaFavEdit),
-          id: 3,
-          colorFilter: ColorFilter.mode(
-            context.cvColors().textInverseMain,
-            BlendMode.srcATop,
-          ),
-        ),
-        //编辑自选
-      ],
-    );
-  }
-
-  Widget _onlyOne(
-    BuildContext context, {
-    required int id,
-    required String content,
-    ColorFilter? colorFilter,
-  }) {
-    return Row(
-      children: [
-        Container(
-          alignment: Alignment.center,
-          child: InkWell(
-            onTap: () {
-              onClick.call([symbol, id, isAddOptional]);
-            },
-            child: SvgPicture.asset(
-              content,
-              width: 20,
-              height: 20,
-              colorFilter: colorFilter,
-            ),
-          ),
-        ),
-      ],
-      mainAxisSize: MainAxisSize.min,
     );
   }
 }

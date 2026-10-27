@@ -1,41 +1,256 @@
 import 'package:flutter/material.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:flutter_switch/flutter_switch.dart';
 import 'package:getwidget/getwidget.dart';
+import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
+import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_widgets/msx_loading_widget.dart';
 
+/// Switch 尺寸档位，对应设计稿 Size=9 / 16 / 24
+///
+/// 以 24px 为默认测量对象：容器 40×24，圆形滑块 20×20，轨道内边距 2。
+enum MSXSwitchSize {
+  s9(MSXUIConstants.px_16, MSXUIConstants.px_9, 7.4, 0.8, 5),
+  s16(
+    MSXUIConstants.px_28,
+    MSXUIConstants.px_16,
+    MSXUIConstants.px_13,
+    MSXUIConstants.px_1_5,
+    MSXUIConstants.px_10,
+  ),
+  s24(
+    MSXUIConstants.px_40,
+    MSXUIConstants.px_24,
+    MSXUIConstants.px_20,
+    MSXUIConstants.px_2,
+    MSXUIConstants.px_14,
+  );
+
+  const MSXSwitchSize(
+    this.width,
+    this.height,
+    this.thumbSize,
+    this.padding,
+    this.loadingSize,
+  );
+
+  /// 轨道宽度
+  final double width;
+
+  /// 轨道高度
+  final double height;
+
+  /// 圆形滑块直径
+  final double thumbSize;
+
+  /// 轨道与滑块之间的内边距
+  final double padding;
+
+  /// 圆形滑块内 Loading 直径
+  final double loadingSize;
+}
+
+/// 由 value / enabled 推导出的轨道、滑块和 Loading 颜色，供组件渲染与单测共用
+class MSXSwitchVisual {
+  const MSXSwitchVisual({
+    required this.trackColor,
+    required this.thumbColor,
+    required this.loadingColor,
+  });
+
+  final Color trackColor;
+  final Color thumbColor;
+  final Color loadingColor;
+
+  /// Loading 不改变开/关底色；禁用才使用 disable token
+  static MSXSwitchVisual resolve({
+    required MSXColors colors,
+    required bool value,
+    required bool enabled,
+    Color? activeColor,
+    Color? inactiveColor,
+    Color? toggleColor,
+  }) {
+    final Color trackColor;
+    final Color thumbColor;
+    if (!enabled) {
+      trackColor = colors.switchBgDisable;
+      thumbColor = toggleColor ?? colors.switchDisable;
+    } else if (value) {
+      trackColor = activeColor ?? colors.switchBgOn;
+      thumbColor = toggleColor ?? colors.switchOn;
+    } else {
+      trackColor = inactiveColor ?? colors.switchBgOff;
+      thumbColor = toggleColor ?? colors.switchOff;
+    }
+
+    // 滑块偏亮时用深色圆弧，偏暗时用浅色圆弧，保证 Loading 在两种主题下都可见
+    final loadingColor = thumbColor.computeLuminance() > 0.5
+        ? MSXJCBaseColor.gray16
+        : MSXJCBaseColor.gray1;
+    return MSXSwitchVisual(
+      trackColor: trackColor,
+      thumbColor: thumbColor,
+      loadingColor: loadingColor,
+    );
+  }
+}
+
+/// 设计系统 Switch：即时生效的二元开关
+///
+/// 支持 Active / Inactive × Enabled / Disabled × Loading，以及 9 / 16 / 24 三种尺寸。
+/// 圆形滑块可展示 Loading、图标或图片；Loading 期间不响应点击，由业务传入真实 loading 状态。
 class MSXJCSwitch extends StatelessWidget {
-  const MSXJCSwitch(
-      {super.key,
-      required this.value,
-      this.toggleColor,
-      this.activeColor,
-      this.inactiveColor,
-      required this.onToggle,
-      this.switchWidth = 42,
-      this.switchHeight = 24,
-      this.toggleSize = 21});
+  const MSXJCSwitch({
+    super.key,
+    required this.value,
+    required this.onToggle,
+    this.enabled = true,
+    this.loading = false,
+    this.size = MSXSwitchSize.s24,
+    this.thumbIcon,
+    this.thumbImage,
+    this.toggleColor,
+    this.activeColor,
+    this.inactiveColor,
+  });
 
+  /// 是否开启
   final bool value;
-  final double switchWidth;
-  final double switchHeight;
-  final double toggleSize;
+
+  /// 切换回调；[enabled]=false 或 [loading]=true 时不触发
   final ValueChanged<bool> onToggle;
+
+  /// 是否可交互
+  final bool enabled;
+
+  /// 圆形滑块是否展示 Loading，同步期间应使用该状态而不是叠加载入层
+  final bool loading;
+
+  /// 尺寸档位，默认 24px
+  final MSXSwitchSize size;
+
+  /// 圆形滑块内的图标，通常为 [Icon] 或 [SvgPicture]
+  final Widget? thumbIcon;
+
+  /// 圆形滑块内的图片，按圆形裁剪铺满
+  final ImageProvider? thumbImage;
+
+  /// 圆形滑块颜色覆盖
   final Color? toggleColor;
+
+  /// 开启态轨道颜色覆盖
   final Color? activeColor;
+
+  /// 关闭态轨道颜色覆盖
   final Color? inactiveColor;
+
+  bool get _canTap => enabled && !loading;
 
   @override
   Widget build(BuildContext context) {
-    return FlutterSwitch(
-        width: switchWidth,
-        height: switchHeight,
-        toggleSize: toggleSize,
-        padding: 2,
-        toggleColor: toggleColor ?? context.cvColors().textFirstWhiteBlack,
-        activeColor: activeColor ?? context.cvColors().textFirst,
-        inactiveColor: inactiveColor ?? context.cvColors().buttonDisabledColor,
-        value: value,
-        onToggle: onToggle);
+    final colors = context.cvColors();
+    final visual = MSXSwitchVisual.resolve(
+      colors: colors,
+      value: value,
+      enabled: enabled,
+      activeColor: activeColor,
+      inactiveColor: inactiveColor,
+      toggleColor: toggleColor,
+    );
+
+    return Semantics(
+      toggled: value,
+      enabled: _canTap,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _canTap ? () => onToggle(!value) : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: size.width,
+          height: size.height,
+          padding: EdgeInsets.all(size.padding),
+          decoration: BoxDecoration(
+            color: visual.trackColor,
+            borderRadius: BorderRadius.circular(MSXUIConstants.radius999),
+          ),
+          // 圆形滑块在轨道内左右滑动，开启靠右、关闭靠左
+          child: AnimatedAlign(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+            child: _SwitchThumb(
+              size: size,
+              color: visual.thumbColor,
+              loadingColor: visual.loadingColor,
+              loading: loading,
+              icon: thumbIcon,
+              image: thumbImage,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 圆形滑块：纯色底 + 可选 Loading / 图标 / 图片
+class _SwitchThumb extends StatelessWidget {
+  const _SwitchThumb({
+    required this.size,
+    required this.color,
+    required this.loadingColor,
+    required this.loading,
+    this.icon,
+    this.image,
+  });
+
+  final MSXSwitchSize size;
+  final Color color;
+  final Color loadingColor;
+  final bool loading;
+  final Widget? icon;
+  final ImageProvider? image;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size.thumbSize,
+      height: size.thumbSize,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+      ),
+      clipBehavior: Clip.antiAlias,
+      alignment: Alignment.center,
+      child: _content(),
+    );
+  }
+
+  /// Loading 优先于图标和图片，避免同步期间仍展示旧内容
+  Widget? _content() {
+    if (loading) {
+      return MSXJCLoadingWidget(
+        type: MSXJCLoadingType.circleArc,
+        size: size.loadingSize,
+        color: loadingColor,
+      );
+    }
+    if (icon != null) {
+      return Padding(
+        padding: EdgeInsets.all(size.thumbSize * 0.15),
+        child: FittedBox(fit: BoxFit.contain, child: icon),
+      );
+    }
+    if (image != null) {
+      return Image(
+        image: image!,
+        width: size.thumbSize,
+        height: size.thumbSize,
+        fit: BoxFit.cover,
+      );
+    }
+    return null;
   }
 }
 
@@ -84,7 +299,8 @@ class MSX_JCToggleState extends State<MSXJCToggle> {
         canTap: widget.canTap,
         controller: widget.controller,
         duration: const Duration(milliseconds: 200),
-        enabledTrackColor: widget.enabledTrackColor ?? context.cvColors().textFirst,
+        enabledTrackColor:
+            widget.enabledTrackColor ?? context.cvColors().textFirst,
         enabledThumbColor: context.cvColors().textFirstWhiteBlack,
         disabledTrackColor: context.cvColors().buttonDisabledColor,
         disabledThumbColor: context.cvColors().textFirstWhiteBlack,
@@ -179,7 +395,8 @@ class MSXGFToggle extends StatefulWidget {
   MSX_GFToggleState createState() => MSX_GFToggleState();
 }
 
-class MSX_GFToggleState extends State<MSXGFToggle> with TickerProviderStateMixin {
+class MSX_GFToggleState extends State<MSXGFToggle>
+    with TickerProviderStateMixin {
   AnimationController? animationController;
   Animation<double>? animation;
   late AnimationController controller;
@@ -271,7 +488,8 @@ class MSX_GFToggleState extends State<MSXGFToggle> with TickerProviderStateMixin
             child: InkWell(
               borderRadius: widget.type == GFToggleType.square
                   ? const BorderRadius.all(Radius.circular(0))
-                  : widget.borderRadius ?? const BorderRadius.all(Radius.circular(20)),
+                  : widget.borderRadius ??
+                      const BorderRadius.all(Radius.circular(20)),
               onTap: onStatusChange,
               child: Container(
                 width: widget.type == GFToggleType.ios ? 44 : 46,
@@ -282,32 +500,39 @@ class MSX_GFToggleState extends State<MSXGFToggle> with TickerProviderStateMixin
                         : widget.disabledTrackColor ?? Colors.grey,
                     borderRadius: widget.type == GFToggleType.square
                         ? const BorderRadius.all(Radius.circular(0))
-                        : widget.borderRadius ?? const BorderRadius.all(Radius.circular(20))),
+                        : widget.borderRadius ??
+                            const BorderRadius.all(Radius.circular(20))),
                 child: Padding(
                   padding: widget.type == GFToggleType.ios
                       ? const EdgeInsets.only(left: 3.5, right: 3.5, top: 5.4)
                       : const EdgeInsets.only(left: 7, right: 7, top: 3),
                   child: isOn
                       ? Text(
-                          (widget.enabledText != null && widget.enabledText!.length > 4
+                          (widget.enabledText != null &&
+                                      widget.enabledText!.length > 4
                                   ? widget.enabledText?.substring(0, 4)
                                   : widget.enabledText) ??
                               (widget.type == GFToggleType.custom ? 'ON' : ''),
                           style: widget.enabledTextStyle ??
                               (widget.type == GFToggleType.ios
-                                  ? const TextStyle(color: Colors.white, fontSize: 12)
-                                  : const TextStyle(color: Colors.white, fontSize: 8)),
+                                  ? const TextStyle(
+                                      color: Colors.white, fontSize: 12)
+                                  : const TextStyle(
+                                      color: Colors.white, fontSize: 8)),
                         )
                       : Text(
-                          (widget.disabledText != null && widget.disabledText!.length > 4
+                          (widget.disabledText != null &&
+                                      widget.disabledText!.length > 4
                                   ? widget.disabledText?.substring(0, 4)
                                   : widget.disabledText) ??
                               (widget.type == GFToggleType.custom ? 'OFF' : ''),
                           textAlign: TextAlign.end,
                           style: widget.disabledTextStyle ??
                               (widget.type == GFToggleType.ios
-                                  ? const TextStyle(color: Colors.white, fontSize: 12)
-                                  : const TextStyle(color: Colors.white, fontSize: 8)),
+                                  ? const TextStyle(
+                                      color: Colors.white, fontSize: 12)
+                                  : const TextStyle(
+                                      color: Colors.white, fontSize: 8)),
                         ),
                 ),
               ),

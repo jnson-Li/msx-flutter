@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:msx/msx_web3_wallet/msx_dialog/msx_dialog_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_common_dialog_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_setups_wallet_widget.dart';
@@ -12,7 +11,6 @@ import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_my_wallet_address_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_wallet/wallet_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
 
 class MSXWeb3MyWalletAddressPage extends StatefulWidget {
   const MSXWeb3MyWalletAddressPage({super.key, required this.walletData});
@@ -46,7 +44,7 @@ class MSX_Web3MyWalletAddressPageState extends MSXWalletBaseState<MSXWeb3MyWalle
     var chain = controller.chainList[index];
     return Container(
       margin: EdgeInsets.only(top: index == 0 ? 16 : 0),
-      padding: EdgeInsets.only(left: 20, right: 20, top: 12, bottom: 12),
+      padding: const EdgeInsets.only(left: 20, right: 20, top: 12, bottom: 12),
       child: Row(
         children: [
           Image.asset(

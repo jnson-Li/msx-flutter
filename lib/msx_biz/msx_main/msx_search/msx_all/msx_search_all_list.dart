@@ -1,4 +1,3 @@
-import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_all/msx_search_all_header.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_all/msx_search_all_section.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -34,7 +33,7 @@ class MSX_JuSearchAllListState extends State<MSXSearchAllList> with AutomaticKee
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
                 Container(
                   height: 48,
                   padding: const EdgeInsets.only(top: 16, left: 16, right: 16, bottom: 8),

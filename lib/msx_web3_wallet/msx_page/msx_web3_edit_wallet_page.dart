@@ -1,9 +1,7 @@
-import 'package:msx/msx_web3_wallet/msx_api/msx_web3_wallet_repository.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_dao/msx_user_dao_extension.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_dao/msx_wallet_dao_extension.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_security_center/msx_security_center_input_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_private_key_dialog_widget.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -17,10 +15,7 @@ import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_common_dialog_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_custom_input_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_edit_one_button_widget.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_input_dialog.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_one_img_roww_btn_widget.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_row_two_button_widget.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_single_input_widget.dart';
 
 class MSXWeb3EditWalletPage extends StatefulWidget {
   const MSXWeb3EditWalletPage({super.key, required this.walletEntity});
@@ -79,7 +74,7 @@ class MSX_Web3EditWalletPageState
                               .font16()
                               .copyWith(fontWeight: MSXFontWeightXT.medium),
                         ),
-                        WidgetSpan(child: SizedBox(width: 16)),
+                        const WidgetSpan(child: SizedBox(width: 16)),
                         WidgetSpan(
                           child: SvgPicture.asset(
                             width: 20,
@@ -163,7 +158,7 @@ class MSX_Web3EditWalletPageState
           if (mn.isNotEmpty) {
             MSXCommonDialogWidget.show(
                     context: context,
-                    child: MSXPrivateKeyDialogWidget(
+                    child: const MSXPrivateKeyDialogWidget(
                         type: MSXPrivateKeyDialogWidgetType.showMnemonic))
                 .then((value) {
               if (value == true) {

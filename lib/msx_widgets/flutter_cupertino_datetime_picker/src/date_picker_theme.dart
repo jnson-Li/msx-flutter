@@ -20,6 +20,14 @@ const double DATETIME_PICKER_ITEM_HEIGHT = 36.0;
 const TextStyle DATETIME_PICKER_ITEM_TEXT_STYLE =
     const TextStyle(color: Color(0xFF000046), fontSize: 16.0);
 
+typedef DateTimePickerFooterBuilder = Widget Function(
+  BuildContext context,
+  VoidCallback onCancel,
+  VoidCallback onConfirm,
+);
+
+typedef DateTimePickerItemTextStyleBuilder = TextStyle Function(int distance);
+
 class DateTimePickerTheme with Diagnosticable {
   final cancelDefault = const Text('OK');
 
@@ -50,6 +58,13 @@ class DateTimePickerTheme with Diagnosticable {
     this.itemHeight = DATETIME_PICKER_ITEM_HEIGHT,
     this.itemTextStyle = DATETIME_PICKER_ITEM_TEXT_STYLE,
     this.isUtcStyle = false,
+    this.footerBuilder,
+    this.footerHeight = 0,
+    this.topRadius = 0,
+    this.columnPadding,
+    this.pickerPadding = EdgeInsets.zero,
+    this.itemTextStyleForDistance,
+    this.unifiedSelectionOverlay = false,
   });
 
   static const DateTimePickerTheme Default = const DateTimePickerTheme();
@@ -91,4 +106,25 @@ class DateTimePickerTheme with Diagnosticable {
   final TextStyle itemTextStyle;
 
   final bool isUtcStyle;
+
+  /// 底部操作区；为空时不渲染，保持旧标题栏 Cancel / Confirm。
+  final DateTimePickerFooterBuilder? footerBuilder;
+
+  /// 底部操作区高度，弹出层用它计算总高度。
+  final double footerHeight;
+
+  /// 顶部圆角；0 表示直角，避免影响 JuCard 内嵌滚轮。
+  final double topRadius;
+
+  /// 单列内边距；为空时沿用旧的 8。
+  final EdgeInsetsGeometry? columnPadding;
+
+  /// 滚轮区域额外内边距，计入弹出层总高度。
+  final EdgeInsets pickerPadding;
+
+  /// 按与选中项的距离设置字号/颜色；为空时全部使用 [itemTextStyle]。
+  final DateTimePickerItemTextStyleBuilder? itemTextStyleForDistance;
+
+  /// 为 true 时各列不再画选中框，由外层画一条贯通的选中线。
+  final bool unifiedSelectionOverlay;
 }

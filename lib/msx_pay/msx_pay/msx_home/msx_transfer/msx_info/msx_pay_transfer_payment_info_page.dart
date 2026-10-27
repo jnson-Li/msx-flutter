@@ -82,11 +82,11 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
         },
       ),
       body: _isLoading
-          ? MSX_TransactionDetailShimmer()
+          ? const MSX_TransactionDetailShimmer()
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
+                const SizedBox(
                   height: 40,
                 ),
                 Container(
@@ -100,7 +100,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                     maxFontSize: 44,
                   ),
                   width: double.infinity,
-                  padding: EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
+                  padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
                   alignment: Alignment.center,
                 ),
                 // SizedBox(
@@ -129,9 +129,9 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                 //         ),
                 //       ]),
                 // ),
-                SizedBox(height: MSXUIConstants.px_52),
+                const SizedBox(height: MSXUIConstants.px_52),
                 Padding(
-                  padding: EdgeInsets.only(left: MSXUIConstants.px_20, right: MSXUIConstants.px_20),
+                  padding: const EdgeInsets.only(left: MSXUIConstants.px_20, right: MSXUIConstants.px_20),
                   child: Column(
                     children: [
                       Row(
@@ -148,7 +148,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           SizedBox(
                             width: rightItemWidth,
                             child: Text(
@@ -162,7 +162,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                           ),
                         ],
                       ),
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start, // 支持多行文本顶部对齐
@@ -177,7 +177,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           SizedBox(
                             width: rightItemWidth - 26,
                             child: Text(
@@ -189,7 +189,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 5),
+                          const SizedBox(width: 5),
                           InkWell(
                               onTap: () {
                                 Clipboard.setData(ClipboardData(text: _transaction?.txId ?? ''));
@@ -206,7 +206,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                                   )))
                         ],
                       ),
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start, // 支持多行文本顶部对齐
@@ -221,7 +221,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 10), // 中间留点间距
+                          const SizedBox(width: 10), // 中间留点间距
                           SizedBox(
                             width: rightItemWidth,
                             child: Text(
@@ -235,7 +235,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                           ),
                         ],
                       ),
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start, // 支持多行文本顶部对齐
@@ -250,7 +250,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           SizedBox(
                             width: rightItemWidth,
                             child: Text(
@@ -339,7 +339,7 @@ class MSXItemRowText extends StatelessWidget {
               softWrap: true,
             ),
           ),
-          SizedBox(width: 10), // 中间留点间距
+          const SizedBox(width: 10), // 中间留点间距
           SizedBox(
             width: itemWidth,
             child: Text(
@@ -393,7 +393,7 @@ class MSX_TransactionDetailShimmer extends StatelessWidget {
         const SizedBox(height: 12),
         shimmerBox(height: 20, width: 120),
         const SizedBox(height: 32),
-        Divider(),
+        const Divider(),
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: padding),

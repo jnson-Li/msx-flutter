@@ -525,7 +525,14 @@ class MSXTradeDeductionFeeModel{
 
   MSXTradeDeductionFeeModel.fromJson(Map<String, dynamic> json) {
     deductEnable = json['deductEnable'];
-    discountRate = json['discountRate'];
+    // 接口可能返回数字或字符串，统一转成字符串供折扣标签解析
+    discountRate = json['discountRate']?.toString();
+  }
+
+  /// 接口返回的是费率小数（如 0.1），UI 展示为百分数（如 10）。
+  double? get discountPercent {
+    final value = double.tryParse(discountRate ?? '');
+    if (value == null || value <= 0) return null;
+    return value <= 1 ? value * 100 : value;
   }
 }
-

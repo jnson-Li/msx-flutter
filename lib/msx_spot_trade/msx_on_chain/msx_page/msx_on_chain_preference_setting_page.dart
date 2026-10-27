@@ -121,8 +121,8 @@ class MSXOnChainPreferenceSettingPageState
               ],
             ),
           ),
-          MSXCommonDividerLine(),
-          SizedBox(height: 10),
+          const MSXCommonDividerLine(),
+          const SizedBox(height: 10),
           InkWell(
             onTap: () {
               showSpotOrderLayoutBottomSheet(

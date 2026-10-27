@@ -1,10 +1,14 @@
 import 'package:msx/msx_apis/web_socket/futures_web_socket_manager.dart';
+import 'package:msx/msx_apis/web_socket/web_socket_manager_v2.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 
 abstract class MSXFuturesHomeListener {
+  void didReceiveRwaMarketState(Map<String, dynamic> data, String? symbol) {}
+  /// 已订阅页面连接恢复后补 HTTP 快照。
+  void didRestoreFuturesConnection() {}
   /// 成交记录
   void didReceiveFuturesTradeData(MSXFuturesTrade data, String symbol) {}
 
@@ -25,6 +29,13 @@ abstract class MSXFuturesHomeListener {
 }
 
 class MSXFuturesHomeWSRepository with FuturesListener {
+  @override
+  void didReceiveFuturesRwaMarketStateData(
+      FuturesWsManager manager, Map<String, dynamic> data, String? symbol) {
+    if (type == MSXKlineMarketType.rwaFutures) {
+      delegate?.didReceiveRwaMarketState(data, symbol);
+    }
+  }
   MSXFuturesHomeWSRepository({required this.type, required this.delegate}) {
     addListener();
   }
@@ -34,6 +45,13 @@ class MSXFuturesHomeWSRepository with FuturesListener {
 
   String? _lastFollowSymbol; // 上次订阅的交易对
   List<String>? _lastFollowPositionList; //上次订阅的仓位所有交易对;
+
+  @override
+  void connectionDidChanged(WebSocketManagerV2 manager, bool isConnected) {
+    if (isConnected && _lastFollowSymbol != null) {
+      delegate?.didRestoreFuturesConnection();
+    }
+  }
 
   /// 添加websocket监听者
   void addListener() {
@@ -97,18 +115,21 @@ class MSXFuturesHomeWSRepository with FuturesListener {
 
   /// 开启所有持仓的订阅
   void startAllPositionFollow({required List<String> symbolList}) {
-    var list = symbolList.toSet().toList();
-    if (list.isEmpty) {
-      return;
-    }
-    if (_lastFollowPositionList?.toSet().containsAll(list.toSet()) == true) {
+    // 持仓集合必须完全相等才复用订阅；平仓后移除旧币对，空仓也要释放订阅。
+    // 与当前盘口共用的 ticker/mark_price 在取消持仓订阅时继续保留。
+    final list = symbolList.map((s) => s.trim().toLowerCase())
+        .where((s) => s.isNotEmpty).toSet().toList();
+    if (_lastFollowPositionList?.length == list.length &&
+        _lastFollowPositionList!.toSet().containsAll(list)) {
       return;
     }
     // 取消上一次订阅
     if (_lastFollowPositionList != null) {
       stopAllPositionFollow(list: _lastFollowPositionList!);
     }
-    type.wsManager().addChannel(FuturesTopic(FuturesEvent.tickers));
+    if (list.isEmpty) return;
+    type.wsManager().addChannel(FuturesTopic(FuturesEvent.tickers,
+        args: type == MSXKlineMarketType.rwaFutures ? ['rwa'] : null));
 
     final tikcerParam = {
       'method': "subscribe",
@@ -118,8 +139,9 @@ class MSXFuturesHomeWSRepository with FuturesListener {
       'method': "subscribe",
       'params': list.map((e) => "mark_price@$e").toList(),
     };
-    type.wsManager().addChannelParam(tikcerParam, "positions_ticker");
-    type.wsManager().addChannelParam(markPriceParam, "positions_mark_price");
+    // RWA 与普通 U 本位共用公开连接，持仓频道缓存必须按市场区分。
+    type.wsManager().addChannelParam(tikcerParam, "${type.name}:positions_ticker");
+    type.wsManager().addChannelParam(markPriceParam, "${type.name}:positions_mark_price");
 
     _lastFollowPositionList = list;
   }
@@ -130,17 +152,20 @@ class MSXFuturesHomeWSRepository with FuturesListener {
     if (list.isEmpty) {
       return;
     }
-    type.wsManager().removeChannel(FuturesTopic(FuturesEvent.tickers));
+    type.wsManager().removeChannel(FuturesTopic(FuturesEvent.tickers,
+        args: type == MSXKlineMarketType.rwaFutures ? ['rwa'] : null));
     final tikcerParam = {
       'method': "unsubscribe",
-      'params': list.map((e) => "ticker@$e").toList(),
+      'params': list.where((e) => e != _lastFollowSymbol)
+          .map((e) => "ticker@$e").toList(),
     };
     final markPriceParam = {
       'method': "unsubscribe",
-      'params': list.map((e) => "mark_price@$e").toList(),
+      'params': list.where((e) => e != _lastFollowSymbol)
+          .map((e) => "mark_price@$e").toList(),
     };
-    type.wsManager().removeChannelParam(tikcerParam, "positions_ticker");
-    type.wsManager().removeChannelParam(markPriceParam, "positions_mark_price");
+    type.wsManager().removeChannelParam(tikcerParam, "${type.name}:positions_ticker");
+    type.wsManager().removeChannelParam(markPriceParam, "${type.name}:positions_mark_price");
     _lastFollowPositionList = null;
   }
 
@@ -161,9 +186,22 @@ class MSXFuturesHomeWSRepository with FuturesListener {
   /// 所有 ticker
   @override
   void didReceiveFuturesTickersData(FuturesWsManager manager, List<MSXFuturesTicker> list) {
+    if (type == MSXKlineMarketType.rwaFutures) return;
     //logger.i("all-didReceiveFuturesTickersData count-${list.length} ${list.firstOrNull?.symbol}");
     final newList = list.map((e) => MSXFuturesTickertModel.fromTicker(e)).toList();
     delegate?.didReceiveFuturesTickersData(newList);
+  }
+
+  // RWA 全量行情只接收明确的 rwa 范围，避免普通合约全量数据进入 RWA 缓存。
+  @override
+  void didReceiveScopedFuturesTickersData(
+      FuturesWsManager manager, List<MSXFuturesTicker> list, String scope) {
+    if (type != MSXKlineMarketType.rwaFutures ||
+        !const {'rwa', '1'}.contains(scope)) {
+      return;
+    }
+    delegate?.didReceiveFuturesTickersData(
+        list.map(MSXFuturesTickertModel.fromTicker).toList());
   }
 
   /// 指数价格

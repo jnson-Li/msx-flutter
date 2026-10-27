@@ -152,8 +152,8 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
       List<MSXFuturesBalanceModel> value = await _apiServer.allBanlanceList();
       _stateNotifier.updateBalanceModelList(value);
     }
-    final realBalance = MSXFuturesDataCenter.getRealAvailableBalance(
-        coinType: _coinType, symbolM: _symbolM, scale: 15);
+    final realBalance = MSXFuturesDataCenter.getRealAvailableBalanceValue(
+        coinType: _coinType, symbolM: _symbolM).toString();
     _balance = realBalance;
     setState(() {
       _maxAdd = _balance;
@@ -304,18 +304,22 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
     ref.watch(
         futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
 
+    // 展示保留未知占位符；滑杆和百分比计算使用保守的零额度，避免解析占位符。
+    var maxKnown = true;
     if (_adjustMargin == MSXJCAdjustMargin.addMargin) {
-      final realBalance = MSXFuturesDataCenter.getRealAvailableBalance(
-          coinType: _coinType, symbolM: _symbolM, scale: 15);
-      _balance = realBalance;
+      final realBalance = MSXFuturesDataCenter.tryGetRealAvailableBalanceValue(
+          coinType: _coinType, symbolM: _symbolM);
+      maxKnown = realBalance != null;
+      _balance = (realBalance ?? Decimal.zero).toString();
       _maxAdd = _balance;
     } else {
       _getMaxSub();
     }
     // logger.d('_maxAddOrSubWidget $_maxAdd  $_maxSub');
     final addOrSub = _adjustMargin == MSXJCAdjustMargin.addMargin ? _maxAdd : _maxSub;
-    final addOrSubFormat =
-        addOrSub.decimal.formatString(digits: _symbolM.coinPrecision, mode: MSXRoundingMode.floor);
+    final addOrSubFormat = maxKnown
+        ? addOrSub.decimal.formatString(digits: _symbolM.coinPrecision, mode: MSXRoundingMode.floor)
+        : '--';
     final addOrSubText = "$addOrSubFormat ${_symbolM.buySymble}";
 
     final maxTitle = _adjustMargin == MSXJCAdjustMargin.addMargin
@@ -583,15 +587,15 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
       child: Container(
         margin: const EdgeInsets.only(top: 32),
         width: buttonWidth,
-        height: 40,
+        height: 48,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: context.cvColors().main,
-          borderRadius: BorderRadius.circular(8),
+          color: context.cvColors().bgInversePrimary,
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Text(
           context.l10n().confirm,
-          style: context.cvColors().black.s16W500,
+          style: context.cvColors().textInverseMain.s16W500,
         ),
       ),
     );

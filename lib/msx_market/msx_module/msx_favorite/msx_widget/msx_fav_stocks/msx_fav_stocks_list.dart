@@ -138,7 +138,7 @@ class MSX_FavStocksListState extends State<MSXFavStocksList>
       shrinkWrap: true,
       itemCount: controller.listData.length,
       padding: EdgeInsets.zero,
-      physics: NeverScrollableScrollPhysics(),
+      physics: const NeverScrollableScrollPhysics(),
       itemBuilder: (context, index) {
         if (widget.sceneType == MSXSceneType.drawer) {
           return _item(index);
@@ -147,17 +147,6 @@ class MSX_FavStocksListState extends State<MSXFavStocksList>
         }
       },
     );
-  }
-
-  /// 侧边栏收藏列表item
-  Widget _drawerItem(int index) {
-    return Text('侧边栏'); /// todo 需要重写侧边栏自选内容
-    /*return MSXOnChainDrawerSymbolWidget(
-      data: logic.listData[index],
-      clickSymbolCallback: (value) {
-        widget.clickSymbolCallback?.call(value);
-      },
-    );*/
   }
 
   /// 收藏列表item

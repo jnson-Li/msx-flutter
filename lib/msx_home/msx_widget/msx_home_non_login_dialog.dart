@@ -36,7 +36,7 @@ class MSXNonLoginDialogState extends State<MSXNonLoginDialog> {
               width: MSXUIConstants.px_16,
               height: MSXUIConstants.px_16,
             ),
-            SizedBox(width: MSXUIConstants.px_4,),
+            const SizedBox(width: MSXUIConstants.px_4,),
             Expanded(child:
                 _getHighlightText(context.l10n().home_non_login_content,'8800 USDT')
             ),

@@ -141,7 +141,7 @@ class MSXWeb3SecurityPageController extends MSXBaseController {
                   context.push(MSXWeb3WalletsRouters.web3WalletResetPsw);
                 },
                 child: Container(
-                  padding: EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(20),
                   alignment: Alignment.center,
                   child: Text(
                     context.l10n().reset_psw,
@@ -158,7 +158,7 @@ class MSXWeb3SecurityPageController extends MSXBaseController {
                   Navigator.pop(context);
                 },
                 child: Container(
-                  padding: EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(20),
                   alignment: Alignment.center,
                   child: Text(
                     context.l10n().cancel,
@@ -235,7 +235,7 @@ class MSX_Web3SecurityPageState
       height: 64,
       child: Row(
         children: [
-          SizedBox(width: MSXUIConstants.px_20),
+          const SizedBox(width: MSXUIConstants.px_20),
           Text(
             title,
             style: context.font14().copyWith(fontWeight: FontWeight.w500),

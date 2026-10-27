@@ -3,16 +3,12 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:flutter/foundation.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_home_community_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_community_model.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 
 class MSXHomeCommunityCard extends StatefulWidget {
   const MSXHomeCommunityCard({
@@ -505,7 +501,7 @@ class MSX_DiscoverListShimmerWidget extends StatelessWidget {
                     width: 32,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      child: MSXJCNetWorkImage(
+                      child: const MSXJCNetWorkImage(
                         '',
                         fit: BoxFit.cover,
                       ),

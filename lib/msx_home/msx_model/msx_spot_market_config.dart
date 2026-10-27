@@ -1,6 +1,7 @@
 import 'package:dartx/dartx.dart';
 
 import 'package:msx/msx_futures/msx_enums.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_company_name.dart';
 
 /// 交易对状态
 enum MSXSpotMarketState {
@@ -98,9 +99,9 @@ enum MSXStockMarketType {
   const MSXStockMarketType(this.value);
 
   static MSXStockMarketType? fromStrng(dynamic value) =>
-      MSXStockMarketType.values.firstOrNullWhere((element) => element.value == value);
+      MSXStockMarketType.values
+          .firstOrNullWhere((element) => element.value == value);
 }
-
 
 class MSXSpotMarketConfigVersion {
   /// 现货市场配置
@@ -202,6 +203,19 @@ class MSXSpotMarketConfig {
   String? type;
 
   String? displayName;
+
+  /// RWA 公司中文名。行情副标题在中文、繁体下使用。
+  String? companyNameZh;
+
+  /// RWA 公司英文名。行情副标题在其他语言下使用。
+  String? companyNameEn;
+
+  /// RWA 公司全称 `company_name`。抽屉搜索匹配，不用于副标题。
+  String? companyName;
+
+  /// RWA 当前语言公司名 `lang_company_name`。抽屉搜索匹配，不用于副标题。
+  String? langCompanyName;
+
   String? get displayNameFirst {
     final name = displayName?.split('/').first;
     return name;
@@ -262,7 +276,7 @@ class MSXSpotMarketConfig {
       this.plates,
       this.filters,
       this.type,
-        this.market,
+      this.market,
       this.displayName,
       this.isListing,
       this.listingAllowCancel,
@@ -319,8 +333,7 @@ class MSXSpotMarketConfig {
     final tifs = json['timeInForces'];
     if (tifs is List) {
       timeInForces = tifs
-          .mapNotNull(
-              (element) => MSXSpotMarketTimeInForce.fromStrng(element))
+          .mapNotNull((element) => MSXSpotMarketTimeInForce.fromStrng(element))
           .toList();
     }
     displayWeight = json['displayWeight'];
@@ -336,6 +349,11 @@ class MSXSpotMarketConfig {
     }
     type = json['type'];
     displayName = json['displayName'];
+    final companyNames = MSXRwaCompanyNames.fromSymbolJson(json);
+    companyNameZh = companyNames.zh;
+    companyNameEn = companyNames.en;
+    companyName = companyNames.name;
+    langCompanyName = companyNames.langName;
     isListing = json['isListing'];
     listingAllowCancel = json['listingAllowCancel'];
     listingStartTime = json['listingStartTime'];
@@ -370,6 +388,10 @@ class MSXSpotMarketConfig {
       'type': type,
       'market': market,
       'displayName': displayName,
+      'company_name_zh': companyNameZh,
+      'company_name_en': companyNameEn,
+      'company_name': companyName,
+      'lang_company_name': langCompanyName,
     };
   }
 }
@@ -396,7 +418,61 @@ class MSXFilter {
   }
 }
 
+/// 从数量步进推算可输入的小数位数。quantityPrecision 为 0 时作为兜底。
+int msxDecimalDigitsFromTickSize(num? tickSize) {
+  if (tickSize == null || tickSize <= 0) {
+    return 0;
+  }
+  var text = tickSize.toString().toLowerCase();
+  if (text.contains('e')) {
+    final parts = text.split('e');
+    final exponent = int.tryParse(parts[1]) ?? 0;
+    if (exponent < 0) {
+      return _fractionLength(parts[0]) - exponent;
+    }
+    return _fractionLength(parts[0]);
+  }
+  return _fractionLength(text);
+}
+
+int _fractionLength(String text) {
+  final dot = text.indexOf('.');
+  if (dot < 0) {
+    return 0;
+  }
+  return text.substring(dot + 1).replaceFirst(RegExp(r'0+$'), '').length;
+}
+
 extension MSXSpotMarketConfigExc on MSXSpotMarketConfig {
+  /// 成交额小数位：交易价格精度 + 交易数量精度。
+  /// 只缺一边时缺的那边按 0 计入；两边都未下发时用 [fallback]，避免把输入收成整数。
+  int turnoverDecimalDigits({int fallback = 16}) {
+    final price = pricePrecision;
+    final quantity = quantityPrecision;
+    if (price == null && quantity == null) {
+      return fallback;
+    }
+    return (price ?? 0) + (quantity ?? 0);
+  }
+
+  /// 限价/数量输入框使用的小数位。
+  /// quantityPrecision 为 null 或 0 时常表示未配置，不能按“只允许整数”限制输入。
+  int quantityInputDecimalDigits({double? tickerSize, int fallback = 16}) {
+    final configured = quantityPrecision;
+    if (configured != null && configured > 0) {
+      return configured;
+    }
+    final tickDigits = msxDecimalDigitsFromTickSize(tickerSize);
+    if (tickDigits > 0) {
+      return tickDigits;
+    }
+    final base = baseCurrencyPrecision;
+    if (base != null && base > 0) {
+      return base;
+    }
+    return fallback;
+  }
+
   /// 是否展示 (只要类型不是none和DIRECT，就ok)
   bool isDisplay() {
     return displayLevel != MSXSpotMarketDisplayLevel.none &&

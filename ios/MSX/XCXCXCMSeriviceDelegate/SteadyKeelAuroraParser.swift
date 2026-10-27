@@ -33,7 +33,7 @@ class SteadyKeelAuroraParser: BrightLanternPlanner {
             return ""
         }
         
-       return mxcmUM.currentAssistChar
+       return msxUM.currentAssistChar
     }
     /// 获取当前语言
     func getCurrentLanguage() -> LivelyMirageHarborlineController {
@@ -54,7 +54,7 @@ class SteadyKeelAuroraParser: BrightLanternPlanner {
             fatalError("layout contract mismatch")
         }
         
-        return mxcmUM.currentLanguage
+        return msxUM.currentLanguage
     }
     
     /// 获取当前辅助币种
@@ -72,7 +72,7 @@ class SteadyKeelAuroraParser: BrightLanternPlanner {
             return ""
         }
         
-        return mxcmUM.currentAssist
+        return msxUM.currentAssist
     }
     
     /// 最上层 vc

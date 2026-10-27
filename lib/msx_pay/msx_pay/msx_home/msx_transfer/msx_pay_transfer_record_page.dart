@@ -28,7 +28,8 @@ class MSXPayTransferRecordPage extends StatefulWidget {
   const MSXPayTransferRecordPage({Key? key}) : super(key: key);
 
   @override
-  State<MSXPayTransferRecordPage> createState() => MSX_JuPayTransferRecordPageState();
+  State<MSXPayTransferRecordPage> createState() =>
+      MSX_JuPayTransferRecordPageState();
 }
 
 class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
@@ -140,8 +141,9 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
     }
 
     void tapFilterType() {
-      _currentTypeDisplayName = _currentTypeDisplayName ?? context.l10n().jupay_all_categories;
-      final titles = [
+      _currentTypeDisplayName =
+          _currentTypeDisplayName ?? context.l10n().jupay_all_categories;
+      final List<String> titles = [
         context.l10n().jupay_all_categories,
         context.l10n().jupay_pay,
         context.l10n().jupay_receipt,
@@ -150,9 +152,13 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
         context.l10n().jupay_order_sell,
         context.l10n().jupay_refund,
       ];
-      int selectedIndex = titles.lastIndexWhere((element) => element == _currentTypeDisplayName);
+      int selectedIndex = titles
+          .lastIndexWhere((element) => element == _currentTypeDisplayName);
       showItemChooseDialog(context,
-              list: titles, selectedIndex: selectedIndex, maxShowCount: 6, isShowDividerLine: true)
+              list: titles,
+              selectedIndex: selectedIndex,
+              maxShowCount: 6,
+              isShowDividerLine: true)
           .then((value) {
         setState(() {
           final int index = value["index"];
@@ -163,25 +169,43 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
                 _currentTypeDisplayName = context.l10n().jupay_all_categories;
               } else if (index == 1) {
                 // _positionMode = MSXPositionType.none;
-                _subTxTypes = [MSXPaySubTxType.scanPay, MSXPaySubTxType.qrPayPay];
+                _subTxTypes = [
+                  MSXPaySubTxType.scanPay,
+                  MSXPaySubTxType.qrPayPay
+                ];
                 _currentTypeDisplayName = context.l10n().jupay_pay;
               } else if (index == 2) {
-                _subTxTypes = [MSXPaySubTxType.scanReceive, MSXPaySubTxType.qrPayReceive];
+                _subTxTypes = [
+                  MSXPaySubTxType.scanReceive,
+                  MSXPaySubTxType.qrPayReceive
+                ];
                 _currentTypeDisplayName = context.l10n().jupay_receipt;
                 // _positionMode = MSXPositionType.crossed;
               } else if (index == 3) {
-                _subTxTypes = [MSXPaySubTxType.transferPay, MSXPaySubTxType.transferReceive];
+                _subTxTypes = [
+                  MSXPaySubTxType.transferPay,
+                  MSXPaySubTxType.transferReceive
+                ];
                 _currentTypeDisplayName = context.l10n().jupay_transfer;
                 // _positionMode = MSXPositionType.isolated;
               } else if (index == 4) {
-                _subTxTypes = [MSXPaySubTxType.depositPay, MSXPaySubTxType.depositReceive];
+                _subTxTypes = [
+                  MSXPaySubTxType.depositPay,
+                  MSXPaySubTxType.depositReceive
+                ];
                 _currentTypeDisplayName = context.l10n().jupay_fiat_deposit;
                 // _positionMode = MSXPositionType.isolated;
               } else if (index == 5) {
-                _subTxTypes = [MSXPaySubTxType.withdrawPay, MSXPaySubTxType.withdrawReceive];
+                _subTxTypes = [
+                  MSXPaySubTxType.withdrawPay,
+                  MSXPaySubTxType.withdrawReceive
+                ];
                 _currentTypeDisplayName = context.l10n().jupay_order_sell;
               } else if (index == 6) {
-                _subTxTypes = [MSXPaySubTxType.refundPay, MSXPaySubTxType.refundReceive];
+                _subTxTypes = [
+                  MSXPaySubTxType.refundPay,
+                  MSXPaySubTxType.refundReceive
+                ];
                 _currentTypeDisplayName = context.l10n().jupay_refund;
                 // _positionMode = MSXPositionType.isolated;
               }
@@ -193,16 +217,21 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
     }
 
     void tapFilterStatus() {
-      _currentStatusDisplayName = _currentStatusDisplayName ?? context.l10n().jupay_all_status;
-      final titles = [
+      _currentStatusDisplayName =
+          _currentStatusDisplayName ?? context.l10n().jupay_all_status;
+      final List<String> titles = [
         context.l10n().jupay_all_status,
         context.l10n().jupay_success,
         context.l10n().jupay_processing,
         context.l10n().jupay_fail
       ];
-      int selectedIndex = titles.lastIndexWhere((element) => element == _currentStatusDisplayName);
+      int selectedIndex = titles
+          .lastIndexWhere((element) => element == _currentStatusDisplayName);
       showItemChooseDialog(context,
-              list: titles, selectedIndex: selectedIndex, maxShowCount: 5, isShowDividerLine: true)
+              list: titles,
+              selectedIndex: selectedIndex,
+              maxShowCount: 5,
+              isShowDividerLine: true)
           .then((value) {
         setState(() {
           final int index = value["index"];
@@ -247,7 +276,8 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
               dateFilterText = context.l10n().last_three_month;
             } else {
               final dft = DateFormat("MM-dd");
-              dateFilterText = "${dft.format(t.startDate)};${dft.format(t.endDate)}";
+              dateFilterText =
+                  "${dft.format(t.startDate)};${dft.format(t.endDate)}";
             }
             filterItemText[2] = dateFilterText;
           });
@@ -262,7 +292,8 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
 
     Widget topWidget() {
       return Padding(
-        padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 8,bottom: 12.0),
+        padding: const EdgeInsets.only(
+            left: 20.0, right: 20.0, top: 8, bottom: 12.0),
         child: Column(
           children: [
             SingleChildScrollView(
@@ -275,9 +306,11 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
                     },
                     child: Row(
                       children: [
-                        Text(_currentTypeDisplayName ?? context.l10n().jupay_all_categories,
-                            style:
-                                context.font12().copyWith(color: context.cvColors().textSecond)),
+                        Text(
+                            _currentTypeDisplayName ??
+                                context.l10n().jupay_all_categories,
+                            style: context.font12().copyWith(
+                                color: context.cvColors().textSecond)),
                         const SizedBox(
                           width: 4,
                         ),
@@ -295,10 +328,13 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
                     child: Row(
                       children: [
                         Text(
-                          _currentStatusDisplayName ?? context.l10n().jupay_all_status,
-                          style: context.font12().copyWith(color: context.cvColors().textSecond),
+                          _currentStatusDisplayName ??
+                              context.l10n().jupay_all_status,
+                          style: context
+                              .font12()
+                              .copyWith(color: context.cvColors().textSecond),
                         ),
-                        SizedBox(
+                        const SizedBox(
                           width: 4,
                         ),
                         context.walletDropDownImage()
@@ -316,12 +352,14 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
                       children: [
                         Text(
                           filterItemText[2],
-                          style: context.font12().copyWith(color: context.cvColors().textSecond),
+                          style: context
+                              .font12()
+                              .copyWith(color: context.cvColors().textSecond),
                         ),
-                        SizedBox(
+                        const SizedBox(
                           width: 4,
                         ),
-                       context.walletDropDownImage()
+                        context.walletDropDownImage()
                       ],
                     ),
                   ),
@@ -349,7 +387,8 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
                 ? _shimmerWidget()
                 : _dataArray.isEmpty
                     ? MSXEmptyDataWidget(
-                        icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
+                        icon: context
+                            .asset(MsximageAsset.assetSvgMsxIconsNoResult),
                       )
                     : Stack(
                         children: [
@@ -365,14 +404,16 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
                               controller: _controller,
                               itemCount: _dataArray.length,
                               physics: const AlwaysScrollableScrollPhysics(),
-                              padding: EdgeInsets.only(bottom: 20, left: 20, right: 20, top: 0),
+                              padding: const EdgeInsets.only(
+                                  bottom: 20, left: 20, right: 20, top: 0),
                               itemBuilder: _itemBuilder,
                             ),
                           ),
                           Positioned(
                             bottom: 40,
                             right: 20,
-                            child: MSXJCBackToTopWidget(controller: _controller),
+                            child:
+                                MSXJCBackToTopWidget(controller: _controller),
                           ),
                         ],
                       ),
@@ -394,7 +435,8 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
             extra: MSXPayOrderRecordInfoArgs(transactionModel: tx));
       }
     } else if (tx.txType == 8) {
-      context.push('${MSXPayRouterManifest.JuPayRemittanceOrderDetail}?txId=${tx.txId}');
+      context.push(
+          '${MSXPayRouterManifest.JuPayRemittanceOrderDetail}?txId=${tx.txId}');
     } else if (tx.txType == 9) {
       context.push(MSXPayRouterManifest.MSXPayGatewayTransferInfoPage,
           extra: MSXPayTransactionRecordInfoArgs(transaction: tx));
@@ -421,9 +463,10 @@ Widget _shimmerWidget() {
     list.add(const MSXPayTransactionShimmerWidget());
   }
   return Padding(
-    padding: EdgeInsets.fromLTRB(20, 12, 20, 12),
+    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
     child: SingleChildScrollView(
-        physics: const NeverScrollableScrollPhysics(), child: list.intoColumn()),
+        physics: const NeverScrollableScrollPhysics(),
+        child: list.intoColumn()),
   );
 }
 
@@ -484,7 +527,7 @@ class MSXPayTransactionShimmerWidget extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(
+          const SizedBox(
             height: 10,
           ),
           const MSXCommonDividerLine()

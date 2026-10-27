@@ -28,7 +28,7 @@ class MSX_GreedGaugeState extends State<MSXGreedGauge>
   void initState() {
     super.initState();
     _animationController = AnimationController(
-      duration: Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1500),
       vsync: this,
     );
     _animation = Tween<double>(
@@ -70,12 +70,12 @@ class MSX_GreedGaugeState extends State<MSXGreedGauge>
                     maxValue: widget.maxValue,
                     label: widget.label,
                   ),
-                  size: Size(118, 60),
+                  size: const Size(118, 60),
                 );
               },
             ),
             CustomPaint(
-              size: Size(118, 56),
+              size: const Size(118, 56),
               painter: MSXUpperHalfEllipsePainter(),
             )
           ],
@@ -129,7 +129,7 @@ class MSXGaugePainter extends CustomPainter {
       center.dx + dotRadius * math.cos(pointerAngle),
       center.dy + dotRadius * math.sin(pointerAngle),
     );
-    dotPosition = getPointOnTopHalfEllipse(0.36, Size(118, 56));
+    dotPosition = getPointOnTopHalfEllipse(0.36, const Size(118, 56));
 
     final centerPaint = Paint()
       ..color = Colors.black

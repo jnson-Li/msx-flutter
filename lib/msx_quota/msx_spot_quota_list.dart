@@ -487,12 +487,16 @@ class MSXSpotQuotaListState extends State<MSXSpotQuotaList>
         setState(() {
           onLongPressedIndex = index;
         });
+        final window = WidgetsBinding.instance.platformDispatcher.views.first;
+        final statusBarHeight =
+            window.viewPadding.top / window.devicePixelRatio;
         showSpotItemSelectedDialog(
                 context: context,
                 isOptionalPage: widget.tabBean.id == MSXQuotaItemIdEnum.optional.value,
                 isAddOptional: bean.isOptional != true,
                 symbol: bean.symbol,
-                top: (_key?[index].globalPaintBounds?.top ?? 65) - 65)
+                top: (_key?[index].globalPaintBounds?.top ?? statusBarHeight) -
+                    statusBarHeight)
             .then((value) {
           if (value != null) {
             var valueAs = value['item'] as List<dynamic>;

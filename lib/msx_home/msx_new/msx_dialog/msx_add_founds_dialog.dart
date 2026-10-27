@@ -150,7 +150,7 @@ class MSX_AddFoundSelectionContentState extends State<MSX_AddFoundSelectionConte
             alignment: AlignmentDirectional.centerStart),
         const SizedBox(height: 16),
         Padding(
-          padding: EdgeInsetsGeometry.only(bottom: 16),
+          padding: const EdgeInsetsGeometry.only(bottom: 16),
           child:  _buildModeItem(
             svgAsset: MsximageAsset.assetSvgMsxWalletsWalletC2c,
             title: widget.type == "1"

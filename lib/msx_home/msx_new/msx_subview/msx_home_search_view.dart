@@ -1,11 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_search_service.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 
 import '../../../msx_manager/msx_user_info_manager.dart';
@@ -86,9 +84,8 @@ class MSXHomeSearchViewState extends State<MSXHomeSearchView> {
                 context.l10n().wallet_search_market,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: MSXUserInfoManager().isLogin()
-                    ? context.cvColors().textDisable.s14W500.copyWith(height: 1.3)
-                    : context.cvColors().textFirst.s14W500.copyWith(height: 1.3),
+                // 默认搜索提示使用设计稿的三级文字色，保持各登录态一致。
+                style: context.cvColors().textThird.s14W500.copyWith(height: 1.3),
               ),
             ),
           ],

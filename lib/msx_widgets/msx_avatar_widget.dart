@@ -44,7 +44,8 @@ class MSX_JcAvatarWidgetState extends State<MSXAvatarWidget> {
             width: widget.size,
             height: widget.size,
             child:
-            SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxUserHeadDefault)),
+            SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxUserHeadDefault),colorFilter: ColorFilter.mode(
+            context.cvColors().textSecond, BlendMode.dstIn)),
           ),
         ),
       ],

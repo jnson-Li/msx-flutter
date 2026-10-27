@@ -366,7 +366,7 @@ class MSXP2pChatPageState extends State<MSXP2pChatPage>
                       style: context.font14().copyWith(
                             color: context.cvColors().textSecond,
                           ),
-                      strutStyle: StrutStyle(forceStrutHeight: true),
+                      strutStyle: const StrutStyle(forceStrutHeight: true),
                     ),
                     const SizedBox(width: 10),
                     _otcOrderDetailModel != null && _serviceTime != null
@@ -379,7 +379,7 @@ class MSXP2pChatPageState extends State<MSXP2pChatPage>
                                       color: context.cvColors().main,
                                       fontWeight: FontWeight.w500),
                                   strutStyle:
-                                      StrutStyle(forceStrutHeight: true),
+                                      const StrutStyle(forceStrutHeight: true),
                                 ),
                                 // child: CountDownP2p(
                                 //   callback: () {
@@ -408,13 +408,13 @@ class MSXP2pChatPageState extends State<MSXP2pChatPage>
                                       .font14()
                                       .copyWith(color: context.cvColors().main),
                                   strutStyle:
-                                      StrutStyle(forceStrutHeight: true),
+                                      const StrutStyle(forceStrutHeight: true),
                                 ),
                               )
                         : Container(),
                   ],
                 ),
-                SizedBox(
+                const SizedBox(
                   height: MSXUIConstants.px_6,
                 ),
                 Row(

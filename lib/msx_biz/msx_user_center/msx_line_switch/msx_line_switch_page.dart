@@ -4,14 +4,9 @@ import 'dart:io';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:device_info_plus/device_info_plus.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_model.dart';
@@ -246,21 +241,21 @@ class MSXLineSwitchPageState extends ConsumerState<MSXLineSwitchPage> {
               style: context.font14(),
             ),
           ),
-          SizedBox(width: 20),
+          const SizedBox(width: 20),
           Expanded(
             child: Text(
               'MSXAPI',
               style: context.font14(),
             ),
           ),
-          SizedBox(width: 20),
+          const SizedBox(width: 20),
           Expanded(
             child: Text(
               context.l10n().home_market,
               style: context.font14(),
             ),
           ),
-          SizedBox(width: 20),
+          const SizedBox(width: 20),
           SizedBox(
             width: 60,
             child: AutoSizeText(
@@ -414,7 +409,7 @@ class MSXLineSwitchPageState extends ConsumerState<MSXLineSwitchPage> {
 
   Widget _bottomWidget(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(vertical: 44),
+      padding: const EdgeInsets.symmetric(vertical: 44),
       child: Text(
         context.l10n().line_network_delay_preferred,
         style: context.font14(),

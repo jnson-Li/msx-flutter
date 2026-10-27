@@ -72,11 +72,11 @@ class MSX_ChartSettingDialogState extends ConsumerState<MSX_ChartSettingDialog> 
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Align(
+                  const Align(
                       alignment: Alignment.center,
                       child: MSXCommonDialogHeaderWidget()),
                   Container(
-                    padding: EdgeInsets.symmetric(vertical: 16),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     alignment: Alignment.center,
                     child: Text(
                       context.l10n().chart_setting, //图表设置
@@ -98,14 +98,14 @@ class MSX_ChartSettingDialogState extends ConsumerState<MSX_ChartSettingDialog> 
                               context.l10n().indicator_settings, //指标设置
                               0),
                         ),
-                        SizedBox(width: 12),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: _iconSetting(
                               MsximageAsset.assetSvgMsxKDrawLineIcon,
                               context.l10n().k_line_draw_line_tool,
                               1),
                         ),
-                        SizedBox(width: 12),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: _iconSetting(
                               MsximageAsset.assetSvgMsxKMoreSettingIcon,
@@ -466,7 +466,7 @@ class MSX_ChartSettingDialogState extends ConsumerState<MSX_ChartSettingDialog> 
       },
       child: Container(
         alignment: Alignment.center,
-        padding: EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 6),
         decoration: BoxDecoration(
             border: Border.all(
                 color: context.cvColors().divideFirstLine, width: 0.5),

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_row_two_button_widget2.dart';
 
@@ -28,9 +27,9 @@ class MSXWalletConnectAlert {
             padding: EdgeInsets.symmetric(vertical: size.height * 0.015),
             decoration:  BoxDecoration(
               color: context.cvColors().bgFirst,
-              borderRadius: BorderRadius.all(Radius.circular(12)),
+              borderRadius: const BorderRadius.all(Radius.circular(12)),
               boxShadow: [
-                BoxShadow(
+                const BoxShadow(
                   color: Color(0x3F000000),
                   blurRadius: 10,
                   offset: Offset(0, 4),

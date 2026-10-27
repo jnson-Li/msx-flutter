@@ -1,3 +1,4 @@
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
@@ -5,7 +6,6 @@ import 'package:intl/intl.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
-import 'package:msx/msx_apis/msx_config/msx_stocks_market_config_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';
@@ -16,9 +16,16 @@ import 'package:msx/generated/jc_assets.dart';
 class MSXHistoryOrderItem extends StatelessWidget {
   const MSXHistoryOrderItem(
       {super.key,
+      this.product = MSXSpotProduct.spot,
         this.spotOrderInfo,
         required this.bizType,
         required this.itemTap});
+
+  final MSXSpotProduct product;
+
+  /// 历史记录按产品读取缓存，避免 RWA 名称回退为原始 symbol；build 不发请求。
+  MSXSpotMarketConfigRepository get marketConfigRepository =>
+      MSXSpotMarketConfigRepository.forProduct(product);
 
   final MSXBizType bizType;
   final MSXSpotOrderInfo? spotOrderInfo;
@@ -44,8 +51,8 @@ class MSXHistoryOrderItem extends StatelessWidget {
       sideColor = context.cvColors().negative;
     }
 
-    var config = MSXSpotMarketConfigRepository()
-        .getSpotMarketConfig(symbol: spotOrderInfo?.symbol ?? '');
+    var config = marketConfigRepository
+        .peekSpotMarketConfig(symbol: spotOrderInfo?.symbol ?? '');
 
     String? executedQty;
     if (bizType == MSXBizType.stock) {
@@ -139,7 +146,7 @@ class MSXHistoryOrderItem extends StatelessWidget {
                             ),
                           ],
                         ),
-                      SizedBox(
+                      const SizedBox(
                         width: 4,
                       ),
                       SvgPicture.asset(
@@ -167,7 +174,7 @@ class MSXHistoryOrderItem extends StatelessWidget {
                       color: context.cvColors().bgSecond,
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     alignment: Alignment.center,
                     child: Text(
                       orderTypeString,
@@ -181,7 +188,7 @@ class MSXHistoryOrderItem extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                     ),
                     margin: const EdgeInsets.only(left: 4),
-                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     alignment: Alignment.center,
                     child: Text(
                       side,

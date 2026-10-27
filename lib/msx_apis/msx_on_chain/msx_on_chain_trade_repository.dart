@@ -1,5 +1,3 @@
-import 'package:msx/msx_common/logger.dart';
-import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_model/msx_on_chain_asset_model.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_model/msx_on_chain_calc_order_model.dart';

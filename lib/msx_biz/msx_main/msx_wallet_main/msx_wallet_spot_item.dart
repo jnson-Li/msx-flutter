@@ -1,13 +1,9 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_financial_product_model.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_financial_product_data_service.dart';
@@ -162,7 +158,7 @@ class MSXWalletSpotItemWidgetState extends State<MSXWalletSpotItemWidget> {
           .paddingOnly(top: MSXUIConstants.px_1)
           .intoExpanded()
     ].intoRow(mainAxisAlignment: MainAxisAlignment.spaceBetween).intoPadding(
-          padding: EdgeInsets.symmetric(
+          padding: const EdgeInsets.symmetric(
               horizontal: MSXUIConstants.commonPageMarginPro,
               vertical: MSXUIConstants.px_12),
         );

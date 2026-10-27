@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -23,7 +22,7 @@ class MSX_TimeZoneSettingPageState extends State<MSXTimeZoneSettingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: MSXJCAppBar(),
+      appBar: MSXJCAppBar(title: context.l10n().user_setting_timezone_title),
       body: _getBody(),
     );
   }
@@ -36,14 +35,17 @@ class MSX_TimeZoneSettingPageState extends State<MSXTimeZoneSettingPage> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const SizedBox(
+                height: 10,
+              ),
               Text(
                 context.l10n().user_setting_timezone_title,
                 style: context
                     .cvColors()
                     .textFirst
-                    .s26W700,
+                    .s32W400,
               ),
-              SizedBox(
+              const SizedBox(
                 height: 8,
               ),
               Text(
@@ -53,17 +55,17 @@ class MSX_TimeZoneSettingPageState extends State<MSXTimeZoneSettingPage> {
                     .textThird
                     .s12W400,
               ),
-              SizedBox(
+              const SizedBox(
                 height: 28,
               ),
               _buildContent(8, context.l10n().user_setting_timezone_utc8_tips,
                   controller.timezoneInHour == 8),
-              SizedBox(
+              const SizedBox(
                 height: 24,
               ),
               _buildContent(0, context.l10n().user_setting_timezone_utc0_tips,
                   controller.timezoneInHour == 0),
-              SizedBox(
+              const SizedBox(
                 height: 24,
               ),
               _buildContent(
@@ -93,9 +95,9 @@ class MSX_TimeZoneSettingPageState extends State<MSXTimeZoneSettingPage> {
                   style: context
                       .cvColors()
                       .textFirst
-                      .s16W500,
+                      .s16W400,
                 ),
-                SizedBox(
+                const SizedBox(
                   height: 4,
                 ),
                 Text(
@@ -117,7 +119,7 @@ class MSX_TimeZoneSettingPageState extends State<MSXTimeZoneSettingPage> {
               maintainState: true,
               child: Center(
                 child: Container(
-                  margin: EdgeInsets.only(left: 12),
+                  margin: const EdgeInsets.only(left: 12),
                   alignment: Alignment.center,
                   child: SvgPicture.asset(
                     context.asset(

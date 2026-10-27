@@ -1,3 +1,4 @@
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:dartx/dartx_io.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -6,7 +7,6 @@ import 'package:msx/main.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_common_trade_textfield_widget.dart';
 
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_biz/msx_futures/msx_dialogs/msx_futures_update_order_dialog.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -117,6 +117,9 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
   }
 
   int get _countPrecision {
+    final unit = ref.read(futuresStateProvider(type: _coinType)).unitType;
+    if (unit == MSXUnitType.cont) return 0;
+    if (unit == MSXUnitType.amount) return _symbolModel.contractSize.decimal.scale;
     return MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolModel);
   }
 
@@ -197,8 +200,7 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
   }
 
   void _initData() {
-    final symbolModel = MSXFuturesMarketConfigRepository()
-        .getFuturesMarketConfig(symbol: widget.orderModel.symbol, isUFutures: _coinType.isUBased);
+    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, widget.orderModel.symbol);
     setState(() {
       _symbolModel = symbolModel ?? MSXFuturesSymbolModel.fromMap({});
     });
@@ -219,12 +221,14 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
     if (price > 0.decimal) {
       priceText = price.scaleString(digits: symbolModel?.pricePrecision ?? 0);
     }
-    // 根据之前的成交张数转为对应单位的数量
-    final showAmounts = MSXFuturesDataCenter.zhangToShowAmounts(
+    // 后台 origQty 回填改单数量框：张单位保留接口原值；币/价值单位按面值、价格换算，
+    // 是本项目“后台下发并计算后回填输入框”的数量字段之一。
+    final showAmounts = MSXFuturesDataCenter.zhangDecimalToShowAmounts(
         coinType: _coinType,
         symbolM: _symbolModel,
-        zhang: origQty.toBigInt(),
-        price: _orderModel.price);
+        zhang: origQty,
+        price: _orderModel.price,
+        leverage: _orderModel.leverage);
     //
     setState(() {
       // _positionModel = positionModel;
@@ -232,7 +236,9 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
       _direction = direction;
       _priceType = priceType;
       _zhangOrigQty = origQty;
-      _countController.text = showAmounts.decimal.scaleString(digits: _countPrecision);
+      _countController.text = ref.read(futuresStateProvider(type: _coinType)).unitType == MSXUnitType.cont
+          ? showAmounts
+          : showAmounts.decimal.scaleString(digits: _countPrecision);
       _priceController.text = priceText;
     });
     // 价格和数量变化了
@@ -260,7 +266,7 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
             count: inputCount,
             inputPrice: price,
             // leverage:  BigInt.parse("${_orderModel.leverage}"),
-          ).decimal;
+          );
           setState(() {
             _zhangOrigQty = inputZhang;
           });
@@ -405,6 +411,10 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
                   // rightButtonTitle: context.l10n().all,
                   focusNode: _countFocusNode,
                   controller: _countController,
+                  inputFormatters: [MSXFuturesQuantityFormatter(
+                    digits: _countPrecision,
+                    onRejected: () => XCMToast.error(context.l10n().futures_quantity_precision_error.format(['$_countPrecision'])),
+                  )],
                 ),
                 const SizedBox(height: 20),
                 widget.orderModel.isOpenSide
@@ -470,6 +480,9 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
   Widget _bottomButtonWidget() {
     return MSXCommonButton(
       context.l10n().confirm,
+      btnStyle: MSXCommonButtonStyle.black,
+      height: 48,
+      borderRadius: 24,
       enable: _isEnable,
       onTap: () {
         if (_isEnable) {
@@ -489,7 +502,7 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
         symbol: _symbolModel.symbol,
         count: text,
         inputPrice: _priceController.text,
-      ).decimal;
+      );
       _zhangOrigQty = inputZhang;
       ref.read(modifyOrderZhangProvider.notifier).update((state) => inputZhang);
     }
@@ -522,15 +535,21 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
     ];
   }
 
-  // 获取的计算步长后的价格
-  String _getFinalStepPrice(String value) {
-    final minStepPrice = _symbolModel.minStepPrice.decimal;
-    var price = (value.decimal | minStepPrice).ceil() * minStepPrice;
-    if (price < 0.decimal) {
-      return 0.decimal.scaleString(digits: _symbolModel.pricePrecision);
+  bool _isManualPriceOnTick(String value) {
+    if (value.isNullOrEmpty) return true;
+    final isValid = MSXFuturesPriceRule.isValid(
+      price: (value.removeGroupingSeparator() ?? '').decimal,
+      tickSize: _symbolModel.minStepPrice.decimal,
+      precision: _symbolModel.pricePrecision,
+    );
+    if (!isValid) {
+      XCMToast.error(
+        context.l10n().jc_price_tick_invalid.format([
+          _symbolModel.minStepPrice.toString(),
+        ]),
+      );
     }
-    final res = price.scaleString(digits: _symbolModel.pricePrecision, mode: MSXRoundingMode.floor);
-    return res;
+    return isValid;
   }
 
   // 名义价值数量校验
@@ -597,6 +616,15 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
 
   // 修改订单接口
   void _updateOrder() {
+    if (!_isManualPriceOnTick(_priceController.text) ||
+        !_isManualPriceOnTick(_stopPLState.pTriggerPrice) ||
+        !_isManualPriceOnTick(_stopPLState.lTriggerPrice) ||
+        (!_stopPLState.isProfitDelegateMarket &&
+            !_isManualPriceOnTick(_stopPLState.pDelegatePrice)) ||
+        (!_stopPLState.isLossDelegateMarket &&
+            !_isManualPriceOnTick(_stopPLState.lDelegatePrice))) {
+      return;
+    }
     if (_isNominalValid() == false) {
       return;
     }
@@ -677,6 +705,10 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
   void _fetchUpdateOrder({
     required MSXJCUpdateOrderModel model,
   }) {
+    if (!MSXFuturesOrderQuantity.isValid(_zhangOrigQty, minQty: _symbolModel.minQty.decimal)) {
+      XCMToast.error(MSXFuturesQuantityText.error(context, _symbolModel, _zhangOrigQty));
+      return;
+    }
     MSXLoading.show();
     if (_isUpdateLoading == true) {
       return;

@@ -6,22 +6,21 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_local_auth/msx_local_auth_manger.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-import 'package:msx/msx_user_center/msx_widget/msx_security_center_tab_page.dart';
 import 'package:lifecycle/lifecycle.dart';
 
-import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_biz/msx_login/msx_repository/msx_login_repository.dart';
+import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
 
 ///本地认证设置页面，包括指纹，面容
 class MSXLocalAuthSetPage extends StatefulWidget {
-  const MSXLocalAuthSetPage({super.key, this.authType});
+  const MSXLocalAuthSetPage({super.key, this.authType, this.loginRepository});
 
   //0:未知 1:指纹 2:面容
   final int? authType;
+  final MSXLoginRepository? loginRepository;
 
   @override
   State<MSXLocalAuthSetPage> createState() => MSX_LocalAuthSetPageState();
@@ -31,6 +30,9 @@ class MSX_LocalAuthSetPageState extends State<MSXLocalAuthSetPage>
     with LifecycleAware, LifecycleMixin {
   // final _hostRepository = MSXHostAppRepository();
 
+
+  MSXLoginRepository get _repository =>
+      widget.loginRepository ?? MSXLoginRepository();
 
   bool _isChecked = false;
 
@@ -45,7 +47,7 @@ class MSX_LocalAuthSetPageState extends State<MSXLocalAuthSetPage>
         break;
       case LifecycleEvent.inactive:
         if (_isChecked) {
-          MSXLoginRepository().setPromptForLocalAuth(select: _isChecked);
+          _repository.setPromptForLocalAuth(select: _isChecked);
         }
         break;
       case LifecycleEvent.invisible:
@@ -53,6 +55,14 @@ class MSX_LocalAuthSetPageState extends State<MSXLocalAuthSetPage>
       case LifecycleEvent.pop:
         break;
     }
+  }
+
+  // 完成、跳过或关闭本地生物识别设置时，清理登录流程全部历史栈并返回主界面，避免倒退回登录页
+  void _onFinish() {
+    if (_isChecked) {
+      _repository.setPromptForLocalAuth(select: _isChecked);
+    }
+    loginPop(context);
   }
 
   @override
@@ -71,9 +81,7 @@ class MSX_LocalAuthSetPageState extends State<MSXLocalAuthSetPage>
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 InkWell(
-                  onTap: () {
-                    context.popHybrid();
-                  },
+                  onTap: _onFinish,
                   child: Padding(
                     padding: const EdgeInsets.all(4),
                     child: SvgPicture.asset(                  
@@ -86,9 +94,7 @@ class MSX_LocalAuthSetPageState extends State<MSXLocalAuthSetPage>
                   ),
                 ),
                 InkWell(
-                  onTap: () {
-                    context.popHybrid();
-                  },
+                  onTap: _onFinish,
                   child: Text(context.l10n().skip,
                       style: context
                           .h2()
@@ -121,12 +127,17 @@ class MSX_LocalAuthSetPageState extends State<MSXLocalAuthSetPage>
               InkWell(
                 onTap: () {
                   authenticate().then((value) {
+                    if (!context.mounted) return;
                     if (value == true) {
                       //防止二次弹出生物识别
                       MSXLocalAuthManager().hasShow = true;
 
                       MSXMMKVUtil.setBool(MSXMmkvKeyConstants.kLocalAuthOpenKey, true);
-                      context.popHybrid();
+                      final key = Platform.isAndroid
+                          ? MSXMmkvKeyConstants.kAndroidLocalAuthOpenKey
+                          : MSXMmkvKeyConstants.kIOSLocalAuthOpenKey;
+                      MSXMMKVUtil.setBool(key, true);
+                      _onFinish();
                     } else {
                       XCMToast.warning(context.l10n().verify_failure);
                     }
@@ -135,12 +146,13 @@ class MSX_LocalAuthSetPageState extends State<MSXLocalAuthSetPage>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // 面容ID设置图标与使用面容解锁页面保持一致（使用 assetSvgMsx2faImgFidoAuth，尺寸 63x63）
                     SvgPicture.asset(
                       widget.authType == 1
                           ? MsximageAsset.assetSvgMsxLoginFinger
-                          : MsximageAsset.assetSvgMsxLoginFaceId,
-                      width: 72,
-                      height: 72,
+                          : context.asset(MsximageAsset.assetSvgMsx2faImgFidoAuth),
+                      width: 63,
+                      height: 63,
                       colorFilter: ColorFilter.mode(
                           context.cvColors().textFirst, BlendMode.srcIn),
                     ),

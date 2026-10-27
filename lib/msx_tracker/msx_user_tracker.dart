@@ -11,6 +11,11 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_lang_utils.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_tracker/msx_write_txt.dart';
+import 'package:msx/msx_tracker/msx_log_file_store.dart';
+import 'package:msx/msx_tracker/msx_log_queue.dart';
+import 'package:msx/msx_tracker/msx_log_recorder.dart';
+import 'package:sqflite/sqflite.dart' as sqlite;
+import 'package:msx/msx_common/logger.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pointycastle/export.dart';
@@ -20,10 +25,40 @@ import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_mana
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
+export 'package:msx/msx_tracker/msx_log_recorder.dart' show MSXLogWriteResult, MSXLogWriteStatus, MSXLogFailure;
+
 const String Request_Api_Post = 'post';
 const String Request_Api_Get = 'get';
 const String Request_Api_Delete = 'delete';
 const String Socket_Behavior_Event = 'socket_behavior_event';
+
+// API 诊断事件可能来自成功、失败或附加元数据；递归删除响应正文相关字段，
+// 防止业务响应经任一事件分支进入本地日志归档和后续上传。
+Object? _withoutApiResponseBodies(Object? value) {
+  if (value is Map) {
+    final sanitized = <String, dynamic>{};
+    value.forEach((key, nestedValue) {
+      final field = key.toString();
+      final normalized = field.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+      final isResponseBody = normalized == 'body' ||
+          normalized == 'response' ||
+          normalized.contains('responsebody') ||
+          normalized == 'responsedata' ||
+          normalized == 'responsepayload' ||
+          field.contains('响应正文') ||
+          field.contains('响应数据') ||
+          field.contains('响应内容');
+      if (!isResponseBody) {
+        sanitized[field] = _withoutApiResponseBodies(nestedValue);
+      }
+    });
+    return sanitized;
+  }
+  if (value is List) {
+    return value.map(_withoutApiResponseBodies).toList();
+  }
+  return value;
+}
 
 ///用户轨迹记录
 class MSXUserBehaviorTracker {
@@ -39,21 +74,63 @@ class MSXUserBehaviorTracker {
 
   // 缓存已解析的日志根目录，减少频繁的磁盘定位
   Directory? _logRootDir;
+  bool _debugLogDirectoryPrinted = false;
 
-  // 内存缓冲区，用于批量写入日志，避免频繁 IO
-  final List<Map<String, dynamic>> _logBuffer = [];
-
-  // 缓冲区写盘阈值，达到后触发一次落盘
-  final int _bufferSize = 20;
+  MSXLogQueue? _queue;
+  sqlite.DatabaseFactory? _databaseFactory;
+  Future<void> Function(MSXBufferedLog)? _beforeQueueWrite;
+  Future<void> Function(String)? _beforeArchiveAcknowledge;
+  Future<void>? _flushFuture;
+  MSXLogAtomicWriter? _atomicWriter;
   Timer? _flushTimer;
+  int _acceptedSinceArchive = 0;
+  int _writeFailures = 0;
+  MSXLogWriteResult? lastWriteFailure;
+  String? lastArchiveErrorType;
 
-  // 最大日志大小（默认20M）
-  num _maxLogSizeBytes = 40 * 1024 * 1024;
+  /// 即使普通调用没有 await，接入方仍可通过该回调观察存储故障/背压。
+  /// 回调只包含事件 ID 和失败类别，不包含日志原文。
+  void Function(MSXLogWriteResult)? onWriteFailure;
 
+  late final MSXLogRecorder _recorder = MSXLogRecorder(
+    persist: (record) => _fileLock.synchronized(() async {
+      await _beforeQueueWrite?.call(record);
+      final queue = await _ensureQueue();
+      await queue.enqueue(record, _maxLogSizeBytes.floor());
+    }),
+    onFailure: _reportWriteFailure,
+    onPersisted: () {
+      if (++_acceptedSinceArchive >= 20) {
+        _acceptedSinceArchive = 0;
+        unawaited(_flushBufferToFile2());
+      }
+    },
+  );
+
+  @visibleForTesting
+  int get bufferedLogCount => _recorder.bufferedCount;
+  @visibleForTesting
+  int get bufferedLogBytes => _recorder.bufferedBytes;
+  @visibleForTesting
+  void setAtomicLogWriter(MSXLogAtomicWriter? writer) => _atomicWriter = writer;
+  @visibleForTesting
+  void setQueueWriteHook(Future<void> Function(MSXBufferedLog)? hook) => _beforeQueueWrite = hook;
+  @visibleForTesting
+  void setArchiveAcknowledgeHook(Future<void> Function(String)? hook) => _beforeArchiveAcknowledge = hook;
+  @visibleForTesting
+  void setLogDatabaseFactory(sqlite.DatabaseFactory factory) => _databaseFactory = factory;
+  @visibleForTesting
+  Future<int> pendingLogCount() => _fileLock.synchronized(() async => (await _ensureQueue()).pendingCount);
+  Future<void> flushLogs() => _flushBufferToFile2();
+  @visibleForTesting
+  Future<MSXLogWriteResult> enqueueLogForTest(Map<String, dynamic> event) => recordEvent(event);
+
+  // 全部归档与持久化队列共用 300 MiB 磁盘预算；不再对单个小时单独淘汰。
+  // SQLite 页和事务日志有少量临时开销；只回收已归档文件，未归档记录不会被容量清理删除。
+  num _maxLogSizeBytes = 300 * 1024 * 1024;
   num get maxLogSize => _maxLogSizeBytes;
-
   set maxLogSize(num megabytes) {
-    if (megabytes <= 0) throw ArgumentError('Size error');
+    if (!megabytes.isFinite || megabytes <= 0) throw ArgumentError('Size error');
     _maxLogSizeBytes = megabytes * 1024 * 1024;
   }
 
@@ -79,6 +156,8 @@ class MSXUserBehaviorTracker {
   // 供调试/自测时重定向日志根目录到指定路径
   Future<void> debugOverrideLogRootDirectory(Directory? directory) async {
     await _fileLock.synchronized(() async {
+      await _queue?.close();
+      _queue = null;
       _logRootDir = directory;
     });
   }
@@ -128,42 +207,39 @@ class MSXUserBehaviorTracker {
   Directory? debugCurrentLogRootDirectory() => _logRootDir;
 
   Future<Directory> _ensureLogRootDirectory() async {
-    try {
-      if (_logRootDir != null && await _logRootDir!.exists()) {
-        return _logRootDir!;
-      }
-
-      final directory = _applicationDocumentsDirectoryProvider != null
-          ? await _applicationDocumentsDirectoryProvider!()
-          : await getApplicationDocumentsDirectory();
-      final targetDir = Directory(p.join(directory.path, _logRootDirectoryName));
-      if (!await targetDir.exists()) {
-        await targetDir.create(recursive: true);
-      }
-      _logRootDir = targetDir;
-      return targetDir;
-    } catch (error) {
-      if (kDebugMode) {
-      }
-      final tempDir = await _getTemporaryDirectory();
-      final fallback = Directory(p.join(tempDir.path, _logRootDirectoryName));
-      if (!await fallback.exists()) {
-        await fallback.create(recursive: true);
-      }
-      _logRootDir = fallback;
-      return fallback;
+    // 持久化队列必须使用稳定的 Documents 路径；失败时不能悄悄切到临时目录，
+    // 否则重启后找不到数据却仍向调用方报告“持久化成功”。故障由记录结果明确反馈。
+    final existing = _logRootDir;
+    if (existing != null) {
+      await existing.create(recursive: true);
+      return existing;
     }
+    final directory = _applicationDocumentsDirectoryProvider != null
+        ? await _applicationDocumentsDirectoryProvider!() : await getApplicationDocumentsDirectory();
+    final root = Directory(p.join(directory.path, _logRootDirectoryName));
+    await root.create(recursive: true);
+    return _logRootDir = root;
   }
 
-  /// 初始化追踪器
-  Future<void> initialize() async {
-    await _ensureLogRootDirectory();
+  Future<MSXLogQueue> _ensureQueue() async {
+    if (_queue != null) return _queue!;
+    final root = await _ensureLogRootDirectory();
+    return _queue = await MSXLogQueue.open(
+        p.join('${root.path}_queue', 'pending.sqlite'), _databaseFactory ?? sqlite.databaseFactory);
+  }
 
-    // 设置定时刷新缓冲区（防止崩溃的没有记录，可以把30s 改成更短时间）
-    _flushTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
-      if (_logBuffer.isNotEmpty) {
-        _flushBufferToFile2();
-      }
+  /// 启动时主动恢复上次未完成批次；周期任务兼顾内存失败重试、归档和过期清理。
+  Future<void> initialize() async {
+    if (kDebugMode && !_debugLogDirectoryPrinted) {
+      final logDirectory = await _ensureLogRootDirectory();
+      debugPrint('[MSX诊断日志] 行为日志目录: ${logDirectory.path}');
+      _debugLogDirectoryPrinted = true;
+    }
+    _recorder.resume();
+    await _flushBufferToFile2();
+    _flushTimer?.cancel();
+    _flushTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      unawaited(_flushBufferToFile2());
     });
   }
 
@@ -229,30 +305,8 @@ class MSXUserBehaviorTracker {
     };
   }
 
-  List<dynamic> _ensureBaseInfoEntry(List<dynamic> logs) {
-    try {
-      final baseEntry = _buildBaseInfoEntry();
-      final index = logs.indexWhere((element) {
-        return element is Map<String, dynamic> && element['entry_type'] == 'base_info';
-      });
-
-      if (index == -1) {
-        return [baseEntry, ...logs];
-      }
-
-      final List<dynamic> copy = List<dynamic>.from(logs);
-      copy.removeAt(index);
-      copy.insert(0, baseEntry);
-      return copy;
-    } catch (error, stackTrace) {
-      if (kDebugMode) {
-      }
-      return logs;
-    }
-  }
-
   /// 记录普通事件
-  void trackNormalEvent(
+  Future<MSXLogWriteResult> trackNormalEvent(
     String eventName, {
     Map<String, dynamic>? extraData,
   }) {
@@ -263,12 +317,14 @@ class MSXUserBehaviorTracker {
         'timestamp': DateTime.now().toIso8601String(),
         'extra_data': extraData,
       };
-      _addToBuffer(event);
-    } catch (e) {}
+      return recordEvent(event);
+    } catch (_) {
+      return _encodingFailure();
+    }
   }
 
   /// 记录页面浏览事件的
-  void trackPageView(String pageName, {bool isDialog = false, Map<String, dynamic>? extraData}) {
+  Future<MSXLogWriteResult> trackPageView(String pageName, {bool isDialog = false, Map<String, dynamic>? extraData}) {
     try {
       final event = {
         'event_type': 'page_view',
@@ -277,25 +333,26 @@ class MSXUserBehaviorTracker {
         'timestamp': DateTime.now().toIso8601String(),
         'extra_data': extraData,
       };
-      _addToBuffer(event);
-    } catch (e) {}
+      return recordEvent(event);
+    } catch (_) {
+      return _encodingFailure();
+    }
   }
 
   /// 记录API请求事件的
-  void trackApiRequest(
+  Future<MSXLogWriteResult> trackApiRequest(
     String apiPath, {
     required String method,
     int? statusCode,
     dynamic header,
     dynamic requestData,
-    dynamic responseData,
     Map<String, dynamic>? extraData,
   }) {
     try {
+      final sanitizedExtraData = _withoutApiResponseBodies(extraData);
       final Map<String, dynamic> mergedExtraData = {
-        if (extraData != null) ...extraData,
+        if (sanitizedExtraData is Map<String, dynamic>) ...sanitizedExtraData,
         if (requestData != null) '请求数据': requestData,
-        if (responseData != null) '响应数据': responseData,
       };
       final event = {
         'event_type': 'api_request',
@@ -303,16 +360,17 @@ class MSXUserBehaviorTracker {
         'method': method,
         'status_code': statusCode,
         "requestData": requestData,
-        "responseData": responseData,
         'timestamp': DateTime.now().toIso8601String(),
         'extra_data': mergedExtraData.isEmpty ? null : mergedExtraData,
       };
-      _addToBuffer(event);
-    } catch (e) {}
+      return recordEvent(event, important: method != Request_Api_Get);
+    } catch (_) {
+      return _encodingFailure();
+    }
   }
 
   /// 记录http error的
-  void trackApiRequestError(
+  Future<MSXLogWriteResult> trackApiRequestError(
     String apiPath, {
     required String method,
     dynamic header,
@@ -320,20 +378,23 @@ class MSXUserBehaviorTracker {
     dynamic requestData,
   }) {
     try {
+      final sanitizedError = _withoutApiResponseBodies(error);
       final event = {
         'event_type': 'api_request_error',
         'api_path': apiPath,
         'method': method,
         "requestData": requestData,
         'timestamp': DateTime.now().toIso8601String(),
-        'error_data': error
+        'error_data': sanitizedError
       };
-      _addToBuffer(event);
-    } catch (e) {}
+      return recordEvent(event);
+    } catch (_) {
+      return _encodingFailure();
+    }
   }
 
   /// 记录按钮点击事件
-  void trackButtonClick(
+  Future<MSXLogWriteResult> trackButtonClick(
     String buttonName, {
     String? screenName,
     Map<String, dynamic>? extraData,
@@ -346,12 +407,14 @@ class MSXUserBehaviorTracker {
         'timestamp': DateTime.now().toIso8601String(),
         'extra_data': extraData,
       };
-      _addToBuffer(event);
-    } catch (e) {}
+      return recordEvent(event);
+    } catch (_) {
+      return _encodingFailure();
+    }
   }
 
   /// 记录用户合约webSocket事件，持仓，委托，资产等
-  void trackUserWebScoketEvent({
+  Future<MSXLogWriteResult> trackUserWebScoketEvent({
     required String topic,
     String? rootHost,
     String? socketType,
@@ -366,11 +429,13 @@ class MSXUserBehaviorTracker {
         'timestamp': DateTime.now().toIso8601String(),
         'extra_data': extraData,
       };
-      _addToBuffer(event);
-    } catch (e) {}
+      return recordEvent(event);
+    } catch (_) {
+      return _encodingFailure();
+    }
   }
 
-  void trackWebSocketInfo({
+  Future<MSXLogWriteResult> trackWebSocketInfo({
     String? socketType,
     Map<String, dynamic>? extraData,
   }) {
@@ -380,12 +445,14 @@ class MSXUserBehaviorTracker {
         'timestamp': DateTime.now().toIso8601String(),
         'extra_data': extraData,
       };
-      _addToBuffer(event);
-    } catch (e) {}
+      return recordEvent(event);
+    } catch (_) {
+      return _encodingFailure();
+    }
   }
 
   /// 记录自定义事件
-  void trackCustomEvent(
+  Future<MSXLogWriteResult> trackCustomEvent(
     String eventType, {
     String? customPage,
     Map<String, dynamic>? eventData,
@@ -397,176 +464,85 @@ class MSXUserBehaviorTracker {
         'timestamp': DateTime.now().toIso8601String(),
         'event_data': eventData,
       };
-      _addToBuffer(event);
-    } catch (e) {}
-  }
-
-  ///dart 或者flutter error
-  void setDartAndFlutterErrorEvent(
-    Object error,
-    StackTrace stack,
-  ) {
-    try {
-      // ignore: unused_local_variable
-      final event = {
-        "dart_flutter_error": error.toString(),
-        "stackTrace_error": stack.toString(),
-        "device_name": MSXAppInfoManager().appInfo?.deviceName,
-        "os": MSXAppInfoManager().appInfo?.os,
-        "version_name": MSXAppInfoManager().appInfo?.versionName,
-      };
-      // _addToBuffer(event);
-    } catch (e) {}
-  }
-
-  /// 添加事件到缓冲区
-  void _addToBuffer(Map<String, dynamic> event) {
-    if (kDebugMode) {
-    }
-
-    _logBuffer.add(event);
-
-    if (_logBuffer.length >= _bufferSize) {
-      _flushBufferToFile2();
+      return recordEvent(event);
+    } catch (_) {
+      return _encodingFailure();
     }
   }
 
-  Future<void> _flushBufferToFile2() async {
-    if (_logBuffer.isEmpty) return;
-
-    await _fileLock.synchronized(() async {
-      if (_logBuffer.isEmpty) return;
-
-      try {
-        // 复制一份缓冲区数据，避免后续写入影响排序
-        final logsToPersist = _logBuffer.map((event) => Map<String, dynamic>.from(event)).toList();
-        final rootDir = await _ensureLogRootDirectory();
-
-        // 根据时间戳按“天-小时”归组，便于拆分不同文件
-        final Map<MSX_HourlyLogPartition, List<Map<String, dynamic>>> grouped = {};
-        for (final event in logsToPersist) {
-          final timestamp = _normalizeToHour(_extractTimestamp(event));
-          final partition = MSX_HourlyLogPartition.fromDateTime(timestamp);
-          grouped.putIfAbsent(partition, () => <Map<String, dynamic>>[]).add(event);
-        }
-
-        // 将每组数据落盘
-        for (final entry in grouped.entries) {
-          await _persistLogsForPartition(rootDir, entry.key, entry.value);
-        }
-
-        _logBuffer.clear();
-      } catch (e) {
-        // 紧急恢复：尝试直接保存当前 buffer
-        try {
-          // 如果结构化目录写入失败，退化为写入恢复文件，尽量保留数据
-          final rootDir = await _ensureLogRootDirectory();
-          final fallbackFile = File(p.join(rootDir.path, 'fallback_recover.json'));
-          await fallbackFile.writeAsString(
-            jsonEncode(_logBuffer),
-            mode: FileMode.writeOnly,
-            flush: true,
-          );
-          _logBuffer.clear();
-        } catch (e) {}
-      }
+  /// 错误事件只保存异常类型及堆栈位置，不记录可能包含秘密的异常原文。
+  Future<MSXLogWriteResult> setDartAndFlutterErrorEvent(Object error, StackTrace stack) {
+    return recordImportantEvent('dart_flutter_error', data: {
+      'error_type': error.runtimeType.toString(),
+      'stack': stack.toString(),
     });
   }
 
-  /// 修剪日志到最大允许大小
-  List<dynamic> _trimLogsToMaxSize(List<dynamic> logs) {
+  /// 普通事件默认异步提交，但返回值只有 persisted 才代表已落盘。
+  /// 调用方 await 后可明确处理失败；未 await 的调用也会通过 onWriteFailure 被报告。
+  Future<MSXLogWriteResult> recordEvent(Map<String, dynamic> event, {bool important = false}) {
+    return _recorder.record(event, important: important);
+  }
+
+  /// 重要操作在容量拥塞时最多等待 5 秒；失败返回明确结果，不抛异常伪装成业务失败。
+  /// 存储故障时有限缓冲只属于 bufferedForRetry，绝不承诺进程退出后仍可恢复。
+  Future<MSXLogWriteResult> recordImportantEvent(String name, {Map<String, dynamic>? data}) {
+    return recordEvent({'event_type': 'important_operation', 'event_name': name,
+      'timestamp': DateTime.now().toIso8601String(), 'event_data': data}, important: true);
+  }
+
+  Future<MSXLogWriteResult> _encodingFailure() {
+    const result = MSXLogWriteResult(MSXLogWriteStatus.failed, failure: MSXLogFailure.encoding);
+    _reportWriteFailure(result);
+    return Future.value(result);
+  }
+
+  void _reportWriteFailure(MSXLogWriteResult result) {
+    lastWriteFailure = result;
+    _writeFailures++;
+    if (_writeFailures == 1 || _writeFailures % 100 == 0) {
+      logger.w('行为日志未持久化：${result.failure?.name}，累计 $_writeFailures 次');
+    }
     try {
-      Map<String, dynamic>? baseEntry;
-      final List<dynamic> others = [];
-
-      for (final item in logs) {
-        if (item is Map<String, dynamic> && item['entry_type'] == 'base_info') {
-          baseEntry ??= item;
-          continue;
-        }
-        others.add(item);
-      }
-
-      List<dynamic> rebuild(List<dynamic> payload) {
-        if (baseEntry != null) {
-          return [baseEntry, ...payload];
-        }
-        return payload;
-      }
-
-      List<dynamic> candidate = rebuild(others);
-      int currentSize = utf8.encode(jsonEncode(candidate)).length;
-      if (currentSize <= _maxLogSizeBytes) return candidate;
-
-      final trimmed = List<dynamic>.from(others);
-      while (trimmed.isNotEmpty) {
-        trimmed.removeAt(0);
-        candidate = rebuild(trimmed);
-        currentSize = utf8.encode(jsonEncode(candidate)).length;
-        if (currentSize <= _maxLogSizeBytes) {
-          break;
-        }
-      }
-
-      return candidate;
-    } catch (error, stackTrace) {
-      if (kDebugMode) {
-      }
-      return logs;
+      onWriteFailure?.call(result);
+    } catch (error) {
+      logger.w('行为日志失败观察者异常：${error.runtimeType}');
     }
   }
 
-  Future<void> _persistLogsForPartition(
-    Directory rootDir,
-    MSX_HourlyLogPartition partition,
-    List<Map<String, dynamic>> events,
-  ) async {
-    try {
-      final dayDirectory = Directory(
-        p.join(
-          rootDir.path,
-          partition.directoryName,
-        ),
-      );
+  Future<void> _flushBufferToFile2() {
+    if (_flushFuture != null) return _flushFuture!;
+    return _flushFuture = _archivePendingLogs().whenComplete(() { _flushFuture = null; });
+  }
 
-      if (!await dayDirectory.exists()) {
-        await dayDirectory.create(recursive: true);
-      }
-
-      final file = File(p.join(dayDirectory.path, partition.fileName));
-
-      List<dynamic> existingLogs = [];
-      if (!await file.exists()) {
-        final initial = [_buildBaseInfoEntry()];
-        await file.writeAsString(jsonEncode(initial), flush: true);
-        existingLogs = initial;
-      }
-
-      if (existingLogs.isEmpty) {
-        try {
-          final content = await file.readAsString();
-          existingLogs =
-              content.trim().isEmpty ? <dynamic>[] : jsonDecode(content) as List<dynamic>;
-        } catch (e) {
-          if (kDebugMode) {
-          }
-          existingLogs = <dynamic>[];
+  /// SQLite 接收成功后异步归档。批次路径已在 DB 中提交，写文件后才事务确认删除，
+  /// 在任何步骤退出都可以重放同名批次，避免旧方案“文件已写、确认前退出”造成重复。
+  Future<void> _archivePendingLogs() async {
+    await _recorder.retry();
+    await _fileLock.synchronized(() async {
+      try {
+        final queue = await _ensureQueue();
+        final root = await _ensureLogRootDirectory();
+        final store = MSXLogFileStore(writer: _atomicWriter, onMaintenanceError: (error) {
+          logger.w('行为日志磁盘预算压力：${error.runtimeType}');
+        });
+        while (true) {
+          final batch = await queue.claim(_buildBaseInfoEntry());
+          if (batch == null) break;
+          await store.writeBatch(File(p.join(root.path, batch.path)), batch.encode());
+          await _beforeArchiveAcknowledge?.call(batch.id);
+          await queue.acknowledge(batch.id);
         }
+        await queue.compact();
+        await store.maintain(root: root, maxDiskBytes: _maxLogSizeBytes.floor(),
+          queueDiskBytes: await queue.diskBytes, protectedPaths: await queue.protectedPaths());
+        lastArchiveErrorType = null;
+      } catch (error) {
+        // 归档失败不撤销已提交的持久化收据，也不删除队列，下一次定时任务继续恢复。
+        lastArchiveErrorType = error.runtimeType.toString();
+        logger.w('行为日志归档未完成，队列保留：${error.runtimeType}');
       }
-
-      existingLogs = _ensureBaseInfoEntry(existingLogs);
-
-      existingLogs.addAll(
-        events.map((event) => Map<String, dynamic>.from(event)).toList(),
-      );
-
-      final trimmedLogs = _trimLogsToMaxSize(existingLogs);
-      await file.writeAsString(
-        jsonEncode(trimmedLogs),
-        mode: FileMode.writeOnly,
-        flush: true,
-      );
-    } catch (error) {}
+    });
   }
 
   DateTime _extractTimestamp(Map<String, dynamic> event) {
@@ -579,10 +555,6 @@ class MSXUserBehaviorTracker {
       }
     }
     return DateTime.now();
-  }
-
-  DateTime _normalizeToHour(DateTime timestamp) {
-    return DateTime(timestamp.year, timestamp.month, timestamp.day, timestamp.hour);
   }
 
   int _compareLogTimestamp(
@@ -654,51 +626,56 @@ class MSXUserBehaviorTracker {
 
   Future<File?> _createLogArchiveFile({bool overwriteExisting = true}) async {
     await _flushBufferToFile2();
-    final rootDir = await _ensureLogRootDirectory();
+    return _fileLock.synchronized(() async {
+      final rootDir = await _ensureLogRootDirectory();
 
-    // 清理超过7天的旧日志
-    await _cleanupOldLogs(rootDir, retentionDays: 7);
-
-    if (await _isDirectoryEmpty(rootDir)) {
-      return null;
-    }
-
-    final now = DateTime.now();
-    // 使用精确到秒的时间戳作为文件名，防止重复
-    final fileName = 'user_behavior_logs_${now.year.toString().padLeft(4, '0')}'
-        '${now.month.toString().padLeft(2, '0')}'
-        '${now.day.toString().padLeft(2, '0')}_'
-        '${now.hour.toString().padLeft(2, '0')}'
-        '${now.minute.toString().padLeft(2, '0')}'
-        '${now.second.toString().padLeft(2, '0')}.zip';
-
-    final tempDir = await _getTemporaryDirectory();
-    final zipFile = File(p.join(tempDir.path, fileName));
-
-    // 清理历史压缩包，避免累积占用空间
-    await _cleanupExistingArchives(tempDir, prefix: 'user_behavior_logs_');
-
-    if (await zipFile.exists()) {
-      if (overwriteExisting) {
-        await zipFile.delete();
-      } else {
-        return zipFile;
+      // 队列未完成时不能导出一个看似成功但缺少已接收日志的压缩包。
+      final pending = await (await _ensureQueue()).pendingCount;
+      if (pending > 0 || _recorder.bufferedCount > 0) {
+        throw StateError('Log archive is incomplete');
       }
-    }
 
-    // 借助 flutter_archive 将目录打包成 zip
-    if (_zipDirectoryDelegate != null) {
-      await _zipDirectoryDelegate!(sourceDir: rootDir, zipFile: zipFile);
-    } else {
-      await ZipFile.createFromDirectory(
-        sourceDir: rootDir,
-        zipFile: zipFile,
-        recurseSubDirs: true,
-      );
-    }
+      if (await _isDirectoryEmpty(rootDir)) {
+        return null;
+      }
 
-    final encrypted = await _encryptArchiveFile(zipFile);
-    return encrypted;
+      final now = DateTime.now();
+      // 使用精确到秒的时间戳作为文件名，防止重复
+      final fileName = 'user_behavior_logs_${now.year.toString().padLeft(4, '0')}'
+          '${now.month.toString().padLeft(2, '0')}'
+          '${now.day.toString().padLeft(2, '0')}_'
+          '${now.hour.toString().padLeft(2, '0')}'
+          '${now.minute.toString().padLeft(2, '0')}'
+          '${now.second.toString().padLeft(2, '0')}.zip';
+
+      final tempDir = await _getTemporaryDirectory();
+      final zipFile = File(p.join(tempDir.path, fileName));
+
+      // 清理历史压缩包，避免累积占用空间
+      await _cleanupExistingArchives(tempDir, prefix: 'user_behavior_logs_');
+
+      if (await zipFile.exists()) {
+        if (overwriteExisting) {
+          await zipFile.delete();
+        } else {
+          return zipFile;
+        }
+      }
+
+      // 借助 flutter_archive 将目录打包成 zip
+      if (_zipDirectoryDelegate != null) {
+        await _zipDirectoryDelegate!(sourceDir: rootDir, zipFile: zipFile);
+      } else {
+        await ZipFile.createFromDirectory(
+          sourceDir: rootDir,
+          zipFile: zipFile,
+          recurseSubDirs: true,
+        );
+      }
+
+      final encrypted = await _encryptArchiveFile(zipFile);
+      return encrypted;
+    });
   }
 
   Future<void> _cleanupExistingArchives(
@@ -723,79 +700,6 @@ class MSXUserBehaviorTracker {
     } catch (error) {}
   }
 
-  /// 清理超过指定天数的旧日志
-  ///
-  /// - [rootDir]: 日志根目录
-  /// - [retentionDays]: 保留天数，默认7天
-  Future<void> _cleanupOldLogs(
-    Directory rootDir, {
-    int retentionDays = 7,
-  }) async {
-    try {
-      final now = DateTime.now();
-      final cutoffDate =
-          DateTime(now.year, now.month, now.day).subtract(Duration(days: retentionDays));
-      int deletedDirs = 0;
-      int deletedFiles = 0;
-
-      await for (final entity in rootDir.list(followLinks: false)) {
-        if (entity is Directory) {
-          final dirName = p.basename(entity.path);
-
-          // 解析目录名：2025_11_06 格式
-          final dirDate = _parseDirNameToDate(dirName);
-          if (dirDate != null && dirDate.isBefore(cutoffDate)) {
-            try {
-              await entity.delete(recursive: true);
-              deletedDirs++;
-            } catch (e) {}
-          }
-        } else if (entity is File) {
-          // 清理根目录下我们产生的临时恢复文件
-          final fileName = p.basename(entity.path);
-          // 只清理我们自己创建的 fallback_recover.json
-          if (fileName == 'fallback_recover.json') {
-            try {
-              final stat = await entity.stat();
-              final fileDate = DateTime(
-                stat.modified.year,
-                stat.modified.month,
-                stat.modified.day,
-              );
-
-              if (fileDate.isBefore(cutoffDate)) {
-                await entity.delete();
-                deletedFiles++;
-              }
-            } catch (e) {}
-          }
-        }
-      }
-    } catch (error) {}
-  }
-
-  /// 解析目录名为日期（格式：2025_11_06）
-  DateTime? _parseDirNameToDate(String dirName) {
-    try {
-      // 匹配格式：YYYY_MM_DD
-      final pattern = RegExp(r'^(\d{4})_(\d{2})_(\d{2})$');
-      final match = pattern.firstMatch(dirName);
-
-      if (match != null) {
-        final year = int.parse(match.group(1)!);
-        final month = int.parse(match.group(2)!);
-        final day = int.parse(match.group(3)!);
-        return DateTime(year, month, day);
-      }
-    } catch (e) {}
-    return null;
-  }
-
-  /// 使用 AES-256-GCM 对生成的压缩包进行加密，并返回 `.enc` 文件。
-  ///
-  /// - 密钥来源：对文件名执行 SHA-256，得到 32 字节对称密钥。
-  /// - 输出格式：`[12字节随机IV] + [密文] + [16字节认证标签]`。
-  /// - 加密成功后会删除明文 zip，仅保留 `.enc` 文件。
   Future<File> _encryptArchiveFile(File zipFile) async {
     final key = _deriveEncryptionKey();
     final iv = _generateRandomBytes(12);
@@ -855,9 +759,6 @@ class MSXUserBehaviorTracker {
 
     try {
       final rootDir = await _ensureLogRootDirectory();
-      if (await _isDirectoryEmpty(rootDir)) {
-        return [];
-      }
 
       final List<Map<String, dynamic>> logs = [];
       await for (final entity in rootDir.list(recursive: true, followLinks: false)) {
@@ -879,12 +780,22 @@ class MSXUserBehaviorTracker {
               }
             }
           }
-        } catch (error) {}
+        } catch (error) {
+          logger.w('行为日志文件读取失败：${error.runtimeType}');
+        }
       }
 
+      final pending = await _fileLock.synchronized(() async => (await _ensureQueue()).readPending());
+      final seen = logs.map((entry) => entry['_log_id']).whereType<String>().toSet();
+      for (final record in pending) {
+        if (seen.add(record.id)) {
+          logs.add(jsonDecode(utf8.decode(record.bytes)) as Map<String, dynamic>);
+        }
+      }
       logs.sort(_compareLogTimestamp);
       return logs;
     } catch (e) {
+      logger.w('行为日志汇总失败：${e.runtimeType}');
       return [];
     }
   }
@@ -904,31 +815,29 @@ class MSXUserBehaviorTracker {
     }
   }
 
-  /// 日志压缩包上传预留逻辑，后续接入后台接口时补充
+  /// 将本地行为日志归档上传到服务端，归档生成和网络传输失败都回调失败结果。
   Future<void> uploadLogArchive({
     required String uid,
     dio.ProgressCallback? onSendProgress,
     void Function(bool success, File? archiveFile)? onCompleted,
   }) async {
-    final archiveFile = await _createLogArchiveFile(overwriteExisting: true);
-    if (archiveFile == null || !await archiveFile.exists()) {
-      if (kDebugMode) {
-      }
-      onCompleted?.call(false, null);
-      return;
-    }
-
-    final resolvedFileName = p.basename(archiveFile.path);
-    final client = MSXRequest().createStandaloneDio();
-    client.options = client.options.copyWith(
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 45),
-      headers: {
-        ...client.options.headers,
-      },
-    );
-
     try {
+      final archiveFile = await _createLogArchiveFile(overwriteExisting: true);
+      if (archiveFile == null || !await archiveFile.exists()) {
+        onCompleted?.call(false, null);
+        return;
+      }
+
+      final resolvedFileName = p.basename(archiveFile.path);
+      final client = MSXRequest().createStandaloneDio();
+      client.options = client.options.copyWith(
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 45),
+        headers: {
+          ...client.options.headers,
+        },
+      );
+
       final formData = dio.FormData.fromMap({
         'file': await dio.MultipartFile.fromFile(
           archiveFile.path,
@@ -948,6 +857,7 @@ class MSXUserBehaviorTracker {
       final success = response.statusCode == 200;
       onCompleted?.call(success, success ? archiveFile : null);
     } catch (error) {
+      logger.w('行为日志归档上传失败：${error.runtimeType}');
       onCompleted?.call(false, null);
     }
   }
@@ -985,20 +895,32 @@ class MSXUserBehaviorTracker {
 
   /// 清空所有日志
   Future<void> clearLogs() async {
-    _logBuffer.clear();
-    final rootDir = await _ensureLogRootDirectory();
-    if (await rootDir.exists()) {
-      await rootDir.delete(recursive: true);
+    await _recorder.beginClear();
+    try {
+      await _flushFuture;
+      await _fileLock.synchronized(() async {
+        final queue = await _ensureQueue();
+        await queue.clear();
+        final root = await _ensureLogRootDirectory();
+        if (await root.exists()) await root.delete(recursive: true);
+        await root.create(recursive: true);
+      });
+    } finally {
+      _recorder.resume();
     }
-    _logRootDir = null;
-    await _ensureLogRootDirectory();
   }
 
-  /// 销毁追踪器
   Future<void> dispose() async {
     _flushTimer?.cancel();
+    _flushTimer = null;
+    await _recorder.close();
     await _flushBufferToFile2();
+    await _fileLock.synchronized(() async {
+      await _queue?.close();
+      _queue = null;
+    });
   }
+
 }
 
 // 路由跟踪器具

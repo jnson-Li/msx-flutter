@@ -99,14 +99,14 @@ class MSX_BankCardsContentState extends State<MSX_BankCardsContent> {
                       height: 26 / 18,
                       color: context.cvColors().textFirst),
                 ),
-                Spacer(),
+                const Spacer(),
                 InkWell(
                     onTap: () {
                       context.pop();
                       context.push(MSXPayRouterManifest.MSXPayKrwBankManagePage);
                     },
                     child: Container(
-                      padding: EdgeInsets.only(left: 20),
+                      padding: const EdgeInsets.only(left: 20),
                       child: SvgPicture.asset(
                         context.asset(MsximageAsset.assetSvgMsxJupayBankEdit, noDark: true),
                         width: 24,
@@ -128,10 +128,10 @@ class MSX_BankCardsContentState extends State<MSX_BankCardsContent> {
               child: Obx(
                 () {
                   if (controller.isLoadingAddBankCard.value == true) {
-                    return MSX_JuPayKrwLoadingBankCardsShimmerWidget();
+                    return const MSX_JuPayKrwLoadingBankCardsShimmerWidget();
                   } else {
                     return controller.cards.isEmpty
-                        ? MSXEmptyDataWidget()
+                        ? const MSXEmptyDataWidget()
                         : ListView.builder(
                             itemCount: controller.cards.length,
                             itemBuilder: (context, index) {

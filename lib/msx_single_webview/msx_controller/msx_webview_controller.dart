@@ -10,7 +10,9 @@ import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/cex_copy_trade/msx_utils/msx_image_picker_util.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_router/msx_route_scheme.dart';
+import 'package:msx/msx_router/msx_uri_router_bridge.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
 import 'package:msx/msx_widgets/msx_alert_bottom_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -20,12 +22,78 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import 'package:msx/msx_single_webview/msx_common/msx_Constants.dart';
 
+/// 解析 WebView 页导航栏标题。
+///
+/// 业务规则：入口配置了标题且当前页面 host 与入口 host 一致时，优先展示配置标题；
+/// 否则回退为 H5 的 document.title。host 校验是为了防止 H5 跳转到第三方站点后
+/// 仍展示入口标题造成误导。
+String resolveWebViewTitle({
+  String? configuredTitle,
+  String? initUrl,
+  String? currentUrl,
+  String? documentTitle,
+}) {
+  if (configuredTitle != null && configuredTitle.isNotEmpty) {
+    final initHost = Uri.tryParse(initUrl ?? '')?.host;
+    final currentHost = Uri.tryParse(currentUrl ?? '')?.host;
+    if (initHost != null && initHost.isNotEmpty && initHost == currentHost) {
+      return configuredTitle;
+    }
+  }
+  return documentTitle ?? '';
+}
+
+/// 从 URL 中解析 H5 对导航栏显隐的 hidNav 声明。
+///
+/// 返回 true/false 表示 H5 显式声明（显隐导航栏）；返回 null 表示未声明，
+/// 调用方应保持导航栏当前状态（sticky），避免重定向丢失参数导致原生栏闪现。
+///
+/// 兼容两类 SPA URL 形态：
+/// - 常规 query：`https://h5.x.com/preipo/detail?hidNav=true`
+/// - hash 路由：`https://h5.x.com/preipo#/detail?hidNav=true`（参数位于 fragment 内，
+///   Uri.queryParameters 解析不到，需单独处理）
+bool? parseHidNavFromUrl(String? url) {
+  if (url == null || url.isEmpty) return null;
+  final uri = Uri.tryParse(url);
+  if (uri == null) return null;
+  if (uri.queryParameters.containsKey('hidNav')) {
+    return uri.queryParameters['hidNav']!.toBool();
+  }
+  // hash 路由：query 位于 fragment 内，如 /detail?hidNav=true
+  final fragment = uri.fragment;
+  final queryIndex = fragment.indexOf('?');
+  if (queryIndex >= 0 && queryIndex + 1 < fragment.length) {
+    final fragmentParams =
+        Uri.splitQueryString(fragment.substring(queryIndex + 1));
+    if (fragmentParams.containsKey('hidNav')) {
+      return fragmentParams['hidNav']!.toBool();
+    }
+  }
+  return null;
+}
+
+/// hidNav 三态决策：H5 显式声明（declared 非 null）时生效；
+/// 未声明时继承当前状态（sticky），保证入口页与自绘头部子页之间的平稳过渡。
+bool resolveHidNavDecision({required bool? declared, required bool current}) {
+  return declared ?? current;
+}
+
+/// 仅将目标应用支持的内部 URI 交给 Flutter 路由，不把它加载进 WebView。
+bool isSupportedInternalWebViewUri(String url) {
+  final uri = Uri.tryParse(url);
+  return uri != null && MSXRouteScheme.isInternalUri(uri);
+}
 
 class MSXWebViewController extends MSXBaseController {
   late DWebViewController webViewController;
   final MSXImagePickerUtil _imagePickerUtil = MSXImagePickerUtil();
 
   Rx<int> loadProgress = 0.obs;
+
+  /// 导航栏当前展示的标题（配置标题或 H5 document.title），页面加载完成后刷新。
+  /// 若调用方传入了 configuredTitle，构造时直接预填，避免加载期间标题空白闪烁；
+  /// onPageFinished 后 _refreshTitle() 会做 host 校验并更新为最终值。
+  RxString currentTitle = ''.obs;
 
   /// 即将加载的uri， 也可能不加载(黑名单)
   Rx<String?> preProcessUri = Rx(null);
@@ -43,11 +111,20 @@ class MSXWebViewController extends MSXBaseController {
   RxBool needFullScreen = false.obs;
   RxBool needHideNav = false.obs;
   RxBool safeArea = true.obs;
-  RxBool isBackToFinish=false.obs;
-  //网页强制隐藏导航栏
-  bool? forceHideNav;
+  RxBool isBackToFinish = false.obs;
 
   MSXWebViewController({this.title, this.sourceUrl}) {
+    // 问题1修复：若调用方已传入标题，提前预填 currentTitle，
+    // 消除 onPageFinished 之前导航栏标题空白的闪烁。
+    if (title != null && title!.isNotEmpty) {
+      currentTitle.value = title!;
+    }
+
+    // 入口 URL 若显式声明 hidNav=true（H5 自绘头部），构造时即隐藏导航栏，
+    // 避免等到 onPageStarted 才赋值导致首屏导航栏一闪而过。
+    if (parseHidNavFromUrl(sourceUrl) == true) {
+      needHideNav.value = true;
+    }
     // #docregion platform_features
     late final PlatformWebViewControllerCreationParams params;
     if (WebViewPlatform.instance is WebKitWebViewPlatform) {
@@ -75,8 +152,7 @@ class MSXWebViewController extends MSXBaseController {
             if (await file.exists()) {
               final String fileUri = Uri.file(image.path).toString();
               return [fileUri];
-            } else {
-            }
+            } else {}
           }
           return [];
         } catch (e) {
@@ -95,6 +171,11 @@ class MSXWebViewController extends MSXBaseController {
     controller
       ..setUserAgent(jcUserAgent)
       ..clearCache()
+      // 隐藏原生层滚动指示条：Android 为 View 级滚动条、iOS 为 UIScrollView
+      // 指示器，均由原生绘制，H5 的 CSS 无法覆盖，需通过平台 API 分别关闭
+      // 横、纵向指示条，避免页面滚动时在内容右侧/底部出现灰色滚动条。
+      ..setVerticalScrollBarEnabled(false)
+      ..setHorizontalScrollBarEnabled(false)
       ..setNavigationDelegate(NavigationDelegate(onProgress: (progress) {
         if (progress == 100) {
           webViewController.canGoBack().then((canBack) {
@@ -113,26 +194,30 @@ class MSXWebViewController extends MSXBaseController {
         currentProcessUri.value = url;
         preProcessUri.value = null;
         currentProcessUriRespError.value = null;
-        if (url.contains(MSXZendeskHelper.baseZendeskUrl)) {
+        if (url.contains(MSXHelpCenter.baseZendeskUrl)) {
           isEnableShare.value = true;
         } else {
           isEnableShare.value = false;
         }
         Uri uri = Uri.parse(url);
         if (['http', 'https'].contains(uri.scheme)) {
-          var params = uri.queryParameters;
-          var hidNav = params["hidNav"] ?? "false";
-          ///状态栏高度
-         if (hidNav.toBool() == true) {
-            forceHideNav = true;
-            needHideNav.value = hidNav.toBool();
-          }
+          // hidNav 三态决策：显式声明生效，未声明继承当前态。
+          // 作为 onNavigationRequest 之外的安全兜底（两者对同一 URL 决策一致）。
+          applyHidNavDecision(url, source: 'onPageStarted');
         }
         loadProgress.value = 10;
       }, onPageFinished: (url) {
         loadProgress.value = 100;
         webViewController.canGoBack().then((canBack) {
           this.canBack.value = !canBack;
+        });
+        _refreshTitle();
+        // 每个 document 加载完成后注入 SPA 路由监听（脚本内已做防重复安装），
+        // 使 pushState/hash 路由变化也能驱动导航栏显隐更新。
+        // 页面即将销毁或跳转时注入失败属预期场景，静默降级不影响页面加载：
+        // 导航栏显隐仍可由 URL 参数与 hidNav 桥调用驱动。
+        webViewController.runJavaScript(routeChangeObserverJs).catchError((e) {
+          // 忽略注入失败，无需中断页面加载流程
         });
       }, onWebResourceError: (error) {
         currentProcessUriRespError.value = error;
@@ -149,19 +234,17 @@ class MSXWebViewController extends MSXBaseController {
         MSXHostAppRepository()
             .hostAppInfoApi
             .setApplicationRotation(true)
-            .then((value) =>
-            SystemChrome.setPreferredOrientations([
+            .then((value) => SystemChrome.setPreferredOrientations([
                   Platform.isAndroid
                       ? DeviceOrientation.landscapeLeft
                       : DeviceOrientation.landscapeRight
-                ])
-        );
+                ]));
       } else {
-        MSXHostAppRepository().hostAppInfoApi.setApplicationRotation(false).then(
-            (value) =>
-                SystemChrome.setPreferredOrientations(
-                [DeviceOrientation.portraitUp])
-        );
+        MSXHostAppRepository()
+            .hostAppInfoApi
+            .setApplicationRotation(false)
+            .then((value) => SystemChrome.setPreferredOrientations(
+                [DeviceOrientation.portraitUp]));
       }
     });
   }
@@ -173,24 +256,28 @@ class MSXWebViewController extends MSXBaseController {
     webViewController.canGoBack().then((canBack) {
       this.canBack.value = !canBack;
     });
+    if (isSupportedInternalWebViewUri(url)) {
+      unawaited(MSXUriRouterBridge.handleInternalUri(url, false));
+      return NavigationDecision.prevent;
+    }
     // 25年9月，增加'about'判断
     // 场景：网页内部可能多次调用该方法，当 url=about:blank时，会多次走到else逻辑，多次打开跳转外部应用弹窗
     // eg：加载网页 https://support.jucoin.blog/hc/en-001/articles/50943688050329
-    if (['http', 'https','about'].contains(uri.scheme)) {
+    if (['http', 'https', 'about'].contains(uri.scheme)) {
       var params = uri.queryParameters;
       var externalBrowser = params["externalBrowser"] ?? "false";
       if (externalBrowser.toBool()) {
         goExternalBrowser(url, url, force: true);
         return NavigationDecision.prevent;
       }
-      var hidNav = params["hidNav"] ?? "false";
       var shouldFullScreen = params["shouldFullScreen"] ?? "false";
-      needHideNav.value = forceHideNav ?? hidNav.toBool();
+      // hidNav 三态决策：显式声明生效，未声明继承当前态（sticky），
+      // 避免重定向/回调丢失 hidNav 参数导致原生导航栏闪现、与 H5 自绘头部形成双头部。
+      applyHidNavDecision(url, source: 'onRequest');
       needFullScreen.value = shouldFullScreen.toBool();
       safeArea.value = !(shouldFullScreen.toBool());
       return NavigationDecision.navigate;
     } else {
-
       // 防止重复弹窗
       if (_isShowingLaunchDialog) {
         return NavigationDecision.prevent;
@@ -236,8 +323,7 @@ class MSXWebViewController extends MSXBaseController {
               launchUrl(Uri.parse(externalUrl),
                   mode: LaunchMode.externalApplication);
             }
-          } catch (e) {
-          }
+          } catch (e) {}
         },
         customWidgets: [],
       ).whenComplete(() {
@@ -251,18 +337,101 @@ class MSXWebViewController extends MSXBaseController {
   }
 
   Future<String?> getCurrentTitle() async {
-    Uri? initURi = Uri.tryParse(preProcessUri.value ?? '');
     var curUrl = await webViewController.currentUrl();
-    Uri? curUri = Uri.tryParse(curUrl ?? '');
-    String? title;
-
-    /// 优先使用配置的title
-    if (initURi?.host == curUri?.host) {
-      title = this.title;
-      if (title != null) return title;
-    }
-    return await webViewController.getTitle();
+    var docTitle = await webViewController.getTitle();
+    // 标题解析规则抽到纯函数 resolveWebViewTitle，便于单测覆盖；
+    // 入口 URL 必须用构造时的 sourceUrl：preProcessUri 在 onPageStarted 会被置 null，
+    // onPageFinished 时拿它做 host 校验会恒失败，导致配置 title 永远不生效
+    return resolveWebViewTitle(
+      configuredTitle: title,
+      initUrl: sourceUrl,
+      currentUrl: curUrl,
+      documentTitle: docTitle,
+    );
   }
+
+  /// 页面加载完成后刷新导航栏标题，驱动 AppBar 的 Obx 更新
+  void _refreshTitle() {
+    getCurrentTitle().then((value) {
+      // 页面可能已销毁，避免异步返回后继续写已释放的状态
+      if (isClosed) return;
+      currentTitle.value = value ?? '';
+    });
+  }
+
+  /// WebView 内部 goBack() 时，将 hidNav 状态重置回入口 URL 的声明值。
+  ///
+  /// 设计原则：
+  /// - 导航栏显隐统一由 URL 的 hidNav 参数三态决策（见 applyHidNavDecision）；
+  /// - goBack() 在部分平台不一定触发 onNavigationRequest/onPageStarted，
+  ///   因此显式按入口 URL（sourceUrl）的 hidNav 声明重置，作为兜底校正。
+  ///
+  /// 场景举例：
+  /// - 入口未声明 hidNav → 内部跳转到 hidNav=true 子页 → goBack：
+  ///   按入口声明（null → false）重置，导航栏正确恢复。
+  /// - 入口 hidNav=true（H5 全自绘）→ 内部多页跳转 → goBack：
+  ///   按入口声明（true）重置，导航栏正确保持隐藏。
+  void resetHidNavOnGoBack() {
+    if (isClosed) return;
+    needHideNav.value = parseHidNavFromUrl(sourceUrl) ?? false;
+  }
+
+  /// 按 hidNav 三态语义更新导航栏显隐：URL 显式声明 true/false 时生效，
+  /// 未声明时保持当前状态（sticky）。
+  ///
+  /// 适用三类来源：
+  /// - 完整页面导航（onNavigationRequest / onPageStarted）；
+  /// - SPA 路由变化上报（pushState/replaceState/hashchange，经 jc_h5 通道）；
+  /// - goBack 后的重置（resetHidNavOnGoBack）。
+  void applyHidNavDecision(String? url, {String source = 'navigation'}) {
+    // 页面可能已销毁，避免异步上报继续写已释放的状态
+    if (isClosed) return;
+    final declared = parseHidNavFromUrl(url);
+    final next =
+        resolveHidNavDecision(declared: declared, current: needHideNav.value);
+    needHideNav.value = next;
+  }
+
+  /// SPA 路由变化监听脚本：包装 history.pushState/replaceState，
+  /// 并监听 hashchange/popstate。同文档路由变化不会触发原生导航回调，
+  /// 由 JS 通过已有的 jc_h5 通道上报当前 URL，原生再按 hidNav 参数
+  /// 更新导航栏显隐（见 MSXWebViewBridge.handleOldVersionJs 的 refreshNavState 分支）。
+  String get routeChangeObserverJs => """
+(function() {
+  if (window.__msxRouteObserverInstalled) { return; }
+  window.__msxRouteObserverInstalled = true;
+  function reportRoute() {
+    var url = window.location.href;
+    try {
+      // dsbridge 原始协议：prompt 第一参为 _dsbridge=方法名，第二参为参数 JSON，
+      // 由原生 setOnJavaScriptTextInputDialog 拦截分发到 MSXWebViewBridge.refreshNavState，
+      // 不依赖 H5 引入 dsbridge SDK，也不依赖 jc_h5 JavaScriptChannel
+      prompt('_dsbridge=refreshNavState', JSON.stringify({'data': url}));
+    } catch (e) {}
+    try {
+      // 旧版 jc_h5 通道兜底，与 dsbridge 通道双保险（决策幂等，重复上报无副作用）
+      window.jc_h5.postMessage(JSON.stringify({
+        'type': 'refreshNavState',
+        'url': url
+      }));
+    } catch (e) {}
+  }
+  function wrap(nativeFn) {
+    return function() {
+      var result = nativeFn.apply(this, arguments);
+      reportRoute();
+      return result;
+    };
+  }
+  history.pushState = wrap(history.pushState);
+  history.replaceState = wrap(history.replaceState);
+  window.addEventListener('hashchange', reportRoute);
+  window.addEventListener('popstate', reportRoute);
+  // 安装完成立即上报一次当前 URL：既覆盖"SPA 启动时提前改写路由"的场景，
+  // 也用于在原生日志中确认监听脚本与 jc_h5 通道是否正常工作
+  reportRoute();
+})();
+""";
 
   bool isBadWebUrl() {
     var error = currentProcessUriRespError.value;
@@ -315,10 +484,10 @@ class MSXWebViewController extends MSXBaseController {
     }
   }
 
-  void handlerUrl(Uri uri){
+  void handlerUrl(Uri uri) {
     var params = uri.queryParameters;
     var isBackFinished = params[WEBVIEW_IS_BACK_FINISHED] ?? "false";
-    isBackToFinish.value=isBackFinished.toBool();
+    isBackToFinish.value = isBackFinished.toBool();
   }
 
   /// uri是否允许访问
@@ -374,6 +543,7 @@ class MSXWebViewController extends MSXBaseController {
     currentVisibleUri.value = null;
     currentProcessUriRespError.value = null;
     loadProgress.value = 0;
+    currentTitle.value = '';
     super.dispose();
   }
 
@@ -435,8 +605,7 @@ class MSXWebViewController extends MSXBaseController {
     try {
       final uri = Uri.parse(url);
       return _supportedSchemes.contains(uri.scheme);
-    } catch (e) {
-    }
+    } catch (e) {}
     return false;
   }
 }

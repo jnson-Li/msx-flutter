@@ -121,7 +121,11 @@ class _XCMToastView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxWidth = MediaQuery.of(context).size.width - 80;
+    // Positioned 左右各 24px，容器水平 padding 各 16px；错误图标还要占用
+    // 32px，文本宽度必须扣除这些固定空间，避免长 URL 撑破 Toast 横向布局。
+    final containerWidth = MediaQuery.of(context).size.width - 48;
+    final contentWidth = containerWidth - 32;
+    final maxWidth = type == XCMToastType.message ? contentWidth : contentWidth - 32;
 
     final children = <Widget>[];
 
@@ -131,11 +135,13 @@ class _XCMToastView extends StatelessWidget {
           constraints: BoxConstraints(maxWidth: maxWidth),
           child: Text(
             title!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 14,
               color: Colors.white,
               fontFamily: "HarmonyOS",
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
@@ -149,6 +155,8 @@ class _XCMToastView extends StatelessWidget {
           constraints: BoxConstraints(maxWidth: maxWidth),
           child: Text(
             subtitle!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 12,
               color: Color(0xFF999999),
@@ -177,15 +185,18 @@ class _XCMToastView extends StatelessWidget {
           if (icon != null) ...[
             SvgPicture.asset(
               icon,
-              width: 24,
-              height: 24,
+              width: 16,
+              height: 16,
             ),
             const SizedBox(width: 8),
           ],
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: children,
+          // 文案使用图标和间距之外的剩余宽度，长文本和大字体自动换行。
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: children,
+            ),
           ),
         ],
       );
@@ -203,12 +214,12 @@ class _XCMToastView extends StatelessWidget {
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
+                    horizontal: 16,
+                    vertical: 8,
                   ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF1E1E1E),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: content,
                 ),

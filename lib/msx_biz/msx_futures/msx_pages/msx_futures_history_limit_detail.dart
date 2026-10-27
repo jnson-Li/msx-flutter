@@ -1,8 +1,7 @@
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_biz/msx_futures/msx_extension/msx_futures_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
@@ -10,14 +9,12 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:intl/intl.dart';
-import 'package:mmkv/mmkv.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_public_widget.dart';
 import 'package:msx/msx_biz/msx_futures/msx_models/msx_futures_tradeinfo.dart';
-import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_state_button.dart';
 
 class MSXJCFuturesHistoryLimitDetail extends ConsumerStatefulWidget {
   const MSXJCFuturesHistoryLimitDetail({
@@ -94,7 +91,8 @@ class MSX_JCFuturesHistoryLimitDetailState
 
   //
   String get _unitText {
-    return _coinType.amountsUnit(ref: ref, symbolModel: _symbolModel);
+    return _coinType.amountsUnit(
+        ref: ref, unitType: _unitType, symbolModel: _symbolModel);
   }
 
   // 获取本地缓存
@@ -113,7 +111,11 @@ class MSX_JCFuturesHistoryLimitDetailState
   final _controller = ScrollController(keepScrollOffset: false);
 
   //
-  late int _currentPage = 1;
+  // 记录最后成功加载的页码，失败不推进，下一次加载可重试同一页。
+  int _currentPage = 0;
+  Future<void>? _tradeRequest;
+  bool _isTradeRefresh = false;
+  bool _pendingTradeRefresh = false;
 
   //
   late bool _hasNextPage = true;
@@ -145,11 +147,11 @@ class MSX_JCFuturesHistoryLimitDetailState
 
   @override
   void dispose() {
-    // TODO: implement dispose
-    super.dispose();
+    _pendingTradeRefresh = false;
     _refreshController.dispose();
     _searchController.dispose();
     _controller.dispose();
+    super.dispose();
   }
 
   void _initData() {
@@ -158,8 +160,7 @@ class MSX_JCFuturesHistoryLimitDetailState
       _orderState = MSXJCOrderState.FILLED;
     }
     //
-    final symbolModel = MSXFuturesMarketConfigRepository().getFuturesMarketConfig(
-        symbol: widget.orderModel.symbol, isUFutures: _coinType.isUBased);
+    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, widget.orderModel.symbol);
     setState(() {
       _symbolModel = symbolModel;
     });
@@ -334,6 +335,10 @@ class MSX_JCFuturesHistoryLimitDetailState
     final typeColor = _orderModel.getSideColor(context);
     // 成交数量/数量(张) 5/5
     final amounts = _filledAmounts();
+    // 数量单位与页面使用的数量换算模式一致，预测合约沿用 USDT。
+    final amountsUnit = _symbolModel!.contractType == "PREDICT"
+        ? "USDT"
+        : _unitText;
     //
     final prices = _avgPriceList();
     List<Widget> children = [];
@@ -367,23 +372,17 @@ class MSX_JCFuturesHistoryLimitDetailState
         // price = MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _orderModel.symbol, priceType: MSXJCCoinSelectedPrice.NEW);
       }
       // 持仓数量, 张转为对应单位的数量
-      final origQtyAmount = MSXUnitConverter.getShowAmounts(
+      final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _coinType.isUBased,
-        zhang: _orderModel.origQty.decimal.toBigInt(),
+        zhang: _orderModel.origQty.decimal,
         par: _symbolModel!.contractSize.toString(),
         price: price,
-      ).decimal;
-      final origQtyValue = origQtyAmount == 0.decimal
+        lever: _orderModel.leverage,
+      );
+      final origQtyValue = origQtyAmount.decimal == 0.decimal
           ? "--"
-          : origQtyAmount.formatString(digits: _maxF);
-      // 单位
-      bool foreType = _symbolModel!.contractType != "PREDICT" ? false : true;
-      final amountsUnit = foreType == true
-          ? "USDT"
-          : _coinType.amountsUnit(
-              ref: ref, unitType: _unitType, symbolModel: _symbolModel);
-
+          : origQtyAmount.quantityFormat(digits: _maxF);
       String entrustPrice = "--";
       final priceDecimal = _orderModel.price.decimal;
       if (widget.entrustTabType == MSXFuturesEntrustTabType.plan &&
@@ -410,13 +409,13 @@ class MSX_JCFuturesHistoryLimitDetailState
         cellWithBorder(
           context: context,
           title: context.l10n().txt_entrust_price_title, //"委托价",
-          values: [entrustPrice],
+          values: [entrustPrice, if (!isMarketPrice) " $_priceUnit"],
         ),
         cellSpace(),
         cellWithBorder(
           context: context,
           title: context.l10n().futures_trigger_price, //"触发价",
-          values: ["$priceTypeText$sign$stopPrice"],
+          values: ["$priceTypeText$sign$stopPrice $_priceUnit"],
         ),
         cellSpace(),
       ]);
@@ -428,12 +427,14 @@ class MSX_JCFuturesHistoryLimitDetailState
             values: [
               amounts.first,
               " / ",
-              amounts.second
+              amounts.second,
+              " $amountsUnit"
             ],
             valueColors: [
               context.cvColors().textFirst,
               context.cvColors().textDisable,
-              context.cvColors().textDisable
+              context.cvColors().textDisable,
+              context.cvColors().textFirst
             ]),
         cellSpace(),
         cellWithBorder(
@@ -442,12 +443,14 @@ class MSX_JCFuturesHistoryLimitDetailState
             values: [
               prices.first,
               " / ",
-              prices.second
+              prices.second,
+              " $_priceUnit"
             ],
             valueColors: [
               context.cvColors().textFirst,
               context.cvColors().textDisable,
-              context.cvColors().textDisable
+              context.cvColors().textDisable,
+              context.cvColors().textFirst
             ]),
       ]);
     }
@@ -484,7 +487,7 @@ class MSX_JCFuturesHistoryLimitDetailState
       final bonusStr =
           '${context.l10n().welfare_center_coupon_name}: ${_orderModel.bonusAmount ?? '--'}${_symbolModel?.quoteCoin.toUpperCase()}';
       if (alertContent.isNotNullOrBlank) {
-        alertContent = '${alertContent}\n';
+        alertContent = '$alertContent\n';
       }
       alertContent = alertContent + bonusStr;
     }
@@ -532,24 +535,24 @@ class MSX_JCFuturesHistoryLimitDetailState
   // 计划委托的
   Widget _planSecondSection() {
     // 计划委托的
-    final executedQtyAmount = MSXUnitConverter.getShowAmounts(
+    final executedQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
       unitType: _unitType,
       isUBased: _coinType.isUBased,
-      zhang: _orderModel.executedQty.decimal.toBigInt(),
+      zhang: _orderModel.executedQty.decimal,
       par: _symbolModel!.contractSize.toString(),
       price: _orderModel.avgPrice,
-    ).decimal;
-    String executedQtyText = executedQtyAmount == 0.decimal
+      lever: _orderModel.leverage,
+    );
+    String executedQtyText = executedQtyAmount.decimal == 0.decimal
         ? "--"
-        : executedQtyAmount.formatString(digits: _maxF);
+        : executedQtyAmount.quantityFormat(digits: _maxF);
     executedQtyText = "$executedQtyText $_unitText";
     //
-    String quoteCoin = _symbolModel?.quoteCoin.toUpperCase() ?? "";
-    String avgPriceText = "-- $quoteCoin";
+    String avgPriceText = "-- $_priceUnit";
     if (_orderModel.avgPrice.isNotNullOrEmpty) {
       avgPriceText =
           _orderModel.avgPrice.decimal.formatString(digits: _pricePrecision);
-      avgPriceText = "$avgPriceText $quoteCoin";
+      avgPriceText = "$avgPriceText $_priceUnit";
     }
     //
     final createdTime = _defaultDft
@@ -597,7 +600,7 @@ class MSX_JCFuturesHistoryLimitDetailState
     final timestamp = _defaultDft
         .format(DateTime.fromMillisecondsSinceEpoch(tradeInfo.timestamp ?? 0));
     //
-    final amounts = _finalAmount(qty: "${tradeInfo.quantity ?? 0}");
+    final amounts = _finalAmount(qty: "${tradeInfo.quantity ?? 0}", price: "${tradeInfo.price ?? 0}");
     //
     final price =
         "${tradeInfo.price}".decimal.formatString(digits: _pricePrecision);
@@ -615,7 +618,7 @@ class MSX_JCFuturesHistoryLimitDetailState
       final bonusStr =
           '${context.l10n().welfare_center_coupon_name}: ${tradeInfo.bonusDeductFee ?? '--'}${_symbolModel?.quoteCoin.toUpperCase()}';
       if (alertContent.isNotNullOrBlank) {
-        alertContent = '${alertContent}\n';
+        alertContent = '$alertContent\n';
       }
       alertContent = alertContent + bonusStr;
     }
@@ -678,55 +681,49 @@ class MSX_JCFuturesHistoryLimitDetailState
   List<String> _filledAmounts() {
     String origQtyValue = "0.0";
     String executedQtyValue = "0.0";
-    String price = _orderModel.avgPrice;
-    if (widget.entrustTabType == MSXFuturesEntrustTabType.plan) {
-      // 只有计划委托的时候才判断是不是市价
-      bool isMarketPrice = _orderModel.entrustType.contains("MARKET");
-      if (isMarketPrice) {
-        price = MSXFuturesDataCenter.getMathPrice(
-            coinType: _coinType,
-            symbol: _orderModel.symbol,
-            priceType: MSXJCCoinSelectedPrice.NEW);
-      }
-    }
+    String price = _orderModel.quantityDisplayPrice;
     if (widget.entrustTabType == MSXFuturesEntrustTabType.takeover) {
       price = _orderModel.markPrice;
-      final origQtyAmount = MSXUnitConverter.getShowAmounts(
+      final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _coinType.isUBased,
-        zhang: _orderModel.positionSize.decimal.toBigInt(),
+        zhang: _orderModel.positionSize.decimal,
         par: _symbolModel!.contractSize.toString(),
         price: price,
-      ).decimal;
-      origQtyValue = origQtyAmount.formatString(digits: _maxF);
+        lever: _orderModel.leverage,
+      );
+      origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
       //
-      final executedQtyAmount = MSXUnitConverter.getShowAmounts(
+      final executedQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _coinType.isUBased,
-        zhang: _orderModel.positionSize.decimal.toBigInt(),
+        zhang: _orderModel.positionSize.decimal,
         par: _symbolModel!.contractSize.toString(),
         price: price,
-      ).decimal;
-      executedQtyValue = executedQtyAmount.formatString(digits: _maxF);
+        lever: _orderModel.leverage,
+      );
+      executedQtyValue = executedQtyAmount.quantityFormat(digits: _maxF);
     } else {
       // 持仓数量, 张转为对应单位的数量
-      final origQtyAmount = MSXUnitConverter.getShowAmounts(
+      final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _coinType.isUBased,
-        zhang: _orderModel.origQty.decimal.toBigInt(),
+        zhang: _orderModel.origQty.decimal,
         par: _symbolModel!.contractSize.toString(),
         price: price,
-      ).decimal;
-      origQtyValue = origQtyAmount.formatString(digits: _maxF);
+        lever: _orderModel.leverage,
+      );
+      origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
       //
-      final executedQtyAmount = MSXUnitConverter.getShowAmounts(
+      final executedQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _coinType.isUBased,
-        zhang: _orderModel.executedQty.decimal.toBigInt(),
+        zhang: _orderModel.executedQty.decimal,
         par: _symbolModel!.contractSize.toString(),
         price: price,
-      ).decimal;
-      executedQtyValue = executedQtyAmount.formatString(digits: _maxF);
+        lever: _orderModel.leverage,
+      );
+      executedQtyValue = executedQtyAmount.quantityFormat(digits: _maxF);
     }
     return [executedQtyValue, origQtyValue];
   }
@@ -759,7 +756,7 @@ class MSX_JCFuturesHistoryLimitDetailState
     return [avgPrice, price];
   }
 
-  String _finalAmount({required String qty}) {
+  String _finalAmount({required String qty, required String price}) {
     // 单位
     final foreType = _symbolModel!.contractType == "PREDICT";
     final amountsUnit = foreType == true
@@ -767,24 +764,35 @@ class MSX_JCFuturesHistoryLimitDetailState
         : _coinType.amountsUnit(
             ref: ref, unitType: _unitType, symbolModel: _symbolModel);
 
-    final origQtyAmount = MSXUnitConverter.getShowAmounts(
+    // 历史成交按该笔价格估值，张/币数量不依赖行情，避免历史数量随当前价漂移。
+    final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
       unitType: _unitType,
       isUBased: _coinType.isUBased,
-      zhang: qty.decimal.toBigInt(),
+      zhang: qty.decimal,
       par: _symbolModel!.contractSize.toString(),
-      price: MSXFuturesDataCenter.getMathPrice(
-          coinType: _coinType, symbol: _orderModel.symbol),
-    ).decimal;
-    final origQtyValue = origQtyAmount.formatString(digits: _maxF);
+      price: price,
+      lever: _orderModel.leverage,
+    );
+    final origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
     return "$origQtyValue $amountsUnit";
   }
 
-  _finishLoad() {
+  void _finishLoad({bool failed = false}) {
+    if (failed) {
+      if (_refreshController.isLoading) _refreshController.loadFailed();
+      if (_refreshController.isRefresh) _refreshController.refreshFailed();
+      return;
+    }
     if (_refreshController.isLoading) {
       _refreshController.loadComplete();
     }
     if (_refreshController.isRefresh) {
-      _refreshController.refreshCompleted();
+      _refreshController.refreshCompleted(resetFooterState: true);
+    }
+    if (_hasNextPage) {
+      _refreshController.resetNoData();
+    } else {
+      _refreshController.loadNoData();
     }
   }
 
@@ -800,28 +808,55 @@ class MSX_JCFuturesHistoryLimitDetailState
   }
 
   // 查询成交明细
-  Future<void> _refreshData({bool isRefresh = true}) async {
-    if (_currentPage == 1) {
-      _tradeInfors.clear();
+  Future<void> _refreshData({bool isRefresh = true}) {
+    if (!mounted) return Future.value();
+    // 相同刷新及加载请求共用进行中的任务；加载下一页时收到刷新，只保留一次
+    // 首页面刷新意图，旧分页结果不再追加，等它结束后串行请求第一页。
+    final running = _tradeRequest;
+    if (running != null) {
+      if (isRefresh && !_isTradeRefresh) _pendingTradeRefresh = true;
+      return running;
     }
-    _apiServer
-        .tradeListHistory(
-      orderId: widget.orderModel.id,
-      page: _currentPage,
-      welfareAccount: widget.welfareAccount,
-    )
-        .then((value) {
+    if (!isRefresh && !_hasNextPage) {
       _finishLoad();
+      return Future.value();
+    }
+    _isTradeRefresh = isRefresh;
+    final request = _loadTradePage(isRefresh: isRefresh);
+    _tradeRequest = request;
+    return request;
+  }
+
+  // 刷新成功才替换列表，加载成功才推进页码；接口中的独立成交逐条保留，
+  // 不以时间、价格或数量去重，避免误删同秒同价的真实分笔成交。
+  Future<void> _loadTradePage({required bool isRefresh}) async {
+    final page = isRefresh ? 1 : _currentPage + 1;
+    try {
+      final value = await _apiServer.tradeListHistory(
+        orderId: widget.orderModel.id,
+        page: page,
+        welfareAccount: widget.welfareAccount,
+      ).timeout(const Duration(seconds: 15));
+      if (!mounted || _pendingTradeRefresh) return;
       setState(() {
+        if (isRefresh) _tradeInfors.clear();
         _tradeInfors.addAll(value);
+        _currentPage = page;
         _hasNextPage = value.length == kRequestSize;
       });
-      _updateTotalFee();
-    }).onError((error, stackTrace) {
       _finishLoad();
-      setState(() {
-        _currentPage = _currentPage-- < 1 ? 1 : _currentPage--;
-      });
-    });
+      _updateTotalFee();
+    } catch (error) {
+      // 不输出订单、用户标识或接口整包；保留现有列表与页码供失败后重试。
+      logger.w('成交明细加载失败：market=${_coinType.name} page=$page '
+          'errorType=${error.runtimeType}');
+      if (mounted && !_pendingTradeRefresh) _finishLoad(failed: true);
+    } finally {
+      _tradeRequest = null;
+      if (mounted && _pendingTradeRefresh) {
+        _pendingTradeRefresh = false;
+        await _refreshData(isRefresh: true);
+      }
+    }
   }
 }

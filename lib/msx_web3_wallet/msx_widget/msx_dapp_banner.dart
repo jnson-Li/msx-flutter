@@ -100,14 +100,14 @@ class MSX_DappBannerState extends State<MSXDappBanner> {
             );
           },
         ),
-        SizedBox(height: 12),
+        const SizedBox(height: 12),
 
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: widget.imageUrls.asMap().entries.map((entry) {
             final isSelected = _currentIndex == entry.key;
             return Container(
-              margin: EdgeInsets.symmetric(horizontal: 1),
+              margin: const EdgeInsets.symmetric(horizontal: 1),
               child: SvgPicture.asset(
                   isSelected ?
                   context.asset(MsximageAsset.assetSvgMsxWeb3BannerSelectImg, noDark: true)

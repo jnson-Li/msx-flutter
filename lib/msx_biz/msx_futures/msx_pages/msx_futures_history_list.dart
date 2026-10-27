@@ -184,6 +184,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     _refreshController.dispose();
     _searchController.dispose();
     _controller.dispose();
+    _futuresUserRepository?.dispose();
     super.dispose();
   }
 
@@ -447,7 +448,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
 
   //
   Widget _sortButton(title, index, isSelected) {
-    final bgColor = isSelected ? context.cvColors().bgThird : Colors.transparent;
+    final bgColor = isSelected ? context.cvColors().container : Colors.transparent;
     final textColor =
         isSelected ? context.cvColors().textFirst : context.cvColors().blackWhiteA40;
     final marginLeft = index == 0 ? const EdgeInsets.only(left: 0) : const EdgeInsets.only(left: 4);
@@ -472,11 +473,11 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         });
       },
       child: Container(
-        height: 20,
+        height: 28,
         margin: marginLeft,
-        padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(14),
           color: bgColor,
         ),
         alignment: Alignment.center,

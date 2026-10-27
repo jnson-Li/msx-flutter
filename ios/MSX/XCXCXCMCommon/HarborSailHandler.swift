@@ -83,7 +83,7 @@ class HarborSailHandler: ReefAuditor {
             // 外部链接，直接webview打开
             openWebView(with: urlStr, title: extra)
             
-        case "mxcmappinternal":
+        case "msxpro":
             guard url.host == "app.com" else {
                 return
             }
@@ -154,6 +154,9 @@ class HarborSailHandler: ReefAuditor {
                 }
             } else {
                 //二级页面直接 push
+                // 此处有意创建独立 Flutter Engine，以保留底层原生/Web 页面并隔离二级 Flutter 页面的导航栈。
+                // 当前 entryPoint 为 main，会重新执行 lib/main.dart 的完整启动初始化（服务、全局状态、worker 池等）。
+                // 在梳理二级页面依赖前，不要改为轻量入口或跳过初始化；否则可能导致页面能力缺失。
                 let vc = MellowRidgeSynchronizer(entryPoint: "main", initialRoute: initialRoute)
                 vc.hidesBottomBarWhenPushed = true
                 let topViewController = topVC()

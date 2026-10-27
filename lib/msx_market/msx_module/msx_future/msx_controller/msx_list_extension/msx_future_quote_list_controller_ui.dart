@@ -140,7 +140,7 @@ extension MSXUIRefresh on MSXFutureQuotaListController {
       {required bool isScrolling, required String axis}) {
     String axisName = axis == 'horizontal' ? '横向' : '纵向';
     futureLog(
-        '[FutureQuotaList] 滚动监听 [${tabBean.name ?? tabBean.id}] axis: $axisName, isScrolling: $isScrolling, isActive: ${isActive}',
+        '[FutureQuotaList] 滚动监听 [${tabBean.name ?? tabBean.id}] axis: $axisName, isScrolling: $isScrolling, isActive: $isActive',
         tag: 'FutureUI');
 
     if (isScrolling) {

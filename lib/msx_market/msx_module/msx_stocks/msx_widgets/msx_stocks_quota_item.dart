@@ -1,4 +1,3 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
@@ -15,7 +14,7 @@ import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
 
 class MSXStocksQuotaItem extends StatefulWidget {
-  MSXStocksQuotaItem({
+  const MSXStocksQuotaItem({
     super.key,
     required this.stocksMarketModel,
     this.showOptionIcon = true,
@@ -25,11 +24,11 @@ class MSXStocksQuotaItem extends StatefulWidget {
     this.clickSymbolCallback,
   });
 
-  MSXStocksMarketModel stocksMarketModel;
-  bool showOptionIcon;
-  bool isOptionPage;
-  bool needLongPress;
-  VoidCallback? onOptionalChanged;
+  final MSXStocksMarketModel stocksMarketModel;
+  final bool showOptionIcon;
+  final bool isOptionPage;
+  final bool needLongPress;
+  final VoidCallback? onOptionalChanged;
   final ValueChanged<MSXStocksMarketModel>? clickSymbolCallback;
 
   @override
@@ -121,7 +120,7 @@ class MSX_JuStocksQuotaItemState extends State<MSXStocksQuotaItem> {
             isOptionalPage: false,  // 暂不设置置顶、编辑
             isAddOptional: !widget.stocksMarketModel.isFavorite.value,
             symbol: symbol?.symbol,
-            top: (key.globalPaintBounds?.top ?? 65) - statusBarHeight - 40)
+            top: (key.globalPaintBounds?.top ?? 65) - statusBarHeight)
         .then((value) {
       if (value != null) {
         var valueAs = value['item'] as List<dynamic>;

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_notifications/msx_enum/msx_notifications_enum.dart';
@@ -8,7 +7,6 @@ import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:intl/intl.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_common/msx_dateformat.dart';
 

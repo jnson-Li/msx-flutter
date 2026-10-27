@@ -17,6 +17,9 @@ class MSXSearchItemUiData {
   final int index;
   final String? desc;
   final String? imgUrl;
+  // 标签只看搜索接口原始类型，不使用导航类型或缓存推断永续状态。
+  final String? contractType;
+  bool get showPerpetualTag => contractType == 'PERPETUAL' || contractType == 'RWA';
 
   // onChain专用
   final String? contractAddress;
@@ -35,7 +38,7 @@ class MSXSearchItemUiData {
       this.desc,
       this.imgUrl,
       this.contractAddress,
-      this.chain,);
+      this.chain, {this.contractType});
 }
 
 class MSXSearchItem extends StatefulWidget {
@@ -150,7 +153,7 @@ class MSXSearchItemState extends State<MSXSearchItem> {
               ),
             ),
           ),
-          SizedBox(width: 10),
+          const SizedBox(width: 10),
         ],
       );
     } else {
@@ -225,7 +228,7 @@ class MSXSearchItemState extends State<MSXSearchItem> {
               ),
             ),
           ),
-          SizedBox(width: 16),
+          const SizedBox(width: 16),
         ],
       ),
     );
@@ -245,7 +248,7 @@ class MSXSearchItemState extends State<MSXSearchItem> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           _nameLeft(leftText),
-          SizedBox(width: 4),
+          const SizedBox(width: 4),
           _nameRight(rightText),
         ],
       );

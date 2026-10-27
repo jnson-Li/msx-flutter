@@ -1,30 +1,23 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_constants/msx_web_url_const.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
-import 'package:msx/msx_common/msx_toast.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_partner/msx_PartnerBeginPatternIntroduce.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_partner/msx_partner_apply_fail_dialog.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_invitation/msx_invitation_main.dart';
+import 'package:msx/msx_invitation/msx_invitation_routers.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
-import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_common_faq_widget.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_partner/msx_partner_apply_dialog.dart';
-import 'package:msx/msx_invitation/msx_widget/msx_partner/msx_partner_bottom_widget.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_untils/msx_deep_link_util.dart';
-import 'package:msx/msx_widgets/msx_alert.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXInvitationJCParterner extends ConsumerStatefulWidget {
@@ -44,28 +37,31 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
   var isOrigin = false;
   MSXProfileInfo? _userInfo;
   List<MSXChannelApply>? _applyChannel;
-  bool _isLogin = MSXUserInfoManager().isLogin();
+  List<MSXShareConfigItem>? _shareConfigs;
   bool? isClickable = false;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: MSXJCAppBar(),
+      appBar: MSXJCAppBar(
+          title: context.l10n().partner_jc_begain_partner_action_title),
       body: Container(
         color: context.cvColors().bgFirst,
         child: SafeArea(
-            bottom: false,
-            child: SingleChildScrollView(
+          bottom: false,
+          child: Column(children: [
+            Expanded(
+              child: SingleChildScrollView(
                 padding: EdgeInsets.zero,
                 controller: _scrController,
                 physics: const ClampingScrollPhysics(),
                 child: Column(
                   children: [
                     _buildHeader(),
-                    const SizedBox(height: 20),
-                    _getAppyBeginPartner(),
-                    _buildBeginPartner(context),
-                    bindBDWidget(),
+                    _buildApplyRecordWidget(),
+
+                    /// 去掉
+                    // bindBDWidget(),
                     const SizedBox(height: 20),
                     _descList(context),
                     const SizedBox(height: 8),
@@ -77,17 +73,23 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
                     const MSXCommonDividerLine(),
                     MSXCommonFaqWidget(faqList: _getFQList()),
                     const MSXCommonDividerLine(),
-                    (_applyChannel?.isNotEmpty ?? false)
-                        ? const SizedBox(
-                            height: 0,
-                          )
-                        : MSXPartnerBottomWidget(
-                            isLogin: _isLogin,
-                            isPartner: _userInfo?.isPartner ?? false,
-                            toPartner: toApplyPartnerByState,
-                          )
+                    // (_applyChannel?.isNotEmpty ?? false)
+                    //     ? const SizedBox(
+                    //         height: 0,
+                    //       )
+                    //     : MSXPartnerBottomWidget(
+                    //         isLogin: _isLogin,
+                    //         isPartner: _userInfo?.isPartner ?? false,
+                    //         toPartner: toApplyPartnerByState,
+                    //       )
                   ],
-                ))),
+                ),
+              ),
+            ),
+            _buildBottomWidget(context),
+            const SizedBox(height: 20),
+          ]),
+        ),
       ),
     );
   }
@@ -95,15 +97,21 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
   Widget _buildHeader() {
     return Column(
       children: [
+        Center(
+          child: Image.asset(
+            context
+                .asset(MsximageAsset.assetPngMsxInvitationPartnerApplyTopLogo),
+            width: 188,
+            height: 184,
+          ),
+        ),
         Align(
           alignment: Alignment.center,
           child: Text(context.l10n().partner_jc_begain_partner_title,
-              style: context
-                  .h1()
-                  .copyWith(fontSize: 26, color: context.cvColors().textFirst)),
+              style: context.cvColors().textFirst.s32W700),
         ),
         const SizedBox(
-          height: 4,
+          height: 10,
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -111,39 +119,21 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
             alignment: Alignment.center,
             child: Text(context.l10n().partner_jc_begain_partner_desc,
                 textAlign: TextAlign.center,
-                style: context.h3().copyWith(
-                    height: 1.5,
-                    fontWeight: MSXUIConstants.fontWeight400,
-                    color: context.cvColors().textSecond)),
+                style: context.cvColors().textFirst.s16W400),
           ),
         ),
         const SizedBox(
-          height: 20,
-        ),
-        Center(
-          child: Image.asset(
-            context.asset(
-                MsximageAsset.assetPngMsxInvitationPartnerApplyTopLogo),
-            width: 234,
-            height: 160,
-          ),
+          height: 24,
         ),
       ],
     );
   }
 
-  Widget _getAppyBeginPartner() {
+  Widget _buildApplyRecordWidget() {
     if ((_applyChannel?.isNotEmpty ?? false)) {
       return InkWell(
-        onTap: () => {showApplyInfo(context, _applyChannel)},
-        child: Padding(
-          padding: const EdgeInsets.only(left: 15, bottom: 8),
-          child: Text(
-            "${context.l10n().apply_records}>>>",
-            //partner_jc_begain_partner_for_auding
-            style: context.h4().apply(color: context.cvColors().main),
-          ),
-        ),
+        onTap: () => {showApplyRecordInfo(context, _applyChannel)},
+        child: _appyRecordContent(context.l10n().apply_records),
       );
     }
     if (_userInfo?.isPartner ?? false) {
@@ -157,24 +147,49 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
               height: 0,
             )
           : InkWell(
-              onTap: () => {MSXInvitationUtils.getApplyH5Url()},
-              child: Padding(
-                padding: const EdgeInsets.only(left: 15),
-                child: Text(
-                  context.l10n().partner_jc_begain_partner_for_auding,
-                  //partner_jc_begain_partner_for_auding
-                  style: context.h4().apply(color: context.cvColors().main),
-                ),
-              ),
+              onTap: () async {
+                // 申请提交成功返回后刷新申请记录状态
+                final applied =
+                    await MSXInvitationRouters.startPartnerApplyPage(context);
+                if (applied == true) {
+                  getApplyInfo();
+                }
+              },
+              child: _appyRecordContent(
+                  context.l10n().partner_jc_begain_partner_action_title),
             );
       return begain;
     }
+  }
+
+  Widget _appyRecordContent(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 16, right: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            context.l10n().apply_records,
+            style: context.cvColors().textSecond.s14W400,
+          ),
+          SvgPicture.asset(
+            context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight,
+                noDark: true),
+            width: 16,
+            height: 16,
+            colorFilter:
+                ColorFilter.mode(context.cvColors().textThird, BlendMode.srcIn),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   void initState() {
     super.initState();
     setMethodCallHandler(context);
+    getShareConfig();
     if (MSXUserInfoManager().isLogin()) {
       getProfileInfo();
       getApplyInfo();
@@ -217,14 +232,25 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
     super.didChangeAppLifecycleState(state);
 
     if (state == AppLifecycleState.resumed) {
+      getShareConfig();
       if (MSXUserInfoManager().isLogin()) {
         getProfileInfo();
         getApplyInfo();
-      } else {
+      }
+    }
+  }
+
+  /// 获取合伙人海报配置（公有接口，无需登录）
+  void getShareConfig() async {
+    try {
+      final configs = await _invitationRequest.getShareConfig();
+      if (mounted) {
         setState(() {
-          _isLogin = false;
+          _shareConfigs = configs;
         });
       }
+    } catch (e) {
+      logger.e(e.toString());
     }
   }
 
@@ -233,7 +259,6 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
       var info = await _invitationRequest.getProfileInfo();
       setState(() {
         _userInfo = info;
-        _isLogin = true;
       });
     } catch (e) {
       logger.e(e.toString());
@@ -246,40 +271,98 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
       isClickable = true;
       setState(() {
         _applyChannel = apply;
+        // _applyChannel = [
+        //   // 0 待审核
+        //   MSXChannelApply(
+        //     auditStatus: 0,
+        //     id: 1001,
+        //     rejectionReason: null,
+        //     time: 1730000000000,
+        //   ),
+        //   // 1 审核通过
+        //   MSXChannelApply(
+        //     auditStatus: 1,
+        //     id: 1002,
+        //     rejectionReason: null,
+        //     time: 1730100000000,
+        //   ),
+        //   // 2 审核未通过
+        //   MSXChannelApply(
+        //     auditStatus: 2,
+        //     id: 1003,
+        //     rejectionReason: '资料不完整，请补充身份证正反面照片后重新提交',
+        //     time: 1730200000000,
+        //   ),
+        // ];
       });
     } catch (e) {
       logger.e(e.toString());
     }
   }
 
-  Widget _buildBeginPartner(BuildContext context) {
+  Widget _buildBottomWidget(BuildContext context) {
+    String title = '';
+    bool isPartner = false;
+    // bool isDirector = false;
+    if (!MSXUserInfoManager().isLogin() || _userInfo == null) {
+      title = context.l10n().partner_jc_begain_partner_action_title;
+    } else if (MSXUserInfoManager().isLogin() && _userInfo != null) {
+      // isDirector = _userInfo?.isDirector ?? false;
+      isPartner = _userInfo?.isPartner ?? false;
+      if (isPartner) {
+        title = context.l10n().partner_jc_manage_admin;
+      } else {
+        //审核未通过
+        if (_applyState == 2) {
+          title = context.l10n().partner_jc_apply_result;
+        } else {
+          title = context.l10n().partner_jc_begain_partner_action_title;
+        }
+      }
+    }
+    if (!isPartner && (_applyChannel?.isNotEmpty ?? false)) {
+      if (_applyChannel![0].auditStatus == 0) {
+        title = context.l10n().partner_jc_apply_auding;
+      }
+    }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.all(20),
       child: Row(
         children: [
-          InkWell(
+          Expanded(
+            child: MSXCommonButton(
+              height: 40,
+              btnStyle: MSXCommonButtonStyle.gray,
+              borderRadius: MSXUIConstants.radius999,
+              textStyle: context.cvColors().textFirst.s14W500,
+              context.l10n().c2c_ad_share,
               onTap: () {
-                showJcAppShareWidget(context);
+                // 当海报配置接口有数据时，匹配当前语言海报配置并传递给分享弹层
+                final matched = MSXShareConfigItem.matchByLang(_shareConfigs);
+                showJcAppShareWidget(
+                  context,
+                  isPartner: true,
+                  shareConfig: matched,
+                  shareConfigList: _shareConfigs,
+                );
               },
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    color: context.cvColors().backgroundThird),
-                alignment: Alignment.center,
-                child: Center(
-                    child: SvgPicture.asset(
-                  context.assetNoDark(
-                      MsximageAsset.assetSvgMsxInvitationJcPartnerShare),
-                  width: 20,
-                  height: 20,
-                  colorFilter: ColorFilter.mode(
-                      context.cvColors().iconFillColor, BlendMode.srcATop),
-                )),
-              )),
+            ),
+          ),
           const SizedBox(width: 10),
-          Expanded(child: _buildBeginPartnerButton(context)),
+          Expanded(
+            child: MSXCommonButton(
+              height: 40,
+              btnStyle: MSXCommonButtonStyle.main, // 对应原来 color: main
+              borderRadius: MSXUIConstants.radius999,
+              textStyle: context.cvColors().colorBlack.s14W500,
+              title,
+              onTap: isClickable == true
+                  ? () {
+                      toApplyPartnerActionByState();
+                    }
+                  : () {}, // 不可点击时传空函数
+            ),
+          ),
         ],
       ),
     );
@@ -305,7 +388,7 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
     return state;
   }
 
-  void toPartnerState() {
+  void toShowDialogByState() {
     if (_applyState == 2) {
       showApplyFailDialog(context, _applyChannel![0].rejectionReason ?? '');
     } else if (_applyState == 0) {
@@ -314,57 +397,6 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
     } else {
       XCMToast.warning(context.l10n().partner_jc_apply_service_background_hint);
     }
-  }
-
-  Widget _buildBeginPartnerButton(BuildContext context) {
-    String title = '';
-    bool isPartner = false;
-    bool isDirector = false;
-    if (!MSXUserInfoManager().isLogin() || _userInfo == null) {
-      title = context.l10n().partner_jc_begain_partner_action_title;
-    } else if (MSXUserInfoManager().isLogin() && _userInfo != null) {
-      isDirector = _userInfo?.isDirector ?? false;
-      isPartner = _userInfo?.isPartner ?? false;
-      if (isPartner) {
-        title = context.l10n().partner_jc_manage_admin;
-      } else {
-        //审核未通过
-        if (_applyState == 2) {
-          title = context.l10n().partner_jc_apply_result;
-        } else {
-          title = context.l10n().partner_jc_begain_partner_action_title;
-        }
-      }
-    }
-    if (!isPartner && (_applyChannel?.isNotEmpty ?? false)) {
-      if (_applyChannel![0].auditStatus == 0) {
-        title = context.l10n().partner_jc_apply_auding;
-      }
-    }
-
-    Widget button = InkWell(
-      onTap: isClickable == true
-          ? () {
-              toApplyPartnerByState();
-            }
-          : null,
-      child: Container(
-        // padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 16),
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            color: context.cvColors().main),
-        child: Center(
-          child: Text(
-            title,
-            style: TextStyle(
-                fontSize: 14,
-                color: context.cvColors().textBlack,
-                fontWeight: MSXFontWeightXT.medium),
-          ),
-        ),
-      ).intoSizedBox(height: 40),
-    );
-    return button;
   }
 
   Widget bindBDWidget() {
@@ -430,8 +462,7 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
     );
   }
 
-  void toApplyPartnerByState() {
-    bool isDirector = _userInfo?.isDirector ?? false;
+  Future<void> toApplyPartnerActionByState() async {
     bool isPartner = _userInfo?.isPartner ?? false;
     //合伙人，不需要判断apply接口申请状态
     // if (isDirector && isPartner) {
@@ -443,22 +474,26 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
     //   XCMToast.warning(context.l10n().partner_apply_condition_fail_toast);
     // }else {
     if (isPartner) {
-      MSXInvitationUtils.getPartnerAdmin();
-      // XCMToast.warning(context.l10n().partner_jc_apply_service_background_hint);
+      // MSXInvitationUtils.getPartnerAdmin();
+      XCMToast.warning(context.l10n().partner_jc_apply_service_background_hint);
     } else {
-      // if (_applyChannel?.isEmpty ?? true) {
       if (_isApplying == false) {
         if (MSXUserInfoManager().isLogin()) {
           if (_applyChannel?.isNotEmpty ?? false) {
-            toPartnerState();
+            toShowDialogByState();
           } else {
-            MSXInvitationUtils.getApplyH5Url();
+            // 申请提交成功返回后刷新申请记录状态
+            final applied =
+                await MSXInvitationRouters.startPartnerApplyPage(context);
+            if (applied == true) {
+              getApplyInfo();
+            }
           }
         } else {
           pushToLogin();
         }
       } else {
-        toPartnerState();
+        toShowDialogByState();
       }
     }
     // }
@@ -488,21 +523,28 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
       context.l10n().partner_jc_plan_title_two,
       context.l10n().partner_jc_plan_title_three
     ];
+    List<String> descs = [
+      context.l10n().partner_jc_plan_title_one_des,
+      context.l10n().partner_jc_plan_title_two_des,
+      context.l10n().partner_jc_plan_title_three_des
+    ];
     List<Widget> list = [];
 
     for (int i = 0; i < images.length; i++) {
       String image = images[i];
       String text = titles[i];
-      list.add(_buildDescListItem(i, image, text));
+      String desc = descs[i];
+      list.add(_buildDescListItem(i, image, text, desc));
     }
     return list;
   }
 
-  Widget _buildDescListItem(int index, String image, String text) {
+  Widget _buildDescListItem(int index, String image, String text, String desc) {
     return Padding(
       padding: const EdgeInsets.only(left: 20, right: 20, bottom: 12),
       child: Container(
-        height: 60,
+        height: 86,
+        padding: const EdgeInsets.only(top: 18, bottom: 18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8), // 圆角半径
           border:
@@ -515,8 +557,8 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
             ),
             Image.asset(
               image,
-              width: 24,
-              height: 24,
+              width: 32,
+              height: 32,
             ),
             const SizedBox(
               width: 12,
@@ -524,37 +566,25 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
             Expanded(
                 child: Padding(
               padding: const EdgeInsets.only(right: 16),
-              child: index == 0
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          text,
-                          textAlign: TextAlign.left,
-                          style: context.h3().copyWith(
-                              color: context.cvColors().textFirst,
-                              fontWeight: MSXUIConstants.fontWeight500),
-                        ),
-                        SizedBox(
-                          height: 4,
-                        ),
-                        Text(
-                          context.l10n().partner_jc_plan_title_one_des,
-                          textAlign: TextAlign.left,
-                          style: context.h4().copyWith(
-                              color: context.cvColors().textThird,
-                              fontWeight: MSXUIConstants.fontWeight500),
-                        )
-                      ],
-                    )
-                  : Text(
-                      text,
-                      textAlign: TextAlign.left,
-                      style: context.h3().copyWith(
-                          color: context.cvColors().textFirst,
-                          fontWeight: MSXUIConstants.fontWeight500),
-                    ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    text,
+                    textAlign: TextAlign.left,
+                    style: context.cvColors().textFirst.s16W500,
+                  ),
+                  const SizedBox(
+                    height: 4,
+                  ),
+                  Text(
+                    desc,
+                    textAlign: TextAlign.left,
+                    style: context.cvColors().textSecond.s14W400,
+                  )
+                ],
+              ),
             ))
           ],
         ),

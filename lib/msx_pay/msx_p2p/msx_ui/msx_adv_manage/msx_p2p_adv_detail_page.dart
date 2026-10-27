@@ -1,9 +1,7 @@
 import 'package:dartx/dartx.dart';
-import 'package:easy_rich_text/easy_rich_text.dart';
 import 'dart:io';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
-import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
@@ -121,7 +119,7 @@ class MSXP2PAdvDetailPageState extends State<MSXP2PAdvDetailPage> {
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SizedBox(height: 10),
+                          const SizedBox(height: 10),
                           Row(
                             children: [
                               Text(
@@ -132,7 +130,7 @@ class MSXP2PAdvDetailPageState extends State<MSXP2PAdvDetailPage> {
                                     color: context.cvColors().green,
                                     fontWeight: MSXFontWeightXT.medium2),
                               ),
-                              SizedBox(width: 2),
+                              const SizedBox(width: 2),
                               Text(
                                 widget.inputAdvInfo?.p2pMarketConfigModel
                                         ?.market
@@ -147,7 +145,7 @@ class MSXP2PAdvDetailPageState extends State<MSXP2PAdvDetailPage> {
                               ),
                             ],
                           ),
-                          SizedBox(height: 10),
+                          const SizedBox(height: 10),
                           //根据传出的购买出售类型判断购买数量、出售数量
                           _itemContainer(
                             context,

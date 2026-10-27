@@ -171,19 +171,56 @@ class _DateTimePickerWidgetState extends State<DateTimePickerWidget> {
 
   /// render time picker widgets
   Widget _renderPickerView(BuildContext context) {
+    final theme = widget.pickerTheme;
     Widget pickerWidget = _renderDatePickerWidget();
+    if (theme.pickerPadding != EdgeInsets.zero) {
+      pickerWidget = Padding(padding: theme.pickerPadding, child: pickerWidget);
+    }
 
-    // display the title widget
-    if (widget.pickerTheme.title != null || widget.pickerTheme.showTitle) {
-      Widget titleWidget = DatePickerTitleWidget(
-        pickerTheme: widget.pickerTheme,
+    // 标题、滚轮、可选底部按钮按主题拼装，默认仍只有标题+滚轮
+    final children = <Widget>[];
+    if (theme.title != null || theme.showTitle) {
+      children.add(DatePickerTitleWidget(
+        pickerTheme: theme,
         locale: widget.locale,
         onCancel: () => _onPressedCancel(),
         onConfirm: () => _onPressedConfirm(),
-      );
-      return Column(children: <Widget>[titleWidget, pickerWidget]);
+      ));
     }
-    return pickerWidget;
+    children.add(pickerWidget);
+    if (theme.footerBuilder != null) {
+      children.add(theme.footerBuilder!(
+        context,
+        _onPressedCancel,
+        _onPressedConfirm,
+      ));
+    }
+
+    Widget content = children.length == 1
+        ? children.first
+        : Column(mainAxisSize: MainAxisSize.min, children: children);
+    // 安全区留在白底内部，弹层铺到屏幕底，Home Indicator 压在面板上
+    if (theme.footerBuilder != null) {
+      content = SafeArea(top: false, child: content);
+    }
+    if (theme.topRadius > 0) {
+      content = ClipRRect(
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(theme.topRadius)),
+        child: ColoredBox(
+          color: theme.backgroundColor,
+          child: SizedBox(width: double.infinity, child: content),
+        ),
+      );
+    }
+    if (theme.footerBuilder != null) {
+      content = SizedBox(
+        width: double.infinity,
+        height: double.infinity,
+        child: content,
+      );
+    }
+    return content;
   }
 
   /// pressed cancel widget
@@ -211,6 +248,10 @@ class _DateTimePickerWidgetState extends State<DateTimePickerWidget> {
 
   /// notify selected datetime changed
   void _onSelectedChange() {
+    // 距离样式依赖当前选中值，秒列等不走 _changeTimeRange 的路径也要刷新
+    if (widget.pickerTheme.itemTextStyleForDistance != null && mounted) {
+      setState(() {});
+    }
     if (widget.onChange != null) {
       DateTime dateTime;
       if (widget.pickerTheme.isUtcStyle) {
@@ -284,8 +325,32 @@ class _DateTimePickerWidgetState extends State<DateTimePickerWidget> {
       );
       pickers.add(pickerColumn);
     });
-    return Row(
+    Widget row = Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween, children: pickers);
+    if (!widget.pickerTheme.unifiedSelectionOverlay) {
+      return row;
+    }
+    // 贯通选中线：各列不再各自画框，避免中间断开
+    return SizedBox(
+      height: widget.pickerTheme.pickerHeight,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          row,
+          IgnorePointer(
+            child: widget.pickerTheme.selectionOverlay ??
+                Container(
+                  height: widget.pickerTheme.itemHeight,
+                  decoration: const BoxDecoration(
+                    border: Border.symmetric(
+                      horizontal: BorderSide(color: Colors.black26),
+                    ),
+                  ),
+                ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _renderDatePickerColumnComponent({
@@ -305,22 +370,27 @@ class _DateTimePickerWidgetState extends State<DateTimePickerWidget> {
       return _renderDatePickerItemComponent(value, format);
     };
 
+    final useEmphasis = widget.pickerTheme.itemTextStyleForDistance != null;
     Widget columnWidget = Container(
-      padding: EdgeInsets.all(8.0),
+      padding: widget.pickerTheme.columnPadding ?? const EdgeInsets.all(8.0),
       width: double.infinity,
       height: widget.pickerTheme.pickerHeight,
       decoration: BoxDecoration(color: widget.pickerTheme.backgroundColor),
       child: CupertinoPicker.builder(
         backgroundColor: widget.pickerTheme.backgroundColor,
         scrollController: scrollCtrl,
-        selectionOverlay: widget.pickerTheme.selectionOverlay ??
-            Container(
-              decoration: BoxDecoration(
-                border: Border.symmetric(
-                  horizontal: BorderSide(color: Colors.black26),
+        diameterRatio: useEmphasis ? 20 : 1.07,
+        squeeze: useEmphasis ? 1.0 : 1.45,
+        selectionOverlay: widget.pickerTheme.unifiedSelectionOverlay
+            ? const SizedBox.shrink()
+            : widget.pickerTheme.selectionOverlay ??
+                Container(
+                  decoration: const BoxDecoration(
+                    border: Border.symmetric(
+                      horizontal: BorderSide(color: Colors.black26),
+                    ),
+                  ),
                 ),
-              ),
-            ),
         itemExtent: widget.pickerTheme.itemHeight,
         onSelectedItemChanged: valueChanged,
         childCount: format.contains('m')
@@ -345,14 +415,44 @@ class _DateTimePickerWidgetState extends State<DateTimePickerWidget> {
 
   /// render hour、minute、second picker item
   Widget _renderDatePickerItemComponent(int value, String format) {
+    final styleBuilder = widget.pickerTheme.itemTextStyleForDistance;
+    final style = styleBuilder == null
+        ? widget.pickerTheme.itemTextStyle
+        : styleBuilder(_distanceToSelected(value, format));
     return Container(
       height: widget.pickerTheme.itemHeight,
       alignment: Alignment.center,
       child: Text(
         DateTimeFormatter.formatDateTime(value, format, widget.locale),
-        style: widget.pickerTheme.itemTextStyle,
+        style: style,
       ),
     );
+  }
+
+  int _currentValueForFormat(String format) {
+    if (format.contains('y')) {
+      return _currYear;
+    }
+    if (format.contains('M')) {
+      return _currMonth;
+    }
+    if (format.contains('d')) {
+      return _currDay;
+    }
+    if (format.contains('H')) {
+      return _currHour;
+    }
+    if (format.contains('m')) {
+      return _currMinute;
+    }
+    if (format.contains('s')) {
+      return _currSecond;
+    }
+    return 0;
+  }
+
+  int _distanceToSelected(int value, String format) {
+    return (value - _currentValueForFormat(format)).abs();
   }
 
   /// change the selection of year picker

@@ -1,5 +1,6 @@
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
+import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_history_config_gate.dart';
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_biz/msx_futures/msx_extension/msx_futures_extension.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
@@ -104,10 +105,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
   }
 
   void _initData() {
-    final symbolModel = MSXFuturesMarketConfigRepository().getFuturesMarketConfig(
-      symbol: widget.orderModel.symbol,
-      isUFutures: _coinType.isUBased,
-    );
+    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, widget.orderModel.symbol);
     setState(() {
       _symbolModel = symbolModel;
     });
@@ -124,6 +122,10 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
 
   @override
   Widget build(BuildContext context) {
+    // 已下线且配置不再返回的币对保留订单标识，不强制解包缺失的价格精度。
+    if (_symbolModel == null) {
+      return MSXFuturesOrderConfigUnavailable(symbol: _orderModel.symbol);
+    }
     return _buildContextWidget();
   }
 
@@ -258,7 +260,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
       MSXMaxWidthContainer(
         text: singleShowName,
         maxWidth: 200,
-        style: context.cvColors().textFirst.s14W600,
+        style: context.cvColors().textFirst.s16W500,
       ),
       Container(
         margin: const EdgeInsets.only(left: 4,),
@@ -266,7 +268,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
           color: context.cvColors().bgSecond,
           borderRadius: BorderRadius.circular(4),
         ),
-        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         child: Text(
           contractTypeDec,
           textAlign: TextAlign.left,
@@ -278,7 +280,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
       childrens.addAll([
         Container(
           margin: const EdgeInsets.only(left: 4, ),
-          padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           decoration: BoxDecoration(
             color: context.cvColors().mainA10,
             borderRadius: const BorderRadius.all(Radius.circular(4)),
@@ -335,7 +337,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
               ),
           ],
         ),
-        SizedBox(height: 8,),
+        const SizedBox(height: 8,),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -400,42 +402,44 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
     }
     if (widget.entrustTabType == MSXFuturesEntrustTabType.takeover) {
       price = _orderModel.markPrice;
-      final origQtyAmount = MSXUnitConverter.getShowAmounts(
+      final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _coinType.isUBased,
-        zhang: _orderModel.positionSize.decimal.toBigInt(),
+        zhang: _orderModel.positionSize.decimal,
         par: _symbolModel!.contractSize.toString(),
         price: price,
-      ).decimal;
-      origQtyValue = origQtyAmount.formatString(digits: _maxF);
+        lever: _orderModel.leverage,
+      );
+      origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
       //
-      // final executedQtyAmount = MSXUnitConverter.getShowAmounts(
+      // final executedQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
       //   unitType: _unitType,
       //   isUBased: _coinType.isUBased,
-      //   zhang: _orderModel.positionSize.decimal.toBigInt(),
+      //   zhang: _orderModel.positionSize.decimal,
       //   par: _symbolModel!.contractSize.toString(),
       //   price: price,
-      // ).decimal;
-      // executedQtyValue = executedQtyAmount.formatString(digits: _maxF);
+      // );
+      // executedQtyValue = executedQtyAmount.quantityFormat(digits: _maxF);
     } else {
       // 持仓数量, 张转为对应单位的数量
-      final origQtyAmount = MSXUnitConverter.getShowAmounts(
+      final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _coinType.isUBased,
-        zhang: _orderModel.origQty.decimal.toBigInt(),
+        zhang: _orderModel.origQty.decimal,
         par: _symbolModel!.contractSize.toString(),
         price: price,
-      ).decimal;
-      origQtyValue = origQtyAmount.formatString(digits: _maxF);
+        lever: _orderModel.leverage,
+      );
+      origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
       //
-      // final executedQtyAmount = MSXUnitConverter.getShowAmounts(
+      // final executedQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
       //   unitType: _unitType,
       //   isUBased: _coinType.isUBased,
-      //   zhang: _orderModel.executedQty.decimal.toBigInt(),
+      //   zhang: _orderModel.executedQty.decimal,
       //   par: _symbolModel!.contractSize.toString(),
       //   price: price,
-      // ).decimal;
-      // executedQtyValue = executedQtyAmount.formatString(digits: _maxF);
+      // );
+      // executedQtyValue = executedQtyAmount.quantityFormat(digits: _maxF);
     }
     // 成交数量/数量(张) 5/5
     final amounts = _filledAmounts();
@@ -648,6 +652,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
         marginFrozen,
       );
       showShareDialog(
+        coinType: _coinType,
           context: context,
           type: MSXFuturesShareType.history,
           bean: shareBean,
@@ -661,55 +666,49 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
   List<String> _filledAmounts() {
     String origQtyValue = "0.0";
     String executedQtyValue = "0.0";
-    String price = _orderModel.avgPrice;
-    if (widget.entrustTabType == MSXFuturesEntrustTabType.plan) {
-      // 只有计划委托的时候才判断是不是市价
-      bool isMarketPrice = _orderModel.entrustType.contains("MARKET");
-      if (isMarketPrice) {
-        price = MSXFuturesDataCenter.getMathPrice(
-            coinType: _coinType,
-            symbol: _orderModel.symbol,
-            priceType: MSXJCCoinSelectedPrice.NEW);
-      }
-    }
+    String price = _orderModel.quantityDisplayPrice;
     if (widget.entrustTabType == MSXFuturesEntrustTabType.takeover) {
       price = _orderModel.markPrice;
-      final origQtyAmount = MSXUnitConverter.getShowAmounts(
+      final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _coinType.isUBased,
-        zhang: _orderModel.positionSize.decimal.toBigInt(),
+        zhang: _orderModel.positionSize.decimal,
         par: _symbolModel!.contractSize.toString(),
         price: price,
-      ).decimal;
-      origQtyValue = origQtyAmount.formatString(digits: _maxF);
+        lever: _orderModel.leverage,
+      );
+      origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
       //
-      final executedQtyAmount = MSXUnitConverter.getShowAmounts(
+      final executedQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _coinType.isUBased,
-        zhang: _orderModel.positionSize.decimal.toBigInt(),
+        zhang: _orderModel.positionSize.decimal,
         par: _symbolModel!.contractSize.toString(),
         price: price,
-      ).decimal;
-      executedQtyValue = executedQtyAmount.formatString(digits: _maxF);
+        lever: _orderModel.leverage,
+      );
+      executedQtyValue = executedQtyAmount.quantityFormat(digits: _maxF);
     } else {
       // 持仓数量, 张转为对应单位的数量
-      final origQtyAmount = MSXUnitConverter.getShowAmounts(
+      final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _coinType.isUBased,
-        zhang: _orderModel.origQty.decimal.toBigInt(),
+        zhang: _orderModel.origQty.decimal,
         par: _symbolModel!.contractSize.toString(),
         price: price,
-      ).decimal;
-      origQtyValue = origQtyAmount.formatString(digits: _maxF);
+        lever: _orderModel.leverage,
+      );
+      origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
       //
-      final executedQtyAmount = MSXUnitConverter.getShowAmounts(
+      final executedQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
         unitType: _unitType,
         isUBased: _coinType.isUBased,
-        zhang: _orderModel.executedQty.decimal.toBigInt(),
+        zhang: _orderModel.executedQty.decimal,
         par: _symbolModel!.contractSize.toString(),
         price: price,
-      ).decimal;
-      executedQtyValue = executedQtyAmount.formatString(digits: _maxF);
+        lever: _orderModel.leverage,
+      );
+      executedQtyValue = executedQtyAmount.quantityFormat(digits: _maxF);
     }
     return [executedQtyValue, origQtyValue];
   }

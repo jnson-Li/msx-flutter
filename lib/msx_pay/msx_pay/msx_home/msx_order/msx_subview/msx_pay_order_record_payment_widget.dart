@@ -30,7 +30,8 @@ class MSX_JuPayOrderRecordPaymentWidgetState
     extends State<MSXPayOrderRecordPaymentWidget> {
   final MSXPayOrderRecordController controller =
       Get.find<MSXPayOrderRecordController>();
-  final MSXPayHomeController payHomeController = Get.find<MSXPayHomeController>();
+  final MSXPayHomeController payHomeController =
+      Get.find<MSXPayHomeController>();
   int _transferTitle1LineStrLength = -1;
   List<String> filterItemText = [];
   final _scrollController = ScrollController(keepScrollOffset: false);
@@ -63,7 +64,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
     controller.paymentCurrentTypeDisplayName =
         controller.paymentCurrentTypeDisplayName ??
             context.l10n().jupay_all_categories;
-    final titles = [
+    final List<String> titles = [
       context.l10n().jupay_all_categories,
       context.l10n().jupay_pay,
       context.l10n().jupay_receipt,
@@ -87,12 +88,14 @@ class MSX_JuPayOrderRecordPaymentWidgetState
             } else if (index == 1) {
               controller.paymentTxType = 1;
               // _positionMode = MSXPositionType.none;
-              controller.paymentTxType = MSXPayTransactionType.scanPayment.value;
+              controller.paymentTxType =
+                  MSXPayTransactionType.scanPayment.value;
               controller.paymentCurrentTypeDisplayName =
                   context.l10n().jupay_pay;
             } else if (index == 2) {
               controller.paymentTxType = 2;
-              controller.paymentTxType = MSXPayTransactionType.scanReceive.value;
+              controller.paymentTxType =
+                  MSXPayTransactionType.scanReceive.value;
               controller.paymentCurrentTypeDisplayName =
                   context.l10n().jupay_receipt;
               // _positionMode = MSXPositionType.crossed;
@@ -113,7 +116,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
     controller.paymentCurrentStatusDisplayName =
         controller.paymentCurrentStatusDisplayName ??
             context.l10n().jupay_all_status;
-    final titles = [
+    final List<String> titles = [
       context.l10n().jupay_all_status,
       context.l10n().jupay_order_status_pending,
       context.l10n().jupay_success,
@@ -212,7 +215,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                       style: context
                           .font12()
                           .copyWith(color: context.cvColors().textFirst)),
-                  SizedBox(
+                  const SizedBox(
                     width: 4,
                   ),
                   SvgPicture.asset(
@@ -224,7 +227,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: 20,
             ),
             InkWell(
@@ -240,7 +243,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                         .font12()
                         .copyWith(color: context.cvColors().textFirst),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 4,
                   ),
                   SvgPicture.asset(
@@ -252,7 +255,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: 20,
             ),
             InkWell(
@@ -267,7 +270,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                         .font12()
                         .copyWith(color: context.cvColors().textFirst),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 4,
                   ),
                   SvgPicture.asset(
@@ -279,7 +282,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: 20,
             ),
           ],
@@ -320,7 +323,8 @@ class MSX_JuPayOrderRecordPaymentWidgetState
               ? _shimmerWidget()
               : controller.paymentDataArray.isEmpty
                   ? MSXEmptyDataWidget(
-                      icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
+                      icon:
+                          context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
                     )
                   : Stack(
                       children: [
@@ -338,7 +342,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                             controller: _scrollController,
                             itemCount: controller.paymentDataArray.length,
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: EdgeInsets.only(
+                            padding: const EdgeInsets.only(
                                 bottom: 20, left: 16, right: 16, top: 0),
                             itemBuilder: _itemBuilder,
                           ),
@@ -346,8 +350,8 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                         Positioned(
                           bottom: 40,
                           right: 20,
-                          child:
-                              MSXJCBackToTopWidget(controller: _scrollController),
+                          child: MSXJCBackToTopWidget(
+                              controller: _scrollController),
                         ),
                       ],
                     ),
@@ -363,7 +367,7 @@ Widget _shimmerWidget() {
     list.add(const MSXPayTransactionShimmerWidget());
   }
   return Padding(
-    padding: EdgeInsets.fromLTRB(20, 12, 20, 12),
+    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
     child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
         child: list.intoColumn()),
@@ -427,7 +431,7 @@ class MSXPayTransactionShimmerWidget extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(
+          const SizedBox(
             height: 10,
           ),
           const MSXCommonDividerLine()

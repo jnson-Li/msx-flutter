@@ -1,5 +1,4 @@
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -11,13 +10,13 @@ class MSXChangeVerifyWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-        minimum: EdgeInsets.only(bottom: 20),
+        minimum: const EdgeInsets.only(bottom: 20),
         maintainBottomViewPadding: true,
         child: SingleChildScrollView(
             child: Stack(
           children: [
             Container(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -107,7 +106,7 @@ class MSXChangeVerifyWidget extends StatelessWidget {
                   ),
                 )),
             Container(
-              padding: EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(4),
                   border: selected
@@ -126,7 +125,7 @@ class MSXChangeVerifyWidget extends StatelessWidget {
                               fontWeight: MSXFontWeightXT.medium,
                             ),
                       ),
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text(
                         content,
                         style: context.font12().copyWith(

@@ -1,21 +1,14 @@
-import 'dart:io';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_wallet_home_tab_wallet_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_dialog/msx_common_self_widget_dialog.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_chain_service.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_change_chain_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_input_crpyto_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:get/get.dart';
-import 'package:go_router/go_router.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_custom_crypto_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
-import 'package:msx/msx_web3_wallet/msx_model/web3_model.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_edit_one_button_widget.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -146,7 +139,7 @@ class MSXCustomCryptoState
                 ).onVisible(() => controller.canNext.value)),
           ]),
         )),
-        SizedBox(
+        const SizedBox(
           height: 12,
         ),
         Text(
@@ -154,6 +147,6 @@ class MSXCustomCryptoState
           style: context.cvColors().red.s14W400,
         )
       ],
-    ).intoPadding(padding: EdgeInsets.only(left: 20, right: 20, bottom: 0));
+    ).intoPadding(padding: const EdgeInsets.only(left: 20, right: 20, bottom: 0));
   }
 }

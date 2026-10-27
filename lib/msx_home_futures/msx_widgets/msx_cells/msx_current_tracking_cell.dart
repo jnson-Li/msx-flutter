@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_widgets/msx_futures_margin_format.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -6,7 +7,6 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_share.dart';
 import 'package:msx/msx_home_futures/msx_models/msx_futures_share_model.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_enum/msx_futures_share_enum.dart';
-import 'package:intl/intl.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart';
@@ -73,9 +73,6 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
 
   // 当前订单的仓位模型
   MSXFuturesPositionModel? _positionM;
-
-  // 格式化时间
-  DateFormat? _dateFormat;
 
   // 计算公式
   MSXFuturesPositionMath? _positionMath;
@@ -161,7 +158,6 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
         ? context.l10n().futures_perpetual
         : context.l10n().futures_delivery;
 
-    // final dateText = _dateFormat!.format(DateTime.fromMillisecondsSinceEpoch(_orderModel.openTime));
     final dateText = MSXTimeUtils.formatTimestamp(_orderModel.openTime);
     return Container(
       // height: 40,
@@ -171,11 +167,12 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
                 title ?? '',
                 textAlign: TextAlign.left,
-                style: context.cvColors().textFirst.s14W600,
+                style: context.cvColors().textFirst.s16W600,
               ),
               Container(
                 margin: const EdgeInsets.only(
@@ -189,7 +186,7 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
                 child: Text(
                   contractTypeDec,
                   textAlign: TextAlign.left,
-                  style: context.cvColors().textFirst.s10W500,
+                  style: context.cvColors().textFirst.s16W600,
                 ),
               ),
               // const Expanded(child: SizedBox()),
@@ -338,8 +335,12 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
     final price = MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _symbolM!.symbol);
 
     /// 持仓数量, 张转为对应单位的数量
-    final amount = MSXFuturesDataCenter.zhangToShowAmounts(
-        coinType: _coinType, symbolM: _symbolM!, zhang: zhang.toBigInt(), price: price);
+    final amount = MSXFuturesDataCenter.zhangDecimalToShowAmounts(
+        coinType: _coinType,
+        symbolM: _symbolM!,
+        zhang: zhang,
+        price: price,
+        leverage: _orderModel.leverage);
     String amountText = '';
 
     /// 持仓均价
@@ -357,7 +358,9 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
     /// 张
     unit = _coinType.amountsUnit(ref: ref, symbolModel: _symbolM!);
     final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolM!);
-    amountText = amount.decimal.formatString(digits: maxF);
+    amountText = ref.read(futuresStateProvider(type: _coinType)).unitType == MSXUnitType.cont
+        ? amount
+        : amount.decimal.formatString(digits: maxF);
 
     /// 持仓均价
     final futuresOpenPrice = context.l10n().futures_entry_price;
@@ -414,8 +417,7 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
 
     /// 保证金率值
     final marginsRate = _positionMath!.mathMarginsRate();
-    final marginRatePosListValue =
-        (marginsRate.decimal * 100.decimal).formatString(digits: 2, mode: MSXRoundingMode.ceil);
+    final marginRatePosListValue = formatFuturesRiskRate(marginsRate);
 
     if (_listType == MSXJCCurrentTrackType.summary) {
       return Padding(
@@ -431,7 +433,7 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
             // 保证金率
             _cellDataPart(
               title: context.l10n().futures_margin_rate_posList,
-              value: "$marginRatePosListValue%",
+              value: marginRatePosListValue,
             ),
             // 标记价格
             _cellDataPart(
@@ -682,6 +684,7 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
       positionM,
     );
     showShareDialog(
+        coinType: _coinType,
         context: context,
         type: MSXFuturesShareType.position,
         bean: shareBean,

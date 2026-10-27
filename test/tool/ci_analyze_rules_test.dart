@@ -1,0 +1,22 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yaml/yaml.dart';
+
+void main() {
+  // 分析告警仅展示，但不能通过允许整个任务失败来放过编译错误。
+  test('CI analyze reports warnings and infos without suppressing errors', () {
+    final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
+    final job = ci['flutter-analyze'] as YamlMap;
+    final template = ci[job['extends']] as YamlMap;
+    final commands = (job['script'] as YamlList).cast<String>();
+
+    expect(commands, hasLength(1));
+    expect(
+      commands.single.split(RegExp(r'\s+')),
+      ['fvm', 'flutter', 'analyze', '--no-fatal-warnings', '--no-fatal-infos'],
+    );
+    expect(job['allow_failure'], isNot(true));
+    expect(template['allow_failure'], isNot(true));
+  });
+}

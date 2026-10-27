@@ -50,17 +50,17 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
                     context.l10n().ju_pay_payment_amount,
                     style: context.cvColors().textThird.s14W400,
                   ),
-                  SizedBox(
+                  const SizedBox(
                     height: MSXUIConstants.px_8,
                   ),
                   _buildOrderAmount(),
-                  SizedBox(
+                  const SizedBox(
                     height: MSXUIConstants.px_32,
                   ),
                   _buildDebitCard(),
                   if (_mController.loading.value == true ||
                       _mController.savoBankCard.value != null)
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_16,
                     ),
                   if (_mController.loading.value == true ||
@@ -163,7 +163,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
             ),
           ],
         ).intoPadding(
-            padding: EdgeInsets.symmetric(
+            padding: const EdgeInsets.symmetric(
                 horizontal: MSXUIConstants.commonPageMarginPro)),
       );
     } else {
@@ -191,12 +191,12 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
                 ],
               ),
             ),
-            Expanded(child: SizedBox()),
+            const Expanded(child: SizedBox()),
             Text(
               context.l10n().jupay_deposit_update,
               style: context.cvColors().textSecond.s14W400,
             ),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.px_6,
             ),
             if(_mController.loading.value != true)
@@ -209,7 +209,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
               ),
           ],
         )).intoPadding(
-            padding: EdgeInsets.symmetric(
+            padding: const EdgeInsets.symmetric(
                 horizontal: MSXUIConstants.commonPageMarginPro)),
         onTap: () {
           if (_mController.loading.value != false) {
@@ -246,14 +246,14 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
             context.l10n().jupay_savo_exchange_rate,
             '1 ${_mController.crypto.value.currency} ≈ ${_mController.limit.value?.exchangeRate == null ? '--' : _mController.getFiatValueFromRate(_mController.limit.value?.exchangeRate ?? '1.0')} ${_mController.fiat.value.currency}',
             0),
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_16,
         ),
         _buildPaymentDesItem(
             context.l10n().juapy_savo_exchange_rate,
             '${_mController.limit.value?.fee ?? '--'} ${_mController.crypto.value.currency}',
             1),
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_16,
         ),
         _buildPaymentDesItem(

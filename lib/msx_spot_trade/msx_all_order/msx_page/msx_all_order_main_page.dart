@@ -1,5 +1,6 @@
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:lifecycle/lifecycle.dart';
@@ -14,9 +15,11 @@ import 'package:msx/msx_spot_trade/msx_all_order/msx_page/msx_spot/msx_history_o
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXAllOrderMainPage extends StatefulWidget {
-  const MSXAllOrderMainPage({super.key, required this.bizType});
+  const MSXAllOrderMainPage({super.key, required this.bizType,
+      this.product = MSXSpotProduct.spot});
 
   final MSXBizType bizType;
+  final MSXSpotProduct product;
 
   @override
   MSXAllOrderMainPageState createState() => MSXAllOrderMainPageState();
@@ -28,7 +31,7 @@ class MSXAllOrderMainPageState extends State<MSXAllOrderMainPage>
 
   late List<String> tabList;
 
-  final _spotTradeRepository = MSXSpotTradeRepository();
+  late final _spotTradeRepository = MSXSpotTradeRepository(product: widget.product);
 
   // List<SpotMarketConfig?>? _spotConfigList;
 
@@ -84,17 +87,20 @@ class MSXAllOrderMainPageState extends State<MSXAllOrderMainPage>
     ];
     var tabView = [
       MSXCurrentOrderWidget(
+        product: widget.product,
         spotOrderType: MSXSpotOrderType.current,
         index: 0,
         bizType: widget.bizType,
       ),
       MSXHistoryOrderWidget(
+        product: widget.product,
         spotOrderType: MSXSpotOrderType.history,
         index: 1,
         bizType: widget.bizType,
         screenController: _screenController,
       ),
       MSXHistoryDealWidget(
+        product: widget.product,
         spotOrderType: MSXSpotOrderType.deal,
         index: 2,
         bizType: widget.bizType,
@@ -138,7 +144,7 @@ class MSXAllOrderMainPageState extends State<MSXAllOrderMainPage>
             controller: _tabController,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             isScrollable: true,
-            indicator: MSXJCCustomIndicator(),
+            indicator: const MSXJCCustomIndicator(),
             labelPadding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
             labelStyle:
                 context.font14().copyWith(fontWeight: MSXFontWeightXT.medium),

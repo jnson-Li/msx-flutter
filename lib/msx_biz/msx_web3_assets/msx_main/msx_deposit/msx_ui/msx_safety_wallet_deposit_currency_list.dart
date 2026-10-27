@@ -1,5 +1,4 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_user_balance_model.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_constant.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -10,7 +9,6 @@ import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_tag.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:get/get.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_deposit/msx_controller/msx_safety_wallet_deposit_controller.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_deposit/msx_controller/msx_safety_wallet_deposit_list_controller.dart';

@@ -70,7 +70,7 @@ class NimbusNotifier: SteadyKeelVoyageRunner {
             return ""
         }
         
-        return mxcmUM.token
+        return msxUM.token
     }
     
     func addLoginStateObserver(_ observer: CoolAnchorCache) {
@@ -137,7 +137,7 @@ class NimbusNotifier: SteadyKeelVoyageRunner {
             return
         }
         
-        if mxcmUM.isLogin, AuroraStraitHandler.shared.userAccountLevel == 2 {
+        if msxUM.isLogin, AuroraStraitHandler.shared.userAccountLevel == 2 {
             let alert = UIAlertController(title: "reminder".locals, message: "no_do_this".locals, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "confirm".locals, style: .default))
             let vc = AppDelegate.topViewController(UIApplication.shared.keyWindow?.rootViewController)

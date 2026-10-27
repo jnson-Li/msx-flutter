@@ -10,7 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 /// 选择体验金券的弹窗
-void showSelectCouponDialog(BuildContext context) {
+void showSelectCouponDialog(BuildContext context, {required MSXKlineMarketType coinType}) {
   showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -21,12 +21,13 @@ void showSelectCouponDialog(BuildContext context) {
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
       builder: (context) {
-        return const MSXFuturesSelectCouponDialog();
+        return MSXFuturesSelectCouponDialog(coinType: coinType);
       });
 }
 
 class MSXFuturesSelectCouponDialog extends ConsumerStatefulWidget {
-  const MSXFuturesSelectCouponDialog({super.key});
+  const MSXFuturesSelectCouponDialog({super.key, required this.coinType});
+  final MSXKlineMarketType coinType;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
@@ -39,8 +40,7 @@ class MSX_FuturesSelectCouponDialogState
   List<MSXFuturesCouponModel> _showList = [];
 
   MSXKlineMarketType get _coinType {
-    return MSXJCHomeFuturesPageState.of(context)?.coinType ??
-        MSXKlineMarketType.uType;
+    return widget.coinType;
   }
 
   void _onTapConfirm() {
@@ -86,7 +86,7 @@ class MSX_FuturesSelectCouponDialogState
     Navigator.of(context).pop();
     final model = _showList.elementAtOrDefault(
         _selectIndex, MSXFuturesCouponModel.fromJson({}));
-    showCouponOrderConfirmDialog(context, couponM: model);
+    showCouponOrderConfirmDialog(context, coinType: _coinType, couponM: model);
   }
 
   @override
@@ -116,7 +116,13 @@ class MSX_FuturesSelectCouponDialogState
                 itemCount: _showList.length,
                 itemBuilder: _itemBuilder),
           ),
-          MSXCommonButton(context.l10n().confirm, onTap: () => _onTapConfirm())
+          MSXCommonButton(
+            context.l10n().confirm,
+            btnStyle: MSXCommonButtonStyle.black,
+            height: 48,
+            borderRadius: 24,
+            onTap: () => _onTapConfirm(),
+          )
         ],
       ),
     );
@@ -144,8 +150,8 @@ class MSX_FuturesSelectCouponDialogState
       },
       child: Stack(children: [
         Container(
-          padding: EdgeInsets.fromLTRB(0, 16, 16, 16),
-          margin: EdgeInsets.only(top: 16),
+          padding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
+          margin: const EdgeInsets.only(top: 16),
           decoration: BoxDecoration(
             color: context.cvColors().bgFirst,
             borderRadius: BorderRadius.circular(12),
@@ -166,7 +172,7 @@ class MSX_FuturesSelectCouponDialogState
                         style: context.font22().copyWith(
                             color: context.cvColors().textFirst,
                             fontWeight: FontWeight.w700)),
-                    SizedBox(
+                    const SizedBox(
                       height: 2,
                     ),
                     Text(coinText,
@@ -185,7 +191,7 @@ class MSX_FuturesSelectCouponDialogState
                   color: context.cvColors().divideSecondLine,
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 width: 20,
               ),
               Expanded(
@@ -213,7 +219,7 @@ class MSX_FuturesSelectCouponDialogState
                                   color: context.cvColors().textThird)),
                         ),
                         Padding(
-                          padding: EdgeInsets.only(left: 2, right: 4),
+                          padding: const EdgeInsets.only(left: 2, right: 4),
                           child: InkWell(
                             onTap: () {
                               showBasicDialog(
@@ -247,7 +253,7 @@ class MSX_FuturesSelectCouponDialogState
               right: 0,
               child: ClipRRect(
                 borderRadius:
-                    BorderRadius.only(bottomRight: Radius.circular(12)),
+                    const BorderRadius.only(bottomRight: Radius.circular(12)),
                 child: SvgPicture.asset(
                   context.asset(MsximageAsset.assetSvgMsxFuturesFutureBonusSelected,
                       noDark: false),

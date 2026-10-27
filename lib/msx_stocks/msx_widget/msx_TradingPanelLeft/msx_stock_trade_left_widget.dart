@@ -870,7 +870,7 @@ class MSXStockTradeLeftWidgetState
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: SvgPicture.asset(
-                  context.assetNoDark('assets/icons/common_tips.svg'),
+                  context.assetNoDark(MsximageAsset.assetSvgMsxIconsCommonTips),
                   width: 12,
                   height: 12,
                   colorFilter: ColorFilter.mode(

@@ -1,6 +1,15 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
+/// 总盈亏金额沿用持仓收益额的展示规则：正数补“+”，零保持默认格式。
+String formatTotalPnlValue(double value) {
+  if (value == 0) return '0 USDT';
+  final formatted = value.toString().toDecimalString(minDigits: 2, scale: 2) ?? '0.00';
+  return '${value > 0 ? '+' : ''}$formatted USDT';
+}
+
+bool shouldShowTotalPnl(int activePositionCount) => activePositionCount > 0;
+
 class MSXPositionsTotalPnlWidget extends ConsumerStatefulWidget {
   const MSXPositionsTotalPnlWidget({
     super.key,
@@ -42,14 +51,16 @@ class MSX_PositionsTotalPnlWidgetState extends ConsumerState<MSXPositionsTotalPn
 
   @override
   Widget build(BuildContext context) {
+    // 盈亏汇总栏：细边框包裹图标、标题和实时金额，沿用主题颜色兼容暗色模式。
     return Container(
       height: 32,
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: context.cvColors().bgSecond,
-        borderRadius: BorderRadius.circular(4),
+        color: context.cvColors().bgFirst,
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: context.cvColors().borderSubtle,
+          color: context.cvColors().borderStrong,
           width: 0.5, // 边框宽度
         ),
       ),
@@ -57,14 +68,24 @@ class MSX_PositionsTotalPnlWidgetState extends ConsumerState<MSXPositionsTotalPn
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Padding(
-              padding: const EdgeInsets.only(left: 12),
+          SvgPicture.asset(
+            'assets/images/icon/futures_total_pnl.svg',
+            width: 16,
+            height: 16,
+            colorFilter: ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcIn),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+              flex: 3,
               child: Text(context.l10n().futures_total_profit_loss,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       color: context.cvColors().textFirst,
                       fontWeight: MSXFontWeightXT.medium))),
-          Padding(padding: const EdgeInsets.only(right: 12), child: _totalPnlValueText()),
+          const SizedBox(width: 8),
+          Flexible(flex: 2, child: _totalPnlValueText()),
         ],
       ),
     );
@@ -78,8 +99,10 @@ class MSX_PositionsTotalPnlWidgetState extends ConsumerState<MSXPositionsTotalPn
           ref.read(futuresStateProvider(type: _coinType).select((value) => value.allPositionList));
       _updateTotalPnlValue();
       return Text(_totalPnl,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: _totalPnlColor ?? context.cvColors().textFirst,
               fontWeight: MSXFontWeightXT.medium));
     });
@@ -89,7 +112,7 @@ class MSX_PositionsTotalPnlWidgetState extends ConsumerState<MSXPositionsTotalPn
     double value = 0;
     Color valueColor;
     if (pList.isEmpty) {
-      _totalPnl = "0 USDT";
+      _totalPnl = formatTotalPnlValue(0);
       _totalPnlColor = context.cvColors().textFirst;
       return;
     }
@@ -103,19 +126,15 @@ class MSX_PositionsTotalPnlWidgetState extends ConsumerState<MSXPositionsTotalPn
         value += floatRealised;
       }
     }
-    String formattedNum = value.toString().toDecimalString(minDigits: 2, scale: 2)!;
-    String operator = "";
     if (value == 0.0) {
       valueColor = context.cvColors().textFirst;
-      formattedNum = "0";
     } else if (value > 0) {
       valueColor = context.cvColors().positive;
-      // operator = "+";
     } else {
       valueColor = context.cvColors().negative;
     }
 
-    _totalPnl = "$operator$formattedNum USDT";
+    _totalPnl = formatTotalPnlValue(value);
     _totalPnlColor = valueColor;
   }
 }

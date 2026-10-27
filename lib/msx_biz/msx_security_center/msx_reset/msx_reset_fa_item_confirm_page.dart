@@ -1,11 +1,8 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
-import 'package:msx/msx_widgets/msx_button.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -21,7 +18,8 @@ class MSXResetFaItemConfirmPage extends StatefulWidget {
   final String? faCheckId;
 
   @override
-  State<MSXResetFaItemConfirmPage> createState() => MSX_ResetFaItemConfirmPageState();
+  State<MSXResetFaItemConfirmPage> createState() =>
+      MSX_ResetFaItemConfirmPageState();
 }
 
 class MSX_ResetFaItemConfirmPageState extends State<MSXResetFaItemConfirmPage> {
@@ -44,7 +42,8 @@ class MSX_ResetFaItemConfirmPageState extends State<MSXResetFaItemConfirmPage> {
                     SvgPicture.asset(
                       width: 60,
                       height: 60,
-                      context.assetNoDark(MsximageAsset.assetSvgMsxSecurityResetpwdTip),
+                      context.assetNoDark(
+                          MsximageAsset.assetSvgMsxSecurityResetpwdTip),
                       // colorFilter: ColorFilter.mode(
                       //     context.cvColors().main, BlendMode.srcATop),
                     ),
@@ -60,8 +59,9 @@ class MSX_ResetFaItemConfirmPageState extends State<MSXResetFaItemConfirmPage> {
                     Text(
                       context.l10n().reset_confirm_tip,
                       textAlign: TextAlign.center,
-                      style: context.font15().copyWith(
-                          color: context.cvColors().textSecond),
+                      style: context
+                          .font15()
+                          .copyWith(color: context.cvColors().textSecond),
                     ),
                   ],
                 ),
@@ -76,24 +76,30 @@ class MSX_ResetFaItemConfirmPageState extends State<MSXResetFaItemConfirmPage> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: MSXRoundedButton(
+                      child: MSXCommonButton(
                         context.l10n().cancel,
-                        onPressed: () {
+                        height: 48,
+                        borderRadius: 24,
+                        enableBackgroundColor:
+                            context.cvColors().btnSoft,
+                        textStyle: TextStyle(
+                          color: context.cvColors().textFirst
+                        ),
+                        onTap: () {
                           context.popHybrid();
                         },
-                        height: 48,
-                        textColor: context.cvColors().textFirst,
-                        backgroundColor: context.cvColors().bgSecond,
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: MSXRoundedButton(
+                      child: MSXCommonButton(
                         context.l10n().confirm,
-                        onPressed: _doConfirm,
                         height: 48,
-                        textColor: MSXJCBaseColor.black,
-                        backgroundColor: context.cvColors().main,
+                        borderRadius: 24,
+                        btnStyle: MSXCommonButtonStyle.black,
+                        onTap: () {
+                          _doConfirm();
+                        },
                       ),
                     ),
                   ],
@@ -126,8 +132,8 @@ class MSX_ResetFaItemConfirmPageState extends State<MSXResetFaItemConfirmPage> {
           );
         }
       } else {
-        // 有验证项时进行验证
-        MSXSecurityCenterRouters.goFaItemCheckPageReset(
+        // 有验证项时进行验证（验证页已与常规业务合并，通过 faBizType 区分）
+        MSXSecurityCenterRouters.goFaItemCheckPage(
           context,
           faBizType: widget.faBizType,
           model: value,

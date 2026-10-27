@@ -28,7 +28,7 @@ class MSXJCFuturesSysTipsWidgetState extends State<MSXJCFuturesSysTipsWidget> {
     return Offstage(
         offstage: false,
         child: Container(
-          margin: EdgeInsets.only(left: 16, right: 16, top: 10),
+          margin: const EdgeInsets.only(left: 16, right: 16, top: 10),
           padding: const EdgeInsets.fromLTRB(20, 10, 0, 10),
           decoration: BoxDecoration(
               color: context.cvColors().orangeA10,

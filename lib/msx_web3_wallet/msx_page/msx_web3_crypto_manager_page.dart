@@ -13,7 +13,6 @@ import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_model.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_chain_service.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_web3_common_token_and_chain_icon_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_web3_search_box_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -98,7 +97,7 @@ class MSX_Web3CryptoManagerPageState
               controller.searchToken(value);
             },
           )),
-          SizedBox(
+          const SizedBox(
             width: 20,
           ),
           SvgPicture.asset(MsximageAsset.assetSvgMsxWeb3AddCustom,
@@ -185,14 +184,14 @@ class MSX_Web3CryptoManagerPageState
       return Container(
         child: Column(
           children: [
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             Row(
               children: [
                 Text(
                   "${context.l10n().choose_network}：",
                   style: context.cvColors().textFirst.s14W400,
                 ),
-                SizedBox(
+                const SizedBox(
                   width: 8,
                 ),
                 Text(
@@ -201,11 +200,11 @@ class MSX_Web3CryptoManagerPageState
                 ),
               ],
             ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             Row(
               children: children,
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
           ],
         ),
       );
@@ -216,7 +215,7 @@ class MSX_Web3CryptoManagerPageState
     return Container(
       child: Column(
         children: [
-          SizedBox(
+          const SizedBox(
             height: 94,
           ),
           SvgPicture.asset(
@@ -224,7 +223,7 @@ class MSX_Web3CryptoManagerPageState
             width: 80,
             height: 80,
           ),
-          SizedBox(
+          const SizedBox(
             height: 10,
           ),
           Text(
@@ -378,7 +377,7 @@ class MSXItemWidget extends StatelessWidget {
                               .copyWith(color: context.cvColors().textThird),
                         )),
                   ])),
-              Spacer(),
+              const Spacer(),
               SvgPicture.asset(icon,
                       width: 24,
                       height: 24,

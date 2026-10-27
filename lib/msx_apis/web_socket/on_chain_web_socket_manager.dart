@@ -1,16 +1,6 @@
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
-import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
 import 'package:msx/msx_apis/web_socket/web_socket_manager.dart';
-import 'package:msx/msx_apis/web_socket/jc_web_socket.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
-import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
-import 'package:msx/msx_k_line/msx_on_chain/msx_model/msx_latest_trade_model.dart';
-import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_ticker_model.dart';
-import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
-import 'package:uuid/uuid.dart';
 
-import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 
 /// onChain public 事件
 enum OnChainPublicEvent {

@@ -85,7 +85,7 @@ class MSXCheckVersionDialogPageState
     }
 
     final String fileName =
-        'mxcm_${widget.appVersionModel.version ?? ''}.apk';
+        'msx_${widget.appVersionModel.version ?? ''}.apk';
     final task = DownloadTask(
       url: downloadUrl,
       filename: fileName,

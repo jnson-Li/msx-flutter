@@ -1,4 +1,3 @@
-import 'package:msx/msx_common/logger.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
@@ -155,7 +154,7 @@ class MSXWalletFoundHomePageState extends ConsumerState<MSXWalletFundHomePage> {
                                           childCount:
                                               (_mController.mFunds.value?.assets?.length?? 0))),
                                   // 底部让出80导航栏高度，避免滑到底部展示不全
-                                  SliverToBoxAdapter(child: SizedBox(height: 80)),
+                                  const SliverToBoxAdapter(child: SizedBox(height: 80)),
                                 ],
                               )),
                         ],

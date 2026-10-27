@@ -55,16 +55,16 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            SizedBox(height: MSXUIConstants.px_40,),
+            const SizedBox(height: MSXUIConstants.px_40,),
             Text(context.l10n().ju_pay_payment_amount,style: context.cvColors().textFirst.s14W400,),
-            SizedBox(height: MSXUIConstants.px_8,),
+            const SizedBox(height: MSXUIConstants.px_8,),
             AutoSizeText(
               maxLines: 1,
               minFontSize: 8,
               '${widget.enterAmoutPageArgs?.transferBy?.amount??'0.0'} ${widget.enterAmoutPageArgs?.transferBy?.crypto??'USDT'}',style: context.cvColors().textFirst.s64W500,),
-            SizedBox(height: MSXUIConstants.px_8,),
+            const SizedBox(height: MSXUIConstants.px_8,),
             Text('≈ ${widget.enterAmoutPageArgs?.transferBy?.convertAmount??'0.0'}',style: context.cvColors().textThird.s14W400,),
-            SizedBox(height: MSXUIConstants.px_32,),
+            const SizedBox(height: MSXUIConstants.px_32,),
             Expanded(child: _buildPaymentContent()),
             SliderButton(height: MSXUIConstants.px_52,text: context.l10n().ju_pay_slide_to_confirm_payment,
                 onSlideCompleteAdvanced: (controller) async {
@@ -191,9 +191,9 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
     return Column(
       children: [
         _buildPaymentItem(context.l10n().jupay_user_nickname,'${widget.enterAmoutPageArgs?.userInfo?.nickName??''}'),
-        SizedBox(height: MSXUIConstants.commonPageMarginPro,),
+        const SizedBox(height: MSXUIConstants.commonPageMarginPro,),
         _buildPaymentItem('JU UID','${widget.enterAmoutPageArgs?.userInfo?.userId??''}'),
-        SizedBox(height: MSXUIConstants.commonPageMarginPro,),
+        const SizedBox(height: MSXUIConstants.commonPageMarginPro,),
         Container(
           padding: const EdgeInsets.symmetric(vertical: MSXUIConstants.px_8,horizontal: MSXUIConstants.px_12),
           decoration: BoxDecoration(
@@ -216,7 +216,7 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
                   ),
                 ),
               ),
-              SizedBox(width: MSXUIConstants.px_4,),
+              const SizedBox(width: MSXUIConstants.px_4,),
               Expanded(
                 child: Text(
                   context.l10n().jupay_verify_receiver_info,style: context.cvColors().textFirst.s12W400,),

@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
@@ -10,7 +9,6 @@ import 'package:msx/msx_web3_wallet/webview/dialog/sign_base.dart';
 import 'package:solana/base58.dart';
 import 'package:wallet_core/plugin/wallet_core.g.dart';
 
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_constant/msx_web3_constant.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
 
@@ -111,7 +109,7 @@ class _SignMessageState extends SignBaseState<SignMessage> {
                   fontWeight: MSXUIConstants.fontWeight400,
                   color: context.cvColors().textFirst)),
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         super.buildHeader()
       ],
     );

@@ -39,6 +39,7 @@ class MSXHomeHotCoinsViewState extends State<MSXHomeHotCoinsView> {
     });
   }
 
+  @override
   void dispose() {
     Get.delete<MSXHomeHotsCoinController>(force: true);
     MSXHomeHotCoinsView.myController = null;
@@ -59,7 +60,7 @@ class MSXHomeHotCoinsViewState extends State<MSXHomeHotCoinsView> {
   Widget build(BuildContext context) {
     return GetBuilder<MSXHomeHotsCoinController>(builder: (controller) {
       return Padding(
-          padding: EdgeInsetsGeometry.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsetsGeometry.symmetric(horizontal: 20, vertical: 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(context.l10n().hot_coin,
                 style: context.cvColors().textFirst.s18W600.copyWith(height: 26 / 18)),
@@ -164,11 +165,11 @@ class MSXHomeHotCoinsViewState extends State<MSXHomeHotCoinsView> {
               ),
               // const SizedBox(height: 4),
               Align(
+                alignment: Alignment.centerLeft,
                 child: Text(
                   price,
                   style: context.cvColors().textThird.s12W400.copyWith(height: 16 / 12),
                 ),
-                alignment: Alignment.centerLeft,
               ),
               MSXSparklineChartView(
                   data: chartData ?? [], color: color, size: const Size(double.infinity, 36))

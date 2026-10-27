@@ -109,7 +109,7 @@ class MSX_SafetyDealRecodePageState
                   child: Text(controller.tabList[index]) ,
                 );
               }),
-            ): SizedBox();
+            ): const SizedBox();
     }),
         ),
         Container(
@@ -156,7 +156,7 @@ class MSX_SafetyDealRecodePageState
             await controller.getDepositData(isRefresh: true);
             depositRefreshController.refreshCompleted();
           },
-          child: Center(
+          child: const Center(
             child: MSXCommonListEmptyWidget(
               emptyContent: "",
             ),
@@ -205,7 +205,7 @@ class MSX_SafetyDealRecodePageState
   }
 
   Widget _buildLoadingView() {
-    return Center(child: SizedBox());
+    return const Center(child: SizedBox());
   }
 
 // WithDraw
@@ -234,7 +234,7 @@ class MSX_SafetyDealRecodePageState
             await controller.getWithdrawalData(isRefresh: true);
             withdrawRefreshController.refreshCompleted();
           },
-          child: Center(
+          child: const Center(
             child: MSXCommonListEmptyWidget(
               emptyContent: "",
             ),

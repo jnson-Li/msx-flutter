@@ -9,6 +9,10 @@ import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_single_fund_rate_model.dart';
 
 class MSXFuturesInformationRepository {
+  /// Web 的合约信息查询共用公开市场路径，RWA 通过 symbol 区分。
+  String _publicMarketPath(String marketKey) =>
+      '/ex/${marketKey == 'rwa-futures' ? 'future-u' : marketKey}/market/public';
+
   /// 获取资金费率列表
   Future<MSXFundingRatesPaging?> getFundingRatesList({
     required String futuresTypeApi,
@@ -16,7 +20,7 @@ class MSXFuturesInformationRepository {
     String? id,
   }) async {
     final result = await MSXRequest().get(
-        path: "/ex/$futuresTypeApi/market/public/q/funding-rate-record",
+        path: '${_publicMarketPath(futuresTypeApi)}/q/funding-rate-record',
         queryParameters: {
           'direction': "NEXT",
           'id': id,
@@ -32,7 +36,7 @@ class MSXFuturesInformationRepository {
     required String symbol,
   }) async {
     final result = await MSXRequest().get(
-        path: "/ex/$futuresTypeApi/market/public/q/funding-rate",
+        path: '${_publicMarketPath(futuresTypeApi)}/q/funding-rate',
         queryParameters: {
           'symbol': symbol,
         });
@@ -46,7 +50,7 @@ class MSXFuturesInformationRepository {
     String? id,
   }) async {
     final result = await MSXRequest().get(
-        path: "/ex/$futuresTypeApi/market/public/contract/risk-balance",
+        path: '${_publicMarketPath(futuresTypeApi)}/contract/risk-balance',
         queryParameters: {
           'symbol': symbol,
           'direction': "NEXT",
@@ -64,7 +68,7 @@ class MSXFuturesInformationRepository {
     String? endTime,
   }) async {
     final result = await MSXRequest().get(
-        path: "/ex/$futuresTypeApi/market/public/q/kline",
+        path: '${_publicMarketPath(futuresTypeApi)}/q/kline',
         queryParameters: {
           'symbol': symbol,
           'interval': interval,
@@ -84,7 +88,7 @@ class MSXFuturesInformationRepository {
   Future<MSXLeverageBracketResult?> getRiskLimitsList(
       {required String futuresTypeApi, required String symbol}) async {
     final result = await MSXRequest().get(
-        path: "/ex/$futuresTypeApi/market/public/leverage/bracket/detail",
+        path: '${_publicMarketPath(futuresTypeApi)}/leverage/bracket/detail',
         queryParameters: {
           'symbol': symbol,
         });

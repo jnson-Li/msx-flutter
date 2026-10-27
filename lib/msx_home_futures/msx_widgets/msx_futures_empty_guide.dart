@@ -65,6 +65,8 @@ class MSX_JCFuturesEmptyGuideState extends ConsumerState<MSXJCFuturesEmptyGuide>
     final userBalance = MSXUserInfoManager().isLogin()
         ? _futuresState.getRealAvailableBalance(scale: symbolM.coinPrecision)
         : "0";
+    // 余额尚不可计算时保持空状态，避免把未知余额当作没钱而展示充值引导。
+    if (userBalance == '--') return _buildEmpty(context);
     bool userHavebalance = (double.tryParse(userBalance) ?? 0) > 0;
 
     final isLeader = isLeaderFromleaderApplyState();

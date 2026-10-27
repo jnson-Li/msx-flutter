@@ -76,7 +76,7 @@ class MSXWeb3WalletsViewMnemonicController extends MSXBaseController {
   onTapCopy(BuildContext context) {
     MSXCommonDialogWidget.show(
             context: context,
-            child: MSXPrivateKeyDialogWidget(
+            child: const MSXPrivateKeyDialogWidget(
                 type: MSXPrivateKeyDialogWidgetType.copyMnemonic))
         .then((value) {
       if (value == true) {

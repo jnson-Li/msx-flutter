@@ -23,7 +23,7 @@ void showP2pMenuWidget({
       context: context,
       barrierColor: context.cvColors().toastBackground,
       backgroundColor: context.cvColors().bgFirst,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
           borderRadius:
               BorderRadius.vertical(top: Radius.circular(MSXUIConstants.px_20))),
       builder: (context) {

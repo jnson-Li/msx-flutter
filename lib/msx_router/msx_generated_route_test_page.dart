@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_router/msx_generated_route_navigation.dart';
 import 'package:msx/msx_router/msx_generated_typed_params.dart';
@@ -114,7 +113,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
               child: TextField(
                 controller: _urlController,
                 decoration: InputDecoration(
-                  hintText: 'mxcmappinternal://app.com/finance/launchpool',
+                  hintText: 'msxpro://app.com/finance/launchpool',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -199,33 +198,33 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
   /// 构建快速URL按钮
   Widget _buildQuickUrlButtons() {
     final quickUrls = [
-      'mxcmappinternal://app.com/kline/spot?market=btc_usdt&type=spot',
-      'mxcmappinternal://app.com/kline/futures?market=btc_usdt&type=futures-u',
-      'mxcmappinternal://app.com/notifications',
-      'mxcmappinternal://app.com/personal-center',
-      'mxcmappinternal://app.com/security-center',
-      'mxcmappinternal://app.com/referral',
-      'mxcmappinternal://app.com/invitation-partner',
-      'mxcmappinternal://app.com/welfare-center?index=0',
-      'mxcmappinternal://app.com/market/spot?index=ju',
-      'mxcmappinternal://app.com/market/futures',
-      'mxcmappinternal://app.com/trade/spot?market=btc_usdt&side=SELL',
-      'mxcmappinternal://app.com/futures',
-      'mxcmappinternal://app.com/futures/usd-m?market=eth_usdt&side=SELL',
-      'mxcmappinternal://app.com/finance/overview',
-      'mxcmappinternal://app.com/finance/launchpool',
-      'mxcmappinternal://app.com/user_center/account_info',
-      'mxcmappinternal://app.com/futures/copy-trade-main',
-      'mxcmappinternal://app.com/futures/copy-trade/leader?type=FUTURES&accountId=1',
-      'mxcmappinternal://app.com/wallets/funding-records?index=Withdraw',
-      'mxcmappinternal://app.com/futures/history-record?coinType=2&index=0',
-      'mxcmappinternal://app.com/deposit?currency=usdt',
-      'mxcmappinternal://app.com/withdraw',
-      'mxcmappinternal://app.com/transfer?from=SPOT&to=FUTURES_C&currency=usdt',
-      'mxcmappinternal://app.com/futures/info?symbol=btc_usdt',
-      'mxcmappinternal://app.com/quick-buy/p2p-trading?index=sell',
-      'mxcmappinternal://app.com/quick-buy/order',
-      'mxcmappinternal://app.com/p2p-trading/detail?id=0',
+      'msxpro://app.com/kline/spot?market=btc_usdt&type=spot',
+      'msxpro://app.com/kline/futures?market=btc_usdt&type=futures-u',
+      'msxpro://app.com/notifications',
+      'msxpro://app.com/personal-center',
+      'msxpro://app.com/security-center',
+      'msxpro://app.com/referral',
+      'msxpro://app.com/invitation-partner',
+      'msxpro://app.com/welfare-center?index=0',
+      'msxpro://app.com/market/spot?index=ju',
+      'msxpro://app.com/market/futures',
+      'msxpro://app.com/trade/spot?market=btc_usdt&side=SELL',
+      'msxpro://app.com/futures',
+      'msxpro://app.com/futures/usd-m?market=eth_usdt&side=SELL',
+      'msxpro://app.com/finance/overview',
+      'msxpro://app.com/finance/launchpool',
+      'msxpro://app.com/user_center/account_info',
+      'msxpro://app.com/futures/copy-trade-main',
+      'msxpro://app.com/futures/copy-trade/leader?type=FUTURES&accountId=1',
+      'msxpro://app.com/wallets/funding-records?index=Withdraw',
+      'msxpro://app.com/futures/history-record?coinType=2&index=0',
+      'msxpro://app.com/deposit?currency=usdt',
+      'msxpro://app.com/withdraw',
+      'msxpro://app.com/transfer?from=SPOT&to=FUTURES_C&currency=usdt',
+      'msxpro://app.com/futures/info?symbol=btc_usdt',
+      'msxpro://app.com/quick-buy/p2p-trading?index=sell',
+      'msxpro://app.com/quick-buy/order',
+      'msxpro://app.com/p2p-trading/detail?id=0',
     ];
 
     return Column(
@@ -359,7 +358,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/kline/spot',
         'description': '现货K线页面',
         'module': 'K线',
-        'urlExample': 'mxcmappinternal://app.com/kline/spot?market=btc_usdt&type=spot',
+        'urlExample': 'msxpro://app.com/kline/spot?market=btc_usdt&type=spot',
         'authRequired': false,
         'parameters': 2,
       },
@@ -368,7 +367,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/kline/futures',
         'description': '合约K线页面',
         'module': 'K线',
-        'urlExample': 'mxcmappinternal://app.com/kline/futures?market=btc_usdt&type=futures-u',
+        'urlExample': 'msxpro://app.com/kline/futures?market=btc_usdt&type=futures-u',
         'authRequired': false,
         'parameters': 2,
       },
@@ -377,7 +376,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/notifications',
         'description': '通知中心页面',
         'module': '通知',
-        'urlExample': 'mxcmappinternal://app.com/notifications',
+        'urlExample': 'msxpro://app.com/notifications',
         'authRequired': true,
         'parameters': 0,
       },
@@ -386,7 +385,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/personal-center',
         'description': '个人中心页面',
         'module': '个人中心',
-        'urlExample': 'mxcmappinternal://app.com/personal-center',
+        'urlExample': 'msxpro://app.com/personal-center',
         'authRequired': false,
         'parameters': 0,
       },
@@ -395,7 +394,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/security-center',
         'description': '安全中心页面',
         'module': '安全',
-        'urlExample': 'mxcmappinternal://app.com/security-center',
+        'urlExample': 'msxpro://app.com/security-center',
         'authRequired': true,
         'parameters': 0,
       },
@@ -404,7 +403,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/referral',
         'description': '邀请返佣页面',
         'module': '邀请/返佣',
-        'urlExample': 'mxcmappinternal://app.com/referral',
+        'urlExample': 'msxpro://app.com/referral',
         'authRequired': true,
         'parameters': 0,
       },
@@ -413,7 +412,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/invitation-partner',
         'description': '合伙人页面',
         'module': '邀请/返佣',
-        'urlExample': 'mxcmappinternal://app.com/invitation-partner',
+        'urlExample': 'msxpro://app.com/invitation-partner',
         'authRequired': true,
         'parameters': 0,
       },
@@ -422,7 +421,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/welfare-center',
         'description': '福利中心页面',
         'module': '福利',
-        'urlExample': 'mxcmappinternal://app.com/welfare-center?index=0',
+        'urlExample': 'msxpro://app.com/welfare-center?index=0',
         'authRequired': true,
         'parameters': 1,
       },
@@ -431,7 +430,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/market/spot',
         'description': '行情-现货',
         'module': '行情',
-        'urlExample': 'mxcmappinternal://app.com/market/spot?index=ju',
+        'urlExample': 'msxpro://app.com/market/spot?index=ju',
         'authRequired': false,
         'parameters': 1,
       },
@@ -440,7 +439,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/market/futures',
         'description': '行情-合约',
         'module': '行情',
-        'urlExample': 'mxcmappinternal://app.com/market/futures',
+        'urlExample': 'msxpro://app.com/market/futures',
         'authRequired': false,
         'parameters': 0,
       },
@@ -449,7 +448,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/trade/spot',
         'description': '现货交易页面',
         'module': '交易',
-        'urlExample': 'mxcmappinternal://app.com/trade/spot?market=btc_usdt&side=SELL',
+        'urlExample': 'msxpro://app.com/trade/spot?market=btc_usdt&side=SELL',
         'authRequired': false,
         'parameters': 2,
       },
@@ -458,7 +457,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/futures',
         'description': '合约交易页面',
         'module': '交易',
-        'urlExample': 'mxcmappinternal://app.com/futures',
+        'urlExample': 'msxpro://app.com/futures',
         'authRequired': false,
         'parameters': 0,
       },
@@ -467,7 +466,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/futures/usd-m',
         'description': '永续合约交易页面',
         'module': '交易',
-        'urlExample': 'mxcmappinternal://app.com/futures/usd-m?market=eth_usdt&side=SELL',
+        'urlExample': 'msxpro://app.com/futures/usd-m?market=eth_usdt&side=SELL',
         'authRequired': false,
         'parameters': 2,
       },
@@ -476,7 +475,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/finance/overview',
         'description': '理财总览页面',
         'module': '理财',
-        'urlExample': 'mxcmappinternal://app.com/finance/overview',
+        'urlExample': 'msxpro://app.com/finance/overview',
         'authRequired': false,
         'parameters': 0,
       },
@@ -485,7 +484,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/finance/launchpool',
         'description': 'Launchpool',
         'module': '理财',
-        'urlExample': 'mxcmappinternal://app.com/finance/launchpool',
+        'urlExample': 'msxpro://app.com/finance/launchpool',
         'authRequired': false,
         'parameters': 0,
       },
@@ -494,7 +493,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/user_center/account_info',
         'description': '账户信息页面',
         'module': '账户',
-        'urlExample': 'mxcmappinternal://app.com/user_center/account_info',
+        'urlExample': 'msxpro://app.com/user_center/account_info',
         'authRequired': true,
         'parameters': 0,
       },
@@ -503,7 +502,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/futures/copy-trade-main',
         'description': '跟单主页',
         'module': '跟单',
-        'urlExample': 'mxcmappinternal://app.com/futures/copy-trade-main',
+        'urlExample': 'msxpro://app.com/futures/copy-trade-main',
         'authRequired': true,
         'parameters': 0,
       },
@@ -512,7 +511,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/futures/copy-trade/leader',
         'description': '我的带单主页',
         'module': '跟单',
-        'urlExample': 'mxcmappinternal://app.com/futures/copy-trade/leader?type=FUTURES&accountId=1',
+        'urlExample': 'msxpro://app.com/futures/copy-trade/leader?type=FUTURES&accountId=1',
         'authRequired': true,
         'parameters': 2,
       },
@@ -521,7 +520,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/wallets/funding-records',
         'description': '资金历史记录页面',
         'module': '资金',
-        'urlExample': 'mxcmappinternal://app.com/wallets/funding-records?index=Withdraw',
+        'urlExample': 'msxpro://app.com/wallets/funding-records?index=Withdraw',
         'authRequired': true,
         'parameters': 1,
       },
@@ -530,7 +529,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/futures/history-record',
         'description': '合约订单记录页面',
         'module': '订单',
-        'urlExample': 'mxcmappinternal://app.com/futures/history-record?coinType=2&index=0',
+        'urlExample': 'msxpro://app.com/futures/history-record?coinType=2&index=0',
         'authRequired': true,
         'parameters': 2,
       },
@@ -539,7 +538,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/deposit',
         'description': '充值页面',
         'module': '资产管理',
-        'urlExample': 'mxcmappinternal://app.com/deposit?currency=usdt',
+        'urlExample': 'msxpro://app.com/deposit?currency=usdt',
         'authRequired': true,
         'parameters': 1,
       },
@@ -548,7 +547,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/withdraw',
         'description': '提币页面',
         'module': '资产管理',
-        'urlExample': 'mxcmappinternal://app.com/withdraw',
+        'urlExample': 'msxpro://app.com/withdraw',
         'authRequired': true,
         'parameters': 0,
       },
@@ -557,7 +556,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/transfer',
         'description': '划转页面',
         'module': '资产管理',
-        'urlExample': 'mxcmappinternal://app.com/transfer?from=SPOT&to=FUTURES_C&currency=usdt',
+        'urlExample': 'msxpro://app.com/transfer?from=SPOT&to=FUTURES_C&currency=usdt',
         'authRequired': true,
         'parameters': 3,
       },
@@ -566,7 +565,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/futures/info',
         'description': '合约信息页面',
         'module': '合约信息',
-        'urlExample': 'mxcmappinternal://app.com/futures/info?symbol=btc_usdt',
+        'urlExample': 'msxpro://app.com/futures/info?symbol=btc_usdt',
         'authRequired': false,
         'parameters': 1,
       },
@@ -575,7 +574,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/quick-buy/p2p-trading',
         'description': 'P2P买卖页面',
         'module': 'P2P',
-        'urlExample': 'mxcmappinternal://app.com/quick-buy/p2p-trading?index=sell',
+        'urlExample': 'msxpro://app.com/quick-buy/p2p-trading?index=sell',
         'authRequired': true,
         'parameters': 1,
       },
@@ -584,7 +583,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/quick-buy/order',
         'description': 'P2P订单页面',
         'module': 'P2P',
-        'urlExample': 'mxcmappinternal://app.com/quick-buy/order',
+        'urlExample': 'msxpro://app.com/quick-buy/order',
         'authRequired': true,
         'parameters': 0,
       },
@@ -593,7 +592,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'path': '/p2p-trading/detail',
         'description': 'P2P订单详情页面',
         'module': 'P2P',
-        'urlExample': 'mxcmappinternal://app.com/p2p-trading/detail?id=0',
+        'urlExample': 'msxpro://app.com/p2p-trading/detail?id=0',
         'authRequired': true,
         'parameters': 1,
       },
@@ -1107,7 +1106,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
 
   /// 创建现货K线页面的测试参数
   MSXKlineSpotParams _createKlineSpotTestParams() {
-    return MSXKlineSpotParams(
+    return const MSXKlineSpotParams(
       market: 'btc_usdt', // 测试币对（如：btc_usdt）
       type: 'spot', // 测试类型（spot：现货，margin：杠杆）
     );
@@ -1115,7 +1114,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
 
   /// 创建合约K线页面的测试参数
   MSXKlineFuturesParams _createKlineFuturesTestParams() {
-    return MSXKlineFuturesParams(
+    return const MSXKlineFuturesParams(
       market: 'btc_usdt', // 测试币对（如：btc_usdt）
       type: 'futures-u', // 测试类型（futures-u：U本位合约，futures-c：币本位合约，futures-u-delivery：U本位交割合约，futures-c-delivery：币本位交割合约）
     );
@@ -1123,21 +1122,21 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
 
   /// 创建福利中心页面的测试参数
   MSXWelfareCenterParams _createWelfareCenterTestParams() {
-    return MSXWelfareCenterParams(
+    return const MSXWelfareCenterParams(
       index: 0, // 测试类型（0：待激活，1：待使用，2：已使用，3：已过期）
     );
   }
 
   /// 创建行情-现货的测试参数
   MSXMarketSpotParams _createMarketSpotTestParams() {
-    return MSXMarketSpotParams(
+    return const MSXMarketSpotParams(
       index: 'ju', // 测试计价区类型（如：JU）
     );
   }
 
   /// 创建现货交易页面的测试参数
   MSXTradeSpotParams _createTradeSpotTestParams() {
-    return MSXTradeSpotParams(
+    return const MSXTradeSpotParams(
       market: 'btc_usdt', // 测试币对（如：btc_usdt）
       side: 'SELL', // 测试买入/卖出类型（BUY：买入，SELL：卖出，需大写）
     );
@@ -1145,7 +1144,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
 
   /// 创建永续合约交易页面的测试参数
   MSXFuturesUsdMParams _createFuturesUsdMTestParams() {
-    return MSXFuturesUsdMParams(
+    return const MSXFuturesUsdMParams(
       market: 'eth_usdt', // 测试币对（如：eth_usdt）
       side: 'SELL', // 测试买入/开平仓类型（BUY：开仓，SELL：平仓）
     );
@@ -1153,7 +1152,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
 
   /// 创建我的带单主页的测试参数
   MSXFuturesCopyTradeLeaderParams _createFuturesCopyTradeLeaderTestParams() {
-    return MSXFuturesCopyTradeLeaderParams(
+    return const MSXFuturesCopyTradeLeaderParams(
       type: 'FUTURES', // 测试跟单类型（SPOT：现货跟单，FUTURES：合约跟单，默认合约跟单）
       accountId: '1', // 测试带单员id
     );
@@ -1161,14 +1160,14 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
 
   /// 创建资金历史记录页面的测试参数
   MSXWalletsFundingRecordsParams _createWalletsFundingRecordsTestParams() {
-    return MSXWalletsFundingRecordsParams(
+    return const MSXWalletsFundingRecordsParams(
       index: 'Withdraw', // 测试类型（Deposit：充值，Withdraw：提现，MSXTransfer：划转，OTCBuy：买币，Trade：交易，Distribute：分发，Launchpad：launchpad；默认充值）
     );
   }
 
   /// 创建合约订单记录页面的测试参数
   MSXFuturesHistoryRecordParams _createFuturesHistoryRecordTestParams() {
-    return MSXFuturesHistoryRecordParams(
+    return const MSXFuturesHistoryRecordParams(
       coinType: 2, // 测试类型（1：现货，2：U本位合约，3：交割合约，5：币本位合约，6：币本位交割合约，9：杠杆；默认U本位合约）
       index: 0, // 测试委托类型（0：当前委托，1：历史委托，2：历史仓位，3：资金流水；默认0）
     );
@@ -1176,14 +1175,14 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
 
   /// 创建充值页面的测试参数
   MSXDepositParams _createDepositTestParams() {
-    return MSXDepositParams(
+    return const MSXDepositParams(
       currency: 'usdt', // 测试充值币种（如：usdt）
     );
   }
 
   /// 创建划转页面的测试参数
   MSXTransferParams _createTransferTestParams() {
-    return MSXTransferParams(
+    return const MSXTransferParams(
       from: 'SPOT', // 测试转出账户类型（如：SPOT）
       to: 'FUTURES_C', // 测试转入账户类型（如：FUTURES_C）
       currency: 'usdt', // 测试币种（如：usdt）
@@ -1192,21 +1191,21 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
 
   /// 创建合约信息页面的测试参数
   MSXFuturesInfoParams _createFuturesInfoTestParams() {
-    return MSXFuturesInfoParams(
+    return const MSXFuturesInfoParams(
       symbol: 'btc_usdt', // 测试币对（如：btc_usdt）
     );
   }
 
   /// 创建P2P买卖页面的测试参数
   MSXQuickBuyP2pTradingParams _createQuickBuyP2pTradingTestParams() {
-    return MSXQuickBuyP2pTradingParams(
+    return const MSXQuickBuyP2pTradingParams(
       index: 'sell', // 测试买卖类型（buy：买，sell：卖）
     );
   }
 
   /// 创建P2P订单详情页面的测试参数
   MSXP2pTradingDetailParams _createP2pTradingDetailTestParams() {
-    return MSXP2pTradingDetailParams(
+    return const MSXP2pTradingDetailParams(
       id: '0', // 测试订单ID
     );
   }

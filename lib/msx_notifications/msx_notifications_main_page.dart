@@ -6,12 +6,10 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_toast.dart';
 
-import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_notifications/msx_enum/msx_notifications_enum.dart';
 import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
 import 'package:msx/msx_notifications/msx_notifications_page.dart';
 import 'package:msx/msx_notifications/msx_widget/msx_notification_type_item_widget.dart'; // 新增
-import 'package:msx/msx_untils/msx_permission_utils.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:go_router/go_router.dart';
 
@@ -80,7 +78,7 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
       body: widget.tag == MSXNotificationTag.copyTrading
           ? MSXNotificationsPage(type: MSXNotificationType.system, tag: widget.tag,hasTitle: false,)
           : ListView.builder(
-              padding: EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 8),
               itemCount: _getNotificationTypes().length,
               itemBuilder: (context, index) {
                 final type = _getNotificationTypes()[index];
@@ -133,6 +131,8 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
   }
 
   _getData() {
+    // 后端暂未开启该功能接口，跳过请求避免报错
+    if (!MSXNotificationsRepository.isUserLetterGroupEnabled) return;
     MSXNotificationsRepository().getUserLetterGroup().then((value) {
       setState(() {
         _list = value;

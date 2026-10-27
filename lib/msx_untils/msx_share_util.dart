@@ -238,4 +238,41 @@ class MSXShareHelper {
       XCMToast.error("fail");
     }
   }
+
+  static Future<File?> createTempImageFile(Uint8List imageBytes) {
+    return _saveImageToTempFile(imageBytes);
+  }
+
+  static Future<void> cleanupTempImageFile(File file) {
+    return _cleanupTempFile(file);
+  }
+
+  /// 系统分享面板发送图片字节。
+  static Future<bool> shareImageBytes({
+    required BuildContext context,
+    required Uint8List bytes,
+    String? title,
+  }) async {
+    try {
+      final tempFile = await _saveImageToTempFile(bytes);
+      if (tempFile == null) {
+        XCMToast.error("fail");
+        return false;
+      }
+      if (!context.mounted) {
+        await _cleanupTempFile(tempFile);
+        return false;
+      }
+      await _shareImageFile(
+        tempFile,
+        title: title ?? context.l10n().c2c_ad_share,
+        context: context,
+      );
+      await _cleanupTempFile(tempFile);
+      return true;
+    } catch (e) {
+      XCMToast.error("fail");
+      return false;
+    }
+  }
 }

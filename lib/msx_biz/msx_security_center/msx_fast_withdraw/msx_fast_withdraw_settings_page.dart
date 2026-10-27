@@ -1,13 +1,8 @@
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_widgets/msx_toggle.dart';
-import 'package:lifecycle/lifecycle.dart';
 
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
@@ -52,7 +47,7 @@ class MSX_FastWithdrawSettingsPageState extends State<MSXFastWithdrawSettingsPag
     return Scaffold(
       appBar: MSXJCAppBar(title: context.l10n().wallet_withdraw_setting),
       body: Container(
-        padding: EdgeInsets.only(
+        padding: const EdgeInsets.only(
             left: MSXUIConstants.px_20,
             right: MSXUIConstants.px_20,
             top: MSXUIConstants.px_20),

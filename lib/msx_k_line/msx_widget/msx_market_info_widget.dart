@@ -23,6 +23,9 @@ class MSXMarketInfoWidget extends StatelessWidget {
   final String item4Value;
   final GestureTapCallback? onTapItem4;
 
+  /// true：按 Figma 四行「左标签右数值」排列；false：保持 2x2 网格
+  final bool stacked;
+
   const MSXMarketInfoWidget({
     super.key,
     required this.item1Title,
@@ -41,10 +44,55 @@ class MSXMarketInfoWidget extends StatelessWidget {
     this.icon2,
     this.icon3,
     this.icon4,
+    this.stacked = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (stacked) {
+      // 现货/合约 K 线头部右侧：固定 140 宽，四行标签与数值左右对齐
+      return SizedBox(
+        width: 140,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _stackedRow(
+              context,
+              title: item1Title,
+              value: item1Value,
+              icon: icon1,
+              onTap: onTapItem1,
+            ),
+            const SizedBox(height: 4),
+            _stackedRow(
+              context,
+              title: item2Title,
+              value: item2Value,
+              icon: icon2,
+              onTap: onTapItem2,
+            ),
+            const SizedBox(height: 4),
+            _stackedRow(
+              context,
+              title: item3Title,
+              value: item3Value,
+              icon: icon3,
+              onTap: onTapItem3,
+            ),
+            const SizedBox(height: 4),
+            _stackedRow(
+              context,
+              title: item4Title,
+              value: item4Value,
+              icon: icon4,
+              onTap: onTapItem4,
+            ),
+          ],
+        ),
+      );
+    }
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -58,7 +106,7 @@ class MSXMarketInfoWidget extends StatelessWidget {
               value: item1Value,
               onTap: onTapItem1,
             ),
-            SizedBox(height: 18),
+            const SizedBox(height: 18),
             MSX_InfoItem(
               title: item3Title,
               icon: icon3,
@@ -67,7 +115,7 @@ class MSXMarketInfoWidget extends StatelessWidget {
             ),
           ],
         ),
-        SizedBox(width: 12),
+        const SizedBox(width: 12),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -78,7 +126,7 @@ class MSXMarketInfoWidget extends StatelessWidget {
               value: item2Value,
               onTap: onTapItem2,
             ),
-            SizedBox(height: 18),
+            const SizedBox(height: 18),
             MSX_InfoItem(
               title: item4Title,
               icon: icon4,
@@ -90,6 +138,47 @@ class MSXMarketInfoWidget extends StatelessWidget {
       ],
     );
   }
+
+  Widget _stackedRow(
+    BuildContext context, {
+    required String title,
+    required String value,
+    Widget? icon,
+    GestureTapCallback? onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: context.cvColors().textThird.s10W400,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (icon != null) ...[
+                  icon,
+                  const SizedBox(width: 2),
+                ],
+                Flexible(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: context.cvColors().textFirst.s10W400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class MSX_InfoItem extends StatelessWidget {
@@ -98,7 +187,7 @@ class MSX_InfoItem extends StatelessWidget {
   final Widget? icon;
   final GestureTapCallback? onTap;
 
-  const MSX_InfoItem({
+  const MSX_InfoItem({super.key, 
     required this.title,
     required this.value,
     this.icon,
@@ -128,7 +217,7 @@ class MSX_InfoItem extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 icon!,
-                SizedBox(width: 2),
+                const SizedBox(width: 2),
                 Text(
                   value,
                   maxLines: 1,

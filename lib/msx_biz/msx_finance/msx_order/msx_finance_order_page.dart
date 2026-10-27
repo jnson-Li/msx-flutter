@@ -61,7 +61,7 @@ class MSX_FinanceOrderPageState extends State<MSXFinanceOrderPage>
                 isScrollable: true,
                 tabs: tabItemsTitle.map((e) => Tab(text: e.title(context), height: 40)).toList(),
                 labelPadding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
-                indicator: MSXJCCustomIndicator(),
+                indicator: const MSXJCCustomIndicator(),
             ),
           ),
           Expanded(

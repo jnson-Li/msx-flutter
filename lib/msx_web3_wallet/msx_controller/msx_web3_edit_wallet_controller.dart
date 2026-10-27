@@ -1,9 +1,7 @@
-import 'package:msx/msx_web3_wallet/msx_api/msx_web3_wallet_repository.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_dao.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_dao/msx_user_dao_extension.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_user/user_entity.dart';
-import 'package:msx/msx_web3_wallet/msx_model/web3_model.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:get/get_rx/src/rx_types/rx_types.dart';
 

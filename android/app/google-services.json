@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:797729126822:android:be60ea83045ecad2677767",
         "android_client_info": {
-          "package_name": "com.app.mxcm"
+          "package_name": "com.app.msx"
         }
       },
       "oauth_client": [
@@ -34,7 +34,7 @@
               "client_id": "797729126822-f3pg04af70p63lg2q069iujal5rrk7it.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.app.mxcm"
+                "bundle_id": "com.dac.msx"
               }
             }
           ]
@@ -45,7 +45,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:797729126822:android:eba60421c9819b2b677767",
         "android_client_info": {
-          "package_name": "com.app.mxcm"
+          "package_name": "com.app.msx"
         }
       },
       "oauth_client": [
@@ -53,7 +53,7 @@
           "client_id": "797729126822-461g1i1lijbtpkgg3trbo0c961rbki68.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.app.mxcm",
+            "package_name": "com.app.msx",
             "certificate_hash": "292e09205aad2132846829b4b0d586e3c6f08bec"
           }
         },
@@ -61,7 +61,7 @@
           "client_id": "797729126822-p3f8q3459dl5o1cuie7aj5kldl4ga71o.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.app.mxcm",
+            "package_name": "com.app.msx",
             "certificate_hash": "8e5ad0f2f4a1f190ade8a18245aec904d6a70539"
           }
         },
@@ -86,7 +86,7 @@
               "client_id": "797729126822-f3pg04af70p63lg2q069iujal5rrk7it.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.app.mxcm"
+                "bundle_id": "com.dac.msx"
               }
             }
           ]

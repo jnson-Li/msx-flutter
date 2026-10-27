@@ -1,0 +1,10 @@
+{
+  "name": "msx-flutter-hooks",
+  "private": true,
+  "scripts": {
+    "prepare": "bash tools/setup_husky.sh --prepare"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}

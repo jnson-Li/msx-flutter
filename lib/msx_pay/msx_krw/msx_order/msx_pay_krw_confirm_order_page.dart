@@ -64,7 +64,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
           child: Column(
             children: [
               Text(context.l10n().ju_pay_payment_amount),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_8,
               ),
               Skeletonizer(
@@ -80,17 +80,17 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                   maxLines: 1,
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_32,
               ),
               _buildBankCard(),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_16,
               ),
               _builbOrderInfo(),
               Expanded(child: Container()),
               _buildBankDes(),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_16,
               ),
               Padding(
@@ -141,7 +141,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
         child: Container(
           height: MSXUIConstants.px_62,
           padding:
-              EdgeInsets.symmetric(horizontal: MSXUIConstants.commonPageMarginPro),
+              const EdgeInsets.symmetric(horizontal: MSXUIConstants.commonPageMarginPro),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(MSXUIConstants.px_8),
             border:
@@ -178,7 +178,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                                 '',
                             style: context.cvColors().textFirst.s14W500,
                           ),
-                          SizedBox(
+                          const SizedBox(
                             height: MSXUIConstants.px_2,
                           ),
                           AutoSizeText(
@@ -230,7 +230,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                 context.l10n().jupay_savo_exchange_rate,
                 style: context.cvColors().textThird.s14W400,
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_12,
               ),
               Text(
@@ -251,7 +251,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                   ),
                 ],
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_12,
               ),
               Text(
@@ -270,7 +270,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
    */
   Widget _buildBankDes() {
     return Container(
-      padding: EdgeInsets.all(MSXUIConstants.px_12),
+      padding: const EdgeInsets.all(MSXUIConstants.px_12),
       decoration: BoxDecoration(
         color: context.cvColors().layerCard,
         borderRadius: BorderRadius.circular(MSXUIConstants.px_8),
@@ -282,7 +282,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
             context.l10n().jupay_deposit_kind_reminde,
             style: context.cvColors().textFirst.s12W500,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_12,
           ),
           Text(

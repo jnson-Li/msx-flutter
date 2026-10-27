@@ -15,7 +15,7 @@ description: A new Flutter project.
 # This version is used _only_ for the Runner app, which is used if you just do
 # a `flutter run` or a `flutter make-host-app-editable`. It has no impact
 # on any other native host app that you embed your Flutter project into.
-version: 1.0.0+1
+version: 1.10.1+1
 
 environment:
   sdk: ">=2.19.4 <4.0.0"
@@ -27,6 +27,9 @@ dependencies:
   getwidget: ^7.0.0
   # 网络请求
   dio: ^5.1.1
+  http: ^1.6.0
+  flutter_mana:
+    path: third_party/flutter_mana
   dio_http2_adapter: ^2.6.0
   dio_opentelemetry:
     path: library/dio_opentelemetry/
@@ -47,8 +50,9 @@ dependencies:
   flutter_easyloading: ^3.0.5
   cached_network_image: ^3.3.1
   pull_to_refresh: ^2.0.0
-  lottie: ^3.3.1
+  lottie: 3.3.3
   decimal: ^2.3.3
+  rational: ^2.2.3
   easy_rich_text: "^1.2.0"
   # 是否有可替换库
   back_button_interceptor: ^6.0.2
@@ -99,8 +103,8 @@ dependencies:
   # 汉字转拼音
   # 是否有可替换库
   lpinyin: ^2.0.3
-  # sumsub (实名认证)
-  flutter_idensic_mobile_sdk_plugin: ^1.40.2
+  # sumsub (实名认证)：固定版本，需与 ios/Podfile.lock 中的 IdensicMobileSDK 1.45.1 保持一致。
+  flutter_idensic_mobile_sdk_plugin: 1.45.1
   # 相机库
   camera: ^0.10.5+9
   # 视频播放器
@@ -157,6 +161,7 @@ dependencies:
   mmkv: ^1.3.11
   web3dart: ^2.6.1
   uuid: ^4.4.2
+  sqflite: 2.4.2+1
   mobile_scanner: 7.1.3
   share_plus: ^7.0.0
   local_auth: ^2.3.0
@@ -213,8 +218,19 @@ dependencies:
   flutter_animate: ^4.5.2
   #tab 配置
   container_tab_indicator: ^0.3.0
+  # 与 iOS Podfile.lock 的 Intercom 19.8.4 配套，避免 CI 解析到要求更高原生版本的插件。
+  intercom_flutter: 9.6.31
 
 dev_dependencies:
+  # 交易时段边界与后台恢复使用假时钟验证，避免真实等待。
+  fake_async: ^1.3.3
+  sqflite_common_ffi: 2.3.6
+  # 使用系统 SQLite 的测试运行时，避免测试启动时下载 native assets。
+  sqlite3: 2.9.4
+  # 本地化缓存按语义读取生成器配置与锁定依赖。
+  yaml: ^3.1.3
+  # 本机 HTTP/2 服务用于验证代理隧道与协议协商。
+  http2: ^2.3.1
   flutter_test:
     sdk: flutter
   flutter_lints: ^2.0.0
@@ -224,10 +240,6 @@ dev_dependencies:
     path: generator/jc_annotation_generator
   build_runner: ^2.1.8
   # sensors_plus: ^6.1.1
-  flutter_mana:
-    git:
-      url: https://github.com/GesanTung/flutter_mana.git
-      ref: master
 # 安装 dart pub global activate rps
 # 代码生成 rps gen
 # 图片资源生成 rps assets
@@ -235,15 +247,28 @@ scripts:
   assets: dart scripts/generate_assets.dart
   gen: flutter pub run build_runner build --delete-conflicting-outputs
   i18n: sh lokalise.sh
-  l10n: dart run lokalise_flutter_sdk:gen-lok-l10n
-  buildIos: flutter build ipa --profile --export-options-plist=ios/ExportOptionsDev.plist
+  l10n: sh tool/ensure_l10n_generated.sh --force
+  l10n-pending: dart run tool/merge_pending_l10n.dart
+  l10n-pending-list: dart run tool/merge_pending_l10n.dart --list
+  l10n-manifest: dart run tool/generate_l10n_manifest.dart
+  l10n-check: dart run tool/generate_l10n_manifest.dart --check
+  run: sh tool/flutter_run.sh
+  buildIos: DISPLAY_BUILD_SEQUENCE="$(ruby scripts/next_local_build_sequence.rb)" && BUILD_NUMBER="$(date '+%s')" && ruby scripts/set_xcode_build_number.rb "$BUILD_NUMBER" && mkdir -p build && printf '%s' "$BUILD_NUMBER" > build/last_build_number.txt && printf '%s' "$DISPLAY_BUILD_SEQUENCE" > build/last_display_build_sequence.txt && fvm flutter build ipa --profile --export-options-plist=ios/ExportOptionsDev.plist --build-number="$BUILD_NUMBER" --dart-define=MSX_LOCAL_BUILD_SEQUENCE="$DISPLAY_BUILD_SEQUENCE" --dart-define=MSX_PACKAGE_PURPOSE=internal --dart-define=ENABLE_DEVTOOL=true && (bash scripts/notify_lark_card.sh --platform ios --netenv prd || true)
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
 dependency_overrides:
+  # flutter_html 3.0.0 依赖 html 的内部 query selector API；固定到已验证可用的版本，
+  # 避免 CI 在没有提交 pubspec.lock 时解析到不兼容的 html 版本。
+  html: 0.15.6
   logger: ^2.0.0
   mobile_scanner: 7.1.3
   google_sign_in_ios: 5.7.7
+
+  # 2.6.0 通过 Native Assets 引入 objective_c；Flutter 3.38.x 在设备构建时
+  # 可能复用模拟器产物，导致 App Store Connect 拒绝 IOSSIMULATOR framework。
+  # 2.5.1 使用稳定的插件实现，保留 path_provider API，不再引入 objective_c。
+  path_provider_foundation: 2.5.1
 
   image_cropper: 8.0.2
   intl: 0.20.2
@@ -277,6 +302,18 @@ flutter:
   # list giving the asset and other descriptors for the font. For
   # example:
     - assets/msxImage/
+    - assets/images/logo/
+    - assets/images/icon/
+    - assets/images/personal_center/
+    - assets/images/message_center/
+    - assets/images/crypto/
+    - assets/images/vip/
+    - assets/images/media/
+    - assets/images/country/
+    - assets/images/currency/
+    - assets/images/status/
+    - assets/images/empty/
+    - assets/lottie/
   fonts:
     - family: Switzer
       fonts:
@@ -300,4 +337,3 @@ flutter:
 #    iosBundleIdentifier: com.app.msx
 #    androidX: true
 #    androidPackage: com.aiden
-

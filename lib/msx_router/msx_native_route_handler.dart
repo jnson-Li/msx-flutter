@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -8,13 +7,13 @@ import 'package:msx/msx_router/msx_route_mapping.dart';
 /// 路由处理器
 /// 
 /// 负责处理从原生端传来的 URI 路由
-/// 支持 mxcmappinternal://app.com/ 格式的 URI
+/// 支持 msxpro://app.com/ 格式的 URI
 /// 直接使用现有的 MSXRouteMapping 系统，避免重复配置
 class MSXNativeRouteHandler {
   
   /// 处理原生 URI 路由
   /// 
-  /// [uri] 完整的 URI 字符串，格式如: mxcmappinternal://app.com/path?param=value
+  /// [uri] 完整的 URI 字符串，格式如: msxpro://app.com/path?param=value
   /// [context] 构建上下文
   /// [isPresent] 是否使用 present 模式（iOS 特有）
   static void handleNativeUri(BuildContext context, String uri, {bool isPresent = false}) {
@@ -78,4 +77,4 @@ class MSXNativeRouteHandler {
     }
   }
 
-} 
+}

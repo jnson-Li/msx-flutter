@@ -1,13 +1,18 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_web3_wallet/msx_onchain/msx_request/msx_base_rpc_request.dart';
 import 'package:flutter_mana/flutter_mana.dart';
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
-import 'package:msx/msx_dev_tool/msx_dev_tool_sp.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:msx/msx_env_config.dart';
+import 'package:msx/msx_dev_tool/msx_environment_switch.dart';
+import 'package:msx/msx_dev_tool/msx_environment_restart_app.dart';
+import 'package:msx/main.dart' show Global;
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_common/logger.dart';
 
 const _juDevIconData = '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';
 final _juDevIconBytes = base64Decode(_juDevIconData);
@@ -39,7 +44,9 @@ class MSXJCDevTool extends StatefulWidget implements ManaPluggable {
 }
 
 class MSX_JCDevToolState extends State<MSXJCDevTool> {
-  MSXEnv _selectedEnv = jcEnv;
+  final MSXEnv _selectedEnv = jcEnv;
+  bool _switchInProgress = false;
+  VoidCallback? _dismissEnvironmentConfirmation;
   final _ipController = TextEditingController(text: MSXDevToolConfig.proxyIp);
   final _portController = TextEditingController(text: MSXDevToolConfig.proxyPort);
 
@@ -72,7 +79,7 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
               Colors.indigo.shade50.withValues(alpha: 0.6),
               Colors.purple.shade50.withValues(alpha: 0.4),
             ],
-            stops: [0.0, 0.5, 1.0],
+            stops: const [0.0, 0.5, 1.0],
           ),
         ),
         child: ListView(
@@ -125,6 +132,124 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
     );
   }
 
+  Future<void> _requestEnvironmentSwitch(MSXEnv? value) async {
+    if (value == null || value == jcEnv || _switchInProgress) return;
+    // Mana 浮层属于独立 WidgetsApp，不含业务 Lt 和 Navigator；从主应用取弹窗上下文。
+    final appContext = Global.navigatorKey.currentState?.context;
+    if (appContext == null || !appContext.mounted) {
+      logger.w('Environment switch unavailable: app navigator not ready');
+      return;
+    }
+    final strings = Localizations.of<Lt>(appContext, Lt);
+    if (strings == null) {
+      logger.w('Environment switch unavailable: app localizations not ready');
+      return;
+    }
+    _switchInProgress = true;
+    final locale = Localizations.localeOf(appContext);
+    // 确认框插入 Mana 顶层 Overlay；主 Navigator 的路由会被 DevTool 覆盖。
+    // 无论取消、关闭浮层或弹窗异常，都要释放点击锁，且确认之前不改任何环境数据。
+    bool confirmed;
+    try {
+      confirmed = await _showEnvironmentConfirmation(
+        appContext,
+        strings,
+        value,
+      );
+    } finally {
+      _switchInProgress = false;
+    }
+    if (!mounted) return;
+    if (!confirmed) return;
+    final current = jcEnv.name;
+    // 用阻断页替换业务树，目标只保存到下一进程，防止半切换后继续操作。
+    runApp(
+      MSXEnvironmentRestartApp(
+        locale: locale,
+        currentEnvironment: current,
+        targetEnvironment: value.name,
+        prepare: () => MSXEnvironmentSwitch.stage(value),
+      ),
+    );
+  }
+
+  Future<bool> _showEnvironmentConfirmation(
+    BuildContext appContext,
+    Lt strings,
+    MSXEnv target,
+  ) async {
+    final overlay = manaOverlayKey.currentState;
+    if (overlay == null) {
+      logger.w('Environment switch unavailable: DevTool overlay not ready');
+      return false;
+    }
+    final result = Completer<bool>();
+    void close(bool confirmed) {
+      if (!result.isCompleted) result.complete(confirmed);
+    }
+
+    // Mana 与业务树独立：借用业务语言和主题，确认框及遮罩放在 DevTool 上方。
+    // 取消只结束弹窗；页面销毁也按取消处理，防止遗留遮罩或异步继续切换。
+    final dialog = Localizations.override(
+        context: appContext,
+        child: Theme(
+          data: Theme.of(appContext),
+          child: FocusScope(
+            autofocus: true,
+            child: Stack(
+              children: [
+                ModalBarrier(
+                  color: Colors.black54,
+                  dismissible: true,
+                  onDismiss: () => close(false),
+                  semanticsLabel: MaterialLocalizations.of(
+                    appContext,
+                  ).modalBarrierDismissLabel,
+                ),
+                Center(
+                  child: AlertDialog(
+                    title: Text(
+                      '${strings.dev_env_switch_title} · ${target.name}',
+                    ),
+                    content: Text(strings.dev_env_switch_confirm),
+                    actions: [
+                      TextButton(
+                        onPressed: () => close(false),
+                        child: Text(strings.cancel),
+                      ),
+                      TextButton(
+                        onPressed: () => close(true),
+                        child: Text(strings.confirm),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+    );
+    final entry = OverlayEntry(builder: (_) => dialog);
+    _dismissEnvironmentConfirmation = () => close(false);
+    overlay.insert(entry);
+    try {
+      return await result.future;
+    } finally {
+      _dismissEnvironmentConfirmation = null;
+      entry.remove();
+      entry.dispose();
+    }
+  }
+
+  @override
+  void dispose() {
+    _dismissEnvironmentConfirmation?.call();
+    _ipController.dispose();
+    _portController.dispose();
+    pipController.dispose();
+    super.dispose();
+  }
+
   Widget _buildEnvRadio(MSXEnv env, String label) {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -132,17 +257,15 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
         Radio<MSXEnv>(
           value: env,
           groupValue: _selectedEnv,
-          onChanged: (MSXEnv? value) async {
-            if (value != null) {
-              setState(() {
-                _selectedEnv = value;
-                jcEnv = value;
-              });
-              await saveJcEnv();
-            }
-          },
+          onChanged: _requestEnvironmentSwitch,
         ),
-        Text(label),
+        InkWell(
+          onTap: () => _requestEnvironmentSwitch(env),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(label),
+          ),
+        ),
       ],
     );
   }
@@ -173,7 +296,7 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          stops: [0.0, 0.5, 1.0],
+          stops: const [0.0, 0.5, 1.0],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
@@ -320,9 +443,36 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
 
   /// 构建环境选择器
   Widget _buildEnvSelector() {
+    // 浮层无法继承主应用本地化；仅在主 Navigator 就绪后读取对应语言的说明。
+    final appContext = Global.navigatorKey.currentState?.context;
+    final strings = appContext == null ? null : Localizations.of<Lt>(appContext, Lt);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Debug 允许手动切换；说明同一构建与重新构建覆盖安装时的环境优先级。
+        if (kDebugMode && strings != null) ...[
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.amber.shade300),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Debug · ${jcEnv.name}',
+                    style: const TextStyle(color: Colors.black87,
+                        fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text(strings.dev_env_debug_policy,
+                    style: const TextStyle(color: Colors.black87)),
+              ],
+            ),
+          ),
+        ],
         Text(
           '选择环境：',
           style: TextStyle(
@@ -360,7 +510,7 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
                   ),
                   keyboardType: TextInputType.number,),
             ),),
-            SizedBox(width: 12,),
+            const SizedBox(width: 12,),
             TextButton.icon(
               onPressed: () {
                 setState(() {
@@ -453,7 +603,7 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               labelStyle: TextStyle(color: Colors.grey.shade600),
             ),
-            keyboardType: TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
           ),
         ),
         

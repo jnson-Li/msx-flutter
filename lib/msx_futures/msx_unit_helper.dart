@@ -3,8 +3,73 @@ import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_decimal_ext.dart';
 import 'package:msx/msx_futures/msx_enums.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 
 class MSXUnitHelper {
+  /// 订单簿单档名义价值：按该档价格与合约类型换算，不使用行情最新价。
+  static double depthNominalValue({
+    required num contractCount,
+    required double price,
+    required double contractSize,
+    required MSXFuturesType futuresType,
+  }) {
+    if (price <= 0 || contractSize <= 0) return 0;
+    final contracts = d(contractCount.toString());
+    final face = d(contractSize.toString());
+    final levelPrice = d(price.toString());
+    final isUBased = futuresType == MSXFuturesType.uFuturesPerpetual ||
+        futuresType == MSXFuturesType.demoUFuturesPerpetual ||
+        futuresType == MSXFuturesType.uFuturesDelivery;
+    final value = isUBased
+        ? contracts * face * levelPrice
+        : contracts * face | levelPrice;
+    return double.tryParse(value.toString()) ?? 0;
+  }
+
+  /// 订单簿单档估算开仓成本：名义价值除以当前杠杆。
+  static double depthCostValue({
+    required num contractCount,
+    required double price,
+    required double contractSize,
+    required int leverage,
+    required MSXFuturesType futuresType,
+  }) {
+    if (leverage <= 0) return 0;
+    final nominalValue = depthNominalValue(
+      contractCount: contractCount,
+      price: price,
+      contractSize: contractSize,
+      futuresType: futuresType,
+    );
+    return double.tryParse((d(nominalValue.toString()) |
+                d(leverage.toString()))
+            .toString()) ??
+        0;
+  }
+
+  /// 把合约张数转换为按指定杠杆估算的开仓成本。
+  /// 成本以名义价值除以杠杆计算；杠杆由调用方提供，避免隐式依赖全局方向状态。
+  static double contToCostValue({
+    required num contNum,
+    required double price,
+    required double futuresSize,
+    required int leverage,
+    required MSXFuturesType futuresType,
+  }) {
+    if (leverage <= 0) return 0;
+    final nominalValue = contToUnit(
+      MSXUnitType.nominalValue,
+      contNum: contNum,
+      price: price,
+      futuresSize: futuresSize,
+      futuresType: futuresType,
+    );
+    return double.tryParse(
+          (d(nominalValue.toString()) | d(leverage.toString())).toString(),
+        ) ??
+        0;
+  }
+
   /// 把张数转换为当前需要展示的单位数量
   /// @param constNum 张数
   /// @param price 当前价格
@@ -14,7 +79,7 @@ class MSXUnitHelper {
   /// @param quoteCoinDisplayPrecision 计价币种精度
   /// @param baseCoinDisplayPrecision 标的币种精度
   static double contToUnit(MSXUnitType unitType,
-      {required int contNum,
+      {required num contNum,
       required double price,
       required double futuresSize,
       required MSXFuturesType futuresType} // 标的币种精度
@@ -85,7 +150,8 @@ class MSXUnitHelper {
         : config.quoteCoinDisplayPrecision;
     switch (unitType) {
       case MSXUnitType.cont:
-        precision = 0;
+        // 合约张数允许小数时，精度由接口的最小交易单位决定。
+        precision = d(config.minQty.toString()).scale;
         break;
       case MSXUnitType.amount:
         precision = config.parPrecision;
@@ -93,9 +159,7 @@ class MSXUnitHelper {
       case MSXUnitType.costValue:
         break;
       case MSXUnitType.nominalValue:
-        if (!isCoinFutures) {
-          precision = config.parPrecision;
-        }
+        // U 本位名义价值以计价币展示，精度应跟随计价币配置，而不是合约面值精度。
         break;
     }
     if (config.contractType == 'PREDICT') {

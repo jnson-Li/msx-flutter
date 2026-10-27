@@ -5,10 +5,18 @@ enum MSXWalletMainTab {
   overview,
   spot,
   contract,
+  /// RWA 现货。不复用 spot，也不受 hideFutures 控制。
+  rwaSpot,
+  /// RWA 合约。不复用 contract。
+  rwaContract,
   stock,
   financial,
   onChain,
   funds,
+  /// 新资金账户。funds 仍表示 JuPay。
+  newFunding,
+  /// Pre-IPO。总览有一行，不并入头部总资产，放在资金账户之后。
+  preIpo,
 }
 
 /// 资产页 Tab 顺序与渠道配置联动，避免 hideXxx 后索引错位。
@@ -22,6 +30,9 @@ class MSXWalletTabHelper {
     if (config?.hideFutures == false) {
       tabs.add(MSXWalletMainTab.contract);
     }
+    // RWA 账户始终紧跟合约，hideFutures 只隐藏现有合约 Tab。
+    tabs.add(MSXWalletMainTab.rwaSpot);
+    tabs.add(MSXWalletMainTab.rwaContract);
     if (config?.hideStock == false) {
       tabs.add(MSXWalletMainTab.stock);
     }
@@ -34,6 +45,10 @@ class MSXWalletTabHelper {
     if (config?.showFunds == true) {
       tabs.add(MSXWalletMainTab.funds);
     }
+    // 新资金账户始终放在现有 Tab 之后，不占用 JuPay 的 showFunds 开关。
+    tabs.add(MSXWalletMainTab.newFunding);
+    // Pre-IPO 固定在资金账户后面，不受渠道隐藏开关影响。总览展示这一行，但不计入头部总资产。
+    tabs.add(MSXWalletMainTab.preIpo);
     return tabs;
   }
 
@@ -59,6 +74,12 @@ class MSXWalletTabHelper {
       case WALLET_CONTRACT:
         tab = MSXWalletMainTab.contract;
         break;
+      case WALLET_RWA_SPOT:
+        tab = MSXWalletMainTab.rwaSpot;
+        break;
+      case WALLET_RWA_CONTRACT:
+        tab = MSXWalletMainTab.rwaContract;
+        break;
       case WALLET_STOCK:
         tab = MSXWalletMainTab.stock;
         break;
@@ -70,6 +91,12 @@ class MSXWalletTabHelper {
         break;
       case WALLET_FOUNDS:
         tab = MSXWalletMainTab.funds;
+        break;
+      case WALLET_NEW_FUNDING:
+        tab = MSXWalletMainTab.newFunding;
+        break;
+      case WALLET_PRE_IPO:
+        tab = MSXWalletMainTab.preIpo;
         break;
     }
     if (tab == null) return 0;
@@ -86,6 +113,10 @@ class MSXWalletTabHelper {
         return MSXWalletMainTab.spot;
       case 'futures':
         return MSXWalletMainTab.contract;
+      case 'rwa_spot':
+        return MSXWalletMainTab.rwaSpot;
+      case 'rwa_contract':
+        return MSXWalletMainTab.rwaContract;
       case 'stock':
         return MSXWalletMainTab.stock;
       case 'financial':
@@ -96,6 +127,10 @@ class MSXWalletTabHelper {
       case 'fund':
       case 'jupay':
         return MSXWalletMainTab.funds;
+      case 'new_funding':
+        return MSXWalletMainTab.newFunding;
+      case 'pre_ipo':
+        return MSXWalletMainTab.preIpo;
       default:
         return MSXWalletMainTab.overview;
     }

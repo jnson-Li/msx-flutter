@@ -1,5 +1,4 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/foundation.dart';
 
 class MSXAssetBalance {
   String? totalUsdtAmount;

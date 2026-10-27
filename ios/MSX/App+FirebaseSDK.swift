@@ -47,11 +47,11 @@ extension AppDelegate {
             return
         }
         
-        SmoothBeaconDeltaMonitor.switchTo(mxcmUM.currentSkinStyle)
+        SmoothBeaconDeltaMonitor.switchTo(msxUM.currentSkinStyle)
         if #available(iOS 15.0, *) {
             UITableView.appearance().sectionHeaderTopPadding = 0
         }
-        NeatCoveSerializer.shareInstance.setLanguage(langeuage: mxcmUM.currentLanguage.rawValue)
+        NeatCoveSerializer.shareInstance.setLanguage(langeuage: msxUM.currentLanguage.rawValue)
     }
 
     private func initFirebase() {

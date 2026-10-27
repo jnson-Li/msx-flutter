@@ -121,7 +121,7 @@ class MSXUserHeadWidget extends StatelessWidget {
       width: size,
       height: size,
       fit: BoxFit.fill,
-      placeholder: (context, url) => _buildPlaceholder(context),
+      placeholder: (context, url) => _buildDefaultAvatar(context),
       errorWidget: (context, url, error) => _buildErrorWidget(context),
     );
     
@@ -138,7 +138,7 @@ class MSXUserHeadWidget extends StatelessWidget {
       width: size,
       height: size,
       fit: BoxFit.cover,
-      placeholderBuilder: (context) => _buildPlaceholder(context),
+      placeholderBuilder: (context) => _buildDefaultAvatar(context),
       errorBuilder: (context, url, error) => _buildErrorWidget(context),
     );
     
@@ -151,12 +151,11 @@ class MSXUserHeadWidget extends StatelessWidget {
   /// 默认头像
   Widget _buildDefaultAvatar(BuildContext context) {
     Widget content = SvgPicture.asset(
-      context.asset(MSXUserInfoManager().isLogin()
-          ? MsximageAsset.assetSvgMsxUserHeadDefault
-          : context.asset(MsximageAsset.assetSvgMsxUserHeadUnlogin)),
+      context.asset(MsximageAsset.assetSvgMsxUserHeadDefault),
       width: size,
       height: size,
-      fit: BoxFit.fill,
+      colorFilter: ColorFilter.mode(
+            context.cvColors().textSecond, BlendMode.dstIn),
     );
 
     return ClipRRect(
@@ -166,23 +165,23 @@ class MSXUserHeadWidget extends StatelessWidget {
   }
 
   /// 占位符
-  Widget _buildPlaceholder(BuildContext context) {
-    if (placeholder != null) {
-      return placeholder!;
-    }
+  // Widget _buildPlaceholder(BuildContext context) {
+  //   if (placeholder != null) {
+  //     return placeholder!;
+  //   }
+  //   Widget content = SvgPicture.asset(
+  //     context.asset(MsximageAsset.assetSvgMsxUserHeadDefault),
+  //     width: size,
+  //     height: size,
+  //     colorFilter: ColorFilter.mode(
+  //           context.cvColors().textSecond, BlendMode.dstIn),
+  //   );
     
-    Widget content = SvgPicture.asset(
-      context.asset(MsximageAsset.assetSvgMsxUserHeadDefault),
-      width: size,
-      height: size,
-      fit: BoxFit.fill,
-    );
-    
-    return ClipRRect(
-      borderRadius: _getClipBorderRadius(),
-      child: content,
-    );
-  }
+  //   return ClipRRect(
+  //     borderRadius: _getClipBorderRadius(),
+  //     child: content,
+  //   );
+  // }
   
   Widget _buildErrorWidget(BuildContext context) {
     if (errorWidget != null) {

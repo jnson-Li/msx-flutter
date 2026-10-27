@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:zendesk_messaging/zendesk_messaging.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
@@ -48,8 +48,8 @@ class MSXZendeskInitializer {
 
         // 执行初始化
         await ZendeskMessaging.initialize(
-          androidChannelKey: MSXZendeskHelper.androidZendeskChannelKey,
-          iosChannelKey: MSXZendeskHelper.iosZendeskChannelKey,
+          androidChannelKey: MSXHelpCenter.androidZendeskChannelKey,
+          iosChannelKey: MSXHelpCenter.iosZendeskChannelKey,
         );
 
         // 验证初始化是否成功
@@ -92,12 +92,12 @@ class MSXZendeskInitializer {
       //用户是否登录
       if (isAppLoggedIn) {
         //登录过并且没登录过zendesk的时候，拿一次token
-        if (MSXZendeskHelper.zendeskToken.isEmpty) {
+        if (MSXHelpCenter.zendeskToken.isEmpty) {
           await MSXHomeRepository().getZendeskData();
         }
       } else {
         // ZendeskMessaging.logoutUser();
-        MSXZendeskHelper.zendeskToken = "";
+        MSXHelpCenter.zendeskToken = "";
       }
 
       await _handleAndroidLogin();
@@ -115,8 +115,8 @@ class MSXZendeskInitializer {
   // /// 处理Android平台登录这个方法先不要了
   static Future<void> _handleAndroidLogin() async {
     final isLoggedInZendesk = await ZendeskMessaging.isLoggedIn();
-    if (!isLoggedInZendesk && MSXZendeskHelper.zendeskToken.isNotEmpty) {
-      await _loginWithToken(MSXZendeskHelper.zendeskToken);
+    if (!isLoggedInZendesk && MSXHelpCenter.zendeskToken.isNotEmpty) {
+      await _loginWithToken(MSXHelpCenter.zendeskToken);
     }
   }
 

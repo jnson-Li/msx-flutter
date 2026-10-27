@@ -1,3 +1,5 @@
+import 'package:msx/msx_futures/msx_math/msx_futures_mark_risk.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_risk_adapter.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_header_widget.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_helper.dart';
@@ -142,36 +144,8 @@ class MSX_FuturesCalculatorForcePricePageState extends ConsumerState<MSXFuturesC
     );
   }
 
-  // 强平价格计算公式
-  // 注意：逐仓情况下，用户输入的余额将作为仓位保证金，即计算过程中仓位保证金 = 余额，全仓情况下，用户输入余额为合约账户余额，将用做全仓仓位的保证金。
-  // U本位
-  // 维持保证金 = 开仓价*张数*面值*维持保证金率
-  // 逐仓
-  // 强平条件：仓位保证金 + 浮动盈亏 ≤ 维持保证金 将发生强平事件；
-  // 多仓：
-  // 强平价格 = （维持保证金 - 仓位保证金）/（张数*面值）+开仓价
-  // 空仓：
-  // 强平价格 = （仓位保证金 - 维持保证金）/ (张数*面值）+开仓价
-  // 全仓
-  // 强平条件：余额 + 浮动盈亏 ≤ 维持保证金 将发生强平事件；
-  // 多仓：
-  // 强平价格 = （维持保证金 - 余额）/（张数*面值）+开仓价
-  // 空仓：
-  // 强平价格 = （余额 - 维持保证金）/ (张数*面值）+开仓价
-  // 币本位
-  // 维持保证金 = (张数*面值/开仓价)*维持保证金率
-  // 逐仓
-  // 强平条件：仓位保证金 + 浮动盈亏 ≤ 维持保证金 将发生强平事件；
-  // 多仓：
-  // 强平价格 = （仓位保证金-维持保证金）*开仓价/(张数*面值)+开仓价
-  // 空仓：
-  // 强平价格= （维持保证金 - 仓位保证金）*开仓价/（张数*面值）+开仓价
-  // 全仓
-  // 强平条件：余额 + 浮动盈亏 ≤ 维持保证金 将发生强平事件；
-  // 多仓：
-  // 强平价格 = （余额-维持保证金）*开仓价/(张数*面值)+开仓价
-  // 空仓：
-  // 强平价格= （维持保证金 - 余额）*开仓价/（张数*面值）+开仓价
+  // 单仓模拟：输入余额作为保证金，开仓价作为模拟参考价格。
+  // 强平边界仍按候选标记价计算维持保证金，并校验该价格对应的风险档位。
   void _mathResult() {
     final symbolM = _symbolM;
     final isUBased = symbolM.isUBased;
@@ -200,39 +174,22 @@ class MSX_FuturesCalculatorForcePricePageState extends ConsumerState<MSXFuturesC
     final positionValue = getCalculatorPositionValue(isUBased: isUBased, zhang: zhang, par: par, price: openPrice);
     final isShowRedMaxNominal = positionValue > _maxNominal;
 
-    final maintMarginRate = _getMaintainMarginsRate(positionValue: positionValue);
-    final maintMargin = positionValue * maintMarginRate;
     final positionMargin = _balanceController.text.decimal;
     final isShowMarginTips = positionMargin < (positionValue | _leverValue);
-
-    var forcePrice = 0.decimal;
-
-    // U本位多仓
-    if (isUBased && isLong) {
-      forcePrice = ((maintMargin - positionMargin) | (zhang * par)) + openPrice;
-    }
-    // U本位空仓
-    else if (isUBased && !isLong) {
-      forcePrice = (-(maintMargin - positionMargin) | (zhang * par)) + openPrice;
-    }
-    // 币本位多仓
-    else if (!isUBased && isLong) {
-      forcePrice = (-(maintMargin - positionMargin) * openPrice | (zhang * par)) + openPrice;
-    }
-    // 币本位空仓
-    else if (!isUBased && !isLong) {
-      forcePrice = ((maintMargin - positionMargin) * openPrice | (zhang * par)) + openPrice;
-    }
-
-    final forcePriceString = forcePrice.toString().toDecimalString(minDigits: maxF, scale: maxF);
-    var forcePriceText = isShowRedMaxNominal
-        ? "--"
-        : forcePrice < 0.decimal
-            ? "--"
-            : "$forcePriceString $priceUnit";
-    if (positionMargin <= 0.decimal) {
-      forcePriceText = "--";
-    }
+    final simulated = MSXFuturesPositionModel.fromMap({
+      'symbol': symbolM.symbol,
+      'positionSide': isLong ? 'LONG' : 'SHORT',
+      'positionType': 'ISOLATED',
+      'positionSize': zhang.toString(),
+      'entryPrice': openPrice.toString(),
+    });
+    final risk = MSXFuturesRiskAdapter.position(
+        coinType: widget.coinType, position: simulated, symbol: symbolM,
+        referencePrice: openPrice);
+    final result = MSXFuturesMarkRisk.liquidation(
+        positions: [risk], symbol: symbolM.symbol, balance: positionMargin);
+    final forcePriceText = isShowRedMaxNominal || positionMargin <= Decimal.zero || result == null
+        ? "--" : "${result.format(maxF)} $priceUnit";
 
     setState(() {
       _forcePriceText = forcePriceText;
@@ -241,25 +198,4 @@ class MSX_FuturesCalculatorForcePricePageState extends ConsumerState<MSXFuturesC
     });
   }
 
-  /// 当前杠杆倍数所在档位的维持保证金率
-  // Decimal _getMaintainMarginsRate({
-  //   required Decimal lever,
-  // }) {
-  //   final leverList = MSXFuturesDataCenter.getLeverList(coinType: widget.coinType, symbol: _symbolM.symbol);
-  //   var list = leverList.where((e) => lever <= e.maxLeverage.decimal).toList();
-  //   list.sort((a, b) => Decimal.parse(a.maxNominalValue).compareTo(Decimal.parse(b.maxNominalValue)));
-  //   final res = list.isEmpty ? "0" : list.last.maintMarginRate;
-  //   return res.decimal;
-  // }
-
-  /// 当前持仓价值所在档位的维持保证金率
-  Decimal _getMaintainMarginsRate({
-    required Decimal positionValue,
-  }) {
-    final leverList = MSXFuturesDataCenter.getLeverList(coinType: widget.coinType, symbol: _symbolM.symbol);
-    var list = leverList.where((e) => positionValue <= e.maxNominalValue.decimal).toList();
-    list.sort((a, b) => Decimal.parse(a.maxNominalValue).compareTo(Decimal.parse(b.maxNominalValue)));
-    final res = list.isEmpty ? "0" : list.first.maintMarginRate;
-    return res.decimal;
-  }
 }

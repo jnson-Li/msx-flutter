@@ -1,9 +1,22 @@
+import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_preference.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_layout_preference.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_market_order_preflight.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_futures_order_layout.dart';
+import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_layout_state.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_trade_kline_slot.dart';
+import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
+import 'package:msx/msx_home_futures/msx_futures_config_recovery.dart';
+import 'package:msx/msx_apis/msx_config/msx_market_config_load_gate.dart';
+import 'package:msx/msx_home_futures/msx_futures_symbol_selector.dart';
+import 'package:msx/msx_rwa/msx_rwa_market_policy.dart';
+import 'package:msx/msx_spot_trade/msx_ui/msx_spot_unavailable_panel.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dartx/dartx.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
@@ -21,10 +34,12 @@ import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
-import 'package:msx/cex_copy_trade/msx_repository/msx_copy_futures_repository.dart';
+import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_rwa_contract_balance_refresh_event.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
+import 'package:msx/msx_futures/msx_services/msx_futures_account_startup_policy.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_order_dialog.dart';
 import 'package:msx/msx_futures/msx_widgets/msx_futures_adjust_lever_page.dart';
@@ -32,17 +47,20 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_order_controller.dart';
-import 'package:msx/msx_home_futures/msx_share_widgets/msx_enum/msx_futures_share_enum.dart';
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_order_request.dart';
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_refresh_diagnostics.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_order_confirm_dialog.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_open_soon_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_settlement_view.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_trade_book_stack.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_futures_unavailable_form.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_views/msx_futures_subsidy_view.dart';
 import 'package:msx/msx_k_line/msx_controller/msx_mini_k_line_market_controller.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_mini_k_line_widget.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_manager/msx_account_request_guard.dart';
 import 'package:msx/msx_notifications/msx_utils/msx_notification_popular_activity_utils.dart';
 import 'package:msx/msx_notifications/msx_widget/msx_notification_popular_activity_widget.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
@@ -57,17 +75,142 @@ import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_banner.dart';
 import 'package:msx/cex_copy_trade/msx_repository/msx_ct_symbol_provide.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_pre_share.dart';
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_share.dart';
 import 'package:msx/msx_home_futures/msx_futures_current_delegation_page.dart';
 import 'package:msx/msx_home_futures/msx_futures_position_page.dart';
-import 'package:msx/msx_home_futures/msx_models/msx_futures_share_model.dart';
 import 'package:msx/msx_home_futures/msx_track/msx_futures_trade_tracker.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_header_market.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_trade_form_stack.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_trade_tab_widget.dart';
 
 import 'msx_widgets/msx_futures_coupons_tab.dart';
+
+/// 合并当前仓位 HTTP 快照与 WS 推送。
+class MSXFuturesPositionSnapshotGuard {
+  MSXFuturesPositionSnapshotGuard({
+    this.positiveOverrideTtl = const Duration(seconds: 20),
+    Duration Function()? elapsed,
+  }) : assert(positiveOverrideTtl > Duration.zero),
+       _elapsed = elapsed ?? _startElapsedClock();
+
+  /// 正数量 WS 只短暂保护滞后快照；用单调时钟计时，避免系统校时延长保护。
+  final Duration positiveOverrideTtl;
+  final Duration Function() _elapsed;
+  int _revision = 0;
+  int _websocketRevision = 0;
+  final Map<String, MSXFuturesPositionModel?> _websocketOverrides = {};
+  final Map<String, Duration> _websocketReceivedAt = {};
+  final Map<String, int> _websocketRevisions = {};
+
+  static Duration Function() _startElapsedClock() {
+    final clock = Stopwatch()..start();
+    return () => clock.elapsed;
+  }
+
+  void invalidate() {
+    _revision++;
+    _websocketOverrides.clear();
+    _websocketReceivedAt.clear();
+    _websocketRevisions.clear();
+  }
+
+  void updateFromWebsocket(MSXFuturesPositionModel position) {
+    // 记录同一仓位从零恢复为正数的到达顺序；可能是旧消息，也可能是真实重新开仓。
+    final key = _key(position);
+    final previous = _websocketOverrides[key];
+    final previousAt = _websocketReceivedAt[key];
+    final receivedAt = _elapsed();
+    if (_websocketOverrides.containsKey(key) &&
+        previous == null &&
+        position.positionSize.decimal > Decimal.zero) {
+      MSXFuturesRefreshDiagnostics.log('position.websocket.closed-to-positive', {
+        'key': key,
+        'size': position.positionSize,
+        'sincePreviousWsMs': previousAt == null
+            ? null
+            : (receivedAt - previousAt).inMilliseconds,
+      });
+    }
+    _websocketReceivedAt[key] = receivedAt;
+    _websocketRevisions[key] = ++_websocketRevision;
+    _websocketOverrides[key] =
+        position.positionSize.decimal <= Decimal.zero ? null : position;
+  }
+
+  Future<void> refresh({
+    required Future<List<MSXFuturesPositionModel>> Function() fetch,
+    required bool Function() isActive,
+    required void Function(List<MSXFuturesPositionModel>) apply,
+  }) async {
+    final revision = _revision;
+    final requestStartedAt = _elapsed();
+    final wsRevisionAtStart = _websocketRevision;
+    final positions = await fetch();
+    if (revision != _revision || !isActive()) return;
+    // HTTP 快照可能暂时落后于平仓 WS。保留 WS 已知状态，避免旧仓位重新出现。
+    final merged = <String, MSXFuturesPositionModel>{
+      for (final position in positions) _key(position): position,
+    };
+    for (final entry in _websocketOverrides.entries.toList()) {
+      // 仅让请求发起前已满保护期的正数量缓存失效；请求中的新 WS 仍优先，
+      // 避免慢请求在返回时误删新开仓。零仓位保留原有保护，直到 HTTP 确认缺失。
+      final receivedAt = _websocketReceivedAt[entry.key]!;
+      final ageAtRequest = requestStartedAt - receivedAt;
+      if (entry.value != null &&
+          _websocketRevisions[entry.key]! <= wsRevisionAtStart &&
+          ageAtRequest >= positiveOverrideTtl) {
+        MSXFuturesRefreshDiagnostics.log('position.snapshot.override-expired', {
+          'key': entry.key,
+          'wsSize': entry.value!.positionSize,
+          'httpSize': merged[entry.key]?.positionSize ?? 'absent',
+          'ageAtRequestMs': ageAtRequest.inMilliseconds,
+          'ttlMs': positiveOverrideTtl.inMilliseconds,
+          'decision': 'use-http',
+        });
+        _removeOverride(entry.key);
+        continue;
+      }
+      // 同时记录 HTTP 原始值和保留的 WS 值，定位空快照仍显示持仓的来源。
+      final httpPosition = merged[entry.key];
+      if (httpPosition?.positionSize != entry.value?.positionSize) {
+        MSXFuturesRefreshDiagnostics.log('position.snapshot.conflict', {
+          'key': entry.key,
+          'httpSize': httpPosition?.positionSize ?? 'absent',
+          'wsSize': entry.value?.positionSize ?? 'closed',
+          'decision': 'keep-ws',
+          'wsAgeMs': (_elapsed() - receivedAt).inMilliseconds,
+        });
+      }
+      if (!merged.containsKey(entry.key)) {
+        if (entry.value == null) {
+          // 服务端快照已确认已平仓，后续快照可以直接采用服务端状态。
+          _removeOverride(entry.key);
+        } else {
+          // 保留较新的 WS 开仓/加仓状态，避免较早的 HTTP 快照将其删掉。
+          merged[entry.key] = entry.value!;
+        }
+      } else if (entry.value == null) {
+        merged.remove(entry.key);
+      } else {
+        merged[entry.key] = entry.value!;
+      }
+    }
+    apply(merged.values.toList());
+  }
+
+  void _removeOverride(String key) {
+    _websocketOverrides.remove(key);
+    _websocketReceivedAt.remove(key);
+    _websocketRevisions.remove(key);
+  }
+
+  // 后端当前仓位按 symbol、方向和账户口袋区分；历史记录 ID 不用于当前仓标识。
+  static String _key(MSXFuturesPositionModel position) =>
+      '${position.symbol}|${position.positionSide}|${position.welfareAccount}';
+}
+
+/// 已校验的张数原样序列化，禁止提交时静默截断或补足一张。
+String formatFuturesOrderQuantity(Decimal zhang) =>
+    MSXFuturesOrderQuantity.serialize(zhang);
 
 class MSXJCHomeFuturesPageList extends ConsumerStatefulWidget {
   const MSXJCHomeFuturesPageList({
@@ -204,13 +347,23 @@ class MSX_JCHomeFuturesPageListState
   late bool _canClickInputPrice = false;
 
   // 交易页展示K线图表
-  MSXJCMiniKlinePosition _jcMiniKlinePosition = MSXJCMiniKlinePosition.top;
-  bool miniKlineExpand = false;
+  final _miniKlineLayout = MSXTradeKlineLayoutState();
+
+  void _onMiniKlinePreferenceChanged() {
+    if (!mounted) return;
+    setState(() => _miniKlineLayout.applySavedPosition(
+        MSXTradeKlinePreference.instance.value));
+  }
+
+  MSXJCMiniKlinePosition get _jcMiniKlinePosition => _miniKlineLayout.position;
+  bool get miniKlineExpand => _miniKlineLayout.expanded;
+  set miniKlineExpand(bool value) => _miniKlineLayout.setExpanded(value);
 
   // 交易对
   String get _symbol {
     String? symbol = _symbolM?.symbol;
     if (symbol.isNullOrEmpty || symbol == null) {
+      if (widget.coinType == MSXKlineMarketType.rwaFutures) return '';
       symbol = widget.coinType.isUBased ? "btc_usdt" : "btc_usd";
     }
     return symbol;
@@ -225,11 +378,10 @@ class MSX_JCHomeFuturesPageListState
   // 是否显示可用体验金券
   bool _isShowValidCoupons = false;
 
+  bool get _useMsxFee => ref.read(msxFeeDeductionProvider(widget.coinType));
+
   // 是否显示合约补贴计划
   bool _isShowFutureSubsidy = false;
-
-  // 下单布局
-  MSXJCOrderLayoutType _orderLayoutType = MSXJCOrderLayoutType.left;
 
   // 用户信息
   MSXUserInfoManager? _userInfoManager;
@@ -238,6 +390,12 @@ class MSX_JCHomeFuturesPageListState
   bool get _isLogin {
     return _userInfoManager?.isLogin() ?? false;
   }
+
+  // RWA 行情可公开浏览，余额、持仓、委托和私有订阅只在开户确认后加载。
+  bool get _canLoadAccountData => canLoadFuturesAccountData(
+      market: widget.coinType,
+      loggedIn: _isLogin,
+      opened: ref.read(openFutureProvider).isOpenFor(widget.coinType));
 
   // 是否是主账户
   bool get _isMasterAccount {
@@ -258,16 +416,46 @@ class MSX_JCHomeFuturesPageListState
 
   // Provider 订阅句柄（使用全局 kGlobalRef.listen 在 init 中注册）
   var _subOpenFuture;
-  var _subUSymbolM;
-  var _subUAllPositionList;
+  var _subMarketSymbolM;
+  var _subMarketAllPositionList;
   var _subGetHttpPositions;
   var _subCouponNum;
   var _subIsShowLiqPrice;
   var _subIsEnabledProfitLoss;
   var _subHideOtherSymbol;
+  var _subRefreshEntrustData;
 
-  List<MSXFuturesPositionModel> closeList = [];
-  int closeNum = 0;
+  // 委托列表请求序号：撤单后的新请求返回后，忽略更早的旧请求结果。
+  int _entrustFetchGeneration = 0;
+  int _tickerFetchGeneration = 0;
+  final Set<String> _positionTickerRequests = {};
+  int _coinBalanceFetchGeneration = 0;
+  Timer? _rwaBalanceRefreshTimer;
+  bool _rwaBalanceRequesting = false;
+  bool _rwaBalanceRefreshPending = false;
+  StreamSubscription<MSXRwaContractBalanceRefreshEvent>? _rwaBalanceSubscription;
+  String? _tickerRequestKey;
+  Future<void>? _tickerRequest;
+  String? _tradeRequestKey;
+  Future<void>? _tradeRequest;
+  Timer? _entrustPollTimer;
+  Timer? _positionPollTimer;
+  bool _entrustRequesting = false;
+  bool _entrustRefreshPending = false;
+  String? _entrustPendingFlowTraceId;
+  bool _positionRequesting = false;
+  bool _positionRefreshPending = false;
+  String? _positionPendingFlowTraceId;
+  // 用本地接收序号标记 WS/HTTP 到达顺序，检测 HTTP 请求期间是否发生过更新。
+  int _positionWsRevision = 0;
+  DateTime? _lastPositionWsAt;
+  final _positionSnapshotGuard = MSXFuturesPositionSnapshotGuard();
+  final _accountRequestGuard = MSXAccountRequestGuard();
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
+  StreamSubscription<MSXUserInfoUpdateEvent>? _userInfoUpdateSubscription;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  final _configRecovery = MSXFuturesConfigRecovery();
+  final _configLoadGate = MSXMarketConfigLoadGate();
 
   /// 页面可见时间戳
   int? _visibleTimestamp;
@@ -334,7 +522,10 @@ class MSX_JCHomeFuturesPageListState
   }
 
   void _ensureTabControllerForPages(List<MSXJCFuturesPageType> pageTypes) {
-    final visiblePages = List<MSXJCFuturesPageType>.from(pageTypes);
+    final visiblePages = visibleFuturesPages(
+      market: widget.coinType,
+      pageTypes: pageTypes,
+    );
     //visiblePages.remove(MSXJCFuturesPageType.coupons);
     if (widget.coinType.isCBased || widget.coinType.isDemoFutures()) {
       visiblePages.remove(MSXJCFuturesPageType.leader);
@@ -358,7 +549,11 @@ class MSX_JCHomeFuturesPageListState
   @override
   void initState() {
     super.initState();
+    // 首次构建使用当前偏好，缓存页面则通过同一个通知源实时更新。
+    _miniKlineLayout.applySavedPosition(MSXTradeKlinePreference.instance.value);
+    MSXTradeKlinePreference.instance.addListener(_onMiniKlinePreferenceChanged);
     _initData();
+    _accountRequestGuard.updateIdentity(_currentAccountIdentity());
     _initAddListeners();
     _initRefListeners();
     // 分阶段加载：先确定 symbol，再并行拉取其余数据
@@ -371,18 +566,46 @@ class MSX_JCHomeFuturesPageListState
   /// 分阶段加载入口：
   /// 阶段A（串行）：确定/加载 symbolM
   /// 阶段B（并行）：基于 symbolM 的符号级接口 + 全量/用户态数据
-  Future<void> _initPageData() async {
-    try {
-      _suppressSymbolAutoFetch = true;
-      await _refreshAllSymbolList(noCache: true);
-    } finally {
-      _suppressSymbolAutoFetch = false;
+  Future<void> _initPageData() => _configRecovery.run(
+    isActive: () => mounted,
+    hasUsableConfig: () => _hasUsableConfig,
+    loadConfig: () async {
+      try {
+        _suppressSymbolAutoFetch = true;
+        await _refreshAllSymbolList(noCache: true);
+      } finally {
+        _suppressSymbolAutoFetch = false;
+      }
+    },
+    onReady: _runPhaseBParallelFetches,
+  );
+
+  /// 外层交易 Tab 重新选中 RWA 合约时刷新配置和依赖当前币对的数据。
+  void refreshRwaPageConfig() {
+    if (widget.coinType == MSXKlineMarketType.rwaFutures) {
+      _initPageData();
     }
-    _runPhaseBParallelFetches();
+  }
+
+  /// 用户明确进入当前合约 Tab 时重新尝试开户；关闭表单只抑制本次停留期间的自动提示。
+  void validateAccountOnTradeTabSelected() {
+    if (!mounted) return;
+    widget.coinType.setIsRefuseOpenFuture(false);
+    _validOpenFutures();
+  }
+
+  /// 底部资产页返回交易时主动补刷，复用划转通知的合并窗口与在途请求保护。
+  void refreshRwaBalanceOnReturn() {
+    if (!mounted || widget.coinType != MSXKlineMarketType.rwaFutures || !_isLogin) return;
+    MSXFuturesRefreshDiagnostics.log('balance.refresh.trade-return', {
+      'market': widget.coinType.name,
+    });
+    _scheduleRwaBalanceRefresh();
   }
 
   /// 阶段B：在 symbolM 确定后并行触发网络请求，降低首屏等待时间
   void _runPhaseBParallelFetches() {
+    if (!mounted || !_hasUsableConfig) return;
     fetchCoinSymbolList();
     _checkIsOpen();
     _fetchStepRate();
@@ -408,12 +631,15 @@ class MSX_JCHomeFuturesPageListState
     // 用户态（需登录）
     if (_isLogin) {
       _fetchUserBalance();
-      _fetchAllPositionList();
-      _fetchAllEntrustList();
-      refreshFuturesCopyTradeProvider();
+      _fetchAllPositionList(trigger: 'initial-load');
+      _startPositionPolling();
+      _fetchAllEntrustList(trigger: 'initial-load');
+      _startEntrustPolling();
+      _refreshFuturesCopyTradeIfSupported();
       _getProfileInfo();
       _fetchUserBonusConfig();
       _fetchUserValidCoupon();
+      _fetchTradeDeductionFee();
     }
 
     // 其他
@@ -443,7 +669,9 @@ class MSX_JCHomeFuturesPageListState
 
     // 用户ws数据
     _futuresUserRepository = MSXFuturesUserRepository(
-        type: widget.coinType, delegate: this, copyTradeDelegate: this);
+        type: widget.coinType, delegate: this,
+        copyTradeDelegate: shouldLoadOrdinaryCopyTrade(widget.coinType) ? this : null,
+        onUserConnectionRestored: _restoreFuturesUserSnapshot);
     // 非用户ws数据
     _futuresHomeWs =
         MSXFuturesHomeWSRepository(type: widget.coinType, delegate: this);
@@ -459,6 +687,20 @@ class MSX_JCHomeFuturesPageListState
       setState(() {
         _tabIndex = _tabController.index;
       });
+    });
+  }
+
+  /// 读取账户手续费抵扣配置，合约面板与确认弹窗共用接口下发的比例。
+  void _fetchTradeDeductionFee() {
+    final requestGeneration = _accountRequestGuard.generation;
+    final requestAccountIdentity = _currentAccountIdentity();
+    _spotTradeRepository?.getTradeDeductionFee().then((model) {
+      final percent = model?.discountPercent;
+      if (!mounted || percent == null ||
+          !_isCurrentAccountRequest(requestGeneration, requestAccountIdentity)) {
+        return;
+      }
+      ref.read(msxFeeDiscountPercentProvider(widget.coinType).notifier).state = percent;
     });
   }
 
@@ -529,52 +771,69 @@ class MSX_JCHomeFuturesPageListState
 
   @override
   void dispose() {
+    _connectivitySubscription?.cancel();
+    MSXTradeKlinePreference.instance.removeListener(_onMiniKlinePreferenceChanged);
     _cancelTimer();
+    _entrustPollTimer?.cancel();
+    _positionPollTimer?.cancel();
+    _loginStatusSubscription?.cancel();
+    _userInfoUpdateSubscription?.cancel();
+    _rwaBalanceSubscription?.cancel();
+    _rwaBalanceRefreshTimer?.cancel();
+    _futuresUserRepository?.dispose();
     _tabController.dispose();
     _scrollController?.dispose();
     // 释放 Provider 订阅
     _subOpenFuture?.close();
-    _subUSymbolM?.close();
-    _subUAllPositionList?.close();
+    _subMarketSymbolM?.close();
+    _subMarketAllPositionList?.close();
     _subGetHttpPositions?.close();
     _subCouponNum?.close();
     _subIsShowLiqPrice?.close();
     _subIsEnabledProfitLoss?.close();
     _subHideOtherSymbol?.close();
+    _subRefreshEntrustData?.close();
     super.dispose();
   }
 
   /// 将原先 build 中的 ref.listen
   void _initRefListeners() {
+    // RWA 只响应自己的开户结果，成功后恢复账户订阅并刷新交易数据。
     _subOpenFuture = ref.listenManual(
-        openFutureProvider.select(
-            (v) => widget.coinType.isDemoFutures() ? v.simIsOpen : v.isOpen),
+        openFutureProvider.select((v) => v.isOpenFor(widget.coinType)),
         (previous, next) {
       // 开通合约后刷新数据
       if (previous != true && next == true) {
         _futuresUserRepository?.startUserFollow();
         _loadDataOfAllSymbols();
         _refreshAllSymbolList();
+        if (widget.coinType == MSXKlineMarketType.rwaFutures) {
+          _fetchStepRate();
+          _fetchPositionAdlList();
+          _fetchUserValidCoupon();
+          ref.read(leverModelProvider(widget.coinType).notifier).getLeverageMode();
+        }
       }
     }, fireImmediately: false);
 
-    _subUSymbolM = ref.listenManual(
-        futuresStateProvider(type: MSXKlineMarketType.uType)
+    _subMarketSymbolM = ref.listenManual(
+        futuresStateProvider(type: widget.coinType)
             .select((v) => v.symbolM), (previous, next) {
       _startTimer();
     }, fireImmediately: false);
 
-    _subUAllPositionList = ref.listenManual(
-        futuresStateProvider(type: MSXKlineMarketType.uType)
+    _subMarketAllPositionList = ref.listenManual(
+        futuresStateProvider(type: widget.coinType)
             .select((v) => v.allPositionList), (previous, next) {
       final symbolList = next.map((e) => e.symbol).toList();
       _futuresHomeWs?.startAllPositionFollow(symbolList: symbolList);
+      _refreshMissingPositionPrices();
     }, fireImmediately: false);
 
     _subGetHttpPositions =
         ref.listenManual(getHttpPositionsProvoider, (previous, next) {
       if (next == true) {
-        _fetchAllPositionList();
+        _fetchAllPositionList(trigger: 'provider-position-refresh');
       }
     }, fireImmediately: false);
 
@@ -605,8 +864,22 @@ class MSX_JCHomeFuturesPageListState
 
     _subHideOtherSymbol =
         ref.listenManual(hideOtherSymbolProvider, (previous, next) {
-      _fetchAllPositionList();
+      _fetchAllPositionList(trigger: 'hide-other-symbol-change');
     }, fireImmediately: false);
+
+    _subRefreshEntrustData = ref.listenManual(
+        refreshPositionDataProvoider, (previous, next) {
+      if (next == true && _isLogin) {
+        _fetchAllEntrustList(trigger: 'provider-entrust-refresh');
+      }
+    }, fireImmediately: false);
+  }
+
+  // RWA 跟单接口尚未接入；所有刷新入口统一经过市场策略判断。
+  void _refreshFuturesCopyTradeIfSupported() {
+    if (shouldLoadOrdinaryCopyTrade(widget.coinType)) {
+      refreshFuturesCopyTradeProvider();
+    }
   }
 
   /// 获取热门活动
@@ -659,6 +932,8 @@ class MSX_JCHomeFuturesPageListState
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {
+    // 即使行情配置尚未加载，也应同步布局设置和按钮可见性。
+    if (event == LifecycleEvent.visible) _refreshMiniKlineLayout();
     if (_symbol.isNullOrEmpty) return;
     // 在 onLifecycleEvent 中要使用 kGlobalRef, onLifecycleEvent 的 pop 在 disposed 后面
 
@@ -680,10 +955,12 @@ class MSX_JCHomeFuturesPageListState
         _getPopularActivitys();
         _getBannerList();
         _fetchUserBalance();
+        _fetchLatestTrades();
+        if (widget.coinType == MSXKlineMarketType.rwaFutures) _fetchTicker();
         _fetchUserValidCoupon();
         MSXUserBehaviorTracker().trackPageView('合约主页面显示');
         // _getOpenFutures();
-        refreshFuturesCopyTradeProvider();
+        _refreshFuturesCopyTradeIfSupported();
         break;
       case LifecycleEvent.invisible:
         _trackStayTime();
@@ -698,6 +975,13 @@ class MSX_JCHomeFuturesPageListState
       case LifecycleEvent.push:
         break;
       case LifecycleEvent.active:
+        _fetchLatestTrades();
+        _refreshMissingPositionPrices();
+        if (widget.coinType == MSXKlineMarketType.rwaFutures) {
+          _fetchTicker();
+          // 划转页返回时可能只触发 active；使用与手动刷新相同的余额详情请求。
+          _fetchCoinBalance();
+        }
         break;
       default:
         break;
@@ -706,7 +990,7 @@ class MSX_JCHomeFuturesPageListState
 
   // 开始所有的订阅
   void _startAllFollow({required List<String> symbolList}) {
-    if (_isLogin) {
+    if (_canLoadAccountData) {
       _futuresUserRepository?.startUserFollow();
     }
     _futuresHomeWs?.removeListener();
@@ -727,10 +1011,17 @@ class MSX_JCHomeFuturesPageListState
 
   /// 所有的监听 写在 initState
   void _initAddListeners() {
+    // 划转可从资产页发起，成功通知直接刷新已保留的 RWA 面板，不依赖嵌套 Tab 生命周期。
+    if (widget.coinType == MSXKlineMarketType.rwaFutures) {
+      _rwaBalanceSubscription = eventBus
+          .on<MSXRwaContractBalanceRefreshEvent>()
+          .listen((_) => _scheduleRwaBalanceRefresh());
+    }
     /// 监听网络变化
-    Connectivity()
+    _connectivitySubscription = Connectivity()
         .onConnectivityChanged
         .listen((List<ConnectivityResult> results) {
+      if (!mounted) return;
       final ConnectivityResult result = results.isNotEmpty
           ? results.firstWhere(
               (result) => result != ConnectivityResult.none,
@@ -738,10 +1029,16 @@ class MSX_JCHomeFuturesPageListState
             )
           : ConnectivityResult.none;
       _updateTopViewType(connectivityResult: result);
+      // RWA 首次弱网失败时尚无币对；恢复连接先补配置，不能直接用空币对刷行情。
+      if (widget.coinType == MSXKlineMarketType.rwaFutures &&
+          result != ConnectivityResult.none && !_hasUsableConfig) {
+        _initPageData();
+      }
     });
     Connectivity()
         .checkConnectivity()
         .then(((List<ConnectivityResult> results) {
+      if (!mounted) return;
       final ConnectivityResult result = results.isNotEmpty
           ? results.firstWhere(
               (result) => result != ConnectivityResult.none,
@@ -751,13 +1048,19 @@ class MSX_JCHomeFuturesPageListState
       _updateTopViewType(connectivityResult: result);
     }));
     eventBus.on<MSXCollectEvent>().listen((event) {
-      if (event.page == 'futureList') {
+      // 自选变更按市场刷新，接收行情和 K 线共用的 RWA 收藏通知。
+      final page = widget.coinType == MSXKlineMarketType.rwaFutures
+          ? MSXRwaFuturesStarRepository.eventPage
+          : 'futureList';
+      if (mounted && event.page == page) {
         _getOptionalList();
       }
     });
 
     //
     eventBus.onSticky<MSXFuturesTabSelectEvent>().listen((event) {
+      // RWA 没有普通合约跟单页，忽略跟单广场的全局切页通知。
+      if (!shouldLoadOrdinaryCopyTrade(widget.coinType)) return;
       if (event.type == kCopyTradeFutures) {
         // 跟单广场点击发起带单的通知
         _tabController.animateTo(2);
@@ -766,6 +1069,10 @@ class MSX_JCHomeFuturesPageListState
 
     eventBus.on<MSXJCFuturesPositionNotification>().listen((event) {
       if (mounted && event.isSuccess == true) {
+        MSXFuturesRefreshDiagnostics.log('position.refresh.eventbus', {
+          'symbol': _symbol,
+          'coinType': widget.coinType,
+        });
         _dealPositionList();
       }
     });
@@ -773,10 +1080,11 @@ class MSX_JCHomeFuturesPageListState
     /// 用户登录状态
     // 监听切换到合约tab的事件，自动切换到「我的卡券」tab
     eventBus.on<MSXAppTabSelectEvent>().listen((event) {
-      if (event.type == 'futures' && event.index == 3) {
+      if (event.type == 'futures') {
         // 切换到合约tab
         // 如果气泡之前正在显示，自动切换到「我的卡券」tab
-        if (event.shouldAutoSwitchToCoupons == true) {
+        if (event.shouldAutoSwitchToCoupons == true &&
+            widget.coinType != MSXKlineMarketType.rwaFutures) {
           // 延迟一下，确保页面已经切换到合约tab
           Future.delayed(const Duration(milliseconds: 300), () {
             if (mounted) {
@@ -796,10 +1104,12 @@ class MSX_JCHomeFuturesPageListState
       }
     });
 
-    eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
-      _fetchLeaderApplyState();
+    _loginStatusSubscription =
+        eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
       if (event.isLogin) {
         // 用户登录
+        _handleAccountIdentityChange();
+        _resetLeaderApplyState();
         _refreshData();
         Future.delayed(const Duration(milliseconds: 1000)).then((value) {
           _needValidOpen = true;
@@ -813,15 +1123,20 @@ class MSX_JCHomeFuturesPageListState
             _isShowFutureSubsidy = false;
           });
         }
-        // 清空持仓区用户数据
+        // 先使用订阅时保存的旧 token 退订，再清空账号私有状态。
+        _accountRequestGuard.updateIdentity(null);
         _clearUserData();
       }
     });
 
+    _userInfoUpdateSubscription =
+        eventBus.on<MSXUserInfoUpdateEvent>().listen((_) {
+      if (_handleAccountIdentityChange()) _refreshData();
+    });
+
     /// 路由跳转进来的
     eventBus.onSticky<MSXFuturesTabSelectEvent>().listen((event) {
-      final isUBased = event.type == kFuturesU ? true : false;
-      if (isUBased != widget.coinType.isUBased) {
+      if (!msxFuturesTabEventMatches(widget.coinType, event.type)) {
         return;
       }
 
@@ -853,8 +1168,12 @@ class MSX_JCHomeFuturesPageListState
     _symbolChangeController = widget.symbolChangeController;
     _symbolChangeController.addListener(() {
       late MSXFuturesSymbolModel? infoItem = _symbolChangeController.infoItem;
+      final selectedMarketType = _symbolChangeController.futuresMarketType;
+      if (selectedMarketType != null && selectedMarketType != widget.coinType) {
+        return;
+      }
       // 抽屉会同时触发U本位和币本位，判断页面是否可见
-      if (currentLifecycleState == LifecycleEvent.invisible) {
+      if (selectedMarketType == null && currentLifecycleState == LifecycleEvent.invisible) {
         return;
       }
       // 缓存选中的交易对名字
@@ -881,19 +1200,31 @@ class MSX_JCHomeFuturesPageListState
   }
 
   void _clearUserData() {
-    // 清空持仓和当前委托列表
-    // 清空所有缓存数据, 仅保留当前交易对数据
-    ref.invalidate(futuresStateProvider(type: widget.coinType));
-    if (_symbolM != null) {
-      _stateNotifier.updateSymbol(_symbolM!);
-    }
+    // 使正在执行的账号请求失效，并清空账号私有状态；保留交易对和行情等公共数据。
+    _accountRequestGuard.invalidate();
+    _positionSnapshotGuard.invalidate();
+    _entrustFetchGeneration++;
+    _positionRefreshPending = false;
+    _entrustRefreshPending = false;
+    _positionPendingFlowTraceId = null;
+    _entrustPendingFlowTraceId = null;
+    MSXFuturesUserRepository.stopAllUserFollows();
+    _stateNotifier.clearAccountScopedData();
     // 清空跟单/带单列表
     ref.read(leaderListProvider.notifier).update((state) => []);
     ref.read(leaderSummaryListProvider.notifier).update((state) => []);
     ref.read(followerListProvider.notifier).update((state) => []);
     ref.read(followerSummaryListProvider.notifier).update((state) => []);
+    ref.read(leaderApplyStateProvider.notifier).state = null;
+    ref.read(msxFeeDiscountPercentProvider(widget.coinType).notifier).state = 0;
+    if (mounted) {
+      setState(() {
+        _isShowValidCoupons = false;
+        _isShowFutureSubsidy = false;
+      });
+    }
     // 清空杠杆模式数据
-    ref.read(leverModelProvider.notifier).clearData();
+    ref.read(leverModelProvider(widget.coinType).notifier).clearData();
     // 清空余额提示状态
     ref.invalidate(uFuturesBalanceNeedAlertProvider);
     ref.invalidate(cFuturesBalanceNeedAlertProvider);
@@ -902,13 +1233,43 @@ class MSX_JCHomeFuturesPageListState
     ref.invalidate(openFutureProvider);
   }
 
+  String? _currentAccountIdentity() {
+    final user = _userInfoManager?.getUserInfo();
+    if (user?.token?.isNotEmpty != true) return null;
+    final accountId = user!.getUID();
+    if (accountId == null || accountId == 'null') return user.token;
+    return '${user.userAccountLevel ?? 0}:$accountId';
+  }
+
+  bool _isCurrentAccountRequest(int generation, String? identity) {
+    return _accountRequestGuard.accepts(
+      generation: generation,
+      identity: identity,
+    );
+  }
+
+  /// 账号身份变化时先清理旧账号私有数据；请求结果由 generation 防止串写。
+  bool _handleAccountIdentityChange() {
+    final nextIdentity = _currentAccountIdentity();
+    if (!_accountRequestGuard.updateIdentity(nextIdentity)) return false;
+    _clearUserData();
+    return true;
+  }
+
+  void _refreshMiniKlineLayout() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // 与现货共用位置偏好；位置改变时重置迷你 K 线展开状态。
+      setState(() => _miniKlineLayout.applySavedPosition(
+          MSXMMKVUtil.getInt(kTradePageShowKchartPosition)));
+    });
+  }
+
   /// 加载本地数据
   void _localAllDataStore() {
-    /// 获取下单布局的配置
-    ref.read(leverModelProvider.notifier).getLeverageMode();
-    final kJCOrderLayoutValue = MSXMMKVUtil.getInt(kJCOrderLayoutType);
-    _orderLayoutType = MSXJCOrderLayoutType.fromInt(kJCOrderLayoutValue) ??
-        MSXJCOrderLayoutType.left;
+    if (_canLoadAccountData) {
+      ref.read(leverModelProvider(widget.coinType).notifier).getLeverageMode();
+    }
 
     /// 获取数量单位类型
 
@@ -939,15 +1300,7 @@ class MSX_JCHomeFuturesPageListState
 
     /// 交易页展示K线图表
 
-    final kTradePageShowKchartValue =
-        MSXMMKVUtil.getInt(kTradePageShowKchartPosition);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        setState(() => _jcMiniKlinePosition =
-            MSXJCMiniKlinePosition.fromInt(kTradePageShowKchartValue ?? 0) ??
-                MSXJCMiniKlinePosition.top);
-      }
-    });
+    _refreshMiniKlineLayout();
 
     // 获取持仓、当前委托、当前跟单的排序
     // _localDataStore!
@@ -1064,14 +1417,14 @@ class MSX_JCHomeFuturesPageListState
   }) async {
     Future.delayed(Duration(milliseconds: delayMS)).then((_) {
       if (getPosition) {
-        _fetchAllPositionList();
+        _fetchAllPositionList(trigger: 'position-area-refresh');
       }
       if (getEntrust) {
-        _fetchAllEntrustList();
+        _fetchAllEntrustList(trigger: 'position-area-refresh');
       }
-      if (getCopyTrade) {
+      if (getCopyTrade && shouldLoadOrdinaryCopyTrade(widget.coinType)) {
         /// 跟单数据
-        refreshFuturesCopyTradeProvider();
+        _refreshFuturesCopyTradeIfSupported();
       }
       // 体验金券
       _fetchUserValidCoupon();
@@ -1095,10 +1448,34 @@ class MSX_JCHomeFuturesPageListState
   }
 
   /// 刷新所有交易对列表
-  Future<void> _refreshAllSymbolList({bool noCache = true}) async {
+  bool _isConfigLoading = true;
+  bool _configRequestPending = false;
+  bool get _hasUsableConfig => isUsableFuturesConfig(_symbolM);
+
+  // 首次加载和点击重试共用入口，合并并发请求并保证失败后退出加载态。
+  Future<void> _refreshAllSymbolList({bool noCache = true}) =>
+      _configLoadGate.run(() => _reloadAllSymbolList(noCache: noCache));
+
+  Future<void> _reloadAllSymbolList({required bool noCache}) async {
+    if (_configRequestPending || !mounted) return;
+    _configRequestPending = true;
+    setState(() => _isConfigLoading = true);
+    try {
+      await _loadAllSymbolList(noCache: noCache);
+    } catch (error) {
+      debugPrint('Futures config load failed: ${error.runtimeType}');
+    } finally {
+      _configRequestPending = false;
+      if (mounted) setState(() => _isConfigLoading = false);
+    }
+  }
+
+  Future<void> _loadAllSymbolList({bool noCache = true}) async {
     // 模拟盘数据
     if (widget.coinType.isDemoFutures()) {
-      var list = await _apiServer!.allSymbolList();
+      var list = (await _apiServer!.allSymbolList())
+          .where(isUsableFuturesConfig).toList();
+      if (!mounted) return;
       if (list.isEmpty) {
         return;
       }
@@ -1110,27 +1487,32 @@ class MSX_JCHomeFuturesPageListState
       symbolM ??=
           list.firstWhereOrNull((e) => e.symbol.contains("btc_")) ?? list[0];
       _loadSymbolModel(symbolM: symbolM);
-      try {
-        _stateNotifier.updateAllSymbolList(list);
-      } catch (e) {
-        if (kDebugMode) {}
-      }
+      // 模拟盘配置直接来自网络接口，视为本市场完整配置。
+      _stateNotifier.updateAllSymbolList(list, complete: true);
       return;
     }
     // 实盘数据
-    var list = await (widget.coinType.isUBased
-        ? MSXFuturesCoreRepository()
-            .getFuturesUMarketConfigList(noCache: noCache)
-        : MSXFuturesCoreRepository()
-            .getFuturesBMarketConfigList(noCache: noCache));
+    // RWA 使用专属合约 API 命名空间；其它 U/币本位继续走原配置缓存。
+    var list = widget.coinType == MSXKlineMarketType.rwaFutures
+        ? await MSXRwaFuturesHttpMarketSource().fetchSymbols()
+        : await (widget.coinType.isUBased
+            ? MSXFuturesCoreRepository()
+                .getFuturesUMarketConfigList(noCache: noCache)
+            : MSXFuturesCoreRepository()
+                .getFuturesBMarketConfigList(noCache: noCache));
 
-    if (list == null) {
+    if (!mounted) return;
+    list = list?.where(isUsableFuturesConfig).toList();
+    if (list == null || list.isEmpty) {
       if (_symbolM != null) {
         _loadSymbolModel(symbolM: _symbolM!);
       }
       return;
     }
-    _stateNotifier.updateAllSymbolList(list);
+    // RWA 和 noCache 请求走网络接口，得到完整配置；普通合约读本地缓存时可能缺少新上线
+    // 交易对，标记为不完整，可用余额遇到列表外的仓位仍保持未知，不跳过。
+    _stateNotifier.updateAllSymbolList(list,
+        complete: noCache || widget.coinType == MSXKlineMarketType.rwaFutures);
     // 查询是否包含本地缓存过的交易对
 
     final cacheSymbol =
@@ -1155,12 +1537,17 @@ class MSX_JCHomeFuturesPageListState
         }
       }
     }
-    // 默认取永续btc, 否则取第一个永续合约
-    infoItem ??= list.firstWhereOrNull(
-        (e) => e.contractType == "PERPETUAL" && e.symbol.contains("btc"));
-    infoItem ??= list.firstWhereOrNull(
-        (e) => e.contractType == "PERPETUAL" && e.isDisplay == true);
-    infoItem ??= list.first;
+    if (widget.coinType == MSXKlineMarketType.rwaFutures) {
+      // 隐藏的历史币对不再恢复；默认按接口顺序选择首个可展示币对。
+      infoItem = selectDefaultRwaFuturesSymbol(list, cachedSymbol: cacheSymbol);
+    } else {
+      // 默认取永续btc, 否则取第一个永续合约
+      infoItem ??= list.firstWhereOrNull(
+          (e) => e.contractType == "PERPETUAL" && e.symbol.contains("btc"));
+      infoItem ??= list.firstWhereOrNull(
+          (e) => e.contractType == "PERPETUAL" && e.isDisplay == true);
+      infoItem ??= list.first;
+    }
     _loadSymbolData(infoItem: infoItem);
   }
 
@@ -1186,11 +1573,16 @@ class MSX_JCHomeFuturesPageListState
   void _loadSymbolModel({
     required MSXFuturesSymbolModel symbolM,
   }) {
+    if (!mounted || !isUsableFuturesConfig(symbolM)) return;
+    if (_symbolM?.symbol != symbolM.symbol) _tickerFetchGeneration++;
     // 清空上个交易对数据
     _stateNotifier.clearLastSymbolData(symbolM);
     _stateNotifier.updateSymbol(symbolM);
     _stateNotifier.updateOrderSide(_orderSide);
     _symbolM = symbolM;
+    // Tab 选中时配置可能尚未返回；在有效配置落地后补查开户，避免首次校验被跳过后不重试。
+    // 保活页面已有配置时仍由 Tab 入口立即校验；离页、拒绝和并发去重沿用统一入口。
+    _validOpenFutures();
 
     if (!_suppressSymbolAutoFetch) {
       _checkIsOpen();
@@ -1203,7 +1595,7 @@ class MSX_JCHomeFuturesPageListState
       _fetchMarketTipsConfig();
 
       _fetchPositionAdlList();
-      _fetchLeaderApplyState();
+      _resetLeaderApplyState();
       _fetchSymbolLeverList();
       _fetchCoinBalance();
       _fetchUserBonusConfig();
@@ -1223,9 +1615,18 @@ class MSX_JCHomeFuturesPageListState
   }
 
   /// 需要下拉刷新的数据都写在这里
-  void _refreshData() {
+  Future<void> _refreshData() async {
+    if (!mounted) return;
+    // 首次配置未就绪或失败时，重走配置恢复链路；成功前不发币对行情和深度请求。
+    if (!_hasUsableConfig) {
+      await _initPageData();
+      return;
+    }
     EasyDebounce.cancelAll();
-    ref.read(leverModelProvider.notifier).getLeverageMode();
+    if (_canLoadAccountData) {
+      ref.read(leverModelProvider(widget.coinType).notifier).getLeverageMode();
+    }
+    _validOpenFutures();
     // 为当前页面时, 验证是否已开通合约
     // Future.delayed(const Duration(milliseconds: 500)).then((value) {
     //   if (currentLifecycleState == LifecycleEvent.visible ||
@@ -1241,11 +1642,17 @@ class MSX_JCHomeFuturesPageListState
     _fetchMarkPrice();
     _fetchTicker();
     _fetchFundRate();
-    if (_isLogin) {
+    // 盘口由独立仓库维护，下拉刷新需要显式通知其重建深度快照与增量同步。
+    ref.read(futuresDepthRefreshProvider(widget.coinType).notifier).state++;
+    // RWA 下拉刷新当前结算币余额；详情结果会同步余额列表并触发可用金额重算。
+    if (_isLogin && widget.coinType == MSXKlineMarketType.rwaFutures) {
+      _fetchCoinBalance();
+    }
+    if (_isLogin && widget.coinType != MSXKlineMarketType.rwaFutures) {
       _fetchUserBalance();
-      _fetchAllPositionList();
-      _fetchAllEntrustList();
-      refreshFuturesCopyTradeProvider();
+      _fetchAllPositionList(trigger: 'pull-to-refresh');
+      _fetchAllEntrustList(trigger: 'pull-to-refresh');
+      _refreshFuturesCopyTradeIfSupported();
     }
 
     /// 下拉刷新重新订阅
@@ -1259,6 +1666,8 @@ class MSX_JCHomeFuturesPageListState
 
   // 校验是否开通合约
   void _getOpenFutures() {
+    // RWA 由统一开户校验查询并发布状态，避免并发的第二次账户查询抢先放行私有请求。
+    if (widget.coinType == MSXKlineMarketType.rwaFutures) return;
     if (_isLogin) {
       _apiServer!.isOpenFutures().then((value) {
         if (value == true) {
@@ -1283,9 +1692,9 @@ class MSX_JCHomeFuturesPageListState
   }
 
   /// 校验开通合约的相关弹窗
-  Future _validOpenFutures() async {
-    if (_symbolM != null && widget.coinType.isRefuseOpenFuture == false) {
-      validIsOpenFutures(context, _symbolM!, coinType: widget.coinType);
+  Future<void> _validOpenFutures() async {
+    if (mounted && _hasUsableConfig && widget.coinType.isRefuseOpenFuture == false) {
+      await validIsOpenFutures(context, _symbolM, coinType: widget.coinType);
     }
   }
 
@@ -1319,6 +1728,7 @@ class MSX_JCHomeFuturesPageListState
 
   //
   void _fetchMarketTipsConfig() {
+    if (!mounted || !_hasUsableConfig) return;
     _apiServer?.marketTipsConfig(symbol: _symbol).then((value) {
       _stateNotifier.updateMarketTipsConfig(value);
     });
@@ -1335,15 +1745,20 @@ class MSX_JCHomeFuturesPageListState
 
   /// 用户阶梯费率
   void _fetchStepRate() {
-    if (_isLogin) {
+    if (_canLoadAccountData) {
+      final requestGeneration = _accountRequestGuard.generation;
+      final requestAccountIdentity = _currentAccountIdentity();
       _apiServer!.userStepRate().then((value) {
-        _stateNotifier.updateStepRateM(value);
+        if (_isCurrentAccountRequest(requestGeneration, requestAccountIdentity)) {
+          _stateNotifier.updateStepRateM(value);
+        }
       });
     }
   }
 
   /// 资金费率
   void _fetchFundRate() {
+    if (!mounted || !_hasUsableConfig) return;
     _apiServer!.symbolFundRate(symbol: _symbol).then((value) {
       _stateNotifier.updateFundRateM(value);
     });
@@ -1356,17 +1771,27 @@ class MSX_JCHomeFuturesPageListState
     if (isSimType &&
         MSXUserInfoManager().isLogin() &&
         ref.read(openFutureProvider).simIsOpen == true) {
+      final requestGeneration = _accountRequestGuard.generation;
+      final requestAccountIdentity = _currentAccountIdentity();
       // if (MSXUserInfoManager().isLogin() && widget.coinType.isOpenFuture == true) {
       _apiServer!.getMockBonusConfig().then((value) {
-        _stateNotifier.updateBonusConfigList(value);
+        if (_isCurrentAccountRequest(requestGeneration, requestAccountIdentity)) {
+          _stateNotifier.updateBonusConfigList(value);
+        }
       });
     }
   }
 
   /// 可用体验金券
   void _fetchUserValidCoupon() {
-    if (_isLogin) {
+    if (mounted && _hasUsableConfig && _canLoadAccountData) {
+      final requestGeneration = _accountRequestGuard.generation;
+      final requestAccountIdentity = _currentAccountIdentity();
       _apiServer!.validCoupons(symbol: _symbol).then((value) {
+        if (!mounted ||
+            !_isCurrentAccountRequest(requestGeneration, requestAccountIdentity)) {
+          return;
+        }
         _stateNotifier.updateValidCouponList(value);
         bool flag = value.isNotEmpty;
         setState(() {
@@ -1378,6 +1803,7 @@ class MSX_JCHomeFuturesPageListState
 
   /// 指数价格
   void _fetchIndexPrice() {
+    if (!mounted || !_hasUsableConfig) return;
     _apiServer!.oneIndexPrice(symbol: _symbol).then((value) {
       _stateNotifier.updateIndexPrice(value);
     });
@@ -1392,43 +1818,173 @@ class MSX_JCHomeFuturesPageListState
 
   /// 标记价格
   void _fetchMarkPrice() {
+    if (!mounted || !_hasUsableConfig) return;
     _apiServer!.oneMarkPrice(symbol: _symbol).then((value) {
       _stateNotifier.updateMarkPrice(value);
     });
   }
 
   /// 单个交易对的行情(最新价)
-  void _fetchTicker() {
-    _apiServer!.symbolTicker(symbol: _symbol).then((value) {
-      if (value == null) {
+  Future<void> _fetchTicker() {
+    if (!mounted || _symbol.isEmpty || _apiServer == null) return Future.value();
+    _fetchLatestTrades();
+    final symbol = _symbol;
+    final generation = _tickerFetchGeneration;
+    final key = '$generation:$symbol';
+    if (_tickerRequestKey == key && _tickerRequest != null) return _tickerRequest!;
+    _tickerRequestKey = key;
+    final request = _loadTickerSnapshot(symbol, generation);
+    _tickerRequest = request;
+    return request;
+  }
+
+  // 同一币对合并并发快照；切换币对后丢弃旧响应。单币和批量 HTTP 共用版本保护，
+  // 请求期间该币对有更新且无法比较时间时保留现值；日志仅记录公开行情。
+  Future<void> _loadTickerSnapshot(String symbol, int generation) async {
+    final snapshotRequest = _stateNotifier.beginTickerSnapshot();
+    try {
+      final value = await _apiServer!.symbolTicker(symbol: symbol)
+          .timeout(const Duration(seconds: 10));
+      if (!mounted || generation != _tickerFetchGeneration || symbol != _symbol) {
+        MSXFuturesRefreshDiagnostics.log('ticker.snapshot.ignored', {
+          'symbol': symbol, 'reason': 'page-disposed-or-symbol-changed',
+        });
         return;
       }
-      _stateNotifier.updateTicker(value);
-      final price = value.c.decimal
-          .formatString(digits: _symbolM?.pricePrecision ?? 1)
-          .removeGroupingSeparator()
-          .toString();
-      MSXFuturesState state =
-          ref.read(futuresStateProvider(type: widget.coinType));
-      if (state.priceInputFillValue.isNullOrEmpty) {
-        _stateNotifier.updatePriceInputFillValue(price, false);
+      if (value == null) return;
+      final accepted = _stateNotifier.updateTicker(value, snapshotRequest: snapshotRequest);
+      MSXFuturesRefreshDiagnostics.log('ticker.snapshot.result', {
+        'symbol': symbol, 'source': 'http', 'dataSymbol': value.s,
+        'time': value.t, 'accepted': accepted,
+      });
+      if (!accepted) return;
+      _fillLatestPriceIfEmpty();
+    } catch (error) {
+      MSXFuturesRefreshDiagnostics.log('ticker.snapshot.failed', {
+        'symbol': symbol, 'errorType': error.runtimeType.toString(),
+      });
+    } finally {
+      if (_tickerRequestKey == '$generation:$symbol') {
+        _tickerRequestKey = null;
+        _tickerRequest = null;
       }
+    }
+  }
+
+  // 首屏、币对切换和手动刷新与 ticker 并行加载成交快照；同代次请求去重。
+  // 代次隔离 A→B→A 的旧请求，超时或失败保留现有价格，不伪造空快照。
+  Future<void> _fetchLatestTrades() {
+    if (!mounted || _symbol.isEmpty || _apiServer == null) return Future.value();
+    final symbol = _symbol;
+    final generation = _tickerFetchGeneration;
+    final key = '$generation:$symbol';
+    if (_tradeRequestKey == key && _tradeRequest != null) return _tradeRequest!;
+    _tradeRequestKey = key;
+    final request = _loadTradeSnapshot(symbol, generation);
+    _tradeRequest = request;
+    return request;
+  }
+
+  Future<void> _loadTradeSnapshot(String symbol, int generation) async {
+    try {
+      final trades = await _apiServer!.deal(symbol: symbol, num: 30)
+          .timeout(const Duration(seconds: 10));
+      if (!mounted || generation != _tickerFetchGeneration || symbol != _symbol) return;
+      if (trades == null) return;
+      final accepted = _stateNotifier.updateLatestTrades(trades, snapshot: true);
+      MSXFuturesRefreshDiagnostics.log('trade.snapshot.result', {
+        'symbol': symbol, 'count': trades.length, 'accepted': accepted,
+      });
+      if (accepted) _fillLatestPriceIfEmpty();
+    } catch (error) {
+      MSXFuturesRefreshDiagnostics.log('trade.snapshot.failed', {
+        'symbol': symbol, 'errorType': error.runtimeType.toString(),
+      });
+    } finally {
+      if (_tradeRequestKey == '$generation:$symbol') {
+        _tradeRequestKey = null;
+        _tradeRequest = null;
+      }
+    }
+  }
+
+  // 仅提供初始填价值，不覆盖用户已经输入或点击选择的价格。
+  void _fillLatestPriceIfEmpty() {
+    final state = ref.read(futuresStateProvider(type: widget.coinType));
+    final price = Decimal.tryParse(state.latestTradeOrTickerPrice);
+    if (price == null || price <= Decimal.zero || state.priceInputFillValue.isNotEmpty ||
+        state.priceInputValue.isNotEmpty || state.isUserClick) {
+      return;
+    }
+    _stateNotifier.updatePriceInputFillValue(
+        price.formatString(digits: state.symbolM.pricePrecision)
+            .removeGroupingSeparator().toString(), false);
+  }
+
+  /// 合并 RWA 余额失效信号。
+  void _scheduleRwaBalanceRefresh() {
+    if (!mounted || !_isLogin || _rwaBalanceRefreshTimer != null) return;
+    // 固定窗口合并划转通知和共用 WS 失效信号，避免同一变化密集触发请求。
+    _rwaBalanceRefreshTimer = Timer(const Duration(milliseconds: 200), () {
+      _rwaBalanceRefreshTimer = null;
+      if (mounted && _isLogin) _fetchCoinBalance();
     });
   }
 
-  /// 单个币种余额
+  /// 当前结算币余额详情，作为 RWA 可用余额的权威来源。
   void _fetchCoinBalance() {
-    if (_isLogin) {
+    if (mounted && _canLoadAccountData && _hasUsableConfig) {
+      final isRwa = widget.coinType == MSXKlineMarketType.rwaFutures;
+      if (isRwa && _rwaBalanceRequesting) {
+        // 在途请求完成后最多补一次刷新，持续 WS 信号不能让余额响应一直被丢弃。
+        _rwaBalanceRefreshPending = true;
+        return;
+      }
+      if (isRwa) _rwaBalanceRequesting = true;
+      final balanceGeneration = ++_coinBalanceFetchGeneration;
+      final requestGeneration = _accountRequestGuard.generation;
+      final requestAccountIdentity = _currentAccountIdentity();
       final coin =
           widget.coinType.isUBased ? _symbolM!.quoteCoin : _symbolM!.baseCoin;
-      _apiServer!.coinBanlance(coin: coin).then((value) {
-        _stateNotifier.updateBalanceM(value);
+      // 用请求序号记录刷新链路，不记录用户身份或余额；可区分未请求与结果被丢弃。
+      MSXFuturesRefreshDiagnostics.log('balance.http.detail.start', {
+        'market': widget.coinType.name, 'request': balanceGeneration, 'coin': coin,
+      });
+      // 返回页面、切币和下拉可能并发，只有最新请求能提交余额，防止旧响应回写。
+      _apiServer!.coinBanlance(coin: coin)
+          .timeout(const Duration(seconds: 15)).then((value) {
+        if (mounted && balanceGeneration == _coinBalanceFetchGeneration &&
+            _isCurrentAccountRequest(requestGeneration, requestAccountIdentity)) {
+          _stateNotifier.updateBalanceM(value);
+          MSXFuturesRefreshDiagnostics.log('balance.http.detail.applied', {
+            'market': widget.coinType.name, 'request': balanceGeneration,
+          });
+        } else {
+          MSXFuturesRefreshDiagnostics.log('balance.http.detail.ignored', {
+            'market': widget.coinType.name, 'request': balanceGeneration,
+            'mounted': mounted,
+            'superseded': balanceGeneration != _coinBalanceFetchGeneration,
+          });
+        }
+      }).onError((error, stackTrace) {
+        MSXFuturesRefreshDiagnostics.log('balance.http.detail.error', {
+          'market': widget.coinType.name,
+          'errorType': error.runtimeType,
+        });
+      }).whenComplete(() {
+        if (!isRwa) return;
+        _rwaBalanceRequesting = false;
+        if (_rwaBalanceRefreshPending) {
+          _rwaBalanceRefreshPending = false;
+          _scheduleRwaBalanceRefresh();
+        }
       });
     }
   }
 
   /// 交易对的杠杆分层
   void _fetchSymbolLeverList() {
+    if (!mounted || !_hasUsableConfig) return;
     _apiServer!.symbolLeverBracket(symbol: _symbol).then((value) {
       _stateNotifier.updateSymbolLeverList(value.leverageBrackets);
     });
@@ -1442,110 +1998,406 @@ class MSX_JCHomeFuturesPageListState
   }
 
   /// 持仓列表
-  Future<void> _fetchAllPositionList() async {
-    if (!_isLogin) {
+  Future<void> _fetchAllPositionList({
+    String trigger = 'unspecified',
+    String? flowTraceId,
+  }) async {
+    if (!_canLoadAccountData) {
       _stateNotifier.updateAllPositionList([]);
       return;
     }
+    if (_positionRequesting) {
+      _positionRefreshPending = true;
+      if (flowTraceId != null) _positionPendingFlowTraceId = flowTraceId;
+      MSXFuturesRefreshDiagnostics.log('position.http.coalesced', {
+        'trigger': trigger,
+        'flowTrace': flowTraceId ?? 'none',
+        'symbol': _symbol,
+        'pending': true,
+      });
+      return;
+    }
+    final requestAccountIdentity = _currentAccountIdentity();
+    final traceId = MSXFuturesRefreshDiagnostics.nextTraceId('position-http');
+    final stopwatch = Stopwatch()..start();
+    final wsRevisionAtStart = _positionWsRevision;
+    final positionsAtStart = ref
+        .read(futuresStateProvider(type: widget.coinType))
+        .allPositionList
+        .where((item) => item.symbol == _symbol)
+        .toList();
+    final positionsAtStartDigest = _positionRefreshDigest(positionsAtStart);
+    _positionRequesting = true;
+    MSXFuturesRefreshDiagnostics.log('position.http.start', {
+      'trace': traceId,
+      'flowTrace': flowTraceId ?? 'none',
+      'trigger': trigger,
+      'symbol': _symbol,
+      'coinType': widget.coinType,
+      'wsRevision': wsRevisionAtStart,
+      'lastWsAtStart': _lastPositionWsAt?.toIso8601String() ?? 'none',
+      'positionsAtStart': positionsAtStartDigest,
+    });
     // final isHide = ref.read(hideOtherSymbolProvider);
     // final symbol = isHide ? _symbol : null;
-    _apiServer!.allPositionList().then((value) {
-      // List<MSXFuturesPositionModel> moreData = [];
-      // for(int index = 0; index < 10; index ++) {
-      //   moreData.addAll(value);
-      // }
-      final symbolList = value.map((e) => e.symbol).toList();
+    try {
+      await _positionSnapshotGuard.refresh(
+        fetch: () async {
+          try {
+            final value = await _apiServer!.allPositionList();
+            MSXFuturesRefreshDiagnostics.log('position.http.response', {
+              'trace': traceId,
+              'flowTrace': flowTraceId ?? 'none',
+              'elapsedMs': stopwatch.elapsedMilliseconds,
+              'wsRevisionAtStart': wsRevisionAtStart,
+              'wsRevisionAtResponse': _positionWsRevision,
+              'wsUpdatesDuringRequest': _positionWsRevision - wsRevisionAtStart,
+              'lastWsAt': _lastPositionWsAt?.toIso8601String() ?? 'none',
+              'count': value.length,
+              'positions': value.take(20).map((item) =>
+                  '${item.symbol}:${item.positionSide}:size=${item.positionSize}:close=${item.closeOrderSize}:available=${item.availableCloseSize}:openOrder=${item.openOrderSize}').join(','),
+              'omitted': value.length > 20 ? value.length - 20 : 0,
+            });
+            return value;
+          } catch (error) {
+            MSXFuturesRefreshDiagnostics.log('position.http.error', {
+              'trace': traceId,
+              'flowTrace': flowTraceId ?? 'none',
+              'elapsedMs': stopwatch.elapsedMilliseconds,
+              'errorType': error.runtimeType,
+            });
+            rethrow;
+          }
+        },
+        isActive: () => mounted &&
+            requestAccountIdentity == _currentAccountIdentity(),
+        apply: (value) {
+          // Guard 已将 WS 覆盖合入 HTTP；这里应用的是合并结果，并非原始 HTTP 快照。
+          final positionsBeforeApply = ref
+              .read(futuresStateProvider(type: widget.coinType))
+              .allPositionList
+              .where((item) => item.symbol == _symbol)
+              .toList();
+          final positionsBeforeApplyDigest =
+              _positionRefreshDigest(positionsBeforeApply);
+          final incomingDigest = _positionRefreshDigest(
+              value.where((item) => item.symbol == _symbol));
+          final symbolList = value.map((e) => e.symbol).toList();
+          _futuresHomeWs?.startAllPositionFollow(symbolList: symbolList);
+          _stateNotifier.updateAllPositionList(value);
+          MSXFuturesRefreshDiagnostics.log('position.http.applied', {
+            'trace': traceId,
+            'flowTrace': flowTraceId ?? 'none',
+            'elapsedMs': stopwatch.elapsedMilliseconds,
+            'count': value.length,
+            'wsRevisionAtStart': wsRevisionAtStart,
+            'wsRevisionAtApply': _positionWsRevision,
+            'wsUpdatesDuringRequest': _positionWsRevision - wsRevisionAtStart,
+            'positionsAtRequestStart': positionsAtStartDigest,
+            'positionsBeforeApply': positionsBeforeApplyDigest,
+            'mergedPositionsApplied': incomingDigest,
+            'changedFromCurrent': positionsBeforeApplyDigest != incomingDigest,
+          });
+        },
+      );
+      if (!mounted || requestAccountIdentity != _currentAccountIdentity()) {
+        MSXFuturesRefreshDiagnostics.log('position.http.discarded', {
+          'trace': traceId,
+          'flowTrace': flowTraceId ?? 'none',
+          'elapsedMs': stopwatch.elapsedMilliseconds,
+          'reason': 'page-or-account-changed',
+        });
+      }
+    } on FormatException catch (error) {
+      // 格式错误保留已有仓位与覆盖缓存，由下一次刷新重试；避免轮询抛出未处理异常。
+      debugPrint('Futures position snapshot rejected: ${error.runtimeType}');
+      MSXFuturesRefreshDiagnostics.log('position.http.rejected', {
+        'trace': traceId,
+        'trigger': trigger,
+        'reason': 'invalid-snapshot',
+        'errorType': error.runtimeType,
+      });
+    } finally {
+      _positionRequesting = false;
+      if (_positionRefreshPending && mounted) {
+        _positionRefreshPending = false;
+        final pendingFlowTraceId = _positionPendingFlowTraceId;
+        _positionPendingFlowTraceId = null;
+        _fetchAllPositionList(
+          trigger: 'coalesced-pending',
+          flowTraceId: pendingFlowTraceId,
+        );
+      }
+    }
+  }
 
-      /// 获取到所有持仓，订阅持仓ticker
-      _futuresHomeWs?.startAllPositionFollow(symbolList: symbolList);
-      _stateNotifier.updateAllPositionList(value);
+  /// 诊断全量 HTTP 快照是否覆盖了 WS 后的当前交易对仓位数量。
+  String _positionRefreshDigest(Iterable<MSXFuturesPositionModel> positions) {
+    final values = positions
+        .map((item) =>
+            '${item.positionSide}:size=${item.positionSize}:close=${item.closeOrderSize}:available=${item.availableCloseSize}:openOrder=${item.openOrderSize}')
+        .toList()
+      ..sort();
+    return values.join(',');
+  }
+
+  void _startPositionPolling() {
+    _positionPollTimer?.cancel();
+    _positionPollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted && _isLogin) {
+        MSXFuturesRefreshDiagnostics.log('position.refresh.poll', {
+          'intervalSeconds': 10,
+          'symbol': _symbol,
+        });
+        _fetchAllPositionList(trigger: 'poll-10s');
+      }
     });
   }
 
   /// 处理持仓列表优化
-  Future<void> _dealPositionList() async {
+  Future<void> _dealPositionList({String? flowTraceId}) async {
     final allPositionList = kGlobalRef
         .read(futuresStateProvider(type: widget.coinType))
         .allPositionList;
     final symbolList = allPositionList.map((e) => e.symbol).toList();
+    final traceId = MSXFuturesRefreshDiagnostics.nextTraceId('position-refresh');
+    MSXFuturesRefreshDiagnostics.log('position.refresh.websocket-follow', {
+      'trace': traceId,
+      'flowTrace': flowTraceId ?? 'none',
+      'symbolCount': symbolList.length,
+      'symbols': symbolList.take(20).join(','),
+      'positionCount': allPositionList.length,
+    });
     _startAllFollow(symbolList: symbolList);
-    print("重新处理持仓列表  WS");
-    // 延迟300毫秒请求持仓接口
+    // 下单后等待短暂时间再请求全量持仓，日志记录实际延迟以对比 WS 到达顺序。
+    final delayWatch = Stopwatch()..start();
     await Future.delayed(const Duration(milliseconds: 600));
-    print("重新处理持仓列表  接口请求");
-    _fetchAllPositionList();
+    MSXFuturesRefreshDiagnostics.log('position.refresh.http-kickoff', {
+      'trace': traceId,
+      'flowTrace': flowTraceId ?? 'none',
+      'delayMs': delayWatch.elapsedMilliseconds,
+    });
+    _fetchAllPositionList(
+      trigger: 'post-order-delay',
+      flowTraceId: flowTraceId,
+    );
   }
 
   /// 当前委托列表数据
-  Future<void> _fetchAllEntrustList() async {
-    if (!_isLogin) {
+  void _startEntrustPolling() {
+    _entrustPollTimer?.cancel();
+    _entrustPollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted && _isLogin) {
+        MSXFuturesRefreshDiagnostics.log('entrust.refresh.poll', {
+          'intervalSeconds': 5,
+          'symbol': _symbol,
+        });
+        _fetchAllEntrustList(trigger: 'poll-5s');
+      }
+    });
+  }
+
+  Future<void> _fetchAllEntrustList({
+    String trigger = 'unspecified',
+    String? flowTraceId,
+  }) async {
+    if (_entrustRequesting) {
+      _entrustRefreshPending = true;
+      if (flowTraceId != null) _entrustPendingFlowTraceId = flowTraceId;
+      MSXFuturesRefreshDiagnostics.log('entrust.http.coalesced', {
+        'trigger': trigger,
+        'flowTrace': flowTraceId ?? 'none',
+        'symbol': _symbol,
+        'pending': true,
+      });
+      return;
+    }
+    final requestGeneration = ++_entrustFetchGeneration;
+    if (!_canLoadAccountData) {
       _stateNotifier.updateAllLimitMarketEntrustList([]);
       _stateNotifier.updateAllStopPLEntrustList([]);
       _stateNotifier.updateAllPlanEntrustList([]);
       _stateNotifier.updateAllTrackOrdersList([]);
       return;
     }
-    _fetchAllLimitMarketEntrustList();
-    _fetchAllStopPLEntrustList();
-    _fetchAllPlanEntrustList();
-    _fetchAllTrackOrdersList();
+    _entrustRequesting = true;
+    final traceId = MSXFuturesRefreshDiagnostics.nextTraceId('entrust-http');
+    final stopwatch = Stopwatch()..start();
+    MSXFuturesRefreshDiagnostics.log('entrust.http.start', {
+      'trace': traceId,
+      'flowTrace': flowTraceId ?? 'none',
+      'trigger': trigger,
+      'symbol': _symbol,
+      'generation': requestGeneration,
+      'sources': 'order,stopPL,plan,track',
+    });
+    try {
+      await Future.wait<void>([
+        _fetchAllLimitMarketEntrustList(requestGeneration, flowTraceId),
+        _fetchAllStopPLEntrustList(requestGeneration, flowTraceId),
+        _fetchAllPlanEntrustList(requestGeneration, flowTraceId),
+        _fetchAllTrackOrdersList(requestGeneration, flowTraceId),
+      ]);
+      MSXFuturesRefreshDiagnostics.log('entrust.http.complete', {
+        'trace': traceId,
+        'flowTrace': flowTraceId ?? 'none',
+        'elapsedMs': stopwatch.elapsedMilliseconds,
+        'generation': requestGeneration,
+      });
+    } catch (error) {
+      MSXFuturesRefreshDiagnostics.log('entrust.http.failed', {
+        'trace': traceId,
+        'flowTrace': flowTraceId ?? 'none',
+        'elapsedMs': stopwatch.elapsedMilliseconds,
+        'errorType': error.runtimeType,
+      });
+      rethrow;
+    } finally {
+      _entrustRequesting = false;
+      if (_entrustRefreshPending && mounted) {
+        _entrustRefreshPending = false;
+        final pendingFlowTraceId = _entrustPendingFlowTraceId;
+        _entrustPendingFlowTraceId = null;
+        _fetchAllEntrustList(
+          trigger: 'coalesced-pending',
+          flowTraceId: pendingFlowTraceId,
+        );
+      }
+    }
   }
 
   /// 限价|市价列表
-  void _fetchAllLimitMarketEntrustList() {
-    _apiServer!.entrustList(state: "UNFINISHED", type: "ORDER").then((value) {
-      _stateNotifier.updateAllLimitMarketEntrustList(value);
+  Future<void> _fetchAllLimitMarketEntrustList(
+      int requestGeneration, String? flowTraceId) {
+    final trace = MSXFuturesRefreshDiagnostics.nextTraceId('order-list');
+    final watch = Stopwatch()..start();
+    return _apiServer!.entrustList(state: "UNFINISHED", type: "ORDER").then((value) {
+      if (requestGeneration == _entrustFetchGeneration) {
+        _stateNotifier.updateAllLimitMarketEntrustList(value);
+      }
+      MSXFuturesRefreshDiagnostics.log('entrust.http.order.response', {
+        'trace': trace,
+        'flowTrace': flowTraceId ?? 'none',
+        'elapsedMs': watch.elapsedMilliseconds,
+        'generation': requestGeneration, 'current': requestGeneration == _entrustFetchGeneration,
+        'count': value.length,
+        'orders': value.take(20).map((item) => '${item.symbol}:${item.positionSide}:${item.orderSide}:qty=${item.origQty}:filled=${item.executedQty}:state=${item.state}').join(','),
+      });
+    }).catchError((Object error) {
+      MSXFuturesRefreshDiagnostics.log('entrust.http.order.error', {
+        'trace': trace,
+        'flowTrace': flowTraceId ?? 'none',
+        'elapsedMs': watch.elapsedMilliseconds,
+        'errorType': error.runtimeType,
+      });
+      throw error;
     });
   }
 
   /// 止盈止损列表
-  void _fetchAllStopPLEntrustList() {
-    _apiServer!.stopProfitLossList(state: "UNFINISHED").then((value) {
-      _stateNotifier.updateAllStopPLEntrustList(value);
+  Future<void> _fetchAllStopPLEntrustList(
+      int requestGeneration, String? flowTraceId) {
+    final trace = MSXFuturesRefreshDiagnostics.nextTraceId('stoppl-list');
+    final watch = Stopwatch()..start();
+    return _apiServer!.stopProfitLossList(state: "UNFINISHED").then((value) {
+      if (requestGeneration == _entrustFetchGeneration) {
+        _stateNotifier.updateAllStopPLEntrustList(value);
+      }
+      MSXFuturesRefreshDiagnostics.log('entrust.http.stopPL.response', {
+        'trace': trace,
+        'flowTrace': flowTraceId ?? 'none',
+        'elapsedMs': watch.elapsedMilliseconds,
+        'generation': requestGeneration,
+        'current': requestGeneration == _entrustFetchGeneration,
+        'count': value.length,
+        'orders': value.take(20).map((item) => '${item.symbol}:${item.positionSide}:qty=${item.origQty}:filled=${item.executedQty}:state=${item.state}').join(','),
+      });
+    }).catchError((Object error) {
+      MSXFuturesRefreshDiagnostics.log('entrust.http.stopPL.error', {
+        'trace': trace,
+        'flowTrace': flowTraceId ?? 'none',
+        'elapsedMs': watch.elapsedMilliseconds,
+        'errorType': error.runtimeType,
+      });
+      throw error;
     });
   }
 
   /// 计划委托列表
-  void _fetchAllPlanEntrustList() {
-    _apiServer!.entrustList(state: "UNFINISHED", type: "ENTRUST").then((value) {
-      _stateNotifier.updateAllPlanEntrustList(value);
-    }).onError((error, stackTrace) {});
+  Future<void> _fetchAllPlanEntrustList(
+      int requestGeneration, String? flowTraceId) {
+    final trace = MSXFuturesRefreshDiagnostics.nextTraceId('plan-list');
+    final watch = Stopwatch()..start();
+    return _apiServer!.entrustList(state: "UNFINISHED", type: "ENTRUST").then((value) {
+      if (requestGeneration == _entrustFetchGeneration) {
+        _stateNotifier.updateAllPlanEntrustList(value);
+      }
+      MSXFuturesRefreshDiagnostics.log('entrust.http.plan.response', {
+        'trace': trace,
+        'flowTrace': flowTraceId ?? 'none',
+        'elapsedMs': watch.elapsedMilliseconds,
+        'generation': requestGeneration,
+        'current': requestGeneration == _entrustFetchGeneration,
+        'count': value.length,
+        'orders': value.take(20).map((item) => '${item.symbol}:${item.positionSide}:qty=${item.origQty}:filled=${item.executedQty}:state=${item.state}').join(','),
+      });
+    }).onError((error, stackTrace) {
+      MSXFuturesRefreshDiagnostics.log('entrust.http.plan.error', {
+        'trace': trace,
+        'flowTrace': flowTraceId ?? 'none',
+        'elapsedMs': watch.elapsedMilliseconds,
+        'errorType': error.runtimeType,
+      });
+    });
   }
 
   /// 踪委托列列表
-  void _fetchAllTrackOrdersList() {
-    _apiServer!.trackList(state: "UNFINISHED").then((value) {
-      _stateNotifier.updateAllTrackOrdersList(value);
-    }).onError((error, stackTrace) {});
+  Future<void> _fetchAllTrackOrdersList(
+      int requestGeneration, String? flowTraceId) {
+    final trace = MSXFuturesRefreshDiagnostics.nextTraceId('track-list');
+    final watch = Stopwatch()..start();
+    return _apiServer!.trackList(state: "UNFINISHED").then((value) {
+      if (requestGeneration == _entrustFetchGeneration) {
+        _stateNotifier.updateAllTrackOrdersList(value);
+      }
+      MSXFuturesRefreshDiagnostics.log('entrust.http.track.response', {
+        'trace': trace,
+        'flowTrace': flowTraceId ?? 'none',
+        'elapsedMs': watch.elapsedMilliseconds,
+        'generation': requestGeneration,
+        'current': requestGeneration == _entrustFetchGeneration,
+        'count': value.length,
+        'orders': value.take(20).map((item) => '${item.symbol}:${item.positionSide}:qty=${item.origQty}:filled=${item.executedQty}:state=${item.state}').join(','),
+      });
+    }).onError((error, stackTrace) {
+      MSXFuturesRefreshDiagnostics.log('entrust.http.track.error', {
+        'trace': trace,
+        'flowTrace': flowTraceId ?? 'none',
+        'elapsedMs': watch.elapsedMilliseconds,
+        'errorType': error.runtimeType,
+      });
+    });
   }
 
-  /// 跟单员申请状态
-  void _fetchLeaderApplyState() {
-    if (!_isLogin) {
-      var pageValues = MSXJCFuturesPageType.none.defaultSort;
-      _stateNotifier.updateFuturesPageTypes(pageValues);
-      _ensureTabControllerForPages(pageValues);
-      return;
-    }
-    MSXCopyFuturesRepository.getLeaderApplyStatus().then((value) {
-      final isLeader = value?.isLeader ?? false;
-      ref.read(leaderApplyStateProvider.notifier).state = value?.value;
-      var pageValues = MSXJCFuturesPageType.none.defaultSort;
-      if (isLeader) {
-        pageValues.add(MSXJCFuturesPageType.leader);
-      }
-      _stateNotifier.updateFuturesPageTypes(pageValues);
-      _ensureTabControllerForPages(pageValues);
-    });
+  /// 当前未启用跟单/带单业务：不查询申请状态，清理旧身份并恢复默认交易标签。
+  void _resetLeaderApplyState() {
+    ref.read(leaderApplyStateProvider.notifier).state = null;
+    final pageValues = MSXJCFuturesPageType.none.defaultSort;
+    _stateNotifier.updateFuturesPageTypes(pageValues);
+    _ensureTabControllerForPages(pageValues);
   }
 
   /// 获取ADL信息（自动减仓）
   void _fetchPositionAdlList() {
-    if (_isLogin) {
+    if (_canLoadAccountData) {
+      final requestGeneration = _accountRequestGuard.generation;
+      final requestAccountIdentity = _currentAccountIdentity();
       _apiServer!
           .getPositionAdl(symbol: _symbol, welfareAccountVersion: true)
           .then((value) {
-        _stateNotifier.updatePositionAdlList(value);
+        if (_isCurrentAccountRequest(requestGeneration, requestAccountIdentity)) {
+          _stateNotifier.updatePositionAdlList(value);
+        }
       });
     }
   }
@@ -1553,26 +2405,113 @@ class MSX_JCHomeFuturesPageListState
   /// 接口获取当前用户返佣信息
   void _getProfileInfo() {
     if (_isLogin && _isMasterAccount) {
+      final requestGeneration = _accountRequestGuard.generation;
+      final requestAccountIdentity = _currentAccountIdentity();
       _invitationRepository!.getProfileInfo().then((value) {
-        _stateNotifier.updateProfileInfo(value!);
+        if (_isCurrentAccountRequest(requestGeneration, requestAccountIdentity)) {
+          _stateNotifier.updateProfileInfo(value!);
+        }
       }).onError((error, stackTrace) {});
     }
   }
 
   /// 请求所有余额
   void _fetchUserBalance() {
+    // RWA 划转返回和手动刷新共用详情链路，避免列表响应覆盖刚刷新的结算币余额。
+    if (widget.coinType == MSXKlineMarketType.rwaFutures) {
+      _fetchCoinBalance();
+      return;
+    }
     if (_isLogin) {
+      final requestGeneration = _accountRequestGuard.generation;
+      final requestAccountIdentity = _currentAccountIdentity();
       _apiServer!.allBanlanceList().then((value) {
-        _stateNotifier.updateBalanceModelList(value);
+        if (!mounted || !_accountRequestGuard.accepts(
+            generation: requestGeneration, identity: requestAccountIdentity)) {
+          return;
+        }
+        // 空列表不覆盖同账号已由余额详情填充的数据；切换账号前已清空旧余额。
+        if (value.isNotEmpty) {
+          _stateNotifier.updateBalanceModelList(value);
+        }
       }).onError((error, stackTrace) {});
     }
   }
 
   /// 请求行情列表-用来获取最新价的
   void _fetchAllCoinTicker() {
+    final snapshotRequest = _stateNotifier.beginTickerSnapshot();
     _apiServer!.allCoinTicker().then((value) {
-      _stateNotifier.updateAllCoinTickerList(value);
+      if (!mounted) return;
+      _stateNotifier.updateAllCoinTickerList(value, snapshotRequest: snapshotRequest);
+      _refreshMissingPositionPrices();
+    }).onError((error, stackTrace) {
+      MSXFuturesRefreshDiagnostics.log('position.tickers.snapshot.error', {
+        'market': widget.coinType.name, 'errorType': error.runtimeType,
+      });
+      _refreshMissingPositionPrices();
     });
+  }
+
+  // 全量 ticker 未必包含休市或低频成交币对。持仓首次就绪、刷新及重连时，
+  // 只补缺价币对：单币 ticker 优先，最近成交兜底，同账号同币对合并在途请求。
+  // 不注册额外定时器；页面销毁、账号变化或持仓移除后丢弃响应。
+  void _refreshMissingPositionPrices() {
+    if (!mounted || !_isLogin || _apiServer == null) return;
+    final state = ref.read(futuresStateProvider(type: widget.coinType));
+    final generation = _accountRequestGuard.generation;
+    final symbols = state.allPositionList
+        .where((p) => p.positionSize.decimal > Decimal.zero)
+        .map((p) => p.symbol.trim().toLowerCase()).toSet();
+    for (final symbol in symbols) {
+      if (symbol.isEmpty ||
+          state.latestTradeOrTickerPriceFor(symbol).isNotEmpty) {
+        continue;
+      }
+      final key = '$generation:$symbol';
+      if (_positionTickerRequests.add(key)) {
+        unawaited(_loadMissingPositionPrice(symbol, key, generation));
+      }
+    }
+  }
+
+  Future<void> _loadMissingPositionPrice(String symbol, String key, int generation) async {
+    bool isActive() => mounted && _isLogin &&
+        generation == _accountRequestGuard.generation &&
+        ref.read(futuresStateProvider(type: widget.coinType)).allPositionList.any(
+            (p) => p.symbol.trim().toLowerCase() == symbol && p.positionSize.decimal > Decimal.zero);
+    try {
+      try {
+        final snapshotRequest = _stateNotifier.beginTickerSnapshot();
+        final ticker = await _apiServer!.symbolTicker(symbol: symbol)
+            .timeout(const Duration(seconds: 10));
+        if (!isActive()) return;
+        if (ticker != null && ticker.s.trim().toLowerCase() == symbol) {
+          _stateNotifier.updateAllCoinTickerList([ticker], snapshotRequest: snapshotRequest);
+        }
+      } catch (error) {
+        MSXFuturesRefreshDiagnostics.log('position.ticker.snapshot.error', {
+          'symbol': symbol, 'errorType': error.runtimeType,
+        });
+      }
+      if (!isActive() ||
+          ref
+              .read(futuresStateProvider(type: widget.coinType))
+              .latestTradeOrTickerPriceFor(symbol)
+              .isNotEmpty) {
+        return;
+      }
+      final trades = await _apiServer!.deal(symbol: symbol, num: 30)
+          .timeout(const Duration(seconds: 10));
+      if (!isActive() || trades == null) return;
+      _stateNotifier.updateLatestTrades(trades, snapshot: true, positionSymbol: symbol);
+    } catch (error) {
+      MSXFuturesRefreshDiagnostics.log('position.trade.snapshot.error', {
+        'symbol': symbol, 'errorType': error.runtimeType,
+      });
+    } finally {
+      _positionTickerRequests.remove(key);
+    }
   }
 
   /// 获取所有的指数价格
@@ -1584,12 +2523,19 @@ class MSX_JCHomeFuturesPageListState
 
   /// 获取收藏列表
   void _getOptionalList() {
+    final requestGeneration = _accountRequestGuard.generation;
+    final requestAccountIdentity = _currentAccountIdentity();
     if (widget.coinType.isDemoFutures()) {
       _apiServer!.collectionList().then((value) {
-        _stateNotifier.updateOptionalList(value ?? []);
+        if (_isCurrentAccountRequest(requestGeneration, requestAccountIdentity)) {
+          _stateNotifier.updateOptionalList(value ?? []);
+        }
       });
     } else {
-      _quotaServer!.getOptionalList().then((value) {
+      _quotaServer!.getOptionalList(marketType: widget.coinType).then((value) {
+        if (!_isCurrentAccountRequest(requestGeneration, requestAccountIdentity)) {
+          return;
+        }
         final optionalSymbols =
             value?.map((e) => e.symbol ?? '').toList() ?? [];
         _stateNotifier.updateOptionalList(optionalSymbols);
@@ -1682,7 +2628,7 @@ class MSX_JCHomeFuturesPageListState
     if (state.isPriceValid(context, isBuy: isBuy) == false) {
       return;
     }
-    if (state.isCountValid(context) == false) {
+    if (state.isCountValid(context, isBuy: isBuy) == false) {
       return;
     }
     if (state.isCostMarginsValid(context,
@@ -1739,6 +2685,8 @@ class MSX_JCHomeFuturesPageListState
       context,
       coinType: widget.coinType,
       isBuy: isBuy,
+      feeDiscountPercent:
+          ref.read(msxFeeDiscountPercentProvider(widget.coinType)),
       confirmTap: () {
         Navigator.of(context).pop();
         _fetchAddOrder(isBuy);
@@ -1746,15 +2694,60 @@ class MSX_JCHomeFuturesPageListState
     );
   }
 
-  /// 请求下单接口
-  void _fetchAddOrder(bool isBuy) {
+  bool _isCheckingMarketOrderSession = false;
+
+  /// 所有确认/免确认入口汇入此处，市价单在实际请求前读取最新合约 session。
+  void _fetchAddOrder(bool isBuy) async {
+    if (!mounted || _isCheckingMarketOrderSession) return;
+    final state = ref.read(futuresStateProvider(type: widget.coinType));
+    if (!needsRwaMarketOrderSessionCheck(widget.coinType, state.orderType)) {
+      _submitAddOrder(isBuy);
+      return;
+    }
+    if (!_isLogin) {
+      pushToLogin();
+      return;
+    }
+    // 查询期间禁止重复提交；切币对、退出登录或修改订单输入后，旧检查不能继续下单。
+    final market = widget.coinType;
+    final symbol = state.symbolM;
+    final symbolId = symbol.id;
+    final side = state.orderSide;
+    final count = state.countInputValue;
+    final slider = state.sliderValue;
+    _isCheckingMarketOrderSession = true;
+    try {
+      final allowed = await canSubmitFuturesMarketOrder(
+        market: market,
+        orderType: state.orderType,
+        loadLimitOnly: () => loadRwaFuturesLimitOnly(context,
+            market: market, symbols: [symbol]),
+        isCurrent: () {
+          if (!mounted || !_isLogin || widget.coinType != market) return false;
+          final current = ref.read(futuresStateProvider(type: widget.coinType));
+          return current.symbolM.id == symbolId &&
+              current.orderType == MSXFuturesOrderType.MARKET &&
+              current.orderSide == side &&
+              current.countInputValue == count &&
+              current.sliderValue == slider;
+        },
+        onClosed: () => showRwaFuturesMarketClosedTip(context),
+      );
+      if (allowed && mounted && _isLogin) _submitAddOrder(isBuy);
+    } finally {
+      _isCheckingMarketOrderSession = false;
+    }
+  }
+
+  /// 时段检查通过后执行原有参数校验与下单请求。
+  void _submitAddOrder(bool isBuy) {
     MSXAdjustManager().setAdjustEvent(MSXAdjustCode().trade, MSXAdEventType.Other);
     MSXFuturesState state =
         ref.read(futuresStateProvider(type: widget.coinType));
     final sideType = state.orderSide;
     final orderType = state.orderType;
     final strategyType = state.strategyType;
-    final newestPrice = state.tickerM.c;
+    final newestPrice = state.latestTradeOrTickerPrice;
     final price = state.priceInputValue.decimal.toString();
 
     if (!_isLogin) {
@@ -1797,6 +2790,15 @@ class MSX_JCHomeFuturesPageListState
     final zhang = ref
         .read(futuresStateProvider(type: widget.coinType))
         .getZhang(longShortType);
+    // 确认弹窗期间状态可能改变，提交前再次校验，不能在这里改变数量。
+    if (!state.isCountValid(context, isBuy: isBuy) ||
+        !state.isPriceValid(context, isBuy: isBuy) ||
+        !state.isCostMarginsValid(context, isBuy: isBuy, coinType: widget.coinType) ||
+        !state.isNominalValid(context, isBuy: isBuy)) {
+      return;
+    }
+    final orderQuantity = formatFuturesOrderQuantity(zhang);
+    final submitTrace = MSXFuturesRefreshDiagnostics.nextTraceId('submit');
     // 止盈止损数据
     final isEnabledStopPL = _isSelectedTpSl;
     final stopState = ref.read(stopPLProvider(
@@ -1810,7 +2812,7 @@ class MSX_JCHomeFuturesPageListState
       'position_type': leverType.positionEventType,
       'trade_rate': state.sliderValue,
       'price': price,
-      'quantity': zhang.toInt(),
+      'quantity': zhang.toDouble(),
       'is_profit_loss': isEnabledStopPL,
       'loss_trigger_price':
           isEnabledStopPL ? stopState.orderTabParams['triggerStopPrice'] : null,
@@ -1828,7 +2830,7 @@ class MSX_JCHomeFuturesPageListState
           'position_type': leverType.positionEventType,
           'trade_rate': state.sliderValue,
           'commission_price': price,
-          'commission_number': zhang.toInt(),
+          'commission_number': zhang.toDouble(),
           'is_profit_loss': isEnabledStopPL,
           'loss_trigger_price': isEnabledStopPL
               ? stopState.orderTabParams['triggerStopPrice']
@@ -1840,6 +2842,20 @@ class MSX_JCHomeFuturesPageListState
               ? null
               : state.activationPrice,
         });
+    MSXFuturesRefreshDiagnostics.log('order.submit.start', {
+      'trace': submitTrace,
+      'symbol': _symbol,
+      'coinType': widget.coinType,
+      'orderType': orderType,
+      'side': orderSide,
+      'positionSide': positionSide,
+      'positionAction': sideType,
+      'quantity': orderQuantity,
+      'quantityZhang': zhang,
+      'price': orderType == MSXFuturesOrderType.MARKET ? 'market' : price,
+      'timeInForce': timeInForce,
+      'stopPL': isEnabledStopPL,
+    });
     // 下单接口
     if (orderType == MSXFuturesOrderType.TRIGGER) {
       // 计划委托
@@ -1870,32 +2886,61 @@ class MSX_JCHomeFuturesPageListState
         stopPLParams.remove("triggerPriceType");
         stopPLParams["delegateTriggerPriceType"] = stopPLTriggerPriceType ?? "";
       }
-      MSXLoading.show();
-      _apiServer!
-          .createPlanOrder(
-        symbol: _symbol,
-        entrustType: entrustType,
-        orderSide: orderSide,
-        origQty: "$zhang",
-        positionSide: positionSide,
-        timeInForce: state.isPlanMarketPrice ? "IOC" : "GTC",
-        stopPrice: state.triggerPriceInputValue,
-        triggerPriceType: triggerPriceType,
-        price: state.isPlanMarketPrice ? null : price,
-        stopPLParams: (isEnabledStopPL && sideType == MSXPositionDirection.OPEN)
-            ? stopPLParams
-            : null,
-      )
-          .then((value) {
-        MSXLoading.dismiss();
+      // 参数求值也可能同步抛错；统一纳入请求流程并在 finally 中关闭 loading。
+      runFuturesOrderRequest(
+        showLoading: () => MSXLoading.show(),
+        dismissLoading: () => MSXLoading.dismiss(),
+        request: () {
+          MSXFuturesRefreshDiagnostics.log('order.submit.invoke', {
+            'trace': submitTrace,
+            'kind': 'plan',
+          });
+          return _apiServer!.createPlanOrder(
+            diagnosticTraceId: submitTrace,
+            symbol: _symbol,
+            entrustType: entrustType,
+            orderSide: orderSide,
+            origQty: orderQuantity,
+            positionSide: positionSide,
+            timeInForce: state.isPlanMarketPrice ? "IOC" : "GTC",
+            stopPrice: state.triggerPriceInputValue,
+            triggerPriceType: triggerPriceType,
+            price: state.isPlanMarketPrice ? null : price,
+            useMsxFee: _useMsxFee,
+            stopPLParams: (isEnabledStopPL && sideType == MSXPositionDirection.OPEN)
+                ? stopPLParams
+                : null,
+          );
+        },
+      ).then((_) {
+        if (!mounted) return;
+        MSXFuturesRefreshDiagnostics.log('order.submit.success', {
+          'trace': submitTrace,
+          'kind': 'plan',
+          'symbol': _symbol,
+          'quantity': orderQuantity,
+        });
         XCMToast.success(context.l10n().delegated_successfully);
-        _dealPositionList();
+        _dealPositionList(flowTraceId: submitTrace);
+        _fetchAllEntrustList(
+          trigger: 'post-order-success',
+          flowTraceId: submitTrace,
+        );
         // _loadPositionAreaData(delayMS: 1000); //不调http，处理ws逻辑
         /// 下单成功
-        eventBus.fire(const MSXJCFuturesOrderNotification(isSuccess: true));
+        _clearOrderStopPLDraft();
+        eventBus.fire(const MSXJCFuturesOrderNotification(
+          isSuccess: true,
+          clearOrderStopPL: true,
+        ));
       }).onError((error, stackTrace) {
-        _dealPositionList();
-        MSXLoading.dismiss();
+        MSXFuturesRefreshDiagnostics.log('order.submit.error', {
+          'trace': submitTrace,
+          'kind': 'plan',
+          'errorType': error.runtimeType,
+          'stack': stackTrace,
+        });
+        if (mounted) _dealPositionList();
       });
     } else if (orderType == MSXFuturesOrderType.TRACKING) {
       // 触发价类型
@@ -1903,65 +2948,143 @@ class MSX_JCHomeFuturesPageListState
 
       Decimal callbackVal = state.callbackVal.decimal;
       Decimal activationPrice = state.activationPrice.decimal;
-      MSXLoading.show();
-      _apiServer!
-          .createTrackOrder(
-        symbol: _symbol,
-        callback: state.trackType.callbackType,
-        orderSide: orderSide,
-        origQty: "$zhang",
-        positionSide: positionSide,
-        positionType: leverType.positionType,
-        triggerPriceType: triggerPriceType,
-        callbackVal: "$callbackVal",
-        activationPrice:
-            activationPrice == 0.decimal ? null : "$activationPrice",
-      )
-          .then((value) {
-        MSXLoading.dismiss();
+      // 参数求值也可能同步抛错；统一纳入请求流程并在 finally 中关闭 loading。
+      runFuturesOrderRequest(
+        showLoading: () => MSXLoading.show(),
+        dismissLoading: () => MSXLoading.dismiss(),
+        request: () {
+          MSXFuturesRefreshDiagnostics.log('order.submit.invoke', {
+            'trace': submitTrace,
+            'kind': 'track',
+          });
+          return _apiServer!.createTrackOrder(
+            diagnosticTraceId: submitTrace,
+            symbol: _symbol,
+            callback: state.trackType.callbackType,
+            orderSide: orderSide,
+            origQty: orderQuantity,
+            positionSide: positionSide,
+            positionType: leverType.positionType,
+            triggerPriceType: triggerPriceType,
+            callbackVal: "$callbackVal",
+            activationPrice:
+                activationPrice == 0.decimal ? null : "$activationPrice",
+            useMsxFee: _useMsxFee,
+          );
+        },
+      ).then((_) {
+        if (!mounted) return;
+        MSXFuturesRefreshDiagnostics.log('order.submit.success', {
+          'trace': submitTrace,
+          'kind': 'track',
+          'symbol': _symbol,
+          'quantity': orderQuantity,
+        });
         XCMToast.success(context.l10n().delegated_successfully);
-        _dealPositionList();
+        _dealPositionList(flowTraceId: submitTrace);
+        _fetchAllEntrustList(
+          trigger: 'post-order-success',
+          flowTraceId: submitTrace,
+        );
 
         /// 下单成功
-        eventBus.fire(const MSXJCFuturesOrderNotification(isSuccess: true));
+        _clearOrderStopPLDraft();
+        eventBus.fire(const MSXJCFuturesOrderNotification(
+          isSuccess: true,
+          clearOrderStopPL: true,
+        ));
       }).onError((error, stackTrace) {
-        _dealPositionList();
-        MSXLoading.dismiss();
+        MSXFuturesRefreshDiagnostics.log('order.submit.error', {
+          'trace': submitTrace,
+          'kind': 'track',
+          'errorType': error.runtimeType,
+          'stack': stackTrace,
+        });
+        if (mounted) _dealPositionList();
       });
     } else {
       // 接口: 限价单/市价单/maker
-      MSXLoading.show();
-      print("平仓 position_page_list");
-      _apiServer!
-          .createOrder(
-        symbol: _symbol,
-        orderSide: orderSide,
-        orderType: orderType == MSXFuturesOrderType.MARKET ? "MARKET" : "LIMIT",
-        price: price,
-        origQty: "$zhang",
-        positionSide: positionSide,
-        timeInForce: timeInForce,
-        stopPLParams: (isEnabledStopPL && sideType == MSXPositionDirection.OPEN)
-            ? stopState.orderTabParams
-            : null,
-      )
-          .then((value) {
-        MSXLoading.dismiss();
+      final requestWatch = Stopwatch()..start();
+      // 参数求值也可能同步抛错；统一纳入请求流程并在 finally 中关闭 loading。
+      runFuturesOrderRequest(
+        showLoading: () => MSXLoading.show(),
+        dismissLoading: () => MSXLoading.dismiss(),
+        request: () {
+          MSXFuturesRefreshDiagnostics.log('order.submit.invoke', {
+            'trace': submitTrace,
+            'kind': 'order',
+          });
+          final useMsxFee = _useMsxFee;
+          final stopPLParams =
+              (isEnabledStopPL && sideType == MSXPositionDirection.OPEN)
+                  ? stopState.orderTabParams
+                  : null;
+          MSXFuturesRefreshDiagnostics.log('order.submit.arguments-ready', {
+            'trace': submitTrace,
+            'repositoryAvailable': _apiServer != null,
+          });
+          return _apiServer!.createOrder(
+            diagnosticTraceId: submitTrace,
+            symbol: _symbol,
+            orderSide: orderSide,
+            orderType: orderType == MSXFuturesOrderType.MARKET ? "MARKET" : "LIMIT",
+            price: price,
+            origQty: orderQuantity,
+            positionSide: positionSide,
+            timeInForce: timeInForce,
+            useMsxFee: useMsxFee,
+            stopPLParams: stopPLParams,
+          );
+        },
+      ).then((_) {
+        if (!mounted) return;
+        MSXFuturesRefreshDiagnostics.log('order.submit.success', {
+          'trace': submitTrace,
+          'kind': 'order',
+          'elapsedMs': requestWatch.elapsedMilliseconds,
+          'symbol': _symbol,
+          'side': orderSide,
+          'positionSide': positionSide,
+          'quantity': orderQuantity,
+        });
         XCMToast.success(context.l10n().delegated_successfully);
-        _dealPositionList();
+        _dealPositionList(flowTraceId: submitTrace);
+        _fetchAllEntrustList(
+          trigger: 'post-order-success',
+          flowTraceId: submitTrace,
+        );
 
         /// 下单成功
-        eventBus.fire(const MSXJCFuturesOrderNotification(isSuccess: true));
+        _clearOrderStopPLDraft();
+        eventBus.fire(const MSXJCFuturesOrderNotification(
+          isSuccess: true,
+          clearOrderStopPL: true,
+        ));
       }).onError((error, stackTrace) {
-        _dealPositionList();
-        MSXLoading.dismiss();
+        MSXFuturesRefreshDiagnostics.log('order.submit.error', {
+          'trace': submitTrace,
+          'kind': 'order',
+          'elapsedMs': requestWatch.elapsedMilliseconds,
+          'errorType': error.runtimeType,
+          'stack': stackTrace,
+        });
+        if (mounted) _dealPositionList();
       });
     }
   }
 
+  /// 下单成功后清空本次订单的止盈止损草稿，失败时保留输入便于修改重试。
+  void _clearOrderStopPLDraft() {
+    final provider = stopPLProvider(
+      coinType: widget.coinType,
+      stopPLType: MSXFuturesStopPLSettingsTabType.order,
+    );
+    ref.read(provider.notifier).state =
+        ref.read(provider).resetOrderDraft();
+  }
+
   /// 直接用这个方法引入现货交易的页面组件
   Widget _getBody() {
-    final safeAreaPadding = MediaQuery.of(context).padding;
     return Container(
       height: double.infinity,
       decoration: BoxDecoration(
@@ -1997,13 +3120,20 @@ class MSX_JCHomeFuturesPageListState
               openFuturesDrawer: (coinType) async {
                 /// 显示侧边栏
                 widget.openFuturesDrawer(coinType);
-                MSXFuturesSymbolModel? result =
+                final result =
                     await MSXMarketFuture.openSpotDrawer(
                   context: context,
+                  initialMarketType: widget.coinType,
                 );
                 if (result != null) {
-                  _symbolChangeController.changeFuturesSymbol(result);
+                  _symbolChangeController.changeFuturesSymbol(
+                    result.symbolModel,
+                    marketType: result.marketType,
+                  );
                 }
+              },
+              onSettingsChanged: () {
+                if (mounted) _localAllDataStore();
               },
               jcMiniKlinePosition: _jcMiniKlinePosition,
               miniKlineExpand: miniKlineExpand,
@@ -2014,6 +3144,12 @@ class MSX_JCHomeFuturesPageListState
                   miniKlineExpand = expand;
                 });
               }),
+          // 加载失败横条暂时隐藏，保留实现便于后续恢复。
+          // if (!_hasUsableConfig)
+          //   MSXTradeConnectionBanner(
+          //     isLoading: _isConfigLoading,
+          //     onRetry: _initPageData,
+          //   ),
           Expanded(
             child: Stack(
               alignment: Alignment.center,
@@ -2031,9 +3167,9 @@ class MSX_JCHomeFuturesPageListState
                             onRefresh: () async {
                               //重置暂未开通合约状态
                               widget.coinType.setIsRefuseOpenFuture(false);
-                              _refreshData();
+                              await _refreshData();
                               await Future.delayed(const Duration(seconds: 2));
-                              _refreshController!.refreshCompleted();
+                              if (mounted) _refreshController!.refreshCompleted();
                             },
                             child: CustomScrollView(
                               controller: _scrollController,
@@ -2042,15 +3178,16 @@ class MSX_JCHomeFuturesPageListState
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.start,
                                     children: [
-                                      Visibility(
-                                        visible: _jcMiniKlinePosition ==
-                                                MSXJCMiniKlinePosition.top &&
-                                            miniKlineExpand,
-                                        child: MSXMiniKlineWidget(
+                                      // 配置有效后再创建图表，避免布局重建时用空币对加载 K 线。
+                                      if (_hasUsableConfig) MSXTradeKlineSlot(
+                                        position: _jcMiniKlinePosition,
+                                        slot: MSXJCMiniKlinePosition.top,
+                                        expanded: miniKlineExpand,
+                                        builder: (initiallyOpen) => MSXMiniKlineWidget(
                                           controller: _miniKlineController!,
                                           marketType: widget.coinType.value,
                                           symbol: _symbol,
-                                          isOpen: true,
+                                          isOpen: initiallyOpen,
                                           isTop: true,
                                           onCrossLinePriceChange: (value) {
                                             if (_canClickInputPrice &&
@@ -2104,63 +3241,88 @@ class MSX_JCHomeFuturesPageListState
                                           setState(() {});
                                         },
                                       ),
-                                      // TabBar头部
-                                      MSXJCFuturesTradeTabWidget(
-                                        tabController: _tabController,
-                                      ),
                                     ],
                                   ),
                                 ),
-                                _getTabBarView(),
+                                // 列表横栏：进入列表区域后吸顶，便于在持仓卡片间切换页面。
+                                // 上方保留 8.5px 间距，避免横栏与交易区内容紧贴。
+                                const SliverToBoxAdapter(
+                                  child: SizedBox(height: 8.5),
+                                ),
+                                SliverPersistentHeader(
+                                  pinned: true,
+                                  delegate: _MSXFuturesTradeTabHeaderDelegate(
+                                    tabController: _tabController,
+                                    coinType: widget.coinType,
+                                    backgroundColor:
+                                        context.cvColors().bgFirst,
+                                  ),
+                                ),
+                                // 列表区同样区分加载失败与真实空数据，保持 Sliver 布局协议。
+                                if (!_hasUsableConfig)
+                                  MSXSpotUnavailableOrders(
+                                    isLoading: _isConfigLoading,
+                                    onRetry: _initPageData,
+                                  )
+                                else
+                                  _getTabBarView(),
                                 // 底部让出80导航栏高度，避免滑到底部展示不全
-                                SliverToBoxAdapter(child: SizedBox(height: 80)),
+                                const SliverToBoxAdapter(child: SizedBox(height: 80)),
                               ],
                             ),
                           ),
                         ],
                       ),
                     ),
+                    // 底部布局固定在可滚动内容下方，不随持仓/委托列表滚动。
+                    _buildBottomMiniKline(),
                   ],
                 ),
               ],
             ),
           ),
-          // 底部K线浮窗
-          _jcMiniKlinePosition == MSXJCMiniKlinePosition.bottom
-              ? Padding(
-                  padding: EdgeInsets.only(
-                      bottom: widget.coinType.isDemoFutures()
-                          ? safeAreaPadding.bottom
-                          : 80),
-                  child: MSXMiniKlineWidget(
-                    controller: _miniKlineController!,
-                    marketType: widget.coinType.value,
-                    symbol: _symbol,
-                    onCrossLinePriceChange: (value) {
-                      if (_canClickInputPrice && value != null) {
-                        Future.delayed(const Duration(milliseconds: 100))
-                            .then((_) {
-                          String price = value.decimal
-                              .formatString(
-                                  digits: _symbolM?.pricePrecision ?? 1)
-                              .removeGroupingSeparator()
-                              .toString();
-                          _stateNotifier.updatePriceInputFillValue(price, true);
-                        });
-                      }
-                    },
-                  ),
-                )
-              : const SizedBox(),
+
         ],
       ),
     );
   }
 
   /// 获取合约下面的列表
+  /// 底部布局收起时保留 K 线标题栏，展开时展示图表内容。
+  Widget _buildBottomMiniKline() {
+    if (!_hasUsableConfig) return const SizedBox.shrink();
+    return MSXTradeKlineSlot(
+      position: _jcMiniKlinePosition,
+      slot: MSXJCMiniKlinePosition.bottom,
+      expanded: miniKlineExpand,
+      builder: (initiallyOpen) => MSXMiniKlineWidget(
+        isOpen: initiallyOpen,
+        onMiniKlineClose: () => setState(() => miniKlineExpand = false),
+        controller: _miniKlineController!,
+        marketType: widget.coinType.value,
+        symbol: _symbol,
+        onCrossLinePriceChange: (value) {
+          if (_canClickInputPrice && value != null) {
+            Future.delayed(const Duration(milliseconds: 100)).then((_) {
+              if (!mounted) return;
+              final price = value.decimal
+                  .formatString(digits: _symbolM?.pricePrecision ?? 1)
+                  .removeGroupingSeparator()
+                  .toString();
+              _stateNotifier.updatePriceInputFillValue(price, true);
+            });
+          }
+        },
+      ),
+    );
+  }
+
+  /// 获取合约下面的列表
   Widget _getTabBarView() {
-    final futuresPageTypes = List<MSXJCFuturesPageType>.from(
-      ref.read(futuresStateProvider(type: widget.coinType)).futuresPageTypes,
+    final futuresPageTypes = visibleFuturesPages(
+      market: widget.coinType,
+      pageTypes: ref.read(futuresStateProvider(type: widget.coinType))
+          .futuresPageTypes,
     );
     // 币本位只有持仓和委托
     if (widget.coinType.isCBased || widget.coinType.isDemoFutures()) {
@@ -2177,15 +3339,13 @@ class MSX_JCHomeFuturesPageListState
     if (_tabIndex >= _tabController.length) {
       _tabIndex = 0;
     }
-    _ensureTabControllerLength(futuresPageTypes.length);
+    // TabController 长度只在 build 之外由 _ensureTabControllerForPages 同步，
+    // 在这里 dispose/重建会在 build 期触发 setState 并让上方 TabBar 拿到已释放的 controller
     if (futuresPageTypes.isEmpty) {
       return const SizedBox();
     }
     if (_tabIndex >= futuresPageTypes.length || _tabIndex < 0) {
       _tabIndex = 0;
-      if (mounted && _tabController.index != _tabIndex) {
-        _tabController.index = _tabIndex;
-      }
     }
     final MSXJCFuturesPageType pageType = futuresPageTypes[_tabIndex];
 
@@ -2197,43 +3357,9 @@ class MSX_JCHomeFuturesPageListState
           _changeSymbolData(symbol: symbol);
           _scrollController?.jumpTo(0);
         },
-        closePositionCallback: (symbol, side) {
-          /// 平仓按钮
-          if (symbol == null) {
-            // 全部平仓
-            closeList.clear();
-            closeList.addAll(ref
-                .read(futuresStateProvider(type: widget.coinType))
-                .allPositionList
-                .filter((item) => item.positionSize.decimal > Decimal.zero));
-          } else {
-            // 单个平仓
-            closeList.clear();
-            var position = ref
-                .read(futuresStateProvider(type: widget.coinType))
-                .allPositionList
-                .firstWhereOrNull((item) =>
-                    item.symbol == symbol && // 交易对匹配
-                    item.positionSide == side && // 多空匹配
-                    item.positionSize.decimal > 0.decimal); // 仓位>0
-            if (position != null) {
-              closeList.add(position);
-            }
-          }
-          closeNum = 0;
-          _dealPositionList();
-        },
+        closePositionCallback: (_, __) => _dealPositionList(),
         dealPosition: () async {
-          final allPositionList = kGlobalRef
-              .read(futuresStateProvider(type: widget.coinType))
-              .allPositionList;
-          final symbolList = allPositionList.map((e) => e.symbol).toList();
-          _startAllFollow(symbolList: symbolList);
-          print("重新处理持仓列表  WS");
-          // 延迟300毫秒请求持仓接口
-          await Future.delayed(const Duration(milliseconds: 600));
-          print("重新处理持仓列表  接口请求");
-          _fetchAllPositionList();
+          await _dealPositionList();
         },
       );
     } else if (pageType == MSXJCFuturesPageType.orders) {
@@ -2353,37 +3479,16 @@ class MSX_JCHomeFuturesPageListState
 
   // 下单区和盘口区
   Widget _getOrderFormAndBookStackView() {
-    const double spaceSize = 16;
-    final screenWidth = MediaQuery.of(context).size.width;
-    // double tradeFormStackWidth = (screenWidth * 198) / 375;
-    // double tradeFormBookWidth =
-    //     screenWidth - spaceSize * 3 - tradeFormStackWidth;
-    double tradeFormStackWidth = (screenWidth * 198) / 375;
-    double tradeFormBookWidth =
-        screenWidth - spaceSize * 3 - tradeFormStackWidth;
-    return Container(
-      margin: const EdgeInsets.only(top: 10),
-      child: Row(
-        textDirection: _orderLayoutType == MSXJCOrderLayoutType.left
-            ? ui.TextDirection.ltr
-            : ui.TextDirection.rtl,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(
-            width: spaceSize,
-          ),
-          Expanded(
-              flex: 99,
-              child:
-                  _orderLeftWidget(tradeFormStackWidth: tradeFormStackWidth)),
-          const SizedBox(width: 16),
-          Expanded(
-              flex: 73,
-              child: _orderRightWidget(tradeFormBookWidth: tradeFormBookWidth)),
-          const SizedBox(
-            width: spaceSize,
-          ),
-        ],
+    // 两个保活的合约 Tab 直接监听同一偏好，避免各自缓存旧布局。
+    return MSXFuturesOrderLayout(
+      preference: MSXFuturesOrderLayoutPreference.instance,
+      formBuilder: (width, layout) => _orderLeftWidget(
+        tradeFormStackWidth: width,
+        orderLayoutType: layout,
+      ),
+      bookBuilder: (width, layout) => _orderRightWidget(
+        tradeFormBookWidth: width,
+        orderLayoutType: layout,
       ),
     );
   }
@@ -2394,12 +3499,30 @@ class MSX_JCHomeFuturesPageListState
   /// 左边下单的区域
   Widget _orderLeftWidget({
     required double tradeFormStackWidth,
+    required MSXJCOrderLayoutType orderLayoutType,
   }) {
+    if (!_hasUsableConfig) {
+      if (widget.coinType == MSXKlineMarketType.rwaFutures) {
+        return MSXFuturesUnavailableForm(
+          height: 480,
+          isRwa: true,
+          feeDeductionDiscountPercent:
+              ref.watch(msxFeeDiscountPercentProvider(widget.coinType)),
+          isFeeDeductionEnabled:
+              ref.watch(msxFeeDeductionProvider(widget.coinType)),
+        );
+      }
+      return const MSXSpotUnavailablePanel(
+        height: 480,
+      );
+    }
     return SizedBox(
       width: tradeFormStackWidth,
       child: PreferredSize(
         preferredSize: Size.fromHeight(_panelHeight),
         child: MSXJCFuturesTradeFormStackWidget(
+          futuresFeeDiscountPercent:
+              ref.watch(msxFeeDiscountPercentProvider(widget.coinType)),
           onRealHeightChange: (height) {
             setState(() {
               _panelHeight = height;
@@ -2408,8 +3531,13 @@ class MSX_JCHomeFuturesPageListState
           width: tradeFormStackWidth,
           coinType: widget.coinType,
           isShowForbid: _isShowForbid,
-          isShowValidCoupons: _isShowValidCoupons,
-          orderLayoutType: _orderLayoutType,
+          isShowValidCoupons: _isShowValidCoupons &&
+              widget.coinType != MSXKlineMarketType.rwaFutures,
+          feeDeductionChanged: (enabled) {
+            ref.read(msxFeeDeductionProvider(widget.coinType).notifier).state =
+                enabled;
+          },
+          orderLayoutType: orderLayoutType,
           tpSlCallBack: (isSelected) {
             setState(() {
               // 关闭止盈止损时清空数据
@@ -2493,7 +3621,14 @@ class MSX_JCHomeFuturesPageListState
   /// 右边的盘口数据、开盘倒计时、暂停交易逻辑
   Widget _orderRightWidget({
     required double tradeFormBookWidth,
+    required MSXJCOrderLayoutType orderLayoutType,
   }) {
+    if (!_hasUsableConfig) {
+      if (widget.coinType == MSXKlineMarketType.rwaFutures) {
+        return const MSXFuturesUnavailableBook(height: 480);
+      }
+      return const MSXSpotUnavailablePanel(height: 480, isOrderBook: true);
+    }
     if (!_isOpenSoon) {
       // 是否显示开盘倒计时
       return SizedBox(
@@ -2527,8 +3662,9 @@ class MSX_JCHomeFuturesPageListState
             tradeFormHeight: _panelHeight,
             coinType: widget.coinType,
             isShowForbid: _isShowForbid,
-            isShowValidCoupons: _isShowValidCoupons,
-            orderLayoutType: _orderLayoutType,
+            isShowValidCoupons: _isShowValidCoupons &&
+                widget.coinType != MSXKlineMarketType.rwaFutures,
+            orderLayoutType: orderLayoutType,
             fetchSettleTimeCallBack: () {
               Future.delayed(const Duration(seconds: 2))
                   .then((value) => _fetchFundRate());
@@ -2570,6 +3706,9 @@ class MSX_JCHomeFuturesPageListState
   /// 用户余额
   @override
   void didReceiveFuturesUserBalanceData(MSXFuturesBalance data) {
+    if (!mounted || !_isLogin) return;
+    // RWA 消息已由独立 listenKey 连接隔离；较新的 WS 余额使在途 HTTP 结果失效。
+    if (widget.coinType == MSXKlineMarketType.rwaFutures) _coinBalanceFetchGeneration++;
     final m = MSXFuturesBalanceModel.fromBalance(data);
     _stateNotifier.updateBalanceM(m);
   }
@@ -2577,24 +3716,47 @@ class MSX_JCHomeFuturesPageListState
   /// 用户仓位
   @override
   void didReceiveFuturesUserPositionData(MSXFuturesPosition data) {
+    if (!mounted || !_isLogin) return;
+    MSXFuturesRefreshDiagnostics.log('position.websocket.received', {
+      'symbol': data.symbol,
+      'side': data.positionSide,
+      'underlyingType': data.underlyingType,
+      'coinType': widget.coinType,
+      'welfareAccount': data.welfareAccount,
+      'size': data.positionSize,
+      'closeOrderSize': data.closeOrderSize,
+      'availableCloseSize': data.availableCloseSize,
+      'openOrderSize': data.openOrderSize,
+      'entryPrice': data.entryPrice,
+    });
     // 全部平仓时，U本位页面会收到币本位的数据，需要拦截
     if (data.underlyingType != _symbolM?.underlyingType) {
+      MSXFuturesRefreshDiagnostics.log('position.websocket.ignored', {
+        'symbol': data.symbol,
+        'reason': 'underlying-type-mismatch',
+      });
       return;
     }
+    _positionWsRevision++;
+    _lastPositionWsAt = DateTime.now();
 
     final oldList =
         ref.read(futuresStateProvider(type: widget.coinType)).allPositionList;
     final m = MSXFuturesPositionModel.fromPosition(data);
+    _positionSnapshotGuard.updateFromWebsocket(m);
+    // WS 到达时直接更新对应仓位；较新的 WS 状态会覆盖滞后的 HTTP 快照。
     // 更改引用创建纯新列表
     var newList =
         oldList.map((e) => MSXFuturesPositionModel.fromMap(e.toMap())).toList();
     bool found = false;
+    String? previousSize;
     for (var i = 0; i < newList.length; i++) {
       final old = newList[i];
       if (old.symbol == m.symbol &&
           old.positionSide == m.positionSide &&
           old.welfareAccount == m.welfareAccount) {
         found = true;
+        previousSize = old.positionSize;
         newList[i] = m; // 覆盖已有对象
         break;
       }
@@ -2614,53 +3776,19 @@ class MSX_JCHomeFuturesPageListState
       newList = [];
     }
     _stateNotifier.updateAllPositionList(newList);
-    // 平仓盈利计算
-    if (closeList.isNotEmpty) {
-      // 用户触发平仓
-      var closeItem = closeList.firstWhereOrNull((item) {
-        return item.symbol == m.symbol && // 交易对匹配
-            item.positionSide == m.positionSide && // 多空匹配
-            m.closeOrderSize.decimal == Decimal.zero; // 仓位变为0
-      });
-      if (closeItem != null) {
-        closeNum++;
-      }
-      // 触发的平仓的仓位已全部平仓完毕
-      if (closeNum == closeList.length) {
-        final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
-        MSXJCFuturesShareModel shareBean;
-        if (closeNum > 1) {
-          // 多仓
-          shareBean = shareModelList(ref, context,
-              coinType: widget.coinType,
-              priceType: MSXJCCoinSelectedPrice.fromInt(value) ??
-                  MSXJCCoinSelectedPrice.NEW,
-              modelList: closeList);
-        } else {
-          // 单仓
-          shareBean = showShareDialogDelData(
-              ref,
-              context,
-              widget.coinType,
-              MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW,
-              closeList.first);
-        }
-        // 收益率大于0才显示提示
-        if (shareBean.rawRoi > 0) {
-          final isShow = MSXMMKVUtil.getBool(profitAlertsIsOn);
-          if (isShow ?? true) {
-            showPreShareDialog(
-              context: context,
-              bean: shareBean,
-              type: closeNum > 1
-                  ? MSXFuturesShareType.multiple
-                  : MSXFuturesShareType.position,
-            );
-          }
-        }
-        closeList.clear();
-      }
-    }
+    MSXFuturesRefreshDiagnostics.log('position.websocket.applied', {
+      'symbol': m.symbol,
+      'side': m.positionSide,
+      'foundExisting': found,
+      'previousSize': previousSize ?? 'absent',
+      'welfareAccount': m.welfareAccount,
+      'coinType': widget.coinType,
+      'size': m.positionSize,
+      'closeOrderSize': m.closeOrderSize,
+      'availableCloseSize': m.availableCloseSize,
+      'openOrderSize': m.openOrderSize,
+      'listCount': newList.length,
+    });
   }
 
   /// 用户止盈止损
@@ -2670,6 +3798,15 @@ class MSX_JCHomeFuturesPageListState
         .read(futuresStateProvider(type: widget.coinType))
         .allStopPLEntrustList;
     final m = MSXFuturesOrderModel.fromProfitOrder(data);
+    MSXFuturesRefreshDiagnostics.log('entrust.websocket.stopPL.received', {
+      'symbol': m.symbol,
+      'side': m.positionSide,
+      'orderSide': m.orderSide,
+      'quantity': m.origQty,
+      'executedQty': m.executedQty,
+      'state': m.state,
+      'remove': m.needRemove,
+    });
     var newList =
         oldList.map((e) => MSXFuturesOrderModel.fromMap(e.toMap())).toList();
     bool found = false;
@@ -2693,6 +3830,11 @@ class MSX_JCHomeFuturesPageListState
       newList = [];
     }
     _stateNotifier.updateAllStopPLEntrustList(newList);
+    MSXFuturesRefreshDiagnostics.log('entrust.websocket.stopPL.applied', {
+      'symbol': m.symbol,
+      'listCount': newList.length,
+      'foundExisting': found,
+    });
   }
 
   /// 用户订单
@@ -2702,6 +3844,15 @@ class MSX_JCHomeFuturesPageListState
         .read(futuresStateProvider(type: widget.coinType))
         .allLimitMarketEntrustList;
     final m = MSXFuturesOrderModel.fromOrder(data);
+    MSXFuturesRefreshDiagnostics.log('entrust.websocket.order.received', {
+      'symbol': m.symbol,
+      'side': m.positionSide,
+      'orderSide': m.orderSide,
+      'quantity': m.origQty,
+      'executedQty': m.executedQty,
+      'state': m.state,
+      'remove': m.needRemove,
+    });
     m.type = "ORDER";
     var newList =
         oldList.map((e) => MSXFuturesOrderModel.fromMap(e.toMap())).toList();
@@ -2731,6 +3882,14 @@ class MSX_JCHomeFuturesPageListState
     //   _fetchAllLimitMarketEntrustList();
     // });
     _stateNotifier.updateAllLimitMarketEntrustList(newList);
+    MSXFuturesRefreshDiagnostics.log('entrust.websocket.order.applied', {
+      'symbol': m.symbol,
+      'listCount': newList.length,
+      'foundExisting': found,
+      'quantity': m.origQty,
+      'executedQty': m.executedQty,
+      'state': m.state,
+    });
   }
 
   // 用户当前带单
@@ -2776,6 +3935,15 @@ class MSX_JCHomeFuturesPageListState
         .read(futuresStateProvider(type: widget.coinType))
         .allPlanEntrustList;
     final m = MSXFuturesOrderModel.fromOrder(data);
+    MSXFuturesRefreshDiagnostics.log('entrust.websocket.plan.received', {
+      'symbol': m.symbol,
+      'side': m.positionSide,
+      'orderSide': m.orderSide,
+      'quantity': m.origQty,
+      'executedQty': m.executedQty,
+      'state': m.state,
+      'remove': m.needRemove,
+    });
     m.id = int.tryParse(m.entrustId) ?? 0;
     m.type = "ENTRUST";
     var newList =
@@ -2808,6 +3976,11 @@ class MSX_JCHomeFuturesPageListState
     //   _fetchAllPlanEntrustList();
     // });
     _stateNotifier.updateAllPlanEntrustList(newList);
+    MSXFuturesRefreshDiagnostics.log('entrust.websocket.plan.applied', {
+      'symbol': m.symbol,
+      'listCount': newList.length,
+      'foundExisting': found,
+    });
   }
 
   /// 跟踪委托
@@ -2818,6 +3991,14 @@ class MSX_JCHomeFuturesPageListState
         .read(futuresStateProvider(type: widget.coinType))
         .allTrackOrdersList;
     final m = data;
+    MSXFuturesRefreshDiagnostics.log('entrust.websocket.track.received', {
+      'symbol': m.symbol,
+      'side': m.positionSide,
+      'quantity': m.origQty,
+      'executedQty': m.executedQty,
+      'state': m.state,
+      'remove': m.needRemove,
+    });
     var newList =
         oldList.map((e) => MSXFuturesOrderModel.fromMap(e.toMap())).toList();
     bool found = false;
@@ -2846,6 +4027,11 @@ class MSX_JCHomeFuturesPageListState
     //   _fetchAllTrackOrdersList();
     // });
     _stateNotifier.updateAllTrackOrdersList(newList);
+    MSXFuturesRefreshDiagnostics.log('entrust.websocket.track.applied', {
+      'symbol': m.symbol,
+      'listCount': newList.length,
+      'foundExisting': found,
+    });
   }
 
   // MARK: - MSXFuturesHomeListener
@@ -2884,18 +4070,107 @@ class MSX_JCHomeFuturesPageListState
   /// ticker
   @override
   void didReceiveFuturesTickerData(MSXFuturesTickertModel data, String symbol) {
-    if (symbol == _symbol) {
-      _stateNotifier.updateTicker(data);
+    if (!mounted || data.s.trim().toLowerCase() != symbol.trim().toLowerCase()) return;
+    // 单币 ticker 也包含其他持仓的行情，必须写入市场缓存供全仓盈亏使用。
+    // 当前币对仍走原来的实时更新校验，其他币对不能覆盖当前盘口。
+    if (symbol.trim().toLowerCase() != _symbol.trim().toLowerCase()) {
+      _stateNotifier.updateAllCoinTickerList([data], snapshot: false);
+      return;
     }
+    if (mounted && symbol.trim().toLowerCase() == _symbol.trim().toLowerCase()) {
+      final accepted = _stateNotifier.updateTicker(data);
+      if (!accepted) {
+        MSXFuturesRefreshDiagnostics.log('ticker.websocket.ignored', {
+          'symbol': symbol, 'dataSymbol': data.s, 'time': data.t,
+          'reason': 'invalid-price-symbol-or-older-time',
+        });
+      }
+    }
+  }
+
+  void _restoreFuturesUserSnapshot() {
+    if (!mounted || !_isLogin) return;
+    // 建立新 key 或断线恢复后补全私有快照，WS 持仓覆盖继续由快照 Guard 保留。
+    _fetchUserBalance();
+    _fetchAllPositionList(trigger: 'private-stream-restored');
+    _fetchAllEntrustList(trigger: 'private-stream-restored');
+  }
+
+  @override
+  void didReceiveRwaMarketState(Map<String, dynamic> data, String? symbol) {
+    if (!mounted || widget.coinType != MSXKlineMarketType.rwaFutures) return;
+    final dataSymbol = symbol ?? data['symbol']?.toString() ?? data['s']?.toString();
+    final symbolId = int.tryParse('${data['symbolId']}');
+    if (dataSymbol != null && dataSymbol.toLowerCase() != _symbol.toLowerCase()) return;
+    if (symbolId != null && symbolId != _symbolM?.id) return;
+    ref.read(rwaMarketStateRefreshProvider.notifier).state++;
+  }
+
+  @override
+  void didRestoreFuturesConnection() {
+    if (mounted) _fetchLatestTrades();
+    if (mounted && widget.coinType == MSXKlineMarketType.rwaFutures) {
+      // 重连重放持仓订阅后补齐全市场快照，不能只恢复当前 AAPL 的价格。
+      _fetchTicker();
+      _fetchAllCoinTicker();
+      _fetchAllMarkPrice();
+    }
+    _refreshMissingPositionPrices();
   }
 
   /// 所有 ticker
   @override
   void didReceiveFuturesTickersData(List<MSXFuturesTickertModel> list) {
-    _stateNotifier.updateAllCoinTickerList(list);
+    if (!mounted) return;
+    _stateNotifier.updateAllCoinTickerList(list, snapshot: false);
   }
 
   /// 成交记录
   @override
-  void didReceiveFuturesTradeData(MSXFuturesTrade data, String symbol) {}
+  void didReceiveFuturesTradeData(MSXFuturesTrade data, String symbol) {
+    if (!mounted || symbol.trim().toLowerCase() != _symbol.trim().toLowerCase()) return;
+    if (_stateNotifier.updateLatestTrades([data])) _fillLatestPriceIfEmpty();
+  }
+}
+
+/// 合约列表横栏的吸顶代理：保持原有 TabBar 状态和点击记录按钮，同时为
+/// SliverPersistentHeader 提供固定高度，确保横栏滚动到顶部后继续可见。
+class _MSXFuturesTradeTabHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _MSXFuturesTradeTabHeaderDelegate({
+    required this.tabController,
+    required this.coinType,
+    required this.backgroundColor,
+  });
+
+  final TabController tabController;
+  final MSXKlineMarketType coinType;
+  final Color backgroundColor;
+
+  @override
+  double get minExtent => 40;
+
+  @override
+  double get maxExtent => 40;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Material(
+      color: backgroundColor,
+      child: MSXJCFuturesTradeTabWidget(
+        coinType: coinType,
+        tabController: tabController,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _MSXFuturesTradeTabHeaderDelegate oldDelegate) {
+    return oldDelegate.tabController != tabController ||
+        oldDelegate.coinType != coinType ||
+        oldDelegate.backgroundColor != backgroundColor;
+  }
 }

@@ -1,6 +1,5 @@
 import 'dart:core';
 
-import 'package:dartx/dartx.dart';
 import 'package:decimal/decimal.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_quota_model.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
@@ -26,6 +25,9 @@ class MSXSpotBalance {
   /// 业务类型 SPOT：现货 LEVER：杠杆
   MSXBizType? bizType;
 
+  /// 私有 WS 原始业务分栏；RWA_SPOT 与 SPOT 使用相同的页面业务类型。
+  String? balanceCategory;
+
   /// 市场（杠杆市场专用）
   String? symbol;
 
@@ -38,6 +40,7 @@ class MSXSpotBalance {
     this.accountId,
     this.frozen,
     this.bizType,
+    this.balanceCategory,
     this.symbol,
     this.available});
 
@@ -47,7 +50,10 @@ class MSXSpotBalance {
     balance = json['b'];
     accountId = json['a'];
     frozen = json['f'];
-    bizType = MSXBizType.fromString(json['z']);
+    balanceCategory = json['z'] as String?;
+    bizType = balanceCategory == 'RWA_SPOT'
+        ? MSXBizType.spot
+        : MSXBizType.fromString(balanceCategory);
     symbol = json['s'];
     Decimal b = Decimal.tryParse(balance ?? '0') ?? Decimal.zero;
     Decimal f = Decimal.tryParse(frozen ?? '0') ?? Decimal.zero;
@@ -267,6 +273,28 @@ class MSXSpotTicker24h {
   /// 成交额
   String? volume;
 
+  /// ticker 原始开盘价。时区开盘价未缓存时，RWA 详情的今开仍用这个值。
+  String? rawOpen;
+
+  /// 涨跌额，RWA ticker 的 cv。
+  String? changeValue;
+
+  /// 交易时段，RWA ticker 的 ss。
+  String? marketSession;
+
+  /// 供应商事件时间，毫秒。
+  int? eventTime;
+
+  /// RWA ticker 的附加字段。币币行情里这些字段为空。
+  MSXRwaTickerExtra? rwaExtra;
+
+  /// 从不同行情来源提取涨跌幅：REST 使用 cr，WebSocket 使用 r。
+  static String? changeRateFromJson(Map<String, dynamic> json) {
+    //20260914 历史代码读取cr，断点调试看实际ws返回数据r字段
+    final rawChangeRate = json['cr'] ?? json['r'];
+    return rawChangeRate?.toString();
+  }
+
   MSXSpotTicker24h({this.symbol,
     this.changeRate,
     this.open,
@@ -281,17 +309,112 @@ class MSXSpotTicker24h {
   }
 
   MSXSpotTicker24h.fromJson(Map<String, dynamic> json) {
+    // 现货 ticker 同时来自 REST 和 WebSocket：WebSocket 使用 r，REST 使用 cr。
+    // 统一转换为 changeRate，保证顶部行情涨跌幅在两种数据源下都能显示。
     symbol = json['s'];
     low = json['l'];
     high = json['h'];
     close = json['c'];
     quantity = json['q'];
     volume = json['v'];
+    final extra = MSXRwaTickerExtra.fromJson(json);
+    rwaExtra = extra;
+    rawOpen = extra.rawOpen;
+    changeValue = extra.changeValue;
+    marketSession = extra.marketSession;
+    eventTime = extra.eventTime;
 
-    /// 开盘价和涨跌幅需要根据时区改变
-    open = MSXOpenPriceManager().getSpotOpenPrice(symbol ?? '', json['o']);
-    changeRate = MSXOpenPriceManager().getSpotPriceChangeOrigin(symbol ?? '', close, json['cr']);
+    // RWA 现货只查自己的今开表；币币继续查币币表。没有今开时保留 24 小时涨跌幅。
+    final manager = MSXOpenPriceManager();
+    final rate24h = changeRateFromJson(json);
+    if (msxTickerUsesRwaOpenPrice(extra)) {
+      open = manager.getRwaSpotOpenPrice(symbol ?? '', json['o']);
+      changeRate =
+          manager.getRwaSpotPriceChangeOrigin(symbol ?? '', close, rate24h);
+    } else {
+      open = manager.getSpotOpenPrice(symbol ?? '', json['o']);
+      changeRate =
+          manager.getSpotPriceChangeOrigin(symbol ?? '', close, rate24h);
+    }
   }
+}
+
+/// RWA ticker 才带产品或时段字段。用这些字段选择今开表，避免币币涨跌幅读到 RWA 今开。
+bool msxTickerUsesRwaOpenPrice(MSXRwaTickerExtra extra) {
+  return extra.productId != null ||
+      extra.productType != null ||
+      extra.marketSession != null ||
+      extra.symbolId != null;
+}
+
+/// RWA ticker 附加字段。单独解析，避免读取时区开盘价缓存。
+class MSXRwaTickerExtra {
+  const MSXRwaTickerExtra({
+    this.rawOpen,
+    this.changeValue,
+    this.marketSession,
+    this.eventTime,
+    this.symbolId,
+    this.productId,
+    this.productType,
+    this.source,
+    this.quality,
+    this.receiveTime,
+  });
+
+  final String? rawOpen;
+  final String? changeValue;
+  final String? marketSession;
+  final int? eventTime;
+
+  /// 交易对 ID，ticker 的 `si`。
+  final int? symbolId;
+
+  /// RWA 产品 ID，ticker 的 `rp`。
+  final String? productId;
+
+  /// 产品类型，ticker 的 `pt`。
+  final String? productType;
+
+  /// 行情来源，ticker 的 `sr`。
+  final String? source;
+
+  /// 行情质量，ticker 的 `ql`。
+  final String? quality;
+
+  /// 平台接收时间，ticker 的 `rt`。
+  final int? receiveTime;
+
+  factory MSXRwaTickerExtra.fromJson(Map<String, dynamic> json) {
+    return MSXRwaTickerExtra(
+      rawOpen: json['o']?.toString(),
+      changeValue: json['cv']?.toString(),
+      marketSession: json['ss']?.toString(),
+      eventTime: _millis(json['et']),
+      symbolId: _millis(json['si']),
+      productId: _text(json['rp']),
+      productType: _text(json['pt']),
+      source: _text(json['sr']),
+      quality: _text(json['ql']),
+      receiveTime: _millis(json['rt']),
+    );
+  }
+}
+
+int? _millis(dynamic value) {
+  if (value is num) {
+    return value.toInt();
+  }
+  final text = value?.toString() ?? '';
+  if (text.isEmpty) {
+    return null;
+  }
+  return int.tryParse(text);
+}
+
+String? _text(dynamic value) {
+  final text = value?.toString().trim() ?? '';
+  return text.isEmpty ? null : text;
 }
 
 class MSXSpotSymbolStar {
@@ -670,6 +793,9 @@ class MSXSpotOrderInfo {
 
   MSXBizType? bizType;
 
+  /// 私有订单原始 bt，用于区分共享 SPOT 业务模型的两类现货。
+  String? orderCategory;
+
   String? activeState;
 
   ///手续费可能会有多种币种
@@ -791,7 +917,10 @@ class MSXSpotOrderInfo {
     }
     symbol = json['s'];
     side = MSXSpotTradeSide.fromString(json['sd']);
-    bizType = MSXBizType.fromString(json['bt']);
+    orderCategory = json['bt'] as String?;
+    bizType = orderCategory == 'RWA_SPOT'
+        ? MSXBizType.spot
+        : MSXBizType.fromString(orderCategory);
     state = json['st'];
     price = json['p'];
     clientOrderId = json['ci'];

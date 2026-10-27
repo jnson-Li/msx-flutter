@@ -40,55 +40,122 @@ abstract class MSXTickersRepo {
 }
 
 class MSXFuturesTickersRepo extends MSXTickersRepo with FuturesListener {
-  MSXFuturesTickersRepo({required this.type, super.delegate});
+  MSXFuturesTickersRepo({required this.type, super.delegate, this.scope});
 
   final MSXKlineMarketType type;
 
+  /// 为空时订阅普通合约 `tickers`。RWA 合约传 `rwa`，对应 `tickers@rwa`。
+  final String? scope;
+
+  FuturesTopic get _topic {
+    final current = scope?.trim();
+    if (current == null || current.isEmpty) {
+      return FuturesTopic(FuturesEvent.tickers);
+    }
+    return FuturesTopic(FuturesEvent.tickers, args: [current]);
+  }
+
   @override
   void _removeTickersFollow() {
-    type.wsManager().removeChannel(FuturesTopic(FuturesEvent.tickers));
+    type.wsManager().removeChannel(_topic);
     type.wsManager().removeListener(this);
   }
 
   @override
   void _addTickersFollow() {
-    type.wsManager().addChannel(FuturesTopic(FuturesEvent.tickers));
+    type.wsManager().addChannel(_topic);
     type.wsManager().addListener(this);
   }
 
   @override
   void didReceiveFuturesTickersData(
       FuturesWsManager manager, List<MSXFuturesTicker> list) {
+    if (!msxFuturesTickersEventMatches(subscriptionScope: scope, eventScope: null)) {
+      return;
+    }
     var returnList = list.map((e) => e.toTickerModel()).toList();
     MSXFuturesTickersCacheManager.tickersUpdate(type: type, data: list);
     delegate?.didReceiveFuturesTickersData(returnList, type);
   }
+
+  @override
+  void didReceiveScopedFuturesTickersData(
+      FuturesWsManager manager, List<MSXFuturesTicker> list, String scope) {
+    if (!msxFuturesTickersEventMatches(
+        subscriptionScope: this.scope, eventScope: scope)) {
+      return;
+    }
+    // RWA 行情只交给当前列表，不写入普通合约 ticker 缓存。
+    final returnList = list.map((e) => e.toTickerModel()).toList();
+    delegate?.didReceiveFuturesTickersData(returnList, type);
+  }
+}
+
+/// 订阅范围和推送范围一致才消费。空范围表示原来的普通合约 `tickers`。
+bool msxFuturesTickersEventMatches({
+  required String? subscriptionScope,
+  required String? eventScope,
+}) {
+  return (subscriptionScope ?? '') == (eventScope ?? '');
+}
+
+/// 订阅范围和推送范围一致才消费。空范围表示原来的币币 `tickers`。
+bool msxSpotTickersEventMatches({
+  required String? subscriptionScope,
+  required String? eventScope,
+}) {
+  return (subscriptionScope ?? '') == (eventScope ?? '');
 }
 
 class MSXSpotTickersRepos extends MSXTickersRepo with SpotPublicListener {
-  MSXSpotTickersRepos({super.delegate});
+  MSXSpotTickersRepos({super.delegate, this.scope});
+
+  /// 为空时订阅币币 `tickers`。RWA 现货传 `rwa`，对应 `tickers@rwa`。
+  final String? scope;
+
+  SpotPublicTopic get _topic {
+    final current = scope?.trim();
+    if (current == null || current.isEmpty) {
+      return SpotPublicTopic(SpotPublicEvent.tickers);
+    }
+    return SpotPublicTopic(SpotPublicEvent.tickers, args: [current]);
+  }
 
   @override
   void _removeTickersFollow() {
-    SpotPublicWsManager()
-        .removeChannel(SpotPublicTopic(SpotPublicEvent.tickers));
+    SpotPublicWsManager().removeChannel(_topic);
     SpotPublicWsManager().removeListener(this);
   }
 
   @override
   void _addTickersFollow() {
-    SpotPublicWsManager().addChannel(SpotPublicTopic(SpotPublicEvent.tickers));
+    SpotPublicWsManager().addChannel(_topic);
     SpotPublicWsManager().addListener(this);
   }
 
   @override
   void didReceiveTickersData(
       SpotPublicWsManager manager, List<MSXSpotTicker24h> list) {
+    if (!msxSpotTickersEventMatches(subscriptionScope: scope, eventScope: null)) {
+      return;
+    }
+    _publish(list);
+  }
 
+  @override
+  void didReceiveScopedTickersData(
+      SpotPublicWsManager manager, List<MSXSpotTicker24h> list, String scope) {
+    if (!msxSpotTickersEventMatches(
+        subscriptionScope: this.scope, eventScope: scope)) {
+      return;
+    }
+    _publish(list);
+  }
+
+  /// 全量行情写入现货缓存，并交给当前列表。RWA 与币币共用这套模型。
+  void _publish(List<MSXSpotTicker24h> list) {
     var returnList = list.map((e) => e.toTickerModel()).toList();
-
     MSXSpotTickerCacheManager.tickersUpdate(list);
-
     delegate?.didReceiveTickersData(returnList);
   }
 }

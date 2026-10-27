@@ -8,10 +8,15 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
+import 'package:msx/msx_transfer/msx_trade_page_transfer.dart';
 import 'package:msx/main.dart';
 
 Future showAddBalanceDialog(BuildContext context, String title, String? coin,
-    {String? symbol, MSXBizType? bizType, VoidCallback? onTransfer}) {
+    {String? symbol,
+    MSXBizType? bizType,
+    MSXSpotProduct product = MSXSpotProduct.spot,
+    VoidCallback? onTransfer}) {
   return showModalBottomSheet(
       isScrollControlled: true,
       isDismissible: true,
@@ -22,17 +27,31 @@ Future showAddBalanceDialog(BuildContext context, String title, String? coin,
           borderRadius: BorderRadius.vertical(top: Radius.circular(MSXUIConstants.px_8))),
       builder: (context) {
         return MSXAddBalanceDialog(
-            title: title, coin: coin, bizType: bizType, symbol: symbol, onTransfer: onTransfer);
+            title: title,
+            coin: coin,
+            bizType: bizType,
+            product: product,
+            symbol: symbol,
+            onTransfer: onTransfer);
       });
 }
 
 class MSXAddBalanceDialog extends StatefulWidget {
   const MSXAddBalanceDialog(
-      {super.key, this.title, this.coin, this.bizType, this.symbol, this.onTransfer});
+      {super.key,
+      this.title,
+      this.coin,
+      this.bizType,
+      this.product = MSXSpotProduct.spot,
+      this.symbol,
+      this.onTransfer});
 
   final String? title;
   final String? coin;
   final MSXBizType? bizType;
+
+  /// 现货弹窗用来区分币币和 RWA 现货。链上不读这个值。
+  final MSXSpotProduct product;
   final String? symbol;
   final VoidCallback? onTransfer;
 
@@ -83,10 +102,19 @@ class MSXAddBalanceDialogState extends State<MSXAddBalanceDialog> {
                       clickBack: () {
                         if (widget.onTransfer != null) {
                           widget.onTransfer?.call();
+                        } else if (widget.bizType == MSXBizType.spot) {
+                          // 现货从资金到现货，RWA 现货从资金到 RWA 现货，币种固定 USDT。
+                          final direction = MSXTradePageTransferDirection.forSpot(
+                              widget.product);
+                          pushToTransfer(
+                            from: direction.from,
+                            to: direction.to,
+                            currency: direction.currency,
+                          );
                         } else {
                           pushToTransfer(
-                              to: widget.bizType == MSXBizType.spot ? 'SPOT' : 'SPOT',
-                              from: widget.bizType == MSXBizType.spot ? 'FINANCE' : 'ONCHAIN',
+                              to: 'SPOT',
+                              from: 'ONCHAIN',
                               currency: widget.coin,
                               symbol: widget.symbol);
                         }

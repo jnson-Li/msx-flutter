@@ -6,6 +6,7 @@ import 'package:msx/msx_apis/web_socket/web_socket_manager_v2.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_order_model.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 
 import 'package:msx/msx_biz/msx_futures/msx_models/msx_leverage_mode.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
@@ -13,6 +14,8 @@ import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_leader_order_model.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_refresh_diagnostics.dart';
 
 /// 合约事件
 enum FuturesEvent {
@@ -41,7 +44,9 @@ enum FuturesEvent {
   markPrice('mark_price'),
 
   /// 资金费率 (symbol)
-  fundRate('fund_rate');
+  fundRate('fund_rate'),
+
+  rwaMarketState('rwa_market_state');
 
   const FuturesEvent(this.value);
 
@@ -146,6 +151,12 @@ class FuturesTopic implements Topic {
 }
 
 class FuturesListener implements ListenerV2 {
+  /// RWA 私有订阅凭据失效，仅通知所属私有连接的监听者。
+  void didInvalidateFuturesUserListenKey(FuturesWsManager manager) {}
+
+  /// 休市状态变化由页面补拉交易时段快照，复用既有校验和计时规则。
+  void didReceiveFuturesRwaMarketStateData(
+      FuturesWsManager manager, Map<String, dynamic> data, String? symbol) {}
   /// 成交记录
   void didReceiveFuturesTradeData(FuturesWsManager manager, MSXFuturesTrade data, String symbol) {}
 
@@ -164,8 +175,12 @@ class FuturesListener implements ListenerV2 {
   /// ticker
   void didReceiveFuturesTickerData(FuturesWsManager manager, MSXFuturesTicker data, String symbol) {}
 
-  /// 所有 ticker
+  /// 所有 ticker。不带范围时只包含普通合约。
   void didReceiveFuturesTickersData(FuturesWsManager manager, List<MSXFuturesTicker> list) {}
+
+  /// 带范围的全量 ticker，例如 `tickers@rwa` 的 scope 是 `rwa`。
+  void didReceiveScopedFuturesTickersData(
+      FuturesWsManager manager, List<MSXFuturesTicker> list, String scope) {}
 
   /// 指数价格
   void didReceiveFuturesIndexPriceData(
@@ -247,6 +262,18 @@ class FuturesWsManager extends WebSocketManagerV2
   static final FuturesWsManager simUserManager =
       FuturesWsManager(type: MSXKlineMarketType.simUType, isUser: true);
 
+  /// 应用生命周期单例，RWA 私有数据与普通合约监听者、频道缓存完全分离。
+  static final FuturesWsManager rwaUserManager =
+      FuturesWsManager(type: MSXKlineMarketType.rwaFutures, isUser: true);
+
+  bool get isRwaUser => isUser && type == MSXKlineMarketType.rwaFutures;
+  final Map<String, int> _rwaUserKeys = {};
+  String? _rwaSession;
+  static const _rwaUserEvents = [
+    'order', 'trade', 'balance', 'position', 'notify', 'entrust',
+    'profit', 'track_entrust', 'user_profile',
+  ];
+
   FuturesWsManager({required this.type, this.isUser = false}) {
     MSXUserBehaviorTracker().trackWebSocketInfo(
       extraData: {
@@ -268,6 +295,7 @@ class FuturesWsManager extends WebSocketManagerV2
           case MSXKlineMarketType.forceType:
           case MSXKlineMarketType.cType:
           case MSXKlineMarketType.deCType:
+          case MSXKlineMarketType.rwaFutures:
             rootHost = MSXLineSwitchManager().futureWsUrl;
             break;
           case MSXKlineMarketType.simUType:
@@ -287,7 +315,7 @@ class FuturesWsManager extends WebSocketManagerV2
         }
         
         final path = isUser ? '/user' : '/market';
-        final fullUrl = '$rootHost$path';
+        final fullUrl = '$rootHost$path${isRwaUser ? '?type=USER' : ''}';
         return fullUrl;
       },
       this,
@@ -320,6 +348,7 @@ class FuturesWsManager extends WebSocketManagerV2
       case MSXKlineMarketType.forceType:
       case MSXKlineMarketType.cType:
       case MSXKlineMarketType.deCType:
+      case MSXKlineMarketType.rwaFutures:
         tempHost = MSXLineSwitchManager().futureWsUrl;
         break;
       case MSXKlineMarketType.simUType:
@@ -342,7 +371,26 @@ class FuturesWsManager extends WebSocketManagerV2
   }
 
   ///订阅用户频道
+  void bindRwaUserSession(String session) {
+    if (!isRwaUser || _rwaSession == session) return;
+    // 切会话时重建独立连接，旧连接的无后缀消息也不能进入新会话。
+    _rwaSession = session;
+    _rwaUserKeys.clear();
+    channelList.clear();
+    wsService.clearMessageQueue();
+    wsService.reconnect();
+  }
+
+  /// 订阅用户频道；RWA 使用服务端 key 后缀，普通合约保留既有协议。
   void addUserChannel(String listenKey, {String? id}) {
+    if (isRwaUser) {
+      _rwaUserKeys.update(listenKey, (count) => count + 1, ifAbsent: () => 1);
+      addChannelParam({
+        'method': 'subscribe',
+        'params': _rwaUserEvents.map((event) => '$event@$listenKey').toList(),
+      }, 'rwa_user_$listenKey');
+      return;
+    }
     Map<String, dynamic> methodData = {
       'method': 'SUBSCRIBE',
       'params': [
@@ -366,6 +414,22 @@ class FuturesWsManager extends WebSocketManagerV2
 
   /// 取消订阅用户频道
   void removeUserChannel(String listenKey, {String? id}) {
+    if (isRwaUser) {
+      final count = _rwaUserKeys[listenKey];
+      if (count == null) return;
+      if (count <= 1) {
+        _rwaUserKeys.remove(listenKey);
+      } else {
+        _rwaUserKeys[listenKey] = count - 1;
+      }
+      removeChannelParam({
+        'method': 'unsubscribe',
+        'params': _rwaUserEvents.map((event) => '$event@$listenKey').toList(),
+      }, 'rwa_user_$listenKey');
+      // 独立连接断开期间清除旧会话队列，重连只恢复 channelList 中仍有效的频道。
+      if (!wsService.isConnected()) wsService.clearMessageQueue();
+      return;
+    }
     Map<String, dynamic> methodData = {
       'method': 'UNSUBSCRIBE',
       'params': [
@@ -389,6 +453,38 @@ class FuturesWsManager extends WebSocketManagerV2
 
   @override
   void parseData(Map<String, dynamic> json) {
+    if (isRwaUser) {
+      if (json['code'] == 2 && _rwaUserKeys.isNotEmpty) {
+        for (final listener in listeners.toList().whereType<FuturesListener>()) {
+          listener.didInvalidateFuturesUserListenKey(this);
+        }
+        return;
+      }
+      final rawEvent = json['event'];
+      if (rawEvent is! String || _rwaUserKeys.isEmpty) return;
+      final separator = rawEvent.indexOf('@');
+      final event = separator < 0 ? rawEvent : rawEvent.substring(0, separator);
+      if (separator >= 0 && !_rwaUserKeys.containsKey(rawEvent.substring(separator + 1))) return;
+      if (event == 'news') {
+        if (json['data'].toString().contains('invalid_listen_key')) {
+          for (final listener in listeners.toList().whereType<FuturesListener>()) {
+            listener.didInvalidateFuturesUserListenKey(this);
+          }
+        }
+        return;
+      }
+      if (!_rwaUserEvents.contains(event) || json['data'] is! Map) return;
+      // 只分发当前 RWA key 的事件；协议后缀含凭据，去除后才能进入跟踪和业务解析。
+      final data = Map<String, dynamic>.from(json['data'] as Map);
+      if (event == 'position') data.putIfAbsent('underlyingType', () => 'U_BASED');
+      if (event == 'balance') {
+        final underlying = data['underlyingType'];
+        if (underlying is String) {
+          data['underlyingType'] = underlying == 'U_BASED' ? 2 : int.tryParse(underlying);
+        }
+      }
+      json = {...json, 'event': event, 'data': data};
+    }
     if (json.containsKey('event')) {
       final useTopic = FuturesUserEvent.fromString(json['event']);
       if (useTopic != null) {
@@ -398,18 +494,30 @@ class FuturesWsManager extends WebSocketManagerV2
                 topic: useTopic.value,
                 socketType: type.toFuturesTypeString(),
                 rootHost: rootHost,
-                extraData: json['data']);
+                extraData: isRwaUser
+                    ? {'fieldCount': (json['data'] as Map).length}
+                    : json['data']);
             _parseUserBalanceData(json['data']);
             break;
           case FuturesUserEvent.userFollowerBalance:
             _parseUserFollowBalanceData(json['data']);
             break;
           case FuturesUserEvent.userPosition:
+            // 在模型转换和页面过滤之前记录入口，区分未收到、解析失败及页面未应用。
+            if (MSXFuturesRefreshDiagnostics.enabled) {
+              MSXFuturesRefreshDiagnostics.log('position.websocket.transport', {
+                'socketType': type.toFuturesTypeString(),
+                'listenerCount': listeners.whereType<FuturesListener>().length,
+                ...MSXFuturesRefreshDiagnostics.positionEnvelopeMetadata(json),
+              });
+            }
             MSXUserBehaviorTracker().trackUserWebScoketEvent(
                 topic: useTopic.value,
                 socketType: type.toFuturesTypeString(),
                 rootHost: rootHost,
-                extraData: json['data']);
+                extraData: isRwaUser
+                    ? {'fieldCount': (json['data'] as Map).length}
+                    : json['data']);
             _parseUserPositionData(json['data']);
             break;
           case FuturesUserEvent.userTrade:
@@ -420,7 +528,9 @@ class FuturesWsManager extends WebSocketManagerV2
                 topic: useTopic.value,
                 socketType: type.toFuturesTypeString(),
                 rootHost: rootHost,
-                extraData: json['data']);
+                extraData: isRwaUser
+                    ? {'fieldCount': (json['data'] as Map).length}
+                    : json['data']);
             _parseUserOrderData(json['data']);
             break;
           case FuturesUserEvent.userLeaderOrder: // 带单明细
@@ -460,12 +570,21 @@ class FuturesWsManager extends WebSocketManagerV2
         final topic = FuturesTopic.fromString(json['event']);
         if (topic != null) {
           switch (topic.event) {
+            case FuturesEvent.rwaMarketState:
+              if (json['data'] is Map) {
+                final data = Map<String, dynamic>.from(json['data'] as Map);
+                for (final listener in listeners.toList().whereType<FuturesListener>()) {
+                  listener.didReceiveFuturesRwaMarketStateData(this, data, topic.args?.firstOrNull);
+                }
+              }
+              break;
             case FuturesEvent.trade:
               _parseTradeData(json['data'], topic.args?.first);
               break;
             case FuturesEvent.kline:
               _parseKlineData(json['data'], topic.args?.first, topic.args?[1],
-                  int.tryParse(topic.args?[2]) ?? 0);
+                  topic.args != null && topic.args!.length > 2
+                      ? int.tryParse(topic.args![2]) ?? 0 : 0);
               break;
             case FuturesEvent.depth:
               _parseDepthData(json['data'], topic.args?.first, topic.args?.last);
@@ -477,7 +596,11 @@ class FuturesWsManager extends WebSocketManagerV2
               _parseTickerData(json['data'], topic.args?.first);
               break;
             case FuturesEvent.tickers:
-              _parseTickersData(json['data']);
+              // `tickers` 与 `tickers@rwa` 事件名不同，范围留在订阅参数里。
+              _parseTickersData(
+                json['data'],
+                scope: msxFuturesTickersEventScope(topic.args),
+              );
               break;
             case FuturesEvent.indexPrice:
               _parseIndexPriceData(json['data'], topic.args?.first);
@@ -499,11 +622,17 @@ class FuturesWsManager extends WebSocketManagerV2
     }
   }
 
-  void _parseTradeData(Map<String, dynamic> data, String symbol) {
-    final model = MSXFuturesTrade.fromJson(data);
-    for (var element in listeners) {
-      if (element is FuturesListener) {
-        element.didReceiveFuturesTradeData(this, model, symbol);
+  // 成交推送兼容单条对象和批量数组，单条结构异常不应阻断其他有效成交。
+  // 业务层按币对和成交时间合并，不能用数组位置或推送到达时间判断最新成交。
+  void _parseTradeData(dynamic data, String symbol) {
+    final rows = data is List ? data : [data];
+    for (final row in rows) {
+      if (row is! Map) continue;
+      final model = MSXFuturesTrade.fromJson(Map<String, dynamic>.from(row));
+      for (var element in listeners) {
+        if (element is FuturesListener) {
+          element.didReceiveFuturesTradeData(this, model, symbol);
+        }
       }
     }
   }
@@ -544,11 +673,23 @@ class FuturesWsManager extends WebSocketManagerV2
     }
   }
 
-  void _parseTickersData(List<dynamic> datas) {
-    final list = datas.map((e) => MSXFuturesTicker.fromJson(e)).toList();
+  void _parseTickersData(List<dynamic> datas, {String? scope}) {
+    // 带范围的推送不套普通合约今开。其中的 RWA 条目在解析时改查 RWA 合约今开表。
+    final applyOpenPrice = scope == null || scope.isEmpty;
+    final list = datas
+        .map((e) => MSXFuturesTicker.fromJson(
+              e,
+              applyOpenPrice: applyOpenPrice,
+            ))
+        .toList();
     for (var element in listeners) {
-      if (element is FuturesListener) {
+      if (element is! FuturesListener) {
+        continue;
+      }
+      if (applyOpenPrice) {
         element.didReceiveFuturesTickersData(this, list);
+      } else {
+        element.didReceiveScopedFuturesTickersData(this, list, scope);
       }
     }
   }
@@ -605,12 +746,25 @@ class FuturesWsManager extends WebSocketManagerV2
   void _parseUserPositionData(Map<String, dynamic> data) {
     try {
       final model = MSXFuturesPosition.fromJson(data);
+      MSXFuturesRefreshDiagnostics.log('position.websocket.parsed', {
+        'socketType': type.toFuturesTypeString(),
+        'symbol': model.symbol,
+        'side': model.positionSide,
+        'welfareAccount': model.welfareAccount,
+        'size': model.positionSize,
+      });
       for (var element in listeners) {
         if (element is FuturesListener) {
           element.didReceiveFuturesUserPositionData(this, model);
         }
       }
     } catch (e) {
+      // 不输出可能包含原始字段值的解析异常；保留类型和阶段以便定位。
+      MSXFuturesRefreshDiagnostics.log('position.websocket.dispatch-error', {
+        'socketType': type.toFuturesTypeString(),
+        'errorType': e.runtimeType,
+      });
+      logger.e('Futures position parse/dispatch failed: ${e.runtimeType}');
     }
   }
 
@@ -679,6 +833,7 @@ class FuturesWsManager extends WebSocketManagerV2
         }
       }
     } catch (e) {
+      logger.e(e);
     }
   }
 
@@ -709,6 +864,7 @@ class FuturesWsManager extends WebSocketManagerV2
         }
       }
     } catch (e) {
+      logger.e(e);
     }
   }
 
@@ -724,13 +880,14 @@ class FuturesWsManager extends WebSocketManagerV2
   void _parseUserProfileData(Map<String, dynamic> data) {
     try {
       final model = MSXJCLeverageMode.fromJson(data);
-      kGlobalRef.read(leverModelProvider.notifier).updateWsData(model);
+      kGlobalRef.read(leverModelProvider(type).notifier).updateWsData(model);
       for (var element in listeners) {
         if (element is FuturesListener) {
           element.didReceiveFuturesUserProfileData(this, model);
         }
       }
     } catch (e) {
+      logger.e(e);
     }
   }
   // MARK: - WebSocketListenerV2
@@ -799,6 +956,12 @@ class FuturesWsManager extends WebSocketManagerV2
 
   @override
   void fstreamHostChanged(String? host) {
+    if (isRwaUser) {
+      // 环境或线路切换可能使 key 失效，移除旧订阅再按当前 HTTP 环境重新取 key。
+      for (final listener in listeners.toList().whereType<FuturesListener>()) {
+        listener.didInvalidateFuturesUserListenKey(this);
+      }
+    }
     MSXUserBehaviorTracker().trackWebSocketInfo(
       extraData: {
         'manager': 'FuturesWsManager',
@@ -817,5 +980,7 @@ class FuturesWsManager extends WebSocketManagerV2
     wsService.dispose();
     listeners.clear();
     channelList.clear();
+    _rwaUserKeys.clear();
+    _rwaSession = null;
   }
 }

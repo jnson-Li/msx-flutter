@@ -7,6 +7,7 @@ import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
 /// 控制器：MSXPayHomeController
 class MSXHomeNavigationController extends GetxController {
   var haveUnReadNotify = 0.obs;
+  final intercomUnreadConversationCount = 0.obs;
   var haveImUnread = 0.obs;
   final Rx<MSXHomeModeSelectionType> currentModeType =
       MSXHomeModeSelectionType.exchange.obs;
@@ -24,6 +25,8 @@ class MSXHomeNavigationController extends GetxController {
   /// 站内信
   Future<void> _refreshUserLetter() async {
     if (!MSXUserInfoManager().isLogin()) return;
+    // 后端暂未开启该功能接口，跳过刷新以避免报错
+    if (!MSXNotificationsRepository.isUserLetterGroupEnabled) return;
     try {
       _notifRepository.getUserLetterGroup().then((value) {
         int unreadNum = 0;

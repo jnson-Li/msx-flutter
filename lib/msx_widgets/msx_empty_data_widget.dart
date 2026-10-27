@@ -1,9 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/main.dart';
 
@@ -19,6 +16,7 @@ class MSXEmptyDataWidget extends StatelessWidget {
     this.imgHeight,
     this.isCenter = false,
     this.bgColor = Colors.transparent,
+    this.textStyle,
   });
 
   /// 提示语
@@ -37,6 +35,7 @@ class MSXEmptyDataWidget extends StatelessWidget {
   final Color? bgColor;
   final double? imgWidth;
   final double? imgHeight;
+  final TextStyle? textStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +56,7 @@ class MSXEmptyDataWidget extends StatelessWidget {
               ),
               SizedBox(height: drawablePadding),
               Text(prompt ?? context.l10n().no_data,
-                  style: context.cvColors().textFirst.s14W400),
+                  style: textStyle ?? context.cvColors().textFirst.s14W400),
               SizedBox(height: bottom),
             ]));
   }
@@ -134,15 +133,19 @@ class MSXEmptyAssetsWidget extends StatelessWidget {
               textAlign: TextAlign.center,
               style: context.cvColors().textSecond.s12W400),
           const SizedBox(height: 20),
+          // 空资产入口按渠道配置决定是否显示划转；单按钮时仍撑满可用宽度。
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _buildBtn(context, context.l10n().increase_assets)
-                  .onTap(onTapIncrease),
+              Expanded(
+                child: _buildBtn(context, context.l10n().increase_assets)
+                    .onTap(onTapIncrease),
+              ),
               if (Global.channelConfigModel?.appConfig?.showTransfer == true) ...[
                 const SizedBox(width: 12),
-                _buildBtn(context, context.l10n().app_common_transfer)
-                    .onTap(onTapTransfer),
+                Expanded(
+                  child: _buildBtn(context, context.l10n().app_common_transfer)
+                      .onTap(onTapTransfer),
+                ),
               ],
             ],
           ),

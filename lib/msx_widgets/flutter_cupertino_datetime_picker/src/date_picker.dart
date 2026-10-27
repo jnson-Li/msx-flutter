@@ -50,6 +50,7 @@ class DatePicker {
     DateValueCallback? onConfirm,
     int minuteDivider = 1,
     bool onMonthChangeStartWithFirstDate = false,
+    Color? barrierColor,
   }) {
     // handle the range of datetime
     if (minDateTime == null) {
@@ -101,6 +102,7 @@ class DatePicker {
         barrierLabel:
             MaterialLocalizations.of(context).modalBarrierDismissLabel,
         minuteDivider: minuteDivider,
+        barrierColor: barrierColor ?? Colors.black54,
       ),
     ).whenComplete(onClose ?? () => {});
   }
@@ -122,6 +124,7 @@ class _DatePickerRoute<T> extends PopupRoute<T> {
     required this.theme,
     this.barrierLabel,
     required this.minuteDivider,
+    required this.barrierColor,
     RouteSettings? settings,
   }) : super(settings: settings);
 
@@ -148,7 +151,7 @@ class _DatePickerRoute<T> extends PopupRoute<T> {
   final String? barrierLabel;
 
   @override
-  Color get barrierColor => Colors.black54;
+  final Color barrierColor;
 
   AnimationController? _animationController;
 
@@ -168,6 +171,9 @@ class _DatePickerRoute<T> extends PopupRoute<T> {
     if (pickerTheme.title != null || pickerTheme.showTitle) {
       height += pickerTheme.titleHeight;
     }
+    height += pickerTheme.pickerPadding.vertical;
+    height += pickerTheme.footerHeight;
+    height += MediaQuery.of(context).padding.bottom;
 
     Widget bottomSheet = new MediaQuery.removePadding(
       context: context,

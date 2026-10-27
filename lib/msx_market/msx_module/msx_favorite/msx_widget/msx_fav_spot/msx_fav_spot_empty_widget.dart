@@ -3,8 +3,6 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_spot_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_spot/msx_fav_spot_empty_item.dart';
 
-import '../../../../../msx_theme/msx_Colors.dart';
-
 class MSXFavSpotEmptyWidget extends StatefulWidget {
   const MSXFavSpotEmptyWidget({super.key});
 
@@ -25,11 +23,12 @@ class MSX_FavSpotEmptyWidgetState extends State<MSXFavSpotEmptyWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final col = 2;
+    // 推荐币网格：2 列、卡片高 86、间距 8，对齐设计稿 APP 自选卡片
+    const col = 2;
     final screenWidth = MediaQuery.of(context).size.width;
-    final hPadding = MSXUIConstants.px_16;
-    final spacing = MSXUIConstants.px_12;
-    final fixedHeight = MSXUIConstants.px_64;
+    const hPadding = MSXUIConstants.px_16;
+    const spacing = MSXUIConstants.px_8;
+    const fixedHeight = MSXUIConstants.px_86;
     final itemWidth = (screenWidth - hPadding * 2 - spacing) / col;
     final aspectRatio = itemWidth / fixedHeight;
     return SingleChildScrollView(
@@ -50,30 +49,35 @@ class MSX_FavSpotEmptyWidgetState extends State<MSXFavSpotEmptyWidget> {
           ),
           const SizedBox(height: MSXUIConstants.px_16),
           Padding(
-            padding: EdgeInsetsGeometry.symmetric(horizontal:  MSXUIConstants.px_20),
+            padding:
+                const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
             child: MSXCommonButton(
               height: 40,
-              textStyle: MSXJCBaseColor.black.s14W500,
+              btnStyle: MSXCommonButtonStyle.black,
+              enableBackgroundColor: context.cvColors().btnPrimary,
+              enableTextColor: context.cvColors().textInverseMain,
+              borderRadius: MSXUIConstants.radius999,
+              textStyle: context.cvColors().textInverseMain.s14W500,
               context.l10n().add_to_custom,
-              onTap: (){
+              onTap: () {
                 controller.mutiAddFavorite();
               },
             ),
           ),
-
           const SizedBox(height: MSXUIConstants.px_12),
-          Padding(
-            padding: EdgeInsetsGeometry.symmetric(horizontal:  MSXUIConstants.px_20),
-            child: MSXCommonButton(
-              height: 40,
-              btnStyle: MSXCommonButtonStyle.normal,
-              textStyle: context.cvColors().textSecond.s14W500,
-              context.l10n().fav_add_other_pair,
-              onTap: (){
-                controller.gotoSpotAllTab();
-              },
-            ),
-          )
+          // Padding(
+          //   padding:
+          //       const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
+          //   child: MSXCommonButton(
+          //     height: 40,
+          //     btnStyle: MSXCommonButtonStyle.normal,
+          //     textStyle: context.cvColors().textSecond.s14W500,
+          //     context.l10n().fav_add_other_pair,
+          //     onTap: () {
+          //       controller.gotoSpotAllTab();
+          //     },
+          //   ),
+          // )
         ],
       ),
     );

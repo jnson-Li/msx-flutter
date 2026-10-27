@@ -1,4 +1,3 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_spot_trade/msx_event_trading/msx_widget/msx_event_gain_icon.dart';

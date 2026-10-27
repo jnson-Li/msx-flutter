@@ -1,5 +1,4 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 class MSXJCCountdownWidget extends ConsumerStatefulWidget {
   const MSXJCCountdownWidget({
@@ -37,7 +36,7 @@ class MSX_JCCountdownWidgetState extends ConsumerState<MSXJCCountdownWidget> {
     ];
     int sum = widget.values.reduce((value, element) => value + element);
     if (sum == 0) {
-      return Row(
+      return const Row(
         children: [],
       );
     }

@@ -1,12 +1,7 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_recharge_model.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 
-import 'package:msx/msx_common/msx_toast.dart';
 
 Future showFutureInfo(BuildContext context, MSXWalletsChainInfoModel chain) {
   return showModalBottomSheet(
@@ -47,8 +42,8 @@ class MSX_ShowFutureInfoDialog extends State<MSXShowFutureInfoDialog> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
         child: Column(
           children: [
-            MSXCommonDialogHeaderWidget(),
-            SizedBox(height: 16),
+            const MSXCommonDialogHeaderWidget(),
+            const SizedBox(height: 16),
             Text(
               context.l10n().recharge_contract_information,
               textAlign: TextAlign.center,

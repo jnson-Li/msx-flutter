@@ -101,7 +101,7 @@ class MSXSpotAdvanceOpenWidgetState extends ConsumerState<MSXSpotAdvanceOpenWidg
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
       alignment: Alignment.center,
       child: Row(
@@ -110,9 +110,7 @@ class MSXSpotAdvanceOpenWidgetState extends ConsumerState<MSXSpotAdvanceOpenWidg
           SvgPicture.asset(
             MsximageAsset.assetSvgMsxSpotClockLittleIcon,
             width: 16,
-            height: 16,
-            colorFilter: ColorFilter.mode(
-                context.cvColors().textDisable, BlendMode.srcATop),
+            height: 16
           ),
           const SizedBox(
             width: 6,

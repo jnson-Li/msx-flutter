@@ -1,8 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_swap_home_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_swap_token_view.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -83,7 +81,7 @@ class MSX_SwapSlippageWidgetState extends State<MSXSwapSlippageWidget> {
             children: [
               Obx(
                 () => Container(
-                  padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -145,7 +143,7 @@ class MSX_SwapSlippageWidgetState extends State<MSXSwapSlippageWidget> {
                                 context.l10n().swap_min_obtain_quantity,
                                 style: context.cvColors().textThird.s14W500,
                               ),
-                              Spacer(),
+                              const Spacer(),
                               Text(
                                 controller.minObtainedAmount(
                                     selectedIndex.value == 1
@@ -196,7 +194,7 @@ class MSX_SwapSlippageWidgetState extends State<MSXSwapSlippageWidget> {
         child: Stack(
           children: [
             Container(
-              padding: EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                   color: context.cvColors().bgFirst,
                   borderRadius: BorderRadius.circular(4),
@@ -220,7 +218,7 @@ class MSX_SwapSlippageWidgetState extends State<MSXSwapSlippageWidget> {
                                     fontWeight: MSXFontWeightXT.medium,
                                   ),
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text(
                               content,
                               style: context.font12().copyWith(
@@ -238,7 +236,7 @@ class MSX_SwapSlippageWidgetState extends State<MSXSwapSlippageWidget> {
                       ],
                     ),
                     if (showTextField) ...[
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Container(
                         decoration: BoxDecoration(
                           color: context.cvColors().bgInput,
@@ -246,7 +244,7 @@ class MSX_SwapSlippageWidgetState extends State<MSXSwapSlippageWidget> {
                         ),
                         child: TextField(
                           keyboardType:
-                              TextInputType.numberWithOptions(decimal: true),
+                              const TextInputType.numberWithOptions(decimal: true),
                           controller: cusomSlipController,
                           inputFormatters: [
                             MSXKeyboardInputFormatter(decimal: 1),
@@ -257,7 +255,7 @@ class MSX_SwapSlippageWidgetState extends State<MSXSwapSlippageWidget> {
                           },
                           decoration: InputDecoration(
                               contentPadding:
-                                  EdgeInsets.symmetric(horizontal: 16),
+                                  const EdgeInsets.symmetric(horizontal: 16),
                               border: InputBorder.none,
                               hintText: '0.3-50',
                               hintStyle: context.font14().medium().copyWith(
@@ -277,7 +275,7 @@ class MSX_SwapSlippageWidgetState extends State<MSXSwapSlippageWidget> {
                           return Visibility(
                             visible: !customSlipValid.value,
                             child: Padding(
-                              padding: EdgeInsets.only(top: 8),
+                              padding: const EdgeInsets.only(top: 8),
                               child: Text(
                                 context
                                     .l10n()

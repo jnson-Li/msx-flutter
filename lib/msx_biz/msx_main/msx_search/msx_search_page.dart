@@ -1,44 +1,38 @@
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
+import 'dart:async';
+import 'msx_unified_search.dart';
 import 'package:collection/collection.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_Routers.dart';
-import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_futures_api_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_apis/msx_spot_api_repository.dart';
-import 'package:msx/msx_biz/msx_main/msx_search/msx_all/msx_search_all_list.dart';
-import 'package:msx/msx_biz/msx_main/msx_search/msx_all/msx_search_all_section.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_search_appbar_widget.dart';
-import 'package:msx/msx_biz/msx_main/msx_search/msx_search_history_widget.dart';
+import 'msx_search_default_view.dart';
+import 'msx_search_favorite_update.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_search_item_widget.dart';
-import 'package:msx/msx_biz/msx_main/msx_search/msx_search_item_wrapper.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_search_repository.dart';
-import 'package:msx/msx_biz/msx_main/msx_search/msx_on_chain/msx_search_on_chain_controller.dart';
-import 'package:msx/msx_biz/msx_main/msx_search/msx_on_chain/msx_search_on_chain_list.dart';
-import 'package:msx/msx_biz/msx_main/msx_search/msx_on_chain/msx_search_on_chain_list_item_wrapper.dart';
-import 'package:msx/msx_biz/msx_main/msx_search/msx_stocks/msx_search_stocks_list_item_widget.dart';
-import 'package:msx/msx_biz/msx_main/msx_search/msx_stocks/msx_search_stocks_list_widget.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
-import 'package:msx/main.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_quota_model.dart';
-import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
-import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
-import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
-import 'package:msx/msx_widgets/msx_custom_indicator.dart';
+import 'msx_search_result_widgets.dart';
+import 'msx_search_empty_state.dart';
+import 'msx_search_futures_tickers.dart';
 
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
-import 'package:msx/msx_apis/msx_config/msx_lever_market_config_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_search/msx_rwa_search_items.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_star_repository.dart';
 import 'package:msx/msx_quota/msx_repository/msx_tickers_repo.dart';
 
 typedef MSXSearchItemCallBack = void Function(MSXSearchItemUiData duration);
@@ -74,9 +68,10 @@ class MSXSearchPageState extends State<MSXSearchPage>
   final _futuresQuotaRepository = MSXFuturesQuotaRepo();
   final _futuresCoreRepository = MSXFuturesCoreRepository();
   final _searchRepository = MSXSearchRepository();
-  final _spotMarketConfigRepository = MSXSpotMarketConfigRepository();
   late MSXTickersRepo _tickersSpotRepository;
-  late MSXTickersRepo _tickersFuturesRepository;
+  late MSXTickersRepo _tickersRwaRepository;
+  late final MSXSearchFuturesTickers _futuresTickers;
+  final _futuresQuotesRevision = ValueNotifier<int>(0);
   late final MSXSearchPageViewModal _searchViewModal =
       MSXSearchPageViewModal(_searchRepository, _spotApiRepository);
 
@@ -87,6 +82,7 @@ class MSXSearchPageState extends State<MSXSearchPage>
 
   //搜索结果现货列表
   List<MSXSearchItemUiData> searchResultSpotList = [];
+  List<MSXSearchItemUiData> searchResultRwaList = [];
 
   List<MSXSpotMarketConfig>? spotMarketConfig;
   List<MSXLeverMarketConfig>? marginMarketConfig;
@@ -106,7 +102,19 @@ class MSXSearchPageState extends State<MSXSearchPage>
   // 搜索历史数据
   List<MSXHomeSearchHistoryItem> _historyData = [];
 
-  late MSXSearchOnChainController onChainLogic;
+  final _searchSession = MSXUnifiedSearchSession(MSXUnifiedSearchRepository().search);
+  Timer? _searchDebounce;
+  bool _searchLoading = false;
+  bool _searchFailed = false;
+  int _searchRenderVersion = 0;
+  int _lastSearchTab = 0;
+  int _historyMutationVersion = 0;
+
+  List<String> get _searchTabs => [
+    'all', 'spot_rwa', 'spot',
+    'future',
+    'mpoint', 'notice',
+  ];
 
   //搜索结果杠杆列表
   List<MSXSearchItemUiData> searchResultMarginList = [];
@@ -118,25 +126,25 @@ class MSXSearchPageState extends State<MSXSearchPage>
 
   void _startWsFollow() {
     _tickersSpotRepository.startTickerFollow();
-    _tickersFuturesRepository.startTickerFollow();
+    _tickersRwaRepository.startTickerFollow();
+    _futuresTickers.start();
   }
 
   void _stopWsFollow() {
     _tickersSpotRepository.stopTickerFollow();
-   _tickersFuturesRepository.stopTickerFollow();
+    _tickersRwaRepository.stopTickerFollow();
+    _futuresTickers.stop();
   }
 
   @override
   void initState() {
     super.initState();
     _tickersSpotRepository = MSXSpotTickersRepos(delegate: this);
-    onChainLogic = Get.put(MSXSearchOnChainController(), tag: widget.controllerTag);
-
-    ///todo合约暂时隐藏
-    _tickersFuturesRepository =
-        MSXFuturesTickersRepo(delegate: this, type: MSXKlineMarketType.uType);
-    // _tickersFuturesCoinRepository = FuturesTickersRepository(delegate: this, type: MSXKlineMarketType.cType);
-    // _tabController = TabController(length: 2, vsync: this);
+    _tickersRwaRepository = MSXSpotTickersRepos(
+      delegate: this,
+      scope: msxRwaSpotTickersScope,
+    );
+    _futuresTickers = MSXSearchFuturesTickers(onChanged: _refreshFuturesQuotes);
     _configTabController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       fetchInitData();
@@ -144,40 +152,39 @@ class MSXSearchPageState extends State<MSXSearchPage>
   }
 
 
-   _configTabBarTitle(){
-     tabTitles = [
-       context.l10n().all,
-       context.l10n().flutter_spot,
-     ];
-     if (Global.channelConfigModel?.appConfig?.hideFutures == false) {
-       tabTitles.add(context.l10n().flutter_futures);
-     }
-     if (Global.channelConfigModel?.appConfig?.hideStock == false) {
-       tabTitles.add(context.l10n().home_stocks);
-     }
-     if (Global.channelConfigModel?.appConfig?.hideOnChain == false) {
-       tabTitles.add(context.l10n().on_chain_title_simple);
-     }
+  // Tab 标识与本地化标题分离，点击、滑动和查看更多走同一缓存读取链路。
+  void _configTabBarTitle() {
+    tabTitles = [context.l10n().all, context.l10n().search_tab_rwa,
+      context.l10n().cryptos,
+      context.l10n().flutter_futures,
+      context.l10n().search_tab_insights, context.l10n().home_announcement];
+  }
 
-   }
+  void _configTabController() {
+    _tabControllerSearchResult = TabController(length: _searchTabs.length, vsync: this);
+    _tabControllerSearchResult.addListener(_onSearchTabChanged);
+  }
 
-   _configTabController(){
-    var length = 2;
-     if (Global.channelConfigModel?.appConfig?.hideFutures == false) {
-       length++;
-     }
-     if (Global.channelConfigModel?.appConfig?.hideStock == false) {
-       length++;
-     }
-     if (Global.channelConfigModel?.appConfig?.hideOnChain == false) {
-       length++;
-     }
-     _tabControllerSearchResult = TabController(length: length, vsync: this);
-   }
+  void _onSearchTabChanged() {
+    final index = _tabControllerSearchResult.index;
+    if (index == _lastSearchTab) return;
+    _lastSearchTab = index;
+    if (controller.text.trim().isEmpty) return;
+    _searchDebounce?.cancel();
+    _loadUnifiedSearch();
+  }
 
   @override
   void dispose() {
-    Get.delete<MSXSearchOnChainController>(tag: widget.controllerTag);
+    _stopWsFollow();
+    _futuresTickers.dispose();
+    _futuresQuotesRevision.dispose();
+    _tabControllerSearchResult.dispose();
+    controller.dispose();
+    _searchDebounce?.cancel();
+    _rememberKeyword(_searchSession.keyword);
+    _searchSession.dispose();
+    _searchRenderVersion++;
     super.dispose();
   }
 
@@ -192,13 +199,16 @@ class MSXSearchPageState extends State<MSXSearchPage>
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
+      onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
         appBar: AppBar(
+          toolbarHeight: 44,
+          titleSpacing: 16,
           automaticallyImplyLeading: false,
           leading: null,
           title: MSXSearchAppbar(
-            height: 36,
+            height: 32,
+            cancelColor: context.cvColors().textThird,
             needCancel: true,
             controller: controller,
             onCancelTap: () => context.popHybrid(),
@@ -207,171 +217,101 @@ class MSXSearchPageState extends State<MSXSearchPage>
           ),
         ),
         body:
-            controller.text.isEmpty ? _buildSearchTop() : _buildSearchResult(),
+            controller.text.trim().isEmpty ? _buildSearchTop() : _buildSearchResult(),
       ),
     );
   }
+
+  // 公告使用真实接口标题；观点字段尚未定义，仅接收有标题的条目。
+  List<MSXSearchArticleData> _insightResults = const [];
+  List<MSXSearchArticleData> _announcementResults = const [];
 
   Widget _buildSearchResult() {
     _configTabBarTitle();
-    return DefaultTabController(
-      length: tabTitles.length,
-      child: Container(
-        margin: const EdgeInsets.only(left: 4),
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TabBar(
-                tabAlignment: TabAlignment.start,
-                controller: _tabControllerSearchResult,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                labelColor: context.cvColors().textFirst,
-                labelStyle: context.cvColors().textFirst.s16W600,
-                unselectedLabelColor: context.cvColors().textThird,
-                unselectedLabelStyle: context.cvColors().textThird.s16W600,
-                isScrollable: true,
-                indicator: MSXJCCustomIndicator(radius: 1),
-                tabs: tabTitles.map((title) {
-                  return Tab(text: title,height: 40);
-                }).toList(),
-                labelPadding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
-              ),
-            ),
-            const SizedBox(height: 1),
-            MSXCommonDividerLine(),
-            SizedBox(height: 8),
-            Expanded(
-              child: TabBarView(
-                controller: _tabControllerSearchResult,
-                children: [
-                  _allSearchResult(),
-                  _spotSearchResult(),
-                  if (Global.channelConfigModel?.appConfig?.hideFutures == false)
-                    _futureSearchResult(),
-                  if (Global.channelConfigModel?.appConfig?.hideStock == false) _stockSearchResult(),
-                  if (Global.channelConfigModel?.appConfig?.hideOnChain == false)_onChainSearchResult(),
-                ],
-              ),
-            )
-          ],
-        ),
-      ),
-    );
+    return MSXSearchResultsLayout(controller: _tabControllerSearchResult,
+      labels: tabTitles, pages: [
+        ValueListenableBuilder<int>(valueListenable: _futuresQuotesRevision,
+          builder: (_, revision, child) => _allSearchResult()),
+        _rwaSearchResult(),
+        _spotSearchResult(),
+        ValueListenableBuilder<int>(valueListenable: _futuresQuotesRevision,
+          builder: (_, revision, child) => _futureSearchResult()),
+        MSXSearchArticleList(items: _insightResults, keyword: controller.text,
+          heading: context.l10n().search_tab_insights),
+        MSXSearchArticleList(items: _announcementResults, keyword: controller.text,
+          onTap: _openAnnouncement),
+      ].map(_searchBody).toList());
+  }
+
+  // 请求期间保留 Tab，支持继续切换分类；错误态允许按当前分类重试。
+  Widget _searchBody(Widget child) {
+    if (_searchLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_searchFailed) {
+      return Center(child: TextButton(onPressed: _loadUnifiedSearch,
+        child: Text(context.l10n().connection_failed_try_again)));
+    }
+    return child;
   }
 
   Widget _allSearchResult() {
-    return GetBuilder<MSXSearchOnChainController>(
-      id: MSXSearchOnChainController.onChainQuotaListUpdate,
-      tag: widget.controllerTag,
-      builder: (logic) {
-        if (searchResultSpotList.isEmpty &&
-            searchResultFuturesList.isEmpty &&
-            searchResultStocksList.isEmpty &&
-            logic.listData.isEmpty) {
-          return const MSXNoResultWidget();
-        }
-        return MSXSearchAllList(
-          controller: controller,
-          sections: [
-            if (searchResultSpotList.isNotEmpty)
-              MSXSearchResultSection(
-                bizType: MSXBizType.spot,
-                title: context.l10n().flutter_spot,
-                items: searchResultSpotList,
-                itemBuilder: (context, itemData) {
-                  int index = searchResultSpotList.indexOf(itemData);
-                  return MSXSearchItemWrapper(
-                    itemData: itemData,
-                    index: index,
-                    onTap: _spotOnTap,
-                    searchText: controller.text,
-                    favoriteChanged: _favoriteChangedFunc,
-                  );
-                },
-              ),
-            if (searchResultFuturesList.isNotEmpty)
-              MSXSearchResultSection(
-                bizType: MSXBizType.futures,
-                title: context.l10n().flutter_futures,
-                items: searchResultFuturesList,
-                itemBuilder: (context, itemData) {
-                  int index = searchResultFuturesList.indexOf(itemData);
-                  return MSXSearchItemWrapper(
-                    itemData: itemData,
-                    index: index,
-                    onTap: _futureOnTap,
-                    searchText: controller.text,
-                    favoriteChanged: _favoriteChangedFunc,
-                  );
-                },
-              ),
-            if (searchResultStocksList.isNotEmpty)
-              MSXSearchResultSection(
-                bizType: MSXBizType.stock,
-                title: context.l10n().home_stocks,
-                items: searchResultStocksList.map((stockModel) {
-                  return MSXSearchItemUiData(
-                    MSXKlineMarketType.stock,
-                    stockModel.symbol.symbol ?? '',
-                    stockModel.symbol.displayName ?? '',
-                    stockModel.ticker.value?.close ?? '--',
-                    stockModel.ticker.value?.changeRate?.toDouble(),
-                    '',
-                    stockModel.isFavorite.value,
-                    false,
-                    false,
-                    0,
-                    '',
-                    '',
-                    '',
-                    '',
-                  );
-                }).toList(),
-                itemBuilder: (context, itemData) {
-                  return MSXSearchStocksListItemWidget(
-                    stocksMarketModel:  searchResultStocksList.firstWhere(
-                            (stock) => stock.symbol.symbol == itemData.symbol
-                    ),
-                    saveItemToHistoryFunc: _saveItemToHistory,
-                  );
-                },
-              ),
-            if (Get.isRegistered<MSXSearchOnChainController>(tag: widget.controllerTag) && onChainLogic.listData.isNotEmpty)
-              MSXSearchResultSection(
-                bizType: MSXBizType.onChain,
-                title: context.l10n().on_chain_title_simple,
-                chainItems: onChainLogic.listData,
-                chainItemBuilder: (context, itemData) {
-                  int index = onChainLogic.listData.indexOf(itemData);
-                  return MSXSearchOnChainItemWrapper(
-                    index: index,
-                    itemData: itemData,
-                    searchText: controller.text,
-                    onChainLogic: onChainLogic,
-                    onTap: _chainOnTap,
-                  );
-                },
-              ),
-          ],
-        );
-      },
-    );
+    if (searchResultSpotList.isEmpty && searchResultRwaList.isEmpty &&
+        searchResultFuturesList.isEmpty && _insightResults.isEmpty &&
+        _announcementResults.isEmpty) { return const MSXSearchEmptyState(); }
+    // 各类型最多预览三条，更多结果通过稳定分类标识切换 Tab，避免按显示文案定位。
+    return ListView(children: [
+      for (final group in [
+        MapEntry('spot_rwa', MapEntry(context.l10n().search_tab_rwa, searchResultRwaList)),
+        MapEntry('spot', MapEntry(context.l10n().cryptos, searchResultSpotList)),
+        MapEntry('future', MapEntry(context.l10n().flutter_futures, searchResultFuturesList)),
+      ]) MSXSearchGroupPreview(
+        title: group.value.key,
+        items: [for (final item in group.value.value) _marketResultRow(item,
+          item.marketType == MSXKlineMarketType.spot || item.marketType == MSXKlineMarketType.stock
+            ? _spotOnTap : _futureOnTap)],
+        onMore: () => _tabControllerSearchResult.animateTo(_searchTabs.indexOf(group.key)),
+      ),
+      MSXSearchArticlePreview(title: context.l10n().search_tab_insights,
+        items: _insightResults, keyword: controller.text,
+        onMore: () => _tabControllerSearchResult.animateTo(_searchTabs.indexOf('mpoint'))),
+      MSXSearchArticlePreview(title: context.l10n().home_announcement,
+        items: _announcementResults, keyword: controller.text,
+        onTap: _openAnnouncement,
+        onMore: () => _tabControllerSearchResult.animateTo(_searchTabs.indexOf('notice'))),
+      const SizedBox(height: 24),
+    ]);
+  }
+
+  // 全部预览与公告分类共用公开详情入口，字段无效时留在搜索页并提示。
+  void _openAnnouncement(MSXSearchArticleData item) {
+    final url = MSXHelpCenter.announcementUrl(item.metadata);
+    if (url == null) {
+      XCMToast.message(context.l10n().set_failed);
+      return;
+    }
+    pushToWebView(url: url, title: item.title);
+  }
+
+  Widget _marketResultRow(MSXSearchItemUiData item, MSXSearchItemCallBack onTap) {
+    return MSXSearchMarketResultRow(item: item, keyword: controller.text,
+      pending: _favoriteUpdate.pending.contains(item.symbol),
+      onTap: () => onTap(item),
+      onFavorite: (selected) => _favoriteChangedFunc(item, selected));
+  }
+
+  Widget _rwaSearchResult() {
+    if (searchResultRwaList.isEmpty) {
+      return const MSXSearchEmptyState();
+    }
+    return _buildListItem(searchResultRwaList, onTap: _spotOnTap);
   }
 
   Widget _spotSearchResult() {
     if (searchResultSpotList.isEmpty) {
-      return const MSXNoResultWidget();
+      return const MSXSearchEmptyState();
     }
     return _buildListItem(searchResultSpotList, onTap: _spotOnTap);
-  }
-
-  // 股票搜索结果页面
-  Widget _stockSearchResult() {
-    if (searchResultStocksList.isEmpty) {
-      return const MSXNoResultWidget();
-    }
-    return MSXSearchStocksListWidget(searchResultStocksList: searchResultStocksList, saveItemToHistoryFunc: _saveItemToHistory);
   }
 
   void _spotOnTap(MSXSearchItemUiData item) {
@@ -381,7 +321,6 @@ class MSXSearchPageState extends State<MSXSearchPage>
       type: item.marketType,
       symbol: item.symbol,
     ));
-    _saveItemToHistory(item);
     MSXEventsTrackUtil.track(
       MSXSearchEvent.transactionPairsClick.name,
       properties: {
@@ -396,7 +335,7 @@ class MSXSearchPageState extends State<MSXSearchPage>
 
   Widget _futureSearchResult() {
     if (searchResultFuturesList.isEmpty) {
-      return const MSXNoResultWidget();
+      return const MSXSearchEmptyState();
     }
     return _buildListItem(searchResultFuturesList, onTap: _futureOnTap);
   }
@@ -407,7 +346,6 @@ class MSXSearchPageState extends State<MSXSearchPage>
       type: item.marketType,
       symbol: item.symbol,
     ));
-    _saveItemToHistory(item);
     MSXEventsTrackUtil.track(
       MSXSearchEvent.transactionPairsClick.name,
       properties: {
@@ -420,118 +358,46 @@ class MSXSearchPageState extends State<MSXSearchPage>
     );
   }
 
-  Widget _onChainSearchResult() {
-    return MSXSearchOnChainList(
-      fromPageName: widget.fromPageName,
-      onChainLogic: onChainLogic,
-      onTap: _chainOnTap,
-      controllerTag: widget.controllerTag,
-    );
-  }
+  int _hotRequestId = 0;
 
-  void _chainOnTap(data) {
-    MSXOnChainTracker.trackButtonClick(
-      'OnChain行情搜索列表点击代币',
-      extraData: {
-        'symbol': data.symbol ?? '',
-        'chain': data.chain ?? '',
-        'address': data.contractAddress ?? '',
-      },
-    );
-    FocusScope.of(context).requestFocus(FocusNode());
-    context.push(
-      MSXRouterManifest.onChainKLineMainPage(
-        symbol: data.symbol ?? '',
-        chain: data.chain ?? '',
-        address: data.contractAddress ?? '',
-      ),
-    );
-    MSXSearchItemUiData searchItem = MSXSearchItemUiData(
-      MSXKlineMarketType.onChainType,
-      data.symbol ?? '',
-      data.symbol ?? '',
-      data.displayPrice ?? '',
-      data.priceChange,
-      '',
-      false,
-      false,
-      false,
-      0,
-      '',
-      '',
-      data.contractAddress,
-      data.chain,
-    );
-    _saveItemToHistory(searchItem);
-    MSXEventsTrackUtil.track(
-      MSXSearchEvent.transactionPairsClick.name,
-      properties: {
-        'page_name': widget.fromPageName,
-        'is_self_choose': data.isWatch ?? false,
-        'tradepair_name': data.symbol ?? '',
-        'is_search_click': true,
-        'search_keyword': controller.text,
-      },
-    );
-  }
-
-  Widget _topSearch() {
-    return _buildListItem(
-      topHotList,
-      onTap: (item) {
-        FocusScope.of(context).requestFocus(FocusNode());
-        context.push(MSXRouterManifest.kLineMainPageV2(
-          type: item.marketType,
-          symbol: item.symbol,
-        ));
-      },
-    );
-  }
-
+  // 首页热门均为 RWA 现货；只接收最新刷新，加载失败时保留已有内容。
   void _fetchData() async {
-    spotMarketConfig = MSXSpotMarketConfigRepository().getAllMarketConfig();
-    spotTickers = await spotRepository.tickers24hFromCache();
-    final mTopHotList = await _searchViewModal.fetchHotSearchCoins(
-        tickers: spotTickers, spotMarketConfigs: spotMarketConfig);
-
-    topHotList = mTopHotList;
-
-    marginMarketConfig = await _spotApiRepository.getMarginMarketConfigList();
-    _refreshList();
+    final requestId = ++_hotRequestId;
+    try {
+      final items = await _searchViewModal.fetchUnifiedHotSearchCoins();
+      if (!mounted || requestId != _hotRequestId) return;
+      topHotList = items;
+      _refreshList();
+    } catch (error) {
+      debugPrint('Home hot search failed: ${error.runtimeType}');
+    }
   }
 
-  void _fetchStockData() async {
-    stockMarketConfig = stocksDataController.stockSymbolList;
-  }
+  final _favoriteUpdate = MSXSearchFavoriteUpdate();
 
+  // 默认搜索共用历史与热门列表，收藏沿用公开本地收藏及登录后的服务端收藏。
   Widget _buildSearchTop() {
-    return Column(children: [
-      _historyData.isEmpty
-          ? Container()
-          : Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: MSXSearchHistoryWidget(
-                data: _historyData,
-                onClear: () {
-                  safeSetState(() {
-                    _historyData.clear();
-                  });
-                  _searchRepository.clearSearchHistory();
-                },
-              ),
-            ),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        margin: const EdgeInsets.only(top: 20),
-        alignment: Alignment.centerLeft,
-        child: Text(
-          "🔥${context.l10n().search_tob_tab}",
-          style: context.cvColors().textFirst.s16W500,
-        ),
-      ),
-      SizedBox(height: 8),
-      Expanded(child: _topSearch()),
-    ]);
+    return MSXSearchDefaultView(
+      history: _historyData,
+      items: topHotList,
+      pendingSymbols: _favoriteUpdate.pending,
+      onKeywordTap: (keyword) {
+        controller.text = keyword;
+        controller.selection = TextSelection.collapsed(offset: keyword.length);
+        _searchTextChanged(keyword);
+      },
+      onClear: () {
+        _historyMutationVersion++;
+        _searchRepository.clearSearchHistory();
+        safeSetState(() => _historyData.clear());
+      },
+      onTap: (item) {
+        FocusScope.of(context).unfocus();
+        context.push(MSXRouterManifest.kLineMainPageV2(
+          type: item.marketType, symbol: item.symbol));
+      },
+      onFavorite: _favoriteChangedFunc,
+    );
   }
 
   Widget _buildListItem(List<MSXSearchItemUiData> data,
@@ -542,257 +408,136 @@ class MSXSearchPageState extends State<MSXSearchPage>
       physics: const AlwaysScrollableScrollPhysics(),
       itemBuilder: (BuildContext context, int index) {
         final itemData = data[index];
-        return MSXSearchItemWrapper(
-          itemData: itemData,
-          index: index,
-          onTap: onTap,
-          searchText: controller.text,
-          favoriteChanged: _favoriteChangedFunc,
-        );
+        return _marketResultRow(itemData, onTap);
       },
     );
   }
 
-  void _favoriteChangedFunc(MSXSearchItemUiData itemData, bool t) {
-    _searchViewModal
-        .setFavorites(
-            marketType: itemData.marketType,
-            isFavorites: t,
-            symbol: itemData.symbol)
-        .then((value) {
-      if (itemData.marketType == MSXKlineMarketType.spot ||
-          itemData.marketType == MSXKlineMarketType.margin) {
-        eventBus.fire(MSXCollectEvent(page: 'spotList'));
-      } else {
-        eventBus.fire(MSXCollectEvent(page: 'futureList'));
-      }
-      _fetchFavoriteData();
-    });
-    if (itemData.marketType == MSXKlineMarketType.spot ||
-        itemData.marketType == MSXKlineMarketType.margin) {
-      if (!t) {
-        _spotFavoriteList
-            ?.removeWhere((element) => element.symbol == itemData.symbol);
-      } else {
-        if (_spotFavoriteList?.firstWhereOrNull(
-                (element) => element.symbol == itemData.symbol) ==
-            null) {
-          _spotFavoriteList?.add(MSXSpotSymbolStar(symbol: itemData.symbol));
+  // 同一币对请求在途时忽略重复点击，成功后刷新收藏；失败保留原状态。
+  void _favoriteChangedFunc(MSXSearchItemUiData itemData, bool selected) {
+    _favoriteUpdate.run(
+      symbol: itemData.symbol,
+      save: () async {
+        await _searchViewModal.setFavorites(marketType: itemData.marketType,
+            isFavorites: selected, symbol: itemData.symbol);
+      },
+      onSuccess: () {
+        if (!mounted) return;
+        if (itemData.marketType == MSXKlineMarketType.stock ||
+            itemData.marketType == MSXKlineMarketType.rwaFutures) {
+          itemData.isFavorites = selected;
+          // 行情推送可能替换行对象，更新当前列表中同一 RWA 币对，不能只改点击时的旧对象。
+          for (final row in [...topHotList, ...searchResultRwaList, ...searchResultFuturesList]) {
+            if (row.marketType == itemData.marketType &&
+                row.symbol == itemData.symbol) {
+              row.isFavorites = selected;
+            }
+          }
+          eventBus.fire(MSXCollectEvent(page: itemData.marketType == MSXKlineMarketType.stock
+              ? MSXRwaSpotStarRepository.eventPage
+              : MSXRwaFuturesStarRepository.eventPage));
+          safeSetState(() {});
+          return;
         }
-      }
-    } else {
-      if (!t) {
-        _futuresFavoriteList
-            ?.removeWhere((element) => element.symbol == itemData.symbol);
-      } else {
-        if (_futuresFavoriteList?.firstWhereOrNull(
-                (element) => element.symbol == itemData.symbol) ==
-            null) {
-          _futuresFavoriteList?.add(MSXSpotSymbolStar(symbol: itemData.symbol));
-        }
-      }
-    }
-    _refreshList();
+        final isSpot = itemData.marketType == MSXKlineMarketType.spot ||
+            itemData.marketType == MSXKlineMarketType.margin;
+        final favorites = isSpot
+            ? (_spotFavoriteList ??= []) : (_futuresFavoriteList ??= []);
+        favorites.removeWhere((value) => value.symbol == itemData.symbol);
+        if (selected) favorites.add(MSXSpotSymbolStar(symbol: itemData.symbol));
+        eventBus.fire(MSXCollectEvent(page: isSpot ? 'spotList' : 'futureList'));
+        _refreshList();
+      },
+      onError: (error) {
+        // 不记录请求体或异常内容，避免登录凭证进入日志；统一请求层展示错误。
+        debugPrint('Search favorite update failed: ${error.runtimeType}');
+      },
+      onChanged: () => safeSetState(() {}),
+    );
   }
 
-  void _saveItemToHistory(MSXSearchItemUiData item) {
-    final sampleItem = _historyData.firstWhereOrNull((element) =>
-        element.symbol == item.symbol && element.marketType == item.marketType);
-    if (sampleItem != null) {
-      _historyData.remove(sampleItem);
-    }
-    _historyData.insert(
-        0,
-        MSXHomeSearchHistoryItem(item.marketType, item.symbol,
-            item.marketName, item.desc, item.marginNum,
-            chain: item.chain, address: item.contractAddress));
-    if (_historyData.length > 8) {
-      _historyData = _historyData.getRange(0, 8).toList();
-    }
-    safeSetState(() {
-      _historyData = _historyData;
-    });
+  // 首页只记录输入关键词，点击行情结果或热门交易对不写入搜索历史。
+  void _rememberKeyword(String keyword) {
+    if (keyword.trim().isEmpty) return;
+    _historyMutationVersion++;
+    _historyData = msxRememberSearchKeyword(_historyData, keyword);
     _searchRepository.saveSearchHistory(_historyData);
   }
 
-  void _searchTextChanged(String text) async {
-    MSXEventsTrackUtil.track(MSXSearchEvent.searchClick.name, properties: {
-      'page_name': widget.fromPageName,
-      'search_keyword': controller.text,
+  // 输入变化立即失效旧请求，停稳后只请求当前分类；空输入返回原热门与历史。
+  void _searchTextChanged(String text) {
+    _searchDebounce?.cancel();
+    if (text.trim().isEmpty) _rememberKeyword(_searchSession.keyword);
+    _searchSession.setKeyword(text);
+    _searchRenderVersion++;
+    safeSetState(() {
+      _searchLoading = text.trim().isNotEmpty;
+      _searchFailed = false;
+      searchResultSpotList = [];
+      searchResultRwaList = [];
+      searchResultFuturesList = [];
+      _insightResults = [];
+      _announcementResults = [];
     });
+    if (text.trim().isNotEmpty) {
+      _searchDebounce = Timer(const Duration(milliseconds: 300), _loadUnifiedSearch);
+    }
+  }
+
+  Future<void> _loadUnifiedSearch() async {
+    if (!mounted || _searchSession.keyword.isEmpty) { return; }
+    _rememberKeyword(_searchSession.keyword);
+    final version = ++_searchRenderVersion;
+    final tab = _searchTabs[_tabControllerSearchResult.index];
+    safeSetState(() { _searchLoading = true; _searchFailed = false; });
     try {
-      // 现货搜索
-      if (spotMarketConfig != null && spotTickers != null) {
-        final spotResult = await _searchViewModal.fetchSpotByKeywords(text,
-            spotMarketConfigs: spotMarketConfig!, tickers: spotTickers!);
-        final newValue = await _searchViewModal.resolveSpotFavoriteData(
-                spotResult, _spotFavoriteList) ??
-            [];
-        safeSetState(() {
-          searchResultSpotList = newValue;
-        });
-      }
-
-      if (spotMarketConfig != null &&
-          spotTickers != null &&
-          marginMarketConfig != null) {
-        final marginResult = await _searchViewModal.fetchMarginByKeywords(text,
-            marginMarketConfigs: marginMarketConfig!,
-            spotMarketConfigs: spotMarketConfig!,
-            tickers: spotTickers!);
-        final newValueMargin = await _searchViewModal.resolveSpotFavoriteData(
-                marginResult, _spotFavoriteList) ??
-            [];
-        safeSetState(() {
-          searchResultMarginList = newValueMargin;
-        });
-      }
-
-      // 股票搜索
-      if (text.isNotEmpty) {
-        final stockResults = _fetchStocksByKeywords(text);
-        safeSetState(() {
-          searchResultStocksList = stockResults;
-        });
-      } else {
-        safeSetState(() {
-          searchResultStocksList = [];
-        });
-      }
-
-      // 合约搜索
-      if (futuresUMarketConfig != null && futuresUTickers != null) {
-        final fResult = await _searchViewModal.fetchFuturesByKeywords(text,
-            uMarketConfigs: futuresUMarketConfig!, uTickers: futuresUTickers!);
-        final newValue = await _searchViewModal.resolveSpotFavoriteData(
-                fResult, _futuresFavoriteList) ??
-            [];
-        safeSetState(() {
-          searchResultFuturesList = newValue;
-        });
-      }
-
-      // 链上搜索
-      onChainLogic.keyword = text;
-      onChainLogic.loadData(true, widget.fromPageName);
-
-      safeSetState(() {});
-      if (searchResultSpotList.isNotEmpty ||
-          searchResultFuturesList.isNotEmpty ||
-          searchResultStocksList.isNotEmpty) {
-        MSXEventsTrackUtil.track(MSXSearchEvent.searchResult.name, properties: {
-          'page_name': widget.fromPageName,
-          'search_keyword': controller.text,
-        });
-      } else {
-        MSXEventsTrackUtil.track(MSXSearchEvent.noSearchResult.name, properties: {
-          'page_name': widget.fromPageName,
-          'search_keyword': controller.text,
-        });
-      }
-    } catch (e) {
-      MSXEventsTrackUtil.track(MSXSearchEvent.noSearchResult.name, properties: {
-        'page_name': widget.fromPageName,
-        'search_keyword': controller.text,
+      await _searchSession.ensure(tab);
+      if (!mounted || version != _searchRenderVersion) return;
+      final groups = _searchSession.result.groups;
+      final spot = await _searchViewModal.unifiedItems('spot', groups['spot'] ?? [],
+        favorites: {for (final row in _spotFavoriteList ?? <MSXSpotSymbolStar>[]) row.symbol ?? ''});
+      final rwa = await _searchViewModal.unifiedItems('spot_rwa', groups['spot_rwa'] ?? [], favorites: {});
+      final future = await _searchViewModal.unifiedItems('future', groups['future'] ?? [],
+        favorites: {for (final row in _futuresFavoriteList ?? <MSXSpotSymbolStar>[]) row.symbol ?? ''});
+      if (!mounted || version != _searchRenderVersion) return;
+      // 麦点与公告的全部预览、分类列表共用发布时间映射，null 时不展示时间。
+      List<MSXSearchArticleData> articles(String category) => [
+        for (final row in groups[category] ?? <Map<String, dynamic>>[])
+          if ((row['title']?.toString() ?? '').isNotEmpty)
+            MSXSearchArticleData(title: row['title'].toString(),
+              date: msxSearchPublishTime(row['publishTime']),
+              metadata: row),
+      ];
+      safeSetState(() {
+        searchResultSpotList = msxApplySearchTickerPrices(spot,
+          _searchViewModal.livePrices, _searchViewModal.liveChanges);
+        searchResultRwaList = msxApplySearchTickerPrices(rwa,
+          _searchViewModal.livePrices, _searchViewModal.liveChanges);
+        searchResultFuturesList = _futuresTickers.apply(future);
+        _insightResults = articles('mpoint');
+        _announcementResults = articles('notice');
+        _searchLoading = false;
       });
+    } catch (error) {
+      if (!mounted || version != _searchRenderVersion) return;
+      debugPrint('Unified search failed: ${error.runtimeType}');
+      safeSetState(() { _searchLoading = false; _searchFailed = true; });
     }
   }
 
-  // 股票搜索
-  List<MSXStocksMarketModel> _fetchStocksByKeywords(String keyWord) {
-    if (keyWord.isBlank) {
-      return [];
-    }
-
-    final allStocks = stocksDataController.stockSymbolList;
-    final filteredStocks = allStocks.where((stock) {
-      final symbol = stock.symbol?.toUpperCase() ?? '';
-      final displayName = stock.displayName?.toUpperCase() ?? '';
-      final baseCurrency = stock.baseCurrency?.toUpperCase() ?? '';
-      final searchKey = keyWord.toUpperCase();
-      
-      return symbol.contains(searchKey) ||
-             displayName.contains(searchKey) ||
-             baseCurrency.contains(searchKey);
-    }).toList();
-
-    final results = <MSXStocksMarketModel>[];
-    for (final stock in filteredStocks) {
-      if (stock.symbol?.isNotEmpty == true) {
-        final marketModel = stocksDataController.getMarketModel(stock.symbol!);
-        results.add(marketModel);
-      }
-    }
-
-    return results;
-  }
-
+  // 旧版本的交易对记录只在读取时过滤；关键词历史不依赖行情配置或登录状态。
   void _fetchHistoryData() async {
+    final historyVersion = _historyMutationVersion;
     try {
       final history = await _searchRepository.getSearchHistory();
-      final spotMarketConfig =
-          await _spotMarketConfigRepository.getSpotMarketConfigFromApi();
-      //判断是否在现货市场里
-      List<MSXHomeSearchHistoryItem> whileHistory = [];
-      if (history != null && history.isNotEmpty) {
-        for (var elementHistory in history) {
-          bool isSpot = elementHistory.marketType == MSXKlineMarketType.spot ||
-              elementHistory.marketType == MSXKlineMarketType.margin;
-          bool isStock = elementHistory.marketType == MSXKlineMarketType.stock;
-          
-          if (isSpot) {
-            var symbolBean = spotMarketConfig.firstOrNullWhere(
-                (element) => element.symbol == elementHistory.symbol);
-            if ((symbolBean?.state == MSXSpotMarketState.online ||
-                    symbolBean?.state == MSXSpotMarketState.offline) &&
-                symbolBean?.displayLevel == MSXSpotMarketDisplayLevel.full) {
-              if (elementHistory.marketType == MSXKlineMarketType.spot) {
-                whileHistory.add(elementHistory);
-              } else {
-                if (MSXLeverMarketConfigRepository().getLeverMarketConfig(
-                        symbol: elementHistory.symbol ?? '') !=
-                    null) {
-                  whileHistory.add(elementHistory);
-                }
-              }
-            }
-          } else if (isStock) {
-            // 股票历史记录处理
-            whileHistory.add(elementHistory);
-          } else if (elementHistory.marketType == MSXKlineMarketType.onChainType) {
-            whileHistory.add(elementHistory);
-          } else {
-            if (elementHistory.marketType == MSXKlineMarketType.uType) {
-              var isDisplay = MSXFuturesMarketConfigRepository()
-                      .getFuturesMarketConfig(
-                          symbol: elementHistory.symbol ?? '', isUFutures: true)
-                      ?.isDisplay ??
-                  true;
-              if (isDisplay) {
-                whileHistory.add(elementHistory);
-              }
-            }
-            if (elementHistory.marketType == MSXKlineMarketType.cType) {
-              var isDisplay = MSXFuturesMarketConfigRepository()
-                      .getFuturesMarketConfig(
-                          symbol: elementHistory.symbol ?? '',
-                          isUFutures: false)
-                      ?.isDisplay ??
-                  true;
-              if (isDisplay) {
-                whileHistory.add(elementHistory);
-              }
-            }
-          }
-        }
-      }
+      if (!mounted || historyVersion != _historyMutationVersion) return;
       safeSetState(() {
-        _historyData = whileHistory;
+        _historyData = msxSearchKeywordHistory(history ?? []);
       });
-    } catch (e) {
-      safeSetState(() {
-        _historyData = [];
-      });
+    } catch (error) {
+      debugPrint('Search history load failed: ${error.runtimeType}');
+      if (!mounted || historyVersion != _historyMutationVersion) return;
+      safeSetState(() => _historyData = []);
     }
   }
 
@@ -808,8 +553,14 @@ class MSXSearchPageState extends State<MSXSearchPage>
     try {
       _futuresFavoriteList = await MSXFuturesQuotaRepo().getOptionalList();
       _spotFavoriteList = await MSXQuotaRepo().obtainOptionalList();
+      await _searchViewModal.refreshRwaFavorites([
+        ...topHotList, ...searchResultRwaList, ...searchResultFuturesList,
+      ], currentItems: () => mounted ? [
+        ...topHotList, ...searchResultRwaList, ...searchResultFuturesList,
+      ] : []);
       _refreshList();
-    } catch (e) {
+    } catch (error) {
+      debugPrint('Search favorite load failed: ${error.runtimeType}');
     }
   }
 
@@ -818,7 +569,6 @@ class MSXSearchPageState extends State<MSXSearchPage>
       return;
     }
     _fetchData();
-    //_fetchStockData();
     _fetchFuturesData();
     _fetchHistoryData();
     _fetchFavoriteData();
@@ -859,17 +609,17 @@ class MSXSearchPageState extends State<MSXSearchPage>
       topHotList = topNew;
       searchResultSpotList = newSpotSearch;
       searchResultMarginList = newMarginSearch;
-      searchResultFuturesList = newFuturesSearch;
+      searchResultFuturesList = _futuresTickers.apply(newFuturesSearch);
     });
   }
 
   @override
   void didReceiveTickersData(List<MSXTickerModel> data) async {
+    _searchViewModal.rememberTickerPrices(data);
     spotTickers = await spotRepository.tickers24hFromCache();
-    final mTopHotList = await _searchViewModal.fetchHotSearchCoins(
-        tickers: spotTickers, spotMarketConfigs: spotMarketConfig);
-
-    topHotList = mTopHotList;
+    // 搜索结果只用推送更新行情，不因行情推送重新请求热门搜索。
+    topHotList = msxApplySearchTickerPrices(topHotList,
+        _searchViewModal.livePrices, _searchViewModal.liveChanges);
 
     if (searchResultSpotList.isNotEmpty) {
       searchResultSpotList.forEachIndexed((index, element) {
@@ -890,9 +640,17 @@ class MSXSearchPageState extends State<MSXSearchPage>
               element.desc,
               element.imgUrl,
               '',
-              '');
+              '',
+              contractType: element.contractType);
         }
       });
+    }
+    if (searchResultRwaList.isNotEmpty) {
+      searchResultRwaList = msxApplySearchTickerPrices(
+        searchResultRwaList,
+        _searchViewModal.livePrices,
+        _searchViewModal.liveChanges,
+      );
     }
     if (searchResultMarginList.isNotEmpty) {
       searchResultMarginList.forEachIndexed((index, element) {
@@ -913,39 +671,24 @@ class MSXSearchPageState extends State<MSXSearchPage>
               element.desc,
               element.imgUrl,
               '',
-              '');
+              '',
+              contractType: element.contractType);
         }
       });
     }
     _refreshList();
   }
 
+  // 合约行情只刷新两个展示合约结果的区域，不触发搜索请求或收藏查询。
+  void _refreshFuturesQuotes() {
+    if (!mounted || searchResultFuturesList.isEmpty) return;
+    searchResultFuturesList = _futuresTickers.apply(searchResultFuturesList);
+    _futuresQuotesRevision.value++;
+  }
+
   @override
   void didReceiveFuturesTickersData(
       List<MSXTickerModel> data, MSXKlineMarketType type) {
-    if (searchResultFuturesList.isNotEmpty) {
-      searchResultFuturesList.forEachIndexed((index, element) {
-        final newBean = data.firstOrNullWhere((e) =>
-            e.symbol == element.symbol &&
-            type.value == element.marketType.value);
-        if (newBean != null) {
-          searchResultFuturesList[index] = MSXSearchItemUiData(
-              element.marketType,
-              element.symbol,
-              element.marketName,
-              newBean.close ?? element.price,
-              newBean.changeRate?.toDouble() ?? element.ticker,
-              element.marginNum,
-              element.isFavorites,
-              element.showIndex,
-              element.showHotIcon,
-              element.index,
-              element.desc,
-              element.imgUrl,
-              '',
-              '');
-        }
-      });
-    }
+    _futuresTickers.didReceiveFuturesTickersData(data, type);
   }
 }

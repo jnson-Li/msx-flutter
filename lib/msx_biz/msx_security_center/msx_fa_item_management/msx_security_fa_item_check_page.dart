@@ -1,22 +1,17 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_util/msx_regexp.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_user_center/msx_model/msx_link_account_event_model.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_widgets/msx_button.dart';
 
-import 'package:msx/msx_common/logger.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_gt4_utils.dart';
 import 'package:msx/msx_user_center/msx_repository/msx_user_center_repository.dart';
@@ -26,16 +21,16 @@ import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.da
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
+import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_password_form.dart';
+import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_style.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_center_input_widget.dart';
+import 'package:msx/msx_biz/msx_2fa/msx_widget/msx_pinput_example.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_reset_warning_banner.dart';
 
 class MSXSecurityFaItemCheckHelper {
   /// 获取验证项
-  static void getCheckItem(
-    BuildContext context, {
-    required MSXFaBizType faBizType,
-    String? googleSecret,
-        bool? ga
-  }) {
+  static void getCheckItem(BuildContext context,
+      {required MSXFaBizType faBizType, String? googleSecret, bool? ga}) {
     MSXLoading.show();
     MSXSecurityCenterRepository()
         .getFaCheckItem(faBizType: faBizType.value)
@@ -47,15 +42,18 @@ class MSXSecurityFaItemCheckHelper {
             .then((faResultId) {
           if (faResultId != null && faResultId.isNotNullOrBlank) {
             if (faBizType == MSXFaBizType.bindGa) {
-              MSXSecurityCenterRouters.goGoogleAuthDownloadPage(context, faResultId: faResultId);
+              MSXSecurityCenterRouters.goGoogleAuthDownloadPage(context,
+                  faResultId: faResultId);
             } else if (faBizType == MSXFaBizType.resetGa ||
                 faBizType == MSXFaBizType.bindSubAccountGa ||
                 faBizType == MSXFaBizType.changeSubAccountGa) {
-              MSXSecurityCenterRouters.goGoogleAuthenticatorSecretKeyPage(context,
+              MSXSecurityCenterRouters.goGoogleAuthenticatorSecretKeyPage(
+                  context,
                   faResultId: faResultId,
                   faBizType: faBizType,
                   isBind: faBizType == MSXFaBizType.bindSubAccountGa);
-            } else if (faBizType == MSXFaBizType.bindThirdAccount || faBizType == MSXFaBizType.unbindThirdAccount) {
+            } else if (faBizType == MSXFaBizType.bindThirdAccount ||
+                faBizType == MSXFaBizType.unbindThirdAccount) {
               eventBus.fire(MSXLinkAccountEventModel(
                 faBizType: faBizType,
                 faResultId: faResultId,
@@ -77,6 +75,17 @@ class MSXSecurityFaItemCheckHelper {
   }
 }
 
+/// 安全验证项检查页面
+///
+/// 统一处理常规业务发起时需要的 2FA 身份验证场景，包括：
+/// - 绑定/更改手机 (bindMobile/changeMobile)
+/// - 绑定/更改邮箱 (bindEmail/changeEmail)
+/// - 更改登录密码 (changePassword)
+/// - 绑定/更改谷歌验证器 (bindGa/changeSubAccountGa)
+/// - 重置安全验证项流程中的身份验证 (resetEmail/resetMobile/resetGa 等，
+///   由重置确认页在有可用验证项时进入，useLargeTitle=1 显示大标题)
+///
+/// 通过 [faBizType] 参数区分不同业务类型，验证通过后根据类型执行对应的绑定/更改/重置逻辑。
 class MSXSecurityFaItemCheckPage extends StatefulWidget {
   const MSXSecurityFaItemCheckPage({
     super.key,
@@ -115,7 +124,8 @@ class MSXSecurityFaItemCheckPage extends StatefulWidget {
       MSX_SecurityFaItemCheckPageState();
 }
 
-class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage> {
+class MSX_SecurityFaItemCheckPageState
+    extends State<MSXSecurityFaItemCheckPage> {
   /// 2FA 验证结果 ID
   final _repository = MSXSecurityCenterRepository();
 
@@ -146,8 +156,8 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
   /// 新密码
   String? _newPassword;
 
-  /// 确认新密码
-  String? _reNewPassword;
+  /// 密码是否有效（由 MSXAuthPasswordForm 回调）
+  bool _passwordValid = false;
 
   /// 邮箱验证码
   String? _emailCode;
@@ -157,6 +167,12 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
 
   /// 谷歌验证码
   String? _googleCode;
+
+  /// 重置流程：邮箱验证码 pinput（6位方格输入框）
+  final _emailPinKey = GlobalKey<MSXPinputExampleState>();
+
+  /// 重置流程：谷歌验证码 pinput（6位方格输入框）
+  final _googlePinKey = GlobalKey<MSXPinputExampleState>();
 
   @override
   void initState() {
@@ -193,8 +209,24 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
       case MSXFaBizType.changePassword:
         title = context.l10n().change_pwd;
         break;
+      default:
+        // 重置流程合并进本页：重置流程类型显示“安全验证”大标题，其余类型保持空标题
+        title =
+            widget.faBizType.isResetFlow ? context.l10n().security_auth : '';
+        break;
     }
     return title;
+  }
+
+  String _getWarningText(BuildContext context) {
+    switch (widget.faBizType) {
+      case MSXFaBizType.changeEmail:
+        return context.l10n().reset_confirm_tip;
+      case MSXFaBizType.changePassword:
+        return context.l10n().auth_reset_warning;
+      default:
+        return context.l10n().tfa_google_update_tips;
+    }
   }
 
   @override
@@ -204,46 +236,54 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
         FocusScope.of(context).unfocus();
       },
       child: Scaffold(
-        appBar: MSXJCAppBar(
-            title: widget.useLargeTitle == 1 ? ' ' : _getTitle(context)),
-        body: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 24),
-              Visibility(
-                visible: widget.useLargeTitle == 1,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(MSXUIConstants.px_20,
-                      MSXUIConstants.px_4, MSXUIConstants.px_20, MSXUIConstants.px_20),
+        appBar: const MSXJCAppBar(title: ' '),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(0, 16, 0, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      MSXUIConstants.px_16,
+                      MSXUIConstants.px_5,
+                      MSXUIConstants.px_16,
+                      MSXUIConstants.px_5),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        context.l10n().security_auth,
-                        style: context
-                            .font28()
-                            .copyWith(fontWeight: FontWeight.w500),
+                        _getTitle(context),
+                        style: context.cvColors().textFirst.s28W500,
                       ),
                     ],
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                    MSXUIConstants.px_20,
-                    0,
-                    MSXUIConstants.px_20,
-                    20 + MediaQuery.of(context).padding.bottom),
-                child: Column(
-                  children: [
-                    _inputWidget(context),
-                    const SizedBox(height: 40),
-                    _submitWidget(context),
-                  ],
+                // 统一使用 MSXResetWarningBanner 样式展示业务警示条：
+                // 重置流程不显示；
+                // 常规业务传入 _getWarningText，保持原有各业务类型的文案逻辑不变。
+                 if(!widget.faBizType.isResetFlow)  
+                 Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 0, 0, 32),
+                  child: MSXResetWarningBanner(
+                    message: widget.faBizType.isResetFlow
+                        ? null
+                        : _getWarningText(context),
+                  ),
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: MSXUIConstants.px_16),
+                  child: Column(
+                    children: [
+                      _inputWidget(context),
+                      const SizedBox(height: 40),
+                      _submitWidget(context),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -254,6 +294,10 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
 
   /// 输入框
   Widget _inputWidget(BuildContext context) {
+    if (widget.faBizType == MSXFaBizType.changeEmail) {
+      return _buildChangeEmailInputWidget(context);
+    }
+
     var list = <Widget>[];
 
     switch (widget.faBizType) {
@@ -355,23 +399,12 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
             _checkInput();
           },
         ));
-        list.add(MSXSecurityCenterInputWidget(
-          inputType: MSXSecurityCenterInputType.password,
-          title: context.l10n().tfa_new_pwd,
-          hintText: context.l10n().safety_toast_new_login_pwd,
-          isNeedCheckPassword: true,
-          onChanged: (text) {
-            _newPassword = text;
-            _checkInput();
-          },
-        ));
-        list.add(MSXSecurityCenterInputWidget(
-          inputType: MSXSecurityCenterInputType.password,
-          title: context.l10n().tfa_confirm_new_pwd,
-          hintText: context.l10n().safety_toast_new_login_pwd,
-          isNeedCheckPassword: true,
-          onChanged: (text) {
-            _reNewPassword = text;
+        list.add(MSXAuthPasswordForm(
+          passwordTitle: context.l10n().safety_new_login_pwd,
+          confirmationTitle: context.l10n().tfa_confirm_new_pwd,
+          onChanged: (password, valid) {
+            _newPassword = password;
+            _passwordValid = valid;
             _checkInput();
           },
         ));
@@ -380,7 +413,7 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
         break;
     }
 
-    // list.addAll(_faAuthItemWidgets(context));
+    list.addAll(_faAuthItemWidgets(context));
 
     switch (widget.faBizType) {
       case MSXFaBizType.bindGa:
@@ -390,7 +423,7 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
       case MSXFaBizType.changeSubAccountGa:
         list.add(MSXSecurityCenterInputWidget(
           inputType: MSXSecurityCenterInputType.googleCode,
-          title: context.l10n().ga_verify,
+          title: context.l10n().tfa_ga_code_label,
           hintText: context.l10n().login_safety_input_google_code,
           onChanged: (text) {
             _inputGoogleCode = text;
@@ -408,94 +441,306 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
     );
   }
 
-  /// 2FA验证项 widgets
-  // List<Widget> _faAuthItemWidgets(BuildContext context) {
-  //   var list = <Widget>[];
-  //   final tag = '(${context.l10n().account_main_account})';
-  //   final isSubAccount = widget.faBizType == MSXFaBizType.bindSubAccountGa ||
-  //       widget.faBizType == MSXFaBizType.unbindSubAccountGa;
-  //   for (var item in widget.faAuthItems) {
-  //     switch (item.validateItemType) {
-  //       case MSXValidateItemType.email:
-  //         list.add(MSXSecurityCenterInputWidget(
-  //           inputType: MSXSecurityCenterInputType.emailCode,
-  //           title: context
-  //                   .l10n()
-  //                   .tfa_input_email_code_received
-  //                   .format([item.account ?? '']) +
-  //               (isSubAccount ? tag : ''),
-  //           hintText: context.l10n().toast_input_code,
-  //           onChanged: (text) {
-  //             _emailCode = text;
-  //             _checkInput();
-  //           },
-  //           onSendCode: () async {
-  //             return MSXSendCodeDTO(
-  //               codeType: item.codeType ?? '',
-  //               msgType: 2,
-  //               faCheckId: widget.faCheckId,
-  //             );
-  //           },
-  //         ));
-  //         break;
-  //       case MSXValidateItemType.mobile:
-  //         list.add(MSXSecurityCenterInputWidget(
-  //           inputType: MSXSecurityCenterInputType.mobileCode,
-  //           title: context
-  //                   .l10n()
-  //                   .tfa_input_phone_code_received
-  //                   .format([item.account ?? '']) +
-  //               (isSubAccount ? tag : ''),
-  //           hintText: context.l10n().toast_input_code,
-  //           onChanged: (text) {
-  //             _mobileCode = text;
-  //             _checkInput();
-  //           },
-  //           onSendCode: () async {
-  //             return MSXSendCodeDTO(
-  //               codeType: item.codeType ?? '',
-  //               faCheckId: widget.faCheckId,
-  //             );
-  //           },
-  //         ));
-  //         break;
-  //       case MSXValidateItemType.ga:
-  //         list.add(MSXSecurityCenterInputWidget(
-  //           inputType: MSXSecurityCenterInputType.googleCode,
-  //           title: context.l10n().ga_verify + (isSubAccount ? tag : ''),
-  //           hintText: context.l10n().login_safety_input_google_code,
-  //           onChanged: (text) {
-  //             _googleCode = text;
-  //             _checkInput();
-  //           },
-  //         ));
-  //         break;
-  //       default:
-  //         break;
-  //     }
-  //   }
-  //   return list;
-  // }
+  // 更改邮箱区域：按照设计稿拆分标题、邮箱输入框和验证码输入框，保留原有校验回调。
+  Widget _buildChangeEmailInputWidget(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MSXSecurityCenterInputWidget(
+          inputType: MSXSecurityCenterInputType.email,
+          title: context.l10n().tfa_new_email,
+          hintText: context.l10n().toast_input_email,
+          onChanged: (text) {
+            _inputEmail = text;
+            _checkInput();
+          },
+        ),
+        const SizedBox(height: 24),
+        // 更改邮箱表单的验证码提示为“请输入新邮箱收到的6位验证码”；
+        // “已发送至”富文本只用于重置流程中地址已知的验证项（_faAuthItemWidgets）
+        MSXSecurityCenterInputWidget(
+          inputType: MSXSecurityCenterInputType.emailCode,
+          title: context.l10n().tfa_reset_email_tips,
+          hintText: context.l10n().toast_input_code,
+          onChanged: (text) {
+            _inputEmailCode = text;
+            _checkInput();
+          },
+          onSendCode: () async {
+            final receiveAddress = _inputEmail;
+            if (receiveAddress.isNullOrEmpty) {
+              XCMToast.warning(context.l10n().toast_input_email);
+              return null;
+            }
+            return MSXSendCodeDTO(
+              codeType: widget.faBizType.codeType ?? '',
+              msgType: 2,
+              receiveAddress: receiveAddress,
+              faCheckId: widget.faCheckId,
+            );
+          },
+          countdownSuffix: context.l10n().jupay_retry,
+          countdownTextColor: context.cvColors().textDisable,
+        ),
+      ],
+    );
+  }
+
+  /// 邮箱验证码标签：按设计稿显示“已发送至 + 邮箱（下划线）+ 垃圾邮件提示”
+  ///
+  /// 不使用 EasyRichText：其 targetString 按正则解析，脱敏邮箱中的
+  /// `*` 等特殊字符会导致 FormatException，这里按子串位置手动拆分 TextSpan
+  Widget _emailCodeTitleWidget(BuildContext context, String account) {
+    final emailStyle = context.font13().copyWith(
+          color: context.cvColors().textFirst,
+          fontWeight: FontWeight.w500,
+          decoration: TextDecoration.underline,
+        );
+    final normalStyle = context
+        .font13()
+        .copyWith(color: context.cvColors().textSecond, height: 1.4);
+    final text = context.l10n().tfa_email_code_sent_tips.format([account]);
+    // 邮箱为空或未命中时退化为纯文本，避免异常展示
+    final emailIndex = account.isNotEmpty ? text.indexOf(account) : -1;
+    if (emailIndex < 0) {
+      return Text(text, style: normalStyle);
+    }
+    return Text.rich(
+      TextSpan(
+        style: normalStyle,
+        children: [
+          TextSpan(text: text.substring(0, emailIndex)),
+          TextSpan(text: account, style: emailStyle),
+          TextSpan(text: text.substring(emailIndex + account.length)),
+        ],
+      ),
+    );
+  }
+
+  /// 2FA验证项 widgets：重置流程带入当前可用的验证项时，渲染对应验证码输入框
+  ///
+  /// 重置流程（isResetFlow）下邮箱和谷歌验证码改为 6 位格子输入框（MSXPinputExample），
+  /// 与"添加谷歌验证器"等页面保持一致；手机验证码输入框保持原有样式不变。
+  List<Widget> _faAuthItemWidgets(BuildContext context) {
+    var list = <Widget>[];
+    final tag = '(${context.l10n().account_main_account})';
+    final isSubAccount = widget.faBizType == MSXFaBizType.bindSubAccountGa ||
+        widget.faBizType == MSXFaBizType.unbindSubAccountGa;
+    final isResetFlow = widget.faBizType.isResetFlow;
+
+    for (var item in widget.faAuthItems) {
+      switch (item.validateItemType) {
+        case MSXValidateItemType.email:
+          if (isResetFlow) {
+            // 重置流程：邮箱验证码使用 6 位格子输入框 + 独立发送按钮行
+            list.add(_buildResetEmailCodeWidget(context, item));
+          } else {
+            // 常规业务：保持原有带标题富文本的行内输入框
+            list.add(MSXSecurityCenterInputWidget(
+              inputType: MSXSecurityCenterInputType.emailCode,
+              titleWidget: _emailCodeTitleWidget(context, item.account ?? ''),
+              hintText: context.l10n().toast_input_code,
+              onChanged: (text) {
+                _emailCode = text;
+                _checkInput();
+              },
+              onSendCode: () async {
+                return MSXSendCodeDTO(
+                  codeType: item.codeType ?? '',
+                  msgType: 2,
+                  faCheckId: widget.faCheckId,
+                );
+              },
+            ));
+          }
+          break;
+        case MSXValidateItemType.mobile:
+          // 手机验证码：两种场景均使用原有行内输入框
+          list.add(MSXSecurityCenterInputWidget(
+            inputType: MSXSecurityCenterInputType.mobileCode,
+            title: context
+                    .l10n()
+                    .tfa_input_phone_code_received
+                    .format([item.account ?? '']) +
+                (isSubAccount ? tag : ''),
+            hintText: context.l10n().toast_input_code,
+            onChanged: (text) {
+              _mobileCode = text;
+              _checkInput();
+            },
+            onSendCode: () async {
+              return MSXSendCodeDTO(
+                codeType: item.codeType ?? '',
+                faCheckId: widget.faCheckId,
+              );
+            },
+          ));
+          break;
+        case MSXValidateItemType.ga:
+          if (isResetFlow) {
+            // 重置流程：谷歌验证码使用 6 位格子输入框 + 粘贴按钮行
+            list.add(_buildResetGoogleCodeWidget(context, isSubAccount ? tag : ''));
+          } else {
+            // 常规业务：保持原有行内输入框
+            list.add(MSXSecurityCenterInputWidget(
+              inputType: MSXSecurityCenterInputType.googleCode,
+              title: context.l10n().tfa_ga_code_label + (isSubAccount ? tag : ''),
+              hintText: context.l10n().login_safety_input_google_code,
+              onChanged: (text) {
+                _googleCode = text;
+                _checkInput();
+              },
+            ));
+          }
+          break;
+        default:
+          break;
+      }
+    }
+    return list;
+  }
+
+  /// 重置流程：邮箱验证码 6 位格子输入框区域
+  ///
+  /// 布局参考 MSXSecurityAuthenticationCodeMainPage._buildResendAndPasteRow：
+  /// 标题 → 格子输入框 → 操作行（左侧倒计时/重新发送，右侧粘贴）。
+  Widget _buildResetEmailCodeWidget(BuildContext context, MSXFaAuthItem item) {
+    final sendCodeKey = GlobalKey<MSX_SendCodeWidgetState>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 标题：带下划线的已发送邮箱地址
+        _emailCodeTitleWidget(context, item.account ?? ''),
+        const SizedBox(height: 38),
+        // 6 位格子输入框
+        MSXPinputExample(
+          key: _emailPinKey,
+          onChanage: (value) {
+            _emailCode = value;
+            _checkInput();
+          },
+          onCompleted: (value) {
+            _emailCode = value;
+            _checkInput();
+          },
+        ),
+        // 操作行：左侧倒计时/重新发送，右侧粘贴（参考 MSXSecurityAuthenticationCodeMainPage）
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // 左侧：发送/重新发送 + 倒计时，由 MSX_SendCodeWidget 统一管理倒计时状态
+              MSX_SendCodeWidget(
+                key: sendCodeKey,
+                onSendCode: () async {
+                  return MSXSendCodeDTO(
+                    codeType: item.codeType ?? '',
+                    msgType: 2,
+                    faCheckId: widget.faCheckId,
+                  );
+                },
+              ),
+              // 右侧：粘贴按钮
+              InkWell(
+                onTap: () async {
+                  final text = (await Clipboard.getData(Clipboard.kTextPlain))
+                      ?.text
+                      ?.trim();
+                  if (text != null && RegExp(r'^\d{6}$').hasMatch(text)) {
+                    _emailPinKey.currentState?.pasteFromButton(text);
+                    _emailCode = text;
+                    _checkInput();
+                  }
+                },
+                child: Text(
+                  context.l10n().paste,
+                  style: context
+                      .font15()
+                      .copyWith(color: context.cvColors().textBrand),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 重置流程：谷歌验证码 6 位格子输入框区域
+  ///
+  /// 布局参考"添加谷歌验证器"页：标题 → 格子输入框 → 粘贴按钮行（右对齐）。
+  Widget _buildResetGoogleCodeWidget(BuildContext context, String tag) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 标题
+        Text(
+          context.l10n().tfa_ga_code_label + tag,
+          style: context.font13().copyWith(color: context.cvColors().textFirst),
+        ),
+        const SizedBox(height: 38),
+        // 6 位格子输入框
+        MSXPinputExample(
+          key: _googlePinKey,
+          onChanage: (value) {
+            _googleCode = value;
+            _checkInput();
+          },
+          onCompleted: (value) {
+            _googleCode = value;
+            _checkInput();
+          },
+        ),
+        // 粘贴按钮（右对齐）
+        Align(
+          alignment: Alignment.centerRight,
+          child: InkWell(
+            onTap: () async {
+              final text =
+                  (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
+              if (text != null && RegExp(r'^\d{6}$').hasMatch(text)) {
+                _googlePinKey.currentState?.pasteFromButton(text);
+                _googleCode = text;
+                _checkInput();
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                context.l10n().paste,
+                style: context
+                    .font13()
+                    .copyWith(color: context.cvColors().textBrand),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+
 
   /// 底部提交按钮
   Widget _submitWidget(BuildContext context) {
+    final buttonText = widget.faBizType == MSXFaBizType.changeEmail
+        ? context.l10n().confirm
+        : context.l10n().submint;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        MSXRoundedButton(
-          context.l10n().submint,
-          onPressed: () {
-            if (_submitEnable) {
-              FocusScope.of(context).unfocus();
-              _onSubmit();
-            }
-          },
-          height: MSXUIConstants.px_48,
-          borderRadius: MSXUIConstants.px_8,
-          // textColor: context.cvColors().textWhite,
-          backgroundColor: _submitEnable
-              ? context.cvColors().main
-              : context.cvColors().buttonDisabledColor,
+        msxAuthButton(
+          context,
+          buttonText,
+          enable: _submitEnable,
+          onTap: _submitEnable
+              ? () {
+                  FocusScope.of(context).unfocus();
+                  _onSubmit();
+                }
+              : null,
         ),
         const SizedBox(height: 20),
         Offstage(
@@ -507,7 +752,9 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
             },
             child: Text(
               context.l10n().tfa_security_unavailable,
-              style: context.font15().copyWith(color: context.cvColors().main),
+              style: context
+                  .font15()
+                  .copyWith(color: context.cvColors().textBrand),
             ),
           ),
         ),
@@ -531,11 +778,8 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
             _inputEmail.isNotNullOrEmpty && _inputEmailCode?.length == 6;
         break;
       case MSXFaBizType.changePassword:
-        // 密码规则检测
-        dataResult = _newPassword.isNotNullOrEmpty &&
-            MSXJCRegexp.loginPassword.regexp.hasMatch(_newPassword!) &&
-            _reNewPassword.isNotNullOrEmpty &&
-            MSXJCRegexp.loginPassword.regexp.hasMatch(_reNewPassword!);
+        // 旧密码非空且新密码有效（由 MSXAuthPasswordForm 校验强度和一致性）
+        dataResult = _oldPassword.isNotNullOrEmpty && _passwordValid;
         break;
       case MSXFaBizType.bindGa:
       case MSXFaBizType.bindSubAccountGa:
@@ -554,11 +798,11 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
           faCheckResults.add(_emailCode?.length == 6);
           break;
         case MSXValidateItemType.mobile:
-          // faCheckResults.add(_mobileCode?.length == 6);
+          faCheckResults.add(_mobileCode?.length == 6);
           break;
-        // case MSXValidateItemType.ga:
-        //   faCheckResults.add(_googleCode?.length == 6);
-        //   break;
+        case MSXValidateItemType.ga:
+          faCheckResults.add(_googleCode?.length == 6);
+          break;
         default:
           break;
       }
@@ -594,11 +838,7 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
         }
         break;
       case MSXFaBizType.changePassword:
-        // 确认密码校对
-        if (_newPassword != _reNewPassword) {
-          XCMToast.error(context.l10n().password_different_error);
-          return;
-        }
+        // MSXAuthPasswordForm 已校验密码强度和一致性，无需额外检查
         break;
       default:
         break;
@@ -730,7 +970,8 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
           XCMToast.success(context.l10n().tfa_updatePhone_ok);
           MSXUserCenterRepository().logoutClearData();
           MSXUserInfoManager().clearUserInfo();
-          eventBus.fire(MSXUserLoginStatusEvent(isLogin: false, toLoginPage: true));
+          eventBus
+              .fire(MSXUserLoginStatusEvent(isLogin: false, toLoginPage: true));
           context.popToRoot();
         }
       }).onError((error, stackTrace) {
@@ -762,7 +1003,8 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
           XCMToast.success(context.l10n().tfa_updateEmail_ok);
           MSXUserCenterRepository().logoutClearData();
           MSXUserInfoManager().clearUserInfo();
-          eventBus.fire(MSXUserLoginStatusEvent(isLogin: false, toLoginPage: true));
+          eventBus
+              .fire(MSXUserLoginStatusEvent(isLogin: false, toLoginPage: true));
           context.popToRoot();
         }
       }).onError((error, stackTrace) {
@@ -779,6 +1021,7 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
     final oldPassword = _oldPassword;
     final newPassword = _newPassword;
     if (oldPassword != null && newPassword != null) {
+      MSXLoading.show();
       _repository
           .updatePasswd(
               faResultId: faResultId,
@@ -804,9 +1047,9 @@ class MSX_SecurityFaItemCheckPageState extends State<MSXSecurityFaItemCheckPage>
     final googleCode = _inputGoogleCode;
     if (googleSecret != null && googleCode != null) {
       final request = _repository.subAccountUpdateGoogle(
-              faResultId: faResultId,
-              googleSecret: googleSecret,
-              googleCode: googleCode);
+          faResultId: faResultId,
+          googleSecret: googleSecret,
+          googleCode: googleCode);
       request.then((value) {
         MSXLoading.dismiss();
         XCMToast.success(context.l10n().tfa_update_google_tip);

@@ -1,16 +1,13 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:auto_size_text_field/auto_size_text_field.dart';
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_common/msx_color_ext.dart';
-import 'package:msx/msx_pay/msx_savo/msx_controller/msx_cexpay_savo_deposit_controller.dart';
 import 'package:msx/msx_pay/msx_savo/msx_model/msx_cexpay_savo_model.dart';
 
 class MSXPayDepositInputBg extends StatefulWidget {
@@ -78,7 +75,7 @@ class MSX_ThirdPayInputBg extends State<MSXPayDepositInputBg> {
               widget.model?.title ?? '',
               style: context.cvColors().textSecond.s14W400,
             ),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.px_4,
             ),
             Visibility(
@@ -169,7 +166,7 @@ class MSX_ThirdPayInputBg extends State<MSXPayDepositInputBg> {
                     },
                   ),
                 )),
-                SizedBox(
+                const SizedBox(
                   width: MSXUIConstants.px_8,
                 ),
                 Container(
@@ -180,18 +177,18 @@ class MSX_ThirdPayInputBg extends State<MSXPayDepositInputBg> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox(
+                      const SizedBox(
                         width: MSXUIConstants.px_4,
                       ),
                       _buildIcon(),
-                      SizedBox(
+                      const SizedBox(
                         width: MSXUIConstants.px_12,
                       ),
                       Text(
                         widget.model?.currency ?? '',
                         style: context.cvColors().textFirst.s16W500,
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: MSXUIConstants.px_6,
                       ),
                       SizedBox(
@@ -205,7 +202,7 @@ class MSX_ThirdPayInputBg extends State<MSXPayDepositInputBg> {
                               context.cvColors().textFirst, BlendMode.srcIn),
                         )),
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: MSXUIConstants.px_12,
                       ),
                     ],
@@ -284,7 +281,7 @@ class MSX_ThirdPayInputBg extends State<MSXPayDepositInputBg> {
           color: getWigetColor()),
       child: Center(
         child: Padding(
-          padding: EdgeInsetsDirectional.symmetric(horizontal: 4),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
           child: AutoSizeText(
             widget.model?.icon ?? '',
             style: context.h4().copyWith(
@@ -308,7 +305,7 @@ class MSX_ThirdPayInputBg extends State<MSXPayDepositInputBg> {
             context.l10n().safety_wallet_deposit_available,
             style: context.cvColors().textThird.s12W400,
           ),
-          SizedBox(
+          const SizedBox(
             width: MSXUIConstants.px_8,
           ),
           Text(

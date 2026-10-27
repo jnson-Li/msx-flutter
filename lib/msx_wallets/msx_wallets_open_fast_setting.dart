@@ -7,7 +7,6 @@ import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/logger.dart';
-import 'package:msx/main.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_wallets/msx_wallets_const.dart';
 import 'package:msx/msx_widgets/msx_alert.dart';

@@ -76,7 +76,7 @@ class MSXSelectOrderTypeDialog extends StatelessWidget {
             spreadRadius: 2, //阴影扩散程度
           )
         ],
-        borderRadius: BorderRadius.all(Radius.circular(6)),
+        borderRadius: const BorderRadius.all(Radius.circular(6)),
         // borderRadius: const BorderRadius.only(
         //     bottomLeft: Radius.circular(3), bottomRight: Radius.circular(3))
       ),

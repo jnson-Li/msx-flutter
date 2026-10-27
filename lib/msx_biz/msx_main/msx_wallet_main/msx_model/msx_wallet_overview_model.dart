@@ -1,3 +1,5 @@
+import 'package:decimal/decimal.dart';
+
 class MSXWalletOverViewModel {
   String? totalUsdtAmount;
   String? totalBtcAmount;
@@ -30,6 +32,9 @@ class MSXAssets {
   MSXLever? lever;
   MSXJUPAY? jupay;
 
+  /// 总览里的 RWA 合约估值。字段缺失时为 null，页面按 0 展示，不并入头部总额。
+  MSXFutureSu? futuresRwaU;
+
   MSXAssets({
     this.futuresU,
     this.finance,
@@ -38,6 +43,7 @@ class MSXAssets {
     this.spot,
     this.lever,
     this.jupay,
+    this.futuresRwaU,
   });
 
   factory MSXAssets.fromJson(Map<String, dynamic> json) {
@@ -49,7 +55,34 @@ class MSXAssets {
       spot: MSXSpot.fromJson(json['SPOT']),
       lever: MSXLever.fromJson(json['LEVER']),
       jupay: json['JU_PAY'] != null ? MSXJUPAY.fromJson(json['JU_PAY']) : null,
+      futuresRwaU: parseFuturesRwaU(json['FUTURES_RWA_U']),
     );
+  }
+
+  /// 缺字段或金额无法解析时对应值为 null。调用方按 0 展示，不用 -- 代替缺失。
+  static MSXFutureSu? parseFuturesRwaU(Object? json) {
+    if (json == null) {
+      return null;
+    }
+    if (json is! Map) {
+      return null;
+    }
+    return MSXFutureSu(
+      totalUsdtAmount: _overviewAmount(json['totalUsdtAmount']),
+      totalBtcAmount: _overviewAmount(json['totalBtcAmount']),
+      netBtcAmount: _overviewAmount(json['netBtcAmount']),
+    );
+  }
+
+  static String? _overviewAmount(Object? value) {
+    if (value == null) {
+      return null;
+    }
+    final text = value.toString();
+    if (Decimal.tryParse(text) == null) {
+      return null;
+    }
+    return text;
   }
 }
 

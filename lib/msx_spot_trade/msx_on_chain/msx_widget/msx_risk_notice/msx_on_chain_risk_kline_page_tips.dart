@@ -23,7 +23,7 @@ class MSXOnChainRiskKlinePageTips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (content.isEmpty) {
-      return SizedBox.shrink();
+      return const SizedBox.shrink();
     }
     return _getBody(context);
   }

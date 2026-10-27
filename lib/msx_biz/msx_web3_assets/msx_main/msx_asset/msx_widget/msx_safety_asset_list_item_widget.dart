@@ -1,6 +1,4 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_web3_wallet/msx_model/web3_new_home_entity.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/msx_safety_home_data.dart';
@@ -40,7 +38,7 @@ class MSX_SafetyAssetListItemWidgetState extends State<MSXSafetyAssetListItemWid
         widget.detailClick.call();
       },
       child: Container(
-          padding: EdgeInsets.only(bottom: 12, top: 12),
+          padding: const EdgeInsets.only(bottom: 12, top: 12),
           child: Column(
             children: [
               Row(

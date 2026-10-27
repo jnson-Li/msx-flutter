@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 /// 社区文章/动态模型
 class MSXCommunityModel {

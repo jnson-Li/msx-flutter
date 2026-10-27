@@ -334,7 +334,7 @@ ASSETS_ROOT_DIR = PROJECT_ROOT / "assets"
 ASSETS_DIR = PROJECT_ROOT / "assets/imageRes"
 
 # 新的图片资源目录（重组后的统一落点）
-# mxcmImage 为历史资源目录名；可见品牌为 MSX，保持路径以免破坏已引用资源。
+# 统一使用 MSX 资源目录，与当前 pubspec 及资源常量路径保持一致。
 IMAGE_RES_DIR = ASSETS_ROOT_DIR / "msxImage"
 
 # 备份目录
@@ -350,7 +350,7 @@ IMAGE_PATH_MAPPING_FILE = PROJECT_ROOT / "scripts" / "image_path_mapping.json"
 IMAGE_RES_DIR_PUBSPEC = f"assets/{IMAGE_RES_DIR.relative_to(ASSETS_ROOT_DIR).as_posix()}/"
 # 以前旧的资源命名前缀的品牌关键字（空字符串表示不剥离）
 ASSET_OLD_BRAND = "msx"
-# 资源文件名前缀仍为 mxcm_（与 assets/mxcmImage 一致）；可见品牌为 MSX。
+# 资源文件名前缀使用 msx_，与 assets/msxImage 目录的品牌命名保持一致。
 ASSET_BRAND = "msx"
 # 文件名前缀（如果文件名不是以 ASSET_BRAND 开头，则添加此前缀）
 ASSET_NAME_PREFIX = f"{ASSET_BRAND}_"

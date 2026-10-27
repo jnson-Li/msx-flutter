@@ -1,4 +1,3 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';

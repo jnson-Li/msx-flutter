@@ -18,7 +18,6 @@ import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_ac
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_auto_deposit_dialog_widget.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_circle_indicator_widget.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_common2_dialog_widget.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_common_animate_dialog_widget.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_safety_asset_logo.dart';
 
 class MSXSafetyAutoInvestSettingPage extends StatefulWidget {
@@ -90,7 +89,7 @@ class MSX_SafetyAutoInvestSettingPageState extends MSXWalletBaseState<
     final isKeyboardVisible = keyboardHeight > 0;
 
     return Container(
-        padding:  EdgeInsets.only(
+        padding:  const EdgeInsets.only(
           top: 24,
         ),
         margin: EdgeInsets.only(bottom: isKeyboardVisible && Platform.isIOS ? 50 : 0),
@@ -461,15 +460,15 @@ class MSX_SafetyAutoInvestSettingPageState extends MSXWalletBaseState<
                 Stack(
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.only(topLeft: Radius.circular(10),topRight:Radius.circular(10)),
+                      borderRadius: const BorderRadius.only(topLeft: Radius.circular(10),topRight:Radius.circular(10)),
                       child: Image.asset(
                         context.asset(
                             MsximageAsset.assetPngMsxWalletsSafetyWalletAutoInvestDialogBg),
                       ),
                     ),
-                    Column(
+                    const Column(
                       children: [
-                        const SizedBox(height: 20,),
+                        SizedBox(height: 20,),
                         Center(child: MSXSafetyAssetLogo(),),
                       ],
                     )
@@ -525,7 +524,7 @@ class MSX_SafetyAutoInvestSettingPageState extends MSXWalletBaseState<
 
 
   Widget _buildLoadingView() {
-    return Center(child: SizedBox());
+    return const Center(child: SizedBox());
   }
 
   @override

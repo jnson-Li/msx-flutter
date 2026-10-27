@@ -1,5 +1,4 @@
 
-import 'dart:math';
 
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -90,7 +89,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                           .s48W600.copyWith(height: 1.4),),
 
                       Container(
-                        margin: EdgeInsets.only(bottom: 18),
+                        margin: const EdgeInsets.only(bottom: 18),
                         child: SvgPicture.asset(
                           context.asset(MsximageAsset.assetSvgMsxJupayJcDescoverCrown,
                               noDark: true),
@@ -139,7 +138,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                     //       duration: 2000.ms,
                     //       curve: Curves.easeInOut,
                     //     ),
-                          .shake(duration: 800.ms, hz: 4, offset: Offset(8, 0))
+                          .shake(duration: 800.ms, hz: 4, offset: const Offset(8, 0))
                   ),
                           // .shake(duration: 800.ms, hz: 4, offset: Offset(8, 0))),
                   Positioned(
@@ -173,7 +172,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                     //     duration: 2000.ms,
                     //     curve: Curves.easeInOut,
                     //   ),
-                          .shake(duration: 800.ms, hz: 4, offset: Offset(8, 0))
+                          .shake(duration: 800.ms, hz: 4, offset: const Offset(8, 0))
                   ),
                   Positioned(
                       left: 90,
@@ -206,19 +205,19 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                     //     duration: 2000.ms,
                     //     curve: Curves.easeInOut,
                     //   ),
-                          .shake(duration: 800.ms, hz: 4, offset: Offset(8, 0))
+                          .shake(duration: 800.ms, hz: 4, offset: const Offset(8, 0))
                   )
                 ],
             ),
           ),
 
-          SizedBox(height: 14,),
+          const SizedBox(height: 14,),
 
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 17),
             child: Text(context.l10n().jupay_discover_coming_soon,style: context.cvColors().textFirst.s36W600.copyWith(height: 1.4),),
           ),
-          SizedBox(height: 12,),
+          const SizedBox(height: 12,),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 17),
             child: Text(context
@@ -228,10 +227,10 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                 .textSecond
                 .s16W400,),
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_56,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_20,
           ),
         ],
@@ -247,11 +246,11 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
         color: context.cvColors().white,
         borderRadius: BorderRadius.circular(999),
       ),
-      padding: EdgeInsets.symmetric(vertical: 2,),
+      padding: const EdgeInsets.symmetric(vertical: 2,),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(width: 4,),
+          const SizedBox(width: 4,),
           SvgPicture.asset(
             context.asset(icon,
                 noDark: true),
@@ -259,9 +258,9 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
             width: 28,
           ),
 
-          SizedBox(width: 4,),
+          const SizedBox(width: 4,),
           Text(title,style: context.cvColors().black.s12W500,),
-          SizedBox(width: 8,),
+          const SizedBox(width: 8,),
         ],
       ),
     );

@@ -15,13 +15,15 @@ class MSXCommonKeyBoardActionWidget extends StatelessWidget {
   final String? leftButtonTitle;
   final Function()? finishClickCallback;
 
-  const MSXCommonKeyBoardActionWidget(this.focusNode, this.widget,
-      {super.key,
-      this.behavior = TapOutsideBehavior.none,
-      this.centerButtonTitle,
-      this.leftButtonTitle,
-      this.finishClickCallback,
-      });
+  const MSXCommonKeyBoardActionWidget(
+    this.focusNode,
+    this.widget, {
+    super.key,
+    this.behavior = TapOutsideBehavior.none,
+    this.centerButtonTitle,
+    this.leftButtonTitle,
+    this.finishClickCallback,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +31,7 @@ class MSXCommonKeyBoardActionWidget extends StatelessWidget {
       return widget;
     }
     return KeyboardActions(
+      disableScroll: true,
       tapOutsideBehavior: behavior,
       config: KeyboardActionsConfig(
         keyboardBarColor: context.cvColors().bgThird,

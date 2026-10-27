@@ -44,7 +44,7 @@ class MSX_SearchOnChainListItemState extends State<MSXSearchOnChainListItem> {
         children: [
           _favoriteWidget(isFavorite),
           _buildIcon(widget.data),
-          SizedBox(width: 8),
+          const SizedBox(width: 8),
           _buildNameAndVol(),
           Expanded(child: Container()),
           _buildPriceAndChange(),
@@ -155,7 +155,7 @@ class MSX_SearchOnChainListItemState extends State<MSXSearchOnChainListItem> {
                     ),
                   ),
           ),
-          SizedBox(width: 16),
+          const SizedBox(width: 16),
         ],
       ),
     );

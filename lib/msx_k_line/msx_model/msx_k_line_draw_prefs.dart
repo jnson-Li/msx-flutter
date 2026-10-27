@@ -60,7 +60,7 @@ class MSXKlineDrawPrefs {
   /// 设置画图悬浮工具栏上次的位置
   static void setToolkitLastOffset(Offset offset) async {
 
-    await MSXMMKVUtil.setStringList(klineDrawToolkitLastOffsetKey,
+    MSXMMKVUtil.setStringList(klineDrawToolkitLastOffsetKey,
         [offset.dx.toString(), offset.dy.toString()]);
   }
 

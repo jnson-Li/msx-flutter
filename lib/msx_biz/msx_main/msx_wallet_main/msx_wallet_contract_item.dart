@@ -112,7 +112,12 @@ class MSXWalletContractItemWidgetState extends State<MSXWalletContractItemWidget
   }
 
   void showDiaLog(String contentText) {
-    showCommonTipsBottomSheetDialog(context, title: context.l10n().hint, content: contentText);
+    showCommonTipsBottomSheetDialog(
+      context,
+      title: context.l10n().hint,
+      content: contentText,
+      useInverseButtonStyle: true,
+    );
   }
 
   void _getWidth() {
@@ -261,7 +266,8 @@ class MSXWalletContractItemWidgetState extends State<MSXWalletContractItemWidget
         MSXCommonUnderLineText(
             text: context.l10n().flutter_wallet_deductions,
             textStyle: tertiaryTextStyle,
-            alertContent: context.l10n().futures_coupom_tips),
+            alertContent: context.l10n().futures_coupom_tips,
+            useInverseButtonStyle: true),
         _underLineText(
             title: context.l10n().futures_contract_bill,
             content: context.l10n().trial_bonus_illustrate,

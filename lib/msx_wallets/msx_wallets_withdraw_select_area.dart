@@ -4,10 +4,10 @@ import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_search_appbar_widget.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_section_list_view.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_withdraw_model.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 
 class MSXWalletsWithdrawSelectArea extends StatefulWidget {
   const MSXWalletsWithdrawSelectArea({super.key});
@@ -290,17 +290,14 @@ class MSX_WalletsWithdrawSelectArea extends State<MSXWalletsWithdrawSelectArea> 
                 children: [
                   Row(
                     children: [
-                      SizedBox(
+                      // 国家国旗区域：优先展示内置本地圆形国旗，并提供降级占位支持
+                      MSXCountryFlagWidget(
+                        shortName: item.shortName,
+                        flagUrl: item.nationalFlagIcon,
                         width: 24,
                         height: 24,
-                        child: MSXJCNetWorkImage(
-                          item.nationalFlagIcon ?? '',
-                          isCircle: true,
-                          fit: BoxFit.fill,
-                          placeholderWidget: Container(
-                            color: context.cvColors().bgThird,
-                          ),
-                        ),
+                        isCircle: true,
+                        fit: BoxFit.fill,
                       ),
                       const SizedBox(
                         width: 8,

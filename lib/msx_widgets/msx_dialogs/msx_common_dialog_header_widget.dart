@@ -38,7 +38,7 @@ class MSXCommonDialogHeaderWidget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_8,
         ),
         Container(
@@ -49,7 +49,7 @@ class MSXCommonDialogHeaderWidget extends StatelessWidget {
           height: MSXUIConstants.px_4,
           width: MSXUIConstants.px_33,
         ),
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_3,
         ),
         Visibility(
@@ -124,7 +124,7 @@ class MSXCommonDialogHeaderWidget extends StatelessWidget {
   /// 带关闭按钮的样式
   Widget _buildDialogHeaderStyle2(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(0, 24, 0, 16),
+      padding: const EdgeInsets.fromLTRB(0, 24, 0, 16),
       child: Stack(
         children: [
           titleOnLeft
@@ -157,7 +157,7 @@ class MSXCommonDialogHeaderWidget extends StatelessWidget {
                 }
               },
               child: Padding(
-                padding: EdgeInsets.fromLTRB(MSXUIConstants.px_10, 0, 0, 0),
+                padding: const EdgeInsets.fromLTRB(MSXUIConstants.px_10, 0, 0, 0),
                 child: SvgPicture.asset(
                   context.asset(MsximageAsset.assetSvgMsxIconsColoseIcon, noDark: true),
                   width: MSXUIConstants.px_24,

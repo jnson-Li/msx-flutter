@@ -38,7 +38,7 @@ class MSXSignMessageSheet extends StatelessWidget {
       height: MediaQuery.of(context).size.height * getInitialChildSize(context),
       decoration: BoxDecoration(
         color: context.cvColors().bgFirst,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +107,7 @@ class MSXSignMessageSheet extends StatelessWidget {
                     context.l10n().safewallet_bind_message,
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: context.cvColors().textThird),
                   ),
-                  SizedBox(height: 12),
+                  const SizedBox(height: 12),
                   SingleChildScrollView(
                     child: Text(
                       message,

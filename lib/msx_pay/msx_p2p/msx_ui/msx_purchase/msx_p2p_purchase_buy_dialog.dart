@@ -2,7 +2,6 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 /// 购买 T+1 弹窗不再提示
 const String _p2pPurchaseCancelTips = 'p2p_purchase_cancel_tip';

@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:dio/dio.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_user_balance_repository.dart';
@@ -9,21 +10,23 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_aviable_asset_model.dart';
 
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_lever_model.dart' as levermodel;
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_lever_model.dart'
-    as levermodel;
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_user_vip_info_model.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
+import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_starter/msx_model/msx_starter_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_trade_model.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_api_paths.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';
 import 'package:msx/msx_stocks/msx_api/msx_stock_trade_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
@@ -31,13 +34,27 @@ import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_lever_market_config_repository.dart';
 
 class MSXSpotTradeRepository {
-  String get _entrustOrder => "/ex/spot/order/entrust-order";
+  MSXSpotTradeRepository({
+    this.product = MSXSpotProduct.spot,
+    MSXWalletRepository? walletRepository,
+    MSXSpotUserBalanceRepositor? balanceRepository,
+  }) : _walletRepository = walletRepository ?? MSXWalletRepository(),
+       _balanceRepository = balanceRepository ?? MSXSpotUserBalanceRepositor();
 
-  String get _entrustOrderList => '/ex/spot/order/entrust-order/open';
+  final MSXWalletRepository _walletRepository;
+  final MSXSpotUserBalanceRepositor _balanceRepository;
+  List<MSXCurrencyConfig> _rwaAssetCurrencies = const [];
 
-  String get _entrustOrderCancel => '/ex/spot/order/entrust-order/';
+  final MSXSpotProduct product;
+  MSXSpotApiPaths get _paths => MSXSpotApiPaths(product);
 
-  String get _entrustHistoryProfitTrack => '/ex/spot/order/entrust-order/history';
+  String get _entrustOrder => _paths.order('entrust-order');
+
+  String get _entrustOrderList => _paths.order('entrust-order/open');
+
+  String get _entrustOrderCancel => '${_paths.order('entrust-order')}/';
+
+  String get _entrustHistoryProfitTrack => _paths.order('entrust-order/history');
 
   final String _exMarket = '/ex/market';
 
@@ -52,7 +69,7 @@ class MSXSpotTradeRepository {
   String get _referenceNoticeAdd => '$_exMarket/private/reference-notice/add';
 
   //
-  String get _order => '/ex/spot/order/order';
+  String get _order => _paths.order('order');
 
   //获取是否开启$1JC$2
   String get _getTradeDeductionFee => '$_sapiAccount/trade-deduction/fee';
@@ -64,10 +81,10 @@ class MSXSpotTradeRepository {
   String get _getFeeRate => '/ex/spot/market/public/symbol/fee-rate';
 
   /// 盘前交易下单接口
-  String get _preOrder => '/ex/spot/order/pre-order';
+  String get _preOrder => _paths.order('pre-order');
 
   /// 盘前交易当前委托接口
-  String get _preOrderList => '/ex/spot/order/pre-order/open';
+  String get _preOrderList => _paths.order('pre-order/open');
 
   ///获取是否开启$1JC$2
   Future<MSXTradeDeductionFeeModel?> getTradeDeductionFee() async {
@@ -127,7 +144,7 @@ class MSXSpotTradeRepository {
   }) async {
     String path = '';
     String typeStr = '';
-    final resultJson;
+    final dynamic resultJson;
     Map<String, dynamic>? queryParameters = {
       'startTime': screenData?.startTime?.millisecondsSinceEpoch,
       'endTime': screenData?.endTime?.millisecondsSinceEpoch,
@@ -151,14 +168,16 @@ class MSXSpotTradeRepository {
       resultJson = await MSXRequest().get(path: path, queryParameters: queryParameters);
     } else {
       path = type == MSXSpotDoOrderModel.market
-          ? '/ex/spot/order/history-order'
+          ? _paths.order('history-order')
           : _entrustHistoryProfitTrack;
       typeStr = type == MSXSpotDoOrderModel.market
           ? 'MARKET'
           : (type == MSXSpotDoOrderModel.profitLoss ? 'ENTRUST_PROFIT' : 'ENTRUST_TRACK');
 
-      if (typeStr.isNotEmpty) {
-        queryParameters['typeStr'] = typeStr;
+      if (typeStr.isNotEmpty &&
+          !(product == MSXSpotProduct.rwa && type == MSXSpotDoOrderModel.market)) {
+        // RWA 的普通历史 Tab 同时展示限价与市价；不传 type 才能取两类。
+        queryParameters[product == MSXSpotProduct.rwa ? 'type' : 'typeStr'] = typeStr;
       }
       queryParameters['bizType'] = bizType.value;
 
@@ -179,7 +198,7 @@ class MSXSpotTradeRepository {
     if (bizType == MSXBizType.stock) {
       path = '/ex/equity/order/trade';
     } else {
-      path = '/ex/spot/order/trade';
+      path = _paths.order('trade');
     }
     final resultJson = await MSXRequest().get(path: path, queryParameters: {
       'symbol': screenData?.hasSelectSymbol?.symbol,
@@ -238,7 +257,9 @@ class MSXSpotTradeRepository {
   //获取所有市场
   Future<List<MSXSpotMarketConfig?>> getSymbolList({required MSXBizType bizType}) async {
     var list = <MSXSpotMarketConfig>[MSXSpotMarketConfig()];
-    var spotList = MSXSpotMarketConfigRepository().getAllMarketConfig();
+    final marketConfig = MSXSpotMarketConfigRepository.forProduct(product);
+    if (product == MSXSpotProduct.rwa) await marketConfig.ensureMarketConfigReady();
+    var spotList = marketConfig.getAllMarketConfig();
     if (bizType == MSXBizType.lever) {
       var marginMarketConfig = await MSXLeverMarketConfigRepository().getLeverMarketConfigFromApi();
       var leverList = spotList.filter((element) =>
@@ -292,7 +313,7 @@ class MSXSpotTradeRepository {
   Future<MSXSpotCoinAmountModel?> getCoinAmount({List<String?>? coinName}) async {
     final convert = MSXConvertRepository().currency;
     final resultJson = await MSXRequest().get(
-        path: "/ex/spot/balance/balances",
+        path: _paths.balances,
         queryParameters: {"currencies": coinName?.join(','), "convert": convert.toLowerCase()});
     return resultJson == null ? null : MSXSpotCoinAmountModel.fromJson(resultJson);
   }
@@ -359,7 +380,12 @@ class MSXSpotTradeRepository {
 
   //限价委托单修改
   Future modifyOrder({required Map<String, String?> mapValue}) async {
-    final resultJson = await MSXRequest().put(path: '$_order/${mapValue['orderId']}', data: mapValue);
+    // RWA 的 path 版本只接收改单字段，订单 ID 留在路径中。
+    final requestData = product == MSXSpotProduct.rwa
+        ? (Map<String, String?>.from(mapValue)..remove('orderId'))
+        : mapValue;
+    final resultJson = await MSXRequest().put(
+        path: '$_order/${mapValue['orderId']}', data: requestData);
     return resultJson;
   }
 
@@ -456,14 +482,30 @@ class MSXSpotTradeRepository {
     if (bizType == MSXBizType.stock) {
       path = "/ex/equity/order/open-order";
     } else {
-      path = "/ex/spot/order/open-order";
+      path = _paths.order('open-order');
       queryParameters = {'bizType': bizType.value};
     }
-    final resultJson = await MSXRequest().get(path: path, queryParameters: queryParameters);
-    if (resultJson is List) {
-      return resultJson.map((e) => MSXSpotOrderInfo.fromJson(e)).toList();
+    try {
+      final resultJson = await MSXRequest().get(path: path, queryParameters: queryParameters);
+      if (resultJson is List) {
+        return resultJson.map((e) => MSXSpotOrderInfo.fromJson(e)).toList();
+      }
+      return null;
+    } on MSXJCBizError catch (error, stackTrace) {
+      logger.e(
+        '[spot-order-list] code=${error.code}, message=${error.message}',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      rethrow;
+    } on DioException catch (error, stackTrace) {
+      logger.e(
+        '[spot-order-list] http status=${error.response?.statusCode}, message=${error.message}',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      rethrow;
     }
-    return null;
   }
 
   //盘前交易当前挂单查询-限价
@@ -510,14 +552,18 @@ class MSXSpotTradeRepository {
   //单笔撤单
   Future cancelCallAuctionOrder(Pair<MSXSpotDoOrderModel, String?> value) async {
     final resultJson =
-        await MSXRequest().delete(path: '$_preOrder?orderId=${value.second}', isBehaviorTracker: true);
+        await MSXRequest().delete(
+            path: product == MSXSpotProduct.rwa
+                ? '$_preOrder/${value.second}'
+                : '$_preOrder?orderId=${value.second}',
+            isBehaviorTracker: true);
     return resultJson;
   }
 
   //撤销所有委托
   Future cancelAllOrder(String? symbol, MSXBizType bizType) async {
     final resultJson = await MSXRequest().delete(
-        path: '/ex/spot/order/open-order',
+        path: _paths.order('open-order'),
         data: {'symbol': symbol, 'bizType': bizType.value},
         isBehaviorTracker: true);
     return resultJson;
@@ -526,13 +572,29 @@ class MSXSpotTradeRepository {
   //现货币种资产列表
   Future<List<MSXWalletUserBalanceModel?>?> spotAssetList(
       MSXSpotMarketConfig? currentSymbolConfig) async {
+    if (product == MSXSpotProduct.rwa) {
+      // 交易资产合并 assetType=1 配置，普通缓存只为 USDT 等币种提供兜底。
+      // 配置异常立即处理，临时失败保留上次成功配置，不阻断余额刷新。
+      final configsTask = _loadRwaAssetCurrencies();
+      final balances = await _balanceRepository.getSpotBalance(product: product);
+      final configs = await configsTask;
+      final byCurrency = <String, MSXCurrencyConfig>{
+        for (final config in configs)
+          if (config.currency?.trim().isNotEmpty == true)
+            config.currency!.trim().toLowerCase(): config,
+      };
+      return balances.map((balance) {
+        final config = byCurrency[balance.coinName?.trim().toLowerCase()];
+        return config == null ? balance : balance.withCurrencyConfig(config);
+      }).toList();
+    }
     //所有币种配置
     final quoteCoinConfig = MSXCurrencyConfigRepository()
         .getCurrencyConfig(currency: currentSymbolConfig?.quoteCurrency ?? '');
     final baseCoinConfig = MSXCurrencyConfigRepository()
         .getCurrencyConfig(currency: currentSymbolConfig?.baseCurrency ?? '');
     //现货有资产列表
-    final amountList = await MSXSpotUserBalanceRepositor().getSpotBalance();
+    final amountList = await _balanceRepository.getSpotBalance(product: product);
 
     //
     List<MSXWalletUserBalanceModel?> returnList = [];
@@ -583,6 +645,16 @@ class MSXSpotTradeRepository {
     assets.addAll(nonAssets);
 
     return assets;
+  }
+
+  /// 同一个 Repository 保留 RWA 版本和配置，不与普通现货币种缓存混用。
+  Future<List<MSXCurrencyConfig>> _loadRwaAssetCurrencies() async {
+    try {
+      _rwaAssetCurrencies = await _walletRepository.getRwaCurrencies();
+    } catch (error) {
+      logger.e('RWA trade asset currencies failed type=${error.runtimeType}');
+    }
+    return _rwaAssetCurrencies;
   }
 
   //获取杠杆账户数据
@@ -641,10 +713,14 @@ class MSXSpotTradeRepository {
     if (tickerSize == null || input.isEmpty) {
       return true;
     }
-    if (Decimal.parse(input) < Decimal.parse('$tickerSize')) {
+    final parsed = Decimal.tryParse(input);
+    if (parsed == null) {
+      return true;
+    }
+    if (parsed < Decimal.parse('$tickerSize')) {
       return false;
     }
-    return Decimal.parse(input) % Decimal.parse('$tickerSize') == Decimal.zero;
+    return parsed % Decimal.parse('$tickerSize') == Decimal.zero;
   }
 
   //自动填充的数值
@@ -652,10 +728,14 @@ class MSXSpotTradeRepository {
     if (tickerSize == null) {
       return null;
     }
-    if (Decimal.parse(input) < Decimal.parse('$tickerSize')) {
+    final parsed = Decimal.tryParse(input);
+    if (parsed == null) {
+      return null;
+    }
+    if (parsed < Decimal.parse('$tickerSize')) {
       return tickerSize.toDecimalString(isNeedGroupSeparator: false)?.doubleSubmit() ?? '';
     }
-    var s1 = Decimal.parse(input);
+    var s1 = parsed;
     var s2 = Decimal.parse('$tickerSize');
     if (s2 == Decimal.zero) {
       s2 = Decimal.one;
@@ -758,7 +838,10 @@ class MSXSpotTradeWsRepository extends MSXTradeRepository with SpotPrivateListen
   MSXSpotTradeWsRepository({
     required super.bizType,
     super.delegate,
+    this.product = MSXSpotProduct.spot,
   });
+
+  final MSXSpotProduct product;
 
   @override
   void _addTradeAssetFollow() {
@@ -787,7 +870,7 @@ class MSXSpotTradeWsRepository extends MSXTradeRepository with SpotPrivateListen
       }
     }
     if (bizType == MSXBizType.spot) {
-      final result = await MSXSpotTradeRepository().getCoinAmount();
+      final result = await MSXSpotTradeRepository(product: product).getCoinAmount();
       if (result != null) {
         var map = <String, MSXAvailable>{};
         result.assets?.forEach((element) {
@@ -834,11 +917,20 @@ class MSXSpotTradeWsRepository extends MSXTradeRepository with SpotPrivateListen
 
   @override
   void didReceiveBalanceChange(SpotPrivateWsManager manager, MSXSpotBalance balance) {
+    if (bizType == MSXBizType.spot &&
+        !product.acceptsBalanceCategory(balance.balanceCategory)) {
+      return;
+    }
     delegate?.didReceiveTradeAssetChangeNotices(balance);
   }
 
   @override
   void didReceiveOrderChange(SpotPrivateWsManager manager, MSXSpotOrderInfo order) {
+    // 两类现货共用连接，按服务端 bt 分栏；杠杆仍由原业务类型分发。
+    if (bizType == MSXBizType.spot &&
+        !product.acceptsOrderCategory(order.orderCategory)) {
+      return;
+    }
     delegate?.didReceiveTradeOrderChanged(null, null, order, order.bizType);
   }
 
@@ -852,12 +944,15 @@ class MSXSpotTradeWsRepository extends MSXTradeRepository with SpotPrivateListen
   @override
   Future _getOrdering({required MSXBizType bizType}) async {
     if (bizType == MSXBizType.stock) {
-      var result = await MSXSpotTradeRepository().getTradeEntrust(bizType: bizType);
+      var result = await MSXSpotTradeRepository(product: product)
+          .getTradeEntrust(bizType: bizType);
       delegate?.didReceiveTradeOrderChanged(result, null, null, bizType);
     } else {
-      var result = await MSXSpotTradeRepository().getTradeEntrust(bizType: bizType);
+      var result = await MSXSpotTradeRepository(product: product)
+          .getTradeEntrust(bizType: bizType);
       var resultProfitTrack =
-          await MSXSpotTradeRepository().getEntrustOrderProfitTrack(bizType: bizType);
+          await MSXSpotTradeRepository(product: product)
+              .getEntrustOrderProfitTrack(bizType: bizType);
       delegate?.didReceiveTradeOrderChanged(result, resultProfitTrack, null, bizType);
     }
   }

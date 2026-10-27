@@ -88,7 +88,7 @@ class MSX_ThirdPayFiatListSearch extends State<MSXThirdPayFiatListSearch> {
                ) ,),
              ),
            ),
-            SizedBox(height: 6,),
+            const SizedBox(height: 6,),
             Container(
               height: 36,
               child: MSXSearchBoxWidget(
@@ -124,7 +124,7 @@ class MSX_ThirdPayFiatListSearch extends State<MSXThirdPayFiatListSearch> {
                 },
               ),
             ),
-            SizedBox(height: 12,),
+            const SizedBox(height: 12,),
             Expanded(
                 child:  ListView(
                 children: getFiatList(),

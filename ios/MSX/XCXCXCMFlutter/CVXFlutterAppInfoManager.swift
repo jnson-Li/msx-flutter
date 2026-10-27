@@ -268,7 +268,7 @@ class MirageService: NSObject, HostAppInfoApi {
             }
         }
         
-        mxcmUM.logout(false)
+        msxUM.logout(false)
         NotificationCenter.default.post(Notification.init(name: Notification.Name(rawValue: xcmLoginOutNoti)))
     }
     

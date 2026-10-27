@@ -11,11 +11,11 @@ class MSXBackupWalletWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-        minimum: EdgeInsets.only(bottom: 20),
+        minimum: const EdgeInsets.only(bottom: 20),
         maintainBottomViewPadding: true,
         child: SingleChildScrollView(
             child: Container(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

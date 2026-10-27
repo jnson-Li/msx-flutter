@@ -4,7 +4,7 @@
 
 此脚本将 iOS 工程从 `MXCM` 重命名为 `MSX`（Xcode 工程名 / target / 源码目录）。
 
-**不会修改** Bundle Identifier（当前为 `com.matrix.mxcm`）。如需改包名，请在 Xcode 中单独处理。
+**不会修改** Bundle Identifier（当前为 `com.dac.msx`）。如需改包名，请在 Xcode 中单独处理。
 
 ## 使用方法
 
@@ -63,7 +63,7 @@ open MSX.xcworkspace
 
 1. **备份项目**：执行前请提交更改或创建备份
 2. **关闭 Xcode**：执行脚本前请关闭 Xcode
-3. **Bundle Identifier**：脚本不修改 `com.matrix.mxcm` / `com.app.mxcm`
+3. **Bundle Identifier**：脚本不修改 iOS `com.dac.msx` / Android `com.app.msx`
 4. **Code Signing**：重命名后可能需要重新选择签名
 5. **Flutter**：建议随后执行 `flutter clean` 与 `flutter pub get`
 

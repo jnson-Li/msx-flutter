@@ -1,8 +1,4 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -31,7 +27,7 @@ class MSXSpotQuotaListHeaderState extends State<MSXSpotQuotaListHeader> {
   Widget _obtainBody() {
     return Padding(
       padding:
-          EdgeInsets.fromLTRB(MSXUIConstants.px_20, 10, MSXUIConstants.px_20, 10),
+          const EdgeInsets.fromLTRB(MSXUIConstants.px_20, 10, MSXUIConstants.px_20, 10),
       child: Row(
         children: [
           Row(

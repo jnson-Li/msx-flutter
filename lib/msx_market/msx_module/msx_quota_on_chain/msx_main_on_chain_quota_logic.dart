@@ -21,6 +21,7 @@ class MSXMainOnChainQuotaLogic extends GetxController {
     convertUnit = convertCoinUnit;
   }
 
+  @override
   void onInit() {
     getConvertCoinUnit();
     super.onInit();
@@ -34,15 +35,19 @@ class MSXMainOnChainQuotaLogic extends GetxController {
     required BuildContext context,
     required bool isPopup,
   }) async {
+    // 链 Tab 文案依赖 context，在请求前生成，避免请求返回后使用已失效的 context。
+    final optionalChain =
+        isPopup ? MSXChainListModel.optionalChain(context) : null;
+    final allChain = MSXChainListModel.allChain(context);
     List<MSXChainListModel> result = await MSXOnChainDataManager().getChainList();
     onChainApiLog("[OnChainQuotaController] isPopup: $isPopup, 开始加工链配置数据 hashCode: ${identityHashCode(this)} chain配置数据: ${result.map((e) => e.dispChainName).toList().join(', ')}");
     List<MSXChainListModel> temp = [];
     // 添加自选 Tab选项
-    if (isPopup) {
-      temp.add(MSXChainListModel.optionalChain(context));
+    if (optionalChain != null) {
+      temp.add(optionalChain);
     }
     // 添加all Tab选项
-    temp.add(MSXChainListModel.allChain(context));
+    temp.add(allChain);
     temp.addAll(result);
     chainList.value = temp.map((e) => e.deepCopy()).toList();
     onChainApiLog("[OnChainQuotaController] isPopup: $isPopup, 链配置数据加工完成 hashCode: ${identityHashCode(this)} chain最终配置数据: ${chainList.map((e) => e.dispChainName).toList().join(', ')}");

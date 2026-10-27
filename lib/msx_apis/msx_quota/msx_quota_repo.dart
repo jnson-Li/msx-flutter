@@ -1,5 +1,4 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_apis/msx_config/msx_etf_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -159,7 +158,8 @@ class MSXQuotaRepo {
           quoteCurrencyDisplayName: inBean.quoteCurrencyDisplayName,
           stateTime: inBean.stateTime,
           nextStateTime: inBean.nextStateTime,
-          nextState: inBean.nextState);
+          nextState: inBean.nextState,
+          logo: inBean.logo);
     }
     return returnList;
   }
@@ -579,9 +579,12 @@ class MSXQuotaRepo {
     return true;
   }
 
-  //获取现货板块列表的接口
-  Future<List<MSXPlatesModel>?> obtainPlateList() async {
-    final resultJson = await MSXRequest().get(path: "/ex/spot/market/public/plate");
+  //获取现货板块列表的接口。RWA 现货传 assetType=1。
+  Future<List<MSXPlatesModel>?> obtainPlateList({int? assetType}) async {
+    final resultJson = await MSXRequest().get(
+      path: "/ex/spot/market/public/plate",
+      queryParameters: assetType == null ? null : {'assetType': assetType},
+    );
     if (resultJson is List) {
       var list = resultJson.map((e) => MSXPlatesModel.fromJson(e)).toList();
       list.removeWhere((element) => element.plate == 'ETF');
@@ -590,9 +593,12 @@ class MSXQuotaRepo {
     return [];
   }
 
-  //获取现货板块列表的接口
-  Future<List<CexSpotPlate>?> obtainPlateListV2() async {
-    final result = await MSXRequest().get(path: "/ex/spot/market/public/plate/v2/list");
+  //获取现货板块列表的接口。RWA 现货传 assetType=1。
+  Future<List<CexSpotPlate>?> obtainPlateListV2({int? assetType}) async {
+    final result = await MSXRequest().get(
+      path: "/ex/spot/market/public/plate/v2/list",
+      queryParameters: assetType == null ? null : {'assetType': assetType},
+    );
     if (result is List) {
       List<CexSpotPlate> values = result.map((e) => CexSpotPlate.fromJson(e)).toList();
       return values;

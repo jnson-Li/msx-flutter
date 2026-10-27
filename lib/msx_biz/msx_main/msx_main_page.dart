@@ -3,11 +3,9 @@ import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_global_state/msx_global_var.dart';
-import 'package:msx/msx_biz/msx_main/msx_ip_banned.dart';
-import 'package:msx/msx_biz/msx_main/msx_pages/msx_main_future_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_pages/msx_main_trade_page.dart';
+import 'package:msx/msx_biz/msx_main/msx_pages/msx_news_placeholder_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_nav_bar_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_tab_rive_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_tab_widget.dart';
@@ -110,9 +108,9 @@ class MSXHomeViewState extends State<MSXMainPage>
   bool get _showFuturesTab =>
       Global.channelConfigModel?.appConfig?.hideFutures == false;
 
-  int get _walletPageIndex => _showFuturesTab ? 4 : 3;
-
-  static const int _futuresPageIndex = 3;
+  static const int _tradePageIndex = 2;
+  static const int _newsPageIndex = 3;
+  static const int _walletPageIndex = 4;
 
   @override
   void initState() {
@@ -133,13 +131,8 @@ class MSXHomeViewState extends State<MSXMainPage>
 
     // 首帧后无感预热"合约"页（仅构建一次），再切回当前页
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      int isFromRegisterGuide = mmkvStorage.decodeInt(kIsFromRegisterGuideKey);
-      if (isFromRegisterGuide != 1) {
-        if (_showFuturesTab) {
-          _preheatFuturesSilently();
-        }
-      } else {
-        mmkvStorage.encodeInt(kIsFromRegisterGuideKey, 0);
+      if (_showFuturesTab) {
+        _preheatFuturesSilently();
       }
       HostAppInfoApi().flutterLoaded();
     });
@@ -210,7 +203,7 @@ class MSXHomeViewState extends State<MSXMainPage>
           Scaffold(
             drawerEnableOpenDragGesture: false,
             resizeToAvoidBottomInset: false,
-            extendBody: true,
+            extendBody: false,
             appBar: null,
 
             // onDrawerChanged: (value) {
@@ -269,25 +262,20 @@ class MSXHomeViewState extends State<MSXMainPage>
                                 }
                               });
                             },
+                            openFuturesDrawer: (MSXKlineMarketType coinType) {
+                              setState(() {
+                                if (currentDrawerCoinType != coinType) {
+                                  currentDrawerCoinType = coinType;
+                                }
+                                drawerType = MSXJCDrawerType.drawerFuturesType;
+                              });
+                            },
                             symbolChangeController: symbolChangeController,
+                            futureBanned: futureBanned,
+                            ip: ip,
                           ),
                         ),
-                        if (_showFuturesTab)
-                          futureBanned
-                              ? MSXIpBanned(ip: ip)
-                              : Center(
-                                  child: MSXMainFuturesPage(
-                                    openFuturesDrawer: (MSXKlineMarketType coinType) {
-                                      setState(() {
-                                        if (currentDrawerCoinType != coinType) {
-                                          currentDrawerCoinType = coinType;
-                                        }
-                                        drawerType = MSXJCDrawerType.drawerFuturesType;
-                                      });
-                                    },
-                                    symbolChangeController: symbolChangeController,
-                                  ),
-                                ),
+                        const Center(child: MSXNewsPlaceholderPage()),
                         const Center(child: MSXWalletMainPage()),
                       ],
                     ),
@@ -321,7 +309,7 @@ class MSXHomeViewState extends State<MSXMainPage>
                     MSXNavItemData(
                         path: MsximageAsset.assetSvgMsxIconsNavTabHomeInactive,
                         activePath: MsximageAsset.assetSvgMsxIconsNavTabHomeActive,
-                        label: context.l10n().home_tab),
+                        label: context.l10n().home_tab_msx),
                     MSXNavItemData(
                         path: MsximageAsset.assetSvgMsxIconsNavTabMarketsInactive,
                         activePath: MsximageAsset.assetSvgMsxIconsNavTabMarketsActive,
@@ -329,12 +317,12 @@ class MSXHomeViewState extends State<MSXMainPage>
                     MSXNavItemData(
                         path: MsximageAsset.assetSvgMsxIconsNavTabTradeInactive,
                         activePath: MsximageAsset.assetSvgMsxIconsNavTabTradeActive,
-                        label: context.l10n().home_trade),
-                    if (_showFuturesTab)
-                      MSXNavItemData(
-                          path: MsximageAsset.assetSvgMsxIconsNavTabFutureInactive,
-                          activePath: MsximageAsset.assetSvgMsxIconsNavTabFutureActive,
-                          label: context.l10n().home_futures),
+                        label: context.l10n().home_trade,
+                        iconSize: 44),
+                    MSXNavItemData(
+                        path: MsximageAsset.assetSvgMsxIconsNavTabNewsInactive,
+                        activePath: MsximageAsset.assetSvgMsxIconsNavTabNewsActive,
+                        label: context.l10n().home_news),
                     MSXNavItemData(
                         path: MsximageAsset.assetSvgMsxIconsNavTabAssetsInactive,
                         activePath: MsximageAsset.assetSvgMsxIconsNavTabAssetsActive,
@@ -397,31 +385,7 @@ class MSXHomeViewState extends State<MSXMainPage>
     });
     _pageController.jumpToPage(i);
 
-    // 根据不同的Tab执行相应的逻辑
     String type = '';
-    if (_showFuturesTab && i == _futuresPageIndex) {
-      //合约页面adjust 埋点
-      MSXAdjustManager().setAdjustEvent(MSXAdjustCode().contract, MSXAdEventType.Other);
-      type = 'futures';
-      // 刷新合约角标数据
-      bool shouldAutoSwitchToCoupons = false;
-      if (Get.isRegistered<MSXFutureCouponBadgeService>()) {
-        final service = MSXFutureCouponBadgeService.instance;
-        service.refresh();
-
-        // 点击合约tab时，如果气泡正在显示，标记提醒tips已关闭（让气泡消失）
-        if (service.shouldShowTipRx.value) {
-          service.markTipClosed();
-          // 如果有体验金或赠金，标记需要自动切换到"我的卡券"tab
-          if (service.hasExperienceOrBonus) {
-            shouldAutoSwitchToCoupons = true;
-          }
-        }
-      }
-      eventBus.fire(MSXAppTabSelectEvent(type: type, index: i, shouldAutoSwitchToCoupons: shouldAutoSwitchToCoupons));
-      return;
-    }
-
     switch (i) {
       case 0: // 首页
         _refreshHomeData();
@@ -433,6 +397,9 @@ class MSXHomeViewState extends State<MSXMainPage>
         break;
       case 2: // 交易
         type = 'trade';
+        break;
+      case 3: // 资讯
+        type = 'news';
         break;
       default: // 钱包
         type = 'assets';
@@ -455,9 +422,7 @@ class MSXHomeViewState extends State<MSXMainPage>
     if (tabIndex == 0) return MSXHomeBottomTabNames.home;
     if (tabIndex == 1) return MSXHomeBottomTabNames.market;
     if (tabIndex == 2) return MSXHomeBottomTabNames.trade;
-    if (_showFuturesTab && tabIndex == _futuresPageIndex) {
-      return MSXHomeBottomTabNames.futures;
-    }
+    if (tabIndex == _newsPageIndex) return MSXHomeBottomTabNames.news;
     if (tabIndex == _walletPageIndex) return MSXHomeBottomTabNames.assets;
     return MSXHomeBottomTabNames.home;
   }
@@ -573,7 +538,9 @@ class MSXHomeViewState extends State<MSXMainPage>
       _selectTab(_walletPageIndex);
     });
     eventBus.onSticky<MSXFuturesTabSelectEvent>().listen((event) {
-      if (!_showFuturesTab) return;
+      final isRwaFutures =
+          event.type == MSXKlineMarketType.rwaFutures.futuresMarketKey();
+      if (!_showFuturesTab && !isRwaFutures) return;
 
       // 检查是否在时间窗口内从web3wallet切换回来
       bool shouldSkipJump = false;
@@ -590,14 +557,16 @@ class MSXHomeViewState extends State<MSXMainPage>
       /// 跳转合约是否有交易对
       String? symbol = event.symbol;
       String? type = event.type;
-      final coinType = MSXKlineMarketType.fromString(type) ?? MSXKlineMarketType.uType;
+      final coinType = isRwaFutures
+          ? MSXKlineMarketType.rwaFutures
+          : (MSXKlineMarketType.fromString(type) ?? MSXKlineMarketType.uType);
       if (symbol.isNotNullOrEmpty) {
         // LocalDataStore localDataStore = LocalDataStore();
         // 缓存选中的交易对名字
         // localDataStore.setString(keyFuturesSymbolName(coinType), symbol ?? "");
         MSXMMKVUtil.setString(keyFuturesSymbolName(coinType), symbol ?? "");
       }
-      _selectTab(_futuresPageIndex);
+      _selectTab(_tradePageIndex);
 
       /// 币本位需要发送通知进行切换
       if (coinType == MSXKlineMarketType.cType) {
@@ -684,7 +653,7 @@ class MSXHomeViewState extends State<MSXMainPage>
     try {
       await Future.delayed(const Duration(milliseconds: 16)); // 等一帧，确保遮罩先绘制
       // 快速跳过去，再跳回
-      _pageController.jumpToPage(_futuresPageIndex);
+      _pageController.jumpToPage(_tradePageIndex);
       await Future.delayed(const Duration(milliseconds: 60));
       if (!mounted) return;
       _pageController.jumpToPage(originIndex);

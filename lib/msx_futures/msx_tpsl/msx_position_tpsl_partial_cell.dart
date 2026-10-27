@@ -122,10 +122,10 @@ class MSXPartialTpslAllCellState extends ConsumerState<MSXPartialTpslAllCell> {
         ? '--'
         : _orderM.triggerStopPrice.decimal.formatString(digits: _symbolM!.pricePrecision);
 
-    final zhang = _orderM.origQty.decimal.toBigInt();
+    final zhang = _orderM.origQty.decimal;
     final amounts =
-        MSXFuturesDataCenter.zhangToShowAmounts(coinType: _coinType, symbolM: _symbolM!, zhang: zhang);
-    var amountsText = amounts.decimal.formatString(digits: _maxF);
+        MSXFuturesDataCenter.zhangDecimalToShowAmounts(coinType: _coinType, symbolM: _symbolM!, zhang: zhang, leverage: widget.positionM.leverage);
+    var amountsText = amounts.quantityFormat(digits: _maxF);
     if (_orderM.closeType == "ALL") {
       amountsText = context.l10n().futures_all_position;
     } else {
@@ -271,7 +271,9 @@ class MSXPartialTpslAllCellState extends ConsumerState<MSXPartialTpslAllCell> {
               const SizedBox(width: 4),
               Text(
                 _getProfit,
-                style: context.cvColors().positive.s12W400,
+                style: _getProfit == '--'
+                    ? context.cvColors().textFirst.s12W400
+                    : context.cvColors().tradeBuy.s12W400,
               ),
               Text(
                 '/',
@@ -279,7 +281,9 @@ class MSXPartialTpslAllCellState extends ConsumerState<MSXPartialTpslAllCell> {
               ),
               Text(
                 _getLoss,
-                style: context.cvColors().negative.s12W400,
+                style: _getLoss == '--'
+                    ? context.cvColors().textFirst.s12W400
+                    : context.cvColors().tradeSell.s12W400,
               ),
             ],
           ),

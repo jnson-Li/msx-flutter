@@ -1,0 +1,38 @@
+{
+  "gradle.autoDetect": "off",
+  "gradle.nestedProjects": false,
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.import.exclusions": [
+    "**/node_modules/**",
+    "**/.metadata/**",
+    "**/archetype-resources/**",
+    "**/META-INF/maven/**",
+    "**/.symlinks/**",
+    "**/.plugin_symlinks/**",
+    "**/.dart_tool/**",
+    "**/.fvm/**",
+    "**/build/**"
+  ],
+  "dart.showTodos": false,
+  "dart.flutterSdkPath": ".fvm/versions/3.38.10",
+  "dart.testCodeLens": true,
+  "testing.showInlineTestResults": true,
+  "dart.flutterHotReloadOnSave": "all",
+  "arb-editor.suppressedWarnings": [
+    "invalid_placeholder",
+    "missing_metadata_for_key",
+    "placeholder_without_metadata"
+  ],
+  "[dart]": {
+    "editor.defaultFormatter": "Dart-Code.dart-code",
+    "editor.formatOnSave": false,
+    "editor.formatOnPaste": false,
+    "editor.codeActionsOnSave": {
+      "source.fixAll": "explicit"
+    }
+  },
+  "cSpell.words": [
+    "coross",
+    "Witget"
+  ]
+}

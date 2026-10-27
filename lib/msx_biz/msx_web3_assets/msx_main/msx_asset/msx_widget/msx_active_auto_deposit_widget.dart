@@ -1,7 +1,6 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_edit_one_button_widget.dart';
-import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_circle_indicator_widget.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_common_animate_dialog_widget.dart';
 

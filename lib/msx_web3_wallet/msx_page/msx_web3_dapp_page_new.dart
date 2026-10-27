@@ -2,26 +2,20 @@ import 'dart:async';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_web3_wallet/msx_base/msx_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
-import 'package:msx/msx_web3_wallet/msx_page/msx_web3_dapp_search_page.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
 import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_common_list_empty_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_common_list_error_widget.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:get/get.dart';
-import 'package:go_router/go_router.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
 import 'package:msx/msx_web3_wallet/msx_model/dapp_type_model.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_dapp_banner.dart';
 
 
 class MSXWeb3DappPageNew extends StatefulWidget {
@@ -46,7 +40,7 @@ class MSX_Web3DappPageNewState extends MSXWalletBaseState<MSXWeb3DappPageNew, Da
 
   @override
   PreferredSizeWidget? buildAppBar(BuildContext context) {
-    return MSXJCAppBar(
+    return const MSXJCAppBar(
       title: "DApp",
       backIconShow: false,
       titleWidget: null,
@@ -168,14 +162,14 @@ class MSX_Web3DappPageNewState extends MSXWalletBaseState<MSXWeb3DappPageNew, Da
         onRefresh: () async {
           await initAllDataView();
         },
-        child: MSXCommonListEmptyWidget(
+        child: const MSXCommonListEmptyWidget(
           emptyContent: "",
           emptyTitle: "",
         ),
       ));
     } else {
       return Expanded(child:(controller.dappTabListNew.isEmpty || _tabController == null)
-          ? MSXCommonListEmptyWidget(
+          ? const MSXCommonListEmptyWidget(
         emptyContent:  "",
         emptyTitle: "",
       )
@@ -188,7 +182,7 @@ class MSX_Web3DappPageNewState extends MSXWalletBaseState<MSXWeb3DappPageNew, Da
   Widget _buildTabItem(DappTypeModelData model, bool isSelected, bool isLast){
     return Tab(
       child: AnimatedContainer(
-        duration: Duration(milliseconds: 100),
+        duration: const Duration(milliseconds: 100),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         margin: EdgeInsets.only(right: isLast ? 0 : 10),
         decoration: isSelected? BoxDecoration(
@@ -217,8 +211,8 @@ class MSX_Web3DappPageNewState extends MSXWalletBaseState<MSXWeb3DappPageNew, Da
             child: TabBar(
                 controller: _tabController,
                 isScrollable: true,
-                indicator: BoxDecoration(),
-                labelPadding: EdgeInsets.symmetric(horizontal: 1),
+                indicator: const BoxDecoration(),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 1),
                 tabs: List.generate(controller.dappTabListNew.length, (index) {
                   return Obx(() {
                     return _buildTabItem(
@@ -285,8 +279,8 @@ class MSX_Web3DappPageNewState extends MSXWalletBaseState<MSXWeb3DappPageNew, Da
   //列表的item
   Widget _buildRowItem(DappTypleListModel model, {required int index}) {
     return Container(
-      padding: EdgeInsets.only(top: 10, bottom: 10),
-      margin: EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(top: 10, bottom: 10),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -311,7 +305,7 @@ class MSX_Web3DappPageNewState extends MSXWalletBaseState<MSXWeb3DappPageNew, Da
             ),
             hasBorder: true,
           ),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,

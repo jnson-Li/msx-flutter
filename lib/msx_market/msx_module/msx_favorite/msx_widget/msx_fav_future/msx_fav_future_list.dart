@@ -103,11 +103,15 @@ class MSX_FavFutureListState extends State<MSXFavFutureList>
           id: MSXFavFutureController.optionalListUpdate,
           builder: (MSXFavFutureController c) {
             if (c.listData.isEmpty || c.isOptionalEmpty == true) {
-              return SizedBox(height: 40);
+              return const SizedBox(height: 40);
             } else {
               return Column(
                 children: [
-                  MSXFavEditEntranceWidget(index: widget.index),
+                  MSXFavEditEntranceWidget(
+                    index: widget.index,
+                    top: 0,
+                    bottom: 8,
+                  ),
                   MSXFavListHeader(
                     isPopup: false,
                     sortTypeCallback: (value) {
@@ -159,7 +163,7 @@ class MSX_FavFutureListState extends State<MSXFavFutureList>
 
   /// 空数据视图
   Widget _createEmptyListView() {
-    return MSXFavFutureEmptyWidget();
+    return const MSXFavFutureEmptyWidget();
   }
 
   /// 行情列表
@@ -172,7 +176,7 @@ class MSX_FavFutureListState extends State<MSXFavFutureList>
           builder: (MSXFavFutureController c) {
           return ListView.builder(
             itemExtent: 60,
-            physics: NeverScrollableScrollPhysics(),
+            physics: const NeverScrollableScrollPhysics(),
             shrinkWrap: true,
             itemCount: c.listData.length,
             itemBuilder: _itemBuilder,

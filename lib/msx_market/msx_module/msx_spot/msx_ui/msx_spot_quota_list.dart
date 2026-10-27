@@ -3,12 +3,12 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
-import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_env_config.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_market/msx_module/msx_quota_capsule_tab.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_controller/msx_spot_quota_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_list_skeletion.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_quota_item.dart';
@@ -22,7 +22,6 @@ import 'package:msx/msx_quota/msx_dialog/msx_spot_item_select_dialog.dart';
 import 'package:msx/msx_quota/msx_quota_utils.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
-import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -143,58 +142,46 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
           }
           spotLog(
               '[SpotQuotaList] build - tabBean: ${widget.tabBean.name} subplates: ${controller.subplates.map((e) => e.name).toList()}');
-          return Container(
-            height: 40,
-            alignment: Alignment.centerLeft,
-            child: DefaultTabController(
-              length: controller.subplates.length,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: TabBar(
-                  dividerHeight: 0,
-                  tabAlignment: TabAlignment.start,
-                  isScrollable: true,
-                  indicator: BoxDecoration(
-                    color: context.cvColors().layerCard,
-                    borderRadius: const BorderRadius.all(Radius.circular(4)),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  labelPadding:
-                      const EdgeInsets.only(left: 6, right: 6, top: 4, bottom: 4),
-                  indicatorWeight: 0,
-                  labelColor: context.cvColors().textFirst,
-                  labelStyle: context.cvColors().textFirst.s12W400,
-                  unselectedLabelColor: context.cvColors().textThird,
-                  unselectedLabelStyle: context.cvColors().textThird.s12W400,
-                  onTap: (index) {
-                    controller.isLoading.value = true;
-                    var subplate = controller.subplates[index];
-                    controller.selectSubplate(subplate).then((value) {
-                      controller.isLoading.value = false;
-                    }).catchError((error) {
-                      controller.isLoading.value = false;
-                    });
-                    spotLog(
-                        '[SpotQuotaList] plate [${widget.tabBean.name}] onTap: ${subplate.name ?? ''}',
-                        tag: 'SpotUI');
-                  },
-                  tabs: controller.subplates.map((e) {
-                    return Tab(
-                      child: Container(
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          e.name ?? '',
-                          textAlign: TextAlign.center,
-                          //style: context.cvColors().textFirst.s12W400,
+          return widget.isPopup
+              ? _createPopupTabBar()
+              // 三级胶囊：高 28，内边距左右 10、上下 5.5，间距 12
+              : Container(
+                  height: 36,
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  color: context.cvColors().bgFirst,
+                  child: SizedBox(
+                      height: 28,
+                      width: double.infinity,
+                      child: DefaultTabController(
+                        length: controller.subplates.length,
+                        child: TabBar(
+                          dividerHeight: 0,
+                          indicatorWeight: 0,
+                          tabAlignment: TabAlignment.start,
+                          isScrollable: true,
+                          indicatorSize: TabBarIndicatorSize.label,
+                          indicator: BoxDecoration(
+                            color: context.cvColors().container,
+                            borderRadius:
+                                const BorderRadius.all(Radius.circular(999)),
+                          ),
+                          labelColor: context.cvColors().textFirst,
+                          labelStyle: context.cvColors().textFirst.s12W400,
+                          unselectedLabelColor: context.cvColors().textThird,
+                          unselectedLabelStyle:
+                              context.cvColors().textThird.s12W400,
+                          labelPadding: const EdgeInsets.only(right: 12),
+                          onTap: (index) {
+                            _onSubplateTap(index);
+                          },
+                          tabs: controller.subplates
+                              .map((e) => msxQuotaCapsuleTab(e.name ?? ''))
+                              .toList(),
                         ),
                       ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-          );
+                  ),
+                );
         }),
         // 板块提醒tips
         _buildPlateRemindTipWidget(context),
@@ -259,7 +246,7 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
                               ),
                             // ListView 区域 - 保持固定高度优化
                             SliverFixedExtentList(
-                              itemExtent: 60,
+                              itemExtent: widget.isPopup ? 56 : 60,
                               delegate: SliverChildBuilderDelegate(
                                 widget.isPopup
                                     ? _itemBuilderPopup
@@ -504,14 +491,14 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
       builder: (controller) {
         MSXSpotQuotaListModel? bean = controller.listData[index];
         var selected = controller.addToOptionalSymbolList
-                .firstWhereOrNull((element) => element == bean?.symbol) !=
+                .firstWhereOrNull((element) => element == bean.symbol) !=
             null;
         return InkWell(
           onTap: () {
             if (selected) {
-              controller.addToOptionalSymbolList.remove(bean?.symbol);
+              controller.addToOptionalSymbolList.remove(bean.symbol);
             } else {
-              bean?.symbol
+              bean.symbol
                   ?.let((self) => controller.addToOptionalSymbolList.add(self));
             }
             controller.update([MSXSpotQuotaListController.quotaListUpdate]);
@@ -531,14 +518,14 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
                   TextSpan(
                     children: [
                       TextSpan(
-                          text: bean?.baseCurrencyDisplayName ?? '',
+                          text: bean.baseCurrencyDisplayName ?? '',
                           style: context.font16().copyWith(
                               height: 1,
                               fontWeight: MSXFontWeightXT.medium,
                               color: context.cvColors().textFirst)),
                       TextSpan(
                           text:
-                              ' / ${bean?.quoteCurrency?.toUpperCase() ?? ''}',
+                              ' / ${bean.quoteCurrency?.toUpperCase() ?? ''}',
                           style: context.font14().copyWith(
                               height: 1,
                               color: context.cvColors().textSecond)),
@@ -547,7 +534,7 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
                 ),
                 const SizedBox(height: 4),
                 AutoSizeText(
-                  bean?.close ?? '--',
+                  bean.close ?? '--',
                   maxLines: 1,
                   style: context
                       .font16()
@@ -557,11 +544,11 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(bean?.cr ?? '--',
+                    Text(bean.cr ?? '--',
                         style: context.font16().copyWith(
                             height: 1,
                             fontWeight: MSXFontWeightXT.medium,
-                            color: bean?.cr?.contains('-') == true
+                            color: bean.cr?.contains('-') == true
                                 ? context.cvColors().negative
                                 : context.cvColors().positive)),
                     SvgPicture.asset(
@@ -583,6 +570,8 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
 
   //处理添加自选，置顶，删除自选，编辑自选的点击事件
   void dealItemClick(int itemId, {required String symbol, int mType = 0}) {
+    final collectSuccess = context.l10n().collect_success;
+    final cancelCollectSuccess = context.l10n().cancel_collect_success;
     switch (itemId) {
       case 0:
 
@@ -590,9 +579,9 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
         ///删除自选:如果用户未登录，删除本地
         controller.changeOptional(symbol, type: mType).then((value) {
           if (mType == 0) {
-            XCMToast.success(context.l10n().collect_success);
+            XCMToast.success(collectSuccess);
           } else {
-            XCMToast.success(context.l10n().cancel_collect_success);
+            XCMToast.success(cancelCollectSuccess);
           }
           eventBus.fire(MSXCollectEvent(page: 'spotList'));
           eventBus.fire(MSXCollectEvent(page: 'drawer'));
@@ -607,7 +596,7 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
 
         ///删除自选，如果用户未登录，删除本地的记录
         controller.changeOptional(symbol, type: 1).then((value) {
-          XCMToast.success(context.l10n().cancel_collect_success);
+          XCMToast.success(cancelCollectSuccess);
           eventBus.fire(MSXCollectEvent(page: 'spotList'));
           eventBus.fire(MSXCollectEvent(page: 'drawer'));
           // 直接在refreshData中处理更新
@@ -626,7 +615,7 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
       return const SizedBox();
     }
 
-    final symbol = controller.listData[index]?.symbol ?? '';
+    final symbol = controller.listData[index].symbol ?? '';
     if (symbol.isNullOrEmpty == true) {
       return const SizedBox();
     }
@@ -641,7 +630,6 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
           if (index >= controller.listData.length) return const SizedBox();
 
           MSXSpotQuotaListModel? bean = controller.listData[index];
-          if (bean == null) return const SizedBox();
 
           return MSXSpotQuotaItem(
             bean: bean,
@@ -675,7 +663,7 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
     final window = WidgetsBinding.instance.platformDispatcher.views.first;
     final double statusBarHeight =
         window.viewPadding.top / window.devicePixelRatio;
-    final top = itemTop - 40 - statusBarHeight;
+    final top = itemTop - statusBarHeight;
 
     showSpotItemSelectedDialog(
       context: context,
@@ -714,7 +702,7 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
       return const SizedBox();
     }
 
-    final symbol = controller.listData[index]?.symbol ?? '';
+    final symbol = controller.listData[index].symbol ?? '';
     if (symbol.isNullOrEmpty == true) {
       return const SizedBox();
     }
@@ -729,7 +717,6 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
           if (index >= controller.listData.length) return const SizedBox();
 
           MSXSpotQuotaListModel? bean = controller.listData[index];
-          if (bean == null) return const SizedBox();
 
           return MSXSpotQuotaPopupItem(
               bean: bean,
@@ -944,10 +931,57 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
   }
 
   Widget _buildLoadingWidget(BuildContext context) {
-    if (widget.isPopup) {
-      return const SizedBox();
-    }
-    return const MSXSpotListSkeleton();
+    return MSXSpotListSkeleton(
+      isPopup: widget.isPopup,
+      showTabHeader: !widget.isPopup,
+    );
+  }
+
+  /// 弹窗二级 tab：高 44，选中胶囊高 28、圆角 999、container 底
+  Widget _createPopupTabBar() {
+    return Container(
+      height: 44,
+      alignment: Alignment.centerLeft,
+      child: DefaultTabController(
+        length: controller.subplates.length,
+        child: TabBar(
+          dividerHeight: 0,
+          tabAlignment: TabAlignment.start,
+          isScrollable: true,
+          indicatorSize: TabBarIndicatorSize.label,
+          indicator: BoxDecoration(
+            color: context.cvColors().container,
+            borderRadius: const BorderRadius.all(Radius.circular(999)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          labelPadding: const EdgeInsets.only(right: 12),
+          indicatorWeight: 0,
+          labelColor: context.cvColors().textFirst,
+          labelStyle: context.cvColors().textFirst.s12W400,
+          unselectedLabelColor: context.cvColors().textThird,
+          unselectedLabelStyle: context.cvColors().textThird.s12W400,
+          onTap: (index) {
+            _onSubplateTap(index);
+          },
+          tabs: controller.subplates
+              .map((e) => msxQuotaCapsuleTab(e.name ?? ''))
+              .toList(),
+        ),
+      ),
+    );
+  }
+
+  void _onSubplateTap(int index) {
+    controller.isLoading.value = true;
+    var subplate = controller.subplates[index];
+    controller.selectSubplate(subplate).then((value) {
+      controller.isLoading.value = false;
+    }).catchError((error) {
+      controller.isLoading.value = false;
+    });
+    spotLog(
+        '[SpotQuotaList] plate [${widget.tabBean.name}] onTap: ${subplate.name ?? ''}',
+        tag: 'SpotUI');
   }
 
   /// 板块提醒tips组件

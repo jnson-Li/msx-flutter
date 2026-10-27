@@ -102,7 +102,7 @@ class MSX_BankInfosContentState extends State<MSX_BankInfosContent> {
             SizedBox(
               height: 288,
               child: controller.bankInfoLists.isEmpty
-                  ? Center(
+                  ? const Center(
                       child: MSXEmptyDataWidget(),
                     )
                   : ListView.builder(
@@ -145,7 +145,7 @@ class MSX_BankInfosContentState extends State<MSX_BankInfosContent> {
                 Obx(() => controller.addBankInfo.value?.bankCode == bankInfo.bankCode
                     ? SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxIconsCommonCheckedIconV2),
                         width: 20, height: 20)
-                    : SizedBox(
+                    : const SizedBox(
                         width: 20,
                       )),
               ],

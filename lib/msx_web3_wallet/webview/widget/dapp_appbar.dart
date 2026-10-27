@@ -1,16 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_wallet_home_tab_wallet_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_dialog/msx_common_self_widget_dialog.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_chain_service.dart';
 import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_change_chain_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
-import 'package:get/get.dart';
-import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 
 class DAppAppBar extends AppBar {
   final VoidCallback? onClose;

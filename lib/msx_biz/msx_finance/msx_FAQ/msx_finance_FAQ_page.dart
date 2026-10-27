@@ -128,7 +128,7 @@ class MSX_FinanceFAQPageState extends ConsumerState<MSXFinanceFAQPage>
       unselectedLabelColor: context.cvColors().blackWhiteA40,
       labelStyle: context.h3().copyWith(fontWeight: FontWeight.w600),
       unselectedLabelStyle: context.h3().copyWith(fontWeight: FontWeight.w600),
-      indicator: MSXJCCustomIndicator(),
+      indicator: const MSXJCCustomIndicator(),
       tabs: _tabs.map((e) => Tab(text: e)).toList(),
     );
   }

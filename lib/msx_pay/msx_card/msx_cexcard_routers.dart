@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_pay/msx_card/msx_pages/msx_cexcard_Landing_page.dart';
 import 'package:msx/msx_pay/msx_card/msx_pages/msx_cexcard_apply.dart';
 import 'package:msx/msx_pay/msx_card/msx_pages/msx_cexcard_apply_records.dart';
 import 'package:msx/msx_pay/msx_card/msx_pages/msx_cexcard_apply_state.dart';
@@ -83,7 +81,7 @@ class MSXCardRouters {
     GoRoute(
         path: JUCARD_MAIN,
         builder: (context, state) {
-          return MSXCardMain();
+          return const MSXCardMain();
         }),
     GoRoute(
         path: JUCARD_APPLY,
@@ -100,7 +98,7 @@ class MSXCardRouters {
     GoRoute(
         path: JUCARD_RECORDS,
         builder: (context, state) {
-          return MSXCardApplyRecords();
+          return const MSXCardApplyRecords();
         }),
     GoRoute(
         path: JUCARD_CAPITAL_RECORDS,
@@ -117,7 +115,7 @@ class MSXCardRouters {
     GoRoute(
         path: JUCARD_LANDING,
         builder: (context, state) {
-          return MSXCardNewLandingPage(applyState: -1,);
+          return const MSXCardNewLandingPage(applyState: -1,);
         }),
     GoRoute(
         path: JUCARD_APPLY_COMPLETE,
@@ -155,7 +153,7 @@ class MSXCardRouters {
     GoRoute(
         path: JUCARD_QUESTION,
         builder: (context, state) {
-          return MSXCardQaPage();
+          return const MSXCardQaPage();
         }),
   ];
 }

@@ -1,12 +1,10 @@
 import 'dart:io';
 
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_app_version_model.dart';
 
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_user_vip_info_model.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
 class MSXUserCenterRepository {
   final String publicPath = '/ex/app/public';
@@ -43,14 +41,15 @@ extension MSXUserCenterRequest on MSXUserCenterRepository {
 
   ///获取用户vip等级feeRate
   Future<MSXUserVipInfoModel?> getUserVipInfo() async {
-    if (!MSXUserInfoManager().isLogin()) {
-      return null;
-    }
-    try {
-      final resultJson = await MSXRequest().get(path: _getUserVipInfo);
-      return resultJson == null ? null : MSXUserVipInfoModel.fromJson(resultJson);
-    } catch(err){
-      return null;
-    }
+    return null;
+    // if (!MSXUserInfoManager().isLogin()) {
+    //   return null;
+    // }
+    // try {
+    //   final resultJson = await MSXRequest().get(path: _getUserVipInfo);
+    //   return resultJson == null ? null : MSXUserVipInfoModel.fromJson(resultJson);
+    // } catch(err){
+    //   return null;
+    // }
   }
 }

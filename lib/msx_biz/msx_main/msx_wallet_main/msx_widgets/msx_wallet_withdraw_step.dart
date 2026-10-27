@@ -83,7 +83,7 @@ class MSXWalletWithdrawStepState extends State<MSXWalletWithdrawStep> {
           height: 20,
         ),
         Padding(
-          padding: EdgeInsetsGeometry.fromLTRB(16,0,0,0),
+          padding: const EdgeInsetsGeometry.fromLTRB(16,0,0,0),
           child: Text(
             context.l10n().wallet_withdraw_can_amount_title,
             style: context.h4(),
@@ -93,7 +93,7 @@ class MSXWalletWithdrawStepState extends State<MSXWalletWithdrawStep> {
           height: 4,
         ),
         Padding(
-          padding: EdgeInsetsGeometry.fromLTRB(16,0,0,0),
+          padding: const EdgeInsetsGeometry.fromLTRB(16,0,0,0),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [

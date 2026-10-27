@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import 'package:msx/msx_common/msx_common_export.dart';
 
 /// 权限状态
 enum MSXJCPermissionStatus {

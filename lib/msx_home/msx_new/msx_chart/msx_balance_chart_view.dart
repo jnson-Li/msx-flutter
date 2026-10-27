@@ -89,7 +89,7 @@ class MSXBalanceChartState extends State<MSXBalanceChartView>
         if (controller.isLoading.value == false) {
           if (widget.onlyChartDisplay) {
             controller.handleDataToPath(
-                widget.onlyChartDisplaySize ?? Size(0, 0),
+                widget.onlyChartDisplaySize ?? const Size(0, 0),
                 (controller.currentChatDataPoint));
             controller.oldChatDataPoint = controller.currentChatDataPoint;
             if (controller.currentChatDataPoint.isEmpty) {
@@ -115,7 +115,7 @@ class MSXBalanceChartState extends State<MSXBalanceChartView>
           child: Column(
             children: [
               Obx(() => controller.isLoading.value
-                  ? MSXLineChartLoading()
+                  ? const MSXLineChartLoading()
                   : Container(
                       height: 140,
                       width: double.infinity,
@@ -198,12 +198,12 @@ class MSXBalanceChartState extends State<MSXBalanceChartView>
                                 controller.isScrollChart.value = false;
                               },
                               child: Padding(
-                                padding: EdgeInsets.fromLTRB(16, 0, 16, 0),
+                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                                 child: AnimatedBuilder(
                                   animation: controller.animationController,
                                   builder: (context, child) {
                                     return CustomPaint(
-                                      size: Size(double.infinity, 180),
+                                      size: const Size(double.infinity, 180),
                                       painter: MSXCurveChartPainter(
                                           controller.currentChatDataPoint,
                                           dividerPosition,
@@ -228,7 +228,7 @@ class MSXBalanceChartState extends State<MSXBalanceChartView>
                     )),
               const SizedBox(height: 16),
               Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                   child: controller.isScrollChart.value
                       ? Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -253,7 +253,7 @@ class MSXBalanceChartState extends State<MSXBalanceChartView>
                                 child: Obx(() => Container(
                                       height: 24,
                                       alignment: AlignmentDirectional.center,
-                                      padding: EdgeInsets.fromLTRB(12, 4, 12, 4),
+                                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                                       decoration: controller.currentType.value == 1
                                           ? BoxDecoration(
                                               color: context.cvColors().bgSecond,
@@ -274,7 +274,7 @@ class MSXBalanceChartState extends State<MSXBalanceChartView>
                                 child: Obx(() => Container(
                                       height: 24,
                                       alignment: AlignmentDirectional.center,
-                                      padding: EdgeInsets.fromLTRB(12, 4, 12, 4),
+                                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                                       decoration: controller.currentType.value == 2
                                           ? BoxDecoration(
                                               color: context.cvColors().bgSecond,
@@ -295,7 +295,7 @@ class MSXBalanceChartState extends State<MSXBalanceChartView>
                                 child: Obx(() => Container(
                                       height: 24,
                                       alignment: AlignmentDirectional.center,
-                                      padding: EdgeInsets.fromLTRB(12, 4, 12, 4),
+                                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                                       decoration: controller.currentType.value == 3
                                           ? BoxDecoration(
                                               color: context.cvColors().bgSecond,
@@ -326,7 +326,7 @@ class MSXBalanceChartState extends State<MSXBalanceChartView>
               animation: controller.animationController,
               builder: (context, child) {
                 return CustomPaint(
-                  size: widget.onlyChartDisplaySize ?? Size(0, 0),
+                  size: widget.onlyChartDisplaySize ?? const Size(0, 0),
                   painter: MSXCurveChartPainter(
                       controller.currentChatDataPoint,
                       null,
@@ -362,7 +362,7 @@ class MSXLineChartLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(left: 16, right: 16),
+      padding: const EdgeInsets.only(left: 16, right: 16),
       child: SizedBox(
         height: height,
         width: width,
@@ -797,7 +797,7 @@ class MSXCurveChartPainter extends CustomPainter {
       ..strokeWidth = lineStrokeWidth + 2
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.butt
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3);
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
     canvas.drawPath(linePath, glowPaint3);
 
     Paint corePaint = Paint()

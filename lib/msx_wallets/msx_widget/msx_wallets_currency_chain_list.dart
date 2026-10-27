@@ -1,5 +1,4 @@
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -8,13 +7,11 @@ import 'package:msx/msx_wallets/msx_models/msx_wallets_recharge_model.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_withdraw_model.dart';
 import 'package:msx/msx_wallets/msx_wallets_const.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_tag.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 
 import 'package:msx/msx_web3_wallet/msx_widget/msx_security_center/msx_softnote_textfield_widget.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 typedef ShowCurrencyChainListCallBack = Function(
@@ -132,8 +129,8 @@ class MSX_ShowCurrencyChainList extends State<MSXShowCurrencyChainListDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            MSXCommonDialogHeaderWidget(),
-            SizedBox(height: 16),
+            const MSXCommonDialogHeaderWidget(),
+            const SizedBox(height: 16),
             Container(
               alignment: Alignment.centerLeft,
               width: double.infinity,
@@ -356,7 +353,7 @@ class MSX_ShowCurrencyChainList extends State<MSXShowCurrencyChainListDialog> {
               border: Border.all(
                   color: context.cvColors().divideSecondLine, width: 1)),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          margin: EdgeInsets.only(bottom: 12),
+          margin: const EdgeInsets.only(bottom: 12),
           child: Row(
             mainAxisAlignment: getAlignment(model),
             children: [

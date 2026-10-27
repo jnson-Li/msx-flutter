@@ -67,23 +67,27 @@ class MSXCopyFuturesRepository {
   }
 
   /// 交易员设置交易对
-  static Future<void> postLeaderCopyTradeEditSymbol(String symbols) async {
+  static Future<String?> postLeaderCopyTradeEditSymbol(String symbols) async {
     const path = '$futureCopyUrl/leader/copy-trade/leader-edit-symbol';
+    return path;
   }
 
   /// 获取系统默认头像,交易员标签,带单配置信息
-  static Future<void> getLeaderCopyTradeSysAvatarTagsConfig() async {
+  static Future<String?> getLeaderCopyTradeSysAvatarTagsConfig() async {
     const path = '$futureCopyUrl/leader/copy-trade/sys-avatar-tags-config';
+    return path;
   }
 
   /// 获取交易员/跟单员 设置信息(XT废弃，租户用) /leader/copy-trade/user
-  static Future<void> getLeaderCopyTradeUser() async {
+  static Future<String?> getLeaderCopyTradeUser() async {
     const path = '$futureCopyUrl/leader/copy-trade/user';
+    return path;
   }
 
   /// 交易员/跟单员 信息设置/隐私设置 /leader/copy-trade/user-settings
-  static Future<void> getLeaderCopyTradeUserSettings() async {
+  static Future<String?> getLeaderCopyTradeUserSettings() async {
     const path = '$futureCopyUrl/leader/copy-trade/user-settings';
+    return path;
   }
 
   /// 我的跟单 - 结束
@@ -114,10 +118,13 @@ class MSXCopyFuturesRepository {
     String? symbol,
     String? positionSide,
   }) async {
+    final serializedOrigQty = origQty == null
+        ? null
+        : MSXFuturesOrderQuantity.serialize(origQty.decimal);
     var params = {
       "isLeader": isLeader,
       "trackNo": trackNo,
-      'origQty': origQty,
+      'origQty': serializedOrigQty,
       'accountId': accountId,
       'symbol': symbol,
       'positionSide': positionSide
@@ -694,7 +701,7 @@ class MSXCopyFuturesRepository {
   }
 
   static Future<List<MSXCoinSymbolModel>?> allUTypeCoinSymbolCoins() async {
-    final path = '/ex/future-u/market/public/symbol/coin/detail';
+    const path = '/ex/future-u/market/public/symbol/coin/detail';
     final result = await MSXRequest().get(path: path, queryParameters: null);
     if (result is List) {
       return result.map((e) => MSXCoinSymbolModel.fromMap(e)).toList();

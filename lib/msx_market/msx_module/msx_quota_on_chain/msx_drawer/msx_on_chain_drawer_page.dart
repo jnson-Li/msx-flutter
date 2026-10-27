@@ -8,12 +8,10 @@ import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_ch
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_security_center/msx_softnote_textfield_widget.dart';
 import 'package:keyboard_actions/keyboard_actions.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXOnChainDrawerPage extends StatefulWidget {
-  MSXOnChainDrawerPage({
+  const MSXOnChainDrawerPage({
     super.key,
     this.clickSymbolCallback,
     this.fromPageName,

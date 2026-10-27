@@ -78,9 +78,17 @@ extension MSXIdentityVerificationRequest on MSXIdentityVerificationRepository {
   }
 
   /// 实名认证--代替初高级认证，合为一个接口
-  Future humanAuth({required MSXKycAuthInfoDTO data}) async {
+  /// [apiErrorHandler] 自定义错误处理拦截器（例如用于拦截 2FA 凭据失效错误）
+  Future humanAuth({
+    required MSXKycAuthInfoDTO data,
+    ApiErrorHandler? apiErrorHandler,
+  }) async {
     final parameters = data.toJson();
-    await MSXRequest().post(path: _humanAuth, data: parameters);
+    await MSXRequest().post(
+      path: _humanAuth,
+      data: parameters,
+      apiErrorHandler: apiErrorHandler,
+    );
     return;
   }
 

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:msx/msx_apis/web_socket/on_chain_web_socket_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_on_chain_list_controller.dart';
@@ -12,7 +11,6 @@ import 'package:msx/msx_spot_trade/msx_on_chain/msx_model/msx_on_chain_trade_set
 import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
 
-import 'package:msx/msx_apis/web_socket/stock_web_socket_manager.dart';
 
 class MSXStockTradeController extends GetxController
     with GetTickerProviderStateMixin {

@@ -183,7 +183,7 @@ class MSX_JuPayKrwAppealPageState extends State<MSXPayKrwAppealPage> {
           takePic();
         },
         child: Padding(
-          padding: EdgeInsets.all(5),
+          padding: const EdgeInsets.all(5),
           child: DottedBorder(
             color: context.cvColors().borderStrong,
             // 虚线颜色
@@ -225,7 +225,7 @@ class MSX_JuPayKrwAppealPageState extends State<MSXPayKrwAppealPage> {
         fit: StackFit.expand,
         children: [
           Padding(
-            padding: EdgeInsets.all(5),
+            padding: const EdgeInsets.all(5),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: MSXJCNetWorkImage(imagePath,

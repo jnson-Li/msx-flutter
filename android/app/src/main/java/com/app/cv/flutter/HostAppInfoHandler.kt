@@ -24,6 +24,7 @@ class HostAppInfoHandler(private val delegate: HostContainerDelegate) : HostAppI
     }
 
     override fun passkeysVerify(authOptions: String, callback: (Result<String>) -> Unit) {
+        delegate.passkeysVerify(authOptions, callback)
     }
 
     override fun getLocalAuthType(callback: (Result<Long?>) -> Unit) {
@@ -111,6 +112,7 @@ interface HostContainerDelegate {
     fun moveTaskToBackGround(): Boolean?
 
     fun passkeysRegister(authOptions: String, callback: (Result<String>) -> Unit)
+    fun passkeysVerify(authOptions: String, callback: (Result<String>) -> Unit)
 
     fun getLocalAuthType(callback: (Result<Long?>) -> Unit)
 

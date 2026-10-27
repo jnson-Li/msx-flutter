@@ -157,7 +157,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                   )
                 ],
               ),
-              Spacer(),
+              const Spacer(),
               InkWell(
                 onTap: () {
                   _mController.jucardRecharge(context);
@@ -167,7 +167,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                     color: context.cvColors().main,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   child: Text(
                     context.l10n().jupay_deposit,
                     style: MSXJCBaseColor.gray1.s14W500,
@@ -176,7 +176,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
               )
             ],
           ),
-          SizedBox(height: 24,),
+          const SizedBox(height: 24,),
           // Container(
           //     width: double.infinity,
           //     height: bgCardHeight ,
@@ -242,13 +242,13 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
         )),
         const SizedBox(width: 8,),
       ],
-    ).intoPadding(padding: EdgeInsets.only(top: 4));
+    ).intoPadding(padding: const EdgeInsets.only(top: 4));
   }
 
   ///jucard 充值记录
   Widget _juCardRecord() {
     return Padding(
-      padding: EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: 12),
       child: InkWell(
         onTap: () {
           MSXCardRouters.startJuCardCapitalRecords(
@@ -256,14 +256,14 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
         },
         child: Container(
           height: 48 + 12,
-          padding: EdgeInsets.only(left: 16,right: 16,top: 0),
+          padding: const EdgeInsets.only(left: 16,right: 16,top: 0),
           decoration: BoxDecoration(
             color: context.cvColors().bgFirst,
-            borderRadius: BorderRadius.only(topLeft: Radius.circular(20),topRight: Radius.circular(20))
+            borderRadius: const BorderRadius.only(topLeft: Radius.circular(20),topRight: Radius.circular(20))
           ),
           child: Column(
             children: [
-              SizedBox(height: 12,),
+              const SizedBox(height: 12,),
               Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -272,7 +272,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                       context.l10n().jucard_funding_records,
                       style: context.cvColors().textFirst.s18W600,
                     ),
-                    Spacer(),
+                    const Spacer(),
                     Text.rich(
                       TextSpan(
                         style: context.cvColors().textFirst.s14W400,
@@ -350,7 +350,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                         maxLines: 1,
                       ),
                     ),
-                    SizedBox(
+                    const SizedBox(
                       height: 2,
                     ),
                     Text(
@@ -369,7 +369,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                       '${(JUCARD_CAPITAL_PAYMENT == record?.type || JUCARD_CAPITAL_FEE == record?.type) ? '-' : '+'} ${getAmount(record)} ${record?.currency?.toUpperCase()}',
                       style: context.cvColors().textFirst.s14W500,
                     ),
-                    SizedBox(
+                    const SizedBox(
                       height: 2,
                     ),
                     Text(
@@ -379,7 +379,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                   ],
                 )
               ],
-            ).intoPadding(padding: EdgeInsets.only(left: 16, right: 16)),
+            ).intoPadding(padding: const EdgeInsets.only(left: 16, right: 16)),
           ),
           Visibility(
               visible: index == 9,

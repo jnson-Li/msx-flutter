@@ -6,6 +6,7 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_controller/msx_future_quota_list_controller.dart';
+import 'package:msx/msx_market/msx_module/msx_quota_capsule_tab.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_future_debug.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_ui/msx_widget/msx_drawer/msx_future_quota_drawer_list_item.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_ui/msx_widget/msx_future_quota_header.dart';
@@ -136,53 +137,99 @@ class MSX_JuFutureQuotaListState extends State<MSXFutureQuotaList> {
       if (controller.subplates.isEmpty) {
         return const SizedBox();
       }
+      if (widget.isPopup) {
+        return _createPopupTabBar();
+      }
+      // 三级胶囊：高 28，内边距左右 10、上下 5.5，间距 12
       return Container(
-        height: 40,
-        alignment: Alignment.centerLeft,
-        child: DefaultTabController(
-          length: controller.subplates.length,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: TabBar(
-              dividerHeight: 0,
-              tabAlignment: TabAlignment.start,
-              isScrollable: true,
-              indicator: BoxDecoration(
-                color: context.cvColors().layerCard,
-                borderRadius: BorderRadius.all(Radius.circular(4)),
+        height: 36,
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        color: context.cvColors().bgFirst,
+        child: SizedBox(
+            height: 28,
+            width: double.infinity,
+            child: DefaultTabController(
+              length: controller.subplates.length,
+              child: TabBar(
+                dividerHeight: 0,
+                indicatorWeight: 0,
+                tabAlignment: TabAlignment.start,
+                isScrollable: true,
+                indicatorSize: TabBarIndicatorSize.label,
+                indicator: BoxDecoration(
+                  color: context.cvColors().container,
+                  borderRadius: const BorderRadius.all(Radius.circular(999)),
+                ),
+                labelColor: context.cvColors().textFirst,
+                labelStyle: context.cvColors().textFirst.s12W400,
+                unselectedLabelColor: context.cvColors().textThird,
+                unselectedLabelStyle: context.cvColors().textThird.s12W400,
+                labelPadding: const EdgeInsets.only(right: 12),
+                tabs: controller.subplates
+                    .map((e) => msxQuotaCapsuleTab(
+                          e.name ?? e.i18nNameBuilder?.call(context) ?? '',
+                        ))
+                    .toList(),
+                onTap: (index) async {
+                  controller.isLoading.value = true;
+                  var subplate = controller.subplates[index];
+                  controller.selectSubplate(subplate).then((value) {
+                    controller.isLoading.value = false;
+                  }).catchError((error) {
+                    controller.isLoading.value = false;
+                  });
+                },
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              labelPadding: EdgeInsets.only(left: 6, right: 6, top: 4, bottom: 4),
-              indicatorWeight: 0,
-              labelColor: context.cvColors().textFirst,
-              labelStyle: context.cvColors().textFirst.s12W400,
-              unselectedLabelColor: context.cvColors().textThird,
-              unselectedLabelStyle: context.cvColors().textThird.s12W400,
-              tabs: _buildListTypeTab(),
-              onTap: (index) async {
-                controller.isLoading.value = true;
-                var subplate = controller.subplates[index];
-                controller.selectSubplate(subplate).then((value) {
-                  controller.isLoading.value = false;
-                }).catchError((error) {
-                  controller.isLoading.value = false;
-                });
-              },
             ),
-          ),
         ),
       );
     });
   }
 
-  /// 二级板块tabBar
-  List<Widget> _buildListTypeTab() {
-    return controller.subplates.map((e) {
-      return Tab(
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 8),
-          child: Text(e.name ?? e.i18nNameBuilder?.call(context) ?? ''),
+  /// 弹窗二级 tab：高 40，选中胶囊高 28、圆角 999、container 底，12 regular
+  Widget _createPopupTabBar() {
+    return Container(
+      height: 44,
+      alignment: Alignment.centerLeft,
+      child: DefaultTabController(
+        length: controller.subplates.length,
+        child: TabBar(
+          dividerHeight: 0,
+          tabAlignment: TabAlignment.start,
+          isScrollable: true,
+          indicatorSize: TabBarIndicatorSize.label,
+          indicator: BoxDecoration(
+            color: context.cvColors().container,
+            borderRadius: const BorderRadius.all(Radius.circular(999)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          labelPadding: const EdgeInsets.only(right: 12),
+          indicatorWeight: 0,
+          labelColor: context.cvColors().textFirst,
+          labelStyle: context.cvColors().textFirst.s12W400,
+          unselectedLabelColor: context.cvColors().textThird,
+          unselectedLabelStyle: context.cvColors().textThird.s12W400,
+          tabs: _buildPopupListTypeTab(),
+          onTap: (index) async {
+            controller.isLoading.value = true;
+            var subplate = controller.subplates[index];
+            controller.selectSubplate(subplate).then((value) {
+              controller.isLoading.value = false;
+            }).catchError((error) {
+              controller.isLoading.value = false;
+            });
+          },
         ),
+      ),
+    );
+  }
+
+  /// 二级板块tabBar
+  List<Widget> _buildPopupListTypeTab() {
+    return controller.subplates.map((e) {
+      return msxQuotaCapsuleTab(
+        e.name ?? e.i18nNameBuilder?.call(context) ?? '',
       );
     }).toList();
   }
@@ -214,7 +261,7 @@ class MSX_JuFutureQuotaListState extends State<MSXFutureQuotaList> {
 
     return Obx(() {
       return controller.isLoading.value
-          ? MSXSpotQuotaShimmerWidget()
+          ? MSXSpotQuotaShimmerWidget(isPopup: widget.isPopup)
           : GetBuilder<MSXFutureQuotaListController>(
               tag: controllerTag,
               id: MSXFutureQuotaListController.quotaListUpdate,
@@ -230,7 +277,7 @@ class MSX_JuFutureQuotaListState extends State<MSXFutureQuotaList> {
                     );
                   },
                   child: controller.listData.isEmpty
-                          ? MSXEmptyDataWidget(top: 90, isCenter: false)
+                          ? const MSXEmptyDataWidget(top: 90, isCenter: false)
                           : CustomScrollView(
                               controller: _verticalScrollController,
                               // 增加缓存区域，减少频繁的widget创建销毁
@@ -238,7 +285,7 @@ class MSX_JuFutureQuotaListState extends State<MSXFutureQuotaList> {
                               slivers: [
                                 // ListView 区域 - 保持固定高度优化
                                 SliverFixedExtentList(
-                                  itemExtent: 60,
+                                  itemExtent: widget.isPopup ? 56 : 60,
                                   // 增加高度以避免溢出，全局字体设置: 两个主题都设置了 fontFamily: "HarmonyOS"，字体回退机制: 有 fontFamilyFallback: const ['PingFang SC', 'Roboto']
                                   delegate: SliverChildBuilderDelegate(
                                     widget.isPopup

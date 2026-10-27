@@ -1,5 +1,6 @@
 // ignore: file_names
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/main.dart';
 
@@ -85,7 +86,7 @@ class MSXFuturesStopPLValid {
     if (isMarketOrder) {
       price = stopPL.isBuyLong ? sellFirstPrice : buyFirstPrice;
       if (price.isNullOrEmpty) {
-        price = futuresState.tickerM.c;
+        price = futuresState.latestTradeOrTickerPrice;
         isLatestPrice = true;
       }
     }
@@ -101,6 +102,47 @@ class MSXFuturesStopPLValid {
     final lTriggerPrice = isHighSettings
         ? stopPL.lTriggerPrice.decimal
         : stopPL.lTriggerNormalPrice.decimal;
+
+    bool isManualPriceValid(String value) {
+      if (value.isNullOrEmpty) return true;
+      final isValid = MSXFuturesPriceRule.isValid(
+        price: (value.removeGroupingSeparator() ?? '').decimal,
+        tickSize: symbolM.minStepPrice.decimal,
+        precision: symbolM.pricePrecision,
+      );
+      if (!isValid) {
+        XCMToast.error(
+          context.l10n().jc_price_tick_invalid.format([
+            symbolM.minStepPrice.toString(),
+          ]),
+        );
+      }
+      return isValid;
+    }
+
+    // 手工止盈止损触发价和限价委托价只做合法 tick 校验，不在校验时修正用户输入。
+    if (stopPL.isEnableP && pTriggerPrice > Decimal.zero) {
+      final triggerValue = isHighSettings
+          ? stopPL.pTriggerPrice
+          : stopPL.pTriggerNormalPrice;
+      if (!isManualPriceValid(triggerValue)) return false;
+      if (!stopPL.isProfitDelegateMarket &&
+          stopPL.pDelegatePrice.decimal > Decimal.zero &&
+          !isManualPriceValid(stopPL.pDelegatePrice)) {
+        return false;
+      }
+    }
+    if (stopPL.isEnableL && lTriggerPrice > Decimal.zero) {
+      final triggerValue = isHighSettings
+          ? stopPL.lTriggerPrice
+          : stopPL.lTriggerNormalPrice;
+      if (!isManualPriceValid(triggerValue)) return false;
+      if (!stopPL.isLossDelegateMarket &&
+          stopPL.lDelegatePrice.decimal > Decimal.zero &&
+          !isManualPriceValid(stopPL.lDelegatePrice)) {
+        return false;
+      }
+    }
 
     /// 止盈止损价格如果都没有填写，则不校验
     if (pTriggerPrice <= 0.decimal && lTriggerPrice <= 0.decimal) {

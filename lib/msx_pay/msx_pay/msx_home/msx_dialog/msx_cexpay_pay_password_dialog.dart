@@ -201,7 +201,7 @@ class MSXPayPasswordState extends State<MSXPayPassword> {
           child:
           Text(context.l10n().jupay_processing_payment, style: context.cvColors().textFirst.s18W500),
         ),
-        Expanded(
+        const Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             mainAxisAlignment: MainAxisAlignment.center,

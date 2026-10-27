@@ -1,4 +1,3 @@
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -44,7 +43,7 @@ class MSX_UpDownColorSettingsState extends State<MSXUpDownColorSettingsPage> {
     return Scaffold(
         appBar: MSXJCAppBar(title: context.l10n().up_down_setting),
         body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_20,
           ),
           _buildItem(true, _isGreenUpRedDown),
@@ -66,14 +65,16 @@ class MSX_UpDownColorSettingsState extends State<MSXUpDownColorSettingsPage> {
         MSXMMKVUtil.setString(MSXMmkvKeyConstants.MSXUpDownColorSettingsPage, isGreenUpRedDown.toString());
         context.popHybrid();
       },
-      child: Padding(
-        padding: EdgeInsets.all(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        height: 56,
+        alignment: Alignment.center,
         child: Row(
           children: [
-            Text(text, style: context.cvColors().textFirst.s16W400),
-            SizedBox(width: 4),
             SvgPicture.asset(icon,width: 20, height: 20),
-            Spacer(),
+            const SizedBox(width: 4),
+            Text(text, style: context.cvColors().textFirst.s16W400),
+            const Spacer(),
             Visibility(
                 visible: checked,
                 child: SvgPicture.asset(

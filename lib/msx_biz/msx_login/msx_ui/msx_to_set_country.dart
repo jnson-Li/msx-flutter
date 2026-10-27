@@ -2,12 +2,12 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_router/msx_country_code_router.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 /// 跳转到设置国家页面
@@ -87,15 +87,12 @@ class MSX_ToSetCountryPageState extends State<MSXToSetCountryPage> {
                         children: [
                           Row(
                             children: [
-                              SizedBox(
+                              // 国家国旗区域：优先加载内置本地国旗，并提供降级占位支持
+                              MSXCountryFlagWidget.fromCountry(
+                                _userCountry,
                                 width: 24,
                                 height: 24,
-                                child: MSXJCNetWorkImage(
-                                  _userCountry?.nationalFlagIcon ?? '',
-                                  fit: BoxFit.contain,
-                                  placeholderWidget: SvgPicture.asset(
-                                      MsximageAsset.assetSvgMsxIconsCoinDefault),
-                                ),
+                                fit: BoxFit.contain,
                               ),
                               const SizedBox(width: 8),
                               Text(

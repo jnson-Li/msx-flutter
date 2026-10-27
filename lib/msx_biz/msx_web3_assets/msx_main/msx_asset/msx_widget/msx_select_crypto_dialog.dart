@@ -1,10 +1,6 @@
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_safety_coin_item_widget.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_web3_wallet/msx_controller/msx_recever_send_crypto_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_crypto_item_widget.dart';
-import 'package:msx/msx_widgets/msx_search_box_widget.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:msx/generated/jc_assets.dart';
 
@@ -125,7 +121,7 @@ class MSX_AllCoinWidgetState extends State<MSXAllCoinWidget> {
               context.l10n().select_crypto,
               style: context.font18().copyWith(fontWeight: MSXFontWeightXT.w600),
             ),
-            SizedBox(
+            const SizedBox(
               height: 12,
             ),
             Row(

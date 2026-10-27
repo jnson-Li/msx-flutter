@@ -1,6 +1,7 @@
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_widget/msx_spot_trade_list_shimmer_widget.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_aviable_asset_model.dart';
 import 'package:lifecycle/lifecycle.dart';
@@ -19,6 +20,7 @@ import 'package:msx/msx_spot_trade/msx_all_order/msx_item/msx_spot/msx_history_d
 class MSXHistoryDealWidget extends StatefulWidget {
   const MSXHistoryDealWidget(
       {super.key,
+      this.product = MSXSpotProduct.spot,
       required this.spotOrderType,
       required this.index,
       required this.bizType,
@@ -29,6 +31,7 @@ class MSXHistoryDealWidget extends StatefulWidget {
   final int index;
 
   final MSXBizType bizType;
+  final MSXSpotProduct product;
 
   final MSXScreenController screenController;
 
@@ -47,10 +50,11 @@ class MSXHistoryDealWidgetState extends State<MSXHistoryDealWidget>
       <MSXSpotDealHistoryItemModel>[];
 
   final _stockTradeRepository = MSXStocksDataController();
-  final _spotTradeRepository = MSXSpotTradeRepository();
+  late final _spotTradeRepository = MSXSpotTradeRepository(product: widget.product);
 
   late final MSXTradeRepository _spotTradeWsRepository = MSXSpotTradeWsRepository(
     bizType: widget.bizType,
+    product: widget.product,
     delegate: this,
   );
 
@@ -146,13 +150,16 @@ class MSXHistoryDealWidgetState extends State<MSXHistoryDealWidget>
             : listData.isEmpty
                 ? MSXEmptyDataWidget(
                     prompt: context.l10n().spot_no_entrust,
-                    icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
+                    icon: context.asset(
+                      MsximageAsset.assetSvgMsxSpotEmptyOrder,
+                    ),
                   )
                 : ListView.builder(
                     shrinkWrap: true,
                     itemCount: listData.length,
                     itemBuilder: (context, index) {
                       return MSXHistoryDealItem(
+                        product: widget.product,
                         bizType: widget.bizType,
                         itemModel: listData[index],
                         isDetailPage: false,

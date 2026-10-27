@@ -7,10 +7,22 @@ import io.flutter.plugin.common.MethodChannel
 object FlutterChannelManager {
     private const val CHANNEL_NAME = "uri_router_bridge"
     private lateinit var channel: MethodChannel
+    private var ready = false
     var routerTask: FlutterCallTask? = null
 
     fun init(flutterEngine: FlutterEngine) {
+        ready = false
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_NAME)
+        // Dart 确认已安装路由监听后再消费冷启动通知，避免消息发送给尚未启动的引擎。
+        channel.setMethodCallHandler { call, result ->
+            if (call.method == "ready") {
+                ready = true
+                result.success(null)
+                delayHandlerChannelRouter()
+            } else {
+                result.notImplemented()
+            }
+        }
     }
 
 
@@ -20,7 +32,7 @@ object FlutterChannelManager {
         callback: (result: Any?, errorCode: String?, errorMsg: String?) -> Unit
     ) {
 
-        if (!::channel.isInitialized) {
+        if (!::channel.isInitialized || !ready) {
             callback(null, "CHANNEL_NOT_INIT", "MethodChannel 未初始化")
             //缓存稍后调用
             routerTask = FlutterCallTask(methodName, args, callback)
@@ -42,14 +54,10 @@ object FlutterChannelManager {
     }
 
     fun delayHandlerChannelRouter() {
-        if (routerTask != null) {
-            try {
-                callFlutterMethod(routerTask!!.methodName, routerTask!!.args, routerTask!!.callback)
-                routerTask = null
-            } catch (e: Exception) {
-
-            }
-        }
+        if (!ready) return
+        val task = routerTask ?: return
+        routerTask = null
+        callFlutterMethod(task.methodName, task.args, task.callback)
     }
 
 }

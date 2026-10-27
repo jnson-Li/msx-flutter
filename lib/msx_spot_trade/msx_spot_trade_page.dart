@@ -1,6 +1,21 @@
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_star_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_market.dart';
+import 'package:msx/msx_spot_trade/msx_controller/msx_rwa_trade_session_controller.dart';
+import 'package:msx/msx_apis/msx_spot_trade/msx_spot_asset_cost_repository.dart';
+import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_modify_asset_cost_dialog.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_order_updates.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
+import 'package:msx/msx_transfer/msx_trade_page_transfer.dart';
+import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_preference.dart';
+import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_layout_state.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_trade_kline_slot.dart';
+import 'package:msx/msx_spot_trade/msx_ui/msx_spot_unavailable_panel.dart';
+import 'package:msx/msx_spot_trade/msx_controller/msx_spot_symbol_selection.dart';
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:dartx/dartx.dart';
+import 'package:dio/dio.dart';
 import 'package:msx/msx_apis/msx_config/msx_lever_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
@@ -14,6 +29,7 @@ import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 import 'package:msx/cex_copy_trade/msx_pages/msx_leader/msx_leader_main_page/msx_provider/msx_copy_trade_provider.dart';
@@ -56,7 +72,6 @@ import 'package:msx/msx_spot_trade/msx_ui/msx_spot_trade_bottom_widget.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_trade_left_widget.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_trade_right_widget.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_trade_financial_tips.dart';
-import 'package:msx/msx_spot_trade/msx_ui/msx_widget/msx_spot_futures_entrance_widget.dart';
 import 'package:msx/msx_spot_trade/msx_widgets/msx_spot_advance_open_widget.dart';
 import 'package:msx/msx_untils/msx_trade_page_banner_utils.dart';
 import 'package:msx/msx_widgets/msx_trade_announcement_widget.dart';
@@ -73,7 +88,6 @@ import 'package:msx/msx_apis/msx_k_line/msx_etf_net_asset_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_apis/msx_spot_trade/msx_margin_trade_repository.dart';
-import 'package:msx/msx_biz/msx_settings/msx_colors_settings/msx_up_down_colors_settings.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_user_vip_info_model.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
@@ -138,11 +152,14 @@ class MSXSpotTradePage extends ConsumerStatefulWidget {
   /// 该组件是现货还是杠杆：SPOT:现货，LEVER:杠杆,etf
   final MSXBizType bizType;
 
+  final MSXSpotProduct product;
+
   final int tabIndex; //0:现货，1:ETF,2:杠杆
 
   const MSXSpotTradePage(
       {super.key,
       this.bizType = MSXBizType.spot,
+      this.product = MSXSpotProduct.spot,
       required this.openSpotDrawer,
       required this.tabIndex,
       required this.symbolChangeController});
@@ -164,9 +181,9 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         MSXDepthListener,
         MSXMarginTradeChangedListener,
         MSXCopyTradeCurrentOrderListener {
-  final _spotTradeRepository = MSXSpotTradeRepository();
+  late final _spotTradeRepository = MSXSpotTradeRepository(product: widget.product);
   final _homeRepository = MSXHomeRepository();
-  final _spotRepository = MSXSpotRepository();
+  late final _spotRepository = MSXSpotRepository(product: widget.product);
   final _quotaRepository = MSXQuotaRepo();
 
   late MSXDepthRepository _depthRepository;
@@ -174,13 +191,19 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   late MSXTickerRepository _tickerRepository;
 
   late final MSXTradeRepository _spotTradeWsRepository =
-      MSXSpotTradeWsRepository(bizType: widget.bizType, delegate: this);
+      MSXSpotTradeWsRepository(
+          bizType: widget.bizType, delegate: this, product: widget.product);
 
   late final MSXMarginRepository _marginRepository =
       MSXMarginTradeRepository(delegate: this, symbol: currentSymbolConfig?.symbol);
 
   //$1JC$2
-  MSXTradeDeductionFeeModel? _tradeDeductionFeeModel;
+  // 联调前用 mock 费率展示抵扣入口；接口返回后由真实配置覆盖。
+  MSXTradeDeductionFeeModel? _tradeDeductionFeeModel =
+      MSXTradeDeductionFeeModel.fromJson({
+    'deductEnable': false,
+    'discountRate': '0.1',
+  });
 
   MSXUserVipInfoModel? _userVipInfoModel;
 
@@ -192,6 +215,9 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   ///当前市场和当前市场的配置
   MSXSpotMarketConfig? currentSymbolConfig;
+  int _symbolRequestId = 0;
+  bool _isSymbolLoading = true;
+  String _requestedSymbol = '';
 
   ///当前杠杆市场的配置
   MSXLeverMarketConfig? _currentMarginSymbolConfig;
@@ -210,6 +236,17 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   ///当前委托订单列表-止盈止损，跟踪委托
   List<MSXSpotOrderInfo>? _profitTrackList;
+
+  // 委托列表由事件立即刷新、定时轮询兜底；请求互斥并用序号丢弃旧结果。
+  Timer? _tradeEntrustPollTimer;
+  Timer? _assetPollTimer;
+  int _tradeEntrustRequestGeneration = 0;
+  int _tradeEntrustPendingResponses = 0;
+  bool _tradeEntrustRequesting = false;
+  bool _tradeEntrustRefreshPending = false;
+  bool _assetRequesting = false;
+  bool _assetCostSaving = false;
+  int _spotAssetGeneration = 0;
 
   ///资产列表
   List<MSXWalletUserBalanceModel?>? spotBalanceList;
@@ -231,6 +268,9 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   ///收藏列表
   List<MSXSpotSymbolStar>? _optionList;
+  final _rwaStarRepository = MSXRwaSpotStarRepository();
+  int _optionGeneration = 0;
+  bool _optionSaving = false;
 
   MSXStateChangeController? _stateChangeController;
   MSXOrderTypeChangeController? _orderTypeChangeController;
@@ -296,8 +336,17 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   String? spotOrderLayout;
 
   ///交易页面展示k线图表
-  MSXJCMiniKlinePosition _jcMiniKlinePosition = MSXJCMiniKlinePosition.top;
-  bool miniKlineExpand = false;
+  final _miniKlineLayout = MSXTradeKlineLayoutState();
+
+  void _onMiniKlinePreferenceChanged() {
+    if (!mounted) return;
+    setState(() => _miniKlineLayout.applySavedPosition(
+        MSXTradeKlinePreference.instance.value));
+  }
+
+  MSXJCMiniKlinePosition get _jcMiniKlinePosition => _miniKlineLayout.position;
+  bool get miniKlineExpand => _miniKlineLayout.expanded;
+  set miniKlineExpand(bool value) => _miniKlineLayout.setExpanded(value);
 
   ///连续下单
   bool? continuouslyPlacingOrders;
@@ -323,7 +372,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   ///nft的currency ID
   String? nftCurrencyId;
 
-  final _spotMarketConfigRepository = MSXSpotMarketConfigRepository();
+  late final _spotMarketConfigRepository =
+      MSXSpotMarketConfigRepository.forProduct(widget.product);
   final _currencyConfigRepository = MSXCurrencyConfigRepository();
 
   late MSXTickersChangeController tickersChangeController;
@@ -367,6 +417,9 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   /// 交易页面控制器
   late MSXSpotTradeController spotTradeController;
+
+  /// 避免首次进入时并发重复绑定默认币对
+  bool _isBindingDefaultMarket = false;
 
   // /// 是否是集合竞价中
   // bool get _isListing {
@@ -423,6 +476,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   void getSpotOrderLayout() {
     MSXSpotTradePrefs.getSpotOrderLayout().then((value) {
+      if (!mounted) return;
       if (value != spotOrderLayout) {
         setState(() {
           spotOrderLayout = value;
@@ -433,6 +487,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   void getDepthBringAmount() {
     MSXSpotTradePrefs.getDepthBringAmount().then((value) {
+      if (!mounted) return;
       setState(() {
         depthBringAmount = value;
       });
@@ -440,19 +495,17 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   }
 
   void getTradePageShowKChart() {
-
-
-    final value = MSXMMKVUtil.getInt(kTradePageShowKchartPosition);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted){
-        setState(() => _jcMiniKlinePosition =
-            MSXJCMiniKlinePosition.fromInt(value ?? 0) ?? MSXJCMiniKlinePosition.top);
-      }
+      if (!mounted) return;
+      // 执行刷新时读取最新配置，避免排队的旧回调覆盖刚选中的布局。
+      setState(() => _miniKlineLayout.applySavedPosition(
+          MSXMMKVUtil.getInt(kTradePageShowKchartPosition)));
     });
   }
 
   void getContinuouslyPlacingOrders() {
     MSXSpotTradePrefs.getContinuouslyPlacingOrders().then((value) {
+      if (!mounted) return;
       setState(() {
         continuouslyPlacingOrders = value;
       });
@@ -473,11 +526,12 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   ///切换市场调用的方法入口
   void changeSymbol(String symbol, bool forceGetPrecision, {bool isRefresh = false}) {
+    if (!mounted) return;
     hasRecord = false;
-    String postSymbol = symbol;
+    String postSymbol = symbol.trim().toLowerCase();
     bool isEtf = widget.tabIndex == 1;
-    if (symbol.isEmpty) {
-      postSymbol = isEtf ? 'btc3l_usdt' : 'btc_usdt';
+    if (postSymbol.isEmpty) {
+      postSymbol = isEtf ? 'btc3l_usdt' : widget.product.defaultSymbol;
     }
     if (forceGetPrecision) {
       isFirstLoadMarket = true;
@@ -490,8 +544,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         liquidationPrice = "--";
       });
     }
-    _miniKlineController.changeMiniKChartSymbol(
-        widget.bizType == MSXBizType.lever ? '9' : '1', postSymbol);
   }
 
   //直接用这个方法引入现货交易的页面组件
@@ -523,7 +575,12 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
           ),
           MSXMainTipsWarningWidget(content: _maintenanceTips?.content),
           MSXSpotHeadMarketWidget(
+            product: widget.product,
             symbolConfig: currentSymbolConfig,
+            showRwaClosedTag: widget.product == MSXSpotProduct.rwa && _rwaSession.showClosed,
+            klineMarketType: widget.product == MSXSpotProduct.rwa
+                ? MSXKlineMarketType.stock
+                : null,
             tradeRiskWaringItem: _tradeRiskWaringItem,
             bizType: widget.bizType,
             index: widget.tabIndex,
@@ -531,7 +588,10 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
             spotTicker24h: _spotTicker24h,
             callback: () {
               bool isOptional =
-                  _optionList?.any((element) => element.symbol == currentSymbolConfig?.symbol) ??
+                  _optionList?.any((element) => widget.product == MSXSpotProduct.rwa
+                      ? msxRwaSpotSymbolKey(element.symbol) ==
+                          msxRwaSpotSymbolKey(currentSymbolConfig?.symbol)
+                      : element.symbol == currentSymbolConfig?.symbol) ??
                       false;
               showMoreWidget(
                   context: context,
@@ -555,6 +615,13 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
               });
             },
           ),
+          // 加载失败横条暂时隐藏，保留实现便于后续恢复。
+          // if (!isUsableSpotSymbol(currentSymbolConfig))
+          //   MSXTradeConnectionBanner(
+          //     isLoading: _isSymbolLoading,
+          //     onRetry: () =>
+          //         changeSymbol(_requestedSymbol, true, isRefresh: true),
+          //   ),
           Expanded(
               child: Stack(
             alignment: Alignment.center,
@@ -578,12 +645,14 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
                             SliverToBoxAdapter(
                               child: Column(
                                 children: <Widget>[
-                                  Visibility(
-                                    visible: _jcMiniKlinePosition == MSXJCMiniKlinePosition.top &&
-                                        miniKlineExpand &&
-                                        isOpened,
-                                    child: MSXMiniKlineWidget(
+                                  MSXTradeKlineSlot(
+                                    position: _jcMiniKlinePosition,
+                                    slot: MSXJCMiniKlinePosition.top,
+                                    expanded: miniKlineExpand,
+                                    enabled: isOpened,
+                                    builder: (initiallyOpen) => MSXMiniKlineWidget(
                                       controller: _miniKlineController,
+                                      spotMarketConfig: currentSymbolConfig,
                                       onCrossLinePriceChange: (value) {
                                         if (canClickInputPrice && value != null) {
                                           var price = value.toDecimalString(
@@ -600,7 +669,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
                                       //         ? 'btc3l_usdt'
                                       //         : 'btc_usdt'),
                                       symbol: currentSymbolConfig?.symbol ?? 'btc_usdt',
-                                      isOpen: true,
+                                      isOpen: initiallyOpen,
                                       isTop: true,
                                       onMiniKlineClose: () {
                                         setState(() {
@@ -615,6 +684,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
                                   MSXSpotTradeBottomWidget(
                                     tabController: _tabController,
                                     bizType: widget.bizType,
+                                    product: widget.product,
                                     leaderApplyState: _leaderApplyState,
                                     orderingList: orderingList,
                                     profitTrackList: _profitTrackList,
@@ -627,30 +697,11 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
                             ),
                             _bottomWidget(),
                             // 底部让出80导航栏高度，避免滑到底部展示不全
-                            SliverToBoxAdapter(child: SizedBox(height: 80)),
+                            const SliverToBoxAdapter(child: SizedBox(height: 80)),
                           ]))),
-                  Visibility(
-                    visible: _jcMiniKlinePosition == MSXJCMiniKlinePosition.bottom && isOpened,
-                    child: Padding(
-                      padding: EdgeInsets.only(bottom: 80),
-                      child: MSXMiniKlineWidget(
-                        controller: _miniKlineController,
-                        onCrossLinePriceChange: (value) {
-                          if (canClickInputPrice && value != null) {
-                            var price = value.toDecimalString(
-                                scale: currentSymbolConfig?.pricePrecision ?? 16,
-                                minDigits: currentSymbolConfig?.pricePrecision ?? 16,
-                                isNeedGroupSeparator: false);
-                            setLastPriceAmountValue(price, currentSymbolConfig?.symbol, true);
-                          }
-                        },
-                        marketType: widget.bizType == MSXBizType.lever ? '9' : '1',
-                        // symbol: currentSymbolConfig?.symbol ??
-                        //     (tabIndex == 1 ? 'btc3l_usdt' : 'btc_usdt'),
-                        symbol: currentSymbolConfig?.symbol ?? 'btc_usdt',
-                      ),
-                    ),
-                  )
+                  // 底部布局固定在可滚动内容下方，不随委托/资产列表滚动。
+                  _buildBottomMiniKline(),
+
                 ],
               ),
             ],
@@ -660,18 +711,31 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     );
   }
 
-  Future _openSpotDrawer() {
+  Future _openSpotDrawer() async {
+    if (widget.product == MSXSpotProduct.rwa) {
+      await _spotMarketConfigRepository.ensureMarketConfigReady();
+      if (!mounted) return;
+    }
     return showModalBottomSheet(
         useSafeArea: true,
         isScrollControlled: true,
         isDismissible: true,
         context: context,
-        backgroundColor: context.cvColors().bgFirst,
+        backgroundColor: context.cvColors().layerModel,
+        // 顶部左右圆角 12。不裁切时列表底色会把圆角盖成直角。
+        clipBehavior: Clip.antiAlias,
         shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height - 100),
         builder: (context) {
           return MSXSpotDrawer(
+            product: widget.product,
+            rwaSymbols: widget.product == MSXSpotProduct.rwa
+                ? _spotMarketConfigRepository.getAllMarketConfig() : const [],
+            onRwaSymbolSelected: (symbol) {
+              changeSymbol(symbol, true);
+              context.popHybrid();
+            },
             clickSymbolCallback: (value) {
               _symbolChangeController.changeSymbol(
                   MSXSymbolCallbackModel().getBizType(value),
@@ -720,14 +784,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     return !showRisk;
   }
 
-  /// 检查是否显示合约推荐币对入口
-  bool _shouldShowFuturesEntrance() {
-    if (currentSymbolConfig?.symbol == null || currentSymbolConfig!.symbol!.isEmpty) {
-      return false;
-    }
-    return true;
-  }
-
   /// 检查是否显示ju算力入口（白名单）
   bool _shouldShowComputingPowerEntrance() {
     // TODO: 实现白名单检查逻辑
@@ -771,11 +827,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
       return MSX_SpotTradeEntranceType.riskWarning;
     }
 
-    // 优先级2: 合约推荐币对入口
-    if (_shouldShowFuturesEntrance()) {
-      return MSX_SpotTradeEntranceType.futuresEntrance;
-    }
-
     // 优先级3: ju算力入口
     if (_shouldShowComputingPowerEntrance()) {
       return MSX_SpotTradeEntranceType.computingPowerEntrance;
@@ -812,9 +863,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
               callback: () {},
             );
           case MSX_SpotTradeEntranceType.futuresEntrance:
-            return MSXSpotFuturesEntranceWidget(
-              currentSymbolConfig: currentSymbolConfig,
-            );
+            return const SizedBox.shrink();
           case MSX_SpotTradeEntranceType.computingPowerEntrance:
             // TODO: 实现算力入口组件
             return const SizedBox.shrink();
@@ -932,8 +981,43 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     }
   }
 
+  /// 底部布局将迷你 K 线放在委托/资产区域之后，收起时保留标题栏。
+  Widget _buildBottomMiniKline() {
+    return MSXTradeKlineSlot(
+      position: _jcMiniKlinePosition,
+      slot: MSXJCMiniKlinePosition.bottom,
+      expanded: miniKlineExpand,
+      enabled: isOpened,
+      builder: (initiallyOpen) => MSXMiniKlineWidget(
+        spotMarketConfig: currentSymbolConfig,
+        isOpen: initiallyOpen,
+        onMiniKlineClose: () => setState(() => miniKlineExpand = false),
+        controller: _miniKlineController,
+        onCrossLinePriceChange: (value) {
+          if (canClickInputPrice && value != null) {
+            final price = value.toDecimalString(
+              scale: currentSymbolConfig?.pricePrecision ?? 16,
+              minDigits: currentSymbolConfig?.pricePrecision ?? 16,
+              isNeedGroupSeparator: false,
+            );
+            setLastPriceAmountValue(price, currentSymbolConfig?.symbol, true);
+          }
+        },
+        marketType: widget.bizType == MSXBizType.lever ? '9' : '1',
+        symbol: currentSymbolConfig?.symbol ?? 'btc_usdt',
+      ),
+    );
+  }
+
   /// 当前委托
   Widget _currentOrdering() {
+    // 无配置时列表也显示加载/失败状态，避免把请求失败当作真实空委托。
+    if (!isUsableSpotSymbol(currentSymbolConfig)) {
+      return MSXSpotUnavailableOrders(
+        isLoading: _isSymbolLoading,
+        onRetry: () => changeSymbol(_requestedSymbol, true, isRefresh: true),
+      );
+    }
     /// 集合竞价
     if (spotTradeController.isListing.value) {
       return MSXSpotTradeCallAuctionCurrentOrdering(
@@ -946,6 +1030,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
       );
     }
     return MSXSpotTradeCurrentOrdering(
+      product: widget.product,
       tradeTypeChanged: (value) {
         //刷新列表数据
         getTradeEntrust();
@@ -1019,19 +1104,76 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   Widget _spotAssets() {
     return trade_asset.MSXSpotTradeAsset(
       spotBalanceList: spotBalanceList,
+      onEditCost: _editAssetCost,
       convertCoin: convertCoin,
       currentSymbolConfig: currentSymbolConfig,
+      product: widget.product,
     );
+  }
+
+  /// 提交与紧随其后的刷新期间暂停资产轮询，先使旧响应失效，再保存成本。
+  Future<void> _editAssetCost(MSXWalletUserBalanceModel asset) async {
+    final currency = asset.coinName;
+    if (currency == null || currency.isEmpty || _assetCostSaving ||
+        !MSXUserInfoManager().isLogin()) {
+      return;
+    }
+    final session = MSXUserInfoManager().getUserInfo()?.token;
+    bool validSession() => mounted && MSXUserInfoManager().isLogin() &&
+        session == MSXUserInfoManager().getUserInfo()?.token;
+    try {
+      final saved = await showModifyAssetCostDialog(context,
+        initialPrice: asset.costPrice ?? '',
+        onSubmit: (price) async {
+          if (!validSession()) throw StateError('Asset cost session changed');
+          _assetCostSaving = true;
+          ++_spotAssetGeneration;
+          try {
+            await MSXSpotAssetCostRepository().save(
+              currency: currency, costPrice: price);
+          } catch (error) {
+            _assetCostSaving = false;
+            logger.e('现货成本价保存失败 type=${error.runtimeType}');
+            rethrow;
+          }
+        },
+      );
+      if (saved != true || !validSession()) return;
+      // 成功后弹框已关闭；刷新强制执行，不能被普通请求的防重标记跳过。
+      try {
+        await getSpotAssetList(holdingCurrency: currency);
+      } catch (error) {
+        logger.e('现货成本价保存后刷新失败 type=${error.runtimeType}');
+        if (mounted && validSession()) {
+          XCMToast.error(context.l10n().spot_modify_cost_refresh_failed);
+        }
+      }
+    } finally {
+      _assetCostSaving = false;
+    }
   }
 
   double _headerHeight = 375;
 
   Widget getLeftLayout() {
+    // 无配置只挂载静态展示面板，真实下单表单仍需有效配置。
+    if (!isUsableSpotSymbol(currentSymbolConfig)) {
+      return Expanded(
+        flex: 99,
+        child: MSXSpotUnavailablePanel(height: _headerHeight),
+      );
+    }
     return Expanded(
         flex: 99,
         child: PreferredSize(
           preferredSize: Size.fromHeight(_headerHeight),
           child: MSXSpotTradeLeftWidget(
+            product: widget.product,
+            showSessionOrderRejection: () =>
+                widget.product == MSXSpotProduct.rwa && _rwaSession.showClosed,
+            canPlaceSessionOrder: (type) => widget.product != MSXSpotProduct.rwa ||
+                _rwaSession.allowsOrder(isMarket: type == MSXSpotDoOrderModel.market),
+            tradeController: spotTradeController,
             onRealHeightChange: (height) {
               setState(() {
                 _headerHeight = height;
@@ -1059,9 +1201,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
               });
             },
             doOrderComplete: () {
-              if (spotTradeController.isListing.value) {
-                getTradeEntrust();
-              }
+              // 下单成功后主动重拉当前委托，避免普通现货依赖延迟或缺失的 WS 推送。
+              getTradeEntrust();
             },
             spotTicker24h: _spotTicker24h,
             convertUnit: convertUnit,
@@ -1107,6 +1248,12 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   }
 
   Widget getRightLayout() {
+    if (!isUsableSpotSymbol(currentSymbolConfig)) {
+      return Expanded(
+        flex: 73,
+        child: MSXSpotUnavailablePanel(height: _headerHeight, isOrderBook: true),
+      );
+    }
     return Expanded(
         flex: 73,
         child: Container(
@@ -1122,6 +1269,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
             convertAmount: _convertAmount,
             convertCoin: convertCoin,
             depthPrecisionList: depthPrecisionList,
+            currentPrecision: currentPrecision,
             depthPrecisionController: _depthPrecisionController,
             askLists: _askLists,
             bidLists: _bidLists,
@@ -1151,33 +1299,81 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   }
 
   bool runEvent = false;
+  late final _rwaSession = MSXRwaTradeSessionController(
+    fetch: (id) => _spotRepository.rwaSpotSession(symbolId: id),
+  );
+
+  void _onRwaSessionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _refreshRwaSession() {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (widget.product == MSXSpotProduct.rwa && mounted && _pageVisible &&
+        lifecycle != AppLifecycleState.paused && lifecycle != AppLifecycleState.detached) {
+      _rwaSession.activate(currentSymbolConfig?.id);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshRwaSession();
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      _rwaSession.stop();
+    }
+  }
+
+  bool _pageVisible = false;
+  final List<StreamSubscription> _pageSubscriptions = [];
+  late VoidCallback _symbolListener;
 
   void _addListen() {
     /// 用户登录状态
-    eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+    _pageSubscriptions.add(eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+      if (widget.product == MSXSpotProduct.rwa) {
+        ++_optionGeneration;
+        _optionList = null;
+        getOptionList();
+      }
       if (event.isLogin) {
         // 用户登录
       } else {
-        // 用户退出登录
+        // 用户退出登录：让尚未返回的资产请求失效。
+        ++_spotAssetGeneration;
         spotBalanceList = null;
         _asset = null;
       }
-    });
+    }));
+    if (widget.product == MSXSpotProduct.rwa) {
+      // 与行情列表、搜索及详情页共用 RWA 事件；监听随页面统一释放。
+      _pageSubscriptions.add(eventBus.on<MSXCollectEvent>().listen((event) {
+        if (event.page == MSXRwaSpotStarRepository.eventPage && !_optionSaving) {
+          getOptionList();
+        }
+      }));
+    }
   }
 
   @override
   void initState() {
     super.initState();
+    _rwaSession.addListener(_onRwaSessionChanged);
+    // 首次构建使用当前偏好，缓存页面则通过同一个通知源实时更新。
+    _miniKlineLayout.applySavedPosition(MSXTradeKlinePreference.instance.value);
+    MSXTradeKlinePreference.instance.addListener(_onMiniKlinePreferenceChanged);
     _initFinancialProductData();
-    spotTradeController = Get.put(MSXSpotTradeController());
+    // 两个 Tab 各自持有集合竞价状态，防止切币影响另一个页面。
+    spotTradeController = MSXSpotTradeController();
     _addListen();
     // getMarketConfigList();
     _getIsOpenJCFee();
-    _getUserVipInfo();
+    // _getUserVipInfo();
     getSpotOrderLayout();
     getDepthBringAmount();
     getTradePageShowKChart();
     getContinuouslyPlacingOrders();
+    _spotMarketConfigRepository.addListener(_onSpotMarketConfigUpdated);
     _getSPMarket();
     _scrollController = ScrollController();
     tickersChangeController = MSXTickersChangeController();
@@ -1238,13 +1434,16 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         getPricePrecision: () {
           return currentSymbolConfig?.pricePrecision ?? 4;
         });
-    eventBus.onSticky<MSXSpotTabSelectEvent>().listen((event) {
+    // 抽屉只通知当前可见 Tab；定向交易事件按产品筛选，监听随页面一起释放。
+    _pageSubscriptions.add(eventBus.onSticky<MSXSpotTabSelectEvent>().listen((event) {
+      if (!mounted || !_pageVisible) return;
       if (widget.bizType == MSXBizType.spot && widget.tabIndex == 0) {
         widget.openSpotDrawer.call(Pair(widget.bizType, widget.tabIndex));
         Scaffold.of(context).openDrawer();
       }
-    });
-    eventBus.onSticky<MSXTradeTabSelectEvent>().listen((event) {
+    }));
+    _pageSubscriptions.add(eventBus.onSticky<MSXTradeTabSelectEvent>().listen((event) {
+      if (!mounted || !widget.product.acceptsTradeEvent(event.spotProduct)) return;
       // logger.e("MSXTradeTabSelectEvent 路由通知 $event");
       var etfConfig = MSXEtfMarketConfigRepository().getEtfMarketConfig(symbol: event.symbol ?? '');
       if ((etfConfig != null && widget.tabIndex == 0) ||
@@ -1266,36 +1465,45 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         var symbol = event.symbol;
         bool isEtf = etfConfig != null;
         if (symbol == null || symbol.isEmpty || symbol == "") {
-          MSXSpotTradePrefs.getSpotTradeSymbol(bizType: eventBizType, isEtf: isEtf).then((value) {
+          MSXSpotTradePrefs.getSpotTradeSymbol(
+              bizType: eventBizType, isEtf: isEtf, product: widget.product).then((value) {
             if (value == null || value.isEmpty || value == "") {
-              symbol = isEtf ? 'btc3l_usdt' : "btc_usdt";
+              symbol = isEtf ? 'btc3l_usdt' : widget.product.defaultSymbol;
             } else {
               symbol = value;
             }
-            changeSymbol(symbol!, true);
+            if (symbol != null) changeSymbol(symbol!, true);
             _stateChangeController?.changeSide(event.side);
           });
         } else {
-          MSXSpotTradePrefs.setSpotTradeSymbol(symbol, bizType: eventBizType, isEtf: isEtf);
+          MSXSpotTradePrefs.setSpotTradeSymbol(symbol,
+              bizType: eventBizType, isEtf: isEtf, product: widget.product);
           changeSymbol(symbol, true);
           _stateChangeController?.changeSide(event.side);
         }
       }
-    });
+    }));
     _depthPrecisionController = MSXDepthPrecisionController();
     _symbolChangeController = widget.symbolChangeController;
-    _symbolChangeController.addListener(() {
+    _symbolListener = () {
+      if (!mounted || !_pageVisible) return;
       if (_symbolChangeController.bizType == MSXBizType.onChain) {
         return;
       }
       bool isEtf = _symbolChangeController.isEtf == true;
       bool canIn = isEtf ? widget.tabIndex == 1 : widget.tabIndex != 1;
       if (_symbolChangeController.bizType == widget.bizType && canIn) {
+        final incomingSymbol = _symbolChangeController.symbol;
+        if (incomingSymbol != null &&
+            _spotMarketConfigRepository.getSpotMarketConfig(symbol: incomingSymbol) == null) {
+          return;
+        }
         // var symbol = _symbolChangeController.symbol ??
         //     (isEtf ? 'btc3l_usdt' : 'btc_usdt');
-        var symbol = _symbolChangeController.symbol ?? 'btc_usdt';
+        var symbol = _symbolChangeController.symbol ?? widget.product.defaultSymbol;
         MSXSpotTradePrefs.setSpotTradeSymbol(symbol,
-            bizType: _symbolChangeController.bizType, isEtf: isEtf);
+            bizType: _symbolChangeController.bizType, isEtf: isEtf,
+            product: widget.product);
         clearInputController.clearInput();
         setState(() {
           _askLists = [];
@@ -1306,10 +1514,12 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         changeSymbol(symbol, true);
       }
       Scaffold.of(context).closeDrawer();
-    });
+    };
+    _symbolChangeController.addListener(_symbolListener);
     WidgetsBinding.instance.addObserver(this);
     _netAssetRepository = MSXEtfNetAssetRepository(delegate: this);
-    _tickerRepository = MSXSpotTickerRepository(delegate: this);
+    _tickerRepository = MSXSpotTickerRepository(
+        delegate: this, product: widget.product);
     // _tabController = TabController(
     //     length: widget.bizType == MSXBizType.spot ? 3 : 2, vsync: this);
     _tabController = TabController(length: 2, vsync: this);
@@ -1352,9 +1562,11 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         });
         break;
       case LifecycleEvent.visible:
+        _pageVisible = true;
+        _refreshRwaSession();
         _visibleTimestamp = DateTime.now().millisecondsSinceEpoch;
         _getIsOpenJCFee();
-        _getUserVipInfo();
+        // _getUserVipInfo();
         getSpotOrderLayout();
         getTradePageShowKChart();
         getContinuouslyPlacingOrders();
@@ -1396,6 +1608,9 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
       case LifecycleEvent.inactive:
         break;
       case LifecycleEvent.invisible:
+        _pageVisible = false;
+        _rwaSession.stop();
+        spotTradeController.stopPreOrderTickerPriceTimer();
         _trackStayTime();
         _stopWsFollow();
         // spotTradeController.dispose();
@@ -1410,6 +1625,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   void _getIsOpenJCFee() {
     _spotTradeRepository.getTradeDeductionFee().then((value) {
+      if (!mounted || value == null) return;
       setState(() {
         _tradeDeductionFeeModel = value;
       });
@@ -1464,6 +1680,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   ///切换市场后 or 获取到市场之后，请求的接口集合
   void _getCurrentInterface(bool forceGetPrecision) {
+    if (!mounted || !_pageVisible || !isUsableSpotSymbol(currentSymbolConfig)) return;
+    _refreshRwaSession();
     //计算当前市场的精度列表
     _getPrecisionList(forceGetPrecision);
 
@@ -1478,7 +1696,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
     spotTradeController.startPreOrderTickerPriceTimer();
     _depthRepository.startDepthFollow(
-        symbol: currentSymbolConfig?.symbol ?? 'btc_usdt',
+        symbol: currentSymbolConfig!.symbol!,
         limit: 1000,
         isCallAuction: spotTradeController.isListing.value);
     _startWsFollow();
@@ -1487,6 +1705,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     getTradeEntrust();
     //资产列表
     getAssetList();
+    _startAssetPolling();
     //获取杠杆账户数据
     getLeverAccount();
 
@@ -1509,10 +1728,14 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
       list.add(result.toDouble().toDecimalString()!);
       // .replaceAll(RegExp(r"([.]*0)(?!.*\d)"), ""));
     }
+    final needResetPrecision = shouldResetDepthPrecision(
+        precisionList: list,
+        currentPrecision: currentPrecision,
+        force: forceGetPrecision);
     setState(() {
       depthPrecisionList = list;
-      if (currentPrecision == null || forceGetPrecision) {
-        currentPrecision = depthPrecisionList[0];
+      if (needResetPrecision) {
+        currentPrecision = list[0];
         _depthPrecisionController.setCurrentPrecision(currentPrecision);
         currentPrecision?.let((self) {
           _depthRepository.changeDepthStep(self);
@@ -1555,11 +1778,41 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   }
 
   //从sp中获取用户上次存储的市场
-  void _getSPMarket() {
-    bool isEtf = widget.tabIndex == 1;
-    MSXSpotTradePrefs.getSpotTradeSymbol(bizType: widget.bizType, isEtf: isEtf).then((value) {
-      changeSymbol(value ?? (isEtf ? 'btc3l_usdt' : 'btc_usdt'), true);
-    });
+  Future<void> _getSPMarket() async {
+    if (_isBindingDefaultMarket) {
+      return;
+    }
+    _isBindingDefaultMarket = true;
+    final isEtf = widget.tabIndex == 1;
+    // 等待期间用户可能已手动切换币对，请求序号用于放弃这次默认绑定
+    final requestId = _symbolRequestId;
+    try {
+      final value =
+          await MSXSpotTradePrefs.getSpotTradeSymbol(
+              bizType: widget.bizType, isEtf: isEtf, product: widget.product);
+      await _spotMarketConfigRepository.ensureMarketConfigReady();
+      if (!mounted || requestId != _symbolRequestId) {
+        return;
+      }
+      final initialSymbol = value ??
+          (isEtf ? 'btc3l_usdt' : widget.product.defaultSymbol);
+      changeSymbol(initialSymbol, true);
+    } finally {
+      _isBindingDefaultMarket = false;
+    }
+  }
+
+  /// 市场配置晚于交易页到达时，补绑默认币对，避免标题和单位一直为空。
+  void _onSpotMarketConfigUpdated() {
+    // 已有币对、正在绑定或正在解析币对时都不再触发：
+    // 币对解析失败时也会拉取市场配置并再次发出通知，缺少该判断会形成请求自激循环。
+    if (!mounted ||
+        currentSymbolConfig != null ||
+        _isBindingDefaultMarket ||
+        _isSymbolLoading) {
+      return;
+    }
+    _getSPMarket();
   }
 
   /// 获取热门活动
@@ -1584,100 +1837,89 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     });
   }
 
-  //获取当前显示的市场配置
-  void _getShowMarketConfig(String symbol, bool forceGetPrecision, {bool isRefresh = false}) {
-    MSXSpotMarketConfig? symbolBean;
-    symbolBean = _spotMarketConfigRepository.getSpotMarketConfig(symbol: symbol);
-    if (symbolBean?.state == MSXSpotMarketState.delisted ||
-        symbolBean?.displayLevel == MSXSpotMarketDisplayLevel.none) {
-      bool isEtf = widget.tabIndex == 1;
-      symbolBean = _spotMarketConfigRepository.getSpotMarketConfig(
-          symbol: isEtf ? 'btc3l_usdt' : "btc_usdt");
-    }
-    if (symbolBean != null && isRefresh == false) {
-      setState(() {
-        _currentTickerSize = _spotMarketConfigRepository.getTickerSize(symbol: symbol);
-        currentSymbolConfig = symbolBean;
-        spotTradeController.currentSymbolConfig.value = symbolBean;
-        spotTradeController.isListing.value = (currentSymbolConfig?.isListing == 1);
-        if (spotTradeController.isListing.value) {
-          orderType = MSXSpotDoOrderModel.limit;
+  // 配置、标题和订阅使用同一个解析结果；请求序号阻止旧币对覆盖新选择。
+  Future<void> _getShowMarketConfig(String symbol, bool forceGetPrecision,
+      {bool isRefresh = false}) async {
+    final requestId = ++_symbolRequestId;
+    _requestedSymbol = symbol;
+    final isEtf = widget.tabIndex == 1;
+    final defaultSymbol = isEtf ? 'btc3l_usdt' : widget.product.defaultSymbol;
+    setState(() => _isSymbolLoading = true);
+    try {
+      var config = _spotMarketConfigRepository.getSpotMarketConfig(symbol: symbol);
+      if (isRefresh || !isUsableSpotSymbol(config)) {
+        final configs = await _spotMarketConfigRepository.getSpotMarketConfigFromApi();
+        if (!mounted || requestId != _symbolRequestId) return;
+        config = selectSpotSymbol(
+          configs,
+          preferredSymbol: symbol,
+          defaultSymbol: defaultSymbol,
+          allowAlternative: (candidate) => widget.bizType == MSXBizType.spot &&
+              !isEtf && MSXEtfMarketConfigRepository()
+                  .getEtfMarketConfig(symbol: candidate.symbol!) == null,
+        );
+      }
+      if (!mounted || requestId != _symbolRequestId) return;
+      if (!isUsableSpotSymbol(config)) {
+        // 初次加载失败保持空态；已有币对时保留完整旧配置，避免标题/盘口错配。
+        setState(() => _isSymbolLoading = false);
+        return;
+      }
+      final selected = config!;
+      final selectedSymbol = selected.symbol!;
+      MSXLeverMarketConfig? leverConfig;
+      if (widget.bizType == MSXBizType.lever) {
+        leverConfig = MSXLeverMarketConfigRepository()
+            .getLeverMarketConfig(symbol: selectedSymbol);
+        if (leverConfig == null) {
+          final configs = await MSXLeverMarketConfigRepository().getLeverMarketConfigFromApi();
+          if (!mounted || requestId != _symbolRequestId) return;
+          leverConfig = configs.firstOrNullWhere((item) => item.symbol == selectedSymbol);
         }
-        // spotTradeController.startPreOrderTickerPriceTimer();
-        getSymbolTicker();
-      });
-      showTipPopup(symbol);
-      //用来获取面值
-      getVipList();
-      if (widget.bizType == MSXBizType.spot) {
-        getSpotCoinList();
-        opening();
-        _getCurrentInterface(forceGetPrecision);
-      } else {
-        MSXLeverMarketConfig? leverConfig =
-            MSXLeverMarketConfigRepository().getLeverMarketConfig(symbol: symbol);
-        if (leverConfig != null) {
-          setState(() {
-            _currentMarginSymbolConfig = leverConfig;
-          });
-          opening();
-          _getCurrentInterface(forceGetPrecision);
-        } else {
-          MSXLeverMarketConfigRepository().getLeverMarketConfigFromApi().then((value2) {
-            setState(() {
-              _currentMarginSymbolConfig = value2
-                  .firstOrNullWhere((element) => element.symbol == currentSymbolConfig?.symbol);
-            });
-            opening();
-            _getCurrentInterface(forceGetPrecision);
-          }).onError((error, stackTrace) {
-            XCMToast.error("Please upgrade your app.");
-          });
+        if (leverConfig == null) {
+          setState(() => _isSymbolLoading = false);
+          return;
         }
       }
-      runEvent = false;
-    } else {
-      _spotMarketConfigRepository.getSpotMarketConfigFromApi().then((value) {
-        var symbolBean = value.firstOrNullWhere((element) => element.symbol == symbol);
-        symbolBean ??= value.firstOrNullWhere(
-            (element) => element.symbol == (tabIndex == 1 ? 'btc3l_usdt' : 'btc_usdt'));
-        if (symbolBean?.state == MSXSpotMarketState.delisted ||
-            symbolBean?.displayLevel == MSXSpotMarketDisplayLevel.none) {
-          symbolBean = _spotMarketConfigRepository.getSpotMarketConfig(
-              symbol: tabIndex == 1 ? 'btc3l_usdt' : 'btc_usdt');
+      final changed = currentSymbolConfig?.symbol != selectedSymbol;
+      if (changed) {
+        _rwaSession.activate(null);
+        _tickerRepository.stopTickerFollow();
+        _depthRepository.stopDepthFollow();
+        clearInputController.clearInput();
+      }
+      setState(() {
+        _isSymbolLoading = false;
+        _currentTickerSize = _spotMarketConfigRepository.getTickerSize(symbol: selectedSymbol);
+        currentSymbolConfig = selected;
+        _currentMarginSymbolConfig = leverConfig;
+        spotTradeController.currentSymbolConfig.value = selected;
+        spotTradeController.isListing.value = selected.isListing == 1;
+        if (spotTradeController.isListing.value) orderType = MSXSpotDoOrderModel.limit;
+        if (changed) {
+          _askLists = [];
+          _bidLists = [];
+          _spotTicker24h = null;
+          _convertAmount = null;
         }
-        setState(() {
-          _currentTickerSize = _spotMarketConfigRepository.getTickerSize(symbol: symbol);
-          currentSymbolConfig = symbolBean;
-          spotTradeController.currentSymbolConfig.value = symbolBean;
-          spotTradeController.isListing.value = (currentSymbolConfig?.isListing == 1);
-          if (spotTradeController.isListing.value) {
-            orderType = MSXSpotDoOrderModel.limit;
-          }
-        });
-        spotTradeController.startPreOrderTickerPriceTimer();
-        showTipPopup(symbol);
-        //用来获取面值
-        getVipList();
-        if (widget.bizType == MSXBizType.spot) {
-          getSpotCoinList();
-          opening();
-          _getCurrentInterface(forceGetPrecision);
-        } else {
-          MSXLeverMarketConfigRepository().getLeverMarketConfigFromApi().then((value2) {
-            setState(() {
-              _currentMarginSymbolConfig = value2
-                  .firstOrNullWhere((element) => element.symbol == currentSymbolConfig?.symbol);
-            });
-
-            opening();
-            _getCurrentInterface(forceGetPrecision);
-          });
-        }
-        runEvent = false;
       });
+      MSXSpotTradePrefs.setSpotTradeSymbol(selectedSymbol,
+          bizType: widget.bizType, isEtf: isEtf, product: widget.product);
+      _miniKlineController.changeMiniKChartSymbol(
+          widget.bizType == MSXBizType.lever ? '9' : '1', selectedSymbol);
+      getSymbolTicker();
+      showTipPopup(selectedSymbol);
+      getVipList();
+      if (widget.bizType == MSXBizType.spot) getSpotCoinList();
+      opening();
+      _getCurrentInterface(forceGetPrecision);
+      runEvent = false;
+      _trackLoadTime();
+    } catch (error) {
+      if (!mounted || requestId != _symbolRequestId) return;
+      setState(() => _isSymbolLoading = false);
+      logger.e('现货币对初始化失败，异常类型: ${error.runtimeType}');
     }
-    _trackLoadTime();
   }
 
   //auscm,xfr市场需要弹出提示
@@ -1720,28 +1962,56 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     showCoinTips(context, coin);
   }
 
-  //获取收藏列表
-  void getOptionList() {
-    _quotaRepository.obtainOptionalList().then((value) {
-      setState(() {
-        _optionList = value;
-      });
-    });
+  // RWA 读取独立自选列表；请求序号与登录态校验防止旧响应覆盖当前状态。
+  Future<void> getOptionList() async {
+    final generation = ++_optionGeneration;
+    final loggedIn = MSXUserInfoManager().isLogin();
+    try {
+      final List<MSXSpotSymbolStar>? items;
+      if (widget.product == MSXSpotProduct.rwa) {
+        items = [for (final symbol in await _rwaStarRepository.symbols())
+          MSXSpotSymbolStar(symbol: symbol)];
+      } else {
+        items = await _quotaRepository.obtainOptionalList();
+      }
+      if (!mounted || generation != _optionGeneration ||
+          loggedIn != MSXUserInfoManager().isLogin()) return;
+      setState(() => _optionList = items);
+    } catch (error) {
+      logger.e('现货自选列表加载失败 type=${error.runtimeType}');
+    }
   }
 
-  //加入收藏/取消收藏, type:0 -> 存储 ; 1 -> 移除
-  void setOption({required int type}) {
-    _quotaRepository.changeOptional(currentSymbolConfig?.symbol ?? '', type: type).then((value) {
-      if (type == 0) {
-        XCMToast.success(context.l10n().collect_success);
+  // 保存期间禁止重复提交，成功后广播对应产品事件并重读实际收藏状态。
+  Future<void> setOption({required int type}) async {
+    final symbol = currentSymbolConfig?.symbol ?? '';
+    if (_optionSaving || symbol.isEmpty) return;
+    _optionSaving = true;
+    final loggedIn = MSXUserInfoManager().isLogin();
+    try {
+      if (widget.product == MSXSpotProduct.rwa) {
+        if (type == 0) {
+          await _rwaStarRepository.add(symbol);
+        } else {
+          await _rwaStarRepository.remove(symbol);
+        }
       } else {
-        XCMToast.success(context.l10n().cancel_collect_success);
+        await _quotaRepository.changeOptional(symbol, type: type);
       }
-      eventBus.fire(MSXCollectEvent(page: 'spotList'));
-      getOptionList();
-    }).onError((error, stackTrace) {
-      logger.e('$error');
-    });
+      eventBus.fire(MSXCollectEvent(page: widget.product == MSXSpotProduct.rwa
+          ? MSXRwaSpotStarRepository.eventPage : 'spotList'));
+      if (!mounted || loggedIn != MSXUserInfoManager().isLogin()) return;
+      XCMToast.success(type == 0 ? context.l10n().collect_success
+          : context.l10n().cancel_collect_success);
+      await getOptionList();
+    } catch (error) {
+      logger.e('现货自选保存失败 type=${error.runtimeType}');
+      if (mounted && loggedIn == MSXUserInfoManager().isLogin()) {
+        XCMToast.error(context.l10n().set_failed);
+      }
+    } finally {
+      _optionSaving = false;
+    }
   }
 
   //获取维护提示的接口数据
@@ -1777,6 +2047,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     _spotTradeRepository.cancelOrder(value, bizType: widget.bizType).then((value) {
       XCMToast.success(context.l10n().spot_order_canceled); //订单已撤销
       MSXLoading.dismiss();
+      // 撤单接口成功不保证收到逐笔 WebSocket 事件，主动刷新当前委托列表。
+      getTradeEntrust();
     }).onError((error, stackTrace) {
       MSXLoading.dismiss();
     });
@@ -1810,11 +2082,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         content: context.l10n().spot_cancel_all_ordering_tip,
         negativeText: context.l10n().no,
         positiveText: context.l10n().yes,
-        iconWidget: SvgPicture.asset(
-          width: 44,
-          height: 44,
-          context.assetNoDark(MsximageAsset.assetSvgMsxQuotaCancelAllOrderIcon),
-        ),
+        iconWidget: MSXDialog.warningImage(context),
         positiveOnPressed: () {
           MSXLoading.show();
           Navigator.of(context).pop();
@@ -1823,6 +2091,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
               .then((value) {
             XCMToast.success(context.l10n().spot_all_order_cancel); //全部订单已撤销
             MSXLoading.dismiss();
+            // 批量撤单可能没有逐笔推送，刷新接口结果以同步页面状态。
+            getTradeEntrust();
           }).onError((error, stackTrace) {
             MSXLoading.dismiss();
           });
@@ -1831,39 +2101,114 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   //当前委托单查询
   void getTradeEntrust() {
-    if (MSXUserInfoManager().isLogin()) {
-      //集合竞价
-      if (spotTradeController.isListing.value) {
-        _spotTradeRepository.getPreOrderTradeEntrust().then((value) {
-          setState(() {
-            orderingList = value;
-          });
-        }).onError((error, stackTrace) {
-          setState(() {
-            orderingList = null;
-            _profitTrackList = null;
-          });
-        });
-        return;
-      }
-
-      _spotTradeRepository.getTradeEntrust(bizType: widget.bizType).then((value) {
-        setState(() {
-          orderingList = value;
-        });
-      }).onError((error, stackTrace) {});
-      //止盈止损单，跟踪委托单查询
-      _spotTradeRepository.getEntrustOrderProfitTrack(bizType: widget.bizType).then((value) {
-        setState(() {
-          _profitTrackList = value;
-        });
-      }).onError((error, stackTrace) {});
-    } else {
+    _tradeEntrustPollTimer?.cancel();
+    final generation = ++_tradeEntrustRequestGeneration;
+    if (!MSXUserInfoManager().isLogin()) {
+      _tradeEntrustRefreshPending = false;
+      if (!mounted) return;
       setState(() {
         orderingList = null;
         _profitTrackList = null;
       });
+      return;
     }
+
+    // 请求尚未完成时只记录一次刷新意图，避免轮询和下单/撤单回调并发请求。
+    if (_tradeEntrustRequesting) {
+      _tradeEntrustRefreshPending = true;
+      return;
+    }
+    _loadTradeEntrust(generation);
+  }
+
+  void _loadTradeEntrust(int generation) {
+    if (generation != _tradeEntrustRequestGeneration || !MSXUserInfoManager().isLogin()) {
+      return;
+    }
+    _tradeEntrustRequesting = true;
+
+    // 集合竞价期间使用预委托接口，避免普通委托请求与其并发。
+    if (spotTradeController.isListing.value) {
+      _tradeEntrustPendingResponses = 1;
+      _spotTradeRepository.getPreOrderTradeEntrust().then((value) {
+        if (mounted && generation == _tradeEntrustRequestGeneration) {
+          setState(() {
+            orderingList = value;
+          });
+        }
+        _finishTradeEntrustRequest(generation);
+      }).onError((error, stackTrace) {
+        if (mounted && generation == _tradeEntrustRequestGeneration) {
+          setState(() {
+            orderingList = null;
+            _profitTrackList = null;
+          });
+        }
+        _finishTradeEntrustRequest(generation);
+      });
+      return;
+    }
+
+    _tradeEntrustPendingResponses = 2;
+    _spotTradeRepository.getTradeEntrust(bizType: widget.bizType).then((value) {
+      if (mounted && generation == _tradeEntrustRequestGeneration) {
+        setState(() {
+          orderingList = value;
+        });
+      }
+      _finishTradeEntrustRequest(generation);
+    }).onError((error, stackTrace) {
+      if (error is MSXJCBizError) {
+        logger.e(
+          '[spot-order-list] code=${error.code}, message=${error.message}',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      } else if (error is DioException) {
+        logger.e(
+          '[spot-order-list] http status=${error.response?.statusCode}, message=${error.message}',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      } else {
+        logger.e('[spot-order-list] request failed', error: error, stackTrace: stackTrace);
+      }
+      if (mounted && generation == _tradeEntrustRequestGeneration) {
+        setState(() {
+          orderingList = null;
+        });
+      }
+      _finishTradeEntrustRequest(generation);
+    });
+    // 止盈止损单、跟踪委托单查询与普通委托使用同一刷新序号，防止旧结果覆盖最新状态。
+    _spotTradeRepository.getEntrustOrderProfitTrack(bizType: widget.bizType).then((value) {
+      if (mounted && generation == _tradeEntrustRequestGeneration) {
+        setState(() {
+          _profitTrackList = value;
+        });
+      }
+      _finishTradeEntrustRequest(generation);
+    }).onError((error, stackTrace) {
+      if (generation == _tradeEntrustRequestGeneration) {
+        logger.e('[spot-profit-track-list] request failed', error: error, stackTrace: stackTrace);
+      }
+      _finishTradeEntrustRequest(generation);
+    });
+  }
+
+  void _finishTradeEntrustRequest(int generation) {
+    _tradeEntrustPendingResponses--;
+    if (_tradeEntrustPendingResponses > 0) return;
+    _tradeEntrustPendingResponses = 0;
+    _tradeEntrustRequesting = false;
+    if (!mounted || !MSXUserInfoManager().isLogin()) return;
+    if (_tradeEntrustRefreshPending) {
+      _tradeEntrustRefreshPending = false;
+      getTradeEntrust();
+      return;
+    }
+    _tradeEntrustPollTimer?.cancel();
+    _tradeEntrustPollTimer = Timer(const Duration(seconds: 5), getTradeEntrust);
   }
 
   //获取当前的折合币种符号
@@ -1878,19 +2223,30 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   //获取资产列表
   void getAssetList() {
-    if (MSXUserInfoManager().isLogin()) {
-      if (widget.bizType == MSXBizType.spot) {
-        getSpotAssetList();
-      } else {
-        getLeverAssetList();
-      }
-    } else {
+    if (!MSXUserInfoManager().isLogin()) {
+      _assetRequesting = false;
       setState(() {
         spotBalanceList = null;
         couponList = null;
         _marginCoinAmountBean = null;
       });
+      return;
     }
+    if (_assetRequesting || _assetCostSaving) return;
+    _assetRequesting = true;
+    final request = widget.bizType == MSXBizType.spot ? getSpotAssetList() : getLeverAssetList();
+    request.whenComplete(() {
+      _assetRequesting = false;
+    });
+  }
+
+  void _startAssetPolling() {
+    _assetPollTimer?.cancel();
+    _assetPollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted && MSXUserInfoManager().isLogin()) {
+        getAssetList();
+      }
+    });
   }
 
   //杠杆获取杠杆账户数据
@@ -1908,16 +2264,37 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         _marginRepository.startFollow();
       }
     }).onError((error, stackTrace) {});
-    getLeverAssetList();
   }
 
-  //现货币种资产列表获取
-  void getSpotAssetList() {
-    _spotTradeRepository.spotAssetList(currentSymbolConfig).then((value) {
-      setState(() {
-        spotBalanceList = value;
-      });
-    }).onError((error, stackTrace) {});
+  /// 普通轮询更新资产快照；修改成本后仅替换目标币种的持仓字段。
+  /// 请求代次与登录会话共同校验，防止旧轮询或上一账号的数据回写。
+  Future<void> getSpotAssetList({String? holdingCurrency}) async {
+    final generation = ++_spotAssetGeneration;
+    final session = MSXUserInfoManager().getUserInfo()?.token;
+    try {
+      final value = await _spotTradeRepository.spotAssetList(currentSymbolConfig);
+      if (!mounted || generation != _spotAssetGeneration ||
+          !MSXUserInfoManager().isLogin() ||
+          session != MSXUserInfoManager().getUserInfo()?.token) {
+        return;
+      }
+      if (holdingCurrency == null) {
+        setState(() { spotBalanceList = value; });
+      } else {
+        final fresh = value?.firstWhereOrNull((item) => item?.coinName == holdingCurrency);
+        if (fresh == null) throw StateError('Updated asset missing');
+        setState(() {
+          spotBalanceList = [
+            for (final item in spotBalanceList ?? <MSXWalletUserBalanceModel?>[])
+              if (item?.coinName == holdingCurrency) item!.withHolding(fresh)
+              else item,
+          ];
+        });
+      }
+    } catch (error) {
+      logger.e('现货资产刷新失败 type=${error.runtimeType}');
+      if (holdingCurrency != null) rethrow;
+    }
   }
 
   //获取当前市场是否有对应的ETF市场
@@ -1940,8 +2317,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   }
 
   //杠杆币种资产列表获取
-  void getLeverAssetList() {
-    _spotTradeRepository.getMarginCoinAmount(currentSymbolConfig?.symbol).then((value) {
+  Future<void> getLeverAssetList() {
+    return _spotTradeRepository.getMarginCoinAmount(currentSymbolConfig?.symbol).then((value) {
       setState(() {
         _marginCoinAmountBean = value;
         setRiskTv();
@@ -1971,15 +2348,24 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
                 : currentSymbolConfig?.baseCurrency);
         break;
       case MSXJCFuturesMoreType.transfer: //划转
+        // 现货从资金账户到现货，RWA 现货从资金账户到 RWA 现货。
+        final direction = MSXTradePageTransferDirection.forSpot(widget.product);
         pushToTransfer(
-            to: 'SPOT',
-            from: 'FINANCE',
-            currency: state == 0
-                ? currentSymbolConfig?.quoteCurrency
-                : currentSymbolConfig?.baseCurrency);
+          from: direction.from,
+          to: direction.to,
+          currency: direction.currency,
+        );
         break;
       case MSXJCFuturesMoreType.settings: //偏好设置
-        context.push('${MSXRouterManifest.spotPreferenceSetting}?bizType=${widget.bizType.value}');
+        context.push('${MSXRouterManifest.spotPreferenceSetting}?bizType=${widget.bizType.value}').then((_) {
+          if (!mounted) return;
+          // 设置页返回后明确重读配置，不依赖路由可见性事件是否触发。
+          getSpotOrderLayout();
+          getTradePageShowKChart();
+          getCanClickInputPrice();
+          getContinuouslyPlacingOrders();
+          getDepthBringAmount();
+        });
         break;
       case MSXJCFuturesMoreType.tradeFee: //交易费率
         pushToWebView(url: MSXAppInfoManager().getBaseH5("rate"), title: context.l10n().jc_trade_fee);
@@ -2004,6 +2390,18 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   @override
   void dispose() {
+    _rwaSession.removeListener(_onRwaSessionChanged);
+    _rwaSession.dispose();
+    for (final subscription in _pageSubscriptions) {
+      subscription.cancel();
+    }
+    _symbolChangeController.removeListener(_symbolListener);
+    _stopWsFollow();
+    spotTradeController.onClose();
+    MSXTradeKlinePreference.instance.removeListener(_onMiniKlinePreferenceChanged);
+    _spotMarketConfigRepository.removeListener(_onSpotMarketConfigUpdated);
+    _tradeEntrustPollTimer?.cancel();
+    _assetPollTimer?.cancel();
     super.dispose();
     _scrollController?.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -2054,18 +2452,43 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   //K线处理
   void getSymbolTicker() {
-    MSXSpotRepository().symbolTicker(symbol: currentSymbolConfig?.symbol ?? '').then((value) {
+    // REST 行情可能晚于下一次切换返回，只允许当前已确认币对更新标题和价格。
+    final symbol = currentSymbolConfig?.symbol;
+    final requestId = _symbolRequestId;
+    if (symbol == null || symbol.isEmpty) return;
+    _spotRepository.symbolTicker(symbol: symbol).then((value) {
+      if (!mounted || requestId != _symbolRequestId ||
+          symbol != currentSymbolConfig?.symbol || value?.symbol != symbol) {
+        return;
+      }
       setState(() {
         _spotTicker24h = value;
         _convertAmount = _spotTradeRepository.coinConvertAmount(
             currentSymbolConfig?.quoteCurrency, _spotTicker24h?.close);
       });
+    }).onError((error, stackTrace) {
+      logger.e('现货币对行情加载失败，异常类型: ${error.runtimeType}');
     });
   }
 
   @override
   void didReceiveTradeAssetChangeNotices(MSXSpotBalance spotBalance) {
+    // RWA 下单余额只接收本资产分区且属于当前交易对的币种，避免无关推送刷新。
+    if (widget.product == MSXSpotProduct.rwa &&
+        !widget.product.acceptsBalanceForPair(
+          category: spotBalance.balanceCategory,
+          currency: spotBalance.currency,
+          baseCurrency: currentSymbolConfig?.baseCurrency,
+          quoteCurrency: currentSymbolConfig?.quoteCurrency,
+        )) {
+      return;
+    }
     if (spotBalance.bizType == widget.bizType) {
+      logger.i(
+        '[spot-order-asset-ws] symbol=${spotBalance.symbol} '
+        'currency=${spotBalance.currency} bizType=${spotBalance.bizType} '
+        'available=${spotBalance.available}',
+      );
       setState(() {
         if (widget.bizType == MSXBizType.spot) {
           _asset?[spotBalance.currency ?? ''] = MSXAvailable(
@@ -2094,6 +2517,14 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   @override
   void didReceiveTradeAssetChanged(MSXAvailableAsset? data) {
     if (data?.bizType == widget.bizType) {
+      final quoteKey = currentSymbolConfig?.quoteCurrency ?? '';
+      final quoteAsset = data?.asset?[quoteKey];
+      logger.i(
+        '[spot-order-asset] symbol=${currentSymbolConfig?.symbol} '
+        'quote=$quoteKey quoteAvailable=${quoteAsset?.quoteAvailable} '
+        'assetFound=${data?.asset?.containsKey(quoteKey) == true} '
+        'assetKeys=${data?.asset?.keys.toList() ?? const <String>[]}',
+      );
       setState(() {
         _asset = data?.asset;
       });
@@ -2126,48 +2557,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
       }
       if (data != null) {
         if (data.type == MSXSpotDoOrderModel.market || data.type == MSXSpotDoOrderModel.limit) {
-          var tempList = <MSXSpotOrderInfo>[];
-          orderingList?.let((self) => tempList.addAll(self));
-
-          if (data.state == 'NEW') {
-            int index = tempList.indexWhere((element) => element.orderId == data.orderId);
-            if (index != -1) {
-              tempList[index] = data;
-            } else {
-              tempList.add(data);
-            }
-            tempList.sort((a, b) {
-              if (a.time == null && b.time == null) {
-                return 0;
-              } else if (a.time == null) {
-                return 1;
-              } else if (b.time == null) {
-                return -1;
-              } else {
-                return b.time!.compareTo(a.time!);
-              }
-            });
-          } else if (data.state == 'PARTIALLY_FILLED') {
-            int index = tempList.indexWhere((element) => element.orderId == data.orderId);
-            if (index != -1) {
-              index.let((self) => tempList[self] = data);
-            } else {
-              tempList.add(data);
-              tempList.sort((a, b) {
-                if (a.time == null && b.time == null) {
-                  return 0;
-                } else if (a.time == null) {
-                  return 1;
-                } else if (b.time == null) {
-                  return -1;
-                } else {
-                  return b.time!.compareTo(a.time!);
-                }
-              });
-            }
-          } else {
-            tempList.removeWhere((element) => element.orderId == data.orderId);
-          }
+          // 两类现货共用订单状态规则，部分成交与新订单均可补入当前委托。
+          final tempList = applySpotOrderUpdate(orderingList ?? [], data);
           setState(() {
             orderingList = tempList;
           });
@@ -2258,6 +2649,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   @override
   void didReceiveDepthData(
       {required String symbol, required List<MSXDepthItem> asks, required List<MSXDepthItem> bids}) {
+    if (!mounted || symbol != currentSymbolConfig?.symbol) return;
     var seller1stPrice = asks.firstOrNull?.price;
     var buyer1stPrice = bids.firstOrNull?.price;
     _miniKlineController.updateFistAskBid(seller1stPrice, buyer1stPrice);
@@ -2266,6 +2658,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   @override
   void didReceiveFormattedDepthData(
       String symbol, List<MSXDepthItemModel> listBuy, List<MSXDepthItemModel> listSell) {
+    if (!mounted || symbol != currentSymbolConfig?.symbol) return;
     setState(() {
       _askLists = listSell;
       _bidLists = listBuy;

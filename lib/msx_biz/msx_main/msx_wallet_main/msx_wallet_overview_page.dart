@@ -3,8 +3,8 @@ import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_tab_helper.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_overview_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_recharge_hint_page.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_functions_widget.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_recharge_hint_page_v2.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_functions_widget_v2.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_head_widget.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -12,15 +12,17 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_home_futures/msx_widgets/msx_dashed_underline_painter.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/msx_rate_app_store_manager.dart';
 import 'package:msx/msx_home/msx_deposit/msx_common/msx_deposit_common.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_home/msx_new/msx_chart/msx_balance_chart_view.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_home_balance_card_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_balance_analysis.dart';
 import 'package:msx/msx_biz/msx_main/msx_interfaces/msx_refresh_interface.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_spot_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_enum/msx_wallet_type_enum.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -182,7 +184,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
     if ((MSXAssetsCommon.totalUsdtAmount.toDouble()>0) ||((_mController.overViewModel.value.totalUsdtAmount?.toDouble()??0.0)>0)) {
       return _overviewWidget();
     } else {
-      return MSXWalletRechargeHintPage();
+      return const MSXWalletRechargeHintPageV2();
     }
   }
 
@@ -219,6 +221,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                         initDataType: _mController.balanceChartInitType.value,
                         initTrendItems: _mController.initTrendItems,
                         isShowAsset: _mController.jubitWalletBalanceModel.value.isShowAsset.value,
+                        renderLineColor: MSXJCBaseColor.primary5,
                         changedDataTypeCallBack: (dataType, trendItems) {
                           _mController.balanceChartInitType.value = dataType;
                           _mController.initTrendItems?.value = trendItems
@@ -247,23 +250,53 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                       ),
                     ],
                   ),
-                MSXWalletFunctionsWidget(type: WALLET_OVERVIEW),
-                MSXCommonDividerLine(),
+                const MSXWalletFunctionsWidgetV2(type: WALLET_OVERVIEW),
+                const MSXCommonDividerLine(),
                 Text(
                   context.l10n().wallet_asset_distribution_f,
                   style: context.cvColors().textFirst.s16W600,
                 ).intoPadding(
-                    padding: EdgeInsets.only(
+                    padding: const EdgeInsets.only(
                         top: MSXUIConstants.px_14,
                         bottom: MSXUIConstants.px_14,
                         left: MSXUIConstants.commonPageMarginPro,
                         right: MSXUIConstants.commonPageMarginPro)),
                 if (_mController.spotShow.value) _buildSpotAccount(),
                 if (_mController.uFutureShow.value) _builduFutureAccount(),
+                _buildRwaAccount(
+                  context.l10n().wallet_rwa_spot_tab,
+                  WALLET_RWA_SPOT,
+                  _overviewRowAmount(
+                    kind: _mController.rwaSpotBalanceKind.value,
+                    usdtAmount: _mController.rwaSpotUsdtAmount.value,
+                    btcAmount: _mController.rwaSpotBtcAmount.value,
+                  ),
+                ),
+                _buildRwaAccount(
+                  context.l10n().wallet_rwa_contract_tab,
+                  WALLET_RWA_CONTRACT,
+                  _overviewRowAmount(
+                    kind: _mController.rwaContractBalanceKind.value,
+                    usdtAmount: _mController.rwaContractUsdtAmount.value,
+                    btcAmount: _mController.rwaContractBtcAmount.value,
+                  ),
+                  notOpened: _mController.rwaContractOpened.value == false,
+                ),
                 if (_mController.financeShow.value)
                   _buildFinanceAccount(context),
                 if (_mController.onChainShow.value) _buildOnChainAccount(),
                 if (_mController.onJuPayShow.value) _buildJuCardAccount(),
+                _buildNewFundingAccount(),
+                // Pre-IPO 行用估值接口。失败显示 --，不并入头部总资产。
+                _buildRwaAccount(
+                  context.l10n().wallet_pre_ipo_tab,
+                  WALLET_PRE_IPO,
+                  _overviewRowAmount(
+                    kind: _mController.preIpoBalanceKind.value,
+                    usdtAmount: _mController.preIpoUsdtAmount.value,
+                    btcAmount: _mController.preIpoBtcAmount.value,
+                  ),
+                ),
                 const SizedBox(
                   height: MSXUIConstants.px_12,
                 ),
@@ -298,14 +331,14 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                 BlendMode.srcIn,
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.px_8,
             ),
             Text(
               context.l10n().wallet_financial_account_f,
               style: context.cvColors().textFirst.s16W400,
             ),
-            Spacer(),
+            const Spacer(),
             Padding(
               padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
               child: Text(
@@ -331,7 +364,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
   /// 现货账户
   Widget _buildSpotAccount() {
     return Padding(
-      padding: EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
+      padding: const EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
       child: InkWell(
         onTap: () {
           setState(() {
@@ -342,23 +375,24 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxWalletsWalletAccountSpot,noDark: true),
-              width: MSXUIConstants.px_20,
-              height: MSXUIConstants.px_20,
-              colorFilter: ColorFilter.mode(
-                context.cvColors().textFirst,
-                BlendMode.srcIn,
-              ),
-            ),
-            SizedBox(
-              width: MSXUIConstants.px_8,
-            ),
+            // 现货账户图标，暂不展示。
+            // SvgPicture.asset(
+            //   context.asset(MsximageAsset.assetSvgMsxWalletsWalletAccountSpot, noDark: true),
+            //   width: MSXUIConstants.px_20,
+            //   height: MSXUIConstants.px_20,
+            //   colorFilter: ColorFilter.mode(
+            //     context.cvColors().textFirst,
+            //     BlendMode.srcIn,
+            //   ),
+            // ),
+            // const SizedBox(
+            //   width: MSXUIConstants.px_8,
+            // ),
             Text(
-              context.l10n().wallet_spot_account_f,
+              context.l10n().wallet_crypto_spot_account,
               style: context.cvColors().textFirst.s16W400,
             ),
-            Spacer(),
+            const Spacer(),
             Padding(
               padding: const EdgeInsets.only(bottom: 1.0),
               child: Text(
@@ -366,7 +400,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                     ? '${_mController.spotAmount.value} ${_mController.jubitWalletBalanceModel.value.coinCovert
                     .toUpperCase()}'
                     : getHideAssetText(),
-                style: context.cvColors().textSecond.s14W400,
+                style: context.cvColors().textSecond.s16W400,
               ),
             ),
             Padding(
@@ -385,7 +419,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
 
   Widget _buildOnChainAccount() {
     return Padding(
-      padding: EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
+      padding: const EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
       child: InkWell(
         onTap: () {
           setState(() {
@@ -404,14 +438,14 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                 BlendMode.srcIn,
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.px_8,
             ),
             Text(
               context.l10n().wallet_b_chain_account_f,
               style: context.cvColors().textFirst.s16W400,
             ),
-            Spacer(),
+            const Spacer(),
             Padding(
               padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
               child: Text(
@@ -420,7 +454,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                     .toUpperCase()}'
                     : getHideAssetText(),
                 style: context.cvColors().textSecond.s14W400,
-                strutStyle: StrutStyle(forceStrutHeight: true),
+                strutStyle: const StrutStyle(forceStrutHeight: true),
               ),
             ),
             Padding(
@@ -440,7 +474,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
   /// 合约账户
   Widget _builduFutureAccount() {
     return Padding(
-      padding: EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
+      padding: const EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
       child: InkWell(
         onTap: () {
           setState(() {
@@ -454,23 +488,24 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
         },
         child: Row(
           children: [
-            SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxWalletsWalletAccountFutures,noDark: true),
-              width: MSXUIConstants.px_20,
-              height: MSXUIConstants.px_20,
-              colorFilter: ColorFilter.mode(
-                context.cvColors().textFirst,
-                BlendMode.srcIn,
-              ),
-            ),
-            SizedBox(
-              width: MSXUIConstants.px_8,
-            ),
+            // 合约账户图标，暂不展示。
+            // SvgPicture.asset(
+            //   context.asset(MsximageAsset.assetSvgMsxWalletsWalletAccountFutures, noDark: true),
+            //   width: MSXUIConstants.px_20,
+            //   height: MSXUIConstants.px_20,
+            //   colorFilter: ColorFilter.mode(
+            //     context.cvColors().textFirst,
+            //     BlendMode.srcIn,
+            //   ),
+            // ),
+            // const SizedBox(
+            //   width: MSXUIConstants.px_8,
+            // ),
             Text(
-              context.l10n().wallet_u_contract_account_f,
+              context.l10n().wallet_crypto_contract_account,
               style: context.cvColors().textFirst.s16W400,
             ),
-            Spacer(),
+            const Spacer(),
             ..._buildIsOpenContract()
           ],
         ),
@@ -485,7 +520,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
       childrensWidget.add(Padding(
         padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
         child: Text(context.l10n().flutter_wallet_not_open,
-            style: context.cvColors().textSecond.s14W400),
+            style: context.cvColors().textSecond.s16W400),
       ));
     } else {
       childrensWidget.addAll([
@@ -495,7 +530,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
             _mController.jubitWalletBalanceModel.value.isShowAsset.value
                 ?'${_mController.uFutureAmount.value} ${_mController.jubitWalletBalanceModel.value.coinCovert.toUpperCase()}'
                 : getHideAssetText(),
-            style: context.cvColors().textSecond.s14W400,
+            style: context.cvColors().textSecond.s16W400,
           ),
         ),
         Padding(
@@ -511,10 +546,132 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
     return childrensWidget;
   }
 
+  /// 总览行金额。成功用折 U 或折 BTC，查询失败显示 --，未登录显示 0。
+  String _overviewRowAmount({
+    required MSXNewFundingBalanceKind kind,
+    required String? usdtAmount,
+    required String? btcAmount,
+  }) {
+    final coin = _mController.jubitWalletBalanceModel.value.coinCovert.value;
+    return MSXRwaSpotBalanceDisplay.headerAmount(
+      kind: kind,
+      totalUsdtAmount: usdtAmount,
+      totalBtcAmount: btcAmount,
+      pricingInBtc: coin.toLowerCase() == 'btc',
+      usdtZeroText: getUSDTZeroAssetText(),
+      btcZeroText: getBtcZeroAssetText(),
+      format: (amount) =>
+          amount.toTotalAssetDecimalString() ??
+          MSXNewFundingBalanceDisplay.failedText,
+    );
+  }
+
+  /// RWA 行。现货用余额接口，合约用总览里的 FUTURES_RWA_U。都不计入头部总资产。
+  /// RWA 合约确认未开通时和币币合约行一致，只显示「未开通」，不显示金额和箭头。
+  Widget _buildRwaAccount(String title, int walletType, String amount,
+      {bool notOpened = false}) {
+    final showAsset =
+        _mController.jubitWalletBalanceModel.value.isShowAsset.value;
+    final coin =
+        _mController.jubitWalletBalanceModel.value.coinCovert.toUpperCase();
+    return Padding(
+      padding: const EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            widget.tabControl.animateTo(
+                MSXWalletTabHelper.walletTypeToIndex(walletType));
+          });
+        },
+        child: Row(
+          children: [
+            Text(title, style: context.cvColors().textFirst.s16W400),
+            const Spacer(),
+            if (notOpened)
+              Padding(
+                padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
+                child: Text(context.l10n().flutter_wallet_not_open,
+                    style: context.cvColors().textSecond.s16W400),
+              )
+            else ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
+                child: Text(
+                  showAsset ? '$amount $coin' : getHideAssetText(),
+                  style: context.cvColors().textSecond.s16W400,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(
+                    left: MSXUIConstants.px_8, top: MSXUIConstants.px_1),
+                child: SvgPicture.asset(
+                    context.asset(
+                        MsximageAsset.assetSvgMsxIconsCommonArrowRight,
+                        noDark: true),
+                    colorFilter: ColorFilter.mode(
+                        context.cvColors().textThird, BlendMode.srcIn)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 资金账户行用 fundAccount/balances。失败显示 --，不并入头部总资产。
+  Widget _buildNewFundingAccount() {
+    final showAsset =
+        _mController.jubitWalletBalanceModel.value.isShowAsset.value;
+    final coin =
+        _mController.jubitWalletBalanceModel.value.coinCovert.toUpperCase();
+    return Padding(
+      padding: const EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            widget.tabControl.animateTo(
+                MSXWalletTabHelper.walletTypeToIndex(WALLET_NEW_FUNDING));
+          });
+        },
+        child: Row(
+          children: [
+            Text(
+              context.l10n().wallet_new_funding_account,
+              style: context.cvColors().textFirst.s16W400,
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
+              child: Text(
+                showAsset
+                    ? '${_overviewRowAmount(
+                        kind: _mController.fundBalanceKind.value,
+                        usdtAmount: _mController.fundUsdtAmount.value,
+                        btcAmount: _mController.fundBtcAmount.value,
+                      )} $coin'
+                    : getHideAssetText(),
+                style: context.cvColors().textSecond.s16W400,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(
+                  left: MSXUIConstants.px_8, top: MSXUIConstants.px_1),
+              child: SvgPicture.asset(
+                  context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight,
+                      noDark: true),
+                  colorFilter: ColorFilter.mode(
+                      context.cvColors().textThird, BlendMode.srcIn)),
+            )
+          ],
+        ),
+      ),
+    );
+  }
+
   /// JuCard
   Widget _buildJuCardAccount() {
     return Padding(
-      padding: EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
+      padding: const EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
       child: InkWell(
         onTap: () {
           setState(() {
@@ -533,7 +690,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                 BlendMode.srcIn,
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.px_8,
             ),
             Text(
@@ -569,7 +726,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
             //     )
             //   ],
             // ),
-            Spacer(),
+            const Spacer(),
             Padding(
               padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
               child: Text(

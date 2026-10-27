@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:wallet_core/plugin/wallet_core.ext.dart';
 import 'package:wallet_core/plugin/wallet_core.g.dart';

@@ -7,11 +7,13 @@ import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_controller/msx_future_quota_page_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_future_debug.dart';
+import 'package:msx/msx_market/msx_module/msx_future/msx_futures_quota_tabs.dart';
+import 'package:msx/msx_market/msx_module/msx_quota_capsule_tab.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_ui/msx_future_quota_list.dart';
+import 'package:msx/msx_market/msx_module/msx_future/msx_future_drawer_tab_index.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_custom_indicator.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_quota_shimmer_widget.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
-import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import 'package:msx/msx_quota/msx_track/msx_quota_main_tracker.dart';
@@ -52,6 +54,10 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
   /// 页面可见时间戳
   int? _visibleTimestamp;
 
+  /// 最近一次合约跳转。板块还没回来时先记下，Tab 重建后再落到对应项。
+  String? _jumpSecondTab;
+  String? _jumpThirdTab;
+
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     // 币对选择弹窗不处理生命周期回调，初始化时开启ws订阅，dispose关闭订阅
@@ -59,7 +65,8 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
       return;
     }
 
-    futureLog('[FutureQuotaPage] isPopup:${widget.isPopup} LifecycleEvent _onLifecycleEvent: ${event.name}',
+    futureLog(
+        '[FutureQuotaPage] isPopup:${widget.isPopup} LifecycleEvent _onLifecycleEvent: ${event.name}',
         tag: 'FutureUI');
 
     // 可能在 initState 之前触发，兜底获取 controller
@@ -68,7 +75,6 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
             ? Get.find<MSXFutureQuotaPageController>(tag: _controllerTag)
             : null;
     if (c == null) return;
-
 
     // 若初始化尚未完成，跳过生命周期处理，待初始化完成后再生效
     if (!c.isInitialDataLoaded) {
@@ -105,7 +111,7 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
     super.initState();
 
     _visibleTimestamp = DateTime.now().millisecondsSinceEpoch;
-    
+
     _controllerTag = widget.inputKey ?? 'future_main';
     controller = Get.put(
       MSXFutureQuotaPageController(isPopup: widget.isPopup),
@@ -121,18 +127,21 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
           if (mounted) {
             setState(() {
               _tabController.dispose();
-              // 默认选中U_BASED下的all
-              int defaultSelectedIndex = 0;
-              final matchIndex = tabs.indexWhere((e) {
-                return e.plateCode == "U_BASED";
-              });
-              if (matchIndex != -1 && widget.isPopup) {
-                defaultSelectedIndex = matchIndex;
-              }
+              // 弹层默认停在一级「全部」。行情页没有外部跳转时也停在「全部」。
+              final jumpIndex = msxFuturesQuotaTabIndex(
+                tabs: tabs,
+                secondTab: _jumpSecondTab,
+                thirdTab: _jumpThirdTab,
+              );
+              final selectedIndex = jumpIndex >= 0
+                  ? jumpIndex
+                  : widget.isPopup
+                      ? resolveFutureDrawerInitialTabIndex(tabs: tabs)
+                      : 0;
               _tabController = TabController(
                 length: tabs.length,
                 vsync: this,
-                initialIndex:defaultSelectedIndex,
+                initialIndex: selectedIndex,
               );
               _attachTabControllerListener();
               // 初始化选中项（索引与对象）
@@ -158,17 +167,28 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
     });
 
     // 行情tab跳转事件监听
-    _marketTabSubscription = eventBus.onSticky<MSXMarketTabSelectEvent>().listen((event) {
-      if (event.firstTab == "futures") {
-        if (event.secondTab == "U_BASED" && _tabController.length > 0) {
-          _tabController.animateTo(0);
-        }
+    _marketTabSubscription =
+        eventBus.onSticky<MSXMarketTabSelectEvent>().listen((event) {
+      if (event.firstTab != "futures" || !mounted) {
+        return;
+      }
+      _jumpSecondTab = event.secondTab;
+      _jumpThirdTab = event.thirdTab;
+      final index = msxFuturesQuotaTabIndex(
+        tabs: controller.tabs,
+        secondTab: _jumpSecondTab,
+        thirdTab: _jumpThirdTab,
+      );
+      if (index >= 0 && index < _tabController.length) {
+        _tabController.animateTo(index);
       }
     });
 
     // 语言切换事件监听
-    _lanChangeSubscription =
-        eventBus.on<MSXLanChangeNotify>().listen((event) {
+    _lanChangeSubscription = eventBus.on<MSXLanChangeNotify>().listen((event) {
+      if (!mounted) {
+        return;
+      }
       controller.loadInitialData(context);
     });
 
@@ -203,7 +223,7 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
     if (widget.isPopup) {
       return;
     }
-    
+
     if (_visibleTimestamp != null) {
       final leaveTimestamp = DateTime.now().millisecondsSinceEpoch;
       MSXQuotaMainTracker.trackQuotaStayTime(
@@ -213,6 +233,20 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
       );
       _visibleTimestamp = null;
     }
+  }
+
+  String _plateLabel(BuildContext context, MSXQuotaItemModel item) {
+    return item.name ?? item.i18nNameBuilder?.call(context) ?? '';
+  }
+
+  void _onPlateTap(int index) {
+    controller.currentTabIndex.value = index;
+    if (index >= 0 && index < controller.tabs.length) {
+      controller.currentTab.value = controller.tabs[index];
+    }
+    futureLog(
+        '[FutureQuotaPage] isPopup:${widget.isPopup} TabBar onTap - index: $index, currentTab: ${controller.currentTab.value?.name}',
+        tag: 'FutureUI');
   }
 
   // 仅上报一次加载时长
@@ -225,11 +259,10 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
         subTab: 'Futures',
         loadTimeDiff: loadTimeDiff,
       );
-      futureLog('[FutureQuotaPage] 上报加载时长埋点: $loadTimeDiff ms', tag: 'FutureUI');
+      futureLog('[FutureQuotaPage] 上报加载时长埋点: $loadTimeDiff ms',
+          tag: 'FutureUI');
     }
   }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -248,19 +281,26 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
         }
       },
       child: Obx(() {
-        futureLog('[FutureQuotaPage] isPopup:${widget.isPopup} build - tabs数量: ${controller.tabs.length}', tag: 'FutureUI');
+        futureLog(
+            '[FutureQuotaPage] isPopup:${widget.isPopup} build - tabs数量: ${controller.tabs.length}',
+            tag: 'FutureUI');
         if (controller.tabs.isEmpty) {
-          futureLog('[FutureQuotaPage] isPopup:${widget.isPopup} build - tabs为空', tag: 'FutureUI');
-          return const MSXSpotQuotaShimmerWidget();
+          futureLog(
+              '[FutureQuotaPage] isPopup:${widget.isPopup} build - tabs为空',
+              tag: 'FutureUI');
+          return MSXSpotQuotaShimmerWidget(isPopup: widget.isPopup);
         }
 
         // 安全检查：确保TabController长度与tabs数量匹配
         if (_tabController.length != controller.tabs.length) {
-          futureLog('[FutureQuotaPage] isPopup:${widget.isPopup} build - TabController长度不匹配', tag: 'FutureUI');
-          return const MSXSpotQuotaShimmerWidget();
+          futureLog(
+              '[FutureQuotaPage] isPopup:${widget.isPopup} build - TabController长度不匹配',
+              tag: 'FutureUI');
+          return MSXSpotQuotaShimmerWidget(isPopup: widget.isPopup);
         }
 
-        futureLog('[FutureQuotaPage] isPopup:${widget.isPopup} build - 准备渲染Column，TabController长度: ${_tabController.length}',
+        futureLog(
+            '[FutureQuotaPage] isPopup:${widget.isPopup} build - 准备渲染Column，TabController长度: ${_tabController.length}',
             tag: 'FutureUI');
 
         _trackLoadTime();
@@ -268,44 +308,45 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              height: widget.isPopup ? 44 : 40,
-              width: double.infinity,
-              child: TabBar(
-                tabAlignment: TabAlignment.start,
-                indicatorWeight: 0,
+            // 行情页一级板块用灰色气泡；交易弹层仍是文字 Tab，避免改到选币弹层。
+            if (widget.isPopup)
+              SizedBox(
+                height: 44,
+                width: double.infinity,
+                child: TabBar(
+                  tabAlignment: TabAlignment.start,
+                  indicatorWeight: 0,
+                  controller: _tabController,
+                  isScrollable: true,
+                  onTap: _onPlateTap,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  labelColor: context.cvColors().textFirst,
+                  labelStyle: context.cvColors().textFirst.s16W500,
+                  unselectedLabelColor: context.cvColors().textThird,
+                  unselectedLabelStyle: context.cvColors().textThird.s16W500,
+                  labelPadding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+                  indicator: const MSXSpotCustomIndicator(radius: 1),
+                  tabs: controller.tabs
+                      .map((item) => Tab(
+                            text: _plateLabel(context, item),
+                            height: 44,
+                          ))
+                      .toList(),
+                ),
+              )
+            else
+              msxQuotaCapsuleTabBar(
+                context: context,
                 controller: _tabController,
-                isScrollable: true,
-                onTap: (int index) {
-                  // 立即同步选中项
-                  controller.currentTabIndex.value = index;
-                  if (index >= 0 && index < controller.tabs.length) {
-                    controller.currentTab.value = controller.tabs[index];
-                  }
-                  futureLog(
-                      '[FutureQuotaPage] isPopup:${widget.isPopup} TabBar onTap - index: $index, currentTab: ${controller.currentTab.value?.name}',
-                      tag: 'FutureUI');
-                },
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                labelColor: context.cvColors().textFirst,
-                labelStyle: widget.isPopup ? context.cvColors().textFirst.s16W600 : context.cvColors().textFirst.s14W500,
-                unselectedLabelColor: context.cvColors().textThird,
-                unselectedLabelStyle: widget.isPopup ? context.cvColors().textThird.s16W600 : context.cvColors().textThird.s14W500,
-                labelPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-                indicator: widget.isPopup
-                    ? MSXSpotCustomIndicator(radius: 1)
-                    : const UnderlineTabIndicator(
-                        borderSide: BorderSide.none, // 设置边框为无
-                      ),
-                tabs: controller.tabs
-                    .map((item) => Tab(
-                      text: item.name ?? item.i18nNameBuilder?.call(context) ?? '',
-                      height: widget.isPopup ? 44 : 40,
-                    ))
+                top: 0,
+                bottom: 8,
+                labels: controller.tabs
+                    .map((item) => _plateLabel(context, item))
                     .toList(),
+                onTap: _onPlateTap,
               ),
-            ),
-            const MSXCommonDividerLine(),
+            if (widget.isPopup) const MSXCommonDividerLine(),
             Expanded(
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
@@ -315,24 +356,28 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
                   }
                   if (notification is ScrollStartNotification) {
                     controller.isUserHorizontalScrolling.value = true;
-                    futureLog('[FutureQuotaPage] isPopup:${widget.isPopup} TabBarView 滑动开始', tag: 'FutureUI');
+                    futureLog(
+                        '[FutureQuotaPage] isPopup:${widget.isPopup} TabBarView 滑动开始',
+                        tag: 'FutureUI');
                   } else if (notification is ScrollEndNotification) {
                     controller.isUserHorizontalScrolling.value = false;
-                    futureLog('[FutureQuotaPage] isPopup:${widget.isPopup} TabBarView 滑动停止', tag: 'FutureUI');
+                    futureLog(
+                        '[FutureQuotaPage] isPopup:${widget.isPopup} TabBarView 滑动停止',
+                        tag: 'FutureUI');
                   }
                   return false;
                 },
                 child: ExtendedTabBarView(
                   controller: _tabController,
                   cacheExtent: 15,
-                  children: controller.tabs.map((tab) {
-                    return MSXFutureQuotaList(
-                      index: controller.tabs.indexOf(tab),
-                      tabBean: tab,
-                      isPopup: widget.isPopup,
-                      inputKey: widget.inputKey,
-                    );
-                  }).toList(),
+                  children: controller.tabs
+                      .map((tab) => MSXFutureQuotaList(
+                            index: controller.tabs.indexOf(tab),
+                            tabBean: tab,
+                            isPopup: widget.isPopup,
+                            inputKey: widget.inputKey,
+                          ))
+                      .toList(),
                 ),
               ),
             ),
@@ -346,7 +391,7 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
   bool get wantKeepAlive => true;
 }
 
-extension MSX_TabControllerListener on MSX_JuFutureQuotaPageState {
+extension MSXTabControllerListener on MSX_JuFutureQuotaPageState {
   void _attachTabControllerListener() {
     _tabController.addListener(_onTabControllerTick);
   }

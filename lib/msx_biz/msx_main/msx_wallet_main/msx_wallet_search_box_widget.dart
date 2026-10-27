@@ -2,7 +2,6 @@ import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 /// 搜索框组件
@@ -54,7 +53,7 @@ class MSXWalletSearchWidgetState extends State<MSXWalletSearchBoxWidget> {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-        duration: Duration(milliseconds: 800),
+        duration: const Duration(milliseconds: 800),
         curve: Curves.easeInOut,
         width: seachWidth,
         height: MSXUIConstants.px_28,
@@ -83,7 +82,7 @@ class MSXWalletSearchWidgetState extends State<MSXWalletSearchBoxWidget> {
               });
             },
             child:Padding(
-              padding: EdgeInsets.only(left: MSXUIConstants.px_8),
+              padding: const EdgeInsets.only(left: MSXUIConstants.px_8),
               child: SvgPicture.asset(
                   context.asset(MsximageAsset.assetSvgMsxIconsIconSearch, noDark: true),
                   width: MSXUIConstants.px_20,

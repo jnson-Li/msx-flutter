@@ -1,11 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 
 Future<int?> showShareTemplateDialog({
   required BuildContext context,
@@ -64,9 +61,9 @@ class MSX_FuturesShareTemplateState
 
   Future<void> preloadShareBgImages() async {
     await precacheImage(
-        AssetImage(MsximageAsset.assetWebpMsxFuturesSharePosterBg1), context);
+        const AssetImage(MsximageAsset.assetWebpMsxFuturesSharePosterBg1), context);
     await precacheImage(
-        AssetImage(MsximageAsset.assetWebpMsxFuturesSharePosterBg2), context);
+        const AssetImage(MsximageAsset.assetWebpMsxFuturesSharePosterBg2), context);
   }
 
   @override
@@ -82,7 +79,7 @@ class MSX_FuturesShareTemplateState
       },
       child: Container(
         height: 550,
-        padding: EdgeInsets.only(left: 16, right: 16, bottom: 16),
+        padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
         decoration: BoxDecoration(
             color: context.cvColors().bgFirst,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(8))),

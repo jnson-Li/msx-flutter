@@ -108,11 +108,11 @@ class MSX_JuPayCardManagementPageState extends State<MSXPayCardManagementPage> {
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
-                return MSX_loadingCardsShimmerWidget();
+                return const MSX_loadingCardsShimmerWidget();
               }
 
               if (controller.cards.isEmpty) {
-                return Column(
+                return const Column(
                   children: [
                     SizedBox(
                       height: 40,

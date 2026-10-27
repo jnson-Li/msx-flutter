@@ -1,12 +1,9 @@
 import 'dart:async';
 
 import 'package:dartx/dartx.dart';
-import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/rendering.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_web3_wallet/msx_api/msx_web3_wallet_repository.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_recever_send_crypto_controller.dart';
@@ -17,7 +14,6 @@ import 'package:msx/msx_web3_wallet/msx_model/swap_dex_routes_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_exchange_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_token_model.dart';
 import 'package:msx/msx_web3_wallet/msx_onchain/msx_evm/msx_onchain_evm.dart';
-import 'package:msx/msx_web3_wallet/msx_page/msx_web3_wallets_home_page.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_swap_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
@@ -26,11 +22,7 @@ import 'package:msx/msx_web3_wallet/msx_widget/msx_swap_add_token_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_swap_transaction_confirm.dart';
 import 'package:on_chain/ethereum/src/models/transaction_receipt.dart'
     show TransactionReceipt;
-import 'package:path/path.dart';
 import 'package:tuple/tuple.dart';
-import 'package:collection/collection.dart';
-import 'package:wallet_core/crypto/web3_crypto.dart';
-import 'package:web3dart/web3dart.dart' hide TransactionReceipt;
 
 class MSXWeb3SwapHomeController extends MSXBaseController {
   RxInt chainId = 1.obs;
@@ -397,7 +389,7 @@ class MSXWeb3SwapHomeController extends MSXBaseController {
     try {
       ChainInfo? chainInfo = MSXWeb3SwapService.ins.getChainInfo(chainId.value);
       if (chainInfo == null) {
-        return Tuple2('0', '0');
+        return const Tuple2('0', '0');
       }
       final nativeBalanceValue = await MSXOnChainEvm()
           .getBalance(chainInfo.chain, currentWalletAddress.value);
@@ -822,7 +814,7 @@ class MSXWeb3SwapHomeController extends MSXBaseController {
 
   delayedRefreshBalance({BuildContext? context}) {
     payControllerAndReciveControllerTextSetZero();
-    Future.delayed(Duration(milliseconds: 200), () {
+    Future.delayed(const Duration(milliseconds: 200), () {
       //刷新余额
       quoteFromTokenBalanceAndFromNativeTokenBalance(
           isRefresh: true, context: context);
@@ -1028,7 +1020,7 @@ class MSXWeb3SwapHomeController extends MSXBaseController {
                     Get.find<MSXWalletHomeTabWalletController>().getAllChainList();
                     Navigator.pop(context);
                     XCMToast.success(context.l10n().add_coin_success);
-                    Future.delayed(Duration(milliseconds: 500), () {
+                    Future.delayed(const Duration(milliseconds: 500), () {
                       swapConfirmDialogShow.value = true;
                       MSXCommonDialogWidget.show(
                         context: context,
@@ -1153,7 +1145,7 @@ class MSXWeb3SwapHomeController extends MSXBaseController {
             fromTokenAmountStr =
                 (Decimal.parse(fromTokenAmountStr) - needGasFeeDelta)
                     .toString();
-            return Future<String?>.delayed(Duration(seconds: 1), () {
+            return Future<String?>.delayed(const Duration(seconds: 1), () {
               return excuteSwap(context, priKey, fromTokenAmountStr,
                   toTokenAmountStr, isMainCoin);
             });

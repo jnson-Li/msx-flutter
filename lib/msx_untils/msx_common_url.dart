@@ -2,14 +2,16 @@
 // import 'package:frame/constants/environment_const.dart';
 // import 'package:shared_data/service/config_service.dart';
 
-import 'package:msx/msx_single_webview/msx_common/msx_Constants.dart';
 
 class MSXCommonlH5Url {
   MSXCommonlH5Url._();
 
   /// 福利中心
-  static const wealCenterUrl = 'activity/rewards-hub?hidNav=true';
+  static const wealCenterUrl = 'benefit-center?hidNav=false';
 
+  /// Pre-IPO
+  static const preIPOUrl = 'preipo?hidNav=true';
+  
   ///福利中心使用卷
   static const wealCenterUseUrl =
       'activity/coupon?hidNav=true&page=weal&status=0';

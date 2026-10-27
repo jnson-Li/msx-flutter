@@ -114,7 +114,7 @@ class MSX_P2pPriceNotificationPageState extends State<MSXP2pPriceNotificationPag
                 child: _isWaitingLoad
                     ? _shimmerWidget()
                     : _dataArray.isEmpty
-                        ? MSXEmptyDataWidget()
+                        ? const MSXEmptyDataWidget()
                         : Stack(
                             children: [
                               SmartRefresher(
@@ -147,7 +147,7 @@ class MSX_P2pPriceNotificationPageState extends State<MSXP2pPriceNotificationPag
                           ),
               ),
               Padding(
-                  padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: InkWell(
                     onTap: () {
                       // showAddMerchantContactSheet(context);
@@ -192,7 +192,7 @@ class MSX_P2pPriceNotificationPageState extends State<MSXP2pPriceNotificationPag
           ));
     } else {
       return _dataArray.length > 0
-          ? Column(
+          ? const Column(
               children: [
                 SizedBox(
                   height: 4,
@@ -200,7 +200,7 @@ class MSX_P2pPriceNotificationPageState extends State<MSXP2pPriceNotificationPag
                 MSXP2pPriceNotificationTipWidget()
               ],
             )
-          : MSXP2pPriceNotificationTipWidget();
+          : const MSXP2pPriceNotificationTipWidget();
     }
   }
 }
@@ -211,7 +211,7 @@ Widget _shimmerWidget() {
     list.add(const MSX_SampleRowShimmerWidget());
   }
   return Padding(
-    padding: EdgeInsets.fromLTRB(20, 12, 20, 12),
+    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
     child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
         child: list.intoColumn()),

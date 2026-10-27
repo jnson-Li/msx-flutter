@@ -40,7 +40,7 @@ class MSXP2pPriceNotificationTipWidget extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(
+            const SizedBox(
               height: 4,
             ),
             Row(
@@ -65,7 +65,7 @@ class MSXP2pPriceNotificationTipWidget extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(
+            const SizedBox(
               height: 4,
             ),
             Row(
@@ -118,7 +118,7 @@ class MSX_P2pPriceNotificationCellWidgetState
       child: Container(
         padding: const EdgeInsets.all(16),
         height: 78 + 4,
-        margin: EdgeInsets.only(bottom: 12),
+        margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           border:
@@ -159,7 +159,7 @@ class MSX_P2pPriceNotificationCellWidgetState
                 )
               ],
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Text(
@@ -175,7 +175,7 @@ class MSX_P2pPriceNotificationCellWidgetState
                                 : context.cvColors().textError,
                       ),
                 ),
-                SizedBox(
+                const SizedBox(
                   width: 4,
                 ),
                 Text(
@@ -187,7 +187,7 @@ class MSX_P2pPriceNotificationCellWidgetState
                       height: 20 / 12,
                       color: context.cvColors().textFirst),
                 ),
-                SizedBox(
+                const SizedBox(
                   width: 4,
                 ),
                 Text(

@@ -1,18 +1,13 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_web3_wallet/msx_base/msx_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
-import 'package:msx/msx_web3_wallet/msx_page/msx_web3_dapp_search_page.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
 import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_common_list_empty_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_common_list_error_widget.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:get/get.dart';
-import 'package:go_router/go_router.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
@@ -38,7 +33,7 @@ class MSX_Web3DappPageState extends MSXWalletBaseState<MSXWeb3DappPage, DappCont
 
   @override
   PreferredSizeWidget? buildAppBar(BuildContext context) {
-    return MSXJCAppBar(
+    return const MSXJCAppBar(
       title: "DApp",
       backIconShow: false,
       titleWidget: null,
@@ -122,7 +117,7 @@ class MSX_Web3DappPageState extends MSXWalletBaseState<MSXWeb3DappPage, DappCont
                     child: _buildLevelTwoWidget()),
               );
             } else {
-              return SizedBox();
+              return const SizedBox();
             }
           })
         ],
@@ -174,7 +169,7 @@ class MSX_Web3DappPageState extends MSXWalletBaseState<MSXWeb3DappPage, DappCont
         onRefresh: () async {
           await controller.getRecommendTypeListInit(context);
         },
-        child: MSXCommonListEmptyWidget(),
+        child: const MSXCommonListEmptyWidget(),
       ));
     } else {
       return _buildLevelOneListView();
@@ -246,7 +241,7 @@ class MSX_Web3DappPageState extends MSXWalletBaseState<MSXWeb3DappPage, DappCont
           height: 75,
           borderRadius: 12,
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Text(
           model.name ?? "",
           textAlign: TextAlign.center,
@@ -263,8 +258,8 @@ class MSX_Web3DappPageState extends MSXWalletBaseState<MSXWeb3DappPage, DappCont
 
   Widget _buildRowItem(DappTypleListModel model, {required int index}) {
     return Container(
-      padding: EdgeInsets.only(top: 10, bottom: 10),
-      margin: EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(top: 10, bottom: 10),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -288,7 +283,7 @@ class MSX_Web3DappPageState extends MSXWalletBaseState<MSXWeb3DappPage, DappCont
               fit: BoxFit.cover,
             ),
           ),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,

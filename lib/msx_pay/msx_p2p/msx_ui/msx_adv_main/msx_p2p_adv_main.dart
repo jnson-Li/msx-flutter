@@ -4,7 +4,7 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_commons/msx_p2p_keys.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_chat/msx_c2c_msgs.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_order/msx_p2p_order_list.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_personal_center/msx_personal_center_main_page.dart';
+import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_personal_center/msx_p2p_personal_center_page.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_adv_main/msx_p2p_adv_page.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_adv_main/msx_p2p_adv_type_page.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -110,7 +110,7 @@ class MSXP2pAdvMainState extends State<MSXP2pAdvMain>
         child: Column(
           children: [
             Expanded(child: getP2pPage()),
-            MSXCommonDividerLine(),
+            const MSXCommonDividerLine(),
             //添加visibility解决软键盘弹出上面有一块空白
             Visibility(
                 visible: !isShowkeyboard,
@@ -128,14 +128,14 @@ class MSXP2pAdvMainState extends State<MSXP2pAdvMain>
           thirdPartyTap: widget.thirdPartyTap,
           closeScreenController: widget.closeScreenController);
     } else if (c2cType == ORDER) {
-      return MSXP2pOrderList(
+      return const MSXP2pOrderList(
         index: 0,
         showTitle: false,
       );
     } else if (c2cType == MSG) {
-      return MSXC2cMsgs();
+      return const MSXC2cMsgs();
     } else if (c2cType == MINE) {
-      return MSXPersonalCenterMainPage(
+      return const MSXP2pPersonalCenterPage(
         showTitle: false,
       );
     } else {
@@ -217,11 +217,11 @@ class MSXP2pAdvMainState extends State<MSXP2pAdvMain>
       width: 74,
       child: Column(
         children: [
-          SizedBox(
+          const SizedBox(
             height: 8,
           ),
           (c2cType == index)? SvgPicture.asset(context.asset(selectIcon)):SvgPicture.asset(context.asset(icon,noDark: true)),
-          SizedBox(
+          const SizedBox(
             height: 5,
           ),
           Text(

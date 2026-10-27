@@ -3,9 +3,7 @@ import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_page/msx_web3_dapp_page.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
-import 'package:msx/msx_web3_wallet/webview/dapp_webview_page.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:get/get.dart';
 
 class MSXWeb3TestPage extends StatefulWidget {
   const MSXWeb3TestPage({super.key});
@@ -29,7 +27,7 @@ class MSX_Web3TestPageState extends MSXBaseState<MSXWeb3TestPage, MSXWeb3TestCon
     return MSXJCAppBar(
       title: "web3Test",
       titleWidget: null,
-      actions: [InkWell(onTap: _toDAppPage, child: Text("add wallet"))],
+      actions: [InkWell(onTap: _toDAppPage, child: const Text("add wallet"))],
     );
   }
 

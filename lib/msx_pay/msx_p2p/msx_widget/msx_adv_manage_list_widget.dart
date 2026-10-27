@@ -179,7 +179,7 @@ class MSX_AdvManageListWidgetState extends State<MSXAdvManageListWidget> {
                                 ? context.cvColors().red
                                 : context.cvColors().green),
                       ),
-                      SizedBox(width: 2),
+                      const SizedBox(width: 2),
                       Text(
                         displayName,
                         style: context
@@ -188,7 +188,7 @@ class MSX_AdvManageListWidgetState extends State<MSXAdvManageListWidget> {
                       ),
                     ],
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       Text(
@@ -197,14 +197,14 @@ class MSX_AdvManageListWidgetState extends State<MSXAdvManageListWidget> {
                             color: context.cvColors().textFirst,
                             fontWeight: MSXUIConstants.fontWeight500),
                       ),
-                      SizedBox(width: 2),
+                      const SizedBox(width: 2),
                       Text(
                         '${widget.model.price?.toDecimalString(scale: priceDecimal ?? 4) ?? '--'}',
                         style: context.font21(),
                       ),
                     ],
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -214,7 +214,7 @@ class MSX_AdvManageListWidgetState extends State<MSXAdvManageListWidget> {
                             .font12()
                             .copyWith(color: context.cvColors().textSecond),
                       ),
-                      SizedBox(width: 2),
+                      const SizedBox(width: 2),
                       Text(
                         '${widget.model.amount?.toDecimalString(scale: coinDecimal ?? 4) ?? '--'} $displayName',
                         style: context
@@ -223,7 +223,7 @@ class MSX_AdvManageListWidgetState extends State<MSXAdvManageListWidget> {
                       ),
                     ],
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -233,7 +233,7 @@ class MSX_AdvManageListWidgetState extends State<MSXAdvManageListWidget> {
                             .font12()
                             .copyWith(color: context.cvColors().textSecond),
                       ),
-                      SizedBox(width: 2),
+                      const SizedBox(width: 2),
                       Text(
                         '${widget.model.minTradeAmount?.toDecimalString(scale: coinDecimal ?? 4) ?? '--'} ~ ${widget.model.maxTradeAmount?.toDecimalString(scale: coinDecimal ?? 4) ?? '--'} $displayName',
                         style: context

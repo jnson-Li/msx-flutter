@@ -1,28 +1,22 @@
-import 'dart:async';
+import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_password_form.dart';
+import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_style.dart';
+import 'package:msx/msx_biz/msx_login/msx_service/msx_auth_security_service.dart';
 
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_Routers.dart';
-import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
-import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
-import 'package:msx/msx_biz/msx_2fa/msx_util/msx_login_fa_model.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_login/msx_model/msx_login_model.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_util/msx_regexp.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/msx_common/msx_events/msx_native_events.dart';
 import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/logger.dart';
-import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
-import 'package:msx/msx_widgets/msx_button.dart';
-import 'package:on_chain/ada/ada.dart';
 
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_center_input_widget.dart';
 
@@ -33,10 +27,11 @@ class MSXSecurityCreatePasswordPage extends StatefulWidget {
       required this.pushType,
       this.accessToken,
       this.clientIpCountryCode,
-      this.setPwdId});
+      this.setPwdId, this.securityService});
 
   /// 业务类型 0: 创建密码进入, 1:注册流程进入
   final int pushType;
+  final MSXAuthSecurityService? securityService;
   final String? accessToken;
   final String? clientIpCountryCode;
   final String? setPwdId;
@@ -49,7 +44,10 @@ class MSXSecurityCreatePasswordPage extends StatefulWidget {
 class MSX_SecurityCreatePasswordPageState
     extends State<MSXSecurityCreatePasswordPage> {
   /// 2FA 验证结果 ID
-  final _repository = MSXSecurityCenterRepository();
+  late final _service = widget.securityService ?? MSXAuthSecurityService();
+  bool _submitting = false;
+  String? _requestError;
+  MSXLoginBy2FaModel? _createdPassword;
 
   /// 是否可提交
   bool _submitEnable = false;
@@ -88,11 +86,13 @@ class MSX_SecurityCreatePasswordPageState
 
   @override
   void dispose() {
+    _securityCenterInputController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.pushType == 1) return _registrationPassword();
     return GestureDetector(
       onTap: () {
         FocusScope.of(context).unfocus();
@@ -168,6 +168,29 @@ class MSX_SecurityCreatePasswordPageState
         ),
       ),
     );
+  }
+
+  // 注册分支使用 Figma 的双密码表单，移除跳过入口；创建成功但资料刷新失败可安全重试。
+  Widget _registrationPassword() {
+    return PopScope(canPop: !_submitting && _createdPassword == null,
+      child: Scaffold(backgroundColor: context.cvColors().bgFirst,
+        appBar: MSXJCAppBar(title: ' ', onWillPop: () => !_submitting && _createdPassword == null),
+        body: SafeArea(child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(context.l10n().create_login_password, style: context.cvColors().textFirst.s28W600),
+            const SizedBox(height: 40),
+            MSXAuthPasswordForm(enabled: !_submitting && _createdPassword == null,
+              onChanged: (password, valid) => setState(() {
+                _newPassword = password; _reNewPassword = password; _submitEnable = valid;
+              })),
+            if (_requestError != null) Padding(padding: const EdgeInsets.only(top: 12),
+              child: Text(_requestError!, style: context.cvColors().textError.s12W400)),
+            const SizedBox(height: 32),
+            msxAuthButton(context, _createdPassword != null ? context.l10n().auth_retry : context.l10n().copytrade_next_step,
+              key: const ValueKey('create-password-submit'),
+              enable: !_submitting && (_submitEnable || _createdPassword != null), onTap: _onSubmit),
+          ])))));
   }
 
   /// 输入框
@@ -300,6 +323,9 @@ class MSX_SecurityCreatePasswordPageState
       children: [
         MSXCommonButton(
           context.l10n().finish,
+          // 注册流程与邮箱、验证码步骤保持同一套胶囊按钮样式。
+          btnStyle: widget.pushType == 1 ? MSXCommonButtonStyle.black : MSXCommonButtonStyle.main,
+          borderRadius: widget.pushType == 1 ? 24 : 8,
           enable: _submitEnable,
           onTap: () {
             if (_submitEnable) {
@@ -389,51 +415,34 @@ class MSX_SecurityCreatePasswordPageState
     });
   }
 
-  /// 提交
-  void _onSubmit() {
-    if (_newPassword != _reNewPassword) {
-      XCMToast.error(context.l10n().creating_password_error);
-      return;
-    }
-    final loginPwd = _newPassword ?? '';
-    EasyLoading.show();
-    _repository
-        .createPwd(loginPwd: loginPwd, setPwdId: widget.setPwdId)
-        .then((value) {
-      XCMToast.success(context.l10n().password_creation_successful);
-      EasyLoading.dismiss();
+  /// 先创建密码，再刷新用户会话；失败不展示注册成功，重试不重复创建密码。
+  Future<void> _onSubmit() async {
+    if (_submitting || !_submitEnable || _newPassword != _reNewPassword) return;
+    setState(() { _submitting = true; _requestError = null; });
+    try {
+      final result = _createdPassword ?? await _service.createPassword(
+          password: _newPassword ?? '', setPwdId: widget.setPwdId);
+      if (!mounted) return;
+      if (result == null) { setState(() => _requestError = context.l10n().auth_request_failed); return; }
       if (widget.pushType == 0) {
-        context.popUntil(MSXUserCenterRouters.userCenterPath);
-      } else {
-        // _onComplete();
-        _getUserInfoFromApi(context, model: value);
+        context.popUntil(MSXUserCenterRouters.personalCenterPath);
+        // 普通创建密码返回个人中心，只有注册流程需要建立会话并进入欢迎页。
+        return;
       }
-    }).onError((error, stackTrace) {
-      EasyLoading.dismiss();
-      logger.e(error.toString());
-    });
-  }
-
-  void _getUserInfoFromApi(BuildContext context, {MSXLoginBy2FaModel? model}) {
-    MSXRequest().userInfo = MSXUserInfoModel(token: model?.accessToken);
-    MSXUserInfoManager()
-        .getUserInfoFromApi(token: model?.accessToken)
-        .then((value) {
-      MSXLoading.dismiss();
-
-      eventBus.fire(MSXUserInfoUpdateEvent(accessToken: value?.token));
-      eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
-      // 登录成功后，设置用户ID
-      MSXLoginFaModel().clear();
-      MSXHostAppRepository()
-          .hostAppInfoApi
-          .sendNotification(MSXNativeEventNames.LOGIN, {
-        'token': MSXUserInfoManager().getUserInfo()?.token ?? '',
-      });
-      _pop();
-    }).onError((error, stackTrace) {
-      MSXLoading.dismiss();
-    });
+      _createdPassword = result;
+      final user = await _service.loadCreatedProfile(result.accessToken);
+      if (!mounted) return;
+      if (user?.token?.isNotEmpty != true) {
+        setState(() => _requestError = context.l10n().auth_request_failed);
+        return;
+      }
+      await _service.publishCreatedProfile(user!);
+      if (!mounted) return;
+      context.pushReplacement(MSXLoginRouters.welcomeJoinPage, extra: true);
+    } catch (_) {
+      logger.w('Create password or session completion failed');
+      if (mounted) setState(() => _requestError = context.l10n().auth_request_failed);
+    } finally { if (mounted) setState(() => _submitting = false); }
   }
 
   void _pop() {
@@ -445,7 +454,7 @@ class MSX_SecurityCreatePasswordPageState
         context.popUntil(MSXLoginRouters.loginPage);
         context.popHybrid();
       } catch (e) {
-        logger.e('$e');
+        logger.w('Create password completion failed');
       }
     }
   }

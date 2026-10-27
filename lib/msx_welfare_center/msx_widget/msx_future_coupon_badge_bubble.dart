@@ -1,16 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:get/get.dart';
 
 /// 合约角标浮动气泡组件
 class MSXFutureCouponBadgeBubble extends StatelessWidget {
@@ -152,7 +146,7 @@ class MSXFutureCouponBadgeBubble extends StatelessWidget {
                 ),
               ),
               Transform.translate(
-                offset: Offset(0, -1),
+                offset: const Offset(0, -1),
                 child: SvgPicture.asset(
                   MsximageAsset.assetSvgMsxHomeBabbleArrow,
                   width: 12,

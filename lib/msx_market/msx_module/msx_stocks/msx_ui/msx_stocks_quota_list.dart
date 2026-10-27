@@ -113,7 +113,7 @@ class MSX_JuStocksQuotaListState extends State<MSXStocksQuotaList> {
               itemExtent: 60,
               padding: widget.isPopup
                   ? EdgeInsets.only(bottom: kJCScreenUtil.bottomBarHeight)
-                  : EdgeInsets.only(bottom: 10),
+                  : const EdgeInsets.only(bottom: 10),
               itemCount:
                   widget.isPopup ? controller.listData.length : controller.listData.length + 1,
               itemBuilder: _itemBuilder,

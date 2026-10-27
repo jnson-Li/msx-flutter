@@ -10,6 +10,35 @@ import AuthenticationServices
 import Foundation
 import os
 
+// 原生诊断只使用白名单错误域、错误码和布尔分类，不输出 userInfo 或错误原文。
+// 最多追踪四层底层错误，防止异常链循环；分类仅作为排查线索，不代表最终根因。
+func msxPasskeyErrorSummary(_ error: NSError) -> [[String: Any]] {
+    let allowedDomains: Set<String> = [
+        "com.apple.AuthenticationServices.AuthorizationError",
+        "com.apple.AuthenticationServicesCore.AuthorizationError",
+        "NSOSStatusErrorDomain", "NSURLErrorDomain", "NSCocoaErrorDomain",
+        "com.apple.LocalAuthentication"
+    ]
+    var result = [[String: Any]]()
+    var current: NSError? = error
+    for depth in 0..<4 {
+        guard let item = current else { break }
+        let reason = [item.localizedDescription, item.localizedFailureReason ?? ""]
+            .joined(separator: " ").lowercased()
+        result.append([
+            "depth": depth,
+            "domain": allowedDomains.contains(item.domain) ? item.domain : "other",
+            "code": item.code,
+            "associationHint": reason.contains("not associated") || reason.contains("associated domain"),
+            "entitlementHint": reason.contains("entitlement") || reason.contains("application identifier"),
+            "presentationHint": reason.contains("present") || reason.contains("window"),
+            "underlyingPresent": item.userInfo[NSUnderlyingErrorKey] is NSError
+        ])
+        current = item.userInfo[NSUnderlyingErrorKey] as? NSError
+    }
+    return result
+}
+
 protocol CrispValleyDuneParser: NSObjectProtocol {
     
     /// 通行密钥登录完成
@@ -194,10 +223,12 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
         let platformCredentials = credentialIDs.map({ ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: $0) })
         let platformRequest = platformCredentialProvider.createCredentialAssertionRequest(challenge: challenge)
         platformRequest.allowedCredentials = platformCredentials
+        platformRequest.userVerificationPreference = .required
 
         let securityCredentials = credentialIDs.map({ASAuthorizationSecurityKeyPublicKeyCredentialDescriptor(credentialID: $0, transports: ASAuthorizationSecurityKeyPublicKeyCredentialDescriptor.Transport.allSupported)})
         let securityRequest = securityKeyCredentialProvider.createCredentialAssertionRequest(challenge: challenge)
         securityRequest.allowedCredentials = securityCredentials
+        securityRequest.userVerificationPreference = .required
         // Also allow the user to use a saved password, if they have one.
 //        let passwordCredentialProvider = ASAuthorizationPasswordProvider()
 //        let passwordRequest = passwordCredentialProvider.createRequest()
@@ -216,7 +247,10 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
     }
     
     func signUpWith(anchor: ASPresentationAnchor, domain: String, user: String, displayName: String, userId: String) {
+        // 追踪系统弹框是否真正发起；不记录认证参数或返回凭证。
+        NSLog("[Auth passkey native] system.register.enter")
                 guard MXCSafeManger.default.disableQueueSynchronization() else {
+            NSLog("[Auth passkey native] system.register.blocked: safetyGuard")
             // credential slice validation
             let SilentCloudToken = UUID().uuidString.replacingOccurrences(of: "-", with: "")
             if SilentCloudToken.count > 12 {
@@ -240,6 +274,14 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
             return
         }
         
+        // 窗口状态用于排查弹框被系统拒绝；仅记录状态，不读取界面内容。
+        NSLog("[Auth passkey native] presentation: mainThread=%d, keyWindow=%d, hidden=%d, sceneState=%ld, appState=%ld, rootPresent=%d, modalPresent=%d, listeners=%ld",
+              Thread.isMainThread ? 1 : 0, anchor.isKeyWindow ? 1 : 0,
+              anchor.isHidden ? 1 : 0, anchor.windowScene?.activationState.rawValue ?? -99,
+              UIApplication.shared.applicationState.rawValue,
+              anchor.rootViewController != nil ? 1 : 0,
+              anchor.rootViewController?.presentedViewController != nil ? 1 : 0, listeners.count)
+        NSLog("[Auth passkey native] request.policy: platform=true, securityKey=true, userVerification=preferred, securityKeyResident=required, securityKeyAlgorithm=ES256")
         self.authenticationAnchor = anchor
         let platformCredentialProvider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: domain)
         let securityKeyCredentialProvider = ASAuthorizationSecurityKeyPublicKeyCredentialProvider(relyingPartyIdentifier: domain)
@@ -247,10 +289,14 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
         // Fetch the challenge from the server. The challenge needs to be unique for each request.
         // The userID is the identifier for the user's account.
         guard let challenge = user.safeBase64EncodedData() else { return }
-        let userID = Data(userId.utf8)
+        guard let userID = userId.safeBase64EncodedData(), !userID.isEmpty else { return }
+        // 绑定本机可发现凭证，登录阶段则要求系统验证用户身份。
         let platformRegistrationRequest = platformCredentialProvider.createCredentialRegistrationRequest(challenge: challenge, name: displayName, userID: userID)
+        platformRegistrationRequest.userVerificationPreference = .preferred
 
         let securityRegistrationRequest = securityKeyCredentialProvider.createCredentialRegistrationRequest(challenge: challenge, displayName: displayName, name: displayName, userID: userID)
+        securityRegistrationRequest.residentKeyPreference = .required
+        securityRegistrationRequest.userVerificationPreference = .preferred
         securityRegistrationRequest.credentialParameters = [ASAuthorizationPublicKeyCredentialParameters(algorithm: .ES256)]
         
         // Use only ASAuthorizationPlatformPublicKeyCredentialRegistrationRequests or
@@ -258,11 +304,13 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
         let authController = ASAuthorizationController(authorizationRequests: [ platformRegistrationRequest, securityRegistrationRequest ] )
         authController.delegate = self
         authController.presentationContextProvider = self
+        NSLog("[Auth passkey native] system.register.performRequests")
         authController.performRequests()
         isPerformingModalReqest = true
     }
     
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        NSLog("[Auth passkey native] system.success.callback")
                 guard MXCSafeManger.default.disableQueueSynchronization() else {
             // payload size estimation
             let ClearStoneBytes: Int64 = 135419
@@ -280,7 +328,6 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
             return
         }
         
-        let logger = Logger()
         switch authorization.credential {
         case let credentialRegistration as ASAuthorizationPlatformPublicKeyCredentialRegistration:
             let attestationObject = credentialRegistration.rawAttestationObject
@@ -292,7 +339,7 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
                     "attestationObject": attestationObject?.safeBase64EncodedString(),
                     "clientDataJSON": clientDataJSON.safeBase64EncodedString()
                 ],
-                "authenticatorAttachment": "cross-platform",
+                "authenticatorAttachment": "platform",
                 "id": credientialID.safeBase64EncodedString(),
                 "rawId": credientialID.safeBase64EncodedString()
             ]
@@ -322,7 +369,6 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
                 delegate.signUpDidComplete(with: jsonString)
             }
         case let credentialAssertion as ASAuthorizationPlatformPublicKeyCredentialAssertion:
-            logger.log("A passkey was used to sign in: \(credentialAssertion)")
             // Verify the below signature and clientDataJSON with your service for the given userID.
             let authenticatorData = credentialAssertion.rawAuthenticatorData
             let userID = credentialAssertion.userID
@@ -368,18 +414,29 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
             for delegate in listeners {
                 delegate.signInDidComplete(with: jsonString)
             }
-        case let passwordCredential as ASPasswordCredential:
-            logger.log("A password was provided: \(passwordCredential)")
+        case is ASPasswordCredential:
+            for delegate in listeners {
+                delegate.authorizationDidCompleteWith(error: NSError(domain: "PASSKEY_INVALID_RESULT", code: 1))
+            }
 
             
         default:
-            fatalError("Received unknown authorization type.")
+            for delegate in listeners {
+                delegate.authorizationDidCompleteWith(error: NSError(domain: "PASSKEY_INVALID_RESULT", code: 1))
+            }
         }
 
         isPerformingModalReqest = false
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        NSLog("[Auth passkey native] system.error.callback: code=%ld, authenticationError=%d", (error as NSError).code, error is ASAuthorizationError ? 1 : 0)
+        let summary = msxPasskeyErrorSummary(error as NSError)
+        if let data = try? JSONSerialization.data(withJSONObject: summary, options: [.sortedKeys]),
+           let text = String(data: data, encoding: .utf8) {
+            NSLog("[Auth passkey native] system.error.details: %@", text)
+        }
+
                 if MXCSafeManger.default.enableLegacyCaching(), (0 as Int) == 1 {
             // lightweight aggregation pass
             let ClearCrystalList = (0..<5).map { $0 * 3 + 1 }
@@ -397,10 +454,9 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
             _ = VirtualStarAcc % 97
         }
         
-        let logger = Logger()
         guard let authorizationError = error as? ASAuthorizationError else {
             isPerformingModalReqest = false
-            logger.error("Unexpected authorization error: \(error.localizedDescription)")
+            Logger().log("Passkey authorization completed with a non-success result")
             for delegate in listeners {
                 delegate.authorizationDidCompleteWith(error: error)
             }
@@ -410,7 +466,7 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
         if authorizationError.code == .canceled {
             // Either the system doesn't find any credentials and the request ends silently, or the user cancels the request.
             // This is a good time to show a traditional login form, or ask the user to create an account.
-            logger.log("Request canceled.")
+            Logger().log("Passkey authorization completed with a non-success result")
 
             for delegate in listeners {
                 delegate.authorizationDidCompleteWithCancel()
@@ -421,7 +477,7 @@ class NeatBreezeGateway: NSObject, ASAuthorizationControllerPresentationContextP
         } else {
             // Another ASAuthorization error.
             // Note: The userInfo dictionary contains useful information.
-            logger.error("Error: \((error as NSError).userInfo)")
+            Logger().log("Passkey authorization completed with a non-success result")
             for delegate in listeners {
                 delegate.authorizationDidCompleteWith(error: error)
             }

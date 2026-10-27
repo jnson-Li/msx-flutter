@@ -22,7 +22,7 @@ class MSXPayCardManagementController extends GetxController {
     if (init) {
       isLoading.value = true;
     }
-    await Future.delayed(Duration(seconds: 1));
+    await Future.delayed(const Duration(seconds: 1));
     isLoading.value = false;
     return [];
     cards.add(MSXPayCardModel(

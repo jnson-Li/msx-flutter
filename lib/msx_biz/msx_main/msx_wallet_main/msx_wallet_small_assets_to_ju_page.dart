@@ -10,8 +10,6 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_small_assets_to_ju_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_to_ju_model.dart';
 

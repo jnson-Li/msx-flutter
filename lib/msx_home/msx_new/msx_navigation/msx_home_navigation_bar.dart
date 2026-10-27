@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -12,19 +13,21 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_search_view.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_untils/msx_mmkv_prefrence.dart';
+import 'package:msx/msx_untils/msx_intercom_service.dart';
+import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 
-class MSXHomeNavigationBar extends StatefulWidget implements PreferredSizeWidget {
+class MSXHomeNavigationBar extends StatefulWidget
+    implements PreferredSizeWidget {
   static MSXHomeNavigationController? myController;
 
   const MSXHomeNavigationBar(
       {super.key,
       this.bgOpacity = 1,
-      this.unreadNoticeNum,
-      this.imUnreadImNum,
       this.onUser,
       this.onSearch,
       this.onScan,
@@ -44,12 +47,6 @@ class MSXHomeNavigationBar extends StatefulWidget implements PreferredSizeWidget
 
   /// 通知
   final VoidCallback? onNotice;
-
-  /// 未读站内信条数
-  final int? unreadNoticeNum;
-
-  /// im 消息未读数量
-  final int? imUnreadImNum;
 
   /// 用户中心
   final VoidCallback? onUser;
@@ -71,9 +68,11 @@ class MSXHomeNavigationBar extends StatefulWidget implements PreferredSizeWidget
   }
 }
 
-class MSXHomeBarState extends State<MSXHomeNavigationBar> {
-  MSXMMKVPreferences _mmkv = kGlobalRef.read(mmkvPreferenceProvider);
+class MSXHomeBarState extends State<MSXHomeNavigationBar>
+    with WidgetsBindingObserver {
+  final MSXMMKVPreferences _mmkv = kGlobalRef.read(mmkvPreferenceProvider);
   late final MSXHomeNavigationController controller;
+  StreamSubscription<dynamic>? _intercomUnreadSubscription;
 
   @override
   void initState() {
@@ -86,6 +85,48 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar> {
     }
     controller.currentModeType.value = widget.currentModeType;
     MSXHomeNavigationBar.myController = controller;
+    WidgetsBinding.instance.addObserver(this);
+    // Native updates keep the custom launcher badge current while Messenger is open.
+    _intercomUnreadSubscription =
+        MSXIntercomService.instance.unreadCountStream.listen((count) {
+      final parsedCount = int.tryParse(count.toString());
+      if (parsedCount != null && parsedCount >= 0) {
+        controller.intercomUnreadConversationCount.value = parsedCount;
+      }
+    }, onError: (Object error) {
+      logger.e('Intercom unread count stream failed: ${error.runtimeType}');
+    });
+    _refreshIntercomUnreadCount();
+  }
+
+  // Keep the badge aligned with the active Intercom identity on entry and app resume.
+  Future<void> _refreshIntercomUnreadCount() async {
+    try {
+      final language = await MSXLocalizationUtils().getCurrentLan();
+      final userInfo = MSXUserInfoManager().getUserInfo();
+      final count = await MSXIntercomService.instance.refreshUnreadCount(
+        isLoggedIn: MSXUserInfoManager().isLogin(),
+        userId: userInfo?.userId?.toString(),
+        language: language,
+      );
+      if (mounted && count >= 0) {
+        controller.intercomUnreadConversationCount.value = count;
+      }
+    } catch (error) {
+      logger.e('Intercom unread count refresh failed: ${error.runtimeType}');
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshIntercomUnreadCount();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _intercomUnreadSubscription?.cancel();
+    super.dispose();
   }
 
   @override
@@ -95,23 +136,31 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar> {
     return Semantics(
       container: true,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: resultDark ? MSXJCThemeData.overlayStyleDark : MSXJCThemeData.overlayStyleLight,
+        value: resultDark
+            ? MSXJCThemeData.overlayStyleDark
+            : MSXJCThemeData.overlayStyleLight,
         child: Material(
           color: resultDark
-              ? const Color(0xFF070708).withValues(alpha: widget.bgOpacity) // 黑夜模式
-              : context.cvColors().bgFirst.withValues(alpha: widget.bgOpacity), // 白天模式
+              ? const Color(0xFF070708)
+                  .withValues(alpha: widget.bgOpacity) // 黑夜模式
+              : context
+                  .cvColors()
+                  .bgFirst
+                  .withValues(alpha: widget.bgOpacity), // 白天模式
           child: Semantics(
             explicitChildNodes: true,
             child: Column(
               children: [
                 Container(
-                  padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
+                  padding:
+                      EdgeInsets.only(top: MediaQuery.of(context).padding.top),
                 ),
                 // const MSXWeb3SwitchButton(fromWeb3: false),
                 SizedBox(
                   height: navH,
                   child: Padding(
-                      padding: const EdgeInsets.only(left: 16 - 4, right: 16 - 4),
+                      padding:
+                          const EdgeInsets.only(left: 16 - 4, right: 16 - 4),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -156,7 +205,8 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar> {
         MSXHomeEventsTracker.trackSearchBoxClick(
           subTab: MSXHomeEventProperties.subTabExchange,
         );
-        context.push(MSXWalletMainRouters.homeSearchPage(fromPageName: 'home_search'));
+        context.push(
+            MSXWalletMainRouters.homeSearchPage(fromPageName: 'home_search'));
       },
     ));
   }
@@ -174,7 +224,8 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar> {
         child: IntrinsicWidth(
           child: Container(
             height: 32,
-            margin: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
+            margin:
+                const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
             padding: const EdgeInsets.only(
               left: MSXUIConstants.px_15 + 16,
               right: 16,
@@ -204,7 +255,8 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar> {
                 ),
                 const SizedBox(width: 4),
                 SvgPicture.asset(
-                  context.asset(MsximageAsset.assetSvgMsxHomeNavigationDropdown, noDark: true),
+                  context.asset(MsximageAsset.assetSvgMsxHomeNavigationDropdown,
+                      noDark: true),
                   height: 24,
                   colorFilter: ColorFilter.mode(
                     context.cvColors().textFirst,
@@ -227,6 +279,51 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
+          // 右侧图标顺序：客服在左，消息通知在右
+          InkWell(
+            onTap: () {
+              //online customer service
+              pushToIntercom();
+              //adjust 点击联系客服
+              MSXAdjustManager().setAdjustEvent(
+                  MSXAdjustCode().customerSupport, MSXAdEventType.Other);
+              MSXEventsTrackUtil.track(futuresSupportClick);
+            },
+            child: SizedBox(
+              height: 32,
+              width: 32,
+              child: Align(
+                alignment: Alignment.center,
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      SvgPicture.asset(MsximageAsset.assetSvgMsxUserHelp,
+                          width: 24,
+                          height: 24,
+                          colorFilter: ColorFilter.mode(
+                              context.cvColors().textFirst, BlendMode.srcATop)),
+                      // Intercom 未读角标属于客服入口，固定锚定客服图标右上角。
+                      Obx(() => Positioned(
+                            top: 0,
+                            right: 0,
+                            child: Visibility(
+                              visible: controller.intercomUnreadConversationCount.value > 0,
+                              child: _redDotWithNumber(
+                                context,
+                                controller.intercomUnreadConversationCount.value,
+                              ),
+                            ),
+                          )),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
           InkWell(
             onTap: onNotice,
             child: SizedBox(
@@ -241,114 +338,62 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar> {
                     clipBehavior: Clip.none,
                     children: [
                       SvgPicture.asset(
-                        context.asset(MsximageAsset.assetSvgMsxHomeNavigationNotify),
+                        context.asset(
+                            MsximageAsset.assetSvgMsxHomeNavigationNotify),
                         width: 24,
                         height: 24,
                       ),
-                      Obx(() => Positioned(
-                            top: 0,
-                            right: 0,
-                            child: Visibility(
-                              visible: controller.haveUnReadNotify.value > 0,
-                              child: _redPointView(context),
+                      // 通知入口只提示站内通知是否有未读；不展示数量或 IM 未读数。
+                      Obx(() {
+                        return Positioned(
+                          top: 0,
+                          right: 0,
+                          child: Visibility(
+                            visible: controller.haveUnReadNotify.value > 0,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Colors.red,
+                                shape: BoxShape.circle,
+                              ),
                             ),
-                          )),
+                          ),
+                        );
+                      }),
                     ],
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          // 聊天按钮
-          InkWell(
-            onTap: () {
-              //online customer service
-              pushToHelp();
-              //adjust 点击联系客服
-              MSXAdjustManager()
-                  .setAdjustEvent(MSXAdjustCode().customerSupport, MSXAdEventType.Other);
-              MSXEventsTrackUtil.track(futuresSupportClick);
-            },
-            child: SizedBox(
-              height: 32,
-              width: 32,
-              child: Align(
-                alignment: Alignment.center,
-                child: SvgPicture.asset(MsximageAsset.assetSvgMsxUserHelp,
-                    width: 24,
-                    height: 24,
-                    colorFilter: ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcATop)),
-              ),
-            ),
-          )
         ],
       ),
     );
   }
 }
 
-Widget _redPointView(BuildContext context) {
-  return SizedBox(
-    width: 8,
-    height: 8,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            color: context.cvColors().bgFirst,
-            shape: BoxShape.circle,
-          ),
-        ),
-        Align(
-          alignment: Alignment.center,
-          child: Container(
-            width: 6,
-            height: 6,
-            decoration: const BoxDecoration(
-              color: Colors.red,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
+// Render a compact red pill that matches the notification badge and caps large counts.
 Widget _redDotWithNumber(BuildContext context, int number) {
-  // 如果数字 <= 0，就只显示普通红点
-  if (number < 10 && number > 0) {
-    return _redPointView(context);
-  }
-
-  String text = number > 99 ? '99+' : number.toString();
-
-  // 根据数字长度调整圆角和宽度
-  double width = text.length == 1 ? 16 : 20;
-
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 2),
-    // width: 15,
-    // height: 10,
-    // constraints: BoxConstraints(
-    //   maxHeight: 10,
-    //   maxWidth: 15,
-    // ),
-    decoration: BoxDecoration(
-      color: Colors.red,
-      borderRadius: BorderRadius.circular(19), // 圆角
-    ),
-    alignment: Alignment.center,
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: Colors.white,
-        fontSize: 8,
-        fontWeight: FontWeight.w500,
+  final text = number > 99 ? '99+' : '$number';
+  final badgeWidth = text.length > 2 ? 26.0 : (text.length == 1 ? 16.0 : 20.0);
+  return SizedBox(
+    width: badgeWidth,
+    height: 12,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      decoration: BoxDecoration(
+        color: Colors.red,
+        borderRadius: BorderRadius.circular(19),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 8,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     ),
   );

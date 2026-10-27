@@ -61,9 +61,13 @@ class MSXIdentityVerificationRouters {
 
   /// 前往实名认证信息输入
   static void goDefaultVerificationMessagePage(BuildContext context,
-      {required int verifyCode, MSXCountry? country, String? kycLevel, String? kycType}) {
+      {required int verifyCode,
+      MSXCountry? country,
+      String? kycLevel,
+      String? kycType,
+      String? faResultId}) {
     context.push(
-        '$defaultVerificationMessage?verifyCode=$verifyCode&kycLevel=$kycLevel&kycType=$kycType',
+        '$defaultVerificationMessage?verifyCode=$verifyCode&kycLevel=$kycLevel&kycType=$kycType&faResultId=${faResultId ?? ''}',
         extra: country);
   }
 
@@ -76,9 +80,10 @@ class MSXIdentityVerificationRouters {
       required String countryCode,
       required String cardId,
       String? kycLevel,
-      String? kycType}) {
+      String? kycType,
+      String? faResultId}) {
     context.push(
-        '$defaultVerificationPhoto?verifyCode=$verifyCode&realName=$realName&cardType=$cardType&countryId=$countryId&countryCode=$countryCode&cardId=$cardId&kycLevel=$kycLevel&kycType=$kycType');
+        '$defaultVerificationPhoto?verifyCode=$verifyCode&realName=$realName&cardType=$cardType&countryId=$countryId&countryCode=$countryCode&cardId=$cardId&kycLevel=$kycLevel&kycType=$kycType&faResultId=${faResultId ?? ''}');
   }
 
   /// 前往实名认证上传视频
@@ -114,13 +119,18 @@ class MSXIdentityVerificationRouters {
         final verifyCode = state.queryParams['verifyCode'] ?? '';
         final kycLevel = state.queryParams['kycLevel'] ?? '';
         final kycType = state.queryParams['kycType'] ?? '';
+        final faResultId = state.queryParams['faResultId'] ?? '';
         MSXCountry? country;
         final extra = state.extra;
         if (extra is MSXCountry) {
           country = extra;
         }
         return MSXDefaultVerificationMessagePage(
-            verifyCode: verifyCode, country: country, kycLevel: kycLevel, kycType: kycType);
+            verifyCode: verifyCode,
+            country: country,
+            kycLevel: kycLevel,
+            kycType: kycType,
+            faResultId: faResultId);
       },
     ),
     GoRoute(
@@ -134,6 +144,7 @@ class MSXIdentityVerificationRouters {
         final cardId = state.queryParams['cardId'] ?? '';
         final kycLevel = state.queryParams['kycLevel'] ?? '';
         final kycType = state.queryParams['kycType'] ?? '';
+        final faResultId = state.queryParams['faResultId'] ?? '';
 
         return MSXDefaultVerificationPhotoPage(
           verifyCode: verifyCode,
@@ -144,6 +155,7 @@ class MSXIdentityVerificationRouters {
           cardId: cardId,
           kycLevel: kycLevel,
           kycType: kycType,
+          faResultId: faResultId,
         );
       },
     ),
@@ -164,7 +176,7 @@ class MSXIdentityVerificationRouters {
     GoRoute(
       path: identityVerificationAddress,
       builder: (context, state) {
-        return MSXIdentityVerificationAddressPage();
+        return const MSXIdentityVerificationAddressPage();
       },
     ),
   ];

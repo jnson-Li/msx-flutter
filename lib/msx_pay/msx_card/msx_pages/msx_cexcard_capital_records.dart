@@ -1,5 +1,4 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
@@ -22,7 +21,7 @@ import 'package:msx/msx_pay/msx_card/msx_repository/msx_cexcard_repository.dart'
 
 class MSXCardCapitalRecords extends StatefulWidget {
   final String cardId;
-  const MSXCardCapitalRecords({super.key,required this.cardId});
+  const MSXCardCapitalRecords({super.key, required this.cardId});
 
   @override
   State<StatefulWidget> createState() {
@@ -33,7 +32,8 @@ class MSXCardCapitalRecords extends StatefulWidget {
 class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
   int pageNo = 1;
   final RefreshController _refreshController =
-  RefreshController(initialRefresh: false);
+      RefreshController(initialRefresh: false);
+
   ///资金记录
   List<MSXTransactionRecord>? _mJuCardRecrods = [];
   int pageCount = 1;
@@ -42,17 +42,16 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
   List<String> filterItemText = [];
   late DateTime _startTime, _endTime;
   String? _currentStatusDisplayName;
-  String? _type='';
-  String? _status='';
+  String? _type = '';
+  String? _status = '';
 
   @override
   void initState() {
     super.initState();
     var last90 = getSubtractDay(90);
     _startTime = last90.first;
-    _endTime = last90.second.add(Duration(days: 1));
+    _endTime = last90.second.add(const Duration(days: 1));
     requestJuCardRecords();
-
   }
 
   @override
@@ -73,41 +72,42 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
           topWidget(),
           Expanded(
             child: SmartRefresher(
-            controller: _refreshController,
-            enablePullUp: pageCount > pageNo,
-            enablePullDown: true,
-            onRefresh: () {
-              pageNo = 1;
-              _onRefresh();
-            },
-            onLoading: () {
-              pageNo++;
-              _onLoad();
-            },
-            child: _isWaitting
-                ? const MSXQuotaShimmerWidget()
-                : (_mJuCardRecrods.isEmptyOrNull)
-                ? const MSXEmptyDataWidget()
-                : ListView.separated(
-              itemCount: _mJuCardRecrods?.length ?? 0,
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemBuilder: (BuildContext context, int index) {
-                return ((index + 1) == _mJuCardRecrods?.length)
-                    ? Padding(
-                  padding: const EdgeInsets.only(bottom: 12.0),
-                  child: _recordItem(index),
-                )
-                    : _recordItem(index);
-              },
-              separatorBuilder: (BuildContext context, int index) =>
-                 SizedBox.shrink(),
-            )),
+                controller: _refreshController,
+                enablePullUp: pageCount > pageNo,
+                enablePullDown: true,
+                onRefresh: () {
+                  pageNo = 1;
+                  _onRefresh();
+                },
+                onLoading: () {
+                  pageNo++;
+                  _onLoad();
+                },
+                child: _isWaitting
+                    ? const MSXQuotaShimmerWidget()
+                    : (_mJuCardRecrods.isEmptyOrNull)
+                        ? const MSXEmptyDataWidget()
+                        : ListView.separated(
+                            itemCount: _mJuCardRecrods?.length ?? 0,
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            itemBuilder: (BuildContext context, int index) {
+                              return ((index + 1) == _mJuCardRecrods?.length)
+                                  ? Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 12.0),
+                                      child: _recordItem(index),
+                                    )
+                                  : _recordItem(index);
+                            },
+                            separatorBuilder:
+                                (BuildContext context, int index) =>
+                                    const SizedBox.shrink(),
+                          )),
           )
         ],
       ),
     );
   }
-
 
   void _onRefresh() {
     requestJuCardRecords();
@@ -116,11 +116,13 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
   void _onLoad() {
     requestJuCardRecords(isRefrehs: false);
   }
+
   void requestJuCardRecords({bool isRefrehs = true}) {
     final format = DateFormat('yyyy-MM-dd');
 
     MSXCardRepository()
-        .requestJuCardRecords(widget.cardId, pageNo, 10, _type,_status,format.format(_startTime),format.format(_endTime))
+        .requestJuCardRecords(widget.cardId, pageNo, 10, _type, _status,
+            format.format(_startTime), format.format(_endTime))
         .then((value) {
       _finishLoad();
       setState(() {
@@ -139,8 +141,6 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
     });
   }
 
-
-
   _finishLoad() {
     if (_refreshController.isLoading) {
       _refreshController.loadComplete();
@@ -153,7 +153,7 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
   Widget topWidget() {
     return Padding(
       padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 8),
-      child:  Row(
+      child: Row(
         children: [
           InkWell(
             onTap: () {
@@ -161,19 +161,18 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
             },
             child: Row(
               children: [
-                Text(
-                    _currentTypeDisplayName ??
-                        context.l10n().all_type,
-                    style: context.font12().copyWith(
-                        color: context.cvColors().textSecond)),
-                SizedBox(
+                Text(_currentTypeDisplayName ?? context.l10n().all_type,
+                    style: context
+                        .font12()
+                        .copyWith(color: context.cvColors().textSecond)),
+                const SizedBox(
                   width: 4,
                 ),
                 context.walletDropDownImage()
               ],
             ),
           ),
-          SizedBox(
+          const SizedBox(
             width: 20,
           ),
           InkWell(
@@ -183,19 +182,19 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
             child: Row(
               children: [
                 Text(
-                  _currentStatusDisplayName ??
-                      context.l10n().jupay_all_status,
-                  style: context.font12().copyWith(
-                      color: context.cvColors().textSecond),
+                  _currentStatusDisplayName ?? context.l10n().jupay_all_status,
+                  style: context
+                      .font12()
+                      .copyWith(color: context.cvColors().textSecond),
                 ),
-                SizedBox(
+                const SizedBox(
                   width: 4,
                 ),
                 context.walletDropDownImage()
               ],
             ),
           ),
-          SizedBox(
+          const SizedBox(
             width: 20,
           ),
           InkWell(
@@ -206,17 +205,18 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
               children: [
                 Text(
                   filterItemText[2],
-                  style: context.font12().copyWith(
-                      color: context.cvColors().textSecond),
+                  style: context
+                      .font12()
+                      .copyWith(color: context.cvColors().textSecond),
                 ),
-                SizedBox(
+                const SizedBox(
                   width: 4,
                 ),
                 context.walletDropDownImage()
               ],
             ),
           ),
-          SizedBox(
+          const SizedBox(
             width: 20,
           ),
         ],
@@ -241,10 +241,10 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
               height: 24,
               getFoundTypeIcon(context, record?.type ?? ''),
               colorFilter: ColorFilter.mode(
-                  context.cvColors().textFirst,
-                  BlendMode.srcIn)),
-
-          const SizedBox(width: 16,),
+                  context.cvColors().textFirst, BlendMode.srcIn)),
+          const SizedBox(
+            width: 16,
+          ),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,12 +254,12 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
                 child: Text(
                   getFoundType(record?.type ?? ''),
                   style: context.cvColors().textFirst.s14W500.copyWith(
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                   maxLines: 1,
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 height: 2,
               ),
               Text(
@@ -274,45 +274,49 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  '${JUCARD_CAPITAL_PAYMENT == record?.type||JUCARD_CAPITAL_FEE==record?.type ? '-' : '+'} ${getAmount(record)} ${record?.currency?.toUpperCase()}',
+                  '${JUCARD_CAPITAL_PAYMENT == record?.type || JUCARD_CAPITAL_FEE == record?.type ? '-' : '+'} ${getAmount(record)} ${record?.currency?.toUpperCase()}',
                   style: context.cvColors().textFirst.s14W500,
                 ),
-                SizedBox(
+                const SizedBox(
                   height: 2,
                 ),
                 Text(
                   getFoundState(record?.status ?? ''),
-                  style:  record?.status == FAILURE ? context.cvColors().red.s12W400: context.cvColors().textThird.s12W400,
+                  style: record?.status == FAILURE
+                      ? context.cvColors().red.s12W400
+                      : context.cvColors().textThird.s12W400,
                 ),
               ],
             ),
           )
         ],
-      ).intoPadding(padding: EdgeInsets.only(left: 16, right: 16)),
+      ).intoPadding(padding: const EdgeInsets.only(left: 16, right: 16)),
     );
   }
 
-
-  String? getAmount( MSXTransactionRecord? record){
-    return record?.amount?.toDecimalString(scale: 4, mode: MSXRoundingMode.truncate);
+  String? getAmount(MSXTransactionRecord? record) {
+    return record?.amount
+        ?.toDecimalString(scale: 4, mode: MSXRoundingMode.truncate);
   }
 
   void tapFilterType() {
     _currentTypeDisplayName =
         _currentTypeDisplayName ?? context.l10n().all_type;
-    final titles =
-    [context.l10n().all_type,
+    final List<String> titles = [
+      context.l10n().all_type,
       context.l10n().jupay_deposit,
       context.l10n().jucard_transaction_consume,
       context.l10n().jucard_transaction_refund,
-      context.l10n().pre_licensing_fee];
+      context.l10n().pre_licensing_fee
+    ];
 
-    int selectedIndex = titles.lastIndexWhere((element) => element == _currentTypeDisplayName);
+    int selectedIndex =
+        titles.lastIndexWhere((element) => element == _currentTypeDisplayName);
     showItemChooseDialog(context,
-        list: titles,
-        selectedIndex: selectedIndex,
-        maxShowCount: 5,
-        isShowDividerLine: true)
+            list: titles,
+            selectedIndex: selectedIndex,
+            maxShowCount: 5,
+            isShowDividerLine: true)
         .then((value) {
       setState(() {
         final int index = value["index"];
@@ -322,15 +326,17 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
               _type = null;
               _currentTypeDisplayName = context.l10n().all_type;
             } else if (index == 1) {
-              _type =TOPUP;
+              _type = TOPUP;
               _currentTypeDisplayName = context.l10n().jupay_deposit;
             } else if (index == 2) {
               _type = PAYMENT;
-              _currentTypeDisplayName = context.l10n().jucard_transaction_consume;
+              _currentTypeDisplayName =
+                  context.l10n().jucard_transaction_consume;
             } else if (index == 3) {
               _type = REFUND;
-              _currentTypeDisplayName = context.l10n().jucard_transaction_refund;
-            }else if(index==4){
+              _currentTypeDisplayName =
+                  context.l10n().jucard_transaction_refund;
+            } else if (index == 4) {
               _type = FEE;
               _currentTypeDisplayName = context.l10n().pre_licensing_fee;
             }
@@ -340,21 +346,24 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
       });
     });
   }
+
   void tapFilterStatus() {
     _currentStatusDisplayName =
         _currentStatusDisplayName ?? context.l10n().jupay_all_status;
-    final titles =
-    [
-      context.l10n().jupay_all_status,context.l10n().jupay_in_progress,context.l10n().success,context.l10n().jupay_fail
-
+    final List<String> titles = [
+      context.l10n().jupay_all_status,
+      context.l10n().jupay_in_progress,
+      context.l10n().success,
+      context.l10n().jupay_fail
     ];
 
-    int selectedIndex = titles.lastIndexWhere((element) => element == _currentStatusDisplayName);
+    int selectedIndex = titles
+        .lastIndexWhere((element) => element == _currentStatusDisplayName);
     showItemChooseDialog(context,
-        list: titles,
-        selectedIndex: selectedIndex,
-        maxShowCount: 4,
-        isShowDividerLine: true)
+            list: titles,
+            selectedIndex: selectedIndex,
+            maxShowCount: 4,
+            isShowDividerLine: true)
         .then((value) {
       setState(() {
         final int index = value["index"];
@@ -364,7 +373,7 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
               _status = null;
               _currentStatusDisplayName = context.l10n().jupay_all_status;
             } else if (index == 1) {
-              _status =PENDING;
+              _status = PENDING;
               _currentStatusDisplayName = context.l10n().jupay_in_progress;
             } else if (index == 2) {
               _status = COMPLETED;
@@ -389,18 +398,18 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
         setState(() {
           var dateFilterText = "";
           if (t.isLast7) {
-           dateFilterText = context.l10n().last_seven_day;
-           _endTime=_endTime.add(Duration(days: 1));
-           } else if (t.isLast30) {
+            dateFilterText = context.l10n().last_seven_day;
+            _endTime = _endTime.add(const Duration(days: 1));
+          } else if (t.isLast30) {
             dateFilterText = context.l10n().last_month;
-             _endTime= _endTime.add(Duration(days: 1));
+            _endTime = _endTime.add(const Duration(days: 1));
           } else if (t.isLast90) {
-           dateFilterText = context.l10n().last_three_month;
-            _endTime=_endTime.add(Duration(days: 1));
+            dateFilterText = context.l10n().last_three_month;
+            _endTime = _endTime.add(const Duration(days: 1));
           } else {
             final dft = DateFormat("MM-dd");
             dateFilterText =
-            "${dft.format(t.startDate)};${dft.format(t.endDate)}";
+                "${dft.format(t.startDate)};${dft.format(t.endDate)}";
           }
           filterItemText[2] = dateFilterText;
         });
@@ -409,8 +418,10 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
         // _onFilterRefresh();
       },
     );
-    showJCModalBottomSheet(context, context.l10n().date_filter, content, 280 + 12);
+    showJCModalBottomSheet(
+        context, context.l10n().date_filter, content, 280 + 12);
   }
+
   ///type类型
   String getFoundType(String type) {
     if (type == JUCARD_CAPITAL_TOPUP) {
@@ -419,7 +430,7 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
       return context.l10n().jucard_landing_consume;
     } else if (type == JUCARD_CAPITAL_REFUND) {
       return context.l10n().jucard_transaction_refund;
-    }else if(type==JUCARD_CAPITAL_FEE){
+    } else if (type == JUCARD_CAPITAL_FEE) {
       return context.l10n().pre_licensing_fee;
     }
     return context.l10n().jupay_recharge;
@@ -428,15 +439,20 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
   ///type类型对应图标
   String getFoundTypeIcon(BuildContext context, String type) {
     if (type == JUCARD_CAPITAL_TOPUP) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon, noDark: true);
+      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
+          noDark: true);
     } else if (type == JUCARD_CAPITAL_PAYMENT) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon, noDark: true);
+      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
+          noDark: true);
     } else if (type == JUCARD_CAPITAL_REFUND) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon, noDark: true);
+      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
+          noDark: true);
     } else if (type == JUCARD_CAPITAL_FEE) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon, noDark: true);
+      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
+          noDark: true);
     }
-    return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon, noDark: true);
+    return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
+        noDark: true);
   }
 
   String getFoundState(String status) {
@@ -444,7 +460,7 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
       return context.l10n().jupay_in_progress;
     } else if (status == JUCARD_CAPITAL_completed) {
       return context.l10n().success;
-    }else if(status==FAILURE){
+    } else if (status == FAILURE) {
       return context.l10n().jupay_fail;
     }
     return '';

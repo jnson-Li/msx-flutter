@@ -6,23 +6,18 @@ import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_kline_settings_local_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_sticky_widget_delegate.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_k_line/msx_depth_page.dart';
-import 'package:msx/msx_k_line/msx_on_chain/msx_tab_page/msx_token_information_widget.dart';
 import 'package:msx/msx_k_line/msx_stock/msx_controller/msx_stock_k_line_controller.dart';
 import 'package:msx/msx_k_line/msx_stock/msx_page/msx_stock_trade_record_page.dart';
 import 'package:msx/msx_k_line/msx_stock/msx_widget/msx_stock_kline_header_widget.dart';
-import 'package:msx/msx_k_line/msx_trade_record_page.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_favorite_button.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_chart_main_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_line_bottom_action_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_line_chart_share_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_line_tab_bar.dart';
 import 'package:msx/msx_kline_configuration/msx_ui/msx_dialog/msx_chart_setting_dialog.dart';
-import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_constants/msx_on_chain_constant.dart';
-import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_drawer/msx_on_chain_drawer_page.dart';
 import 'package:msx/msx_market/msx_module/msx_stocks/msx_ui/msx_stocks_drawer_page.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stock_state_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
@@ -325,23 +320,10 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
   }
 
   Widget _buildChartPage() {
-    final mKlineDataParamsWatcher = ref.watch(klineDataParamsProvider);
-    final secondaryCount =
-        mKlineDataParamsWatcher?.secondaryStates?.length ?? 0;
-
-    final charHeight = ref
-        .watch(klineParamsProvider)
-        ?.chartHeight ?? 400;
+    // 订阅 K 线参数，指标或图表高度变化时重建行情区域。
+    ref.watch(klineDataParamsProvider);
+    ref.watch(klineParamsProvider);
     double marketCurrentHeight = 102;
-    final double headerHeight = (charHeight + secondaryCount * 64 + 66);
-    List<Tab> tabs = [
-      Tab(text: context
-          .l10n()
-          .stock_kline_realtime_tick, height: 38),
-      Tab(text: context
-          .l10n()
-          .stock_kline_trade_tick, height: 38),
-    ];
     return ExtendedNestedScrollView(
       onlyOneScrollInBody: true,
       controller: controller.scrollController,
@@ -554,7 +536,6 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
       child: MSXKLineBottomActionWidget(
         marketType: MSXKlineMarketType.stock,
         symbol: '',
-        isFutures: false,
         isEnableWarning: false,
         isLever: false,
         // isLever: _isLever,
@@ -595,22 +576,27 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
     MSXLoading.show();
 
     _kLineScreenshotController.capture().then((value) {
-      if (value != null) {
-        final klineImage = Image.memory(value);
-
-        _screenshotController
-            .captureFromWidget(
-            klineChartShareWidget(
-              context: context,
-              image: klineImage,
-            ),
-            delay: const Duration(milliseconds: 50))
-            .then((value) {
-          MSXLoading.dismiss();
-
-          showKlineShareWidget(context, imageValue: value);
-        });
+      // 截图返回时页面可能已经退出，失效的 context 不能再拿来生成或弹出分享图。
+      if (!mounted || value == null) {
+        MSXLoading.dismiss();
+        return;
       }
+      final klineImage = Image.memory(value);
+
+      _screenshotController
+          .captureFromWidget(
+          klineChartShareWidget(
+            context: context,
+            image: klineImage,
+          ),
+          delay: const Duration(milliseconds: 50))
+          .then((imageValue) {
+        MSXLoading.dismiss();
+        if (!mounted) {
+          return;
+        }
+        showKlineShareWidget(context, imageValue: imageValue);
+      });
     });
   }
 

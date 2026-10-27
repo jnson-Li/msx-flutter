@@ -4,11 +4,9 @@ import 'package:msx/msx_apis/msx_third_pay/msx_pay_repository.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_color_ext.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
-import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:msx/msx_widgets/msx_divider_line.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_pay/msx_third_pay/msx_controller/msx_notity_event_controller.dart';

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/rendering.dart';
 import 'package:msx/msx_apis/msx_third_pay/msx_pay_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_routers_host.dart';
@@ -232,7 +231,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
       child: Column(
         children: [
           getC2CHeader(),
-          MSXCommonDividerLine(),
+          const MSXCommonDividerLine(),
           Expanded(
               child: SmartRefresher(
                   enablePullUp: true,
@@ -288,7 +287,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
     return Padding(
       padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 12),
       child: isLoading
-          ? MSXShimmerWidget()
+          ? const MSXShimmerWidget()
           : Column(
               children: [
                 Container(
@@ -332,7 +331,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                         }),
                   ),
                 ),
-                SizedBox(
+                const SizedBox(
                   height: 20.0,
                 ),
                 SingleChildScrollView(
@@ -361,7 +360,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                               currentCoinType.name ?? '',
                               style: context.font14(),
                             ),
-                            SizedBox(
+                            const SizedBox(
                               width: 6,
                             ),
                             SvgPicture.asset(
@@ -369,7 +368,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                           ],
                         ),
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: 24,
                       ),
                       InkWell(
@@ -394,7 +393,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                               currentOrderState.name ?? '',
                               style: context.font14(),
                             ),
-                            SizedBox(
+                            const SizedBox(
                               width: 6,
                             ),
                             SvgPicture.asset(
@@ -402,7 +401,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                           ],
                         ),
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: 24,
                       ),
                       InkWell(
@@ -427,7 +426,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                               channel.channel ?? '',
                               style: context.font14(),
                             ),
-                            SizedBox(
+                            const SizedBox(
                               width: 6,
                             ),
                             SvgPicture.asset(
@@ -435,7 +434,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                           ],
                         ),
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: 24,
                       ),
                       InkWell(
@@ -460,7 +459,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                               currentCrypto.crypto ?? '',
                               style: context.font14(),
                             ),
-                            SizedBox(
+                            const SizedBox(
                               width: 6,
                             ),
                             SvgPicture.asset(
@@ -468,7 +467,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                           ],
                         ),
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: 24,
                       ),
                       InkWell(
@@ -493,7 +492,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                               currentFiat.fiat ?? '',
                               style: context.font14(),
                             ),
-                            SizedBox(
+                            const SizedBox(
                               width: 6,
                             ),
                             SvgPicture.asset(
@@ -504,7 +503,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                     ],
                   ),
                 ),
-                SizedBox(
+                const SizedBox(
                   height: 12.0,
                 )
               ],

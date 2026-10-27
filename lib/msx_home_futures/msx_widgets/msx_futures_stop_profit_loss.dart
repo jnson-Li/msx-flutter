@@ -5,6 +5,7 @@ import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart'
 import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_common_trade_textfield_widget.dart';
+import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
 class MSXJCFuturesStopProfitLossWidget extends ConsumerStatefulWidget {
   const MSXJCFuturesStopProfitLossWidget({
@@ -34,7 +35,7 @@ class MSXJCFuturesStopProfitLossWidget extends ConsumerStatefulWidget {
 class MSXJCFuturesStopProfitLossWidgetState extends ConsumerState<MSXJCFuturesStopProfitLossWidget> {
   ///
   MSXKlineMarketType get _coinType {
-    return MSXJCHomeFuturesPageState.of(context)?.coinType ?? MSXKlineMarketType.uType;
+    return widget.coinType;
   }
 
   ///
@@ -48,6 +49,12 @@ class MSXJCFuturesStopProfitLossWidgetState extends ConsumerState<MSXJCFuturesSt
 
   ///
   final lossFocusNode = FocusNode();
+
+  /// 下单成功后同步清空可见输入框；草稿状态由下单页统一重置。
+  void clearOrderInputs() {
+    controllerProfit.clear();
+    controllerLoss.clear();
+  }
   // 止盈止损是否选择
   bool _isSelectedTpSl = false;
 
@@ -163,10 +170,9 @@ class MSXJCFuturesStopProfitLossWidgetState extends ConsumerState<MSXJCFuturesSt
                 value: _isSelectedTpSl,
                 title: context.l10n().futures_tp_sl,
                 textStyle: context.cvColors().textSecond.s12W400,
-                // iconColor: _isSelectedTpSl
-                //     ? context.cvColors().textFirst
-                //     : context.cvColors().textThird,
+                // 图标保持 12px，点击热区扩大到 16px。
                 size: 12,
+                hitArea: 16,
                 onChanged: (value) {
                   MSXEventsTrackUtil.track(futuresTpSlToggle, properties: {
                     'from_type': _isSelectedTpSl,
@@ -189,7 +195,8 @@ class MSXJCFuturesStopProfitLossWidgetState extends ConsumerState<MSXJCFuturesSt
                 onTitleTap: () {
                   showCommonTipsBottomSheetDialog(context,
                       title: context.l10n().jc_reminder_stop_limit_title,
-                      content: context.l10n().jc_reminder_stop_limit_detail);
+                      content: context.l10n().jc_reminder_stop_limit_detail,
+                      useInverseButtonStyle: true);
                 },
               ),
               // Expanded(child: Container()),
@@ -199,10 +206,24 @@ class MSXJCFuturesStopProfitLossWidgetState extends ConsumerState<MSXJCFuturesSt
                       onTap: () {
                         widget.seniorCallBack();
                       },
-                      child: Text(
-                          // 编辑、高级
-                          isHighSettings ? context.l10n().jc_edit : context.l10n().jc_senior,
-                          style: context.cvColors().textFirst.s12W400),
+                      // 编辑/高级入口：与左侧“止盈止损”标题一致，使用点状下划线装饰
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: RDottedLineBorder(
+                            dottedLength: 3,
+                            dottedSpace: 2,
+                            bottom: BorderSide(
+                              color: context.cvColors().textFirst,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                            // 编辑、高级
+                            isHighSettings
+                                ? context.l10n().jc_edit
+                                : context.l10n().jc_senior,
+                            style: context.cvColors().textFirst.s12W400),
+                      ),
                     )
                   : Container(),
             ],

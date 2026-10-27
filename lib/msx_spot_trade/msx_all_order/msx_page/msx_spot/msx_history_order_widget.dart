@@ -1,5 +1,6 @@
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_widget/msx_spot_trade_list_shimmer_widget.dart';
 import 'package:msx/msx_spot_trade/msx_data/msx_spot_trade_prefs.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_aviable_asset_model.dart';
@@ -24,6 +25,7 @@ import 'package:msx/generated/jc_assets.dart';
 class MSXHistoryOrderWidget extends StatefulWidget {
   const MSXHistoryOrderWidget(
       {super.key,
+      this.product = MSXSpotProduct.spot,
       required this.spotOrderType,
       required this.index,
       required this.bizType,
@@ -34,6 +36,7 @@ class MSXHistoryOrderWidget extends StatefulWidget {
   final int index;
 
   final MSXBizType bizType;
+  final MSXSpotProduct product;
 
   final MSXScreenController screenController;
 
@@ -51,10 +54,11 @@ class MSXHistoryOrderWidgetState extends State<MSXHistoryOrderWidget>
   List<MSXSpotOrderInfo> listData = <MSXSpotOrderInfo>[];
 
   final _stockTradeRepository = MSXStocksDataController();
-  final _spotTradeRepository = MSXSpotTradeRepository();
+  late final _spotTradeRepository = MSXSpotTradeRepository(product: widget.product);
 
   late final MSXTradeRepository _spotTradeWsRepository = MSXSpotTradeWsRepository(
     bizType: widget.bizType,
+    product: widget.product,
     delegate: this,
   );
 
@@ -177,7 +181,7 @@ class MSXHistoryOrderWidgetState extends State<MSXHistoryOrderWidget>
                       ? MSXEmptyDataWidget(
                           prompt: context.l10n().spot_no_entrust,
                           icon: context.asset(
-                            MsximageAsset.assetSvgMsxIconsNoResult,
+                            MsximageAsset.assetSvgMsxSpotEmptyOrder,
                           ),
                         )
                       : ListView.builder(
@@ -185,11 +189,13 @@ class MSXHistoryOrderWidgetState extends State<MSXHistoryOrderWidget>
                           itemCount: listData.length,
                           itemBuilder: (context, index) {
                             return MSXHistoryOrderItem(
+                              product: widget.product,
                               bizType: widget.bizType,
                               spotOrderInfo: listData[index],
                               itemTap: () {
                                 MSXRouterManifest.historyOrderDetailPage(context,
                                     bizType: widget.bizType,
+                                    product: widget.product,
                                     spotOrderInfo: listData[index]);
                               },
                             );
@@ -214,7 +220,7 @@ class MSXHistoryOrderWidgetState extends State<MSXHistoryOrderWidget>
               Expanded(
                   child: Row(children: [
                     ConstrainedBox(
-                      constraints:  BoxConstraints(maxWidth: 100),
+                      constraints:  const BoxConstraints(maxWidth: 100),
                       child:
                       _getScreenItem(
                           title: _currentSymbol?.symbol == null

@@ -465,6 +465,7 @@ void showShareDialog({
   required MSXJCFuturesShareModel bean,
   required int shareTime,
   required String priceText,
+  MSXKlineMarketType coinType = MSXKlineMarketType.uType,
   bool isCopyTrade = false,
   MSXUserInfoModel? shareUserInfo, // 分享的用户信息，不传则使用登录用户信息
 }) {
@@ -486,7 +487,7 @@ void showShareDialog({
                   .format(DateTime.fromMillisecondsSinceEpoch(shareTime)),
               priceText,
               shareUserInfo,
-              isCopyTrade: isCopyTrade);
+              coinType: coinType, isCopyTrade: isCopyTrade);
         }).whenComplete(() {
       // 当底部弹出框关闭时，将标志位设置为false
       isBottomSheetOpen = false;
@@ -500,6 +501,7 @@ class MSXFuturesSharePage extends ConsumerStatefulWidget {
   final String shareTime;
   final String priceText;
   final MSXUserInfoModel? shareUserInfo; // 分享的用户信息，不传则使用登录用户信息
+  final MSXKlineMarketType coinType;
   final bool isCopyTrade; // 是否是跟单的分享
   const MSXFuturesSharePage(
     this.type,
@@ -508,6 +510,7 @@ class MSXFuturesSharePage extends ConsumerStatefulWidget {
     this.priceText,
     this.shareUserInfo, {
     Key? key,
+    this.coinType = MSXKlineMarketType.uType,
     required this.isCopyTrade,
   }) : super(key: key);
 
@@ -533,8 +536,7 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
   // final _localDataStore = LocalDataStore();
 
   MSXKlineMarketType get coinType {
-    return MSXJCHomeFuturesPageState.of(context)?.coinType ??
-        MSXKlineMarketType.uType;
+    return widget.coinType;
   }
 
   /// 需要分享的海报
@@ -597,7 +599,7 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
               child: GestureDetector(
                 onTap: () {},
                 child: Padding(
-                  padding: EdgeInsets.only(top: 100),
+                  padding: const EdgeInsets.only(top: 100),
                   child: Transform.scale(
                     scale: 0.95,
                     child: Screenshot(
@@ -676,13 +678,13 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
 
             // 底部弹窗
             AnimatedPositioned(
-              duration: Duration(milliseconds: 500),
+              duration: const Duration(milliseconds: 500),
               curve: Curves.easeOut,
               bottom: _showPopup ? 0 : -300,
               left: 0,
               right: 0,
               child: AnimatedOpacity(
-                duration: Duration(milliseconds: 300),
+                duration: const Duration(milliseconds: 300),
                 opacity: _showPopup ? 1.0 : 0.0,
                 child: widget.isCopyTrade
                     ? _shareCopyTradePositionBottom()
@@ -848,7 +850,7 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
                         const SizedBox(width: 16),
                         Expanded(
                             child: Container(
-                          padding: EdgeInsets.symmetric(
+                          padding: const EdgeInsets.symmetric(
                             vertical: 8,
                           ),
                           alignment: Alignment.center,
@@ -975,7 +977,7 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
                         const SizedBox(width: 16),*/
                         Expanded(
                             child: Container(
-                          padding: EdgeInsets.symmetric(
+                          padding: const EdgeInsets.symmetric(
                             vertical: 8,
                           ),
                           alignment: Alignment.center,

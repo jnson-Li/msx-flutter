@@ -49,6 +49,12 @@ extension MSXNumDecimal on num {
 }
 
 extension MSXStringDecimal on String {
+  /// 数量展示必须保留未知状态，禁止把缺价换算结果 '--' 经 decimal 变成零。
+  String quantityFormat({required int digits, MSXRoundingMode mode = MSXRoundingMode.floor}) {
+    final value = Decimal.tryParse(this);
+    return value?.formatString(digits: digits, mode: mode) ?? '--';
+  }
+
   Decimal get decimal {
     if (isNullOrEmpty) {
       return Decimal.zero;

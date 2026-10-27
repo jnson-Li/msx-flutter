@@ -4,7 +4,6 @@ import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
-import 'package:k_chart/flutter_k_chart.dart';
 
 
 /// 按钮可用下的不同样式.白色主题设计的，

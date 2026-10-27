@@ -1,3 +1,5 @@
+import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
@@ -9,11 +11,30 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_spot_trade/msx_data/msx_spot_trade_prefs.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
+import 'package:msx/msx_transfer/msx_trade_page_transfer.dart';
+import 'package:msx/msx_home/msx_new/msx_dialog/msx_add_founds_dialog.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_checkbox.dart';
+import 'package:msx/msx_widgets/msx_image.dart';
+
+/// 仅展示存在余额、冻结或折合价值的资产，避免接口返回的零资产占用列表。
+bool msxHasVisibleSpotAsset(MSXWalletUserBalanceModel? asset) {
+  if (asset == null) return false;
+  final values = <String?>[
+    asset.coinTotal,
+    asset.coinAvailableAmount,
+    asset.frozenAmount,
+    asset.coinConvertAmount,
+  ];
+  return values.any((value) {
+    final parsed = double.tryParse(value ?? '');
+    return parsed != null && parsed != 0;
+  });
+}
 
 ///现货交易页面中的资产页面
 class MSXSpotTradeAsset extends StatefulWidget {
@@ -21,7 +42,11 @@ class MSXSpotTradeAsset extends StatefulWidget {
       {super.key,
       this.spotBalanceList,
       this.convertCoin,
-      this.currentSymbolConfig});
+      this.onEditCost,
+      this.currentSymbolConfig,
+      this.product = MSXSpotProduct.spot});
+
+  final ValueChanged<MSXWalletUserBalanceModel>? onEditCost;
 
   ///资产列表
   final List<MSXWalletUserBalanceModel?>? spotBalanceList;
@@ -31,6 +56,9 @@ class MSXSpotTradeAsset extends StatefulWidget {
 
   ///当前市场和当前市场的配置
   final MSXSpotMarketConfig? currentSymbolConfig;
+
+  /// 币币现货和 RWA 现货共用资产列表，划转方向按这个标识区分。
+  final MSXSpotProduct product;
 
   @override
   State<StatefulWidget> createState() {
@@ -77,21 +105,26 @@ class MSXSpotTradeAssetState extends State<MSXSpotTradeAsset>
   //处理列表数据：排序，筛选等
   List<MSXWalletUserBalanceModel?> dealListData(
       List<MSXWalletUserBalanceModel?> originList) {
-    var quoteBalance = originList.firstWhereOrNull((element) =>
+    // 先过滤完全为零的资产；有可用、冻结或折合价值的资产必须保留。
+    final nonZeroAssets = originList.where(msxHasVisibleSpotAsset).toList();
+    var quoteBalance = nonZeroAssets.firstWhereOrNull((element) =>
         element?.coinName == widget.currentSymbolConfig?.quoteCurrency);
-    var baseBalance = originList.firstWhereOrNull((element) =>
+    var baseBalance = nonZeroAssets.firstWhereOrNull((element) =>
         element?.coinName == widget.currentSymbolConfig?.baseCurrency);
 
     if (hideOther) {
-      return [baseBalance, quoteBalance];
+      return [baseBalance, quoteBalance].whereType<MSXWalletUserBalanceModel>().toList();
     } else {
-      originList.remove(quoteBalance);
-      originList.remove(baseBalance);
-      originList.sortedByDescending(
-          (element) => (element?.coinConvertAmount?.toDouble() ?? 0));
-      baseBalance?.let((self) => originList.insert(0, self));
-      quoteBalance?.let((self) => originList.insert(1, self));
-      return originList;
+      final otherAssets = nonZeroAssets
+          .where((element) => element != quoteBalance && element != baseBalance)
+          .sortedByDescending(
+              (element) => (element?.coinConvertAmount?.toDouble() ?? 0))
+          .toList();
+      if (baseBalance != null) otherAssets.insert(0, baseBalance);
+      if (quoteBalance != null) {
+        otherAssets.insert(baseBalance == null ? 0 : 1, quoteBalance);
+      }
+      return otherAssets;
     }
   }
 
@@ -104,12 +137,21 @@ class MSXSpotTradeAssetState extends State<MSXSpotTradeAsset>
           return _hideLayout();
         }
         if (balanceList.isEmpty) {
-          return MSXEmptyDataWidget(
-            prompt: context.l10n().no_data,
+          return MSXEmptyAssetsWidget(
             icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
             top: 40,
             bottom: 40,
-            drawablePadding: 10,
+            onTapIncrease: () => showHomeAddFoundsBottomSheet(context),
+            onTapTransfer: () {
+              // 空资产划转和交易页更多菜单同一方向：资金账户转入当前现货账户。
+              final direction =
+                  MSXTradePageTransferDirection.forSpot(widget.product);
+              pushToTransfer(
+                from: direction.from,
+                to: direction.to,
+                currency: direction.currency,
+              );
+            },
           );
         }
         return _itemBuilder(context, balanceList[index - 1]);
@@ -169,17 +211,85 @@ class MSXSpotTradeAssetState extends State<MSXSpotTradeAsset>
     );
   }
 
+  /// 持仓信息位于币种标题与余额之间，左右两列对应盈亏与成本价。
+  /// 金额直接按接口单位展示，未约定币种时不擅自添加美元符号或换汇。
+  Widget _holdingInfo(MSXWalletUserBalanceModel asset) {
+    final profit = Decimal.tryParse(asset.profit ?? '');
+    final preference = MSXMMKVUtil.getString(
+      MSXMmkvKeyConstants.MSXUpDownColorSettingsPage, defaultValue: '',
+    );
+    final greenUp = preference != 'false';
+    final colors = context.cvColors();
+    final color = profit == null || profit == Decimal.zero
+        ? colors.textFirst
+        : ((profit > Decimal.zero) == greenUp
+            ? colors.tradeBuy : colors.tradeSell);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.l10n().ct_floating_profit_loss,
+                    style: colors.textThird.s12W400),
+                const SizedBox(height: 2),
+                Text(profit == null ? '--' : asset.profit!.toDecimalString(
+                    scale: 8, isNeedSign: profit > Decimal.zero) ?? '--',
+                    style: color.s14W400),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(context.l10n().on_chain_kline_asset_cost_price,
+                    textAlign: TextAlign.end, style: colors.textThird.s12W400),
+                const SizedBox(height: 2),
+                // 成本价与当前委托复用编辑图标，单独点击不会触发整行资产跳转。
+                Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  Flexible(child: Text(
+                    asset.costPrice!.toDecimalString(scale: 8) ?? '--',
+                    textAlign: TextAlign.end, style: colors.textFirst.s14W400)),
+                  if (widget.onEditCost != null) InkWell(
+                    onTap: () => widget.onEditCost!(asset),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: SvgPicture.asset(ImagesIconAsset.assetSvgEditSimpleLine,
+                        width: 12, height: 12,
+                        semanticsLabel: context.l10n().spot_modify_cost_title,
+                        colorFilter: ColorFilter.mode(colors.textThird, BlendMode.srcIn)),
+                    ),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget? _itemBuilder(
       BuildContext context, MSXWalletUserBalanceModel? bean) {
-    var coinBean = MSXCurrencyConfigRepository()
-        .getCurrencyConfig(currency: bean?.coinName ?? '');
+    // RWA 名称和精度使用资产快照，不再回查缺少 RWA 币种的普通缓存。
+    final coinBean = widget.product == MSXSpotProduct.rwa
+        ? null
+        : MSXCurrencyConfigRepository()
+            .getCurrencyConfig(currency: bean?.coinName ?? '');
 
-    int maxPrecision = coinBean?.maxPrecision ?? 6;
+    final maxPrecision = widget.product == MSXSpotProduct.rwa
+        ? bean?.coinPrecision ?? 6 : coinBean?.maxPrecision ?? 6;
 
     return GestureDetector(
       onTap: () {
         String currencyName = bean?.coinName ?? '';
-        context.push(MSXWalletMainRouters.spotBillPage(currency: currencyName));
+        context.push(MSXWalletMainRouters.spotBillPage(
+            currency: currencyName, product: widget.product));
       },
       child: Container(
         padding: const EdgeInsets.only(left: 16, top: 16, right: 16),
@@ -197,11 +307,14 @@ class MSXSpotTradeAssetState extends State<MSXSpotTradeAsset>
                           color: context.cvColors().blackWhiteA8,
                           shape: BoxShape.circle,
                         ),
+                        // 统一网络图：支持 SVG，加载失败时露出灰色圆底，避免位图解码失败出现红叉
                         child: bean?.coinLogo.isNullOrEmpty == true
-                            ? Container()
-                            : Image.network(
+                            ? const SizedBox.shrink()
+                            : MSXJCNetWorkImage(
                                 bean?.coinLogo ?? '',
+                                isCircle: true,
                                 fit: BoxFit.cover,
+                                placeholderWidget: const SizedBox.shrink(),
                               ),
                       ),
                       const SizedBox(
@@ -213,7 +326,9 @@ class MSXSpotTradeAssetState extends State<MSXSpotTradeAsset>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              coinBean?.displayName ?? '--',
+                              widget.product == MSXSpotProduct.rwa
+                                  ? bean?.displayTitle ?? '--'
+                                  : coinBean?.displayName ?? '--',
                               style: context.cvColors().textFirst.s14W600,
                             ),
                           ],
@@ -232,6 +347,8 @@ class MSXSpotTradeAssetState extends State<MSXSpotTradeAsset>
                 )
               ],
             ),
+            // 成本价缺失时整块隐藏，不占据标题与余额之间的额外空间。
+            if (bean?.hasCostPrice == true) _holdingInfo(bean!),
             const SizedBox(
               height: 12,
             ),

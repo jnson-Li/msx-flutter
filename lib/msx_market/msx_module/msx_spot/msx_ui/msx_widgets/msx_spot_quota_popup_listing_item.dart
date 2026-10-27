@@ -7,7 +7,6 @@ import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_controller/msx_spot_quota_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_time_countdown_widget.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
-import 'package:intl/intl.dart';
 
 /// 现货行情集合竞价item
 class MSXSpotQuotaListingPopupItem extends StatelessWidget {
@@ -31,36 +30,39 @@ class MSXSpotQuotaListingPopupItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: context.cvColors().bgFirst,
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         splashColor: Colors.transparent,
         highlightColor: context.cvColors().bgSecond,
         child: Container(
-          height: 60,
-          padding: const EdgeInsets.only(right: 16),
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           alignment: Alignment.centerLeft,
           child: Row(
             children: [
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onSelectOptional,
-                child: Container(
-                  width: 28,
-                  margin: const EdgeInsets.only(left: 16),
-                  alignment: Alignment.centerLeft,
-                  child: SvgPicture.asset(
-                    context.assetNoDark(MsximageAsset.assetSvgMsxKStar),
-                    width: 16,
-                    height: 16,
-                    colorFilter: ColorFilter.mode(
-                        bean.isOptional == true ||
-                                controller.tabBean.id ==
-                                    MSXQuotaItemIdEnum.optional.value
-                            ? context.cvColors().main
-                            : context.cvColors().textDisable,
-                        BlendMode.srcATop),
-                  ),
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: bean.isOptional == true ||
+                          controller.tabBean.id ==
+                              MSXQuotaItemIdEnum.optional.value
+                      ? SvgPicture.asset(
+                          MsximageAsset.assetSvgMsxQuotaFavStarFill,
+                          width: 16,
+                          height: 16,
+                        )
+                      : SvgPicture.asset(
+                          MsximageAsset.assetSvgMsxQuotaFavStar,
+                          width: 16,
+                          height: 16,
+                          colorFilter: ColorFilter.mode(
+                            context.cvColors().textDisable,
+                            BlendMode.srcATop,
+                          ),
+                        ),
                 ),
               ),
               Expanded(
@@ -112,10 +114,10 @@ class MSXSpotQuotaListingPopupItem extends StatelessWidget {
           children: [
             TextSpan(
                 text: bean.baseCurrencyDisplayName ?? '',
-                style: context.cvColors().textFirst.s16W500),
+                style: context.cvColors().textFirst.s15W500),
             TextSpan(
                 text: ' / ${bean.quoteCurrency?.toUpperCase() ?? ''}',
-                style: context.cvColors().textThird.s12W400),
+                style: context.cvColors().textSecond.s12W400),
           ],
         ),
       ),

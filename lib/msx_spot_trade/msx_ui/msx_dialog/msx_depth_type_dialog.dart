@@ -52,6 +52,24 @@ enum MSXDepthType {
   accumulateQuote //累计（usdt）
 }
 
+/// 当前数量类型对应的计量币种：按计价币统计时取 quote，按基础币统计时取 base。
+///
+/// 盘口标题需要在买卖文案后面展示该币种，例如 `Sell(BTC)`。
+String depthAmountCurrency({
+  required MSXDepthType depthType,
+  required String baseCurrency,
+  required String quoteCurrency,
+}) {
+  switch (depthType) {
+    case MSXDepthType.countQuote:
+    case MSXDepthType.accumulateQuote:
+      return quoteCurrency;
+    case MSXDepthType.countBase:
+    case MSXDepthType.accumulateBase:
+      return baseCurrency;
+  }
+}
+
 String depthTypeToString(BuildContext context, bool isSpotTradePage,
     {required MSXDepthType depthType,
     String? baseCurrency,

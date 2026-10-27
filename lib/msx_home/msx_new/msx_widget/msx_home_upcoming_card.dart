@@ -1,5 +1,4 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_config_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_detail_service.dart';

@@ -857,7 +857,7 @@ class ObfuscationInjector {
 func findIOSNativePath() -> String? {
     let fm = FileManager.default
     var isDir: ObjCBool = false
-    let candidates = ["ios/MSX", "ios/MXCM", "ios/Omin"]
+    let candidates = ["ios/MSX", "ios/Omin"]
 
     func check(_ base: String) -> String? {
         for name in candidates {

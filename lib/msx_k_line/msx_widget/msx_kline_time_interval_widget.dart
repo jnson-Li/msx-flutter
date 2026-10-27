@@ -19,6 +19,7 @@ class MSXKlineTimeIntervalWidget extends ConsumerStatefulWidget {
     this.onSelectedInterval,
     this.onSortIntervals,
     this.selectedInterval,
+    this.height = 30,
   });
 
   /// 市场类型
@@ -38,6 +39,9 @@ class MSXKlineTimeIntervalWidget extends ConsumerStatefulWidget {
 
   /// 选择的时间间隔
   final MSXKlineInterval? selectedInterval;
+
+  /// 时间周期轴高度；迷你 K 线使用 24，完整 K 线保持默认 30。
+  final double height;
 
   /// 是否允许选择时间间隔
   final ValueGetter<bool>? onEnableSelectInterval;
@@ -126,7 +130,7 @@ class MSX_KlineTimeIntervalWidgetState
 
     return SizedBox(
       key: _timeItemKey,
-      height: 30,
+      height: widget.height,
       child: MSXMultiSelectorTabWidget(
         isCompact: widget.isCompact,
         normalTextStyle: context.cvColors().textThird.s12W400,

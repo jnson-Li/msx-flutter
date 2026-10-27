@@ -15,7 +15,6 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_contract_item.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_placeholder_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_track/msx_wallet_main_tracker.dart';
 
@@ -194,7 +193,7 @@ class MSXWalletFinancialState extends ConsumerState<MSXWalletFinancialPage>
                         convertDataUnit: getFiatSymbol(
                             _mController.blanceModel.value.fiatConvert.value)),
                 // 底部让出80导航栏高度，避免滑到底部展示不全
-                SliverToBoxAdapter(child: SizedBox(height: 80)),
+                const SliverToBoxAdapter(child: SizedBox(height: 80)),
               ]),
             ),
     );

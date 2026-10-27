@@ -5,7 +5,6 @@ import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_keys.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-import 'package:msx/msx_untils/msx_trade_page_banner_utils.dart';
 import 'package:msx/msx_widgets/msx_trade_banner_widget.dart';
 
 ///算力补贴+新的banner页
@@ -128,6 +127,6 @@ class MSXFuturesSubisidyViewState extends State<MSXFuturesSubisidyView> {
         onBannerClick: widget.onBannerClick,
       );
     }
-    return SizedBox.shrink();
+    return const SizedBox.shrink();
   }
 }

@@ -159,7 +159,7 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
             ? param.fromToken!
             : param.toToken!;
         if (fromOrToToken.contractAddress == choseToken.contractAddress) {
-          return Tuple2(true, null);
+          return const Tuple2(true, null);
         }
         final arr = findTokenArrayFromJuCoinTokenPairMap(
             selectedChainId.value, choseToken);
@@ -180,10 +180,10 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
             //之前toOrFromToken 不在匹配列表里面 表示要匹配新的toToken
             return Tuple2(true, arr.first);
           }
-          return Tuple2(true, null);
+          return const Tuple2(true, null);
         } else {
           //交易对没有找到该币种 表示不支持swap
-          return Tuple2(false, null);
+          return const Tuple2(false, null);
         }
       } else {
         // 过来的时候链路不是juchain  选择fromToken, toToken 要匹配对应的toToken, fromToken
@@ -197,14 +197,14 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
             return Tuple2(true, toOrFromtoken);
           }
           //交易对没有找到该币种 表示不支持swap
-          return Tuple2(false, null);
+          return const Tuple2(false, null);
         } else {
           //交易对没有找到该币种 表示不支持swap
-          return Tuple2(false, null);
+          return const Tuple2(false, null);
         }
       }
     }
-    return Tuple2(true, null);
+    return const Tuple2(true, null);
   }
 
   //获取jucoin 币种对

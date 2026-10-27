@@ -25,10 +25,6 @@ class MSXStocksDrawerSeachController extends GetxController {
   /// 防抖延迟时间（毫秒）
   static const int _debounceDelay = 300;
 
-  @override
-  void onInit() {
-    super.onInit();
-  }
 
   @override
   void onClose() {

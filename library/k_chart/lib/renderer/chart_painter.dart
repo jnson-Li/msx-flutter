@@ -11,7 +11,6 @@ import '../drawing/index.dart';
 import '../entity/index.dart';
 import '../utils/date_format_util.dart';
 import 'index.dart';
-import 'kline_breathing_painter.dart';
 
 class ChartPainter extends BaseChartPainter {
   bool isrecordingCord = false; //For TrendLine
@@ -673,11 +672,11 @@ class ChartPainter extends BaseChartPainter {
           rectBottom = top + textHeight + padding;
       canvas.drawRRect(
           RRect.fromLTRBR(
-              rectLeft, rectTop, rectRight, rectBottom, Radius.circular(2)),
+              rectLeft, rectTop, rectRight, rectBottom, const Radius.circular(2)),
           nowPricePaint);
       canvas.drawRRect(
           RRect.fromLTRBR(
-              rectLeft, rectTop, rectRight, rectBottom, Radius.circular(2)),
+              rectLeft, rectTop, rectRight, rectBottom, const Radius.circular(2)),
           nowPriceFillPainter);
       tp?.paint(canvas, Offset(offsetX, top));
       tpCountDown?.paint(
@@ -718,8 +717,8 @@ class ChartPainter extends BaseChartPainter {
         sellerRect.top,
         sellerRect.right,
         sellerRect.bottom,
-        topLeft: Radius.circular(2),
-        topRight: Radius.circular(2),
+        topLeft: const Radius.circular(2),
+        topRight: const Radius.circular(2),
         bottomLeft: Radius.zero,
         bottomRight: Radius.zero,
       );
@@ -732,8 +731,8 @@ class ChartPainter extends BaseChartPainter {
         buyerRect.top,
         buyerRect.right,
         buyerRect.bottom,
-        bottomLeft: Radius.circular(2),
-        bottomRight: Radius.circular(2),
+        bottomLeft: const Radius.circular(2),
+        bottomRight: const Radius.circular(2),
         topLeft: Radius.zero,
         topRight: Radius.zero,
       );
@@ -1014,7 +1013,7 @@ class ChartPainter extends BaseChartPainter {
         offsetY - textH / 2 - padding,
         offsetX + padding + textWidth,
         offsetY + textH / 2 + padding,
-        Radius.circular(2));
+        const Radius.circular(2));
     canvas.drawRRect(
         priceRRect,
         Paint()
@@ -1048,10 +1047,10 @@ class ChartPainter extends BaseChartPainter {
             offsetY - (height + 1) / 2 - padding,
             pnlOffsetX + padding + textPnlWidth,
             offsetY + (height + 1) / 2 + padding,
-            topLeft: Radius.circular(2),
+            topLeft: const Radius.circular(2),
             topRight: Radius.zero,
             bottomRight: Radius.zero,
-            bottomLeft: Radius.circular(2)),
+            bottomLeft: const Radius.circular(2)),
         Paint()
           ..style = PaintingStyle.fill
           ..color = pnlColor);
@@ -1063,10 +1062,10 @@ class ChartPainter extends BaseChartPainter {
         offsetY - height / 2 - padding,
         amountOffsetX + padding + textAmountWidth,
         offsetY + height / 2 + padding,
-        topRight: Radius.circular(2),
+        topRight: const Radius.circular(2),
         topLeft: Radius.zero,
         bottomLeft: Radius.zero,
-        bottomRight: Radius.circular(2));
+        bottomRight: const Radius.circular(2));
     canvas.drawRRect(
         amountRRect,
         Paint()
@@ -1124,7 +1123,7 @@ class ChartPainter extends BaseChartPainter {
             offsetY - textH / 2 - padding,
             offsetX + padding + textWidth,
             offsetY + textH / 2 + padding,
-            Radius.circular(2)),
+            const Radius.circular(2)),
         bgPaint);
 
     canvas.drawRRect(
@@ -1133,7 +1132,7 @@ class ChartPainter extends BaseChartPainter {
             offsetY - textH / 2 - padding,
             offsetX + padding + textWidth,
             offsetY + textH / 2 + padding,
-            Radius.circular(2)),
+            const Radius.circular(2)),
         borderPaint);
 
     priceTP.paint(canvas, Offset(offsetX, offsetY - textH / 2));
@@ -1150,7 +1149,7 @@ class ChartPainter extends BaseChartPainter {
             offsetY - amountTextHeight / 2 - padding,
             amountOffsetX + padding + amountTextWidth,
             offsetY + amountTextHeight / 2 + padding,
-            Radius.circular(2)),
+            const Radius.circular(2)),
         bgPaint);
 
     canvas.drawRRect(
@@ -1159,7 +1158,7 @@ class ChartPainter extends BaseChartPainter {
             offsetY - amountTextHeight / 2 - padding,
             amountOffsetX + padding + amountTextWidth,
             offsetY + amountTextHeight / 2 + padding,
-            Radius.circular(2)),
+            const Radius.circular(2)),
         borderPaint);
 
     amountTp.paint(
@@ -1245,7 +1244,7 @@ class ChartPainter extends BaseChartPainter {
     if (showMagnet) {
       final image = magnet;
       if (image != null) {
-        canvas.drawImageRect(image, Rect.fromLTWH(0, 0, 72, 72),
+        canvas.drawImageRect(image, const Rect.fromLTWH(0, 0, 72, 72),
             Rect.fromLTWH(point.dx, point.dy, 24, 24), Paint());
       }
     }
@@ -1291,7 +1290,7 @@ class ChartPainter extends BaseChartPainter {
         y = point.dy - textHeight / 2 - verticalPadding;
       }
       final rect = RRect.fromLTRBR(x, y, mWidth - 2,
-          y + textHeight + 2 * verticalPadding, Radius.circular(2));
+          y + textHeight + 2 * verticalPadding, const Radius.circular(2));
       canvas.drawRRect(rect, backgroundPaint);
       tp.paint(canvas, Offset(x + horizontalPadding, y + verticalPadding));
     }
@@ -1311,7 +1310,7 @@ class ChartPainter extends BaseChartPainter {
         x = point.dx - textWidth / 2 - horizontalPadding;
       }
       final rect = RRect.fromLTRBR(x, y, x + textWidth + 2 * horizontalPadding,
-          y + textHeight + 2 * verticalPadding, Radius.circular(2));
+          y + textHeight + 2 * verticalPadding, const Radius.circular(2));
       canvas.drawRRect(rect, backgroundPaint);
       tp.paint(canvas, Offset(x + horizontalPadding, y + verticalPadding));
     }

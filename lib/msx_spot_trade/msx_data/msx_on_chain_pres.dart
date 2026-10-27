@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 

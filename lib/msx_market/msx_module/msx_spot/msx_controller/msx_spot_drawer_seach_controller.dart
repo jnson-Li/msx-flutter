@@ -9,6 +9,7 @@ import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart' show MSXTick
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_search_item_widget.dart';
+import 'package:msx/msx_biz/msx_main/msx_search/msx_search_pair.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_search_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
@@ -293,13 +294,42 @@ class MSXSpotDrawerSeachController extends GetxController {
     return matched;
   }
 
-  Future<void> onFavoriteChangedBySymbol(String symbol, bool t) async {
-    await _setFavorites(
-        marketType: MSXKlineMarketType.spot, isFavorites: t, symbol: symbol);
+  /// 切换搜索结果收藏。全量缓存和搜索结果可能不是同一对象，星标要一起改。
+  Future<bool> onFavoriteChangedBySymbol(String symbol, bool t) async {
+    if (symbol.isEmpty) {
+      return false;
+    }
+    try {
+      await _setFavorites(
+          marketType: MSXKlineMarketType.spot, isFavorites: t, symbol: symbol);
+    } catch (error, stackTrace) {
+      spotError('[Search] 搜索结果收藏失败 symbol=$symbol',
+          error: error, stackTrace: stackTrace);
+      return false;
+    }
     eventBus.fire(MSXCollectEvent(page: 'spotList'));
-    final bean = _allSpotList.firstWhereOrNull((b) => b.symbol == symbol);
-    if (bean != null) bean.isOptional = t;
+    _markSymbolOptional(symbol, t);
     await _refreshLists();
+    update([getSearchItemUpdateId(symbol)]);
+    return true;
+  }
+
+  void _markSymbolOptional(String symbol, bool value) {
+    for (final item in _allSpotList) {
+      if (item.symbol == symbol) {
+        item.isOptional = value;
+      }
+    }
+    for (final item in _searchSpotList) {
+      if (item.symbol == symbol) {
+        item.isOptional = value;
+      }
+    }
+    for (final item in searchResultSpotList) {
+      if (item.symbol == symbol) {
+        item.isOptional = value;
+      }
+    }
   }
 
   Future<List<MSXSpotQuotaListModel>> _fetchHotSearchCoins() async {
@@ -315,6 +345,10 @@ class MSXSpotDrawerSeachController extends GetxController {
       final cfg = _spotMarketConfigRepository.getSpotMarketConfig(symbol: sym);
       final base = cfg?.baseCurrency;
       final quote = cfg?.quoteCurrency;
+      // 现货、杠杆、合约等类型都一样：对不上当前市场配置就不展示，避免标题变成 `/`。
+      if (!msxSearchPairIsDisplayable(base: base, quote: quote)) {
+        continue;
+      }
       final baseDisplay = MSXCurrencyConfigRepository()
               .getCurrencyConfig(currency: base ?? '')
               ?.displayName ??

@@ -57,7 +57,7 @@ class MSX_JuSearchAllHeaderState extends State<MSXSearchAllHeader> {
       visible: matchToken.isNotEmpty,
       child: Column(
         children: [
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -96,7 +96,7 @@ class MSX_JuSearchAllHeaderState extends State<MSXSearchAllHeader> {
                           height: 24,
                           colorFilter: ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcIn),
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
                           context.l10n().wallet_recharge +
                               " " +

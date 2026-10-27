@@ -15,7 +15,7 @@ class MSXOnChainQuotaPrefs {
   /// 设置用户未登录时，收藏的交易对列表-现货 type:0 -> 存储 ; 1 -> 移除
   static Future setOptionalSymbol(MSXOptionalSymbolCacheModel symbol, {required bool addFavorite}) async {
 
-    var list = await getOptionalSymbol();
+    var list = getOptionalSymbol();
     if (addFavorite) {
       if (!list.any((element) => element.address == symbol.address)) {
         list.insert(0, symbol);
@@ -41,9 +41,9 @@ class MSXOnChainQuotaPrefs {
         oldData = jsonList.map((e) => MSXOnChainQuotaModel.fromJson(e)).toList();
         // 2.将旧数据存储到新的key值
         List<MSXOptionalSymbolCacheModel> newData = [];
-        oldData.forEach((MSXOnChainQuotaModel model) {
+        for (var model in oldData) {
           newData.add(MSXOptionalSymbolCacheModel.fromQuotaModel(model));
-        });
+        }
          updateOptionalList(newData);
         favLog("[FavOnChain] 非登录态下，旧数据迁移完毕，新的存储Key值为：$cacheNewKey");
         // 3.删除旧数据

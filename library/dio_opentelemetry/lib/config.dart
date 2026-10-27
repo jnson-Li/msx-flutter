@@ -18,6 +18,7 @@ enum OpenTelemetryEnvironment {
 /// OpenTelemetry configuration class
 class OpenTelemetryConfig {
   /// Collector endpoints for different environments
+  /// 客户端上报已在 main.dart / MSXRequest 中关闭
   static const Map<OpenTelemetryEnvironment, String> _collectorEndpoints = {
     OpenTelemetryEnvironment.dev:
         'https://collector-client-dev.judata.online/otlp-http/v1/traces',

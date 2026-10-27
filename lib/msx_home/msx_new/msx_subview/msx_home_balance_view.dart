@@ -109,7 +109,7 @@ class MSXHomeBalanceViewState extends State<MSXHomeBalanceView> {
               margin: const EdgeInsets.only(bottom: 24),
               child: const MSXAssetsLimit())
           : Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 24),
+              margin: const EdgeInsets.only(top: 12, bottom: 12),
               child: Column(
                 children: [
                   Padding(
@@ -222,7 +222,6 @@ class MSXHomeBalanceViewState extends State<MSXHomeBalanceView> {
                       : '≈ ${controller.fiatUnit}${getHideAssetText()}',
                   style: context.cvColors().textThird.s12W400.copyWith(height: 16 / 12))),
               const SizedBox(height: 4),
-              const SizedBox(height: 16),
             ],
           ),
         ),

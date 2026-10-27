@@ -1,0 +1,22 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="stock-microsoft">
+<g clip-path="url(#clip0_54_4070)">
+<rect width="24" height="24" rx="12" fill="white"/>
+<g id="microsoft--big 1" clip-path="url(#clip1_54_4070)">
+<path id="Vector" d="M0 0H24V24H0V0Z" fill="#F0F3FA"/>
+<path id="Vector_2" d="M5.14258 5.14453H11.5711V11.5731H5.14258V5.14453Z" fill="#F0502A"/>
+<path id="Vector_3" d="M12.4277 5.14453H18.8563V11.5731H12.4277V5.14453Z" fill="#82BA22"/>
+<path id="Vector_4" d="M12.4277 12.4297H18.8563V18.8583H12.4277V12.4297Z" fill="#FDB92C"/>
+<path id="Vector_5" d="M5.14258 12.4297H11.5711V18.8583H5.14258V12.4297Z" fill="#1CA7ED"/>
+</g>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_54_4070">
+<rect width="24" height="24" rx="12" fill="white"/>
+</clipPath>
+<clipPath id="clip1_54_4070">
+<rect width="24" height="24" fill="white"/>
+</clipPath>
+</defs>
+</svg>

@@ -1,6 +1,5 @@
-import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
+import 'package:flutter/services.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
-import 'package:msx/msx_biz/msx_country_code/msx_router/msx_country_code_router.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_enum/msx_identity_verification_enum.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -17,7 +16,8 @@ class MSXDefaultVerificationMessagePage extends StatefulWidget {
       required this.verifyCode,
       this.country,
       this.kycLevel,
-      this.kycType});
+      this.kycType,
+      this.faResultId});
 
   /// 视频认证数字
   final String verifyCode;
@@ -30,6 +30,55 @@ class MSXDefaultVerificationMessagePage extends StatefulWidget {
 
   /// KYC 类型
   final String? kycType;
+
+  /// 2FA 安全验证结果凭据（前置验证通过后传入）
+  final String? faResultId;
+
+  /// 姓名非法字符过滤正则（包含数字、键盘常见特殊字符以及各类 Emoji 表情与图形符号）
+  static final nameIllegalRegExp = RegExp(
+    r'[0-9@#$%^&*()+=\\<>|~`?!\[\]{}:;,"_/\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2B50}\u{FE00}-\u{FE0F}\u{200D}\u{20E3}]',
+    unicode: true,
+  );
+
+  /// 校验真实姓名是否合法
+  ///
+  /// 业务校验规则：
+  /// 1. 不可为空且不能仅包含空格；
+  /// 2. 不能包含数字或非法特殊字符（如 @、#、$、%、^、&、*、=、<、>、/ 等）；
+  /// 3. 不能包含 Emoji 表情及各类符号；
+  /// 4. 支持全球各国语言文字（中文、英文、日韩泰等），支持合法姓名分隔符（中音点·、连字符-、撇号'、空格）。
+  static bool isValidRealName(String? name) {
+    if (name == null) return false;
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return false;
+    // 包含数字、非法特殊符号或 Emoji 表情拦截
+    if (nameIllegalRegExp.hasMatch(trimmed)) {
+      return false;
+    }
+    return true;
+  }
+
+  /// 校验身份证件号是否合法
+  ///
+  /// 业务校验规则：
+  /// 1. 不可为空且不能仅包含空格；
+  /// 2. 各国证件号码（身份证、护照、驾照等）通常由英文字母（a-z, A-Z）、数字（0-9）及连字符（-）组成；
+  /// 3. 拦截汉字、特殊符号、空格及纯连字符等非法内容；
+  /// 4. 长度通常在 4-30 位之间。
+  static bool isValidCardId(String? cardId) {
+    if (cardId == null) return false;
+    final trimmed = cardId.trim();
+    if (trimmed.length < 4 || trimmed.length > 30) return false;
+    // 必须只由字母、数字和连字符组成
+    if (!RegExp(r'^[a-zA-Z0-9-]+$').hasMatch(trimmed)) {
+      return false;
+    }
+    // 不能纯由连字符组成，必须包含至少一个字母或数字
+    if (!RegExp(r'[a-zA-Z0-9]').hasMatch(trimmed)) {
+      return false;
+    }
+    return true;
+  }
 
   @override
   State<MSXDefaultVerificationMessagePage> createState() =>
@@ -77,7 +126,7 @@ class MSX_DefaultVerificationMessagePageState
                 controller: _countryController,
                 title: context.l10n().country_area,
                 hintText: context.l10n().country_area,
-                padding: EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
               ),
               Container(
                   width: double.infinity,
@@ -91,35 +140,45 @@ class MSX_DefaultVerificationMessagePageState
                 hintText: context.l10n().primary_card_name,
                 isShowArrow: true,
                 onClick: _onCardType,
-                padding: EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
               ),
               Container(
                   width: double.infinity,
                   height: 0.5,
                   color: context.cvColors().divideFirstLine),
+              // 姓名输入框：配置 inputFormatters 过滤数字、非法特殊符号与各类 Emoji 表情
               _inputWidget(
                 context,
                 controller: _nameController,
                 title: context.l10n().wallet_fiat_name,
                 hintText: context.l10n().wallet_fiat_name,
+                inputFormatters: [
+                  FilteringTextInputFormatter.deny(
+                      MSXDefaultVerificationMessagePage.nameIllegalRegExp),
+                ],
                 onChanged: (text) {
                   setState(() {});
                 },
-                padding: EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
               ),
               Container(
                   width: double.infinity,
                   height: 0.5,
                   color: context.cvColors().divideFirstLine),
+              // 证件号码输入框：配置 inputFormatters 限制输入字符（仅英文字母、数字和连字符，最大长度 30）
               _inputWidget(
                 context,
                 controller: _cardIdController,
                 title: context.l10n().primary_card_number,
                 hintText: context.l10n().primary_card_number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9-]')),
+                  LengthLimitingTextInputFormatter(30),
+                ],
                 onChanged: (text) {
                   setState(() {});
                 },
-                padding: EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
               ),
               Container(
                   width: double.infinity,
@@ -127,7 +186,7 @@ class MSX_DefaultVerificationMessagePageState
                   color: context.cvColors().divideFirstLine),
               const SizedBox(height: 15),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
                   context.l10n().primary_auth_tips,
                   style: context.h4(),
@@ -135,7 +194,7 @@ class MSX_DefaultVerificationMessagePageState
               ),
               const SizedBox(height: 40),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: MSXRoundedButton(context.l10n().copytrade_next_step,
                     height: 48,
                     borderRadius: 24,
@@ -152,6 +211,7 @@ class MSX_DefaultVerificationMessagePageState
     );
   }
 
+  // 通用单行表单输入项：展示标题标签、输入框（支持格式化过滤与禁用态）及右侧跳转箭头
   _inputWidget(
     BuildContext context, {
     bool enable = true,
@@ -162,12 +222,13 @@ class MSX_DefaultVerificationMessagePageState
     void Function()? onClick,
     ValueChanged<String>? onChanged,
     EdgeInsets? padding,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return Container(
       padding: padding,
       child: InkWell(
         onTap: onClick,
-        child: Container(
+        child: SizedBox(
           height: 60,
           child: Row(
             children: [
@@ -182,6 +243,7 @@ class MSX_DefaultVerificationMessagePageState
                   backgroundColor: Colors.transparent,
                   hintText: hintText,
                   onChanged: onChanged,
+                  inputFormatters: inputFormatters,
                 ),
               ),
               Visibility(
@@ -216,9 +278,23 @@ class MSX_DefaultVerificationMessagePageState
     );
   }
 
-  /// 下一步
+  /// 下一步：前置校验表单完整度与姓名、证件号格式，校验通过后进入证件照上传页面
   void _onNext() {
     FocusManager.instance.primaryFocus?.unfocus();
+
+    // 1. 真实姓名合法性前置拦截校验（即时反馈，直接使用当前本地多语言文案）
+    final realName = _nameController.text.trim();
+    if (!MSXDefaultVerificationMessagePage.isValidRealName(realName)) {
+      XCMToast.error(context.l10n().UC_SERVICE_USER_IMPL_037);
+      return;
+    }
+
+    // 2. 证件号码合法性前置拦截校验（即时反馈，直接使用当前本地多语言文案）
+    final cardId = _cardIdController.text.trim();
+    if (!MSXDefaultVerificationMessagePage.isValidCardId(cardId)) {
+      XCMToast.error(context.l10n().VALID_CERTIFICATE_NUM_ERR);
+      return;
+    }
 
     final cardType = _cardType?.value;
     final countryId = _country?.id;
@@ -228,13 +304,14 @@ class MSX_DefaultVerificationMessagePageState
     MSXIdentityVerificationRouters.goDefaultVerificationPhotoPage(
       context,
       verifyCode: widget.verifyCode,
-      realName: _nameController.text,
+      realName: realName,
       cardType: cardType,
       countryId: countryId,
       countryCode: countryCode,
-      cardId: _cardIdController.text,
+      cardId: cardId,
       kycType: widget.kycType,
       kycLevel: widget.kycLevel,
+      faResultId: widget.faResultId,
     );
   }
 }

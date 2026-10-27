@@ -24,11 +24,11 @@ class MSX_FavStocksEmptyWidgetState extends State<MSXFavStocksEmptyWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final col = 2;
+    const col = 2;
     final screenWidth = MediaQuery.of(context).size.width;
-    final hPadding = MSXUIConstants.px_16;
-    final spacing = MSXUIConstants.px_12;
-    final fixedHeight = MSXUIConstants.px_64;
+    const hPadding = MSXUIConstants.px_16;
+    const spacing = MSXUIConstants.px_12;
+    const fixedHeight = MSXUIConstants.px_64;
     final itemWidth = (screenWidth - hPadding * 2 - spacing) / col;
     final aspectRatio = itemWidth / fixedHeight;
     return SingleChildScrollView(
@@ -49,7 +49,7 @@ class MSX_FavStocksEmptyWidgetState extends State<MSXFavStocksEmptyWidget> {
           ),
           const SizedBox(height: MSXUIConstants.px_16),
           Padding(
-            padding: EdgeInsetsGeometry.symmetric(horizontal: MSXUIConstants.px_20),
+            padding: const EdgeInsetsGeometry.symmetric(horizontal: MSXUIConstants.px_20),
             child: MSXCommonButton(
               context.l10n().add_to_custom,
               onTap: () async {
@@ -59,7 +59,7 @@ class MSX_FavStocksEmptyWidgetState extends State<MSXFavStocksEmptyWidget> {
           ),
           const SizedBox(height: MSXUIConstants.px_12),
           Padding(
-            padding: EdgeInsetsGeometry.symmetric(horizontal: MSXUIConstants.px_20),
+            padding: const EdgeInsetsGeometry.symmetric(horizontal: MSXUIConstants.px_20),
             child: MSXCommonButton(
               btnStyle: MSXCommonButtonStyle.normal,
               context.l10n().fav_add_other_stock_pair,

@@ -1,10 +1,6 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
-import 'package:msx/msx_common/msx_color_ext.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:msx/msx_widgets/msx_search_box_widget.dart';
 import 'package:go_router/go_router.dart';
 import 'package:msx/generated/jc_assets.dart';
 

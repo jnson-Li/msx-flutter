@@ -550,7 +550,7 @@ class MSXPayHomeController extends GetxController {
     final tmpConverAmount = priceInfo == null ? '' : '${priceInfo.unit}${priceInfo.eqPrice}';
 
     final content = Padding(
-        padding: EdgeInsets.only(left: 20, right: 20),
+        padding: const EdgeInsets.only(left: 20, right: 20),
         child: Column(
           children: [
             Text(

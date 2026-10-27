@@ -15,14 +15,14 @@ extension MSXSpotQuotaNewestExtension on MSXSpotQuotaListController{
 
     final filterData = originData.filter((element) {
       // 只保留在线状态的交易对
-      if (element?.state != MSXSpotMarketState.online.value) {
+      if (element.state != MSXSpotMarketState.online.value) {
         return false;
       }
       return true;
     }).sortedByDescending((element) {
-      return element?.stateTime ?? 0;
+      return element.stateTime ?? 0;
     }).filter((element) {
-      if (element?.stateTime != null && element!.stateTime! < thirtyDaysAgo) {
+      if (element.stateTime != null && element.stateTime! < thirtyDaysAgo) {
         return false;
       }
       return true;
@@ -38,10 +38,10 @@ extension MSXSpotQuotaNewestExtension on MSXSpotQuotaListController{
   List<MSXSpotQuotaListModel> _filterUpcomingData(
       List<MSXSpotQuotaListModel> originData, int currentTime) {
     final filterData = originData.filter((element) {
-      if (element?.state != MSXSpotMarketState.online.value &&
-          element?.nextState == MSXSpotMarketState.online.value &&
-          element?.nextStateTime != null) {
-        final nextStateTime = element?.nextStateTime;
+      if (element.state != MSXSpotMarketState.online.value &&
+          element.nextState == MSXSpotMarketState.online.value &&
+          element.nextStateTime != null) {
+        final nextStateTime = element.nextStateTime;
         if (nextStateTime != null && nextStateTime <= currentTime) {
           return false;
         }
@@ -49,7 +49,7 @@ extension MSXSpotQuotaNewestExtension on MSXSpotQuotaListController{
       }
       return false;
     }).sortedBy((element) {
-      return element?.nextStateTime ?? 0;
+      return element.nextStateTime ?? 0;
     });
     return filterData.toList();
   }
@@ -65,7 +65,7 @@ extension MSXSpotQuotaNewestExtension on MSXSpotQuotaListController{
       }
       return false;
     }).sortedByDescending((element) {
-      return element?.listingEndTime ?? 0;
+      return element.listingEndTime ?? 0;
     });
     return filterData.toList();
   }

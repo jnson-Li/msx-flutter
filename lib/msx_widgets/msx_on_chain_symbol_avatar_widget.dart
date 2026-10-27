@@ -1,7 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 
 class MSXOnChainSymbolAvatarWidget extends StatelessWidget {
   MSXOnChainSymbolAvatarWidget({

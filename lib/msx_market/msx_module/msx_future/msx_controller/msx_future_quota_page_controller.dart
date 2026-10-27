@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
@@ -9,6 +10,7 @@ import 'package:msx/msx_futures/msx_models/cex_futures_plate.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_controller/msx_shared_future_tickers_map.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_future_debug.dart';
+import 'package:msx/msx_market/msx_module/msx_future/msx_futures_quota_tabs.dart';
 import 'package:msx/msx_quota/msx_repository/msx_tickers_repo.dart';
 
 /// 现货行情页面Controller - 负责WebSocket数据管理和分发
@@ -17,10 +19,10 @@ class MSXFutureQuotaPageController extends GetxController
   /// 行情类型，U本位
   final MSXKlineMarketType marketType = MSXKlineMarketType.uType;
 
-  String get apiType => marketType.futuresTypeApi();
+  String get apiType => marketType.futuresMarketKey();
 
   /// ws请求类
-  late MSXTickersRepo _wsRepo = MSXFuturesTickersRepo(
+  late final MSXTickersRepo _wsRepo = MSXFuturesTickersRepo(
     delegate: this,
     type: marketType,
   );
@@ -111,66 +113,27 @@ class MSXFutureQuotaPageController extends GetxController
       futureApiLog(
           '[FutureQuotaPage] isPopup:$isPopup plateList: ${plateList?.map((e) => e.plate).toList()}');
 
-      final List<MSXQuotaItemModel> tabList = [];
+      final allTab = MSXQuotaItemModel(
+        i18nNameBuilder: (context) => context.l10n().all,
+        id: MSXQuotaItemIdEnum.all.value,
+      );
+      // 行情页是「全部」加一级板块；弹层在前面再加「自选」。
+      final List<MSXQuotaItemModel> tabList = buildMSXFuturesQuotaTabs(
+        plates: plateList ?? const [],
+        isPopup: isPopup,
+        allTab: allTab,
+        optionalTab: isPopup
+            ? MSXQuotaItemModel(
+                i18nNameBuilder: (context) => context.l10n().futures_favorites,
+                id: MSXQuotaItemIdEnum.optional.value,
+              )
+            : null,
+      );
       futureApiLog('[FutureQuotaPage] isPopup:$isPopup tabList 初始数量: ${tabList.length}');
       futureApiLog(
           '[FutureQuotaPage] isPopup:$isPopup tabList: ${tabList.map((e) {
             return e.name ?? e.id;
           }).toList()}');
-      for (CexFuturesPlate element in plateList ?? []) {
-        final List<MSXQuotaItemModel> subPlates = [];
-        if (element.plateCode == "U_BASED") {
-          subPlates.add(
-            MSXQuotaItemModel(
-              i18nNameBuilder: (context) => context.l10n().all,
-              id: MSXQuotaItemIdEnum.all.value,
-            ),
-          );
-        }
-        element.subPlates?.forEach((e) {
-          subPlates.add(
-            MSXQuotaItemModel(
-              name: e.plate,
-              id: e.id.toString(),
-              plateCode: e.plateCode,
-            ),
-          );
-        });
-        tabList.add(
-          MSXQuotaItemModel(
-            name: element.plate,
-            id: element.id.toString(),
-            plateCode: element.plateCode,
-            subplates: subPlates,
-          ),
-        );
-      }
-
-      // 保护：板块列表请求失败时使用空列表，保证基础tab正常显示
-      if (tabList.isEmpty) {
-        final List<MSXQuotaItemModel> subPlates = [];
-        subPlates.add(
-          MSXQuotaItemModel(
-            i18nNameBuilder: (context) => context.l10n().all,
-            id: MSXQuotaItemIdEnum.all.value,
-          ),
-        );
-
-        tabList.add(
-          MSXQuotaItemModel(
-            i18nNameBuilder: (context) => context.l10n().futures_u_market,
-            plateCode: "U_BASED",
-            subplates: subPlates,
-          ),
-        );
-      }
-
-      if (isPopup) {
-        tabList.insert(0, MSXQuotaItemModel(
-          i18nNameBuilder: (context) => context.l10n().futures_favorites,
-          id: MSXQuotaItemIdEnum.optional.value,
-        ));
-      }
 
       tabs.clear();
       tabs.addAll(tabList);
@@ -245,6 +208,21 @@ class MSXFutureQuotaPageController extends GetxController
           continue;
         }
         newData[ticker.symbol!] = ticker;
+      }
+
+      if (kDebugMode && MSXFutureDebug.btcTicker) {
+        MSXTickerModel? btcTicker;
+        for (final ticker in newData.values) {
+          final symbol = (ticker.symbol ?? '')
+              .replaceAll(RegExp(r'[-_]'), '')
+              .toLowerCase();
+          if (symbol == 'btcusdt') {
+            btcTicker = ticker;
+            break;
+          }
+        }
+        futureWsLog(
+            '[FutureQuotaPage] WS BTCUSDT ticker: close=${btcTicker?.close ?? '--'}, changeRate=${btcTicker?.changeRate ?? '--'}');
       }
 
       if (newData.isNotEmpty) {

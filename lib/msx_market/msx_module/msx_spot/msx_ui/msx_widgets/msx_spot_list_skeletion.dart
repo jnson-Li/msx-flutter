@@ -8,6 +8,7 @@ class MSXSpotListSkeleton extends StatelessWidget {
     super.key,
     this.itemCount = 12,
     this.showTabHeader = true,
+    this.isPopup = false,
   });
 
   /// 加载时展示的条目数量
@@ -16,31 +17,39 @@ class MSXSpotListSkeleton extends StatelessWidget {
   /// 是否显示表头tab骨架
   final bool showTabHeader;
 
+  /// 弹窗 loading 使用 layerModel，避免骨架底色落到页面 bgFirst
+  final bool isPopup;
+
   @override
   Widget build(BuildContext context) {
-    if (showTabHeader) {
-      return Column(
-        children: [
-          // Tab 表头骨架
-          Skeletonizer(
-            enabled: true,
-            effect: ShimmerEffect(
-              baseColor: context.cvColors().divideSecondLine.withOpacity(0.3),
-              highlightColor:
-                  context.cvColors().divideSecondLine.withOpacity(0.1),
-              duration: const Duration(milliseconds: 1200),
-            ),
-            child: const MSX_JuSpotTabHeaderSkeleton(),
-          ),
-          // 列表项骨架
-          Expanded(
-            child: _buildListView(context),
-          ),
-        ],
-      );
-    } else {
-      return _buildListView(context);
+    final Widget content = showTabHeader
+        ? Column(
+            children: [
+              // Tab 表头骨架
+              Skeletonizer(
+                enabled: true,
+                effect: ShimmerEffect(
+                  baseColor: context.cvColors().divideSecondLine.withValues(alpha: 0.3),
+                  highlightColor:
+                      context.cvColors().divideSecondLine.withValues(alpha: 0.1),
+                  duration: const Duration(milliseconds: 1200),
+                ),
+                child: MSX_JuSpotTabHeaderSkeleton(isPopup: isPopup),
+              ),
+              // 列表项骨架
+              Expanded(
+                child: _buildListView(context),
+              ),
+            ],
+          )
+        : _buildListView(context);
+    if (!isPopup) {
+      return content;
     }
+    return ColoredBox(
+      color: context.cvColors().layerModel,
+      child: content,
+    );
   }
 
   Widget _buildListView(BuildContext context) {
@@ -51,12 +60,12 @@ class MSXSpotListSkeleton extends StatelessWidget {
         return Skeletonizer(
           enabled: true,
           effect: ShimmerEffect(
-            baseColor: context.cvColors().divideSecondLine.withOpacity(0.3),
+            baseColor: context.cvColors().divideSecondLine.withValues(alpha: 0.3),
             highlightColor:
-                context.cvColors().divideSecondLine.withOpacity(0.1),
+                context.cvColors().divideSecondLine.withValues(alpha: 0.1),
             duration: const Duration(milliseconds: 1200),
           ),
-          child: const MSX_JuSpotListSkeletonItem(),
+          child: MSX_JuSpotListSkeletonItem(isPopup: isPopup),
         );
       },
     );
@@ -64,12 +73,14 @@ class MSXSpotListSkeleton extends StatelessWidget {
 }
 
 class MSX_JuSpotListSkeletonItem extends StatelessWidget {
-  const MSX_JuSpotListSkeletonItem();
+  const MSX_JuSpotListSkeletonItem({super.key, this.isPopup = false});
+
+  final bool isPopup;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: context.cvColors().bgFirst,
+      color: isPopup ? context.cvColors().layerModel : context.cvColors().bgFirst,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
@@ -222,12 +233,14 @@ class MSX_JuSpotListSkeletonItem extends StatelessWidget {
 
 /// Tab 表头骨架组件
 class MSX_JuSpotTabHeaderSkeleton extends StatelessWidget {
-  const MSX_JuSpotTabHeaderSkeleton();
+  const MSX_JuSpotTabHeaderSkeleton({super.key, this.isPopup = false});
+
+  final bool isPopup;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: context.cvColors().bgFirst,
+      color: isPopup ? context.cvColors().layerModel : context.cvColors().bgFirst,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [

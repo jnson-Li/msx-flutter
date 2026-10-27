@@ -1,10 +1,7 @@
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_wallet_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_constant/msx_web3_constant.dart';
 import 'package:vpn_connection_detector/vpn_connection_detector.dart';
-import 'package:msx/msx_common/logger.dart';
 
 //connect_type (连接方式: hotlist/recommended/manual_input)
 enum MSXOpenDappType {

@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
 
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
@@ -24,7 +23,7 @@ Future showCryptoDetailDialog(BuildContext context, CallBack callBack,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
       builder: (context) {
         return SafeArea(
-            minimum: EdgeInsets.only(bottom: 20),
+            minimum: const EdgeInsets.only(bottom: 20),
             maintainBottomViewPadding: true,
             child: SingleChildScrollView(
               child: MSXCryptoDetail(
@@ -70,7 +69,7 @@ class MSX_CryptoDetailState extends State<MSXCryptoDetail> {
                 context.asset(MsximageAsset.assetSvgMsxInvitationInviteRecommendLine),
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: 36,
             ),
 
@@ -90,14 +89,14 @@ class MSX_CryptoDetailState extends State<MSXCryptoDetail> {
             //     placeholderWidget: SvgPicture.asset(MsximageAsset.assetSvgMsxFinanceIconCoin),
             //   ),
             // ),
-            SizedBox(
+            const SizedBox(
               height: 12,
             ),
             Text(
               widget.model?.tokenName ?? "",
               style: context.font22().copyWith(fontWeight: MSXFontWeightXT.w700),
             ),
-            SizedBox(
+            const SizedBox(
               height: 2,
             ),
             Text(
@@ -106,7 +105,7 @@ class MSX_CryptoDetailState extends State<MSXCryptoDetail> {
                     color: context.cvColors().textSecond,
                   ),
             ),
-            SizedBox(
+            const SizedBox(
               height: 20,
             ),
             Container(
@@ -134,13 +133,13 @@ class MSX_CryptoDetailState extends State<MSXCryptoDetail> {
                   getItemWidget(context.l10n().decimal, widget.model?.tokenDecimal.toString() ?? "", ''),
                   getItemWidget(context.l10n().my_remainder,
                       MSXNumberUtils.formatNumberWithFullInt(widget.model?.tokenBalance ?? ""), ''),
-                  SizedBox(
+                  const SizedBox(
                     height: 16,
                   )
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: 24,
             ),
             Row(
@@ -235,6 +234,6 @@ class MSX_CryptoDetailState extends State<MSXCryptoDetail> {
               ),
             )),
       ],
-    ).intoPadding(padding: EdgeInsets.only(left: 16, right: 16, top: 12));
+    ).intoPadding(padding: const EdgeInsets.only(left: 16, right: 16, top: 12));
   }
 }

@@ -36,12 +36,12 @@ class MSXFavOnChainController extends GetxController {
 
   List<MSXOnChainMarketModel> listData = [];
   List<MSXOnChainMarketModel> originListData = [];
-  Map<String, MSXOnChainMarketModel> _optionMap = {};
+  final Map<String, MSXOnChainMarketModel> _optionMap = {};
   /// 批量添加列表
   List<MSXOnChainMarketModel> addToOptionalSymbolList = [];
 
   /// 批量添加列表备份数据，当删除最后一个自选时立即展示此份数据
-  List<MSXOnChainMarketModel> _addToOptionalSymbolListBackup = [];
+  final List<MSXOnChainMarketModel> _addToOptionalSymbolListBackup = [];
 
   /// api数据请求节流标记
   bool inLoading = false;
@@ -115,7 +115,7 @@ class MSXFavOnChainController extends GetxController {
       }
     } else {
       // 1. 从本地取出未登录状态下的自选代币数据
-      List<MSXOptionalSymbolCacheModel> cacheList = await MSXOnChainQuotaPrefs.getOptionalSymbol();
+      List<MSXOptionalSymbolCacheModel> cacheList = MSXOnChainQuotaPrefs.getOptionalSymbol();
       favApiLog("[FavOnChain] 未登录，从本地获取自选数据，result：${cacheList.map((e) => "${e.symbol}: ${e.address}").toList().join(', ')}");
 
       // // 2. 通过代币的网络、地址、代币名称（可选），获取代币最新的数据
@@ -158,7 +158,7 @@ class MSXFavOnChainController extends GetxController {
           }
           // 2.3 添加短暂延迟避免请求过于频繁
           if (end < tokens.length) {
-            await Future.delayed(Duration(milliseconds: 100));
+            await Future.delayed(const Duration(milliseconds: 100));
           }
         }
         if (allResults.isNotEmpty) {
@@ -191,17 +191,17 @@ class MSXFavOnChainController extends GetxController {
       _addToOptionalSymbolListBackup.clear();
       _addToOptionalSymbolListBackup.addAll(originListData);
       _optionMap.clear();
-      originListData.forEach((e) {
+      for (var e in originListData) {
         _optionMap[e.symbol.contractAddress ?? ''] = e;
-      });
+      }
       favApiLog("[FavOnChain] 推荐的自选代币：${originListData.map((e) => "\n${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(', ')}");
     } else {
       isOptionalEmpty = false;
       _optionMap.clear();
-      originListData.forEach((e) {
+      for (var e in originListData) {
         e.isFavorite.value = true;
         _optionMap[e.symbol.contractAddress ?? ''] = e;
-      });
+      }
       favApiLog("[FavOnChain] 已添加的自选代币：${originListData.map((e) => "\n${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(', ')}");
     }
     isWaiting = false;
@@ -230,21 +230,21 @@ class MSXFavOnChainController extends GetxController {
         if (MSXUserInfoManager().isLogin()) {
           favLog("[FavOnChain] 已登录，调用api批量添加：${addToOptionalSymbolList.map((e) => "${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(", ")}");
           List<Map<String, dynamic>> symbols = [];
-          addToOptionalSymbolList.forEach((e) {
+          for (var e in addToOptionalSymbolList) {
             Map<String, dynamic> map = {};
             map['chain'] = e.symbol.chain;
             map['address'] = e.symbol.contractAddress;
             map['symbol'] = e.symbol.symbol;
             symbols.add(map);
-          });
+          }
           Map<String, dynamic> params = {'items': symbols};
           await MSXOnChainQuotaApi.addOptionList(params);
         } else {
           favLog("[FavOnChain] 未登录，调用api批量添加：${addToOptionalSymbolList.map((e) => "${e.symbol.symbol}: ${e.symbol.contractAddress}").toList().join(", ")}");
           List<MSXOptionalSymbolCacheModel> symbolList = [];
-          addToOptionalSymbolList.forEach((e) {
+          for (var e in addToOptionalSymbolList) {
             symbolList.add(MSXOptionalSymbolCacheModel.fromQuotaModel(e.symbol));
-          });
+          }
            MSXOnChainQuotaPrefs.updateOptionalList(symbolList);
         }
         await loadDatas();
@@ -335,13 +335,13 @@ class MSXFavOnChainController extends GetxController {
     if (MSXUserInfoManager().isLogin()) {
       if (originListData.isNotEmpty) {
         List<dynamic> data = [];
-        originListData.forEach((e) {
+        for (var e in originListData) {
           Map<String, dynamic> map = {};
           map['chain'] = e.symbol.chain;
           map['address'] = e.symbol.contractAddress;
 
           data.add(map);
-        });
+        }
         Map<String, dynamic> params = {'items': data};
         await MSXOnChainQuotaApi.editOptionalQuotaLists(params);
       }

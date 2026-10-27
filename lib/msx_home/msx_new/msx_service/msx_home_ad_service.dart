@@ -5,7 +5,6 @@ import 'package:msx/msx_home/msx_model/msx_home_ad_util.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_home/msx_widget/msx_ad/msx_home_ad_dialog.dart';
 import 'package:msx/main.dart';
-import 'package:get/get.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 

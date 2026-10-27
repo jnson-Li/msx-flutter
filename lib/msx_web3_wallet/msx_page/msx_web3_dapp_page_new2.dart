@@ -63,7 +63,7 @@ class MSX_Web3DappPageNew2State
 
   @override
   PreferredSizeWidget? buildAppBar(BuildContext context) {
-    return MSXJCAppBar(
+    return const MSXJCAppBar(
       title: "DApp",
       backIconShow: false,
       titleWidget: null,
@@ -161,7 +161,7 @@ class MSX_Web3DappPageNew2State
 
           Obx(() {
             if(controller.dappBannerList.isEmpty){
-              return SizedBox();
+              return const SizedBox();
             }
             return MSXDappBanner(
               imageUrls: controller.dappBannerList.map((banner) =>
@@ -284,7 +284,7 @@ class MSX_Web3DappPageNew2State
 
   Widget _buildLoader() {
     return Padding(
-      padding: EdgeInsets.only(top: 20, bottom: 30),
+      padding: const EdgeInsets.only(top: 20, bottom: 30),
       child: Center(
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -305,12 +305,12 @@ class MSX_Web3DappPageNew2State
   }
 
   Widget _buildLoadingView() {
-    return Center(child: SizedBox());
+    return const Center(child: SizedBox());
   }
 
   Widget _buildLoadMorePrompt() {
     return Padding(
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       child: Center(
           child: Text(context.l10n().pull_up_load_more,
               style: context
@@ -388,7 +388,7 @@ class MSX_Web3DappPageNew2State
         return _buildLoadingView();
       case MSXLoadState2.empty:
         MSXLoading.dismiss();
-        return Center(
+        return const Center(
           child: MSXCommonListEmptyWidget(emptyContent: "", emptyTitle: "")
         );
       case MSXLoadState2.error:
@@ -426,14 +426,14 @@ class MSX_Web3DappPageNew2State
         onRefresh: () async {
           await initAllDataView();
         },
-        child: MSXCommonListEmptyWidget(
+        child: const MSXCommonListEmptyWidget(
           emptyContent: "",
           emptyTitle: "",
         ),
       );
     } else {
       return
-      (controller.dappTabListNew.isEmpty || _tabController == null) ? Center(
+      (controller.dappTabListNew.isEmpty || _tabController == null) ? const Center(
         child: MSXCommonListEmptyWidget(
           emptyContent:  "",
           emptyTitle: "",
@@ -456,9 +456,9 @@ class MSX_Web3DappPageNew2State
           child: TabBar(
             controller: _tabController,
             isScrollable: true,
-            indicator: BoxDecoration(),
-            labelPadding: EdgeInsets.symmetric(horizontal: 1),
-            padding: EdgeInsets.only(left: 16, right: 16),
+            indicator: const BoxDecoration(),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 1),
+            padding: const EdgeInsets.only(left: 16, right: 16),
             indicatorPadding: EdgeInsets.zero,
             onTap: (index) {
               controller.currentTabIndex.value = index;
@@ -488,7 +488,7 @@ class MSX_Web3DappPageNew2State
   Widget _buildMyTab() {
     return Obx((){
       if(controller.myTabList.isEmpty){
-        return SizedBox();
+        return const SizedBox();
       }
       return Column(
         mainAxisAlignment: MainAxisAlignment.start,
@@ -500,9 +500,9 @@ class MSX_Web3DappPageNew2State
             child: TabBar(
               controller: mySubTabController,
               isScrollable: true,
-              indicator: BoxDecoration(),
-              labelPadding: EdgeInsets.symmetric(horizontal: 1),
-              padding: EdgeInsets.only(left: 16, right: 16),
+              indicator: const BoxDecoration(),
+              labelPadding: const EdgeInsets.symmetric(horizontal: 1),
+              padding: const EdgeInsets.only(left: 16, right: 16),
               indicatorPadding: EdgeInsets.zero,
               onTap: (index) {
                 controller.mySubTabIndex.value = index;
@@ -589,7 +589,7 @@ class MSX_Web3DappPageNew2State
   Widget _buildTabItem(DappTypeModelData model, bool isSelected, bool isLast) {
     return Tab(
       child: AnimatedContainer(
-        duration: Duration(milliseconds: 100),
+        duration: const Duration(milliseconds: 100),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         margin: EdgeInsets.only(right: isLast ? 0 : 10),
         decoration: isSelected ? BoxDecoration(
@@ -614,7 +614,7 @@ class MSX_Web3DappPageNew2State
   Widget _buildMyTabItem(String name, bool isSelected, bool isLast) {
     return Tab(
       child: AnimatedContainer(
-        duration: Duration(milliseconds: 100),
+        duration: const Duration(milliseconds: 100),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         decoration: isSelected ? BoxDecoration(
           color: context
@@ -638,8 +638,8 @@ class MSX_Web3DappPageNew2State
 // 热门/推荐/我的收藏列表item  tabType 0 是热门，1是推荐，2是我的收藏
   Widget _buildRowItem(MSXDappHasCollectModel model,{required int index,required MSXTabType tabType}) {
     return Container(
-      padding: EdgeInsets.only(top: 10, bottom: 10),
-      margin: EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(top: 10, bottom: 10),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -666,7 +666,7 @@ class MSX_Web3DappPageNew2State
                     ),
                     hasBorder: true,
                   ),
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -678,7 +678,7 @@ class MSX_Web3DappPageNew2State
                             fontWeight: MSXUIConstants.fontWeight500,
                           ),
                         ),
-                        SizedBox(width: 2),
+                        const SizedBox(width: 2),
                         Visibility(
                           visible: tabType != MSXTabType.collect,
                             child: Text(
@@ -780,8 +780,8 @@ class MSX_Web3DappPageNew2State
   //最近浏览过的列表
   Widget _buildRecentScanRowItem(DappTypleListModel model) {
     return  Container(
-      padding: EdgeInsets.only(top: 10, bottom: 10),
-      margin: EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(top: 10, bottom: 10),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -808,7 +808,7 @@ class MSX_Web3DappPageNew2State
                     ),
                     hasBorder: true,
                   ),
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       model.name ?? "",
@@ -843,7 +843,7 @@ class MSX_Web3DappPageNew2State
   Widget buildRecommendLevelTwoWidget(int index) {
     switch (controller.recommendLoadState.value) {
       case MSXLoadState.empty:
-        return Center(
+        return const Center(
           child: MSXCommonListEmptyWidget(
             emptyContent: "",
             emptyTitle: "",

@@ -8,7 +8,6 @@ import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_spot_debug.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_quota_shimmer_widget.dart';
-import 'package:msx/msx_stocks/msx_controller/msx_fav_stock_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
@@ -109,6 +108,9 @@ class MSX_JuStocksQuotaPageState extends State<MSXStocksQuotaPage>
 
     _lanChangeSubscription =
         eventBus.on<MSXLanChangeNotify>().listen((event) {
+          if (!mounted) {
+            return;
+          }
           controller.loadInitialData(context);
         });
 
@@ -198,8 +200,10 @@ class MSX_JuStocksQuotaPageState extends State<MSXStocksQuotaPage>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // 一级 Tab divider 与二级 Tab 之间间距 8px（设计稿 gap-8）
+          const SizedBox(height: 8),
           SizedBox(
-            height: widget.isPopup ? 44 : 40,
+            height: 44,
             child: TabBar(
               tabAlignment: TabAlignment.start,
               controller: _tabController,
@@ -225,7 +229,7 @@ class MSX_JuStocksQuotaPageState extends State<MSXStocksQuotaPage>
                   : context.cvColors().textThird.s14W500,
               labelPadding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
               indicator: widget.isPopup
-                  ? MSXSpotCustomIndicator(radius: 1)
+                  ? const MSXSpotCustomIndicator(radius: 1)
                   : const UnderlineTabIndicator(
                 borderSide: BorderSide.none, // 设置边框为无
               ),
@@ -234,7 +238,7 @@ class MSX_JuStocksQuotaPageState extends State<MSXStocksQuotaPage>
                         padding: const EdgeInsets.fromLTRB(8, 2, 8, 0),
                         child: Tab(
                           text: item.name ?? '',
-                          height: widget.isPopup ? 44 : 40,
+                          height: 44,
                         ),
                       ))
                   .toList(),
@@ -292,7 +296,7 @@ class MSX_JuStocksQuotaPageState extends State<MSXStocksQuotaPage>
 
 }
 
-extension MSX_TabControllerListener on MSX_JuStocksQuotaPageState {
+extension MSXTabControllerListener on MSX_JuStocksQuotaPageState {
   void _attachTabControllerListener() {
     _tabController.addListener(_onTabControllerTick);
   }

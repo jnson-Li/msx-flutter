@@ -85,7 +85,7 @@ class MSX_AmountTradeEtState extends State<MSXAmountTradeEt> {
 
   Widget _getBody(BuildContext context) {
     return Container(
-        padding: EdgeInsets.only(left: MSXUIConstants.px_8),
+        padding: const EdgeInsets.only(left: MSXUIConstants.px_8),
         height: MSXUIConstants.px_36,
         decoration: BoxDecoration(
             color: context.cvColors().bgThird,
@@ -148,7 +148,7 @@ class MSX_AmountTradeEtState extends State<MSXAmountTradeEt> {
                       subtraction();
                     },
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(12, 0, 12, 0),
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
                       child: SvgPicture.asset(
                         context.asset(MsximageAsset.assetSvgMsxSpotAmountPlus,
                             noDark: true),
@@ -173,7 +173,7 @@ class MSX_AmountTradeEtState extends State<MSXAmountTradeEt> {
                       add();
                     },
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(12, 0, 8, 0),
+                      padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
                       child: SvgPicture.asset(
                         context.asset(MsximageAsset.assetSvgMsxSpotAmountMinus,
                             noDark: true),

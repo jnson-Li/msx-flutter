@@ -14,12 +14,12 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_widgets/msx_on_chain_symbol_icon_widget.dart';
 
 class MSXOnChainDrawerSymbolWidget extends StatelessWidget {
-  MSXOnChainDrawerSymbolWidget({
+  const MSXOnChainDrawerSymbolWidget({super.key, 
     required this.data,
     this.clickSymbolCallback,
   });
 
-  MSXOnChainMarketModel data;
+  final MSXOnChainMarketModel data;
   final ValueChanged<MSXOnChainQuotaModel>? clickSymbolCallback;
 
   @override
@@ -53,7 +53,7 @@ class MSXOnChainDrawerSymbolWidget extends StatelessWidget {
               _buildFav(context),
               _buildIcon(),
               const SizedBox(width: 8),
-              _buildNameAndVol(context, ticker),
+              _buildNameAndVol(context),
               const SizedBox(width: 4),
               Expanded(child: Container()),
               _buildPriceAndChange(context, ticker),
@@ -124,12 +124,9 @@ class MSXOnChainDrawerSymbolWidget extends StatelessWidget {
     );
   }
 
-  /// 名称 & 成交额
-  Widget _buildNameAndVol(
-    BuildContext context,
-    MSXOnChainTickerModel? ticker,
-  ) {
-    String? tradingVolume = ticker?.vol ?? data.symbol.formattedTradingVolume;
+  /// 名称和代币代码。链上没有 baseCurrency，名称下方用 symbol。
+  Widget _buildNameAndVol(BuildContext context) {
+    final symbol = data.symbol.symbol?.trim() ?? '';
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,7 +150,7 @@ class MSXOnChainDrawerSymbolWidget extends StatelessWidget {
           ],
         ),
         Text(
-          '\$${tradingVolume ?? '--'}',
+          symbol.isEmpty ? '--' : symbol.toUpperCase(),
           style: context.cvColors().textThird.s12W400,
         ),
       ],

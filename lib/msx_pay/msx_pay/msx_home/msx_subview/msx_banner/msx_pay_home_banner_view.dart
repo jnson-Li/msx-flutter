@@ -82,7 +82,7 @@ class MSX_JuPayHomeBannerViewState extends State<MSXPayHomeBannerView> {
     // super.build(context);
     return Obx(() {
       if (controller.isLoading.value) {
-        return MSXHomeAdBannerViewLoadingView();
+        return const MSXHomeAdBannerViewLoadingView();
       }
       if (controller.newsList.isEmpty) {
         return Container();

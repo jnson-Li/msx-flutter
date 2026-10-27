@@ -15,14 +15,13 @@ import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_play_guid_urls.dart';
 import 'package:msx/msx_biz/msx_finance/msx_dialog/msx_finance_filter_dialog.dart';
 import 'package:msx/msx_biz/msx_finance/msx_dialog/msx_finance_filter_dialog_new.dart';
 import 'package:msx/msx_biz/msx_finance/msx_finance_searchbar_new_widget.dart';
-import 'package:msx/msx_biz/msx_finance/msx_finance_searchbar_widget.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_uis/msx_back_to_top_widget.dart';
 import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_overview_repository.dart';
 import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_product_model.dart';
@@ -526,8 +525,8 @@ class MSX_FinanceOverviewPageNewState extends ConsumerState<MSXFinanceOverviewPa
                       // final url =
                       //     "https://jcwork.zendesk.com/hc/$lan/articles/31782903707289";
                       final url =
-                      MSXZendeskHelper.getZendeskPathUrlWith(
-                          MSXZendeskHelper.managerMoneyProduct);
+                      MSXHelpCenter.getZendeskPathUrlWith(
+                          MSXHelpCenter.managerMoneyProduct);
                       pushToWebView(url: url);
                     },
                     child: Container(

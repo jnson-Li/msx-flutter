@@ -20,6 +20,10 @@ import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_title_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_view_more.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_market_tab.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_ranking_quote_list.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_min_height.dart';
+import 'package:msx/msx_home/msx_widget/msx_home_list_widget.dart';
+import 'package:msx/msx_quota/msx_quota_product_tab_order.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_fav_debug.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_ticker_model.dart';
@@ -35,7 +39,8 @@ import '../../../../main.dart';
 
 class MSXRankingListFavorites extends StatefulWidget {
   @override
-  State<MSXRankingListFavorites> createState() => MSX_RankingListFavoritesState();
+  State<MSXRankingListFavorites> createState() =>
+      MSX_RankingListFavoritesState();
 }
 
 class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
@@ -43,16 +48,19 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
   late TabController _tabController;
   MSXMarketRankingListController logic = Get.find();
 
-  final int _tabLength = 2;
   bool get _showFuturesTab =>
       Global.channelConfigModel?.appConfig?.hideFutures == false;
+  int get _tabLength =>
+      buildMSXQuotaProductTabOrder(showFutures: _showFuturesTab).length;
 
   @override
   void initState() {
     _tabController = TabController(
         length: _tabLength,
         vsync: this,
-        initialIndex: logic.subTabIndex >= _tabLength ? _tabLength - 1 : logic.subTabIndex);  // 避免本地缓存索引超过逻辑中tab长度引发问题
+        initialIndex: logic.subTabIndex >= _tabLength
+            ? _tabLength - 1
+            : logic.subTabIndex); // 避免本地缓存索引超过逻辑中tab长度引发问题
     _tabController.addListener(() {
       logic.saveTabIndex(null, _tabController.index);
       // tab切换时触发埋点
@@ -88,12 +96,12 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
     } else if (currentTab == 1) {
       // Futures tab - 检查是否为空
       hasNoFavorites = logic.isFutureOptionalEmpty;
-    // } else if (currentTab == 2) {
-    //   // 股票 tab - 检查是否为空
-    //   hasNoFavorites = logic.isStockOptionalEmpty;
-    // } else if (currentTab == 2) {
-    //   // OnChain tab - 检查是否为空
-    //   hasNoFavorites = logic.isOnChainOptionalEmpty;
+      // } else if (currentTab == 2) {
+      //   // 股票 tab - 检查是否为空
+      //   hasNoFavorites = logic.isStockOptionalEmpty;
+      // } else if (currentTab == 2) {
+      //   // OnChain tab - 检查是否为空
+      //   hasNoFavorites = logic.isOnChainOptionalEmpty;
     }
 
     // 只有在无收藏数据时才上报埋点
@@ -170,28 +178,32 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
 
   /// 根据子tab索引获取obj_text
   String _getSubTabTextByIndex(int index) {
-    switch (index) {
-      case 0:
+    switch (msxQuotaProductTabAt(index, showFutures: _showFuturesTab)) {
+      case MSXQuotaProductTab.spot:
         return 'Spot';
-      case 1:
+      case MSXQuotaProductTab.futures:
         return 'Futures';
-      case 2:
-        return 'OnChain';
-      default:
+      case MSXQuotaProductTab.rwaSpot:
+        return 'RWA_Spot';
+      case MSXQuotaProductTab.rwaFutures:
+        return 'RWA_Futures';
+      case null:
         return 'Spot';
     }
   }
 
   /// 根据子tab索引获取ViewMore的obj_text
   String _getViewMoreTextByTabIndex(int index) {
-    switch (index) {
-      case 0:
+    switch (msxQuotaProductTabAt(index, showFutures: _showFuturesTab)) {
+      case MSXQuotaProductTab.spot:
         return 'ViewMore_Spot';
-      case 1:
+      case MSXQuotaProductTab.futures:
         return 'ViewMore_Futures';
-      case 2:
-        return 'ViewMore_OnChain';
-      default:
+      case MSXQuotaProductTab.rwaSpot:
+        return 'ViewMore_RWA_Spot';
+      case MSXQuotaProductTab.rwaFutures:
+        return 'ViewMore_RWA_Futures';
+      case null:
         return 'ViewMore_Spot';
     }
   }
@@ -203,8 +215,8 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
         MSXRankingMarketTab(
           controller: _tabController,
           nameList: [
-            context.l10n().flutter_spot,
-            if (_showFuturesTab) context.l10n().flutter_futures,
+            ...buildMSXQuotaProductTabOrder(showFutures: _showFuturesTab)
+                .map((tab) => msxQuotaProductTabLabel(context, tab)),
             // context.l10n().home_stocks,
             // context.l10n().on_chain_title_simple
           ],
@@ -215,15 +227,113 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
   }
 
   Widget _buildContent(int index) {
-    if (index == 0) {
-      return _buildSpotList();
-    } else {
-      return _buildFutureList();
-    // } else if (index == 2) {
-    //   return _buildStocksList();
-    // } else {
-    //   return _buildOnChainList();
+    switch (msxQuotaProductTabAt(index, showFutures: _showFuturesTab)) {
+      case MSXQuotaProductTab.spot:
+        return _buildSpotList();
+      case MSXQuotaProductTab.futures:
+        return _buildFutureList();
+      case MSXQuotaProductTab.rwaSpot:
+        return _buildRwaList(isFutures: false);
+      case MSXQuotaProductTab.rwaFutures:
+        return _buildRwaList(isFutures: true);
+      case null:
+        return const SizedBox.shrink();
     }
+  }
+
+  /// RWA 自选走真实收藏。没有收藏时展示推荐，有收藏时按收藏顺序，价格跟 tickers@rwa。
+  Widget _buildRwaList({required bool isFutures}) {
+    return GetBuilder<MSXMarketRankingListController>(
+      id: MSXMarketRankingListController.rankingListOptionalDataUpdate,
+      builder: (logic) {
+        final ready = isFutures
+            ? logic.rwaFutureFavoriteReady
+            : logic.rwaSpotFavoriteReady;
+        if (!ready) {
+          return MSXRankingListShimmer();
+        }
+        final isEmpty = isFutures
+            ? logic.isRwaFutureOptionalEmpty
+            : logic.isRwaSpotOptionalEmpty;
+        final count = isFutures
+            ? logic.rwaFutureOptionListData.length
+            : logic.rwaSpotOptionListData.length;
+        if (isEmpty) {
+          if (count == 0) {
+            return Center(child: Text(context.l10n().no_data));
+          }
+          return _buildEmptyView(isFutures ? 5 : 4);
+        }
+        final rows = isFutures
+            ? logic.rwaFutureOptionListData
+                .map(
+                  (item) => MSXHomeListWidgetModel(
+                    symbol: item.symbol,
+                    logo: item.logo,
+                    baseCurrency: item.baseCurrency,
+                    quoteCurrency: item.quoteCurrency,
+                    price: item.realClose ?? item.close,
+                    rate: item.realCr,
+                    pricePrecision: item.pricePrecision,
+                  ),
+                )
+                .toList()
+            : logic.rwaSpotOptionListData
+                .map(
+                  (item) => MSXHomeListWidgetModel(
+                    symbol: item.symbol,
+                    logo: item.logo,
+                    baseCurrency: item.baseCurrency,
+                    quoteCurrency: item.quoteCurrency,
+                    baseDisplayName: item.baseCurrencyDisplayName,
+                    quoteDisplayName: item.quoteCurrencyDisplayName,
+                    price: item.realClose ?? item.close,
+                    rate: item.realCr,
+                    pricePrecision: item.pricePrecision,
+                  ),
+                )
+                .toList();
+        return Column(
+          children: [
+            MSXRankingListTitleView(),
+            MSXHomeRankingQuoteList(
+              items: rows,
+              fiatUnit: logic.fiatUnit,
+              isFutures: isFutures,
+              klineType: isFutures
+                  ? MSXKlineMarketType.rwaFutures
+                  : MSXKlineMarketType.stock,
+              objId: MSXHomeElementIds.exploreCoinListFavorite,
+              objText: isFutures ? 'Favorite_RWA_Futures' : 'Favorite_RWA_Spot',
+              onLongPress: (details, item) {
+                logic.onSymbolLongPress(
+                  context: context,
+                  details: details,
+                  symbol: item.symbol ?? '',
+                  isFuture: isFutures,
+                  isOptionalTab: true,
+                  market: isFutures
+                      ? MSXHomeRankingMarket.rwaFutures
+                      : MSXHomeRankingMarket.rwaSpot,
+                );
+              },
+            ),
+            MSXRankingListViewMore(
+              objId: MSXHomeElementIds.exploreCoinListFavorite,
+              objText: _getViewMoreTextByTabIndex(_tabController.index),
+              onTap: () {
+                eventBus.fire(
+                  MSXMarketTabSelectEvent(
+                    firstTab: isFutures ? 'rwaFutures' : 'rwaSpot',
+                  ),
+                  sticky: true,
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _buildSpotList() {
@@ -236,8 +346,7 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
           if (logic.isSpotOptionalEmpty) {
             return _buildEmptyView(0);
           }
-          return Expanded(
-            child: Column(
+          return Column(
               children: [
                 MSXRankingListTitleView(),
                 ...logic.spotOptionListData.map(
@@ -263,6 +372,7 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                           '',
                       closePrice: e.close ?? '--',
                       convertPrice: convertPrice ?? '--',
+                      baseCode: e.baseCurrency,
                       quoteName: quoteConfig?.displayName ??
                           e.quoteCurrency?.toUpperCase() ??
                           '',
@@ -272,6 +382,15 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                       objId: MSXHomeElementIds.exploreCoinListFavorite,
                       objText: 'Favorite_Spot',
                       coinType: e.symbol ?? '',
+                      onLongPressStart: (details) {
+                        logic.onSymbolLongPress(
+                          context: context,
+                          details: details,
+                          symbol: e.symbol ?? '',
+                          isFuture: false,
+                          isOptionalTab: true,
+                        );
+                      },
                       onTap: () {
                         context.push(MSXRouterManifest.kLineMainPage(
                             type: MSXKlineMarketType.spot,
@@ -281,29 +400,34 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                     );
                   },
                 ).toList(),
-                Spacer(),
+                msxRankingListGapBox(logic.spotOptionListData.length),
                 MSXRankingListViewMore(
                   objId: MSXHomeElementIds.exploreCoinListFavorite,
                   objText: _getViewMoreTextByTabIndex(_tabController.index),
                   onTap: () {
-                    String tab;
-                    if (_tabController.index == 0) {
-                      tab = 'spot';
-                    } else if (_tabController.index == 1) {
-                      tab = 'futures';
-                    } else if (_tabController.index == 2) {
-                      tab = 'stocks';
-                    } else {
-                      tab = 'onChain';
-                    }
-                    eventBus.fire(
-                      MSXMarketTabSelectEvent(firstTab: "quota", secondTab: tab, thirdTab: 'all'),
-                      sticky: true,
+                    final product = msxQuotaProductTabAt(
+                      _tabController.index,
+                      showFutures: _showFuturesTab,
                     );
+                    if (product == MSXQuotaProductTab.spot) {
+                      eventBus.fire(MSXMarketTabSelectEvent(
+                        firstTab: 'quota', secondTab: 'spot', thirdTab: 'all',
+                      ), sticky: true);
+                    } else if (product == MSXQuotaProductTab.futures) {
+                      eventBus.fire(MSXMarketTabSelectEvent(
+                        firstTab: 'quota', secondTab: 'futures', thirdTab: 'all',
+                      ), sticky: true);
+                    } else if (product == MSXQuotaProductTab.rwaSpot ||
+                        product == MSXQuotaProductTab.rwaFutures) {
+                      eventBus.fire(MSXMarketTabSelectEvent(
+                        firstTab: product == MSXQuotaProductTab.rwaSpot
+                            ? 'rwaSpot'
+                            : 'rwaFutures',
+                      ), sticky: true);
+                    }
                   },
                 ),
               ],
-            ),
           );
         });
   }
@@ -318,8 +442,7 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
           if (logic.isFutureOptionalEmpty) {
             return _buildEmptyView(1);
           }
-          return Expanded(
-            child: Column(
+          return Column(
               children: [
                 MSXRankingListTitleView(),
                 ...logic.futureOptionListData.map(
@@ -333,10 +456,14 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                       convertPrice = '${logic.fiatUnit}$convertPrice';
                     }
                     return MSXRankingListSymbolView(
-                      symbolName: e.symbol?.replaceFirst('_', '').toUpperCase() ??
+                      symbolName: e.symbol
+                              ?.replaceFirst('_', '')
+                              .toUpperCase() ??
                           '${e.baseCurrency?.toUpperCase()}${e.quoteCurrency?.toUpperCase()} ?? ',
                       closePrice: e.close ?? '--',
                       convertPrice: convertPrice ?? '--',
+                      baseCode: e.baseCurrency,
+                      quoteName: e.quoteCurrency?.toUpperCase(),
                       logo: e.logo,
                       change: e.realCr?.toDouble(),
                       isSpot: false,
@@ -344,6 +471,18 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                       objId: MSXHomeElementIds.exploreCoinListFavorite,
                       objText: 'Favorite_Futures',
                       coinType: e.symbol ?? '',
+                      onLongPressStart: (details) {
+                        logic.onSymbolLongPress(
+                          context: context,
+                          details: details,
+                          symbol: e.symbol ?? '',
+                          isFuture: true,
+                          isOptionalTab: true,
+                          contractType: e.contractType,
+                          cnName: e.cnName,
+                          enName: e.enName,
+                        );
+                      },
                       onTap: () {
                         context.push(MSXRouterManifest.kLineMainPage(
                             type: MSXKlineMarketType.uType,
@@ -353,17 +492,19 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                     );
                   },
                 ).toList(),
-                Spacer(),
+                msxRankingListGapBox(logic.futureOptionListData.length),
                 MSXRankingListViewMore(
                   onTap: () {
                     eventBus.fire(
-                      MSXMarketTabSelectEvent(firstTab: "quota", secondTab: 'futures', thirdTab: 'all'),
+                      MSXMarketTabSelectEvent(
+                          firstTab: "quota",
+                          secondTab: 'futures',
+                          thirdTab: 'all'),
                       sticky: true,
                     );
                   },
                 ),
               ],
-            ),
           );
         });
   }
@@ -380,8 +521,7 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
             return _buildEmptyView(2);
           }
 
-          return Expanded(
-            child: Column(
+          return Column(
               children: [
                 MSXRankingListTitleView(),
                 ...logic.stockOptionListData.map((data) {
@@ -390,8 +530,10 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                     final symbol = data.symbol;
 
                     final stockName = symbol.displayName?.split('/')[0] ?? '--';
-                    final quoteCurrency = symbol.quoteCurrency?.toUpperCase() ?? '';
-                    final stocksCodeMarket =  '${symbol.baseCurrency?.toUpperCase() ?? ''}.${symbol.market?.toUpperCase()}';
+                    final quoteCurrency =
+                        symbol.quoteCurrency?.toUpperCase() ?? '';
+                    final stocksCodeMarket =
+                        '${symbol.baseCurrency?.toUpperCase() ?? ''}.${symbol.market?.toUpperCase()}';
 
                     String price = ticker?.close ?? '--';
 
@@ -399,6 +541,7 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                       symbolName: stockName,
                       quoteName: quoteCurrency,
                       closePrice: price,
+                      baseCode: symbol.baseCurrency,
                       change: ticker?.changeRate?.toDouble(),
                       stocksCodeMarket: stocksCodeMarket,
                       isSpot: false,
@@ -406,23 +549,23 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                       onTap: () {
                         // 跳转到股票K线页面
                         symbol.symbol?.let((self) => context.push(
-                          MSXRouterManifest.stockKLineMainPage(symbol: self),
-                        ));
+                              MSXRouterManifest.stockKLineMainPage(
+                                  symbol: self),
+                            ));
                       },
                     );
                   });
                 }).toList(),
-                const Spacer(),
                 MSXRankingListViewMore(
                   onTap: () {
                     eventBus.fire(
-                      MSXMarketTabSelectEvent(firstTab: "quota", secondTab: 'stocks'),
+                      MSXMarketTabSelectEvent(
+                          firstTab: "quota", secondTab: 'stocks'),
                       sticky: true,
                     );
                   },
                 ),
               ],
-            ),
           );
         });
   }
@@ -431,7 +574,6 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
     return GetBuilder<MSXMarketRankingListController>(
         id: MSXMarketRankingListController.onChainRankingListOptionalDataUpdate,
         builder: (logic) {
-
           if (!logic.onChainDataReady) {
             return MSXRankingListShimmer();
           }
@@ -440,17 +582,19 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
             return _buildEmptyView(3);
           }
 
-          return Expanded(
-            child: Column(
+          return Column(
               children: [
                 MSXRankingListTitleView(),
                 ...logic.onChainOptionListViewData.map((data) {
                   return Obx(() {
                     MSXOnChainTickerModel? ticker = data.ticker.value;
                     String price =
-                        ticker?.displayPrice?.onChainQuantityFormat() ?? data.symbol.displayPrice?.onChainQuantityFormat() ?? '--';
-                    double originPrice =
-                        ticker?.originPrice ?? data.symbol.latestPriceInUsdF ?? 0;
+                        ticker?.displayPrice?.onChainQuantityFormat() ??
+                            data.symbol.displayPrice?.onChainQuantityFormat() ??
+                            '--';
+                    double originPrice = ticker?.originPrice ??
+                        data.symbol.latestPriceInUsdF ??
+                        0;
                     double? priceChange =
                         ticker?.priceChange ?? data.symbol.priceChange;
                     if (priceChange != null) {
@@ -458,11 +602,12 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                     }
                     String? convertPrice = MSXAssistPriceRepository()
                         .calculateConvertPriceSting(
-                        coin: 'USDT',
-                        amount: originPrice.toString(),
-                        fiat: MSXConvertRepository().currency);
+                            coin: 'USDT',
+                            amount: originPrice.toString(),
+                            fiat: MSXConvertRepository().currency);
                     if (convertPrice != null) {
-                      convertPrice = '${logic.fiatUnit}${convertPrice.onChainQuantityFormat()}';
+                      convertPrice =
+                          '${logic.fiatUnit}${convertPrice.onChainQuantityFormat()}';
                     }
                     return MSXRankingListSymbolView(
                       symbolName: data.symbol.symbol ?? '',
@@ -471,7 +616,8 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                       logo: data.symbol.image,
                       change: priceChange,
                       isOnChain: true,
-                      nameSuffixWidget: MSXOnChainSymbolIconWidget(data: data.symbol),
+                      nameSuffixWidget:
+                          MSXOnChainSymbolIconWidget(data: data.symbol),
                       objId: MSXHomeElementIds.exploreCoinListFavorite,
                       objText: 'Favorite_OnChain',
                       coinType: data.symbol.symbol ?? '',
@@ -495,28 +641,30 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                     );
                   });
                 }).toList(),
-                Spacer(),
                 MSXRankingListViewMore(
                   onTap: () {
                     eventBus.fire(
-                      MSXMarketTabSelectEvent(firstTab: "quota", secondTab: 'onChain', thirdTab: 'all'),
+                      MSXMarketTabSelectEvent(
+                          firstTab: "quota",
+                          secondTab: 'onChain',
+                          thirdTab: 'all'),
                       sticky: true,
                     );
                   },
                 ),
               ],
-            ),
           );
         });
   }
 
   Widget _buildEmptyView(int tabIndex) {
-    final col = 2;
+    // 推荐币网格：与行情自选空态一致，2 列、卡片高 86、间距 8
+    const col = 2;
     final screenWidth = MediaQuery.of(context).size.width;
-    double hPadding = 12;
-    double spacing = 12;
-    double fixedHeight = 66;
-    final itemWidth = (screenWidth - 20 * 2 - hPadding * 2 - spacing) / col;
+    const hPadding = 0.0;
+    const spacing = MSXUIConstants.px_8;
+    const fixedHeight = MSXUIConstants.px_86;
+    final itemWidth = (screenWidth - 16 * 2 - hPadding * 2 - spacing) / col;
     final aspectRatio = itemWidth / fixedHeight;
     int count;
     if (tabIndex == 0) {
@@ -527,16 +675,19 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
       count = logic.stockOptionListData.length;
     } else if (tabIndex == 3) {
       count = logic.onChainOptionListViewData.length;
+    } else if (tabIndex == 4) {
+      count = logic.rwaSpotOptionListData.length;
+    } else if (tabIndex == 5) {
+      count = logic.rwaFutureOptionListData.length;
     } else {
       return const SizedBox.shrink();
     }
-    return Expanded(
-      child: Column(
+    return Column(
         children: [
-          SizedBox(height: 12,),
+          const SizedBox(height: 8),
           GridView.builder(
             physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: EdgeInsets.zero,
             shrinkWrap: true,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: col,
@@ -554,6 +705,16 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                 return MSXHomeFavFutureEmptyItem(
                   bean: logic.futureOptionListData[index],
                 );
+              } else if (tabIndex == 4) {
+                return MSXHomeFavSpotEmptyItem(
+                  bean: logic.rwaSpotOptionListData[index],
+                  rwa: true,
+                );
+              } else if (tabIndex == 5) {
+                return MSXHomeFavFutureEmptyItem(
+                  bean: logic.rwaFutureOptionListData[index],
+                  rwa: true,
+                );
               } else if (tabIndex == 2) {
                 return MSXHomeFavStockEmptyItem(
                   bean: logic.stockOptionListData[index],
@@ -567,12 +728,10 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
               }
             },
           ),
-          Spacer(),
           const SizedBox(height: MSXUIConstants.px_16),
           _createMultiAddButton(tabIndex),
           const SizedBox(height: MSXUIConstants.px_16),
         ],
-      ),
     );
   }
 
@@ -612,8 +771,7 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
                   logic.multiAddFavorite(tabIndex);
                 },
               );
-            }
-        ),
+            }),
       );
     } else {
       return InkWell(
@@ -639,12 +797,9 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
           width: double.infinity,
           height: 40,
           alignment: Alignment.center,
-          margin: const EdgeInsets.symmetric(
-            horizontal: 12,
-          ),
           decoration: BoxDecoration(
-            color: context.cvColors().textFirst,
-            borderRadius: BorderRadius.circular(40),
+            color: context.cvColors().btnPrimary,
+            borderRadius: BorderRadius.circular(MSXUIConstants.radius999),
           ),
           child: Text(
             context.l10n().add_to_custom,

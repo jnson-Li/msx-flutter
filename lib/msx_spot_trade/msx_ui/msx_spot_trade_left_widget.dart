@@ -1,3 +1,5 @@
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_pair_labels.dart';
+import 'package:msx/msx_spot_trade/msx_ui/msx_spot_available_balance.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:custom_sliding_segmented_control/custom_sliding_segmented_control.dart';
 import 'package:dartx/dartx.dart';
@@ -7,8 +9,6 @@ import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -25,7 +25,6 @@ import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_spot_selected_order_typ
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_trade_most_cb_dialog.dart';
 import 'package:msx/msx_spot_trade/msx_widgets/msx_change_unit_et.dart';
 import 'package:msx/msx_widgets/msx_common_trade_textfield_widget.dart';
-import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_apis/msx_spot_trade/msx_spot_trade_repository.dart';
@@ -43,17 +42,24 @@ import 'package:msx/msx_spot_trade/msx_controller/msx_order_type_change_controll
 import 'package:msx/msx_spot_trade/msx_controller/msx_state_change_controller.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_tickers_change_controller.dart';
+import 'package:msx/msx_spot_trade/msx_math/msx_spot_limit_amount_math.dart';
 import 'package:msx/msx_spot_trade/msx_math/msx_spot_trade_math.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_trade_model.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_spot_trade/msx_widgets/msx_trade_submit_button.dart';
-import 'package:msx/msx_spot_trade/msx_ui/msx_widget/msx_spot_futures_entrance_widget.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_confirmation_dialog.dart';
+import 'package:msx/msx_widgets/msx_toggle.dart';
+import 'package:msx/msx_widgets/msx_fee_deduction_info_sheet.dart';
 
 ///现货中间交易区域的左边下单区域组件
 class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
   const MSXSpotTradeLeftWidget(this.bizType,
       {super.key,
+      this.product = MSXSpotProduct.spot,
+      this.canPlaceSessionOrder,
+      this.showSessionOrderRejection,
       this.state = 0,
+      this.tradeController,
       this.orderType = MSXSpotDoOrderModel.limit,
       required this.keyOrderType,
       required this.onChanged,
@@ -82,6 +88,8 @@ class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
       this.userVipInfoModel,
       this.vipModel});
 
+  final MSXSpotTradeController? tradeController;
+
   final MSXSymbolChangeController symbolChangeController;
   final MSXAvailableChangeController assetChangeController;
 
@@ -90,6 +98,13 @@ class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
   final String? nftCurrencyId;
 
   final MSXBizType bizType;
+  final MSXSpotProduct product;
+
+  /// 读取页面当前时段状态；确认弹框返回后仍调用，避免使用打开时的旧状态。
+  final bool Function(MSXSpotDoOrderModel type)? canPlaceSessionOrder;
+
+  /// 休市时保留点击入口以提示原因，不代表允许提交订单。
+  final bool Function()? showSessionOrderRejection;
 
   //折合价单位，ex:CNY
   final String? convertUnit;
@@ -158,7 +173,7 @@ class MSXSpotTradeLeftWidgetState
   late int state; //是否是买入的状态，0：买入按钮点击状态，1：卖出按钮点击状态
   late MSXSpotDoOrderModel _orderType; //限价单 or 市价单，止盈止损，跟踪委托
 
-  final _spotTradeRepository = MSXSpotTradeRepository();
+  late final _spotTradeRepository = MSXSpotTradeRepository(product: widget.product);
 
   final focusNodePrice = FocusNode();
   final focusNodeAmount = FocusNode();
@@ -233,6 +248,27 @@ class MSXSpotTradeLeftWidgetState
     return widget.assets?[widget.currentSymbolConfig?.symbol];
   }
 
+  /// 记录下单校验上下文，定位资产未加载、币种不匹配和金额换算异常。
+  /// 仅记录当前订单所需的诊断数值，不输出 token 或完整账户数据。
+  void _logOrderBalanceCheck({
+    required String stage,
+    required String assetKey,
+    required String? available,
+    required String orderValue,
+  }) {
+    logger.i(
+      '[spot-order-balance] stage=$stage '
+      'symbol=${widget.currentSymbolConfig?.symbol} '
+      'base=${widget.currentSymbolConfig?.baseCurrency} '
+      'quote=${widget.currentSymbolConfig?.quoteCurrency} '
+      'bizType=${widget.bizType.value} '
+      'side=${state == 0 ? 'BUY' : 'SELL'} '
+      'orderType=$_orderType amountIndex=$amountIndex '
+      'assetKey=$assetKey available=$available orderValue=$orderValue '
+      'assetFound=${widget.assets?.containsKey(assetKey) == true}',
+    );
+  }
+
   //设置数量输入框里的值
   void setSymbolAmount(String? amount, String? symbol) {
     if (amount.isNullOrEmpty) {
@@ -302,7 +338,7 @@ class MSXSpotTradeLeftWidgetState
   @override
   void initState() {
     super.initState();
-    spotTradeController = Get.find<MSXSpotTradeController>();
+    spotTradeController = widget.tradeController ?? Get.find<MSXSpotTradeController>();
     // controllerActivationPrice.addListener(() {
     //   if (controllerActivationPrice.text.isNotEmpty) {
     //     if (controllerActivationPrice.text.toDouble() > 1000000) {
@@ -618,6 +654,13 @@ class MSXSpotTradeLeftWidgetState
     _slisderStateKey.currentState?.updateValue(0);
   }
 
+  /// 成交额小数位：价格精度 + 数量精度。配置缺失时沿用原来的兜底位数。
+  int _turnoverDecimalDigits({int fallback = 18}) {
+    return widget.currentSymbolConfig
+            ?.turnoverDecimalDigits(fallback: fallback) ??
+        fallback;
+  }
+
   //计算交易额（根据输入的数量计算） = 价格 * 数量 (进位保留精度)
   Future<String?> totalTransactionAmount() async {
     Decimal? price = Decimal.tryParse(controllerPrice.text.doubleSubmit());
@@ -630,31 +673,19 @@ class MSXSpotTradeLeftWidgetState
       return '0';
     }
     return total.toString().toDecimalString(
-        // minDigits: widget.currentSymbolConfig?.quoteCurrencyPrecision ?? 18,
-        scale: widget.currentSymbolConfig?.quoteCurrencyPrecision ?? 18,
+        scale: _turnoverDecimalDigits(),
         mode: state == 0 ? MSXRoundingMode.ceil : MSXRoundingMode.floor,
         isNeedGroupSeparator: false);
   }
 
-  //计算数量(根据输入交易额计算) = 交易额 / 价格（去位保留精度）
+  // 成交额反算数量时向上对齐数量步进，输入成交额保持不变。
   Future<String?> totalTransactionQuantity() async {
-    Decimal? price = Decimal.tryParse(controllerPrice.text.doubleSubmit());
-    Decimal? vol = Decimal.tryParse(controllerVol.text.doubleSubmit());
-
-    double quantity;
-    if (price == null || price == Decimal.zero) {
-      quantity = 0;
-    } else {
-      quantity = ((vol ?? Decimal.zero) / (price)).toDouble();
-    }
-    if (quantity == 0) {
-      return '';
-    }
-    return quantity.toString().toDecimalString(
-        // minDigits: widget.currentSymbolConfig?.quantityPrecision ?? 18,
-        scale: widget.currentSymbolConfig?.quantityPrecision ?? 18,
-        mode: state == 0 ? MSXRoundingMode.floor : MSXRoundingMode.ceil,
-        isNeedGroupSeparator: false);
+    return MSXSpotLimitAmountMath.quantityFromQuote(
+      quoteAmount: controllerVol.text.doubleSubmit(),
+      price: controllerPrice.text.doubleSubmit(),
+      quantityScale: widget.currentSymbolConfig?.quantityPrecision ?? 18,
+      tickerSize: widget.currentTickerSize,
+    );
   }
 
   @override
@@ -691,10 +722,11 @@ class MSXSpotTradeLeftWidgetState
               _customSlider(),
               _getVolumeInout(),
               // _getActivationPriceWidget(),
-              _getAvailable(),
-              _getCanBuyOrSell(),
               Visibility(
-                  visible: MSXUserInfoManager().isLogin(), child: _estimatedFee()),
+                  visible: MSXUserInfoManager().isLogin(),
+                  child: _feeDiscount()),
+              _getCanBuyOrSell(),
+              _getAvailable(),
               // Visibility(visible: state == 0, child: _nftFeeTotalLayout()),
               _getBtn()
             ],
@@ -920,6 +952,7 @@ class MSXSpotTradeLeftWidgetState
 
   //判断资产可足的方法，子组件调用父组件的方法
   bool canOnclick() {
+    if (!_checkSessionOrder()) return false;
     // 检查集合竞价是否可下单
     if (_isListingUnEnbleOrder()) {
       XCMToast.warning(context.l10n().trade_listing_wait_open); // 等待开盘
@@ -967,7 +1000,7 @@ class MSXSpotTradeLeftWidgetState
         vol = '0';
       }
       vol = total.toString().toDecimalString(
-          scale: widget.currentSymbolConfig?.quoteCurrencyPrecision ?? 18,
+          scale: _turnoverDecimalDigits(),
           mode: state == 0 ? MSXRoundingMode.ceil : MSXRoundingMode.floor,
           isNeedGroupSeparator: false);
       vol?.let((self) {
@@ -1011,18 +1044,39 @@ class MSXSpotTradeLeftWidgetState
       return false;
     }
 
+    logger.i(
+      '[spot-order-input] symbol=${widget.currentSymbolConfig?.symbol} '
+      'base=${widget.currentSymbolConfig?.baseCurrency} '
+      'quote=${widget.currentSymbolConfig?.quoteCurrency} '
+      'side=${state == 0 ? 'BUY' : 'SELL'} bizType=${widget.bizType.value} '
+      'orderType=$_orderType amountIndex=$amountIndex '
+      'amount=${controllerAmount.text.doubleSubmit()} '
+      'price=${controllerPrice.text.doubleSubmit()} '
+      'volume=${controllerVol.text.doubleSubmit()} '
+      'assetKeys=${widget.assets?.keys.toList() ?? const <String>[]}',
+    );
+
     if (_orderType != MSXSpotDoOrderModel.market &&
         _orderType != MSXSpotDoOrderModel.tracking) {
       //限价
       Decimal? num = Decimal.tryParse(controllerAmount.text.doubleSubmit());
       if (state == 0) {
-        //买入
-        Decimal? total =
-            Decimal.tryParse(controllerVol.text.doubleSubmit()) ?? Decimal.zero;
+        // 买入按实际提交的价格和数量校验余额，但不覆盖用户输入的成交额。
+        final price =
+            Decimal.tryParse(controllerPrice.text.doubleSubmit()) ?? Decimal.zero;
+        final total = price * (num ?? Decimal.zero);
         Decimal canUse = Decimal.parse(
             getAvailableAssets(coin: widget.currentSymbolConfig?.quoteCurrency)
                     ?.quoteAvailable ??
                 '0');
+        _logOrderBalanceCheck(
+          stage: 'limit-buy',
+          assetKey: widget.currentSymbolConfig?.quoteCurrency ?? '',
+          available: getAvailableAssets(
+            coin: widget.currentSymbolConfig?.quoteCurrency,
+          )?.quoteAvailable,
+          orderValue: total.toString(),
+        );
         if (total > canUse) {
           popOrderFail(context);
           return false;
@@ -1033,6 +1087,14 @@ class MSXSpotTradeLeftWidgetState
             getAvailableAssets(coin: widget.currentSymbolConfig?.baseCurrency)
                     ?.baseAvailable ??
                 '0');
+        _logOrderBalanceCheck(
+          stage: 'limit-sell',
+          assetKey: widget.currentSymbolConfig?.baseCurrency ?? '',
+          available: getAvailableAssets(
+            coin: widget.currentSymbolConfig?.baseCurrency,
+          )?.baseAvailable,
+          orderValue: (num ?? Decimal.zero).toString(),
+        );
         if ((num ?? Decimal.zero) > canUse) {
           popOrderFail(context);
           return false;
@@ -1051,6 +1113,14 @@ class MSXSpotTradeLeftWidgetState
           //输入的是数量
           Decimal lastPrice = Decimal.parse(widget.spotTicker24h?.close ?? '0');
           Decimal volume = value * lastPrice;
+          _logOrderBalanceCheck(
+            stage: 'market-buy-by-quantity',
+            assetKey: widget.currentSymbolConfig?.quoteCurrency ?? '',
+            available: getAvailableAssets(
+              coin: widget.currentSymbolConfig?.quoteCurrency,
+            )?.quoteAvailable,
+            orderValue: volume.toString(),
+          );
           if (volume > canUseBuy) {
             popOrderFail(context);
             return false;
@@ -1058,6 +1128,14 @@ class MSXSpotTradeLeftWidgetState
         }
         if (amountIndex == 1) {
           //输入的是成交额
+          _logOrderBalanceCheck(
+            stage: 'market-buy-by-quote-amount',
+            assetKey: widget.currentSymbolConfig?.quoteCurrency ?? '',
+            available: getAvailableAssets(
+              coin: widget.currentSymbolConfig?.quoteCurrency,
+            )?.quoteAvailable,
+            orderValue: value.toString(),
+          );
           if (value > canUseBuy) {
             popOrderFail(context);
             return false;
@@ -1069,6 +1147,14 @@ class MSXSpotTradeLeftWidgetState
                     ?.baseAvailable ??
                 '0');
         if (amountIndex == 0) {
+          _logOrderBalanceCheck(
+            stage: 'market-sell-by-quantity',
+            assetKey: widget.currentSymbolConfig?.baseCurrency ?? '',
+            available: getAvailableAssets(
+              coin: widget.currentSymbolConfig?.baseCurrency,
+            )?.baseAvailable,
+            orderValue: value.toString(),
+          );
           if (value > canUseSell) {
             popOrderFail(context);
             return false;
@@ -1084,6 +1170,14 @@ class MSXSpotTradeLeftWidgetState
                   isNeedGroupSeparator: false,
                   mode: MSXRoundingMode.ceil) ??
               '0';
+          _logOrderBalanceCheck(
+            stage: 'market-sell-by-quote-amount',
+            assetKey: widget.currentSymbolConfig?.baseCurrency ?? '',
+            available: getAvailableAssets(
+              coin: widget.currentSymbolConfig?.baseCurrency,
+            )?.baseAvailable,
+            orderValue: amountValue,
+          );
           if (Decimal.parse(amountValue.doubleSubmit()) > canUseSell) {
             popOrderFail(context);
             return false;
@@ -1103,6 +1197,7 @@ class MSXSpotTradeLeftWidgetState
             ? widget.currentSymbolConfig?.quoteCurrency
             : widget.currentSymbolConfig?.baseCurrency,
         bizType: widget.bizType,
+        product: widget.product,
         symbol: widget.currentSymbolConfig?.symbol);
   }
 
@@ -1173,13 +1268,24 @@ class MSXSpotTradeLeftWidgetState
     }
   }
 
+  bool get _sessionAllowsOrder => widget.canPlaceSessionOrder?.call(_orderType) ?? true;
+
+  // 休市市价单通过点击解释原因；确认期间状态变化也必须提示并拦截。
+  bool _checkSessionOrder() {
+    if (_sessionAllowsOrder) return true;
+    if (widget.showSessionOrderRejection?.call() == true) {
+      XCMToast.message(context.l10n().rwa_spot_closed_market_order_tip);
+    }
+    return false;
+  }
+
   //登录，买入，卖出按钮
   Widget _getBtn() {
     return Container(
-      margin: const EdgeInsets.only(top: MSXUIConstants.px_20),
+      margin: const EdgeInsets.only(top: MSXUIConstants.px_16),
       child: MSXTradeSubmitButton(
         state: state,
-        isPause: widget.currentSymbolConfig?.tradingEnabled == false || _isListingUnEnbleOrder(),
+        isPause: (!_sessionAllowsOrder && widget.showSessionOrderRejection?.call() != true) || widget.currentSymbolConfig?.tradingEnabled == false || _isListingUnEnbleOrder(),
         currentSymbolConfig: widget.currentSymbolConfig,
         canOnClick: canOnclick,
         // coinList: widget.coinList,
@@ -1217,6 +1323,7 @@ class MSXSpotTradeLeftWidgetState
 
   ///下单前置操作，比如显示确认弹窗
   void doOrderPre() {
+    if (!mounted || !_checkSessionOrder()) return;
     FocusManager.instance.primaryFocus?.unfocus();
     if (!_tickerSizeConform && _autoAdjustAmount != null) {
       _autoAdjustAmount?.let((self) {
@@ -1308,6 +1415,7 @@ class MSXSpotTradeLeftWidgetState
                 serialId: haveChooseNftId,
                 orderType: _orderType,
                 esFee: _estimatedFeeValue,
+                tradeDeductionFeeModel: widget.tradeDeductionFeeModel,
                 triggerPrice:
                     controllerTrigger.text.doubleSubmit().toDecimalString(),
                 price: controllerPrice.text.doubleSubmit().toDecimalString(),
@@ -1361,6 +1469,8 @@ class MSXSpotTradeLeftWidgetState
 
   ///下单的逻辑
   void doOrder() {
+    // 二次确认或风险提示期间可能跨越交易时段，发请求前重新读取最新状态。
+    if (!mounted || !_checkSessionOrder()) return;
     String? quantity; //数量 (市价买不需要传此字段)
     if (_orderType == MSXSpotDoOrderModel.limit ||
         _orderType == MSXSpotDoOrderModel.profitLoss) {
@@ -1395,7 +1505,7 @@ class MSXSpotTradeLeftWidgetState
       if (amountIndex == 0) {
         Decimal amount = Decimal.parse(controllerAmount.text.doubleSubmit());
         Decimal lastPrice = Decimal.parse(widget.spotTicker24h?.close ?? '0');
-        int digits = widget.currentSymbolConfig?.quoteCurrencyPrecision ?? 18;
+        int digits = _turnoverDecimalDigits();
         quoteQty = (amount * lastPrice).toString().toDecimalString(
             minDigits: digits,
             scale: digits,
@@ -1444,7 +1554,9 @@ class MSXSpotTradeLeftWidgetState
         XCMToast.success(context.l10n().delegated_successfully);
       }
       FocusManager.instance.primaryFocus?.unfocus();
-      widget.doOrderComplete?.call();
+      if (value != null) {
+        widget.doOrderComplete?.call();
+      }
       if (widget.continuouslyPlacingOrders != true) {
         controllerAmount.text = '';
         controllerVol.text = '';
@@ -1480,46 +1592,70 @@ class MSXSpotTradeLeftWidgetState
     });
   }
 
-  //预估手续费
-  Widget _estimatedFee() {
-    var baseCurrency = MSXCurrencyConfigRepository().getCurrencyConfig(
-        currency: widget.currentSymbolConfig?.baseCurrency ?? '');
-    var quoteCurrency = MSXCurrencyConfigRepository().getCurrencyConfig(
-        currency: widget.currentSymbolConfig?.quoteCurrency ?? '');
-
-    var unit = state == 0
-        ? baseCurrency?.displayName ?? ''
-        : quoteCurrency?.displayName ?? '';
+  /// 手续费折扣：标题与折扣标签完整展示，窄面板时整体缩小，开关控制是否启用抵扣
+  Widget _feeDiscount() {
+    final colors = context.cvColors();
+    final rate = widget.tradeDeductionFeeModel?.discountRate?.toDouble();
+    String? tagText;
+    if (rate != null && rate > 0) {
+      final percent = rate <= 1 ? (rate * 100).round() : rate.round();
+      tagText = context.l10n().spot_fee_discount_tag.format(['$percent%']);
+    }
     return Container(
-      margin: const EdgeInsets.only(top: 4),
+      margin: const EdgeInsets.only(top: 8),
       child: Row(
         children: [
-          InkWell(
-            onTap: () {
-              showCommonTipsBottomSheetDialog(context,
-                  title: context.l10n().estimated_fee,
-                  content: context.l10n().estimated_fee_tips);
-            },
-            child: Container(
-              decoration: BoxDecoration(
-                border: RDottedLineBorder(
-                  dottedLength: 3,
-                  dottedSpace: 2,
-                  bottom: BorderSide(
-                    color: context.cvColors().textThird,
-                  ),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  children: [
+                    Text(
+                      context.l10n().spot_fee_deduction,
+                      style: colors.textSecond.s12W400,
+                    ),
+                    if (tagText != null) ...[
+                      const SizedBox(width: 4),
+                      Container(
+                        height: 16,
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: colors.primary,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                        child: Text(
+                          tagText,
+                          style: colors.colorBlack.s10W500.copyWith(height: 1.3),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              child: Text(context.l10n().estimated_fee,
-                  style: context.cvColors().textThird.s12W400),
             ),
           ),
-          Expanded(
-              child: Text(
-            '${_estimatedFeeValue ?? '-'} $unit',
-            textAlign: TextAlign.end,
-            style: context.cvColors().textFirst.s12W400,
-          ))
+          const SizedBox(width: 6),
+          MSXJCSwitch(
+            value: widget.tradeDeductionFeeModel?.deductEnable == true,
+            enabled: widget.tradeDeductionFeeModel != null,
+            size: MSXSwitchSize.s16,
+            onToggle: (value) async {
+              // 费率弹窗确认后再切换；关闭弹窗时保留原状态，不访问真实设置接口。
+              final confirmed = await MSXFeeDeductionInfoSheet.show(
+                context,
+                requestedEnabled: value,
+                symbol: widget.currentSymbolConfig?.symbol ?? '',
+              );
+              if (!mounted || confirmed == null) return;
+              setState(() {
+                widget.tradeDeductionFeeModel?.deductEnable = confirmed;
+              });
+              _mathEstimatedFee();
+            },
+          ),
         ],
       ),
     );
@@ -1554,16 +1690,18 @@ class MSXSpotTradeLeftWidgetState
     var quoteCurrency = MSXCurrencyConfigRepository().getCurrencyConfig(
         currency: widget.currentSymbolConfig?.quoteCurrency ?? '');
 
-    var unit = state == 0
-        ? baseCurrency?.displayName ?? ''
-        : quoteCurrency?.displayName ?? '';
+    // 可买数量以基础币计量，可卖金额以计价币计量；RWA 缓存缺失时用交易对标签。
+    final labels = MSXSpotPairLabels(config: widget.currentSymbolConfig);
+    final unit = state == 0
+        ? labels.availableBaseUnit(baseCurrency?.displayName)
+        : labels.availableQuoteUnit(quoteCurrency?.displayName);
     return Container(
-      margin: const EdgeInsets.only(top: MSXUIConstants.px_4),
+      margin: const EdgeInsets.only(top: MSXUIConstants.px_6),
       child: Row(
         children: [
           Text(
             state == 0 ? context.l10n().can_buy : context.l10n().can_sell,
-            style: context.cvColors().textThird.s12W400,
+            style: context.cvColors().textSecond.s12W400,
           ),
           Expanded(
               child: Text(
@@ -1692,15 +1830,27 @@ class MSXSpotTradeLeftWidgetState
 
   //可用
   Widget _getAvailable() {
-    var baseCurrency = MSXCurrencyConfigRepository()
-            .getCurrencyConfig(
-                currency: widget.currentSymbolConfig?.baseCurrency ?? '')
-            ?.displayName ??
-        '';
+    // RWA 已加载但未持有的币种显示零；单位仍从缓存或交易对配置获取。
+    final cachedName = MSXCurrencyConfigRepository()
+        .getCurrencyConfig(currency: widget.currentSymbolConfig?.baseCurrency ?? '')
+        ?.displayName;
+    final baseCurrency = MSXSpotPairLabels(config: widget.currentSymbolConfig)
+        .availableBaseUnit(cachedName);
 
-    String availableText = state == 0
-        ? '${getAvailableAssets(coin: widget.currentSymbolConfig?.quoteCurrency)?.quoteAvailable?.toDecimalString() ?? '-'} ${widget.currentSymbolConfig?.quoteCurrency?.toUpperCase() ?? ''}'
-        : '${getAvailableAssets(coin: widget.currentSymbolConfig?.baseCurrency)?.baseAvailable?.toDecimalString() ?? '-'} $baseCurrency';
+    final amountText = msxSpotAvailableAmountText(
+      assets: widget.assets,
+      product: widget.product,
+      bizType: widget.bizType,
+      currency: state == 0
+          ? widget.currentSymbolConfig?.quoteCurrency
+          : widget.currentSymbolConfig?.baseCurrency,
+      symbol: widget.currentSymbolConfig?.symbol,
+      isBuy: state == 0,
+    );
+    final unit = state == 0
+        ? widget.currentSymbolConfig?.quoteCurrency?.toUpperCase() ?? ''
+        : baseCurrency;
+    final availableText = '$amountText $unit';
     return InkWell(
       onTap: () {
         if (MSXUserInfoManager().isLogin()) {
@@ -1711,18 +1861,19 @@ class MSXSpotTradeLeftWidgetState
                   ? widget.currentSymbolConfig?.quoteCurrency
                   : widget.currentSymbolConfig?.baseCurrency,
               bizType: widget.bizType,
+              product: widget.product,
               symbol: widget.currentSymbolConfig?.symbol);
         } else {
           pushToLogin();
         }
       },
       child: Container(
-        margin: const EdgeInsets.only(top: 12),
+        margin: const EdgeInsets.only(top: 6),
         child: Row(
           children: [
             Text(
               context.l10n().available, //可用
-              style: context.cvColors().textThird.s12W400,
+              style: context.cvColors().textSecond.s12W400,
             ),
             Expanded(
                 child: Text(
@@ -1739,6 +1890,8 @@ class MSXSpotTradeLeftWidgetState
               MsximageAsset.assetSvgMsxSpotAddBalanceIcon,
               width: MSXUIConstants.px_14,
               height: MSXUIConstants.px_14,
+              colorFilter: ColorFilter.mode(
+                  context.cvColors().textFirst, BlendMode.srcIn),
             )
           ],
         ),
@@ -1790,11 +1943,10 @@ class MSXSpotTradeLeftWidgetState
         //   controller: controllerVol,
         // ),
         child: MSXCommonTradeTextfieldWidget(
-          maxAccuracy: widget.currentSymbolConfig?.quoteCurrencyPrecision ?? 16,
+          maxAccuracy: _turnoverDecimalDigits(fallback: 16),
           height: 36,
           textSize: 12,
           rightTextSize: 12,
-          //价格精度
           hintText: context.l10n().spot_entrust_amount_title,
           topText:
               '${context.l10n().spot_entrust_amount_title}(${widget.currentSymbolConfig?.quoteCurrency?.toUpperCase()})',
@@ -1817,11 +1969,15 @@ class MSXSpotTradeLeftWidgetState
     var quoteCurrency = MSXCurrencyConfigRepository().getCurrencyConfig(
         currency: widget.currentSymbolConfig?.quoteCurrency ?? '');
 
-    var unit = _orderType == MSXSpotDoOrderModel.limit ||
+    // 输入框和单位弹窗共用可买/可卖的标签规则，保留 RWA 后缀并保证选中项一致。
+    final labels = MSXSpotPairLabels(config: widget.currentSymbolConfig);
+    final baseUnit = labels.availableBaseUnit(baseCurrency?.displayName);
+    final quoteUnit = labels.availableQuoteUnit(quoteCurrency?.displayName);
+    final unit = _orderType == MSXSpotDoOrderModel.limit ||
             _orderType == MSXSpotDoOrderModel.profitLoss ||
             amountIndex == 0
-        ? baseCurrency?.displayName ?? ''
-        : quoteCurrency?.displayName ?? '';
+        ? baseUnit
+        : quoteUnit;
     return Container(
         margin: const EdgeInsets.only(top: MSXUIConstants.px_8),
         child: MSXCommonTradeTextfieldWidget(
@@ -1831,9 +1987,10 @@ class MSXSpotTradeLeftWidgetState
           maxAccuracy: _orderType == MSXSpotDoOrderModel.limit ||
                   _orderType == MSXSpotDoOrderModel.profitLoss ||
                   amountIndex == 0
-              ? (widget.currentSymbolConfig?.quantityPrecision ?? 16)
-              : (widget.currentSymbolConfig?.quoteCurrencyPrecision ?? 16),
-          //价格精度：数量精度
+              ? (widget.currentSymbolConfig?.quantityInputDecimalDigits(
+                      tickerSize: widget.currentTickerSize) ??
+                  16)
+              : _turnoverDecimalDigits(fallback: 16),
           hintText: _orderType == MSXSpotDoOrderModel.limit ||
                   _orderType == MSXSpotDoOrderModel.profitLoss ||
                   amountIndex == 0
@@ -1848,10 +2005,8 @@ class MSXSpotTradeLeftWidgetState
             showUnitSelectDialog(
               context,
               initUnit: unit,
-              unit1: widget.currentSymbolConfig?.quoteCurrency?.toUpperCase() ??
-                  '',
-              unit2:
-                  widget.currentSymbolConfig?.baseCurrency?.toUpperCase() ?? '',
+              unit1: quoteUnit,
+              unit2: baseUnit,
               onClick: (value) {
                 var index = value;
                 clearSlider();
@@ -1954,14 +2109,14 @@ class MSXSpotTradeLeftWidgetState
         decoration: BoxDecoration(
             color: context.cvColors().bgInput,
             borderRadius:
-                const BorderRadius.all(Radius.circular(MSXUIConstants.px_4))),
+                const BorderRadius.all(Radius.circular(MSXUIConstants.px_6))),
         child: Row(
           children: [
             Obx(() => Text(
                 spotTradeController.isListing.value
                     ? context.l10n().trade_listing_title
                     : _orderType.getTypeName(context),
-                style: context.cvColors().textFirst.s12W500)),
+                style: context.cvColors().textFirst.s14W500)),
             Obx(() => Visibility(
                   visible: !spotTradeController.isListing.value,
                   child: InkWell(
@@ -1976,7 +2131,7 @@ class MSXSpotTradeLeftWidgetState
                       padding: const EdgeInsets.symmetric(
                           horizontal: 4, vertical: 4),
                       child: SvgPicture.asset(
-                        context.assetNoDark('assets/icons/common_tips.svg'),
+                        context.assetNoDark(MsximageAsset.assetSvgMsxIconsCommonTips),
                         width: 12,
                         height: 12,
                         colorFilter: ColorFilter.mode(
@@ -2099,6 +2254,7 @@ class MSXSpotTradeLeftWidgetState
 
   /// 买入卖出按钮
   Widget _getBuySellTypeWidget() {
+    final colors = context.cvColors();
     return CustomSlidingSegmentedControl<int>(
       height: 28,
       isStretch: true,
@@ -2109,28 +2265,20 @@ class MSXSpotTradeLeftWidgetState
             softWrap: false,
             overflow: TextOverflow.ellipsis,
             maxLines: 1,
-            style: context.font12().medium().copyWith(
-                color: state == 0
-                    ? context.cvColors().textWhite
-                    : context.cvColors().textThird)),
+            style: (state == 0 ? colors.textFirst : colors.textSecond).s14W500),
         1: AutoSizeText(context.l10n().flutter_sell,
             minFontSize: 8,
             softWrap: false,
             overflow: TextOverflow.ellipsis,
             maxLines: 1,
-            style: context.font12().medium().copyWith(
-                color: state == 0
-                    ? context.cvColors().textThird
-                    : context.cvColors().textWhite)),
+            style: (state == 1 ? colors.textFirst : colors.textSecond).s14W500),
       },
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        color: context.cvColors().bgSecond,
+        borderRadius: BorderRadius.circular(6),
+        color: colors.container,
       ),
       thumbDecoration: BoxDecoration(
-        color: state == 0
-            ? context.cvColors().positive
-            : context.cvColors().negative,
+        color: colors.layerActive,
         borderRadius: BorderRadius.circular(4),
       ),
       onValueChanged: (v) {
@@ -2220,9 +2368,7 @@ class MSXSpotTradeLeftWidgetState
               .toDouble()
               .toString()
               .toDecimalString(
-                  // minDigits: widget.currentSymbolConfig?.pricePrecision ?? 18,
-                  scale:
-                      widget.currentSymbolConfig?.quoteCurrencyPrecision ?? 18,
+                  scale: _turnoverDecimalDigits(),
                   isNeedGroupSeparator: false,
                   mode: MSXRoundingMode.floor)
               ?.let((self) {
@@ -2294,8 +2440,7 @@ class MSXSpotTradeLeftWidgetState
               .toDouble()
               .toString()
               .toDecimalString(
-                  scale:
-                      widget.currentSymbolConfig?.quoteCurrencyPrecision ?? 18,
+                  scale: _turnoverDecimalDigits(),
                   isNeedGroupSeparator: false,
                   mode: MSXRoundingMode.floor)
               ?.let((self) {

@@ -9,6 +9,7 @@ import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:msx/msx_events_track/msx_events_constant.dart';
 import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_biz/msx_futures/msx_pages/msx_futures_history_list.dart';
+import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_history_config_gate.dart';
 
 class MSXJCFuturesHistoryPage extends ConsumerStatefulWidget {
   const MSXJCFuturesHistoryPage({
@@ -110,7 +111,9 @@ class MSX_JCFuturesHistoryPageState extends ConsumerState<MSXJCFuturesHistoryPag
         resizeToAvoidBottomInset: false,
         appBar: MSXJCAppBar(
           // "U本位合约" : "币本位合约",
-          title: _coinType.isUBased
+          title: _coinType == MSXKlineMarketType.rwaFutures
+              ? context.l10n().home_rwa_futures
+              : _coinType.isUBased
               ? context.l10n().futures_contract_u_f
               : context.l10n().futures_contract_c_f,
           bottom: PreferredSize(
@@ -162,7 +165,9 @@ class MSX_JCFuturesHistoryPageState extends ConsumerState<MSXJCFuturesHistoryPag
               )),
           actions: const [],
         ),
-        body: Column(
+        body: MSXFuturesHistoryConfigGate(
+          market: _coinType,
+          child: Column(
           children: [
             SizedBox(
               width: kJCScreenUtil.screenWidth,
@@ -194,6 +199,7 @@ class MSX_JCFuturesHistoryPageState extends ConsumerState<MSXJCFuturesHistoryPag
               ),
             ),
           ],
+          ),
         ),
       ),
     );

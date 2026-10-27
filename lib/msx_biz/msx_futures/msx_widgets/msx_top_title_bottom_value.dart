@@ -13,6 +13,7 @@ class MSXJCTopTitleBottomValue extends StatefulWidget {
     required this.value,
     this.isShowAdd = false,
     this.width = 100,
+    this.titleStyle,
     this.valueStyle,
     this.alignment = Alignment.centerLeft,
     this.addBtnCallBack,
@@ -27,6 +28,8 @@ class MSXJCTopTitleBottomValue extends StatefulWidget {
   final bool isShowAdd;
   // 宽度
   final double? width;
+  // 标题样式
+  final TextStyle? titleStyle;
   // 数值样式
   final TextStyle? valueStyle;
   // 居中位置
@@ -75,7 +78,7 @@ class MSX_JCTopTitleBottomValueState extends State<MSXJCTopTitleBottomValue> {
           softWrap: false,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: context.cvColors().textSecond.s12W400,
+          style: widget.titleStyle ?? context.cvColors().textSecond.s12W400,
           minFontSize: 8,
         ),
       ),

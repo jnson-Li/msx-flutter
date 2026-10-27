@@ -10,7 +10,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_d
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_bill_shimmer.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_withdraw_step.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
@@ -242,16 +241,20 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
     List<Widget> list = [];
 
     Widget cancelButton = Expanded(
-      child: MSXCommonButton(context.l10n().wallet_cancel_withdraw,
-          btnStyle: MSXCommonButtonStyle.gray, onTap: () {
-        cancelWithdraw();
-      }),
+      child: MSXGeneralButton(
+        label: context.l10n().wallet_cancel_withdraw,
+        style: MSXGeneralButtonStyle.secondary,
+        expanded: true,
+        onTap: cancelWithdraw,
+      ),
     );
 
     Widget saveButton = Expanded(
-      child: MSXCommonButton(context.l10n().wallet_save_address, onTap: () {
-        saveAddress();
-      }),
+      child: MSXGeneralButton(
+        label: context.l10n().wallet_save_address,
+        expanded: true,
+        onTap: saveAddress,
+      ),
     );
 
     if (showCancel && showSave) {
@@ -697,7 +700,7 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
           false),
       MSXCustomWalletsBillDetailItemMode(
           context.l10n().wallet_top_up_account,
-          context.l10n().wallet_spot_account,
+          context.l10n().wallet_crypto_spot_account,
           false,
           false),
       MSXCustomWalletsBillDetailItemMode(
@@ -722,7 +725,7 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
               false),
           MSXCustomWalletsBillDetailItemMode(
               context.l10n().wallet_top_up_account,
-              context.l10n().wallet_spot_account,
+              context.l10n().wallet_crypto_spot_account,
               false,
               false),
           MSXCustomWalletsBillDetailItemMode(
@@ -752,7 +755,7 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
               false),
           MSXCustomWalletsBillDetailItemMode(
               context.l10n().wallet_top_up_account,
-              context.l10n().wallet_spot_account,
+              context.l10n().wallet_crypto_spot_account,
               false,
               false),
           MSXCustomWalletsBillDetailItemMode(

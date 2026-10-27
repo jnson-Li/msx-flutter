@@ -74,7 +74,7 @@ class MSX_JuFutureDrawerSearchWidgetState extends State<MSXFutureDrawerSearchWid
         id: MSXFutureDrawerSearchController.contentTypeChange,
         builder: (MSXFutureDrawerSearchController c) {
           if (c.pageContentType == MSXDrawerSearchContentType.empty) {
-            return MSXFutureDrawerSearchEmpty();
+            return const MSXFutureDrawerSearchEmpty();
           } else if (c.pageContentType == MSXDrawerSearchContentType.history) {
             return MSXFutureDrawerSearchHistory(controller: c);
           } else {

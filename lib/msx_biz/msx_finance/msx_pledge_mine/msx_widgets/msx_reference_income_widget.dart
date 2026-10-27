@@ -181,7 +181,7 @@ class MSX_JCReferenceIncomeWidgetState
             Visibility(
               visible:!isLastItem,
               child: Container(
-                padding: EdgeInsets.only(top: 2,bottom: 2),
+                padding: const EdgeInsets.only(top: 2,bottom: 2),
                 child: MSXVerticalDashedLine(
                   dashWidth: 2,
                   // 每个点的长度
@@ -221,7 +221,7 @@ class MSX_JCReferenceIncomeWidgetState
     bool noNeedMargin = isEnableIcon !=null;
 
     return Container(
-      margin:hasLevelWidget ? EdgeInsets.only(bottom:!noNeedMargin ? 10:0,top: isLastItem ? 0 : !noNeedMargin?10:0) : EdgeInsets.only(bottom: 10),
+      margin:hasLevelWidget ? EdgeInsets.only(bottom:!noNeedMargin ? 10:0,top: isLastItem ? 0 : !noNeedMargin?10:0) : const EdgeInsets.only(bottom: 10),
       child:  Row(
         crossAxisAlignment: CrossAxisAlignment.start, // 交叉轴对齐，上边对齐
         // mainAxisAlignment: MainAxisAlignment.spaceBetween,

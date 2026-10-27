@@ -161,7 +161,7 @@ class MSX_FuturesStopPLTypeDialogState
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: context.cvColors().bgInversePrimary,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(24),
                     ),
                     child: Text(
                       context.l10n().confirm,

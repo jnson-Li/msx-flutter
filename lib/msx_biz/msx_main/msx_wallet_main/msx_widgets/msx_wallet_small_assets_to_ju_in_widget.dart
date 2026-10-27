@@ -3,8 +3,6 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 
 /// 小币种兑换ju入口
 class MSXWalletSmallAssetsToJuInWidget extends StatelessWidget {

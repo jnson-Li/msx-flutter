@@ -1,4 +1,4 @@
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_biz/msx_futures/msx_models/msx_position_history_model.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -42,8 +42,7 @@ class MSXFuturesCloseProfitDialogState extends ConsumerState<MSXFuturesCloseProf
   }
 
   MSXFuturesSymbolModel? get _symbolModel {
-    final symbolModel = MSXFuturesMarketConfigRepository().getFuturesMarketConfig(
-        symbol: _historyModel.symbol ?? '', isUFutures: widget.coinType.isUBased);
+    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(widget.coinType, _historyModel.symbol ?? '');
     return symbolModel;
   }
 
@@ -77,27 +76,32 @@ class MSXFuturesCloseProfitDialogState extends ConsumerState<MSXFuturesCloseProf
 
   String _amountNum(String? closePosition) {
     final closePositionSize = closePosition?.decimal ?? 0.decimal;
-    final origQtyAmount = MSXUnitConverter.getShowAmounts(
+    final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
       unitType: _unitType,
       isUBased: widget.coinType.isUBased,
-      zhang: closePositionSize.toBigInt(),
+      zhang: closePositionSize,
       par: _symbolModel!.contractSize.toString(),
       price: _historyModel.closeOpenPrice ?? "0.0",
-    ).decimal;
-    final origQtyValue = origQtyAmount.formatString(digits: _maxF);
+      lever: _historyModel.startLeverage ?? 1,
+    );
+    final origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
     return origQtyValue;
   }
 
   @override
   Widget build(BuildContext context) {
     final quoteCoin = _symbolModel?.quoteCoin.toUpperCase();
+    final settlementCoin = widget.coinType.isUBased
+        ? _symbolModel?.quoteCoin.toUpperCase()
+        : _symbolModel?.baseCoin.toUpperCase();
+    final settlementCoinPrecision = _symbolModel?.coinPrecision ?? 8;
     final quoteCoinDisplayPrecision = _symbolModel?.quoteCoinDisplayPrecision ?? 8;
     final pricePrecision = _symbolModel?.pricePrecision ?? 8;
     // 平仓盈亏
     final closeProfit =
-        widget.historyModel.closeProfit?.toDecimalString(scale: quoteCoinDisplayPrecision) ?? "--";
+        widget.historyModel.closeProfit?.toDecimalString(scale: settlementCoinPrecision) ?? "--";
     final normalCloseProfit =
-        _historyModel.normalCloseProfit?.toDecimalString(scale: quoteCoinDisplayPrecision);
+        _historyModel.normalCloseProfit?.toDecimalString(scale: settlementCoinPrecision);
     final closeOpenPrice =
         '${_historyModel.closeOpenPrice?.toDecimalString(minDigits: pricePrecision, scale: pricePrecision) ?? '--'} $quoteCoin';
     final closePrice =
@@ -128,7 +132,7 @@ class MSXFuturesCloseProfitDialogState extends ConsumerState<MSXFuturesCloseProf
               child: _buildRowItemWidget(
                   titleStr: context.l10n().realized_pnl,
                   titleStyle: context.cvColors().textFirst.s16W600,
-                  valueStr: '$closeProfit $quoteCoin',
+                  valueStr: '$closeProfit $settlementCoin',
                   valueStyle: _getPnlValueColor(_historyModel.closeProfit).s16W600),
             ),
             const MSXCommonDividerLine(),
@@ -144,7 +148,7 @@ class MSXFuturesCloseProfitDialogState extends ConsumerState<MSXFuturesCloseProf
                 child: _buildRowItemWidget(
                     titleStr: context.l10n().realized_pnl,
                     titleStyle: context.cvColors().textThird.s14W400,
-                    valueStr: '$normalCloseProfit $quoteCoin',
+                    valueStr: '$normalCloseProfit $settlementCoin',
                     valueStyle: _getPnlValueColor(_historyModel.normalCloseProfit).s14W400),
               ),
             ),
@@ -157,7 +161,7 @@ class MSXFuturesCloseProfitDialogState extends ConsumerState<MSXFuturesCloseProf
                     titleStr: context.l10n().futures_close_takeover_Funds,
                     titleStyle: context.cvColors().textThird.s14W400,
                     valueStr:
-                        '${_historyModel.liqFund?.toDecimalString(scale: quoteCoinDisplayPrecision)} $quoteCoin',
+                        '${_historyModel.liqFund?.toDecimalString(scale: settlementCoinPrecision)} $settlementCoin',
                     valueStyle: _getPnlValueColor(_historyModel.liqFund).s14W400),
               ),
             ),
@@ -257,6 +261,9 @@ class MSXFuturesCloseProfitDialogState extends ConsumerState<MSXFuturesCloseProf
             ),
             MSXCommonButton(
               context.l10n().jc_sure,
+              btnStyle: MSXCommonButtonStyle.black,
+              height: 48,
+              borderRadius: 24,
               onTap: () => context.pop(),
             ),
           ],

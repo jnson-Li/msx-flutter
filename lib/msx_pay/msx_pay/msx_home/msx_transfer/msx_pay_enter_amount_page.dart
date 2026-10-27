@@ -235,7 +235,7 @@ class MSX_JuPayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
                                     style: context.cvColors().textFirst.s14W500,
                                   ),
                                   // const Spacer(), // 自动撑开两边
-                                  SizedBox(
+                                  const SizedBox(
                                     width: MSXUIConstants.px_12,
                                   ),
                                   Visibility(
@@ -254,7 +254,7 @@ class MSX_JuPayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
                                       )),
                                 ],
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text('${_currentAsset?.currencyConfig?.fullName ?? ''}',
                                   style: context.cvColors().textThird.s12W400),
                             ],
@@ -269,7 +269,7 @@ class MSX_JuPayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
                                 '${(_currentAsset?.availableAmount?.toDecimalString() ?? '0.0')}',
                                 style: context.cvColors().textFirst.s14W500,
                               ),
-                              SizedBox(height: 4),
+                              const SizedBox(height: 4),
                               Text(context.l10n().jc_available_balance,
                                   style: context.cvColors().textThird.s12W400),
                             ],

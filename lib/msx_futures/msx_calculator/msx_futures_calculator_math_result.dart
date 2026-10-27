@@ -33,12 +33,12 @@ class MSX_FuturesCalculatorMathResultState
   }
 
   Widget _body() {
-    final titleStyle = context.font14().copyWith(
-        fontSize: 14,
+    final titleStyle = context.font12().copyWith(
+        fontSize: 12,
         fontWeight: MSXFontWeightXT.w400,
         color: context.cvColors().textSecond);
     final valueStyle =
-        context.font14().copyWith(fontSize: 14, fontWeight: MSXFontWeightXT.w500);
+        context.font12().copyWith(fontSize: 12, fontWeight: MSXFontWeightXT.w500);
     List<Widget> itemChildren = [];
     for (var item in widget.itemList) {
       itemChildren.add(SizedBox(
@@ -81,14 +81,14 @@ class MSX_FuturesCalculatorMathResultState
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(context.l10n().calculator_result,
-                style: context.font16().copyWith(
+                style: context.font14().copyWith(
                     color: context.cvColors().textFirst,
                     fontWeight: MSXFontWeightXT.w500)),
           ),
           ...itemChildren,
           Container(
               decoration: BoxDecoration(
-                color: context.cvColors().bgThird,
+                color: context.cvColors().bgInput,
                 borderRadius: BorderRadius.circular(8),
               ),
               margin: const EdgeInsets.only(top: 12),

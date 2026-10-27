@@ -1,14 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:flutter_svg/svg.dart';
 
 import 'package:msx/msx_web3_wallet/msx_model/web3_model.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 class MSXCryptoItemWidget extends StatefulWidget {
   bool showRigtIcon;
@@ -64,7 +59,7 @@ class MSX_CryptoItemState extends State<MSXCryptoItemWidget> {
                 ),
                 Container(
                   height: 15,
-                  padding: EdgeInsets.only(left: 4, right: 4,top: 1),
+                  padding: const EdgeInsets.only(left: 4, right: 4,top: 1),
                   decoration: BoxDecoration(color: context.cvColors().bgThird,
                       borderRadius:BorderRadius.circular(4)),
                   child:Center(
@@ -75,7 +70,7 @@ class MSX_CryptoItemState extends State<MSXCryptoItemWidget> {
                   ),
                 )
               ]),
-          Spacer(),
+          const Spacer(),
           Text(
             MSXNumberUtils.commonFormatNumber(input:widget.model?.tokenBalance ?? "",decimalDigits: 8),
             style: context.font16().copyWith(fontWeight: MSXFontWeightXT.w500),

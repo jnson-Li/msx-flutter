@@ -10,7 +10,6 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
 import 'package:msx/msx_biz/msx_futures/msx_dialogs/msx_futures_dialog.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_home/msx_new/msx_dialog/msx_add_founds_dialog.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_order_controller.dart';
@@ -113,15 +112,11 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
           padding: const EdgeInsets.only(top: 80, bottom: 40, left: 32, right: 32),
         );
       else
-        return MSXEmptyAssetsWidget(
+        return MSXEmptyDataWidget(
+          prompt: context.l10n().spot_no_entrust,
           icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
-          onTapIncrease: () {
-            // 首页点击“添加资金”弹出的弹窗
-            showHomeAddFoundsBottomSheet(context);
-          },
-          onTapTransfer: () {
-            pushToTransferWithCoinType(coinType: widget.coinType, symbolM: _symbolM);
-          },
+          top: 40,
+          bottom: 40,
         );
     }
 
@@ -266,6 +261,12 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
     }
   }
 
+  // 撤单接口成功后触发父级重新拉取四类未完成委托，弥补 WS 延迟或缺失。
+  void _requestEntrustRefresh() {
+    ref.invalidate(refreshPositionDataProvoider);
+    ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
+  }
+
   // 点击撤销全部
   void _onTapCancelAll() {
     if (_showOrderList.isEmpty) {
@@ -327,6 +328,7 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
         _apiServer!.cancelEntrust(id: "${orderM.id}", type: orderM.type).then((value) {
           MSXLoading.dismiss();
           XCMToast.success(context.l10n().jc_operation_successful);
+          _requestEntrustRefresh();
         }).onError((error, stackTrace) {
           MSXLoading.dismiss();
         });
@@ -338,8 +340,7 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
           MSXLoading.dismiss();
           XCMToast.success(context.l10n().jc_operation_successful);
           // 止盈止损撤销后没有收到ws消息，手动刷新
-          ref.invalidate(refreshPositionDataProvoider);
-          ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
+          _requestEntrustRefresh();
         }).onError((error, stackTrace) {
           MSXLoading.dismiss();
         });
@@ -350,8 +351,7 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
         _apiServer!.cancelTrack(trackId: orderM.trackId).then((value) {
           MSXLoading.dismiss();
           XCMToast.success(context.l10n().jc_operation_successful);
-          ref.invalidate(refreshPositionDataProvoider);
-          ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
+          _requestEntrustRefresh();
         }).onError((error, stackTrace) {
           MSXLoading.dismiss();
         });
@@ -373,6 +373,7 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
         // 限价|市价
         _apiServer!.cancelAllEntrust(symbol).then((value) {
           XCMToast.success(context.l10n().jc_operation_successful);
+          _requestEntrustRefresh();
         });
         break;
       case MSXFuturesEntrustTabType.stopPL:
@@ -380,14 +381,14 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
         _apiServer!.cancelAllStopPL(symbol).then((value) {
           XCMToast.success(context.l10n().jc_operation_successful);
           // 止盈止损撤销后没有收到ws消息，手动刷新
-          ref.invalidate(refreshPositionDataProvoider);
-          ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
+          _requestEntrustRefresh();
         });
         break;
       case MSXFuturesEntrustTabType.plan:
         // 计划委托
         _apiServer!.cancelAllPlanEntrust(symbol).then((value) {
           XCMToast.success(context.l10n().jc_operation_successful);
+          _requestEntrustRefresh();
         });
         break;
       case MSXFuturesEntrustTabType.tracking:
@@ -418,6 +419,14 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
     required MSXFuturesOrderModel model,
   }) {
     if (_isFollowUpOrderLoading == true) {
+      return;
+    }
+    final symbolM = MSXFuturesDataCenter.getSymbolModel(
+        coinType: _coinType, symbol: model.symbol);
+    if (!MSXFuturesOrderQuantity.isValid(model.origQty.decimal,
+        minQty: symbolM.minQty.decimal)) {
+      XCMToast.error(
+          MSXFuturesQuantityText.error(context, symbolM, model.origQty.decimal));
       return;
     }
     MSXLoading.show();

@@ -5,14 +5,11 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.d
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_balance_model.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:get/get.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
-import 'package:msx/msx_pay/msx_card/msx_common/msx_commons_params.dart';
 import 'package:msx/msx_pay/msx_card/msx_model/msx_cexcard_model.dart';
-import 'package:msx/msx_pay/msx_card/msx_repository/msx_cexcard_repository.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_balance_model.dart';
 
 class MSXpayMainAssetsDetailController extends GetxController {

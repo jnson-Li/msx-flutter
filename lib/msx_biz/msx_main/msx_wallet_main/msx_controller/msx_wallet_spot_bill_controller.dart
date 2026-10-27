@@ -20,12 +20,13 @@ class MSXWalletSpotBillController extends GetxController
     with GetTickerProviderStateMixin {
   //是不是子账户
   RxBool isSubAccount = false.obs;
-  Rx<MSXWalletSpotViewModel?> balance = MSXWalletSpotViewModel().obs;
+  final balance = Rxn<MSXWalletSpotViewModel>(MSXWalletSpotViewModel());
 
   RxList<MSXSpotTicker24h> tickers = <MSXSpotTicker24h>[].obs;
 
   RxString convertAmount = ''.obs;
-  Rx<MSXCurrencyConfig?> currency = MSXCurrencyConfig().obs;
+  // 缓存未收录新币或接口返回空数据时允许置空；不能把非空 .obs 赋给可空 Rx。
+  final currency = Rxn<MSXCurrencyConfig>(MSXCurrencyConfig());
   RxBool isLoadBalance = true.obs;
 
   Rx<MSXWalletsBillType> selectType = MSXWalletsBillType.all.obs;
@@ -41,7 +42,7 @@ class MSXWalletSpotBillController extends GetxController
     MSXWalletsBillType.launchpad,
     // MSXWalletsBillType.borrowing,
   ].obs;
-  Rx<MSXWalletBillListTotal?> total = MSXWalletBillListTotal().obs;
+  final total = Rxn<MSXWalletBillListTotal>(MSXWalletBillListTotal());
 
   RxString nextID = ''.obs;
   RxInt mTabSelect = 0.obs;
@@ -57,7 +58,9 @@ class MSXWalletSpotBillController extends GetxController
 
   //
   Rx<MSXJCAppMaxApyModel?> appMaxApyModel = MSXJCAppMaxApyModel.fromJson({}).obs;
-  late TabController tabController;
+  // 标签数量取实际启用的账单类型，避免功能裁剪后与 TabBar 长度不一致。
+  late final TabController tabController =
+      TabController(length: allTyps.length, vsync: this);
   late TabController tabTickerController;
 
   //
@@ -78,7 +81,6 @@ class MSXWalletSpotBillController extends GetxController
   void init() {
     currency.value = MSXCurrencyConfigRepository()
         .getCurrencyConfig(currency: currencyStr.value);
-    tabController = TabController(length: 8, vsync: this);
     _gettingStatus();
     tabController.addListener(() {
       mTabSelect.value = tabController.index;

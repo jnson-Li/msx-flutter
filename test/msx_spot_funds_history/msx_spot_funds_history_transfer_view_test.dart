@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_spot_funds_history/msx_weight/msx_spot_funds_history_transfer_view.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+
+void main() {
+  setUp(() async => Lokalise.initMock());
+
+  Widget host() {
+    return MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: const MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: const Scaffold(
+          body: MSXSpotFundsHistoryTransferViewWidget(
+            coinName: 'usdt',
+            time: '2026-09-17 17:31:30',
+            amount: '2,324',
+            direction: 'Spot>Futures',
+          ),
+        ),
+      ),
+    );
+  }
+
+  testWidgets('划转记录按三行展示币种时间、数量和方向短文案', (tester) async {
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    expect(find.text('USDT'), findsOneWidget);
+    expect(find.text('2026-09-17 17:31:30'), findsOneWidget);
+    expect(find.text('Quantity'), findsOneWidget);
+    expect(find.text('2,324'), findsOneWidget);
+    expect(find.text('Direction'), findsOneWidget);
+    expect(find.text('Spot>Futures'), findsOneWidget);
+    expect(find.text('Spot Account > U-based contract account'), findsNothing);
+
+    final coinY = tester.getCenter(find.text('USDT')).dy;
+    final timeY = tester.getCenter(find.text('2026-09-17 17:31:30')).dy;
+    final quantityY = tester.getCenter(find.text('Quantity')).dy;
+    final amountY = tester.getCenter(find.text('2,324')).dy;
+    final directionY = tester.getCenter(find.text('Direction')).dy;
+    final pathY = tester.getCenter(find.text('Spot>Futures')).dy;
+
+    // 金额在第二行，不在币种右侧；方向短文案在第三行。
+    expect((timeY - coinY).abs(), lessThan(8));
+    expect((amountY - quantityY).abs(), lessThan(8));
+    expect((pathY - directionY).abs(), lessThan(8));
+    expect(quantityY, greaterThan(coinY));
+    expect(directionY, greaterThan(quantityY));
+    expect(tester.takeException(), isNull);
+  });
+}

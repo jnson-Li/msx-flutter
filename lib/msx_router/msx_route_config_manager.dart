@@ -1,6 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:yaml/yaml.dart';
+import 'package:msx/msx_router/msx_route_scheme.dart';
 
 /// 路由参数定义
 class MSXRouteParameter {
@@ -119,7 +119,7 @@ class MSXRouteDefinition {
     }
     
     final queryString = queryParams.isNotEmpty ? '?${queryParams.join('&')}' : '';
-    return 'mxcmappinternal://app.com$path$queryString';
+    return '${MSXRouteScheme.baseUri}$path$queryString';
   }
 
   /// 验证参数
@@ -254,4 +254,4 @@ class MSXRouteConfigManager {
     _isLoaded = false;
     await loadConfig();
   }
-} 
+}

@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_gas_fee.dart';
 import 'package:msx/msx_web3_wallet/msx_onchain/msx_evm/msx_onchain_evm.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_utils.dart';
@@ -12,7 +11,6 @@ import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_web3_evm/msx_abi/msx_erc20.contract.dart';
 import 'package:msx/msx_web3_wallet/msx_web3_evm/msx_web3_evm_decode.dart';
 import 'package:msx/msx_web3_wallet/webview/dialog/sign_base.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:tuple/tuple.dart';
 import 'package:web3dart/credentials.dart';
 
@@ -207,14 +205,14 @@ class _SignTransactionDialogState extends SignBaseState<SignTransactionDialog> w
                     .font16()
                     .copyWith(fontWeight: MSXUIConstants.fontWeight500, color: context.cvColors().textFirst),
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               Text(
                 receivedAddress,
                 style: context
                     .font14()
                     .copyWith(fontWeight: MSXUIConstants.fontWeight500, color: context.cvColors().textFirst),
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration:
@@ -224,7 +222,7 @@ class _SignTransactionDialogState extends SignBaseState<SignTransactionDialog> w
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(child: _buildApproveAmount()),
-                    SizedBox(width: 24),
+                    const SizedBox(width: 24),
                     SizedBox(
                       child: Text(
                         symbol,
@@ -291,7 +289,7 @@ class _SignTransactionDialogState extends SignBaseState<SignTransactionDialog> w
                           fontWeight: MSXUIConstants.fontWeight500, color: context.cvColors().textIconRebateHints),
                     ),
                   ),
-                  SizedBox(width: 24),
+                  const SizedBox(width: 24),
                   Expanded(
                       child: Text(
                     receivedAddress.hideMiddle(),
@@ -301,7 +299,7 @@ class _SignTransactionDialogState extends SignBaseState<SignTransactionDialog> w
                   )),
                 ],
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -315,7 +313,7 @@ class _SignTransactionDialogState extends SignBaseState<SignTransactionDialog> w
                           fontWeight: MSXUIConstants.fontWeight500, color: context.cvColors().textIconRebateHints),
                     ),
                   ),
-                  SizedBox(width: 24),
+                  const SizedBox(width: 24),
                   Expanded(
                       child: Text(
                     methodId,
@@ -343,7 +341,7 @@ class _SignTransactionDialogState extends SignBaseState<SignTransactionDialog> w
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             textAlign: TextAlign.start,
             controller: textController,
-            decoration: InputDecoration(border: InputBorder.none, isCollapsed: true)));
+            decoration: const InputDecoration(border: InputBorder.none, isCollapsed: true)));
   }
 
   @override

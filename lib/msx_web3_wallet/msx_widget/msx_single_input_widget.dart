@@ -1,7 +1,6 @@
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
-import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_row_two_button_widget2.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_security_center/msx_security_center_input_widget.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -75,8 +74,8 @@ class MSX_SingleInputWidgetState extends State<MSXSingleInputWidget> {
                   InkWell(
                     onTap: () {
                       Navigator.pop(context);
-                      final url = MSXZendeskHelper.getWeb3ZendeskPathUrlWith(
-                          MSXZendeskHelper.web3ForgetPswGuide);
+                      final url = MSXHelpCenter.getWeb3ZendeskPathUrlWith(
+                          MSXHelpCenter.web3ForgetPswGuide);
                       pushToWebView(url: url);
                     },
                     child: Row(
@@ -85,7 +84,7 @@ class MSX_SingleInputWidgetState extends State<MSXSingleInputWidget> {
                           context.l10n().edit_wallet_forgot_password,
                           style: context.cvColors().textFirst.s14W400,
                         ),
-                        SizedBox(width: 2),
+                        const SizedBox(width: 2),
                         SvgPicture.asset(
                             width: 16,
                             height: 16,

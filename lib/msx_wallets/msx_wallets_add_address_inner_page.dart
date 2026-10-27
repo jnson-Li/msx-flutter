@@ -1,36 +1,23 @@
 import 'package:dartx/dartx_io.dart';
 import 'package:easy_debounce/easy_debounce.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_withdraw_model.dart';
 import 'package:msx/msx_wallets/msx_wallets_const.dart';
-import 'package:msx/msx_wallets/msx_widget/msx_wallets_recharge_title.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_withdraw_input.dart';
-import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
-import 'package:go_router/go_router.dart';
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_shared/msx_components/msx_tab_bar/msx_custom_tab_bar.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_checkbox.dart';
-import 'package:msx/msx_wallets/msx_index.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 class MSXWalletsAddAddressInnerPage extends ConsumerStatefulWidget {
   const MSXWalletsAddAddressInnerPage(
@@ -50,7 +37,12 @@ class MSXWalletsAddAddressInnerPage extends ConsumerStatefulWidget {
 class MSX_WalletsAddAddressInnerPage
     extends ConsumerState<MSXWalletsAddAddressInnerPage> {
 
-  final List<MSXWalletsWithdrawAccountType> accountTypeList = MSXWalletsWithdrawAccountType.values;
+  // 临时隐藏手机号提现入口，恢复时改回 MSXWalletsWithdrawAccountType.values
+  final List<MSXWalletsWithdrawAccountType> accountTypeList = [
+    // MSXWalletsWithdrawAccountType.phone,
+    MSXWalletsWithdrawAccountType.email,
+    MSXWalletsWithdrawAccountType.userID,
+  ];
 
   ///账户输入框
   TextEditingController inputAccountC = TextEditingController();
@@ -184,6 +176,9 @@ class MSX_WalletsAddAddressInnerPage
         ),
         MSXCommonButton(
           context.l10n().wallet_add_adress,
+          enableBackgroundColor: context.cvColors().btnPrimary,
+          enableTextColor: context.cvColors().btnTextPrimary,
+          borderRadius: 9999,
           onTap: () {
             if (addWhiteList) {
               getFaCheckItem(
@@ -191,15 +186,15 @@ class MSX_WalletsAddAddressInnerPage
                       faCheckId: null,
                       userName: null)
                   .then((value) {
-                String? area =
-                    selectAccountType == MSXWalletsWithdrawAccountType.phone
-                        ? userAreaCode
-                        : null;
+                // String? area =
+                //     selectAccountType == MSXWalletsWithdrawAccountType.phone
+                //         ? userAreaCode
+                //         : null;
                 MSXWithdrawDto dto = MSXWithdrawDto();
                 dto.address = inputAccountC.text;
-                if (area.isNotNullOrBlank) {
-                  dto.countryCode = area;
-                }
+                // if (area.isNotNullOrBlank) {
+                //   dto.countryCode = area;
+                // }
                 MSXSecurityAuthenticationRouters()
                     .flutterPushToAuth(context,
                         faBizType: MSXFaBizType.innerSaveWhiteListAddress,
@@ -292,49 +287,49 @@ class MSX_WalletsAddAddressInnerPage
       content: null,
       placeHold: selectAccountType.placeHold(context),
       textController: inputAccountC,
-      inputType: selectAccountType == MSXWalletsWithdrawAccountType.phone
-          ? TextInputType.number
-          : null,
+      // inputType: selectAccountType == MSXWalletsWithdrawAccountType.phone
+      //     ? TextInputType.number
+      //     : null,
       error: accountErrorText,
-      leftActionWidget: selectAccountType == MSXWalletsWithdrawAccountType.phone
-          ? InkWell(
-              onTap: () async {
-                String? code =
-                    await context.push(MSXWalletsRouters.withdrawArea());
-                setState(() {
-                  userAreaCode = code;
-                  if (inputAccountC.text.isNotEmpty) {
-                    checkUserInfo(inputAccountC.text);
-                  }
-                });
-              },
-              child: Row(
-                children: [
-                  Text('+$userAreaCode'),
-                  const SizedBox(
-                    width: 5,
-                  ),
-                  SvgPicture.asset(
-                    context.asset(
-                        MsximageAsset.assetSvgMsxIconsSpotFundsHistoryArrow),
-                    width: 8,
-                    height: 6,
-                  ),
-                  const SizedBox(
-                    width: 5,
-                  ),
-                  Container(
-                    width: 1,
-                    height: 13,
-                    color: context.cvColors().blackWhiteA20,
-                  ),
-                  const SizedBox(
-                    width: 8,
-                  )
-                ],
-              ),
-            )
-          : null,
+      // leftActionWidget: selectAccountType == MSXWalletsWithdrawAccountType.phone
+      //     ? InkWell(
+      //         onTap: () async {
+      //           String? code =
+      //               await context.push(MSXWalletsRouters.withdrawArea());
+      //           setState(() {
+      //             userAreaCode = code;
+      //             if (inputAccountC.text.isNotEmpty) {
+      //               checkUserInfo(inputAccountC.text);
+      //             }
+      //           });
+      //         },
+      //         child: Row(
+      //           children: [
+      //             Text('+$userAreaCode'),
+      //             const SizedBox(
+      //               width: 5,
+      //             ),
+      //             SvgPicture.asset(
+      //               context.asset(
+      //                   MsximageAsset.assetSvgMsxIconsSpotFundsHistoryArrow),
+      //               width: 8,
+      //               height: 6,
+      //             ),
+      //             const SizedBox(
+      //               width: 5,
+      //             ),
+      //             Container(
+      //               width: 1,
+      //               height: 13,
+      //               color: context.cvColors().blackWhiteA20,
+      //             ),
+      //             const SizedBox(
+      //               width: 8,
+      //             )
+      //           ],
+      //         ),
+      //       )
+      //     : null,
       onSubmitted: (value) {
         FocusManager.instance.primaryFocus?.unfocus();
       },
@@ -361,10 +356,8 @@ class MSX_WalletsAddAddressInnerPage
         accountErrorText = selectAccountType.regularWarning(context);
       });
     } else {
-      String? countryCode =
-          selectAccountType == MSXWalletsWithdrawAccountType.phone
-              ? userAreaCode
-              : null;
+      // 手机号类型已移除，内部转账不再传国家区号
+      String? countryCode;
 
       MSXUserInfoModel? userInfoModel =
           await MSXWithdrawRepository().checkUserInfo(countryCode, name, (e) {
@@ -418,9 +411,8 @@ class MSX_WalletsAddAddressInnerPage
       String? hostUUID, String twoFABizID, String faResultId) {
     String isWhiteList = addWhiteList ? '1' : '0';
     String name = remarkAddressC.text;
-    String? area = selectAccountType == MSXWalletsWithdrawAccountType.phone
-        ? userAreaCode
-        : null;
+    // 手机号类型已移除，内部转账不再传国家区号
+    String? area;
 
     MSXLoading.show();
     MSXWithdrawRepository()

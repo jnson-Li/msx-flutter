@@ -11,7 +11,7 @@ routes:
         type: "string"
         required: false
         description: "类型（spot：现货，margin：杠杆）"
-    url_example: "mxcmappinternal://app.com/kline/spot?market=btc_usdt&type=spot"
+    url_example: "msxpro://app.com/kline/spot?market=btc_usdt&type=spot"
     module: "K线"
     description: "现货K线页面"
     added_time: "2025-08-05"
@@ -28,7 +28,7 @@ routes:
         type: "string"
         required: false
         description: "类型（futures-u：U本位合约，futures-c：币本位合约，futures-u-delivery：U本位交割合约，futures-c-delivery：币本位交割合约）"
-    url_example: "mxcmappinternal://app.com/kline/futures?market=btc_usdt&type=futures-u"
+    url_example: "msxpro://app.com/kline/futures?market=btc_usdt&type=futures-u"
     module: "K线"
     description: "合约K线页面"
     added_time: "2025-08-05"
@@ -38,7 +38,7 @@ routes:
   notifications:
     path: "/notifications"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/notifications"
+    url_example: "msxpro://app.com/notifications"
     module: "通知"
     description: "通知中心页面"
     auth_required: true
@@ -49,7 +49,7 @@ routes:
   personal_center:
     path: "/personal-center"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/personal-center"
+    url_example: "msxpro://app.com/personal-center"
     module: "个人中心"
     description: "个人中心页面"
     added_time: "2024-01-01"
@@ -58,7 +58,7 @@ routes:
   security_center:
     path: "/security-center"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/security-center"
+    url_example: "msxpro://app.com/security-center"
     module: "安全"
     description: "安全中心页面"
     auth_required: true
@@ -69,7 +69,7 @@ routes:
   referral:
     path: "/referral"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/referral"
+    url_example: "msxpro://app.com/referral"
     module: "邀请/返佣"
     description: "邀请返佣页面"
     auth_required: true
@@ -79,7 +79,7 @@ routes:
   invitation_partner:
     path: "/invitation-partner"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/invitation-partner"
+    url_example: "msxpro://app.com/invitation-partner"
     module: "邀请/返佣"
     description: "合伙人页面"
     auth_required: true
@@ -94,7 +94,7 @@ routes:
         type: "int"
         required: false
         description: "类型（0：待激活，1：待使用，2：已使用，3：已过期）"
-    url_example: "mxcmappinternal://app.com/welfare-center?index=0"
+    url_example: "msxpro://app.com/welfare-center?index=0"
     module: "福利"
     description: "福利中心页面"
     auth_required: true
@@ -109,7 +109,7 @@ routes:
         type: "string"
         required: false
         description: "计价区类型（如：JU）"
-    url_example: "mxcmappinternal://app.com/market/spot?index=ju"
+    url_example: "msxpro://app.com/market/spot?index=ju"
     module: "行情"
     description: "行情-现货"
     added_time: "2024-01-01"
@@ -118,7 +118,7 @@ routes:
   market_futures:
     path: "/market/futures"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/market/futures"
+    url_example: "msxpro://app.com/market/futures"
     module: "行情"
     description: "行情-合约"
     added_time: "2024-01-01"
@@ -136,7 +136,7 @@ routes:
         type: "string"
         required: false
         description: "买入/卖出类型（BUY：买入，SELL：卖出，需大写）"
-    url_example: "mxcmappinternal://app.com/trade/spot?market=btc_usdt&side=SELL"
+    url_example: "msxpro://app.com/trade/spot?market=btc_usdt&side=SELL"
     module: "交易"
     description: "现货交易页面"
     added_time: "2024-01-01"
@@ -145,7 +145,7 @@ routes:
   futures:
     path: "/futures"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/futures"
+    url_example: "msxpro://app.com/futures"
     module: "交易"
     description: "合约交易页面"
     added_time: "2024-01-01"
@@ -162,7 +162,7 @@ routes:
         type: "string"
         required: false
         description: "买入/开平仓类型（BUY：开仓，SELL：平仓）"
-    url_example: "mxcmappinternal://app.com/futures/usd-m?market=eth_usdt&side=SELL"
+    url_example: "msxpro://app.com/futures/usd-m?market=eth_usdt&side=SELL"
     module: "交易"
     description: "永续合约交易页面"
     added_time: "2024-01-01"
@@ -172,7 +172,7 @@ routes:
   finance_overview:
     path: "/finance/overview"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/finance/overview"
+    url_example: "msxpro://app.com/finance/overview"
     module: "理财"
     description: "理财总览页面"
     added_time: "2024-01-01"
@@ -181,7 +181,7 @@ routes:
   finance_launchpool:
     path: "/finance/launchpool"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/finance/launchpool"
+    url_example: "msxpro://app.com/finance/launchpool"
     module: "理财"
     description: "Launchpool"
     added_time: "2024-01-01"
@@ -191,7 +191,7 @@ routes:
   user_center_account_info:
     path: "/user_center/account_info"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/user_center/account_info"
+    url_example: "msxpro://app.com/user_center/account_info"
     module: "账户"
     description: "账户信息页面"
     auth_required: true
@@ -202,7 +202,7 @@ routes:
   futures_copy_trade_main:
     path: "/futures/copy-trade-main"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/futures/copy-trade-main"
+    url_example: "msxpro://app.com/futures/copy-trade-main"
     module: "跟单"
     description: "跟单主页"
     auth_required: true
@@ -220,7 +220,7 @@ routes:
         type: "string"
         required: true
         description: "带单员id"
-    url_example: "mxcmappinternal://app.com/futures/copy-trade/leader?type=FUTURES&accountId=1"
+    url_example: "msxpro://app.com/futures/copy-trade/leader?type=FUTURES&accountId=1"
     module: "跟单"
     description: "我的带单主页"
     auth_required: true
@@ -235,7 +235,7 @@ routes:
         type: "string"
         required: false
         description: "类型（Deposit：充值，Withdraw：提现，Transfer：划转，OTCBuy：买币，Trade：交易，Distribute：分发，Launchpad：launchpad；默认充值）"
-    url_example: "mxcmappinternal://app.com/wallets/funding-records?index=Withdraw"
+    url_example: "msxpro://app.com/wallets/funding-records?index=Withdraw"
     module: "资金"
     description: "资金历史记录页面"
     auth_required: true
@@ -254,7 +254,7 @@ routes:
         type: "int"
         required: false
         description: "委托类型（0：当前委托，1：历史委托，2：历史仓位，3：资金流水；默认0）"
-    url_example: "mxcmappinternal://app.com/futures/history-record?coinType=2&index=0"
+    url_example: "msxpro://app.com/futures/history-record?coinType=2&index=0"
     module: "订单"
     description: "合约订单记录页面"
     auth_required: true
@@ -269,7 +269,7 @@ routes:
         type: "string"
         required: true
         description: "充值币种（如：usdt）"
-    url_example: "mxcmappinternal://app.com/deposit?currency=usdt"
+    url_example: "msxpro://app.com/deposit?currency=usdt"
     module: "资产管理"
     description: "充值页面"
     auth_required: true
@@ -279,7 +279,7 @@ routes:
   withdraw:
     path: "/withdraw"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/withdraw"
+    url_example: "msxpro://app.com/withdraw"
     module: "资产管理"
     description: "提币页面"
     auth_required: true
@@ -301,7 +301,7 @@ routes:
         type: "string"
         required: true
         description: "币种（如：usdt）"
-    url_example: "mxcmappinternal://app.com/transfer?from=SPOT&to=FUTURES_C&currency=usdt"
+    url_example: "msxpro://app.com/transfer?from=SPOT&to=FUTURES_C&currency=usdt"
     module: "资产管理"
     description: "划转页面"
     auth_required: true
@@ -316,7 +316,7 @@ routes:
         type: "string"
         required: true
         description: "币对（如：btc_usdt）"
-    url_example: "mxcmappinternal://app.com/futures/info?symbol=btc_usdt"
+    url_example: "msxpro://app.com/futures/info?symbol=btc_usdt"
     module: "合约信息"
     description: "合约信息页面"
     added_time: "2024-01-01"
@@ -330,7 +330,7 @@ routes:
         type: "string"
         required: false
         description: "买卖类型（buy：买，sell：卖）"
-    url_example: "mxcmappinternal://app.com/quick-buy/p2p-trading?index=sell"
+    url_example: "msxpro://app.com/quick-buy/p2p-trading?index=sell"
     module: "P2P"
     description: "P2P买卖页面"
     auth_required: true
@@ -340,7 +340,7 @@ routes:
   quick_buy_order:
     path: "/quick-buy/order"
     parameters: {}
-    url_example: "mxcmappinternal://app.com/quick-buy/order"
+    url_example: "msxpro://app.com/quick-buy/order"
     module: "P2P"
     description: "P2P订单页面"
     auth_required: true
@@ -354,7 +354,7 @@ routes:
         type: "string"
         required: true
         description: "订单ID"
-    url_example: "mxcmappinternal://app.com/p2p-trading/detail?id=0"
+    url_example: "msxpro://app.com/p2p-trading/detail?id=0"
     module: "P2P"
     description: "P2P订单详情页面"
     auth_required: true

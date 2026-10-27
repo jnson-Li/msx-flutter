@@ -52,7 +52,7 @@ class MSXWalletSelectWithdrawType extends StatelessWidget {
         ),
         child: Row(children: [
           Padding(
-            padding: EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 12),
             child: index == 3
                 ? context.wallet45DayEscortImage()
                 : index == 0

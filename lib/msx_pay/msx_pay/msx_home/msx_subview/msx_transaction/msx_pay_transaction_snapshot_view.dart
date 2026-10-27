@@ -65,7 +65,7 @@ class MSX_JuPayTransactionSnapshotViewState extends State<MSXPayTransactionSnaps
           children: [
             Text(context.l10n().jupay_transaction_record,
                 style: context.cvColors().textFirst.s18W600),
-            Spacer(),
+            const Spacer(),
             InkWell(
                 onTap: () {
                   context.push(MSXPayRouterManifest.MSXPayTransferRecordPage);
@@ -129,7 +129,7 @@ class MSX_JuPayTransactionSnapshotViewState extends State<MSXPayTransactionSnaps
               },
               child: Container(
                 color: context.cvColors().bgFirst,
-                padding: EdgeInsets.only(bottom: 20, top: 8),
+                padding: const EdgeInsets.only(bottom: 20, top: 8),
                 alignment: Alignment.center,
                 child: Text(
                   textAlign: TextAlign.center,
@@ -176,7 +176,7 @@ Widget _shimmerWidget(BuildContext context) {
   }
   return Container(
     color: context.cvColors().bgFirst,
-    padding: EdgeInsets.fromLTRB(20, 12, 20, 12),
+    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
     child: list.intoColumn(),
   );
 }
@@ -238,7 +238,7 @@ class MSXPayTransactionShimmerWidget extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(
+          const SizedBox(
             height: 10,
           ),
           const MSXCommonDividerLine()

@@ -178,7 +178,7 @@ class MSX_FuturesCalculatorHeaderWidgetState
                 const SizedBox(width: 6),
                 Container(
                   height: 16,
-                  padding: EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(
                     color: context.cvColors().bgSecond,
                     borderRadius: const BorderRadius.all(
@@ -212,9 +212,9 @@ class MSX_FuturesCalculatorHeaderWidgetState
         ? context.l10n().futures_isolated
         : context.l10n().full_warehouse;
     return Container(
-        decoration: BoxDecoration(
-            color: context.cvColors().bgThird,
-            borderRadius: const BorderRadius.all(Radius.circular(4.0))),
+        // decoration: BoxDecoration(
+        //     color: context.cvColors().bgThird,
+        //     borderRadius: const BorderRadius.all(Radius.circular(4.0))),
         padding: const EdgeInsets.all(8),
         child: InkWell(
           onTap: () {

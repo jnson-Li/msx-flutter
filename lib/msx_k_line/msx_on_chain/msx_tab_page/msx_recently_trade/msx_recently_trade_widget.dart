@@ -4,7 +4,7 @@ import 'package:msx/msx_k_line/msx_on_chain/msx_tab_page/msx_recently_trade/msx_
 import 'package:msx/msx_k_line/msx_on_chain/msx_tab_page/msx_recently_trade/msx_recently_trade_list_header.dart';
 
 class MSXRecentlyTradeWidget extends StatefulWidget {
-  MSXRecentlyTradeWidget({
+  const MSXRecentlyTradeWidget({
     super.key,
     required this.address,
     required this.chain,
@@ -30,7 +30,7 @@ class MSX_RecentlyTradeWidgetState extends State<MSXRecentlyTradeWidget>
     return SingleChildScrollView(
       child: Column(
         children: [
-          MSXRecentlyTradeListHeader(),
+          const MSXRecentlyTradeListHeader(),
           MSXRecentlyTradeList(
             key: ValueKey(widget.address),
             address: widget.address ?? '',

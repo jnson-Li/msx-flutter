@@ -1,0 +1,268 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/main.dart' show kGlobalRef;
+import 'package:msx/msx_apis/msx_futures/msx_futures_account_repository.dart';
+import 'package:msx/msx_common/msx_provider/msx_app_provider.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_open_provider.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_open_futures_account_dialog.dart';
+import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_singleton.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
+import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
+
+const ordinary = MSXKlineMarketType.uType;
+const rwa = MSXKlineMarketType.rwaFutures;
+const connectivity = MethodChannel('dev.fluttercommunity.plus/connectivity');
+
+void main() {
+  setUp(() async {
+    await Lokalise.initMock();
+    MSXUserInfoCase().setUserInfoCase =
+        MSXUserInfoModel(token: 'fixture-session');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(connectivity, (_) async => ['wifi']);
+  });
+
+  tearDown(() {
+    MSXUserInfoCase().setUserInfoCase = null;
+    kJCFuturesSingleton.updateTradePageVisibility(
+        index: -1, futuresTabIndex: 1, rwaFuturesTabIndex: 3);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(connectivity, null);
+  });
+
+  Future<BuildContext> mount(WidgetTester tester) async {
+    late BuildContext pageContext;
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: Consumer(builder: (context, ref, _) {
+          kGlobalRef = ref;
+          pageContext = context;
+          return const Scaffold();
+        }),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    kGlobalRef.read(appNavIndexProvider.notifier).state = 2;
+    return pageContext;
+  }
+
+  void select(MSXKlineMarketType market) {
+    kJCFuturesSingleton.updateTradePageVisibility(
+        index: market == rwa ? 3 : 1,
+        futuresTabIndex: 1,
+        rwaFuturesTabIndex: 3);
+  }
+
+  MSXFuturesSymbolModel readyConfig() => MSXFuturesSymbolModel.fromMap({
+        'symbol': 'btc_usdt',
+        'baseCoin': 'BTC',
+        'quoteCoin': 'USDT',
+        'contractSize': 0.001,
+        'minQty': 1,
+        'contractType': 'PERPETUAL',
+      });
+
+  for (final market in [ordinary, rwa]) {
+    testWidgets('${market.name} waits for config then opens the actual sheet',
+        (tester) async {
+      final context = await mount(tester);
+      select(market);
+      final calls = <String>[];
+      final account = MSXFuturesAccountRepository(market,
+          request: (method, path, domain, params) async {
+        calls.add(path);
+        return path.endsWith('/info') ? {'open': false} : null;
+      });
+      // 配置未就绪时不请求账户、不弹窗；配置返回后补触发真正的校验和底部表单。
+      // 仅替换网络与联网插件，地区为空仍按无需邀请码继续所属市场的开户。
+      await validIsOpenFutures(context, null,
+          coinType: market, accountRepository: account);
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+      expect(find.byType(MSXOpenFuturesAccountDialog), findsNothing);
+      final pending = validIsOpenFutures(context, readyConfig(),
+          coinType: market, accountRepository: account);
+      await tester.pumpAndSettle();
+      final form = tester.widget<MSXOpenFuturesAccountDialog>(
+          find.byType(MSXOpenFuturesAccountDialog));
+      expect(form.coinType, market);
+      expect(form.needAuthCode, isFalse);
+      expect(find.byType(TextField), findsNothing);
+      expect(calls, [
+        market == rwa
+            ? '/ex/future-u/user/rwa/account/info'
+            : '/ex/future-u/user/account/info',
+        '/ex/future-u/user/account/region',
+      ]);
+      Navigator.of(context).pop();
+      await tester.pumpAndSettle();
+      await pending;
+      expect(market.isRefuseOpenFuture, isTrue);
+      expect((market == rwa ? ordinary : rwa).isRefuseOpenFuture, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('switching RWA, ordinary and back displays each market sheet',
+      (tester) async {
+    final context = await mount(tester);
+    for (final market in [rwa, ordinary, rwa]) {
+      select(market);
+      final pending = validIsOpenFutures(context, readyConfig(),
+          coinType: market,
+          accountRepository: MSXFuturesAccountRepository(market,
+              request: (method, path, domain, params) async =>
+                  path.endsWith('/info') ? {'open': false} : false));
+      await tester.pumpAndSettle();
+      final form = tester.widget<MSXOpenFuturesAccountDialog>(
+          find.byType(MSXOpenFuturesAccountDialog));
+      expect(form.coinType, market);
+      final l10n = Lt.of(context);
+      expect(
+          find.text(market == rwa
+              ? l10n.open_rwa_futures_account
+              : l10n.open_futures_account),
+          findsOneWidget);
+      Navigator.of(context).pop();
+      await tester.pumpAndSettle();
+      await pending;
+    }
+  });
+
+  testWidgets(
+      'duplicate entry callbacks keep one account request and one sheet',
+      (tester) async {
+    final context = await mount(tester);
+    select(ordinary);
+    var lookups = 0;
+    final account = MSXFuturesAccountRepository(ordinary,
+        request: (method, path, domain, params) async {
+      if (path.endsWith('/info')) {
+        lookups++;
+        return {'open': false};
+      }
+      return false;
+    });
+    final pending = validIsOpenFutures(context, readyConfig(),
+        coinType: ordinary, accountRepository: account);
+    await tester.pumpAndSettle();
+    await validIsOpenFutures(context, readyConfig(),
+        coinType: ordinary, accountRepository: account);
+    await tester.pumpAndSettle();
+    expect(lookups, 1);
+    expect(find.byType(MSXOpenFuturesAccountDialog), findsOneWidget);
+    Navigator.of(context).pop();
+    await tester.pumpAndSettle();
+    await pending;
+  });
+
+  testWidgets('opened accounts do not show a sheet after config becomes ready',
+      (tester) async {
+    final context = await mount(tester);
+    for (final market in [ordinary, rwa]) {
+      select(market);
+      var requests = 0;
+      await validIsOpenFutures(context, readyConfig(),
+          coinType: market,
+          accountRepository: MSXFuturesAccountRepository(market,
+              request: (method, path, domain, params) async {
+            requests++;
+            expect(path, endsWith('/info'));
+            return {'open': true};
+          }));
+      await tester.pumpAndSettle();
+      expect(requests, 1);
+      expect(find.byType(MSXOpenFuturesAccountDialog), findsNothing);
+    }
+  });
+
+  testWidgets(
+      'inactive pages and logged out accounts never query or show sheets',
+      (tester) async {
+    final context = await mount(tester);
+    var requests = 0;
+    Future<void> check(MSXKlineMarketType market) async {
+      await validIsOpenFutures(context, readyConfig(),
+          coinType: market,
+          accountRepository: MSXFuturesAccountRepository(market,
+              request: (method, path, domain, params) async {
+            requests++;
+            return {'open': false};
+          }));
+    }
+
+    select(ordinary);
+    await check(rwa);
+    kGlobalRef.read(appNavIndexProvider.notifier).state = 4;
+    await check(ordinary);
+    kGlobalRef.read(appNavIndexProvider.notifier).state = 2;
+    MSXUserInfoCase().setUserInfoCase = null;
+    await check(ordinary);
+    select(rwa);
+    await check(rwa);
+    expect(requests, 0);
+    expect(find.byType(MSXOpenFuturesAccountDialog), findsNothing);
+  });
+
+  testWidgets('leaving while the account request is pending drops the response',
+      (tester) async {
+    final context = await mount(tester);
+    select(ordinary);
+    final response = Completer<dynamic>();
+    final pending = validIsOpenFutures(context, readyConfig(),
+        coinType: ordinary,
+        accountRepository: MSXFuturesAccountRepository(ordinary,
+            request: (method, path, domain, params) => response.future));
+    await tester.pumpAndSettle();
+    select(rwa);
+    response.complete({'open': false});
+    await tester.pumpAndSettle();
+    await pending;
+    expect(find.byType(MSXOpenFuturesAccountDialog), findsNothing);
+  });
+
+  test('trade tab and config-ready recheck remain connected', () {
+    // 补充入口接线检查，实际弹窗、市场隔离和配置前后行为由上面的 Widget 测试验证。
+    final trade =
+        File('lib/msx_spot_trade/msx_main_trade_page.dart').readAsStringSync();
+    expect(trade, contains('pageListKey: _futuresPageKey'));
+    expect(trade, contains('pageListKey: _rwaFuturesPageKey'));
+    expect(
+        trade, contains('if (changed) _scheduleSelectedAccountValidation()'));
+    for (final key in ['_futuresPageKey', '_rwaFuturesPageKey']) {
+      expect(trade,
+          contains('$key.currentState?.validateAccountOnTradeTabSelected()'));
+    }
+    final page = File('lib/msx_home_futures/msx_futures_page_list.dart')
+        .readAsStringSync();
+    final start = page.indexOf('Future<void> _validOpenFutures()');
+    final end = page.indexOf('\n  }', start);
+    expect(page.substring(start, end), contains('_hasUsableConfig'));
+    expect(page, contains('await validIsOpenFutures(context, _symbolM,'));
+    final load = page.indexOf('void _loadSymbolModel(');
+    final configSet = page.indexOf('_symbolM = symbolM;', load);
+    final recheck = page.indexOf('_validOpenFutures();', configSet);
+    final remainingFetches =
+        page.indexOf('if (!_suppressSymbolAutoFetch)', load);
+    expect(configSet, greaterThan(load));
+    expect(recheck, greaterThan(configSet));
+    expect(recheck, lessThan(remainingFetches));
+    final visit = page.indexOf('void validateAccountOnTradeTabSelected()');
+    final visitEnd = page.indexOf('\n  }', visit);
+    expect(page.substring(visit, visitEnd),
+        contains('widget.coinType.setIsRefuseOpenFuture(false)'));
+  });
+}

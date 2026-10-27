@@ -91,7 +91,7 @@ class MSX_FinanceProductItemWidgetNewState extends State<MSXFinanceProductItemWi
             color: context.cvColors().blackWhiteA8, width: 0.5
           ): BorderSide.none,
         ),
-        borderRadius: widget.isLastItem? BorderRadius.only(
+        borderRadius: widget.isLastItem? const BorderRadius.only(
           bottomLeft: Radius.circular(8.0),
           bottomRight: Radius.circular(8.0),
         ) : null,
@@ -137,7 +137,7 @@ class MSX_FinanceProductItemWidgetNewState extends State<MSXFinanceProductItemWi
           Visibility(
               visible: !widget.isLastItem,
               child: Container(
-                margin: EdgeInsets.only(right: 16),
+                margin: const EdgeInsets.only(right: 16),
                 child: Divider(color: context.cvColors().divideSecondLine, height: 0.5),
               )),
           ],
@@ -165,7 +165,7 @@ class MSX_FinanceProductItemWidgetNewState extends State<MSXFinanceProductItemWi
             color: context.cvColors().blackWhiteA8, width: 0.5
           ),
         ),
-        borderRadius: widget.isLastItem? BorderRadius.only(
+        borderRadius: widget.isLastItem? const BorderRadius.only(
           bottomLeft: Radius.circular(8.0),  // 左下圆角
           bottomRight: Radius.circular(8.0), // 右下圆角
         ) : null,
@@ -183,7 +183,7 @@ class MSX_FinanceProductItemWidgetNewState extends State<MSXFinanceProductItemWi
                         style: context.h4().copyWith(
                             fontSize: 14, color: context.cvColors().textFirst)
                     ),
-                    WidgetSpan(child: SizedBox(width: 4)),
+                    const WidgetSpan(child: SizedBox(width: 4)),
                     TextSpan(
                         text: widget.subTitle,
                         style: context.h4().copyWith(
@@ -200,7 +200,7 @@ class MSX_FinanceProductItemWidgetNewState extends State<MSXFinanceProductItemWi
                       height: 20,
                       child:  widget.tagIcon,
                     ),),
-                    WidgetSpan(child: SizedBox(width: 4)),
+                    const WidgetSpan(child: SizedBox(width: 4)),
                     TextSpan(
                         text: widget.value,
                         style: context.h4().copyWith(

@@ -11,7 +11,6 @@ import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_public_widget.dart';
 import 'package:msx/msx_biz/msx_futures/msx_models/msx_futures_tradeinfo.dart';
-import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_state_button.dart';
 
 class MSXJCFuturesHistoryStopPLDetail extends ConsumerStatefulWidget {
   const MSXJCFuturesHistoryStopPLDetail({
@@ -74,14 +73,14 @@ class MSX_JCFuturesHistoryStopPLDetailState
   //   return _symbolModel.priceUnit;
   // }
   //
-  BigInt get _zhangOrigQty {
-    return _orderModel.origQty.decimal.toBigInt();
+  Decimal get _zhangOrigQty {
+    return _orderModel.origQty.decimal;
   }
 
   //
   String get _amountsOrigQty {
-    return MSXFuturesDataCenter.zhangToShowAmounts(
-        coinType: _coinType, symbolM: _symbolModel, zhang: _zhangOrigQty);
+    return MSXFuturesDataCenter.zhangDecimalToShowAmounts(
+        coinType: _coinType, symbolM: _symbolModel, zhang: _zhangOrigQty, leverage: _orderModel.leverage, price: _orderModel.quantityDisplayPrice);
   }
 
   //
@@ -240,7 +239,7 @@ class MSX_JCFuturesHistoryStopPLDetailState
     final orderState = MSXJCOrderState.fromValue(_orderModel.state);
     // final delegateType = _orderModel.getTypeSideText(context);
     // 委托量
-    var amountsText = _amountsOrigQty.decimal.formatString(digits: _maxF);
+    var amountsText = _amountsOrigQty.quantityFormat(digits: _maxF);
     if (_orderModel.closeType == "ALL") {
       amountsText = context.l10n().futures_all_position;
     } else {
@@ -365,11 +364,11 @@ class MSX_JCFuturesHistoryStopPLDetailState
           _orderModel.delegatePrice.isNullOrEmpty) {
         delegateQtyText = "--";
       } else {
-        delegateQtyText = MSXFuturesDataCenter.zhangToShowAmounts(
+        delegateQtyText = MSXFuturesDataCenter.zhangDecimalToShowAmounts(
             coinType: _coinType,
             symbolM: _symbolModel,
-            zhang: _orderModel.delegateQty.decimal.toBigInt(),
-            price: _orderModel.delegatePrice);
+            zhang: _orderModel.delegateQty.decimal,
+            price: _orderModel.delegatePrice, leverage: _orderModel.leverage);
       }
     }
     delegateQtyText = "$delegateQtyText $_unitText";

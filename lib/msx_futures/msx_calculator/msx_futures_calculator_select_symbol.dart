@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_ui_common.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -116,7 +115,7 @@ class MSX_CalculatorSelectSymbolDialogState
             )),
           ),
           _searchBar(),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           Expanded(
             child: _listWidget(),
           ),

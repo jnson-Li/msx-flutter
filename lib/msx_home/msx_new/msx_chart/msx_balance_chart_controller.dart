@@ -40,7 +40,7 @@ class MSXBalanceChartController extends GetxController {
   RxList<String> bottomDisplayLable = ['', '', '', '', ''].obs;
 
   //oldScreenSize
-  Size oldScreenSize = Size(0, 0);
+  Size oldScreenSize = const Size(0, 0);
 
   //event bus
   StreamSubscription? _currencySub;

@@ -52,7 +52,7 @@ class MSX_JuCardThreedsAuthorizationState
         body: SafeArea(
           child: Column(
             children: [
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_24,
               ),
               Container(
@@ -64,27 +64,27 @@ class MSX_JuCardThreedsAuthorizationState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxJucardTradeHintIcon,noDark: true)),
-                    SizedBox(width: MSXUIConstants.px_8,),
+                    const SizedBox(width: MSXUIConstants.px_8,),
                     Expanded(child: Text(context.l10n().jucard_trade_authorization_hint,style: context.cvColors().orange.s12W400,))
                   ],
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_24,
               ),
               _buildContent(context.l10n().jucard_transaction_time,DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.fromMicrosecondsSinceEpoch(widget.transactionTime.toInt()*1000))),
               _buildContent(context.l10n().jucard_merchant_name,widget.merchantName),
               _buildContent(context.l10n().jucard_order_amount, '${widget.transactionAmount} ${widget.transactionCurrency}'),
               _buildContent(context.l10n().jucard_card_number, widget.cardNumber),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_22,
               ),
 
               Expanded(child: Container()),
-              MSXCommonDividerLine(),
-              SizedBox(height: MSXUIConstants.px_8,),
+              const MSXCommonDividerLine(),
+              const SizedBox(height: MSXUIConstants.px_8,),
               _buildBottomButton(),
-              SizedBox(height: MSXUIConstants.px_8,),
+              const SizedBox(height: MSXUIConstants.px_8,),
             ],
           ),
         ));
@@ -104,7 +104,7 @@ class MSX_JuCardThreedsAuthorizationState
           },
         ),
       ),
-      SizedBox(width: MSXUIConstants.px_10,),
+      const SizedBox(width: MSXUIConstants.px_10,),
       Expanded(
         child: MSXCommonButton(
             context.l10n().confirm,

@@ -559,6 +559,7 @@ class MSX_EarlyWarningSettingPageState extends State<MSXEarlyWarningSettingPage>
         targetValue = (_editController.text.doubleSubmit().decimal | 100.decimal).toDouble();
         break;
     }
+    final successText = context.l10n().jc_operation_successful;
     MSXLoading.show();
     MSXEarlyWarningRepository()
         .addEarlyWarning(
@@ -569,7 +570,7 @@ class MSX_EarlyWarningSettingPageState extends State<MSXEarlyWarningSettingPage>
             repeatEnabled: _repeatEnabled ? 1 : 0)
         .then((value) {
       MSXLoading.dismiss();
-      XCMToast.success(context.l10n().jc_operation_successful);
+      XCMToast.success(successText);
       _getEarlyWarning();
     }).onError((error, stackTrace) {
       MSXLoading.dismiss();
@@ -579,10 +580,11 @@ class MSX_EarlyWarningSettingPageState extends State<MSXEarlyWarningSettingPage>
 
   /// 删除预警
   _deleteEarlyWarning({required int id}) {
+    final successText = context.l10n().jc_operation_successful;
     MSXLoading.show();
     MSXEarlyWarningRepository().deleteEarlyWarning(ids: [id]).then((value) {
       MSXLoading.dismiss();
-      XCMToast.success(context.l10n().jc_operation_successful);
+      XCMToast.success(successText);
       _getEarlyWarning();
     }).onError((error, stackTrace) {
       MSXLoading.dismiss();

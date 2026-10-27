@@ -10,6 +10,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
@@ -208,8 +209,8 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
   ///todo折线图头部右边布局
   Widget _getHeadRightWidget() {
     if (widget.type == WALLET_OVERVIEW) {
-      //return getChartPic();
-      return SizedBox();
+      return getChartPic();
+      return const SizedBox();
     } else {
       return InkWell(
           onTap: () {
@@ -245,6 +246,7 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
                 initDataType: _mController.balanceChartInitType.value,
                 onlyChartDisplaySize: const Size(86, 64),
                 onlyChartDisplay: true,
+                renderLineColor: MSXJCBaseColor.primary5,
                 initTrendItems: _mController.initTrendItems ?? [],
               ),
             ),

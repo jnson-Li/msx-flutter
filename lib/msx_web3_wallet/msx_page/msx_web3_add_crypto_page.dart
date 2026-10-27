@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
@@ -7,7 +6,6 @@ import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_crypto_item_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_search_box_widget.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_wallets_verify_mnemonic_controller.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -77,7 +75,7 @@ class MSXAddCryptoState
                     height: 30,
                     child: Container(
                       color: context.cvColors().white,
-                      padding: EdgeInsets.only(top: 10,bottom: 5),
+                      padding: const EdgeInsets.only(top: 10,bottom: 5),
                       alignment: Alignment.centerLeft,
                       child: Text(
                         context.l10n().had_add_coin,
@@ -111,7 +109,7 @@ class MSXAddCryptoState
                   height: 30,
                   child: Container(
                     color: context.cvColors().white,
-                    padding: EdgeInsets.only(top: 10,bottom: 5),
+                    padding: const EdgeInsets.only(top: 10,bottom: 5),
                     alignment: Alignment.centerLeft,
                     child: Text(
                       context.l10n().hot_coin,
@@ -169,7 +167,7 @@ class MSXAddCryptoState
           children: [
             SvgPicture.asset(
                 context.asset(MsximageAsset.assetSvgMsxWeb3IcWeb3TradeAddCrypto)),
-            SizedBox(
+            const SizedBox(
               width: 8,
             ),
             Expanded(child: Text(context.l10n().self_coin)),

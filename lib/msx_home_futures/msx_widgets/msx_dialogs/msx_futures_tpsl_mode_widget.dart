@@ -181,8 +181,9 @@ class MSXJCFuturesTpSlModeWidgetState
     // );
     return MSXCommonButton(
       context.l10n().i_know,
-      height: MSXUIConstants.px_40,
-      borderRadius: MSXUIConstants.px_20,
+      btnStyle: MSXCommonButtonStyle.black,
+      height: 48,
+      borderRadius: 24,
       onTap: () {
         Navigator.of(context).pop();
       },

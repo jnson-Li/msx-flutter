@@ -1,17 +1,14 @@
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
+import 'package:msx/msx_futures/msx_unit_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_data_center.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_provider.dart';
 import 'package:msx/msx_futures/msx_enums.dart';
-import 'package:msx/msx_futures/msx_unit_helper.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
-import 'package:msx/main.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
 import 'package:intl/intl.dart';
 
@@ -59,15 +56,21 @@ class MSX_TradeRecordPageState extends State<MSXTradeRecordPage> {
 
   final mGroupingSeparator = MSXAppInfoManager().groupSeparator();
   final mDecimalSeparator = MSXAppInfoManager().decimalSeparator();
-  MSXUnitType? unitType;
 
   @override
   void initState() {
-    if (widget.marketType == MSXKlineMarketType.uType ||
-        widget.marketType == MSXKlineMarketType.simUType) {
-      unitType = kGlobalRef.read(futuresStateProvider(type: widget.marketType)).unitType;
-    }
     super.initState();
+  }
+
+  // 成交数量的标签与数据层共享持久化单位及默认值，不把张数标注为币数量。
+  String _quantityTitle(BuildContext context) {
+    final config = widget.symbolModel;
+    if (widget.marketType.futuresType == null || config == null) return context.l10n().count;
+    final unit = MSXUnitType.fromInt(MSXMMKVUtil.getInt(widget.marketType.appLocalKey),
+        defaultUnit: widget.marketType.isUBased ? MSXUnitType.amount : MSXUnitType.cont);
+    final text = MSXUnitHelper.amountsUnit(context, unitType: unit,
+        type: widget.marketType, config: config);
+    return '${context.l10n().count}($text)';
   }
 
   @override
@@ -89,13 +92,13 @@ class MSX_TradeRecordPageState extends State<MSXTradeRecordPage> {
                               : context.l10n().price,
                           textAlign: TextAlign.center, style: context.cvColors().textSecond.s10W400)),
                   Expanded(
-                      child: Text(context.l10n().count,
+                      child: Text(_quantityTitle(context),
                           textAlign: TextAlign.end, style: context.cvColors().textSecond.s10W400)),
                 ],
               ),
             ),
             AnimatedList(
-              physics: NeverScrollableScrollPhysics(),
+              physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               shrinkWrap: true,
               initialItemCount: widget.datas == null

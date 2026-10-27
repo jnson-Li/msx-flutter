@@ -194,7 +194,7 @@ Uint8List _decrypt(Uint8List data, Uint8List key) {
 Uint8List _decodeHex(String hex) {
   final sanitized = hex.replaceAll(RegExp(r'[^0-9a-fA-F]'), '');
   if (sanitized.length % 2 != 0) {
-    throw FormatException('十六进制密钥长度必须为偶数');
+    throw const FormatException('十六进制密钥长度必须为偶数');
   }
 
   final result = Uint8List(sanitized.length ~/ 2);

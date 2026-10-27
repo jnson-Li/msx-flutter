@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
@@ -8,11 +7,7 @@ import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
 import 'package:msx/msx_web3_wallet/webview/widget/dapp_appbar.dart';
 import 'package:msx/msx_web3_wallet/webview/widget/dapp_bottom_bar.dart';
 import 'package:msx/msx_web3_wallet/webview/widget/dapp_webview.dart';
-import 'package:get/get.dart';
-import 'package:go_router/go_router.dart';
 
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
-import 'package:msx/msx_web3_wallet/msx_event_track/msx_constant/msx_web3_constant.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
 
 class MSXInitRequest {
@@ -67,7 +62,7 @@ class MSX_DappPageState extends MSXBaseState<Web3DAppWebViewPage, Web3DAppWebVie
 
   @override
   Widget? buildBottomNavigationBar(BuildContext context) {
-    return BottomNavBar();
+    return const BottomNavBar();
   }
 
   @override

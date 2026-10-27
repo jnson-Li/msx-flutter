@@ -1,6 +1,7 @@
 // ignore_for_file: file_names
 import 'package:custom_sliding_segmented_control/custom_sliding_segmented_control.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_setting_dialog_mixin.dart';
@@ -13,7 +14,15 @@ import 'package:msx/msx_futures/msx_core/msx_futures_stopPL_valid.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
 
 /// 下单区止盈止损设置的弹窗
-void showStopPLSettingDialog({required BuildContext context, required MSXKlineMarketType coinType}) {
+Future<void> showStopPLSettingDialog({required BuildContext context, required MSXKlineMarketType coinType}) async {
+  // 打开前按当前币对读取 RWA 时段，让休市状态直接初始化止盈止损表单的限价锁定。
+  final container = ProviderScope.containerOf(context, listen: false);
+  final state = container.read(futuresStateProvider(type: coinType));
+  final limitOnly = await loadRwaFuturesLimitOnly(context,
+      market: coinType,
+      symbols: [MSXFuturesDataCenter.getSymbolModel(
+          coinType: coinType, symbol: state.symbolM.symbol)]);
+  if (limitOnly == null || !context.mounted) return;
   MSXUserBehaviorTracker().trackPageView('合约交易页面设置止盈止损弹框', isDialog: true);
   showModalBottomSheet(
       isScrollControlled: true,
@@ -26,14 +35,16 @@ void showStopPLSettingDialog({required BuildContext context, required MSXKlineMa
           borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
       builder: (context) => PopScope(
             canPop: true,
-            child: MSX_FuturesStopPLSettingsDialog(coinType: coinType),
+            child: MSX_FuturesStopPLSettingsDialog(
+                coinType: coinType, limitOnly: limitOnly),
             onPopInvokedWithResult: (didPop, result) {},
           )).then((onValue) {});
 }
 
 class MSX_FuturesStopPLSettingsDialog extends ConsumerStatefulWidget {
-  const MSX_FuturesStopPLSettingsDialog({required this.coinType});
+  const MSX_FuturesStopPLSettingsDialog({super.key, required this.coinType, this.limitOnly = false});
   final MSXKlineMarketType coinType;
+  final bool limitOnly;
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => MSX_FuturesStopPLSettingsDialogState();
 }
@@ -81,6 +92,7 @@ class MSX_FuturesStopPLSettingsDialogState extends ConsumerState<MSX_FuturesStop
       key: GlobalKey(),
       coinType: _coinType,
       tabType: MSXFuturesStopPLSettingsTabType.order,
+      forceLimitOnly: widget.limitOnly,
     );
   }
 
@@ -156,15 +168,15 @@ class MSX_FuturesStopPLSettingsDialogState extends ConsumerState<MSX_FuturesStop
                 child: Container(
                   margin: const EdgeInsets.only(top: 15, bottom: 0),
                   width: buttonWidth,
-                  height: 40,
+                  height: 48,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: context.cvColors().main,
-                    borderRadius: BorderRadius.circular(8),
+                    color: context.cvColors().bgInversePrimary,
+                    borderRadius: BorderRadius.circular(24),
                   ),
                   child: Text(
                     context.l10n().confirm,
-                    style: context.cvColors().black.s16W500,
+                    style: context.cvColors().textInverseMain.s16W500,
                   ),
                 ),
               )
@@ -256,7 +268,7 @@ class MSX_FuturesStopPLSettingsDialogState extends ConsumerState<MSX_FuturesStop
                 isScrollable:true,
                 tabAlignment: TabAlignment.start,
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                indicator: MSXJCCustomIndicator(),
+                indicator: const MSXJCCustomIndicator(),
                 labelColor: context.cvColors().textFirst,
                 unselectedLabelColor: context.cvColors().textThird,
                 labelStyle: context.font14().medium(),
@@ -386,7 +398,9 @@ class MSX_FuturesStopPLSettingsDialogState extends ConsumerState<MSX_FuturesStop
         .font12()
         .copyWith(fontWeight: FontWeight.w400, height: 1.3, color: context.cvColors().textFirst);
 
-    String singleShowName = symbolM.singleShowName(context);
+    // String singleShowName = symbolM.singleShowName(context);
+    String singleOnlyName = symbolM.singleOnlyName(context);
+
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
       child: Column(
@@ -394,7 +408,8 @@ class MSX_FuturesStopPLSettingsDialogState extends ConsumerState<MSX_FuturesStop
           /// 币对名
           MSXJCFuturesSymbolNameWidget(
             coinType: _coinType,
-            singleShowName: singleShowName,
+            singleShowName: singleOnlyName,
+            futureType: symbolM.futureType(context),
             direction: longshortType,
             leverTypeText: "$leverTypeText ${lever}X",
           ),

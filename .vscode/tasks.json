@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "MSX · Prepare iOS Debug",
+      "type": "shell",
+      "command": "bash -c 'bash tools/setup_git_commit.sh || echo \"[Git setup][WARN] 提交规范未能自动配置\" >&2; bash tool/ensure_l10n_generated.sh && ruby scripts/prepare_flutter_debug_build_sequence.rb ios'",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MSX · Prepare Android Debug",
+      "type": "shell",
+      "command": "bash -c 'bash tools/setup_git_commit.sh || echo \"[Git setup][WARN] 提交规范未能自动配置\" >&2; bash tool/ensure_l10n_generated.sh && ruby scripts/prepare_flutter_debug_build_sequence.rb android'",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

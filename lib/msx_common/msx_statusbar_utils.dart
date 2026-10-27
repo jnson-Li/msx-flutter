@@ -55,7 +55,7 @@ class MSXStatusBarUtils {
     } else {
       // 固定使用深色模式下的状态栏样式
       SystemChrome.setSystemUIOverlayStyle(
-        SystemUiOverlayStyle(
+        const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.light,
           systemNavigationBarColor: Colors.black,

@@ -124,7 +124,7 @@ class MSX_EnterCodeContentState extends State<MSX_EnterCodeContent> {
                   hintText: context.l10n().jupay_krw_enterCode,
                   hintStyle: context.cvColors().textSecond.s14W500,
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(
+                  contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 14,
                   ),
@@ -142,7 +142,7 @@ class MSX_EnterCodeContentState extends State<MSX_EnterCodeContent> {
               context.l10n().jupay_krw_accountVerificationNotice,
               style: context.cvColors().textThird.s12W400,
             ),
-            SizedBox(height: MSXUIConstants.px_16),
+            const SizedBox(height: MSXUIConstants.px_16),
             Container(child: MSXPayCustomNumericKeyword(
               _codeController,
               buttonColor: context.cvColors().bgFirst,
@@ -154,7 +154,7 @@ class MSX_EnterCodeContentState extends State<MSX_EnterCodeContent> {
                 setState(() {});
               },
             )),
-            SizedBox(height: MSXUIConstants.px_12),
+            const SizedBox(height: MSXUIConstants.px_12),
             // 按钮组
             Row(
               children: [

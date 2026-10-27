@@ -10,73 +10,98 @@ import 'package:msx/msx_user_center/msx_repository/msx_user_center_repository.da
 
 class MSXLocalAuthPage extends StatelessWidget {
   final bool isFaceId;
-  MSXLocalAuthPage({super.key, required this.isFaceId});
+  final VoidCallback? onAuthTap;
+  final VoidCallback? onPasswordLoginTap;
+  const MSXLocalAuthPage({
+    super.key,
+    required this.isFaceId,
+    this.onAuthTap,
+    this.onPasswordLoginTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-        top: false,
-        bottom: false,
-        child: Container(
-      alignment: Alignment.center,
+    // 面容ID/指纹解锁页面：主体居中展示通行密钥登录同款图标与解锁提示，底部展示“使用密码登录”入口
+    return Material(
       color: context.cvColors().bgFirst,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            children: [
+              const Spacer(flex: 3),
+              _buildAuthBtn(context),
+              const Spacer(flex: 4),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 32),
+                child: _buildLogin(context),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 解锁按钮区域：面容ID使用通行密钥登录页面的图标（63x63），文字间距 20，字号 16
+  Widget _buildAuthBtn(BuildContext context) {
+    return InkWell(
+      key: const ValueKey('local-auth-verify-btn'),
+      onTap: onAuthTap ??
+          () {
+            MSXLocalAuth().authenticate(context).then((success) {
+              if (success) {
+                MSXLocalAuth().entry?.remove();
+              }
+            });
+          },
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(
-            height: 76,
+          Center(
+            child: SvgPicture.asset(
+              isFaceId
+                  ? context.asset(MsximageAsset.assetSvgMsx2faImgFidoAuth)
+                  : MsximageAsset.assetSvgMsxLoginFinger,
+              width: 63,
+              height: 63,
+              colorFilter: ColorFilter.mode(
+                context.cvColors().textFirst,
+                BlendMode.srcIn,
+              ),
+            ),
           ),
-          Text(
-            context.l10n().login_welcome_login,
-            style: context.cvColors().textFirst.s24W600,
-          ),
-          const Spacer(),
-          _buildAuthBtn(context),
-          const Spacer(),
-          _buildLogin(context),
-          const SizedBox(
-            height: 86,
+          const SizedBox(height: 20),
+          Center(
+            child: Text(
+              isFaceId
+                  ? context.l10n().click_verify_face_id
+                  : context.l10n().click_verify_touch_id,
+              style: context.h2(),
+            ),
           ),
         ],
       ),
-    ));
+    );
   }
 
-  _buildAuthBtn(BuildContext context) {
+  // 底部切换密码登录入口：保留“使用密码登录”文案，样式对齐通行密钥登录页底部文案
+  Widget _buildLogin(BuildContext context) {
     return InkWell(
-        onTap: () {
-          MSXLocalAuth().authenticate(context).then((success) {
-            if (success) {
-              MSXLocalAuth().entry?.remove();
-            }
-          });
-        },
-        child: Column(
-          children: [
-            SvgPicture.asset(
-                isFaceId
-                    ? MsximageAsset.assetSvgMsxLoginFaceId
-                    : MsximageAsset.assetSvgMsxLoginFinger,
-                width: 72,
-                height: 72,
-                colorFilter: ColorFilter.mode(
-                    context.cvColors().textFirst, BlendMode.srcATop)),
-            const SizedBox(height: 8),
-            Text(isFaceId ? context.l10n().click_verify_face_id : context.l10n().click_verify_touch_id)
-          ],
-        ));
-  }
-
-  _buildLogin(BuildContext context) {
-    return InkWell(
-        onTap: () {
-          MSXLocalAuth().entry?.remove();
-          MSXUserCenterRepository().logoutClearData();
-          MSXUserInfoManager().clearUserInfo();
-          MSXHomeRepository().setSetCountryPopTime(0);
-          eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
-          pushToLogin();
-        },
-        child: Text(context.l10n().click_to_use_password_login,
-            style: context.cvColors().main.s14W600));
+      key: const ValueKey('local-auth-password-login-btn'),
+      onTap: onPasswordLoginTap ??
+          () {
+            MSXLocalAuth().entry?.remove();
+            MSXUserCenterRepository().logoutClearData();
+            MSXUserInfoManager().clearUserInfo();
+            MSXHomeRepository().setSetCountryPopTime(0);
+            eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
+            pushToLogin();
+          },
+      child: Text(
+        context.l10n().click_to_use_password_login,
+        style: context.cvColors().textFirst.s14W400,
+      ),
+    );
   }
 }

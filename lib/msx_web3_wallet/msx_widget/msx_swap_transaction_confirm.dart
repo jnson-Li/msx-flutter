@@ -1,8 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_swap_home_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_one_button_widget.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';

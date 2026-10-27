@@ -1,15 +1,10 @@
-import 'dart:io';
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:collection/collection.dart';
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -119,7 +114,7 @@ class MSXJCAppBar extends StatelessWidget implements PreferredSizeWidget {
     var widgetList = <Widget>[];
     if (titleWidget != null) {
       widgetList.add(Container(
-        padding: titleLeft ?? true ? EdgeInsets.only(left: 40,) : EdgeInsets.zero,
+        padding: titleLeft ?? true ? const EdgeInsets.only(left: 40,) : EdgeInsets.zero,
         alignment: titleLeft ?? true ? Alignment.centerLeft : Alignment.center,
         child: titleWidgetCenter?titleWidget:ConstrainedBox(
           constraints: BoxConstraints(maxWidth: titleWidth ?? kJCScreenUtil.screenWidth - 210),
@@ -150,7 +145,7 @@ class MSXJCAppBar extends StatelessWidget implements PreferredSizeWidget {
           }
         },
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
+          padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
           child: isBackText
               ? Text(
                   context.l10n().back,

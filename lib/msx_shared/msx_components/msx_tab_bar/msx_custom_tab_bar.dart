@@ -101,7 +101,7 @@ class MSXCustomTabBar extends StatefulWidget {
   /// 指示器背景框的圆角半径
   final double? indicatorBorderRadius;
 
-  /// 指示器的尺寸（主要用于背景框样式）
+  /// 指示器的尺寸：背景框样式取高度；底部线条样式取宽为线长、高为线粗
   final Size? indicatorSize;
 
   /// 指示器的颜色
@@ -182,11 +182,12 @@ class MSXCustomTabBarState extends State<MSXCustomTabBar>
           color: widget.indicatorColor ?? context.cvColors().bgSecond,
         );
       case MSXCustomTabBarIndicatorStyle.indicatorBottomLine:
+        // 底部线条：indicatorSize 的宽/高分别对应线长/线粗，未传时保持 24×4
         return MSXTabSizeIndicator(
-          wantWidth: 24,
+          wantWidth: widget.indicatorSize?.width ?? 24,
           borderSide: BorderSide(
-            width: 4,
-            color: context.cvColors().main,
+            width: widget.indicatorSize?.height ?? 4,
+            color: widget.indicatorColor ?? context.cvColors().main,
           ),
         );
       case MSXCustomTabBarIndicatorStyle.indicatorNone:
@@ -228,7 +229,7 @@ class MSXCustomTabBarState extends State<MSXCustomTabBar>
     // 初始化默认值
     _tabPadding = EdgeInsets.zero; //
 
-    _itemTitlePadding = EdgeInsets.symmetric(horizontal: 12,vertical: 8);
+    _itemTitlePadding = const EdgeInsets.symmetric(horizontal: 12,vertical: 8);
     _height = 44;
 
     // 设置默认文本样式

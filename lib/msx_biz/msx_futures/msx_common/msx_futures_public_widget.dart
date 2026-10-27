@@ -2,6 +2,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_widgets/msx_common_underline_text.dart';
+import 'package:msx/msx_widgets/msx_order_price_edit.dart';
 
 Widget leftTitleRightValue({
   required BuildContext context,
@@ -215,7 +216,7 @@ Widget historyTypeSideText({
             color: context.cvColors().bgSecond,
             borderRadius: BorderRadius.circular(4),
           ),
-          padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           alignment: Alignment.center,
           child: Text(
             type,
@@ -229,7 +230,7 @@ Widget historyTypeSideText({
           borderRadius: BorderRadius.circular(4),
         ),
         margin: const EdgeInsets.only(left: 4),
-        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         alignment: Alignment.center,
         child: Text(
           side,
@@ -259,26 +260,26 @@ Widget historySymbolText({
   );
 }
 
-// 修改订单的图标
-Widget modifyOrderIcon({
+// 合约委托价格：普通、模拟和 RWA 合约共用数字与图标的点击区域，保留原图标间距。
+Widget modifyOrderPrice({
   required BuildContext context,
+  required Widget price,
   required GestureTapCallback onTap,
   required bool visible,
 }) {
-  return Visibility(
-    visible: visible,
-    child: InkWell(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(top: 8, left: 2),
+  return MSXOrderPriceEdit(
+    onTap: visible ? onTap : null,
+    price: price,
+    editIcon: Container(
+      margin: const EdgeInsets.only(top: 8, left: 2),
+      width: 16,
+      height: 16,
+      child: SvgPicture.asset(
+        MsximageAsset.assetSvgMsxFuturesModify,
         width: 16,
         height: 16,
-        child: SvgPicture.asset(
-          MsximageAsset.assetSvgMsxFuturesModify,
-          width: 16,
-          height: 16,
-          colorFilter: ColorFilter.mode(context.cvColors().textThird, BlendMode.srcATop),
-        ),
+        colorFilter: ColorFilter.mode(
+            context.cvColors().textThird, BlendMode.srcATop),
       ),
     ),
   );

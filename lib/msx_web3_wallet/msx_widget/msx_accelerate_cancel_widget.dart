@@ -140,7 +140,7 @@ class MSX_AccelerateCancelWidgetState extends MSXWalletBaseState<MSXAccelerateCa
                 style: context.font18(),
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: 16,
             ),
             Text(
@@ -149,11 +149,11 @@ class MSX_AccelerateCancelWidgetState extends MSXWalletBaseState<MSXAccelerateCa
                   .font12()
                   .copyWith(color: context.cvColors().textSecond, fontWeight: MSXFontWeightXT.w500),
             ),
-            SizedBox(
+            const SizedBox(
               height: 8,
             ),
             itemWidget(),
-            SizedBox(
+            const SizedBox(
               height: 8,
             ),
             InkWell(
@@ -186,7 +186,7 @@ class MSX_AccelerateCancelWidgetState extends MSXWalletBaseState<MSXAccelerateCa
               visible: controller.showCusSet.value,
               child: _cusPriceWidget(context),
             ),
-            SizedBox(
+            const SizedBox(
               height: 16,
             ),
             buildBottom(context)
@@ -217,7 +217,7 @@ class MSX_AccelerateCancelWidgetState extends MSXWalletBaseState<MSXAccelerateCa
                       controller.customFee.value?.uiSpeedTitle ?? "",
                       style: context.font14().copyWith(fontWeight: MSXFontWeightXT.w500),
                     ),
-                    SizedBox(
+                    const SizedBox(
                       height: 4,
                     ),
                     Text(
@@ -246,18 +246,18 @@ class MSX_AccelerateCancelWidgetState extends MSXWalletBaseState<MSXAccelerateCa
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
+        const SizedBox(
           height: 8,
         ),
         Text(
           context.l10n().web3_gassfee_set_custom_price,
           style: context.font13().copyWith(fontWeight: MSXFontWeightXT.w500),
         ),
-        SizedBox(
+        const SizedBox(
           height: 8,
         ),
         Container(
-          padding: EdgeInsets.only(left: 16, top: 14, bottom: 14, right: 16),
+          padding: const EdgeInsets.only(left: 16, top: 14, bottom: 14, right: 16),
           height: 48,
           decoration:
               BoxDecoration(color: context.cvColors().bgSecond, borderRadius: BorderRadius.circular(12.0)),
@@ -293,7 +293,7 @@ class MSX_AccelerateCancelWidgetState extends MSXWalletBaseState<MSXAccelerateCa
         Visibility(
             visible: controller.errorMsg.value.isNotEmpty == true,
             child: Padding(
-              padding: EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: 4),
               child: Text(
                 controller.errorMsg.value,
                 style: context.font12().copyWith(color: context.cvColors().negative),

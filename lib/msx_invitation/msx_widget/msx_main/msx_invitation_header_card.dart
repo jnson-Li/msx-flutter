@@ -43,21 +43,15 @@ class MSXInvitationHeaderCard extends StatelessWidget {
           ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_28),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
+          child: Text(
               title,
               style: context.cvColors().textFirst.s28W600,
             ),
-          ),
         ),
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_28),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: description,
-          )
+          child: description
         ),
         const SizedBox(height: 24),
         // 当 isPartner 为 true 时不显示规则按钮
@@ -68,7 +62,7 @@ class MSXInvitationHeaderCard extends StatelessWidget {
               child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(20),
                   color: MSXColors.light().bgInput,
                 ),
                 child: AutoSizeText(
@@ -83,7 +77,7 @@ class MSXInvitationHeaderCard extends StatelessWidget {
               ).intoSizedBox(width: 140, height: 40),
             ),
           ),
-        const SizedBox(height: 40),
+        const SizedBox(height: 20),
         ],
       ),
     );

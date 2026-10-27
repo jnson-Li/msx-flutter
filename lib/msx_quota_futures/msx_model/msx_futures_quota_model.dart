@@ -1,3 +1,4 @@
+import 'package:msx/msx_futures/msx_models/msx_futures_contract_type.dart';
 import 'package:msx/msx_quota/msx_open_price/msx_open_price_manager.dart';
 class MSXFuturesQuotaListBean {
   MSXFuturesQuotaListBean({this.symbol,
@@ -23,6 +24,9 @@ class MSXFuturesQuotaListBean {
     this.pricePrecision,
     required this.deliveryDate,
     required this.labels,
+    this.companyNameZh,
+    this.companyNameEn,
+    this.companyName,
   });
 
   ///市场名
@@ -33,6 +37,15 @@ class MSXFuturesQuotaListBean {
 
   ///标的币种
   String? baseCurrency;
+
+  /// RWA 公司中文名。中文、繁体行情副标题使用。
+  String? companyNameZh;
+
+  /// RWA 公司英文名。其他语言行情副标题使用。
+  String? companyNameEn;
+
+  /// RWA 公司全称 `company_name`。抽屉搜索匹配，不用于副标题。
+  String? companyName;
 
   ///最新价
   String? close;
@@ -91,8 +104,8 @@ class MSXFuturesQuotaListBean {
   /// 是否是预测
   bool get isPredict => contractType == "PREDICT";
 
-  /// 是否是交割
-  bool get isDelivery => !isPerpetual && !isPredict;
+  /// 与交易对、持仓共用类型规则，RWA 不进入行情的交割分支。
+  bool get isDelivery => isFuturesDeliveryContractType(contractType);
 
   List<String> labels;
 }

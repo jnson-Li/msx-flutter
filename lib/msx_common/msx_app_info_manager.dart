@@ -5,6 +5,8 @@ import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_mana
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 
 class MSXAppInfoManager {
+  static const String fixedH5Host = 'msx.tech';
+
   static final MSXAppInfoManager _singleton = MSXAppInfoManager._internal();
 
   MSXAppInfo? appInfo;
@@ -18,25 +20,36 @@ class MSXAppInfoManager {
   String decimalSeparator() {
     return appInfo?.decimalSeparator ?? ".";
   }
+  // H5 host 跟随线路切换接口（MSXLineSwitchManager）当前线路的 webHost，
+  // 使切线后 H5 链接与接口 host 保持一致；线路配置缺失 h5BaseUrl 时回退默认域名，
+  // 避免拼出 https://null/... 之类的非法链接
+  String get h5Host {
+    final lineHost = MSXLineSwitchManager().h5Host;
+    if (lineHost.isEmpty || lineHost == 'null') {
+      return "msx.tech";
+    }
+    return lineHost;
+  }
 
   //获取h5前面公共的url
   String getBaseH5(String connectUrl) {
     final appInfoManager = MSXAppInfoManager();
-    return "${appInfoManager.getScheme()}://www.matrixtest.xyz/${MSXAppInfoManager().getWebLang()}/$connectUrl";
+    return "${appInfoManager.getScheme()}://$h5Host/${MSXAppInfoManager().getWebLang()}/$connectUrl";
+  }
+
+  /// 为不跟随线路切换的 H5 页面拼接固定官网域名。
+  String getFixedBaseH5(String connectUrl) {
+    return "${getScheme()}://$fixedH5Host/${getWebLang()}/$connectUrl";
   }
 
   //获取h5前面公共的url
-  String getBaseH5NoPath(String connectUrl, {String? title}) {
-    final appInfoManager = MSXAppInfoManager();
-    return "${appInfoManager.getScheme()}://www.matrixtest.xyz/$connectUrl";
-  }
   String getBaseH5JuPayGateway(String path) {
     final appInfoManager = MSXAppInfoManager();
-    return "${appInfoManager.getScheme()}://www.matrixtest.xyz/$path";
+    return "${appInfoManager.getScheme()}://$h5Host/$path";
   }
   String getBaseH5JuPayGatewayUtils(String path) {
     final appInfoManager = MSXAppInfoManager();
-    return "${appInfoManager.getScheme()}://www.matrixtest.xyz/${MSXAppInfoManager().getWebLang()}/$path";
+    return "${appInfoManager.getScheme()}://$h5Host/${MSXAppInfoManager().getWebLang()}/$path";
   }
 
   String getCaptchaLang() {
@@ -56,7 +69,7 @@ class MSXAppInfoManager {
   }
 
   String getCryptoIcon(String key) {
-    return 'https://storage.jucoin.online/1/currency/${key}.png';
+    return 'https://storage.jucoin.online/1/currency/$key.png';
   }
 
   String getFuturesDemoTopDomain() {
@@ -66,7 +79,6 @@ class MSXAppInfoManager {
       return 'app';
     }
   }
-
 
   String getJCLang() {
     switch (appInfo?.lang) {
@@ -160,6 +172,25 @@ class MSXAppInfoManager {
     }
   }
 
+  /// Help Center routes use locale tags such as `zh-CN`, unlike legacy H5 `zh-hans`.
+  String getHelpCenterLang() {
+    // Legacy H5 maps Traditional Chinese to zh-HK; Help Center uses the app's zh_TW locale.
+    switch (appInfo?.lang) {
+      case 'zh_CN':
+        return 'zh-CN';
+      case 'zh_TW':
+        return 'zh-TW';
+    }
+    switch (getWebLang()) {
+      case 'zh-hans':
+        return 'zh-CN';
+      case 'zh-hant':
+        return 'zh-TW';
+      default:
+        return getWebLang();
+    }
+  }
+
   String getWSScheme() {
     switch (appInfo?.envMode) {
       case 'test':
@@ -199,8 +230,6 @@ class MSXAppInfoManager {
         return 'es-us';
       case 'th':
         return 'th';
-      case 'ja':
-        return 'ja';
       case 'vi':
         return 'vi-vn';
       case 'zh_TW':

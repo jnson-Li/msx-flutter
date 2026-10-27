@@ -1,26 +1,20 @@
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:dartx/dartx.dart';
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_transfer_entry.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_widget/msx_dialog/msx_home_purchase_dialog.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_common/msx_cexpay_commons.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
-import 'package:msx/msx_home/msx_new/msx_dialog/msx_add_founds_dialog.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_feature_item.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stock_check_kyc_controller.dart';
@@ -97,10 +91,7 @@ class MSXWalletFunctionsWidgetState
                     onTap: () {
                       if (widget.type == JUPAY_ASSETS_DETAIL &&
                           Global.channelConfigModel?.appConfig?.showTransfer == true) {
-                        pushToTransfer(
-                            from: 'SPOT',
-                            to: MSXTransferAccountTag.JuPay.value,
-                            currency: 'usdt');
+                        _openTransfer(juPayDetail: true);
                       } else {
                         pushDepositDialog(context,
                             type: widget.type == WALLET_FOUNDS ? '1' : '');
@@ -207,29 +198,20 @@ class MSXWalletFunctionsWidgetState
     );
   }
 
-  ///跳转交易
+  /// 打开划转。当前账户在「从」，总览和现货仍从现货转到 U 本位。
   void pushTrasfer() {
-    if (widget.type == WALLET_OVERVIEW ||
-        widget.type == WALLET_SPOT ||
-        widget.type == WALLET_CONTRACT) {
-      pushToTransfer(from: 'SPOT', to: 'FUTURES_U', currency: 'usdt');
-    } else if (widget.type == WALLET_ONCHAIN) {
-      pushToTransfer(
-          from: MSXTransferAccountTag.Spot.value,
-          to: MSXTransferAccountTag.CeDefi.value,
-          currency: 'sol');
-    } else if (widget.type == WALLET_FOUNDS) {
-      pushToTransfer(
-          from: 'SPOT', to: MSXTransferAccountTag.JuPay.value, currency: 'usdt');
-    } else if (widget.type == WALLET_STOCK) {
-      pushToTransfer(
-          from: MSXTransferAccountTag.Spot.value,
-          to: MSXTransferAccountTag.Stock.value,
-          currency: 'usdt');
-    } else if (widget.type == JUPAY_ASSETS_DETAIL) {
-      pushToTransfer(
-          from: 'SPOT', to: MSXTransferAccountTag.JuPay.value, currency: 'usdt');
+    _openTransfer(juPayDetail: widget.type == JUPAY_ASSETS_DETAIL);
+  }
+
+  void _openTransfer({bool juPayDetail = false}) {
+    final entry = MSXWalletTransferEntry.forWalletType(
+      widget.type,
+      juPayDetail: juPayDetail,
+    );
+    if (entry == null) {
+      return;
     }
+    pushToTransfer(from: entry.from, to: entry.to, currency: entry.currency);
   }
 
   void bugCoinMakeThirdParty() async {
@@ -256,7 +238,7 @@ class MSXWalletFunctionsWidgetState
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_6,
           ),
           SvgPicture.asset(
@@ -264,7 +246,7 @@ class MSXWalletFunctionsWidgetState
             width: MSXUIConstants.px_32,
               colorFilter: ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcIn)
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_6,
           ),
           AutoSizeText(

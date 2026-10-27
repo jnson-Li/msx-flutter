@@ -236,7 +236,7 @@ class _KChartWidgetState extends State<KChartWidget>
   DrawingEntity? _currentDrawingLine;
 
   /// 上次的画线配置
-  DrawingLineConfig _lastConfig = DrawingLineConfig();
+  DrawingLineConfig _lastConfig = const DrawingLineConfig();
 
   // 磁吸图片
   ui.Image? _magnet;
@@ -302,7 +302,7 @@ class _KChartWidgetState extends State<KChartWidget>
       timer!.cancel();
     }
     _lastTimePeriodMilliseconds = widget.timePeriodMilliseconds;
-    timer = Timer.periodic(Duration(seconds: 1), (t) {
+    timer = Timer.periodic(const Duration(seconds: 1), (t) {
       // 计算当前周期剩余时间
       if ((datas?.length ?? 0) > 1 && widget.timePeriodMilliseconds != null) {
         final downTime = widget.timePeriodMilliseconds! -
@@ -322,7 +322,7 @@ class _KChartWidgetState extends State<KChartWidget>
 
   /// 画线控制器
   void _setupDrawLineController() {
-    _lastConfig = widget.drawingLineConfig ?? DrawingLineConfig();
+    _lastConfig = widget.drawingLineConfig ?? const DrawingLineConfig();
     final controller = widget.drawingLineController;
     if (controller != null) {
       _isDrawing = controller.isDrawing;
@@ -495,7 +495,7 @@ class _KChartWidgetState extends State<KChartWidget>
                   bottom: secondaryChartHeight,
                   right: 0,
                   child: Center(
-                      child: widget.logo ?? SizedBox(width: 0, height: 0)),
+                      child: widget.logo ?? const SizedBox(width: 0, height: 0)),
                 ),
                 CustomPaint(
                   size: Size(mWidth, mHeight),
@@ -527,7 +527,7 @@ class _KChartWidgetState extends State<KChartWidget>
                       // 以放大镜的中心点做偏移
                       focalPointOffset: magnifierFocalPoint.dx < mWidth / 2
                           ? magnifierFocalPoint - Offset(mWidth - 55, 55)
-                          : magnifierFocalPoint - Offset(55, 55),
+                          : magnifierFocalPoint - const Offset(55, 55),
                     ),
                   ),
               ],

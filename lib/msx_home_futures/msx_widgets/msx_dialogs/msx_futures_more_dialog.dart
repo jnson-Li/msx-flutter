@@ -299,7 +299,8 @@ class MSXJCFuturesMoreDialogState extends ConsumerState<MSXJCFuturesMoreDialog>
   Color _getIconColor(MSXJCFuturesMoreType futuresMoreType) {
     switch (futuresMoreType) {
       case MSXJCFuturesMoreType.cancelFavorites:
-        return context.cvColors().main;
+        // 已选中的自选与 K 线自选按钮使用同一规范星标色。
+        return context.cvColors().star;
       case MSXJCFuturesMoreType.favorites:
         return context.cvColors().textFirst;
       default:

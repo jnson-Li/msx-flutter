@@ -74,8 +74,8 @@ class MSX_SearchOnChainListState extends State<MSXSearchOnChainList>
             child: CustomScrollView(
               slivers: [
                 if (logic.listData.isEmpty && logic.loadingComplete)
-                  SliverToBoxAdapter(
-                    child: const MSXNoResultWidget(),
+                  const SliverToBoxAdapter(
+                    child: MSXNoResultWidget(),
                   ),
                 if (logic.listData.isNotEmpty)
                   SliverList.builder(

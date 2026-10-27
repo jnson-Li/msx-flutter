@@ -1,5 +1,4 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 ///图片+横向的button
 class MSXOneImageRowBtnWidget extends StatelessWidget {
@@ -28,15 +27,15 @@ class MSXOneImageRowBtnWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-        minimum: EdgeInsets.only(bottom: 20),
+        minimum: const EdgeInsets.only(bottom: 20),
         maintainBottomViewPadding: true,
         child: SingleChildScrollView(
           child: Container(
-            padding: EdgeInsets.only(left: 20, right: 20),
+            padding: const EdgeInsets.only(left: 20, right: 20),
             child: Column(children: [
               Center(
                 child: Container(
-                  margin: EdgeInsets.only(top: 60),
+                  margin: const EdgeInsets.only(top: 60),
                   width: 100,
                   height: 120,
                   child: SvgPicture.asset(

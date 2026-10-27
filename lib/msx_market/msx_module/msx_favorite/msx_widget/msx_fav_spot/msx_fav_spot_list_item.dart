@@ -1,7 +1,6 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
@@ -10,17 +9,20 @@ import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 
 import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_spot_list_controller.dart';
+import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 
 class MSXFavSpotListItem extends StatefulWidget {
   const MSXFavSpotListItem({
     super.key,
     required this.bean,
     required this.index,
+    this.controllerTag,
   });
 
   final MSXSpotQuotaListModel? bean;
 
   final int index;
+  final String? controllerTag;
 
   @override
   State<MSXFavSpotListItem> createState() => MSX_FavSpotListItemState();
@@ -36,7 +38,7 @@ class MSX_FavSpotListItemState extends State<MSXFavSpotListItem> {
   void initState() {
     super.initState();
 
-    controller = Get.find<MSXFavSpotController>();
+    controller = Get.find<MSXFavSpotController>(tag: widget.controllerTag);
   }
 
   @override
@@ -48,18 +50,25 @@ class MSX_FavSpotListItemState extends State<MSXFavSpotListItem> {
         child: InkWell(
           onTap: onTap,
           splashColor: Colors.transparent,
-          highlightColor: context.cvColors().bgSecond,
+          highlightColor: context.cvColors().cellClick,
+          // CryptoCell：高 60、左右 16；logo 24 与文案间距 8，涨跌幅前间距 16
           child: Container(
+              height: 60,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               alignment: Alignment.center,
               color: onLongPressedIndex == widget.index
-                  ? context.cvColors().bgSecond
+                  ? context.cvColors().cellClick
                   : Colors.transparent,
               child: Row(
                 children: [
+                  MSXQuotaCoinIcon(
+                    logo: widget.bean?.logo,
+                    symbol: widget.bean?.baseCurrency,
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _getNameAndPrice(),
@@ -67,7 +76,7 @@ class MSX_FavSpotListItemState extends State<MSXFavSpotListItem> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 25),
+                  const SizedBox(width: 16),
                   _getChangeWidget(),
                 ],
               )),
@@ -80,59 +89,64 @@ class MSX_FavSpotListItemState extends State<MSXFavSpotListItem> {
   Widget _getNameAndPrice() {
     return Row(
       children: [
-        Row(
-          children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: kJCScreenUtil.screenWidth - 220,
-              ),
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: widget.bean?.baseCurrencyDisplayName ?? '',
-                      style: context.cvColors().textFirst.s16W500,
-                    ),
-                    TextSpan(
-                      text:
-                          ' / ${widget.bean?.quoteCurrency?.toUpperCase() ?? ''}',
-                      style: context.cvColors().textThird.s12W400,
-                    ),
-                  ],
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: kJCScreenUtil.screenWidth - 220,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: Text(
+                  widget.bean?.baseCurrencyDisplayName ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.cvColors().textFirst.s15W500,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 2),
+              Text(
+                '/${widget.bean?.quoteCurrency?.toUpperCase() ?? ''}',
+                style: context.cvColors().textSecond.s13W400,
+              ),
+            ],
+          ),
         ),
         Expanded(
           child: AutoSizeText(
             widget.bean?.close ?? '--',
             maxLines: 1,
             textAlign: TextAlign.end,
-            style: context.cvColors().textFirst.s16W500,
+            style: context.cvColors().textFirst.s15W500,
           ),
         ),
       ],
     );
   }
 
-  /// 交易量 & 折合价格
+  /// 名称下方展示标的币种，右侧仍是折合价。
   Widget _getVolAndConvertPriceWidget() {
+    final base = widget.bean?.baseCurrency?.trim() ?? '';
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Text(
-            '${widget.bean?.vol?.toAbbreviationString(context) ?? '--'} ${widget.bean?.quoteCurrency?.toUpperCase()}',
-            style: context.cvColors().textThird.s12W400,
+            base.isEmpty ? '--' : base.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.cvColors().textSecond.s12W400,
           ),
         ),
         Text(
           widget.bean?.convert == null
               ? '--'
               : '${controller.convertCoinUnit}${widget.bean?.convert}',
-          style: context.cvColors().textThird.s12W400,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.cvColors().textSecond.s12W400,
         )
       ],
     );
@@ -141,9 +155,14 @@ class MSX_FavSpotListItemState extends State<MSXFavSpotListItem> {
   /// 涨跌幅
   Widget _getChangeWidget() {
     return Align(
-      alignment: Alignment.centerRight,
-      child: MSXPercentChangeTag(change: widget.bean?.cr,isOnline: widget.bean?.isOnLine)
-    );
+        alignment: Alignment.centerRight,
+        child: MSXPercentChangeTag(
+          change: widget.bean?.cr,
+          isOnline: widget.bean?.isOnLine,
+          width: 76,
+          height: 28,
+          borderRadius: 6,
+        ));
   }
 
   //处理添加自选，置顶，删除自选，编辑自选的点击事件
@@ -174,7 +193,7 @@ class MSX_FavSpotListItemState extends State<MSXFavSpotListItem> {
             isOptionalPage: true,
             isAddOptional: widget.bean?.isOptional != true,
             symbol: widget.bean?.symbol,
-            top: getBoundsFromGlobalPosition(context).top - 40)
+            top: getBoundsFromGlobalPosition(context).top)
         .then((value) {
       if (value != null) {
         var valueAs = value['item'] as List<dynamic>;
@@ -193,13 +212,14 @@ class MSX_FavSpotListItemState extends State<MSXFavSpotListItem> {
   /// 长按获取位置
   Rect getBoundsFromGlobalPosition(BuildContext context) {
     final window = WidgetsBinding.instance.platformDispatcher.views.first;
-    final double statusBarHeight = window.viewPadding.top / window.devicePixelRatio;
+    final double statusBarHeight =
+        window.viewPadding.top / window.devicePixelRatio;
     final RenderBox box = context.findRenderObject() as RenderBox;
-    final Offset topLeft = box.localToGlobal(Offset.zero).translate(0, -statusBarHeight);
+    final Offset topLeft =
+        box.localToGlobal(Offset.zero).translate(0, -statusBarHeight);
     final Size size = box.size;
     return topLeft & size;
   }
-
 
   /// 点击事件
   void onTap() {

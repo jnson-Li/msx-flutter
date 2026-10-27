@@ -96,7 +96,7 @@ class MSX_Web3SettingPageState
       height: 64,
       child: Row(
         children: [
-          SizedBox(width: MSXUIConstants.px_20),
+          const SizedBox(width: MSXUIConstants.px_20),
           SvgPicture.asset(context.asset(iconPath),
               width: 24, height: 24),
           const SizedBox(width: 10),

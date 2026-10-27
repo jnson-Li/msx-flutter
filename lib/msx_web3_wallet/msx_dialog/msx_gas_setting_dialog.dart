@@ -5,8 +5,6 @@ import 'package:msx/msx_web3_wallet/msx_base/msx_gas_fee.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_decimal_text_input_formatter.dart';
-import 'package:go_router/go_router.dart';
-import 'package:web3dart/web3dart.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 typedef CallBack = Function();
@@ -105,7 +103,7 @@ class MSX_GasSettingState extends State<MSXGasSetting> {
               ),
             ),
           ),
-          SizedBox(
+          const SizedBox(
             height: 16,
           ),
           Text(
@@ -114,11 +112,11 @@ class MSX_GasSettingState extends State<MSXGasSetting> {
                 .font12()
                 .copyWith(color: context.cvColors().textSecond, fontWeight: MSXFontWeightXT.w500),
           ),
-          SizedBox(
+          const SizedBox(
             height: 8,
           ),
           ...getSettings(),
-          SizedBox(
+          const SizedBox(
             height: 20,
           ),
           InkWell(
@@ -142,7 +140,7 @@ class MSX_GasSettingState extends State<MSXGasSetting> {
               ),
             ),
           ),
-          SizedBox(
+          const SizedBox(
             height: 8,
           ),
           Visibility(
@@ -185,11 +183,11 @@ class MSX_GasSettingState extends State<MSXGasSetting> {
           context.l10n().web3_gassfee_set_custom_price,
           style: context.font13().copyWith(fontWeight: MSXFontWeightXT.w500),
         ),
-        SizedBox(
+        const SizedBox(
           height: 8,
         ),
         Container(
-          padding: EdgeInsets.only(left: 16, top: 14, bottom: 14, right: 16),
+          padding: const EdgeInsets.only(left: 16, top: 14, bottom: 14, right: 16),
           height: 48,
           decoration:
               BoxDecoration(color: context.cvColors().bgSecond, borderRadius: BorderRadius.circular(12.0)),
@@ -225,13 +223,13 @@ class MSX_GasSettingState extends State<MSXGasSetting> {
         Visibility(
             visible: errorMsg?.isNotEmpty == true,
             child: Padding(
-              padding: EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: 4),
               child: Text(
                 errorMsg ?? "",
                 style: context.font12().copyWith(color: context.cvColors().negative),
               ),
             )),
-        SizedBox(
+        const SizedBox(
           height: 32,
         )
       ],
@@ -270,7 +268,7 @@ class MSX_GasSettingState extends State<MSXGasSetting> {
                       config.uiSpeedTitle,
                       style: context.font14().copyWith(fontWeight: MSXFontWeightXT.w500),
                     ),
-                    SizedBox(
+                    const SizedBox(
                       height: 4,
                     ),
                     Text(

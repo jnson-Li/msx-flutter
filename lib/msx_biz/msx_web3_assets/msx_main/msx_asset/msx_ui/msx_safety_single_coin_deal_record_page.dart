@@ -21,7 +21,6 @@ import 'package:msx/msx_biz/msx_web3_assets/msx_constant.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_model/saftey_wallet_spot_model.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_deposit/msx_controller/msx_safety_wallet_deposit_controller.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_saftey_wallet_manger.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_controller/msx_safety_deal_record_controller.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_controller/msx_safety_home_asset_controller.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_controller/msx_safety_single_coin_deal_record_controller.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/msx_safety_coin_model.dart';
@@ -360,8 +359,8 @@ class MSX_SafetyDealRecodePageState extends MSXWalletBaseState<
             return controller.tabList.length > 0 ? TabBar(
               controller: mySubTabController,
               isScrollable: true,
-              indicator: BoxDecoration(),
-              labelPadding: EdgeInsets.symmetric(horizontal: 1),
+              indicator: const BoxDecoration(),
+              labelPadding: const EdgeInsets.symmetric(horizontal: 1),
               onTap: (index) {
                 controller.mySubTabIndex.value = index;
               },
@@ -372,7 +371,7 @@ class MSX_SafetyDealRecodePageState extends MSXWalletBaseState<
                   index == controller.tabList.length - 1,
                 );
               }),
-            ) : SizedBox();
+            ) : const SizedBox();
           }),
         ),
         Obx(() {
@@ -391,7 +390,7 @@ class MSX_SafetyDealRecodePageState extends MSXWalletBaseState<
   Widget _buildMyTabItem(String name, bool isSelected, bool isLast) {
     return Tab(
       child: AnimatedContainer(
-        duration: Duration(milliseconds: 100),
+        duration: const Duration(milliseconds: 100),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         decoration: isSelected
             ? BoxDecoration(
@@ -444,7 +443,7 @@ class MSX_SafetyDealRecodePageState extends MSXWalletBaseState<
             await controller.getDepositData(isRefresh: true);
             depositRefreshController.refreshCompleted();
           },
-          child: Center(
+          child: const Center(
             child: MSXCommonListEmptyWidget(
               emptyContent: "",
             ),
@@ -492,7 +491,7 @@ class MSX_SafetyDealRecodePageState extends MSXWalletBaseState<
   }
 
   Widget _buildLoadingView() {
-    return Center(child: SizedBox());
+    return const Center(child: SizedBox());
   }
 
 // WithDraw
@@ -521,7 +520,7 @@ class MSX_SafetyDealRecodePageState extends MSXWalletBaseState<
             await controller.getWithdrawData(isRefresh: true);
             withdrawRefreshController.refreshCompleted();
           },
-          child: Center(
+          child: const Center(
             child: MSXCommonListEmptyWidget(
               emptyContent: "",
             ),

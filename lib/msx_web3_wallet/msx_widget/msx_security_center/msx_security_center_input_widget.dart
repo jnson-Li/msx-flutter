@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
@@ -173,7 +172,7 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
         Visibility(
           visible: widget.title != null,
           child: Padding(
-            padding: EdgeInsets.only(bottom: MSXUIConstants.px_12),
+            padding: const EdgeInsets.only(bottom: MSXUIConstants.px_12),
             child: Text(
               widget.title ?? '',
               style: context
@@ -298,7 +297,7 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
 
   void _activeUpdateBorder() {
     if (_activeErrorText != null) {
-      _borderColor = context.cvColors().red;
+      _borderColor = context.cvColors().textError;
     } else {
       _activeErrorText = null;
       _borderColor = context.cvColors().textFirst;
@@ -338,7 +337,7 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
     final text = _controller.text;
     if (text.isNotEmpty) {
       if (!regexp.regexp.hasMatch(text)) {
-        _borderColor = context.cvColors().red;
+        _borderColor = context.cvColors().textError;
         _errorText = regexp.regexpWarning(context);
         widget.errorTextShowing?.call(_errorText != null);
       }

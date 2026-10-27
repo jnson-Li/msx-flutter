@@ -36,7 +36,7 @@ class MSXMorePayDescWidgetState extends State<MSXMorePayDescWidget> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(left: MSXUIConstants.px_16, right: MSXUIConstants.px_16),
+        padding: const EdgeInsets.only(left: MSXUIConstants.px_16, right: MSXUIConstants.px_16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,14 +51,14 @@ class MSXMorePayDescWidgetState extends State<MSXMorePayDescWidget> {
                 ),
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_14,
             ),
             Text(
               context.l10n().jupay_tip,
               style: context.cvColors().textFirst.s18W600,
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_24,
             ),
             Text(
@@ -68,7 +68,7 @@ class MSXMorePayDescWidgetState extends State<MSXMorePayDescWidget> {
                   .textFirst
                   .s14W400,
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_28,
             ),
             GestureDetector(
@@ -92,7 +92,7 @@ class MSXMorePayDescWidgetState extends State<MSXMorePayDescWidget> {
                 Navigator.pop(context);
               },
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_12,
             ),
           ],

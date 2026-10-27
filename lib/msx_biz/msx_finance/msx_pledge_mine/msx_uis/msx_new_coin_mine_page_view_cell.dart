@@ -264,7 +264,7 @@ class MSX_JCNewCoinMinePageViewCellState extends ConsumerState<MSXJCNewCoinMineP
                   //   )
                 ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Container(
                 height: 28,
                 alignment: Alignment.centerLeft,

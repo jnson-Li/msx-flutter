@@ -1,14 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:msx/msx_widgets/msx_app_logo_name.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_third_party_register_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/generated/jc_assets.dart';
-import 'package:lottie/lottie.dart' show LottieBuilder, Lottie;
 import 'package:mmkv/mmkv.dart';
 
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
@@ -24,11 +23,8 @@ class MSXRegisterGuidePagePage extends StatefulWidget {
       MSXRegisterGuidePagePageState();
 }
 
-class MSXRegisterGuidePagePageState extends State<MSXRegisterGuidePagePage>
-    with TickerProviderStateMixin {
+class MSXRegisterGuidePagePageState extends State<MSXRegisterGuidePagePage> {
   MMKV mmkvStorage = MMKV.defaultMMKV();
-  late AnimationController _controller;
-  late LottieBuilder _lottie;
   StreamSubscription? _registerSuccessSub;
 
   @override
@@ -37,21 +33,6 @@ class MSXRegisterGuidePagePageState extends State<MSXRegisterGuidePagePage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).unfocus();
     });
-    _controller = AnimationController(
-        animationBehavior: AnimationBehavior.preserve, vsync: this);
-    _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        Future.delayed(const Duration(milliseconds: 1000));
-        _controller.reset();
-        _controller.forward();
-      }
-    });
-    _lottie = Lottie.asset(MsximageAsset.assetJsonMsxLoginLottie,
-        fit: BoxFit.fitWidth, controller: _controller, onLoaded: (composition) {
-      _controller.duration = composition.duration;
-      _controller.forward();
-    });
-
     _registerSuccessSub =
         eventBus.on<MSXThirdPartyRegisterSuccessEvent>().listen((event) {
       if (!mounted) return;
@@ -66,7 +47,6 @@ class MSXRegisterGuidePagePageState extends State<MSXRegisterGuidePagePage>
     MSXDioWrapper.hasInLoginPage = false;
     MSXLoginRouters.hasInLoginPage = false;
     _registerSuccessSub?.cancel();
-    _controller.dispose();
     MSXGt4Utils().close();
     super.dispose();
   }
@@ -83,28 +63,12 @@ class MSXRegisterGuidePagePageState extends State<MSXRegisterGuidePagePage>
 
   Widget _getBody(BuildContext context) {
     final screenSize = MediaQuery.of(context).size;
-    // animation size
-    const double designWidth = 375;
-    const double designHeight = 600;
-    final double scaleWidth = screenSize.width / designWidth;
-    final double scaleHeight = screenSize.height / designHeight;
-    final double scale = scaleWidth < scaleHeight ? scaleWidth : scaleHeight;
     return Stack(
       children: [
-        Align(
+        const Align(
           // alignment: const Alignment(0, -0.3),
           alignment: Alignment.center,
-          child: Image.asset(context.assetNoDark(MsximageAsset.assetPngMsxUserAppLogoNameDark))
-          // Transform.scale(
-          //   scale: scale,
-          //   alignment: Alignment.center,
-          //   child: Container(
-          //     width: designWidth,
-          //     height: designHeight,
-          //     color: context.cvColors().bgStaticTertiaryBlack,
-          //     child: _lottie,
-          //   ),
-          // ),
+          child: MSXAppLogoName(darkBackground: true),
         ),
         SafeArea(
           child: Stack(

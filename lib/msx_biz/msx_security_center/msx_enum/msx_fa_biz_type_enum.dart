@@ -145,6 +145,7 @@ enum MSXFaBizType {
 
   ///jupay
   settingJuPayPwd('140'),
+
   ///jucard卡信息
   jucardInfo('142'),
 
@@ -159,6 +160,7 @@ enum MSXFaBizType {
 
   /// 解绑三方登录账户
   unbindThirdAccount('67'),
+
   ///保险库
   safetyWalletAsset('144'),
 
@@ -266,6 +268,32 @@ enum MSXFaBizType {
       case MSXFaBizType.changePassword:
       case MSXFaBizType.changeSubAccountGa:
       case MSXFaBizType.bindSubAccountGa:
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /// 是否是重置安全项流程（验证页仅承载可用验证项校验，不承载新账号表单）
+  ///
+  /// 与 [isReset] 的区别：bind*/change* 等常规业务虽也算"重置语义"，
+  /// 但会展示业务警示条与专属表单，不属于重置流程页形态。
+  bool get isResetFlow {
+    switch (this) {
+      case MSXFaBizType.resetEmail:
+      case MSXFaBizType.resetMobile:
+      case MSXFaBizType.resetGa:
+      case MSXFaBizType.resetEmailMobile:
+      case MSXFaBizType.resetGaEmail:
+      case MSXFaBizType.resetGaMobile:
+      case MSXFaBizType.resetGaMobileEmail:
+      case MSXFaBizType.notLoginResetEmail:
+      case MSXFaBizType.notLoginResetMobile:
+      case MSXFaBizType.notLoginResetGa:
+      case MSXFaBizType.notLoginResetEmailMobile:
+      case MSXFaBizType.notLoginResetGaEmail:
+      case MSXFaBizType.notLoginResetGaMobile:
+      case MSXFaBizType.notLoginResetGaMobileEmail:
         return true;
       default:
         return false;

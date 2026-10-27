@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:sensors_analytics_flutter_plugin/sensors_analytics_flutter_plugin.dart';
 
 class MSXEventsTrackUtil {

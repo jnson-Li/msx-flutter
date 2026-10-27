@@ -7,13 +7,13 @@ import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart
 import 'package:msx/msx_biz/msx_country_code/msx_router/msx_country_code_router.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_util/msx_regexp.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 import '../../../msx_common/msx_textfield_widget.dart';
 
@@ -59,26 +59,35 @@ class MSXSecurityCenterInputController extends ChangeNotifier {
 }
 
 class MSXSecurityCenterInputWidget extends StatefulWidget {
-  const MSXSecurityCenterInputWidget(
-      {super.key,
-      this.controller,
-      this.inputType = MSXSecurityCenterInputType.normal,
-      this.enabled = true,
-      this.title,
-      this.text,
-      this.hintText,
-      this.keyboardType,
-      this.onChanged,
-      this.onCountryChanged,
-      this.onSendCode,
-      this.onEnable,
-      this.isNeedCheckPassword = false,
-      this.showErrowText = true,
-      this.onFocus,
-      this.countryCodeBehavior = MSXUserBehavior.mobile,
-      this.errorTextShowing,
-      this.country,
-      this.focusNode});
+  const MSXSecurityCenterInputWidget({
+    super.key,
+    this.controller,
+    this.inputType = MSXSecurityCenterInputType.normal,
+    this.enabled = true,
+    this.backgroundColor,
+    this.title,
+    this.text,
+    this.hintText,
+    this.keyboardType,
+    this.onChanged,
+    this.onCountryChanged,
+    this.onSendCode,
+    this.onEnable,
+    this.isNeedCheckPassword = false,
+    this.showErrowText = true,
+    this.onFocus,
+    this.countryCodeBehavior = MSXUserBehavior.mobile,
+    this.errorTextShowing,
+    this.country,
+    this.focusNode,
+    this.countdownSuffix,
+    this.countdownTextColor,
+    this.titleWidget,
+    this.inputFormatters,
+  });
+
+  /// 自定义输入限制列表（若传入则优先使用，不传入则按 inputType 默认限制）
+  final List<TextInputFormatter>? inputFormatters;
 
   final MSXSecurityCenterInputController? controller;
 
@@ -90,6 +99,9 @@ class MSXSecurityCenterInputWidget extends StatefulWidget {
 
   /// 是否可输入
   final bool enabled;
+
+  /// 业务域可复用输入组件并指定设计色；默认维持原页面样式。
+  final Color? backgroundColor;
 
   /// 标题
   final String? title;
@@ -133,12 +145,20 @@ class MSXSecurityCenterInputWidget extends StatefulWidget {
   ///想控制焦点，可从外面传进来
   final FocusNode? focusNode;
 
+  /// 验证码倒计时期间可选的补充文案和颜色。
+  final String? countdownSuffix;
+  final Color? countdownTextColor;
+
+  /// 标题富文本（如带下划线的邮箱地址）；传入时优先于 [title] 渲染
+  final Widget? titleWidget;
+
   @override
   State<MSXSecurityCenterInputWidget> createState() =>
       MSX_SecurityCenterInputWidgetState();
 }
 
-class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWidget> {
+class MSX_SecurityCenterInputWidgetState
+    extends State<MSXSecurityCenterInputWidget> {
   final TextEditingController _controller = TextEditingController();
   late FocusNode _focusNode;
 
@@ -156,6 +176,8 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
   String? _activeErrorText;
 
   Color? _borderColor;
+  late final VoidCallback _controllerListener;
+  late final VoidCallback _focusListener;
 
   @override
   void initState() {
@@ -165,13 +187,14 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
     _inputType = widget.inputType;
     _updateConfig();
     widget.controller?.inputType = _inputType;
-    widget.controller?.addListener(() {
+    _controllerListener = () {
+      if (!mounted) return;
       final type = widget.controller?.inputType;
       if (type != null) {
         _inputType = type;
         _updateConfig();
         WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-          setState(() {});
+          if (mounted) setState(() {});
         });
       }
       if (widget.controller?.isClear == true) {
@@ -187,20 +210,34 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
       });
       _activeErrorText = widget.controller?.mErrorText;
       _activeUpdateBorder();
-    });
-    _focusNode.addListener(() {
+    };
+    widget.controller?.addListener(_controllerListener);
+    _focusListener = () {
+      if (!mounted) return;
       _updateBorder();
       widget.onFocus?.call(_focusNode.hasFocus);
-    });
-    if (_userCountry == null) {
+    };
+    _focusNode.addListener(_focusListener);
+    if (_userCountry == null &&
+        _inputType == MSXSecurityCenterInputType.mobile) {
       MSXCountryCacheManager()
           .getCountryInfo(behavior: widget.countryCodeBehavior)
           .then((value) {
-        if (widget.controller?.mCountry == null) {
+        if (mounted && widget.controller?.mCountry == null) {
           _onCountryChanged(value?.ipCountry ?? value?.defaultCountry);
         }
       });
     }
+  }
+
+  // 页面切换输入步骤时解绑监听；由父页面传入的焦点仍由父页面释放。
+  @override
+  void dispose() {
+    widget.controller?.removeListener(_controllerListener);
+    _focusNode.removeListener(_focusListener);
+    if (widget.focusNode == null) _focusNode.dispose();
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -211,21 +248,20 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Visibility(
-          visible: widget.title != null,
+          visible: widget.title != null || widget.titleWidget != null,
           child: Padding(
-            padding: EdgeInsets.only(bottom: MSXUIConstants.px_12),
-            child: Text(
-              widget.title ?? '',
-              style: context
-                  .font13()
-                  .copyWith(color: context.cvColors().textFirst),
-            ),
+            padding: const EdgeInsets.only(bottom: MSXUIConstants.px_10),
+            child: widget.titleWidget ??
+                Text(
+                  widget.title ?? '',
+                  style: context.cvColors().textFirst.s13W400,
+                ),
           ),
         ),
         Container(
           height: 48,
           decoration: BoxDecoration(
-            color: context.cvColors().bgSecond,
+            color: widget.backgroundColor ?? context.cvColors().bgSecond,
             borderRadius: borderRadius,
             border: borderColor != null
                 ? Border.all(color: borderColor, width: 1)
@@ -250,15 +286,12 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
                     ),
                     child: Row(
                       children: [
-                        SizedBox(
+                        // 国家国旗区域：优先加载内置本地国旗，并提供降级占位支持
+                        MSXCountryFlagWidget.fromCountry(
+                          _userCountry,
                           width: 24,
                           height: 24,
-                          child: MSXJCNetWorkImage(
-                            _userCountry?.nationalFlagIcon ?? '',
-                            fit: BoxFit.fill,
-                            placeholderWidget:
-                            SvgPicture.asset(MsximageAsset.assetSvgMsxIconsCoinDefault),
-                          ),
+                          fit: BoxFit.fill,
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -267,7 +300,7 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
                               : '--',
                           style: context.font15(),
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         context.walletDropDownImage()
                       ],
                     ),
@@ -286,7 +319,9 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
                 child: MSXTextFieldWidget(
                   backgroundColor: Colors.transparent,
                   height: 48,
-                  padding: _inputType == MSXSecurityCenterInputType.password ?  const EdgeInsets.only(left: 12) : const EdgeInsets.symmetric(horizontal: 12),
+                  padding: _inputType == MSXSecurityCenterInputType.password
+                      ? const EdgeInsets.only(left: 12)
+                      : const EdgeInsets.symmetric(horizontal: 12),
                   borderRadius: borderRadius,
                   enabled: widget.enabled,
                   controller: _controller,
@@ -297,7 +332,8 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
                   inputFormatters: _inputFormatters(),
                   onChanged: _onChange,
                   hintText: widget.hintText,
-                  enableObscure: _inputType == MSXSecurityCenterInputType.password,
+                  enableObscure:
+                      _inputType == MSXSecurityCenterInputType.password,
                   suffixIcon: _suffixIcon(),
                 ),
               ),
@@ -310,7 +346,9 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               _errorText ?? _activeErrorText ?? '',
-              style: context.font12().copyWith(color: context.cvColors().red),
+              style: context
+                  .font12()
+                  .copyWith(color: context.cvColors().textError),
             ),
           ),
         ),
@@ -357,7 +395,8 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
         break;
       case MSXSecurityCenterInputType.password:
         if (widget.isNeedCheckPassword) {
-          widget.onEnable?.call(MSXJCRegexp.loginPassword.regexp.hasMatch(text));
+          widget.onEnable
+              ?.call(MSXJCRegexp.loginPassword.regexp.hasMatch(text));
         } else {
           widget.onEnable?.call(text.isNotEmpty);
         }
@@ -386,9 +425,9 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
     if (country != null) {
       widget.onCountryChanged?.call(country);
       if (mounted) {
-         setState(() {
-        _userCountry = country;
-      });
+        setState(() {
+          _userCountry = country;
+        });
       }
     }
   }
@@ -429,6 +468,9 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
 
   /// 输入限制
   List<TextInputFormatter>? _inputFormatters() {
+    if (widget.inputFormatters != null) {
+      return widget.inputFormatters;
+    }
     switch (_inputType) {
       case MSXSecurityCenterInputType.normal:
         return null;
@@ -458,13 +500,18 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
       case MSXSecurityCenterInputType.emailCode:
       case MSXSecurityCenterInputType.mobileCode:
         return MSX_SendCodeWidget(
-            key: _sendCodeKey, onSendCode: widget.onSendCode);
+          key: _sendCodeKey,
+          onSendCode: widget.onSendCode,
+          countdownSuffix: widget.countdownSuffix,
+          countdownTextColor: widget.countdownTextColor,
+        );
       case MSXSecurityCenterInputType.googleCode:
         return InkWell(
           onTap: _onPaste,
           child: Text(
             context.l10n().paste,
-            style: context.font15().copyWith(color: context.cvColors().main),
+            style:
+                context.font15().copyWith(color: context.cvColors().textBrand),
           ),
         );
       case MSXSecurityCenterInputType.mobile:
@@ -477,7 +524,7 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
 
   void _activeUpdateBorder() {
     if (_activeErrorText != null) {
-      _borderColor = context.cvColors().red;
+      _borderColor = context.cvColors().textError;
     } else {
       _activeErrorText = null;
       _borderColor = context.cvColors().textFirst;
@@ -527,7 +574,7 @@ class MSX_SecurityCenterInputWidgetState extends State<MSXSecurityCenterInputWid
     final text = _controller.text;
     if (text.isNotEmpty) {
       if (!regexp.regexp.hasMatch(text)) {
-        _borderColor = context.cvColors().red;
+        _borderColor = context.cvColors().textError;
         _errorText =
             widget.showErrowText ? regexp.regexpWarning(context) : null;
         widget.errorTextShowing?.call(_errorText != null);
@@ -548,9 +595,20 @@ enum MSX_SendCodeStatus {
 }
 
 class MSX_SendCodeWidget extends StatefulWidget {
-  const MSX_SendCodeWidget({super.key, this.onSendCode});
+  const MSX_SendCodeWidget({
+    super.key,
+    this.onSendCode,
+    this.countdownSuffix,
+    this.countdownTextColor,
+  });
 
   final AsyncValueGetter<MSXSendCodeDTO?>? onSendCode;
+
+  /// 可选的倒计时后缀，仅用于需要补充重试提示的页面。
+  final String? countdownSuffix;
+
+  /// 可选的倒计时文字颜色，默认沿用主色。
+  final Color? countdownTextColor;
 
   @override
   State<MSX_SendCodeWidget> createState() => MSX_SendCodeWidgetState();
@@ -576,7 +634,10 @@ class MSX_SendCodeWidgetState extends State<MSX_SendCodeWidget> {
         title = context.l10n().send_code;
         break;
       case MSX_SendCodeStatus.countdown:
-        title = '${_countdown}s';
+        final suffix = widget.countdownSuffix;
+        title = suffix == null || suffix.isEmpty
+            ? '${_countdown}s'
+            : '${_countdown}s $suffix';
         break;
       case MSX_SendCodeStatus.retry:
         title = context.l10n().send_again;
@@ -587,7 +648,11 @@ class MSX_SendCodeWidgetState extends State<MSX_SendCodeWidget> {
       onTap: _onSendCode,
       child: Text(
         title,
-        style: context.h3().copyWith(color: context.cvColors().main),
+        style: context.h3().copyWith(
+              color: _status == MSX_SendCodeStatus.countdown
+                  ? widget.countdownTextColor ?? context.cvColors().textBrand
+                  : context.cvColors().textBrand,
+            ),
       ),
     );
   }

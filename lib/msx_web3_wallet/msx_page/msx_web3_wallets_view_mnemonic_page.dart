@@ -33,7 +33,7 @@ class MSX_Web3WalletsViewMnemonicPageState extends MSXWalletBaseState<
 
   @override
   PreferredSizeWidget? buildAppBar(BuildContext context) {
-    return MSXJCAppBar();
+    return const MSXJCAppBar();
   }
 
   Widget? buildBottomNavigationBar(BuildContext context) {
@@ -101,9 +101,9 @@ class MSX_Web3WalletsViewMnemonicPageState extends MSXWalletBaseState<
             const SizedBox(height: 32),
             GridView.builder(
                 shrinkWrap: true,
-                physics: NeverScrollableScrollPhysics(),
+                physics: const NeverScrollableScrollPhysics(),
                 itemCount: controller.mnemonicList.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
@@ -115,7 +115,7 @@ class MSX_Web3WalletsViewMnemonicPageState extends MSXWalletBaseState<
             const SizedBox(height: 24),
             Row(
               children: [
-                Spacer(),
+                const Spacer(),
                 InkWell(
                   onTap: () {
                     controller.onTapCopy(context);
@@ -124,7 +124,7 @@ class MSX_Web3WalletsViewMnemonicPageState extends MSXWalletBaseState<
                       visible: controller.mnemonicList.isNotEmpty,
                       child: Container(
                         height: 28,
-                        padding: EdgeInsets.only(left: 12, right: 12),
+                        padding: const EdgeInsets.only(left: 12, right: 12),
                         decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(100),
                             border: Border.all(
@@ -169,7 +169,7 @@ class MSX_Web3WalletsViewMnemonicPageState extends MSXWalletBaseState<
       child: Container(
         height: 44,
         alignment: Alignment.center,
-        padding: EdgeInsets.only(
+        padding: const EdgeInsets.only(
           left: 16,
           right: 16,
         ),

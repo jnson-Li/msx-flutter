@@ -1,4 +1,4 @@
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
@@ -131,8 +131,7 @@ class MSXJCFuturesUpdateOrderConfirmDialogState
   }
 
   void _initData() {
-    final symbolModel = MSXFuturesMarketConfigRepository().getFuturesMarketConfig(
-        symbol: widget.orderModel.symbol, isUFutures: _coinType.isUBased);
+    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, widget.orderModel.symbol);
     setState(() {
       _symbolModel = symbolModel ?? MSXFuturesSymbolModel.fromMap({});
     });
@@ -353,7 +352,7 @@ class MSXJCFuturesUpdateOrderConfirmDialogState
     );
   }
 
-  /// 底部按钮
+  /// 二次确认主按钮：与下单确认统一为 48px 黑白主题胶囊按钮。
   Widget _bottomButtonWidget() {
     return InkWell(
       onTap: () {
@@ -365,15 +364,15 @@ class MSXJCFuturesUpdateOrderConfirmDialogState
       },
       child: Container(
         margin: const EdgeInsets.only(top: 15, bottom: 26),
-        height: 40,
+        height: 48,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: context.cvColors().main,
-          borderRadius: BorderRadius.circular(8),
+          color: context.cvColors().bgInversePrimary,
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Text(
           context.l10n().confirm,
-          style: context.cvColors().black.s14W500,
+          style: context.cvColors().textInverseMain.s16W500,
         ),
       ),
     );

@@ -1,4 +1,3 @@
-import 'package:msx/msx_common/msx_events/msx_rx_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_web3_event.dart';
 import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';

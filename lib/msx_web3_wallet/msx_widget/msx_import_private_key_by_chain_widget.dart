@@ -14,7 +14,6 @@ import 'package:msx/msx_web3_wallet/msx_db/msx_dao.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/generated/jc_assets.dart';
 
-import 'package:msx/msx_web3_wallet/msx_util/msx_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_edit_one_button_widget.dart';
 
 enum MSXImportChainType { evm, tron }

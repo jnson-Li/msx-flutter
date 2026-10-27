@@ -1,7 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:flutter_svg/svg.dart';
 
 import 'package:msx/generated/jc_assets.dart';
 

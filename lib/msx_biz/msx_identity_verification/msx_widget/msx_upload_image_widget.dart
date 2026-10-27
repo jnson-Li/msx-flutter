@@ -59,10 +59,10 @@ class MSXUploadImageWidget extends StatefulWidget {
     this.bizType = MSXBizType.identityVerification,
     this.faCheckId,
     required this.logo,
-    this.isSvg = true,
     this.width = 250,
     this.height = 150,
     this.title,
+    this.showBorder = true,
   });
 
   final MSXUploadImageController? controller;
@@ -72,10 +72,9 @@ class MSXUploadImageWidget extends StatefulWidget {
   final String? faCheckId;
 
   /// 占位 logo
-  final String logo;
+  final Widget logo;
 
-  /// 是否是svg
-  final bool isSvg;
+  final bool showBorder;
 
   // size
   final double width;
@@ -101,33 +100,34 @@ class MSX_UploadImageWidgetState extends State<MSXUploadImageWidget> {
 
   @override
   Widget build(BuildContext context) {
-    // BorderSide borderSide = widget.bizType == MSXBizType.identityVerification
-    //     ? BorderSide(
-    //         color: context.cvColors().divideFirstLine,
-    //       )
-    //     : BorderSide.none;
-    BorderSide borderSide = BorderSide(
-      color: context.cvColors().divideFirstLine,
-    );
-    return Center(
-      child: InkWell(
-        onTap: _onTap,
-        child: Container(
-          height: widget.height,
-          width: widget.width,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(15),
-              color: widget.bizType == MSXBizType.resetSecurityCenter ? context.cvColors().bgCommonQuaternary : Colors.transparent,
-              border: RDottedLineBorder(
-                  dottedLength: 3,
-                  dottedSpace: 2,
-                  top: borderSide,
-                  bottom: borderSide,
-                  left: borderSide,
-                  right: borderSide)),
-          child: _mainWidget(context),
-        ),
+    // 虚线边框默认展示；调用方（如重置安全验证 KYC 页）可通过 showBorder 关闭，匹配灰底无边框设计稿
+    BorderSide? borderSide = widget.showBorder
+        ? BorderSide(
+            color: context.cvColors().divideFirstLine,
+          )
+        : null;
+    return InkWell(
+      onTap: _onTap,
+      child: Container(
+        height: widget.height,
+        width: widget.width,
+        alignment: Alignment.center,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15),
+            color: widget.bizType == MSXBizType.resetSecurityCenter
+                ? context.cvColors().bgCommonQuaternary
+                : Colors.transparent,
+            border: borderSide == null
+                ? null
+                : RDottedLineBorder(
+                    dottedLength: 3,
+                    dottedSpace: 2,
+                    top: borderSide,
+                    bottom: borderSide,
+                    left: borderSide,
+                    right: borderSide)),
+        child: _mainWidget(context),
       ),
     );
   }
@@ -140,7 +140,11 @@ class MSX_UploadImageWidgetState extends State<MSXUploadImageWidget> {
       case MSX_UploadImageStatus.uploading:
         final imagePath = _imagePath;
         if (imagePath != null) {
-          return Stack(
+          return Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Stack(
             children: [
               Image.file(
                 File(imagePath),
@@ -166,18 +170,23 @@ class MSX_UploadImageWidgetState extends State<MSXUploadImageWidget> {
                 ),
               ),
             ],
-          );
+          ));
         } else {
           return _placeholderWidget(context);
         }
       case MSX_UploadImageStatus.success:
         final imagePath = _imagePath;
         if (imagePath != null) {
-          return Image.file(
-            File(imagePath),
-            width: widget.width,
-            height: widget.height,
-            fit: BoxFit.cover,
+          return Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Image.file(
+              File(imagePath),
+              width: widget.width,
+              height: widget.height,
+              fit: BoxFit.cover,
+            ),
           );
         } else {
           return _placeholderWidget(context);
@@ -185,7 +194,11 @@ class MSX_UploadImageWidgetState extends State<MSXUploadImageWidget> {
       case MSX_UploadImageStatus.failure:
         final imagePath = _imagePath;
         if (imagePath != null) {
-          return Stack(
+          return Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Stack(
             children: [
               Image.file(
                 File(_imagePath!),
@@ -200,48 +213,30 @@ class MSX_UploadImageWidgetState extends State<MSXUploadImageWidget> {
                 bottom: 0,
                 child: Container(
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: context.cvColors().redA40,
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      InkWell(
-                        onTap: () {
-                          final path = _imagePath;
-                          if (path != null) {
-                            _uploadFile(File(path));
-                          }
-                        },
-                        child: SvgPicture.asset(
-                          context.asset(
-                              MsximageAsset.assetSvgMsxIdentityRetry,
-                              noDark: true),
-                          width: 40,
-                          height: 40,
-                          colorFilter: ColorFilter.mode(
-                              context.cvColors().bgTagGrey, BlendMode.srcATop),
-                        ),
-                      ),
-                      const SizedBox(width: 40),
-                      InkWell(
-                        onTap: _onTap,
-                        child: SvgPicture.asset(
-                          context.asset(MsximageAsset.assetSvgMsxIdentityAdd,
-                              noDark: true),
-                          width: 40,
-                          height: 40,
-                          colorFilter: ColorFilter.mode(
-                              context.cvColors().bgTagGrey, BlendMode.srcATop),
-                        ),
-                      ),
-                    ],
+                  // decoration: BoxDecoration(
+                  //   color: context.cvColors().redA40,
+                  //   borderRadius: BorderRadius.circular(5),
+                  // ),
+                  child: InkWell(
+                    onTap: () {
+                      final path = _imagePath;
+                      if (path != null) {
+                        _uploadFile(File(path));
+                      }
+                    },
+                    child: SvgPicture.asset(
+                      context.asset(MsximageAsset.assetSvgMsxIdentityRetry,
+                          noDark: true),
+                      width: 40,
+                      height: 40,
+                      colorFilter: ColorFilter.mode(
+                          context.cvColors().textError, BlendMode.srcATop),
+                    ),
                   ),
                 ),
               ),
             ],
-          );
+          ));
         } else {
           return _placeholderWidget(context);
         }
@@ -254,7 +249,7 @@ class MSX_UploadImageWidgetState extends State<MSXUploadImageWidget> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        widget.isSvg ? SvgPicture.asset(widget.logo) : Image.asset(widget.logo),
+        widget.logo,
         Offstage(
           offstage: title == null,
           child: Padding(
@@ -330,7 +325,8 @@ class MSX_UploadImageWidgetState extends State<MSXUploadImageWidget> {
         });
         break;
       case MSXBizType.identityVerification:
-        _determineImageFormat(file, types: MSXImageMIMEType.values).then((value) {
+        _determineImageFormat(file, types: MSXImageMIMEType.values)
+            .then((value) {
           if (value) {
             _uploadFile(file);
           } else {

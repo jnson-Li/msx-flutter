@@ -65,7 +65,7 @@ class MSX_FavSpotEmptyItemState extends State<MSXFavOnChainEmptyItem> {
           return Row(
             children: [
               _buildIcon(),
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

@@ -19,7 +19,6 @@ import 'package:msx/msx_web3_wallet/webview/dapp_webview_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:reown_walletkit/reown_walletkit.dart';
 
-import 'package:msx/msx_biz/msx_web3_assets/msx_web3_module/msx_select_create_wallet_type_dialog.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_page/msx_reset_password_page.dart';
 import 'package:msx/msx_web3_wallet/msx_page/msx_web3_add_or_edit_address_page.dart';
@@ -204,7 +203,7 @@ class MSXWeb3WalletsRouters {
     GoRoute(
         path: web3WalletEntry,
         builder: (context, state) {
-          return MSXWeb3WalletsEntryPage();
+          return const MSXWeb3WalletsEntryPage();
         }),
     GoRoute(
         path: web3WalletSetPsw,
@@ -219,7 +218,7 @@ class MSXWeb3WalletsRouters {
     GoRoute(
         path: web3WalletHome,
         builder: (context, state) {
-          return MSXWeb3WalletsHomePage();
+          return const MSXWeb3WalletsHomePage();
         }),
     GoRoute(
         path: web3WalletCreateMnemonic,
@@ -273,7 +272,7 @@ class MSXWeb3WalletsRouters {
     GoRoute(
         path: WEB3_CUSTOM_CRYPTO,
         builder: (context, state) {
-          return MSXCustomCrypto();
+          return const MSXCustomCrypto();
         }),
     GoRoute(
         path: WEB3_MANAGE_CRYPTO,
@@ -369,12 +368,12 @@ class MSXWeb3WalletsRouters {
     GoRoute(
         path: WEB3_SETTINGS,
         builder: (context, state) {
-          return MSXWeb3SettingPage();
+          return const MSXWeb3SettingPage();
         }),
     GoRoute(
         path: WEB3_SWAP_DEAL_RECORD,
         builder: (context, state) {
-          return MSXWeb3SwapHistoryPage();
+          return const MSXWeb3SwapHistoryPage();
         }),
     GoRoute(
         path: WEB3_SWAP_DETAIL,
@@ -386,12 +385,12 @@ class MSXWeb3WalletsRouters {
     GoRoute(
         path: WEB3_SECURITY,
         builder: (context, state) {
-          return MSXWeb3SecurityPage();
+          return const MSXWeb3SecurityPage();
         }),
     GoRoute(
         path: WEB3_DEAL_RECORD,
         builder: (context, state) {
-          return MSXWeb3DealRecordPage2();
+          return const MSXWeb3DealRecordPage2();
         }),
     GoRoute(
         path: WEB3_DEAL_DETAIL,
@@ -454,7 +453,7 @@ class MSXWeb3WalletsRouters {
     GoRoute(
         path: WEB3_CONNECTED_DAPP_PAGE,
         builder: (context, state) {
-          return MSXWeb3ConnectedDappPage();
+          return const MSXWeb3ConnectedDappPage();
         }),
   ];
 }

@@ -3,10 +3,8 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:msx/msx_common/logger.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 
-import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 
 class MSXJCLokalise {

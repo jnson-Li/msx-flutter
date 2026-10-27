@@ -19,9 +19,10 @@ import 'package:msx/msx_biz/msx_timetable/msx_timetable_main_page.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_page.dart';
 import 'package:msx/msx_futures/msx_information/msx_futures_information_page.dart';
 import 'package:msx/msx_home/msx_new/msx_home_view.dart';
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_keys.dart';
+import 'package:msx/msx_widgets/msx_widget_showcase_page.dart';
 import 'package:msx/msx_invitation/msx_invitation_friend_records.dart';
 import 'package:msx/msx_invitation/msx_invitation_jc_partner.dart';
+import 'package:msx/msx_invitation/msx_invitation_routers.dart';
 import 'package:msx/msx_k_line/msx_early_warning/msx_early_warning_all_settings_page.dart';
 import 'package:msx/msx_k_line/msx_early_warning/msx_early_warning_setting_page.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
@@ -31,6 +32,7 @@ import 'package:msx/msx_k_line/msx_k_line_oritation_page.dart';
 import 'package:msx/msx_k_line/msx_on_chain/msx_on_chain_k_line_oritation_page.dart';
 import 'package:msx/msx_k_line/msx_stock/msx_stock_k_line_oritation_page.dart';
 import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_page.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_kline_configuration/msx_ui/msx_line/msx_boll_page.dart';
 import 'package:msx/msx_kline_configuration/msx_ui/msx_line/msx_ma_ema_page.dart';
 import 'package:msx/msx_kline_configuration/msx_ui/msx_line/msx_macd_page.dart';
@@ -105,29 +107,102 @@ import 'package:msx/msx_stocks/msx_convert/msx_stock_convert_page.dart';
 class MSXMyNavigatorObs extends NavigatorObserver {
   final HostAppInfoApi _hostAppInfoApi = HostAppInfoApi();
 
+  /// 路由调试日志：输出操作类型、路径以及页面对应的 Widget 类名，
+  /// 便于在 go_router 只打印路径（如 popping /edit_account_info）时定位到具体页面类。
+  /// 观察者回调发生在 build 阶段，解析页面类名延迟到帧结束后进行
+  void _logRouteAction(String action, Route? route, Route? targetRoute) {
+    if (!kDebugMode) return;
+    final fromLocation = route?.settings.name;
+    final toLocation = targetRoute?.settings.name;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      debugPrint('[MSXRoute] $action: $fromLocation'
+          '(${_resolvePageName(route)}) -> $toLocation'
+          '(${_resolvePageName(targetRoute)})');
+    });
+  }
+
+  /// 从路由中解析出真实页面 Widget 的类名：
+  /// go_router 页面的 settings 是持有页面 Widget 的 Page，但页面被 Builder
+  /// 包裹，因此拿不到直接类名时，在路由子树中按实例身份找到该 Builder
+  /// 元素，其子元素即为真实页面 Widget
+  Widget? _resolvePageWidget(Route? route) {
+    if (route == null) return null;
+    final settings = route.settings;
+    if (settings is Page) {
+      try {
+        final dynamic child = (settings as dynamic).child;
+        if (child is Widget && child is! Builder) {
+          // 自定义 pageBuilder 直接返回页面 Widget 的情况
+          return child;
+        }
+        if (child is Builder) {
+          final context = route is ModalRoute ? route.subtreeContext : null;
+          final Element? builderElement = _findElementOfWidget(context, child);
+          if (builderElement != null) {
+            Element? pageElement;
+            builderElement.visitChildElements((e) {
+              pageElement ??= e;
+            });
+            return pageElement?.widget;
+          }
+        }
+      } catch (_) {
+        // 解析失败时退回 null，由调用方兜底展示路由 name
+      }
+    }
+    return null;
+  }
+
+  /// 在元素子树中按 Widget 实例身份查找对应元素，深度优先遍历
+  Element? _findElementOfWidget(BuildContext? rootContext, Widget target) {
+    Element? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (identical(element.widget, target)) {
+        found = element;
+        return;
+      }
+      element.visitChildElements(visit);
+    }
+
+    if (rootContext is Element) visit(rootContext);
+    return found;
+  }
+
+  /// 页面类名解析失败时退回路由 name，保证日志始终有输出
+  String _resolvePageName(Route? route) {
+    return _resolvePageWidget(route)?.runtimeType.toString() ??
+        route?.settings.name ??
+        'null';
+  }
+
   @override
   void didPop(Route route, Route? previousRoute) {
-    _hostAppInfoApi.flutterRouteUpdated(
-        "pop", hostUUID, route.settings.name, route.navigator?.canPop() == true);
+    _logRouteAction('pop', route, previousRoute);
+    _hostAppInfoApi.flutterRouteUpdated("pop", hostUUID, route.settings.name,
+        route.navigator?.canPop() == true);
   }
 
   @override
   void didPush(Route route, Route? previousRoute) {
-    _hostAppInfoApi.flutterRouteUpdated(
-        "push", hostUUID, route.settings.name, route.navigator?.canPop() == true);
+    _logRouteAction('push', previousRoute, route);
+    _hostAppInfoApi.flutterRouteUpdated("push", hostUUID, route.settings.name,
+        route.navigator?.canPop() == true);
   }
 
   @override
   void didRemove(Route route, Route? previousRoute) {
     super.didRemove(route, previousRoute);
-    _hostAppInfoApi.flutterRouteUpdated(
-        "remove", hostUUID, route.settings.name, route.navigator?.canPop() == true);
+    _logRouteAction('remove', route, previousRoute);
+    _hostAppInfoApi.flutterRouteUpdated("remove", hostUUID, route.settings.name,
+        route.navigator?.canPop() == true);
   }
 
   @override
   void didReplace({Route? newRoute, Route? oldRoute}) {
-    _hostAppInfoApi.flutterRouteUpdated(
-        "replace", hostUUID, newRoute?.settings.name, newRoute?.navigator?.canPop() == true);
+    _logRouteAction('replace', oldRoute, newRoute);
+    _hostAppInfoApi.flutterRouteUpdated("replace", hostUUID,
+        newRoute?.settings.name, newRoute?.navigator?.canPop() == true);
   }
 
   @override
@@ -177,6 +252,9 @@ class MSXRouterManifest {
 
   /// 金刚区搜索
   static const vajraSearchPath = '/home/vajra-search';
+
+  /// 通用组件展示页（开发预览）
+  static const widgetShowcasePath = '/dev/widget-showcase';
 
   /// 扫码登录结果页
   static const qrLoginPath = '/home/qr-login';
@@ -414,19 +492,22 @@ class MSXRouterManifest {
   }
 
   static void historyOrderDetailPage(BuildContext context,
-      {required MSXBizType bizType, MSXSpotOrderInfo? spotOrderInfo}) {
+      {required MSXBizType bizType, MSXSpotOrderInfo? spotOrderInfo,
+      MSXSpotProduct product = MSXSpotProduct.spot}) {
     Navigator.push(
       context,
       MaterialPageRoute(
           builder: (context) => MSXHistoryOrderDetailWidget(
                 bizType: bizType,
+                product: product,
                 spotOrderInfo: spotOrderInfo,
               )),
     );
   }
 
-  static String spotAllOrdersPage({required MSXBizType bizType}) {
-    return '$spotAllOrders?bizType=${bizType.value}';
+  static String spotAllOrdersPage({required MSXBizType bizType,
+      MSXSpotProduct product = MSXSpotProduct.spot}) {
+    return '$spotAllOrders?bizType=${bizType.value}&product=${product.name}';
   }
 
   static String stockAllOrdersPage() {
@@ -456,7 +537,10 @@ class MSXRouterManifest {
 
   /// onChain K线详情主页
   static String onChainKLineMainPage(
-      {required String symbol, required String chain, required String address, String? enterFrom}) {
+      {required String symbol,
+      required String chain,
+      required String address,
+      String? enterFrom}) {
     return '$onChainKLinePath?symbol=$symbol&chain=$chain&address=$address&enterFrom=$enterFrom}';
   }
 
@@ -480,7 +564,9 @@ class MSXRouterManifest {
 
   /// K线详情主页
   static String kLineMainPageV2(
-      {required MSXKlineMarketType type, required String symbol, String? initPrice}) {
+      {required MSXKlineMarketType type,
+      required String symbol,
+      String? initPrice}) {
     return '$kLineMainPath?marketType=${type.value}&symbol=$symbol&initPrice=$initPrice';
   }
 
@@ -492,17 +578,20 @@ class MSXRouterManifest {
   }
 
   /// 全屏K线
-  static String kLineFullscreenPage({required MSXKlineMarketType type, required String symbol}) {
+  static String kLineFullscreenPage(
+      {required MSXKlineMarketType type, required String symbol}) {
     return '$kLineFullscreenPath?marketType=${type.value}&symbol=$symbol';
   }
 
   /// 价格预警设置页
-  static String earlyWarningPage({required MSXKlineMarketType type, required String symbol}) {
+  static String earlyWarningPage(
+      {required MSXKlineMarketType type, required String symbol}) {
     return '$earlyWarningPath?marketType=${type.value}&symbol=$symbol';
   }
 
   /// 周期排序
-  static String kLineIntervalSortPage({required MSXKlineMarketType marketType}) {
+  static String kLineIntervalSortPage(
+      {required MSXKlineMarketType marketType}) {
     return '$kLineIntervalSortPath?marketType=${marketType.value}';
   }
 
@@ -539,7 +628,8 @@ class MSXRouterManifest {
 
   /// 划转页面
   static String spotCurrencyDetailMain(String currencyName) {
-    String path = '${MSXRouterManifest.spotCurrencyDetailPath}?currency=$currencyName';
+    String path =
+        '${MSXRouterManifest.spotCurrencyDetailPath}?currency=$currencyName';
     return path;
   }
 
@@ -547,7 +637,8 @@ class MSXRouterManifest {
   static String withdrawMain(String currencyName, int type) {
     String path = "";
     if (currencyName.isNotNullOrBlank) {
-      path = '${MSXWalletsRouters.withdrawMainPath}?coin=$currencyName&type=$type';
+      path =
+          '${MSXWalletsRouters.withdrawMainPath}?coin=$currencyName&type=$type';
     } else {
       path = '${MSXWalletsRouters.withdrawCoinPath}?pop=1';
     }
@@ -555,15 +646,17 @@ class MSXRouterManifest {
   }
 
   /// 划转页面
-  static String transferMain(
-      String fromAccount, String toAccount, String currencyName, String symbolName) {
-    String path = '${MSXRouterManifest.transferMainPath}?fromAccount=$fromAccount&toAccount=$toAccount'
+  static String transferMain(String fromAccount, String toAccount,
+      String currencyName, String symbolName) {
+    String path =
+        '${MSXRouterManifest.transferMainPath}?fromAccount=$fromAccount&toAccount=$toAccount'
         '&currencyName=$currencyName&symbolName=$symbolName';
     return path;
   }
 
   /// 划转币种页面
-  static String transferCurrencyMain(String fromAccount, String toAccount, String symbolName) {
+  static String transferCurrencyMain(
+      String fromAccount, String toAccount, String symbolName) {
     String path =
         '${MSXRouterManifest.transferCurrencyPath}?fromAccount=$fromAccount&toAccount=$toAccount&symbolName=$symbolName';
     return path;
@@ -578,7 +671,8 @@ class MSXRouterManifest {
 
   /// 现货资金历史页面
   static String spotFundsHistoryMain(MSXSpotFundsHistoryTag type) {
-    String path = '${MSXRouterManifest.spotFundsHistoryPath}?type=${type.value}';
+    String path =
+        '${MSXRouterManifest.spotFundsHistoryPath}?type=${type.value}';
     return path;
   }
 
@@ -590,7 +684,8 @@ class MSXRouterManifest {
 
   /// 杠杆借还款页面
   static String marginBorrowRepayMain(String symbolName, String type) {
-    String path = '${MSXRouterManifest.marginBorrowRepayPath}?symbolName=$symbolName&type=$type';
+    String path =
+        '${MSXRouterManifest.marginBorrowRepayPath}?symbolName=$symbolName&type=$type';
     return path;
   }
 
@@ -602,7 +697,8 @@ class MSXRouterManifest {
 
   /// 杠杆币种页面
   static String marginCurrencyMain(String symbolName) {
-    String path = '${MSXRouterManifest.marginCurrencyPath}?symbolName=$symbolName';
+    String path =
+        '${MSXRouterManifest.marginCurrencyPath}?symbolName=$symbolName';
     return path;
   }
 
@@ -621,7 +717,7 @@ MMKV mmkvStorage = MMKV.defaultMMKV();
 
 /// The route configuration.
 final GoRouter routers = GoRouter(
-  debugLogDiagnostics: kDebugMode,
+  debugLogDiagnostics: false,
   navigatorKey: Global.navigatorKey,
   observers: SANavigatorObserver.wrap([
     _navigatorObserver,
@@ -630,7 +726,8 @@ final GoRouter routers = GoRouter(
   ]),
   redirect: (context, state) {
     // 使用 MSXRedirectRouteHandler 处理所有路由
-    final redirectPath = MSXRedirectRouteHandler.handleInitialRoute(state.location);
+    final redirectPath =
+        MSXRedirectRouteHandler.handleInitialRoute(state.location);
 
     // 如果返回的路径与当前路径相同，避免无限重定向
     if (redirectPath == state.location) {
@@ -661,21 +758,13 @@ final GoRouter routers = GoRouter(
     ...MSXApplicationRouters.routersList,
     ...MSXWalletMainRouters.mainRouters,
     ...MSXCardRouters.routersList,
+    ...MSXInvitationRouters.routersList,
     ...MSXPayRouters.juPayRoutes,
     ...MSXRouteGenerator.generateRoutes(),
     GoRoute(
       path: MSXRouterManifest.mainPage,
       builder: (context, state) {
         return const MSXMainPage();
-      },
-      redirect: (context, state) {
-        if (!MSXUserInfoManager().isLogin()) {
-          int currentTime = DateTime.now().millisecondsSinceEpoch;
-          int localTime = mmkvStorage.decodeInt(kRegisterGuideTimestamp);
-          bool isTimeOut = currentTime - localTime > 24 * 3600 * 1000;
-          return isTimeOut ? MSXLoginRouters.registerGuidePage : null;
-        }
-        return null;
       },
     ),
     GoRoute(
@@ -710,7 +799,8 @@ final GoRouter routers = GoRouter(
     GoRoute(
       path: MSXRouterManifest.welfareCenterMainPath,
       builder: (context, state) {
-        return MSXWelfareCenterMainPage(defaultIndex: state.queryParams['index']?.toIntOrNull());
+        return MSXWelfareCenterMainPage(
+            defaultIndex: state.queryParams['index']?.toIntOrNull());
       },
     ),
     GoRoute(
@@ -736,6 +826,12 @@ final GoRouter routers = GoRouter(
       builder: (context, state) {
         final args = state.extra as Map<String, dynamic>;
         return MSXHomeVajraSearchPage(sourceList: args["sourceList"]);
+      },
+    ),
+    GoRoute(
+      path: MSXRouterManifest.widgetShowcasePath,
+      builder: (context, state) {
+        return const MSXWidgetShowcasePage();
       },
     ),
     GoRoute(
@@ -802,7 +898,8 @@ final GoRouter routers = GoRouter(
       path: MSXRouterManifest.earlyWarningPath,
       builder: (context, state) {
         return MSXEarlyWarningSettingPage(
-          marketType: MSXKlineMarketType.fromString(state.queryParams['marketType'] ?? '1') ??
+          marketType: MSXKlineMarketType.fromString(
+                  state.queryParams['marketType'] ?? '1') ??
               MSXKlineMarketType.spot,
           symbol: state.queryParams['symbol'] ?? 'btc_usdt',
         );
@@ -897,7 +994,8 @@ final GoRouter routers = GoRouter(
     GoRoute(
         path: MSXRouterManifest.spotPreferenceSetting,
         builder: (context, state) {
-          MSXBizType? bizType = MSXBizType.fromString(state.queryParams['bizType'] ?? MSXBizType.spot.value);
+          MSXBizType? bizType = MSXBizType.fromString(
+              state.queryParams['bizType'] ?? MSXBizType.spot.value);
           return MSXSpotPreferenceSettingPage(
             bizType: bizType ?? MSXBizType.spot,
           );
@@ -916,14 +1014,16 @@ final GoRouter routers = GoRouter(
         path: MSXRouterManifest.futuresSettingsPath,
         builder: (context, state) {
           final value = state.queryParams['coinType'];
-          final coinType = MSXKlineMarketType.fromString(value) ?? MSXKlineMarketType.uType;
+          final coinType =
+              MSXKlineMarketType.fromString(value) ?? MSXKlineMarketType.uType;
           return MSXFuturesSettingsPage(coinType: coinType);
         }),
     GoRoute(
         path: MSXRouterManifest.futuresCalculatorPath,
         builder: (context, state) {
           final value = state.queryParams['coinType'];
-          final coinType = MSXKlineMarketType.fromString(value) ?? MSXKlineMarketType.uType;
+          final coinType =
+              MSXKlineMarketType.fromString(value) ?? MSXKlineMarketType.uType;
           return MSXFuturesCalculatorPage(coinType: coinType);
         }),
     GoRoute(
@@ -947,13 +1047,19 @@ final GoRouter routers = GoRouter(
         }
         String currencyName = state.queryParams['currencyName'] ?? 'USDT';
         String symbolName = state.queryParams['symbolName'] ?? '';
-        String fromAccount = state.queryParams['fromAccount'] ?? MSXTransferAccountTag.Spot.value;
-        String toAccount = state.queryParams['toAccount'] ?? MSXTransferAccountTag.USDTFutures.value;
+        String fromAccount = state.queryParams['fromAccount'] ??
+            MSXTransferAccountTag.Spot.value;
+        String toAccount = state.queryParams['toAccount'] ??
+            MSXTransferAccountTag.USDTFutures.value;
         return MSXTransferMainPage(
           currencyName: currencyName == "" ? "USDT" : currencyName,
           symbolName: symbolName,
-          fromAccount: fromAccount == "" ? MSXTransferAccountTag.Spot.value : fromAccount,
-          toAccount: toAccount == "" ? MSXTransferAccountTag.USDTFutures.value : toAccount,
+          fromAccount: fromAccount == ""
+              ? MSXTransferAccountTag.Spot.value
+              : fromAccount,
+          toAccount: toAccount == ""
+              ? MSXTransferAccountTag.USDTFutures.value
+              : toAccount,
         );
       },
     ),
@@ -970,7 +1076,9 @@ final GoRouter routers = GoRouter(
         String toAccount = state.queryParams['toAccount'] ?? '';
         String symbolName = state.queryParams['symbolName'] ?? '';
         return MSXTransferCurrencySelectPage(
-            fromAccount: fromAccount, toAccount: toAccount, symbolName: symbolName);
+            fromAccount: fromAccount,
+            toAccount: toAccount,
+            symbolName: symbolName);
       },
     ),
     GoRoute(
@@ -978,7 +1086,8 @@ final GoRouter routers = GoRouter(
       builder: (context, state) {
         String fromAccount = state.queryParams['fromAccount'] ?? '';
         String toAccount = state.queryParams['toAccount'] ?? '';
-        return MSXTransferMarketSelectPage(fromAccount: fromAccount, toAccount: toAccount);
+        return MSXTransferMarketSelectPage(
+            fromAccount: fromAccount, toAccount: toAccount);
       },
     ),
     GoRoute(
@@ -990,8 +1099,9 @@ final GoRouter routers = GoRouter(
     GoRoute(
       path: MSXRouterManifest.spotFundsHistoryPath,
       builder: (context, state) {
-        MSXSpotFundsHistoryTag tag = MSXSpotFundsHistoryTag.fromString(state.queryParams['type']) ??
-            MSXSpotFundsHistoryTag.Deposit;
+        MSXSpotFundsHistoryTag tag =
+            MSXSpotFundsHistoryTag.fromString(state.queryParams['type']) ??
+                MSXSpotFundsHistoryTag.Deposit;
         return MSXSpotFundsHistoryMainPage(tag: tag);
       },
     ),
@@ -1000,7 +1110,11 @@ final GoRouter routers = GoRouter(
         builder: (context, state) {
           var bizType = state.queryParams['bizType'];
           return MSXAllOrderMainPage(
-            bizType: bizType == MSXBizType.spot.value ? MSXBizType.spot : MSXBizType.lever,
+            product: state.queryParams['product'] == 'rwa'
+                ? MSXSpotProduct.rwa : MSXSpotProduct.spot,
+            bizType: bizType == MSXBizType.spot.value
+                ? MSXBizType.spot
+                : MSXBizType.lever,
           );
         }),
     GoRoute(
@@ -1018,10 +1132,11 @@ final GoRouter routers = GoRouter(
           Map<String, dynamic> jsonMap = {};
           try {
             jsonMap = json.decode(infoResult);
-          } catch (e) {
-          }
+          } catch (e) {}
           return MSXHistoryOrderDetailWidget(
-            bizType: bizType == MSXBizType.spot.value ? MSXBizType.spot : MSXBizType.lever,
+            bizType: bizType == MSXBizType.spot.value
+                ? MSXBizType.spot
+                : MSXBizType.lever,
             spotOrderInfo: MSXSpotOrderInfo.fromJson(jsonMap),
           );
         }),
@@ -1094,8 +1209,11 @@ final GoRouter routers = GoRouter(
     GoRoute(
       path: MSXRouterManifest.scanQrPage,
       builder: (context, state) {
-        var isSemiTransparent = state.queryParams['isSemiTransparent'] != 'false';
-        return  MSXQrPage(isSemiTransparent: isSemiTransparent,);
+        var isSemiTransparent =
+            state.queryParams['isSemiTransparent'] != 'false';
+        return MSXQrPage(
+          isSemiTransparent: isSemiTransparent,
+        );
       },
     ),
     GoRoute(

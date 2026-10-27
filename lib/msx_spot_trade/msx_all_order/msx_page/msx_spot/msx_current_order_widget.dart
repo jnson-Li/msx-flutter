@@ -1,8 +1,10 @@
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_order_updates.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_alert/msx_spot_symbol_select_alert.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_widget/msx_spot_trade_list_shimmer_widget.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_aviable_asset_model.dart';
 import 'package:lifecycle/lifecycle.dart';
@@ -27,13 +29,15 @@ class MSXCurrentOrderWidget extends StatefulWidget {
       {super.key,
       required this.spotOrderType,
       required this.index,
-      required this.bizType});
+      required this.bizType,
+      this.product = MSXSpotProduct.spot});
 
   final MSXSpotOrderType spotOrderType;
 
   final int index;
 
   final MSXBizType bizType;
+  final MSXSpotProduct product;
 
   @override
   State<MSXCurrentOrderWidget> createState() => MSXCurrentOrderWidgetState();
@@ -55,10 +59,11 @@ class MSXCurrentOrderWidgetState extends State<MSXCurrentOrderWidget>
   final List<MSXSpotOrderInfo> _pageList = <MSXSpotOrderInfo>[];
 
   final _stockTradeRepository = MSXStocksDataController();
-  final _spotTradeRepository = MSXSpotTradeRepository();
+  late final _spotTradeRepository = MSXSpotTradeRepository(product: widget.product);
 
   late final MSXTradeRepository _spotTradeWsRepository = MSXSpotTradeWsRepository(
     bizType: widget.bizType,
+    product: widget.product,
     delegate: this,
   );
 
@@ -181,13 +186,16 @@ class MSXCurrentOrderWidgetState extends State<MSXCurrentOrderWidget>
                   : _pageList.isEmpty
                       ? MSXEmptyDataWidget(
                           prompt: context.l10n().spot_no_entrust,
-                          icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
+                          icon: context.asset(
+                            MsximageAsset.assetSvgMsxSpotEmptyOrder,
+                          ),
                         )
                       : ListView.builder(
                           shrinkWrap: true,
                           itemCount: _pageList.length,
                           itemBuilder: (context, index) {
                             return MSXCurrentOrderItem(
+        product: widget.product,
                               bizType: widget.bizType,
                               spotOrderInfo: _pageList[index],
                               cancelTap: (value) {
@@ -195,6 +203,7 @@ class MSXCurrentOrderWidgetState extends State<MSXCurrentOrderWidget>
                               },
                               modifyTap: (value) {
                                 showModifyOrderDialog(context,
+                                    product: widget.product,
                                     spotOrderInfo: value,
                                     isCurrentMarket: false,
                                     initPrice: value?.price,
@@ -273,7 +282,7 @@ class MSXCurrentOrderWidgetState extends State<MSXCurrentOrderWidget>
           child: Row(
             children: [
               ConstrainedBox(
-                constraints:  BoxConstraints(maxWidth: 150),
+                constraints:  const BoxConstraints(maxWidth: 150),
                 child: _getScreenItem(
                     title: listText,
                     onTap: () {
@@ -482,51 +491,8 @@ class MSXCurrentOrderWidgetState extends State<MSXCurrentOrderWidget>
       if (data != null) {
         if (data.type == MSXSpotDoOrderModel.market ||
             data.type == MSXSpotDoOrderModel.limit) {
-          var tempList = <MSXSpotOrderInfo>[];
-          listData.let((self) => tempList.addAll(self));
-
-          if (data.state == 'NEW') {
-            int index = tempList
-                .indexWhere((element) => element.orderId == data.orderId);
-            if (index != -1) {
-              tempList[index] = data;
-            } else {
-              tempList.add(data);
-            }
-            tempList.sort((a, b) {
-              if (a.time == null && b.time == null) {
-                return 0;
-              } else if (a.time == null) {
-                return 1;
-              } else if (b.time == null) {
-                return -1;
-              } else {
-                return b.time!.compareTo(a.time!);
-              }
-            });
-          } else if (data.state == 'PARTIALLY_FILLED') {
-            int index = tempList
-                .indexWhere((element) => element.orderId == data.orderId);
-            if (index != -1) {
-              index.let((self) => tempList[self] = data);
-            } else {
-              tempList.add(data);
-              tempList.sort((a, b) {
-                if (a.time == null && b.time == null) {
-                  return 0;
-                } else if (a.time == null) {
-                  return 1;
-                } else if (b.time == null) {
-                  return -1;
-                } else {
-                  return b.time!.compareTo(a.time!);
-                }
-              });
-            }
-          } else {
-            tempList.removeWhere((element) => element.orderId == data.orderId);
-          }
-
+          // 全部委托页与交易页保持一致，按状态插入、更新或移除订单。
+          final tempList = applySpotOrderUpdate(listData, data);
           listData = tempList;
         }
         if (data.type == MSXSpotDoOrderModel.profitLoss ||

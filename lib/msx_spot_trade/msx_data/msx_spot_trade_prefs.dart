@@ -1,5 +1,6 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:mmkv/mmkv.dart';
 
 
@@ -8,29 +9,32 @@ import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_depth_type_dialog.dart'
 
 ///现货，杠杆的相关变量sp的存储
 class MSXSpotTradePrefs {
+  static String spotTradeSymbolKey({required MSXBizType? bizType,
+      bool isEtf = false, MSXSpotProduct product = MSXSpotProduct.spot}) {
+    if (product == MSXSpotProduct.rwa) return 'rwa-spot-symbol';
+    if (isEtf) return 'etf-symbol';
+    return bizType == MSXBizType.spot ? 'spot-symbol' : 'margin-symbol';
+  }
+
   ///设置用户上次点击选择的市场名称-现货:SPOT,杠杆:LEVER
   static void setSpotTradeSymbol(String symbol,
-      {required MSXBizType? bizType, bool isEtf = false}) async {
+      {required MSXBizType? bizType, bool isEtf = false,
+      MSXSpotProduct product = MSXSpotProduct.spot}) async {
      
     await MSXMMKVUtil.setStringAsync(
-        isEtf
-            ? 'etf-symbol'
-            : bizType == MSXBizType.spot
-                ? 'spot-symbol'
-                : 'margin-symbol',
+        spotTradeSymbolKey(bizType: bizType, isEtf: isEtf, product: product),
         symbol);
   }
 
   ///获取用户上次存储的市场名称-现货:SPOT,杠杆:LEVER
   static Future<String?> getSpotTradeSymbol(
-      {required MSXBizType? bizType, bool isEtf = false}) async {
+      {required MSXBizType? bizType, bool isEtf = false,
+      MSXSpotProduct product = MSXSpotProduct.spot}) async {
     
-    var symbol = await MSXMMKVUtil.getStringAsync(isEtf
-        ? 'etf-symbol'
-        : bizType == MSXBizType.spot
-            ? 'spot-symbol'
-            : 'margin-symbol');
+    var symbol = await MSXMMKVUtil.getStringAsync(
+        spotTradeSymbolKey(bizType: bizType, isEtf: isEtf, product: product));
     if (symbol.isNullOrEmpty) {
+      if (product == MSXSpotProduct.rwa) return null;
       return isEtf ? 'btc3l_usdt' : 'btc_usdt';
     }
     return symbol;

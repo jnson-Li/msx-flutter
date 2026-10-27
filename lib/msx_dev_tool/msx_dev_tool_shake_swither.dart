@@ -1,11 +1,8 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:flutter/foundation.dart';
 // import 'package:sensors_plus/sensors_plus.dart';
 import 'package:flutter/material.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/main.dart';
-import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 
 class MSXShakeEnvSwitcher {
   static StreamSubscription? _subscription;

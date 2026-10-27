@@ -153,7 +153,7 @@ class MSX_CustomConfirmationDialogState extends State<MSXCustomConfirmationDialo
                       widget.onCancel?.call();
                     },
                     style: TextButton.styleFrom(
-                      minimumSize: Size(double.infinity,MSXUIConstants.px_40),
+                      minimumSize: const Size(double.infinity,MSXUIConstants.px_40),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(999),
                       ),
@@ -175,7 +175,7 @@ class MSX_CustomConfirmationDialogState extends State<MSXCustomConfirmationDialo
                           }
                         : null,
                     style: ElevatedButton.styleFrom(
-                      minimumSize: Size(double.infinity,MSXUIConstants.px_40),
+                      minimumSize: const Size(double.infinity,MSXUIConstants.px_40),
                       backgroundColor: _canConfirm
                           ? context.cvColors().textFirst
                           : context.cvColors().bgDisable,

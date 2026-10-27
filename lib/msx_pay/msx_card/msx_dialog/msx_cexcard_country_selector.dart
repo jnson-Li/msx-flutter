@@ -8,12 +8,12 @@ import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_az_list_index_bar.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:scrollview_observer/scrollview_observer.dart';
 
@@ -363,15 +363,12 @@ class MSX_JucardCountrySelectorState extends State<MSXcardCountrySelector> {
             children: [
               Row(
                 children: [
-                  SizedBox(
+                  // 国家国旗区域：优先加载内置本地高清国旗，并提供降级占位支持
+                  MSXCountryFlagWidget.fromCountry(
+                    item.data,
                     width: 28,
                     height: 28,
-                    child: MSXJCNetWorkImage(
-                      item.data?.nationalFlagIcon ?? '',
-                      fit: BoxFit.fill,
-                      placeholderWidget:
-                      SvgPicture.asset(MsximageAsset.assetSvgMsxIconsCoinDefault),
-                    ),
+                    fit: BoxFit.fill,
                   ),
                   const SizedBox(width: 12),
                   Text(

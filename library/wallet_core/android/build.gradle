@@ -19,12 +19,12 @@ Properties properties = new Properties()
 File localProps = new File(rootDir.absolutePath, "local.properties")
 if (localProps.exists()) {
     properties.load(localProps.newDataInputStream())
-    println "Authenticating user: " + properties.getProperty("gpr.user")
+    println "Authenticating GitHub Packages credentials"
 }
 
 // 获取认证信息：优先使用 local.properties，然后是环境变量，最后使用默认值
-def githubUser = properties.getProperty("gpr.user") ?: System.getenv("GITHUB_USER") ?: "jucoin-account"
-def githubToken = properties.getProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN") ?: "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"
+def githubUser = properties.getProperty("gpr.user") ?: properties.getProperty("gpr_user") ?: System.getenv("GITHUB_USER")
+def githubToken = properties.getProperty("gpr.key") ?: properties.getProperty("gpr_key") ?: System.getenv("GITHUB_TOKEN")
 
 allprojects {
     repositories {

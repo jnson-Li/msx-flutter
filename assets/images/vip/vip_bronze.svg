@@ -1,0 +1,21 @@
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="vip-bronze">
+<g id="Clip path group">
+<mask id="mask0_54_4070" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="2" y="5" width="36" height="30">
+<g id="clip0_2118_5815">
+<path id="Vector" d="M37.24 5.4375H2.75V34.5625H37.24V5.4375Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#mask0_54_4070)">
+<g id="Group">
+<path id="Vector_2" d="M37.24 15.485L30.0425 5.4375H19.995H9.95L2.75 15.485L19.995 34.5625L37.24 15.485Z" fill="#D36E3C"/>
+<path id="Vector_3" d="M30.0425 5.4375H19.995H9.95L2.75 15.485H19.995H37.24L30.0425 5.4375Z" fill="#E8AB74"/>
+<path id="Vector_4" d="M9.95312 5.4375L14.1256 15.485L19.9981 5.4375H9.95312Z" fill="#F4D2B8"/>
+<path id="Vector_5" d="M30.0397 5.4375L25.8672 15.485L19.9922 5.4375H30.0397Z" fill="#F4D2B8"/>
+<path id="Vector_6" opacity="0.66" d="M14.125 15.4844H25.8725L19.9975 34.5619L14.125 15.4844Z" fill="#E8AB74"/>
+<path id="Vector_7" d="M28.0306 14.0781H24.8706L20.8631 20.9806L16.4956 14.0781H11.9781H11.3906V15.5656H12.9281L20.2906 27.1006L28.0306 14.0781Z" fill="white"/>
+</g>
+</g>
+</g>
+</g>
+</svg>

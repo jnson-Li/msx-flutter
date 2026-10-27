@@ -3,8 +3,6 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_common_dialog_widget.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_single_input_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 import 'package:msx/msx_biz/msx_web3_assets/msx_web3_module/msx_select_create_wallet_type_dialog.dart';
@@ -32,7 +30,7 @@ class MSXWeb3NewWalletPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         buildItem(context,
             title: context.l10n().create_new_account,
             icon: MsximageAsset.assetSvgMsxWeb3IcWeb3Create,
@@ -66,7 +64,7 @@ class MSXWeb3NewWalletPage extends StatelessWidget {
               height: 32,
               colorFilter:
                   ColorFilter.mode(context.cvColors().main, BlendMode.srcATop)),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           Expanded(
               child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

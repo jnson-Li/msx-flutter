@@ -1,0 +1,130 @@
+import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+
+typedef MSXFuturesConfigLoader = Future<List<MSXFuturesSymbolModel>> Function(
+    MSXKlineMarketType market);
+
+/// RWA 公共币对配置复用 U 本位路径，通过 assetType 隔离；模拟盘保留原路径。
+String futuresMarketSymbolListPath(MSXKlineMarketType market) =>
+    market == MSXKlineMarketType.rwaFutures
+        ? '/ex/future-u/market/public/symbol/list'
+        : '${market.futuresApiPath('market')}/public/symbol/list';
+
+Map<String, dynamic> futuresMarketSymbolListParams(MSXKlineMarketType market) =>
+    {
+      'isPredict': true,
+      'isDelivery': true,
+      if (market == MSXKlineMarketType.rwaFutures) 'assetType': 'rwa',
+    };
+
+/// RWA and ordinary U contracts share the leverage endpoint, so include the
+/// asset discriminator used by the corresponding symbol configuration API.
+Map<String, dynamic> futuresLeverageBracketParams(
+  MSXKlineMarketType market, {
+  String? symbol,
+}) =>
+    {
+      if (symbol != null) 'symbol': symbol,
+      if (market == MSXKlineMarketType.rwaFutures) 'assetType': 'rwa',
+    };
+
+/// 公共配置以市场为边界；RWA 不读取普通 U 本位内存或本地配置。
+class MSXFuturesMarketDataRepository {
+  MSXFuturesMarketDataRepository({MSXFuturesConfigLoader? loader})
+      : _loader = loader ?? _fetch,
+        _customLoader = loader != null;
+
+  static final instance = MSXFuturesMarketDataRepository();
+  final MSXFuturesConfigLoader _loader;
+  final bool _customLoader;
+  final _snapshots = <MSXKlineMarketType, List<MSXFuturesSymbolModel>>{};
+  final _updated = <MSXKlineMarketType, DateTime>{};
+  final _pending = <MSXKlineMarketType, Future<List<MSXFuturesSymbolModel>>>{};
+
+  static Future<List<MSXFuturesSymbolModel>> _fetch(
+      MSXKlineMarketType market) async {
+    if (market == MSXKlineMarketType.rwaFutures || market.isDemoFutures()) {
+      final result = await MSXRequest().get(
+        path: futuresMarketSymbolListPath(market),
+        topDomain: market.isDemoFutures()
+            ? MSXAppInfoManager().getFuturesDemoTopDomain()
+            : 'app',
+        queryParameters: futuresMarketSymbolListParams(market),
+      );
+      return (result as List)
+          .map((e) => MSXFuturesSymbolModel.fromMap(e))
+          .toList();
+    }
+    return MSXFuturesMarketConfigRepository()
+        .getFuturesMarketConfigFromApi(isUFutures: !market.isCoinMode);
+  }
+
+  List<MSXFuturesSymbolModel> peek(MSXKlineMarketType market) {
+    if (_customLoader ||
+        market == MSXKlineMarketType.rwaFutures ||
+        market.isDemoFutures()) {
+      return _snapshots[market] ?? const [];
+    }
+    return MSXFuturesMarketConfigRepository()
+        .getAllMarketConfig(isUFutures: !market.isCoinMode);
+  }
+
+  static MSXKlineMarketType marketForApi(String api) {
+    return [
+      MSXKlineMarketType.rwaFutures,
+      MSXKlineMarketType.simUType,
+      MSXKlineMarketType.simCType,
+      MSXKlineMarketType.cType,
+      MSXKlineMarketType.uType
+    ].firstWhere((market) => market.futuresMarketKey() == api,
+        orElse: () => throw ArgumentError('Unsupported futures market'));
+  }
+
+  MSXFuturesSymbolModel? symbol(MSXKlineMarketType market, String? symbol) {
+    for (final config in peek(market)) {
+      if (config.symbol == symbol) return config;
+    }
+    return null;
+  }
+
+  /// 详情页可直接解析配置，无需等待交易页初始化。
+  Future<MSXFuturesSymbolModel?> resolve(
+      MSXKlineMarketType market, String? symbol) async {
+    final configs = await load(market);
+    for (final config in configs) {
+      if (config.symbol == symbol) return config;
+    }
+    return null;
+  }
+
+  /// 合并同市场并发请求；失败保留旧快照并向调用方报错，便于页面重试。
+  Future<List<MSXFuturesSymbolModel>> load(MSXKlineMarketType market,
+      {bool refresh = false}) {
+    final pending = _pending[market];
+    if (pending != null) return pending;
+    final updated = _updated[market];
+    if (!refresh &&
+        updated != null &&
+        DateTime.now().difference(updated).inSeconds < 30) {
+      return Future.value(_snapshots[market]);
+    }
+    final request = _load(market);
+    _pending[market] = request;
+    return request;
+  }
+
+  Future<List<MSXFuturesSymbolModel>> _load(MSXKlineMarketType market) async {
+    try {
+      final result =
+          List<MSXFuturesSymbolModel>.unmodifiable(await _loader(market));
+      _snapshots[market] = result;
+      _updated[market] = DateTime.now();
+      return result;
+    } finally {
+      _pending.remove(market);
+    }
+  }
+}

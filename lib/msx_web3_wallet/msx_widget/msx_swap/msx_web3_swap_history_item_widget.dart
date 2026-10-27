@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_constant_enum/msx_web3_swap_enum.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_swap_detail_entity.dart';
@@ -37,7 +36,7 @@ class MSXWeb3SwapHistoryItemWidget extends StatelessWidget {
               tokenAddress: entity.toAddress ?? '',
               tokenIcon: entity.toTokenLogo ?? '',
             ),
-            SizedBox(
+            const SizedBox(
               height: 20,
             ),
             if (!isLast)
@@ -62,7 +61,7 @@ class MSXWeb3SwapHistoryItemWidget extends StatelessWidget {
                   fontWeight: FontWeight.w400,
                   color: context.cvColors().textSecond),
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             if (entity.swapStatus != MSXSwapDetailStatus.unknow)
               // 状态
               Container(

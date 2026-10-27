@@ -106,7 +106,7 @@ class MSXPayoutMethodsPageState extends State<MSXPayoutMethodsPage> {
   Widget build(BuildContext context) {
     return Expanded(
         child: ListView.builder(
-      padding: EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: 12),
       shrinkWrap: true,
       itemCount: _listPaymentMethod.isEmpty ? 1 : _listPaymentMethod.length,
       itemBuilder: _paymentMethodItem,

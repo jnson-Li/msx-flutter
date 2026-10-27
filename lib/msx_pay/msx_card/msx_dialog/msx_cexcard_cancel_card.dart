@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 
@@ -53,7 +52,7 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(
+        padding: const EdgeInsets.only(
             left: 16.0, right: 16.0, bottom: 8,top: 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -63,14 +62,14 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
               widget.title,
               style: context.cvColors().textFirst.s18W600,
             ),
-            SizedBox(
+            const SizedBox(
               height: 16,
             ),
             Text(
               context.l10n().jucard_cancel_card_des,
               style: context.cvColors().textFirst.s14W400,
             ),
-            SizedBox(
+            const SizedBox(
               height: 16,
             ),
             InkWell(
@@ -85,7 +84,7 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
                   Container(
                     height: 16,
                     width: 16,
-                    margin: EdgeInsets.only(top: 0.5),
+                    margin: const EdgeInsets.only(top: 0.5),
                     child: SvgPicture.asset(
                         width: 12,
                         height: 12,
@@ -97,7 +96,7 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
                             : context.asset(MsximageAsset.assetSvgMsxJucardJcUnselectIcon,
                             noDark: true)),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 5,
                   ),
                   Expanded(
@@ -109,7 +108,7 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: 10,
             ),
             Row(
@@ -135,7 +134,7 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
                     ),
                   ),
                 ),
-                SizedBox(
+                const SizedBox(
                   width: 10,
                 ),
                 Expanded(

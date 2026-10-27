@@ -128,17 +128,8 @@ class KeelFormatter {
         cacheAuditStatus = status
     }
     
-    /// 是否在审核
+    /// iOS 固定使用审核中规则，审核与上线后保持相同功能范围。
     var isAuditing: Bool {
-        guard isAppStore else {
-            return false
-        }
-        if didUpdateAuditStatus {
-            return cacheAuditStatus == 1
-        } else {
-            return isUpdateOrFirstOpen || cacheAuditStatus == 1
-        }
+        return true
     }
 }
-
-

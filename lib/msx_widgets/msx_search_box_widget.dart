@@ -89,8 +89,8 @@ class MSX_SearchWidgetState extends State<MSXSearchBoxWidget> {
             margin: const EdgeInsets.only(right: 8, left: 6),
             child: SvgPicture.asset(
               context.assetNoDark(MsximageAsset.assetSvgMsxIconsIconSearch),
-              width: 18,
-              height: 18,
+              width: 20,
+              height: 20,
               colorFilter: ColorFilter.mode(
                 context.cvColors().textThird,
                 BlendMode.srcATop,

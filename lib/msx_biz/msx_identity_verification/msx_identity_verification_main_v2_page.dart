@@ -1,9 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_idensic_mobile_sdk_plugin/flutter_idensic_mobile_sdk_plugin.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
@@ -12,28 +10,18 @@ import 'package:msx/msx_biz/msx_identity_verification/msx_model/msx_identity_ver
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
-import 'package:msx/msx_widgets/msx_dash_line.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_widgets/msx_show_bottom_sheet2.dart';
-import 'package:lifecycle/lifecycle.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:msx/msx_apis/msx_identity_verification/msx_identity_verification_repository.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
-import 'package:msx/msx_common/msx_string_extension.dart';
-import 'package:msx/main.dart';
-import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stock_check_kyc_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
+import 'package:dartx/dartx.dart';
+import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
+import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_enum/msx_identity_verification_enum.dart';
-import 'package:msx/msx_biz/msx_identity_verification/msx_identity_verification_address_page.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_router/msx_identity_verification_routers.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -156,7 +144,7 @@ class MSX_IdentityVerificationMainV2PageState
       case MSXUserAuthStatus.notSubmit :
         return MSXNotSubmitWidget(() => _onVerification());
       case MSXUserAuthStatus.inReview :
-        return MSXInReviewWidget();
+        return const MSXInReviewWidget();
       case MSXUserAuthStatus.approved :
         return MSXApprovedWidget(stockAuthModel: _stockAuthModel,);
       case MSXUserAuthStatus.unapprovedAndRetry :
@@ -167,7 +155,7 @@ class MSX_IdentityVerificationMainV2PageState
             _userAuthInfo?.advanceAuthStatus, _userAuthInfo?.failReason ?? '',
             null);
       default:
-        return SizedBox();
+        return const SizedBox();
     }
   }
 
@@ -293,18 +281,42 @@ class MSX_IdentityVerificationMainV2PageState
     final countryId = _userCountry?.id;
     if (countryId == null) return;
 
-    // 人工认证
+    // 人工认证：选择国家后先进行 2FA 安全验证，成功获取凭据后再进入信息填写与拍照页面
     manualVerify(int? verifyCode) {
       if (verifyCode == null) return;
-      MSXIdentityVerificationRouters.goDefaultVerificationMessagePage(context,
-          verifyCode: verifyCode,
-          country: _userCountry,
-          kycLevel: _authLevel.toString(),
-          kycType: _authType.toString());
-      MSXEventsTrackUtil.track(MSXKYCEvent.kycStartClick.name, properties: {
-        'kyc_type': _authType.toString(),
-        'kyc_level': _authLevel.toString(),
-        'page_name': 'account_info',
+      MSXLoading.show();
+      getFaCheckItem(
+              faBizType: MSXFaBizType.advanceAuth.value,
+              faCheckId: null,
+              userName: null)
+          .then((checkItem) {
+        MSXLoading.dismiss();
+        if (!mounted) return;
+        MSXSecurityAuthenticationRouters()
+            .flutterPushToAuth(context,
+                faBizType: MSXFaBizType.advanceAuth,
+                model: checkItem,
+                puzzleValidateString: "")
+            .then((faResultId) {
+          if (!mounted) return;
+          if (faResultId != null && faResultId.isNotNullOrBlank) {
+            MSXIdentityVerificationRouters.goDefaultVerificationMessagePage(
+                context,
+                verifyCode: verifyCode,
+                country: _userCountry,
+                kycLevel: _authLevel.toString(),
+                kycType: _authType.toString(),
+                faResultId: faResultId);
+            MSXEventsTrackUtil.track(MSXKYCEvent.kycStartClick.name, properties: {
+              'kyc_type': _authType.toString(),
+              'kyc_level': _authLevel.toString(),
+              'page_name': 'account_info',
+            });
+          }
+        });
+      }).onError((error, stackTrace) {
+        MSXLoading.dismiss();
+        logger.e(error.toString());
       });
     }
 
@@ -434,14 +446,14 @@ class MSXNotSubmitWidget extends StatelessWidget {
                                 .cvColors()
                                 .textFirst
                                 .s18W600),
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
                         Row(
                           children: [
                             SvgPicture.asset(
                                 context.asset(MsximageAsset.assetSvgMsxIdentityAuthDocument),
                                 width: 20,
                                 height: 20),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Text(
                                 context
                                     .l10n()
@@ -452,14 +464,14 @@ class MSXNotSubmitWidget extends StatelessWidget {
                                     .s14W400),
                           ],
                         ),
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
                         Row(
                           children: [
                             SvgPicture.asset(
                                 context.asset(MsximageAsset.assetSvgMsxIdentityAuthFace),
                                 width: 20,
                                 height: 20),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Text(
                                 context
                                     .l10n()
@@ -496,7 +508,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                         TableRow(
                           children: [
                             Padding(
-                              padding: EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.only(bottom: 8),
                               child: Text(
                                 context
                                     .l10n()
@@ -509,7 +521,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.only(
+                              padding: const EdgeInsets.only(
                                   bottom: 8, left: 8, right: 8),
                               child: Text(
                                 context
@@ -524,7 +536,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.only(bottom: 8),
                               child: Text(
                                 context
                                     .l10n()
@@ -542,7 +554,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                         TableRow(
                           children: [
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Text(
                                 context
                                     .l10n()
@@ -555,7 +567,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(
+                              padding: const EdgeInsets.symmetric(
                                   vertical: 8, horizontal: 16),
                               child: Center(
                                 child: SvgPicture.asset(
@@ -566,7 +578,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Center(
                                 child: SvgPicture.asset(
                                   context.asset(MsximageAsset.assetSvgMsxIdentityAuthenticationSuccessIcon),
@@ -581,7 +593,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                         TableRow(
                           children: [
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Text(
                                 context
                                     .l10n()
@@ -594,7 +606,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(
+                              padding: const EdgeInsets.symmetric(
                                   vertical: 8, horizontal: 16),
                               child: Center(
                                 child: SvgPicture.asset(
@@ -605,7 +617,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Center(
                                 child: SvgPicture.asset(
                                   context.asset(MsximageAsset.assetSvgMsxIdentityAuthenticationSuccessIcon),
@@ -620,7 +632,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                         TableRow(
                           children: [
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Text(
                                 context
                                     .l10n()
@@ -632,7 +644,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(
+                              padding: const EdgeInsets.symmetric(
                                   vertical: 8, horizontal: 16),
                               child: Center(
                                 child: SvgPicture.asset(
@@ -643,7 +655,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Center(
                                 child: SvgPicture.asset(
                                   context.asset(MsximageAsset.assetSvgMsxIdentityAuthenticationSuccessIcon),
@@ -658,7 +670,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                         TableRow(
                           children: [
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Text(
                                 context
                                     .l10n()
@@ -670,7 +682,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Center(
                                 child: SvgPicture.asset(
                                   context.asset(MsximageAsset.assetSvgMsxIdentityAuthenticationErrorIcon),
@@ -680,7 +692,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Center(
                                 child: SvgPicture.asset(
                                   context.asset(MsximageAsset.assetSvgMsxIdentityAuthenticationSuccessIcon),
@@ -695,7 +707,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                         TableRow(
                           children: [
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Text(
                                 context
                                     .l10n()
@@ -707,7 +719,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Center(
                                 child: SvgPicture.asset(
                                   context.asset(MsximageAsset.assetSvgMsxIdentityAuthenticationSuccessIcon),
@@ -717,7 +729,7 @@ class MSXNotSubmitWidget extends StatelessWidget {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Center(
                                 child: SvgPicture.asset(
                                   context.asset(MsximageAsset.assetSvgMsxIdentityAuthenticationSuccessIcon),
@@ -764,7 +776,7 @@ class MSXInReviewWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: EdgeInsetsGeometry.only(top: 254),
+      margin: const EdgeInsetsGeometry.only(top: 254),
       alignment: Alignment.topCenter,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -774,7 +786,7 @@ class MSXInReviewWidget extends StatelessWidget {
                   MsximageAsset.assetSvgMsxIdentityAuthenticationInReview),
               width: 64,
               height: 64),
-          SizedBox(height: 10),
+          const SizedBox(height: 10),
           Text(context
               .l10n()
               .identity_verification_under_reivew,
@@ -782,7 +794,7 @@ class MSXInReviewWidget extends StatelessWidget {
                   .cvColors()
                   .textFirst
                   .s20W600),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Text(context
               .l10n()
               .identity_verification_under_reivew_tip,
@@ -811,7 +823,7 @@ class MSXUnApprovedWidget extends StatelessWidget {
         children: [
           Container(
             alignment: Alignment.topCenter,
-            margin: EdgeInsetsGeometry.only(top: 254),
+            margin: const EdgeInsetsGeometry.only(top: 254),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -819,7 +831,7 @@ class MSXUnApprovedWidget extends StatelessWidget {
                     context.asset(MsximageAsset.assetSvgMsxIdentityAuthenticationUnapproved),
                     width: 64,
                     height: 64),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 Text(context
                     .l10n()
                     .identity_verification_error_reivew,
@@ -827,7 +839,7 @@ class MSXUnApprovedWidget extends StatelessWidget {
                         .cvColors()
                         .textFirst
                         .s20W600),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(errReason, style: context
                     .cvColors()
                     .textFirst
@@ -835,7 +847,7 @@ class MSXUnApprovedWidget extends StatelessWidget {
               ],
             ),
           ),
-          Spacer(),
+          const Spacer(),
           Visibility(
             visible: userAuthStatus == MSXUserAuthStatus.unapprovedAndRetry,
             child: Padding(
@@ -877,8 +889,8 @@ class MSXApprovedWidget extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          margin: EdgeInsets.all(16),
-          padding: EdgeInsets.all(16),
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
               border: Border.all(color: context
                   .cvColors()
@@ -895,7 +907,7 @@ class MSXApprovedWidget extends StatelessWidget {
                       .cvColors()
                       .textFirst
                       .s18W600),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Row( // 充值或法币入金
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -915,7 +927,7 @@ class MSXApprovedWidget extends StatelessWidget {
                           .s12W400),
                 ],
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Row( // 交易
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -935,7 +947,7 @@ class MSXApprovedWidget extends StatelessWidget {
                           .s12W400),
                 ],
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Row( // 提现
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -955,7 +967,7 @@ class MSXApprovedWidget extends StatelessWidget {
                           .s12W400),
                 ],
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Row( // c2c
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -1067,7 +1079,7 @@ class MSXStockWidget extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(height: 16),
+        const SizedBox(height: 16),
         Row( // 地址认证 - 股票交易
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -1082,10 +1094,10 @@ class MSXStockWidget extends StatelessWidget {
                 style: stateTextColor.s12W400),
           ],
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Container(
             // margin: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
                 color: context.cvColors().bgOrange,
                 borderRadius: BorderRadius.circular(6)),
@@ -1155,7 +1167,7 @@ class MSXStockWidget extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(height: 16),
+        const SizedBox(height: 16),
         Row( // 地址认证 - 股票交易
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

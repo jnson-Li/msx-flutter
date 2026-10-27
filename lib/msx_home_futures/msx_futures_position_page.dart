@@ -5,10 +5,10 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_empty_guide.dart';
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_refresh_diagnostics.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
 
-import 'package:msx/msx_home/msx_new/msx_dialog/msx_add_founds_dialog.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_cells/msx_position_list_cell.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_views/msx_position_title_view.dart';
 
@@ -47,6 +47,7 @@ class MSXJCFuturesPositionPageWidgetState
 
   // 持仓列表
   List<MSXFuturesPositionModel> _listData = [];
+  String _lastLoggedPositionDigest = '';
 
   // 接口
   MSXFuturesRepository? _apiServer;
@@ -129,6 +130,31 @@ class MSXJCFuturesPositionPageWidgetState
     setState(() {
       _listData = list;
     });
+    // 记录持仓 Provider 更新到列表下一帧的耗时，区分网络延迟与页面重建延迟。
+    if (title == 'allPositionList') {
+      final digest = list
+          .map((item) =>
+              '${item.symbol}:${item.positionSide}:size=${item.positionSize}:available=${item.availableCloseSize}')
+          .join(',');
+      if (digest != _lastLoggedPositionDigest) {
+        _lastLoggedPositionDigest = digest;
+        final frameWatch = Stopwatch()..start();
+        MSXFuturesRefreshDiagnostics.log('position.ui.state-updated', {
+          'coinType': _coinType,
+          'visibleCount': list.length,
+          'positions': digest,
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          MSXFuturesRefreshDiagnostics.log('position.ui.frame-rendered', {
+            'coinType': _coinType,
+            'visibleCount': _listData.length,
+            'positions': _lastLoggedPositionDigest,
+            'frameDelayMs': frameWatch.elapsedMilliseconds,
+          });
+        });
+      }
+    }
     if (kDebugMode) {}
   }
 
@@ -193,16 +219,11 @@ class MSXJCFuturesPositionPageWidgetState
               const EdgeInsets.only(top: 40, bottom: 40, left: 32, right: 32),
         );
       else
-        return MSXEmptyAssetsWidget(
-          icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
-          onTapIncrease: () {
-            // 首页点击“添加资金”弹出的弹窗
-            showHomeAddFoundsBottomSheet(context);
-          },
-          onTapTransfer: () {
-            pushToTransferWithCoinType(
-                coinType: widget.coinType, symbolM: _symbolM);
-          },
+        return MSXJCFuturesEmptyGuide(
+          pageType: MSXJCFuturesPageType.position,
+          coinType: _coinType,
+          padding:
+              const EdgeInsets.only(top: 40, bottom: 40, left: 32, right: 32),
         );
     }
 
@@ -229,7 +250,21 @@ class MSXJCFuturesPositionPageWidgetState
   }
 
   /// 反手下单的网络请求
-  void _createBackHandOrder({required MSXFuturesPositionModel model}) {
+  void _createBackHandOrder({required MSXFuturesPositionModel model}) async {
+    final symbolM = MSXFuturesDataCenter.getSymbolModel(
+        coinType: _coinType, symbol: model.symbol);
+    final limitOnly = await loadRwaFuturesLimitOnly(context,
+        market: _coinType, symbols: [symbolM]);
+    if (limitOnly == null || !mounted) return;
+    if (limitOnly) {
+      showRwaFuturesMarketClosedTip(context);
+      return;
+    }
+    final quantity = model.positionSize.decimal;
+    if (!MSXFuturesOrderQuantity.isValid(quantity, minQty: symbolM.minQty.decimal)) {
+      XCMToast.error(MSXFuturesQuantityText.error(context, symbolM, quantity));
+      return;
+    }
     String orderSide = model.positionSide == "LONG" ? "SELL" : "BUY";
     String origQty = model.positionSize;
     widget.closePositionCallback(model.symbol, model.positionSide);
@@ -259,7 +294,21 @@ class MSXJCFuturesPositionPageWidgetState
   }
 
   // 体验金平仓
-  void _closeCoupon({required MSXFuturesPositionModel model}) {
+  void _closeCoupon({required MSXFuturesPositionModel model}) async {
+    final limitOnly = await loadRwaFuturesLimitOnly(context, market: _coinType,
+        symbols: [MSXFuturesDataCenter.getSymbolModel(coinType: _coinType, symbol: model.symbol)]);
+    if (limitOnly == null || !mounted) return;
+    if (limitOnly) {
+      showRwaFuturesMarketClosedTip(context);
+      return;
+    }
+    final symbolM = MSXFuturesDataCenter.getSymbolModel(
+        coinType: _coinType, symbol: model.symbol);
+    final quantity = model.positionSize.decimal;
+    if (!MSXFuturesOrderQuantity.isValid(quantity, minQty: symbolM.minQty.decimal)) {
+      XCMToast.error(MSXFuturesQuantityText.error(context, symbolM, quantity));
+      return;
+    }
     final orderSide = model.isLong ? "SELL" : "BUY";
     widget.closePositionCallback(model.symbol, model.positionSide);
     MSXUserBehaviorTracker()
@@ -281,7 +330,14 @@ class MSXJCFuturesPositionPageWidgetState
       origQty: model.positionSize,
       positionSide: model.positionSide,
       timeInForce: "IOC",
+      reduceOnly: futuresCloseReduceOnly(_coinType),
       isFastClose: true.toString(),
+      instrumentId: _coinType == MSXKlineMarketType.rwaFutures
+          ? symbolM.instrumentId
+          : null,
+      stockType: _coinType == MSXKlineMarketType.rwaFutures
+          ? model.stockType ?? symbolM.stockType
+          : null,
     )
         .then((value) {
       XCMToast.success(context.l10n().delegated_successfully);
@@ -295,7 +351,8 @@ class MSXJCFuturesPositionPageWidgetState
   }
 
   // 点击全部平仓
-  void _onTapCloseAll() {
+  void _onTapCloseAll() async {
+    if (!await _allowsMarketCloseAll() || !mounted) return;
     MSXUserBehaviorTracker().trackButtonClick('全部平仓按钮点击', screenName: '合约页面仓位');
     showBasicDialog(
       context: context,
@@ -314,7 +371,30 @@ class MSXJCFuturesPositionPageWidgetState
     );
   }
 
-  void _fetchCloseAllPositions() {
+  // 全平涉及的持仓可能不止当前币对；弹窗确认前后均校验，避免跨休市边界提交。
+  Future<bool> _allowsMarketCloseAll() async {
+    final targets = _listData.map((position) => position.symbol).toSet();
+    final scopeSymbol = ref.read(hideOtherSymbolProvider)
+        ? ref.read(futuresStateProvider(type: _coinType)).symbolM.symbol : null;
+    final limitOnly = await loadRwaFuturesLimitOnly(context, market: _coinType,
+        symbols: _listData.map((position) => MSXFuturesDataCenter.getSymbolModel(
+            coinType: _coinType, symbol: position.symbol)).toList());
+    if (limitOnly == null || !mounted) return false;
+    final latestScopeSymbol = ref.read(hideOtherSymbolProvider)
+        ? ref.read(futuresStateProvider(type: _coinType)).symbolM.symbol : null;
+    if (scopeSymbol != latestScopeSymbol ||
+        !setEquals(targets, _listData.map((position) => position.symbol).toSet())) {
+      return false;
+    }
+    if (limitOnly) {
+      showRwaFuturesMarketClosedTip(context);
+      return false;
+    }
+    return true;
+  }
+
+  void _fetchCloseAllPositions() async {
+    if (!await _allowsMarketCloseAll() || !mounted) return;
     final isHide = ref.read(hideOtherSymbolProvider);
     final currentSymbol =
         ref.read(futuresStateProvider(type: _coinType)).symbolM.symbol;

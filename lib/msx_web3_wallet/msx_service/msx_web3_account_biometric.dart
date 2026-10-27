@@ -11,8 +11,8 @@ import 'package:msx/msx_web3_wallet/msx_widget/msx_single_input_widget.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 mixin MSXWeb3AccountBiometric {
-  final androidStorage = FlutterSecureStorage(
-      aOptions: const AndroidOptions(
+  static const androidStorage = FlutterSecureStorage(
+      aOptions:  AndroidOptions(
     encryptedSharedPreferences: true,
   ));
 
@@ -40,7 +40,7 @@ mixin MSXWeb3AccountBiometric {
   }
 
   Future<String> _getPwd() async {
-    var pwd = null;
+    String? pwd;
     if (Platform.isAndroid) {
       final bytesSecretKey = utf8.encode(secretKey);
       final key = sha512.convert(bytesSecretKey).toString();

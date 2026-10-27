@@ -14,7 +14,6 @@ import 'package:msx/msx_pay/msx_vnd/msx_order/msx_pay_vnd_confirm_order_page.dar
 import 'package:msx/msx_pay/msx_vnd/msx_order/msx_pay_vnd_order_detail_page.dart';
 import 'package:msx/msx_pay/msx_pay/msx_main/msx_pay_main_page.dart';
 import 'package:go_router/go_router.dart';
-import 'package:k_chart/flutter_k_chart.dart';
 
 import 'package:msx/msx_pay/msx_aeon/msx_pay_payment_order_info_page.dart';
 import 'package:msx/msx_pay/msx_krw/msx_appeal/msx_pay_krw_appeal_page.dart';
@@ -49,7 +48,7 @@ import 'package:msx/msx_pay/msx_pay/msx_remittance/msx_page/msx_cexpay_remittanc
 import 'package:msx/msx_pay/msx_pay/msx_remittance/msx_page/msx_cexpay_remittance_home.dart';
 import 'package:msx/msx_pay/msx_pay/msx_remittance/msx_page/msx_cexpay_remittance_order_detail.dart';
 import 'package:msx/msx_pay/msx_pay/msx_remittance/msx_page/msx_cexpay_remittance_payment_type.dart';
-import 'package:msx/msx_pay/msx_pay/msx_user/msx_user_center_page.dart';
+import 'package:msx/msx_pay/msx_pay/msx_user/msx_pay_personal_center_page.dart';
 
 
 class MSXPayRouters {
@@ -200,7 +199,7 @@ class MSXPayRouters {
         GoRoute(
             path: 'savo_order',
             builder: (context, state) {
-              return MSXPaySavoOrder();
+              return const MSXPaySavoOrder();
             }),
         GoRoute(
             path: "deposit_confirm_order",
@@ -212,7 +211,7 @@ class MSXPayRouters {
         GoRoute(
           path: 'card_management',
           builder: (context, state) {
-            return MSXPayCardManagementPage();
+            return const MSXPayCardManagementPage();
           },
         ),
         GoRoute(
@@ -241,13 +240,13 @@ class MSXPayRouters {
         GoRoute(
           path: 'krw_manage_bank',
           builder: (context, state) {
-            return MSXPayKrwBankManagePage();
+            return const MSXPayKrwBankManagePage();
           },
         ),
         GoRoute(
           path: 'krw_add_bank_card',
           builder: (context, state) {
-            return MSXPayKrwAddBankPage();
+            return const MSXPayKrwAddBankPage();
           },
         ),
         GoRoute(
@@ -320,7 +319,7 @@ class MSXPayRouters {
         GoRoute(
           path: 'remittance_home',
           builder: (context, state) {
-            return MSXJpRemittanceHome();
+            return const MSXJpRemittanceHome();
           },
         ),
         GoRoute(
@@ -347,7 +346,7 @@ class MSXPayRouters {
         GoRoute(
           path: 'remittance_confirm_order',
           builder: (context, state) {
-            return MSXJpRemittanceConfirmOrder();
+            return const MSXJpRemittanceConfirmOrder();
           },
         ),
         GoRoute(
@@ -361,7 +360,7 @@ class MSXPayRouters {
         GoRoute(
           path: 'remittance_payment_type',
           builder: (context, state) {
-            return MSXJpRemittancePaymentType();
+            return const MSXJpRemittancePaymentType();
           },
         ),
         GoRoute(

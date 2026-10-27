@@ -240,7 +240,7 @@ class MSX_OnboardingGuidePageState extends ConsumerState<MSXOnboardingGuidePage>
               ),
             ],
           ),
-          SizedBox(
+          const SizedBox(
             height: 20,
           )
         ],

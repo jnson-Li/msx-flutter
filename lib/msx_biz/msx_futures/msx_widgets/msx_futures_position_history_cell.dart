@@ -1,4 +1,4 @@
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_public_widget.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -87,8 +87,7 @@ class MSX_JCFuturesHistoryTrackCellState
   }
 
   void _initData() {
-    final symbolModel = MSXFuturesMarketConfigRepository().getFuturesMarketConfig(
-        symbol: _model.symbol!, isUFutures: _coinType.isUBased);
+    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, _model.symbol!);
     setState(() {
       _symbolModel = symbolModel;
     });
@@ -234,7 +233,10 @@ class MSX_JCFuturesHistoryTrackCellState
   Widget _secondWidget() {
     final closeProfitDecimal = _model.closeProfit?.decimal ?? 0.decimal;
     final closeProfit =
-        _model.closeProfit?.decimal.formatString(digits: 4) ?? "--";
+        _model.closeProfit?.toDecimalString(
+              scale: _symbolModel?.coinPrecision ?? 2,
+            ) ??
+            "--";
     late Color valueColor = context.cvColors().textFirst;
     if (closeProfitDecimal > 0.decimal) {
       valueColor = context.cvColors().positive;
@@ -242,14 +244,15 @@ class MSX_JCFuturesHistoryTrackCellState
       valueColor = context.cvColors().negative;
     }
     final closePositionSize = _model.closePositionSize?.decimal ?? 0.decimal;
-    final origQtyAmount = MSXUnitConverter.getShowAmounts(
+    final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
       unitType: _unitType,
       isUBased: _coinType.isUBased,
-      zhang: closePositionSize.toBigInt(),
+      zhang: closePositionSize,
       par: (_symbolModel?.contractSize ?? 0.0).toString(),
       price: _model.closeOpenPrice ?? "0.0",
-    ).decimal;
-    final origQtyValue = origQtyAmount.formatString(digits: _maxF);
+      lever: _model.startLeverage ?? 1,
+    );
+    final origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -282,14 +285,15 @@ class MSX_JCFuturesHistoryTrackCellState
     // final closePrice =
     //     _model.closePrice?.decimal.scaleString(digits: _pricePrecision) ?? '--';
     final maxPositionSize = _model.maxPositionSize?.decimal ?? 0.decimal;
-    final origQtyAmount = MSXUnitConverter.getShowAmounts(
+    final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
       unitType: _unitType,
       isUBased: _coinType.isUBased,
-      zhang: maxPositionSize.toBigInt(),
+      zhang: maxPositionSize,
       par: (_symbolModel?.contractSize ?? '0.0').toString(),
       price: _model.closeOpenPrice ?? "0.0",
-    ).decimal;
-    final origQtyValue = origQtyAmount.formatString(digits: _maxF);
+      lever: _model.startLeverage ?? 1,
+    );
+    final origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -494,6 +498,7 @@ class MSX_JCFuturesHistoryTrackCellState
       symbolModel: _symbolModel,
     );
     showShareDialog(
+        coinType: _coinType,
         context: context,
         type: MSXFuturesShareType.history,
         bean: shareBean,

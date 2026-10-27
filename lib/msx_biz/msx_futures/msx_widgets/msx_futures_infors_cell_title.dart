@@ -1,5 +1,4 @@
 
-import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_public_widget.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 class MSXJCFuturesInforsCellTitle extends StatelessWidget {

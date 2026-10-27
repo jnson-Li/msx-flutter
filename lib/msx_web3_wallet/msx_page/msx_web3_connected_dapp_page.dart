@@ -109,7 +109,7 @@ class MSX_Web3ConnectedDappPageState extends MSXWalletBaseState<MSXWeb3Connected
         controller.disconnectAllPairingsAndSessions();
       },
       isEnable: true,
-      btnBgColor: Color(0xffEF4444),
+      btnBgColor: const Color(0xffEF4444),
       additionalSpace: 30,
     );
   }
@@ -145,21 +145,21 @@ class MSX_Web3ConnectedDappPageState extends MSXWalletBaseState<MSXWeb3Connected
                     context.asset(MsximageAsset.assetSvgMsxWalletsWeb3EmptyList,
                         noDark: true),
                   ),
-                  SizedBox(height: 10),
+                  const SizedBox(height: 10),
                   Text(
                     context.l10n().empty_dapp_connection_list,
                     style: context
                         .font17()
                         .copyWith(fontWeight: MSXUIConstants.fontWeight500),
                   ),
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
                   GestureDetector(
                     onTap: () {
                       context.push(MSXWeb3WalletsRouters.WEB3_QR_PAGE);
                     },
                     child: Container(
                       height: 45,
-                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
                         color: context.cvColors().bgInversePrimary,
                         borderRadius: BorderRadius.circular(60),
@@ -178,7 +178,7 @@ class MSX_Web3ConnectedDappPageState extends MSXWalletBaseState<MSXWeb3Connected
                             height: 18,
                             width: 18,
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           AutoSizeText(
                             context.l10n().scan_code_to_connect,
                             minFontSize: 15,
@@ -214,7 +214,7 @@ class MSX_Web3ConnectedDappPageState extends MSXWalletBaseState<MSXWeb3Connected
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Color(0xffEAEAED))),
+                    border: Border.all(color: const Color(0xffEAEAED))),
                 child: ListTile(
                   leading: iconUrl != null
                       ? MSXRoundedNetworkImage(
@@ -245,7 +245,7 @@ class MSX_Web3ConnectedDappPageState extends MSXWalletBaseState<MSXWeb3Connected
                       width: 68,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                          color: Color(0xffEF4444).withOpacity(0.12),
+                          color: const Color(0xffEF4444).withOpacity(0.12),
                           borderRadius: BorderRadius.circular(16)),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -255,7 +255,7 @@ class MSX_Web3ConnectedDappPageState extends MSXWalletBaseState<MSXWeb3Connected
                           minFontSize: 12,
                           style: context.font14().copyWith(
                               fontWeight: MSXUIConstants.fontWeight500,
-                              color: Color(0xffEF4444)),
+                              color: const Color(0xffEF4444)),
                         ),
                       ),
                     ),
@@ -274,16 +274,16 @@ class MSX_Web3ConnectedDappPageState extends MSXWalletBaseState<MSXWeb3Connected
                               ),
                         ),
                       ),
-                      SizedBox(width: 5),
+                      const SizedBox(width: 5),
                       Obx(() {
                         final walletName =
                             controller.sessionWalletNames[sessionData.topic] ??
                                 "--";
                         return Container(
                           width: MediaQuery.of(context).size.width*0.16,
-                          padding: EdgeInsets.all(4),
+                          padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                              color: Color(0xffF7F7FA),
+                              color: const Color(0xffF7F7FA),
                               borderRadius: BorderRadius.circular(4)),
                           child: Text(
                             walletName,
@@ -291,7 +291,7 @@ class MSX_Web3ConnectedDappPageState extends MSXWalletBaseState<MSXWeb3Connected
                             overflow: TextOverflow.ellipsis,
                             style: context.font13().copyWith(
                                 fontWeight: MSXUIConstants.fontWeight500,
-                                color: Color(0xff8E8E92)),
+                                color: const Color(0xff8E8E92)),
                           ),
                         );
                       }),
@@ -302,7 +302,7 @@ class MSX_Web3ConnectedDappPageState extends MSXWalletBaseState<MSXWeb3Connected
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.font13().copyWith(
-                        fontWeight: FontWeight.w500, color: Color(0xff8E8E92)),
+                        fontWeight: FontWeight.w500, color: const Color(0xff8E8E92)),
                   ),
                 ),
               ),

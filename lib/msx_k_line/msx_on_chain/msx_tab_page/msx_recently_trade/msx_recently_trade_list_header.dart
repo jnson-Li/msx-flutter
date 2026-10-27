@@ -40,7 +40,7 @@ class MSX_RecentlyTradeListHeaderState extends State<MSXRecentlyTradeListHeader>
             ),
             Expanded(
               child: Text(
-                '${context.l10n().count}(${symbol})',
+                '${context.l10n().count}($symbol)',
                 textAlign: TextAlign.end,
                 style: context.cvColors().textSecond.s12W400,
               ),

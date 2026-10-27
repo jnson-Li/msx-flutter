@@ -1,9 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_biz/msx_login/msx_model/msx_login_model.dart';
-import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
@@ -12,11 +10,16 @@ import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_mo
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 
-
 class MSXSecurityCenterRepository {
-  final String uaUserPath = '/ex/user';
-
-  final String uaUaaPath = '/ex/uaa';
+  // 当前 App 网关使用 /ex；请求可注入替身，用于验证找回密码的完整接口契约。
+  MSXSecurityCenterRepository({MSXRequest? request})
+      : uaUserPath = '/ex/user',
+        uaUaaPath = '/ex/uaa',
+        _injectedRequest = request;
+  final String uaUserPath;
+  final String uaUaaPath;
+  final MSXRequest? _injectedRequest;
+  MSXRequest get _request => _injectedRequest ?? MSXRequest();
 
   final String walletV4Path = '/ex/spot/wallet';
 
@@ -146,7 +149,7 @@ class MSXSecurityCenterRepository {
 extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
   /// 获取密码公钥
   Future<MSXPublicKeyModel?> publicKey() async {
-    final result = await MSXRequest().post(path: _publicKey);
+    final result = await _request.post(path: _publicKey);
     return result != null ? MSXPublicKeyModel.fromMap(result) : null;
   }
 
@@ -166,20 +169,20 @@ extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
     }
     var parameters = data.toJson();
     parameters.removeWhere((key, value) => value == null);
-    await MSXRequest()
-        .post(path: '$_doSendCode?codeType=${data.codeType}', data: parameters);
+    await _request.post(
+        path: '$_doSendCode?codeType=${data.codeType}', data: parameters);
     return;
   }
 
   /// 获取用户基本信息
   Future<MSXUserInfoModel?> getUserInfo() async {
-    final result = await MSXRequest().get(path: _getUserInfo);
+    final result = await _request.get(path: _getUserInfo);
     return result != null ? MSXUserInfoModel.fromJson(result) : null;
   }
 
   /// 获取用户的2fa配置项
   Future<List<MSXFaUserConfig>?> getUserFa() async {
-    final result = await MSXRequest().get(path: _userFa);
+    final result = await _request.get(path: _userFa);
     if (result is List) {
       return result.map((e) => MSXFaUserConfig.fromMap(e)).toList();
     }
@@ -191,8 +194,8 @@ extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
       {required String userName, String? countryCode}) async {
     var queryParameters = {'countryCode': countryCode, 'userName': userName};
     queryParameters.removeWhere((key, value) => value == null);
-    final result =
-        await MSXRequest().get(path: _checkPwd, queryParameters: queryParameters);
+    final result = await MSXRequest()
+        .get(path: _checkPwd, queryParameters: queryParameters);
     return result == 1;
   }
 
@@ -247,15 +250,19 @@ extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
 
   /// 获取可验证的安全验证项
   Future<MSXFaAuthItemsModel?> getFaCheckItem(
-      {required String faBizType, String? faCheckId, String? userName}) async {
+      {required String faBizType,
+      String? faCheckId,
+      String? userName,
+      String? puzzleValidateString}) async {
     var parameters = {
       'faBizType': faBizType,
       'faCheckId': faCheckId,
-      'userName': userName
+      'userName': userName,
+      'puzzleValidateString': puzzleValidateString,
     };
     parameters.removeWhere((key, value) => value == null);
     final result =
-        await MSXRequest().get(path: _getFaCheckItem, queryParameters: parameters);
+        await _request.get(path: _getFaCheckItem, queryParameters: parameters);
     return result != null ? MSXFaAuthItemsModel.fromMap(result) : null;
   }
 
@@ -294,7 +301,7 @@ extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
       'validateItemType': validateItemType,
     };
     final result =
-        await MSXRequest().get(path: _checkSendCode, queryParameters: parameters);
+        await _request.get(path: _checkSendCode, queryParameters: parameters);
     if (result is bool) {
       return result;
     }
@@ -308,7 +315,7 @@ extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
   }) async {
     final parameters = {'faBizType': faBizType, 'faCheckId': faCheckId};
     final result =
-        await MSXRequest().get(path: _getFaResultV2, queryParameters: parameters);
+        await _request.get(path: _getFaResultV2, queryParameters: parameters);
     return result != null ? result['faResultId'] : null;
   }
 
@@ -323,7 +330,10 @@ extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
       'googleSecret': googleSecret,
       'googleCode': googleCode,
     };
-    await MSXRequest().post(path: _bindGoogleAuth, data: parameters);
+    final result = await MSXRequest().post(
+      path: _bindGoogleAuth,
+      data: parameters,
+    );
     return;
   }
 
@@ -353,7 +363,8 @@ extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
       'googleSecret': googleSecret,
       'googleCode': googleCode,
     };
-    await MSXRequest().post(path: _updateSubAccountGoogleAuth, data: parameters);
+    await MSXRequest()
+        .post(path: _updateSubAccountGoogleAuth, data: parameters);
     return;
   }
 
@@ -490,7 +501,7 @@ extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
     final result = await MSXRequest()
         .get(path: _getResetKycInfo, queryParameters: parameters)
         .onError((error, stackTrace) {
-      logger.e('$error');
+      logger.e('Security request failed: ${error.runtimeType}');
     });
     return result != null ? MSXUserAuthInfoVo.fromJson(result) : null;
   }
@@ -594,13 +605,17 @@ extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
     var parameters = data.toJson();
     final result = await MSXRequest()
         .post(path: _passkeysAuthenticateFinish, data: parameters);
-    return result != null ? MSXPasskeysAuthorizeFinishVO.fromJson(result) : null;
+    return result != null
+        ? MSXPasskeysAuthorizeFinishVO.fromJson(result)
+        : null;
   }
 
   /// 注册通行密钥开始
   Future<MSXPasskeysRegistrationBeginVO?> passkeysRegistrationBegin() async {
     final result = await MSXRequest().post(path: _passkeysRegistrationBegin);
-    return result != null ? MSXPasskeysRegistrationBeginVO.fromJson(result) : null;
+    return result != null
+        ? MSXPasskeysRegistrationBeginVO.fromJson(result)
+        : null;
   }
 
   /// 注册通行密钥完成

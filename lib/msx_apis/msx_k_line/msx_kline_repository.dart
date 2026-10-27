@@ -1,11 +1,8 @@
-import 'package:collection/collection.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_futures_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_apis/web_socket/futures_web_socket_manager.dart';
 import 'package:msx/msx_apis/web_socket/spot_web_socket_manager.dart';
 import 'package:msx/msx_apis/web_socket/stock_web_socket_manager.dart';
-import 'package:msx/msx_common/logger.dart';
-import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.dart';
@@ -14,7 +11,6 @@ import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracke
 import 'package:msx/msx_stocks/msx_api/msx_stocks_api.dart';
 import 'package:k_chart/flutter_k_chart.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_apis/web_socket/on_chain_web_socket_manager.dart';
 
 abstract class MSXKlineListener {
   /// 接收到K线数据
@@ -420,14 +416,18 @@ class MSXFuturesKlineRepository extends MSXKlineRepository with FuturesListener 
   void _addKlineFollow({required String symbol, required String interval, required int timezone}) {
     type
         .wsManager()
-        .addChannel(FuturesTopic(FuturesEvent.kline, args: [symbol, interval, timezone]));
+        .addChannel(FuturesTopic(FuturesEvent.kline,
+            args: type == MSXKlineMarketType.rwaFutures
+                ? [symbol, interval] : [symbol, interval, timezone]));
     type.wsManager().addListener(this);
   }
 
   @override
   void _removeKlineFollow({required String symbol, required String interval, required int timezone}) {
     type.wsManager().removeChannel(
-        FuturesTopic(FuturesEvent.kline, args: [symbol, interval, timezone]));
+        FuturesTopic(FuturesEvent.kline,
+            args: type == MSXKlineMarketType.rwaFutures
+                ? [symbol, interval] : [symbol, interval, timezone]));
     type.wsManager().removeListener(this);
   }
 
@@ -436,8 +436,10 @@ class MSXFuturesKlineRepository extends MSXKlineRepository with FuturesListener 
   @override
   void didReceiveFuturesKlineData(FuturesWsManager manager, MSXFuturesKline data,
       String symbol, String interval, int timezone) {
+    // RWA 的 WS 主题不回传时区；按当前请求时区写入缓存，保持与 HTTP 首屏一致。
     _receiveNewDatas([data.toKLineEntity()],
-        symbol: symbol, interval: interval, timezone: timezone);
+        symbol: symbol, interval: interval,
+        timezone: type == MSXKlineMarketType.rwaFutures ? _lastTimezone ?? timezone : timezone);
   }
 }
 

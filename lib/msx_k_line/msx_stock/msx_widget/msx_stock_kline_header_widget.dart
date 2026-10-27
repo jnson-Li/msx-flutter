@@ -1,11 +1,7 @@
-import 'package:dartx/dartx.dart';
-import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_extension/msx_string_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_k_line/msx_stock/msx_controller/msx_stock_k_line_controller.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_market_info_widget.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
@@ -57,7 +53,7 @@ class MSXStockKlineHeaderWidget extends StatelessWidget {
         // }
         Decimal rate = (tickerModel?.changeRate?.decimal ?? Decimal.zero) *
             Decimal.fromInt(100);
-        String? rateStr =
+        final String rateStr =
             '${rate < Decimal.zero ? '' : '+'}${rate.toString().toDecimalString(minDigits: 2, scale: 2)}%';
 
         return Row(
@@ -94,7 +90,7 @@ class MSXStockKlineHeaderWidget extends StatelessWidget {
                         // ),
                         // const SizedBox(width: 5),
                         Text(
-                          rateStr ?? '--',
+                          rateStr,
                           style: (rate < Decimal.zero
                                   ? context.cvColors().negative
                                   : context.cvColors().positive)
@@ -142,7 +138,7 @@ class MSXStockKlineHeaderWidget extends StatelessWidget {
               maxLines: 1,
             ),
           ),
-          SizedBox(
+          const SizedBox(
             width: 12,
           ),
           Text(

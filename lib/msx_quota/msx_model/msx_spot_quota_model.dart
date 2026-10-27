@@ -27,6 +27,8 @@ class MSXSpotQuotaListModel {
     this.isListing,
     this.listingStartTime,
     this.listingEndTime,
+    this.companyNameZh,
+    this.companyNameEn,
   });
 
   ///报价币种
@@ -96,6 +98,12 @@ class MSXSpotQuotaListModel {
 
   /// listing结束时间
   int? listingEndTime;
+
+  /// RWA 公司中文名。中文、繁体行情副标题使用。
+  String? companyNameZh;
+
+  /// RWA 公司英文名。其他语言行情副标题使用。
+  String? companyNameEn;
 }
 
 class MSXTickerConvert {

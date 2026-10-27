@@ -174,7 +174,7 @@ class MSX_P2pPriceCreateNotificationPageState
       resizeToAvoidBottomInset: true, // 启用键盘避让
       appBar: MSXJCAppBar(title: context.l10n().c2c_create_alert),
       body: _isInitLoading
-          ? MSX_P2pCreatePriceNotifyShimmer()
+          ? const MSX_P2pCreatePriceNotifyShimmer()
           : GestureDetector(
               behavior: HitTestBehavior.translucent, // 确保点空白处也能响应
               onTap: () {
@@ -198,7 +198,7 @@ class MSX_P2pPriceCreateNotificationPageState
               // 货币选择
               Text(context.l10n().c2c_fiat_currency,
                   style: context.cvColors().textFirst.s14W400),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
 
               InkWell(
                 onTap: () {
@@ -221,7 +221,7 @@ class MSX_P2pPriceCreateNotificationPageState
                 child: Container(
                   height: 48,
                   width: double.infinity,
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   decoration: BoxDecoration(
                     color: context.cvColors().bgSecond,
                     borderRadius: BorderRadius.circular(8),
@@ -230,7 +230,7 @@ class MSX_P2pPriceCreateNotificationPageState
                     children: [
                       Text(controller.currentFait ?? '',
                           style: context.cvColors().textFirst.s14W500),
-                      Spacer(),
+                      const Spacer(),
                       SizedBox(
                         height: 15.26,
                         width: 15.26,
@@ -249,12 +249,12 @@ class MSX_P2pPriceCreateNotificationPageState
                 ),
               ),
 
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
 
               // 市种选择
               Text(context.l10n().c2c_currency,
                   style: context.cvColors().textFirst.s14W400),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
 
               InkWell(
                 onTap: () {
@@ -273,7 +273,7 @@ class MSX_P2pPriceCreateNotificationPageState
                 child: Container(
                   height: 48,
                   width: double.infinity,
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   decoration: BoxDecoration(
                     color: context.cvColors().bgSecond,
                     borderRadius: BorderRadius.circular(8),
@@ -284,7 +284,7 @@ class MSX_P2pPriceCreateNotificationPageState
                           (controller.selectCoinUnit.symbol ?? '')
                               .toUpperCase(),
                           style: context.cvColors().textFirst.s14W500),
-                      Spacer(),
+                      const Spacer(),
                       SizedBox(
                         height: 15.26,
                         width: 15.26,
@@ -303,10 +303,10 @@ class MSX_P2pPriceCreateNotificationPageState
                 ),
               ),
 
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               Text(context.l10n().c2c_alert_type,
                   style: context.cvColors().textFirst.s14W400),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   // 买入
@@ -399,7 +399,7 @@ class MSX_P2pPriceCreateNotificationPageState
                 ],
               ),
 
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               // 当前市场最低价
               Visibility(
                 child: Row(
@@ -415,15 +415,15 @@ class MSX_P2pPriceCreateNotificationPageState
                 ),
                 visible: _tipPrice > 0,
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               // 价格输入
               Text(context.l10n().price,
                   style: context.cvColors().textFirst.s14W400),
 
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               Container(
                 height: 48,
-                padding: EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
                   color: context.cvColors().bgSecond,
                   borderRadius: BorderRadius.circular(8),
@@ -448,7 +448,7 @@ class MSX_P2pPriceCreateNotificationPageState
                           MSX_StrictDecimalTextInputFormatter(decimalRange: 8),
                         ],
                         style: context.cvColors().textFirst.s15W500,
-                        decoration: InputDecoration(
+                        decoration: const InputDecoration(
                           border: InputBorder.none,
                           // hintText: '最低7.31',
                           // hintStyle: TextStyle(color: Colors.grey),
@@ -468,7 +468,7 @@ class MSX_P2pPriceCreateNotificationPageState
                             });
                           },
                           child: Container(
-                            padding: EdgeInsets.symmetric(
+                            padding: const EdgeInsets.symmetric(
                                 horizontal: 4, vertical: 4),
                             child: SizedBox(
                               height: 20,
@@ -484,7 +484,7 @@ class MSX_P2pPriceCreateNotificationPageState
                           )),
                       visible: _priceValue.length > 0,
                     ),
-                    SizedBox(width: 6),
+                    const SizedBox(width: 6),
                     Text(
                       controller.currentFait ?? "",
                       style: TextStyle(
@@ -500,7 +500,7 @@ class MSX_P2pPriceCreateNotificationPageState
                   visible: _showPriceTip,
                   child: Column(
                     children: [
-                      SizedBox(
+                      const SizedBox(
                         height: 4,
                       ),
                       Text(_priceTipString,
@@ -511,7 +511,7 @@ class MSX_P2pPriceCreateNotificationPageState
                               .copyWith(height: 16 / 12))
                     ],
                   )),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               // 提醒说明
               Text(context.l10n().c2c_alert_expire,
                   style: context
@@ -523,7 +523,7 @@ class MSX_P2pPriceCreateNotificationPageState
           ),
         ),
         Container(
-          margin: EdgeInsets.fromLTRB(16, 12, 16, 12),
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: InkWell(
               onTap: () async {
                 _changeStatuByLimitPriceAndUserEntryPrice();

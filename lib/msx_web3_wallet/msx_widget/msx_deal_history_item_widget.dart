@@ -23,7 +23,7 @@ class MSXDealHistoryItemWidget extends StatelessWidget {
     return InkWell(
       onTap: itemClickCallback,
       child: Padding(
-        padding: EdgeInsets.only(bottom: 12, top: 12),
+        padding: const EdgeInsets.only(bottom: 12, top: 12),
         child: Row(
           children: [
             MSXRoundedNetworkImage(
@@ -95,7 +95,7 @@ class MSXDealHistoryItemWidget extends StatelessWidget {
                                       .cvColors()
                                       .textSecond,
                                   fontWeight: FontWeight.w400)),
-                          WidgetSpan(
+                          const WidgetSpan(
                             child: SizedBox(
                               width: 2,
                             ),

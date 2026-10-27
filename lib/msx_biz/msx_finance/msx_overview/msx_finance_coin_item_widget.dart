@@ -2,7 +2,6 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 class MSXFinanceCoinItemWidget extends StatelessWidget {
   const MSXFinanceCoinItemWidget({

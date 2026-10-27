@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:carousel_slider/carousel_slider.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -68,7 +66,7 @@ class MSXTradeAnnouncementWidgetState extends State<MSXTradeAnnouncementWidget>
     if (widget.announcements.length <= 1) return;
     
     _autoPlayTimer?.cancel();
-    _autoPlayTimer = Timer.periodic(Duration(seconds: 6), (timer) {
+    _autoPlayTimer = Timer.periodic(const Duration(seconds: 6), (timer) {
       if (!_isUserInteracting && mounted) {
         _nextAnnouncement();
       }
@@ -78,7 +76,7 @@ class MSXTradeAnnouncementWidgetState extends State<MSXTradeAnnouncementWidget>
   void _resetUserInteractionTimer() {
     _userInteractionTimer?.cancel();
     _isUserInteracting = true;
-    _userInteractionTimer = Timer(Duration(seconds: 2), () {
+    _userInteractionTimer = Timer(const Duration(seconds: 2), () {
       _isUserInteracting = false;
       _startAutoPlay();
     });
@@ -115,7 +113,7 @@ class MSXTradeAnnouncementWidgetState extends State<MSXTradeAnnouncementWidget>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SizedBox(width: 16,),
+          const SizedBox(width: 16,),
           SvgPicture.asset(
             context.asset(MsximageAsset.assetSvgMsxIconsHornTrumpetIcon, noDark: true),
             width: 16,
@@ -123,14 +121,14 @@ class MSXTradeAnnouncementWidgetState extends State<MSXTradeAnnouncementWidget>
             colorFilter: ColorFilter.mode(
                 context.cvColors().textFirst, BlendMode.srcIn),
           ),
-          SizedBox(width: 8,),
+          const SizedBox(width: 8,),
           // 公告内容区域
           Expanded(
             child: widget.announcements.length == 1
                 ? _buildSingleAnnouncement(widget.announcements.first)
                 : _buildMultipleAnnouncements(),
           ),
-          SizedBox(width: 16,),
+          const SizedBox(width: 16,),
           // 关闭按钮
           InkWell(
             onTap: widget.onClose,
@@ -158,7 +156,7 @@ class MSXTradeAnnouncementWidgetState extends State<MSXTradeAnnouncementWidget>
         pushTo(context, uri: announcement.appClickUrl);
       },
       child: Container(
-        padding: EdgeInsets.symmetric(
+        padding: const EdgeInsets.symmetric(
           vertical: 8,
         ),
         child: Row(

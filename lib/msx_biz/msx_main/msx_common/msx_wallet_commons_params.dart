@@ -12,8 +12,16 @@ const int WALLET_STOCK=3;
 const int WALLET_FINANCIA=4;
 ///onchain
 const int WALLET_ONCHAIN=5;
-///资金账户
+///旧资金账户，对应 JuPay。
 const int WALLET_FOUNDS=7;
+///新资金账户。与 JuPay 的 WALLET_FOUNDS 分开。
+const int WALLET_NEW_FUNDING=8;
+///RWA 现货。与现货账户分开，不复用 WALLET_SPOT。
+const int WALLET_RWA_SPOT=9;
+///RWA 合约。与合约账户分开，不复用 WALLET_CONTRACT。
+const int WALLET_RWA_CONTRACT=10;
+///Pre-IPO。总览单独一行，不并入头部总资产，也不复用资金账户。
+const int WALLET_PRE_IPO=11;
 ///现货币种详情
 const int WALLET_SPOT_BILL=6;
 ///货币和法币的图标

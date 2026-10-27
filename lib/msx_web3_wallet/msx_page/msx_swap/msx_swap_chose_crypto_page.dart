@@ -1,20 +1,17 @@
 import 'dart:io';
 
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_recever_send_crypto_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_add_crypto_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_swap_chose_token_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_string_ext.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_token_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_model.dart';
-import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_chain_service.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_swap_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart' hide MSXChainType;
@@ -126,7 +123,7 @@ class MSX_SwapChoseCryptoPageState
                   getChainList(),
                 Expanded(
                   child: Obx(() => controller.isRequesting.value
-                      ? SizedBox.shrink()
+                      ? const SizedBox.shrink()
                       : (controller.tokenList.isEmpty ||
                               (controller.keyword.value.isNotEmpty &&
                                   controller.searchTokenList.isEmpty))
@@ -392,7 +389,7 @@ class MSX_SwapChoseCryptoPageState
                 children: children,
               ),
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
           ],
         ),
       );
@@ -403,7 +400,7 @@ class MSX_SwapChoseCryptoPageState
     return Container(
       child: Column(
         children: [
-          SizedBox(
+          const SizedBox(
             height: 94,
           ),
           SvgPicture.asset(
@@ -411,7 +408,7 @@ class MSX_SwapChoseCryptoPageState
             width: 80,
             height: 80,
           ),
-          SizedBox(
+          const SizedBox(
             height: 10,
           ),
           Text(
@@ -463,7 +460,7 @@ class MSX_SwapChoseCoinItemWidget extends StatelessWidget {
       //   });
       // },
       child: Padding(
-        padding: EdgeInsets.only(bottom: 12, top: 12),
+        padding: const EdgeInsets.only(bottom: 12, top: 12),
         child: Row(
           children: [
             MSXWeb3CommonTokenAndChainIconWidget(
@@ -600,7 +597,7 @@ class MSXItemWidget extends StatelessWidget {
                               .copyWith(color: context.cvColors().textThird),
                         )),
                   ])),
-              Spacer(),
+              const Spacer(),
               SvgPicture.asset(icon,
                       width: 24,
                       height: 24,

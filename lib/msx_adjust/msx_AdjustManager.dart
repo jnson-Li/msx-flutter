@@ -8,7 +8,9 @@ import 'package:adjust_sdk/adjust_event_failure.dart';
 import 'package:adjust_sdk/adjust_event_success.dart';
 import 'package:adjust_sdk/adjust_session_failure.dart';
 import 'package:adjust_sdk/adjust_session_success.dart';
+import 'package:adjust_sdk/adjust_third_party_sharing.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -179,6 +181,7 @@ typedef void EventFailureCallback(AdjustEventFailure failureData);
 EventFailureCallback? eventFailureCallback;
 
 class MSXAdjustManager {
+  static bool _attRequestInProgress = false;
   MSXAdjustManager._internal();
 
   factory MSXAdjustManager() => _singleton;
@@ -215,6 +218,27 @@ class MSXAdjustManager {
 
   void setIdfa(String idfa) {
     _idfa = idfa;
+  }
+
+  /// 在首页首帧后请求 ATT，避免应用启动页期间打断启动流程。
+  Future<void> requestTrackingAuthorizationIfNeeded() async {
+    if (!Platform.isIOS || _attRequestInProgress) return;
+
+    _attRequestInProgress = true;
+    try {
+      final status = await Adjust.getAppTrackingAuthorizationStatus();
+      if (status != 0) return;
+
+      final authorizationStatus =
+          await Adjust.requestAppTrackingAuthorization();
+      if (authorizationStatus == 3) {
+        setIdfa(await Adjust.getIdfa() ?? '');
+      }
+    } catch (e) {
+      logger.e('ATT 授权请求失败：${e.runtimeType}');
+    } finally {
+      _attRequestInProgress = false;
+    }
   }
 
   String getIdfv() => _idfv;
@@ -278,25 +302,39 @@ class MSXAdjustManager {
 
     adjustConfig = new AdjustConfig(appToken, adJustEnvironment);
 
-    //配置adjust
-    adjustConfig?.logLevel = AdjustLogLevel.verbose;
-    adjustConfig?.isCostDataInAttributionEnabled = true;
+    // iOS 使用 IDFA 能力；系统只会在用户允许 ATT 后提供 IDFA。
+    adjustConfig?.logLevel =
+        Platform.isIOS ? AdjustLogLevel.error : AdjustLogLevel.verbose;
+    adjustConfig?.isCostDataInAttributionEnabled = !Platform.isIOS;
+    if (Platform.isIOS) {
+      adjustConfig?.isIdfaReadingEnabled = false;
+      adjustConfig?.isAdServicesEnabled = false;
+      adjustConfig?.isSkanAttributionEnabled = false;
+      Adjust.trackThirdPartySharing(AdjustThirdPartySharing(false));
+      Adjust.removeGlobalPartnerParameters();
+    }
     adjustConfig?.attributionCallback =
         (AdjustAttribution attributionChangedData) {
     };
     if (adjustConfig != null) {
-      try {
-        getAdjustRequiredId();
-      } catch (e) {}
       Adjust.initSdk(adjustConfig!);
+      try {
+        await getAdjustRequiredId();
+      } catch (e) {
+        logger.e('初始化统计设备标识失败：${e.runtimeType}');
+      }
 
       ///Adjust适配神策
       String distinctId = await SensorsAnalyticsFlutterPlugin.getDistinctId ?? '';
       Adjust.addGlobalCallbackParameter("sensors_distinct_id", distinctId);
-      Adjust.addGlobalPartnerParameter('sensors_distinct_id', distinctId);
+      if (!Platform.isIOS) {
+        Adjust.addGlobalPartnerParameter('sensors_distinct_id', distinctId);
+      }
       String loginId = await SensorsAnalyticsFlutterPlugin.getLoginId() ?? '';
       Adjust.addGlobalCallbackParameter('sensors_is_login', loginId.isNotEmpty ? 'true' : 'false');
-      Adjust.addGlobalPartnerParameter('sensors_is_login', loginId.isNotEmpty ? 'true' : 'false');
+      if (!Platform.isIOS) {
+        Adjust.addGlobalPartnerParameter('sensors_is_login', loginId.isNotEmpty ? 'true' : 'false');
+      }
     }
   }
 
@@ -370,18 +408,11 @@ class MSXAdjustManager {
     };
   }
 
-  void getAdjustRequiredId() async {
+  Future<void> getAdjustRequiredId() async {
     //Adjust 设备 ID
     await Adjust.getAdid().then((adid) {
       setAdid(adid ?? '');
     });
-
-    //广告主 ID是 Apple 设备的独特标识符
-    if (Platform.isIOS) {
-      await Adjust.getIdfa().then((idfa) {
-        setIdfa(idfa ?? "");
-      });
-    }
 
     //供应商 ID (IDFV) 是 Apple 设备的独特标识
     if (Platform.isIOS) {
@@ -435,8 +466,8 @@ class MSXAdjustManager {
 
       MSXEventsTrackUtil.track(_adjustEventName, properties: {
         'desc' : '_userId 开始赋值',
-        '_userId' : _userId,
-        'userId' : MSXUserInfoManager().userId,
+        'hasCachedUser' : _userId.isNotEmpty,
+        'hasUser' : MSXUserInfoManager().userId?.isNotEmpty == true,
         'eventCode' : eventCode,
       });
       /// 用户切换了需要重置 _uidPubKey
@@ -448,16 +479,16 @@ class MSXAdjustManager {
         var urlEncodedText =  await getPubKeyToEncode(_userId);
         MSXEventsTrackUtil.track(_adjustEventName, properties: {
           'desc' : 'urlEncodedText 获取',
-          '_userId' : _userId,
-          'urlEncodedText' : urlEncodedText,
+          'hasUser' : _userId.isNotEmpty,
+          'encodedIdLength' : urlEncodedText?.length ?? 0,
           'eventCode' : eventCode,
         });
         if (urlEncodedText != null) {
           ae.addCallbackParameter('tmpId', urlEncodedText);
           MSXEventsTrackUtil.track(_adjustEventName, properties: {
             'desc' : 'tmpId 添加回调',
-            '_userId' : _userId,
-            'urlEncodedText' : urlEncodedText,
+            'hasUser' : _userId.isNotEmpty,
+            'encodedIdLength' : urlEncodedText.length,
             'eventCode' : eventCode,
           });
         }
@@ -472,15 +503,17 @@ class MSXAdjustManager {
       } else if (eventType == MSXAdEventType.CallbackParameter) {
       } else if (eventType == MSXAdEventType.PartnerParameter) {}
       Adjust.trackEvent(ae);
-    } catch (e) {}
+    } catch (e) {
+      logger.e('发送统计事件失败：${e.runtimeType}');
+    }
   }
 
 
   Future<String?> getPubKeyToEncode(String uid) async{
     MSXEventsTrackUtil.track(_adjustEventName, properties: {
       'desc' : 'getUidPubKey 获取',
-      'uid' : uid,
-      '_uidPubKey' : _uidPubKey,
+      'hasUser' : uid.isNotEmpty,
+      'hasPublicKey' : _uidPubKey.isNotEmpty,
     });
     if(getUidPubKey().isNotEmpty){
       try {
@@ -488,8 +521,8 @@ class MSXAdjustManager {
       } catch (e) {
         MSXEventsTrackUtil.track(_adjustEventName, properties: {
           'desc' : 'getUidPubKey 加解密失败',
-          'uid' : uid,
-          'error' : e.toString(),
+          'hasUser' : uid.isNotEmpty,
+          'errorType' : e.runtimeType.toString(),
         });
       }
     } else {
@@ -497,8 +530,8 @@ class MSXAdjustManager {
         var publicKey = await MSXSecurityCenterRepository().getUidPublicKey();
         MSXEventsTrackUtil.track(_adjustEventName, properties: {
           'desc' : 'getUidPubKey 接口获取成功',
-          'uid' : uid,
-          '_uidPubKey' : publicKey?.key ?? '',
+          'hasUser' : uid.isNotEmpty,
+          'hasPublicKey' : publicKey?.key?.isNotEmpty == true,
         });
         if(publicKey?.key?.isNotEmpty == true){
           setUidPubKey(publicKey?.key ?? '');
@@ -507,8 +540,8 @@ class MSXAdjustManager {
       } catch (e) {
         MSXEventsTrackUtil.track(_adjustEventName, properties: {
           'desc' : 'getUidPubKey 接口获取失败',
-          'uid' : uid,
-          'error' : e.toString(),
+          'hasUser' : uid.isNotEmpty,
+          'errorType' : e.runtimeType.toString(),
         });
       }
     }

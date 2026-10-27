@@ -1,3 +1,5 @@
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_pair_labels.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -5,7 +7,6 @@ import 'package:msx/msx_widgets/msx_common_custom_bottom_sheet.dart';
 import 'package:intl/intl.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
-import 'package:msx/msx_apis/msx_config/msx_stocks_market_config_repository.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_public_widget.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
@@ -17,9 +18,16 @@ import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 class MSXHistoryDealItem extends StatelessWidget {
   const MSXHistoryDealItem(
       {super.key,
+      this.product = MSXSpotProduct.spot,
       this.itemModel,
       required this.bizType,
       required this.isDetailPage});
+
+  final MSXSpotProduct product;
+
+  /// 历史记录按产品读取缓存，避免 RWA 名称回退为原始 symbol；build 不发请求。
+  MSXSpotMarketConfigRepository get marketConfigRepository =>
+      MSXSpotMarketConfigRepository.forProduct(product);
 
   final MSXBizType bizType;
 
@@ -47,22 +55,24 @@ class MSXHistoryDealItem extends StatelessWidget {
       baseCurrency = context.l10n().stock_unit_shares;
       feeCurrency = itemModel?.feeCurrency?.toUpperCase() ?? '';
     } else {
-      config = MSXSpotMarketConfigRepository()
-          .getSpotMarketConfig(symbol: itemModel?.symbol ?? '');
+      config = marketConfigRepository
+          .peekSpotMarketConfig(symbol: itemModel?.symbol ?? '');
       itemSymbol =
           config?.displayName ?? itemModel?.symbol?.toUpperCase() ?? '';
-      quoteCurrency = MSXCurrencyConfigRepository()
+      // 成交数量和成交额复用当前币对标签，缓存缺少 RWA 时仍保留 AAPL.M。
+      // 手续费必须匹配接口的实际扣费币种，不能因买入/卖出方向直接推断。
+      final labels = MSXSpotPairLabels(
+          config: config, symbol: itemModel?.symbol,
+          displayName: itemModel?.displayName);
+      quoteCurrency = labels.availableQuoteUnit(MSXCurrencyConfigRepository()
               .getCurrencyConfig(currency: itemModel?.quoteCurrency ?? '')
-              ?.displayName ??
-          '';
-      baseCurrency = MSXCurrencyConfigRepository()
+              ?.displayName);
+      baseCurrency = product == MSXSpotProduct.rwa
+          ? labels.base
+          : labels.availableBaseUnit(MSXCurrencyConfigRepository()
               .getCurrencyConfig(currency: itemModel?.baseCurrency ?? '')
-              ?.displayName ??
-          '';
-      feeCurrency = MSXCurrencyConfigRepository()
-              .getCurrencyConfig(currency: itemModel?.feeCurrency ?? '')
-              ?.displayName ??
-          '';
+              ?.displayName);
+      feeCurrency = _feeCurrencyUnit(labels);
     }
 
     String side = '';
@@ -268,11 +278,19 @@ class MSXHistoryDealItem extends StatelessWidget {
         ));
   }
 
+  String _feeCurrencyUnit(MSXSpotPairLabels labels) {
+    final currency = itemModel?.feeCurrency;
+    final cachedName = MSXCurrencyConfigRepository()
+        .getCurrencyConfig(currency: currency ?? '')?.displayName;
+    return labels.unitForCurrency(currency, cachedDisplayName: cachedName);
+  }
+
   Widget _getDetailPageBody(BuildContext context) {
-    String feeCurrency = MSXCurrencyConfigRepository()
-            .getCurrencyConfig(currency: itemModel?.feeCurrency ?? '')
-            ?.displayName ??
-        '';
+    final labels = MSXSpotPairLabels(
+        config: marketConfigRepository
+            .peekSpotMarketConfig(symbol: itemModel?.symbol ?? ''),
+        symbol: itemModel?.symbol, displayName: itemModel?.displayName);
+    final feeCurrency = _feeCurrencyUnit(labels);
 
     return Container(
       margin: const EdgeInsetsDirectional.only(start: 16, top: 12, end: 16),

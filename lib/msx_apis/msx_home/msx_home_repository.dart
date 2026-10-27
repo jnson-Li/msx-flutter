@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
-import 'package:flutter/material.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_api_paths.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_apis/msx_home/user_symbol_limit_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_ip_banned.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_profit_loss_analysis_model.dart';
@@ -14,7 +15,7 @@ import 'package:msx/msx_home/msx_new/msx_model/msx_kline_model.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_financial_product_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
@@ -92,8 +93,32 @@ class MSXHomeRepository {
   /// 扫码登录
   String get _qrLogin => '$_uaUaa/authorize/token/qrLogin';
 
-  /// 获取交易对配置
-  String get _symbol => '$_spotV4Market/public/symbol';
+  /// 交易对配置两栏共用这条路径，RWA 与现货靠 assetType 分栏。
+  static String get symbolPath =>
+      const MSXSpotApiPaths(MSXSpotProduct.spot).symbol;
+
+  /// 普通现货不附带 assetType；调用方传入时才写入查询参数。
+  static Map<String, dynamic> symbolQuery({
+    String? symbol,
+    List<String>? symbols,
+    String? version,
+    int? assetType,
+  }) {
+    return {
+      'symbol': symbol,
+      'symbols': symbols,
+      'version': version,
+      if (assetType != null) 'assetType': assetType,
+    };
+  }
+
+  /// 币币保留 version 参数；RWA 独立传 assetType，无版本时不携带 version。
+  static Map<String, dynamic> currenciesQuery({String? version, int? assetType}) {
+    return {
+      if (assetType == null || version != null) 'version': version,
+      if (assetType != null) 'assetType': assetType,
+    };
+  }
 
   /// 获取币种配置
   String get _currencies => '$_walletV4Balance/public/currencies';
@@ -218,7 +243,7 @@ extension MSXHomeRequest on MSXHomeRepository {
 
   // zendeskd公告
   Future<List<MSXHomeArticleModel>?> getZendeskArticles() async {
-    final url = MSXZendeskHelper.getZendeskApiWith(MSXZendeskHelper.noticeApi);
+    final url = MSXHelpCenter.getZendeskApiWith(MSXHelpCenter.noticeApi);
     final result = await MSXRequest().externalGet(url: url);
     final datas = result['articles'];
     if (datas != null && datas is List && datas.isNotEmpty) {
@@ -331,13 +356,22 @@ extension MSXHomeRequest on MSXHomeRepository {
   }
 
   /// 获取交易对配置 [symbol] 交易对 [symbols] 交易对集合 [version] 版本号,当请求版本号与响应内容版本一致时，不返回清单，减少IO
-  Future<dynamic> symbol(
-      {String? symbol, List<String>? symbols, String? version}) async {
-    final result = await MSXRequest().get(path: _symbol, queryParameters: {
-      'symbol': symbol,
-      'symbols': symbols,
-      'version': version
-    });
+  /// [assetType] 资产类型。RWA 现货传 1，普通现货不传。
+  Future<dynamic> symbol({
+    String? symbol,
+    List<String>? symbols,
+    String? version,
+    int? assetType,
+  }) async {
+    final result = await MSXRequest().get(
+      path: MSXHomeRepository.symbolPath,
+      queryParameters: MSXHomeRepository.symbolQuery(
+        symbol: symbol,
+        symbols: symbols,
+        version: version,
+        assetType: assetType,
+      ),
+    );
     return result;
     // return result != null ? SpotMarketConfigVersion.fromJson(result) : null;
   }
@@ -386,10 +420,16 @@ extension MSXHomeRequest on MSXHomeRepository {
   }
 
 
-  /// 获取币种配置
-  Future<dynamic> currencies({String? version}) async {
-    final result = await MSXRequest()
-        .get(path: _currencies, queryParameters: {'version': version});
+  /// 获取币种配置。不传 [assetType] 时只查币币，查询参数只有 version。
+  /// RWA 现货传 1，不和币币版本号混用。
+  Future<dynamic> currencies({String? version, int? assetType}) async {
+    final result = await MSXRequest().get(
+      path: _currencies,
+      queryParameters: MSXHomeRepository.currenciesQuery(
+        version: version,
+        assetType: assetType,
+      ),
+    );
     return result;
   }
 
@@ -510,7 +550,7 @@ extension MSXHomeRequest on MSXHomeRepository {
       'userLanguage': lang
     };
     final result =
-        await MSXRequest().post(path: '$_appDeviceInfo', data: parameter);
+        await MSXRequest().post(path: _appDeviceInfo, data: parameter);
     return result;
   }
 
@@ -529,12 +569,25 @@ extension MSXHomeRequest on MSXHomeRepository {
   Future getZendeskData() async {
     try {
       final result = await MSXRequest().postJson(
-        path: MSXZendeskHelper.zendeskPath,
+        path: MSXHelpCenter.zendeskPath,
       );
       if (result != null) {
-        MSXZendeskHelper.zendeskToken = result["accessToken"];
+        MSXHelpCenter.zendeskToken = result["accessToken"];
       }
     } catch (e) {}
+  }
+
+  /// 获取用于 Intercom Messenger 身份验证的短期服务令牌。
+  Future<String?> getIntercomServiceToken() async {
+    final result = await MSXRequest().postJson(
+      path: '/api/v1/auth/service/token',
+    );
+    if (result is String && result.isNotEmpty) return result;
+    if (result is Map) {
+      final token = result['token'];
+      if (token is String && token.isNotEmpty) return token;
+    }
+    return null;
   }
 
 
@@ -562,7 +615,8 @@ extension MSXHomeRequest on MSXHomeRepository {
   ///   - clientCode: 设备号
   ///   - platformToken: 平台令牌
   ///   - platformId: 平台Id [1:APNS_STORE 2:APNS_TF 3:FCM]
-  ///   - channel 1:amazon 2:极光
+  ///   - channel: 旧后端枚举（1: Amazon，2: 国内极光），尚未迁移 EngageLab 设备绑定。
+  /// 不应把 EngageLab Registration ID 直接作为此接口的平台令牌。
   Future<void> pushCodeRegister({String pushCode = ''}) async {
     // PackageInfo packageInfo = await PackageInfo.fromPlatform();
 

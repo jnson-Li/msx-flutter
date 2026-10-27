@@ -106,7 +106,7 @@ class MSXHomeIconLableState extends State<MSXHomeIconLable> {
           alignment: Alignment.center,
           padding: EdgeInsets.symmetric(horizontal: padding),
           decoration: BoxDecoration(
-            color: widget.bgColor ?? Color(0XFFFB5151),
+            color: widget.bgColor ?? const Color(0XFFFB5151),
             border: widget.hasBorder!? Border.all(
               color: context
                   .cvColors()

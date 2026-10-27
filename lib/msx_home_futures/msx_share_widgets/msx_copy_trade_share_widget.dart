@@ -101,13 +101,13 @@ Widget _buildLeaderContent({
             children: [
               Text(
                 context.l10n().home_futures_copy_trade,
-                style: TextStyle(
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               Text(
                 roiTitle,
                 style: TextStyle(
@@ -125,7 +125,7 @@ Widget _buildLeaderContent({
                   height: 1.14,
                 ),
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               showRoi
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,13 +197,13 @@ Widget _buildPositionContent({
               // 第一行标题
               Text(
                 context.l10n().home_futures_copy_trade,
-                style: TextStyle(
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               // 第二行 币对，类型
               Text(
                 '${bean.title} ${bean.futureType}',
@@ -223,7 +223,7 @@ Widget _buildPositionContent({
                   height: 1.14,
                 ),
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               // 第四行收益率
               Text(
                 bean.futuresRoiValue,
@@ -325,8 +325,8 @@ Widget _buildBottomSection(bool showUserInfo, MSXUserInfoModel? userInfo,
                       bottom: 0,
                       child: Container(
                         constraints:
-                            BoxConstraints(minWidth: 15, minHeight: 15),
-                        padding: EdgeInsets.all(2),
+                            const BoxConstraints(minWidth: 15, minHeight: 15),
+                        padding: const EdgeInsets.all(2),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                             shape: BoxShape.circle,

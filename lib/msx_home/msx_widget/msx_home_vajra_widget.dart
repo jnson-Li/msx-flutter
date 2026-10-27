@@ -44,7 +44,9 @@ class MSXHomeVajraWidgetModel {
 
   MSXHomeVajraWidgetModel.fromVajra(MSXHomeVajraModel vajra) {
     final isDark = MSXAppInfoManager().appInfo?.themeMode == 'dark';
-    icon = isDark ? vajra.nightIcon : vajra.dayIcon;
+    final preferredIcon = isDark ? vajra.nightIcon : vajra.dayIcon;
+    final fallbackIcon = isDark ? vajra.dayIcon : vajra.nightIcon;
+    icon = preferredIcon?.trim().isNotEmpty == true ? preferredIcon : fallbackIcon;
     id = vajra.id;
     isNeedLogin = vajra.isNeedLogin;
     link = vajra.link;
@@ -186,7 +188,7 @@ enum MSXEditVajraState {
 
 class MSXVajraItemWidget extends StatelessWidget {
   const MSXVajraItemWidget(
-      {required this.item,
+      {super.key, required this.item,
       required this.maxWidth,
       this.state = MSXEditVajraState.show,
       this.onSelected});
@@ -272,12 +274,19 @@ class MSXVajraItemWidget extends StatelessWidget {
                                     fit: BoxFit.fitHeight,
                                     placeholderWidget: state == MSXEditVajraState.empty
                                         ? Container()
-                                        : SvgPicture.asset(
-                                            context.asset(
+                                          : SvgPicture.asset(
+                                              context.asset(
                                               MsximageAsset.assetSvgMsxHomeVajraPlaceholder,
                                             ),
                                             width: 44,
                                             height: 44,
+                                            // 网络图标失败时使用高对比度占位图，确保日间和夜间主题都可见。
+                                            colorFilter: ColorFilter.mode(
+                                              Theme.of(context).brightness == Brightness.dark
+                                                  ? Colors.white
+                                                  : Colors.black,
+                                              BlendMode.srcIn,
+                                            ),
                                           ),
                                   ),
                                 ),
@@ -351,7 +360,7 @@ class MSXVajraItemWidget extends StatelessWidget {
 }
 
 class MSX_VajraItemShimmerWidget extends StatelessWidget {
-  const MSX_VajraItemShimmerWidget({this.state = MSXEditVajraState.show});
+  const MSX_VajraItemShimmerWidget({super.key, this.state = MSXEditVajraState.show});
 
   final MSXEditVajraState state;
 

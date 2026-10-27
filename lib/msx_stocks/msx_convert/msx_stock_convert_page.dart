@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dartx/dartx.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_text-input-formatter/msx_formatter.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -70,7 +69,7 @@ class MSX_StockConvertPageState extends State<MSXStockConvertPage> {
         }
       });
     });
-    timer = Timer.periodic(Duration(seconds: 10), (timer) {
+    timer = Timer.periodic(const Duration(seconds: 10), (timer) {
       getPrice();
     });
     super.initState();
@@ -146,7 +145,7 @@ class MSX_StockConvertPageState extends State<MSXStockConvertPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
+              const SizedBox(
                 height: 16,
               ),
               Text(
@@ -197,11 +196,11 @@ class MSX_StockConvertPageState extends State<MSXStockConvertPage> {
           decoration: BoxDecoration(
             border:
                 BoxBorder.all(color: context.cvColors().borderStrong, width: 1),
-            borderRadius: BorderRadius.all(
+            borderRadius: const BorderRadius.all(
               Radius.circular(28),
             ),
           ),
-          margin: EdgeInsets.symmetric(vertical: 8),
+          margin: const EdgeInsets.symmetric(vertical: 8),
           child: SvgPicture.asset(
             MsximageAsset.assetSvgMsxIconsStockConvertArrow,
             width: 28,
@@ -343,7 +342,7 @@ class MSX_StockConvertPageState extends State<MSXStockConvertPage> {
           Visibility(
             visible: errorText?.isNotEmpty ?? false,
             child: Container(
-              margin: EdgeInsets.only(bottom: 4),
+              margin: const EdgeInsets.only(bottom: 4),
               child: Text(
                 errorText ?? '',
                 style: context.cvColors().textError.s12W400,

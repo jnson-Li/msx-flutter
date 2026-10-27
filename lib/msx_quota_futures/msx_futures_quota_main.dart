@@ -1,15 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_extension.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_quota_futures/msx_controller/msx_futures_type_select_controller.dart';
 import 'package:msx/msx_quota_futures/msx_dialog/msx_futures_type_select_dialog.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:lifecycle/lifecycle.dart';
 
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 
@@ -89,7 +84,7 @@ class MSXFuturesQuotaMainState extends State<MSXFuturesQuotaMain>
                         isScrollable: true,
                         // indicatorWeight: 2,
                         // indicator: BoxDecoration(),
-                        indicator: MSXJCCustomIndicator(),
+                        indicator: const MSXJCCustomIndicator(),
                         labelColor: context.cvColors().textFirst,
                         // unselectedLabelColor:
                         //     context.cvColors().blackWhiteA40,
@@ -178,10 +173,10 @@ class MSXFuturesQuotaMainState extends State<MSXFuturesQuotaMain>
                       ))
                 ],
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_1,
               ),
-              MSXCommonDividerLine(),
+              const MSXCommonDividerLine(),
               Expanded(
                   child: PageViewLifecycleWrapper(
                     child: TabBarView(

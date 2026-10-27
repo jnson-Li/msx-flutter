@@ -9,22 +9,23 @@
 import UIKit
 import WidgetKit
 
-let mxcmLocalAuthIsOpen = "MxcmkLocalAuthIsOpen"
-let mxcmSkipLocalAuthPrompt = "MxcmSkipLocalAuthPrompt"
+// 全新 MSX App 使用独立的存储键保存登录态、解锁和偏好设置。
+let msxLocalAuthIsOpen = "MsxkLocalAuthIsOpen"
+let msxSkipLocalAuthPrompt = "MsxSkipLocalAuthPrompt"
 
-let mxcmUM = NeatGlacierHandler.shared
+let msxUM = NeatGlacierHandler.shared
 //MARK: ---------- KEY ----------
-let mxcmToken            = "MxcmToken"
-let mxcmUserId           = "MxcmUserId"
-let mxcmUserName         = "MxcmUserName"
-let mxcmUserCountryCode  = "MxcmUserCountryCode"
-let mxcmUserCountryId    = "MxcmUserCountryId"
-let mxmUserNameHidden   = "MxcmCenterUserNameHidden"
-let mxmCurrentLanguage  = "MxcmCurrentLanguage"
-let mxcmCurrentSkinStyle = "MxcmCurrentSkinStyle"
-let mxcmCurrentAssist    = "MxcmCurrentAssist"
-let mxcmLastAccount      = "MxcmLastAccount"
-let mxcmMainHost         = "KSCMainHost"
+let msxToken            = "MsxToken"
+let msxUserId           = "MsxUserId"
+let msxUserName         = "MsxUserName"
+let msxUserCountryCode  = "MsxUserCountryCode"
+let msxUserCountryId    = "MsxUserCountryId"
+let msxUserNameHidden   = "MsxCenterUserNameHidden"
+let msxCurrentLanguage  = "MsxCurrentLanguage"
+let msxCurrentSkinStyle = "MsxCurrentSkinStyle"
+let msxCurrentAssist    = "MsxCurrentAssist"
+let msxLastAccount      = "MsxLastAccount"
+let msxMainHost         = "MsxMainHost"
 
 class NeatGlacierHandler: NSObject {
     
@@ -40,7 +41,7 @@ class NeatGlacierHandler: NSObject {
                 WidgetCenter.shared.reloadAllTimelines()
             }
             
-            saveAnyValue(value: token, for: mxcmToken)
+            saveAnyValue(value: token, for: msxToken)
         }
     }
     /// 用户ID
@@ -52,64 +53,64 @@ class NeatGlacierHandler: NSObject {
                 WidgetCenter.shared.reloadAllTimelines()
             }
             
-            saveAnyValue(value: userId, for: mxcmUserId)
+            saveAnyValue(value: userId, for: msxUserId)
         }
     }
     
     
     var mainHost: String = "" {
         didSet {
-            saveAnyValue(value: mainHost, for: mxcmMainHost)
+            saveAnyValue(value: mainHost, for: msxMainHost)
         }
     }
     
     ///
     var userName: String = "" {
         didSet {
-            saveAnyValue(value: userName, for: mxcmUserName)
+            saveAnyValue(value: userName, for: msxUserName)
         }
     }
     
     ///
     var isHideUserName: Bool = false {
         didSet {
-            saveAnyValue(value: isHideUserName, for: mxmUserNameHidden)
+            saveAnyValue(value: isHideUserName, for: msxUserNameHidden)
         }
     }
     ///
     var countryCode: String = "" {
         didSet {
-            saveAnyValue(value: countryCode, for: mxcmUserCountryCode)
+            saveAnyValue(value: countryCode, for: msxUserCountryCode)
         }
     }
     ///
     var countryId: String = "" {
         didSet {
-            saveAnyValue(value: countryId, for: mxcmUserCountryId)
+            saveAnyValue(value: countryId, for: msxUserCountryId)
         }
     }
     /// 当前语言
     var currentLanguage: LivelyMirageHarborlineController = .English {
         didSet {
-            saveAnyValue(value: currentLanguage.rawValue, for: mxmCurrentLanguage)
+            saveAnyValue(value: currentLanguage.rawValue, for: msxCurrentLanguage)
         }
     }
 //    /// 用户设置的主题
     var currentSkinStyle: SmoothBeaconDeltaMonitor = .light {
         didSet {
-            saveAnyValue(value: currentSkinStyle.rawValue, for: mxcmCurrentSkinStyle)
+            saveAnyValue(value: currentSkinStyle.rawValue, for: msxCurrentSkinStyle)
         }
     }
     ///
     var userCacheAssist: String? {
         get {
-            return getStringValueByKey(mxcmCurrentAssist)
+            return getStringValueByKey(msxCurrentAssist)
         }
     }
     /// 用户设置辅助币种
     var currentAssist: String = "" {
         didSet {
-            saveAnyValue(value: currentAssist, for: mxcmCurrentAssist)
+            saveAnyValue(value: currentAssist, for: msxCurrentAssist)
         }
     }
     ///
@@ -145,7 +146,7 @@ class NeatGlacierHandler: NSObject {
     // 上次保存的账户 wangchao:phone //这种方式
     var lastSaveAccount: String = "" {
         didSet {
-            saveAnyValue(value: lastSaveAccount, for: mxcmLastAccount)
+            saveAnyValue(value: lastSaveAccount, for: msxLastAccount)
         }
     }
     
@@ -177,28 +178,28 @@ class NeatGlacierHandler: NSObject {
         }
         
                 
-        token = getStringValueByKey(mxcmToken)
+        token = getStringValueByKey(msxToken)
         ///
-        userId = getStringValueByKey(mxcmUserId)
+        userId = getStringValueByKey(msxUserId)
         ///
-        userName = getStringValueByKey(mxcmUserName)
+        userName = getStringValueByKey(msxUserName)
         ///
-        isHideUserName = getBoolValueByKey(mxmUserNameHidden)
+        isHideUserName = getBoolValueByKey(msxUserNameHidden)
         ///
-        countryCode = getStringValueByKey(mxcmUserCountryCode)
+        countryCode = getStringValueByKey(msxUserCountryCode)
         ///
-        countryId = getStringValueByKey(mxcmUserCountryId)
+        countryId = getStringValueByKey(msxUserCountryId)
         ///
-        var cacheValue = getStringValueByKey(mxmCurrentLanguage)
+        var cacheValue = getStringValueByKey(msxCurrentLanguage)
         if cacheValue.count == 0 {
             cacheValue = Bundle.main.preferredLocalizations.first ?? "en"
         }
         currentLanguage = LivelyMirageHarborlineController(rawValue: cacheValue) ?? .English
         ///
-        let value = UserDefaults.standard.object(forKey: mxcmCurrentSkinStyle) as? String ?? "SwiftlyValleyLanternNotifier"
+        let value = UserDefaults.standard.object(forKey: msxCurrentSkinStyle) as? String ?? "SwiftlyValleyLanternNotifier"
         currentSkinStyle = SmoothBeaconDeltaMonitor(rawValue: value) ?? .light
         ///
-        currentAssist = getStringValueByKey(mxcmCurrentAssist)
+        currentAssist = getStringValueByKey(msxCurrentAssist)
         if currentAssist.count == 0 {
             currentAssist = currentLanguage.assist
         } else {
@@ -207,7 +208,7 @@ class NeatGlacierHandler: NSObject {
             }
         }
 
-        lastSaveAccount = getStringValueByKey(mxcmLastAccount)
+        lastSaveAccount = getStringValueByKey(msxLastAccount)
     }
 
 }
@@ -272,8 +273,8 @@ extension NeatGlacierHandler {
             }
         }
         
-        UserDefaults.standard.removeObject(forKey: mxmCurrentLanguage)
-        UserDefaults.standard.removeObject(forKey: mxcmCurrentAssist)
+        UserDefaults.standard.removeObject(forKey: msxCurrentLanguage)
+        UserDefaults.standard.removeObject(forKey: msxCurrentAssist)
         UserDefaults.standard.synchronize();
     }
     
@@ -323,7 +324,7 @@ private extension NeatGlacierHandler {
         ///
         AuroraStraitHandler.shared = AuroraStraitHandler()
         ///
-        UserDefaults.standard.setValue(false, forKey: mxcmLocalAuthIsOpen)
+        UserDefaults.standard.setValue(false, forKey: msxLocalAuthIsOpen)
     }
     /// 读取
     func getStringValueByKey(_ key: String) -> String {

@@ -67,7 +67,7 @@ class MSX_Web3DealRecordPageState
         padding: const EdgeInsets.only(left: 20, right: 20),
         child: Obx(() {
           if (controller.loadState == MSXLoadState.loading) {
-            return SizedBox();
+            return const SizedBox();
           }
 
           if (controller.showEmptyView.value) {
@@ -190,7 +190,7 @@ class MSX_Web3DealRecordPageState
               width: 4,
             ),
             AnimatedRotation(
-              duration: Duration(milliseconds: 300),
+              duration: const Duration(milliseconds: 300),
               turns: controller.isRotated.value ? 0.5 : 0,
               child: SvgPicture.asset(
                 width: 12,

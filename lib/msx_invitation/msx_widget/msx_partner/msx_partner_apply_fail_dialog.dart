@@ -1,10 +1,8 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_invitation/msx_invitation_routers.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 Future showApplyFailDialog(BuildContext context, String remark) {
@@ -29,7 +27,7 @@ class MSXApplyFailDialog extends StatefulWidget {
   @override
   State<MSXApplyFailDialog> createState() => MSXApplyFailDialogState();
 
-  MSXApplyFailDialog(this.remark);
+  MSXApplyFailDialog(this.remark, {super.key});
 }
 
 class MSXApplyFailDialogState extends State<MSXApplyFailDialog> {
@@ -40,38 +38,30 @@ class MSXApplyFailDialogState extends State<MSXApplyFailDialog> {
           Padding(
             padding: EdgeInsets.fromLTRB(20,6,20, Platform.isAndroid ? 20 : 32),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16)),
-                    child: Column(
-                      children: [
-                        Center(
-                          child: SvgPicture.asset(
-                            context.asset(MsximageAsset.assetSvgMsxInvitationInviteRecommendLine),
-                            width: 33,
-                            height: 4,
-                          ),
-                        ),
-                        Center(
-                          child: Text(
-                              context.l10n().partner_jc_apply_dialog_fail_title,
-                              style:context.h10().copyWith(
-                                  height: 2.8,
-                                  color: context.cvColors().textFirst)),
-                        ),
-                        const SizedBox(
-                          height: 12,
-                        ),
-                      ],
-                    ),
-
+                Center(
+                  child: SvgPicture.asset(
+                    context.asset(MsximageAsset.assetSvgMsxInvitationInviteRecommendLine),
+                    width: 33,
+                    height: 4,
+                  ),
                 ),
-                Text(context.l10n().partner_jc_apply_dialog_fail_hint,
-                    style: context.font16().copyWith(
-                      height: 1.4
-                    ),),
-                SizedBox(height: 12,),
+                const SizedBox(
+                  height: 12,
+                ),
+                Text(
+                  context.l10n().partner_jc_apply_dialog_fail_title,
+                  style:context.cvColors().textFirst.s18W500,
+                ),
+                const SizedBox(
+                  height: 12,
+                ),
+                Text(
+                  context.l10n().partner_jc_apply_dialog_fail_hint,
+                  style: context.cvColors().textFirst.s14W400
+                ),
+                const SizedBox(height: 12,),
                 Container(
                   decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
@@ -84,27 +74,21 @@ class MSXApplyFailDialogState extends State<MSXApplyFailDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(context.l10n().remark,
-                            style: context.h4().copyWith(
-                              color: context.cvColors().textThird,
-                              fontWeight: MSXUIConstants.fontWeight400,
-                            ),
+                            style: context.cvColors().textThird.s14W400,
                           ),
-                          SizedBox(height: 4,),
+                          const SizedBox(height: 4,),
                           Text(widget.remark,
-                            style: context.h4().copyWith(
-                                color: context.cvColors().textFirst,
-                                fontWeight: MSXUIConstants.fontWeight500
-                            ),
+                            style: context.cvColors().textFirst.s14W400,
                           )
                         ],
                       ),
                       ),
                   ),
                 ),
-                SizedBox(height: 16,),
+                const SizedBox(height: 16,),
                 InkWell(
                   onTap: (){
-                    MSXInvitationUtils.getApplyH5Url();
+                    MSXInvitationRouters.startPartnerApplyPage(context);
                     Navigator.of(context).pop();
                   },
                   child: Container(
@@ -115,10 +99,7 @@ class MSXApplyFailDialogState extends State<MSXApplyFailDialog> {
                     child: Center(
                       child: Text(
                         context.l10n().copytrade_resubmit,
-                        style: context.font15().copyWith(
-                            color: context.cvColors().textWhite,
-                            fontWeight: MSXUIConstants.fontWeight500
-                        ),
+                        style: context.cvColors().colorBlack.s16W500,
                       ),
                     ),
                   ).intoSizedBox(height: 48),

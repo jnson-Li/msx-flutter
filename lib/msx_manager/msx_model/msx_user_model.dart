@@ -385,9 +385,6 @@ class MSXUserInfoModel {
     if (googleAuth == 1) {
       level += 1;
     }
-    if (mobileAuth == 1) {
-      level += 1;
-    }
     if (emailAuth == 1) {
       level += 1;
     }

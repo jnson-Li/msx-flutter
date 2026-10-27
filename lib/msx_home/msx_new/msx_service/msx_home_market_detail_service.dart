@@ -16,7 +16,6 @@ import 'package:msx/msx_apis/web_socket/web_socket_manager.dart';
 import 'package:msx/msx_apis/web_socket/web_socket_manager_v2.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 
 /// 市场币种详细信息服务
@@ -1148,8 +1147,8 @@ class MSXHomeSpotPublicListener extends SpotPublicListener {
   }
 }
 
-/// 合约 WebSocket 监听器实现
-class MSXHomeFuturesListener implements FuturesListener {
+/// 合约 WebSocket 监听器实现，继承默认回调以兼容新增的可选行情事件。
+class MSXHomeFuturesListener extends FuturesListener {
 
   /// 合约成交记录
   @override
@@ -1195,6 +1194,15 @@ class MSXHomeFuturesListener implements FuturesListener {
       }
     } catch (e) {
     }
+  }
+
+  @override
+  void didReceiveScopedFuturesTickersData(
+    FuturesWsManager manager,
+    List<MSXFuturesTicker> list,
+    String scope,
+  ) {
+    // 首页只消费不带范围的普通合约 tickers，RWA 的 tickers@rwa 不写入这里。
   }
 
   /// 合约指数价格

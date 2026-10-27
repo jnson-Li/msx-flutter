@@ -83,14 +83,15 @@ class MSX_JCFuturesHistoryDeleverageCellState extends ConsumerState<MSXJCFutures
     // 委托量
     bool foreType = _symbolModel.contractType != "PREDICT" ? false : true;
     final amountsUnit = foreType == true ? "USDT" : _coinType.amountsUnit(ref: ref, unitType: _unitType, symbolModel: _symbolModel);
-    final origQtyAmount = MSXUnitConverter.getShowAmounts(
+    final origQtyAmount = MSXUnitConverter.getShowDecimalAmounts(
       unitType: _unitType,
       isUBased: _coinType.isUBased,
-      zhang: _orderModel.quantity.decimal.toBigInt(),
+      zhang: _orderModel.quantity.decimal,
       par: _symbolModel.contractSize.toString(),
       price: MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _orderModel.symbol),
-    ).decimal;
-    String amountsText = origQtyAmount.formatString(digits: _maxF);
+      lever: _orderModel.leverage,
+    );
+    String amountsText = origQtyAmount.quantityFormat(digits: _maxF);
     Color valueColor = context.cvColors().main;
     if (_orderModel.realizedProfit.toDouble() > 0) {
       valueColor = context.cvColors().green;
@@ -163,7 +164,7 @@ class MSX_JCFuturesHistoryDeleverageCellState extends ConsumerState<MSXJCFutures
       MSXMaxWidthContainer(
         text: singleShowName,
         maxWidth: 200,
-        style: context.cvColors().textFirst.s14W600,
+        style: context.cvColors().textFirst.s16W500,
       ),
       Container(
         margin: const EdgeInsets.only(left: 4,),
@@ -171,7 +172,7 @@ class MSX_JCFuturesHistoryDeleverageCellState extends ConsumerState<MSXJCFutures
           color: context.cvColors().bgSecond,
           borderRadius: BorderRadius.circular(4),
         ),
-        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         child: Text(
           contractTypeDec,
           textAlign: TextAlign.left,
@@ -199,7 +200,7 @@ class MSX_JCFuturesHistoryDeleverageCellState extends ConsumerState<MSXJCFutures
           crossAxisAlignment: CrossAxisAlignment.start,
           children: childrens,
         ),
-        SizedBox(height: 8,),
+        const SizedBox(height: 8,),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -223,7 +224,7 @@ class MSX_JCFuturesHistoryDeleverageCellState extends ConsumerState<MSXJCFutures
   Widget _secondRow() {
 
 
-    return Row(
+    return const Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
       ],

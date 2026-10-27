@@ -1,5 +1,5 @@
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -62,8 +62,7 @@ class MSX_JCFuturesBalanceBillsCellState extends ConsumerState<MSXJCFuturesBalan
   void initState() {
     // TODO: implement initState
     super.initState();
-    final symbolModel = MSXFuturesMarketConfigRepository()
-        .getFuturesMarketConfig(symbol: _symbol, isUFutures: _coinType.isUBased);
+    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, _symbol);
     setState(() {
       _symbolModel = symbolModel;
     });

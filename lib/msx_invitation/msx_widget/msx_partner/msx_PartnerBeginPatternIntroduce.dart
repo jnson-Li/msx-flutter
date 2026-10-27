@@ -1,7 +1,9 @@
+import 'package:flutter_svg/svg.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 
 class MSXPartnerBeginPatternIntroduce extends StatefulWidget {
   const MSXPartnerBeginPatternIntroduce({super.key});
@@ -32,19 +34,14 @@ class MSX_PartnerBeginPatternIntroduce
   Widget build(BuildContext context) {
     return Container(
       color: context.cvColors().bgFirst,
-      padding: EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 32, right: 32),
-            child: Text(
+          Text(
               context.l10n().partner_jc_how_run,
-              style: TextStyle(
-                  color: context.cvColors().textFirst,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500),
+              style: context.cvColors().textFirst.s20W700,
             ),
-          ),
           const SizedBox(
             height: 20,
           ),
@@ -70,23 +67,15 @@ class MSX_PartnerBeginPatternIntroduce
       context.l10n().partner_jc_how_run_desc_four,
     ];
     imgs = [
-      isDark
-          ? MsximageAsset.assetPngMsxInvitationPartnerApplyIconDark
-          : MsximageAsset.assetPngMsxInvitationPartnerApplyIcon,
-      isDark
-          ? MsximageAsset.assetPngMsxInvitationPartnerLoginServerDark
-          : MsximageAsset.assetPngMsxInvitationPartnerLoginServer,
-      isDark
-          ? MsximageAsset.assetPngMsxInvitationPartnerInviteUserDark
-          : MsximageAsset.assetPngMsxInvitationPartnerInviteUser,
-      isDark
-          ? MsximageAsset.assetPngMsxInvitationPartnerGetCommissionDark
-          : MsximageAsset.assetPngMsxInvitationPartnerGetCommission,
+      MsximageAsset.assetSvgMsxCvUserPartner,
+      MsximageAsset.assetSvgMsxInvitationPartnerLoginServer,
+      MsximageAsset.assetSvgMsxInvitationPartnerInviteUser,
+      MsximageAsset.assetSvgMsxInvitationPartnerGetCommission,
     ];
     List<Widget> list = [];
     for (int i = 0; i <= titles.length - 1; i++) {
       list.add(_buildPageItem(i));
-      list.add(SizedBox(height: 16));
+      list.add(const SizedBox(height: 16));
     }
     return list;
   }
@@ -97,51 +86,69 @@ class MSX_PartnerBeginPatternIntroduce
     String desc = descs[index];
     String img = imgs[index];
 
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        border:
-            Border.all(color: context.cvColors().divideSecondLine, width: 0.5),
-      ),
-      child: Row(
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Image.asset(
-            img,
-            width: 40,
-            height: 40,
+          Row(
+            children: [
+              const SizedBox(width: 20,),
+              Visibility(
+                visible: index > 0 ? true : false,
+                child: Container(
+                    width: 1,
+                    height: 20,
+                    color: context.cvColors().divideSecondLine,
+                  ),
+              ),
+            ],
           ),
-          const SizedBox(
-            width: 20,
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                      color: context.cvColors().textFirst,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500),
+          const SizedBox(height: 10,),
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                        color: context.cvColors().borderDefault,
+                        width: 1)),
+                child: Center(
+                  child: SvgPicture.asset(
+                    context.asset(img),
+                    width: 20,
+                    height: 20,
+                    colorFilter:
+                        ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcIn),
+                  ),
                 ),
-                const SizedBox(
-                  height: 2,
+              ),
+              const SizedBox(
+                width: 20,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "${index + 1}. $title",
+                      style: context.cvColors().textFirst.s16W500,
+                    ),
+                    const SizedBox(
+                      height: 2,
+                    ),
+                    Text(
+                      desc,
+                      maxLines: 5,
+                      softWrap: true,
+                      style: context.cvColors().textSecond.s14W400,
+                    ),
+                  ],
                 ),
-                Text(
-                  desc,
-                  maxLines: 5,
-                  softWrap: true,
-                  style: TextStyle(
-                      color: context.cvColors().textSecond,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
-      ),
-    );
+      );
   }
 }

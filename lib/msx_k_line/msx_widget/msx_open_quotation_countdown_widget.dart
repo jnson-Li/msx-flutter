@@ -88,7 +88,7 @@ class MSX_OpenQuotationCountdownWidgetState
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(getNameStr, style: context.cvColors().textFirst.s16W600),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
                 Visibility(
                   visible: !isBeyondTheEnd,
                   child: Row(

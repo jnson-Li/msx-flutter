@@ -269,7 +269,7 @@ class MSX_JCFinanceBuySuccessPageState extends State<MSXJCFinanceBuySuccessPage>
                 noDark: true,
                 width: 48,
                 height: 48),
-        SizedBox(
+        const SizedBox(
           height: 8,),
             SizedBox(
               height: 22,

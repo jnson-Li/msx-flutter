@@ -194,7 +194,7 @@ class MSX_JuSpotTimeCountdownWidgetState extends State<MSXSpotTimeCountdownWidge
     return MSXCommonTag(
         bgColor: context.cvColors().bgSecond,
         text: displayText,
-        padding: EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
         height: 20,
         minWidth: 20,
         radius: 2,

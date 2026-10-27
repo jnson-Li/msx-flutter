@@ -1,13 +1,8 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_home_ad_util.dart';
@@ -92,7 +87,7 @@ class MSXHomeAdDialogWidgetState extends State<MSXHomeAdDialogWidget> {
         mainAxisSize: MainAxisSize.min,
         children: [
           ClipRRect(
-              borderRadius: BorderRadius.only(
+              borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(10),
                   topRight: Radius.circular(10),
                   bottomLeft: Radius.circular(0),
@@ -103,7 +98,7 @@ class MSXHomeAdDialogWidgetState extends State<MSXHomeAdDialogWidget> {
                   height: (screenWidth - 2 * padding) * 360 / 310,
                   child: PageView.builder(
                       controller: _pageController,
-                      physics: ClampingScrollPhysics(),
+                      physics: const ClampingScrollPhysics(),
                       onPageChanged: (index) {
                         setState(() {
                           _index = index;
@@ -118,7 +113,7 @@ class MSXHomeAdDialogWidgetState extends State<MSXHomeAdDialogWidget> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
                 color: context.cvColors().bgFirst,
-                borderRadius: BorderRadius.only(
+                borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(0),
                     topRight: Radius.circular(0),
                     bottomLeft: Radius.circular(10),
@@ -147,7 +142,7 @@ class MSXHomeAdDialogWidgetState extends State<MSXHomeAdDialogWidget> {
               ],
             ),
           ),
-          SizedBox(height: 18),
+          const SizedBox(height: 18),
           MSXCommonButton(
             context.l10n().learn_more,
             onTap: () {
@@ -201,13 +196,13 @@ class MSXHomeAdDialogWidgetState extends State<MSXHomeAdDialogWidget> {
         });
       },
       child: ClipRRect(
-        borderRadius: BorderRadius.only(
+        borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(0),
             topRight: Radius.circular(0),
             bottomLeft: Radius.circular(0),
             bottomRight: Radius.circular(0)),
         child: url == null
-            ? SizedBox()
+            ? const SizedBox()
             : CachedNetworkImage(
                 imageUrl: url,
                 fit: BoxFit.fill,

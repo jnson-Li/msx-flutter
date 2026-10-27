@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
 
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_apis/msx_config/msx_current_user_api_city_code_repository.dart';

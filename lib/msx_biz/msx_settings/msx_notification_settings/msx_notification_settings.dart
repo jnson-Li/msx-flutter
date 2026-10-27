@@ -133,8 +133,8 @@ class MSX_NotificationsSettingsPageState extends State<MSXNotificationsSettingsP
                   });
                 });
           }, swTapValue: _marketEmailBool),
-          MSXCommonDividerLine(),
-          SizedBox(height: MSXUIConstants.px_12,),
+          const MSXCommonDividerLine(),
+          const SizedBox(height: MSXUIConstants.px_12,),
           _buildTitleLayout(context,
               title: context.l10n().app_system_notification), //APP系统通知
           _buildItem(context,
@@ -224,7 +224,7 @@ class MSX_NotificationsSettingsPageState extends State<MSXNotificationsSettingsP
     return Container(
       width: double.infinity,
       alignment: Alignment.centerLeft,
-      padding: EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 4),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 4),
       child: Text(
         title,
         style: context.cvColors().textThird.s12W400
@@ -266,7 +266,7 @@ class MSX_NotificationsSettingsPageState extends State<MSXNotificationsSettingsP
                           tipsIconTap?.call();
                         },
                         child: Container(
-                          margin: EdgeInsets.only(left: MSXUIConstants.px_4),
+                          margin: const EdgeInsets.only(left: MSXUIConstants.px_4),
                           child: SvgPicture.asset(
                             context.assetNoDark('assets/msxImage/msx_icons_common_tips.svg'),
                             width: 16,

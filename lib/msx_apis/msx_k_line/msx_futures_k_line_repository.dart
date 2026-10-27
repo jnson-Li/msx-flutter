@@ -2,9 +2,11 @@ import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_symbol.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
-import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.dart';
 
 class MSXFuturesRepository {
   MSXFuturesRepository({required this.type}) {
@@ -15,6 +17,7 @@ class MSXFuturesRepository {
       case MSXKlineMarketType.forceType:
       case MSXKlineMarketType.cType:
       case MSXKlineMarketType.deCType:
+      case MSXKlineMarketType.rwaFutures:
         _topDomain = 'app';
         break;
       case MSXKlineMarketType.simUType:
@@ -23,6 +26,8 @@ class MSXFuturesRepository {
         break;
       case MSXKlineMarketType.spot:
       case MSXKlineMarketType.margin:
+      case MSXKlineMarketType.stock:
+      case MSXKlineMarketType.onChainType:
         _topDomain = 'app';
         break;
     }
@@ -43,14 +48,12 @@ class MSXFuturesRepository {
 
   String getApi() => _api;
 
-  /// 市场 api 路径
-  String get _futuresMarket => '/$_version/$_api/$_marketPath/public';
-
-  /// 用户 api 路经
-  String get _futuresUser => '/$_version/$_api/$_userPath';
+  /// 行情公共路径。RWA 合约详情实测走 `/ex/future-u/market`，交易和用户路径按各自业务段生成。
+  String get _futuresMarket =>
+      '/$_version/${msxFuturesPublicMarketApi(type)}/$_marketPath/public';
 
   /// 交易 api 路径
-  String get _futuresTrade => '/$_version/$_api/$_tradePath';
+  String get _futuresTrade => type.futuresApiPath(_tradePath);
 
   // MARK: - MARKET
 
@@ -61,7 +64,8 @@ class MSXFuturesRepository {
         path: '$_futuresMarket/q/deal',
         queryParameters: {'symbol': symbol, 'num': num});
     if (result is List) {
-      return result.map((e) => MSXFuturesTrade.fromJson(e)).toList();
+      return result.whereType<Map>().map((e) =>
+          MSXFuturesTrade.fromJson(Map<String, dynamic>.from(e))).toList();
     }
     return null;
   }
@@ -69,11 +73,44 @@ class MSXFuturesRepository {
   /// 获取指定交易对的行情信息
   Future<MSXFuturesTicker?> ticker({required String symbol}) async {
     if (symbol.isNullOrEmpty) {
+      if (type == MSXKlineMarketType.rwaFutures) {
+        return null;
+      }
       symbol = "btc_usdt";
     }
     final result = await MSXRequest().get(
         path: '$_futuresMarket/q/ticker', queryParameters: {'symbol': symbol});
-    return result != null ? MSXFuturesTicker.fromJson(result) : null;
+    if (result is! Map) {
+      return null;
+    }
+    // RWA 条目在解析时走自己的今开表，这里不再套普通合约今开。
+    return MSXFuturesTicker.fromJson(
+      Map<String, dynamic>.from(result),
+      applyOpenPrice: type != MSXKlineMarketType.rwaFutures,
+    );
+  }
+
+  /// 单个交易对配置。RWA 的最高、最低、市值和公司名在 `ext_info`。
+  Future<MSXRwaFuturesSymbolSnapshot?> symbolDetail({
+    required String symbol,
+  }) async {
+    final result = await MSXRequest().get(
+      path: '$_futuresMarket/symbol/detail',
+      queryParameters: {'symbol': symbol},
+    );
+    return msxRwaFuturesSymbolDetailFromResponse(result, symbol);
+  }
+
+  /// RWA 合约交易时段。symbolId 是交易对详情的 id，结构和现货 session 相同。
+  Future<MSXRwaSpotSession?> rwaContractSession({required int symbolId}) async {
+    final result = await MSXRequest().get(
+      path: msxRwaFuturesSessionPath,
+      queryParameters: {'symbolId': symbolId},
+    );
+    return MSXRwaSpotSession.parse(
+      result,
+      receivedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
   }
 
   /// 获取全交易对的行情信息
@@ -130,6 +167,9 @@ class MSXFuturesRepository {
   Future<MSXFuturesMarkIndexPrice?> symbolIndexPrice(
       {required String symbol}) async {
     if (symbol.isNullOrEmpty) {
+      if (type == MSXKlineMarketType.rwaFutures) {
+        return null;
+      }
       symbol = "btc_usdt";
     }
     final result = await MSXRequest().get(
@@ -171,9 +211,16 @@ class MSXFuturesRepository {
 
   // MARK: - USER
 
+  /// 自选复用普通合约接口，RWA 列表通过 assetType 区分。
+  String get _collectionPath => '/ex/$_api/$_userPath/user/collection';
+
   // 收藏交易对列表
   Future<List<String>?> collectionList() async {
-    final result = await MSXRequest().get(path: '$_futuresUser/user/collection/list', topDomain: _topDomain, apiErrorHandler: (error) => true);
+    final result = await MSXRequest().get(
+        path: '$_collectionPath/list', topDomain: _topDomain,
+        queryParameters: type == MSXKlineMarketType.rwaFutures
+            ? const {'assetType': 'rwa'} : null,
+        apiErrorHandler: (error) => true);
     if (result is List) {
       return result.map((e) => e.toString()).toList();
     }
@@ -182,7 +229,7 @@ class MSXFuturesRepository {
 
   /// 取消收藏交易对
   Future<bool?> collectionCancel({required String symbol}) async {
-    final result = await MSXRequest().post(path: '$_futuresUser/user/collection/cancel', data: {'symbol': symbol});
+    final result = await MSXRequest().post(path: '$_collectionPath/cancel', data: {'symbol': symbol});
     if (result is bool) {
       return result;
     }
@@ -191,7 +238,7 @@ class MSXFuturesRepository {
 
   /// 收藏交易对
   Future<bool?> collectionAdd({required String symbol}) async {
-    final result = await MSXRequest().post(path: '$_futuresUser/user/collection/add', data: {'symbol': symbol});
+    final result = await MSXRequest().post(path: '$_collectionPath/add', data: {'symbol': symbol});
     if (result is bool) {
       return result;
     }
@@ -201,7 +248,7 @@ class MSXFuturesRepository {
   /// 获取合约listerKey
   // Future<String?> listenKey() async {
   //   final result = await MSXRequest().get(
-  //     path: '$_futuresUser/user/listen-key',
+  //     path: '${type.futuresApiPath('user')}/user/listen-key',
   //     apiErrorHandler: (error) => true,
   //     isBehaviorTracker: true
   //   );

@@ -1,12 +1,8 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
-import 'package:msx/msx_apis/msx_notifications/msx_notifications_repository.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
-import 'package:msx/msx_notifications/msx_widget/msx_notification_popular_activity_widget.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
 
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 class MSXTradePageBannerUtils {
   final String spotTradeBannerListKey = 'spotTradeBannerListKey';

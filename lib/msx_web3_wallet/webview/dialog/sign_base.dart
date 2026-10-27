@@ -7,7 +7,6 @@ import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
-import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
 
 class SignBaseController extends MSXBaseController {
   // final dapp = Get.find<DappController>();
@@ -53,7 +52,7 @@ abstract class SignBaseState<T extends SignBase> extends MSXBaseState<T, SignBas
                 .font14()
                 .copyWith(fontWeight: MSXUIConstants.fontWeight500, color: context.cvColors().textFirst),
           ),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration:
@@ -68,7 +67,7 @@ abstract class SignBaseState<T extends SignBase> extends MSXBaseState<T, SignBas
                       .font14()
                       .copyWith(fontWeight: MSXUIConstants.fontWeight400, color: context.cvColors().textIconRebateHints),
                 ),
-                SizedBox(width: 24),
+                const SizedBox(width: 24),
                 FutureBuilder<String?>(
                     future: MSXWeb3AccountService.ins.getAddress(),
                     builder: (ctx, shotdata) {
@@ -93,7 +92,7 @@ abstract class SignBaseState<T extends SignBase> extends MSXBaseState<T, SignBas
   }
 
   Widget buildContent() {
-    return Column(
+    return const Column(
       children: [],
     );
   }

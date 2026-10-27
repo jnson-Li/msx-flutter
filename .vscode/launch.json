@@ -1,0 +1,58 @@
+{
+  // 每次 Debug 构建覆盖安装以新包 MSXEnv 为准；同一构建后续启动恢复 DevTool 保存值。
+  // preLaunchTask 分配构建序号，不修改 Xcode 构建号；详见 docs/DevTool环境切换与数据清理.md。
+  // 本地 Debug 显式开启调试助手，兼容旧版本曾自动写入的关闭状态；不会改写保存偏好。
+  "configurations" : [
+    {
+      "toolArgs" : [
+        // "--verbose",//环境可选 develop, test, pre, prd
+        "--dart-define=MSXEnv=test",
+        "--dart-define=ENABLE_DEVTOOL=true",
+        "--dart-define-from-file=.dart_tool/msx_local_build_sequence.json"
+      ],
+      "flutterMode" : "debug",
+      "name" : "MSX · iOS · Debug",
+      "preLaunchTask" : "MSX · Prepare iOS Debug",
+      "program" : "lib\/main.dart",
+      "request" : "launch",
+      "type" : "dart"
+    },
+    {
+      "toolArgs" : [
+        // "--verbose",
+        "--no-track-widget-creation", 
+        "--dart-define=MSXEnv=test",
+        "--dart-define=ENABLE_DEVTOOL=true",
+        "--dart-define-from-file=.dart_tool/msx_local_build_sequence.json"
+      ],
+      "flutterMode" : "debug",
+      "name" : "MSX · iOS · Debug Lite",
+      "preLaunchTask" : "MSX · Prepare iOS Debug",
+      "program" : "lib\/main.dart",
+      "request" : "launch",
+      "type" : "dart"
+    },
+    {
+      "toolArgs" : [
+        "--flavor=JuTest",
+        "--dart-define=MSXEnv=test",
+        "--dart-define=ENABLE_DEVTOOL=true",
+        "--dart-define-from-file=.dart_tool/msx_local_build_sequence.json"
+      ],
+      "flutterMode" : "debug",
+      "name" : "MSX · Android · Debug",
+      "preLaunchTask" : "MSX · Prepare Android Debug",
+      "program" : "lib\/main.dart",
+      "request" : "launch",
+      "type" : "dart"
+    },
+    {
+      "name" : "MSX · iOS · Attach · 当前 Flutter 进程",
+      "program" : "lib\/main.dart",
+      "request" : "attach",
+      "type" : "dart",
+      "vmServiceUri" : "http:\/\/127.0.0.1:56281\/oyqOHSBKY7c=\/"
+    }
+  ],
+  "version" : "0.2.0"
+}

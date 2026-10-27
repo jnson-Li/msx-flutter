@@ -15,7 +15,7 @@ Future showLandingJuCardDetailsDialog(
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
       builder: (context) {
-        return MSXCardLandingDetails();
+        return const MSXCardLandingDetails();
       });
 }
 
@@ -30,7 +30,7 @@ class MSXCardLandingDetails extends StatelessWidget {
       child: SizedBox(
         height: screenHeight - 68 - kToolbarHeight,
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -43,7 +43,7 @@ class MSXCardLandingDetails extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(height: 14),
+              const SizedBox(height: 14),
               Text(
                 context.l10n().jucard_landing_card_ntroduction,
                 style: context.cvColors().textFirst.s18W700,
@@ -53,7 +53,7 @@ class MSXCardLandingDetails extends StatelessWidget {
                   child: Column(
                     children: [
 
-                      SizedBox(
+                      const SizedBox(
                         height: 24,
                       ),
                       Text(
@@ -61,14 +61,14 @@ class MSXCardLandingDetails extends StatelessWidget {
                         style: context.cvColors().textFirst.s14W400,
                       ),
 
-                      SizedBox(
+                      const SizedBox(
                         height: 16,
                       ),
                       Text(
                         context.l10n().jucard_landing_id_check_limit_description,
                         style: context.cvColors().textThird.s12W400,
                       ),
-                      SizedBox(
+                      const SizedBox(
                         height: 16,
                       ),
 
@@ -100,7 +100,7 @@ class MSXCardLandingDetails extends StatelessWidget {
                         ],
                       ),
 
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       // Fee Standards Section
                       _buildDetailsCard(
                         context,
@@ -131,7 +131,7 @@ class MSXCardLandingDetails extends StatelessWidget {
                           ),
                         ],
                       ),
-                      SizedBox(height: 32),
+                      const SizedBox(height: 32),
                     ],
                   ),
                 ),
@@ -150,7 +150,7 @@ class MSXCardLandingDetails extends StatelessWidget {
     required List<MSX_DetailItem> items,
   }) {
     return Container(
-      padding: EdgeInsets.only(left: 16,right: 16,top: 16,bottom: 0),
+      padding: const EdgeInsets.only(left: 16,right: 16,top: 16,bottom: 0),
       decoration: BoxDecoration(
         border: Border.all(
           color: context.cvColors().borderGutter,
@@ -165,7 +165,7 @@ class MSXCardLandingDetails extends StatelessWidget {
             title,
             style: context.cvColors().textFirst.s16W500,
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           ...items.map((item) => _buildDetailRow(context, item)),
         ],
       ),
@@ -175,7 +175,7 @@ class MSXCardLandingDetails extends StatelessWidget {
   /// 构建详情行
   Widget _buildDetailRow(BuildContext context, MSX_DetailItem item) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -186,7 +186,7 @@ class MSXCardLandingDetails extends StatelessWidget {
               style: context.cvColors().textThird.s14W400,
             ),
           ),
-          SizedBox(width: 8),
+          const SizedBox(width: 8),
           Expanded(
             flex: 4,
             child: Text(

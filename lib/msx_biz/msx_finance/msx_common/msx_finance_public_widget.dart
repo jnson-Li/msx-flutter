@@ -1,4 +1,3 @@
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 

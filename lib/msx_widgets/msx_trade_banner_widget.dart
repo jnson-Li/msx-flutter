@@ -1,11 +1,9 @@
 import 'package:carousel_slider/carousel_slider.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_untils/msx_trade_page_banner_utils.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 
 typedef BannerClickCallback = void Function(MSXHomeBannerModel banner);
@@ -42,7 +40,7 @@ class MSX_TradeBannerWidgetState extends State<MSXTradeBannerWidget> {
       height: 88,
       margin: EdgeInsets.only(left: 16, top: widget.topMargin ?? 8, right: 16, bottom: widget.bottomMargin ?? 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
+        borderRadius: const BorderRadius.all(Radius.circular(12)),
         border: Border.all(color: context.cvColors().borderSubtle),
       ),
       child: Stack(
@@ -59,7 +57,7 @@ class MSX_TradeBannerWidgetState extends State<MSXTradeBannerWidget> {
               viewportFraction: 1.0,
               enableInfiniteScroll: widget.items.length > 1,
               autoPlay: widget.items.length > 1,
-              autoPlayInterval: Duration(seconds: 5),
+              autoPlayInterval: const Duration(seconds: 5),
               pauseAutoPlayOnTouch: true,
             ),
           ),
@@ -75,7 +73,7 @@ class MSX_TradeBannerWidgetState extends State<MSXTradeBannerWidget> {
               },
               child: Container(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.only(topRight: Radius.circular(12),
+                  borderRadius: const BorderRadius.only(topRight: Radius.circular(12),
                     bottomLeft: Radius.circular(12),),
                   color: context.cvColors().bgSecond
                 ),
@@ -108,7 +106,7 @@ class MSX_TradeBannerWidgetState extends State<MSXTradeBannerWidget> {
       },
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        padding: EdgeInsets.only(right: 4),
+        padding: const EdgeInsets.only(right: 4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [

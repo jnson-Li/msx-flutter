@@ -336,12 +336,12 @@ class MSXPersonalEditAddPayoutMethodsPageState
 
         ///type == 1显示的是文案，否则是图片
         if (element?.type == 1) {
-          itemChildren.add(SizedBox(
+          itemChildren.add(const SizedBox(
             height: 12,
           ));
           itemChildren.add(Container(
             height: 48,
-            padding: EdgeInsets.only(left: 16, right: 16),
+            padding: const EdgeInsets.only(left: 16, right: 16),
             // alignment: Alignment.center,
             decoration: BoxDecoration(
               color: context.cvColors().bgSecond,
@@ -452,7 +452,7 @@ class MSXPersonalEditAddPayoutMethodsPageState
                       }
                     },
                   ),
-                  SizedBox(height: 16),
+                  const SizedBox(height: 16),
                 ],
               )
             ],
@@ -467,7 +467,7 @@ class MSXPersonalEditAddPayoutMethodsPageState
       mainAxisAlignment: MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_20,
         ),
         Text(context.l10n().otc_true_name,
@@ -591,11 +591,11 @@ class MSXPersonalEditAddPayoutMethodsPageState
           title,
           style: context.font14(),
         ),
-        SizedBox(
+        const SizedBox(
           height: 8.0,
         ),
         Container(
-          padding: EdgeInsets.only(left: 16, right: 16),
+          padding: const EdgeInsets.only(left: 16, right: 16),
           height: 48,
           width: double.infinity,
           alignment: Alignment.centerLeft,
@@ -642,7 +642,7 @@ class MSXPersonalEditAddPayoutMethodsPageState
             ),
           ),
         ),
-        SizedBox(
+        const SizedBox(
           height: 16,
         )
       ],

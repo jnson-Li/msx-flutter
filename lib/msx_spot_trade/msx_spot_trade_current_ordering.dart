@@ -8,12 +8,12 @@ import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_modify_order_dialog.dar
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';
 
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
-import 'package:msx/msx_home/msx_new/msx_dialog/msx_add_founds_dialog.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_item/msx_spot/msx_current_order_item.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_available_change_controller.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_tickers_change_controller.dart';
 import 'package:msx/msx_spot_trade/msx_data/msx_spot_trade_prefs.dart';
@@ -26,6 +26,7 @@ class MSXSpotTradeCurrentOrdering extends StatefulWidget {
       this.profitTrackListData,
       this.currentSymbolConfig,
       required this.bizType,
+      this.product = MSXSpotProduct.spot,
       required this.onHide,
       required this.undoCallback,
       required this.cancelAllCallback,
@@ -63,6 +64,7 @@ class MSXSpotTradeCurrentOrdering extends StatefulWidget {
 
   /// 该组件是现货还是杠杆：SPOT:现货，LEVER:杠杆
   final MSXBizType bizType;
+  final MSXSpotProduct product;
 
   ///修改订单的确定回调
   final ValueChanged<Map<String, String?>> submitCallback;
@@ -268,13 +270,13 @@ class MSXSpotTradeCurrentOrderingState
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                      color: context.cvColors().bgSecond,
-                      borderRadius: const BorderRadius.all(Radius.circular(4))),
+                      color: context.cvColors().btnSoft,
+                      borderRadius: const BorderRadius.all(Radius.circular(6))),
                   child: Text(context.l10n().spot_cancel_all,
                       style: (hideOtherSymbolIn
                               ? context.cvColors().textDisable
                               : context.cvColors().textFirst)
-                          .s12W400)),
+                          .s12W500)),
             ),
           ),
         ],
@@ -309,37 +311,19 @@ class MSXSpotTradeCurrentOrderingState
           prompt: context.l10n().spot_no_entrust,
           top: 40,
           bottom: 40,
-          imgWidth: 78,
-          imgHeight: 78,
-          icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
+          imgWidth: 56,
+          imgHeight: 56,
+          icon: context.asset(MsximageAsset.assetSvgMsxSpotEmptyOrder),
         );
-      else // 无资产，显示充值划转提示
-        return MSXEmptyAssetsWidget(
-          icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
-          imgWidth: 78,
-          imgHeight: 78,
-          onTapIncrease: () {
-            // 点击可用余额后面“加号”弹出的“增加可用余额”弹窗
-            // showAddBalanceDialog(
-            //     context,
-            //     context.l10n().increase_available_balance,
-            //     widget.state == 0
-            //         ? widget.currentSymbolConfig?.quoteCurrency
-            //         : widget.currentSymbolConfig?.baseCurrency,
-            //     bizType: widget.bizType,
-            //     symbol: widget.currentSymbolConfig?.symbol);
-            // 首页点击“添加资金”弹出的弹窗
-            showHomeAddFoundsBottomSheet(context);
-          },
-          onTapTransfer: () {
-            pushToTransfer(
-                to: 'SPOT',
-                from: 'FINANCE',
-                currency: widget.state == 0
-                    ? widget.currentSymbolConfig?.quoteCurrency
-                    : widget.currentSymbolConfig?.baseCurrency,
-                symbol: widget.currentSymbolConfig?.symbol);
-          },
+      else
+        // 无资产时委托列表只展示空态文案，充值划转入口已迁移到资产 Tab
+        return MSXEmptyDataWidget(
+          prompt: context.l10n().spot_no_entrust,
+          icon: context.asset(MsximageAsset.assetSvgMsxSpotEmptyOrder),
+          top: 40,
+          bottom: 40,
+          imgWidth: 56,
+          imgHeight: 56,
         );
     }
 
@@ -360,6 +344,7 @@ class MSXSpotTradeCurrentOrderingState
       padding:
           EdgeInsets.only(bottom: index == dataLength ? MSXUIConstants.px_20 : 0),
       child: MSXCurrentOrderItem(
+        product: widget.product,
         bizType: widget.bizType,
         spotOrderInfo: bean,
         orderType: _tabType,
@@ -372,6 +357,7 @@ class MSXSpotTradeCurrentOrderingState
         },
         modifyTap: (value) {
           showModifyOrderDialog(context,
+              product: widget.product,
               spotOrderInfo: bean,
               initCurrentMarketPrice: widget.initCurrentMarketPrice,
               isCurrentMarket:

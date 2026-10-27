@@ -45,7 +45,7 @@ class MSXP2pAuthPhoneDialogState extends State<MSXP2pAuthPhoneDialog> {
         child: Container(
           // width: double.infinity,
           // decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
-          padding: EdgeInsets.fromLTRB(MSXUIConstants.commonPageMargin, 0,
+          padding: const EdgeInsets.fromLTRB(MSXUIConstants.commonPageMargin, 0,
               MSXUIConstants.commonPageMargin, MSXUIConstants.px_20),
           child: Column(
             // crossAxisAlignment: CrossAxisAlignment.center,
@@ -75,7 +75,7 @@ class MSXP2pAuthPhoneDialogState extends State<MSXP2pAuthPhoneDialog> {
               //     )
               //   ],
               // ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_16,
               ),
               Row(children: [
@@ -131,7 +131,7 @@ class MSXP2pAuthPhoneDialogState extends State<MSXP2pAuthPhoneDialog> {
       },
       child: Container(
         // height: 56,
-        padding: EdgeInsets.fromLTRB(MSXUIConstants.px_18, MSXUIConstants.px_18,
+        padding: const EdgeInsets.fromLTRB(MSXUIConstants.px_18, MSXUIConstants.px_18,
             MSXUIConstants.px_16, MSXUIConstants.px_18),
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
@@ -154,7 +154,7 @@ class MSXP2pAuthPhoneDialogState extends State<MSXP2pAuthPhoneDialog> {
               colorFilter: ColorFilter.mode(
                   context.cvColors().iconFillColor, BlendMode.srcIn),
             ),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.px_10,
             ),
             Expanded(

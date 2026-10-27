@@ -51,7 +51,7 @@ class MSXKLineLoadingWidget extends StatelessWidget {
                   width: 56,
                   height: 56,
                 ),
-                if (title.length != 0)
+                if (title.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 50,vertical: 8),
                     child: Text(

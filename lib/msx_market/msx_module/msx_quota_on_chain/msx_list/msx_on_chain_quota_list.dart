@@ -19,7 +19,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 
 class MSXOnChainQuotaListWidget extends StatefulWidget {
-  MSXOnChainQuotaListWidget({
+  const MSXOnChainQuotaListWidget({super.key, 
     required this.chainModel,
     this.sceneType = MSXSceneType.normal,
     this.isPopup = false,
@@ -90,12 +90,12 @@ class MSXOnChainQuotaListWidgetState extends State<MSXOnChainQuotaListWidget> {
       totalTabBarW += calculateTextWidth(
         e.displayName ?? "",
         // context.cvColors().textFirst.s14W500,
-        TextStyle(
+        const TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w500,
           height: 1.428,
           fontFamily: "Switzer",
-          fontFamilyFallback: const ['PingFang SC', 'Roboto'],
+          fontFamilyFallback: ['PingFang SC', 'Roboto'],
         ),
       );
       totalTabBarW += 16;
@@ -242,7 +242,7 @@ class MSXOnChainQuotaListWidgetState extends State<MSXOnChainQuotaListWidget> {
         if (widget.chainSelector != null) ...[
           widget.chainSelector!,
         ],
-        if (bFlow) Spacer(),
+        if (bFlow) const Spacer(),
         _createTimeSelector(),
       ],
     );
@@ -292,10 +292,10 @@ class MSXOnChainQuotaListWidgetState extends State<MSXOnChainQuotaListWidget> {
             isScrollable: true,
             indicator: BoxDecoration(
               color: context.cvColors().layerCard,
-              borderRadius: BorderRadius.all(Radius.circular(4)),
+              borderRadius: const BorderRadius.all(Radius.circular(4)),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            labelPadding: EdgeInsets.only(left: 6, right: 6, top: 4, bottom: 4),
+            labelPadding: const EdgeInsets.only(left: 6, right: 6, top: 4, bottom: 4),
             indicatorWeight: 0,
             labelColor: context.cvColors().textFirst,
             labelStyle: context.cvColors().textFirst.s12W400,
@@ -304,7 +304,7 @@ class MSXOnChainQuotaListWidgetState extends State<MSXOnChainQuotaListWidget> {
             tabs: subPlateList.map((plateModel) {
               return Tab(
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Text(plateModel.displayName ?? ""),
                 ),
               );
@@ -370,7 +370,7 @@ class MSXOnChainQuotaListWidgetState extends State<MSXOnChainQuotaListWidget> {
                         }
                         var interval = vc.allSelectTimes[index];
                         return ConstrainedBox(
-                          constraints: BoxConstraints(
+                          constraints: const BoxConstraints(
                             maxWidth: 25,
                           ),
                           child: AutoSizeText(
@@ -387,7 +387,7 @@ class MSXOnChainQuotaListWidgetState extends State<MSXOnChainQuotaListWidget> {
                         );
                       },
                     ),
-                    SizedBox(width: 3),
+                    const SizedBox(width: 3),
                     context.walletDropDownImage()
                   ],
                 ),
@@ -450,7 +450,7 @@ class MSXOnChainQuotaListWidgetState extends State<MSXOnChainQuotaListWidget> {
                               widget.isPopup ? logic.listData.length : logic.listData.length + 1,
                           padding: widget.sceneType == MSXSceneType.drawer
                               ? EdgeInsets.only(bottom: kJCScreenUtil.bottomBarHeight)
-                              : EdgeInsets.only(bottom: 10),
+                              : const EdgeInsets.only(bottom: 10),
                           // physics: NeverScrollableScrollPhysics(),
                           itemBuilder: (context, index) {
                             if (!widget.isPopup && index == logic.listData.length) {

@@ -3,8 +3,6 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
 
@@ -51,11 +49,9 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
   bool _isAllSymbol = false;
 
   // 是否可以切换仓位类型
-  bool _isHavePositionOrEntrust() {
-    final symbol = widget.symbolM.symbol;
-    return MSXFuturesDataCenter.isHavePositionOrEntrust(
+  bool _isHaveAnyPositionOrEntrust() {
+    return MSXFuturesDataCenter.isHaveAnyPositionOrEntrust(
       coinType: widget.coinType,
-      symbol: symbol,
     );
   }
 
@@ -108,7 +104,7 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
     apiServer.allPositionList().then((value) {
       stateNotifier.updateAllPositionList(value);
     });
-    ref.read(leverModelProvider.notifier).getLeverageMode();
+    ref.read(leverModelProvider(widget.coinType).notifier).getLeverageMode();
     context.pop();
   }
 
@@ -144,22 +140,22 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
   Widget _confirmButton() {
     return InkWell(
       onTap: () {
-        if (_isHavePositionOrEntrust()) {
+        if (_isHaveAnyPositionOrEntrust()) {
           XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
           return;
         }
         _fetchUpdate();
       },
       child: Container(
-        height: 40,
+        height: 48,
         margin: const EdgeInsets.only(top: 0, bottom: 0),
         decoration: BoxDecoration(
-            color: context.cvColors().main, borderRadius: BorderRadius.circular(8)),
+            color: context.cvColors().bgInversePrimary, borderRadius: BorderRadius.circular(24)),
         child: Center(
           child: Text(
             context.l10n().confirm,
             style: context.font16().copyWith(
-                color: context.cvColors().black, fontWeight: FontWeight.w500),
+                color: context.cvColors().textInverseMain, fontWeight: FontWeight.w500),
           ),
         ),
       ),
@@ -220,7 +216,8 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
               onTap: () {
                 showCommonTipsBottomSheetDialog(context,
                     title: context.l10n().hint,
-                    content: context.l10n().futures_margin_type_info_desc);
+                    content: context.l10n().futures_margin_type_info_desc,
+                    useInverseButtonStyle: true);
               },
               child: SvgPicture.asset(
                 context.asset(MsximageAsset.assetSvgMsxIconsFuturesIconInfo, noDark: true),
@@ -269,7 +266,7 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
       ),
       child: InkWell(
         onTap: () {
-          if (_isHavePositionOrEntrust()) {
+          if (_isHaveAnyPositionOrEntrust()) {
             XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
             return;
           }

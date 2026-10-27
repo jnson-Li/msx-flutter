@@ -60,14 +60,14 @@ class MSX_JuPayMainPageState extends State<MSXPayMainPage> with SingleTickerProv
   void _initializePage() {
     _pages = [
       MSXPayHomePage(qrcode: widget.qrcode, callBack: _onMenuClick),
-      MSXCardHomePage(),
+      const MSXCardHomePage(),
       ValueListenableBuilder<int>(
         valueListenable: menuNotifier,
         builder: (_, transferIndex, __) {
           return MSXPayTransferMainPage(transferIndex);
         },
       ),
-      MSXPayDiscoverLandingPage(
+      const MSXPayDiscoverLandingPage(
         index: 3,
       ),
     ];

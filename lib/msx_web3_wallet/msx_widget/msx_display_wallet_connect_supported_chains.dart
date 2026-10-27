@@ -34,7 +34,7 @@ class MSXDisplayWalletConnectSupportedChains extends StatelessWidget {
         ),
         Center(
           child: Padding(
-            padding: EdgeInsets.only(top: 12, bottom: 12),
+            padding: const EdgeInsets.only(top: 12, bottom: 12),
             child: Text(
               title ?? "",
               style: context.font17().semiBold(),
@@ -59,7 +59,7 @@ class MSXDisplayWalletConnectSupportedChains extends StatelessWidget {
       },
       child: Container(
         margin: EdgeInsets.only(top: index == 0 ? 16 : 0),
-        padding: EdgeInsets.only(left: 20, right: 20, top: 12, bottom: 12),
+        padding: const EdgeInsets.only(left: 20, right: 20, top: 12, bottom: 12),
         child: Row(
           children: [
             Image.asset(

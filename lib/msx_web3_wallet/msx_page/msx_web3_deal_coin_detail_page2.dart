@@ -1,6 +1,4 @@
-import 'package:msx/msx_web3_wallet/msx_controller/msx_wallet_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
-import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:flutter_sticky_header/flutter_sticky_header.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
@@ -11,8 +9,6 @@ import 'package:msx/msx_widgets/msx_hover_refresh_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_deal_coin_detail_controller2.dart';
-import 'package:msx/msx_web3_wallet/msx_dialog/msx_common_self_widget_dialog.dart';
-import 'package:msx/msx_web3_wallet/msx_model/single_coin_deal_record_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_deal_record_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_models/msx_select_token_info_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
@@ -190,7 +186,7 @@ class MSX_Web3DealCoinDetailPage2State extends MSXWalletBaseState<
 
   Widget _buildLoader() {
     return Padding(
-      padding: EdgeInsets.only(top: 20, bottom: 30),
+      padding: const EdgeInsets.only(top: 20, bottom: 30),
       child: Center(
           child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -211,7 +207,7 @@ class MSX_Web3DealCoinDetailPage2State extends MSXWalletBaseState<
   }
 
   Widget _buildLoadingView() {
-    return Center(child: SizedBox());
+    return const Center(child: SizedBox());
   }
 
   Widget _buildErrorView() {
@@ -253,7 +249,7 @@ class MSX_Web3DealCoinDetailPage2State extends MSXWalletBaseState<
 
   Widget _buildLoadMorePrompt() {
     return Padding(
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       child: Center(
           child: Text(context.l10n().pull_up_load_more,
               style: context
@@ -282,7 +278,7 @@ class MSX_Web3DealCoinDetailPage2State extends MSXWalletBaseState<
           height: 12,
         ),
         Container(
-          padding: EdgeInsets.only(left: 20, right: 20),
+          padding: const EdgeInsets.only(left: 20, right: 20),
           child: Text(
             context.l10n().had_not_deal_content,
             textAlign: TextAlign.center,

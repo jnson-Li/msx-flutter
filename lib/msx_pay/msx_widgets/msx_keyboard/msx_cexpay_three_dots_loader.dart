@@ -31,9 +31,9 @@ class MSX_JuPayThreeDotsLoaderState extends State<MSXPayThreeDotsLoader>
 
     // 三个点的时间错开（stagger）
     final intervals = [
-      Interval(0.0, 0.6, curve: Curves.easeInOut),
-      Interval(0.15, 0.75, curve: Curves.easeInOut),
-      Interval(0.30, 0.90, curve: Curves.easeInOut),
+      const Interval(0.0, 0.6, curve: Curves.easeInOut),
+      const Interval(0.15, 0.75, curve: Curves.easeInOut),
+      const Interval(0.30, 0.90, curve: Curves.easeInOut),
     ];
 
     _scales = intervals

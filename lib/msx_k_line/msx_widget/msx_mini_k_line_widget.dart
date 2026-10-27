@@ -1,3 +1,4 @@
+import 'package:msx/msx_futures/msx_math/msx_contract_quantity_display.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -19,10 +20,12 @@ import 'package:msx/msx_futures/msx_math/msx_futures_position_math.dart';
 import 'package:msx/msx_futures/msx_unit_helper.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_k_line/msx_controller/msx_mini_k_line_market_controller.dart';
+import 'package:msx/msx_k_line/msx_controller/msx_mini_kline_spot_config.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_interval_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_k_line_data_prefs.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_realtime_kline_merger.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_chart_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_time_interval_widget.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_params_state.dart';
@@ -41,6 +44,7 @@ class MSXMiniKlineWidget extends ConsumerStatefulWidget {
     required this.marketType,
     this.onCrossLinePriceChange,
     required this.symbol,
+    this.spotMarketConfig,
     this.isOpen = false,
     this.isTop = false,
     this.onMiniKlineClose,
@@ -56,6 +60,8 @@ class MSXMiniKlineWidget extends ConsumerStatefulWidget {
 
   /// 市场名
   final String symbol;
+  /// 交易页提供当前产品的币对配置，RWA 与普通现货缓存保持隔离。
+  final MSXSpotMarketConfig? spotMarketConfig;
   final bool isOpen;
   final Function? onMiniKlineClose;
 
@@ -108,6 +114,7 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
 
   /// 是否展开
   bool _isOpen = false;
+  late final VoidCallback _marketListener;
 
   /// 现货市场配置
   MSXSpotMarketConfig? _spotMarketConfig;
@@ -123,6 +130,7 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
 
   /// K线数据
   List<KLineEntity>? _klineDatas;
+  String? _displayedKlineContext;
 
   double? _buyer1stPrice;
   double? _seller1stPrice;
@@ -132,6 +140,13 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
 
   /// 是否正在加载数据
   bool _isLoading = true;
+
+  bool get _usesRealtimeKlineMerge =>
+      MSXRealtimeKlineMerger.supportsServerBarMerge(_marketType);
+
+  String _klineContextKey(String symbol, String interval, int timezone) {
+    return '${symbol.toLowerCase()}@$interval@$timezone';
+  }
 
   /// 画线控制器
   final _drawingLineController = DrawingLineController();
@@ -149,7 +164,9 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
     _symbol = widget.symbol;
     _marketName = _marketType.getSliderViewShowName(_symbol);
 
-    widget.controller.addListener(() async {
+    // 位置切换会销毁旧图表；保留监听引用，以便销毁时解除绑定。
+    _marketListener = () {
+      if (!mounted) return;
       /// 切换市场
       if (widget.controller.isUpdateSymbol) {
         _changeMiniKChartSymbol(
@@ -190,7 +207,8 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
         _futuresTrack = widget.controller.futuresTrack;
         _calculateFuturesOrderAmount();
       }
-    });
+    };
+    widget.controller.addListener(_marketListener);
 
     _initConfig();
   }
@@ -226,89 +244,128 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
 
   @override
   void dispose() {
-    super.dispose();
+    widget.controller.removeListener(_marketListener);
+    _stopWsFollow();
     _hostRepository.removeObserver(this);
+    _drawingLineController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant MSXMiniKlineWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 父页面配置可能晚于切换币对事件到达；后续重建要同步价格和数量精度。
+    if (oldWidget.spotMarketConfig != widget.spotMarketConfig &&
+        (_marketType == MSXKlineMarketType.spot ||
+            _marketType == MSXKlineMarketType.margin)) {
+      _updateMarketConfig();
+    }
+    if (oldWidget.isOpen != widget.isOpen && _isOpen != widget.isOpen) {
+      setState(() => _isOpen = widget.isOpen);
+      if (_isOpen) {
+        _startWsFollow();
+        _updateMarketConfig();
+      } else {
+        _stopWsFollow();
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        InkWell(
-          onTap: _isOpen ? null : _onOpenClose,
-          child: Container(
-            height: 30,
-            decoration: BoxDecoration(
-              color: context.cvColors().bgFirst,
-              border: Border(
-                top: BorderSide(
+    // 顶部布局沿用“标题栏 + 图表”；底部布局将标题栏放到图表下方，
+    // 与交易页底部固定横条的视觉结构一致。
+    Widget buildHeader({
+      required bool showIntervals,
+      required bool showArrow,
+      required double height,
+    }) {
+      return InkWell(
+      onTap: _isOpen ? null : _onOpenClose,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: context.cvColors().bgFirst,
+          border: Border(
+            top: BorderSide(
+                width: 1,
+                color: context.cvColors().inputBackground,
+                style: BorderStyle.solid),
+            bottom: _isOpen
+                ? BorderSide(
                     width: 1,
                     color: context.cvColors().inputBackground,
-                    style: BorderStyle.solid),
-                bottom: _isOpen
-                    ? BorderSide(
-                        width: 1,
-                        color: context.cvColors().inputBackground,
-                        style: BorderStyle.solid)
-                    : BorderSide.none,
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: _isOpen
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: _timeIntervalWidget(),
-                          )
-                        : Container(
-                            height: 36,
-                            padding: EdgeInsets.symmetric(horizontal: 16),
-                            alignment: Alignment.center,
-                            child: Text(
-                              context
-                                  .l10n()
-                                  .mini_k_chart_title
-                                  .format([_marketName ?? '-']),
-                              style: context.cvColors().textFirst.s12W400,
-                            ),
-                          ),
-                  ),
-                ),
-                Visibility(
-                  visible: !widget.isTop,
-                  child: InkWell(
-                    onTap: _isOpen ? _onOpenClose : null,
-                    child: Container(
-                      width: 50,
-                      height: 30,
-                      alignment: Alignment.center,
-                      child: SvgPicture.asset(
-                        _isOpen
-                            ? context.asset(MsximageAsset.assetSvgMsxKMiniKLineClose,
-                                noDark: true)
-                            : context.asset(MsximageAsset.assetSvgMsxKMiniKLineOpen,
-                                noDark: true),
-                        width: 12,
-                        height: 12,
-                        colorFilter: ColorFilter.mode(
-                            context.cvColors().textThird, BlendMode.srcATop),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+                    style: BorderStyle.solid)
+                : BorderSide.none,
           ),
         ),
-        Offstage(
-          offstage: !_isOpen,
-          child: _kChartWidget(),
+        child: Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: showIntervals
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: _timeIntervalWidget(),
+                      )
+                    : Container(
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        alignment: Alignment.center,
+                        child: Text(
+                          context.l10n().mini_k_chart_title.format([_marketName ?? '-']),
+                          style: context.cvColors().textFirst.s12W400,
+                        ),
+                      ),
+              ),
+            ),
+            Visibility(
+              visible: showArrow,
+              child: InkWell(
+                onTap: _isOpen ? _onOpenClose : null,
+                child: Container(
+                  width: 50,
+                  height: height,
+                  alignment: Alignment.center,
+                  child: SvgPicture.asset(
+                    _isOpen
+                        ? context.asset(MsximageAsset.assetSvgMsxKMiniKLineClose,
+                            noDark: true)
+                        : context.asset(MsximageAsset.assetSvgMsxKMiniKLineOpen,
+                            noDark: true),
+                    width: 12,
+                    height: 12,
+                    colorFilter: ColorFilter.mode(
+                        context.cvColors().textThird, BlendMode.srcATop),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
+    );
+    }
+    final header = buildHeader(
+      showIntervals: widget.isTop && _isOpen,
+      showArrow: !widget.isTop,
+      height: widget.isTop ? 24 : 28,
+    );
+    final intervalHeader = buildHeader(
+      showIntervals: true,
+      showArrow: false,
+      height: 24,
+    );
+    final chart = Offstage(
+      offstage: !_isOpen,
+      child: _kChartWidget(),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: widget.isTop
+          ? [header, chart]
+          : [if (_isOpen) intervalHeader, chart, header],
     );
   }
 
@@ -316,6 +373,7 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
   Widget _timeIntervalWidget() {
     return MSXKlineTimeIntervalWidget(
       marketType: _marketType,
+      height: 24,
       allIntervals: _chartTimeOptions,
       showCount: null,
       onSelectedInterval: _updateTimeInterval,
@@ -357,7 +415,7 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
         break;
     }
     return MSXKlineChartWidget(
-      mainChartHeight: 200,
+      mainChartHeight: 204,
       selectedInterval: selectedInterval,
       isLoading: _isLoading,
       drawingLineController: _drawingLineController,
@@ -368,7 +426,7 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
       historyOrders: _historyOrders,
       currentOrders: _currentOrders,
       currentPositions: _currentPositions,
-      secondaryCharts: [],
+      secondaryCharts: const [],
       onLoadMore: () {
         if (_klineDatas != null && _klineDatas!.isNotEmpty) {
           final endTime = _klineDatas?.first.time;
@@ -399,7 +457,8 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
     } else {
       _stopWsFollow();
     }
-    widget.onMiniKlineClose?.call();
+    // 仅在用户收起图表时通知页面；底部标题栏自行展开不应被页面状态立即重置。
+    if (!_isOpen) widget.onMiniKlineClose?.call();
   }
 
   /// 开始订阅
@@ -419,6 +478,8 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
         interval = await MSXKlineDataPrefs.getFuturesSelectedInterval();
         break;
     }
+    // 等待本地周期配置期间可能已切换布局或收起图表，不能恢复旧订阅。
+    if (!mounted || !_isOpen) return;
     _klineRepository.startKlineFollow(
         symbol: _symbol, interval: interval.key());
     _loadUserData();
@@ -433,6 +494,7 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
   void _initConfig() async {
     _updateMarketTypeConfig();
     await _updateMarketConfig();
+    if (!mounted) return;
     _updateMarketName();
     _updateDrawConfig();
 
@@ -470,8 +532,12 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
         break;
       case MSXKlineMarketType.spot:
       case MSXKlineMarketType.margin:
-        _spotMarketConfig =
-            MSXSpotMarketConfigRepository().getSpotMarketConfig(symbol: _symbol);
+        _spotMarketConfig = resolveMiniKlineSpotConfig(
+          symbol: _symbol,
+          pageConfig: widget.spotMarketConfig,
+          loadCachedConfig: () => MSXSpotMarketConfigRepository()
+              .getSpotMarketConfig(symbol: _symbol),
+        );
         return;
       default:
         _futuresMarketConfig = MSXFuturesMarketConfigRepository()
@@ -479,7 +545,8 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
                 symbol: _symbol, isUFutures: _marketType.isFutureU);
 
         final typeValue = MSXMMKVUtil.getInt(_marketType.appLocalKey);
-        _futuresUnitType = MSXUnitType.fromInt(typeValue);
+        _futuresUnitType = MSXUnitType.fromInt(typeValue,
+            defaultUnit: _marketType.isUBased ? MSXUnitType.amount : MSXUnitType.cont);
         return;
     }
   }
@@ -530,6 +597,7 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
         _marketType = newMarketType;
       }
       if (_symbol != symbol) {
+        _displayedKlineContext = null;
         _symbol = symbol;
         await _updateMarketConfig();
         _updateMarketName();
@@ -566,6 +634,7 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
         break;
     }
     if (interval != selectedInterval && _isOpen) {
+      _displayedKlineContext = null;
       setState(() {
         _isLoading = true;
       });
@@ -675,6 +744,14 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
     if (timezone != timeZoneSettingController.timezone) {
       return;
     }
+    final contextKey = _klineContextKey(symbol, interval, timezone);
+    final mergedDatas = _usesRealtimeKlineMerge
+        ? MSXRealtimeKlineMerger.mergeServerBars(
+            serverBars: datas,
+            displayedBars:
+                _displayedKlineContext == contextKey ? _klineDatas : null,
+          )
+        : datas;
 
     final params = await MSXKlineIndicatorPrefs.getAwaitIndicatorSP();
     var mainChartStyle = MainChartStyle();
@@ -689,12 +766,13 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
         params.wr,
         params.obv,
         params.stochRSI);
-    DataUtil.resolveData(datas, mainChartStyle, secondaryChartStyle).then(
+    DataUtil.resolveData(mergedDatas, mainChartStyle, secondaryChartStyle).then(
       (value) {
         _isLoading = false;
         if (mounted) {
           setState(() {
             _klineDatas = value;
+            _displayedKlineContext = contextKey;
           });
         }
       },
@@ -731,6 +809,7 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
     if (timezone != timeZoneSettingController.timezone) {
       return;
     }
+    final contextKey = _klineContextKey(symbol, interval, timezone);
 
     final params = await MSXKlineIndicatorPrefs.getAwaitIndicatorSP();
     var mainChartStyle = MainChartStyle();
@@ -750,6 +829,7 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
         _isLoading = false;
         setState(() {
           _klineDatas = value;
+          _displayedKlineContext = contextKey;
         });
       },
     );
@@ -766,7 +846,8 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
         break;
       default:
         final typeValue = MSXMMKVUtil.getInt(_marketType.appLocalKey);
-        _futuresUnitType = MSXUnitType.fromInt(typeValue);
+        _futuresUnitType = MSXUnitType.fromInt(typeValue,
+            defaultUnit: _marketType.isUBased ? MSXUnitType.amount : MSXUnitType.cont);
         _calculatePositionPnl();
         _calculateFuturesOrderAmount();
         break;
@@ -836,6 +917,8 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
         case MSXKlineMarketType.deUType:
         case MSXKlineMarketType.forceType:
         case MSXKlineMarketType.simUType:
+        case MSXKlineMarketType.rwaFutures:
+          // RWA 合约与 U 本位一样按计价币计算浮盈。
           isUBased = true;
           break;
         case MSXKlineMarketType.cType:
@@ -858,21 +941,21 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
             .toDouble();
       }
 
-      var amount = element.positionSize;
+      // 缺配置时仅张单位可原样展示，其他单位不能把后台张数伪装成币数量。
+      String? amount = _futuresUnitType == MSXUnitType.cont ? element.positionSize : '--';
       final futuresConfig = _futuresMarketConfig;
       final futuresType = _marketType.futuresType;
       if (futuresConfig != null && futuresType != null) {
         final precision = MSXUnitHelper.contUnitPrecision(_futuresUnitType,
             futuresType: futuresType, config: futuresConfig);
-        if (currentPrice != null) {
-          final unitSize = MSXUnitHelper.contToUnit(_futuresUnitType,
-              contNum: element.positionSize?.toInt() ?? 0,
-              price: currentPrice,
-              futuresSize: futuresConfig.contractSize,
-              futuresType: futuresType);
-          amount =
-              unitSize.toDecimalString(minDigits: precision, scale: precision);
-        }
+        // 持仓接口数量为张；张/币单位无须行情即可展示，价值单位显式传入杠杆。
+        final unitSize = MSXContractQuantityDisplay.convert(
+          contracts: element.positionSize, contractSize: futuresConfig.contractSize.toString(),
+          unit: _futuresUnitType, isUBased: _marketType.isUBased,
+          price: currentPrice?.toString(), leverage: element.leverage,
+        );
+        amount = unitSize?.toString().toDecimalString(
+            minDigits: precision, scale: precision) ?? '--';
       }
       if (price != null && amount != null) {
         return PositionEntity(

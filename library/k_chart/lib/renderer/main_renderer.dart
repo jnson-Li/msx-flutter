@@ -306,7 +306,7 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
       final rect = Rect.fromLTRB(curX - r, close, curX + r, open);
       if(candleRadius > 0){
         canvas.drawRRect(
-          RRect.fromRectAndRadius(rect, Radius.circular(2)),
+          RRect.fromRectAndRadius(rect, const Radius.circular(2)),
           chartPaint,
         );
       }else{
@@ -335,7 +335,7 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
       final rect = Rect.fromLTRB(curX - r, open, curX + r, close);
       if(candleRadius > 0){
         canvas.drawRRect(
-          RRect.fromRectAndRadius(rect, Radius.circular(2)),
+          RRect.fromRectAndRadius(rect, const Radius.circular(2)),
           chartPaint,
         );
       }else{
@@ -450,8 +450,8 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
 
     if (orderDirection == OrderDirection.sell) {
       bubblePaint!.color = chartColors.dnColor;
-      final txtStyle = TextStyle(fontSize: 10, color: Colors.white, height: 0);
-      final ts = TextSpan(text: "S", style: txtStyle);
+      const txtStyle = TextStyle(fontSize: 10, color: Colors.white, height: 0);
+      const ts = TextSpan(text: "S", style: txtStyle);
 
       final bubbleSellTp =
           TextPainter(text: ts, textDirection: TextDirection.ltr);
@@ -479,9 +479,9 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
               center.dy - bubbleSellTp.height / 2 - 1));
     } else if (orderDirection == OrderDirection.buy) {
       bubblePaint!.color = chartColors.upColor;
-      final txtStyle =
+      const txtStyle =
           TextStyle(fontSize: 10, color: Colors.white, height: 0.0);
-      final ts = TextSpan(text: "B", style: txtStyle);
+      const ts = TextSpan(text: "B", style: txtStyle);
       final bubbleBuyTp =
           TextPainter(text: ts, textDirection: TextDirection.ltr);
       bubbleBuyTp.layout();

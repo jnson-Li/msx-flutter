@@ -17,7 +17,7 @@ mixin MSXStopPLSettingMixin<T extends StatefulWidget> on State<T> {
   Widget animatedContainer({Widget? child}) {
     return Obx(() {
       return AnimatedContainer(
-        duration: Duration(milliseconds: 30),
+        duration: const Duration(milliseconds: 30),
         height: currentHeight.value,
         child: Listener(
           onPointerMove: (event) {

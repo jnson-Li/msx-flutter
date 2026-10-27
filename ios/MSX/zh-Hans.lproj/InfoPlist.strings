@@ -7,6 +7,7 @@
 */
 
 {
+    "NSLocalNetworkUsageDescription" = "允许连接局域网内的电脑，用于内部调试和网络诊断";
     "NSCameraUsageDescription" = "申请使用相机，用于身份认证录像及二维码识别";
     "NSFaceIDUsageDescription" = "申请使用面容 ID，以便快速自动登录";
     "NSMicrophoneUsageDescription" = "申请使用麦克风，用于身份认证录像及语音通话";

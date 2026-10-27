@@ -1,5 +1,4 @@
 import 'package:dartx/dartx_io.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -113,7 +112,7 @@ class MSX_QuesState extends State<MSXQuesItemWidget> {
       duration: const Duration(milliseconds: 500),
       child: expand
           ? Padding(
-              padding: EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 8),
               child: Text(content,
                   style: context.cvColors().textSecond.s12W400),
             )

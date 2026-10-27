@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
@@ -120,7 +119,7 @@ class MSX_Web3NewAccountPageState
                         .copyWith(color: context.cvColors().textFirst),
                   ),
                 ),
-                SizedBox(
+                const SizedBox(
                   width: 12,
                 ),
                 Builder(builder: (context) {
@@ -135,7 +134,7 @@ class MSX_Web3NewAccountPageState
                             style: context.font14().medium().copyWith(
                                 color: context.cvColors().textSecond),
                           ),
-                          SizedBox(width: 4),
+                          const SizedBox(width: 4),
                           context.walletDropDownImage()
                         ],
                       );
@@ -171,7 +170,7 @@ class MSX_Web3NewAccountPageState
             }
           });
         }),
-        SizedBox(
+        const SizedBox(
           height: 6,
         ),
         Text(
@@ -179,7 +178,7 @@ class MSX_Web3NewAccountPageState
           style:
               context.font12().copyWith(color: context.cvColors().textThird),
         ),
-        Expanded(child: SizedBox()),
+        const Expanded(child: SizedBox()),
       ],
     ).intoPadding(
       padding: EdgeInsets.only(

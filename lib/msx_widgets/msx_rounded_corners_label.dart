@@ -44,7 +44,7 @@ class MSX_JCRoundedCornersLabelViewState
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding:widget.needBgc? EdgeInsets.symmetric(horizontal: widget.leftRightPadding ?? 10) : EdgeInsets.symmetric(horizontal:0),
+      padding:widget.needBgc? EdgeInsets.symmetric(horizontal: widget.leftRightPadding ?? 10) : const EdgeInsets.symmetric(horizontal:0),
       height: widget.height ?? 22,
       alignment: Alignment.centerRight,
       decoration: BoxDecoration(

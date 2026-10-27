@@ -1,0 +1,387 @@
+import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
+import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
+import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
+import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
+import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_mini_kline.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
+import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_market.dart';
+import 'package:msx/msx_market/msx_module/msx_spot/msx_model/cex_spot_market.dart';
+import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
+
+/// RWA 现货行情数据源。接口与现货相同，调用方负责带上 `assetType=1`。
+abstract class MSXRwaSpotMarketSource {
+  Future<List<MSXSpotMarketConfig>> fetchSymbols();
+
+  Future<List<CexSpotPlate>> fetchPlates();
+
+  Future<List<MSXRwaSpotTicker>> fetchTickers();
+
+  Future<List<MSXOpenPriceBean>> fetchOpenPrices();
+
+  Future<Map<String, MSXCurrencyConfig>> fetchCurrencies();
+
+  Future<Map<String, List<double>>> fetchMiniKlines(List<String> symbols);
+}
+
+/// 现货行情 HTTP。交易对、板块、24h、开盘价和币种都追加 `assetType=1`，不写入普通现货缓存。
+class MSXRwaSpotHttpMarketSource implements MSXRwaSpotMarketSource {
+  @override
+  Future<List<MSXSpotMarketConfig>> fetchSymbols() async {
+    final result = await MSXHomeRepository().symbol(
+      assetType: msxRwaSpotAssetType,
+    );
+    if (result is! Map) {
+      return [];
+    }
+    final version = MSXSpotMarketConfigVersion.fromJson(
+      Map<String, dynamic>.from(result),
+    );
+    return version.symbols ?? [];
+  }
+
+  @override
+  Future<List<CexSpotPlate>> fetchPlates() async {
+    final plates = await MSXQuotaRepo().obtainPlateListV2(
+      assetType: msxRwaSpotAssetType,
+    );
+    return plates ?? [];
+  }
+
+  @override
+  Future<List<MSXRwaSpotTicker>> fetchTickers() async {
+    final rows = await MSXSpotRepository().ticker24hMaps(
+      assetType: msxRwaSpotAssetType,
+    );
+    final tickers = <MSXRwaSpotTicker>[];
+    for (final row in rows) {
+      final ticker = MSXRwaSpotTicker.fromJson(row);
+      if (ticker != null) {
+        tickers.add(ticker);
+      }
+    }
+    return tickers;
+  }
+
+  @override
+  Future<List<MSXOpenPriceBean>> fetchOpenPrices() async {
+    final result = await MSXRequest().get(
+      path: '/ex/spot/market/public/kline/open-price',
+      queryParameters: {
+        'timezone': timeZoneSettingController.timezone,
+        'assetType': msxRwaSpotAssetType,
+      },
+    );
+    if (result is! List) {
+      return [];
+    }
+    return [
+      for (final item in result)
+        if (item is Map)
+          MSXOpenPriceBean.fromJson(Map<String, dynamic>.from(item)),
+    ];
+  }
+
+  @override
+  Future<Map<String, MSXCurrencyConfig>> fetchCurrencies() async {
+    final result = await MSXHomeRepository().currencies(
+      assetType: msxRwaSpotAssetType,
+    );
+    if (result is! Map) {
+      throw StateError('RWA现货币种配置格式错误');
+    }
+    return msxRwaCurrencyMap(result);
+  }
+
+  @override
+  Future<Map<String, List<double>>> fetchMiniKlines(
+      List<String> symbols) async {
+    if (symbols.isEmpty) {
+      return {};
+    }
+    // 固定 1 小时、最多 24 个点，服务端忽略 interval 和 limit。
+    final result = await MSXRequest().post(
+      path: '/ex/spot/market/public/klines',
+      data: {'symbols': symbols.join(',')},
+    );
+    return msxRwaSpotMiniCloses(result);
+  }
+}
+
+/// 把币种配置收成小写币种到配置的表，供列表图标和名称使用。
+Map<String, MSXCurrencyConfig> msxRwaCurrencyMap(dynamic result) {
+  if (result is! Map) {
+    return {};
+  }
+  final version = MSXCurrencyConfigVersion.fromJson(
+    Map<String, dynamic>.from(result),
+  );
+  final map = <String, MSXCurrencyConfig>{};
+  for (final item in version.currencies ?? const <MSXCurrencyConfig>[]) {
+    final key = item.currency?.trim().toLowerCase() ?? '';
+    if (key.isEmpty) {
+      continue;
+    }
+    map[key] = item;
+  }
+  return map;
+}
+
+class MSXRwaSpotMarketSnapshot {
+  const MSXRwaSpotMarketSnapshot({
+    required this.symbols,
+    required this.plates,
+    required this.tickers,
+    required this.openPrices,
+    required this.currencies,
+    required this.platesFailed,
+    this.platesError,
+  });
+
+  final List<MSXSpotMarketConfig> symbols;
+  final List<CexSpotPlate> plates;
+  final List<MSXRwaSpotTicker> tickers;
+  final List<MSXOpenPriceBean> openPrices;
+  final Map<String, MSXCurrencyConfig> currencies;
+  final bool platesFailed;
+  final Object? platesError;
+}
+
+class _Piece<T> {
+  const _Piece({this.value, this.error, this.stack});
+
+  final T? value;
+  final Object? error;
+  final StackTrace? stack;
+}
+
+class _RwaSpotMarketCache {
+  MSXRwaSpotMarketSnapshot? snapshot;
+  Future<MSXRwaSpotMarketSnapshot>? inflight;
+  int generation = 0;
+}
+
+/// RWA 现货行情仓库。板块和列表共用一次加载，避免每个 Tab 重复打四套接口。
+class MSXRwaSpotQuotaRepository {
+  MSXRwaSpotQuotaRepository({
+    MSXRwaSpotMarketSource? source,
+    String? Function(String quote, String amount)? convertQuote,
+    String? Function(String currency)? logoOf,
+    String? Function(String currency)? currencyNameOf,
+  })  : _source = source ?? _sharedSource,
+        _cache = source == null ? _sharedCache : _RwaSpotMarketCache(),
+        _convertQuote = convertQuote,
+        _logoOf = logoOf,
+        _currencyNameOf = currencyNameOf;
+
+  static final MSXRwaSpotMarketSource _sharedSource =
+      MSXRwaSpotHttpMarketSource();
+  static final _RwaSpotMarketCache _sharedCache = _RwaSpotMarketCache();
+
+  final MSXRwaSpotMarketSource _source;
+  final _RwaSpotMarketCache _cache;
+  final String? Function(String quote, String amount)? _convertQuote;
+  final String? Function(String currency)? _logoOf;
+  final String? Function(String currency)? _currencyNameOf;
+
+  Map<String, String> get openPrices =>
+      msxRwaSpotOpenPriceMap(_cache.snapshot?.openPrices ?? const []);
+
+  Future<List<MSXQuotaItemModel>> getPlates({
+    required String allTabName,
+    bool force = false,
+  }) async {
+    final snapshot = await load(force: force);
+    if (snapshot.platesFailed && snapshot.plates.isEmpty) {
+      throw snapshot.platesError ?? StateError('RWA现货板块为空');
+    }
+    return msxRwaSpotPlateTabs(allTabName: allTabName, plates: snapshot.plates);
+  }
+
+  /// 按板块取出交易对。全部返回当前资产类型下的可见交易对，其余按 plates 过滤。
+  Future<List<MSXSpotQuotaListModel>> getSymbols({
+    required String plateId,
+    bool force = false,
+  }) async {
+    final snapshot = await load(force: force);
+    final rows = msxRwaSpotQuotaRows(
+      configs: snapshot.symbols,
+      plateId: plateId,
+      tickers: snapshot.tickers,
+      openPrices: snapshot.openPrices,
+      now: DateTime.now().millisecondsSinceEpoch,
+      logoOf: _logo,
+      currencyNameOf: _currencyName,
+      convertOf: convertQuote,
+    );
+    return sortRwaSpotQuotaList(rows, MSXQuotaSortTypeEnum.none);
+  }
+
+  String? convertQuote(String quote, String amount) {
+    final custom = _convertQuote;
+    if (custom != null) {
+      return custom(quote, amount);
+    }
+    return MSXAssistPriceRepository().calculateConvertPriceSting(
+      coin: quote,
+      amount: amount,
+      fiat: MSXConvertRepository().currency,
+    );
+  }
+
+  Future<MSXRwaSpotMarketSnapshot> load({bool force = false}) {
+    final cached = _cache.snapshot;
+    if (!force && cached != null) {
+      return Future.value(cached);
+    }
+    final inflight = _cache.inflight;
+    if (!force && inflight != null) {
+      return inflight;
+    }
+    final loading = _fetch();
+    _cache.inflight = loading;
+    return loading.whenComplete(() {
+      if (identical(_cache.inflight, loading)) {
+        _cache.inflight = null;
+      }
+    });
+  }
+
+  /// 交易对、板块、24h、开盘价和币种并行。交易对失败时保留上一份缓存并抛出。
+  Future<MSXRwaSpotMarketSnapshot> _fetch() async {
+    final generation = ++_cache.generation;
+    final previous = _cache.snapshot;
+    final results = await Future.wait([
+      _capture(_source.fetchSymbols),
+      _capture(_source.fetchPlates),
+      _capture(_source.fetchTickers),
+      _capture(_source.fetchOpenPrices),
+      _capture(_source.fetchCurrencies),
+    ]);
+    final symbolsResult = results[0] as _Piece<List<MSXSpotMarketConfig>>;
+    final platesResult = results[1] as _Piece<List<CexSpotPlate>>;
+    final tickersResult = results[2] as _Piece<List<MSXRwaSpotTicker>>;
+    final openResult = results[3] as _Piece<List<MSXOpenPriceBean>>;
+    final currencyResult = results[4] as _Piece<Map<String, MSXCurrencyConfig>>;
+    _logPiece('RWA现货交易对配置失败', symbolsResult);
+    _logPiece('RWA现货板块失败', platesResult);
+    _logPiece('RWA现货24h行情失败', tickersResult);
+    _logPiece('RWA现货开盘价失败', openResult);
+    _logPiece('RWA现货币种失败', currencyResult);
+
+    if (symbolsResult.error != null || symbolsResult.value == null) {
+      throw symbolsResult.error ?? StateError('RWA现货交易对配置为空');
+    }
+    final snapshot = MSXRwaSpotMarketSnapshot(
+      symbols: symbolsResult.value!,
+      plates: platesResult.value ?? previous?.plates ?? const [],
+      tickers: tickersResult.value ?? previous?.tickers ?? const [],
+      openPrices: openResult.value ?? previous?.openPrices ?? const [],
+      currencies: currencyResult.value ?? previous?.currencies ?? const {},
+      platesFailed: platesResult.error != null || platesResult.value == null,
+      platesError: platesResult.error,
+    );
+    // 后发起的刷新先完成时，丢弃先发起的结果，避免旧行情盖住新行情。
+    if (generation != _cache.generation) {
+      return _cache.snapshot ?? snapshot;
+    }
+    _cache.snapshot = snapshot;
+    logger.i(
+      'RWA现货行情加载完成 symbols=${snapshot.symbols.length} plates=${snapshot.plates.length} tickers=${snapshot.tickers.length} openPrices=${snapshot.openPrices.length} currencies=${snapshot.currencies.length}',
+    );
+    return snapshot;
+  }
+
+  String? _logo(String currency) {
+    final custom = _logoOf;
+    if (custom != null) {
+      return custom(currency);
+    }
+    return _currencyOf(currency)?.logo;
+  }
+
+  String? _currencyName(String currency) {
+    final custom = _currencyNameOf;
+    if (custom != null) {
+      return custom(currency);
+    }
+    final config = _currencyOf(currency);
+    final displayName = config?.displayName;
+    if (displayName != null && displayName.isNotEmpty) {
+      return displayName;
+    }
+    final fullName = config?.fullName;
+    if (fullName != null && fullName.isNotEmpty) {
+      return fullName;
+    }
+    return null;
+  }
+
+  /// 仅查 RWA 快照；缺失时由列表回退到交易对名称，避免触发普通现货缓存请求。
+  MSXCurrencyConfig? _currencyOf(String currency) {
+    if (currency.isEmpty) {
+      return null;
+    }
+    return _cache.snapshot?.currencies[currency.trim().toLowerCase()];
+  }
+}
+
+Future<_Piece<T>> _capture<T>(Future<T> Function() run) async {
+  try {
+    return _Piece(value: await run());
+  } catch (e, s) {
+    return _Piece(error: e, stack: s);
+  }
+}
+
+void _logPiece<T>(String message, _Piece<T> piece) {
+  if (piece.error == null) {
+    return;
+  }
+  logger.e(message, error: piece.error, stackTrace: piece.stack);
+}
+
+/// 本地排序。取消排序时按权重从高到低，和现货默认顺序一致。
+List<MSXSpotQuotaListModel> sortRwaSpotQuotaList(
+  List<MSXSpotQuotaListModel> origin,
+  MSXQuotaSortTypeEnum type,
+) {
+  final list = List<MSXSpotQuotaListModel>.from(origin);
+  switch (type) {
+    case MSXQuotaSortTypeEnum.none:
+      list.sort((a, b) => (b.weight ?? 0).compareTo(a.weight ?? 0));
+      break;
+    case MSXQuotaSortTypeEnum.nameUp:
+      list.sort((a, b) => (a.symbol ?? '').compareTo(b.symbol ?? ''));
+      break;
+    case MSXQuotaSortTypeEnum.nameDown:
+      list.sort((a, b) => (b.symbol ?? '').compareTo(a.symbol ?? ''));
+      break;
+    case MSXQuotaSortTypeEnum.volUp:
+      list.sort((a, b) => _number(a.vol).compareTo(_number(b.vol)));
+      break;
+    case MSXQuotaSortTypeEnum.volDown:
+      list.sort((a, b) => _number(b.vol).compareTo(_number(a.vol)));
+      break;
+    case MSXQuotaSortTypeEnum.lastUp:
+      list.sort((a, b) => _number(a.realClose).compareTo(_number(b.realClose)));
+      break;
+    case MSXQuotaSortTypeEnum.lastDown:
+      list.sort((a, b) => _number(b.realClose).compareTo(_number(a.realClose)));
+      break;
+    case MSXQuotaSortTypeEnum.crUp:
+      list.sort((a, b) => _number(a.realCr).compareTo(_number(b.realCr)));
+      break;
+    case MSXQuotaSortTypeEnum.crDown:
+      list.sort((a, b) => _number(b.realCr).compareTo(_number(a.realCr)));
+      break;
+  }
+  return list;
+}
+
+double _number(String? value) => double.tryParse(value ?? '') ?? 0;

@@ -37,52 +37,65 @@ class MSX_JuStocksQuotaListHeaderState extends State<MSXStocksQuotaListHeader> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
+          // 左侧名称 + 最新价右对齐，与列表项 Expanded 区域对齐
           Expanded(
-            child: Container(
-              alignment: Alignment.centerLeft,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  Flexible(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Container(
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
-                        SizedBox(height: MSXQuotaConstants.sortTitleH),
-                        _obtainTabItem(
-                          context,
-                          name: context.l10n().qutoa_symbol_name,
-                          type: 0,
-                        ),
+                        Flexible(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                  height: MSXQuotaConstants.sortTitleH),
+                              _obtainTabItem(
+                                context,
+                                name: context.l10n().qutoa_symbol_name,
+                                type: 0,
+                              ),
+                            ],
+                          ),
+                        ), //交易对
+                        const SizedBox(width: 2),
                       ],
                     ),
-                  ), //交易对
-                  const SizedBox(width: 2),
-                ],
-              ),
+                  ),
+                ),
+                // 最新价列：右对齐，与下方列表价格数据对齐
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: _obtainTabItem(
+                      context,
+                      name: context.l10n().last_price,
+                      type: 2,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(width: 25),
-          Container(
-            constraints: BoxConstraints(maxWidth: 90),
-            alignment: Alignment.centerRight,
-            child: _obtainTabItem(
-              context,
-              name: context.l10n().last_price,
-              type: 2,
-            ), // 最新价
-          ),
-          SizedBox(width: 30),
-          Container(
-            constraints: BoxConstraints(maxWidth: 80),
-            alignment: Alignment.centerRight,
-            child: _obtainTabItem(
-              context,
-              name: context.l10n().futures_sliderSortViewChange,
-              type: 3,
-              hasExpand: true,
-            ), // 涨跌幅
+          // 间距与股票列表项中价格和涨跌幅按钮之间的间距一致（25px）
+          const SizedBox(width: 25),
+          // 涨跌幅列：固定宽度与股票列表涨跌幅按钮默认宽度一致（74px）
+          SizedBox(
+            width: 74,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: _obtainTabItem(
+                context,
+                name: context.l10n().futures_sliderSortViewChange,
+                type: 3,
+                hasExpand: true,
+              ),
+            ),
           ),
         ],
       ),
@@ -154,7 +167,7 @@ class MSX_JuStocksQuotaListHeaderState extends State<MSXStocksQuotaListHeader> {
         }
         widget.sortTypeCallback.call(quotaST);
       },
-      child: Container(
+      child: SizedBox(
         height: 32,
         child: Row(
           mainAxisSize: MainAxisSize.min,

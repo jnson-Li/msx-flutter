@@ -65,13 +65,13 @@ class MSXJCThemeData {
         indicatorColor: _darkColors.main,
         labelPadding: const EdgeInsets.symmetric(horizontal: 15),
         labelColor: _darkColors.textFirst,
-        labelStyle: TextStyle(
+        labelStyle: const TextStyle(
           fontSize: 15,
           fontFamily: "Switzer",
           fontWeight: MSXFontWeightXT.medium,
         ),
         unselectedLabelColor: _darkColors.textSecond,
-        unselectedLabelStyle: TextStyle(
+        unselectedLabelStyle: const TextStyle(
           fontSize: 15,
           fontFamily: "Switzer",
           fontWeight: MSXFontWeightXT.medium,
@@ -145,13 +145,13 @@ class MSXJCThemeData {
         indicatorColor: _lightColors.main,
         labelPadding: const EdgeInsets.symmetric(horizontal: 15),
         labelColor: _lightColors.textFirst,
-        labelStyle: TextStyle(
+        labelStyle: const TextStyle(
           fontSize: 15,
           fontFamily: "Switzer",
           fontWeight: MSXFontWeightXT.medium,
         ),
         unselectedLabelColor: _lightColors.textSecond,
-        unselectedLabelStyle: TextStyle(
+        unselectedLabelStyle: const TextStyle(
           fontSize: 15,
           fontFamily: "Switzer",
           fontWeight: MSXFontWeightXT.medium,

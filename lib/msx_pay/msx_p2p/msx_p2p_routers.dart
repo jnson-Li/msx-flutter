@@ -15,7 +15,7 @@ import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_order/msx_p2p_order_detail.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_order/msx_p2p_order_list.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_personal_center/msx_follow_block_list_page.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_personal_center/msx_payout_methods_main_page.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_personal_center/msx_personal_center_main_page.dart';
+import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_personal_center/msx_p2p_personal_center_page.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_personal_center/msx_personal_choose_payout_methods_page.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_personal_center/msx_personal_edit_add_payout_methods_page.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_personal_center/msx_personal_edit_nickname_page.dart';
@@ -266,7 +266,7 @@ class MSXP2pRouters {
     GoRoute(
         path: p2pPersonalCenter,
         builder: (context, state) {
-          return const MSXPersonalCenterMainPage();
+          return const MSXP2pPersonalCenterPage();
         }),
     GoRoute(
         path: payoutMethods,
@@ -383,7 +383,7 @@ class MSXP2pRouters {
     GoRoute(
       path: followAndBlock,
       builder:(context,state){
-        return MSXFollowBlockListPage();
+        return const MSXFollowBlockListPage();
       }
     )
     // GoRoute(

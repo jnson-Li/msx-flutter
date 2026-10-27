@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
@@ -31,8 +30,8 @@ class MSX_FollowBlockListState extends State<MSXFollowBlockListPage>{
   }
   void initDatas(){
     capitalPages = [
-      MSXFollowBlockItem(type: 1,),
-      MSXFollowBlockItem(type: 2,),
+      const MSXFollowBlockItem(type: 1,),
+      const MSXFollowBlockItem(type: 2,),
     ];
     tabList = [
       MSXQuotaItemModel(name: context.l10n().jupay_c2c_follow_list),

@@ -126,7 +126,7 @@ class _XGestureDetectorState extends State<XGestureDetector> {
   _GestureState state = _GestureState.Unknown;
   Timer? doubleTapTimer;
   Timer? longPressTimer;
-  Offset lastTouchUpPos = Offset(0, 0);
+  Offset lastTouchUpPos = const Offset(0, 0);
 
   // 用于计算拖动手势的速度
   PointerMoveEvent? _previousEvent;

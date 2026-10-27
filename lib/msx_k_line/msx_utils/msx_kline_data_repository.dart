@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:msx/msx_futures/msx_math/msx_contract_quantity_display.dart';
+
 import 'package:dartx/dartx.dart';
 import 'package:decimal/decimal.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
@@ -15,7 +17,9 @@ import 'package:msx/msx_apis/msx_k_line/msx_kline_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_user_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_trade_repository.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_date_ext.dart';
@@ -39,6 +43,7 @@ import 'package:msx/msx_k_line/msx_model/msx_k_line_data_prefs.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.dart';
 import 'package:msx/msx_k_line/msx_trade_record_page.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_realtime_kline_merger.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_market_current_widget.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_params_state.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_prefs.dart';
@@ -106,18 +111,25 @@ class MSXKlineDataRepository
     _netAssetRepository = MSXEtfNetAssetRepository(delegate: this);
     switch (_marketType) {
       case MSXKlineMarketType.stock:
-        _tickerRepository = MSXStockTickerRepository(delegate: this);
-        _klineRepository = MSXStockKlineRepository(delegate: this);
-        _depthRepository = MSXStockDepthRepository(
-            getAmountPrecision: () {
-              return 0;
-            },
-            needFormatted: true,
-            delegate: this,
-            getPricePrecision: () {
-              return 2;
-            });
-        _tradeRepository = MSXStockTradeRepository(delegate: this);
+        // RWA 现货详情复用现货 ticker、K 线、成交和增量盘口。
+        // 首屏 24 小时行情必须带 assetType=1，否则指定 RWA 交易对会返回空。
+        _tickerRepository = MSXSpotTickerRepository(
+          delegate: this,
+          assetType: msxRwaSpotAssetType,
+        );
+        _klineRepository = MSXSpotKlineRepository(delegate: this);
+        _depthRepository = MSXSpotDepthRepository(
+          delegate: this,
+          getAmountPrecision: () {
+            return _spotMarketConfig?.quantityPrecision ?? 4;
+          },
+          needFormatted: true,
+          getPricePrecision: () {
+            return _spotMarketConfig?.pricePrecision ?? 2;
+          },
+        );
+        _tradeRepository = MSXSpotTradeRepository(delegate: this);
+        _spotUserRepository = MSXSpotUserRepository(delegate: this);
         break;
       case MSXKlineMarketType.spot:
       case MSXKlineMarketType.margin:
@@ -157,6 +169,19 @@ class MSXKlineDataRepository
         _futuresUserRepository =
             MSXFuturesUserRepository(type: _marketType, delegate: this);
         break;
+    }
+    if (_marketType == MSXKlineMarketType.rwaFutures) {
+      // 配置数量精度可能为 0，先保留盘口原始小数张精度，再在展示边界换算。
+      // 订阅和合并仍走普通合约的 depth_update 增量盘口。
+      _depthRepository = MSXFuturesDepthRepository(
+        type: _marketType,
+        delegate: this,
+        getAmountPrecision: () => 4,
+        needFormatted: true,
+        getPricePrecision: () {
+          return _futuresMarketConfig?.pricePrecision ?? 2;
+        },
+      );
     }
     _depthRepository.setLevelSize(30, 30);
   }
@@ -204,6 +229,8 @@ class MSXKlineDataRepository
 
   /// K线数据
   List<KLineEntity>? _klineData;
+  MSXKlineInterval? _activeKlineInterval;
+  String? _displayedKlineContext;
 
   /// 深度数据
   List<MSXDepthItemWidgetModel>? _depthData;
@@ -212,6 +239,7 @@ class MSXKlineDataRepository
 
   /// 最新成交
   List<MSXTradeRecordWidgetModel>? _tradeRecords;
+  List<MSXTradeModel> _rawTradeRecords = [];
 
   // 现货请求
   final _spotRepository = MSXSpotRepository();
@@ -248,9 +276,32 @@ class MSXKlineDataRepository
     return kGlobalRef.read(futuresStateProvider(type: _marketType).notifier);
   }
 
+  bool get _usesServerBarMerge =>
+      MSXRealtimeKlineMerger.supportsServerBarMerge(_marketType);
+
+  bool get _usesTradeMerge =>
+      MSXRealtimeKlineMerger.supportsTradeMerge(_marketType);
+
+  int get _klinePricePrecision {
+    if (_marketType == MSXKlineMarketType.spot ||
+        _marketType == MSXKlineMarketType.margin ||
+        _marketType == MSXKlineMarketType.stock) {
+      return _spotMarketConfig?.pricePrecision ??
+          (_marketType == MSXKlineMarketType.stock ? 2 : 4);
+    }
+    return _futuresMarketConfig?.pricePrecision ?? 4;
+  }
+
+  String _klineContextKey(String symbol, String interval, int timezone) {
+    return '${symbol.toLowerCase()}@$interval@$timezone';
+  }
+
   /// 改变市场
   void changeSymbol({required String symbol}) {
+    _displayedKlineContext = null;
     _symbol = symbol;
+    _rawTradeRecords = [];
+    _tradeRecords = null;
     _updateMarketConfig();
     startWsFollow();
   }
@@ -269,12 +320,14 @@ class MSXKlineDataRepository
         interval = await MSXKlineDataPrefs.getSpotSelectedInterval();
         break;
       case MSXKlineMarketType.margin:
+      case MSXKlineMarketType.stock:
         interval = await MSXKlineDataPrefs.getSpotSelectedInterval();
         break;
       default:
         interval = await MSXKlineDataPrefs.getFuturesSelectedInterval();
         break;
     }
+    _activeKlineInterval = interval;
     _tickerRepository.startTickerFollow(symbol: _symbol);
 
     var isCallAuction = false;
@@ -313,6 +366,8 @@ class MSXKlineDataRepository
 
   /// 更新时间间隔
   void updateTimeInterval(MSXKlineInterval interval) {
+    _activeKlineInterval = interval;
+    _displayedKlineContext = null;
     _klineRepository.stopKlineFollow();
     _klineRepository.startKlineFollow(
         symbol: _symbol, interval: interval.key());
@@ -335,19 +390,34 @@ class MSXKlineDataRepository
   /// 更新市场配置
   Future<dynamic> _updateMarketConfig() async {
     if (_marketType.isSpot) {
-      _spotMarketConfig =
-          MSXSpotMarketConfigRepository().getSpotMarketConfig(symbol: _symbol);
+      if (_marketType != MSXKlineMarketType.stock || _spotMarketConfig == null) {
+        _spotMarketConfig =
+            MSXSpotMarketConfigRepository().getSpotMarketConfig(symbol: _symbol);
+      }
       // _ticker?.pricePrecision = _spotMarketConfig?.pricePrecision;
       _ticker = _ticker?.copyWith(
           pricePrecision: _spotMarketConfig?.pricePrecision,
           base: _spotMarketConfig?.baseCurrency);
+    } else if (_marketType == MSXKlineMarketType.rwaFutures) {
+      // 配置由详情接口写入，普通合约缓存不含 RWA。换交易对后丢掉上一份。
+      if (_futuresMarketConfig?.symbol.toLowerCase() != _symbol.toLowerCase()) {
+        _futuresMarketConfig = null;
+      }
+      final typeValue = MSXMMKVUtil.getInt(_marketType.appLocalKey);
+      _futuresUnitType = MSXUnitType.fromInt(typeValue,
+          defaultUnit: _marketType.isUBased ? MSXUnitType.amount : MSXUnitType.cont);
+      _ticker = _ticker?.copyWith(
+          pricePrecision: _futuresMarketConfig?.pricePrecision ?? 2,
+          base: _futuresMarketConfig?.baseCoin);
+      return;
     } else {
       _futuresMarketConfig = MSXFuturesMarketConfigRepository()
           .getFuturesMarketConfig(
               symbol: _symbol, isUFutures: _marketType.isFutureU);
 
       final typeValue = MSXMMKVUtil.getInt(_marketType.appLocalKey);
-      _futuresUnitType = MSXUnitType.fromInt(typeValue);
+      _futuresUnitType = MSXUnitType.fromInt(typeValue,
+          defaultUnit: _marketType.isUBased ? MSXUnitType.amount : MSXUnitType.cont);
       _ticker = _ticker?.copyWith(
           pricePrecision: _futuresMarketConfig?.pricePrecision,
           base: _futuresMarketConfig?.baseCoin);
@@ -355,12 +425,46 @@ class MSXKlineDataRepository
     return;
   }
 
+  /// 用交易对接口返回的配置覆盖本地缓存，让价格精度和盘口档位跟随后端。
+  void updateSpotMarketConfig(MSXSpotMarketConfig config) {
+    _spotMarketConfig = config;
+    _ticker = _ticker?.copyWith(
+      pricePrecision: config.pricePrecision,
+      quantityPrecision: config.quantityPrecision,
+      base: config.baseCurrency,
+      quote: config.quoteCurrency,
+    );
+    if (_ticker != null) {
+      delegate.tickerDataUpdate(_ticker);
+    }
+  }
+
+  /// 用 RWA 合约详情里的配置覆盖精度和币种，不写入普通合约缓存。
+  void updateFuturesMarketConfig(MSXFuturesSymbolModel config) {
+    _futuresMarketConfig = config;
+    _ticker = _ticker?.copyWith(
+      pricePrecision: config.pricePrecision,
+      quantityPrecision: config.quantityPrecision,
+      base: config.baseCoin,
+      quote: config.quoteCoin,
+    );
+    if (_rawTradeRecords.isNotEmpty) {
+      didReceiveTradeRecentDatas([], isFull: false, symbol: _symbol);
+    }
+    if (_ticker != null) {
+      delegate.tickerDataUpdate(_ticker);
+    }
+  }
+
   // region 数据请求
 
   /// 加载用户数据
   void _loadUserData() {
     if (_marketType.isSpot) {
-      final bizType = _marketType == MSXKlineMarketType.spot ? 'SPOT' : 'LEVER';
+      final bizType = _marketType == MSXKlineMarketType.spot ||
+              _marketType == MSXKlineMarketType.stock
+          ? 'SPOT'
+          : 'LEVER';
       _loadSpotOpenOrder(bizType: bizType);
       _loadSpotTrade(bizType: bizType);
     } else {
@@ -471,7 +575,8 @@ class MSXKlineDataRepository
       _futuresTrack = await _loadFuturesCurrentTrack();
 
       _updateFuturesCurrentOrders();
-    } catch (e) {
+    } catch (e, stackTrace) {
+      logger.e('合约当前委托加载失败', error: e, stackTrace: stackTrace);
     }
   }
 
@@ -514,10 +619,14 @@ class MSXKlineDataRepository
       switch (_marketType) {
         case MSXKlineMarketType.spot:
         case MSXKlineMarketType.margin:
+        case MSXKlineMarketType.stock:
+        case MSXKlineMarketType.onChainType:
         case MSXKlineMarketType.uType:
         case MSXKlineMarketType.deUType:
         case MSXKlineMarketType.forceType:
         case MSXKlineMarketType.simUType:
+        case MSXKlineMarketType.rwaFutures:
+          // 股票和链上没有币本位持仓；未单独分支时原先也保持默认的 U 本位标记。
           isUBased = true;
           break;
         case MSXKlineMarketType.cType:
@@ -538,21 +647,21 @@ class MSXKlineDataRepository
             .toDouble();
       }
 
-      var amount = element.positionSize;
+      // 缺配置时仅张单位可原样展示，其他单位不能把后台张数伪装成币数量。
+      String? amount = _futuresUnitType == MSXUnitType.cont ? element.positionSize : '--';
       final futuresConfig = _futuresMarketConfig;
       final futuresType = _marketType.futuresType;
       if (futuresConfig != null && futuresType != null) {
         final precision = MSXUnitHelper.contUnitPrecision(_futuresUnitType,
             futuresType: futuresType, config: futuresConfig);
-        if (currentPrice != null) {
-          final unitSize = MSXUnitHelper.contToUnit(_futuresUnitType,
-              contNum: element.positionSize?.toInt() ?? 0,
-              price: currentPrice,
-              futuresSize: futuresConfig.contractSize,
-              futuresType: futuresType);
-          amount =
-              unitSize.toDecimalString(minDigits: precision, scale: precision);
-        }
+        // 持仓接口数量为张；张/币单位无须行情即可展示，价值单位显式传入杠杆。
+        final unitSize = MSXContractQuantityDisplay.convert(
+          contracts: element.positionSize, contractSize: futuresConfig.contractSize.toString(),
+          unit: _futuresUnitType, isUBased: _marketType.isUBased,
+          price: currentPrice?.toString(), leverage: element.leverage,
+        );
+        amount = unitSize?.toString().toDecimalString(
+            minDigits: precision, scale: precision) ?? '--';
       }
       if (price != null && amount != null) {
         final context = Global.navigatorKey.currentState?.context;
@@ -725,12 +834,34 @@ class MSXKlineDataRepository
     switch (_marketType) {
       case MSXKlineMarketType.spot:
       case MSXKlineMarketType.margin:
+      case MSXKlineMarketType.stock:
         base = _spotMarketConfig?.baseCurrency;
         quote = _spotMarketConfig?.quoteCurrency;
+        if (_marketType == MSXKlineMarketType.stock) {
+          final parts = _symbol.split('_');
+          base ??= parts.first;
+          if (parts.length > 1) {
+            quote ??= parts.last;
+          }
+        }
         quantityPrecision = _spotMarketConfig?.quantityPrecision;
-        pricePrecision = _spotMarketConfig?.pricePrecision;
+        pricePrecision = _spotMarketConfig?.pricePrecision ??
+            (_marketType == MSXKlineMarketType.stock ? 2 : null);
         quotePrecision = pricePrecision;
         isEnableMarkPrice = false;
+        quantity = data.quantity;
+        volume = data.volume;
+        break;
+      case MSXKlineMarketType.rwaFutures:
+        // a 是成交量，v 是成交额。合约乘数不参与这两列，避免配置没到时数量被乘空。
+        base = _futuresMarketConfig?.baseCoin ?? _symbol.split('_').first;
+        final parts = _symbol.split('_');
+        quote = _futuresMarketConfig?.quoteCoin ??
+            (parts.length > 1 ? parts.last : null);
+        quantityPrecision = _futuresMarketConfig?.quantityPrecision;
+        pricePrecision = _futuresMarketConfig?.pricePrecision ?? 2;
+        quotePrecision = pricePrecision;
+        isEnableMarkPrice = true;
         quantity = data.quantity;
         volume = data.volume;
         break;
@@ -797,6 +928,11 @@ class MSXKlineDataRepository
       pricePrecision: pricePrecision,
       quantityPrecision: quantityPrecision,
       quotePrecision: quotePrecision,
+      rawOpen: data.rawOpen,
+      changeValue: data.changeValue,
+      marketSession: data.marketSession,
+      eventTime: data.eventTime,
+      rwaExtra: data.rwaExtra,
     );
     _ticker = model;
     delegate.tickerDataUpdate(_ticker);
@@ -845,23 +981,25 @@ class MSXKlineDataRepository
     if (symbol.toLowerCase() != _symbol.toLowerCase()) {
       return;
     }
-    MSXKlineInterval currentInterval;
-    switch (_marketType) {
-      case MSXKlineMarketType.spot:
-      case MSXKlineMarketType.margin:
-        currentInterval = await MSXKlineDataPrefs.getSpotSelectedInterval();
-        break;
-      default:
-        currentInterval = await MSXKlineDataPrefs.getFuturesSelectedInterval();
-        break;
-    }
+    // 分时的接口周期是 1m。RWA 现货必须用现货周期比对，否则会拿合约的 15m 把回包丢掉，页面一直 loading。
+    final currentInterval = _marketType.usesSpotKlineInterval
+        ? await MSXKlineDataPrefs.getSpotSelectedInterval()
+        : await MSXKlineDataPrefs.getFuturesSelectedInterval();
     if (currentInterval.key() != interval) {
       return;
     }
     if (timezone != timeZoneSettingController.timezone) {
       return;
     }
-    _processingKlineData(datas, symbol);
+    final contextKey = _klineContextKey(symbol, interval, timezone);
+    final mergedDatas = _usesServerBarMerge
+        ? MSXRealtimeKlineMerger.mergeServerBars(
+            serverBars: datas,
+            displayedBars:
+                _displayedKlineContext == contextKey ? _klineData : null,
+          )
+        : datas;
+    _processingKlineData(mergedDatas, symbol, contextKey: contextKey);
   }
 
   /// 请求K线数据报错
@@ -879,27 +1017,25 @@ class MSXKlineDataRepository
     if (symbol.toLowerCase() != _symbol.toLowerCase()) {
       return;
     }
-    MSXKlineInterval currentInterval;
-    switch (_marketType) {
-      case MSXKlineMarketType.spot:
-      case MSXKlineMarketType.margin:
-        currentInterval = await MSXKlineDataPrefs.getSpotSelectedInterval();
-        break;
-      default:
-        currentInterval = await MSXKlineDataPrefs.getFuturesSelectedInterval();
-        break;
-    }
+    final currentInterval = _marketType.usesSpotKlineInterval
+        ? await MSXKlineDataPrefs.getSpotSelectedInterval()
+        : await MSXKlineDataPrefs.getFuturesSelectedInterval();
     if (currentInterval.key() != interval) {
       return;
     }
     if (timezone != timeZoneSettingController.timezone) {
       return;
     }
-    _processingKlineData(datas, symbol);
+    final contextKey = _klineContextKey(symbol, interval, timezone);
+    final historyDatas = _usesTradeMerge
+        ? MSXRealtimeKlineMerger.cloneBars(datas)
+        : datas;
+    _processingKlineData(historyDatas, symbol, contextKey: contextKey);
   }
 
   // k线数据处理
-  void _processingKlineData(List<KLineEntity> data, String symbol) async {
+  void _processingKlineData(List<KLineEntity> data, String symbol,
+      {String? contextKey}) async {
     final params = await MSXKlineIndicatorPrefs.getAwaitIndicatorSP();
     var mainChartStyle = MainChartStyle();
     var secondaryChartStyle = SecondaryChartStyle();
@@ -916,6 +1052,9 @@ class MSXKlineDataRepository
     DataUtil.resolveData(data, mainChartStyle, secondaryChartStyle).then(
       (value) {
         _klineData = value;
+        if (contextKey != null) {
+          _displayedKlineContext = contextKey;
+        }
         delegate.klineDataUpdate(_klineData);
       },
     );
@@ -951,8 +1090,12 @@ class MSXKlineDataRepository
       return;
     }
     final currentPrice = _ticker?.price;
+    final state = _marketType.futuresType == null ? null
+        : kGlobalRef.read(futuresStateProvider(type: _marketType));
     final message = MSXJCDepthComputeMessage(
       marketType: _marketType,
+      bidLeverage: state?.getLeverage(MSXLongShortDirection.LONG).toInt(),
+      askLeverage: state?.getLeverage(MSXLongShortDirection.SHORT).toInt(),
       currentPrice: currentPrice,
       asks: listSell,
       bids: listBuy,
@@ -974,123 +1117,14 @@ class MSXKlineDataRepository
   /// 合约时 重新计算显示数量
   static Future<List<MSXDepthItemWidgetModel>> recalculateDepthAmount(
       MSXJCDepthComputeMessage message) async {
-    final currentPrice = message.currentPrice;
-    final bids = message.bids;
-    final asks = message.asks;
-    List<MSXDepthItemWidgetModel> list = [];
-    for (var i = 0; i < max(bids.length, asks.length); i++) {
-      MSXDepthItemModel? bid;
-      if (i < bids.length) {
-        final data = bids[i];
-        var showAmount = data.amount;
-        switch (message.marketType) {
-          case MSXKlineMarketType.spot:
-          case MSXKlineMarketType.stock:
-          case MSXKlineMarketType.margin:
-            showAmount = data.showAmount;
-            break;
-          default:
-            final futuresConfig = message.futuresMarketConfig;
-            final futuresType = message.marketType.futuresType;
-            if (futuresConfig != null && futuresType != null) {
-              final precision = MSXUnitHelper.contUnitPrecision(
-                  message.futuresUnitType,
-                  futuresType: futuresType,
-                  config: message.futuresMarketConfig!);
-              if (currentPrice != null) {
-                final amount = MSXUnitHelper.contToUnit(message.futuresUnitType,
-                    contNum: data.amount
-                            ?.reverseFormat(
-                                mGroupingSeparator: message.mGroupingSeparator,
-                                mDecimalSeparator: message.mDecimalSeparator)
-                            ?.toInt() ??
-                        0,
-                    price: currentPrice.toDouble(),
-                    futuresSize: futuresConfig.contractSize,
-                    futuresType: futuresType);
-                showAmount = amount.toAbbreviationString(
-                    mGroupingSeparator: message.mGroupingSeparator,
-                    mDecimalSeparator: message.mDecimalSeparator,
-                    isChineseLanguage: message.isChineseLang,
-                    isChineseLanguageSimple: message.isChineseSimple,
-                    scale: precision,
-                    mode: MSXRoundingMode.floor);
-              }
-            }
-            break;
-        }
-        bid = MSXDepthItemModel(
-            price: data.price,
-            amount: data.amount,
-            showAmount: showAmount,
-            totalAmount: data.totalAmount,
-            showTotalAmount: data.showTotalAmount,
-            amountInQuote: data.amountInQuote,
-            showAmountInQuote: data.showAmountInQuote,
-            totalAmountInQuote: data.totalAmountInQuote,
-            showTotalAmountInQuote: data.showTotalAmountInQuote,
-            progress: data.progress);
-      }
-      MSXDepthItemModel? ask;
-      if (i < asks.length) {
-        final data = asks[i];
-        var showAmount = data.amount;
-        switch (message.marketType) {
-          case MSXKlineMarketType.stock:
-          case MSXKlineMarketType.spot:
-          case MSXKlineMarketType.margin:
-            showAmount = data.showAmount;
-            break;
-          default:
-            final futuresConfig = message.futuresMarketConfig;
-            final futuresType = message.marketType.futuresType;
-            if (futuresConfig != null && futuresType != null) {
-              final precision = MSXUnitHelper.contUnitPrecision(
-                  message.futuresUnitType,
-                  futuresType: futuresType,
-                  config: message.futuresMarketConfig!);
-              if (currentPrice != null) {
-                final amount = MSXUnitHelper.contToUnit(message.futuresUnitType,
-                    contNum: data.amount
-                            ?.reverseFormat(
-                                mGroupingSeparator: message.mGroupingSeparator,
-                                mDecimalSeparator: message.mDecimalSeparator)
-                            ?.toInt() ??
-                        0,
-                    price: currentPrice.toDouble(),
-                    futuresSize: futuresConfig.contractSize,
-                    futuresType: futuresType);
-                showAmount = amount.toAbbreviationString(
-                    mGroupingSeparator: message.mGroupingSeparator,
-                    mDecimalSeparator: message.mDecimalSeparator,
-                    isChineseLanguage: message.isChineseLang,
-                    isChineseLanguageSimple: message.isChineseSimple,
-                    scale: precision,
-                    mode: MSXRoundingMode.floor);
-              }
-            }
-            break;
-        }
-        ask = MSXDepthItemModel(
-            price: data.price,
-            amount: data.amount,
-            showAmount: showAmount,
-            totalAmount: data.totalAmount,
-            showTotalAmount: data.showTotalAmount,
-            amountInQuote: data.amountInQuote,
-            showAmountInQuote: data.showAmountInQuote,
-            totalAmountInQuote: data.totalAmountInQuote,
-            showTotalAmountInQuote: data.showTotalAmountInQuote,
-            progress: data.progress);
-      }
-      final model = MSXDepthItemWidgetModel(
-        index: i,
-        bid: bid,
-        ask: ask,
-      );
-      list.add(model);
-    }
-    return list;
+    // 与交易页复用同一转换器；所有依赖经 message 传入，worker 内不访问 Provider。
+    final sides = await MSXJCFuturesWSHelper().recalculateDepthAmount(message);
+    final bids = sides[0] as List<MSXDepthItemModel>;
+    final asks = sides[1] as List<MSXDepthItemModel>;
+    return List.generate(max(bids.length, asks.length), (i) =>
+        MSXDepthItemWidgetModel(index: i,
+            bid: i < bids.length ? bids[i] : null,
+            ask: i < asks.length ? asks[i] : null));
   }
 
   // 成交
@@ -1101,11 +1135,11 @@ class MSXKlineDataRepository
     if (symbol.toLowerCase() != _symbol.toLowerCase()) {
       return;
     }
-    final currentPrice = _ticker?.price;
     int? precision;
     switch (_marketType) {
       case MSXKlineMarketType.spot:
       case MSXKlineMarketType.margin:
+      case MSXKlineMarketType.stock:
         precision = _spotMarketConfig?.quantityPrecision;
         break;
       default:
@@ -1118,46 +1152,39 @@ class MSXKlineDataRepository
         break;
     }
 
-    var values = <MSXTradeRecordWidgetModel>[];
-    for (var i = 0; i < datas.length; i++) {
-      final data = datas[i];
-      var amount = data.amount?.toDouble();
-      switch (_marketType) {
-        case MSXKlineMarketType.spot:
-        case MSXKlineMarketType.margin:
-          break;
-        default:
-          final futuresConfig = _futuresMarketConfig;
-          final futuresType = _marketType.futuresType;
-          if (futuresConfig != null &&
-              futuresType != null &&
-              currentPrice != null) {
-            amount = MSXUnitHelper.contToUnit(_futuresUnitType,
-                contNum: data.amount?.toInt() ?? 0,
-                price: currentPrice.toDouble(),
-                futuresSize: futuresConfig.contractSize,
-                futuresType: futuresType);
-          }
-          break;
+    // 成交原始数量保留为张；全量和增量消息统一重建展示，禁止重复乘面值。
+    // 每笔成交使用该笔价格；成本单位使用当前用户对应方向的杠杆估算。
+    _rawTradeRecords = (isFull ? datas : [...datas, ..._rawTradeRecords])
+        .where((e) => e.symbol == null || e.symbol?.toLowerCase() == _symbol.toLowerCase())
+        .sortedByDescending((e) => e.time ?? 0).take(30).toList();
+    final values = _rawTradeRecords.map((data) {
+      String? amount;
+      if (_marketType.futuresType != null) {
+        final buyerTakes = _marketType == MSXKlineMarketType.rwaFutures
+            ? data.isBuy == false : data.isBuy == true;
+        final leverage = kGlobalRef.read(futuresStateProvider(type: _marketType))
+            .getLeverage(buyerTakes ? MSXLongShortDirection.LONG : MSXLongShortDirection.SHORT).toInt();
+        final value = MSXContractQuantityDisplay.convert(
+          contracts: data.amount, contractSize: _futuresMarketConfig?.contractSize.toString(),
+          unit: _futuresUnitType, isUBased: _marketType.isUBased,
+          price: data.price, leverage: leverage,
+        );
+        amount = value?.toDouble().toAbbreviationString(
+            scale: (_futuresUnitType == MSXUnitType.cont || _futuresUnitType == MSXUnitType.amount)
+                ? max(precision ?? 0, value.scale) : precision ?? 18,
+            mode: MSXRoundingMode.floor) ?? '--';
+      } else {
+        final rawScale = Decimal.tryParse(data.amount ?? '')?.scale ?? 0;
+        amount = data.amount?.toDouble().toAbbreviationString(scale: max(precision ?? 18, rawScale));
       }
-      values.add(MSXTradeRecordWidgetModel(
-          time: data.time,
-          price: data.price,
-          amount: amount?.toAbbreviationString(scale: precision ?? 18),
-          symbol: data.symbol,
-          isBuy: data.isBuy));
-    }
-
-    List<MSXTradeRecordWidgetModel> combineList;
-    if (isFull) {
-      combineList = values;
-    } else {
-      combineList = values + (_tradeRecords ?? <MSXTradeRecordWidgetModel>[]);
-    }
-    final sortList =
-        combineList.sortedByDescending((element) => element.time ?? 0).toList();
+      return MSXTradeRecordWidgetModel(time: data.time, price: data.price,
+          amount: amount, symbol: data.symbol, isBuy: data.isBuy);
+    }).toList();
+    final sortList = values;
 
     final newestPrice = sortList.firstOrNull?.price;
+    final newestIncomingTrade =
+        datas.sortedByDescending((element) => element.time ?? 0).firstOrNull;
     if (newestPrice != null) {
       int? compare;
       if (_ticker != null) {
@@ -1171,8 +1198,19 @@ class MSXKlineDataRepository
 
       final list = _klineData;
       if (list != null && list.isNotEmpty) {
-        list.last.close = newestPrice.toDouble();
-        _processingKlineData(list, symbol);
+        final interval = _activeKlineInterval;
+        if (_usesTradeMerge && interval != null) {
+          final updated = MSXRealtimeKlineMerger.applyTrade(
+            bars: list,
+            tradeTime: newestIncomingTrade?.time,
+            tradePrice: newestIncomingTrade?.price,
+            interval: interval,
+            pricePrecision: _klinePricePrecision,
+          );
+          if (updated) {
+            _processingKlineData(list, symbol);
+          }
+        }
       }
     }
     _tradeRecords = sortList.take(30).toList();

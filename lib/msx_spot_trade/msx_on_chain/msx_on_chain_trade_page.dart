@@ -11,7 +11,6 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/cex_copy_trade/msx_pages/msx_leader/msx_leader_main_page/msx_provider/msx_copy_trade_provider.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_more_dialog.dart';
-import 'package:msx/msx_k_line/msx_controller/msx_mini_k_line_market_controller.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_constants/msx_on_chain_constant.dart';
@@ -28,7 +27,6 @@ import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.d
 import 'package:msx/msx_spot_trade/msx_controller/msx_tickers_change_controller.dart';
 import 'package:msx/msx_spot_trade/msx_data/msx_on_chain_pres.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_controller/msx_spot_on_chain_trade_controller.dart';
-import 'package:msx/msx_spot_trade/msx_on_chain/msx_widget/msx_trade_fee_setting/msx_on_chain_slippage_setting_dialog.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_widget/msx_on_chain_asset_widget.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_widget/msx_on_chain_current_order_widget.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_widget/msx_on_chain_trade_bottom_tabbar_widget.dart';
@@ -38,7 +36,6 @@ import 'package:msx/msx_spot_trade/msx_on_chain/msx_widget/msx_trade_fee_setting
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_widget/msx_trade_right/msx_on_chain_trade_right_widget.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
-import 'package:visibility_detector/visibility_detector.dart';
 import 'package:msx/msx_spot_trade/msx_track/msx_main_trade_tracker.dart';
 
 class MSXOnChainTradePage extends ConsumerStatefulWidget {
@@ -232,7 +229,7 @@ class MSXOnChainTradePageState extends ConsumerState<MSXOnChainTradePage>
                             ),
                             _bottomWidget(),
                             // 底部让出80导航栏高度，避免滑到底部展示不全
-                            SliverToBoxAdapter(child: SizedBox(height: 80)),
+                            const SliverToBoxAdapter(child: SizedBox(height: 80)),
                           ]))),
                   // Offstage(
                   //   offstage: tradePageShowKChart != true,

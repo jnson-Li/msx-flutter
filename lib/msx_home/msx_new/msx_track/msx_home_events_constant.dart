@@ -234,6 +234,7 @@ class MSXHomeBottomTabNames {
   static const String market = 'Market';
   static const String trade = 'Trade';
   static const String futures = 'Futures';
+  static const String news = 'News';
   static const String assets = 'MCMAssets';
 }
 

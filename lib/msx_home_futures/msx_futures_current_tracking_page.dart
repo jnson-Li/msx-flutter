@@ -226,6 +226,13 @@ class MSXJCFuturesCurrentTrackingPageWidgetState
 
   // 请求市价平仓
   void _fetchCloseOrder(MSXFuturesLeaderOrderModel orderM) {
+    final symbolM = MSXFuturesDataCenter.getSymbolModel(
+        coinType: _coinType, symbol: orderM.symbolName);
+    final quantity = orderM.positionSize.decimal;
+    if (!MSXFuturesOrderQuantity.isValid(quantity, minQty: symbolM.minQty.decimal)) {
+      XCMToast.error(MSXFuturesQuantityText.error(context, symbolM, quantity));
+      return;
+    }
     final isLeader = isLeaderFromleaderApplyState();
     _apiServer!
         .closeCopyTrade(
@@ -244,6 +251,13 @@ class MSXJCFuturesCurrentTrackingPageWidgetState
 
   // 请求市价全平
   void _fetchCloseAll(MSXFuturesLeaderOrderModel orderM) {
+    final symbolM = MSXFuturesDataCenter.getSymbolModel(
+        coinType: _coinType, symbol: orderM.symbolName);
+    final quantity = orderM.positionSize.decimal;
+    if (!MSXFuturesOrderQuantity.isValid(quantity, minQty: symbolM.minQty.decimal)) {
+      XCMToast.error(MSXFuturesQuantityText.error(context, symbolM, quantity));
+      return;
+    }
     final isLeader = isLeaderFromleaderApplyState();
     _apiServer!
         .closeCopyTrade(

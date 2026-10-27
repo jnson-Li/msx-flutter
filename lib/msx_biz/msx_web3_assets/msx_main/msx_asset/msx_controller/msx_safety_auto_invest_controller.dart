@@ -4,10 +4,8 @@ import 'package:get/get_rx/src/rx_types/rx_types.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_api/msx_saftey_wallet_spot_repository.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_api/msx_saftey_wallet_web3_repository.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_model/saftey_wallet_spot_model.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_saftey_wallet_manger.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/auto_deposit_model.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/safety_single_switch_model.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/safety_web3_home_assets_model.dart';
 
 enum MSXAutoInvestType{

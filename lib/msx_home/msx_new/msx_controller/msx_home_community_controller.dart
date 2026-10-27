@@ -1,13 +1,11 @@
 import 'dart:async';
 
-import 'package:get/get.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_community_model.dart';
@@ -166,7 +164,7 @@ class MSXHomeCommunityController extends GetxController with GetSingleTickerProv
 
   /// 跳转到公告页面
   void navigateToAnnouncements() {
-    final url = MSXZendeskHelper.getZendeskPathUrlWith(MSXZendeskHelper.homeNotice);
+    final url = MSXHelpCenter.getZendeskPathUrlWith(MSXHelpCenter.homeNotice);
     pushToWebView(url: url);
   }
 

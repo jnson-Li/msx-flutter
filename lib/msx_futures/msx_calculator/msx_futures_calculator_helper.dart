@@ -238,6 +238,8 @@ Widget calculatorTitleInputWidget({
       const SizedBox(height: 12),
       MSXCommonTextfieldWidget(
         height: 46,
+        // 与下单面板共用输入背景，避免通用输入框默认 bgThird 在暗色主题中过亮。
+        backgroundColor: context.cvColors().bgInput,
         controller: controller,
         borderRadius: BorderRadius.circular(MSXUIConstants.px_8),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),

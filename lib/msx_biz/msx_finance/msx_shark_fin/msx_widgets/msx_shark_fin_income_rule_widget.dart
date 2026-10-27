@@ -4,7 +4,6 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_table_widget.dart';
 import 'package:msx/msx_biz/msx_finance/msx_shark_fin/msx_widgets/msx_shark_fin_income_chart_widget.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 class MSXSharkFinIncomeRuleWidget extends ConsumerStatefulWidget {
   final MSXSharkFinIncomeChartUI chartData;

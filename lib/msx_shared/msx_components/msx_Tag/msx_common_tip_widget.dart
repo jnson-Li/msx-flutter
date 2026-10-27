@@ -23,19 +23,19 @@ class MSXCommonTipWidget extends StatelessWidget {
     final image = tipImage != null ? tipImage : context.walletTipImg(color: tipImageColor,height: 16,width: 16);
     final style = textStyle != null ? textStyle :  context.font12().copyWith(color: context.cvColors().textSecond);
     return Container(
-        padding: EdgeInsetsGeometry.symmetric(horizontal: 12,vertical: 8),
+        padding: const EdgeInsetsGeometry.symmetric(horizontal: 12,vertical: 8),
         decoration: BoxDecoration(
             color: context.cvColors().bgSecond,
             borderRadius: BorderRadius.circular(MSXUIConstants.px_12)),
         child: Row(
           crossAxisAlignment:  CrossAxisAlignment.start,
           children: [
-            Padding(padding: EdgeInsetsGeometry.fromLTRB(0, 2, 0, 0),
+            Padding(padding: const EdgeInsetsGeometry.fromLTRB(0, 2, 0, 0),
               child: image
             ),
             Expanded(
               child: Padding(
-                  padding: EdgeInsets.fromLTRB(8,0,10,0),
+                  padding: const EdgeInsets.fromLTRB(8,0,10,0),
                   child: Text(
                     tip,
                     style:style,

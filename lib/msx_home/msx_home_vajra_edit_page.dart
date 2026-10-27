@@ -5,6 +5,7 @@ import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
@@ -14,8 +15,6 @@ import 'package:msx/msx_home/msx_widget/msx_home_vajra_widget.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-
-import 'package:msx/msx_common/msx_app_version_manager.dart';
 
 class MSXHomeVajraEditPage extends StatefulWidget {
   const MSXHomeVajraEditPage({super.key});
@@ -125,7 +124,7 @@ class MSXHomeVajraEditPageState extends State<MSXHomeVajraEditPage>
 
   Widget _buildSearch() {
     if (_isEditing) {
-      return SizedBox();
+      return const SizedBox();
     }
     return InkWell(
       child: Container(
@@ -374,14 +373,15 @@ class MSXHomeVajraEditPageState extends State<MSXHomeVajraEditPage>
 
   /// 金刚区
   void _loadCustomVajra() {
-    MSXHomeRepository().getVajraDistrictCustomizeList().then((value) async {
-      var datas = value;
-      final isAuditing = await MSXAppVersionManager().isAuditing;
-      if (Platform.isIOS && isAuditing) {
-        datas = value?.filter((e) {
-          return e.nameContent != 'NFT' && e.id != 41 && e.id != 42;
-        }).toList();
-      }
+    MSXHomeRepository().getVajraDistrictCustomizeList().then((value) {
+      if (!mounted) return;
+      // iOS 审核与上线后均使用原审核中入口范围，Android 保持原列表。
+      final datas = Platform.isIOS
+          ? value?.where((item) {
+              return item.nameContent != 'NFT' &&
+                  item.id != 41 && item.id != 42;
+            }).toList()
+          : value;
       updateHomeVajraData(datas ?? [], context);
       _sourceCustomVajras = datas
           ?.take(9)
@@ -393,7 +393,7 @@ class MSXHomeVajraEditPageState extends State<MSXHomeVajraEditPage>
             List.from(_sourceCustomVajras ?? <MSXHomeVajraWidgetModel>[]);
       });
     }).onError((error, stackTrace) {
-      // do somthing
+      logger.e('加载自定义入口失败：${error.runtimeType}');
     });
   }
 
@@ -444,31 +444,26 @@ class MSXHomeVajraEditPageState extends State<MSXHomeVajraEditPage>
   }
 
   void _loadAllVajra() {
-    MSXHomeRepository().getVajraDistrictList().then((value) async {
-      List<MSXHomeVajraSectionModel>? datas;
-      final isAuditing = await MSXAppVersionManager().isAuditing;
-      if (Platform.isIOS && isAuditing) {
-        if (value != null) {
-          datas = <MSXHomeVajraSectionModel>[];
-          for (var e in value) {
-            final data = MSXHomeVajraSectionModel(
-                name: e.name,
-                sonList: e.sonList?.filter((element) {
-                  return element.nameContent != 'NFT' &&
-                      element.id != 41 &&
-                      element.id != 42;
-                }).toList());
-            datas.add(data);
-          }
-        }
-      } else {
-        datas = value;
-      }
+    MSXHomeRepository().getVajraDistrictList().then((value) {
+      if (!mounted) return;
+      // iOS 所有版本固定过滤审核中不展示的入口，不读取远端审核状态。
+      // 按分组生成新列表，保持分组结构及 Android 原始数据不变。
+      final datas = Platform.isIOS
+          ? value?.map((section) {
+              return MSXHomeVajraSectionModel(
+                name: section.name,
+                sonList: section.sonList?.where((item) {
+                  return item.nameContent != 'NFT' &&
+                      item.id != 41 && item.id != 42;
+                }).toList(),
+              );
+            }).toList()
+          : value;
       setState(() {
         _vajraSections = datas;
       });
     }).onError((error, stackTrace) {
-      // do somthing
+      logger.e('加载全部入口失败：${error.runtimeType}');
     });
   }
 

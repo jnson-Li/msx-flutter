@@ -7,7 +7,6 @@ import 'package:msx/msx_k_line/msx_k_line_oritation_page.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_router/msx_generated_route_paths.dart';
 import 'package:msx/msx_router/msx_generated_route_parameter_parser.dart';
-import 'package:msx/msx_router/msx_route_config_manager.dart';
 
 /// 路由映射配置
 /// 

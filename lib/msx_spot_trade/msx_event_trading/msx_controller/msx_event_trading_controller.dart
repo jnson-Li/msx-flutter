@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
-import 'package:msx/msx_pay/msx_pay/msx_tool/msx_time_extension.dart';
 import 'package:msx/msx_spot_trade/msx_event_trading/msx_dialog/msx_event_contract_activate_dialog.dart';
 import 'package:msx/msx_spot_trade/msx_event_trading/msx_dialog/msx_event_order_confirm_dialog.dart';
 import 'package:msx/msx_spot_trade/msx_event_trading/msx_model/msx_event_currency_model.dart';
@@ -430,6 +429,8 @@ class MSXEventTradingController extends GetxController
   Future<void> checkEventStatus(BuildContext context, {bool isForceCheck = false}) async {
     if (_eventStatus != null && !isForceCheck) return;
     _eventStatus = await _eventTradeRepository.checkEventStatus();
+    // 状态未知时不按“未开通”处理，避免误弹开通提示。
+    if (_eventStatus == null) return;
 
     if (_eventStatus?.opened != true) {
       // 合约未开启, 显示激活弹窗

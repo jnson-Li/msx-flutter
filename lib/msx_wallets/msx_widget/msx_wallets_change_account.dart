@@ -79,7 +79,7 @@ class MSX_ShowAccountChangeDialog extends State<MSXShowAccountChangeDialog> {
 
   List<Widget> getApplyList() {
     List<Widget> list = []; 
-    List<String> titles = [context.l10n().wallet_spot_account, context.l10n().wallet_contract_account];
+    List<String> titles = [context.l10n().wallet_crypto_spot_account, context.l10n().wallet_crypto_contract_account];
     List<String> types = ['SPOT', 'FUTURES'];
     // list = titles.map((e) => _bulidItemList(e)).toList();
     for (int i = 0; i < titles.length; i++) {

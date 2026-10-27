@@ -189,7 +189,7 @@ class MSXP2pOrderDetailState extends State<MSXP2pOrderDetail>
                               sellUserId: _otcOrderDetailModel?.sellUserId) ??
                               '',
                           style: context.font25(),
-                          strutStyle: StrutStyle(forceStrutHeight: true),
+                          strutStyle: const StrutStyle(forceStrutHeight: true),
                         ),
                         const SizedBox(width: 10),
                         _otcOrderDetailModel != null && _serviceTime != null
@@ -200,7 +200,7 @@ class MSXP2pOrderDetailState extends State<MSXP2pOrderDetail>
                             _countDownStr ?? '00:00',
                             style: context.font25(),
                             strutStyle:
-                            StrutStyle(forceStrutHeight: true),
+                            const StrutStyle(forceStrutHeight: true),
                           ),
                           // child: CountDownP2p(
                           //   callback: () {
@@ -227,7 +227,7 @@ class MSXP2pOrderDetailState extends State<MSXP2pOrderDetail>
                             '00:00',
                             style: context.font25(),
                             strutStyle:
-                            StrutStyle(forceStrutHeight: true),
+                            const StrutStyle(forceStrutHeight: true),
                           ),
                         )
                             : Container(),
@@ -664,7 +664,7 @@ class MSXP2pOrderDetailState extends State<MSXP2pOrderDetail>
                           height: 16,
                         )
                             : Container(),
-                        SizedBox(width: 6,),
+                        const SizedBox(width: 6,),
                         Text(
                           (_otcOrderDetailModel?.pays != null &&
                               _otcOrderDetailModel?.pays?.isNotEmpty == true)?
@@ -923,7 +923,7 @@ class MSXP2pOrderDetailState extends State<MSXP2pOrderDetail>
 
   Decoration getDecoration() {
     return BoxDecoration(color: context.cvColors().bgFirst, boxShadow: [
-      BoxShadow(
+      const BoxShadow(
         // color: context.cvColors().divideSecondLine,
         // blurRadius: 2, //阴影模糊程度
         // spreadRadius: 2, //阴影扩散程度

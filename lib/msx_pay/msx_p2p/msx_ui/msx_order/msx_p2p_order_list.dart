@@ -3,10 +3,8 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:lifecycle/lifecycle.dart';
 
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
-import 'package:msx/main.dart';
 import 'package:msx/msx_quota/msx_widgets/msx_spot_quota.dart';
 import 'package:msx/msx_spot_funds_history/msx_buy_coin_over_transactions_view.dart';
-import 'package:msx/msx_spot_funds_history/msx_buy_coin_third_party_payments_view.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_repository/msx_p2p_repository.dart';
 
 //otc订单列表页面
@@ -43,7 +41,7 @@ class MSXP2pOrderListState extends State<MSXP2pOrderList> {
     pagesList = [];
     // if (Global.channelConfigModel?.appConfig?.hideC2C == false) {
       tabList.add(MSXQuotaItemModel(name: context.l10n().flutter_outer_trade));
-      pagesList.add(MSXBuyCoinOverTransactionsView(index: 0));
+      pagesList.add(const MSXBuyCoinOverTransactionsView(index: 0));
     // }
     // tabList.add(MSXQuotaItemModel(name: context.l10n().partner_purchases_currency));
     // pagesList.add( MSXBuyCoinThirdPartyPaymentsView(index: 1));

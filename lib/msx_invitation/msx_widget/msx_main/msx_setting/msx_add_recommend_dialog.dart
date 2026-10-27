@@ -1,17 +1,9 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_common/msx_string_extension.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_diamond_node_slisder_invitation.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:flutter_svg/svg.dart';
 
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_invitation/msx_invitation_provider.dart';
 import 'package:dartx/dartx.dart';
@@ -67,17 +59,7 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
             child: Column(
               children: [
                 Padding(
-                    padding: EdgeInsets.fromLTRB(20, 6, 20, 0),
-                    child: Center(
-                      child: SvgPicture.asset(
-                        context.asset(MsximageAsset.assetSvgMsxInvitationInviteRecommendLine),
-                        width: 33,
-                        height: 4,
-                      ),
-                    )),
-                const SizedBox(height: 16),
-                Padding(
-                    padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -100,41 +82,21 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                         ),
                       ],
                     )),
-                const SizedBox(height: 16),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
-                  child: Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.orange.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.info_outline,
-                          size: 20,
-                          color: Colors.orange,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
+                const SizedBox(height: 5),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                  alignment: Alignment.centerLeft,
+                  child: Text(
                             context.l10n().update_recommend_setting_fee_tips.format([_getStringRate()]),
                             style: context.font12().copyWith(
-                              color: context.cvColors().textFirst,
+                              color: context.cvColors().textSecond,
                               height: 1.4,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 Padding(
-                    padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
                     child: Container(
                       alignment: Alignment.centerLeft,
                       child: Text(context.l10n().setting_commission_ratio,
@@ -143,7 +105,7 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                     )),
                 const SizedBox(height: 12),
                 Padding(
-                    padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
                     child: MSXJCDiamondNodeSlisderInvitation(
                       value: (_sliderValue).toDouble(),
                       height: 4.0,
@@ -161,7 +123,7 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                 const SizedBox(height: 12),
                 // const SizedBox(height: 16),
                 Padding(
-                    padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
                     child: Row(
                       children: [
                         Expanded(
@@ -172,12 +134,12 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                               overflow: TextOverflow.ellipsis,
                               style: context.font14().copyWith(color: context.cvColors().textSecond),
                             ),
-                            SizedBox(width: 4),
+                            const SizedBox(width: 4),
                             Text(
                               getSelfRate(_sliderValue),
                               style: context
                                   .font14()
-                                  .copyWith(color: context.cvColors().main, fontWeight: MSXUIConstants.fontWeight700),
+                                  .copyWith(color: context.cvColors().textBrand, fontWeight: MSXUIConstants.fontWeight700),
                             )
                           ],
                         )),
@@ -185,19 +147,19 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                             child: Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            Container(
-                                width: kJCScreenUtil.screenWidth / 2 - 60,
+                            // 使用 Flexible 替代固定宽度，避免在 BottomSheet 中溢出
+                            Flexible(
                                 child: Text(
                                   textAlign: TextAlign.right,
                                   context.l10n().friend_rate_proportion.format([""]),
                                   overflow: TextOverflow.ellipsis,
                                   style: context.font14().copyWith(color: context.cvColors().textSecond),
                                 )),
-                            SizedBox(width: 4),
+                            const SizedBox(width: 4),
                             Text(
                                 getSelfRate((1 - _sliderValue)),
                               style: context.font14().copyWith(
-                                  color: context.cvColors().textFirst,
+                                  color: context.cvColors().textBrand,
                                   fontWeight: MSXUIConstants.fontWeight700),
                             )
                           ],
@@ -206,7 +168,7 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                     )),
                 const SizedBox(height: 40),
                 Padding(
-                    padding: EdgeInsets.fromLTRB(20, 0, 20, Platform.isAndroid ? 20 : 32),
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, Platform.isAndroid ? 24 : 40),
                     child: Row(
                       children: [
                         Expanded(
@@ -215,7 +177,7 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                             Navigator.of(context).pop();
                           },
                           child: Container(
-                            height: 48,
+                            height: 52,
                             alignment: Alignment.center,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             decoration: BoxDecoration(
@@ -230,14 +192,14 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                             ),
                           ),
                         )),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         Expanded(
                             child: InkWell(
                           onTap: () {
                             _save(context);
                           },
                           child: Container(
-                            height: 48,
+                            height: 52,
                             alignment: Alignment.center,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             decoration:

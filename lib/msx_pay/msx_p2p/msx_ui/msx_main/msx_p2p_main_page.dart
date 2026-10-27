@@ -258,7 +258,7 @@ class MSXP2pMainPageState extends State<MSXP2pMainPage> with WidgetsBindingObser
                       : context.cvColors().textThird),
             ),
           ),
-          SizedBox(
+          const SizedBox(
             width: 12,
           ),
           InkWell(

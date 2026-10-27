@@ -8,7 +8,6 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
-import 'package:msx/msx_spot_funds_history/msx_event_funds_history_list_view.dart';
 
 class MSXSpotFundsHistoryMainPage extends StatefulWidget {
   const MSXSpotFundsHistoryMainPage({Key? key, required this.tag}) : super(key: key);

@@ -108,6 +108,9 @@ class MSX_EntryPriceDialogWidgetState
         ),
         MSXCommonButton(
           context.l10n().ok,
+          btnStyle: MSXCommonButtonStyle.black,
+          height: 48,
+          borderRadius: 24,
           onTap: () {
             Navigator.of(context).pop();
           },

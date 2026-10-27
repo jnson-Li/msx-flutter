@@ -1,10 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_web3_event.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_home/msx_new/msx_chart/msx_sparkline_chart_view.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
@@ -79,7 +76,7 @@ class MSXHomeExploreViewState extends State<MSXHomeExploreView> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-        padding: EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 16),
+        padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
             context.l10n().home_explore_with_ju,
@@ -98,7 +95,7 @@ class MSXHomeExploreViewState extends State<MSXHomeExploreView> {
             shrinkWrap: true, // 让 GridView 尺寸包裹内容
             mainAxisSpacing: 16,
             crossAxisSpacing: 16,
-            physics: NeverScrollableScrollPhysics(), // 禁止滚动，嵌套可用
+            physics: const NeverScrollableScrollPhysics(), // 禁止滚动，嵌套可用
             children: List.generate(4, (index) {
               final item = _getGridItemByIndex(context, index);
               final objId = _getObjIdByIndex(index);
@@ -191,7 +188,7 @@ class MSXHomeExploreViewState extends State<MSXHomeExploreView> {
                 ),
               ),
               Padding(
-                padding: EdgeInsets.all(16),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,

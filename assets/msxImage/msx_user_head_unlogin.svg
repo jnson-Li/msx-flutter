@@ -1,7 +1,11 @@
-<svg width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect width="30" height="30" rx="15" fill="#EAEAED" />
-    <path d="M15 19C12.2386 19 10 16.7614 10 14C10 11.2386 12.2386 9 15 9C17.7614 9 20 11.2386 20 14C20 16.7614 17.7614 19 15 19Z"
-            fill="#C3C3C7" />
-    <path d="M7 30H23V26C23 23.2386 20.7614 21 18 21H12C9.23858 21 7 23.2386 7 26V30Z"
-            fill="#C3C3C7" />
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Mask group">
+<mask id="mask0_msx_avatar_light" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+<path d="M0 32C0 14.3269 14.3269 0 32 0C49.6731 0 64 14.3269 64 32C64 49.6731 49.6731 64 32 64C14.3269 64 0 49.6731 0 32Z" fill="#F7F8FA"/>
+</mask>
+<g mask="url(#mask0_msx_avatar_light)">
+<path d="M4.79991 51.2009C4.79991 46.7826 8.38164 43.2009 12.7999 43.2009H19.9484C20.4925 43.2009 21.013 43.4225 21.3901 43.8147L40.7999 64.0009H4.79991V51.2009Z" fill="#87909F"/>
+<path d="M59.2001 51.2009C59.2001 46.7826 55.6184 43.2009 51.2001 43.2009H46.1411C45.069 43.2009 44.0417 43.6313 43.2898 44.3955L24.0001 64.0009H59.2001V51.2009Z" fill="#BAC0CA"/>
+</g>
+</g>
 </svg>

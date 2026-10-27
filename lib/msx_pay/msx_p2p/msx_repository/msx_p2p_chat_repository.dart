@@ -1,7 +1,6 @@
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_apis/web_socket/p2p_chat_socket_manager.dart';
 import 'package:msx/msx_apis/web_socket/web_socket_manager.dart';
 import 'package:msx/main.dart';

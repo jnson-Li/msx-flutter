@@ -10,7 +10,6 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -150,26 +149,34 @@ class MSX_WalletsWithdrawResult extends State<MSXWalletsWithdrawResult> {
     );
   }
 
+  /// 底部按钮组：左右 32、底部 16，主按钮（查看详情）与次按钮（返回资产）间距 10
   Widget bottomAction() {
     return Padding(
-      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
+      padding: const EdgeInsets.fromLTRB(
+        MSXUIConstants.spacing16 * 2,
+        0,
+        MSXUIConstants.spacing16 * 2,
+        MSXUIConstants.spacing16,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (widget.bizId.isNotEmpty)
-            MSXCommonButton(context.l10n().wallet_withdraw_look_history,
-                onTap: () async {
-              await context.push(MSXWalletMainRouters.spotBillDetailPage(
-                  '2', widget.bizId,
-                  fromHistory: true, neepPopRoot: true));
-              // Navigator.popUntil(context, (route) => route.isFirst);
-            }),
-          const SizedBox(
-            height: 10,
-          ),
-          MSXCommonButton(
-            btnStyle: MSXCommonButtonStyle.gray,
-            context.l10n().back_to_assets_page,
+          if (widget.bizId.isNotEmpty) ...[
+            MSXGeneralButton(
+              label: context.l10n().wallet_withdraw_look_history,
+              expanded: true,
+              onTap: () async {
+                await context.push(MSXWalletMainRouters.spotBillDetailPage(
+                    '2', widget.bizId,
+                    fromHistory: true, neepPopRoot: true));
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+          MSXGeneralButton(
+            label: context.l10n().back_to_assets_page,
+            style: MSXGeneralButtonStyle.secondary,
+            expanded: true,
             onTap: () {
               context.go("/");
               eventBus.fire(MSXFinanceTabSelectEvent("overview"), sticky: true);

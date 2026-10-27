@@ -1,4 +1,3 @@
-import 'package:msx/msx_common/msx_common_export.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -87,7 +86,7 @@ class MSX_FuturesCalculatorLeverSliderState
             padding: const EdgeInsets.only(left: 8, right: 8),
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(
-              color: context.cvColors().bgThird,
+              color: context.cvColors().bgInput,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(

@@ -1,10 +1,7 @@
 
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_to_ju_model.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
-import 'package:get/get_state_manager/src/simple/get_controllers.dart';
 
-import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_small_assets_ju_repository.dart';
 
 class MSXWalletSmallAssetsToJuHistoryController extends GetxController {

@@ -77,7 +77,7 @@ class MSXJCLoadingExample extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Center(
+            const Center(
               child: MSXJCLoadingWidget(
                 type: MSXJCLoadingType.circle,
                 text: '加载中...',
@@ -93,7 +93,7 @@ class MSXJCLoadingExample extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Center(
+            const Center(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [

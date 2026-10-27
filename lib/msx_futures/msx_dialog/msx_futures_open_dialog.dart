@@ -1,3 +1,5 @@
+import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_apis/msx_futures/msx_futures_account_repository.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -6,13 +8,19 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_provider/msx_app_provider.dart';
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_singleton.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_alert_bottom_sheet.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_open_futures_account_dialog.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_rwa_futures_open_account_widget.dart';
+import 'package:msx/msx_futures/msx_services/msx_rwa_futures_account_access.dart';
+import 'package:msx/msx_futures/msx_services/msx_futures_account_startup_policy.dart';
+
+export 'package:msx/msx_futures/msx_dialog/msx_rwa_futures_open_account_widget.dart';
 
 bool hasOpen = false;
-// 限制重复弹窗
-bool _isDialogShowing = false;
+final _accountValidationGate = MSXFuturesAccountValidationGate();
+bool _isEnsuringRwaAccount = false;
 
 /// 合约开通相关弹窗
 //* 非合约页面校验是否开通合约, 默认检查是否登录
@@ -47,20 +55,88 @@ Future<bool> checkIsOpenFutures({
   return isOpen;
 }
 
-/// 弹窗开通合约
+/// 推荐给业务调用方的入口：统一登录、查询开通状态和弹出开户表单。
+/// true 表示当前会话已开通；未登录时进入统一登录页并返回 false，登录后可重试。
+/// 取消、失败、重复触发或页面销毁返回 false；needReadRiskBook 仅控制开户确认步骤。
+Future<bool> ensureRwaFuturesAccount(
+  BuildContext context, {
+  bool needReadRiskBook = false,
+}) async {
+  if (!context.mounted || _isEnsuringRwaAccount) return false;
+  _isEnsuringRwaAccount = true;
+  try {
+    final account = MSXFuturesAccountRepository(MSXKlineMarketType.rwaFutures);
+    return await MSXRwaFuturesAccountAccess(
+      currentAccount: MSXFuturesAccountRepository.currentAccount,
+      isActive: () => context.mounted,
+      requestLogin: pushToLogin,
+      loadIsOpen: account.isOpen,
+      showOpening: () async {
+        var opened = false;
+        await showOpenRwaFuturesAlert(
+          context,
+          needReadRiskBook: needReadRiskBook,
+          onOpened: () => opened = true,
+        );
+        return opened;
+      },
+      updateOpenState: MSXKlineMarketType.rwaFutures.setIsOpenFuture,
+      onError: (error) {
+        logger.w('RWA account access failed: error=${error.runtimeType}');
+        if (context.mounted) XCMToast.error(context.l10n().jc_open_futures_fail);
+      },
+    ).ensure();
+  } finally {
+    _isEnsuringRwaAccount = false;
+  }
+}
+
+/// RWA 底层展示入口：调用方需先完成统一登录鉴权；不限制所在业务页面。
+/// 成功回调在弹窗关闭后执行，调用方可安全刷新数据或导航；取消/失败不触发。
+Future<void> showOpenRwaFuturesAlert(
+  BuildContext context, {
+  bool needReadRiskBook = false,
+  VoidCallback? onOpened,
+}) async {
+  if (!context.mounted) return;
+  var opened = false;
+  await showOpenFuturesAlert(
+    context,
+    coinType: MSXKlineMarketType.rwaFutures,
+    needReadRiskBook: needReadRiskBook,
+    fromFuturesPage: false,
+    onOpened: () => opened = true,
+  );
+  if (opened && context.mounted) onOpened?.call();
+}
+
+/// 弹窗开通合约，RWA 固定使用独立组件，地区与开户请求仍复用同一市场账户。
 Future showOpenFuturesAlert(
   BuildContext context, {
   required MSXKlineMarketType coinType,
   bool? needReadRiskBook,
   bool fromFuturesPage = true,
+  VoidCallback? onOpened,
+  MSXFuturesAccountRepository? accountRepository,
 }) async {
-  final needAuthCode = await MSXFuturesRepository(type: MSXKlineMarketType.uType)
-      .openFuturesCheckRegion();
-  // 判断是否在合约页面
-  if (fromFuturesPage && _isFuturePage() == false) {
+  // 地区查询只控制邀请码展示，空响应按无需邀请码继续；最终开户权限由提交接口校验。
+  // 请求失败或登录会话已失效时，仍按对应市场的异常处理规则中止或降级。
+  final account = accountRepository ?? MSXFuturesAccountRepository(coinType);
+  bool? needAuthCode;
+  try {
+    needAuthCode = await account.checkRegion();
+  } catch (error) {
+    logger.w('Futures account region failed: market=${coinType.name}, error=${error.runtimeType}');
+    if (context.mounted && account.isCurrentSession) {
+      XCMToast.error(context.l10n().jc_open_futures_fail);
+    }
     return;
   }
-  if (!context.mounted) {
+  // 判断是否在合约页面
+  if (fromFuturesPage && _isFuturePage(coinType) == false) {
+    return;
+  }
+  if (!context.mounted || !account.isCurrentSession) {
     return;
   }
   await showCustomBottomSheet(
@@ -68,17 +144,27 @@ Future showOpenFuturesAlert(
     title: '',
     isShowCancel: false,
     isShowConfirm: false,
-    onClose: () {
-      coinType.setIsRefuseOpenFuture(true);
-    },
     customWidgets: [
-      MSXOpenFuturesAccountDialog(
-        coinType: coinType,
-        needAuthCode: needAuthCode,
-        needReadRiskBook: needReadRiskBook,
-      ),
+      if (coinType == MSXKlineMarketType.rwaFutures)
+        MSXRwaFuturesOpenAccountWidget(
+          needAuthCode: needAuthCode == true,
+          needReadRiskBook: needReadRiskBook == true,
+          onOpened: onOpened,
+        )
+      else
+        MSXOpenFuturesAccountDialog(
+          coinType: coinType,
+          needAuthCode: needAuthCode,
+          needReadRiskBook: needReadRiskBook,
+          onTapOpen: onOpened,
+        ),
     ],
   );
+  // 底部表单可通过遮罩、下滑和返回关闭；统一在关闭后抑制当前停留期间的自动重弹。
+  // 开户成功或已切换账号时不写入拒绝状态，用户明确再次进入 Tab 时再重置。
+  if (account.isCurrentSession && coinType.isOpenFuture != true) {
+    coinType.setIsRefuseOpenFuture(true);
+  }
   return;
   // showBasicDialog(
   //   context: context,
@@ -152,18 +238,23 @@ Future<String?> showOpenProtocolDialog({
 }
 
 //* 合约页面校验是否开通合约
-Future validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel symbolM,
-    {required MSXKlineMarketType coinType}) async {
-  // 判断弹窗是否已经显示
-  if (_isDialogShowing) {
-    return;
-  }
+Future validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel? symbolM,
+    {required MSXKlineMarketType coinType,
+    MSXFuturesAccountRepository? accountRepository}) async {
+  // 配置尚未就绪时不提前查账户；交易页在有效配置落地后会补触发本入口。
+  if (symbolM == null) return;
   try {
-    final res = await _validIsOpenFutures(context, symbolM, coinType: coinType);
-    _isDialogShowing = false;
-    return res;
+    await _accountValidationGate.run(
+      market: coinType,
+      account: MSXFuturesAccountRepository.currentAccount(),
+      isActive: () => context.mounted && _isFuturePage(coinType),
+      validate: () async {
+        await _validIsOpenFutures(context, symbolM,
+            coinType: coinType, accountRepository: accountRepository);
+      },
+    );
   } catch (e) {
-    _isDialogShowing = false;
+    logger.w('Futures account validation failed: market=${coinType.name}, error=${e.runtimeType}');
   }
 }
 
@@ -171,34 +262,37 @@ Future validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel symbolM,
 // bool _isOpenFuturesDialogShowing = false;
 
 // 校验是否离开合约页面
-bool _isFuturePage() {
+bool _isFuturePage(MSXKlineMarketType coinType) {
   final index = kGlobalRef.read(appNavIndexProvider);
-  return index == 3;
+  final isSelected = coinType == MSXKlineMarketType.rwaFutures
+      ? kJCFuturesSingleton.isOnRwaFuturesTradePage
+      : kJCFuturesSingleton.isOnFuturesTradePage;
+  return index == 2 && isSelected;
 }
 
 // 校验是否开通合约
 Future _validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel symbolM,
-    {required MSXKlineMarketType coinType}) async {
+    {required MSXKlineMarketType coinType,
+    MSXFuturesAccountRepository? accountRepository}) async {
   // 判断网络
   final connectivityResult = await Connectivity().checkConnectivity();
-  if (connectivityResult == ConnectivityResult.none) {
+  if (connectivityResult.contains(ConnectivityResult.none) || !context.mounted) {
     return;
   }
   // 未登录
   if (MSXUserInfoManager().isLogin() == false) {
     return;
   }
-  _isDialogShowing = true;
-
-  final apiServer = MSXFuturesRepository(
-      type: coinType.isDemoFutures()
-          ? MSXKlineMarketType.simUType
-          : MSXKlineMarketType.uType);
-  final isOpen = await apiServer.isOpenFutures();
+  final account = accountRepository ?? MSXFuturesAccountRepository(coinType);
+  final apiServer = MSXFuturesRepository(type: futuresAccountMarket(coinType));
+  final previousOpen = coinType.isOpenFuture;
+  final isOpen = await account.isOpen();
   // 判断是否在合约页面
-  if (_isFuturePage() == false) {
+  if (!context.mounted || !account.isCurrentSession || _isFuturePage(coinType) == false) {
     return;
   }
+  // 等待查询期间完成开户时，丢弃旧的未开户结果，避免重复弹窗。
+  if (!isOpen && previousOpen != true && coinType.isOpenFuture == true) return;
   // 更新取值
   coinType.setIsOpenFuture(isOpen);
   // XCMToast.warning("开通合约状态$isOpen");
@@ -208,7 +302,7 @@ Future _validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel symbolM,
   // 需求变更, 未开通时只弹开通合约, 不重复显示预测弹窗和创新协议弹窗
   if (!isOpen) {
     await showOpenFuturesAlert(context,
-        coinType: coinType, needReadRiskBook: false);
+        coinType: coinType, needReadRiskBook: false, accountRepository: account);
     return;
   }
 
@@ -221,7 +315,7 @@ Future _validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel symbolM,
         return;
       }
       // 判断是否在合约页面
-      if (_isFuturePage() == false) {
+      if (_isFuturePage(coinType) == false) {
         return;
       }
     }
@@ -235,6 +329,7 @@ Future _validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel symbolM,
       checkBtnTitle: context.l10n().futures_forecast_agreedoc_cb_content,
       confirmOnTap: () async {
         apiServer.openPridictFutures().then((value) {
+          if (!context.mounted || !account.isCurrentSession) return;
           if (value == true) {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -338,9 +433,10 @@ class MSX_FuturesOpenProtocolWidgetState
     );
   }
 
+  // 协议确认使用黑白胶囊按钮；未全部勾选时保持禁用，并使用统一灰色禁用态。
   Widget _configmButton() {
     final bgColor =
-        _isSelectAll ? context.cvColors().main : context.cvColors().mainA20;
+        _isSelectAll ? context.cvColors().bgInversePrimary : context.cvColors().bgDisable;
     return InkWell(
       onTap: () {
         if (!_isSelectAll) {
@@ -351,14 +447,16 @@ class MSX_FuturesOpenProtocolWidgetState
         }
       },
       child: Container(
-        height: 40,
+        height: 48,
         margin: const EdgeInsets.fromLTRB(0, 16, 0, 16),
         decoration: BoxDecoration(
-            color: bgColor, borderRadius: BorderRadius.circular(8)),
+            color: bgColor, borderRadius: BorderRadius.circular(24)),
         child: Center(
           child: Text(
             context.l10n().confirm,
-            style: context.h2().copyWith(color: context.cvColors().black),
+            style: (_isSelectAll
+                ? context.cvColors().textInverseMain
+                : context.cvColors().textDisable).s16W500,
           ),
         ),
       ),

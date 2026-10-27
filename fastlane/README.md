@@ -1,0 +1,100 @@
+fastlane documentation
+----
+
+# Installation
+
+Make sure you have the latest version of the Xcode command line tools installed:
+
+```sh
+xcode-select --install
+```
+
+For _fastlane_ installation instructions, see [Installing _fastlane_](https://docs.fastlane.tools/#installing-fastlane)
+
+# Available Actions
+
+### ios_signing
+
+```sh
+[bundle exec] fastlane ios_signing
+```
+
+更新本机 iOS Ad Hoc 证书和 Provisioning Profile
+
+### ios_appstore_signing
+
+```sh
+[bundle exec] fastlane ios_appstore_signing
+```
+
+更新本机 iOS App Store 证书和 Provisioning Profile（首次配置或证书变更时执行）
+
+### ios
+
+```sh
+[bundle exec] fastlane ios
+```
+
+打包 iOS ipa；TestFlight 上传自动使用 Store 签名，FIR 内测使用 Ad Hoc 签名。
+
+TestFlight 的 App Store Connect Profile 需匹配 `com.dac.msx` 和发布 Team `T976SHD946`。将 Apple Developer 下载的 `.mobileprovision` 转成单行 Base64：
+
+```sh
+base64 < MSXFlutterAppStore.mobileprovision | tr -d '\n'
+```
+
+把结果保存到 GitLab CI/CD Variables 的 `IOS_STORE_PROFILE_BASE64`。不要将 Profile 或 Base64 内容提交到仓库。
+
+### ios_test_release_fir
+
+```sh
+[bundle exec] fastlane ios_test_release_fir
+```
+
+构建 iOS 测试 Release Ad Hoc 包并上传 FIR
+
+### ios_store
+
+```sh
+[bundle exec] fastlane ios_store
+```
+
+构建 iOS Store IPA（CI 自动上传 TestFlight）
+
+Store 本地打包及 CI 上传 TestFlight 均不发送 Lark 通知。
+
+本地执行时先检查工作区干净并快进到当前分支的 upstream。本地 Store 不分配第四段展示序号、不读写 `.msx_local_build_sequence`，关于页显示 `1.10.1(秒级时间戳)`。Xcode 构建号只在构建期间临时写入，成功或失败均恢复原工程。CI 使用流水线检出的固定提交，保留原有展示序号和构建号写入方式。
+
+### android
+
+```sh
+[bundle exec] fastlane android
+```
+
+打包 Android：Store 输出混淆 AAB，internal 输出 APK
+
+### android_store
+
+```sh
+[bundle exec] fastlane android_store
+```
+
+构建 Google Play Store AAB，强制优化并保留 Dart/R8 符号
+
+本地执行时会先将当前分支快进到其 Git upstream 的最新提交；工作区有未提交改动或分支未配置 upstream 时会停止。CI 使用流水线检出的固定提交，不额外拉取。
+
+### android_test_release_fir
+
+```sh
+[bundle exec] fastlane android_test_release_fir
+```
+
+构建 Android 测试/预发 arm64-v8a 包；FIR 上传必须显式传 upload_fir:true
+
+----
+
+本文件随仓库维护。Fastfile 已关闭任务结束时自动生成 README；需要主动重新生成时执行 `bundle exec fastlane docs`，并检查团队补充说明是否保留。
+
+More information about _fastlane_ can be found on [fastlane.tools](https://fastlane.tools).
+
+The documentation of _fastlane_ can be found on [docs.fastlane.tools](https://docs.fastlane.tools).

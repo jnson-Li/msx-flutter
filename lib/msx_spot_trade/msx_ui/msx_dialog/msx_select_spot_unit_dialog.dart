@@ -12,7 +12,7 @@ void showUnitSelectDialog(BuildContext context,
       isDismissible: true,
       context: context,
       backgroundColor: context.cvColors().bgFirst,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
           borderRadius:
               BorderRadius.vertical(top: Radius.circular(MSXUIConstants.px_8))),
       builder: (context) {
@@ -118,7 +118,7 @@ class MSXUnitSelectDialogState extends State<MSXUnitSelectDialog> {
                 forceStrutHeight: true,
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.px_4,
             ),
             Text(
@@ -128,7 +128,7 @@ class MSXUnitSelectDialogState extends State<MSXUnitSelectDialog> {
                 forceStrutHeight: true,
               ),
             ),
-            Spacer(),
+            const Spacer(),
             SvgPicture.asset(
               context.assetNoDark(isSelect
                   ? MsximageAsset.assetSvgMsxIconsCommonCircleSelected

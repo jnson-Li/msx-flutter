@@ -1,12 +1,9 @@
 import 'package:dartx/dartx.dart';
 import 'package:flutter/gestures.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_security_center/msx_security_center_input_widget.dart';
-import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_reset_password_controller.dart';
@@ -83,8 +80,8 @@ class MSX_ResetPasswordPageState extends MSXWalletBaseState<MSXResetPasswordPage
                     ),
                     recognizer: TapGestureRecognizer()
                       ..onTap = () {
-                        final url = MSXZendeskHelper.getWeb3ZendeskPathUrlWith(
-                            MSXZendeskHelper.web3ForgetPswGuide);
+                        final url = MSXHelpCenter.getWeb3ZendeskPathUrlWith(
+                            MSXHelpCenter.web3ForgetPswGuide);
                         pushToWebView(url: url);
                       },
                   ),

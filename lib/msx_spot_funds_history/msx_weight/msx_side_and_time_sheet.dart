@@ -372,24 +372,33 @@ class MSXSideAndTimeSheetState extends State<MSXSideAndTimeSheet> {
           Row(
             children: [
               Expanded(
-                  child: MSXCommonButton(context.l10n().reset,
-                      btnStyle: MSXCommonButtonStyle.gray, onTap: () {
-                setState(() {
-                  var last30 = getSubtractDay(30);
-                  _startTime = last30.first;
-                  _endTime = last30.second;
-                  _side = MSXFundsHistorySide.all;
-                  setLastDayState();
-                });
-              })),
+                  child: MSXGeneralButton(
+                label: context.l10n().reset,
+                style: MSXGeneralButtonStyle.secondary,
+                expanded: true,
+                onTap: () {
+                  setState(() {
+                    var last30 = getSubtractDay(30);
+                    _startTime = last30.first;
+                    _endTime = last30.second;
+                    _side = MSXFundsHistorySide.all;
+                    setLastDayState();
+                  });
+                },
+              )),
               const SizedBox(
                 width: 12,
               ),
               Expanded(
-                  child: MSXCommonButton(context.l10n().confirm, onTap: () {
-                widget.onDatePicked(MSXFilterDateActionData(_startTime, _endTime,
-                    _isLast7, _isLast30, _isLast90, _side));
-              })),
+                  child: MSXGeneralButton(
+                label: context.l10n().confirm,
+                style: MSXGeneralButtonStyle.primary,
+                expanded: true,
+                onTap: () {
+                  widget.onDatePicked(MSXFilterDateActionData(_startTime, _endTime,
+                      _isLast7, _isLast30, _isLast90, _side));
+                },
+              )),
               // Expanded(
               //     child: MSXSquareJCButton(
               //   context.l10n().reset,

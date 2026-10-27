@@ -3,9 +3,11 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_apis/msx_k_line/msx_depth_snapshot_loader.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_futures_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_apis/web_socket/futures_web_socket_manager.dart';
+import 'package:msx/msx_apis/web_socket/web_socket_manager_v2.dart';
 import 'package:msx/msx_apis/web_socket/spot_web_socket_manager.dart';
 import 'package:msx/msx_apis/web_socket/stock_web_socket_manager.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
@@ -15,7 +17,6 @@ import 'package:msx/msx_k_line/msx_depth_page.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_stocks/msx_api/msx_stocks_api.dart';
-import 'package:get/get.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:worker_manager/worker_manager.dart';
 
@@ -126,6 +127,21 @@ class MSX_DepthModel {
     symbol = model.symbol ?? '';
   }
 
+  /// 买盘达到 2000 档时，删除价格最低的 1000 档，保留更接近成交价的高价买单。
+  /// 修改前：用 bids 的价格遍历，却调用 asks.remove，导致买盘未被裁剪；
+  /// 若卖盘存在相同价格，还会误删卖盘，因此不能把该操作视为必然无效果。
+  /// 修改后：按数值价格升序选出最低的 1000 档，仅从 bids 删除，asks 保持不变。
+  /// 保留原有“达到 2000 档才触发、每次删除 1000 档”的策略，
+  /// 并非每次裁剪到只剩 1000 档；先复制键列表，避免遍历原 Map 时修改它。
+  void trimExcessBids() {
+    if (bids.length < 2000) return;
+
+    logger.d("depth 买盘达到 2000 档，裁剪最低价的 1000 档 bids");
+    final keys = bids.keys.toList();
+    keys.sort((a, b) => a.toDouble().compareTo(b.toDouble()));
+    keys.take(1000).forEach(bids.remove);
+  }
+
   /// 合并数据
   MSX_DepthModel combine(MSX_DepthModel model) {
     model.asks.forEach((key, value) {
@@ -208,13 +224,26 @@ abstract class MSXDepthRepository {
         getSellOrderListOfOrderId: getSellOrderListOfOrderId,
         needFormatted: needFormatted,
         isStock: isStock,
+        onSnapshotRequired: () {
+          if (_lastSymbol != null) _snapshotLoader.refresh();
+        },
         onError: (e) {
           // if (_lastSymbol != null) {
           //   _getData(symbol: _lastSymbol!, limit: _limit ?? 1000);
           // }
         });
     _depthProducer.delegate = delegate;
+    // 由仓库统一补偿快照；缓存溢出、等待超时和序列缺口共用一个请求调度器。
+    _snapshotLoader = MSXDepthSnapshotLoader<MSX_DepthModel>(
+      load: () => _getDepth(symbol: _lastSymbol!, limit: _limit ?? 1000),
+      onData: _depthProducer.historyCome,
+      onError: (error) {
+        logger.w('深度快照请求失败，延迟重试：${error.runtimeType}');
+      },
+    );
   }
+
+  late final MSXDepthSnapshotLoader<MSX_DepthModel> _snapshotLoader;
 
   MSXDepthListener? delegate;
 
@@ -255,25 +284,9 @@ abstract class MSXDepthRepository {
 
   var startTime = 0;
 
-  /// 历史补偿请求防抖（按 symbol 500ms 内只触发一次
-  final Map<String, RxInt> _historyRequestRx = {};
-  final Map<String, Worker> _historyRequestWorkers = {};
-
-  RxInt _ensureHistoryRx(String symbol) {
-    final RxInt? existing = _historyRequestRx[symbol];
-    if (existing != null) return existing;
-
-    final rx = 0.obs;
-    final worker = debounce<int>(rx, (int limit) {
-      _getData(symbol: symbol, limit: limit);
-    }, time: const Duration(seconds: 1));
-    _historyRequestRx[symbol] = rx;
-    _historyRequestWorkers[symbol] = worker;
-    return rx;
-  }
-
+  /// 已有请求期间只记录一次刷新需求，避免相同 limit 的 Rx 值不变而漏掉补偿。
   void _enqueueHistoryRequest({required String symbol, required int limit}) {
-    _ensureHistoryRx(symbol).value = limit;
+    if (_lastSymbol == symbol) _snapshotLoader.refresh();
   }
   Timer? _callAuctionTimer;
 
@@ -307,15 +320,7 @@ abstract class MSXDepthRepository {
   /// 请求行情
   void _getData({required String symbol, required int limit}) {
     startTime = DateTime.now().millisecondsSinceEpoch;
-    _getDepth(symbol: symbol, limit: limit).then((value) {
-      if (value != null) {
-        _depthProducer.historyCome(value);
-      }
-    }).onError((error, stackTrace) {
-      if (error is MSXDepthHistoryException) {
-        _getData(symbol: symbol, limit: limit);
-      }
-    });
+    _snapshotLoader.start();
   }
 
   Future<MSX_DepthModel?> _getDepth({required String symbol, required int limit});
@@ -332,10 +337,9 @@ abstract class MSXDepthRepository {
   /// 取消订阅
   void _removeFollow({required String symbol}) {
     _lastSymbol = null;
-    // 清理该 symbol 的历史请求防抖（GetX Worker）
-    final Worker? worker = _historyRequestWorkers.remove(symbol);
-    worker?.dispose();
-    _historyRequestRx.remove(symbol);
+    // 停止订阅后释放等待缓存和超时计时器，并使尚未返回的 REST 响应失效。
+    _snapshotLoader.stop();
+    _depthProducer.changeSymbol(null);
 
     _removeDepthFollow(symbol: symbol);
   }
@@ -357,10 +361,10 @@ abstract class MSXDepthRepository {
     } catch (e) {
       if (e is MSXDepthContinuousException) {
         logger.e("深度数据不连续重新请求历史数据");
-        // Thomas: 这块会爆发大量短时间大量请求，1s内请求10次左右
-        // 先使用1s 内按 symbol 防抖，避免短时间大量请求
+        // 与缓存溢出共用单请求调度，持续断档也不会并发启动补偿。
         _enqueueHistoryRequest(symbol: symbol, limit: _limit ?? 1000);
-        //_getData(symbol: symbol, limit: _limit ?? 1000);
+      } else {
+        rethrow;
       }
     }
   }
@@ -454,6 +458,63 @@ class MSXFuturesDepthRepository extends MSXDepthRepository with FuturesListener 
   });
 
   final MSXKlineMarketType type;
+  Timer? _resyncTimer;
+  String? _pendingDepthSymbol;
+  int? _pendingDepthLimit;
+
+  // 前台、重连、下拉刷新共用同一调度器，100ms 内的请求合并，切换币对取最后目标。
+  // 同币对保留现有 WS 订阅引用，只重置增量同步基线并补快照，避免重复增加订阅计数。
+  void synchronizeDepth({required String symbol, required int limit}) {
+    if (symbol.isEmpty) return;
+    _pendingDepthSymbol = symbol;
+    _pendingDepthLimit = limit;
+    _resyncTimer ??= Timer(const Duration(milliseconds: 100), () {
+      _resyncTimer = null;
+      final target = _pendingDepthSymbol;
+      final targetLimit = _pendingDepthLimit;
+      _pendingDepthSymbol = null;
+      _pendingDepthLimit = null;
+      if (target == null || targetLimit == null) return;
+      if (_lastSymbol != target || _limit != targetLimit) {
+        startDepthFollow(symbol: target, limit: targetLimit);
+      } else {
+        // 丢弃旧同步基线与等待增量；旧 HTTP 和 worker 结果分别由各自代次保护失效。
+        // 保留当前可见盘口，待新快照及其连续增量同步成功后再替换。
+        _depthProducer._clearDepthData();
+        _snapshotLoader.refresh();
+      }
+    });
+  }
+
+  @override
+  void connectionDidChanged(WebSocketManagerV2 manager, bool isConnected) {
+    // 若正在切换币对，重连必须沿用待切换目标，不能把旧订阅重新排到队尾。
+    final symbol = _pendingDepthSymbol ?? _lastSymbol;
+    final limit = _pendingDepthLimit ?? _limit;
+    if (isConnected && symbol != null && limit != null) {
+      synchronizeDepth(symbol: symbol, limit: limit);
+    }
+  }
+
+  @override
+  void startDepthFollow({required String symbol, required int limit, bool? isCallAuction}) {
+    _cancelPendingSynchronization();
+    super.startDepthFollow(symbol: symbol, limit: limit, isCallAuction: isCallAuction);
+  }
+
+  void _cancelPendingSynchronization() {
+    _resyncTimer?.cancel();
+    _resyncTimer = null;
+    _pendingDepthSymbol = null;
+    _pendingDepthLimit = null;
+  }
+
+  @override
+  void stopDepthFollow({String? symbol}) {
+    // 页面隐藏或销毁时取消未执行的恢复任务，防止延迟回调重新打开后台订阅。
+    _cancelPendingSynchronization();
+    super.stopDepthFollow(symbol: symbol);
+  }
 
   void updateOrderbookShowcount(int value) {
     _depthProducer.updateOrderbookShowcount(value);
@@ -489,14 +550,42 @@ class MSXFuturesDepthRepository extends MSXDepthRepository with FuturesListener 
 class MSXDepthProducer {
   MSXDepthListener? delegate;
 
-  // 历史的数据
-  MSX_DepthModel? _historyData;
-
   // 全部处理完毕的深度数据
   MSX_DepthModel? _fullDepthData;
 
-  // 缓存的推送深度数据
-  List<MSX_DepthModel> _tempWsData = [];
+  // 修改前：等待快照时逐条追加 WS，REST 卡住就会一直占用内存。
+  // 修改后：消息数与双侧档位总数同时限流，另设独立计时器，即使 WS 停止也会释放。
+  // 档位数用于约束大消息的对象数量，不代表精确的字节数或进程内存上限。
+  final List<MSX_DepthModel> _tempWsData = [];
+  final int maxBufferedMessages;
+  final int maxBufferedLevels;
+  final Duration snapshotWaitTimeout;
+  final void Function()? onSnapshotRequired;
+  int _bufferedLevels = 0;
+  int _discardedThroughUpdateId = 0;
+  Timer? _snapshotWaitTimer;
+  bool _closed = false;
+  int _synchronizationGeneration = 0;
+
+  // 修改前：async void 被两个 stream 反复调用，300ms 节流不等待 worker 完成。
+  // 修改后：每个 producer 最多提交一个未完成任务；期间只保留一个重算标记，
+  // 不为中间状态创建 message 或排队。各 producer 独立，不占用全局任务锁。
+  bool _computeRunning = false;
+  bool _computePending = false;
+  int _dataRevision = 0;
+  int _lastStartedRevision = -1;
+  final Future<MSXDepthComputeResp?> Function(MSXDepthComputeMessage)? depthComputer;
+  StreamSubscription<MSX_DepthModel>? _depthSubscription;
+  StreamSubscription<MSX_DepthModel>? _historySubscription;
+
+  @visibleForTesting
+  int get bufferedMessageCount => _tempWsData.length;
+
+  @visibleForTesting
+  int get bufferedLevelCount => _bufferedLevels;
+
+  @visibleForTesting
+  MSX_DepthModel? get synchronizedDepth => _fullDepthData;
 
   // 储存上一条记录的id 用于对比是否连续
   var _lastUpdateId = 0;
@@ -547,20 +636,32 @@ class MSXDepthProducer {
       this.onError,
       this.getBuyOrderList,
       this.isStock = false,
+      this.maxBufferedMessages = 100,
+      this.maxBufferedLevels = 50000,
+      this.snapshotWaitTimeout = const Duration(seconds: 10),
+      this.onSnapshotRequired,
+      this.depthComputer,
       this.getSellOrderListOfOrderId,
       this.getBuyOrderListOfOrderId}) {
+    if (maxBufferedMessages <= 0 || maxBufferedLevels <= 0 ||
+        snapshotWaitTimeout <= Duration.zero) {
+      throw ArgumentError('深度缓存容量和等待时间必须大于零');
+    }
     _startListener();
   }
 
   // 更新盘口显示行数
   void updateOrderbookShowcount(int value) {
     _orderbookShowcount = value;
+    _synchronizationGeneration++;
+    if (_fullDepthData != null) _addData(_fullDepthData!);
   }
 
   /// 修改买盘和卖盘的布进度，不设置的话就是默认
   /// 0.1 0.01 1 10 100
   void changeDepthStp(String step) {
     depthStp = step.removeGroupingSeparator()?.doubleSubmit();
+    _synchronizationGeneration++;
     if (_fullDepthData != null) {
       _addData(_fullDepthData!);
     }
@@ -571,6 +672,7 @@ class MSXDepthProducer {
   void setDepthLevel(int askLevel, int bidLevel) {
     this.askLevel = askLevel;
     this.bidLevel = bidLevel;
+    _synchronizationGeneration++;
     if (_fullDepthData != null) {
       _addData(_fullDepthData!);
     }
@@ -579,29 +681,55 @@ class MSXDepthProducer {
   void changeSymbol(String? symbol) {
     if (symbol != this.symbol) {
       this.symbol = symbol;
-      _historyData = null;
-      _tempWsData = [];
-      _lastUpdateId = 0;
-      _fullDepthData = null;
-      _clearData();
+      _clearDepthData();
+      if (symbol != null) _clearData();
     }
   }
 
   void _startListener() {
     // 接口的历史消息立刻进行 UI 渲染
-    _historyStreamController.stream.listen((e) {
+    _historySubscription = _historyStreamController.stream.listen((e) {
       _depthDataGot();
     });
     //  ws 数据节流 300 ms 推送一次到UI线程进行渲染
-    _streamController.stream
-        .throttle((_) => TimerStream(true, const Duration(milliseconds: 300)),
+    _depthSubscription = _streamController.stream
+        .throttle((_) => TimerStream<void>(null, const Duration(milliseconds: 300)),
             trailing: true, leading: false)
-        .listen((e) async {
+        .listen((e) {
       _depthDataGot();
     });
   }
 
-  void _depthDataGot() async {
+  /// 300ms 节流继续控制通常的刷新频率；单任务约束解决“计算慢于提交”的积压。
+  /// 历史快照的立即刷新也必须经过同一个入口，不能绕过并发约束。
+  Future<void> _depthDataGot() async {
+    if (_closed || _fullDepthData == null || _lastStartedRevision == _dataRevision) return;
+    if (_computeRunning) {
+      _computePending = true;
+      return;
+    }
+    _computeRunning = true;
+    _computePending = false;
+    _lastStartedRevision = _dataRevision;
+    try {
+      await _computeDepthOnce();
+    } catch (error) {
+      // 失败必须释放运行标记，不能卡死后续刷新；只记录类型，避免泄露盘口/委托内容。
+      logger.w('深度计算失败：${error.runtimeType}');
+    } finally {
+      _computeRunning = false;
+      final pending = _computePending;
+      _computePending = false;
+      if (pending && !_closed) unawaited(_depthDataGot());
+    }
+  }
+
+  // 使用静态入口，worker 闭包只捕获本次 message，不携带 producer 和监听器。
+  static Future<MSXDepthComputeResp?> _executeDepthComputation(MSXDepthComputeMessage message) {
+    return workerManager.execute(() => _computerDepthData(message));
+  }
+
+  Future<void> _computeDepthOnce() async {
     final groupingSeparator = MSXAppInfoManager().groupSeparator();
     final decimalSeparator = MSXAppInfoManager().decimalSeparator();
     final appIsChineseLang = MSXAppInfoManager().languageIsChinese();
@@ -610,30 +738,13 @@ class MSXDepthProducer {
       return;
     }
     final event = _fullDepthData!;
+    final generation = _synchronizationGeneration;
     if (event.symbol == symbol) {
       final pricePrecision = getPricePrecision?.call() ?? 6;
       final amountPrecision = getAmountPrecision?.call() ?? 4;
       final mGroupingSeparator = groupingSeparator;
       final mDecimalSeparator = decimalSeparator;
-      final message = MSXDepthComputeMessage(
-          needFormatted: needFormatted,
-          isChineseLang: appIsChineseLang,
-          isChineseSimple: appIsChineseSimple,
-          mGroupingSeparator: mGroupingSeparator,
-          mDecimalSeparator: mDecimalSeparator,
-          depthStep: depthStp,
-          data: event,
-          askLevel: _orderbookShowcount ?? askLevel,
-          bidLevel: _orderbookShowcount ?? bidLevel,
-          orderBuyingList: getBuyOrderList?.call(),
-          orderSellingList: getSellOrderList?.call(),
-          orderBuyingListOfOrderId: getBuyOrderListOfOrderId?.call(),
-          orderSellingListOfOrderId: getSellOrderListOfOrderId?.call(),
-          allowAmountZero: isStock,
-          pricePrecision: pricePrecision,
-          amountPrecision: amountPrecision);
-
-      /// 超过1000 条就移除 卖单比较大的1000条 减少计算量
+      // 卖盘达到 2000 档时删除最高价的 1000 档，保留原有裁剪策略。
       if (event.asks.length >= 2000) {
         logger.d("depth 超过 2000 条 asks");
         List<String> keys = _fullDepthData!.asks.keys.toList();
@@ -641,46 +752,47 @@ class MSXDepthProducer {
         keys.take(1000).forEach(event.asks.remove);
       }
 
-      /// 买单超过1000 条就移除 买单比较小的1000条 减少计算量
-      if (event.bids.length >= 2000) {
-        logger.d("depth 超过 2000 条 asks");
-        List<String> keys = event.bids.keys.toList();
-        keys.sort((a, b) => a.toDouble().compareTo(b.toDouble()));
-        keys.take(1000).forEach(event.asks.remove);
-      }
+      // 买盘独立裁剪：达到 2000 档后删除最低价的 1000 档，不修改卖盘。
+      event.trimExcessBids();
 
-      /// 子isolate 进行计算逻辑
-      ///
-      ///
-      List<String> bidsKeys = event.bids.keys.toList();
-      bidsKeys.sort((a, b) => a.toDouble().compareTo(b.toDouble()));
-      List<String> asksKeys = event.asks.keys.toList();
-      asksKeys.sort((a, b) => a.toDouble().compareTo(b.toDouble()));
+      // worker 可能等待全局线程池：在实际提交时复制盘口和委托列表，
+      // 后续 WS 继续合并原始盘口，不会改变正在计算的输入；等待重算时不提前复制。
+      final snapshot = MSX_DepthModel(
+          symbol: event.symbol,
+          lastUpdateId: event.lastUpdateId,
+          bids: Map<String, String>.from(event.bids),
+          asks: Map<String, String>.from(event.asks));
+      final message = MSXDepthComputeMessage(
+          needFormatted: needFormatted,
+          isChineseLang: appIsChineseLang,
+          isChineseSimple: appIsChineseSimple,
+          mGroupingSeparator: mGroupingSeparator,
+          mDecimalSeparator: mDecimalSeparator,
+          depthStep: depthStp,
+          data: snapshot,
+          askLevel: _orderbookShowcount ?? askLevel,
+          bidLevel: _orderbookShowcount ?? bidLevel,
+          orderBuyingList: getBuyOrderList?.call().toList(),
+          orderSellingList: getSellOrderList?.call().toList(),
+          orderBuyingListOfOrderId: getBuyOrderListOfOrderId?.call().toList(),
+          orderSellingListOfOrderId: getSellOrderListOfOrderId?.call().toList(),
+          allowAmountZero: isStock,
+          pricePrecision: pricePrecision,
+          amountPrecision: amountPrecision);
 
       if (message.data.asks.isNotEmpty || message.data.bids.isNotEmpty) {
-        // final respNormal = await _computerDepthData(message);
-        // final respNormal = await compute(_computerDepthData, message);
-        final respNormal = await workerManager.execute(() => _computerDepthData(message));
-        if (respNormal != null) {
-          if (respNormal.askList.isNotEmpty && respNormal.bidLists.isNotEmpty) {
-            if (respNormal.askList[0].price < respNormal.bidLists[0].price) {
-              logger.d("depth bid 出现倒挂");
-              // XCMToast.error("出现倒挂");
-              _clearDepthData();
-              if (onError != null) onError!(MSXDepthPriceErrorException());
-            } else {
-              delegate?.didReceiveDepthData(
-                  symbol: respNormal.symbol, asks: respNormal.askList, bids: respNormal.bidLists);
-
-              /// 格式化是操作 价格数字格式化 盘口数量格式化 还有盘口进度 盘口是否有我的挂单订单
-              if (respNormal.needFormatted) {
-                delegate?.didReceiveFormattedDepthData(
-                  respNormal.symbol,
-                  respNormal.bidFormattedLists ?? [],
-                  respNormal.askFormattedList ?? [],
-                );
-              }
-            }
+        final respNormal = await (depthComputer ?? _executeDepthComputation)(message);
+        // 缓存丢弃、切币或停止后，旧计算结果不能把已失效的盘口重新发布。
+        if (_closed || generation != _synchronizationGeneration) return;
+        if (respNormal == null) throw StateError('深度计算未返回结果');
+        // 同一订阅的正常增量不使结果失效：按完成顺序发布，再追赶最新状态，
+        // 避免持续高频行情下每次结果都被丢弃、盘口永远无法刷新。
+        if (respNormal.askList.isNotEmpty && respNormal.bidLists.isNotEmpty) {
+          if (respNormal.askList[0].price < respNormal.bidLists[0].price) {
+            logger.d("depth bid 出现倒挂");
+            // XCMToast.error("出现倒挂");
+            _clearDepthData();
+            if (onError != null) onError!(MSXDepthPriceErrorException());
           } else {
             delegate?.didReceiveDepthData(
                 symbol: respNormal.symbol, asks: respNormal.askList, bids: respNormal.bidLists);
@@ -693,6 +805,18 @@ class MSXDepthProducer {
                 respNormal.askFormattedList ?? [],
               );
             }
+          }
+        } else {
+          delegate?.didReceiveDepthData(
+              symbol: respNormal.symbol, asks: respNormal.askList, bids: respNormal.bidLists);
+
+          /// 格式化是操作 价格数字格式化 盘口数量格式化 还有盘口进度 盘口是否有我的挂单订单
+          if (respNormal.needFormatted) {
+            delegate?.didReceiveFormattedDepthData(
+              respNormal.symbol,
+              respNormal.bidFormattedLists ?? [],
+              respNormal.askFormattedList ?? [],
+            );
           }
         }
       } else {
@@ -1056,114 +1180,123 @@ class MSXDepthProducer {
           askList: precisionAsksList,
           bidLists: precisionBidsList);
     } catch (e) {
+      // 将失败交回调度入口记录并释放运行状态，不再静默返回 null。
+      throw MSXDepthComputeException(e.runtimeType.toString());
     }
-    return null;
+  }
+
+  /// 清理缓存同时取消等待计时器，所有成功、切币、停止和失败路径共用。
+  void _clearWsBuffer() {
+    _tempWsData.clear();
+    _bufferedLevels = 0;
+    _snapshotWaitTimer?.cancel();
+    _snapshotWaitTimer = null;
+  }
+
+  /// 丢弃增量后不能继续使用旧快照：记录已丢弃的最高序号作为快照下限。
+  /// 即使缓存随后为空，也只接受覆盖该序号的新快照，防止静默遗漏盘口变化。
+  void _discardBufferAndResync(int throughUpdateId) {
+    _synchronizationGeneration++;
+    _discardedThroughUpdateId = max(_discardedThroughUpdateId, throughUpdateId);
+    _clearWsBuffer();
+    _fullDepthData = null;
+    _lastUpdateId = 0;
+    onSnapshotRequired?.call();
+  }
+
+  void _bufferDepth(MSX_DepthModel depth) {
+    final levels = depth.bids.length + depth.asks.length;
+    // 在入队前判断，单条超大消息也不能突破上限；整批废弃后重新同步，
+    // 不采用“删最早一条后继续拼接”，因为那会破坏快照与增量的连续性。
+    if (_tempWsData.length >= maxBufferedMessages ||
+        _bufferedLevels + levels > maxBufferedLevels) {
+      _discardBufferAndResync(depth.lastUpdateId);
+      return;
+    }
+    _tempWsData.add(depth);
+    _bufferedLevels += levels;
+    _lastUpdateId = depth.lastUpdateId;
+    // 从本批第一条消息开始计时，后续消息不延长等待期限。
+    _snapshotWaitTimer ??= Timer(snapshotWaitTimeout, () {
+      if (!_closed && _tempWsData.isNotEmpty) {
+        _discardBufferAndResync(_tempWsData.last.lastUpdateId);
+      }
+    });
   }
 
   void historyCome(MSX_DepthModel depth) {
-    if (symbol != depth.symbol) {
-      return;
-    }
-    _historyData = depth;
+    if (_closed || symbol != depth.symbol) return;
     if (isStock) {
-      /// 如果ws的已经回来了，就不用更新了
-      _fullDepthData ??= _historyData;
+      // 股票 WS 为全量，保留已有行为，不进入增量缓存及重同步规则。
+      _fullDepthData ??= depth;
     } else {
-      _fullDepthData = _mergeDepthData(_historyData!, _tempWsData);
+      if (depth.lastUpdateId < _discardedThroughUpdateId) {
+        onSnapshotRequired?.call();
+        return;
+      }
+      final merged = _mergeDepthData(depth, _tempWsData);
+      if (merged == null) {
+        // 快照太旧、无法接上缓存时不发布残缺盘口，继续等待补偿快照。
+        onSnapshotRequired?.call();
+        return;
+      }
+      _synchronizationGeneration++;
+      _fullDepthData = merged;
+      _lastUpdateId = merged.lastUpdateId;
+      _discardedThroughUpdateId = 0;
+      _clearWsBuffer();
     }
-    if (_fullDepthData != null) {
-      //  历史数据回来立刻提交给不延迟的 stream 显示到 UI 上
-      _historyStreamController.sink.add(_historyData!);
-      _addData(_fullDepthData!);
-    }
+    _historyStreamController.sink.add(depth);
+    _addData(_fullDepthData!);
   }
 
   void wsDataCome(MSX_DepthModel depth) {
-    if (symbol != depth.symbol) {
-      _tempWsData = [];
-      return;
-    }
+    // 迟到的其他交易对消息不能清空当前交易对的等待缓存。
+    if (_closed || symbol != depth.symbol) return;
     if (isStock) {
       _lastUpdateId = depth.lastUpdateId;
       _fullDepthData = depth;
+      _addData(depth);
+      return;
+    }
+    if (_fullDepthData == null) {
+      if (_tempWsData.isNotEmpty && depth.firstUpdateId != _lastUpdateId + 1) {
+        final discardedId = max(_lastUpdateId, depth.firstUpdateId - 1);
+        _discardBufferAndResync(discardedId);
+      }
+      _bufferDepth(depth);
+      return;
+    }
+    if (depth.lastUpdateId <= _lastUpdateId) return;
+    if (depth.firstUpdateId == _lastUpdateId + 1) {
+      _fullDepthData!.combine(depth);
+      _fullDepthData!.lastUpdateId = depth.lastUpdateId;
+      _lastUpdateId = depth.lastUpdateId;
       _addData(_fullDepthData!);
     } else {
-      // 如果没有数据就把当前的数据缓存到数据里
-      if (_fullDepthData == null) {
-        if (_lastUpdateId == 0) {
-          //收到第一条数据
-          _tempWsData.add(depth);
-          _lastUpdateId = depth.lastUpdateId;
-        } else {
-          if (depth.firstUpdateId == _lastUpdateId + 1) {
-            // logger.d("深度 ws推送是连续的数据 没有历史数据");
-            _tempWsData.add(depth);
-            _lastUpdateId = depth.lastUpdateId;
-          } else {
-            _tempWsData.clear();
-            _tempWsData.add(depth);
-            _lastUpdateId = depth.lastUpdateId;
-            logger.e("深度 ws推送不连续 没有历史数据");
-            _fullDepthData = null;
-            throw MSXDepthContinuousException();
-          }
-        }
-      } else {
-        if (_lastUpdateId + 1 == depth.firstUpdateId) {
-          // logger.d("深度 ws推送是连续的数据 有历史数据");
-          _lastUpdateId = depth.lastUpdateId;
-          _fullDepthData!.combine(depth);
-          _addData(_fullDepthData!);
-        } else {
-          logger.e("深度ws推送是不连续的数据 有历史数据");
-          _tempWsData.clear();
-          _tempWsData.add(depth);
-          _fullDepthData = null;
-          _lastUpdateId = depth.lastUpdateId;
-          throw MSXDepthContinuousException();
-        }
-      }
+      // 已同步盘口发生断档，同样转入有界等待状态，不展示跨越缺口的结果。
+      _discardBufferAndResync(max(_lastUpdateId, depth.firstUpdateId - 1));
+      _bufferDepth(depth);
     }
   }
 
-  //合并历史数据
-  MSX_DepthModel _mergeDepthData(MSX_DepthModel historyData, List<MSX_DepthModel> wsData) {
-    if (wsData.isEmpty) {
-      return historyData;
+  /// 快照必须覆盖被丢弃的序号，并与保留增量衔接；重放时推进 lastUpdateId。
+  /// 修改前无法衔接也返回历史快照，可能把缺失增量的盘口当作已同步数据发布。
+  /// 新逻辑先验证整段序列，再修改快照，失败返回 null 并触发补偿。
+  MSX_DepthModel? _mergeDepthData(MSX_DepthModel historyData, List<MSX_DepthModel> wsData) {
+    var lastId = historyData.lastUpdateId;
+    final pending = <MSX_DepthModel>[];
+    for (final update in wsData) {
+      if (update.lastUpdateId <= lastId) continue;
+      if (update.firstUpdateId > lastId + 1) return null;
+      pending.add(update);
+      lastId = update.lastUpdateId;
     }
-    if (historyData.lastUpdateId == wsData.first.firstUpdateId - 1) {
-      // 全量历史刚好在缓存队列前合并他们
-      var newDepth = historyData;
-      for (var e in wsData) {
-        newDepth = historyData.combine(e);
-      }
-      _tempWsData.clear();
-      return newDepth;
+    var merged = historyData;
+    for (final update in pending) {
+      merged = merged.combine(update);
     }
-
-    if (historyData.lastUpdateId >= wsData.last.lastUpdateId + 1) {
-      // 全量刚好在缓存队列后
-      // 直接使用历史的数据
-      _tempWsData.clear();
-      return historyData;
-    }
-
-    var start = wsData.indexWhere((element) =>
-        (historyData.lastUpdateId + 1) >= element.firstUpdateId &&
-        (historyData.lastUpdateId + 1) <= element.lastUpdateId);
-    // 如果历史最后一条数据在缓存数据之间
-    // 把历史和全量的进行合并他们
-    if (start != -1) {
-      final subList = wsData.sublist(start);
-      var newDepth = historyData;
-      for (var e in subList) {
-        newDepth.combine(e);
-      }
-      _tempWsData.clear();
-      return newDepth;
-    }
-
-    return historyData;
+    return merged;
   }
 
   void _clearData() {
@@ -1171,23 +1304,28 @@ class MSXDepthProducer {
   }
 
   void _clearDepthData() {
-    _historyData = null;
-    _tempWsData = [];
+    _synchronizationGeneration++;
+    _clearWsBuffer();
+    _discardedThroughUpdateId = 0;
     _lastUpdateId = 0;
     _fullDepthData = null;
   }
 
   void _addData(MSX_DepthModel data) {
-    // List<String> bidsKeys = _fullDepthData!.bids.keys.toList();
-    // bidsKeys.sort((a, b) => a.toDouble().compareTo(b.toDouble()));
-    // List<String> asksKeys = _fullDepthData!.asks.keys.toList();
-    // asksKeys.sort((a, b) => a.toDouble().compareTo(b.toDouble()));
-    // // logger.d("depth fullData bidsKeys ${bidsKeys[bidsKeys.length - 1]}");
-    // logger.d("depth fullData asksKeys ${asksKeys[0]}");
+    if (_closed) return;
+    _dataRevision++;
     _streamController.sink.add(data);
   }
 
   void close() {
+    if (_closed) return;
+    _closed = true;
+    _computePending = false;
+    // 取消节流订阅可释放其尾部事件和计时器；已提交的 worker 不强制中断，
+    // 等待返回后由关闭/同步版本检查丢弃结果，且不再派发下一项任务。
+    _depthSubscription?.cancel();
+    _historySubscription?.cancel();
+    _clearDepthData();
     _historyStreamController.close();
     _streamController.close();
   }
@@ -1299,4 +1437,10 @@ class MSXDepthHistoryException implements Exception {
 class MSXDepthPriceErrorException implements Exception {
   @override
   String toString() => " 出现倒挂价格行为";
+}
+
+/// 仅携带失败类型，不把原始盘口、委托或异常文本跨 isolate 传回日志。
+class MSXDepthComputeException implements Exception {
+  final String causeType;
+  MSXDepthComputeException(this.causeType);
 }

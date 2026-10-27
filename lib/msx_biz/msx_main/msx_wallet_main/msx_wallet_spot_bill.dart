@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
-import 'package:msx/msx_biz/msx_finance/msx_repository/msx_pledge_mine_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_spot_bill_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
@@ -21,7 +20,6 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
@@ -32,8 +30,6 @@ import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
-import 'package:go_router/go_router.dart';
-import 'package:lifecycle/lifecycle.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
@@ -178,7 +174,7 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
                           TabBar(
                               isScrollable: true,
                               dividerHeight: 0,
-                              padding: EdgeInsets.only(
+                              padding: const EdgeInsets.only(
                                   top: MSXUIConstants.px_4,
                                   bottom: MSXUIConstants.px_4,
                                   left: MSXUIConstants.commonPageMarginPro,
@@ -188,7 +184,7 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
                               labelStyle: context.cvColors().textFirst.s12W500,
                               unselectedLabelStyle:
                                   context.cvColors().textThird.s12W500,
-                              indicator: MSXJCCustomIndicator(
+                              indicator: const MSXJCCustomIndicator(
                                   indHeight: 0, indWidth: 0),
                               controller: _mController.tabController,
                               tabs: _mController.allTyps
@@ -207,19 +203,22 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
                     child: Row(
                       children: [
                         Expanded(
-                            child: MSXCommonButton(
-                          context.l10n().wallet_withdrawal_f,
-                          btnStyle: MSXCommonButtonStyle.gray,
+                            child: MSXGeneralButton(
+                          label: context.l10n().wallet_withdrawal_f,
+                          style: MSXGeneralButtonStyle.secondary,
+                          expanded: true,
                           onTap: () {
                             _widthdraw();
                           },
                         )),
-                        SizedBox(
+                        const SizedBox(
                           width: MSXUIConstants.px_12,
                         ),
                         Expanded(
-                            child: MSXCommonButton(
-                          context.l10n().wallet_recharge_f,
+                            child: MSXGeneralButton(
+                          label: context.l10n().wallet_recharge_f,
+                          style: MSXGeneralButtonStyle.primary,
+                          expanded: true,
                           onTap: () {
                             if (_mController.currency.value?.depositStatus ==
                                 0) {
@@ -289,15 +288,15 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
     return _mController.tickers.length < 0
         ? const SizedBox()
         : Padding(
-            padding: EdgeInsets.only(
+            padding: const EdgeInsets.only(
                 left: MSXUIConstants.commonPageMarginPro,
                 bottom: MSXUIConstants.px_10),
             child: TabBar(
                 isScrollable: true,
                 labelPadding:
-                    EdgeInsets.only(right: MSXUIConstants.commonPageMarginPro),
+                    const EdgeInsets.only(right: MSXUIConstants.commonPageMarginPro),
                 indicatorWeight: 0,
-                indicator: MSXJCCustomIndicator(indHeight: 0, indWidth: 0),
+                indicator: const MSXJCCustomIndicator(indHeight: 0, indWidth: 0),
                 controller: _mController.tabTickerController,
                 tabs: _mController.tickers
                     .map((ticker) => getTickerWidget(ticker))
@@ -386,7 +385,7 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_12,
             ),
             AutoSizeText(
@@ -473,7 +472,7 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
                   },
                   child: Container(
                     decoration: needHidden
-                        ? BoxDecoration()
+                        ? const BoxDecoration()
                         : BoxDecoration(
                             border: RDottedLineBorder(
                               dottedLength: 1,

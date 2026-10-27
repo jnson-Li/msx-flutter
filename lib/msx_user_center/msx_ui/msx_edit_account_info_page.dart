@@ -48,6 +48,8 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
 
   TextEditingController _controller = TextEditingController();
 
+  final FocusNode _focusNode = FocusNode();
+
   String currentNickName = '';
 
   bool enable = false;
@@ -62,9 +64,21 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
         setState(() {});
       }
     });
+    _focusNode.addListener(() {
+      if (mounted) {
+        setState(() {});
+      }
+    });
     getUserInfo();
     getUserInfoReview();
     getSysAvatarTagsConfig();
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    _controller.dispose();
+    super.dispose();
   }
 
   void onLifecycleEvent(LifecycleEvent event) {
@@ -117,7 +131,9 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
                 style: context.cvColors().textFirst.s14W400,
               ),
             ),
+            const SizedBox(height: 5),
             nickNameWidget(),
+            const SizedBox(height: 5),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -134,7 +150,7 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
                 ),
               ],
             ),
-            Spacer(),
+            const Spacer(),
             InkWell(
               onTap: () {
                 if (enable) {
@@ -188,7 +204,7 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
         children: [
           MSXUserHeadWidget(
             imageUrl: _userInfoModel?.headImgUrl ?? '',
-            size: 72,
+            size: 80,
           ),
           Positioned(
             right: 0,
@@ -197,18 +213,22 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
               // 正在审核中的头像，需要隐藏
               offstage: _reviewAvatarNickname?.headImgIsAudit ?? false,
               child: Container(
-                width: 20,
-                height: 20,
+                width: 34,
+                height: 34,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: context.cvColors().bgSecond,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(17),
+                  border: Border.all(
+                    color: context.cvColors().borderSubtle, // 边框颜色，按需替换
+                    width: 1,                                // 边框宽度，默认就是 1，可省略
+                  ),
                 ),
-                child: SvgPicture.asset(context.assetNoDark(MsximageAsset.assetSvgMsxUserEditIcon),
-                    width: 13,
-                    height: 13,
+                child: SvgPicture.asset(ImagesIconAsset.assetSvgEditSimpleLine,
+                    width: 20,
+                    height: 20,
                     colorFilter:
-                        ColorFilter.mode(context.cvColors().textThird, BlendMode.srcATop)),
+                        ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcATop)),
               ),
             ),
           ),
@@ -239,12 +259,19 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
   }
 
   Widget nickNameWidget() {
+    final isFocused = _focusNode.hasFocus;
     return Container(
-      height: 40,
-      decoration:
-          BoxDecoration(color: context.cvColors().bgInput, borderRadius: BorderRadius.circular(6)),
-      padding: EdgeInsets.symmetric(horizontal: 8),
-      margin: EdgeInsets.symmetric(vertical: 4),
+      height: 50,
+      decoration: BoxDecoration(
+        color: context.cvColors().bgInput,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: isFocused ? context.cvColors().textFirst : Colors.transparent,
+          width: 1,
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      margin: const EdgeInsets.symmetric(vertical: 4),
       child: _reviewAvatarNickname?.nickIsAudit == true
           ? Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -262,6 +289,7 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
             )
           : TextField(
               controller: _controller,
+              focusNode: _focusNode,
               decoration: InputDecoration(
                   hintText: context.l10n().copytrade_input_nickname,
                   hintStyle: context.cvColors().textIconCommonQuaternary.s14W500,

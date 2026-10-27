@@ -122,7 +122,7 @@ class MSXUpcomingCountdownNewWidgetState extends State<MSXUpcomingCountdownNewWi
   }
   Widget _countdownColonWidget(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Text(':', style: context.cvColors().textFirst.s14W500),
     );
   }

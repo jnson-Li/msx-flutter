@@ -1,22 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_env_config.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_chain.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
-import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
-import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
-import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
-import 'package:msx/msx_web3_wallet/msx_service/msx_web3_chain_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_time_utils.dart';
-import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_utils/msx_vault_number_utils.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_controller/msx_safety_deal_detail_controller.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/safety_withdraw_list_model.dart';
 
@@ -176,7 +169,7 @@ class MSX_SafetyDealDetailPageState
         height: MSXUIConstants.px_40,
       );
     } else {
-      return SizedBox(
+      return const SizedBox(
         width: MSXUIConstants.px_40,
         height: MSXUIConstants.px_40,
       );

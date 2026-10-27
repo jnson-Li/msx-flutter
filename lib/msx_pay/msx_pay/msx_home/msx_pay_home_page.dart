@@ -139,7 +139,7 @@ class MSX_JuPayHomePageState extends ConsumerState<MSXPayHomePage>
         },
       ),
       body: VisibilityDetector(
-          key: Key(MSXPayHomePage.JU_PAY_HOME_VD_KEY),
+          key: const Key(MSXPayHomePage.JU_PAY_HOME_VD_KEY),
           onVisibilityChanged: (info) {
             if (info.visibleFraction > 0.5) {
               ///刷新数据
@@ -176,7 +176,7 @@ class MSX_JuPayHomePageState extends ConsumerState<MSXPayHomePage>
                     )
                   ],
                 )
-              : MSX_JuPayHomeShimmerWidget())),
+              : const MSX_JuPayHomeShimmerWidget())),
     );
   }
 
@@ -215,7 +215,7 @@ class MSX_JuPayHomePageState extends ConsumerState<MSXPayHomePage>
                 widget.callBack?.call(tap);
               }),
             ),
-            MSXPayHomeBannerView(),
+            const MSXPayHomeBannerView(),
             MSXPayTransactionSnapshotView(
               onInitComplete: (subController) {
                 controller.addChildController(subController);

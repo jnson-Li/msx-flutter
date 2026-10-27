@@ -131,10 +131,10 @@ class MSXtHomeAdBannerViewState extends State<MSXHomeAdBannerView> {
   Widget build(BuildContext context) {
     return Obx(() {
       if (controller.isLoading.value) {
-        return MSXHomeAdBannerViewLoadingView();
+        return const MSXHomeAdBannerViewLoadingView();
       }
       if (controller.newsList.isEmpty) {
-        return SizedBox.shrink();
+        return const SizedBox.shrink();
       }
 
       return _getBody(context);

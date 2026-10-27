@@ -1,7 +1,3 @@
-<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 6876510ffcfd8482c17ff8d87996384eec883e99e8782ecef8c6aecb9aaeaa0d -->
-
-  <!-- 632122 -->
-
-<path fill-rule="evenodd" clip-rule="evenodd" d="M2 14H14V8L16 6V16H0V0H10L8 2H2V14ZM15.5 0.5L14 0L5 9L4 12L7 11L16 2L15.5 0.5Z" fill="#666666"/>
+<svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M16.4355 6.37305L8.56055 14.248H15.75V15.748H2.25V10.5522L11.6367 1.57422L16.4355 6.37305ZM3.75 11.1931V14.248H6.43945L12.3252 8.36157L9.52441 5.66919L3.75 11.1931ZM10.6091 4.63135L13.3857 7.30102L14.3145 6.37305L11.6133 3.67187L10.6091 4.63135Z" fill="#A2A9B6"/>
 </svg>

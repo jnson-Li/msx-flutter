@@ -165,11 +165,11 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
         },
       ),
       body: _isLoading
-          ? MSX_TransactionDetailShimmer()
+          ? const MSX_TransactionDetailShimmer()
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
+                const SizedBox(
                   height: 40,
                 ),
                 Container(
@@ -184,14 +184,14 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                     maxFontSize: 44,
                   ),
                   width: double.infinity,
-                  padding: EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
+                  padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
                   alignment: Alignment.center,
                 ),
-                SizedBox(height: MSXUIConstants.px_8),
+                const SizedBox(height: MSXUIConstants.px_8),
                 _getOrderStatu(context, _orderModel),
-                SizedBox(height: MSXUIConstants.px_52),
+                const SizedBox(height: MSXUIConstants.px_52),
                 Expanded(child: Padding(
-                  padding: EdgeInsets.only(left: MSXUIConstants.px_20, right: MSXUIConstants.px_20),
+                  padding: const EdgeInsets.only(left: MSXUIConstants.px_20, right: MSXUIConstants.px_20),
                   child: Column(
                     children: [
                       Row(
@@ -209,7 +209,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           SizedBox(
                             width: rightItemWidth - 26,
                             child: Text(
@@ -221,7 +221,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           InkWell(
                               onTap: () {
                                 Clipboard.setData(ClipboardData(
@@ -242,7 +242,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                                   )))
                         ],
                       ),
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,7 +257,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           SizedBox(
                             width: rightItemWidth,
                             child: Text(
@@ -271,7 +271,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           ),
                         ],
                       ),
-                      SizedBox(height: 16), // 中间留点间距
+                      const SizedBox(height: 16), // 中间留点间距
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,7 +286,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           SizedBox(
                             width: rightItemWidth,
                             child: Text(
@@ -300,7 +300,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           ),
                         ],
                       ),
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,7 +315,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 10), // 中间留点间距
+                          const SizedBox(width: 10), // 中间留点间距
                           SizedBox(
                             width: rightItemWidth,
                             child: Text(
@@ -329,7 +329,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           ),
                         ],
                       ),
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       if (_orderModel?.channelCode !=
                               MSXPayKrwRepository.CHANNEL_CODE_CV &&
                           _orderModel?.channelCode !=
@@ -348,7 +348,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                                 softWrap: true,
                               ),
                             ),
-                            SizedBox(width: 10),
+                            const SizedBox(width: 10),
                             SizedBox(
                               width: rightItemWidth,
                               child: Text(
@@ -366,7 +366,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                               MSXPayKrwRepository.CHANNEL_CODE_CV &&
                           _orderModel?.channelCode !=
                               MSXPayKrwRepository.CHANNEL_CODE_ALCHEMY_INDIA)
-                        SizedBox(height: 16), // 中间留点间距
+                        const SizedBox(height: 16), // 中间留点间距
 
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -383,7 +383,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 10), // 中间留点间距
+                          const SizedBox(width: 10), // 中间留点间距
                           SizedBox(
                             width: rightItemWidth,
                             child: Text(
@@ -397,7 +397,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           ),
                         ],
                       ),
-                      SizedBox(height: 16), // 中间留点间距
+                      const SizedBox(height: 16), // 中间留点间距
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment:
@@ -413,7 +413,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 10), // 中间留点间距
+                          const SizedBox(width: 10), // 中间留点间距
                           SizedBox(
                             width: rightItemWidth,
                             child: Text(
@@ -427,7 +427,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           ),
                         ],
                       ),
-                      SizedBox(height: 16), // 中间留点间距
+                      const SizedBox(height: 16), // 中间留点间距
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment:
@@ -443,7 +443,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                               softWrap: true,
                             ),
                           ),
-                          SizedBox(width: 10), // 中间留点间距
+                          const SizedBox(width: 10), // 中间留点间距
                           SizedBox(
                             width: rightItemWidth,
                             child: Text(
@@ -457,7 +457,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           ),
                         ],
                       ),
-                      Expanded(child: SizedBox()),
+                      const Expanded(child: SizedBox()),
                       if (_orderModel?.channelCode ==
                           MSXPayKrwRepository.CHANNEL_CODE_CV &&
                           _orderModel?.status?.toUpperCase() == "COMPLETED")
@@ -466,7 +466,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           MSXPayKrwRepository.CHANNEL_CODE_ALCHEMY_INDIA &&
                           _orderModel?.status?.toUpperCase() == "PENDING")
                         _buildGoPayButton(),
-                      SizedBox(
+                      const SizedBox(
                         height: MSXUIConstants.px_12,
                       ),
                       SizedBox(
@@ -756,7 +756,7 @@ class MSXItemRowText extends StatelessWidget {
               softWrap: true,
             ),
           ),
-          SizedBox(width: 10), // 中间留点间距
+          const SizedBox(width: 10), // 中间留点间距
           SizedBox(
             width: itemWidth,
             child: Text(
@@ -810,7 +810,7 @@ class MSX_TransactionDetailShimmer extends StatelessWidget {
         const SizedBox(height: 12),
         shimmerBox(height: 20, width: 120),
         const SizedBox(height: 18),
-        Divider(),
+        const Divider(),
         const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: padding),

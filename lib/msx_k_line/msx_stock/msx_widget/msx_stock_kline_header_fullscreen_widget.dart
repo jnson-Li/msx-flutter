@@ -1,4 +1,3 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
@@ -14,7 +13,7 @@ class MSXStockKlineHeaderFullscreenWidget extends StatelessWidget {
     super.key,
   });
 
-  MSXStockKLineController kLineController = Get.find<MSXStockKLineController>();
+  final MSXStockKLineController kLineController = Get.find<MSXStockKLineController>();
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +69,7 @@ class MSXStockKlineHeaderFullscreenWidget extends StatelessWidget {
       // }
 
       Decimal rate = (tickerModel?.changeRate?.decimal ?? Decimal.zero) * Decimal.fromInt(100);
-      String? rateStr =
+      final String rateStr =
           '${rate < Decimal.zero ? '' : '+'}${rate.toString().toDecimalString(minDigits: 2, scale: 2)}%';
 
 
@@ -104,9 +103,9 @@ class MSXStockKlineHeaderFullscreenWidget extends StatelessWidget {
                           visible: tagName.isNotEmpty,
                           child: Container(
                             height: 18,
-                            margin: EdgeInsets.only(left: 4),
+                            margin: const EdgeInsets.only(left: 4),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.all(
+                              borderRadius: const BorderRadius.all(
                                 Radius.circular(4),
                               ),
                               border: BoxBorder.all(
@@ -114,7 +113,7 @@ class MSXStockKlineHeaderFullscreenWidget extends StatelessWidget {
                                 controller.getTagBorderColor(context),
                               ),
                             ),
-                            padding: EdgeInsets.symmetric(
+                            padding: const EdgeInsets.symmetric(
                               horizontal: 4,),
                             alignment: Alignment.center,
                             child: Text(
@@ -156,7 +155,7 @@ class MSXStockKlineHeaderFullscreenWidget extends StatelessWidget {
                   // ),
                   // const SizedBox(width: 6),
                   Text(
-                    rateStr ?? '--',
+                    rateStr,
                     style: context.h4().copyWith(
                           color: rate == Decimal.zero
                               ? context.cvColors().textDisable

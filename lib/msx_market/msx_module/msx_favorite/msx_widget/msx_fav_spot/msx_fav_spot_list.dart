@@ -17,10 +17,13 @@ class MSXFavSpotList extends StatefulWidget {
   const MSXFavSpotList({
     super.key,
     required this.index,
+    this.controllerTag,
   });
 
   /// 页面索引
   final int index;
+
+  final String? controllerTag;
 
   @override
   State<MSXFavSpotList> createState() => MSX_FavSpotListState();
@@ -65,10 +68,10 @@ class MSX_FavSpotListState extends State<MSXFavSpotList>
     _visibleTimestamp = DateTime.now().millisecondsSinceEpoch;
 
     refreshController = RefreshController();
-    if (!Get.isRegistered<MSXFavSpotController>()) {
-      MSXFavSpotController vc = MSXFavSpotController();
-      controller = Get.put<MSXFavSpotController>(vc);
-    }
+    // 普通现货和 RWA 现货复用布局，但分别持有列表订阅，避免退出一页清理另一页。
+    controller = Get.isRegistered<MSXFavSpotController>(tag: widget.controllerTag)
+        ? Get.find<MSXFavSpotController>(tag: widget.controllerTag)
+        : Get.put<MSXFavSpotController>(MSXFavSpotController(), tag: widget.controllerTag);
     favLog("[FavListSpot] MSXFavSpotList initState");
   }
 
@@ -77,15 +80,16 @@ class MSX_FavSpotListState extends State<MSXFavSpotList>
     super.dispose();
 
     favLog("[FavListSpot] MSXFavSpotList dispose");
-    Get.delete<MSXFavSpotController>();
+    Get.delete<MSXFavSpotController>(tag: widget.controllerTag);
+    refreshController.dispose();
   }
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     favLog("[FavListSpot] onLifecycleEvent: $event");
 
-    final MSXFavSpotController? c = Get.isRegistered<MSXFavSpotController>()
-        ? Get.find<MSXFavSpotController>()
+    final MSXFavSpotController? c = Get.isRegistered<MSXFavSpotController>(tag: widget.controllerTag)
+        ? Get.find<MSXFavSpotController>(tag: widget.controllerTag)
         : null;
     if (c == null) return;
     controller = c;
@@ -126,14 +130,19 @@ class MSX_FavSpotListState extends State<MSXFavSpotList>
     return Column(
       children: [
         GetBuilder(
+          tag: widget.controllerTag,
           id: MSXFavSpotController.optionalListUpdate,
           builder: (MSXFavSpotController c) {
             if (c.listData.isEmpty || c.isOptionalEmpty == true) {
-              return SizedBox(height: 40);
+              return const SizedBox(height: 40);
             } else {
               return Column(
                 children: [
-                  MSXFavEditEntranceWidget(index: widget.index),
+                  MSXFavEditEntranceWidget(
+                    index: widget.index,
+                    top: 0,
+                    bottom: 8,
+                  ),
                   MSXFavListHeader(
                     isPopup: false,
                     sortTypeCallback: (value) {
@@ -156,6 +165,7 @@ class MSX_FavSpotListState extends State<MSXFavSpotList>
               });
             },
             child: GetBuilder(
+              tag: widget.controllerTag,
               id: MSXFavSpotController.waitingStatusChange,
               builder: (MSXFavSpotController c) {
                 return c.isWaiting
@@ -172,6 +182,7 @@ class MSX_FavSpotListState extends State<MSXFavSpotList>
   /// 数据ready后的视图，未ready时显示骨架视图MSXQuotaShimmerWidget
   Widget _createDataReadyView() {
     return GetBuilder(
+      tag: widget.controllerTag,
       id: MSXFavSpotController.optionalListUpdate,
       builder: (MSXFavSpotController c) {
         if (c.listData.isEmpty || c.isOptionalEmpty == true) {
@@ -186,7 +197,7 @@ class MSX_FavSpotListState extends State<MSXFavSpotList>
 
   /// 空数据视图
   Widget _createEmptyListView() {
-    return MSXFavSpotEmptyWidget();
+    return const MSXFavSpotEmptyWidget();
   }
 
   /// 行情列表
@@ -196,11 +207,12 @@ class MSX_FavSpotListState extends State<MSXFavSpotList>
       removeTop: true,
       context: context,
       child: GetBuilder(
+              tag: widget.controllerTag,
         id: MSXFavSpotController.convertCoinUnitChange,
         builder: (MSXFavSpotController c) {
           return ListView.builder(
             itemExtent: 60,
-            physics: NeverScrollableScrollPhysics(),
+            physics: const NeverScrollableScrollPhysics(),
             shrinkWrap: true,
             itemCount: c.listData.length,
             itemBuilder: _itemBuilder,
@@ -213,6 +225,7 @@ class MSX_FavSpotListState extends State<MSXFavSpotList>
   /// 行情列表Item，长按可弹出
   Widget _itemBuilder(BuildContext context, int index) {
     return MSXFavSpotListItem(
+      controllerTag: widget.controllerTag,
       key: ValueKey(index),
       bean: controller.listData[index],
       index: index,

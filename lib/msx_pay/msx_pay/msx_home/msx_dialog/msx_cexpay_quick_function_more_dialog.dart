@@ -79,7 +79,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                           },
                         ),
                       ),
-                      SizedBox(width: 15),
+                      const SizedBox(width: 15),
                       Expanded(
                         child: _buildMenuItem(
                           context: context,
@@ -93,7 +93,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                       ),
                     ],
                   ),
-                  SizedBox(height: 15),
+                  const SizedBox(height: 15),
 
                   // 第二行
                   Row(
@@ -109,7 +109,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                           },
                         ),
                       ),
-                      SizedBox(width: 15),
+                      const SizedBox(width: 15),
                       Expanded(
                         child: _buildMenuItem(
                           context: context,
@@ -123,7 +123,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                       ),
                     ],
                   ),
-                  SizedBox(height: 24),
+                  const SizedBox(height: 24),
                   // 其他标题
                   Align(
                       child: Text(context.l10n().jc_other,
@@ -147,7 +147,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                           },
                         ),
                       ),
-                      SizedBox(width: 15),
+                      const SizedBox(width: 15),
                       Expanded(
                         child: _buildMenuItem(
                           context: context,
@@ -200,7 +200,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                         ),
                       ],
                     ),
-                    SizedBox(height: 12),
+                    const SizedBox(height: 12),
                     AutoSizeText(
                       label,
                       style: context.cvColors().textFirst.s14W500,
@@ -223,7 +223,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: Container(
-                          padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                           decoration: BoxDecoration(
                             color: const Color(0xFFBCFF2F),
                             borderRadius: BorderRadius.circular(4),

@@ -14,7 +14,7 @@ class BreathAnimationManager {
     if (timer != null) {
       timer!.cancel();
     }
-    timer = Timer.periodic(Duration(milliseconds: 16), (t) {
+    timer = Timer.periodic(const Duration(milliseconds: 16), (t) {
       // 60fps，肉眼流畅
       if (_reverse) {
         _breathValue -= 16;

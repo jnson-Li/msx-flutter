@@ -65,6 +65,7 @@ class MSX_JCFuturesRiskLimitsTitleState extends State<MSXJCFuturesRiskLimitsTitl
                   context,
                   title: context.l10n().flutter_futures_max_bracket,
                   content: context.l10n().flutter_futures_max_bracket_tip,
+                  useInverseButtonStyle: true,
                 );
               }),
             ],
@@ -85,6 +86,7 @@ class MSX_JCFuturesRiskLimitsTitleState extends State<MSXJCFuturesRiskLimitsTitl
                   title: context.l10n().hint,
                   content:
                       context.l10n().flutter_futures_have_position_value_tip,
+                  useInverseButtonStyle: true,
                 );
               }),
               const Expanded(child: SizedBox()),
@@ -95,7 +97,8 @@ class MSX_JCFuturesRiskLimitsTitleState extends State<MSXJCFuturesRiskLimitsTitl
                 showCommonTipsBottomSheetDialog(context,
                     title: context.l10n().flutter_futures_main_margin_rate,
                     content:
-                        context.l10n().flutter_futures_maint_margin_rate_tip);
+                        context.l10n().flutter_futures_maint_margin_rate_tip,
+                    useInverseButtonStyle: true);
               }),
             ],
           )

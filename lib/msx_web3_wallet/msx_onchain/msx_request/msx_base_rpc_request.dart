@@ -1,7 +1,5 @@
-import 'dart:io';
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
-import 'package:dio_http2_adapter/dio_http2_adapter.dart';
+import 'package:msx/msx_common/msx_request/msx_debug_proxy.dart';
 import 'package:flutter/foundation.dart';
 import 'package:msx/msx_common/msx_curl_dio_interceptor.dart';
 import 'package:flutter_mana/flutter_mana.dart';
@@ -24,39 +22,30 @@ class MSXRpcRequest extends BaseRpcRequest {
         receiveTimeout: const Duration(seconds: 30),
         sendTimeout: const Duration(seconds: 30));
     dio = Dio(options);
-    dio.httpClientAdapter = Http2Adapter(
-      ConnectionManager(
-          idleTimeout: const Duration(seconds: 100)), // 管理连接复用
-    );
+    dio.httpClientAdapter = _createNetworkAdapter();
     dio.interceptors.add(MSXCurlLoggerDioInterceptor(
         printOnSuccess: true, convertFormData: true));
     if (kDebugMode || kProfileMode || kEnableDevTool) {
-      dio.interceptors.add(ManaDioCollector());
-      configProxy();
+      // Collector 仅 implements Interceptor，使用包装器保证 Dio 错误链正常执行。
+      final collector = ManaDioCollector();
+      dio.interceptors.add(InterceptorsWrapper(
+        onRequest: (o, h) => collector.onRequest(o, h),
+        onResponse: (r, h) => collector.onResponse(r, h),
+        onError: (e, h) => collector.onError(e, h),
+      ));
     }
   }
+
+  // RPC 与主 API 使用相同代理及证书策略，不改变链选择和交易参数。
+  HttpClientAdapter _createNetworkAdapter() => msxCreateNetworkAdapter(
+    manualProxy: () => msxParseProxy(
+      MSXDevToolConfig.proxyIp, MSXDevToolConfig.proxyPort),
+  );
 
   void configProxy() {
-    // Dio 6.x 计划让你通过继承 IOHttpClientAdapter 并重写 createHttpClient 实现自定义代理。
-    // 但目前（5.x）直接重写 createHttpClient 会报错（如你前面遇到的），所以只能用 onHttpClientCreate。
-    if (MSXDevToolConfig.proxyIp.isNotEmpty) {
-      final adapter = IOHttpClientAdapter();
-      adapter.onHttpClientCreate = (HttpClient client) {
-        client.findProxy = (uri) {
-          //Mac IP 和 Charles/Proxyman 端口
-          return "PROXY ${MSXDevToolConfig.proxyIp}:${MSXDevToolConfig.proxyPort};";
-        };
-        client.badCertificateCallback =
-            (X509Certificate cert, String host, int port) => true;
-        return client;
-      };
-
-      dio.httpClientAdapter = adapter;
-    }
+    dio.httpClientAdapter.close(force: false);
+    dio.httpClientAdapter = _createNetworkAdapter();
   }
 
-  void resetProxy() {
-    final adapter = IOHttpClientAdapter();
-    dio.httpClientAdapter = adapter;
-  }
+  void resetProxy() => configProxy();
 }

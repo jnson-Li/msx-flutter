@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -7,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_etf_market_config_repository.dart';
-import 'package:msx/msx_apis/msx_config/msx_lever_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
@@ -27,10 +27,12 @@ import 'package:msx/msx_home_futures/msx_ex/msx_build_context_ex.dart';
 import 'package:msx/msx_k_line/msx_coin_introduction_page.dart';
 import 'package:msx/msx_k_line/msx_depth_page.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_interval_enum.dart';
+import 'package:msx/msx_k_line/msx_kline_perpetual_badge.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_k_line/msx_track/msx_kline_events_tracker.dart';
 import 'package:msx/msx_k_line/msx_trade_record_page.dart';
 import 'package:msx/msx_k_line/msx_utils/msx_kline_data_repository.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_depth_precision_button.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_favorite_button.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_chart_main_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_line_bottom_action_widget.dart';
@@ -43,6 +45,7 @@ import 'package:msx/msx_kline_configuration/msx_ui/msx_dialog/msx_chart_setting_
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_spot_drawer_page.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_widgets/msx_future_perpetual_tag_widget.dart';
 import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
@@ -60,6 +63,21 @@ import 'package:msx/msx_home_futures/msx_futures_drawer_widget.dart';
 import 'package:msx/msx_quota/msx_drawer/msx_spot_drawer_widget.dart';
 import 'package:msx/msx_quota/msx_quota_utils.dart';
 import 'package:msx/msx_k_line/msx_k_line_oritation_page.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_content_page.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_financial_page.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_mock.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_symbol_sheet.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_tabs.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_company_name.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_subtitle.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_title.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_quote.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_symbol.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_market.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_market.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_star_repository.dart';
 
 class MSXKLineMainPage extends ConsumerStatefulWidget {
   const MSXKLineMainPage({
@@ -123,12 +141,6 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   /// 合约收藏
   List<String> _futuresFavorites = [];
 
-  /// 是否支持合约
-  bool _isFutures = false;
-
-  /// 是否支持杠杆
-  bool _isLever = false;
-
   /// 是否支持现货
   bool _isSpot = false;
 
@@ -144,6 +156,26 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   /// 行情
   MSXMarketCurrentHeaderWidgetModel? _ticker;
 
+  /// RWA 现货交易对配置和 ext_info。
+  MSXRwaSpotSymbolSnapshot? _rwaSymbol;
+
+  /// RWA 合约详情的扩展快照。来自 `/public/symbol/detail` 的 ext_info。
+  MSXRwaSpotExtInfo? _rwaFuturesExt;
+
+  /// RWA 现货交易时段。标签和弹窗只读 session 接口。
+  MSXRwaSpotSession? _rwaSpotSession;
+  MSXMarketSession? _rwaDisplayedSession;
+
+  /// 打开页面或切换标的后，时段和公司名各自还没回来时显示骨架。
+  bool _rwaSessionLoading = false;
+  bool _rwaCompanyLoading = false;
+  Timer? _rwaSessionTicker;
+  int _rwaSessionRequest = 0;
+  int? _rwaSessionFlightId;
+  int? _rwaSessionSymbolId;
+  String? _rwaSessionSymbol;
+  DateTime? _rwaSessionNextFetchAt;
+
   /// 是否显示K线图，否为深度图
   bool _isShowKChart = true;
 
@@ -155,9 +187,6 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
 
   /// 是否正在加载数据
   bool _isLoading = true;
-
-  // tab索引
-  int _tabIndex = 0;
 
   // 价格精度
   int _pricePrecision = 4;
@@ -206,8 +235,21 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   /// 画线控制器
   final _drawingLineController = DrawingLineController();
 
+  /// RWA 现货（stock）和 RWA 合约共用这页的新 Tab，只区分标题写法。
+  bool get _isRwaKline =>
+      _marketType == MSXKlineMarketType.stock ||
+      _marketType == MSXKlineMarketType.rwaFutures;
+
   /// 市场名
   String get _marketName {
+    if (_isRwaKline) {
+      // 现货标题用交易对 displayName；合约仍按 symbol 去掉斜杠。
+      return msxRwaKlineTitle(
+        _symbol,
+        showSlash: _marketType == MSXKlineMarketType.stock,
+        displayName: _spotMarketConfig?.displayName,
+      );
+    }
     if (_marketType == MSXKlineMarketType.spot || _marketType == MSXKlineMarketType.margin) {
       return _marketType.getSliderViewShowName(_symbol, spotConfig: _spotMarketConfig);
     } else if ( _marketType == MSXKlineMarketType.uType) {
@@ -223,22 +265,23 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   }
 
   List<Widget>  _getTag() {
-    if( _marketType == MSXKlineMarketType.uType){
-      final typeName = _marketType.getPerpetualName(context, _symbol, _futuresMarketConfig);
-      return [
-       const SizedBox(width: 4),
-        Container(
-          decoration: BoxDecoration(
-              color: context.cvColors().bgSecond,
-              borderRadius: BorderRadius.circular(2)
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 4,vertical: 1),
-          child: Text(typeName,style: context.cvColors().textFirst.s10W400,),
-        )
-      ];
-    }else{
+    // U 本位用合约类型文案；RWA 合约固定用行情列表的永续文案。
+    final title = msxKlinePerpetualBadgeTitle(
+      marketType: _marketType,
+      contractTypeName: _marketType.getPerpetualName(
+        context,
+        _symbol,
+        _futuresMarketConfig,
+      ),
+      rwaPerpetualName: context.l10n().market_future_swap_short,
+    );
+    if (title == null) {
       return [];
     }
+    return [
+      const SizedBox(width: 4),
+      MSXPerpetualBadge(title: title),
+    ];
   }
 
   void _initKlineConfig() {
@@ -253,6 +296,9 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     WidgetsBinding.instance.addObserver(this);
     _marketType = MSXKlineMarketType.fromString(widget.marketType) ?? MSXKlineMarketType.spot;
     _symbol = widget.klineSymbolController?.symbol ?? widget.symbol;
+    // 第一帧就要占住第二行，避免时段和公司名接口返回后才把标题撑开。
+    _rwaSessionLoading = _isRwaKline;
+    _rwaCompanyLoading = _isRwaKline;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       MSXKLineEventsTracker.trackKLineMainPageEnter(
@@ -266,7 +312,11 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
       }
       bool spot = _marketType == MSXKlineMarketType.spot && event.page == "spotList";
       bool future = _marketType == MSXKlineMarketType.uType && event.page == "futureList";
-      if (spot || future) {
+      final bool rwa = (_marketType == MSXKlineMarketType.stock &&
+              event.page == MSXRwaSpotStarRepository.eventPage) ||
+          (_marketType == MSXKlineMarketType.rwaFutures &&
+              event.page == MSXRwaFuturesStarRepository.eventPage);
+      if (spot || future || rwa) {
         _getFavorites();
       }
     });
@@ -274,10 +324,11 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     getSymbolTicker();
 
     _tabController = TabController(length: 2, vsync: this);
-    _topTabController = TabController(length: 2, vsync: this);
+    _topTabController = TabController(length: _isRwaKline ? 5 : 2, vsync: this);
 
     _klineDataRepository =
         MSXKlineDataRepository(delegate: this, marketType: _marketType, symbol: _symbol);
+    _startRwaSessionTicker();
   }
 
   @override
@@ -296,6 +347,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         getSymbolTicker();
         _updateMarketConfig();
         _updateDrawConfig();
+        _startRwaSessionTicker();
         break;
       case LifecycleEvent.active:
         break;
@@ -304,6 +356,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
       case LifecycleEvent.invisible:
         _trackStayTime();
         _stopWsFollow();
+        _stopRwaSessionTicker();
         break;
       case LifecycleEvent.pop:
         break;
@@ -312,6 +365,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
 
   @override
   void dispose() {
+    _stopRwaSessionTicker();
     _drawingLineController.dispose();
     _tabController.dispose();
     _topTabController.dispose();
@@ -338,6 +392,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     switch (_marketType) {
       case MSXKlineMarketType.spot:
       case MSXKlineMarketType.margin:
+      case MSXKlineMarketType.stock:
         if (_spotMarketConfig != null) {
           base = _spotMarketConfig?.baseCurrency ?? '-';
           quote = _spotMarketConfig?.quoteCurrency ?? '-';
@@ -345,7 +400,8 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
           base = _symbol.split('_').first;
           quote = _symbol.split('_').last;
         }
-        pricePrecision = _spotMarketConfig?.pricePrecision;
+        pricePrecision = _spotMarketConfig?.pricePrecision ??
+            (_marketType == MSXKlineMarketType.stock ? 2 : null);
         break;
       default:
         if (_futuresMarketConfig != null) {
@@ -363,7 +419,32 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
 
     contentList.add(_buildChartWidget(base, quote, pricePrecision));
 
-    if (_marketType == MSXKlineMarketType.spot || _marketType == MSXKlineMarketType.margin) {
+    if (_isRwaKline) {
+      contentList.add(MSXRwaKlineOverviewPage(
+        symbol: _symbol,
+        ext: _marketType == MSXKlineMarketType.stock
+            ? _rwaSymbol?.ext
+            : _rwaFuturesExt,
+        live: true,
+      ));
+      // 现货详情走现货内容接口，合约详情走 future-u 内容接口。
+      final rwaFutures = _marketType == MSXKlineMarketType.rwaFutures;
+      contentList.add(MSXRwaKlineNewsPage(
+        key: ValueKey('rwa-news-${_marketType.value}-$_symbol'),
+        symbol: _symbol,
+        isFutures: rwaFutures,
+      ));
+      contentList.add(MSXRwaKlineFinancialPage(
+        key: ValueKey('rwa-financial-${_marketType.value}-$_symbol'),
+        symbol: _symbol,
+        isFutures: rwaFutures,
+      ));
+      contentList.add(MSXRwaKlineResearchPage(
+        key: ValueKey('rwa-research-${_marketType.value}-$_symbol'),
+        symbol: _symbol,
+        isFutures: rwaFutures,
+      ));
+    } else if (_marketType == MSXKlineMarketType.spot || _marketType == MSXKlineMarketType.margin) {
       contentList.add(MSXCoinIntroductionPage(
         coin: base,
         controller: _coinIntroductionController,
@@ -371,7 +452,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     } else {
       contentList.add(MSXFuturesKLineInformationPage(
         symbol: _symbol,
-        futuresTypeApi: _marketType.futuresTypeApi(),
+        futuresTypeApi: _marketType.futuresMarketKey(),
         controller: _futuresInformationController,
       ));
     }
@@ -382,25 +463,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         appBar: MSXJCAppBar(
           titleLeft: true,
           titleWidth: kJCScreenUtil.screenWidth - 140,
-          titleWidget: InkWell(
-            onTap: _onOpenSymbolDrawer,
-            child: Row(
-              children: [
-                const SizedBox(width: 12),
-                Text(
-                  _marketName,
-                  style: context.h10().copyWith(color: context.cvColors().textFirst),
-                ),
-                ..._getTag(),
-                const SizedBox(width: 4),
-                SvgPicture.asset(
-                  MsximageAsset.assetSvgMsxKLineDownArrow,
-                  colorFilter: ColorFilter.mode(
-                      context.cvColors().textFirst, BlendMode.srcATop),
-                ),
-              ],
-            ),
-          ),
+          titleWidget: _buildTitleWidget(),
           actions: [
             MSXFavoriteButton(
               onTap: () {
@@ -428,7 +491,9 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
           ],
         ),
         drawerEnableOpenDragGesture: false,
-        drawer: _marketType.isSpot
+        drawer: _isRwaKline
+            ? null
+            : _marketType.isSpot
             ? Drawer(
                 width: kJCScreenUtil.screenWidth * 4 / 5,
                 child: MSXSpotDrawerWidget(
@@ -468,11 +533,53 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     );
   }
 
+  /// RWA 标题下展示交易时段和公司名；现货、合约保持原来的单行标题。
+  Widget _buildTitleWidget() {
+    final title = Row(
+      children: [
+        const SizedBox(width: 12),
+        Flexible(
+          child:         Text(
+            _marketName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.h10().copyWith(
+              color: context.cvColors().textFirst,
+              height: _isRwaKline ? 1.05 : null,
+            ),
+          ),
+        ),
+        ..._getTag(),
+        const SizedBox(width: 4),
+        SvgPicture.asset(
+          MsximageAsset.assetSvgMsxKLineDownArrow,
+          colorFilter: ColorFilter.mode(
+            context.cvColors().textFirst,
+            BlendMode.srcATop,
+          ),
+        ),
+      ],
+    );
+    final titleButton = InkWell(onTap: _onOpenSymbolDrawer, child: title);
+    if (!_isRwaKline) {
+      return titleButton;
+    }
+    return _buildRwaSpotTitle(titleButton);
+  }
+
   Widget _buildTopTab() {
-    List<Tab> tabs = [
-      Tab(text: context.l10n().kline_chart_tab_name, height: 40),
-      Tab(text: context.l10n().k_line_infomation, height: 40),
-    ];
+    final List<Tab> tabs = _isRwaKline
+        ? [
+            Tab(text: context.l10n().rwa_kline_tab_quote, height: 40),
+            Tab(text: context.l10n().rwa_kline_tab_overview, height: 40),
+            Tab(text: context.l10n().rwa_kline_tab_news, height: 40),
+            Tab(text: context.l10n().rwa_kline_tab_financial, height: 40),
+            Tab(text: context.l10n().rwa_kline_tab_research, height: 40),
+          ]
+        : [
+            Tab(text: context.l10n().kline_chart_tab_name, height: 40),
+            Tab(text: context.l10n().k_line_infomation, height: 40),
+          ];
     return Container(
       height: 40,
       width: double.infinity,
@@ -502,6 +609,9 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   }
 
   Widget _buildChartWidget(String base, String quote, int? pricePrecision) {
+    if (_isRwaKline) {
+      return _buildRwaQuoteTab(base, quote, pricePrecision);
+    }
     final mKlineDataParamsWatcher = ref.watch(klineDataParamsProvider);
     final secondaryCount = mKlineDataParamsWatcher?.secondaryStates?.length ?? 0;
 
@@ -516,10 +626,6 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                     : 332
             : 400);
 
-    List<Tab> tabs = [
-      Tab(text: context.l10n().k_line_entrust_order, height: 38),
-      Tab(text: context.l10n().k_line_latest_transaction, height: 38),
-    ];
     List<Widget> tabBarViews = [
       MSXDepthPage(
         marketType: _marketType,
@@ -609,11 +715,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                 context.l10n().k_line_entrust_order,
                 context.l10n().k_line_latest_transaction
               ],
-              onChanged: (index) {
-                setState(() {
-                  _tabIndex = index;
-                });
-              },
+              onChanged: (index) {},
             ),
           ),
           // SliverPersistentHeader(
@@ -677,23 +779,103 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     );
   }
 
+  /// RWA 行情 Tab：可展开指标、K 线，以及委托订单和最新成交。
+  Widget _buildRwaQuoteTab(String base, String quote, int? pricePrecision) {
+    final quoteView = _marketType == MSXKlineMarketType.stock
+        ? _rwaQuoteView()
+        : _marketType == MSXKlineMarketType.rwaFutures
+            ? _rwaFuturesQuoteView()
+            : null;
+    return ExtendedNestedScrollView(
+      onlyOneScrollInBody: true,
+      pinnedHeaderSliverHeightBuilder: () => 40,
+      headerSliverBuilder: (context, innerBoxIsScrolled) {
+        return [
+          SliverToBoxAdapter(
+            child: quoteView != null
+                ? MSXStockQuoteInfo(
+                    data: quoteView.data,
+                    extendedQuote: quoteView.extended,
+                  )
+                : MSXStockQuoteInfo(
+                    data: MSXRwaKlineMock.quote(),
+                    extendedQuote: MSXRwaKlineMock.extended,
+                  ),
+          ),
+          // K 线仍走现有仓库；失败时点按重试，不挡住上方行情摘要。
+          SliverToBoxAdapter(
+            child: _isLoadKlineDataFailure
+                ? SizedBox(
+                    height: 332,
+                    width: double.infinity,
+                    child: InkWell(
+                      onTap: _refresh,
+                      child: const MSXKLineLoadingWidget(
+                        state: MSXKLineLoadingState.failure,
+                      ),
+                    ),
+                  )
+                : _klineChartWidget(),
+          ),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: MSXKLineTabBarDelegate(
+              controller: _tabController,
+              tabs: [
+                context.l10n().k_line_entrust_order,
+                context.l10n().k_line_latest_transaction,
+              ],
+              onChanged: (index) {},
+            ),
+          ),
+        ];
+      },
+      body: Container(
+        color: context.cvColors().bgFirst,
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            MSXDepthPage(
+              marketType: _marketType,
+              quote: quote.toUpperCase(),
+              base: base.toUpperCase(),
+              amountUnit: _marketType == MSXKlineMarketType.stock
+                  ? msxRwaSpotDepthUnitName(_spotMarketConfig?.displayName)
+                  : null,
+              datas: _depthDatas,
+              symbolModel: _futuresMarketConfig,
+              precisionWidget: _precisionWidget(),
+            ),
+            MSXTradeRecordPage(
+              datas: _tradeRecords,
+              pricePrecision: pricePrecision,
+              symbolModel: _futuresMarketConfig,
+              marketType: _marketType,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _klineChartWidget() {
     final charHeight = ref.watch(klineParamsProvider)?.chartHeight ?? 300;
     final mKlineDataParamsWatcher = ref.watch(klineDataParamsProvider);
     final secondaryCount = mKlineDataParamsWatcher?.secondaryStates?.length ?? 0;
     MSXKlineInterval interval;
-    bool isSpot;
     int? pricePrecision;
     switch (_marketType) {
       case MSXKlineMarketType.spot:
       case MSXKlineMarketType.margin:
-        isSpot = true;
         interval = mKlineDataParamsWatcher?.spotSelectedInterval ?? MSXKlineInterval.minute15;
         pricePrecision = _spotMarketConfig?.pricePrecision;
 
         break;
+      case MSXKlineMarketType.stock:
+        interval = mKlineDataParamsWatcher?.spotSelectedInterval ?? MSXKlineInterval.minute15;
+        pricePrecision = _spotMarketConfig?.pricePrecision ?? 2;
+        break;
       default:
-        isSpot = false;
         interval = mKlineDataParamsWatcher?.futuresSelectedInterval ?? MSXKlineInterval.minute15;
         pricePrecision = _futuresMarketConfig?.pricePrecision;
         break;
@@ -727,6 +909,9 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
           switch (_marketType) {
             case MSXKlineMarketType.spot:
             case MSXKlineMarketType.margin:
+              paramsState.updateSpotSelectedInterval(interval);
+              break;
+            case MSXKlineMarketType.stock:
               paramsState.updateSpotSelectedInterval(interval);
               break;
             default:
@@ -785,43 +970,12 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
 
   /// 精度设置
   Widget _precisionWidget() {
-    switch (_marketType) {
-      case MSXKlineMarketType.spot:
-      case MSXKlineMarketType.margin:
-        break;
-      default:
-        break;
-    }
-
-    return InkWell(
-      onTap: () {
-        _onDepthMarge();
-      },
-      child: Container(
-        padding: const EdgeInsets.only(left: 10, right: 10),
-        child: Container(
-          // constraints: BoxConstraints(minWidth: 52),
-          padding: const EdgeInsets.only(left: 8,right: 4,top: 5,bottom: 5),
-          decoration: ShapeDecoration(shape: const StadiumBorder(),
-              color: context.cvColors().bgSecond,),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                pow(10, -_selectedPricePrecision).toDecimalString()?.toIndentString() ?? '-',
-                style: context.cvColors().textFirst.s10W400,
-              ),
-             const SizedBox(width: 8),
-              SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxKPrecisionArrowDown, noDark: true),
-                width: 16,
-                height: 16,
-                fit: BoxFit.scaleDown,
-              ),
-            ],
-          ),
-        ),
-      ),
+    return MSXDepthPrecisionButton(
+      value: pow(10, -_selectedPricePrecision)
+              .toDecimalString()
+              ?.toIndentString() ??
+          '-',
+      onTap: _onDepthMarge,
     );
   }
 
@@ -832,7 +986,6 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
       child: MSXKLineBottomActionWidget(
         marketType: _marketType,
         symbol: _symbol,
-        isFutures: _isFutures,
         ///杠杆本期暂不支持
         isLever: false,
         isSpot: _isSpot,
@@ -841,9 +994,6 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         },
         onSell: () {
           _trade(side: 'SELL');
-        },
-        onFutures: () {
-          pushToFuturesUsdMTrade(symbol: _symbol);
         },
         onMargin: () {
           pushToMarginTrade(symbol: _symbol);
@@ -864,12 +1014,26 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
 
   /// 选择市场抽屉
   void _onOpenSymbolDrawer() async {
+    if (_isRwaKline) {
+      final symbol = await showMSXRwaKlineSymbolSheet(
+        context: context,
+        marketType: _marketType,
+      );
+      if (!mounted || symbol == null || symbol.isEmpty) {
+        return;
+      }
+      _changeSymbol(symbol: symbol);
+      return;
+    }
     if (_marketType == MSXKlineMarketType.spot) {
       _openSymbolDrawer();
     } else {
-      final result = await MSXMarketFuture.openSpotDrawer(context: context);
+      final result = await MSXMarketFuture.openSpotDrawer(
+        context: context,
+        initialMarketType: _marketType,
+      );
       if (result != null) {
-        _changeSymbol(symbol: result.symbol);
+        _changeSymbol(symbol: result.symbolModel.symbol);
       }
     }
   }
@@ -885,8 +1049,10 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
           scrollConfiguration: const SheetScrollConfiguration(),
           decoration: MaterialSheetDecoration(
             size: SheetSize.stretch,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-            color: context.cvColors().bgFirst,
+            // 顶部左右圆角 12。默认不裁切时，列表底色会把圆角盖成直角。
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+            clipBehavior: Clip.antiAlias,
+            color: context.cvColors().layerModel,
           ),
           child: MSXSpotDrawer(
             clickSymbolCallback: (value) {
@@ -922,7 +1088,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
           break;
         default:
           _futuresInformationController.updateSymbol(
-              data: _symbol, api: _marketType.futuresTypeApi());
+              data: _symbol, api: _marketType.futuresMarketKey());
           break;
       }
     }
@@ -951,8 +1117,22 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
 
   /// 清理数据
   void _clearData() {
+    _rwaSessionRequest++;
+    _rwaSessionFlightId = null;
+    _rwaSessionNextFetchAt = null;
     setState(() {
       _ticker = null;
+      _rwaSymbol = null;
+      _rwaFuturesExt = null;
+      if (_marketType == MSXKlineMarketType.rwaFutures) {
+        _futuresMarketConfig = null;
+      }
+      _rwaSpotSession = null;
+      _rwaDisplayedSession = null;
+      if (_usesRwaSession) {
+        _rwaSessionLoading = true;
+        _rwaCompanyLoading = true;
+      }
       _klineDatas = null;
       _bidEntitys = null;
       _askEntitys = null;
@@ -976,11 +1156,15 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     _getFavorites();
 
     _klineDataRepository.changeSymbol(symbol: _symbol);
+    _loadRwaSpotSymbol();
+    _loadRwaFuturesSymbol();
   }
 
   /// 开始订阅
   void _startWsFollow() {
     _klineDataRepository.startWsFollow();
+    _loadRwaSpotSymbol();
+    _loadRwaFuturesSymbol();
   }
 
   /// 停止订阅
@@ -994,6 +1178,14 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     int? pricePrecision;
     int? depthPrecisionMerge;
     switch (_marketType) {
+      case MSXKlineMarketType.stock:
+        _spotMarketConfig = _rwaSymbol?.config ??
+            MSXSpotMarketConfigRepository().getSpotMarketConfig(symbol: _symbol);
+        pricePrecision = _spotMarketConfig?.pricePrecision ?? 2;
+        depthPrecisionMerge = _spotMarketConfig?.depthMergePrecision ?? 5;
+        plates = [];
+        _loadRwaSpotSession();
+        break;
       case MSXKlineMarketType.spot:
       case MSXKlineMarketType.margin:
         _spotMarketConfig = MSXSpotMarketConfigRepository().getSpotMarketConfig(symbol: _symbol);
@@ -1012,6 +1204,12 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
               }
             }).toList() ??
             [];
+        break;
+      case MSXKlineMarketType.rwaFutures:
+        pricePrecision = _futuresMarketConfig?.pricePrecision ?? 2;
+        depthPrecisionMerge = _futuresMarketConfig?.depthPrecisionMerge ?? 5;
+        plates = [];
+        _loadRwaSpotSession();
         break;
       default:
         _futuresMarketConfig = MSXFuturesMarketConfigRepository()
@@ -1034,31 +1232,19 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
 
     _checkIsOpen();
 
+    // 底部市场入口开关：结果参与 build，统一放进 setState 触发刷新
     switch (_marketType) {
+      case MSXKlineMarketType.stock:
       case MSXKlineMarketType.spot:
-        final marginConfig = MSXLeverMarketConfigRepository().getLeverMarketConfig(symbol: _symbol);
-        final result = MSXFuturesMarketConfigRepository().isContract(symbol: _symbol);
-        _isLever = marginConfig != null;
-        _isSpot = true;
-        setState(() {
-          _isFutures = result == true;
-        });
-        break;
       case MSXKlineMarketType.margin:
-        final result = MSXFuturesMarketConfigRepository().isContract(symbol: _symbol);
-        _isLever = true;
-        _isSpot = true;
         setState(() {
-          _isFutures = result == true;
+          _isSpot = true;
         });
         break;
       default:
         final spotConfig = MSXSpotMarketConfigRepository().getSpotMarketConfig(symbol: _symbol);
-        final marginConfig = MSXLeverMarketConfigRepository().getLeverMarketConfig(symbol: _symbol);
-        _isLever = marginConfig != null;
-        _isSpot = spotConfig != null;
         setState(() {
-          _isFutures = true;
+          _isSpot = spotConfig != null;
         });
         break;
     }
@@ -1087,6 +1273,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     switch (_marketType) {
       case MSXKlineMarketType.spot:
       case MSXKlineMarketType.margin:
+      case MSXKlineMarketType.stock:
         if (_spotMarketConfig != null &&
             _spotMarketConfig?.state == MSXSpotMarketState.offline &&
             _spotMarketConfig?.nextState == MSXSpotMarketState.online &&
@@ -1127,6 +1314,34 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   void _getFavorites() {
     // if (MSXUserInfoManager().isLogin()) {
     switch (_marketType) {
+      case MSXKlineMarketType.stock:
+        MSXRwaSpotStarRepository().symbols().then((symbols) {
+          _isLoadedFavorite = true;
+          if (!mounted) {
+            return;
+          }
+          setState(() {
+            _isFavorite = symbols.contains(msxRwaSpotSymbolKey(_symbol));
+          });
+        }).catchError((Object error, StackTrace stackTrace) {
+          _isLoadedFavorite = true;
+          logger.e('RWA现货收藏状态读取失败', error: error, stackTrace: stackTrace);
+        });
+        break;
+      case MSXKlineMarketType.rwaFutures:
+        MSXRwaFuturesStarRepository().symbols().then((symbols) {
+          _isLoadedFavorite = true;
+          if (!mounted) {
+            return;
+          }
+          setState(() {
+            _isFavorite = symbols.contains(msxRwaFuturesSymbolKey(_symbol));
+          });
+        }).catchError((Object error, StackTrace stackTrace) {
+          _isLoadedFavorite = true;
+          logger.e('RWA合约收藏状态读取失败', error: error, stackTrace: stackTrace);
+        });
+        break;
       case MSXKlineMarketType.spot:
       case MSXKlineMarketType.margin:
         MSXQuotaRepo().obtainOptionalList().then((value) {
@@ -1176,21 +1391,55 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     if (!_isFavorite) {
       _isLoadedFavorite = false;
       switch (_marketType) {
+        case MSXKlineMarketType.stock:
+          final addedText = context.l10n().collect_success;
+          MSXRwaSpotStarRepository().add(_symbol).then((_) {
+            _getFavorites();
+            eventBus.fire(
+              MSXCollectEvent(page: MSXRwaSpotStarRepository.eventPage),
+            );
+            if (!mounted) {
+              return;
+            }
+            XCMToast.success(addedText);
+          }).catchError((Object error, StackTrace stackTrace) {
+            _isLoadedFavorite = true;
+            logger.e('RWA现货添加收藏失败', error: error, stackTrace: stackTrace);
+          });
+          break;
+        case MSXKlineMarketType.rwaFutures:
+          final addedText = context.l10n().collect_success;
+          MSXRwaFuturesStarRepository().add(_symbol).then((_) {
+            _getFavorites();
+            eventBus.fire(
+              MSXCollectEvent(page: MSXRwaFuturesStarRepository.eventPage),
+            );
+            if (!mounted) {
+              return;
+            }
+            XCMToast.success(addedText);
+          }).catchError((Object error, StackTrace stackTrace) {
+            _isLoadedFavorite = true;
+            logger.e('RWA合约添加收藏失败', error: error, stackTrace: stackTrace);
+          });
+          break;
         case MSXKlineMarketType.spot:
         case MSXKlineMarketType.margin:
+          final addedText = context.l10n().collect_success;
           MSXQuotaRepo().changeOptional(_symbol, type: 0).then((value) {
             _getFavorites();
             eventBus.fire(MSXCollectEvent(page: 'spotList'));
-            XCMToast.success(context.l10n().collect_success);
+            XCMToast.success(addedText);
           }).onError((error, stackTrace) {
             _isLoadedFavorite = true;
           });
           break;
         default:
+          final addedText = context.l10n().collect_success;
           MSXFuturesQuotaRepo().setOptional(_symbol, type: 0, marketType: _marketType).then((value) {
             _getFavorites();
             eventBus.fire(MSXCollectEvent(page: 'futureList'));
-            XCMToast.success(context.l10n().collect_success);
+            XCMToast.success(addedText);
           }).onError((error, stackTrace) {
             _isLoadedFavorite = true;
             logger.e(error.toString());
@@ -1209,24 +1458,58 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     if (_isFavorite) {
       _isLoadedFavorite = false;
       switch (_marketType) {
+        case MSXKlineMarketType.stock:
+          final removedText = context.l10n().cancel_collect_success;
+          MSXRwaSpotStarRepository().remove(_symbol).then((_) {
+            _getFavorites();
+            eventBus.fire(
+              MSXCollectEvent(page: MSXRwaSpotStarRepository.eventPage),
+            );
+            if (!mounted) {
+              return;
+            }
+            XCMToast.success(removedText);
+          }).catchError((Object error, StackTrace stackTrace) {
+            _isLoadedFavorite = true;
+            logger.e('RWA现货取消收藏失败', error: error, stackTrace: stackTrace);
+          });
+          break;
+        case MSXKlineMarketType.rwaFutures:
+          final removedText = context.l10n().cancel_collect_success;
+          MSXRwaFuturesStarRepository().remove(_symbol).then((_) {
+            _getFavorites();
+            eventBus.fire(
+              MSXCollectEvent(page: MSXRwaFuturesStarRepository.eventPage),
+            );
+            if (!mounted) {
+              return;
+            }
+            XCMToast.success(removedText);
+          }).catchError((Object error, StackTrace stackTrace) {
+            _isLoadedFavorite = true;
+            logger.e('RWA合约取消收藏失败', error: error, stackTrace: stackTrace);
+          });
+          break;
         case MSXKlineMarketType.spot:
         case MSXKlineMarketType.margin:
           var filterResult = _spotFavorites.where((element) => element.symbol == _symbol).toList();
           if (filterResult.isNotEmpty) {
             var favo = filterResult.first;
+            final removedText = context.l10n().cancel_collect_success;
             MSXQuotaRepo().changeOptional(favo.symbol ?? '', type: 1).then((value) {
               _getFavorites();
               eventBus.fire(MSXCollectEvent(page: 'spotList'));
-              XCMToast.success(context.l10n().cancel_collect_success);
+              XCMToast.success(removedText);
             }).onError((error, stackTrace) {});
           }
           break;
         default:
           if (_futuresFavorites.contains(_symbol)) {
+            final removedText = context.l10n().cancel_collect_success;
             MSXFuturesQuotaRepo().setOptional(_symbol, type: 1, marketType: _marketType).then((value) {
               _getFavorites();
               eventBus.fire(MSXCollectEvent(page: 'futureList'));
-              XCMToast.success(context.l10n().cancel_collect_success);
+              XCMToast.success(removedText);
             }).onError((error, stackTrace) {
               logger.e(error.toString());
             });
@@ -1248,22 +1531,27 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
       //     FireBaseEnum.APP_Futures_Kline_Share_click);
     }
     _kLineScreenshotController.capture().then((value) {
-      if (value != null) {
-        final klineImage = Image.memory(value);
-
-        _screenshotController
-            .captureFromWidget(
-                klineChartShareWidget(
-                  context: context,
-                  image: klineImage,
-                ),
-                delay: const Duration(milliseconds: 50))
-            .then((value) {
-          MSXLoading.dismiss();
-
-          showKlineShareWidget(context, imageValue: value);
-        });
+      // 截图返回时页面可能已经退出，失效的 context 不能再拿来生成或弹出分享图。
+      if (!mounted || value == null) {
+        MSXLoading.dismiss();
+        return;
       }
+      final klineImage = Image.memory(value);
+
+      _screenshotController
+          .captureFromWidget(
+              klineChartShareWidget(
+                context: context,
+                image: klineImage,
+              ),
+              delay: const Duration(milliseconds: 50))
+          .then((imageValue) {
+        MSXLoading.dismiss();
+        if (!mounted) {
+          return;
+        }
+        showKlineShareWidget(context, imageValue: imageValue);
+      });
     });
   }
 
@@ -1277,6 +1565,14 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     switch (_marketType) {
       case MSXKlineMarketType.spot:
         pushToSpotTrade(symbol: _symbol, side: side);
+        break;
+      case MSXKlineMarketType.stock:
+        // RWA 现货详情的交易按钮进入 RWA 现货 Tab，并带上当前交易对。
+        pushToSpotTrade(symbol: _symbol, side: side, rwa: true);
+        break;
+      case MSXKlineMarketType.rwaFutures:
+        // RWA 合约详情的交易按钮进入 RWA 合约 Tab，并带上当前交易对。
+        pushToRwaFuturesTrade(symbol: _symbol, side: side);
         break;
       case MSXKlineMarketType.margin:
         pushToMarginTrade(symbol: _symbol, side: side);
@@ -1297,6 +1593,8 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         MSXHostAppRepository().hostAppInfoApi.sendNotification(
             'kTradeSideChange', {'symbol': _symbol, 'marketType': widget.marketType, 'side': side});
         context.popHybrid();
+        break;
+      default:
         break;
     }
   }
@@ -1399,6 +1697,335 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         _currentPositions = currentPositions;
       });
     }
+  }
+
+  /// 股票详情标题下的时段标签来自 session 接口，公司名只读交易对配置。
+  Widget _buildRwaSpotTitle(Widget titleButton) {
+    final session = _rwaDisplayedSession;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        titleButton,
+        // 时段和公司名分开占位。某一项先回来就先显示，另一项继续骨架。
+        MSXRwaKlineSubtitleRow(
+          sessionLoading: _rwaSessionLoading && session == null,
+          session: session == null ? null : _buildRwaSpotSessionTag(session),
+          nameLoading: _rwaCompanyLoading,
+          name: _rwaCompanyLoading ? '' : _rwaCompanyName(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRwaSpotSessionTag(MSXMarketSession session) {
+    final data = _rwaSpotSession;
+    if (data == null) {
+      return const SizedBox.shrink();
+    }
+    return MSXMarketSessionTag(
+      session: session,
+      schedule: data.toSchedule(),
+      clock: _rwaSessionClock,
+      scheduleOf: _rwaSessionSchedule,
+      currentIndexOf: _rwaSessionCurrentIndex,
+      statusOverrideOf: _rwaSessionStatusOverride,
+    );
+  }
+
+  void _startRwaSessionTicker() {
+    if (!_usesRwaSession || _rwaSessionTicker != null) {
+      return;
+    }
+    // 只在时段变化时刷新页面；弹窗自己每秒走回调，不跟着整页重建。
+    _rwaSessionTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      _onRwaSessionTick();
+    });
+  }
+
+  void _stopRwaSessionTicker() {
+    _rwaSessionTicker?.cancel();
+    _rwaSessionTicker = null;
+  }
+
+  void _onRwaSessionTick() {
+    if (!mounted || !_usesRwaSession) {
+      return;
+    }
+    final data = _rwaSpotSession;
+    final now = data?.now() ?? DateTime.now().toUtc();
+    if (data != null) {
+      final resolved = resolveRwaSpotSession(data, now);
+      if (resolved != _rwaDisplayedSession) {
+        setState(() {
+          _rwaDisplayedSession = resolved;
+        });
+      }
+    }
+    final due = _rwaSessionNextFetchAt;
+    if (due != null && !now.isBefore(due)) {
+      _loadRwaSpotSession();
+    }
+  }
+
+  DateTime _rwaSessionClock() {
+    return _rwaSpotSession?.now() ?? DateTime.now().toUtc();
+  }
+
+  MSXMarketSessionSchedule? _rwaSessionSchedule() {
+    return _rwaSpotSession?.toSchedule();
+  }
+
+  /// 停牌时返回 null，弹窗时间轴仍按时钟定位，状态文案另走停牌覆盖。
+  int? _rwaSessionCurrentIndex() {
+    final data = _rwaSpotSession;
+    if (data == null || data.isHalted) {
+      return null;
+    }
+    final window = currentRwaSpotSessionWindow(data, data.now());
+    if (window == null) {
+      return -1;
+    }
+    final index = data.sessions.indexOf(window);
+    return index < 0 ? -1 : index;
+  }
+
+  MSXMarketSession? _rwaSessionStatusOverride() {
+    if (_rwaSpotSession?.isHalted == true) {
+      return MSXMarketSession.nonTrading;
+    }
+    return null;
+  }
+
+  bool get _usesRwaSession =>
+      _marketType == MSXKlineMarketType.stock ||
+      _marketType == MSXKlineMarketType.rwaFutures;
+
+  /// 按交易对 id 拉交易时段。现货和合约共用解析，只是接口路径不同。
+  void _loadRwaSpotSession() {
+    if (!mounted || !_usesRwaSession) {
+      return;
+    }
+    final symbolId = _marketType == MSXKlineMarketType.rwaFutures
+        ? _futuresMarketConfig?.id
+        : _rwaSymbol?.config.id ?? _spotMarketConfig?.id;
+    // 交易对 id 还没到时继续等详情；详情已经结束却没有 id，就收起时段骨架。
+    if (symbolId == null || symbolId <= 0) {
+      if (!_rwaCompanyLoading) {
+        _setRwaSessionLoading(false);
+      }
+      return;
+    }
+    if (_rwaSessionFlightId != null &&
+        _rwaSessionSymbolId == symbolId &&
+        _rwaSessionSymbol == _symbol) {
+      return;
+    }
+    final requestId = ++_rwaSessionRequest;
+    final requestSymbol = _symbol;
+    _rwaSessionFlightId = requestId;
+    _rwaSessionSymbolId = symbolId;
+    _rwaSessionSymbol = requestSymbol;
+    _rwaSessionNextFetchAt = _rwaSessionClock().add(rwaSpotSessionRetryDelay);
+    // 已经有时段时后台刷新不再盖回骨架，只在这一行还是空的时候占位。
+    if (_rwaDisplayedSession == null) {
+      _setRwaSessionLoading(true);
+    }
+    final loading = _marketType == MSXKlineMarketType.rwaFutures
+        ? MSXFuturesRepository(type: MSXKlineMarketType.rwaFutures)
+            .rwaContractSession(symbolId: symbolId)
+        : MSXSpotRepository().rwaSpotSession(symbolId: symbolId);
+    loading.then((session) {
+      if (!mounted ||
+          requestId != _rwaSessionRequest ||
+          requestSymbol.toLowerCase() != _symbol.toLowerCase()) {
+        return;
+      }
+      if (session == null) {
+        _rwaSessionNextFetchAt = _rwaSessionClock().add(rwaSpotSessionRetryDelay);
+        _setRwaSessionLoading(false);
+        return;
+      }
+      final now = session.now();
+      setState(() {
+        _rwaSpotSession = session;
+        _rwaDisplayedSession = resolveRwaSpotSession(session, now);
+        _rwaSessionNextFetchAt = nextRwaSpotSessionFetchAt(session, now);
+        _rwaSessionLoading = false;
+      });
+    }).onError((error, stackTrace) {
+      logger.e(
+        'rwa session failed: market=$_marketType symbolId=$symbolId ${error.runtimeType}',
+      );
+      if (!mounted || requestId != _rwaSessionRequest) {
+        return;
+      }
+      _rwaSessionNextFetchAt = _rwaSessionClock().add(rwaSpotSessionRetryDelay);
+      _setRwaSessionLoading(false);
+    }).whenComplete(() {
+      if (_rwaSessionFlightId == requestId) {
+        _rwaSessionFlightId = null;
+      }
+    });
+  }
+
+  /// 拉取 RWA 合约交易对配置和 ext_info。换交易对后旧响应直接丢掉。
+  void _loadRwaFuturesSymbol() {
+    if (_marketType != MSXKlineMarketType.rwaFutures) {
+      return;
+    }
+    final requestSymbol = _symbol;
+    MSXFuturesRepository(type: MSXKlineMarketType.rwaFutures)
+        .symbolDetail(symbol: requestSymbol)
+        .then((snapshot) {
+      if (!mounted ||
+          msxRwaFuturesSymbolKey(requestSymbol) !=
+              msxRwaFuturesSymbolKey(_symbol)) {
+        return;
+      }
+      if (snapshot == null ||
+          msxRwaFuturesSymbolKey(snapshot.symbol.symbol) !=
+              msxRwaFuturesSymbolKey(_symbol)) {
+        _finishRwaCompanyLoad(sessionIdle: _rwaDisplayedSession == null);
+        return;
+      }
+      setState(() {
+        _futuresMarketConfig = snapshot.symbol;
+        _rwaFuturesExt = snapshot.ext;
+        _rwaCompanyLoading = false;
+      });
+      _klineDataRepository.updateFuturesMarketConfig(snapshot.symbol);
+      _loadRwaSpotSession();
+    }).onError((error, stackTrace) {
+      logger.e('rwa futures symbol detail failed: ${error.runtimeType}');
+      if (!mounted ||
+          msxRwaFuturesSymbolKey(requestSymbol) !=
+              msxRwaFuturesSymbolKey(_symbol)) {
+        return;
+      }
+      _finishRwaCompanyLoad(sessionIdle: _rwaDisplayedSession == null);
+    });
+  }
+
+  /// 公司名请求结束。详情失败且时段也没在飞时，把两段骨架一起收掉。
+  void _finishRwaCompanyLoad({required bool sessionIdle}) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _rwaCompanyLoading = false;
+      if (sessionIdle && _rwaSessionFlightId == null) {
+        _rwaSessionLoading = false;
+      }
+    });
+  }
+
+  void _setRwaSessionLoading(bool loading) {
+    if (!mounted || _rwaSessionLoading == loading) {
+      return;
+    }
+    setState(() {
+      _rwaSessionLoading = loading;
+    });
+  }
+
+  /// 最新价和涨跌用 ticker，交易时段用合约 session 接口，扩展指标用 ext_info。
+  MSXRwaSpotQuoteView _rwaFuturesQuoteView() {
+    final ticker = _ticker;
+    final fiat = ticker?.eqPrice;
+    final unit = ticker?.eqUnit;
+    return buildRwaSpotQuote(
+      live: MSXRwaSpotLiveQuote(
+        close: ticker?.price,
+        changeRate: ticker?.changeRate,
+        changeValue: ticker?.changeValue,
+        open: ticker?.rawOpen,
+        high: ticker?.high,
+        low: ticker?.low,
+        quantity: ticker?.quantity,
+        turnover: ticker?.volume,
+        session: msxRwaSessionCode(_rwaDisplayedSession),
+        eventTime: ticker?.eventTime ?? _rwaFuturesExt?.timestamp,
+        quote: ticker?.quote ?? _futuresMarketConfig?.quoteCoin,
+        fiatPrice: fiat == null || fiat.isEmpty ? null : '≈${unit ?? ''}$fiat',
+        pricePrecision:
+            ticker?.pricePrecision ?? _futuresMarketConfig?.pricePrecision ?? 2,
+      ),
+      ext: _rwaFuturesExt,
+      chinese: MSXAppInfoManager().languageIsChinese(),
+    );
+  }
+
+  /// 拉取 RWA 交易对配置和 ext_info。旧请求返回时如果已经换了交易对，直接丢掉。
+  void _loadRwaSpotSymbol() {
+    if (_marketType != MSXKlineMarketType.stock) {
+      return;
+    }
+    final requestSymbol = _symbol;
+    MSXSpotRepository().rwaSpotSymbol(symbol: requestSymbol).then((snapshot) {
+      final symbol = snapshot?.config.symbol;
+      if (!mounted || requestSymbol.toLowerCase() != _symbol.toLowerCase()) {
+        return;
+      }
+      if (snapshot == null || symbol?.toLowerCase() != _symbol.toLowerCase()) {
+        _finishRwaCompanyLoad(sessionIdle: _rwaDisplayedSession == null);
+        return;
+      }
+      setState(() {
+        _rwaSymbol = snapshot;
+        _rwaCompanyLoading = false;
+      });
+      _klineDataRepository.updateSpotMarketConfig(snapshot.config);
+      _updateMarketConfig();
+    }).onError((error, stackTrace) {
+      logger.e('rwa spot symbol failed: ${error.runtimeType}');
+      if (!mounted || requestSymbol.toLowerCase() != _symbol.toLowerCase()) {
+        return;
+      }
+      _finishRwaCompanyLoad(sessionIdle: _rwaDisplayedSession == null);
+    });
+  }
+
+  /// 标题下的公司名和行情列表相同。中文、繁体用 company_name_zh，否则用 company_name_en。
+  /// 选中的字段为空时显示大写标的币，标的币也没有时显示 --。
+  String _rwaCompanyName() {
+    final futures = _marketType == MSXKlineMarketType.rwaFutures;
+    final ext = futures ? _rwaFuturesExt : _rwaSymbol?.ext;
+    final base = futures
+        ? _futuresMarketConfig?.baseCoin
+        : (_rwaSymbol?.config.baseCurrency ?? _spotMarketConfig?.baseCurrency);
+    return msxRwaCompanyLabel(
+      chinese: MSXAppInfoManager().languageIsChinese(),
+      companyNameZh: ext?.companyNameZh,
+      companyNameEn: ext?.companyNameEn,
+      baseCurrency: base,
+    );
+  }
+
+  /// 最新价和涨跌用 ticker，交易时段用 session 接口，扩展指标用 ext_info。
+  MSXRwaSpotQuoteView _rwaQuoteView() {
+    final ticker = _ticker;
+    final fiat = ticker?.eqPrice;
+    final unit = ticker?.eqUnit;
+    return buildRwaSpotQuote(
+      live: MSXRwaSpotLiveQuote(
+        close: ticker?.price,
+        changeRate: ticker?.changeRate,
+        changeValue: ticker?.changeValue,
+        open: ticker?.rawOpen,
+        high: ticker?.high,
+        low: ticker?.low,
+        quantity: ticker?.quantity,
+        turnover: ticker?.volume,
+        session: msxRwaSessionCode(_rwaDisplayedSession),
+        eventTime: ticker?.eventTime ?? _rwaSymbol?.ext?.timestamp,
+        quote: ticker?.quote ?? _spotMarketConfig?.quoteCurrency,
+        fiatPrice: fiat == null || fiat.isEmpty ? null : '≈${unit ?? ''}$fiat',
+        pricePrecision: ticker?.pricePrecision ?? _spotMarketConfig?.pricePrecision ?? 2,
+      ),
+      ext: _rwaSymbol?.ext,
+      chinese: MSXAppInfoManager().languageIsChinese(),
+    );
   }
 
   //K线处理

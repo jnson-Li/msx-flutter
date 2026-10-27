@@ -7,7 +7,6 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
-import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.dart';
 
 /// 跟单市场行情监听[合约：标记价格]
 abstract class MSXCopyTradeTickerRepository {

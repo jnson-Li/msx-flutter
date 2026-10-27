@@ -7,7 +7,6 @@ import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_wallet/wallet_entity.d
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_token_model.dart';
 import 'package:msx/msx_web3_wallet/msx_onchain/msx_evm/msx_onchain_evm.dart';
-import 'package:msx/msx_web3_wallet/msx_page/msx_web3_wallets_home_page.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_chain_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
@@ -15,7 +14,6 @@ import 'package:msx/msx_web3_wallet/msx_util/msx_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_web3_evm/msx_abi/msx_erc20.contract.dart';
 import 'package:on_chain/ethereum/src/models/transaction_receipt.dart';
 import 'package:tuple/tuple.dart';
-import 'package:wallet_core/crypto/web3_crypto.dart';
 import 'package:wallet_core/plugin/wallet_core.g.dart';
 import 'package:web3dart/crypto.dart' as EthSigUtil;
 import 'package:web3dart/web3dart.dart' hide TransactionReceipt;
@@ -71,12 +69,12 @@ class MSXWeb3SwapService {
       );
       final chainInfo = getChainInfo(chainId);
       if (chainInfo == null) {
-        return Tuple2(null, null);
+        return const Tuple2(null, null);
       }
       var resultTx = '0x' + tx;
       var result = await MSXOnChainEvm()
           .sendSignedTransaction(chainInfo.chain, resultTx)
-          .timeout(Duration(seconds: 20));
+          .timeout(const Duration(seconds: 20));
       var txHash = result;
       return Tuple2(txHash, privateKey);
     } catch (e) {
@@ -175,7 +173,7 @@ class MSXWeb3SwapService {
       if (finishedCommit) {
         var result = await MSXOnChainEvm()
             .sendSignedTransaction(chainInfo.chain, resultTx)
-            .timeout(Duration(seconds: 30));
+            .timeout(const Duration(seconds: 30));
         var txHash = result;
         return txHash;
       }

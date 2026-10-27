@@ -10,6 +10,8 @@ import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXTokenInformationWidget extends StatefulWidget {
+  const MSXTokenInformationWidget({super.key});
+
   @override
   State<MSXTokenInformationWidget> createState() => MSX_TokenInformationWidgetState();
 }
@@ -31,7 +33,7 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
   Widget build(BuildContext context) {
     super.build(context);
     return Padding(
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       child: Obx(() {
         MSXOnChainTokenDetailModel? detail = controller.tokenDetail.value;
         return Column(
@@ -44,7 +46,7 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
               padding: EdgeInsets.zero,
               isScrollable: true,
               indicatorColor: Colors.transparent,
-              labelPadding: EdgeInsets.only(right: 12),
+              labelPadding: const EdgeInsets.only(right: 12),
               tabs: [
                 buildTab(0, context.l10n().on_chain_kline_base_info),
                 buildTab(1, context.l10n().on_chain_kline_coin_check),
@@ -53,7 +55,7 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
                 setState(() {});
               },
             ),
-            SizedBox(
+            const SizedBox(
               height: 16,
             ),
             IndexedStack(
@@ -92,7 +94,7 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
                       color: context.cvColors().textFirst,
                       fontWeight: MSXFontWeightXT.w500),
                 ),
-                SizedBox(
+                const SizedBox(
                   width: 4,
                 ),
                 Visibility(
@@ -120,7 +122,10 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
             rightWidget: InkWell(
               onTap: () async {
                 if (detail?.browserUrl?.isNotEmpty ?? false) {
-                  await launch(detail!.browserUrl!);
+                  await launchUrl(
+                    Uri.parse(detail!.browserUrl!),
+                    mode: LaunchMode.externalApplication,
+                  );
                 }
               },
               child: Row(
@@ -131,7 +136,7 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
                         color: context.cvColors().textIconBrandMain,
                         fontWeight: MSXFontWeightXT.w400),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 8,
                   ),
                   SvgPicture.asset(
@@ -145,15 +150,18 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
               ),
             ),
           ),
-          SizedBox(
+          const SizedBox(
             height: 16,
           ),
           buildLeftRightContent(
             context.l10n().on_chain_kline_search,
             rightWidget: InkWell(
               onTap: () async {
-                await launch(
-                    'https://x.com/search?q=${controller.symbol.value}');
+                await launchUrl(
+                  Uri.parse(
+                      'https://x.com/search?q=${controller.symbol.value}'),
+                  mode: LaunchMode.externalApplication,
+                );
               },
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -164,7 +172,7 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
                     width: 16,
                     height: 16,
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 4,
                   ),
                   Text(
@@ -173,7 +181,7 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
                         color: context.cvColors().textFirst,
                         fontWeight: MSXFontWeightXT.w400),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 8,
                   ),
                   SvgPicture.asset(
@@ -302,7 +310,7 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
   }) {
     return Container(
       padding: EdgeInsets.symmetric(vertical: 8, horizontal: notRisk ? 0 : 12),
-      margin: notRisk ? null : EdgeInsets.only(bottom: 8),
+      margin: notRisk ? null : const EdgeInsets.only(bottom: 8),
       decoration: notRisk
           ? null
           : BoxDecoration(
@@ -311,7 +319,7 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
                 color: context.cvColors().orange,
                 width: 1,
               ),
-              borderRadius: BorderRadius.all(
+              borderRadius: const BorderRadius.all(
                 Radius.circular(8),
               ),
             ),
@@ -346,12 +354,10 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
         if (url == null) return;
         launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       },
-      child: Container(
-        child: SvgPicture.asset(
-          context.asset(icon, noDark: noDark),
-          width: 23,
-          height: 23,
-        ),
+      child: SvgPicture.asset(
+        context.asset(icon, noDark: noDark),
+        width: 23,
+        height: 23,
       ),
     );
   }
@@ -384,17 +390,17 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
               .font13()
               .copyWith(color: contentColor, fontWeight: MSXFontWeightXT.w500),
         ),
-        SizedBox(
+        const SizedBox(
           width: 4,
         ),
         Container(
           decoration: BoxDecoration(
             border: Border.all(color: contentColor, width: 0.5),
-            borderRadius: BorderRadius.all(
+            borderRadius: const BorderRadius.all(
               Radius.circular(6),
             ),
           ),
-          padding: EdgeInsets.all(4),
+          padding: const EdgeInsets.all(4),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -405,17 +411,17 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
                     height: 1.1,
                     fontWeight: MSXFontWeightXT.w500),
               ),
-              SizedBox(
+              const SizedBox(
                 width: 4,
               ),
               Container(
                 decoration: BoxDecoration(
                   color: contentColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.all(
+                  borderRadius: const BorderRadius.all(
                     Radius.circular(4),
                   ),
                 ),
-                padding: EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
                 child: Row(
                   children: [
                     Text(
@@ -439,7 +445,7 @@ class MSX_TokenInformationWidgetState extends State<MSXTokenInformationWidget>
     final isSelected = _tabController.index == index;
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(6),
         border: Border.all(

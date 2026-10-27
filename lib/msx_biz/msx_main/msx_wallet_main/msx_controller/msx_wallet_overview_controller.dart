@@ -4,6 +4,8 @@ import 'package:msx/msx_apis/msx_wallest/msx_wallets_profit_loss_repository.dart
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_analysis_profit_loss/msx_utils/msx_analysis_data_utils.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_BaseGetxController.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_prefs.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_enum/msx_wallet_type_enum.dart';
@@ -65,6 +67,35 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   RxString financeAmount = "0.00".obs;
   RxString onChainAmount = "0.00".obs;
   RxString juPayAmount = "0.00".obs;
+
+  /// 资金账户总览行。失败为 null，页面显示 --，不并入头部总资产。
+  final Rx<MSXNewFundingBalanceKind> fundBalanceKind =
+      MSXNewFundingBalanceKind.cleared.obs;
+  final RxnString fundUsdtAmount = RxnString();
+  final RxnString fundBtcAmount = RxnString();
+
+  /// RWA 现货总览行。失败为 null，页面显示 --，不并入头部总资产。
+  final Rx<MSXNewFundingBalanceKind> rwaSpotBalanceKind =
+      MSXNewFundingBalanceKind.cleared.obs;
+  final RxnString rwaSpotUsdtAmount = RxnString();
+  final RxnString rwaSpotBtcAmount = RxnString();
+
+  /// RWA 合约总览行，取 balance/total 的 FUTURES_RWA_U。缺字段按 0，请求失败按 --。
+  final Rx<MSXNewFundingBalanceKind> rwaContractBalanceKind =
+      MSXNewFundingBalanceKind.cleared.obs;
+  final RxnString rwaContractUsdtAmount = RxnString();
+  final RxnString rwaContractBtcAmount = RxnString();
+
+  /// RWA 合约是否已开通。null 表示未登录、查询中或查询失败，按金额展示；false 时总览行显示「未开通」。
+  final RxnBool rwaContractOpened = RxnBool();
+
+  /// Pre-IPO 总览行。用估值接口的折 U / 折 BTC，失败显示 --，不并入头部总资产。
+  final Rx<MSXNewFundingBalanceKind> preIpoBalanceKind =
+      MSXNewFundingBalanceKind.cleared.obs;
+  final RxnString preIpoUsdtAmount = RxnString();
+  final RxnString preIpoBtcAmount = RxnString();
+
+  int _extraBalanceRequestId = 0;
 
   RxBool spotShow = true.obs;
 
@@ -194,15 +225,20 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   //资金数据
   void _getData() async {
     final fiat = (context as WidgetRef).read(fiatConvertProvider);
+    _loadExtraAccountBalances();
 
     repository.value.getOverviewData(convert: fiat).then((value) {
-      //设置资金数据
+      //设置资金数据。RWA 合约行只读 FUTURES_RWA_U，不再加进头部总额。
       if (value != null) {
         overViewModel.value = value;
         _settingData();
+        _applyRwaContractOverview(value);
+      } else {
+        _markRwaContractOverviewFailed();
       }
       update();
     }).onError((error, stackTrace) {
+      _markRwaContractOverviewFailed();
       refreshListener?.refreshEnded(false);
       update();
     });
@@ -353,6 +389,8 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       financeAmount.value = "0.00";
       onChainAmount.value = "0.00";
       juPayAmount.value = "0.00";
+      _clearExtraBalances();
+      _clearRwaContractOverview();
       
       // 重置状态
       isWaitingLoad.value = true;
@@ -373,6 +411,183 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       update();
     } catch (e) {
     }
+  }
+
+  /// 总览的资金账户、RWA 现货、RWA 合约开通状态和 Pre-IPO 行。分开请求，一边失败不把另一边改成失败。
+  void _loadExtraAccountBalances() {
+    if (!MSXUserInfoManager().isLogin()) {
+      _clearExtraBalances();
+      return;
+    }
+    final requestId = ++_extraBalanceRequestId;
+    _loadFundOverviewRow(requestId);
+    _loadRwaSpotOverviewRow(requestId);
+    _loadRwaContractOpenState(requestId);
+    _loadPreIpoOverviewRow(requestId);
+  }
+
+  /// RWA 合约开通状态，和币币合约行一样未开通时显示「未开通」。查询失败置 null，不把失败显示成未开通。
+  Future<void> _loadRwaContractOpenState(int requestId) async {
+    try {
+      final account = await repository.value.getRwaContractAccountInfo();
+      if (!_extraBalanceStillCurrent(requestId)) {
+        return;
+      }
+      rwaContractOpened.value =
+          MSXRwaContractBalanceDisplay.isAccountOpened(account);
+    } catch (error, stackTrace) {
+      if (!_extraBalanceStillCurrent(requestId)) {
+        return;
+      }
+      rwaContractOpened.value = null;
+      debugPrint(
+        'MSXWalletOverviewController rwa contract open state failed: ${error.runtimeType}\n$stackTrace',
+      );
+    }
+  }
+
+  Future<void> _loadFundOverviewRow(int requestId) async {
+    try {
+      final balances = await repository.value.getFundAccountBalances();
+      if (!_extraBalanceStillCurrent(requestId)) {
+        return;
+      }
+      if (balances == null) {
+        _markFundOverviewFailed();
+        return;
+      }
+      fundUsdtAmount.value = balances.totalUsdtAmount;
+      fundBtcAmount.value = balances.totalBtcAmount;
+      fundBalanceKind.value = MSXNewFundingBalanceKind.success;
+    } catch (error, stackTrace) {
+      if (!_extraBalanceStillCurrent(requestId)) {
+        return;
+      }
+      _markFundOverviewFailed();
+      debugPrint(
+        'MSXWalletOverviewController fund row failed: ${error.runtimeType}\n$stackTrace',
+      );
+    }
+  }
+
+  Future<void> _loadRwaSpotOverviewRow(int requestId) async {
+    try {
+      final balances = await repository.value.getRwaSpotBalances();
+      if (!_extraBalanceStillCurrent(requestId)) {
+        return;
+      }
+      if (balances == null) {
+        _markRwaSpotOverviewFailed();
+        return;
+      }
+      rwaSpotUsdtAmount.value = balances.totalUsdtAmount;
+      rwaSpotBtcAmount.value = balances.totalBtcAmount;
+      rwaSpotBalanceKind.value = MSXNewFundingBalanceKind.success;
+    } catch (error, stackTrace) {
+      if (!_extraBalanceStillCurrent(requestId)) {
+        return;
+      }
+      _markRwaSpotOverviewFailed();
+      debugPrint(
+        'MSXWalletOverviewController rwa spot row failed: ${error.runtimeType}\n$stackTrace',
+      );
+    }
+  }
+
+  bool _extraBalanceStillCurrent(int requestId) {
+    if (requestId != _extraBalanceRequestId) {
+      return false;
+    }
+    if (!MSXUserInfoManager().isLogin()) {
+      _clearExtraBalances();
+      return false;
+    }
+    return true;
+  }
+
+  void _clearExtraBalances() {
+    _extraBalanceRequestId++;
+    fundUsdtAmount.value = null;
+    fundBtcAmount.value = null;
+    fundBalanceKind.value = MSXNewFundingBalanceKind.cleared;
+    rwaSpotUsdtAmount.value = null;
+    rwaSpotBtcAmount.value = null;
+    rwaSpotBalanceKind.value = MSXNewFundingBalanceKind.cleared;
+    rwaContractOpened.value = null;
+    _clearPreIpoOverview();
+  }
+
+  /// Pre-IPO 总览只用估值接口。解析失败显示 --，不用持仓列表加总，也不改头部总资产。
+  Future<void> _loadPreIpoOverviewRow(int requestId) async {
+    try {
+      final valuation = await repository.value.getPreIpoValuation();
+      if (!_extraBalanceStillCurrent(requestId)) {
+        return;
+      }
+      if (valuation == null) {
+        _markPreIpoOverviewFailed();
+        return;
+      }
+      preIpoUsdtAmount.value = valuation.totalUsdtAmount;
+      preIpoBtcAmount.value = valuation.totalBtcAmount;
+      preIpoBalanceKind.value = MSXNewFundingBalanceKind.success;
+    } catch (error, stackTrace) {
+      if (!_extraBalanceStillCurrent(requestId)) {
+        return;
+      }
+      _markPreIpoOverviewFailed();
+      debugPrint(
+        'MSXWalletOverviewController pre-ipo row failed: ${error.runtimeType}\n$stackTrace',
+      );
+    }
+  }
+
+  void _clearPreIpoOverview() {
+    preIpoUsdtAmount.value = null;
+    preIpoBtcAmount.value = null;
+    preIpoBalanceKind.value = MSXNewFundingBalanceKind.cleared;
+  }
+
+  void _markPreIpoOverviewFailed() {
+    preIpoUsdtAmount.value = null;
+    preIpoBtcAmount.value = null;
+    preIpoBalanceKind.value = MSXNewFundingBalanceKind.failed;
+  }
+
+  void _markFundOverviewFailed() {
+    fundUsdtAmount.value = null;
+    fundBtcAmount.value = null;
+    fundBalanceKind.value = MSXNewFundingBalanceKind.failed;
+  }
+
+  /// 字段缺失按 0。金额无法解析也按 0，避免总览成功时把这一行显示成失败。
+  void _applyRwaContractOverview(MSXWalletOverViewModel model) {
+    if (!MSXUserInfoManager().isLogin()) {
+      _clearRwaContractOverview();
+      return;
+    }
+    final asset = model.assets?.futuresRwaU;
+    rwaContractUsdtAmount.value = asset?.totalUsdtAmount ?? '0';
+    rwaContractBtcAmount.value = asset?.totalBtcAmount ?? '0';
+    rwaContractBalanceKind.value = MSXNewFundingBalanceKind.success;
+  }
+
+  void _clearRwaContractOverview() {
+    rwaContractUsdtAmount.value = null;
+    rwaContractBtcAmount.value = null;
+    rwaContractBalanceKind.value = MSXNewFundingBalanceKind.cleared;
+  }
+
+  void _markRwaContractOverviewFailed() {
+    rwaContractUsdtAmount.value = null;
+    rwaContractBtcAmount.value = null;
+    rwaContractBalanceKind.value = MSXNewFundingBalanceKind.failed;
+  }
+
+  void _markRwaSpotOverviewFailed() {
+    rwaSpotUsdtAmount.value = null;
+    rwaSpotBtcAmount.value = null;
+    rwaSpotBalanceKind.value = MSXNewFundingBalanceKind.failed;
   }
 
   @override

@@ -49,12 +49,12 @@ class MSX_JCFuturesHistoryTpSlCellState extends ConsumerState<MSXJCFuturesHistor
     return MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolModel);
   }
   //
-  BigInt get _zhangOrigQty {
-    return _orderModel.origQty.decimal.toBigInt();
+  Decimal get _zhangOrigQty {
+    return _orderModel.origQty.decimal;
   }
   //
   String get _amountsOrigQty {
-    return MSXFuturesDataCenter.zhangToShowAmounts(coinType: _coinType, symbolM: _symbolModel, zhang: _zhangOrigQty);
+    return MSXFuturesDataCenter.zhangDecimalToShowAmounts(coinType: _coinType, symbolM: _symbolModel, zhang: _zhangOrigQty, leverage: _orderModel.leverage, price: _orderModel.quantityDisplayPrice);
   }
   //
   String get _unitText {
@@ -70,7 +70,7 @@ class MSX_JCFuturesHistoryTpSlCellState extends ConsumerState<MSXJCFuturesHistor
 
   Widget _buildContextWidget() {
     // 委托量
-    var amountsText = _amountsOrigQty.decimal.formatString(digits: _maxF);
+    var amountsText = _amountsOrigQty.quantityFormat(digits: _maxF);
     if (_orderModel.closeType == "ALL") {
       amountsText = context.l10n().futures_all_position;
     } else {
@@ -180,7 +180,7 @@ class MSX_JCFuturesHistoryTpSlCellState extends ConsumerState<MSXJCFuturesHistor
       MSXMaxWidthContainer(
         text: singleShowName,
         maxWidth: 200,
-        style: context.cvColors().textFirst.s14W600,
+        style: context.cvColors().textFirst.s16W500,
       ),
       Container(
         margin: const EdgeInsets.only(left: 4,),
@@ -188,7 +188,7 @@ class MSX_JCFuturesHistoryTpSlCellState extends ConsumerState<MSXJCFuturesHistor
           color: context.cvColors().bgSecond,
           borderRadius: BorderRadius.circular(4),
         ),
-        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         child: Text(
           contractTypeDec,
           textAlign: TextAlign.left,
@@ -215,7 +215,7 @@ class MSX_JCFuturesHistoryTpSlCellState extends ConsumerState<MSXJCFuturesHistor
           crossAxisAlignment: CrossAxisAlignment.center,
           children: childrens,
         ),
-        SizedBox(height: 8,),
+        const SizedBox(height: 8,),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

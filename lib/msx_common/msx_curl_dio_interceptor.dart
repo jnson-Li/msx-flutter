@@ -1,9 +1,7 @@
 import 'dart:convert';
-import 'dart:developer';
 
 import 'package:dio/dio.dart';
 
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 class MSXCurlLoggerDioInterceptor extends Interceptor {
   final bool? printOnSuccess;

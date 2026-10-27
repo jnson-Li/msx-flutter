@@ -1,4 +1,3 @@
-import 'package:msx/msx_biz/msx_main/msx_search/msx_search_item_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_search_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_on_chain/msx_search_on_chain_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_on_chain/msx_search_on_chain_list_item.dart';

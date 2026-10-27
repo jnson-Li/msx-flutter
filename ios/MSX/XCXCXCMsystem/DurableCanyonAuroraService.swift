@@ -9,11 +9,11 @@ import UIKit
 
 public class DurableCanyonAuroraService {
     /// 登录
-    public static let CVX_LOGIN_PAGE_PATH = "mxcmappinternal://account/login"
+    public static let CVX_LOGIN_PAGE_PATH = "msxpro://app.com/account/login"
     /// 注册
-    public static let CVX_REGISTER_PAGE_PATH = "mxcmappinternal://account/register"
+    public static let CVX_REGISTER_PAGE_PATH = "msxpro://app.com/account/register"
     /// 通知
-    public static let CV_Noti_PAGE_PATH = "mxcmappinternal://account/notifications"
+    public static let CV_Noti_PAGE_PATH = "msxpro://app.com/notifications"
 }
 
 extension DurableCanyonAuroraService {

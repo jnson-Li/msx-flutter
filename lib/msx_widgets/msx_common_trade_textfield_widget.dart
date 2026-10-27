@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 
 /// 自定义交易页面输入框,带动画
@@ -18,7 +17,8 @@ class MSXCommonTradeTextfieldWidget extends ConsumerStatefulWidget {
       this.rightClickCallBack,
       this.isRightCanClick = false,
       this.hintText = '',
-      this.keyboardType,
+      // 交易价格、数量和金额默认使用不带负号的数字小数键盘。
+      this.keyboardType = const TextInputType.numberWithOptions(decimal: true),
       this.textInputAction,
       this.inputFormatters,
       this.topText,
@@ -217,7 +217,7 @@ class MSX_CommonTradeTextfieldWidgetState
       height: widget.height,
       padding: const EdgeInsets.only(left: 8),
       decoration: BoxDecoration(
-          color: context.cvColors().bgSecond,
+          color: context.cvColors().bgInput,
           border: Border.all(color: _borderColor ?? Colors.transparent),
           borderRadius: BorderRadius.circular(6)),
       child: Row(
@@ -316,9 +316,10 @@ class MSX_CommonTradeTextfieldWidgetState
                     offstage: !(widget.rightClickCallBack != null &&
                         widget.isRightCanClick),
                     child: Padding(
-                      padding: const EdgeInsets.only(left: MSXUIConstants.px_2),
-                      child: context.walletDropDownImage(height: 14, width: 14)
-                    ),
+                        padding:
+                            const EdgeInsets.only(left: MSXUIConstants.px_2),
+                        child:
+                            context.walletDropDownImage(height: 14, width: 14)),
                   ),
                   const SizedBox(width: 8)
                 ],
@@ -348,6 +349,7 @@ class MSX_CommonTradeTextfieldWidgetState
 
   Widget _createTextField() {
     return TextField(
+      key: ValueKey('msx_trade_tf_${widget.maxAccuracy}'),
       controller: widget.controller,
       onChanged: widget.onChanged,
       enabled: widget.enableInput,
@@ -364,15 +366,37 @@ class MSX_CommonTradeTextfieldWidgetState
           const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: widget.inputFormatters ??
           [
+            // 交易数字按盘口同样用 `.` 做小数点。appInfo 分隔符跟的是系统地区，
+            // 不是 App 语言；地区把点号当成千分位时，数量框会吃不进 `.`。
+            const _MSXTradeDotDecimalFormatter(),
             MSXNumberTextInputFormatter(
-                decimalSeparator: MSXAppInfoManager().decimalSeparator(),
-                groupSeparator: MSXAppInfoManager().groupSeparator(),
+                decimalSeparator: '.',
+                groupSeparator: ',',
                 decimalDigits: widget.maxAccuracy),
           ],
       textInputAction: widget.textInputAction,
       minLines: 1,
       decoration: const InputDecoration(
           isCollapsed: true, border: InputBorder.none, counterText: ''),
+    );
+  }
+}
+
+/// 系统数字键盘按地区可能送出逗号，交易输入统一转成点号后再做精度校验。
+class _MSXTradeDotDecimalFormatter extends TextInputFormatter {
+  const _MSXTradeDotDecimalFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (!newValue.text.contains(',')) {
+      return newValue;
+    }
+    return TextEditingValue(
+      text: newValue.text.replaceAll(',', '.'),
+      selection: newValue.selection,
     );
   }
 }

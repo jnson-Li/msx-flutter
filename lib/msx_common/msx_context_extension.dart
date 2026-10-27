@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:msx/main.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_asset_cache.dart';
 
 extension MSXContextExtension on BuildContext {
   Lt l10n() {
@@ -18,13 +17,17 @@ extension MSXContextExtension on BuildContext {
     return MSXAppTheme.of(this).colors;
   }
 
+  /// 获取主题适配后的资源路径
+  ///
+  /// 深色模式下若存在对应的专属 `_dark` 资源则返回 `_dark` 资源；
+  /// 若包内不存在专属 `_dark` 资源，则优雅降级返回原 light 资源，避免资源缺失异常。
   String asset(String path, {bool noDark = false}) {
-    if (MSXAppInfoManager().appInfo?.themeMode == "dark" && !noDark) {
-      if (!path.contains("_dark.")) {
-        return path.replaceFirst(".", "_dark.");
-      }
-    }
-    return path;
+    final isDark = MSXAppInfoManager().appInfo?.themeMode == "dark";
+    return MSXAssetCache.getThemedAssetPath(
+      path,
+      isDark: isDark,
+      noDark: noDark,
+    );
   }
 
   String assetNoDark(

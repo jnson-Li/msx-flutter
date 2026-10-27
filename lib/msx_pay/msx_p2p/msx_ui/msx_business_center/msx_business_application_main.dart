@@ -1,7 +1,6 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:dartx/dartx.dart';
-import 'package:easy_rich_text/easy_rich_text.dart';
 import 'package:flutter/gestures.dart';
 import 'package:msx/msx_apis/msx_transfer/msx_transfer_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -9,7 +8,7 @@ import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 
 import 'package:msx/msx_apis/msx_public/msx_country_code_repository.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
@@ -491,15 +490,15 @@ class MSXBusinessApplicationMainPageState
       return Container(
           decoration: BoxDecoration(
               color: reviewStatus == MSXBusinessApplicationStatus.underReview
-                  ? Color(0x1FFE8731)
-                  : Color(0x1FFB5151)),
-          margin: EdgeInsets.only(bottom: 16),
-          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  ? const Color(0x1FFE8731)
+                  : const Color(0x1FFB5151)),
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: EdgeInsets.only(top: 2),
+                padding: const EdgeInsets.only(top: 2),
                 child: SvgPicture.asset(
                   context.asset(
                       reviewStatus == MSXBusinessApplicationStatus.underReview
@@ -510,7 +509,7 @@ class MSXBusinessApplicationMainPageState
                   height: 14,
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 width: 4,
               ),
               Expanded(
@@ -524,13 +523,13 @@ class MSXBusinessApplicationMainPageState
             ],
           ));
     }
-    return SizedBox();
+    return const SizedBox();
   }
 
   /// 轮播图
   Widget _buildCarouselWidget() {
     return Container(
-        margin: EdgeInsets.symmetric(
+        margin: const EdgeInsets.symmetric(
           horizontal: 20,
         ),
         decoration: BoxDecoration(
@@ -604,7 +603,7 @@ class MSXBusinessApplicationMainPageState
 
   Widget _buildTitleWidget() {
     return Container(
-      margin: EdgeInsets.symmetric(
+      margin: const EdgeInsets.symmetric(
         horizontal: 20,
       ),
       child: Column(
@@ -654,7 +653,7 @@ class MSXBusinessApplicationMainPageState
               ],
             ),
           ),
-          SizedBox(
+          const SizedBox(
             width: MSXUIConstants.px_20,
           )
         ],
@@ -666,10 +665,10 @@ class MSXBusinessApplicationMainPageState
   Widget _buildAuthenticationWidget() {
     /// 未实名认证
     return Container(
-      margin: EdgeInsets.symmetric(
+      margin: const EdgeInsets.symmetric(
         horizontal: 20,
       ),
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
           border: Border.all(
             color: context.cvColors().divideFirstLine, // 边框颜色
@@ -696,10 +695,10 @@ class MSXBusinessApplicationMainPageState
                   width: 20,
                   height: 20,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Text(context.l10n().copytrade_real_name,
                     style: context.font14().medium()),
-                Spacer(),
+                const Spacer(),
                 Text(
                     authentication
                         ? context.l10n().center_certified
@@ -722,7 +721,7 @@ class MSXBusinessApplicationMainPageState
           Visibility(
               visible: authentication,
               child: Container(
-                margin: EdgeInsets.only(top: 20),
+                margin: const EdgeInsets.only(top: 20),
                 child: Column(
                   children: [
                     _buildCommonRowItem(
@@ -785,7 +784,7 @@ class MSXBusinessApplicationMainPageState
   Widget _buildPhoneWidget() {
     List widgetList = [];
     final lineWidget = Container(
-        padding: EdgeInsets.only(top: 16, bottom: 16),
+        padding: const EdgeInsets.only(top: 16, bottom: 16),
         child: MSXCommonDividerLine(color: context.cvColors().divideSecondLine));
     widgetList.add(lineWidget);
     if (isHavePhone) {
@@ -862,8 +861,8 @@ class MSXBusinessApplicationMainPageState
   /// 商家等级widget
   Widget _buildMerchantLevelWidget() {
     return Container(
-        margin: EdgeInsets.only(top: 16, left: 20, right: 20),
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16),
+        margin: const EdgeInsets.only(top: 16, left: 20, right: 20),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         decoration: BoxDecoration(
             border: Border.all(
               color: context.cvColors().divideFirstLine, // 边框颜色
@@ -908,10 +907,10 @@ class MSXBusinessApplicationMainPageState
                     width: 20,
                     height: 20,
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(context.l10n().c2c_certified_merchant_level,
                       style: context.font14().medium()),
-                  Spacer(),
+                  const Spacer(),
                   Text(
                       selectedBusinessLevelModel == null
                           ? context.l10n().c2c_selection_level
@@ -932,7 +931,7 @@ class MSXBusinessApplicationMainPageState
             Visibility(
               visible: selectedBusinessLevelModel != null,
               child: Container(
-                margin: EdgeInsets.only(top: 20),
+                margin: const EdgeInsets.only(top: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -946,7 +945,7 @@ class MSXBusinessApplicationMainPageState
                           width: 16,
                           height: 16,
                         ),
-                        SizedBox(
+                        const SizedBox(
                           width: 4,
                         ),
                         Text(
@@ -959,21 +958,21 @@ class MSXBusinessApplicationMainPageState
                         ),
                       ],
                     ),
-                    SizedBox(
+                    const SizedBox(
                       height: 12,
                     ),
                     _buildCommonRowItem(
                         titleStr: context.l10n().c2c_daily_sales_quota,
                         contentStr:
                             '${selectedBusinessLevelModel?.dailySellAmount.toString().toDecimalString()} USDT'),
-                    SizedBox(
+                    const SizedBox(
                       height: 10,
                     ),
                     _buildCommonRowItem(
                         titleStr: context.l10n().c2c_daily_purchase_quota,
                         contentStr:
                             '${selectedBusinessLevelModel?.dailyBuyAmount.toString().toDecimalString()} USDT'),
-                    SizedBox(
+                    const SizedBox(
                       height: 10,
                     ),
                     _buildCommonRowItem(
@@ -991,10 +990,10 @@ class MSXBusinessApplicationMainPageState
   /// 审核中
   Widget _buildUnderViewWidget() {
     return Container(
-      margin: EdgeInsets.symmetric(
+      margin: const EdgeInsets.symmetric(
         horizontal: 20,
       ),
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
           border: Border.all(
             color: context.cvColors().divideFirstLine, // 边框颜色
@@ -1009,7 +1008,7 @@ class MSXBusinessApplicationMainPageState
             context.l10n().c2c_application_information,
             style: context.font14().medium(),
           ),
-          SizedBox(
+          const SizedBox(
             height: 20,
           ),
           _buildCommonRowItem(
@@ -1067,7 +1066,7 @@ class MSXBusinessApplicationMainPageState
                   (isTg ? ' (${context.l10n().c2c_telegram})' : ''),
               contentStr: contactInformation),
           const SizedBox(height: 20),
-          MSXCommonDividerLine(),
+          const MSXCommonDividerLine(),
           const SizedBox(height: 20),
           Row(
             children: [
@@ -1077,7 +1076,7 @@ class MSXBusinessApplicationMainPageState
                 width: 16,
                 height: 16,
               ),
-              SizedBox(
+              const SizedBox(
                 width: 4,
               ),
               Text(
@@ -1088,21 +1087,21 @@ class MSXBusinessApplicationMainPageState
               )
             ],
           ),
-          SizedBox(
+          const SizedBox(
             height: 12,
           ),
           _buildCommonRowItem(
               titleStr: context.l10n().c2c_daily_sales_quota,
               contentStr:
                   '${currentBusinessLevelModel?.dailySellAmount.toString().toDecimalString()} USDT'),
-          SizedBox(
+          const SizedBox(
             height: 8,
           ),
           _buildCommonRowItem(
               titleStr: context.l10n().c2c_daily_purchase_quota,
               contentStr:
                   '${currentBusinessLevelModel?.dailyBuyAmount.toString().toDecimalString()} USDT'),
-          SizedBox(
+          const SizedBox(
             height: 8,
           ),
           _buildCommonRowItem(
@@ -1117,10 +1116,10 @@ class MSXBusinessApplicationMainPageState
   /// 审核成功页面
   Widget _buildAuditSuccessfulWdiget() {
     return Container(
-      margin: EdgeInsets.symmetric(
+      margin: const EdgeInsets.symmetric(
         horizontal: 20,
       ),
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
           border: Border.all(
             color: context.cvColors().divideFirstLine, // 边框颜色
@@ -1162,7 +1161,7 @@ class MSXBusinessApplicationMainPageState
                   '${context.l10n().c2c_present_rate}: ${currentBusinessLevelModel?.levelType?.title(context)}',
                   style: context.font14().medium(),
                 ),
-                Spacer(),
+                const Spacer(),
                 Text(context.l10n().otc_cancel_certification,
                     style: context
                         .font12()
@@ -1177,21 +1176,21 @@ class MSXBusinessApplicationMainPageState
               ],
             ),
           ),
-          SizedBox(
+          const SizedBox(
             height: 20,
           ),
           _buildCommonRowItem(
               titleStr: context.l10n().c2c_daily_sales_quota,
               contentStr:
                   '${currentBusinessLevelModel?.dailySellAmount.toString().toDecimalString()} USDT'),
-          SizedBox(
+          const SizedBox(
             height: 8,
           ),
           _buildCommonRowItem(
               titleStr: context.l10n().c2c_daily_purchase_quota,
               contentStr:
                   '${currentBusinessLevelModel?.dailyBuyAmount.toString().toDecimalString()} USDT'),
-          SizedBox(
+          const SizedBox(
             height: 8,
           ),
           _buildCommonRowItem(
@@ -1200,7 +1199,7 @@ class MSXBusinessApplicationMainPageState
                   '${currentBusinessLevelModel?.bondQuantity.toString().toDecimalString()} USDT'),
           Visibility(
             visible: currentBusinessLevelModel?.level != 5,
-            child: SizedBox(
+            child: const SizedBox(
               height: 20,
             ),
           ),
@@ -1266,8 +1265,8 @@ class MSXBusinessApplicationMainPageState
   /// 缴纳保证金widget
   Widget _buildPayMentWidget() {
     return Container(
-      margin: EdgeInsets.only(top: 16, left: 20, right: 20),
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16),
+      margin: const EdgeInsets.only(top: 16, left: 20, right: 20),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
           border: Border.all(
             color: context.cvColors().divideFirstLine, // 边框颜色
@@ -1298,10 +1297,10 @@ class MSXBusinessApplicationMainPageState
                   width: 20,
                   height: 20,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Text(context.l10n().c2c_deposit,
                     style: context.font14().medium()),
-                Spacer(),
+                const Spacer(),
                 Text(
                     needTransfer
                         ? context.l10n().c2c_account_funds
@@ -1322,7 +1321,7 @@ class MSXBusinessApplicationMainPageState
               ],
             ),
           ),
-          SizedBox(
+          const SizedBox(
             height: 12,
           ),
           Text(
@@ -1345,7 +1344,7 @@ class MSXBusinessApplicationMainPageState
               fontWeight: FontWeight.w400,
               color: context.cvColors().textSecond),
         ),
-        Spacer(),
+        const Spacer(),
         Text(
           contentStr,
           style: context.font12().copyWith(
@@ -1378,7 +1377,7 @@ class MSXBusinessApplicationMainPageState
 
   Widget _buildBottomButton() {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 20),
+      margin: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         children: [
           const SizedBox(height: 20),
@@ -1409,8 +1408,8 @@ class MSXBusinessApplicationMainPageState
                         text:context.l10n().otc_service_agreement,
                         recognizer: TapGestureRecognizer()
                           ..onTap = () {
-                            final url = MSXZendeskHelper.getZendeskPathUrlWith(
-                                MSXZendeskHelper.p2pServiceAgreement);
+                            final url = MSXHelpCenter.getZendeskPathUrlWith(
+                                MSXHelpCenter.p2pServiceAgreement);
                             pushToWebView(url: url);
                           },
                           style: context
@@ -1445,7 +1444,7 @@ class MSXBusinessApplicationMainPageState
               }
             },
           ),
-          SizedBox(height: 30),
+          const SizedBox(height: 30),
         ],
       ),
     );

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_quota_model.dart';
@@ -22,7 +23,7 @@ class MSXOnChainRiskNoticeManager {
   }) {
     Color contentColor = context.cvColors().red;
     if (riskType == MSXOnChainRiskType.none) {
-      return SizedBox.shrink();
+      return const SizedBox.shrink();
     } else if (riskType == MSXOnChainRiskType.notListed || riskType == MSXOnChainRiskType.lowLiquidity) {
       contentColor = context.cvColors().orange;
     }
@@ -41,7 +42,7 @@ class MSXOnChainRiskNoticeManager {
   }) {
     Color contentColor = context.cvColors().red;
     if (riskType == MSXOnChainRiskType.none) {
-      return SizedBox.shrink();
+      return const SizedBox.shrink();
     } else if (riskType == MSXOnChainRiskType.notListed || riskType == MSXOnChainRiskType.lowLiquidity) {
       contentColor = context.cvColors().orange;
     }
@@ -152,7 +153,8 @@ class MSXOnChainRiskNoticeManager {
       // 存值
       final saveString = json.encode(saveMap);
       mmkv.encodeString(storgeKey, saveString);
-    } catch(e) {
+    } catch (e, stackTrace) {
+      logger.e('链上风险提醒勾选结果保存失败', error: e, stackTrace: stackTrace);
     }
   }
 
@@ -310,7 +312,7 @@ enum MSXOnChainRiskType {
         if (riskDetail != null && riskDetail != MSXOnChainRiskDetail.none) {
           return riskDetail.description(context);
         } else {
-          return this.middleDesc(context);
+          return middleDesc(context);
         }
       case MSXOnChainRiskType.banned:
         return context.l10n().on_chain_risk_banned_l;

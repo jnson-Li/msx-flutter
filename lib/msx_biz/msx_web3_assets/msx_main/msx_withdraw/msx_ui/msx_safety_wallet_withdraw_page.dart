@@ -1,7 +1,6 @@
 
 import 'dart:async';
-import 'dart:math'; // 引入 pow
-import 'package:dartx/dartx.dart';
+// 引入 pow
 import 'package:http/http.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
@@ -11,13 +10,10 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_withdraw_input.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:on_chain/solidity/contract/contract_abi.dart';
-import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 import 'package:tuple/tuple.dart';
 import 'package:web3dart/web3dart.dart';
 import 'package:msx/msx_env_config.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_chain.dart';
-import 'package:msx/msx_web3_wallet/msx_base/msx_gas_fee.dart';
 import 'package:msx/msx_web3_wallet/msx_onchain/msx_evm/msx_onchain_evm.dart';
 
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
@@ -27,10 +23,8 @@ import 'package:msx/msx_biz/msx_web3_assets/msx_api/msx_saftey_wallet_web3_repos
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/msx_safety_home_data.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_select_crypto_dialog.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_web3_module/msx_gas_service.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_web3_module/msx_select_create_wallet_type_dialog.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_withdraw/msx_controller/msx_safety_wallet_withdraw_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
-import 'package:decimal/decimal.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_web3_module/msx_vault_account_tool.dart';
 
 /// 保险库提现页面
@@ -285,11 +279,11 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
                       fontWeight: FontWeight.w500),
                 ),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Container(
                     width: 1,
                     height: 11,
-                    color: Color(0xffDEDFE0),
+                    color: const Color(0xffDEDFE0),
                   ),
                 ),
                 InkWell(

@@ -40,7 +40,10 @@ enum MSXKlineMarketType {
   onChainType('10'),
 
   /// 股票交易
-  stock('11');
+  stock('11'),
+
+  /// RWA U本位合约，使用独立的账户状态、市场配置与接口路径。
+  rwaFutures('12');
 
   final String value;
 
@@ -74,6 +77,8 @@ enum MSXKlineMarketType {
         return 'COIN-M';
       case MSXKlineMarketType.spot:
         return 'spot';
+      case MSXKlineMarketType.rwaFutures:
+        return 'RWA-FUTURES';
       default:
         return 'spot';
     }
@@ -82,6 +87,9 @@ enum MSXKlineMarketType {
   /// 合约 WS manager
   FuturesWsManager wsManager({bool isUser = false}) {
     switch (this) {
+      case MSXKlineMarketType.rwaFutures:
+        // 公共行情继续共用连接；私有频道使用独立连接和 RWA listenKey。
+        return isUser ? FuturesWsManager.rwaUserManager : FuturesWsManager.manager;
       case MSXKlineMarketType.uType:
       case MSXKlineMarketType.deUType:
       case MSXKlineMarketType.forceType:
@@ -107,10 +115,31 @@ enum MSXKlineMarketType {
       case MSXKlineMarketType.stock:
       case MSXKlineMarketType.onChainType:
       case MSXKlineMarketType.margin:
+      case MSXKlineMarketType.rwaFutures:
         return false;
       case MSXKlineMarketType.simUType:
       case MSXKlineMarketType.simCType:
         return true;
+    }
+  }
+
+  /// K 线周期是否跟数字货币现货走。RWA 现货详情共用这套周期，分时回包是 1m。
+  bool get usesSpotKlineInterval {
+    switch (this) {
+      case MSXKlineMarketType.spot:
+      case MSXKlineMarketType.margin:
+      case MSXKlineMarketType.stock:
+        return true;
+      case MSXKlineMarketType.uType:
+      case MSXKlineMarketType.deUType:
+      case MSXKlineMarketType.forceType:
+      case MSXKlineMarketType.cType:
+      case MSXKlineMarketType.deCType:
+      case MSXKlineMarketType.simUType:
+      case MSXKlineMarketType.simCType:
+      case MSXKlineMarketType.onChainType:
+      case MSXKlineMarketType.rwaFutures:
+        return false;
     }
   }
 
@@ -122,6 +151,7 @@ enum MSXKlineMarketType {
       case MSXKlineMarketType.margin:
       case MSXKlineMarketType.onChainType:
         return true;
+      case MSXKlineMarketType.rwaFutures:
       case MSXKlineMarketType.uType:
       case MSXKlineMarketType.deUType:
       case MSXKlineMarketType.forceType:
@@ -139,6 +169,8 @@ enum MSXKlineMarketType {
       case MSXKlineMarketType.deUType:
       case MSXKlineMarketType.forceType:
         return 'future-u';
+      case MSXKlineMarketType.rwaFutures:
+        return 'future-u';
       case MSXKlineMarketType.simUType:
         return 'fapp-mock/future-u';
       case MSXKlineMarketType.cType:
@@ -151,6 +183,14 @@ enum MSXKlineMarketType {
     }
   }
 
+  /// 市场身份用于事件和缓存；RWA 与普通 U 共用网关但必须保留独立身份。
+  String futuresMarketKey() =>
+      this == MSXKlineMarketType.rwaFutures ? 'rwa-futures' : futuresTypeApi();
+
+  /// 业务路径单独生成，RWA 标识位于 user、trade、market 等业务段之后。
+  String futuresApiPath(String business) =>
+      msxFuturesApiPathForMarketKey(futuresMarketKey(), business);
+
   String get typeKey {
     switch (this) {
       case MSXKlineMarketType.stock:
@@ -162,6 +202,8 @@ enum MSXKlineMarketType {
       case MSXKlineMarketType.deUType:
       case MSXKlineMarketType.forceType:
         return 'k_futures_u_';
+      case MSXKlineMarketType.rwaFutures:
+        return 'k_futures_rwa_';
       case MSXKlineMarketType.cType:
       case MSXKlineMarketType.deCType:
         return 'k_futures_c_';
@@ -185,12 +227,23 @@ enum MSXKlineMarketType {
       case MSXKlineMarketType.deUType:
       case MSXKlineMarketType.forceType:
       case MSXKlineMarketType.simUType:
+      case MSXKlineMarketType.rwaFutures:
         return true;
       case MSXKlineMarketType.cType:
       case MSXKlineMarketType.deCType:
       case MSXKlineMarketType.simCType:
         return false;
     }
+  }
+
+  /// 判断接口类型对应的保证金模式。RWA U 本位仍属于 U 本位语义，
+  /// 但接口路由前缀独立，因此页面不能用路由字符串是否等于 `future-u` 判断。
+  static bool isUFuturesApiType(String apiType) {
+    return apiType == MSXKlineMarketType.uType.futuresTypeApi() ||
+        apiType == MSXKlineMarketType.rwaFutures.futuresMarketKey() ||
+        apiType == MSXKlineMarketType.deUType.futuresTypeApi() ||
+        apiType == MSXKlineMarketType.forceType.futuresTypeApi() ||
+        apiType == MSXKlineMarketType.simUType.futuresTypeApi();
   }
 
   /// 获取合约市场的显示名称
@@ -265,8 +318,11 @@ enum MSXKlineMarketType {
     switch (this) {
       case MSXKlineMarketType.spot:
       case MSXKlineMarketType.margin:
+      case MSXKlineMarketType.stock:
+      case MSXKlineMarketType.onChainType:
         return null;
       case MSXKlineMarketType.uType:
+      case MSXKlineMarketType.rwaFutures:
         return MSXFuturesType.uFuturesPerpetual;
       case MSXKlineMarketType.deUType:
         return MSXFuturesType.uFuturesDelivery;
@@ -281,7 +337,6 @@ enum MSXKlineMarketType {
       case MSXKlineMarketType.simCType:
         return MSXFuturesType.demoCoinFuturesPerpetual;
     }
-    return null;
   }
 
   /// 业务模块接口参数值：1.现货、2.杠杆、3.ETF、4.ETF指数、5.U本位合约、6.币本位合约、7.全币种合约
@@ -397,3 +452,9 @@ extension MSXKlineMarketTypeExtension on MSXKlineMarketType {
     }
   }
 }
+
+/// 兼容仍以市场字符串传参的行情/收藏调用方，禁止把市场身份直接拼入 URL。
+String msxFuturesApiPathForMarketKey(String marketKey, String business) =>
+    marketKey == 'rwa-futures'
+        ? '/ex/future-u/$business/rwa'
+        : '/ex/$marketKey/$business';

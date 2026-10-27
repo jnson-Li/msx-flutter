@@ -1,0 +1,280 @@
+import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_rwa_futures_list_controller.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_edit_entrance_widget.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_list_header.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_quota_shimmer_widget.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_rwa/msx_fav_rwa_empty_card.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures_quota_item.dart';
+import 'package:msx/msx_quota/msx_dialog/msx_spot_item_select_dialog.dart';
+import 'package:msx/msx_quota/msx_widgets/msx_edit_optional_page.dart';
+import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
+import 'package:pull_to_refresh/pull_to_refresh.dart';
+
+/// 行情自选里的 RWA 合约。空态可勾选推荐后批量添加，有数据时长按可取消或置顶。
+class MSXFavRwaFuturesList extends StatefulWidget {
+  const MSXFavRwaFuturesList({super.key, required this.index});
+
+  final int index;
+
+  @override
+  State<MSXFavRwaFuturesList> createState() => _MSXFavRwaFuturesListState();
+}
+
+class _MSXFavRwaFuturesListState extends State<MSXFavRwaFuturesList>
+    with AutomaticKeepAliveClientMixin, LifecycleAware, LifecycleMixin {
+  late final MSXFavRwaFuturesController controller;
+
+  /// 收藏气泡打开时高亮对应行，关掉气泡后清除。
+  int? _pressedIndex;
+  final RefreshController _refreshController = RefreshController();
+
+  @override
+  void initState() {
+    // LifecycleMixin 在 super.initState 里立刻派发 push。controller 必须先赋值。
+    controller = Get.isRegistered<MSXFavRwaFuturesController>()
+        ? Get.find<MSXFavRwaFuturesController>()
+        : Get.put(MSXFavRwaFuturesController());
+    super.initState();
+  }
+
+  @override
+  void onLifecycleEvent(LifecycleEvent event) {
+    switch (event) {
+      case LifecycleEvent.push:
+      case LifecycleEvent.visible:
+        controller.startWsFollow();
+        break;
+      case LifecycleEvent.invisible:
+      case LifecycleEvent.pop:
+        controller.stopWsFollow();
+        break;
+      case LifecycleEvent.active:
+      case LifecycleEvent.inactive:
+        break;
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.stopWsFollow();
+    _refreshController.dispose();
+    if (Get.isRegistered<MSXFavRwaFuturesController>()) {
+      Get.delete<MSXFavRwaFuturesController>();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return GetBuilder<MSXFavRwaFuturesController>(
+      key: ValueKey(widget.index),
+      id: MSXFavRwaFuturesController.listUpdate,
+      builder: (controller) {
+        // 有收藏时显示编辑入口和排序表头；空态只留出二级 Tab 的高度。
+        final showHeader = !controller.isWaiting && !controller.isOptionalEmpty;
+        return Column(
+          children: [
+            if (showHeader)
+              const MSXFavEditEntranceWidget(
+                index: MSXEditOptionalTabIndex.rwaFutures,
+              )
+            else
+              const SizedBox(height: 40),
+            if (showHeader)
+              MSXFavListHeader(sortTypeCallback: controller.sortList),
+            Expanded(
+              child: SmartRefresher(
+                controller: _refreshController,
+                enablePullUp: false,
+                enablePullDown: true,
+                onRefresh: () async {
+                  await controller.refreshData();
+                  if (mounted) {
+                    _refreshController.refreshCompleted();
+                  }
+                },
+                child: controller.isWaiting
+                    ? const MSXFavQuotaShimmerWidget()
+                    : controller.isOptionalEmpty
+                        ? _MSXFavRwaFuturesEmpty(controller: controller)
+                        : _buildList(controller),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildList(MSXFavRwaFuturesController controller) {
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 80),
+      itemExtent: 60,
+      itemCount: controller.listData.length,
+      itemBuilder: (context, index) {
+        final bean = controller.listData[index];
+        return GestureDetector(
+          onTap: () => _openKLine(bean),
+          onLongPressStart: (details) =>
+              _handleLongPress(context, index, details, bean),
+          child: MSXRwaFuturesQuotaItem(
+            bean: bean,
+            convertCoinUnit: controller.convertCoinUnit,
+            highlighted: _pressedIndex == index,
+          ),
+        );
+      },
+    );
+  }
+
+  void _openKLine(MSXFuturesQuotaListBean bean) {
+    final symbol = bean.symbol;
+    if (symbol == null || symbol.isEmpty) {
+      return;
+    }
+    context.push(
+      MSXRouterManifest.kLineMainPage(
+        type: MSXKlineMarketType.rwaFutures,
+        symbol: symbol,
+      ),
+    );
+  }
+
+  /// 自选长按：取消收藏、置顶、进入编辑页。
+  void _handleLongPress(
+    BuildContext context,
+    int index,
+    LongPressStartDetails details,
+    MSXFuturesQuotaListBean bean,
+  ) {
+    final removedText = context.l10n().cancel_collect_success;
+    final router = GoRouter.of(context);
+    final itemTop = details.globalPosition.dy - details.localPosition.dy;
+    final window = WidgetsBinding.instance.platformDispatcher.views.first;
+    final statusBarHeight = window.viewPadding.top / window.devicePixelRatio;
+    setState(() {
+      _pressedIndex = index;
+    });
+    showSpotItemSelectedDialog(
+      context: context,
+      isOptionalPage: true,
+      symbol: bean.symbol,
+      top: itemTop - statusBarHeight,
+    ).then((value) {
+      if (mounted) {
+        setState(() {
+          _pressedIndex = null;
+        });
+      }
+      if (value == null || !mounted) {
+        return;
+      }
+      final result = value['item'] as List<dynamic>;
+      final symbol = result[0] as String? ?? '';
+      final action = result[1];
+      if (action == 1) {
+        controller.top(symbol);
+        return;
+      }
+      if (action == 2) {
+        controller.remove(symbol).then((saved) {
+          if (!mounted || !saved) {
+            return;
+          }
+          XCMToast.success(removedText);
+        });
+        return;
+      }
+      if (action != 3) {
+        return;
+      }
+      router.push(
+        MSXRouterManifest.editOptionalPage(
+          index: MSXEditOptionalTabIndex.rwaFutures,
+        ),
+      );
+    });
+  }
+
+  @override
+  bool get wantKeepAlive => true;
+}
+
+class _MSXFavRwaFuturesEmpty extends StatefulWidget {
+  const _MSXFavRwaFuturesEmpty({required this.controller});
+
+  final MSXFavRwaFuturesController controller;
+
+  @override
+  State<_MSXFavRwaFuturesEmpty> createState() => _MSXFavRwaFuturesEmptyState();
+}
+
+class _MSXFavRwaFuturesEmptyState extends State<_MSXFavRwaFuturesEmpty> {
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final screenWidth = MediaQuery.of(context).size.width;
+    const spacing = MSXUIConstants.px_8;
+    const hPadding = MSXUIConstants.px_16;
+    final itemWidth = (screenWidth - hPadding * 2 - spacing) / 2;
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          GridView.builder(
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(hPadding),
+            shrinkWrap: true,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: spacing,
+              mainAxisSpacing: spacing,
+              childAspectRatio: itemWidth / MSXUIConstants.px_86,
+            ),
+            itemCount: controller.listData.length,
+            itemBuilder: (context, index) {
+              final bean = controller.listData[index];
+              final symbol = bean.symbol ?? '';
+              final selected =
+                  controller.addToOptionalSymbolList.contains(symbol);
+              return MSXFavRwaEmptyCard(
+                title: symbol.replaceAll('_', '').toUpperCase(),
+                price: bean.close ?? '--',
+                change: bean.cr,
+                selected: selected,
+                logo: bean.logo,
+                baseCurrency: bean.baseCurrency,
+                onTap: () {
+                  setState(() {
+                    if (selected) {
+                      controller.addToOptionalSymbolList.remove(symbol);
+                    } else if (symbol.isNotEmpty) {
+                      controller.addToOptionalSymbolList.add(symbol);
+                    }
+                  });
+                },
+              );
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: hPadding),
+            child: MSXCommonButton(
+              height: 40,
+              btnStyle: MSXCommonButtonStyle.black,
+              enableBackgroundColor: context.cvColors().btnPrimary,
+              enableTextColor: context.cvColors().textInverseMain,
+              borderRadius: MSXUIConstants.radius999,
+              textStyle: context.cvColors().textInverseMain.s14W500,
+              context.l10n().add_to_custom,
+              onTap: controller.addSelected,
+            ),
+          ),
+          const SizedBox(height: MSXUIConstants.px_12),
+        ],
+      ),
+    );
+  }
+}

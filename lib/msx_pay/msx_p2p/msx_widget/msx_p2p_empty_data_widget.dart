@@ -1,8 +1,5 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_utils/msx_p2p_utils.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 ///p2p列表为空的widget
@@ -60,7 +57,7 @@ class MSXP2pEmptyDataWidget extends StatelessWidget {
                           style: context
                               .font16()
                               .copyWith(color: context.cvColors().main)),
-                      SizedBox(
+                      const SizedBox(
                         width: MSXUIConstants.px_2,
                       ),
                       SvgPicture.asset(

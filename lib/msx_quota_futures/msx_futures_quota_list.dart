@@ -138,7 +138,7 @@ class MSXFuturesQuotaListState extends State<MSXFuturesQuotaList> implements MSX
     }
     plateTabList.clear();
     _futuresQuotaRepository
-        .obtainPlateList(typeApi: widget.marketType.futuresTypeApi())
+        .obtainPlateList(typeApi: widget.marketType.futuresMarketKey())
         .then((value) {
       plateTabList.insert(0, MSXPlateConfig(plate: context.l10n().all));
       value?.let((self) => plateTabList.addAll(value));
@@ -596,12 +596,16 @@ class MSXFuturesQuotaListState extends State<MSXFuturesQuotaList> implements MSX
         setState(() {
           _onLongPressedIndex = index;
         });
+        final window = WidgetsBinding.instance.platformDispatcher.views.first;
+        final statusBarHeight =
+            window.viewPadding.top / window.devicePixelRatio;
         showSpotItemSelectedDialog(
                 context: context,
                 isOptionalPage: widget.tabType == 0,
                 isAddOptional: bean.isOptional != true,
                 symbol: bean.symbol,
-                top: (_key?[index].globalPaintBounds?.top ?? 65) - 65)
+                top: (_key?[index].globalPaintBounds?.top ?? statusBarHeight) -
+                    statusBarHeight)
             .then((value) {
           if (value != null) {
             var valueAs = value['item'] as List<dynamic>;
@@ -824,7 +828,7 @@ class MSXFuturesQuotaListState extends State<MSXFuturesQuotaList> implements MSX
     //后获取ticker，是否在收藏列表中
     final value2 = await _futuresQuotaRepository.obtainTabSymbolTickers(
         tabList: value.second,
-        typeApi: widget.marketType.futuresTypeApi(),
+        typeApi: widget.marketType.futuresMarketKey(),
         isOptional: widget.tabType == 0);
 
     originData = value2;

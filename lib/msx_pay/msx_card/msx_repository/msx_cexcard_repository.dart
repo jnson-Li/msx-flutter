@@ -1,11 +1,9 @@
-import 'dart:ffi';
 
 import 'package:dio/dio.dart'  as dio;
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
-import 'package:msx/msx_web3_wallet/msx_base/msx_gas_fee.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_pay/msx_card/msx_model/msx_cexcard_apply_request.dart';

@@ -1,10 +1,11 @@
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_small_assets_to_ju_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_small_assets_tu_ju_history_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_bill.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_rwa_spot_detail.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_bill_detail.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_lock_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_search_page.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_small_assets_to_ju_in_widget.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_ui/msx_safety_deposit_detail_record_page.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_deposit/msx_ui/msx_safety_wallet_deposit_page.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_unbind/msx_ui/msx_safety_wallet_unbind_page.dart';
@@ -58,8 +59,12 @@ class MSXWalletMainRouters {
   static const walletSmallAssetsToJuHistoryPagePath = '/wallet/small/assets/to/ju/history';
 
   /// 钱包现货账单路由
-  static String spotBillPage({required String currency}) {
-    return "$walletSpotBillPagePath?currency=$currency";
+  static String spotBillPage({required String currency,
+      MSXSpotProduct product = MSXSpotProduct.spot}) {
+    return Uri(path: walletSpotBillPagePath, queryParameters: {
+      'currency': currency,
+      if (product == MSXSpotProduct.rwa) 'product': product.tradeQuery,
+    }).toString();
   }
 
 
@@ -120,6 +125,10 @@ class MSXWalletMainRouters {
       path: walletSpotBillPagePath,
       builder: (context, state) {
         final currency = state.queryParams['currency'] ?? 'btc';
+        if (msxSpotProductFromTradeQuery(state.queryParams['product']) ==
+            MSXSpotProduct.rwa) {
+          return MSXWalletRwaSpotDetail(currency: state.queryParams['currency'] ?? '');
+        }
         return MSXWalletSpotBill(
           currency: currency,
         );

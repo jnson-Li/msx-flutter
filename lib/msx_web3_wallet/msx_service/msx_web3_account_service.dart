@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:dartx/dartx.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_chain.dart';
@@ -23,7 +22,6 @@ import 'package:wallet_core/crypto/web3_crypto.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_tx/tx_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_tx/msx_tx_entity.ext.dart';
 
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_api/msx_web3_wallet_repository.dart';
 import 'package:msx/msx_web3_wallet/msx_model/dapp_type_model.dart';
 import 'package:msx/msx_web3_wallet/msx_models/msx_address_book_data.dart';

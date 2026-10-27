@@ -15,7 +15,7 @@ class MSX_Web3LoadingWidgetState extends State<MSXWeb3LoadingWidget>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: Duration(seconds: 1),
+      duration: const Duration(seconds: 1),
     )..repeat();
   }
 

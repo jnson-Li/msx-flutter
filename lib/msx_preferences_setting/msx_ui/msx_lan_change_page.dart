@@ -10,7 +10,20 @@ import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import '../../msx_common/logger.dart';
 
 class MSXLanChangePage extends StatefulWidget {
-  const MSXLanChangePage({Key? key}) : super(key: key);
+  const MSXLanChangePage({
+    Key? key,
+    this.loadCurrentLanguage,
+    this.refreshCurrencyConfig,
+    this.applyLanguage,
+  }) : super(key: key);
+
+  // 页面异步依赖可在回归测试中替换，隔离 MMKV、网络和全局语言重建。
+  @visibleForTesting
+  final Future<String> Function()? loadCurrentLanguage;
+  @visibleForTesting
+  final Future<void> Function()? refreshCurrencyConfig;
+  @visibleForTesting
+  final Future<bool> Function(MSXLanModel)? applyLanguage;
 
   @override
   MSXLanChangePageState createState() => MSXLanChangePageState();
@@ -22,26 +35,30 @@ class MSXLanChangePageState extends State<MSXLanChangePage> {
   String searchText = "";
 
   String? currentLanKeyValue;
+  bool _isChangingLanguage = false;
+  int _selectionVersion = 0;
 
   @override
   void initState() {
     super.initState();
     list = MSXLanModel.getAllLan();
     filteredList = list;
-    MSXLocalizationUtils().getCurrentLan().then((value){
-      logger.i(
-          "语言...获取${value ?? "en"}");
-      if(value == "cn"){
-        setState(() {
-          currentLanKeyValue = "zh_CN";
-        });
-      }else{
-        setState(() {
-          currentLanKeyValue = value;
-        });
-      }
+    _loadCurrentLanguage();
+  }
 
-    });
+  Future<void> _loadCurrentLanguage() async {
+    final selectionVersion = _selectionVersion;
+    try {
+      final value = await (widget.loadCurrentLanguage?.call() ??
+          MSXLocalizationUtils().getCurrentLan());
+      // 读取期间可能已退出页面或开始切换，旧读取结果不得更新已销毁页面或覆盖选择。
+      if (!mounted || selectionVersion != _selectionVersion) return;
+      setState(() {
+        currentLanKeyValue = value == 'cn' ? 'zh_CN' : value;
+      });
+    } catch (error) {
+      logger.e('读取当前语言失败：${error.runtimeType}');
+    }
   }
 
   // 搜索语言
@@ -130,12 +147,14 @@ class MSXLanChangePageState extends State<MSXLanChangePage> {
   }
 
   Future<void> updateData() {
-    return MSXCurrencyConfigRepository().updateCurrencyConfig();
+    return widget.refreshCurrencyConfig?.call() ??
+        MSXCurrencyConfigRepository().updateCurrencyConfig();
   }
 
   Future<void> _onTapItem(MSXLanModel item) async {
     if(currentLanKeyValue == item.keyValue) return;
     await updateData();
+    if (!mounted) return;
     MSXEventsTrackUtil.track('set_language', properties: {
       'pre_notification_language': currentLanKeyValue,
       'notification_language': item.keyValue,
@@ -143,23 +162,43 @@ class MSXLanChangePageState extends State<MSXLanChangePage> {
     setState(() {
       currentLanKeyValue = item.keyValue;
     });
-    await MSXLanguageUtils.updateLocalLanguage(language: item.key, apiLanguageCode: item.keyValue);
+    await (widget.applyLanguage?.call(item) ??
+        MSXLanguageUtils.updateLocalLanguage(
+            language: item.key, apiLanguageCode: item.keyValue));
+    // 更新全局语言可能重建路由，不能再使用旧页面的 context 执行返回。
+    if (!mounted) return;
     context.popHybrid(item);
+  }
+
+  // 一次只处理一个选择，避免快速点击使多个请求在语言重建后回写旧 State。
+  // 页面销毁后忽略迟到结果和错误提示，但仍释放本次操作的 loading。
+  Future<void> _selectLanguage(MSXLanModel item) async {
+    if (!mounted || _isChangingLanguage ||
+        currentLanKeyValue == item.keyValue) {
+      return;
+    }
+    _isChangingLanguage = true;
+    _selectionVersion++;
+    MSXLoading.show();
+    try {
+      await _onTapItem(item);
+    } catch (error) {
+      logger.e('切换语言失败：${error.runtimeType}');
+      if (mounted) {
+        XCMToast.error(context.l10n().set_fail);
+      }
+    } finally {
+      _isChangingLanguage = false;
+      MSXLoading.dismiss();
+    }
   }
 
   Widget? _itemBuilder(BuildContext context, int index) {
     final item = filteredList[index]; // 使用过滤后的列表
     return InkWell(
-      onTap: () {
-        MSXLoading.show();
-        _onTapItem(item).catchError((err) {
-          XCMToast.error(err.toString());
-        }).whenComplete(() {
-          MSXLoading.dismiss();
-        });
-      },
+      onTap: () => _selectLanguage(item),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         height: 56,
         alignment: Alignment.center,
         child: Row(
@@ -174,7 +213,8 @@ class MSXLanChangePageState extends State<MSXLanChangePage> {
             ),
             Visibility(
                 visible: currentLanKeyValue == item.key || currentLanKeyValue == item.keyValue,
-                child: SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxIconsCommonCheckedIconV2),
+                child: SvgPicture.asset(
+                  context.asset(MsximageAsset.assetSvgMsxIconsCommonCheckedIconV2),
                     width: 20, height: 20))
           ],
         ),
@@ -194,11 +234,11 @@ class MSXLanModel {
     return [
       MSXLanModel(key: 'en', keyValue: 'en', content: 'English'),
       MSXLanModel(key: 'cn', keyValue: 'zh_CN', content: '简体中文'),
-      // MSXLanModel(key: 'hk', keyValue: 'zh_TW', content: '繁體中文'),
+      MSXLanModel(key: 'hk', keyValue: 'zh_TW', content: '繁體中文'),
       // 日语
-      // MSXLanModel(key: 'ja', keyValue: 'ja', content: '日本語'),
+      MSXLanModel(key: 'ja', keyValue: 'ja', content: '日本語'),
       // 韩语
-      // MSXLanModel(key: 'ko', keyValue: 'ko', content: '한국어'),
+      MSXLanModel(key: 'ko', keyValue: 'ko', content: '한국어'),
       // 越南语
       // MSXLanModel(key: 'vi', keyValue: 'vi', content: 'Tiếng Việt'),
       // 泰语

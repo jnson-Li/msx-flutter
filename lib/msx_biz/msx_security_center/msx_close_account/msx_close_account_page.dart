@@ -2,12 +2,10 @@ import 'package:dartx/dartx.dart';
 import 'package:easy_rich_text/easy_rich_text.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 
-import 'package:msx/msx_common/msx_string_extension.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_widgets/msx_button.dart';
-import 'package:msx/msx_widgets/msx_divider_line.dart';
 
 import 'package:msx/msx_user_center/msx_repository/msx_user_center_repository.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
@@ -53,6 +51,8 @@ class MSX_CloseAccountPageState extends State<MSXCloseAccountPage> {
       body: Column(
         children: [
           _messageWidget(context),
+          const MSXCommonDividerLine(),
+          const SizedBox(height: 10),
           _bottomWidget(context),
         ],
       ),
@@ -68,12 +68,13 @@ class MSX_CloseAccountPageState extends State<MSXCloseAccountPage> {
             children: [
               const SizedBox(height: 30),
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: MSXUIConstants.px_20),
                 child: Text(
                   context.l10n().disable_content1,
-                  style:
-                      context.font18().copyWith(fontWeight: MSXFontWeightXT.w500),
+                  style: context
+                      .font18()
+                      .copyWith(fontWeight: MSXFontWeightXT.w500),
                 ),
               ),
               _boxWidget(
@@ -88,14 +89,16 @@ class MSX_CloseAccountPageState extends State<MSXCloseAccountPage> {
                 ],
               ),
               const SizedBox(height: 20),
-              MSXCommonDividerLine(),
+              const MSXCommonDividerLine(),
               const SizedBox(height: 30),
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: MSXUIConstants.px_20),
                 child: Text(
                   context.l10n().disable_content5,
-                  style:
-                      context.font18().copyWith(fontWeight: MSXFontWeightXT.w500),
+                  style: context
+                      .font18()
+                      .copyWith(fontWeight: MSXFontWeightXT.w500),
                 ),
               ),
               _boxWidget(
@@ -118,13 +121,17 @@ class MSX_CloseAccountPageState extends State<MSXCloseAccountPage> {
                     text: context.l10n().disable_content9,
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    context.l10n().disable_content10,
-                    style: context
-                        .font14()
-                        .copyWith(color: context.cvColors().textIconBrandRed),
-                  ),
                 ],
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: MSXUIConstants.px_20),
+                child: Text(
+                  context.l10n().disable_content10,
+                  style: context
+                      .font14()
+                      .copyWith(color: context.cvColors().textError),
+                ),
               ),
             ],
           ),
@@ -147,35 +154,38 @@ class MSX_CloseAccountPageState extends State<MSXCloseAccountPage> {
               });
             },
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 SvgPicture.asset(
-                  context.asset(
+                    context.asset(
                       _isCheckConsequence
-                          ? MsximageAsset.assetSvgMsxIconsRoundSelected
-                          : MsximageAsset.assetSvgMsxIconsRoundUnselected,
-                      noDark: true),
-                  width: MSXUIConstants.px_20,
-                  height: MSXUIConstants.px_20,
-                  colorFilter: _isCheckConsequence
-                      ? null
-                      : ColorFilter.mode(
-                          context.cvColors().textDisable,
-                          BlendMode.srcIn),
-                ),
-                SizedBox(width: MSXUIConstants.px_10),
+                          ? MsximageAsset
+                              .assetSvgMsxIconsCommonSquareCheckedIcon
+                          : MsximageAsset
+                              .assetSvgMsxIconsCommonSquareUncheckedIcon,
+                    ),
+                    width: 14,
+                    height: 14,
+                    colorFilter: _isCheckConsequence
+                        ? null
+                        : ColorFilter.mode(
+                            context.cvColors().textDisable,
+                            BlendMode.srcIn,
+                          ),
+                  ),
+                const SizedBox(width: MSXUIConstants.px_10),
                 Expanded(
                   child: Text(
                     context.l10n().disable_content11,
-                    style: context
-                        .font14()
-                        .copyWith(fontWeight: MSXFontWeightXT.medium),
+                    style: context.font14().copyWith(
+                          fontWeight: MSXFontWeightXT.medium,
+                        ),
                   ),
                 ),
               ],
             ),
           ),
-          SizedBox(height: MSXUIConstants.px_15),
+          const SizedBox(height: MSXUIConstants.px_15),
           InkWell(
             onTap: () {
               setState(() {
@@ -183,51 +193,50 @@ class MSX_CloseAccountPageState extends State<MSXCloseAccountPage> {
               });
             },
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SvgPicture.asset(
-                  context.asset(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SvgPicture.asset(
+                    context.asset(
                       _isCheckAsset
-                          ? MsximageAsset.assetSvgMsxIconsRoundSelected
-                          : MsximageAsset.assetSvgMsxIconsRoundUnselected,
-                      noDark: true),
-                  width: MSXUIConstants.px_20,
-                  height: MSXUIConstants.px_20,
-                  colorFilter: _isCheckAsset
-                      ? null
-                      : ColorFilter.mode(
-                          context.cvColors().textDisable,
-                          BlendMode.srcIn),
-                ),
-                SizedBox(width: MSXUIConstants.px_10),
-                Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      final balance = ' ${_balance ?? '0'} USDT';
-                      final pattern = EasyRichTextPattern(
-                        targetString: balance,
-                        style: context.font14().copyWith(
-                            fontWeight: MSXFontWeightXT.regular,
-                            color: context.cvColors().textIconBrandRed),
-                      );
-                      return EasyRichText(
-                        context.l10n().disable_content12.format([balance]),
-                        defaultStyle: context
-                            .font14()
-                            .copyWith(fontWeight: MSXFontWeightXT.regular),
-                        patternList: [pattern],
-                      );
-                    },
+                          ? MsximageAsset
+                              .assetSvgMsxIconsCommonSquareCheckedIcon
+                          : MsximageAsset
+                              .assetSvgMsxIconsCommonSquareUncheckedIcon,
+                    ),
+                    width: 14,
+                    height: 14,
+                    colorFilter: _isCheckAsset
+                        ? null
+                        : ColorFilter.mode(
+                            context.cvColors().textDisable, BlendMode.srcIn),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(width: MSXUIConstants.px_10),
+                  Expanded(
+                    child: Builder(
+                      builder: (context) {
+                        final balance = ' ${_balance ?? '0'} USDT';
+                        final pattern = EasyRichTextPattern(
+                          targetString: balance,
+                          style: context.font14().copyWith(
+                              fontWeight: MSXFontWeightXT.medium,
+                              color: context.cvColors().textError),
+                        );
+                        return EasyRichText(
+                          context.l10n().disable_content12.format([balance]),
+                          defaultStyle: context.cvColors().textFirst.s14W500,
+                          patternList: [pattern],
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
           ),
-          SizedBox(height: MSXUIConstants.px_24),
+          const SizedBox(height: MSXUIConstants.px_24),
           MSXRoundedButton(
             context.l10n().close_account,
             backgroundColor: _canDelete
-                ? context.cvColors().textIconBrandRed
+                ? context.cvColors().textError
                 : context.cvColors().buttonDisabledColor,
             textColor: context.cvColors().textWhite,
             height: MSXUIConstants.px_48,
@@ -296,7 +305,8 @@ class MSX_CloseAccountPageState extends State<MSXCloseAccountPage> {
   Widget _confirmWidget(BuildContext context,
       {required String text, bool? isShowIcon}) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(0, MSXUIConstants.px_10, 0, MSXUIConstants.px_10),
+      padding: const EdgeInsets.fromLTRB(
+          0, MSXUIConstants.px_5, 0, MSXUIConstants.px_5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -304,10 +314,10 @@ class MSX_CloseAccountPageState extends State<MSXCloseAccountPage> {
             visible: isShowIcon ?? false,
             child: SvgPicture.asset(
               context.asset(
-                MsximageAsset.assetSvgMsxIconsIconChecked,
+                MsximageAsset.assetSvgMsxSecurityFaEnabledSucc,
               ),
               colorFilter: ColorFilter.mode(
-                  context.cvColors().textFirst, BlendMode.srcATop),
+                  context.cvColors().textSuccess, BlendMode.srcATop),
             ),
           ),
           Visibility(
@@ -328,7 +338,7 @@ class MSX_CloseAccountPageState extends State<MSXCloseAccountPage> {
   Widget _boxWidget(BuildContext context,
       {List<Widget> children = const <Widget>[]}) {
     return Container(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
           MSXUIConstants.px_20, MSXUIConstants.px_20, MSXUIConstants.px_20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

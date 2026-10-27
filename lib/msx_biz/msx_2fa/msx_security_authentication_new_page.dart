@@ -4,6 +4,7 @@ import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_route
 import 'package:msx/msx_biz/msx_2fa/msx_security_authentication_code_main_page.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_widget/msx_security_authentication_item_view.dart';
+import 'package:msx/msx_biz/msx_2fa/msx_widget/msx_security_authentication_progress_card_view.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 
@@ -49,26 +50,25 @@ class MSXSecurityAuthenticationNewPage extends StatefulWidget {
 
 class MSX_SecurityAuthenticationNewPageState
     extends State<MSXSecurityAuthenticationNewPage> {
+  /// 当前展示的验证项列表（可能被 PassKey 模式替换为单项）
   late List<MSXFaItemModel?> listData = [];
+
+  /// 后端返回的完整 2FA 验证项模型
   late MSXFaAuthItemsModel data;
+
+  /// 验证项对应的 Widget 列表
   late List<Widget> viewChildren = [];
 
-  ///已经验证的验证项
+  /// 已完成验证的项数，用于进度展示
   int checkedItem = 0;
 
-  /// 通行密钥是否可用
+  /// 通行密钥是否可用（服务端开启 + 设备支持）
   bool passKeyCanUse = false;
 
-  ///是否展示的是通行密钥的选项
-  bool showPassKeyItem = false;
-
-  ///通行密钥文案
+  /// 通行密钥底部切换文案
   String passKeyStr = "";
 
-  ///通行密钥文案是否显示
-  bool showPassKey = false;
-
-  ///需要验证的项
+  /// 需要验证的总项数
   int totalCheck = 0;
 
   @override
@@ -77,9 +77,9 @@ class MSX_SecurityAuthenticationNewPageState
     getData();
   }
 
-  ///获取需要验证的验证项
+  /// 初始化：解析后端验证项数据，检测 PassKey 可用性并构建验证项列表
   void getData() {
-    /// 解析2fa验证项
+    /// 将后端返回的 JSON 字符串解析为验证项模型
     Map<String, dynamic> jsonMap = {};
     try {
       jsonMap = json.decode(widget.securityResp);
@@ -90,8 +90,9 @@ class MSX_SecurityAuthenticationNewPageState
       data = MSXFaAuthItemsModel.fromMap(jsonMap);
     });
 
-    /// 安全密钥是否可用
+    /// 检测设备是否支持通行密钥（PassKey），支持则优先展示
     passkeysEnable().then((value) {
+      if (!mounted) return;
       setState(() {
         passKeyCanUse = (data.passkeyEnable == true && value);
         getSecurityAuthenticationItem(isShowPasskey: true);
@@ -99,10 +100,13 @@ class MSX_SecurityAuthenticationNewPageState
     });
   }
 
-  /// 验证项布局
+  /// 根据 PassKey 状态构建验证项列表
+  /// PassKey 模式：仅展示一个 PassKey 验证项；普通模式：展示所有后端返回的验证项
   void getSecurityAuthenticationItem(
       {bool isShowPasskey = false, bool passkeyStatus = false}) {
     viewChildren.clear();
+
+    // PassKey 可用且处于 PassKey 展示模式时，仅构建 PassKey 单项
     if (data.passkeyEnable == true && passKeyCanUse && isShowPasskey) {
       var dataBean = MSXFaItemModel(
           priority: 100,
@@ -110,9 +114,7 @@ class MSX_SecurityAuthenticationNewPageState
           codeType: data.faItems?[0].codeType,
           status: passkeyStatus);
       setState(() {
-        List<MSXFaItemModel?> list = [];
-        list.add(dataBean);
-        listData = list;
+        listData = [dataBean];
         viewChildren.add(MSXSecurityAuthenticationItemView(
           bean: dataBean,
           itemTap: () {
@@ -123,9 +125,9 @@ class MSX_SecurityAuthenticationNewPageState
         ));
         totalCheck = 1;
         passKeyStr = context.l10n().pass_key_cannot_used;
-        showPassKey = true;
       });
     } else {
+      // 普通模式：遍历所有验证项（邮箱/手机/谷歌等）构建列表
       setState(() {
         if (data.faItems != null && data.faItems!.isNotEmpty) {
           listData = data.faItems!;
@@ -134,6 +136,7 @@ class MSX_SecurityAuthenticationNewPageState
           viewChildren.add(MSXSecurityAuthenticationItemView(
             bean: element,
             itemTap: () {
+              // 已验证的项不可重复点击
               if (element != null && element.status != true) {
                 _goCodePage(context, element);
               }
@@ -142,12 +145,12 @@ class MSX_SecurityAuthenticationNewPageState
         }
         totalCheck = listData.length;
         passKeyStr = context.l10n().pass_key_complete_verification;
-        showPassKey = false;
       });
     }
   }
 
-  ///前往验证码输入页面
+  /// 点击验证项后跳转验证码输入页，完成后更新该项状态
+  /// PassKey 返回 String 类型的 faResultId，普通验证项返回 bool 表示是否通过
   void _goCodePage(BuildContext context, MSXFaItemModel item) async {
     var type = MSXValidateItemType.fromInt(item.validateItemType) ??
         MSXValidateItemType.email;
@@ -162,7 +165,9 @@ class MSX_SecurityAuthenticationNewPageState
         extra: item);
     if (!mounted) return;
     if (result == null) return;
+
     if (item.validateItemType == MSXValidateItemType.passKey) {
+      // PassKey 验证通过：标记该项完成，直接用返回的 faResultId 完成业务
       listData
           .firstWhereOrNull(
               (element) => element?.validateItemType == item.validateItemType)
@@ -175,6 +180,7 @@ class MSX_SecurityAuthenticationNewPageState
         getFaResultV2(true, result);
       }
     } else {
+      // 普通验证项通过：更新对应项状态，全部通过后触发最终验证
       if (result is bool) {
         setState(() {
           data.faItems
@@ -187,9 +193,11 @@ class MSX_SecurityAuthenticationNewPageState
               ?.status = result;
           checkedItem =
               data.faItems?.where((itt) => itt.status == true).length ?? 0;
-          getSecurityAuthenticationItem(
-              isShowPasskey: false, passkeyStatus: false);
         });
+        // 重建验证项列表（内部会调用 setState）
+        getSecurityAuthenticationItem(
+            isShowPasskey: false, passkeyStatus: false);
+        // 所有验证项均通过，向服务端换取最终凭证
         if (data.faItems?.where((itt) => itt.status == true).length ==
             listData.length) {
           getFaResultV2(false, "");
@@ -198,13 +206,15 @@ class MSX_SecurityAuthenticationNewPageState
     }
   }
 
-  ///验证项输入完成进行验证
+  /// 所有验证项完成后，向服务端换取最终验证凭证
+  /// PassKey 走专用通道，普通验证项走通用 getFaResultV2 接口
   void getFaResultV2(bool passKey, String? faResultId) async {
     if (passKey) {
-      /// 通行密钥完成，不请求getFaResultV2
+      // PassKey 验证通过，直接用 faResultId 完成业务流程
       getPassKeyResult(
           widget.faBizType, faResultId ?? "", context, widget.ifCloseLastPage);
     } else {
+      // 所有普通验证项通过后，用 faCheckId 换取最终凭证
       getFaResultV2Utils(widget.faBizType, data.faCheckId ?? "", context,
           widget.ifCloseLastPage);
     }
@@ -212,6 +222,7 @@ class MSX_SecurityAuthenticationNewPageState
 
   @override
   Widget build(BuildContext context) {
+    // faType == 1：服务端指定为单一验证流，直接进入验证码输入页（如登录场景）
     return (data.faType == 1 &&
             data.faItems != null &&
             (data.faItems?.isNotEmpty == true))
@@ -229,32 +240,37 @@ class MSX_SecurityAuthenticationNewPageState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // 标题：安全验证
                   const SizedBox(height: MSXUIConstants.px_20),
                   Text(context.l10n().security_auth,
                       style: context.cvColors().textFirst.s26W600),
-                  const SizedBox(height: MSXUIConstants.px_8),
-                  Text(context.l10n().first_verify,
-                      style: context.cvColors().textThird.s12W400),
-                  const SizedBox(height: MSXUIConstants.px_8),
-                  Text("$checkedItem/$totalCheck",
-                      style: context.cvColors().main.s26W600),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: MSXUIConstants.px_16),
+                  // 进度提示卡片：请完成以下安全验证 1/2
+                  MsxSecurityAuthenticationProgressCardView(
+                    checkedItem: checkedItem,
+                    totalCheck: totalCheck,
+                  ),
+                  const SizedBox(height: MSXUIConstants.px_16),
+                  // 验证项列表：邮箱/手机/谷歌/PassKey 等
                   Column(
                     children: viewChildren,
                   ),
+                  // PassKey 可用时底部显示切换链接，点击切换 PassKey 与普通验证项展示
                   if (data.passkeyEnable == true && passKeyCanUse)
                     InkWell(
                       onTap: () {
                         if (passKeyStr == context.l10n().pass_key_cannot_used) {
+                          // 当前是 PassKey 不可用状态，切换回普通验证项列表
                           getSecurityAuthenticationItem(isShowPasskey: false);
                         } else {
+                          // 当前是普通验证项列表，切换到 PassKey 展示
                           getSecurityAuthenticationItem(isShowPasskey: true);
                         }
                       },
                       child: Text(passKeyStr,
                           style: context
                               .font16()
-                              .copyWith(color: context.cvColors().main)),
+                              .copyWith(color: context.cvColors().textBrand)),
                     )
                 ],
               ),

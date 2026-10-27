@@ -1,7 +1,6 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_keys.dart';
 import 'package:msx/main.dart';
@@ -9,6 +8,40 @@ import 'package:msx/msx_untils/msx_mmkv_prefrence.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_position_model.dart';
 
 extension MSXFuturesStopPLStateEx on MSXFuturesStopPLState {
+  /// 成功下单后重置订单级止盈止损输入，保留用户选择的触发价格类型。
+  MSXFuturesStopPLState resetOrderDraft() {
+    return copyWith(
+      isHighSettings: false,
+      isEnableP: true,
+      isEnableL: true,
+      isBuyLong: true,
+      isProfitDelegateMarket: true,
+      isLossDelegateMarket: true,
+      pTriggerNormalPrice: '',
+      lTriggerNormalPrice: '',
+      pTriggerPrice: '',
+      pDelegatePrice: '',
+      lTriggerPrice: '',
+      lDelegatePrice: '',
+      amounts: '',
+    );
+  }
+
+  /// 将表单输入框的当前值一次性写回状态，确保外层提交读取到最新值。
+  MSXFuturesStopPLState copyWithInputValues({
+    required String pTriggerPrice,
+    required String pDelegatePrice,
+    required String lTriggerPrice,
+    required String lDelegatePrice,
+  }) {
+    return copyWith(
+      pTriggerPrice: pTriggerPrice,
+      pDelegatePrice: pDelegatePrice,
+      lTriggerPrice: lTriggerPrice,
+      lDelegatePrice: lDelegatePrice,
+    );
+  }
+
   // 下单区高级止盈止损-接口参数
   Map<String, String> get orderTabParams {
     if (isHighSettings == true) {

@@ -118,9 +118,9 @@ class MSX_AddMerchantContactSheetState extends State<MSXAddMerchantContactSheet>
                     decoration: BoxDecoration(
                       color: context.cvColors().bgFirst,
                       borderRadius:
-                          BorderRadius.vertical(top: Radius.circular(16)),
+                          const BorderRadius.vertical(top: Radius.circular(16)),
                     ),
-                    padding: EdgeInsets.only(
+                    padding: const EdgeInsets.only(
                         left: 16,
                         right: 16, // 键盘高度
                         bottom: 34),
@@ -149,7 +149,7 @@ class MSX_AddMerchantContactSheetState extends State<MSXAddMerchantContactSheet>
                         Container(
                           height: MSXUIConstants.px_40,
                           width: double.infinity,
-                          padding: EdgeInsets.all(MSXUIConstants.px_3),
+                          padding: const EdgeInsets.all(MSXUIConstants.px_3),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(8),
                             color: context.cvColors().bgSecond,
@@ -217,7 +217,7 @@ class MSX_AddMerchantContactSheetState extends State<MSXAddMerchantContactSheet>
                         ),
                         const Spacer(),
                         Padding(
-                          padding: EdgeInsets.fromLTRB(0, 12, 0, 12),
+                          padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
                           child: InkWell(
                             onTap: () async {
                               bool inputBool =

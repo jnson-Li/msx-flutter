@@ -84,7 +84,7 @@ class MSX_SearchWidgetState extends State<MSXWeb3SearchBoxWidget> {
               context.font16().copyWith(color: context.cvColors().textThird),
           border: InputBorder.none,
           isCollapsed: true,
-          contentPadding: EdgeInsets.only(top: 2),
+          contentPadding: const EdgeInsets.only(top: 2),
           suffixIconConstraints: const BoxConstraints(maxHeight: 16),
           prefixIconConstraints: const BoxConstraints(maxHeight: 16),
           //左边放大镜图标: Padding(

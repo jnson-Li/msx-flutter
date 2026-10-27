@@ -1,4 +1,8 @@
+import 'package:msx/msx_biz/msx_security_center/msx_passkeys/msx_passkey_authorization.dart';
 import 'dart:io';
+
+import 'package:msx/msx_biz/msx_security_center/msx_passkeys/msx_passkey_operation.dart';
+import 'package:msx/msx_common/msx_request/msx_error_feedback.dart';
 
 import 'package:dartx/dartx.dart';
 import 'package:easy_debounce/easy_throttle.dart';
@@ -32,7 +36,19 @@ Future showPasskeysOpenTipWidget(BuildContext context) {
 }
 
 class MSXPasskeysOpenTipWidget extends StatefulWidget {
-  const MSXPasskeysOpenTipWidget({super.key});
+  const MSXPasskeysOpenTipWidget({
+    super.key,
+    this.showCloseButton = true,
+    this.onCompleted,
+  });
+
+  /// 弹窗模式（默认）展示左上角关闭按钮并占用安全区；
+  /// 作为子 widget 内嵌到宿主页面时传 false，隐藏关闭按钮且高度随内容自适应。
+  final bool showCloseButton;
+
+  /// 子 widget 模式下注册成功后的回调（如通知宿主刷新列表）；
+  /// 弹窗模式不使用该回调，成功后直接关闭弹层。
+  final VoidCallback? onCompleted;
 
   @override
   State<MSXPasskeysOpenTipWidget> createState() => MSX_PasskeysOpenTipWidgetState();
@@ -42,7 +58,8 @@ class MSX_PasskeysOpenTipWidgetState extends State<MSXPasskeysOpenTipWidget> {
   final _hostRepository = MSXHostAppRepository();
   final _repository = MSXSecurityCenterRepository();
 
-  String? _requestId;
+  final _passkeyOperation = MSXPasskeyOperation();
+  final _authorization = MSXPasskeyAuthorization();
 
   @override
   void initState() {
@@ -51,11 +68,111 @@ class MSX_PasskeysOpenTipWidgetState extends State<MSXPasskeysOpenTipWidget> {
 
   @override
   void dispose() {
+    if (_passkeyOperation.busy) MSXLoading.dismiss();
+    _passkeyOperation.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // 说明区内容：插图、标题和特性卡片，弹窗与子 widget 两种模式共用
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: 30),
+        Image.asset(
+          context
+              .assetNoDark(MsximageAsset.assetPngMsxSecurityPasskeysDescIco),
+          width: 175,
+          height: 175,
+        ),
+
+       const SizedBox(height: 30),
+
+        Text(
+          context.l10n().passkey_fido_title,
+          style: context.font24().bold(),
+        ),
+        const SizedBox(height: 30),
+        // 通行密钥特性说明卡片：圆角描边容器内展示三条带圆点的要点说明
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 24),
+          padding:
+              const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: context.cvColors().divideSecondLine),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _tipItemWidget(
+                context,
+                title: context.l10n().passkey_create_title_1,
+                desc: context.l10n().passkey_create_desc_1,
+              ),
+              const SizedBox(height: 20),
+              _tipItemWidget(
+                context,
+                title: context.l10n().passkey_create_title_2,
+                desc: context.l10n().passkey_create_desc_2,
+              ),
+              const SizedBox(height: 20),
+              _tipItemWidget(
+                context,
+                title: context.l10n().passkey_create_title_3,
+                desc: context.l10n().passkey_create_desc_3,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final actionButton = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      // 底部主操作按钮：设计系统通用主按钮，占满整行并使用胶囊圆角
+      child: MSXGeneralButton(
+        label: context.l10n().passkey_add_button,
+        style: MSXGeneralButtonStyle.primary,
+        size: MSXGeneralButtonSize.s48,
+        expanded: true,
+        onTap: _authorizeAndRegister,
+      ),
+    );
+
+    // 子 widget 模式：不展示关闭按钮和安全区留白，注册成功通过 onCompleted 通知宿主。
+    if (!widget.showCloseButton) {
+      return LayoutBuilder(builder: (context, constraints) {
+        // 宿主高度有界时：内容不足一屏用弹性空白把按钮压到底部，超出一屏整体可滚动
+        if (constraints.maxHeight.isFinite) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints:
+                  BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  children: [
+                    content,
+                    const Spacer(),
+                    actionButton,
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        // 宿主高度无界（如 ListView 项）时退化为内容自适应布局
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            content,
+            actionButton,
+          ],
+        );
+      });
+    }
+
+    // 弹窗模式：关闭按钮 + 可滚动说明区 + 底部操作按钮
     return Container(
       color: context.cvColors().bgFirst,
       padding: EdgeInsets.only(
@@ -79,7 +196,7 @@ class MSX_PasskeysOpenTipWidgetState extends State<MSXPasskeysOpenTipWidget> {
                       width: 24,
                       height: 24,
                       colorFilter: ColorFilter.mode(
-                          context.cvColors().iconFillColor, BlendMode.srcIn),
+                          context.cvColors().textFirst, BlendMode.srcIn),
                     ),
                   ),
                 ),
@@ -88,151 +205,117 @@ class MSX_PasskeysOpenTipWidgetState extends State<MSXPasskeysOpenTipWidget> {
           ),
           Expanded(
             child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  const SizedBox(height: 6),
-                  Text(
-                    context.l10n().passkey_fido_title,
-                    style: context.font21(),
-                  ),
-                  const SizedBox(height: 30),
-                  Image.asset(
-                    context
-                        .asset(MsximageAsset.assetPngMsxSecurityPasskeysDescIco),
-                    width: 255,
-                    height: 204,
-                  ),
-                  const SizedBox(height: 20),
-                  _tipItemWidget(
-                    context,
-                    logo: MsximageAsset.assetSvgMsxSecurityPasskeysTipLogo1,
-                    title: context.l10n().passkey_create_title_1,
-                    desc: context.l10n().passkey_create_desc_1,
-                  ),
-                  _tipItemWidget(
-                    context,
-                    logo: MsximageAsset.assetSvgMsxSecurityPasskeysTipLogo2,
-                    title: context.l10n().passkey_create_title_2,
-                    desc: context.l10n().passkey_create_desc_2,
-                  ),
-                  _tipItemWidget(
-                    context,
-                    logo: MsximageAsset.assetSvgMsxSecurityPasskeysTipLogo3,
-                    title: context.l10n().passkey_create_title_3,
-                    desc: context.l10n().passkey_create_desc_3,
-                  ),
-                ],
-              ),
+              child: content,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            child: MSXRoundedButton(
-              context.l10n().enable,
-              onPressed: () {
-                getFaCheckItem(
-                        faBizType: MSXFaBizType.createPasskeys.value,
-                        faCheckId: null,
-                        userName: null)
-                    .then((value) {
-                  if (value?.faLastEnable == true ||
-                      value?.faItems?.isEmpty == true) {
-                    _beginRegisterPasskeys();
-                  } else {
-                    MSXSecurityAuthenticationRouters()
-                        .flutterPushToAuth(context,
-                            faBizType: MSXFaBizType.createPasskeys,
-                            model: value,
-                            puzzleValidateString: "")
-                        .then((faResultId) {
-                      if (faResultId != null && faResultId.isNotNullOrBlank) {
-                        _beginRegisterPasskeys();
-                      }
-                    });
-                  }
-                });
-              },
-              height: 48,
-              borderRadius: 24,
-              backgroundColor: context.cvColors().main,
-              textColor: context.cvColors().textFirstWhiteBlack,
-            ),
-          ),
+          actionButton,
         ],
       ),
     );
   }
 
+  // 单条要点说明：圆点标记 + 加粗标题，灰色描述缩进与标题文字对齐
   Widget _tipItemWidget(BuildContext context,
-      {required String logo, required String title, required String desc}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SvgPicture.asset(
-            context.asset(logo),
-            width: 28,
-            height: 28,
+      {required String title, required String desc}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          margin: const EdgeInsets.only(top: 7),
+          decoration: BoxDecoration(
+            color: context.cvColors().textFirst,
+            shape: BoxShape.circle,
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: context.h2(),
-                ),
-                Text(
-                  desc,
-                  style: context.h3().copyWith(
-                      color: context.cvColors().textDisable),
-                ),
-              ],
-            ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: context.h2().semiBold(),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                desc,
+                style: context
+                    .h3()
+                    .copyWith(color: context.cvColors().textDisable),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  /// 开始注册通行密钥
-  void _beginRegisterPasskeys() {
-    MSXLoading.show();
-    _repository.passkeysRegistrationBegin().then((value) {
-      MSXLoading.dismiss();
-      final authOptions = value?.authOptions;
-      if (authOptions != null) {
-        _requestId = value?.requestId;
-        _hostRepository.hostAppInfoApi
-            .passkeysRegister(authOptions)
-            .then((value) {
-          _registerPasskeysFinish(credential: value);
-        });
+  // 安全接口失败只显示业务提示，不导航或继续注册；页面离开后丢弃返回结果。
+  Future<void> _authorizeAndRegister() => _authorization.run(
+    isActive: () => mounted,
+    fetch: () => getFaCheckItem(
+      faBizType: MSXFaBizType.createPasskeys.value, faCheckId: null, userName: null),
+    needsVerification: (value) => value.faLastEnable != true && value.faItems?.isEmpty != true,
+    verify: (value) async {
+      final result = await MSXSecurityAuthenticationRouters().flutterPushToAuth(
+        context, faBizType: MSXFaBizType.createPasskeys,
+        model: value, puzzleValidateString: '');
+      return result?.isNotNullOrBlank == true;
+    },
+    register: _beginRegisterPasskeys,
+    onError: (error) {
+      logger.w('[Auth passkey] security.failed: ${error.runtimeType}');
+      if (!MSXErrorFeedback.wasHandled(error)) {
+        XCMToast.message(context.l10n().auth_request_failed);
       }
-    }).onError((error, stackTrace) {
-      MSXLoading.dismiss();
-      logger.e(error.toString());
-    });
+    },
+  );
+
+  // 注册参数、系统认证和绑定提交统一等待并捕获异常；取消保持静默，失败允许重试。
+  // 页面销毁后不再提示或导航，成功仅在服务端确认绑定后展示。
+  Future<void> _beginRegisterPasskeys() async {
+    if (!mounted || _passkeyOperation.busy) return;
+    try {
+      final result = await _passkeyOperation.run<int>(
+        registration: true,
+        onLoading: (show) {
+          if (show) {
+            MSXLoading.show();
+          } else {
+            MSXLoading.dismiss();
+          }
+        },
+        begin: () async {
+          final value = await _repository.passkeysRegistrationBegin();
+          return MSXPasskeyChallenge(value?.requestId, value?.authOptions);
+        },
+        native: _hostRepository.hostAppInfoApi.passkeysRegister,
+        finish: (requestId, credential) async {
+          final value = await _repository.passkeysRegistrationFinish(
+            data: MSXPasskeysRegistrationFinishDTO(
+                requestId: requestId, credential: credential));
+          return value?.id;
+        },
+      );
+      if (!mounted || result == null) return;
+      XCMToast.success(context.l10n().create_passkeys_success);
+      // 弹窗模式注册成功后关闭弹层；子 widget 模式保持页面，通知宿主刷新列表。
+      if (widget.showCloseButton) {
+        context.popHybrid();
+      } else {
+        widget.onCompleted?.call();
+      }
+    } catch (error) {
+      // 系统异常可能附带原生调用栈或认证参数，只保留异常类型。
+      logger.w('[Auth passkey] enable.failed: ${error.runtimeType}');
+      if (mounted && !MSXErrorFeedback.wasHandled(error)) {
+        XCMToast.message(context.l10n().passkey_useing_error);
+      }
+    }
   }
 
-  /// 完成注册通行密钥
-  void _registerPasskeysFinish({required String credential}) {
-    final requestId = _requestId;
-    if (requestId == null) return;
-    final data = MSXPasskeysRegistrationFinishDTO(
-        requestId: requestId, credential: credential);
-    MSXLoading.show();
-    _repository.passkeysRegistrationFinish(data: data).then((value) {
-      MSXLoading.dismiss();
-      XCMToast.success(context.l10n().create_passkeys_success);
-      context.popHybrid();
-    }).onError((error, stackTrace) {
-      MSXLoading.dismiss();
-      logger.e(error.toString());
-    });
-  }
 }
 
 Future showPasskeysWithdrawOpenTipWidget(BuildContext context) {
@@ -256,7 +339,8 @@ class MSX_PasskeysWithdrawOpenTipWidgetState
   final _hostRepository = MSXHostAppRepository();
   final _repository = MSXSecurityCenterRepository();
 
-  String? _requestId;
+  final _passkeyOperation = MSXPasskeyOperation();
+  final _authorization = MSXPasskeyAuthorization();
 
   bool noTipsAgain = false;
 
@@ -267,6 +351,8 @@ class MSX_PasskeysWithdrawOpenTipWidgetState
 
   @override
   void dispose() {
+    if (_passkeyOperation.busy) MSXLoading.dismiss();
+    _passkeyOperation.dispose();
     super.dispose();
   }
 
@@ -281,11 +367,11 @@ class MSX_PasskeysWithdrawOpenTipWidgetState
       children: [
         const SizedBox(height: 30),
         Image.asset(
-          context.asset(MsximageAsset.assetPngMsxSecurityPasskeysDescIco),
-          width: 255,
-          height: 204,
+          context.assetNoDark(MsximageAsset.assetPngMsxSecurityPasskeysDescIco),
+          width: 169,
+          height: 127,
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 35),
         Text(
           context.l10n().enable_passkey_desc,
           style: context.h3(),
@@ -342,59 +428,65 @@ class MSX_PasskeysWithdrawOpenTipWidgetState
     );
   }
 
-  begainAction() {
-    getFaCheckItem(
-            faBizType: MSXFaBizType.createPasskeys.value,
-            faCheckId: null,
-            userName: null)
-        .then((value) {
-      MSXSecurityAuthenticationRouters()
-          .flutterPushToAuth(context,
-              faBizType: MSXFaBizType.createPasskeys,
-              model: value,
-              puzzleValidateString: "")
-          .then((faResultId) {
-        if (faResultId != null && faResultId.isNotNullOrBlank) {
-          _beginRegisterPasskeys();
-        }
-      });
-    });
-  }
+  Future<void> begainAction() => _authorizeAndRegister();
 
-  /// 开始注册通行密钥
-  void _beginRegisterPasskeys() {
-    MSXLoading.show();
-    _repository.passkeysRegistrationBegin().then((value) {
-      MSXLoading.dismiss();
-      final authOptions = value?.authOptions;
-      if (authOptions != null) {
-        _requestId = value?.requestId;
-        _hostRepository.hostAppInfoApi
-            .passkeysRegister(authOptions)
-            .then((value) {
-          _registerPasskeysFinish(credential: value);
-        });
+  // 安全接口失败只显示业务提示，不导航或继续注册；页面离开后丢弃返回结果。
+  Future<void> _authorizeAndRegister() => _authorization.run(
+    isActive: () => mounted,
+    fetch: () => getFaCheckItem(
+      faBizType: MSXFaBizType.createPasskeys.value, faCheckId: null, userName: null),
+    needsVerification: (value) => true,
+    verify: (value) async {
+      final result = await MSXSecurityAuthenticationRouters().flutterPushToAuth(
+        context, faBizType: MSXFaBizType.createPasskeys,
+        model: value, puzzleValidateString: '');
+      return result?.isNotNullOrBlank == true;
+    },
+    register: _beginRegisterPasskeys,
+    onError: (error) {
+      logger.w('[Auth passkey] security.failed: ${error.runtimeType}');
+      if (!MSXErrorFeedback.wasHandled(error)) {
+        XCMToast.message(context.l10n().auth_request_failed);
       }
-    }).onError((error, stackTrace) {
-      MSXLoading.dismiss();
-      logger.e(error.toString());
-    });
-  }
+    },
+  );
 
-  /// 完成注册通行密钥
-  void _registerPasskeysFinish({required String credential}) {
-    final requestId = _requestId;
-    if (requestId == null) return;
-    final data = MSXPasskeysRegistrationFinishDTO(
-        requestId: requestId, credential: credential);
-    MSXLoading.show();
-    _repository.passkeysRegistrationFinish(data: data).then((value) {
-      MSXLoading.dismiss();
+  // 注册参数、系统认证和绑定提交统一等待并捕获异常；取消保持静默，失败允许重试。
+  // 页面销毁后不再提示或导航，成功仅在服务端确认绑定后展示。
+  Future<void> _beginRegisterPasskeys() async {
+    if (!mounted || _passkeyOperation.busy) return;
+    try {
+      final result = await _passkeyOperation.run<int>(
+        registration: true,
+        onLoading: (show) {
+          if (show) {
+            MSXLoading.show();
+          } else {
+            MSXLoading.dismiss();
+          }
+        },
+        begin: () async {
+          final value = await _repository.passkeysRegistrationBegin();
+          return MSXPasskeyChallenge(value?.requestId, value?.authOptions);
+        },
+        native: _hostRepository.hostAppInfoApi.passkeysRegister,
+        finish: (requestId, credential) async {
+          final value = await _repository.passkeysRegistrationFinish(
+            data: MSXPasskeysRegistrationFinishDTO(
+                requestId: requestId, credential: credential));
+          return value?.id;
+        },
+      );
+      if (!mounted || result == null) return;
       XCMToast.success(context.l10n().create_passkeys_success);
       context.popHybrid();
-    }).onError((error, stackTrace) {
-      MSXLoading.dismiss();
-      logger.e(error.toString());
-    });
+    } catch (error) {
+      // 系统异常可能附带原生调用栈或认证参数，只保留异常类型。
+      logger.w('[Auth passkey] enable.failed: ${error.runtimeType}');
+      if (mounted && !MSXErrorFeedback.wasHandled(error)) {
+        XCMToast.message(context.l10n().passkey_useing_error);
+      }
+    }
   }
+
 }

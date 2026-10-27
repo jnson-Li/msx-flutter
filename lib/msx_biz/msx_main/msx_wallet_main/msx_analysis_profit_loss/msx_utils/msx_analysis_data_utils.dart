@@ -4,9 +4,7 @@ import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/main.dart';
 
 import 'package:msx/msx_common/msx_app_info_manager.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_analysis_profit_loss_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_profit_loss_analysis_model.dart';
 
 // 0总资产折合字符串
 String zeroTotalAssetConvertString({String? fiatSymbol}) {

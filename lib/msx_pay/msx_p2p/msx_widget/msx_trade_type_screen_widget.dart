@@ -20,7 +20,7 @@ void showP2PTradeTypeWidget(
       context: context,
       barrierColor: context.cvColors().toastBackground,
       backgroundColor: context.cvColors().bgFirst,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
           borderRadius:
               BorderRadius.vertical(top: Radius.circular(MSXUIConstants.px_20))),
       builder: (context) {
@@ -128,7 +128,7 @@ class MSX_TradeTypeScreenWidgetState extends State<MSXTradeTypeScreenWidget> {
                   //     ],
                   //   ),
                   // ),
-                  SizedBox(
+                  const SizedBox(
                     height: MSXUIConstants.px_20,
                   ),
                   MSXTextFieldWidget(
@@ -225,7 +225,7 @@ class MSX_TradeTypeScreenWidgetState extends State<MSXTradeTypeScreenWidget> {
       child: Container(
         // alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
             // border: model?.select == true
             //     ? Border.all(color: context.cvColors().main)
             //     : null,
@@ -254,7 +254,7 @@ class MSX_TradeTypeScreenWidgetState extends State<MSXTradeTypeScreenWidget> {
               style: context.font16().copyWith(
                   fontWeight: FontWeight.w500,
                   color: context.cvColors().textFirst),
-              strutStyle: StrutStyle(forceStrutHeight: true),
+              strutStyle: const StrutStyle(forceStrutHeight: true),
             ),
             Visibility(
               visible: model?.select ?? false,

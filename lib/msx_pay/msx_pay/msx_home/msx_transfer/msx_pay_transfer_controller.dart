@@ -1,4 +1,3 @@
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';

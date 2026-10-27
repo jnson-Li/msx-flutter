@@ -147,7 +147,7 @@ class MSX_LaunchpadDetailPageState extends State<MSXLaunchpadDetailPage>
                 child: Column(
                   children: [
                     _headerMessageWidget(context),
-                    MSXCommonDividerLine(),
+                    const MSXCommonDividerLine(),
                     _productLimitWidget(context),
                     _productMessageWidget(context),
                     const SizedBox(height: 30),
@@ -526,7 +526,7 @@ class MSX_LaunchpadDetailPageState extends State<MSXLaunchpadDetailPage>
                       style: context.h4().copyWith(
                           color: context.cvColors().textFirst),
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Visibility(
                       visible: _status != MSXLaunchpadItemStatus.closed,
                       child: MSXJCCountdownWidget(
@@ -538,7 +538,7 @@ class MSX_LaunchpadDetailPageState extends State<MSXLaunchpadDetailPage>
               ),
             ),
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           MSXRoundedButton(
             text,
             textColor: textColor,
@@ -684,7 +684,7 @@ class MSX_LaunchpadDetailPageState extends State<MSXLaunchpadDetailPage>
           offstage: index == 0,
           child: Column(
             children: [
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 6),
                 child: Container(
@@ -695,7 +695,7 @@ class MSX_LaunchpadDetailPageState extends State<MSXLaunchpadDetailPage>
                       : context.cvColors().divideFirstLine,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
             ],
           ),
         ),

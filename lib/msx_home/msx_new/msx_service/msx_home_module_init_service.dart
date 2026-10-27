@@ -1,10 +1,7 @@
 import 'package:msx/msx_home/msx_new/msx_controller/msx_vajra_card_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_home_community_controller.dart';
-import 'package:msx/msx_home/msx_new/msx_service/msx_home_hot_coins_controller.dart';
 import 'package:get/get.dart';
-import 'package:flutter/foundation.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_card_storage_service.dart';
-import 'package:msx/msx_home/msx_new/msx_service/msx_home_banner_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_config_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_community_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_financial_product_data_service.dart';

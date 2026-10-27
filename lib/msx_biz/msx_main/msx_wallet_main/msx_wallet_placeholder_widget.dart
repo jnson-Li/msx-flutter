@@ -40,7 +40,7 @@ class MSXWalletShimmerWidget extends StatelessWidget {
                       width: 48,
                       color: context.cvColors().white,
                     ).intoShimmer(context),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_4,
                     ),
                     Container(
@@ -48,7 +48,7 @@ class MSXWalletShimmerWidget extends StatelessWidget {
                       width: 48,
                       color: context.cvColors().white,
                     ).intoShimmer(context),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_4,
                     ),
                     Container(
@@ -56,7 +56,7 @@ class MSXWalletShimmerWidget extends StatelessWidget {
                       width: 48,
                       color: context.cvColors().white,
                     ).intoShimmer(context),
-                    SizedBox(height: 26,),
+                    const SizedBox(height: 26,),
                   ],),
                 ),
                 Expanded(
@@ -68,7 +68,7 @@ class MSXWalletShimmerWidget extends StatelessWidget {
                       width: 48,
                       color: context.cvColors().white,
                     ).intoShimmer(context),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_4,
                     ),
                     Container(
@@ -76,7 +76,7 @@ class MSXWalletShimmerWidget extends StatelessWidget {
                       width: 48,
                       color: context.cvColors().white,
                     ).intoShimmer(context),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_4,
                     ),
                     Container(
@@ -84,7 +84,7 @@ class MSXWalletShimmerWidget extends StatelessWidget {
                       width: 48,
                       color: context.cvColors().white,
                     ).intoShimmer(context),
-                    SizedBox(height: 26,),
+                    const SizedBox(height: 26,),
                   ],),
                 )
               ],
@@ -101,7 +101,7 @@ class MSXWalletShimmerWidget extends StatelessWidget {
                     width: 32,
                     color: context.cvColors().white,
                   ).intoShimmer(context),
-                  SizedBox(
+                  const SizedBox(
                     height: MSXUIConstants.px_6,
                   ),
                   Container(
@@ -117,7 +117,7 @@ class MSXWalletShimmerWidget extends StatelessWidget {
         const SizedBox(
           height: 26,
         ),
-        List.generate(10, (index) => MSXWalletSpotItemShimmerWidget())
+        List.generate(10, (index) => const MSXWalletSpotItemShimmerWidget())
             .intoColumn()
       ]
           .intoColumn(

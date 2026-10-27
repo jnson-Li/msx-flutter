@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -10,7 +9,6 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_pay/msx_krw/msx_model/msx_pay_krw_model.dart';
-import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 import 'package:msx/msx_pay/msx_vnd/msx_controller/msx_pay_vnd_controller.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -61,7 +59,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
     return Container(
       width: width,
       color: context.cvColors().bgFirst,
-      padding: EdgeInsetsDirectional.symmetric(
+      padding: const EdgeInsetsDirectional.symmetric(
           horizontal: MSXUIConstants.commonPageMarginPro),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -157,7 +155,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
           context.l10n().jupay_need_pay_currency,
           style: context.cvColors().textThird.s14W400,
         ),
-        SizedBox(height: MSXUIConstants.px_8,),
+        const SizedBox(height: MSXUIConstants.px_8,),
         Skeletonizer(
           enabled: _juPayKrwController.isLoadOrderDetail.value,
           child: AutoSizeText(
@@ -172,7 +170,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
           ),
         ),
 
-        SizedBox(height: MSXUIConstants.px_8,),
+        const SizedBox(height: MSXUIConstants.px_8,),
         ///倒计时
         if (includeCountdown == true)
           Skeletonizer(
@@ -198,7 +196,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                     ),
                   ),
                 if (_juPayKrwController.isLoadOrderDetail.value != true)
-                  SizedBox(
+                  const SizedBox(
                     width: MSXUIConstants.px_4,
                   ),
                 if (_juPayKrwController.isLoadOrderDetail.value != true)
@@ -207,7 +205,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                     style: context.cvColors().textDisable.s12W500,
                   ),
                 if (_juPayKrwController.isLoadOrderDetail.value != true)
-                  SizedBox(
+                  const SizedBox(
                     width: MSXUIConstants.px_4,
                   ),
                 if (_juPayKrwController.isLoadOrderDetail.value != true)
@@ -226,13 +224,13 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
               ],
             ),
           ),
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_20,
         ),
 
         ///二维码页面
         Container(
-          padding: EdgeInsetsDirectional.all(MSXUIConstants.px_4),
+          padding: const EdgeInsetsDirectional.all(MSXUIConstants.px_4),
           decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(MSXUIConstants.px_16),
               border: Border.all(
@@ -262,7 +260,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                 Positioned.fill(child: Obx(() {
                   bool isExpire = _juPayKrwController.expire.value;
                   if (isExpire != true) {
-                    return SizedBox.shrink();
+                    return const SizedBox.shrink();
                   }
                   return Container(
                     decoration: BoxDecoration(
@@ -280,7 +278,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                           context.l10n().jupay_qr_code_expire,
                           style: context.cvColors().textFirst.s14W500,
                         ),
-                        padding: EdgeInsetsDirectional.symmetric(
+                        padding: const EdgeInsetsDirectional.symmetric(
                             horizontal: MSXUIConstants.px_16,
                             vertical: MSXUIConstants.px_8),
                       ),
@@ -298,7 +296,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
   Widget _buildOrderInfoWidget() {
     return Column(
       children: [
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_28,
         ),
         _buildPaymentCollectInfo(),
@@ -316,15 +314,15 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                 child: SingleChildScrollView(
               child: Column(
                 children: [
-                  SizedBox(height:  MSXUIConstants.px_40,),
+                  const SizedBox(height:  MSXUIConstants.px_40,),
                   _buildQrInfoWidget(includeCountdown: true),
-                  SizedBox(
+                  const SizedBox(
                     height: MSXUIConstants.px_20,
                   ),
                   GestureDetector(
                     child: Container(
                       height: MSXUIConstants.px_32,
-                      padding: EdgeInsetsDirectional.symmetric(
+                      padding: const EdgeInsetsDirectional.symmetric(
                           horizontal: MSXUIConstants.px_24),
                       decoration: BoxDecoration(
                         color: context.cvColors().bgSecond, // 容器背景色
@@ -333,7 +331,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                       ),
                       child: Column(
                         children: [
-                          Expanded(child: SizedBox()),
+                          const Expanded(child: SizedBox()),
                           Obx(() {
                             return Text(
                               context.l10n().jupay_save_qr_code,
@@ -342,7 +340,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                                   : context.cvColors().textFirst.s14W500,
                             );
                           }),
-                          Expanded(child: SizedBox()),
+                          const Expanded(child: SizedBox()),
                         ],
                       ),
                     ),
@@ -371,7 +369,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                   ),
 
                   _buildOrderInfoWidget(),
-                  SizedBox(
+                  const SizedBox(
                     height: MSXUIConstants.px_12,
                   ),
                   _buildDes(),
@@ -383,15 +381,15 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
               if (isExpire == true) {
                 return _buildBottomButton();
               }
-              return SizedBox.shrink();
+              return const SizedBox.shrink();
             }),
-            SizedBox(height: MSXUIConstants.px_12,),
+            const SizedBox(height: MSXUIConstants.px_12,),
             SizedBox(
               height: MediaQuery.of(context).padding.bottom,
             ),
           ],
         ).intoPadding(
-            padding: EdgeInsets.only(
+            padding: const EdgeInsets.only(
                 left: MSXUIConstants.commonPageMarginPro,
                 right: MSXUIConstants.commonPageMarginPro,)),
       ),
@@ -424,7 +422,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                 )),
               ],
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_16,
             ),
             Row(

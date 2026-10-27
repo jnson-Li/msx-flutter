@@ -140,7 +140,7 @@ class MSX_SoftnoteTextFieldWidgetState extends State<MSXTextFieldWidget> {
       textAlign: widget.textAlign??TextAlign.start,
       decoration: InputDecoration(
         isCollapsed: true,
-        contentPadding: EdgeInsets.only(top: 2),
+        contentPadding: const EdgeInsets.only(top: 2),
         hintText: widget.hintText,
         hintStyle: widget.hintStyle??context.font16().copyWith(
               color: context.cvColors().textDisable,
@@ -222,6 +222,7 @@ class MSX_SoftnoteTextFieldWidgetState extends State<MSXTextFieldWidget> {
     );
   }
 
+  /// 密码可见性切换按钮：显隐状态切换，浅色模式为黑色，深色模式为白色
   Widget _obscureWidget(BuildContext context) {
     final padding = paddingRightIsZero ?  const EdgeInsets.only(left: 6.0,right: 12) : const EdgeInsets.only(left: 12.0);
     return Container(
@@ -243,7 +244,7 @@ class MSX_SoftnoteTextFieldWidgetState extends State<MSXTextFieldWidget> {
             width: 20,
             height: 20,
             colorFilter: ColorFilter.mode(
-                context.cvColors().textSecond, BlendMode.srcIn),
+                context.cvColors().textFirst, BlendMode.srcIn),
           ),
         ),
       ),

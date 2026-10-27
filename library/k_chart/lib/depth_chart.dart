@@ -46,7 +46,7 @@ class _DepthChartState extends State<DepthChart> {
         }
       },
       child: CustomPaint(
-        size: Size(double.infinity, double.infinity),
+        size: const Size(double.infinity, double.infinity),
         painter: DepthChartPainter(
             widget.bids,
             widget.asks,

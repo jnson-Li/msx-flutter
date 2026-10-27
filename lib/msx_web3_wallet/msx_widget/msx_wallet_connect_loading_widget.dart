@@ -32,7 +32,7 @@ class MSXWalletConnectLoading {
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
-            BoxShadow(
+            const BoxShadow(
               color: Colors.black26,
               blurRadius: 10,
               offset: Offset(0, 4),
@@ -45,7 +45,7 @@ class MSXWalletConnectLoading {
             Stack(
               alignment: Alignment.center,
               children: [
-                SizedBox(
+                const SizedBox(
                   width: 58,
                   height: 58,
                   child: CircularProgressIndicator(
@@ -64,7 +64,7 @@ class MSXWalletConnectLoading {
             Text(
               text,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                   color: Colors.black87,
                   fontSize: 16,
                   fontWeight: FontWeight.w500),

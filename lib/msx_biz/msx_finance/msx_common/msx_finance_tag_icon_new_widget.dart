@@ -36,7 +36,7 @@ class MSX_FinanceTagIconNewWidgetState extends State<MSXFinanceTagIconNewWidget>
     
 
     return Container(
-      padding: EdgeInsets.only(left: 4,right: 4),
+      padding: const EdgeInsets.only(left: 4,right: 4),
       constraints: BoxConstraints(minHeight: minHeight, minWidth: minWidth),
       decoration: BoxDecoration(
         color: context.cvColors().greenA20,

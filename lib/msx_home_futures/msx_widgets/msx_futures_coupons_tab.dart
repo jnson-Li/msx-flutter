@@ -1,6 +1,4 @@
-import 'package:msx/msx_futures/msx_core/msx_futures_provider.dart';
 import 'package:dartx/dartx.dart';
-import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_welfare_center/msx_welfare_center_repository.dart';
@@ -15,10 +13,8 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/msx_futures/msx_coupons/msx_futures_coupon_order_dialog.dart';
-import 'package:msx/msx_futures/msx_models/msx_futures_coupon_model.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
@@ -112,7 +108,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     eventBus.on<MSXFuturesCouponsRefreshEvent>().listen((event) {
       if (mounted && event.coinType == widget.coinType) {
         // 避免服务器数据尚未同步，延迟500ms刷新数据
-        Future.delayed(Duration(milliseconds: 500)).then((value) {
+        Future.delayed(const Duration(milliseconds: 500)).then((value) {
           _refreshAllData();
         });
       }
@@ -389,7 +385,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
           return;
         }
         if (!mounted) return;
-        final currentContext = this.context;
+        final currentContext = context;
         if (!currentContext.mounted) return;
         switch (coupon.userCouponStatus) {
           case MSXWelfareCenterCouponStatus.init:
@@ -403,11 +399,12 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
               // 延迟一下，确保前一个弹窗完全关闭
               Future.delayed(const Duration(milliseconds: 100), () {
                 if (!mounted) return;
-                final ctx = this.context;
+                final ctx = context;
                 if (!ctx.mounted) return;
                 final futuresCouponModel = _convertToFuturesCouponModel(coupon);
                 showCouponOrderConfirmDialog(
                   ctx,
+                  coinType: widget.coinType,
                   couponM: futuresCouponModel,
                 );
               });
@@ -629,9 +626,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
       }
     } else {
       children.add(
-        Container(
-          height: 180,
-          alignment: Alignment.center,
+        Center(
           child: Text(
             context.l10n().no_data,
             style: context.cvColors().textSecond.s14W400,
@@ -640,16 +635,21 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
       );
     }
 
-    children.add(const SizedBox(height: 24));
-    children.add(
-      Center(
-        child: Text(
-          context.l10n().futures_coupons_no_more_data,
-          style: context.cvColors().textDisable.s12W400,
+    // 空列表只展示“暂无数据”；只有存在卡券时才显示列表结束提示，
+    // 避免同一页面同时出现“暂无数据”和“没有更多了”。
+    if (hasCoupons) {
+      children.add(const SizedBox(height: 24));
+      children.add(
+        Center(
+          child: Text(
+            context.l10n().futures_coupons_no_more_data,
+            style: context.cvColors().textDisable.s12W400,
+          ),
         ),
-      ),
-    );
-    children.add(const SizedBox(height: 12));
+      );
+    }
+    // 空状态文案与卡券中心按钮保持 24px；有数据时保留结束提示的紧凑间距。
+    children.add(SizedBox(height: hasCoupons ? 12 : 24));
     children.add(const MSX_BottomActions());
 
     return SliverPadding(
@@ -673,7 +673,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
 }
 
 class MSX_CouponCard extends StatelessWidget {
-  const MSX_CouponCard({
+  const MSX_CouponCard({super.key, 
     required this.coupon,
     required this.dateFormat,
     required this.coinType,
@@ -723,7 +723,7 @@ class MSX_CouponCard extends StatelessWidget {
         ? context.l10n().welfare_center_to_use
         : context.l10n().go_redeem;
 
-    return Container(
+    return SizedBox(
       width: double.infinity,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -814,7 +814,7 @@ class MSX_CouponCard extends StatelessWidget {
                   ],
                   // 显示使用规则和按钮（所有卡券类型都显示）
                   const SizedBox(height: 12),
-                  Container(
+                  SizedBox(
                     width: double.infinity,
                     height: 0.5,
                     child: MSXDashedLine(
@@ -881,6 +881,7 @@ class MSX_CouponCard extends StatelessWidget {
                                         coupon);
                                 showCouponOrderConfirmDialog(
                                   context,
+                                  coinType: coinType,
                                   couponM: futuresCouponModel,
                                 );
                               } else if (coupon.couponType ==
@@ -1021,7 +1022,7 @@ class MSX_CouponCard extends StatelessWidget {
 }
 
 class MSX_CouponMetaRow extends StatelessWidget {
-  const MSX_CouponMetaRow({
+  const MSX_CouponMetaRow({super.key, 
     required this.label,
     required this.value,
   });
@@ -1054,7 +1055,7 @@ class MSX_CouponMetaRow extends StatelessWidget {
 }
 
 class MSX_TagChip extends StatelessWidget {
-  const MSX_TagChip({required this.text});
+  const MSX_TagChip({super.key, required this.text});
 
   final String text;
 
@@ -1079,7 +1080,7 @@ class MSX_TagChip extends StatelessWidget {
 }
 
 class MSX_CouponActionButton extends StatelessWidget {
-  const MSX_CouponActionButton({
+  const MSX_CouponActionButton({super.key, 
     required this.label,
     required this.backgroundColor,
     required this.textColor,
@@ -1115,7 +1116,7 @@ class MSX_CouponActionButton extends StatelessWidget {
 enum MSX_SummaryCardType { trial, voucher }
 
 class MSX_SummaryRow extends StatelessWidget {
-  const MSX_SummaryRow({
+  const MSX_SummaryRow({super.key, 
     required this.trialAmount,
     required this.voucherAmount,
   });
@@ -1148,7 +1149,7 @@ class MSX_SummaryRow extends StatelessWidget {
 }
 
 class MSX_SummaryCard extends StatelessWidget {
-  const MSX_SummaryCard({
+  const MSX_SummaryCard({super.key, 
     required this.title,
     required this.amount,
     required this.type,
@@ -1223,7 +1224,7 @@ class MSX_SummaryCard extends StatelessWidget {
 }
 
 class MSX_BottomActions extends StatelessWidget {
-  const MSX_BottomActions();
+  const MSX_BottomActions({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -1245,7 +1246,7 @@ class MSX_BottomActions extends StatelessWidget {
 }
 
 class MSX_BottomButton extends StatelessWidget {
-  const MSX_BottomButton({
+  const MSX_BottomButton({super.key, 
     required this.label,
     required this.urlBuilder,
   });
@@ -1257,7 +1258,7 @@ class MSX_BottomButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        final url = MSXAppInfoManager().getBaseH5(urlBuilder);
+        final url = MSXAppInfoManager().getFixedBaseH5(urlBuilder);
         pushToWebView(url: url);
       },
       child: Container(
@@ -1278,7 +1279,7 @@ class MSX_BottomButton extends StatelessWidget {
 }
 
 class MSX_CouponRuleContent extends StatelessWidget {
-  const MSX_CouponRuleContent({
+  const MSX_CouponRuleContent({super.key, 
     required this.coupon,
     required this.task,
   });
@@ -1525,7 +1526,7 @@ class MSX_CouponRuleContent extends StatelessWidget {
 }
 
 class MSX_CouponRuleRow extends StatelessWidget {
-  const MSX_CouponRuleRow({
+  const MSX_CouponRuleRow({super.key, 
     required this.title,
     required this.value,
   });
@@ -1559,7 +1560,7 @@ class MSX_CouponRuleRow extends StatelessWidget {
 }
 
 class MSX_RuleTaskItemDescription extends StatelessWidget {
-  const MSX_RuleTaskItemDescription({
+  const MSX_RuleTaskItemDescription({super.key, 
     required this.description,
     required this.isFinished,
   });
@@ -1595,7 +1596,7 @@ class MSX_RuleTaskItemDescription extends StatelessWidget {
 }
 
 class MSX_CouponCardHeader extends StatelessWidget {
-  const MSX_CouponCardHeader({
+  const MSX_CouponCardHeader({super.key, 
     required this.title,
     required this.amount,
   });
@@ -1610,7 +1611,7 @@ class MSX_CouponCardHeader extends StatelessWidget {
         topLeft: Radius.circular(12),
         topRight: Radius.circular(12),
       ),
-      child: Container(
+      child: SizedBox(
         width: double.infinity,
         child: Stack(
           children: [

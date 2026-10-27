@@ -43,7 +43,7 @@ enum SmoothBeaconDeltaMonitor: String {
         case .dark:
             SwiftlyValleyLanternNotifier.theme = .dark
         }
-        mxcmUM.currentSkinStyle = theme
+        msxUM.currentSkinStyle = theme
         NotificationCenter.default.post(name: MSXSkinChanged, object: nil)
     }
 }

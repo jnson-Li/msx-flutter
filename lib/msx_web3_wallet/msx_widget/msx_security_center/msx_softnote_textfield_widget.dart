@@ -226,7 +226,7 @@ class MSX_SoftnoteTextFieldWidgetState extends State<MSXTextFieldWidget> {
           width: 20,
           height: 20,
           colorFilter: ColorFilter.mode(
-              context.cvColors().textSecond, BlendMode.srcIn),
+              context.cvColors().textFirst, BlendMode.srcIn),
         ),
       ),
     );

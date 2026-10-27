@@ -8,8 +8,6 @@ import 'package:msx/cex_copy_trade/msx_utils/msx_image_picker_util.dart';
 import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 import 'package:msx/msx_untils/msx_gt4_utils.dart';
 import 'package:msx/msx_widgets/flutter_cupertino_datetime_picker/src/date_picker_constants.dart';
-import 'package:msx/msx_widgets/msx_show_bottom_sheet2.dart';
-import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import 'package:msx/msx_pay/msx_card/msx_dialog/msx_cexcard_document_type.dart';
@@ -18,7 +16,6 @@ import 'package:msx/msx_pay/msx_card/msx_widget/msx_cexcard_date_picker.dart';
 
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_pay/msx_card/msx_common/msx_commons_params.dart';
 import 'package:msx/msx_pay/msx_card/msx_decorate/msx_apply_jucard_ext.dart';
 import 'package:msx/msx_pay/msx_card/msx_cexcard_routers.dart';
@@ -289,7 +286,7 @@ class MSXApplyJuCardController extends GetxController {
         MSXLoading.dismiss();
         XCMToast.success(context.l10n().tfa_sms_code_send);
         _startTimer(context);
-        Future.delayed(Duration(milliseconds: 1500),(){
+        Future.delayed(const Duration(milliseconds: 1500),(){
           checkCanApply();
         });
       }).onError((error, stackTrace) {

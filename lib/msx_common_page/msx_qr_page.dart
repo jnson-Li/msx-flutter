@@ -347,9 +347,9 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
-                                      Color(0xFFBCFF2F).withOpacity(0.1),
-                                      Color(0xFFBCFF2F),
-                                      Color(0xFFBCFF2F).withOpacity(0.1),
+                                      const Color(0xFFBCFF2F).withOpacity(0.1),
+                                      const Color(0xFFBCFF2F),
+                                      const Color(0xFFBCFF2F).withOpacity(0.1),
                                     ],
                                   ),
                                 ),
@@ -420,7 +420,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
                           ),
                         ],
                       ),
-                    SizedBox(
+                    const SizedBox(
                       width: 64,
                     ),
                     Column(
@@ -519,7 +519,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
       height: size,
       child: CustomPaint(
           painter: MSX_CornerPainter(
-              lineColor: widget.isSemiTransparent ? Colors.white : Color(0xFFFF6F23))),
+              lineColor: widget.isSemiTransparent ? Colors.white : const Color(0xFFFF6F23))),
     );
   }
 

@@ -88,7 +88,7 @@ class MSX_C2cFlitterListSearchState extends State<MSXC2cFlitterListSearch> {
                ) ,),
              ),
            ),
-            SizedBox(height: 6,),
+            const SizedBox(height: 6,),
             Expanded(
                 child:  ListView(
                 children: getFlitterList(),

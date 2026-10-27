@@ -38,7 +38,7 @@ class MSXStocksQuotaListController extends GetxController
   final List<MSXStocksMarketModel> listData = <MSXStocksMarketModel>[];
 
   /// 保存初始顺序的数据
-  List<MSXStocksMarketModel> _originalOrderData = [];
+  final List<MSXStocksMarketModel> _originalOrderData = [];
 
   /// 状态管理
   RxBool isLoading = true.obs;
@@ -156,8 +156,6 @@ class MSXStocksQuotaListController extends GetxController
     sortType.value = newSortType;
 
     if (listData.isNotEmpty) {
-      List<MSXStocksMarketModel> dataToSort = [];
-
       final sortList =
           MSXStocksSortUtil.sortLists(type: newSortType, sortList: _originalOrderData);
       listData

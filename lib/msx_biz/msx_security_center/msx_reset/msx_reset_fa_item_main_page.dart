@@ -1,28 +1,19 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
-import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_reset_title_widget.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_reset_warning_banner.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_common/msx_string_extension.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_widgets/msx_button.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:lifecycle/lifecycle.dart';
 
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 
-/// 重置项
+/// 重置安全项
 class MSX_ResetItem {
   MSXValidateItemType type;
   String? value;
@@ -44,6 +35,7 @@ class MSXResetFaItemMainPage extends ConsumerStatefulWidget {
       MSX_ResetFaItemMainPageState();
 }
 
+/// 重置安全验证方式
 class MSX_ResetFaItemMainPageState extends ConsumerState<MSXResetFaItemMainPage>
     with LifecycleAware, LifecycleMixin {
   final _repository = MSXSecurityCenterRepository();
@@ -78,33 +70,60 @@ class MSX_ResetFaItemMainPageState extends ConsumerState<MSXResetFaItemMainPage>
     return Scaffold(
       appBar: const MSXJCAppBar(title: ' '),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: SingleChildScrollView(
+          // 内容区：大标题+24小时交易限制警告条、可选安全项勾选列表
+            SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const MSXResetTitleWidget(isMainPage: true),
+                  // 大标题：重置安全验证，与警告条间距 12 与设计稿一致
+                  _titleWidget(context),
+                  // const SizedBox(height: 12),
+                  const MSXResetWarningBanner(),
+                  const SizedBox(height: 32),
+                  // 小节标题：提示用户勾选不可用的安全项
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      context.l10n().tfa_reset_auth_select,
+                      style: context.cvColors().textFirst.s16W600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   _resetItemWidget(context),
                 ],
               ),
             ),
+
+          const SizedBox(height: 38),
+          // 底部操作区：至少勾选一项后才可点击“下一步”进入确认流程
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: MSXCommonButton(
+              context.l10n().copytrade_next_step,
+              btnStyle: MSXCommonButtonStyle.black,
+              borderRadius: 24,
+              height: 48,
+              onTap: _onReset,
+              enable: (resetItemCount ?? 0) > 0,
+            ),
           ),
-          Column(
-            children: [
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: MSXCommonButton(
-                  context.l10n().tfa_reset_auth_sure,
-                  onTap: _onReset,
-                  enable: (resetItemCount??0) > 0,
-                ),
-              ),
-              SizedBox(height: MediaQuery.of(context).padding.bottom),
-            ],
-          ),
+          SizedBox(height: MediaQuery.of(context).padding.bottom),
         ],
+      ),
+    );
+  }
+
+  /// 大标题“重置安全验证”
+  ///
+  /// 设计稿该页不再显示基础说明文案，说明统一由警告条承载
+  Widget _titleWidget(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Text(
+        context.l10n().tfa_reset_auth,
+        style: context.cvColors().textFirst.s28W500,
       ),
     );
   }
@@ -123,81 +142,66 @@ class MSX_ResetFaItemMainPageState extends ConsumerState<MSXResetFaItemMainPage>
                   }))
               .toList()
           : [
+              // 数据未加载完成前展示占位骨架，高度与单行勾选项一致
               Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Container(height: 74).intoShimmer(context),
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Container(height: 30).intoShimmer(context),
               ),
               Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Container(height: 74).intoShimmer(context),
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Container(height: 30).intoShimmer(context),
               ),
               Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Container(height: 74).intoShimmer(context),
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Container(height: 30).intoShimmer(context),
               ),
             ],
     );
   }
 
-  /// 重置项
+  /// 重置项勾选行：方形勾选框 + “xx不可用，申请重置”文案，无边框卡片样式
   Widget _checkItem(BuildContext context,
       {required MSX_ResetItem item, required VoidCallback onToggle}) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      height: 74,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: context.cvColors().bgSecond,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: InkWell(
-        onTap: onToggle,
+    // 按验证项类型选择对应文案：Ga 无绑定账号占位，Email/Mobile 带脱敏账号
+    String tip;
+    switch (item.type) {
+      case MSXValidateItemType.ga:
+        tip = context.l10n().tfa_reset_select_tip1;
+        break;
+      case MSXValidateItemType.email:
+        tip = context.l10n().tfa_reset_select_tip3.format([item.value ?? '']);
+        break;
+      case MSXValidateItemType.mobile:
+        tip = context.l10n().tfa_reset_select_tip2.format([item.value ?? '']);
+        break;
+      default:
+        tip = '';
+        break;
+    }
+    return InkWell(
+      onTap: onToggle,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: Row(
           children: [
-            SvgPicture.asset(
-              item.type.asset(context),
-              width: 30,
-              height: 30,
-              colorFilter: ColorFilter.mode(
-                            context.cvColors().iconFillColor, BlendMode.srcIn),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.type.title(context),
-                    style: context.font16(),
-                  ),
-                  Offstage(
-                    offstage: item.value == null,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 5),
-                      child: Text(
-                        item.value ?? '',
-                        style: context.cvColors().textSecond.s16W400,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
             SvgPicture.asset(
                 context.asset(
                     item.isSelect
                         ? MsximageAsset.assetSvgMsxIconsCommonSquareCheckedIcon
-                        : MsximageAsset.assetSvgMsxIconsCommonSquareUncheckedIcon,
+                        : MsximageAsset
+                            .assetSvgMsxIconsCommonSquareUncheckedIcon,
                     noDark: true),
-                width: 20,
-                height: 20,
+                width: 16,
+                height: 16,
                 colorFilter: ColorFilter.mode(
-                    context.cvColors().textFirst, BlendMode.srcIn)),
+                    item.isSelect?context.cvColors().textFirst:context.cvColors().textSecond, BlendMode.srcIn)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(tip, style: context.cvColors().textFirst.s14W400),
+            ),
           ],
         ),
       ),
@@ -240,12 +244,12 @@ class MSX_ResetFaItemMainPageState extends ConsumerState<MSXResetFaItemMainPage>
             list.add(MSX_ResetItem(type: MSXValidateItemType.ga));
           }
           if (value.isAuthEmail == 1) {
-            list.add(
-                MSX_ResetItem(type: MSXValidateItemType.email, value: value.email));
+            list.add(MSX_ResetItem(
+                type: MSXValidateItemType.email, value: value.email));
           }
           if (value.isAuthMobile == 1) {
-            list.add(
-                MSX_ResetItem(type: MSXValidateItemType.mobile, value: value.mobile));
+            list.add(MSX_ResetItem(
+                type: MSXValidateItemType.mobile, value: value.mobile));
           }
           setState(() {
             _resetItems = list;
@@ -258,16 +262,120 @@ class MSX_ResetFaItemMainPageState extends ConsumerState<MSXResetFaItemMainPage>
     }
   }
 
-  /// 确认重置
+  /// 点击"下一步"：弹出确认底部弹窗，用户确认后再进入验证流程
   void _onReset() {
     final resetTypes =
         _resetItems?.mapNotNull((e) => e.isSelect ? e.type : null).toList();
     final faBizType = _getFaBizType(resetTypes);
-    if (faBizType != null) {
-      MSXSecurityCenterRouters.goResetFaItemConfirmPage(context,
-          faBizType: faBizType, faCheckId: widget.faCheckId);
-    }
+    if (faBizType == null) return;
+
+    // 弹窗内容复用原确认页文案：标题 + 风险提示（无复选框）
+    showConfirmChoiceBottomSheetDialog(
+      context,
+      title: context.l10n().reset_confim_title,
+      content: context.l10n().reset_confirm_tip,
+      showCheckbox: true,
+      onConfirm: () {
+        // 弹窗关闭后再执行异步请求，避免 context 失效
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _doConfirm(faBizType: faBizType);
+        });
+      },
+    );
   }
+
+  /// 确认重置：调用 getFaCheckItem 进入验证/答题/KYC 环节
+  ///
+  /// 原逻辑来自 MSXResetFaItemConfirmPage._doConfirm，迁移至此处。
+  void _doConfirm({required MSXFaBizType faBizType}) {
+    MSXLoading.show();
+    _repository
+        .getFaCheckItem(
+            faBizType: faBizType.value, faCheckId: widget.faCheckId)
+        .then((value) {
+      MSXLoading.dismiss();
+      if (value == null) return;
+      if (!mounted) return;
+      if (value.faAuthItems().isEmpty) {
+        // 无需验证项时直接走结果校验
+        final faCheckId = value.faCheckId;
+        if (faCheckId != null) {
+          _checkFa(
+            faBizType: faBizType,
+            faCheckId: faCheckId,
+            isAnswer: value.isAnswer,
+          );
+        }
+      } else {
+        // 有验证项时跳转验证页（faBizType 区分业务）
+        MSXSecurityCenterRouters.goFaItemCheckPage(
+          context,
+          faBizType: faBizType,
+          model: value,
+          isAnswer: value.isAnswer,
+          useLargeTitle: 1,
+        );
+      }
+    }).onError((error, stackTrace) {
+      MSXLoading.dismiss();
+      logger.e(error.toString());
+    });
+  }
+
+  /// 校验安全项结果，根据 faBizType 跳转答题/KYC/重置页
+  ///
+  /// 原逻辑来自 MSXResetFaItemConfirmPage._checkFa，迁移至此处。
+  void _checkFa({
+    required MSXFaBizType faBizType,
+    required String faCheckId,
+    int? isAnswer,
+  }) {
+    MSXLoading.show();
+    _repository
+        .getFaResult(faBizType: faBizType.value, faCheckId: faCheckId)
+        .then((value) {
+      MSXLoading.dismiss();
+      if (value == null) return;
+      if (!mounted) return;
+      switch (faBizType) {
+        case MSXFaBizType.resetGa:
+        case MSXFaBizType.notLoginResetGa:
+          if (isAnswer == 1) {
+            // 需要答题
+            MSXSecurityCenterRouters.goResetFaItemAnswerPage(
+              context,
+              faBizType: faBizType,
+              faResultId: value,
+              faCheckId: faCheckId,
+            );
+          } else {
+            // 不需答题，进入 KYC
+            MSXSecurityCenterRouters.goResetFaItemKycPage(
+              context,
+              faBizType: faBizType,
+              faResultId: value,
+              faCheckId: faCheckId,
+            );
+          }
+          break;
+        default:
+          // 其他重置类型直接进入重置设置页
+          MSXSecurityCenterRouters.goResetFaItemSetPage(
+            context,
+            faBizType: faBizType,
+            faResultId: value,
+            faCheckId: faCheckId,
+            isAnswer: isAnswer,
+          );
+          break;
+      }
+    }).onError((error, stackTrace) {
+      MSXLoading.dismiss();
+      logger.e(error.toString());
+    });
+  }
+
+
 
   /// 获取业务类型
   MSXFaBizType? _getFaBizType(List<MSXValidateItemType>? items) {

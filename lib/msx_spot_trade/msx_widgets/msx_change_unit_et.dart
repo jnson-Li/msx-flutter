@@ -1,13 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:keyboard_actions/keyboard_actions.dart';
 
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_text-input-formatter/msx_formatter.dart';
 import 'package:msx/msx_widgets/msx_futures_input_view.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -101,7 +96,7 @@ class MSX_ChangeUnitEtState extends State<MSXChangeUnitEt> {
 
   Widget _getBody(BuildContext context) {
     return Container(
-        padding: EdgeInsets.only(left: MSXUIConstants.px_8),
+        padding: const EdgeInsets.only(left: MSXUIConstants.px_8),
         height: MSXUIConstants.px_36,
         decoration: BoxDecoration(
             color: context.cvColors().bgThird,
@@ -137,7 +132,7 @@ class MSX_ChangeUnitEtState extends State<MSXChangeUnitEt> {
                   Offstage(
                     offstage: !widget.canSelectUnit,
                     child: Padding(
-                      padding: EdgeInsets.only(left: MSXUIConstants.px_6),
+                      padding: const EdgeInsets.only(left: MSXUIConstants.px_6),
                       child: SvgPicture.asset(
                         context.asset(
                             MsximageAsset.assetSvgMsxSpotArrowDropDown,
@@ -150,7 +145,7 @@ class MSX_ChangeUnitEtState extends State<MSXChangeUnitEt> {
                       ),
                     ),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: MSXUIConstants.px_8,
                   )
                 ],

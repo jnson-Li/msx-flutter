@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:flutter/services.dart';
 
@@ -142,7 +141,7 @@ class MSXJCDiamondNodeSlisderState extends State<MSXJCDiamondNodeSlisderInvitati
                         Container(
                           width: bubbleWidth,
                           height: 16,
-                          margin: EdgeInsets.only(top: 2),
+                          margin: const EdgeInsets.only(top: 2),
                           padding: const EdgeInsets.only(
                             top: 2,
                             //  bottom: 2
@@ -181,11 +180,12 @@ class MSXJCDiamondNodeSlisderState extends State<MSXJCDiamondNodeSlisderInvitati
                   )
                 : Container(),
             // slider
+            // 轨道：灰色背景轨道，选中部分通过 CustomPaint 绘制深色
             Container(
               width: widget.width,
               height: widget.height,
               decoration: BoxDecoration(
-                color: context.cvColors().textFirst,
+                color: context.cvColors().textDisable,
                 borderRadius: BorderRadius.circular(5)
               ),
               child: CustomPaint(
@@ -193,7 +193,7 @@ class MSXJCDiamondNodeSlisderState extends State<MSXJCDiamondNodeSlisderInvitati
                   maxX = maxDx;
                   return value * maxDx;
                 },
-                    activeTrackColor: context.cvColors().main,
+                    activeTrackColor: context.cvColors().textFirst,
                     divisions: widget.divisions),
               ),
             ),
@@ -222,52 +222,43 @@ class MSXJCDiamondNodeSlisderState extends State<MSXJCDiamondNodeSlisderInvitati
                               (widget.maxValue! / widget.divisions)
                                   .toString()) *
                           _divisionsList.indexOf(valueS);
-                      return Transform.rotate(
-                        angle: math.pi / 4,
-                        child: Container(
-                          width: widget.nodeWidth,
-                          height: widget.nodeWidth,
-                          decoration: BoxDecoration(
-                            // color: context.cvColors().bgFirst,
-
+                      // 节点：空心圆，已选中用 textFirst 深色描边，未选中用 textDisable 灰色描边
+                      return Container(
+                        width: widget.nodeWidth,
+                        height: widget.nodeWidth,
+                        decoration: BoxDecoration(
+                          color: context.cvColors().bgFirst,
+                          border: Border.all(
                             color: currentValue >= nodeValue
-                                ? context.cvColors().blackWhite
-                                : context.cvColors().divideFirstLine,
-                            // border: Border.all(
-                            //   color: currentValue >= nodeValue
-                            //       ? context.cvColors().blackWhite
-                            //       : context.cvColors().divideFirstLine,
-                            //   width: 2,
-                            // ),
-                            borderRadius:
-                                BorderRadius.circular(widget.nodeWidth / 2),
+                                ? context.cvColors().textFirst
+                                : context.cvColors().textDisable,
+                            width: 1.5,
                           ),
-                          // transform: Matrix4.rotationZ(math.pi /4),
+                          borderRadius:
+                              BorderRadius.circular(widget.nodeWidth / 2),
                         ),
                       );
                     }).toList(),
                   ),
                 )),
-            // 滑块
+            // 滑块：圆形，白色背景，textFirst 颜色描边，宽高 20
             Align(
               alignment: FractionalOffset(value, 0.5),
-              child: Transform.rotate(
-                  angle: math.pi / 4,
-                  child: Container(
-                    width: widget.sliderWidth,
-                    height: widget.sliderWidth,
-                    margin: const EdgeInsets.only(top: 0, bottom: 0),
-                    decoration: BoxDecoration(
-                      color: context.cvColors().bgFirst,
-                      border: Border.all(
-                        color: context.cvColors().main,
-                        width: 4,
-                      ), // 边色与边宽度
-                      borderRadius:
-                          BorderRadius.circular(widget.sliderWidth / 2.0),
-                    ),
-                    alignment: Alignment.center,
-                  )),
+              child: Container(
+                width: 20,
+                height: 20,
+                margin: const EdgeInsets.only(top: 0, bottom: 0),
+                decoration: BoxDecoration(
+                  color: context.cvColors().bgFirst,
+                  border: Border.all(
+                    color: context.cvColors().textFirst,
+                    width: 2.0,
+                  ),
+                  borderRadius:
+                      BorderRadius.circular(widget.sliderWidth / 2.0),
+                ),
+                alignment: Alignment.center,
+              ),
             ),
           ],
         ),

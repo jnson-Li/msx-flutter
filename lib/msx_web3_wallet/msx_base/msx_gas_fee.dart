@@ -1,10 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_tx/tx_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_dialog/msx_gas_setting_dialog.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
@@ -14,18 +11,13 @@ import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_onchain/msx_evm/msx_onchain_evm.dart';
 import 'package:msx/msx_web3_wallet/msx_onchain/msx_solana/msx_onchain_solana.dart';
 import 'package:msx/msx_web3_wallet/msx_onchain/msx_tron/msx_onchain_tron.dart';
-import 'package:msx/msx_web3_wallet/msx_page/msx_web3_wallets_home_page.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_utils.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
-import 'package:get/get.dart';
 import 'package:on_chain/on_chain.dart';
-import 'package:on_chain/solana/src/utils/utils.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:tuple/tuple.dart';
 import 'package:wallet_core/plugin/wallet_core.ext.dart';
 import 'package:wallet_core/plugin/wallet_core.g.dart';
-import 'package:web3dart/json_rpc.dart' hide RPCError;
 import 'package:web3dart/web3dart.dart' hide Transaction;
 import 'package:msx/generated/jc_assets.dart';
 import 'package:blockchain_utils/blockchain_utils.dart' hide MSXChainType;
@@ -542,7 +534,7 @@ mixin MSXWeb3SendTx<T extends StatefulWidget> on State<T> {
       final signedTx = transaction.toHex;
       var result = await web3Tron
           .sendSignedTransaction(signedTx)
-          .timeout(Duration(seconds: 20));
+          .timeout(const Duration(seconds: 20));
       await signFunc?.call(result);
       dismissSendtoastContent(true);
 
@@ -577,7 +569,7 @@ mixin MSXWeb3SendTx<T extends StatefulWidget> on State<T> {
           blockHash: blockHash);
       var result = await web3Sol
           .sendSignedTransaction(signedTx)
-          .timeout(Duration(seconds: 20));
+          .timeout(const Duration(seconds: 20));
       await signFunc?.call(result);
 
       dismissSendtoastContent(true);
@@ -621,7 +613,7 @@ mixin MSXWeb3SendTx<T extends StatefulWidget> on State<T> {
           decimals: decimals);
       var result = await web3Sol
           .sendSignedTransaction(signedTx)
-          .timeout(Duration(seconds: 20));
+          .timeout(const Duration(seconds: 20));
       await signFunc?.call(result);
       dismissSendtoastContent(true);
 
@@ -647,7 +639,7 @@ mixin MSXWeb3SendTx<T extends StatefulWidget> on State<T> {
           .solSignTx(privateKey: privateKey, encodedTx: encodedTx);
       var result = await web3Sol
           .sendSignedTransaction(signedTx)
-          .timeout(Duration(seconds: 20));
+          .timeout(const Duration(seconds: 20));
       dismissSendtoastContent(true);
       return result;
     } catch (error) {
@@ -702,7 +694,7 @@ mixin MSXWeb3SendTx<T extends StatefulWidget> on State<T> {
       tx = "0x$tx";
       var result = await MSXOnChainEvm()
           .sendSignedTransaction(chainInfo.chain, tx)
-          .timeout(Duration(seconds: 20));
+          .timeout(const Duration(seconds: 20));
       var hash = result;
       dismissSendtoastContent(true);
 

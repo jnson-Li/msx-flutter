@@ -1,27 +1,17 @@
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:collection/collection.dart';
 import 'package:dartx/dartx.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_map_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_widget/msx_upcoming_countdown_widget.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:intl/intl.dart';
-import 'package:lifecycle/lifecycle.dart';
 
-import 'package:msx/msx_apis/firebase/firebase_analytics.dart';
-import 'package:msx/msx_futures/msx_enums.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -46,6 +36,9 @@ class MSXHomeListWidgetModel {
 
   /// 涨跌幅
   String? rate;
+
+  /// 24 小时成交额，对应 ticker.volume
+  String? volume;
 
   /// 杠杆倍数
   int? leverage;
@@ -77,6 +70,12 @@ class MSXHomeListWidgetModel {
   /// LONG 看多 SHORT 看空
   MSXLongShortDirection? etfDirection;
 
+  /// 标的展示名。RWA 币种不在币币配置里时用它，币币榜单留空并回退币种配置。
+  String? baseDisplayName;
+
+  /// 计价币展示名。
+  String? quoteDisplayName;
+
   MSXHomeListWidgetModel({
     this.symbol,
     this.logo,
@@ -84,6 +83,7 @@ class MSXHomeListWidgetModel {
     this.quoteCurrency,
     this.price,
     this.rate,
+    this.volume,
     this.leverage,
     this.openDate,
     this.isUpcoming,
@@ -94,6 +94,8 @@ class MSXHomeListWidgetModel {
     this.etfLeverage,
     this.etfDirection,
     this.pricePrecision,
+    this.baseDisplayName,
+    this.quoteDisplayName,
   });
 }
 
@@ -321,7 +323,7 @@ class MSX_HomeListWidgetState extends State<MSXHomeListWidget>
           controller: _tabController,
           padding: const EdgeInsets.symmetric(horizontal: 20),
           isScrollable: true,
-          indicator: MSXJCCustomIndicator(),
+          indicator: const MSXJCCustomIndicator(),
           indicatorWeight: 0,
           // indicatorColor: context.cvColors().main,
           labelPadding: const EdgeInsets.fromLTRB(0, 0, 16, 0),
@@ -359,9 +361,9 @@ class MSX_HomeListWidgetState extends State<MSXHomeListWidget>
             ),
           ],
         ),
-        SizedBox(height: MSXUIConstants.px_1),
-        MSXCommonDividerLine(),
-        SizedBox(height: MSXUIConstants.px_8),
+        const SizedBox(height: MSXUIConstants.px_1),
+        const MSXCommonDividerLine(),
+        const SizedBox(height: MSXUIConstants.px_8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
@@ -382,7 +384,7 @@ class MSX_HomeListWidgetState extends State<MSXHomeListWidget>
                   ?.call(MSXTriple(_tabIndex, _increaseType, _decreaseType));
             },
             child: Container(
-              padding: EdgeInsets.only(top: 10, bottom: 20),
+              padding: const EdgeInsets.only(top: 10, bottom: 20),
               alignment: Alignment.center,
               child: Text(
                 textAlign: TextAlign.center,
@@ -728,7 +730,7 @@ class MSX_HomeListWidgetState extends State<MSXHomeListWidget>
             : context.cvColors().positive,
       ),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: AutoSizeText(
           '${(model.rate?.toDouble() ?? 0) < 0 ? '' : '+'}${((model.rate?.toDouble() ?? 0) * 100).toDecimalString(minDigits: 2, scale: 2)}%',
           maxLines: 1,
@@ -801,7 +803,7 @@ class MSX_HomeListWidgetState extends State<MSXHomeListWidget>
               ],
             ),
           ),
-          SizedBox(width: 20),
+          const SizedBox(width: 20),
           Container(
             width: 80,
             alignment: Alignment.centerRight,

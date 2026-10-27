@@ -1,4 +1,3 @@
-import 'dart:math';
 
 import 'package:msx/msx_common/msx_basic_extension.dart';
 
@@ -8,7 +7,6 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_add_or_edit_address_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_address_book_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_dialog/msx_common_self_widget_dialog.dart';
 import 'package:msx/msx_web3_wallet/msx_models/msx_address_book_data.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
@@ -71,7 +69,7 @@ class MSX_Web3AddOrEditAddressBookPageState extends MSXWalletBaseState<
                     ),
                   ),
                 )
-              : SizedBox();
+              : const SizedBox();
         }),
       ],
     );

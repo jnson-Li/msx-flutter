@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_new/msx_dialog/msx_mode_selection_dialog.dart';
-import 'package:msx/main.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
 
@@ -161,7 +160,7 @@ class MSX_JuPayHomeNavigationBarState extends State<MSXPayHomeNavigationBar> {
           child: Container(
             height: 32,
             margin: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
-            padding: EdgeInsets.only(
+            padding: const EdgeInsets.only(
               left: MSXUIConstants.px_15 + 16,
               right: 16,
             ),
@@ -247,7 +246,7 @@ Widget _redPointView(BuildContext context) {
           child: Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: Colors.red,
               shape: BoxShape.circle,
             ),

@@ -26,7 +26,70 @@ var newUserInfo = [AnyHashable: Any]();
 public let PushNoticationHandlerName = "PushNoticationHandlerName"
 
 import Flutter
+import Intercom
+import UserNotifications
 import WidgetKit
+
+// 环境只在进程启动时解析一次；热重启不能重新选择已初始化的原生 SDK。
+enum MSXEnvironmentBootstrap {
+    static let processId = UUID().uuidString
+    static let config = (Bundle.main.path(forResource: "PushConfig", ofType: "plist")
+        .flatMap { NSDictionary(contentsOfFile: $0) as? [String: String] }) ?? [:]
+    static let canSwitch = config["allowEnvironmentSwitch"] == "true"
+    static let identity: String = {
+        // 同一构建恢复 DevTool 选择；覆盖安装新 Debug 构建时回到新包参数。
+        #if DEBUG
+        return "debug:\(Bundle.main.bundleIdentifier ?? ""):\(config["buildEnvironment"] ?? "prd"):\(config["debugBuildIdentity"] ?? "legacy")"
+        #else
+        return "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "")+\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") ?? ""):\(config["buildEnvironment"] ?? "prd")"
+        #endif
+    }()
+    static let environment: String = {
+        let fallback = config["buildEnvironment"] ?? "prd"
+        // 保存值只在包身份匹配时生效，SDK 与 Flutter 使用同一冷启动结果。
+        guard canSwitch,
+              UserDefaults.standard.string(forKey: "msx_dev_env_package") == identity,
+              let saved = UserDefaults.standard.string(forKey: "msx_dev_env"),
+              ["develop", "test", "pre", "prd"].contains(saved) else { return fallback }
+        return saved
+    }()
+
+    static func register(_ messenger: FlutterBinaryMessenger) {
+        let channel = FlutterMethodChannel(name: "msx/environment", binaryMessenger: messenger)
+        channel.setMethodCallHandler { call, result in
+            switch call.method {
+            case "getState":
+                result(["processId": processId, "environment": environment, "canSwitch": canSwitch, "package": identity])
+            case "terminate":
+                // Dart 清理并等待后才请求退出；此处再次限制内部包，并先返回桥接结果。
+                guard canSwitch else {
+                    result(FlutterError(code: "environment_switch_disabled", message: nil, details: nil)); return
+                }
+                result(true)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exit(0) }
+            case "stage":
+                guard canSwitch, let target = call.arguments as? String,
+                      ["develop", "test", "pre", "prd"].contains(target) else {
+                    result(FlutterError(code: "invalid_environment", message: nil, details: nil)); return
+                }
+                UserDefaults.standard.set(target, forKey: "msx_dev_env")
+                UserDefaults.standard.set(identity, forKey: "msx_dev_env_package")
+                result(UserDefaults.standard.synchronize())
+            case "clearAccount":
+                // 只清原生登录／锁屏状态，不删除 Keychain、钱包或其他偏好。
+                for key in ["MsxToken", "MsxUserId", "MsxUserName", "MsxUserCountryCode", "MsxUserCountryId", "MsxCenterUserNameHidden", "kLocalAuthIsOpen"] {
+                    UserDefaults.standard.removeObject(forKey: key)
+                }
+                msxUM.token = ""
+                msxUM.userId = ""
+                msxUM.userName = ""
+                result(UserDefaults.standard.synchronize())
+            default:
+                result(FlutterMethodNotImplemented)
+            }
+        }
+    }
+}
 
 @UIApplicationMain
 class AppDelegate: FlutterAppDelegate {
@@ -36,38 +99,32 @@ class AppDelegate: FlutterAppDelegate {
     var statisticTime: Timer?
     /// 设置屏幕方向
     var allowRotation: Bool = false
+    var pushUIReady = false
+    private var pushTapGate = PushTapGate()
     ///
     /// var appStartLaunchTime: CFAbsoluteTime = CFAbsoluteTimeGetCurrent()
     
     override func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        initializePush(application, launchOptions: launchOptions)
         UIViewController.swizzleViewWillAppear()
         UIViewController.swizzleViewWillDismissAppear()
 
-        self.window = UIWindow(frame: UIScreen.main.bounds)
-        self.window?.backgroundColor = SwiftlyValleyLanternNotifier.theme == .light ? Color(hexStr: "0xFFFFFF") : Color(hexStr: "0x333333")
-        let flutterVC = MellowRidgeSynchronizer(initialRoute: "/")
-        mainFlutterAppInfoApi = flutterVC.flutterAppInfoApi
-        let root = CrispTideHarborlineMonitor(rootViewController: flutterVC)
-        self.window?.rootViewController = root
-        self.window?.makeKeyAndVisible()
-
+        //去掉self.window == nil的兜底判断，不需要兜底，会重复创建两个flutter engine
+//        AppDelegate.didFinishLaunching 执行时，Scene 的 window 还未建立，因此 self.window == nil 在这个时点是正常状态，不能用来判断“没有走 SceneDelegate”。如果 Scene 配置或类名错误，通常会导致 Scene 无法正确连接、界面不能正常启动
+        
         // 以下延后执行，不阻塞首屏显示
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             KeelFormatter.shared.updateFirstOpenFlag()
             self.registerJCService()
             LivelyCanyonBreezeAuditor().addLoginStateObserver(self)
-            if UserDefaults.standard.bool(forKey: mxcmLocalAuthIsOpen) && mxcmUM.token.isEmpty {
-                UserDefaults.standard.set(false, forKey: mxcmLocalAuthIsOpen)
+            if UserDefaults.standard.bool(forKey: msxLocalAuthIsOpen) && msxUM.token.isEmpty {
+                UserDefaults.standard.set(false, forKey: msxLocalAuthIsOpen)
             }
             self.initSdksDeferred()
         }
 
-        if let userInfo = launchOptions?[UIApplication.LaunchOptionsKey.remoteNotification] as? [AnyHashable: Any] {
-            DispatchQueue.main.async { [weak self] in
-                self?.handleNotification(userInfo: userInfo)
-            }
-        }
+        // 使用 Scene 的 notificationResponse 处理冷启动，避免与通知代理重复导航。
         return true
     }
     
@@ -96,28 +153,30 @@ class AppDelegate: FlutterAppDelegate {
        timeInvaliate()
     }
 
-    override func application(_ application: UIApplication, open url: URL, sourceApplication: String?, annotation: Any) -> Bool {
-        if GIDSignIn.sharedInstance.handle(url) { return true }
-        return true
-    }
+    // MARK: - 统一 URL 与通用链接分发逻辑（供 AppDelegate 与 SceneDelegate 共同调用）
 
-    override func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        guard handleApplinksInviteCode(url) else {
-            return true;
+    /// 处理外部传入的 URL（含 Google 登录回调、邀请码解析、内部路由）
+    @discardableResult
+    func handleIncomingUrl(_ url: URL) -> Bool {
+        if GIDSignIn.sharedInstance.handle(url) {
+            return true
         }
-        
+        guard handleApplinksInviteCode(url) else {
+            return true
+        }
         // 使用 HarborSailHandler 处理路由跳转
         HarborSailHandler.shared.handleInternalUri(url.absoluteString)
-        
         return true
     }
 
-    override func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
+    /// 处理 Universal Link 深度链接
+    @discardableResult
+    func handleIncomingUserActivity(_ userActivity: NSUserActivity) -> Bool {
         if userActivity.activityType == NSUserActivityTypeBrowsingWeb, let url = userActivity.webpageURL {
             guard handleApplinksInviteCode(url) else {
-                return true;
+                return true
             }
-            if let str = url.host,str.contains("mxcm") {
+            if PushTapGate.acceptsUniversalLinkHost(url.host) {
                 if let appUrl = url.queryParameters["appUrl"], let decodeUrl = appUrl.removingPercentEncoding {
                     // 使用 HarborSailHandler 处理路由跳转
                     HarborSailHandler.shared.handleInternalUri(decodeUrl)
@@ -125,6 +184,18 @@ class AppDelegate: FlutterAppDelegate {
             }
         }
         return true
+    }
+
+    override func application(_ application: UIApplication, open url: URL, sourceApplication: String?, annotation: Any) -> Bool {
+        return handleIncomingUrl(url)
+    }
+
+    override func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+        return handleIncomingUrl(url)
+    }
+
+    override func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
+        return handleIncomingUserActivity(userActivity)
     }
 
     override func applicationWillResignActive(_ application: UIApplication) {
@@ -139,7 +210,7 @@ class AppDelegate: FlutterAppDelegate {
         if url.path.contains("accounts/register") {
             if let ref = url.queryParameters["ref"], ref.count > 0 {
                 // 未登录才处理
-                guard mxcmUM.isLogin else {
+                guard msxUM.isLogin else {
                     SolidlyPlateauHandler.sendInviteCode(inviteCode: ref)
                     DurableCanyonAuroraService.presentRegisterPage()
                     return false
@@ -176,9 +247,16 @@ extension AppDelegate {
     
     // 点击推送通知交互
     func handleNotification(userInfo: [AnyHashable: Any]) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { self.handleNotification(userInfo: userInfo) }
+            return
+        }
+        guard pushTapGate.accept(userInfo, ready: pushUIReady) else { return }
         newUserInfo = [:];
         newUserInfo = userInfo;
-        if (mxcmUM.isLogin && UserDefaults.standard.bool(forKey: mxcmLocalAuthIsOpen)) {
+        if (msxUM.isLogin && UserDefaults.standard.bool(forKey: msxLocalAuthIsOpen)) {
+            // 锁屏期间保留最后一次点击，只注册一个解锁监听。
+            NotificationCenter.default.removeObserver(self, name: NSNotification.Name(rawValue: PushNoticationHandlerName), object: nil)
             NotificationCenter.default.addObserver(self, selector: #selector(pushHandler), name: NSNotification.Name(rawValue: PushNoticationHandlerName), object: nil)
             return;
         } else {
@@ -193,20 +271,102 @@ extension AppDelegate {
     }
     
     @objc func pushHandler() {
-        let topViewController = AppDelegate.topViewController(window?.rootViewController)
-        topViewController?.navigationController?.popToRootViewController(animated: true)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: {
-            if let clickUrl = newUserInfo["clickUrl"] as? String {
-                if !clickUrl.isEmpty {
-                    HarborSailHandler.shared.parse(urlStr: clickUrl)
-                }
+        // 使用点击快照，避免短时间收到另一条通知后覆盖正在导航的内容。
+        let payload = newUserInfo
+        newUserInfo = [:]
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            if Intercom.isIntercomPushNotification(payload) {
+                Intercom.handlePushNotification(payload)
             } else {
-                DurableCanyonAuroraService.presentNotificationsPage()
+                let top = AppDelegate.topViewController(self.window?.rootViewController)
+                top?.navigationController?.popToRootViewController(animated: true)
+                let link = payload["click_link"] as? String ?? payload["clickUrl"] as? String
+                if let link = PushTapGate.validBusinessLink(link) {
+                    HarborSailHandler.shared.parse(urlStr: link)
+                } else {
+                    DurableCanyonAuroraService.presentNotificationsPage()
+                }
             }
-            newUserInfo = [:];
-        })
-        NotificationCenter.default.removeObserver(self)
+        }
+        NotificationCenter.default.removeObserver(self, name: NSNotification.Name(rawValue: PushNoticationHandlerName), object: nil)
     }
     
+
+    // 在原生启动阶段初始化两个 SDK。APNs Token 同时注册，来源分类由 Intercom SDK 完成。
+    private func initializePush(_ application: UIApplication, launchOptions: [UIApplication.LaunchOptionsKey: Any]?) {
+        guard let path = Bundle.main.path(forResource: "PushConfig", ofType: "plist"),
+              let config = NSDictionary(contentsOfFile: path) as? [String: String],
+              let appId = config["intercomAppId"], let apiKey = config["intercomIosApiKey"],
+              let mtKey = config["mtpushAppKey"], let channel = config["mtpushChannel"] else {
+            assertionFailure("Missing mobile push configuration; run pod install")
+            return
+        }
+        // 原生启动先选工作区，再注册推送；运行中保存目标不会重新初始化 SDK。
+        let environment = MSXEnvironmentBootstrap.environment
+        let override = config["workspaceOverride"] ?? "auto"
+        let productionWorkspace = override == "production" ||
+            (override == "auto" && ["pre", "prd"].contains(environment))
+        let prefix = productionWorkspace ? "intercomProduction" : "intercomTest"
+        let selectedId = config["\(prefix)AppId"] ?? appId
+        let selectedKey = config["\(prefix)IosApiKey"] ?? apiKey
+        Intercom.setApiKey(selectedKey, forAppId: selectedId)
+        Intercom.setLauncherVisible(false)
+        Intercom.setInAppMessagesVisible(false)
+        // Release / TestFlight 使用生产 APNs，Debug 使用开发 APNs；签名 profile 必须匹配。
+        #if DEBUG
+        let production = false
+        #else
+        let production = true
+        #endif
+        MTPushService.setup(withOption: launchOptions, appKey: mtKey, channel: channel, apsForProduction: production)
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
+            if error != nil { NSLog("Push authorization request failed") }
+            guard granted else { return }
+            DispatchQueue.main.async { application.registerForRemoteNotifications() }
+        }
+    }
+
+    override func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        MTPushService.registerDeviceToken(deviceToken)
+        Intercom.setDeviceToken(deviceToken) { result in
+            if case .failure = result { NSLog("Intercom APNs token registration failed") }
+        }
+        super.application(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+    }
+
+    override func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NSLog("APNs registration failed")
+        super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
+    }
+
+    override func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        // 接收事件不执行点击导航，避免后台收到消息就自动打开客服。
+        if !Intercom.isIntercomPushNotification(userInfo) { MTPushService.handleRemoteNotification(userInfo) }
+        completionHandler(.noData)
+    }
+
+    override func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        let userInfo = notification.request.content.userInfo
+        if notification.request.trigger is UNPushNotificationTrigger && !Intercom.isIntercomPushNotification(userInfo) {
+            MTPushService.handleRemoteNotification(userInfo)
+        }
+        completionHandler([.banner, .badge, .sound])
+    }
+
+    override func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        if response.notification.request.trigger is UNPushNotificationTrigger {
+            let userInfo = response.notification.request.content.userInfo
+            if !Intercom.isIntercomPushNotification(userInfo) { MTPushService.handleRemoteNotification(userInfo) }
+            handleNotification(userInfo: userInfo)
+        }
+        completionHandler()
+    }
+
+    func flushPendingPushTap() {
+        guard let userInfo = pushTapGate.takePending() else { return }
+        handleNotification(userInfo: userInfo)
+    }
 
 }

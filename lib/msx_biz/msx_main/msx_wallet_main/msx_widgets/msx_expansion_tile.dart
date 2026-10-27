@@ -52,9 +52,9 @@ class MSXExpansionTileState extends State<MSXExpansionTile> with TickerProviderS
       ),
       child: ExpansionTile(
         initiallyExpanded: widget.initiallyExpanded,
-        shape: Border(),
+        shape: const Border(),
         tilePadding:const EdgeInsets.only(left: MSXUIConstants.commonPageMarginPro,right:MSXUIConstants.commonPageMarginPro,top: MSXUIConstants.px_8,bottom: MSXUIConstants.px_8),
-        collapsedShape:Border(),
+        collapsedShape:const Border(),
         trailing: widget.trailing ?? RotationTransition(
           turns: _animation,
           child: SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxFinanceArrowDown,noDark: true),

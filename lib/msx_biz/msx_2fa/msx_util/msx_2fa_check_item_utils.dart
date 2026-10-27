@@ -1,8 +1,12 @@
+import 'package:msx/msx_local_auth/msx_local_auth_manger.dart';
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
+import 'package:msx/main.dart';
 import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_wallets/msx_wallets_withdraw_temp_manage.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,7 +14,6 @@ import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_2fa/msx_security_authentication_repository.dart';
 import 'package:msx/msx_apis/firebase/firebase_analytics.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_native_events.dart';
@@ -57,8 +60,8 @@ Future<MSXFaAuthItemsModel?> getFaCheckItem(
     'countryCode': countryCode
   };
   parameters.removeWhere((key, value) => value == null);
-  final result =
-      await MSXRequest().get(path: _getFaCheckItem, queryParameters: parameters);
+  final result = await MSXRequest()
+      .get(path: _getFaCheckItem, queryParameters: parameters);
   return result != null ? MSXFaAuthItemsModel.fromMap(result) : null;
 }
 
@@ -80,7 +83,7 @@ void getFaResultV2Utils(MSXFaBizType faBizType, String faCheckId,
 void getPassKeyResult(MSXFaBizType faBizType, String faResultId,
     BuildContext context, bool? ifCloseLastPage) {
   if (ifCloseLastPage == true) {
-    doFaResultFinish(faResultId, faBizType, context);
+    doFaResultFinish(faResultId, faBizType, context, isPasskeyLogin: true);
   } else {
     context.popHybrid(faResultId);
   }
@@ -88,16 +91,18 @@ void getPassKeyResult(MSXFaBizType faBizType, String faResultId,
 
 ///2fa验证通过结束后需要处理各个业务的逻辑
 void doFaResultFinish(
-    String? faResultId, MSXFaBizType faBizType, BuildContext context) {
+    String? faResultId, MSXFaBizType faBizType, BuildContext context,
+    {bool isPasskeyLogin = false}) {
   switch (faBizType) {
     case MSXFaBizType.login:
-      login(context, faResultId: faResultId);
+      login(context, faResultId: faResultId, isPasskeyLogin: isPasskeyLogin);
       break;
     case MSXFaBizType.withdraw:
       MSXWalletsWithdrawTempManage().withdrawCurrency(faResultId, context);
       break;
     case MSXFaBizType.safetyWalletAsset:
-      eventBus.fire(MSXSafetyAsset2faResult(success: true,faResId: faResultId));
+      eventBus
+          .fire(MSXSafetyAsset2faResult(success: true, faResId: faResultId));
       break;
     default:
       break;
@@ -105,22 +110,26 @@ void doFaResultFinish(
 }
 
 ///登录逻辑
-void login(BuildContext context, {String? faResultId}) {
+void login(BuildContext context,
+    {String? faResultId, bool isPasskeyLogin = false}) {
   MSXLoading.show();
   MSXLoginRepository()
       .loginBy2Fa(
           isSubAccountLogin: MSXLoginFaModel().isSubAccountLogin(),
           faResultId: faResultId)
       .then((value) {
-    _getUserInfoFromApi(context, model: value);
+    _getUserInfoFromApi(context, model: value, isPasskeyLogin: isPasskeyLogin);
   }).onError((error, stackTrace) {
     MSXLoading.dismiss();
   });
 }
 
-void _getUserInfoFromApi(BuildContext context, {MSXLoginBy2FaModel? model}) {
+void _getUserInfoFromApi(BuildContext context,
+    {MSXLoginBy2FaModel? model, bool isPasskeyLogin = false}) {
   MSXRequest().userInfo = MSXUserInfoModel(token: model?.accessToken);
-  MSXUserInfoManager().getUserInfoFromApi(token: model?.accessToken).then((value) {
+  MSXUserInfoManager()
+      .getUserInfoFromApi(token: model?.accessToken)
+      .then((value) {
     MSXLoading.dismiss();
 
     XCMToast.success(context.l10n().user_login_toast_ok);
@@ -130,8 +139,9 @@ void _getUserInfoFromApi(BuildContext context, {MSXLoginBy2FaModel? model}) {
         loginUserCache: MSXLoginUserCache(
             loginType: MSXLoginFaModel().loginType,
             userName: MSXLoginFaModel().loginUser,
-            country:
-                MSXLoginFaModel().isMobile() ? MSXLoginFaModel().country : null));
+            country: MSXLoginFaModel().isMobile()
+                ? MSXLoginFaModel().country
+                : null));
     eventBus.fire(MSXUserInfoUpdateEvent(accessToken: value?.token));
     eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
 
@@ -150,7 +160,10 @@ void _getUserInfoFromApi(BuildContext context, {MSXLoginBy2FaModel? model}) {
         .sendNotification(MSXNativeEventNames.LOGIN, {
       'token': MSXUserInfoManager().getUserInfo()?.token ?? '',
     });
-    if (Platform.isIOS) {
+    // 若本次正是通过通行密钥（生物识别）登录，已在登录阶段完成生物凭证验证，不重复弹出本地认证引导，直接关闭登录页面
+    if (isPasskeyLogin) {
+      loginPop(context);
+    } else if (Platform.isIOS) {
       // 获取通行秘钥的状态
       _getFaEnableStatus(context,
           clientIpCountryCode: model?.clientIpCountryCode);
@@ -165,7 +178,8 @@ void _getUserInfoFromApi(BuildContext context, {MSXLoginBy2FaModel? model}) {
 void _getFaEnableStatus(BuildContext context, {String? clientIpCountryCode}) {
   MSXSecurityAuthenticationRepository().getFaEnableStatus().then((value) {
     bool userPassKey = value
-            ?.firstWhere((element) => element.type == MSXValidateItemType.passKey)
+            ?.firstWhere(
+                (element) => element.type == MSXValidateItemType.passKey)
             .enable ??
         false;
     passkeysEnable().then((passkeysValue) {
@@ -193,36 +207,83 @@ void _getFaEnableStatus(BuildContext context, {String? clientIpCountryCode}) {
 //ios:设置面容或者指纹；
 //android：设置指纹或者设置图形密码
 void gestureOrLocalAuthSetPage(BuildContext context) {
+  // 若用户已开启本地生物识别认证，无需再弹出设置引导页，直接完成登录
+  final localAuthKey = Platform.isAndroid
+      ? MSXMmkvKeyConstants.kAndroidLocalAuthOpenKey
+      : MSXMmkvKeyConstants.kIOSLocalAuthOpenKey;
+  final alreadyEnabled =
+      MSXMMKVUtil.getBool(localAuthKey, defaultValue: false) ?? false;
+  if (alreadyEnabled) {
+    loginPop(context);
+    return;
+  }
+
   final value = MSXLoginRepository().getPromptForLocalAuth();
   if (!value) {
     MSXHostAppRepository().hostAppInfoApi.getLocalAuthType().then((value) {
-      loginPop(context);
+      final targetContext = Global.navigatorKey.currentContext ?? context;
       if (Platform.isIOS) {
-        //1:指纹 2:面容
-        MSXLoginRouters.startLocalAuthSetPage(context, authType: value);
+        // 1:指纹 2:面容；若设备未录入或不支持生物识别（value 不是 1 或 2），直接退出登录流程
+        if (value == 1 || value == 2) {
+          MSXLoginRouters.startLocalAuthSetPage(targetContext, authType: value);
+        } else {
+          loginPop(targetContext);
+        }
       } else if (Platform.isAndroid) {
         //todo 这里可能需要换这种方式获取
 
         //1.指纹，null:图形
         if (value != null) {
-          MSXLoginRouters.startLocalAuthSetPage(context, authType: value);
+          MSXLoginRouters.startLocalAuthSetPage(targetContext, authType: value);
         } else {
           //图形设置
-          MSXSecurityCenterRouters.goGesturePasswordPage(context,
+          MSXSecurityCenterRouters.goGesturePasswordPage(targetContext,
               type: MSXGesturePasswordType.open, isLoginForGuide: true);
         }
+      } else {
+        loginPop(targetContext);
       }
+    }).onError((error, stackTrace) {
+      loginPop(context);
     });
   } else {
     loginPop(context);
   }
 }
 
+/// 登录成功后安全清理登录/注册相关历史路由，返回主界面或上级页面
 void loginPop(BuildContext context) {
-  if (context.canPoPLocation(MSXLoginRouters.registerGuidePage)) {
-    context.go(MSXRouterManifest.mainPage);
+  // 登录成功时，标记当前生命周期已展示过解锁，避免回到主页时又弹面容解锁
+  MSXLocalAuthManager().hasShow = true;
+  MSXLoginRouters.hasInLoginPage = false;
+  final targetContext = Global.navigatorKey.currentContext ?? context;
+  if (targetContext.canPoPLocation(MSXLoginRouters.registerGuidePage)) {
+    targetContext.go(MSXRouterManifest.mainPage);
+  } else if (targetContext.canPoPLocation(MSXLoginRouters.loginPage)) {
+    targetContext.popUntil(MSXLoginRouters.loginPage);
+    final freshContext = Global.navigatorKey.currentContext ?? targetContext;
+    if (freshContext.canPop()) {
+      freshContext.pop();
+    } else if (Navigator.of(freshContext).canPop()) {
+      Navigator.of(freshContext).pop();
+    } else {
+      freshContext.go(MSXRouterManifest.mainPage);
+    }
+  } else if (targetContext.canPoPLocation(MSXLoginRouters.registerPage)) {
+    targetContext.popUntil(MSXLoginRouters.registerPage);
+    final freshContext = Global.navigatorKey.currentContext ?? targetContext;
+    if (freshContext.canPop()) {
+      freshContext.pop();
+    } else if (Navigator.of(freshContext).canPop()) {
+      Navigator.of(freshContext).pop();
+    } else {
+      freshContext.go(MSXRouterManifest.mainPage);
+    }
+  } else if (targetContext.canPop()) {
+    targetContext.pop();
+  } else if (Navigator.of(targetContext).canPop()) {
+    Navigator.of(targetContext).pop();
   } else {
-    context.popUntil(MSXLoginRouters.loginPage);
-    context.popHybrid();
+    targetContext.go(MSXRouterManifest.mainPage);
   }
 }

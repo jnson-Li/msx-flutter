@@ -35,7 +35,7 @@ class MSXCardMenuMore extends StatelessWidget {
 
     return SafeArea(
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -49,18 +49,18 @@ class MSXCardMenuMore extends StatelessWidget {
                 ),
               ),
             ),
-            SizedBox(height: 14),
+            const SizedBox(height: 14),
             Text(
               context.l10n().more,
               style: context.cvColors().textFirst.s18W600,
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             GridView.count(
               crossAxisCount: 2,
               crossAxisSpacing: 12,
               mainAxisSpacing: 24,
               shrinkWrap: true,
-              physics: NeverScrollableScrollPhysics(),
+              physics: const NeverScrollableScrollPhysics(),
               childAspectRatio: itemWidth / itemHeight,
               children: [
                 // 手机号
@@ -101,7 +101,7 @@ class MSXCardMenuMore extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -125,7 +125,7 @@ class MSXCardMenuMore extends StatelessWidget {
               Container(
                 width: 32,
                 height: 32,
-                margin: EdgeInsets.only(left: 16, top: 16),
+                margin: const EdgeInsets.only(left: 16, top: 16),
                 child: Center(
                   child: SvgPicture.asset(
                     context.asset(
@@ -134,13 +134,13 @@ class MSXCardMenuMore extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 height: 12,
               ),
               Text(
                 title,
                 style: context.cvColors().textFirst.s14W500,
-              ).intoPadding(padding: EdgeInsets.only(left: 16))
+              ).intoPadding(padding: const EdgeInsets.only(left: 16))
             ],
           ),
           if (tips != null)
@@ -148,7 +148,7 @@ class MSXCardMenuMore extends StatelessWidget {
               right: 8,
               top: 8,
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                 decoration: BoxDecoration(
                   color: context.cvColors().yellow,
                   borderRadius: BorderRadius.circular(4),

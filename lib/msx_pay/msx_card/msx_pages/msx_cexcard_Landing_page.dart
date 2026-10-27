@@ -1,12 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:msx/msx_Routers.dart';
-import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
@@ -32,10 +28,10 @@ class MSXCardLandingPage extends StatefulWidget {
 }
 
 class MSXcardLandingState extends State<MSXCardLandingPage> {
-  var whiteColor = Color(0xFFF5F5F7);
-  var bgColor = Color(0xFF161617);
-  var lineColor = Color(0XFF2E2E2E);
-  var threeTextColor = Color(0xFF76767A);
+  var whiteColor = const Color(0xFFF5F5F7);
+  var bgColor = const Color(0xFF161617);
+  var lineColor = const Color(0XFF2E2E2E);
+  var threeTextColor = const Color(0xFF76767A);
   bool isApplyJucard = false;
 
   /// 0 未申请 1 申请中 2 申请被拒绝 3卡片申请成功
@@ -100,7 +96,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                           _jucarddHead(),
                           SvgPicture.asset(context
                               .asset(MsximageAsset.assetSvgMsxJucardJcJucardBrand)),
-                          SizedBox(
+                          const SizedBox(
                             height: 40,
                           ),
                           _juCardFuture(
@@ -117,7 +113,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                               context
                                   .l10n()
                                   .jucard_landing_future_assure_value),
-                          SizedBox(
+                          const SizedBox(
                             height: 40,
                           ),
                           _jucardInfo(),
@@ -133,7 +129,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                               MsximageAsset.assetSvgMsxJucardLandingAdvantageThree,
                               context.l10n().jucard_landing_advantage_key3,
                               context.l10n().jucard_landing_advantage_value3),
-                          SizedBox(
+                          const SizedBox(
                             height: 56,
                           ),
                           Text(
@@ -142,7 +138,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                                 .jucard_without_boundaries_enjoy_freedom,
                             style: context.cvColors().white.s28W700,
                           ),
-                          SizedBox(
+                          const SizedBox(
                             height: 40,
                           ),
                           _jucardWithoutBoundariesEnjoyFreedom(
@@ -161,14 +157,14 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                               MsximageAsset.assetPngMsxJucardLandingFutureFour,
                               context.l10n().jucard_boundaries_freedom_key4,
                               context.l10n().jucard_boundaries_freedom_value4),
-                          SizedBox(
+                          const SizedBox(
                             height: 40,
                           ),
                           Text(
                             context.l10n().jucard_use_describe,
                             style: context.cvColors().white.s28W700,
                           ),
-                          SizedBox(
+                          const SizedBox(
                             height: 20,
                           ),
                           _jucardUseDescribeItem(
@@ -187,7 +183,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                               MsximageAsset.assetPngMsxJucardLandingConsume,
                               context.l10n().jucard_landing_consume,
                               context.l10n().jucard_landing_consume_des),
-                          SizedBox(
+                          const SizedBox(
                             height: 40,
                           ),
                           _applyJuCard(),
@@ -249,7 +245,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
           style: context.cvColors().white.s32W700.copyWith(height: 1.5),
           textAlign: TextAlign.center,
         ),
-        SizedBox(
+        const SizedBox(
           height: 16,
         ),
         Text(
@@ -261,7 +257,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
               .copyWith(height: 1.5),
           textAlign: TextAlign.center,
         ),
-        SizedBox(
+        const SizedBox(
           height: 40,
         ),
       ],
@@ -273,7 +269,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        SizedBox(
+        const SizedBox(
           height: 40,
         ),
         Image(
@@ -281,7 +277,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
           height: 68,
           image: AssetImage(context.asset(icon, noDark: true)),
         ),
-        SizedBox(
+        const SizedBox(
           height: 40,
         ),
         Text(
@@ -289,7 +285,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
           style: context.cvColors().white.s18W700.copyWith(height: 1.5),
           textAlign: TextAlign.center,
         ),
-        SizedBox(
+        const SizedBox(
           height: 12,
         ),
         Text(
@@ -316,19 +312,19 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
           gradient: LinearGradient(
               begin: Alignment.bottomLeft,
               end: Alignment.topRight,
-              colors: [bgColor, bgColor, Color(0xFF232325)])),
+              colors: [bgColor, bgColor, const Color(0xFF232325)])),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SvgPicture.asset(context.asset(noDark: true, icon)),
-          SizedBox(
+          const SizedBox(
             height: 24,
           ),
           Text(
             title,
             style: context.cvColors().white.s18W700,
           ),
-          SizedBox(
+          const SizedBox(
             height: 12,
           ),
           Text(
@@ -352,7 +348,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
           height: 52,
           image: AssetImage(context.asset(icon, noDark: true)),
         ),
-        SizedBox(
+        const SizedBox(
           width: 12,
         ),
         Expanded(
@@ -363,7 +359,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                 title,
                 style: context.cvColors().white.s18W700,
               ),
-              SizedBox(
+              const SizedBox(
                 height: 12,
               ),
               Align(
@@ -392,7 +388,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
           gradient: LinearGradient(
               begin: Alignment.bottomLeft,
               end: Alignment.topRight,
-              colors: [bgColor, bgColor, Color(0xFF232325)])),
+              colors: [bgColor, bgColor, const Color(0xFF232325)])),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -401,7 +397,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
             height: 60,
             image: AssetImage(context.asset(icon, noDark: true)),
           ),
-          SizedBox(
+          const SizedBox(
             height: 40,
           ),
           Text(
@@ -418,7 +414,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                   ))),
         ],
       ),
-    ).intoPadding(padding: EdgeInsets.only(left: 24, right: 24, top: 24));
+    ).intoPadding(padding: const EdgeInsets.only(left: 24, right: 24, top: 24));
   }
 
   ///按钮点击
@@ -472,7 +468,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
           context.l10n().jucard_without_boundaries_enjoy_freedom,
           style: context.cvColors().white.s28W700,
         ),
-        SizedBox(
+        const SizedBox(
           height: 32,
         ),
         Container(
@@ -484,7 +480,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
             ),
             borderRadius: BorderRadius.circular(12),
           ),
-          padding: EdgeInsets.all(1),
+          padding: const EdgeInsets.all(1),
           child: Container(
             decoration: BoxDecoration(
               color: bgColor,
@@ -509,7 +505,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                 //     context.l10n().jucard_landing_start_card_require_value),
                 _cardInfoItem(context.l10n().jucard_landing_support,
                     context.l10n().jucard_landing_support_value),
-                SizedBox(
+                const SizedBox(
                   height: 30,
                 ),
                 InkWell(
@@ -536,7 +532,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
         )
       ],
     ).intoPadding(
-        padding: EdgeInsets.only(
+        padding: const EdgeInsets.only(
       top: 40,
       bottom: 80,
       left: 20,
@@ -557,7 +553,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
 
   Widget _cardInfoItem(String title, String value) {
     return ConstrainedBox(
-        constraints: BoxConstraints(
+        constraints: const BoxConstraints(
           maxHeight: double.infinity,
           minWidth: double.infinity,
         ),
@@ -603,7 +599,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
         Container(
           height: 270,
           width: double.infinity,
-          padding: EdgeInsets.only(top: 40),
+          padding: const EdgeInsets.only(top: 40),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -614,7 +610,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                       color: whiteColor,
                     ),
               ),
-              SizedBox(
+              const SizedBox(
                 height: 12,
               ),
               Text(
@@ -622,7 +618,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                 style: context.font18().copyWith(
                     fontWeight: MSXFontWeightXT.w500, color: threeTextColor),
               ),
-              SizedBox(
+              const SizedBox(
                 height: 36,
               ),
               Container(

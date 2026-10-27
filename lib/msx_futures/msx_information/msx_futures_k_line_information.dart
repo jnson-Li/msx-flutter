@@ -1,14 +1,14 @@
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_k_line/msx_coin_introduction_page.dart';
 import 'package:msx/msx_widgets/msx_button.dart';
 import 'package:msx/msx_futures/msx_information/msx_futures_information_tab_page_risk_limits.dart';
@@ -97,9 +97,19 @@ class MSX_FuturesKLineInformationPage extends State<MSXFuturesKLineInformationPa
     });
   }
 
+  // 信息页独立解析市场配置；切换币对/市场或销毁后不应用旧结果。
   void _getSymbolInfo() async {
-    final config = MSXFuturesMarketConfigRepository().getFuturesMarketConfig(
-        symbol: _symbol, isUFutures: _futuresTypeApi == 'future-u');
+    final requestedSymbol = _symbol;
+    final requestedApi = _futuresTypeApi;
+    final market = MSXFuturesMarketDataRepository.marketForApi(requestedApi);
+    MSXFuturesSymbolModel? config;
+    try {
+      config = await MSXFuturesMarketDataRepository.instance.resolve(market, requestedSymbol);
+    } catch (error) {
+      logger.w('Futures information config unavailable: error=${error.runtimeType}');
+      return;
+    }
+    if (!mounted || requestedSymbol != _symbol || requestedApi != _futuresTypeApi) return;
     if (config != null) {
       final baseConfig = MSXCurrencyConfigRepository()
           .getCurrencyConfig(currency: config.baseCoin ?? '');

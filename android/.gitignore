@@ -1,4 +1,4 @@
-gradle-wrapper.jar
+# Gradle Wrapper is required to bootstrap Android builds and must be versioned.
 /.gradle
 /captures/
 #/gradlew

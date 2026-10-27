@@ -45,7 +45,7 @@ class MSXcardDocumentTypeDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
         child: Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -66,7 +66,7 @@ class MSXcardDocumentTypeDialog extends StatelessWidget {
                 style: context.cvColors().textFirst.s18W600,
               ),
             ),
-          SizedBox(height: 12,),
+          const SizedBox(height: 12,),
           ...List.generate(
             actions.length,
             (index) => buildItem(context, actions[index], index),
@@ -95,7 +95,7 @@ class MSXcardDocumentTypeDialog extends StatelessWidget {
 
 
 
-            Spacer(),
+            const Spacer(),
 
             SvgPicture.asset(
                 context.asset(index == defaultSelect ? MsximageAsset.assetSvgMsxJucardJcSelectCircleIcon :MsximageAsset.assetSvgMsxJucardJcUnselectCircleIcon))

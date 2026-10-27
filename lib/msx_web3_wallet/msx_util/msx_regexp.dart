@@ -19,7 +19,7 @@ enum MSXJCRegexp {
       case MSXJCRegexp.phone:
         return RegExp(r'^[0-9]{5,11}$');
       case MSXJCRegexp.email:
-        return RegExp(r'^([a-zA-Z0-9_.-])+@([a-z0-9A-Z]+(-[a-z0-9A-Z]+)*\.)+[a-zA-Z]{2,}$');
+        return RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$');
       case MSXJCRegexp.loginPassword:
         return RegExp(r'^(?!.*\s)(?!^[\u4e00-\u9fa5]+$)(?=.*[0-9].*)(?=.*[A-Z].*).{8,1000}$');
       case MSXJCRegexp.code:

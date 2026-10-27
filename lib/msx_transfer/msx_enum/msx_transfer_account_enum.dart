@@ -9,10 +9,15 @@ enum MSXTransferAccountTag {
   CoinFutures("FUTURES_C"),
   CeDefi("CE_DEFI"),
   JuPay("JU_PAY"),
-  Stock("EQUITY");
+  Stock("EQUITY"),
+  Fund("FUND"),
+  /// RWA 现货。可与资金账户、RWA 合约互转，币种锁定 USDT。
+  RwaSpot("RWA_SPOT"),
+  /// RWA 合约。可与资金账户、RWA 现货互转，币种锁定 USDT。
+  RwaContract("FUTURES_RWA_U");
 
 
-  // wallet_u_contract_account_f
+  // wallet_crypto_contract_account
 
   final String value;
 
@@ -24,11 +29,11 @@ enum MSXTransferAccountTag {
   String name(BuildContext context) {
     switch (this) {
       case MSXTransferAccountTag.Spot:
-        return context.l10n().wallet_spot_account_f;
+        return context.l10n().wallet_crypto_spot_account;
       case MSXTransferAccountTag.Margin:
         return context.l10n().wallet_lever_account_f;
       case MSXTransferAccountTag.USDTFutures:
-        return context.l10n().wallet_u_contract_account_f;
+        return context.l10n().wallet_crypto_contract_account;
       case MSXTransferAccountTag.CoinFutures:
         return context.l10n().wallet_b_contract_account_f;
       case MSXTransferAccountTag.CeDefi:
@@ -37,6 +42,12 @@ enum MSXTransferAccountTag {
         return context.l10n().wallet_b_jupay_account_f;
       case MSXTransferAccountTag.Stock:
         return context.l10n().wallet_b_stock_account_f;
+      case MSXTransferAccountTag.Fund:
+        return context.l10n().wallet_new_funding_account;
+      case MSXTransferAccountTag.RwaSpot:
+        return context.l10n().wallet_rwa_spot_tab;
+      case MSXTransferAccountTag.RwaContract:
+        return context.l10n().wallet_rwa_contract_tab;
     }
   }
 }

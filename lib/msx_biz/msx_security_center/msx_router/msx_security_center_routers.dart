@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_google_authenticator/msx_google_authenticator_bind_and_change_page.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_google_authenticator/msx_google_authenticator_verification_page.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_create_password_page.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_local_authentication/msx_gesture_password_page.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_passkeys/msx_passkeys_manager_page.dart';
@@ -19,7 +20,6 @@ import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.da
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_google_authenticator/msx_google_authenticator_download_page.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_fa_item_check_page.dart';
-import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_fa_item_check_page_reset.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_fa_item_management_page.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fast_withdraw/msx_fast_withdraw_settings_page.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
@@ -32,14 +32,14 @@ class MSXSecurityCenterRouters {
   /// 2fa 安全验证
   static const faItemCheck = '/fa-item-check';
 
-  static const faItemCheckReset = '/fa-item-check/reset';
-
   /// 下载并安装 谷歌验证器
   static const googleAuthenticatorDownload = '/google-authenticator-download';
 
   /// 验证器密钥
   static const googleAuthenticatorSecretKey =
       '/google-authenticator-secret-key';
+  static const googleAuthenticatorVerification =
+      '/google-authenticator-verification';
 
   /// 重置安全项首页
   static const resetFaItemMain = '/reset-fa-item-main';
@@ -78,8 +78,10 @@ class MSXSecurityCenterRouters {
   static const closeAccount = '/close-account';
 
   /// 跳转 下载并安装 谷歌验证器
-  static void goGoogleAuthDownloadPage(BuildContext context, {String? faResultId}) {
-    final path = '${MSXSecurityCenterRouters.googleAuthenticatorDownload}?faResultId=$faResultId';
+  static void goGoogleAuthDownloadPage(BuildContext context,
+      {String? faResultId}) {
+    final path =
+        '${MSXSecurityCenterRouters.googleAuthenticatorDownload}?faResultId=$faResultId';
     context.push(path);
   }
 
@@ -122,32 +124,6 @@ class MSXSecurityCenterRouters {
     context.push(path);
   }
 
-  /// 安全验证 for 重置安全想
-  static void goFaItemCheckPageReset(BuildContext context,
-      {required MSXFaBizType faBizType,
-      required MSXFaAuthItemsModel model,
-      String? faResultId,
-      int? isAnswer,
-      int? useLargeTitle,
-      String? googleSecret}) {
-    final authItems = jsonEncode(model.faAuthItems());
-    var path =
-        '$faItemCheckReset?faBizType=${faBizType.value}&faCheckId=${model.faCheckId}&authItems=$authItems';
-    if (faResultId != null) {
-      path += '&faResultId=$faResultId';
-    }
-    if (isAnswer != null) {
-      path += '&isAnswer=$isAnswer';
-    }
-    if (useLargeTitle != null) {
-      path += '&useLargeTitle=$useLargeTitle';
-    }
-    if (googleSecret != null) {
-      path += '&googleSecret=$googleSecret';
-    }
-    context.push(path);
-  }
-
   /// 验证器密钥
   static void goGoogleAuthenticatorSecretKeyPage(BuildContext context,
       {required MSXFaBizType faBizType,
@@ -164,6 +140,23 @@ class MSXSecurityCenterRouters {
     } else {
       context.push(path);
     }
+  }
+
+  /// 谷歌验证器绑定/更换的验证码页面
+  static void goGoogleAuthenticatorVerificationPage(BuildContext context,
+      {required MSXFaBizType faBizType,
+      required String faResultId,
+      required String secretKey,
+      bool isBind = false}) {
+    context.push(
+      googleAuthenticatorVerification,
+      extra: MSXGoogleAuthenticatorVerificationArguments(
+        faResultId: faResultId,
+        isBind: isBind,
+        faBizType: faBizType,
+        secretKey: secretKey,
+      ),
+    );
   }
 
   /// 重置安全项-主页
@@ -262,23 +255,36 @@ class MSXSecurityCenterRouters {
       {String pushType = '0',
       String? accessToken,
       String? clientIpCountryCode,
-      String? setPwdId}) {
-    context.push(
-        '$createPasswordPage?pushType=$pushType&accessToken=${accessToken ?? ''}&clientIpCountryCode=${clientIpCountryCode ?? ''}&setPwdId=${setPwdId ?? ''}');
+      String? setPwdId,
+      bool replace = false}) {
+    // 注册验证码已经消费后替换该页面，返回时不能再次提交旧验证码。
+    final location = Uri(path: createPasswordPage, queryParameters: {
+      'pushType': pushType,
+      'accessToken': accessToken ?? '',
+      'clientIpCountryCode': clientIpCountryCode ?? '',
+      'setPwdId': setPwdId ?? '',
+    }).toString();
+    if (replace) {
+      context.pushReplacement(location);
+    } else {
+      context.push(location);
+    }
   }
 
   static final routersList = [
     GoRoute(
       path: faItemManagement,
       builder: (context, state) {
-        final faType = MSXSecurityFaType.fromString(state.queryParams['faType']) ??
-            MSXSecurityFaType.ga;
+        final faType =
+            MSXSecurityFaType.fromString(state.queryParams['faType']) ??
+                MSXSecurityFaType.ga;
         MSXUserFaConfigs? configs;
         final extra = state.extra;
         if (extra is MSXUserFaConfigs) {
           configs = extra;
         }
-        return MSXSecurityFaItemManagementPage(faType: faType, configs: configs);
+        return MSXSecurityFaItemManagementPage(
+            faType: faType, configs: configs);
       },
     ),
     GoRoute(
@@ -309,33 +315,6 @@ class MSXSecurityCenterRouters {
       },
     ),
     GoRoute(
-      path: faItemCheckReset,
-      builder: (context, state) {
-        final faBizType =
-            MSXFaBizType.fromString(state.queryParams['faBizType']) ??
-                MSXFaBizType.bindGa;
-        final faCheckId = state.queryParams['faCheckId'];
-        final list = jsonDecode(state.queryParams['authItems'] ?? '');
-        var faAuthItems = <MSXFaAuthItem>[];
-        if (list is List) {
-          faAuthItems = list.map((e) => MSXFaAuthItem.fromJson(e)).toList();
-        }
-        final faResultId = state.queryParams['faResultId'];
-        final isAnswer = state.queryParams['isAnswer'];
-        final useLargeTitle = state.queryParams['useLargeTitle'];
-        final googleSecret = state.queryParams['googleSecret'];
-        return MSXSecurityFaItemCheckPageReset(
-          faBizType: faBizType,
-          faCheckId: faCheckId ?? '',
-          faAuthItems: faAuthItems,
-          faResultId: faResultId,
-          isAnswer: isAnswer?.toIntOrNull(),
-          useLargeTitle: useLargeTitle?.toIntOrNull(),
-          googleSecret: googleSecret,
-        );
-      },
-    ),
-    GoRoute(
       path: googleAuthenticatorDownload,
       builder: (context, state) {
         final faResultId = state.queryParams['faResultId'];
@@ -350,7 +329,21 @@ class MSXSecurityCenterRouters {
             MSXFaBizType.fromString(state.queryParams['faBizType']) ??
                 MSXFaBizType.bindGa;
         final isBind = state.queryParams['isBind'] == 'true';
-        return MSXGoogleAuthenticatorBindAndChangePage(faResultId: faResultId ??'', isBind: isBind);
+        return MSXGoogleAuthenticatorBindAndChangePage(
+          faResultId: faResultId ?? '',
+          isBind: isBind,
+          faBizType: faBizType,
+        );
+      },
+    ),
+    GoRoute(
+      path: googleAuthenticatorVerification,
+      builder: (context, state) {
+        final arguments = state.extra;
+        if (arguments is MSXGoogleAuthenticatorVerificationArguments) {
+          return MSXGoogleAuthenticatorVerificationPage(arguments: arguments);
+        }
+        return const SizedBox.shrink();
       },
     ),
     GoRoute(

@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
@@ -8,7 +7,6 @@ import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:intl/intl.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_p2p_enum.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_repository/msx_p2p_repository.dart';
@@ -87,7 +85,7 @@ class MSXBusinessCenterMainPageState extends State<MSXBusinessCenterMainPage>
   Widget build(BuildContext context) {
     return Scaffold(
       // backgroundColor: Colors.transparent,
-        appBar: MSXJCAppBar(
+        appBar: const MSXJCAppBar(
           // isDark: false,
           // noDark: true,
         ),
@@ -119,7 +117,7 @@ class MSXBusinessCenterMainPageState extends State<MSXBusinessCenterMainPage>
             ),
           ),
         ),
-        SizedBox(width: MSXUIConstants.px_14),
+        const SizedBox(width: MSXUIConstants.px_14),
         Column(
           mainAxisAlignment: MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,13 +213,13 @@ class MSXBusinessCenterMainPageState extends State<MSXBusinessCenterMainPage>
                   ],
                 ),
               ),
-            SizedBox(
+            const SizedBox(
               height: 16,
             ),
           ],
         ),
       ],
-    ).intoPadding(padding:  EdgeInsets.only(
+    ).intoPadding(padding:  const EdgeInsets.only(
         top: MSXUIConstants.px_12,
         left: MSXUIConstants.commonPageMargin,
         right: MSXUIConstants.commonPageMargin));
@@ -232,14 +230,14 @@ class MSXBusinessCenterMainPageState extends State<MSXBusinessCenterMainPage>
     return  Column(
       children: [
         Padding(
-          padding: EdgeInsets.only(
+          padding: const EdgeInsets.only(
               left: MSXUIConstants.commonPageMargin,
               right: MSXUIConstants.commonPageMargin),
           child: Column(
             children: [
               Container(
                 padding:
-                EdgeInsets.only(top: 16, left: 16, right: 16, bottom: 16),
+                const EdgeInsets.only(top: 16, left: 16, right: 16, bottom: 16),
                 decoration: BoxDecoration(
                     color: context.cvColors().bgCommonQuaternary,
                     border: Border.all(
@@ -347,10 +345,10 @@ class MSXBusinessCenterMainPageState extends State<MSXBusinessCenterMainPage>
           child: TabBar(
             dividerHeight: 0,
             tabAlignment: TabAlignment.start,
-            indicator: MSXJCCustomIndicator(),
+            indicator: const MSXJCCustomIndicator(),
             controller: _tabController,
             // padding: EdgeInsets.only(left: MSXUIConstants.px_20),
-            padding: EdgeInsets.only(left: MSXUIConstants.px_20),
+            padding: const EdgeInsets.only(left: MSXUIConstants.px_20),
             labelPadding: const EdgeInsets.fromLTRB(0, 0, 20, 0),
             labelStyle:
             context.font16().copyWith(fontWeight: FontWeight.w500),
@@ -365,10 +363,10 @@ class MSXBusinessCenterMainPageState extends State<MSXBusinessCenterMainPage>
             // labelPadding: const EdgeInsets.fromLTRB(20, 0, 0, 0)
           ),
         ),
-        SizedBox(
+        const SizedBox(
           height: 1,
         ),
-        MSXCommonDividerLine(),
+        const MSXCommonDividerLine(),
         Expanded(
             child: TabBarView(controller: _tabController, children: [
               MSXP2pAdvListPage(

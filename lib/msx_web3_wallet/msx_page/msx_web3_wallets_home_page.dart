@@ -1,16 +1,11 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
 import 'package:msx/msx_web3_wallet/msx_page/msx_swap/msx_swap_home_page.dart';
-import 'package:msx/msx_web3_wallet/msx_onchain/msx_evm/msx_onchain_evm.dart';
 import 'package:msx/msx_web3_wallet/msx_page/msx_wallet_home_tab_wallet_page_new.dart';
-import 'package:msx/msx_web3_wallet/msx_page/msx_web3_dapp_page_new.dart';
 import 'package:msx/msx_web3_wallet/msx_page/msx_web3_dapp_page_new2.dart';
-import 'package:get/get.dart';
-import 'package:go_router/go_router.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_events/msx_web3_event.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_wallet_controller.dart';
 import 'package:msx/generated/jc_assets.dart';

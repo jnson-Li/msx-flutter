@@ -40,7 +40,7 @@ class MSXDebounceButton extends StatelessWidget {
       onFocusChange: onFocusChange,
       style: ButtonStyle(
         overlayColor: MaterialStateProperty.all(Colors.transparent),
-        minimumSize: MaterialStateProperty.all(Size(20, 40)),
+        minimumSize: MaterialStateProperty.all(const Size(20, 40)),
         visualDensity: VisualDensity.compact,
         padding: MaterialStateProperty.all(EdgeInsets.zero),
       ),

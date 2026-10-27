@@ -1,6 +1,5 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_biz/msx_futures/msx_extension/msx_futures_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
@@ -13,7 +12,6 @@ import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_public_widget.dart';
 import 'package:msx/msx_biz/msx_futures/msx_models/msx_futures_tradeinfo.dart';
-import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_state_button.dart';
 
 class MSXJCFuturesHistoryTrackDetail extends ConsumerStatefulWidget {
   const MSXJCFuturesHistoryTrackDetail({
@@ -74,13 +72,13 @@ class MSX_JCFuturesHistoryTrackDetailState
   // String get _priceUnit {
   //   return _symbolModel.priceUnit;
   // }
-  BigInt get _zhangOrigQty {
-    return _orderModel.origQty.decimal.toBigInt();
+  Decimal get _zhangOrigQty {
+    return _orderModel.origQty.decimal;
   }
 
   String get _amountsOrigQty {
-    return MSXFuturesDataCenter.zhangToShowAmounts(
-        coinType: _coinType, symbolM: _symbolModel, zhang: _zhangOrigQty);
+    return MSXFuturesDataCenter.zhangDecimalToShowAmounts(
+        coinType: _coinType, symbolM: _symbolModel, zhang: _zhangOrigQty, leverage: _orderModel.leverage, price: _orderModel.quantityDisplayPrice);
   }
 
   //
@@ -238,7 +236,7 @@ class MSX_JCFuturesHistoryTrackDetailState
   Widget _firstSection() {
     final orderState = MSXJCOrderState.fromValue(_orderModel.state);
     final delegateType = _orderModel.getTypeSideText(context);
-    var amountsText = _amountsOrigQty.decimal.formatString(digits: _maxF);
+    var amountsText = _amountsOrigQty.quantityFormat(digits: _maxF);
     if (_orderModel.closeType == "ALL") {
       amountsText = context.l10n().futures_all_position;
     } else {

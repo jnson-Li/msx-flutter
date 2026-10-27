@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -24,7 +23,6 @@ import 'package:msx/msx_common/msx_events/msx_native_events.dart';
 import 'package:msx/msx_common/msx_events/msx_third_party_register_event.dart';
 import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/firebase/firebase_analytics.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';

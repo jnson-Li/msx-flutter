@@ -1,11 +1,12 @@
 import 'package:date_format/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/generated/jc_assets.dart';
 
-Future showApplyInfo(BuildContext context, List<MSXChannelApply>? applyList) {
+Future showApplyRecordInfo(BuildContext context, List<MSXChannelApply>? applyList) {
   return showModalBottomSheet(
       isScrollControlled: true,
       isDismissible: true,
@@ -38,53 +39,32 @@ class MSX_ShowApplyInfoListDialog extends State<MSXShowApplyInfoListDialog> {
 
     return Container(
       height: screenHight * 0.5,
+      padding: const EdgeInsets.only(top: 8, bottom: 8,left: 16,right: 16),
       decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
           color: context.cvColors().bgFirst),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 16, top: 20, right: 16),
-            child: Row(
-              children: [
-                Expanded(
-                    child: Text(
-                  // context.l10n().partner_jc_apply_look_result, //
-                  context.l10n().apply_records,
-                  style: context.h2(),
-                )),
-                InkWell(
-                  onTap: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: Image.asset(
-                      width: 20,
-                      height: 20,
-                      context.asset(MsximageAsset.assetWebpMsxIconsSearchCleanIcon)),
-                )
-              ],
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Center(
+              child: Container(
+                width: 33,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: context.cvColors().borderDefault,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
             ),
           ),
-          Container(
-            height: 40,
-            padding: const EdgeInsets.only(left: 16, top: 20, right: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  context.l10n().partner_jc_apply_time, //
-                  style: context.h4(),
-                ),
-                Text(
-                  context.l10n().partner_jc_apply_look_result, //
-                  style: context.h4(),
-                ),
-                Text(
-                  context.l10n().partner_jc_apply_remark, //
-                  style: context.h4(),
-                )
-              ],
-            ),
+          Text(
+            context.l10n().apply_records,
+            style: context.cvColors().textFirst.s18W500,
+          ),
+          const SizedBox(
+            height: 16,
           ),
           Expanded(
               child: ListView(
@@ -111,19 +91,19 @@ class MSX_ShowApplyInfoListDialog extends State<MSXShowApplyInfoListDialog> {
       case 0:
         {
           result = context.l10n().partner_jc_apply_auding;
-          resultColor = context.cvColors().main;
+          resultColor = context.cvColors().textWarning;
           break;
         }
       case 1:
         {
           result = context.l10n().partner_jc_apply_auding_success;
-          resultColor = context.cvColors().green;
+          resultColor = context.cvColors().textSuccess;
           break;
         }
       case 2:
         {
           result = context.l10n().partner_jc_apply_auding_failure;
-          resultColor = context.cvColors().red;
+          resultColor = context.cvColors().textError;
           break;
         }
       default:
@@ -133,36 +113,50 @@ class MSX_ShowApplyInfoListDialog extends State<MSXShowApplyInfoListDialog> {
     var formats = [yyyy, '-', mm, '-', dd, " ", HH, ":", nn, ":", ss];
     var date = DateTime.fromMillisecondsSinceEpoch(time.toInt());
     var dateString = formatDate(date, formats);
-    var screenWidth = MediaQuery.of(context).size.width;
 
     return Container(
-      padding: const EdgeInsets.only(left: 16, right: 16, top: 8, bottom: 8),
-      // height: 40,
+      padding: const EdgeInsets.only(top: 16, bottom: 16),
+      
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          SizedBox(
-            width: (screenWidth - 32) * 0.35,
-            child: Text(
-              dateString,
-              style: context
-                  .h4()
-                  .apply(color: context.cvColors().textFirst),
-              maxLines: 2,
+          
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  dateString,
+                  style: context.cvColors().textFirst.s14W400,
+                ),
+                // 拒绝原因
+                Text(
+                  item.rejectionReason ?? '',
+                  style: context.cvColors().textSecond.s12W400,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
-          Text(
-            result,
-            style: context.h4().apply(color: resultColor),
+
+          const SizedBox(
+            width: 12,
           ),
-          SizedBox(
-            width: (screenWidth - 32) * 0.3,
+
+          Container(
+            padding: const EdgeInsets.only(left: 5, right: 5),
+            decoration: BoxDecoration(
+             borderRadius: BorderRadius.circular(3),
+             color: resultColor.withOpacity(0.1),
+            ),
             child: Text(
-              item.rejectionReason ?? '',
-              style: context.h4(),
+              result,
+              style: context.h4().apply(color: resultColor),
               textAlign: TextAlign.right,
             ),
           )
+          
         ],
       ),
     );

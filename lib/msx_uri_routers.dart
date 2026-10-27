@@ -6,7 +6,6 @@ import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_secur
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
@@ -14,8 +13,8 @@ import 'package:msx/msx_quota/msx_quota_utils.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
-import 'package:msx/msx_user_center/msx_model/msx_user_center_model.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:go_router/go_router.dart';
@@ -53,7 +52,7 @@ class MSXUriRouter {
         context.push('${MSXFinanceRouters.financePledgePage}?index=$index');
         break;
       case "/personal-center":
-        context.push(MSXUserCenterRouters.userCenterPath);
+        context.push(MSXUserCenterRouters.personalCenterPath);
         break;
       case "/ju_pay_home/savo_buy":
         context.push(MSXPayRouterManifest.JuPaySavoBuy);
@@ -163,9 +162,12 @@ class MSXUriRouter {
       case "/trade/spot":
         final symbol = queries?["market"];
         final side = queries?["side"];
+        // product=rwa 时切到 RWA 现货 Tab，缺省仍是币币现货。
+        final product = msxSpotProductFromTradeQuery(queries?["product"]);
         context.go("/");
         eventBus.fire(
-            MSXTradeTabSelectEvent(symbol, side, MSXKlineMarketType.spot),
+            MSXTradeTabSelectEvent(symbol, side, MSXKlineMarketType.spot,
+                spotProduct: product),
             sticky: true);
         break;
 
@@ -212,17 +214,23 @@ class MSXUriRouter {
         break;
       case "/futures/usd-m":
         context.go("/");
-        final symbol = queries?["market"];
-        String side = "open";
-        side = queries?["side"]?.toLowerCase() == "sell" ? "close" : "open";
-        final experienceId = queries?["experienceId"];
-        eventBus.fire(
-            MSXFuturesTabSelectEvent(
-                type: "futures-u",
-                side: side,
-                symbol: symbol,
-                experienceId: experienceId),
-            sticky: true);
+        final futuresEvent = msxFuturesTabEventFromTradeQuery(
+          market: queries?["market"],
+          side: queries?["side"],
+          product: queries?["product"],
+          experienceId: queries?["experienceId"],
+        );
+        if (queries?["product"] == msxRwaFuturesTradeProduct) {
+          eventBus.fire(
+            MSXTradeTabSelectEvent(
+              futuresEvent.symbol,
+              queries?["side"],
+              MSXKlineMarketType.rwaFutures,
+            ),
+            sticky: true,
+          );
+        }
+        eventBus.fire(futuresEvent, sticky: true);
         break;
       case "/futures/coin-m":
         context.go("/");

@@ -1,4 +1,3 @@
-import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_futures_api_repository.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_public_widget.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -64,9 +63,6 @@ class MSX_JCFuturesInforsScreenViewState
   //
   late String _symbol = widget.symbol;
   // 接口
-  MSXFuturesRepository get _apiServer {
-    return MSXFuturesRepository(type: _coinType);
-  }
 
   @override
   void initState() {
@@ -137,6 +133,7 @@ class MSX_JCFuturesInforsScreenViewState
                         context,
                         title: context.l10n().hint,
                         content: context.l10n().futures_risk_limits_top_tips,
+                        useInverseButtonStyle: true,
                       );
                     },
                     child: Container(
@@ -288,10 +285,11 @@ class MSX_JCFuturesInforsScreenViewState
   Future<bool> _refreshAllSymbolList({bool noCache = false}) async {
     // 模拟盘数据
     if (_coinType.isDemoFutures()) {
-      var list = await _apiServer.allSymbolList();
+      var list = await MSXFuturesCoreRepository().getMarketConfigList(_coinType, noCache: noCache);
       if (list.isEmpty) {
         return false;
       }
+      if (!mounted) return false;
       setState(() {
         _allSymbolList = list;
         _symbol = list.first.symbol ?? "";
@@ -299,17 +297,14 @@ class MSX_JCFuturesInforsScreenViewState
       return true;
     } else {
       // 实盘数据
-      var list = await (_coinType.isUBased
-              ? MSXFuturesCoreRepository()
-                  .getFuturesUMarketConfigList(noCache: noCache)
-              : MSXFuturesCoreRepository()
-                  .getFuturesBMarketConfigList(noCache: noCache))
+      var list = await (MSXFuturesCoreRepository().getMarketConfigList(_coinType, noCache: noCache))
           .timeout(
         const Duration(seconds: 5),
       );
+      if (!mounted) return false;
       setState(() {
-        _allSymbolList = list ?? [];
-        _symbol = list?.first.symbol ?? "";
+        _allSymbolList = list;
+        _symbol = list.isEmpty ? "" : list.first.symbol;
       });
       return false;
     }

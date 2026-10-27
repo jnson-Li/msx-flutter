@@ -1,13 +1,11 @@
 
 import 'dart:async';
-import 'dart:math';
 
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_depth_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_kline_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_trade_repository.dart';
-import 'package:msx/msx_apis/web_socket/on_chain_web_socket_manager.dart';
 import 'package:msx/msx_apis/web_socket/stock_web_socket_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
@@ -15,18 +13,12 @@ import 'package:msx/msx_futures/msx_enums.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_futures_ws_helper.dart';
 import 'package:msx/msx_k_line/msx_depth_page.dart';
 import 'package:msx/msx_k_line/msx_model/msx_k_line_data_prefs.dart';
-import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_k_line/msx_stock/msx_page/msx_stock_trade_record_page.dart';
 import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.dart';
-import 'package:msx/msx_k_line/msx_trade_record_page.dart';
 import 'package:msx/msx_k_line/msx_utils/msx_kline_data_repository.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_realtime_kline_merger.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_params_state.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_prefs.dart';
-import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_api/msx_on_chain_quota_api.dart';
-import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_ticker_model.dart';
-import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_token_detail_model.dart';
-import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_on_chain_list_controller.dart';
-import 'package:msx/msx_stocks/msx_api/msx_stocks_api.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_fav_stock_controller.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
@@ -51,7 +43,7 @@ class MSXStockKLineController extends GetxController
 
   Rxn<MSXStocksMarketModel> stocksMarketModel = Rxn(null);
 
-  MSXStocksTicker24h? ticker = null;
+  MSXStocksTicker24h? ticker;
 
   // 上一次的价格
   String lastPrice = '';
@@ -63,6 +55,8 @@ class MSXStockKLineController extends GetxController
   /// K线数据
   List<KLineEntity>? klineDatas;
   late MSXStockKlineRepository _klineRepository;
+  String? _displayedKlineContext;
+  int _klineProcessingVersion = 0;
 
   bool inLoading = true;
   bool isLoadKlineDataFailure = false;
@@ -125,11 +119,10 @@ class MSXStockKLineController extends GetxController
   void updateTimeInterval(MSXKlineInterval interval) {
     inLoading = true;
     currentInterval = interval;
+    _displayedKlineContext = null;
+    _klineProcessingVersion++;
 
     _klineRepository.stopKlineFollow();
-
-    int endTime = (DateTime.now().millisecondsSinceEpoch / 1000).toInt();
-    int beginTime = ((currentInterval.dateOffset(DateTime.fromMillisecondsSinceEpoch(endTime * 1000), -maxKline).millisecondsSinceEpoch) / 1000).toInt();
 
     _klineRepository.startKlineFollow(
         symbol: symbol.value, interval: interval.key(),);
@@ -140,7 +133,6 @@ class MSXStockKLineController extends GetxController
   void getKlineHistory() {
     if (klineDatas?.isNotEmpty ?? false) {
       int endTime = klineDatas?.first.time ?? 0;
-      int beginTime = (currentInterval.dateOffset(DateTime.fromMillisecondsSinceEpoch(endTime), -maxKline).millisecondsSinceEpoch);
       _klineRepository.getKlineHistory(
           symbol: symbol.value, interval: currentInterval.key(), endTime: (endTime / 1000).toInt() - 1,
           timezone: timeZoneSettingController.timezone);
@@ -158,6 +150,7 @@ class MSXStockKLineController extends GetxController
   }
 
   /// 刷新
+  @override
   void refresh() {
     inLoading = true;
     initToken();
@@ -169,6 +162,8 @@ class MSXStockKLineController extends GetxController
   /// 清理数据
   void _clearData() {
     klineDatas = null;
+    _displayedKlineContext = null;
+    _klineProcessingVersion++;
     depthDatas = null;
     bidEntity = null;
     askEntity = null;
@@ -182,9 +177,6 @@ class MSXStockKLineController extends GetxController
     wsStartFlag = true;
     StockPublicWsManager().addListener(this);
 
-    int endTime = (DateTime.now().millisecondsSinceEpoch / 1000).toInt();
-    int beginTime = ((currentInterval.dateOffset(DateTime.fromMillisecondsSinceEpoch(endTime * 1000), -maxKline).millisecondsSinceEpoch) / 1000).toInt();
-
     _klineRepository.startKlineFollow(
         symbol: symbol.value, interval: currentInterval.key(),);
 
@@ -192,7 +184,7 @@ class MSXStockKLineController extends GetxController
     _startLatestTradeFollow();
     stockDepthRepository.startDepthFollow(symbol: symbol.value, limit: depthLimit);
     _tradeRepository.startTradeFollow(symbol: symbol.value, limit: 30);
-    _wsUpdateTimer = Timer.periodic(Duration(seconds: 1), (time) {
+    _wsUpdateTimer = Timer.periodic(const Duration(seconds: 1), (time) {
       wsUpdateSignal.toggle();
       lastPrice = ticker?.close ?? '';
     });
@@ -250,10 +242,14 @@ class MSXStockKLineController extends GetxController
     if (symbol != this.symbol.value) {
       return;
     }
-    if (currentInterval.key() != interval) {
+    if (currentInterval.key() != interval ||
+        timezone != timeZoneSettingController.timezone) {
       return;
     }
-    _processingKlineData(datas, symbol);
+    _processingKlineData(
+      datas,
+      _klineContextKey(symbol, interval, timezone),
+    );
   }
 
   @override
@@ -262,10 +258,18 @@ class MSXStockKLineController extends GetxController
     if (symbol != this.symbol.value) {
       return;
     }
-    if (currentInterval.key() != interval) {
+    if (currentInterval.key() != interval ||
+        timezone != timeZoneSettingController.timezone) {
       return;
     }
-    _processingKlineData(datas, symbol);
+    final contextKey = _klineContextKey(symbol, interval, timezone);
+
+    // 股票成交推送不参与 K 线绘制；这里只在服务器换柱时补齐旧柱最终收盘。
+    final mergedDatas = MSXRealtimeKlineMerger.mergeServerBars(
+      serverBars: datas,
+      displayedBars: _displayedKlineContext == contextKey ? klineDatas : null,
+    );
+    _processingKlineData(mergedDatas, contextKey);
     if (datas.isNotEmpty) {
       currentPrice = datas.last.close.toString();
     }
@@ -278,9 +282,13 @@ class MSXStockKLineController extends GetxController
     update([stockKLineUpdate]);
   }
 
-  // k线数据处理
-  void _processingKlineData(List<KLineEntity> data, String symbol) async {
+  String _klineContextKey(String symbol, String interval, int timezone) {
+    return '${symbol.toLowerCase()}@$interval@$timezone';
+  }
 
+  // K 线数据处理：仅允许最新市场上下文的异步计算结果更新图表。
+  void _processingKlineData(List<KLineEntity> data, String contextKey) async {
+    final processingVersion = ++_klineProcessingVersion;
     final params = await MSXKlineIndicatorPrefs.getAwaitIndicatorSP();
     var mainChartStyle = MainChartStyle();
     var secondaryChartStyle = SecondaryChartStyle();
@@ -296,7 +304,11 @@ class MSXStockKLineController extends GetxController
         params.stochRSI);
     DataUtil.resolveData(data, mainChartStyle, secondaryChartStyle).then(
       (value) {
+        if (processingVersion != _klineProcessingVersion) {
+          return;
+        }
         klineDatas = value;
+        _displayedKlineContext = contextKey;
         isLoadKlineDataFailure = false;
         inLoading = false;
         update([stockKLineUpdate]);
@@ -319,17 +331,17 @@ class MSXStockKLineController extends GetxController
   void didReceiveDepthData({required String symbol, required List<MSXDepthItem> asks, required List<MSXDepthItem> bids}) {
 
     bidEntity = [];
-    bids.forEach((e) {
+    for (var e in bids) {
       if (e.price != 0) {
         bidEntity!.add(DepthEntity(e.price, e.depthAmount));
       }
-    });
+    }
     askEntity = [];
-    asks.forEach((e) {
+    for (var e in asks) {
       if (e.price != 0) {
         askEntity!.add(DepthEntity(e.price, e.depthAmount));
       }
-    });
+    }
 
     update([stockKLineUpdate]);
   }

@@ -3,29 +3,32 @@ import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:google_api_availability/google_api_availability.dart';
 
-import 'package:msx/msx_common/msx_string_extension.dart';
+import 'package:msx/msx_common/logger.dart';
 
-/// 通行密钥是否可用
+/// 通行密钥全局启用开关：当前阶段暂不启用通行密钥功能，隐藏登录与安全中心设置等相关入口。
+const bool kEnablePasskeysFeature = false;
+
+/// 登录和安全中心使用同一能力检测；当前 Android 实现依赖 Google 凭证提供程序。
 Future<bool> passkeysEnable() async {
-  // TODO: 本期先隐藏通行密钥
-  return false;
-  // try {
-  //   if (Platform.isAndroid) {
-  //     // 有谷歌服务 通行密钥可用
-  //     const googlePlugin = GoogleApiAvailability.instance;
-  //     final passkeyEnable =
-  //         await googlePlugin.checkGooglePlayServicesAvailability();
-  //     return passkeyEnable == GooglePlayServicesAvailability.success;
-  //   } else if (Platform.isIOS) {
-  //     // ios 16以上 通行密钥可用
-  //     final iosInfo = await DeviceInfoPlugin().iosInfo;
-  //     return compareVersions(iosInfo.systemVersion, '16.0.0') != -1;
-  //   } else {
-  //     return false;
-  //   }
-  // } catch (e) {
-  //   return false;
-  // }
+  // 当前暂不启用通行密钥功能，直接返回 false 以隐藏设置与登录引导入口
+  if (!kEnablePasskeysFeature) {
+    return false;
+  }
+  try {
+    if (Platform.isAndroid) {
+      final info = await DeviceInfoPlugin().androidInfo;
+      return info.version.sdkInt >= 28 && await GoogleApiAvailability.instance
+          .checkGooglePlayServicesAvailability() == GooglePlayServicesAvailability.success;
+    }
+    if (Platform.isIOS) {
+      final info = await DeviceInfoPlugin().iosInfo;
+      return (int.tryParse(info.systemVersion.split('.').first) ?? 0) >= 16;
+    }
+    return false;
+  } catch (error) {
+    logger.w('Passkey capability check failed: ${error.runtimeType}');
+    return false;
+  }
 }
 
 /// 获取设备的deviceId

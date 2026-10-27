@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
-import 'package:msx/msx_k_line/msx_depth_page.dart';
-import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 
 class MSXSpotTradeController extends GetxController
     with GetTickerProviderStateMixin {
+  MSXSpotTradeController({Future<void> Function()? refreshAuctionTicker})
+      : _refreshAuctionTicker = refreshAuctionTicker;
+
+  final Future<void> Function()? _refreshAuctionTicker;
   final _spotRepository = MSXSpotRepository();
 
   /// 是否是集合竞价的币对
@@ -27,9 +29,13 @@ class MSXSpotTradeController extends GetxController
   /// 获取最新价格
   void getPreOrderTickerPrice() {
     // 先执行一次
-    _spotRepository.getCallAuctionOrderTickerPrice().then((value) {
+    final request = _refreshAuctionTicker?.call() ??
+        _spotRepository.getCallAuctionOrderTickerPrice();
+    request.then((value) {
       // 这里可以处理返回值
-    }).onError((error, stackTrace) {});
+    }).onError((error, stackTrace) {
+      debugPrint('Spot auction ticker refresh failed');
+    });
   }
 
   void startPreOrderTickerPriceTimer() {
@@ -43,6 +49,11 @@ class MSXSpotTradeController extends GetxController
         Timer.periodic(const Duration(seconds: 3), (timer) {
       getPreOrderTickerPrice();
     });
+  }
+
+  void stopPreOrderTickerPriceTimer() {
+    _preOrderTickerPriceTimer?.cancel();
+    _preOrderTickerPriceTimer = null;
   }
 
   @override

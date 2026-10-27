@@ -95,7 +95,7 @@ class MSXSafetyDepositRecordItemWidget extends StatelessWidget {
       case 2:
         return Text(context.l10n().safety_wallet_failed, style: context.cvColors().red.s11W500);
       default:
-        return SizedBox();
+        return const SizedBox();
     }
   }
 }

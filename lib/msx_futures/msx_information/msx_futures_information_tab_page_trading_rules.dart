@@ -1,19 +1,15 @@
+import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'dart:async';
-
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
-import 'package:msx/msx_widgets/msx_alert.dart';
-import 'package:msx/msx_widgets/msx_dash_line.dart';
 import 'package:msx/msx_futures/msx_enums.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_repository.dart';
 import 'package:msx/msx_futures/msx_information/msx_futures_k_line_information.dart';
@@ -108,7 +104,6 @@ class MSX_FuturesInformationTabPageTradingRules
   double? _width10 = 0.0;
 
   Timer? countDownTimer;
-
   late String _symbol;
   late String _futuresTypeApi;
 
@@ -177,11 +172,18 @@ class MSX_FuturesInformationTabPageTradingRules
     }).onError((error, stackTrace) {});
   }
 
-  void _getSymbolInfo() {
-    var infoBean = MSXFuturesMarketConfigRepository()
-        .getFuturesMarketConfig(symbol: _symbol, isUFutures: true);
-    infoBean ??= MSXFuturesMarketConfigRepository()
-        .getFuturesMarketConfig(symbol: _symbol, isUFutures: false);
+  // 信息页独立解析市场配置；切换币对/市场或销毁后不应用旧结果。
+  void _getSymbolInfo() async {
+    final requestedSymbol = _symbol;
+    final requestedApi = _futuresTypeApi;
+    MSXFuturesSymbolModel? infoBean;
+    try {
+      infoBean = await MSXFuturesMarketDataRepository.instance.resolve(MSXFuturesMarketDataRepository.marketForApi(_futuresTypeApi), _symbol);
+    } catch (error) {
+      logger.w('Futures information config unavailable: error=${error.runtimeType}');
+      return;
+    }
+    if (!mounted || requestedSymbol != _symbol || requestedApi != _futuresTypeApi) return;
 
     setState(() {
       if (infoBean != null) {
@@ -292,7 +294,8 @@ class MSX_FuturesInformationTabPageTradingRules
         context,
         title: context.l10n().hint,
         content: contentText,
-        btnText: context.l10n().confirm);
+        btnText: context.l10n().confirm,
+        useInverseButtonStyle: true);
   }
 
   //虚线下划线文案提示

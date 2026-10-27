@@ -1,5 +1,10 @@
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_optional/msx_rwa_optional_list.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_star_repository.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
@@ -8,6 +13,17 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_quota_event.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_quota/msx_widgets/msx_edit_optional_list_widget.dart';
+
+/// 编辑自选页的 Tab 下标。前面三项保持现货、合约、链上的原顺序。
+class MSXEditOptionalTabIndex {
+  static const int spot = 0;
+  static const int futures = 1;
+  static const int onChain = 2;
+  /// 实际编辑页下标：3 是链上，RWA 用 4、5，避免和链上、现货撞车。
+  static const int rwaSpot = 4;
+  static const int rwaFutures = 5;
+  static const int length = 6;
+}
 
 ///编辑自选的页面
 class MSXEditOptionalPage extends StatefulWidget {
@@ -34,15 +50,20 @@ class MSXEditOptionalPageState extends State<MSXEditOptionalPage>
   List<MSXSpotSymbolStar?>? spotLastList;
   List<MSXSpotSymbolStar?>? futuresLastList;
   List<MSXSpotSymbolStar?>? onChainLastList;
+  List<MSXSpotSymbolStar?>? rwaSpotLastList;
+  List<MSXSpotSymbolStar?>? rwaFuturesLastList;
 
 
   @override
   void initState() {
     super.initState();
     _quotaRepository = MSXQuotaRepo();
-    tabIndex = widget.initIndex;
-    _tabController = TabController(length: 3, vsync: this);
-    _tabController.index = tabIndex;
+    tabIndex = widget.initIndex.clamp(0, 4);
+    _tabController = TabController(
+      length: 5,
+      vsync: this,
+      initialIndex: tabIndex,
+    );
     _tabPages.addAll([
       ChildPageLifecycleWrapper(
         index: 0,
@@ -76,13 +97,43 @@ class MSXEditOptionalPageState extends State<MSXEditOptionalPage>
             onChainLastList = value;
           },
         ),
-      )
+      ),
+      ChildPageLifecycleWrapper(
+        index: MSXEditOptionalTabIndex.rwaSpot,
+        wantKeepAlive: true,
+        onLifecycleEvent: (event) {},
+        child: MSXEditOptionalListWidget(
+          bizType: MSXBizType.spot,
+          rwaMarket: MSXRwaOptionalMarket.spot,
+          lastSymbolCallback: (value) {
+            rwaSpotLastList = value;
+          },
+        ),
+      ),
+      ChildPageLifecycleWrapper(
+        index: MSXEditOptionalTabIndex.rwaFutures,
+        wantKeepAlive: true,
+        onLifecycleEvent: (event) {},
+        child: MSXEditOptionalListWidget(
+          bizType: MSXBizType.futures,
+          rwaMarket: MSXRwaOptionalMarket.futures,
+          lastSymbolCallback: (value) {
+            rwaFuturesLastList = value;
+          },
+        ),
+      ),
     ]);
   }
 
   @override
   Widget build(BuildContext context) {
-    titleList = [context.l10n().flutter_spot, context.l10n().flutter_futures, '链上'];
+    titleList = [
+      context.l10n().flutter_spot,
+      context.l10n().flutter_futures,
+      '链上',
+      context.l10n().home_rwa_spot,
+      context.l10n().home_rwa_futures,
+    ];
     return _obtainBody();
   }
 
@@ -100,12 +151,21 @@ class MSXEditOptionalPageState extends State<MSXEditOptionalPage>
   Widget _obtainActionButton() {
     return InkWell(
       onTap: () {
-        //更新市场
-        _quotaRepository
-            .updateOptionalLists(spotLastList, futuresLastList, onChainLastList)
-            .then((value) {
+        // 现货、合约、链上仍走原保存；RWA 登录后按各自 assetType 覆盖收藏。
+        _saveRwaOptional().then((_) {
+          return _quotaRepository.updateOptionalLists(
+            spotLastList,
+            futuresLastList,
+            onChainLastList,
+          );
+        }).then((value) {
           eventBus.fire(MSXQuotaEvent());
+          if (!mounted) {
+            return;
+          }
           context.popHybrid();
+        }).catchError((Object e, StackTrace s) {
+          logger.e('编辑自选保存失败', error: e, stackTrace: s);
         });
       },
       child: Text(
@@ -114,6 +174,26 @@ class MSXEditOptionalPageState extends State<MSXEditOptionalPage>
             color: context.cvColors().main, fontWeight: MSXFontWeightXT.medium),
       ),
     );
+  }
+
+  Future<void> _saveRwaOptional() async {
+    if (rwaSpotLastList != null) {
+      await MSXRwaSpotStarRepository().replace(_symbolsOf(rwaSpotLastList!));
+      eventBus.fire(MSXCollectEvent(page: MSXRwaSpotStarRepository.eventPage));
+    }
+    if (rwaFuturesLastList != null) {
+      await MSXRwaFuturesStarRepository().replace(_symbolsOf(rwaFuturesLastList!));
+      eventBus.fire(
+        MSXCollectEvent(page: MSXRwaFuturesStarRepository.eventPage),
+      );
+    }
+  }
+
+  List<String> _symbolsOf(List<MSXSpotSymbolStar?> stars) {
+    return stars
+        .map((item) => item?.symbol ?? '')
+        .where((symbol) => symbol.isNotEmpty)
+        .toList();
   }
 
   Widget _obtainTab() {
@@ -133,7 +213,7 @@ class MSXEditOptionalPageState extends State<MSXEditOptionalPage>
                 // padding: const EdgeInsets.only(right: 16),
                 controller: _tabController,
                 isScrollable: true,
-                indicator: MSXJCCustomIndicator(),
+                indicator: const MSXJCCustomIndicator(),
                 labelColor: context.cvColors().textFirst,
                 labelPadding:
                     const EdgeInsets.fromLTRB(0, 0, MSXUIConstants.px_20, 0),

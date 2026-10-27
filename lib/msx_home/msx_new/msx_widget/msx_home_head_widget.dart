@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_item.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -57,11 +56,11 @@ class MSXHomeHeadWidgetState extends State<MSXHomeHeadWidget> {
 
   Widget getHomeVisbleWidget() {
     if(controller.pageType.value == HOME_HEAD_LOADING){
-      return MSXWalletSpotHeaderShimmerWidget();
+      return const MSXWalletSpotHeaderShimmerWidget();
     } if (controller.pageType.value == HOME_HEAD_DEPOSIT_GUIDE) {
-      return MSXDepositGuideGroup();
+      return const MSXDepositGuideGroup();
     } else {
-      return MSXHomeBalanceView();
+      return const MSXHomeBalanceView();
     }
   }
 

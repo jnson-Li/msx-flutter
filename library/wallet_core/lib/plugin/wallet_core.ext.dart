@@ -7,7 +7,6 @@ import 'package:wallet_core/plugin/wallet_core.g.dart';
 import 'package:bip39/bip39.dart' as bip39;
 import 'package:bs58/bs58.dart';
 
-import '../crypto/web3_crypto.dart';
 
 extension WalletCoreApiExt on WalletCoreApi {
   String recoverSignature(

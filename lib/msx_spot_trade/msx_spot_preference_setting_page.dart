@@ -1,3 +1,4 @@
+import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_preference.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
@@ -139,10 +140,10 @@ class MSXSpotPreferenceSettingPageState
               tabAlignment: TabAlignment.start,
               controller: _tabController,
               isScrollable: true,
-              padding: EdgeInsetsDirectional.only(start: 16),
-              indicator: MSXJCCustomIndicator(radius: 1),
+              padding: const EdgeInsetsDirectional.only(start: 16),
+              indicator: const MSXJCCustomIndicator(radius: 1),
               indicatorWeight: 0,
-              labelPadding: EdgeInsets.fromLTRB(0, 0, 24, 0),
+              labelPadding: const EdgeInsets.fromLTRB(0, 0, 24, 0),
               labelColor: context.cvColors().textFirst,
               unselectedLabelColor: context.cvColors().textThird,
               labelStyle: context.cvColors().textFirst.s16W500,
@@ -178,7 +179,7 @@ class MSXSpotPreferenceSettingPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
+          const SizedBox(
             height: 8,
           ),
           Container(
@@ -307,7 +308,7 @@ class MSXSpotPreferenceSettingPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
+          const SizedBox(
             height: 20,
           ),
           // 交易页展示K线图表
@@ -322,13 +323,13 @@ class MSXSpotPreferenceSettingPageState
               );
             },
           ),
-          SizedBox(
+          const SizedBox(
             height: 12,
           ),
           IntrinsicHeight(
             child: Row(
               children: [
-                SizedBox(
+                const SizedBox(
                   width: 16,
                 ),
                 _buildSettingIcon(
@@ -338,7 +339,7 @@ class MSXSpotPreferenceSettingPageState
                   _setMiniKlinePosition(MSXJCMiniKlinePosition.top);
                   XCMToast.success(context.l10n().set_success);
                 }),
-                SizedBox(
+                const SizedBox(
                   width: 20,
                 ),
                 _buildSettingIcon(
@@ -348,7 +349,7 @@ class MSXSpotPreferenceSettingPageState
                   _setMiniKlinePosition(MSXJCMiniKlinePosition.bottom);
                   XCMToast.success(context.l10n().set_success);
                 }),
-                SizedBox(
+                const SizedBox(
                   width: 20,
                 ),
                 _buildSettingIcon(
@@ -358,13 +359,13 @@ class MSXSpotPreferenceSettingPageState
                   _setMiniKlinePosition(MSXJCMiniKlinePosition.none);
                   XCMToast.success(context.l10n().set_success);
                 }),
-                SizedBox(
+                const SizedBox(
                   width: 16,
                 ),
               ],
             ),
           ),
-          SizedBox(
+          const SizedBox(
             height: 32,
           ),
           // 下单布局
@@ -379,12 +380,12 @@ class MSXSpotPreferenceSettingPageState
               );
             },
           ),
-          SizedBox(
+          const SizedBox(
             height: 12,
           ),
           Row(
             children: [
-              SizedBox(
+              const SizedBox(
                 width: 16,
               ),
               _buildSettingIcon(
@@ -400,7 +401,7 @@ class MSXSpotPreferenceSettingPageState
                 });
                 XCMToast.success(context.l10n().set_success);
               }),
-              SizedBox(
+              const SizedBox(
                 width: 20,
               ),
               _buildSettingIcon(
@@ -416,13 +417,13 @@ class MSXSpotPreferenceSettingPageState
                 });
                 XCMToast.success(context.l10n().set_success);
               }),
-              SizedBox(
+              const SizedBox(
                 width: 20,
               ),
               Container(
                 width: (kJCScreenUtil.screenWidth - 16 * 2 - 20 * 2) / 3,
               ),
-              SizedBox(
+              const SizedBox(
                 width: 16,
               ),
             ],
@@ -518,14 +519,14 @@ class MSXSpotPreferenceSettingPageState
           children: [
             Container(
               decoration: BoxDecoration(
-                  borderRadius: BorderRadius.all(Radius.circular(6)),
+                  borderRadius: const BorderRadius.all(Radius.circular(6)),
                   border: Border.all(
                       color: isSelected
                           ? context.cvColors().textFirst
                           : Colors.transparent,
                       width: 1)),
               child: ClipRRect(
-                borderRadius: BorderRadius.all(Radius.circular(6)),
+                borderRadius: const BorderRadius.all(Radius.circular(6)),
                 child: SvgPicture.asset(
                   context.asset(icon),
                   width: w,
@@ -533,7 +534,7 @@ class MSXSpotPreferenceSettingPageState
                 ),
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: 12,
             ),
             Text(
@@ -552,7 +553,7 @@ class MSXSpotPreferenceSettingPageState
   }) {
     return Row(
       children: [
-        SizedBox(
+        const SizedBox(
           width: 16,
         ),
         Text(
@@ -563,7 +564,7 @@ class MSXSpotPreferenceSettingPageState
             forceStrutHeight: true,
           ),
         ),
-        SizedBox(
+        const SizedBox(
           width: 4,
         ),
         InkWell(
@@ -577,7 +578,7 @@ class MSXSpotPreferenceSettingPageState
                 context.cvColors().textThird, BlendMode.srcATop),
           ),
         ),
-        SizedBox(
+        const SizedBox(
           width: 16,
         ),
       ],
@@ -591,7 +592,7 @@ class MSXSpotPreferenceSettingPageState
     setState(() {
       _jcMiniKlinePosition = position;
 
-      MSXMMKVUtil.setInt(kTradePageShowKchartPosition, position.value);
+      MSXTradeKlinePreference.instance.save(position.value);
     });
   }
 }

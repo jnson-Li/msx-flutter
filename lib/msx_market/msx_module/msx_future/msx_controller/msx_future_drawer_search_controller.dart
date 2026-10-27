@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:dartx/dartx.dart';
+import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
+import 'package:msx/cex_copy_trade/msx_utils/msx_copy_trade_utils.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -10,8 +13,6 @@ import 'package:msx/msx_market/msx_module/msx_future/msx_controller/msx_future_q
 import 'package:msx/msx_market/msx_module/msx_future/msx_controller/msx_shared_future_tickers_map.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_future_debug.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
@@ -33,7 +34,8 @@ class MSXFutureDrawerSearchController extends GetxController {
   MSXFutureDrawerSearchController({
     required this.fromPageName,
     required this.coinType,
-  });
+    MSXFuturesQuotaRepo? quotaRepository,
+  }) : _quotaRepository = quotaRepository ?? MSXFuturesQuotaRepo();
 
   /// 页面展示内容
   /// empty：没有搜索结果、没有搜索历史
@@ -74,7 +76,7 @@ class MSXFutureDrawerSearchController extends GetxController {
   late MSXSharedFutureTickersMap _shared;
 
   /// 数据请求
-  final _quotaRepository = MSXFuturesQuotaRepo();
+  final MSXFuturesQuotaRepo _quotaRepository;
   final _marketConfigRepository = MSXFuturesMarketConfigRepository();
   // final _localDataStore = LocalDataStore();
 
@@ -184,6 +186,77 @@ class MSXFutureDrawerSearchController extends GetxController {
     MSXMMKVUtil.setStringList(_searchHistoryKey, data);
   }
 
+  /// 搜索行收藏。成功后同步当前结果，并通知板块列表刷新星标。
+  Future<void> toggleFavorite({
+    required BuildContext context,
+    required MSXFuturesQuotaListBean bean,
+  }) async {
+    final symbol = bean.symbol ?? '';
+    if (symbol.isEmpty) {
+      return;
+    }
+    final adding = bean.isOptional != true;
+    final successText = adding
+        ? context.l10n().collect_success
+        : context.l10n().cancel_collect_success;
+
+    Future<void> apply() async {
+      try {
+        await _quotaRepository.setOptional(
+          symbol,
+          type: adding ? 0 : 1,
+          marketType: coinType,
+          contractType: bean.contractType,
+          cnName: bean.cnName,
+          enName: bean.enName,
+        );
+      } catch (error, stackTrace) {
+        futureError(
+          '[Search] 搜索结果收藏失败 symbol=$symbol',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        return;
+      }
+      if (isClosed) {
+        return;
+      }
+      _markOptional(symbol, adding);
+      XCMToast.success(successText);
+      eventBus.fire(MSXCollectEvent(page: 'futureList'));
+      eventBus.fire(MSXCollectEvent(page: 'drawer'));
+      update([
+        searchListUpdate,
+        getSearchItemUpdateId(symbol),
+      ]);
+    }
+
+    // 已登录先确认合约已开通；未登录仍写本地自选，和板块列表一致。
+    if (MSXUserInfoManager().isLogin()) {
+      doNextIfFuturesOpened(
+        context,
+        copyTradeType: MSXCopyTradeType.futures,
+        doNext: () {
+          apply();
+        },
+      );
+      return;
+    }
+    await apply();
+  }
+
+  void _markOptional(String symbol, bool value) {
+    for (final item in _allList) {
+      if (item.symbol == symbol) {
+        item.isOptional = value;
+      }
+    }
+    for (final item in filterData) {
+      if (item.symbol == symbol) {
+        item.isOptional = value;
+      }
+    }
+  }
 
   /// 搜索
   Future<void> _doSearch(String text) async {
@@ -261,7 +334,7 @@ class MSXFutureDrawerSearchController extends GetxController {
 
       final tickerData = await _quotaRepository.obtainTabSymbolTickers(
         tabList: baseList.toList(),
-        typeApi: coinType.futuresTypeApi(),
+        typeApi: coinType.futuresMarketKey(),
         isOptional: false,
       );
 

@@ -5,6 +5,7 @@ import 'package:easy_rich_text/easy_rich_text.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_divider_line.dart';
 import 'package:flutter_svg/svg.dart';
@@ -30,9 +31,8 @@ class MSXCommonFaqWidget extends StatelessWidget {
     widget.add(Align(
       alignment: Alignment.bottomLeft,
       child: Text("FAQ",
-          style: context.h1().copyWith(
-              fontSize: 18, color: context.cvColors().textFirst)),
-    ));
+          style: context.cvColors().textFirst.s20W700),),
+    );
     widget.add(const SizedBox(height: 16));
     widgetList.forEachIndexed((index, value) {
       widget.add(MSXFAQItemWidget(
@@ -103,13 +103,14 @@ class MSX_FAQState extends State<MSXFAQItemWidget> {
             });
           },
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Expanded(
                     child: Text(title,
                         style:
-                        context.h3().copyWith(fontWeight: FontWeight.w500)),
+                        context.cvColors().textFirst.s16W500),
                   ),
                   const SizedBox(width: 16),
                   faqExpand ? foldIcon : expandIcon
@@ -146,7 +147,7 @@ class MSX_FAQState extends State<MSXFAQItemWidget> {
                 )
               ],
               defaultStyle:
-              context.font12().copyWith(
+              context.font14().copyWith(
                   fontWeight: FontWeight.w400,
                   height: 1.5,
                   color: context.cvColors().textSecond

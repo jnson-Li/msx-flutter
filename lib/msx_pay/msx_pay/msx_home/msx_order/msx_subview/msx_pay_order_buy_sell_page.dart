@@ -28,7 +28,8 @@ class MSXPayOrderBuySellPage extends StatefulWidget {
   final String type;
 
   @override
-  State<MSXPayOrderBuySellPage> createState() => MSXJuPayOrderBuySellPageState();
+  State<MSXPayOrderBuySellPage> createState() =>
+      MSXJuPayOrderBuySellPageState();
 }
 
 class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
@@ -155,7 +156,8 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
                 ? _shimmerWidget()
                 : bsDataArray.isEmpty
                     ? MSXEmptyDataWidget(
-                        icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
+                        icon: context
+                            .asset(MsximageAsset.assetSvgMsxIconsNoResult),
                       )
                     : Stack(
                         children: [
@@ -171,7 +173,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
                               controller: _scrollController,
                               itemCount: bsDataArray.length,
                               physics: const AlwaysScrollableScrollPhysics(),
-                              padding: EdgeInsets.only(
+                              padding: const EdgeInsets.only(
                                   bottom: 20, left: 16, right: 16, top: 0),
                               itemBuilder: _itemBuilder,
                             ),
@@ -291,6 +293,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
                 '${MSXPayRouterManifest.JuPayRemittanceOrderDetail}?orderId=${orderModel.orderId}')
           }
         else
+
           ///入金else
           {_handleItemTap(orderModel)}
       },
@@ -319,7 +322,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
         context.push(MSXPayRouterManifest.JuPayKrwOrderInfoPage,
             extra: MSXPayOrderRecordInfoArgs(orderModel: orderModel));
       }
-    } else if(orderModel.channelCode == MSXPayKrwRepository.CHANNEL_CODE_CV){
+    } else if (orderModel.channelCode == MSXPayKrwRepository.CHANNEL_CODE_CV) {
       if (orderModel.status == MSXPayOrderRecordStatus.pending) {
         context
             .push(
@@ -340,7 +343,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
           }
         });
       }
-    }else {
+    } else {
       context.push(MSXPayRouterManifest.MSXPayOrderRecordInfoPage,
           extra: MSXPayOrderRecordInfoArgs(orderModel: orderModel));
     }
@@ -349,7 +352,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
   void tapFilterType() {
     bsCurrentTypeDisplayName =
         bsCurrentTypeDisplayName ?? context.l10n().jupay_all_categories;
-    final titles = [
+    final List<String> titles = [
       context.l10n().jupay_all_categories,
       context.l10n().jupay_pay,
       context.l10n().jupay_receipt,
@@ -443,7 +446,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
                         .font12()
                         .copyWith(color: context.cvColors().textFirst),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 4,
                   ),
                   SvgPicture.asset(
@@ -455,7 +458,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: 20,
             ),
             InkWell(
@@ -470,7 +473,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
                         .font12()
                         .copyWith(color: context.cvColors().textFirst),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 4,
                   ),
                   SvgPicture.asset(
@@ -482,7 +485,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: 20,
             ),
           ],
@@ -497,7 +500,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
       list.add(const MSXPayTransactionShimmerWidget());
     }
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       child: SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
           child: list.intoColumn()),

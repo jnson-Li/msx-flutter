@@ -35,7 +35,7 @@ class MSX_IdentityVerificationPersonInfoPageState
 
   Widget _itemWidget(String title, String content) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       height: 56,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -1,6 +1,6 @@
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_futures_data.dart';
@@ -47,9 +47,13 @@ class MSX_FuturesInformationTabPageFeeState
     _refreshController.loadNoData();
   }
 
-  void _getSymbolInfo() {
+  // 信息页独立解析市场配置；切换币对/市场或销毁后不应用旧结果。
+  void _getSymbolInfo() async {
+    final requestedSymbol = widget.symbol;
+    final requestedApi = widget.futuresTypeApi;
     try {
-      var bean = MSXFuturesMarketConfigRepository().getFuturesMarketConfig(symbol: widget.symbol, isUFutures: widget.futuresTypeApi == 'future-u');
+      var bean = await MSXFuturesMarketDataRepository.instance.resolve(MSXFuturesMarketDataRepository.marketForApi(widget.futuresTypeApi), widget.symbol);
+    if (!mounted || requestedSymbol != widget.symbol || requestedApi != widget.futuresTypeApi) return;
       setState(() {
         symbolInfo = bean;
         _getData();

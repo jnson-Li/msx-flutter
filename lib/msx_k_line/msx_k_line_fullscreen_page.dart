@@ -227,12 +227,15 @@ class MSX_KLineFullscreenPageState extends ConsumerState<MSXKLineFullscreenPage>
     final mKlineDrawParamsWatcher = ref.watch(klineDrawParamsProvider);
     final isDrawing = mKlineDrawParamsWatcher.isDrawing;
 
-    return WillPopScope(
-      onWillPop: () async {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) {
+          return;
+        }
         if (Platform.isAndroid) {
           _onClosed();
         }
-        return false;
       },
       child: Scaffold(
         body: Container(

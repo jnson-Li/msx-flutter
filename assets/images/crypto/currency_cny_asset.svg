@@ -1,0 +1,13 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="currency-cny-asset">
+<g clip-path="url(#clip0_54_4070)">
+<rect id="Background" width="24" height="24" fill="#C8001A"/>
+<path id="CNY" d="M12.104 10.149L13.56 7.48401H15.887L13.703 11.332H15.172V12.879H13.196V13.477H15.172V15.037H13.196V17H10.947V15.037H8.95801V13.477H10.947V12.879H8.95801V11.332H10.388L8.11301 7.48401H10.622L12.104 10.149Z" fill="white"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_54_4070">
+<path d="M0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12Z" fill="white"/>
+</clipPath>
+</defs>
+</svg>

@@ -208,22 +208,22 @@ class MSX_JCFuturesRiskFundListState extends ConsumerState<MSXJCFuturesRiskFundL
   }) async {
     // 模拟盘数据
     if (_coinType.isDemoFutures()) {
-      var list = await _apiServer.allSymbolList();
+      var list = await MSXFuturesCoreRepository().getMarketConfigList(_coinType, noCache: noCache);
       if (list.isEmpty) {
         return false;
       }
+      if (!mounted) return false;
       _stateNotifier.updateAllSymbolList(list);
       return true;
     } else {
       // 实盘数据
       var list = await (
-          _coinType.isUBased ?
-          MSXFuturesCoreRepository().getFuturesUMarketConfigList(noCache: noCache) :
-          MSXFuturesCoreRepository().getFuturesBMarketConfigList(noCache: noCache)
+          MSXFuturesCoreRepository().getMarketConfigList(_coinType, noCache: noCache)
       ).timeout(
         const Duration(seconds: 5),
       );
-      _stateNotifier.updateAllSymbolList(list ?? []);
+      if (!mounted) return false;
+      _stateNotifier.updateAllSymbolList(list);
       return false;
     }
   }

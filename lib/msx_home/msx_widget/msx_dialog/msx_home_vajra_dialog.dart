@@ -91,7 +91,7 @@ class MSXHomeVajraDialog extends StatelessWidget {
   Widget _buildDialogHeader(BuildContext context,
       {required title, VoidCallback? closeBtnCallBack}) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 14),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -108,7 +108,7 @@ class MSXHomeVajraDialog extends StatelessWidget {
               }
             },
             child: Padding(
-              padding: EdgeInsets.fromLTRB(MSXUIConstants.px_10, 0, 0, 0),
+              padding: const EdgeInsets.fromLTRB(MSXUIConstants.px_10, 0, 0, 0),
               child: SvgPicture.asset(
                 context.asset(MsximageAsset.assetSvgMsxIconsColoseIcon, noDark: true),
                 width: MSXUIConstants.px_24,

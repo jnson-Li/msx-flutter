@@ -189,7 +189,7 @@ class MSX_Web3DealRecordPage2State
 
   Widget _buildLoader() {
     return Padding(
-      padding: EdgeInsets.only(top: 20, bottom: 30),
+      padding: const EdgeInsets.only(top: 20, bottom: 30),
       child: Center(
           child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -210,7 +210,7 @@ class MSX_Web3DealRecordPage2State
   }
 
   Widget _buildLoadingView() {
-    return Center(child: SizedBox());
+    return const Center(child: SizedBox());
   }
 
   Widget _buildErrorView() {
@@ -254,7 +254,7 @@ class MSX_Web3DealRecordPage2State
 
   Widget _buildLoadMorePrompt() {
     return Padding(
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       child: Center(
           child: Text(context.l10n().pull_up_load_more,
               style: context
@@ -283,7 +283,7 @@ class MSX_Web3DealRecordPage2State
           height: 12,
         ),
         Container(
-          padding: EdgeInsets.only(left: 20, right: 20),
+          padding: const EdgeInsets.only(left: 20, right: 20),
           child: Text(
             context.l10n().had_not_deal_content,
             textAlign: TextAlign.center,
@@ -332,7 +332,7 @@ class MSX_Web3DealRecordPage2State
               width: 4,
             ),
             AnimatedRotation(
-              duration: Duration(milliseconds: 300),
+              duration: const Duration(milliseconds: 300),
               turns: controller.isRotated.value ? 0.5 : 0,
               child: SvgPicture.asset(
                 width: 12,

@@ -1,7 +1,5 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_widgets/msx_primary_button.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -38,12 +36,6 @@ class MSX_SelectPriceBenchmarkWidgetState
 
   MSXKlineMarketType get _coinType => widget.coinType;
 
-  final _floatMarginsProvider =
-      StateProvider((ref) => "0".decimal.formatString(digits: 2));
-
-  ///
-  final _floatMarginsColorProvider = StateProvider<Color?>((ref) => null);
-
   MSXFuturesSymbolModel get _symbolModel {
     return MSXFuturesDataCenter.getSymbolModel(
         coinType: _coinType, symbol: widget.positionModel.symbol);
@@ -58,48 +50,6 @@ class MSX_SelectPriceBenchmarkWidgetState
     _jCCoinSelectedPrice = widget.jCCoinSelectedPrice;
   }
 
-  /// 更新预计盈亏的值和颜色
-  void _updateFloatMargins() {
-    if (_positionModel != null) {
-      final floatRealised =
-          MSXFuturesPositionMath(coinType: _coinType, position: _positionModel!)
-              .mathFloatProfit(isMathOwn: true)
-              .toDouble();
-      final pnlValueColor = floatRealised == 0
-          ? context.cvColors().textFirst
-          : floatRealised < 0
-              ? context.cvColors().negative
-              : context.cvColors().positive;
-
-      /// 运算符
-      final operator = floatRealised < 0 ? "" : "+";
-      String value = "--";
-      if (_coinType == MSXKlineMarketType.uType ||
-          _coinType == MSXKlineMarketType.simUType ||
-          _coinType == MSXKlineMarketType.forceType ||
-          _coinType == MSXKlineMarketType.deUType) {
-        late int maxF = _symbolModel.quoteCoinDisplayPrecision;
-        value = floatRealised
-            .toString()
-            .toDecimalString(minDigits: maxF, scale: maxF)!;
-      } else if (_coinType == MSXKlineMarketType.cType ||
-          _coinType == MSXKlineMarketType.simCType ||
-          _coinType == MSXKlineMarketType.deCType) {
-        late int maxF = _symbolModel.baseCoinDisplayPrecision;
-        value = floatRealised
-            .toString()
-            .toDecimalString(minDigits: maxF, scale: maxF)!;
-      }
-
-      ref
-          .read(_floatMarginsProvider.notifier)
-          .update((state) => '$operator$value');
-      ref
-          .read(_floatMarginsColorProvider.notifier)
-          .update((state) => pnlValueColor);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(
@@ -107,24 +57,16 @@ class MSX_SelectPriceBenchmarkWidgetState
             .select((v) => v.allPositionList), (previous, next) {
       setState(() {
         _positionModel = next.firstWhereOrNull((element) =>
-            element.symbol == _positionModel?.symbol &&
-            _positionModel?.positionSide == element.positionSide);
+            element.symbol == widget.positionModel.symbol &&
+            widget.positionModel.positionSide == element.positionSide);
       });
-    });
-    ref.listen(
-        futuresStateProvider(type: _coinType)
-            .select((v) => v.allCoinTickersMap), (previous, next) {
-      _updateFloatMargins();
-    });
-    ref.listen(
-        futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap),
-        (previous, next) {
-      _updateFloatMargins();
     });
     return _getBody();
   }
 
   Widget _getBody() {
+    // 历史收益字段可能尚未下发，不能用 double.parse 使整个弹层构建失败。
+    final realizedProfit = Decimal.tryParse(_positionModel?.realizedProfit ?? '');
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -156,13 +98,53 @@ class MSX_SelectPriceBenchmarkWidgetState
             /// 预计盈亏
             Consumer(
               builder: (context, ref, child) {
-                final floatMargins = ref.watch(_floatMarginsProvider);
-                final floatMarginsColor = ref.watch(_floatMarginsColorProvider);
+                // 首帧直接使用当前快照计算，只监听本仓位的价格及配置变化。
+                // 依据合约结算方式选精度，RWA 与普通 U 本位共用规则；缺数据保持未知。
+                final symbolKey = widget.positionModel.symbol;
+                final provider = futuresStateProvider(type: _coinType);
+                ref.watch(provider.select(
+                    (v) => v.latestTradeOrTickerPriceFor(symbolKey)));
+                ref.watch(provider.select((v) => v.allMarkPriceMap[symbolKey]?.p));
+                ref.watch(provider.select((v) => v.allSymbolList));
+                final symbol = _symbolModel;
+                final position = _positionModel;
+                final price = Decimal.tryParse(MSXFuturesDataCenter.getMathPrice(
+                    coinType: _coinType,
+                    symbol: symbolKey,
+                    priceType: _jCCoinSelectedPrice));
+                final entry = Decimal.tryParse(position?.entryPrice ?? '');
+                final size = Decimal.tryParse(position?.positionSize ?? '');
+                Decimal? pnl;
+                if (position != null &&
+                    symbol.symbol.isNotEmpty &&
+                    symbol.contractSize > 0 &&
+                    price != null && price > Decimal.zero &&
+                    entry != null && entry > Decimal.zero &&
+                    size != null && size > Decimal.zero) {
+                  pnl = Decimal.tryParse(MSXFuturesPositionMath(
+                    coinType: _coinType,
+                    position: position,
+                    symbolM: symbol,
+                  ).mathFloatProfit(
+                    isMathOwn: true,
+                    priceType: _jCCoinSelectedPrice,
+                  ));
+                }
+                final value = pnl == null
+                    ? '--'
+                    : '${pnl < Decimal.zero ? '' : '+'}${pnl.toString().toDecimalString(
+                        minDigits: symbol.coinPrecision,
+                        scale: symbol.coinPrecision,
+                      )}';
+                final color = pnl == null || pnl == Decimal.zero
+                    ? context.cvColors().textFirst
+                    : pnl < Decimal.zero
+                        ? context.cvColors().negative
+                        : context.cvColors().positive;
                 return _getTextItem(
                     title: context.l10n().flutter_wallet_unrealized_profit_loss,
-                    value: "$floatMargins ${_symbolModel.coinUnit}",
-                    valueColor:
-                        floatMarginsColor ?? context.cvColors().textFirst);
+                    value: '$value ${symbol.coinUnit}',
+                    valueColor: color);
               },
             ),
             const SizedBox(height: 12),
@@ -181,11 +163,11 @@ class MSX_SelectPriceBenchmarkWidgetState
             _getTextItem(
                 title: context.l10n().realized_pl,
                 value:
-                    '${_positionModel?.realizedProfit} ${_symbolModel.coinUnit}',
+                    '${realizedProfit?.toString() ?? '--'} ${_symbolModel.coinUnit}',
                 valueColor:
-                    (_positionModel?.realizedProfit.toDouble() ?? 0) == 0
+                    realizedProfit == null || realizedProfit == Decimal.zero
                         ? context.cvColors().textFirst
-                        : (_positionModel?.realizedProfit.toDouble() ?? 0) > 0
+                        : realizedProfit > Decimal.zero
                             ? context.cvColors().positive
                             : context.cvColors().negative),
             const SizedBox(
@@ -210,8 +192,11 @@ class MSX_SelectPriceBenchmarkWidgetState
             const SizedBox(
               height: 32,
             ),
-            MSXPrimaryButton(
-              name: context.l10n().confirm,
+            MSXCommonButton(
+              context.l10n().confirm,
+              btnStyle: MSXCommonButtonStyle.black,
+              height: 48,
+              borderRadius: 24,
               onTap: () {
                 context.popHybrid();
                 widget.onChange(_jCCoinSelectedPrice);

@@ -1,22 +1,17 @@
-import 'package:flutter/services.dart';
 import 'package:msx/msx_web3_wallet/msx_api/msx_web3_wallet_repository.dart';
 import 'package:msx/msx_web3_wallet/msx_constant_enum/msx_web3_swap_enum.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_recever_send_crypto_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_swap_detail_entity.dart';
-import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_chain_service.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_swap/msx_web3_swap_detail_item_widget.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_deal_detail_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_time_utils.dart';
 
@@ -126,7 +121,7 @@ class MSX_Web3SwapDetailPageState
               ),
             )
         ),
-        SizedBox(height: 16),
+        const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.only(left: 16, right: 16),
           height: 48,
@@ -158,7 +153,7 @@ class MSX_Web3SwapDetailPageState
                           ),
                         ),
                       ))),
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
               Expanded(
                   child: Material(
                       borderRadius: BorderRadius.circular(24),
@@ -188,7 +183,7 @@ class MSX_Web3SwapDetailPageState
             ],
           ),
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
       ],
     );
   }

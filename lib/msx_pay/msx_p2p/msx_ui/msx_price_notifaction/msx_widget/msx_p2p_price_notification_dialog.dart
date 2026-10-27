@@ -112,7 +112,7 @@ class MSX_P2pCurrencySelectDialogState extends State<MSX_P2pCurrencySelectDialog
             child: inputEmpty
                 ? SingleChildScrollView(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(
+                      padding: const EdgeInsets.symmetric(
                           horizontal: MSXUIConstants.commonPageMargin,
                           vertical: MSXUIConstants.px_20),
                       child: Column(
@@ -126,7 +126,7 @@ class MSX_P2pCurrencySelectDialogState extends State<MSX_P2pCurrencySelectDialog
                                           context.cvColors().textSecond))),
                           Visibility(
                               visible: widget.isShowUserFait ?? true,
-                              child: SizedBox(
+                              child: const SizedBox(
                                 height: MSXUIConstants.px_10,
                               )),
                           ListView.builder(
@@ -135,13 +135,13 @@ class MSX_P2pCurrencySelectDialogState extends State<MSX_P2pCurrencySelectDialog
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                           ),
-                          SizedBox(
+                          const SizedBox(
                             height: MSXUIConstants.px_20,
                           ),
                           Text(context.l10n().all_fait,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond)),
-                          SizedBox(
+                          const SizedBox(
                             height: MSXUIConstants.px_10,
                           ),
                           ListView.builder(

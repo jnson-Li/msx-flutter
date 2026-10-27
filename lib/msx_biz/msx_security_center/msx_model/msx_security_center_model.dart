@@ -251,7 +251,7 @@ class MSXUserFaConfigs {
   MSXFaUserConfig email = MSXFaUserConfig(type: MSXSecurityFaType.email);
 
   /// 手机
-  MSXFaUserConfig mobile = MSXFaUserConfig(type: MSXSecurityFaType.mobile);
+  // MSXFaUserConfig mobile = MSXFaUserConfig(type: MSXSecurityFaType.mobile);
 
   /// 通行密钥
   MSXFaUserConfig passkey = MSXFaUserConfig(type: MSXSecurityFaType.passkey);
@@ -267,9 +267,9 @@ class MSXUserFaConfigs {
         case MSXSecurityFaType.email:
           email = config;
           break;
-        case MSXSecurityFaType.mobile:
-          mobile = config;
-          break;
+        // case MSXSecurityFaType.mobile:
+        //   mobile = config;
+        //   break;
         case MSXSecurityFaType.passkey:
           passkey = config;
           break;
@@ -292,9 +292,6 @@ class MSXUserFaConfigs {
         level++;
       }
       if (email.bind == 1) {
-        level++;
-      }
-      if (mobile.bind == 1) {
         level++;
       }
       switch (level) {
@@ -322,9 +319,6 @@ class MSXUserFaConfigs {
       if (email.bind == 1) {
         level++;
       }
-      if (mobile.bind == 1) {
-        level++;
-      }
     }
     if(hasLoginPwd && MSXUserInfoManager().getUserInfo()?.isCreatLoginPwd == true){
       level++;
@@ -338,8 +332,8 @@ class MSXUserFaConfigs {
         return ga;
       case MSXSecurityFaType.email:
         return email;
-      case MSXSecurityFaType.mobile:
-        return mobile;
+      // case MSXSecurityFaType.mobile:
+      //   return mobile;
       case MSXSecurityFaType.passkey:
         return passkey;
     }

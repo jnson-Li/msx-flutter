@@ -1,37 +1,11 @@
-<svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 14188abd41c737e96751f7bfe33c1df44962a86d71b90fcfba2c38518a8f1aae -->
-
-  <!-- 269814 -->
-
-    <g filter="url(#filter0_i_1217_58215)">
-        <g clip-path="url(#clip0_1217_58215)">
-            <rect width="72" height="72" rx="36" fill="#DEDFE0" />
-            <path
-                    d="M36 45.6001C29.3726 45.6001 24 40.2275 24 33.6001C24 26.9727 29.3726 21.6001 36 21.6001C42.6274 21.6001 48 26.9727 48 33.6001C48 40.2275 42.6274 45.6001 36 45.6001Z"
-                    fill="#C3C3C7" />
-            <path
-                    d="M16.8 72.0001H55.2001V62.4001C55.2001 55.7727 49.8274 50.4001 43.2001 50.4001H28.8C22.1726 50.4001 16.8 55.7727 16.8 62.4001V72.0001Z"
-                    fill="#C3C3C7" />
-        </g>
-    </g>
-    <defs>
-        <filter id="filter0_i_3686_164" x="0" y="0" width="72" height="74.4"
-                filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-            <feFlood flood-opacity="0" result="BackgroundImageFix" />
-            <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
-            <feColorMatrix in="SourceAlpha" type="matrix"
-                    values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
-            <feMorphology radius="4" operator="erode" in="SourceAlpha"
-                    result="effect1_innerShadow_3686_164" />
-            <feOffset dy="1" />
-            <feGaussianBlur stdDeviation="2" />
-            <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
-            <feColorMatrix type="matrix"
-                    values="0 0 0 0 0.219608 0 0 0 0 0.223529 0 0 0 0 0.239216 0 0 0 1 0" />
-            <feBlend mode="normal" in2="shape" result="effect1_innerShadow_3686_164" />
-        </filter>
-        <clipPath id="clip0_1217_58215">
-            <rect width="72" height="72" rx="36" fill="#C3C3C7" />
-        </clipPath>
-    </defs>
+<svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 28C0 12.536 12.536 0 28 0C43.464 0 56 12.536 56 28C56 43.464 43.464 56 28 56C12.536 56 0 43.464 0 28Z" fill="#F7F8FA"/>
+<mask id="mask0_3608_22642" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="56" height="56">
+<path d="M0 28C0 12.536 12.536 0 28 0C43.464 0 56 12.536 56 28C56 43.464 43.464 56 28 56C12.536 56 0 43.464 0 28Z" fill="#F7F8FA"/>
+</mask>
+<g mask="url(#mask0_3608_22642)">
+<path d="M4.2002 44.8008C4.2002 40.9348 7.3342 37.8008 11.2002 37.8008H17.4551C17.9312 37.8008 18.3867 37.9947 18.7166 38.3378L35.7002 56.0008H4.2002V44.8008Z" fill="#87909F"/>
+<path d="M51.7998 44.8008C51.7998 40.9348 48.6658 37.8008 44.7998 37.8008H40.3732C39.4351 37.8008 38.5363 38.1774 37.8783 38.8461L20.9998 56.0008H51.7998V44.8008Z" fill="#BAC0CA"/>
+</g>
+<path d="M24.0269 16.8442C26.37 14.5011 30.169 14.5011 32.5122 16.8442L36.8962 21.2283C39.2394 23.5714 39.2394 27.3704 36.8962 29.7135L32.5122 34.0976C30.169 36.4408 26.37 36.4408 24.0269 34.0976L19.6428 29.7135C17.2997 27.3704 17.2997 23.5714 19.6428 21.2283L24.0269 16.8442Z" fill="#BCFF2F"/>
 </svg>

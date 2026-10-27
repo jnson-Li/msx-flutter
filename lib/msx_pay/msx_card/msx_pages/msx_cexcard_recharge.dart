@@ -10,7 +10,6 @@ import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.da
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_text-input-formatter/msx_formatter.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -145,15 +144,15 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _accountWidget(),
-              SizedBox(
+              const SizedBox(
                 height: 24,
               ),
               _currencyWidget(),
-              SizedBox(
+              const SizedBox(
                 height: 24,
               ),
               _assetWidget(),
-              SizedBox(
+              const SizedBox(
                 height: 24,
               ),
               Expanded(child: _exchangeRateWidget()),
@@ -175,7 +174,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
                               iAgree = !iAgree;
                             });
                           }),
-                      SizedBox(
+                      const SizedBox(
                         width: 4,
                       ),
                       Expanded(
@@ -188,7 +187,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
                   ),
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 height: 12,
               ),
               _rechargeButton()
@@ -233,7 +232,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
                               .s12W400,
                         ),
                       ),
-                      SizedBox(
+                      const SizedBox(
                         height: 6,
                       ),
                       Container(
@@ -260,7 +259,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
                           context.cvColors().textFirst.s16W500,
                         ),
                       ),
-                      SizedBox(
+                      const SizedBox(
                         height: 6,
                       ),
                       Container(
@@ -319,7 +318,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
                     context.l10n().available,
                     style: context.cvColors().textThird.s12W400,
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 4,
                   ),
                   Text(
@@ -472,12 +471,12 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
       children: [
         _exchangeRateItem(context.l10n().change_fiat_name,
             '${_mSavoExchangeRate?.fromToRate ?? '0'} ${_mSavoExchangeRate?.fromCurrency ?? 'USDT'} ≈ ${_mSavoExchangeRate?.toFromRate ?? '0'} ${_mSavoExchangeRate?.toCurrency ?? 'USD'}'),
-        SizedBox(
+        const SizedBox(
           height: 16,
         ),
         _exchangeRateItem(context.l10n().fee,
             '${fee.toDecimalString(scale: 4, mode: MSXRoundingMode.truncate)} USDT'),
-        SizedBox(
+        const SizedBox(
           height: 16,
         ),
         _exchangeRateItem(context.l10n().jucard_expected_receive,

@@ -69,7 +69,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
     swipeWidgets.add(_buildTradeWidget());
     var colorList = _getColorList(_mController.depositGuideProgressValue.value);
     return Container(
-        margin: EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
+        margin: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
         decoration: BoxDecoration(
           border: Border.all(width: 0.5, color: context.cvColors().borderStrong),
           borderRadius: BorderRadius.circular(24),
@@ -77,7 +77,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
             BoxShadow(
               color: context.cvColors().colorBlack.withValues(alpha: 0.08),
               blurRadius: 32,
-              offset: Offset(0, 12),
+              offset: const Offset(0, 12),
               spreadRadius: 0,
             )
           ],
@@ -85,7 +85,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_33,
             ),
             Obx(
@@ -120,7 +120,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.commonPageMarginPro,
             ),
             SizedBox(
@@ -208,7 +208,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.12),
-                offset: Offset(0, 4),
+                offset: const Offset(0, 4),
                 blurRadius: 12,
                 spreadRadius: 0,
               )
@@ -249,15 +249,15 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
                       : context.l10n().home_deposit_reward_title,
                   style: context.cvColors().textFirst.s18W600,
                 )),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_4,
             ),
             _buildDepositContent(),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_14,
             ),
             _buildTimeLimitFunctionWidget(),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_14,
             ),
             getDepositBottom()
@@ -316,11 +316,11 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
                   context.l10n().home_deposit_trade_max_reward,
                   style: context.cvColors().textFirst.s18W600,
                 )),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_8,
             ),
             _buildTradeCardContent(),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_34,
             ),
             Row(
@@ -389,7 +389,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
           height: MSXUIConstants.px_32,
           decoration: BoxDecoration(
               color: context.cvColors().main,
-              borderRadius: BorderRadius.all(Radius.circular(6))),
+              borderRadius: const BorderRadius.all(Radius.circular(6))),
           child: Center(
             child: Text(
               context.l10n().jupay_transaction,
@@ -521,7 +521,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
                   child: Container(),
                 )),
           ),
-          SizedBox(
+          const SizedBox(
             width: MSXUIConstants.px_16,
           ),
           Text(
@@ -558,7 +558,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
                         decoration: TextDecoration.lineThrough)),
                 TextSpan(text: '${maxAwardU}', style: context.cvColors().textFirst.s16W500),
               ])),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_4,
               ),
               Visibility(
@@ -589,7 +589,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
               height: MSXUIConstants.px_32,
               decoration: BoxDecoration(
                   color: context.cvColors().bgInversePrimary,
-                  borderRadius: BorderRadius.all(Radius.circular(6))),
+                  borderRadius: const BorderRadius.all(Radius.circular(6))),
               child: Center(
                 child: Text(
                   context.l10n().jupay_deposit,
@@ -609,7 +609,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
       width: MSXUIConstants.px_98,
       height: MSXUIConstants.px_32,
       decoration: BoxDecoration(
-          color: context.cvColors().bgDisable, borderRadius: BorderRadius.all(Radius.circular(6))),
+          color: context.cvColors().bgDisable, borderRadius: const BorderRadius.all(Radius.circular(6))),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -618,7 +618,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
             context.asset(MsximageAsset.assetSvgMsxHomeDepositDisable, noDark: true),
             colorFilter: ColorFilter.mode(context.cvColors().textDisable, BlendMode.srcIn),
           ),
-          SizedBox(
+          const SizedBox(
             width: MSXUIConstants.px_4,
           ),
           Text(

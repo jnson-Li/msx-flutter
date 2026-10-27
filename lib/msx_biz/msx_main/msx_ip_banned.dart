@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:intl/intl.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:intl/intl.dart';
 
 class MSXIpBanned extends StatefulWidget {
   const MSXIpBanned({super.key, required this.ip});
@@ -47,13 +46,13 @@ class MSX_JcIpBannedState extends State<MSXIpBanned> {
         Container(
           alignment: Alignment.centerLeft,
           child: EasyRichText(
-            context.l10n().current_ip_banned_email.format(['support@mxcm.com']),
+            context.l10n().current_ip_banned_email.format(['support@msx.tech']),
             patternList: [
               EasyRichTextPattern(
-                  targetString: 'support@mxcm.com',
+                  targetString: 'support@msx.tech',
                   recognizer: TapGestureRecognizer()
                     ..onTap = () {
-                      Clipboard.setData(const ClipboardData(text: 'support@mxcm.com'));
+                      Clipboard.setData(const ClipboardData(text: 'support@msx.tech'));
                       XCMToast.success(context.l10n().copy_success);
                     },
                   style: context.font14().copyWith(color: context.cvColors().main))

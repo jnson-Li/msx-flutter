@@ -13,6 +13,9 @@ class MSXCommonUnderLineText extends StatelessWidget {
   final TextStyle? textStyle;
   final Color? underLineColor;
 
+  /// 确认按钮使用黑色样式；默认仍为品牌绿，避免影响其它调用方
+  final bool useInverseButtonStyle;
+
   const MSXCommonUnderLineText({
     super.key,
     required this.text,
@@ -20,6 +23,7 @@ class MSXCommonUnderLineText extends StatelessWidget {
     this.alertContent,
     this.textStyle,
     this.underLineColor,
+    this.useInverseButtonStyle = false,
   });
 
   @override
@@ -27,7 +31,9 @@ class MSXCommonUnderLineText extends StatelessWidget {
     return InkWell(
         onTap: () {
           showCommonTipsBottomSheetDialog(context,
-              title: alertTitle ?? context.l10n().hint, content: alertContent ?? '');
+              title: alertTitle ?? context.l10n().hint,
+              content: alertContent ?? '',
+              useInverseButtonStyle: useInverseButtonStyle);
         },
         child: Container(
           decoration: BoxDecoration(

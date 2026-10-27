@@ -39,7 +39,7 @@ class DatePickerTitleWidget extends StatelessWidget {
     if (isCustomTitleWidget()) {
       // has custom title button widget
       if (pickerTheme.cancel == null) {
-        return Offstage();
+        return const Offstage();
       }
     }
 
@@ -70,7 +70,7 @@ class DatePickerTitleWidget extends StatelessWidget {
     if (isCustomTitleWidget()) {
       // has custom title button widget
       if (pickerTheme.confirm == null) {
-        return Offstage();
+        return const Offstage();
       }
     }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
@@ -168,6 +169,21 @@ class MSXSpotQuotaListController extends GetxController {
     return 'quotaItemUpdate_${bizType.name}_${tabBean.id}_$symbol';
   }
 
+  /// 统一币对匹配格式，兼容接口返回大小写或分隔符差异，避免 WS 数据
+  /// 已收到但无法映射到当前列表行。
+  String normalizeSpotSymbol(String? symbol) {
+    return normalizeSpotSymbolValue(symbol);
+  }
+
+  /// 根据币对生成列表行的局部刷新 ID，供 WS 行情更新后通知对应条目。
+  List<String> getQuotaItemUpdateIds(Iterable<String?> symbols) {
+    return symbols
+        .where((symbol) => symbol != null && symbol.isNotEmpty)
+        .cast<String>()
+        .map(getQuotaItemUpdateId)
+        .toList();
+  }
+
   /// 是否是新上线tab
   bool isNewestTab() {
     return tabBean.id == MSXQuotaItemIdEnum.newest.value;
@@ -309,9 +325,8 @@ class MSXSpotQuotaListController extends GetxController {
 
     // 刷新关注集合
     final Set<String> currentSymbols = listData
-        .map((e) => e?.symbol)
-        .where((s) => s != null && s.isNotEmpty)
-        .cast<String>()
+        .map((e) => normalizeSpotSymbol(e.symbol))
+        .where((s) => s.isNotEmpty)
         .toSet();
     _watchedSymbols.value = currentSymbols;
     spotWsLog(
@@ -327,7 +342,7 @@ class MSXSpotQuotaListController extends GetxController {
         if (!_isActive || _isScrolling) {
           if (_shouldLogWsDebug()) {
             spotWsLog(
-                '[SpotQuotaList] WS回调跳过 [${tabBean.name}] active: ${_isActive}, hScroll: ${_isHorizontalScrolling}, vScroll: ${_isVerticalScrolling}');
+                '[SpotQuotaList] WS回调跳过 [${tabBean.name}] active: $_isActive, hScroll: $_isHorizontalScrolling, vScroll: $_isVerticalScrolling');
           }
           return;
         }
@@ -414,7 +429,7 @@ class MSXSpotQuotaListController extends GetxController {
       {required bool isScrolling, required String axis}) {
     String axisName = axis == 'horizontal' ? '横向' : '纵向';
     spotLog(
-        '[SpotQuotaList] 滚动监听 [${tabBean.name}] axis: $axisName, isScrolling: $isScrolling, isActive: ${_isActive}',
+        '[SpotQuotaList] 滚动监听 [${tabBean.name}] axis: $axisName, isScrolling: $isScrolling, isActive: $_isActive',
         tag: 'SpotUI');
 
     if (isScrolling) {
@@ -466,7 +481,7 @@ class MSXSpotQuotaListController extends GetxController {
   void _handleCollectEvent() async {
     try {
       spotApiLog('[SpotQuotaList] MSXAPI 开始处理收藏事件');
-      final updatedList = await _quotaRepository.refreshFavoriteLists(
+      await _quotaRepository.refreshFavoriteLists(
           List<MSXSpotQuotaListModel>.from(listData), tabBean);
 
       // // 找出收藏状态变化的条目
@@ -606,8 +621,7 @@ class MSXSpotQuotaListController extends GetxController {
 
       // 检查是否为空（使用工作副本判断）
       if (tabBean.id == MSXQuotaItemIdEnum.optional.value) {
-        isOptionalEmpty =
-            workingList.isEmpty || workingList.every((item) => item == null);
+        isOptionalEmpty = workingList.isEmpty;
       }
 
       // 获取ticker数据（包含价格、涨跌幅、交易量等实时数据）
@@ -627,7 +641,7 @@ class MSXSpotQuotaListController extends GetxController {
         spotApiLog(
             '[SpotQuotaList] MSXAPI 获取Ticker数据完成 - 返回数据量: ${tickerData.length}');
         // 调试日志：验证涨跌幅数据
-        if (tickerData.isNotEmpty && tickerData.first != null) {
+        if (tickerData.isNotEmpty) {
           spotApiLog(
               '[SpotQuotaList] MSXAPI Ticker数据示例 - symbol: ${tickerData.first.symbol}, cr: ${tickerData.first.cr}, realCr: ${tickerData.first.realCr}');
         }
@@ -655,10 +669,7 @@ class MSXSpotQuotaListController extends GetxController {
       if (sortType.value != MSXQuotaSortTypeEnum.none) {
         spotApiLog('[SpotQuotaList] MSXAPI 开始排序数据 - 排序方式: ${sortType.value.name}');
         final sortedList = await _quotaRepository.sortSpotQuotaList(
-          workingList
-              .where((e) => e != null)
-              .cast<MSXSpotQuotaListModel>()
-              .toList(),
+          workingList.toList(),
           sortType.value,
           tabBean.id == MSXQuotaItemIdEnum.optional.value,
         );
@@ -686,7 +697,7 @@ class MSXSpotQuotaListController extends GetxController {
         } else {
           // 已有监听时仅刷新关注集合
           final Set<String> currentSymbols = listData
-              .map((e) => e?.symbol ?? '')
+              .map((e) => e.symbol ?? '')
               .where((s) => s.isNotEmpty)
               .toSet();
           _watchedSymbols.value = currentSymbols;
@@ -767,8 +778,7 @@ class MSXSpotQuotaListController extends GetxController {
   /// 排序列表数据
   List<MSXSpotQuotaListModel> _sortQuotaList(
       List<MSXSpotQuotaListModel> data, MSXQuotaSortTypeEnum sortType) {
-    final validData =
-        data.where((item) => item != null).cast<MSXSpotQuotaListModel>().toList();
+    final validData = List<MSXSpotQuotaListModel>.from(data);
 
     switch (sortType) {
       case MSXQuotaSortTypeEnum.none:
@@ -912,13 +922,14 @@ class MSXSpotQuotaListController extends GetxController {
       // 建立快速访问 map
       final Map<String, MSXSpotQuotaListModel?> pageMap = {
         for (final item in listData)
-          if (item?.symbol != null) item!.symbol!: item
+          if (item.symbol != null) normalizeSpotSymbol(item.symbol): item
       };
       for (final ws in wsList) {
         final String symbol = ws['symbol'] as String;
-        final inBean = pageMap[symbol];
+        final String normalizedSymbol = normalizeSpotSymbol(symbol);
+        final inBean = pageMap[normalizedSymbol];
         if (inBean == null) continue;
-        pricePrecisionMap[symbol] = MSXSpotMarketConfigRepository()
+        pricePrecisionMap[normalizedSymbol] = MSXSpotMarketConfigRepository()
                 .getSpotMarketConfig(symbol: inBean.symbol ?? '')
                 ?.pricePrecision ??
             0;
@@ -926,15 +937,14 @@ class MSXSpotQuotaListController extends GetxController {
 
         final String coin = inBean.quoteCurrency ?? '';
         final String amount = (ws['close'] as String?) ?? '0';
-        convertMap[symbol] = MSXAssistPriceRepository()
+        convertMap[normalizedSymbol] = MSXAssistPriceRepository()
             .calculateConvertPriceSting(coin: coin, amount: amount, fiat: fiat);
       }
 
       // 3) 页面列表转为可发送的 map 列表
       final List<Map<String, dynamic>> pageList = listData
-          .where((e) => e != null)
           .map((e) => {
-                'symbol': e!.symbol,
+                'symbol': e.symbol,
                 'quoteCurrency': e.quoteCurrency,
                 'baseCurrency': e.baseCurrency,
                 'weight': e.weight,
@@ -956,12 +966,18 @@ class MSXSpotQuotaListController extends GetxController {
                 'stateTime': e.stateTime,
                 'nextStateTime': e.nextStateTime,
                 'nextState': e.nextState,
+                // 静态展示字段不在 ticker 里，漏传会被后续行情更新清掉
+                'logo': e.logo,
+                'pricePrecision': e.pricePrecision,
+                'isListing': e.isListing,
+                'listingStartTime': e.listingStartTime,
+                'listingEndTime': e.listingEndTime,
               })
           .toList();
 
       final List<String> originalOrderSymbols = _originalOrderData
-          .where((e) => e?.symbol != null)
-          .map((e) => e!.symbol!)
+          .where((e) => e.symbol != null)
+          .map((e) => e.symbol!)
           .toList();
 
       final params = <String, dynamic>{
@@ -1014,6 +1030,17 @@ class MSXSpotQuotaListController extends GetxController {
             stateTime: m['stateTime'] as int?,
             nextStateTime: m['nextStateTime'] as int?,
             nextState: m['nextState'] as String?,
+            logo: msxSpotQuotaResolvedLogo(
+              logo: m['logo'] as String?,
+              baseCurrency: m['baseCurrency'] as String?,
+              lookupLogo: (currency) => MSXCurrencyConfigRepository()
+                  .getCurrencyConfig(currency: currency)
+                  ?.logo,
+            ),
+            pricePrecision: m['pricePrecision'] as int?,
+            isListing: m['isListing'] as bool?,
+            listingStartTime: m['listingStartTime'] as int?,
+            listingEndTime: m['listingEndTime'] as int?,
           );
         }).toList();
 
@@ -1021,15 +1048,23 @@ class MSXSpotQuotaListController extends GetxController {
           ..clear()
           ..addAll(updatedList);
 
+        // 列表行使用独立 GetBuilder ID；WS 更新后必须通知对应行，否则数据虽已写回但界面不会重建。
+        final itemUpdateIds =
+            getQuotaItemUpdateIds(updatedList.map((item) => item.symbol));
+
         // 全量更新UI（横向/纵向滚动中则暂缓，结束后补发）
         final uiUpdateStartTime = DateTime.now().millisecondsSinceEpoch;
         final bool isHorizScrolling =
             _pageController?.isUserHorizontalScrolling.value == true;
         final bool isVertScrolling = isUserVerticalScrolling.value == true;
+
+        // 行组件使用独立 ID。即使滚动状态仍为 true，也要刷新已经可见的
+        // 行，否则行情只写入普通 List，GetBuilder 不会重新执行 builder。
+        update(itemUpdateIds);
         if (isHorizScrolling || isVertScrolling) {
           if (_shouldLogWsDebug()) {
             spotWsLog(
-                '[SpotQuotaList] scrollingWorker [${tabBean.name}] 滚动中，暂缓全量UI更新');
+                '[SpotQuotaList] scrollingWorker [${tabBean.name}] 已完成行级UI更新，暂缓列表级更新');
           }
         } else {
           triggerQuotaListUpdate(reason: 'WS 数据更新');
@@ -1140,7 +1175,8 @@ List<Map<String, dynamic>> _computeProcessSpotWsData(
       pageListDyn.map((e) => (e as Map).cast<String, dynamic>()).toList();
   final Map<String, Map<String, dynamic>> wsMap = {
     for (final dynamic e in wsListDyn)
-      (e as Map)['symbol'] as String: (e.cast<String, dynamic>())
+      normalizeSpotSymbolValue((e as Map)['symbol'] as String):
+          (e.cast<String, dynamic>())
   };
   final Map<String, int> pricePrecisionMap =
       pricePrecisionMapDyn.map((key, value) => MapEntry(key, (value as int)));
@@ -1149,7 +1185,7 @@ List<Map<String, dynamic>> _computeProcessSpotWsData(
   final List<String> originalOrderSymbols =
       originalOrderSymbolsDyn.map((e) => e.toString()).toList();
 
-  String? _formatPrice(String? s, int precision) {
+  String? formatPrice(String? s, int precision) {
     if (s == null) return null;
     final dec = Decimal.tryParse(s);
     if (dec == null) return s;
@@ -1215,7 +1251,7 @@ List<Map<String, dynamic>> _computeProcessSpotWsData(
     return '$withScale%';
   }
 
-  String? _indentPrice(String? value, {String decimalSeparator = '.'}) {
+  String? indentPrice(String? value, {String decimalSeparator = '.'}) {
     try {
       if (value == null) return null;
       if (!value.contains(decimalSeparator)) return value;
@@ -1246,21 +1282,22 @@ List<Map<String, dynamic>> _computeProcessSpotWsData(
   final List<Map<String, dynamic>> updated = pageList.map((item) {
     final symbol = item['symbol'] as String?;
     if (symbol == null) return item;
-    final ws = wsMap[symbol];
+    final ws = wsMap[normalizeSpotSymbolValue(symbol)];
     if (ws == null) return item;
 
-    final int precision = pricePrecisionMap[symbol] ?? 0;
+    final String normalizedSymbol = normalizeSpotSymbolValue(symbol);
+    final int precision = pricePrecisionMap[normalizedSymbol] ?? 0;
     final String? wsClose = ws['close'] as String?;
-    final String? formattedClose = _formatPrice(wsClose, precision);
+    final String? formattedClose = formatPrice(wsClose, precision);
     final String? crRaw = ws['changeRate'] as String?;
     final String crFormatted =
         '${(crRaw?.contains('-') == true) ? '' : '+'}${stringToPercentValue(crRaw)}';
-    final String? convert = convertMap[symbol];
+    final String? convert = convertMap[normalizedSymbol];
 
     final merged = {
       ...item,
       'close': formattedClose,
-      'closeIntentString': _indentPrice(formattedClose),
+      'closeIntentString': indentPrice(formattedClose),
       'realClose': wsClose,
       'cr': crFormatted,
       'realCr': crRaw,
@@ -1332,4 +1369,34 @@ List<Map<String, dynamic>> _computeProcessSpotWsData(
   }
 
   return updated;
+}
+
+/// 行情推送回写时保留币种图标。列表初次组装时配置可能还没回来，推送时再补一次。
+String? msxSpotQuotaResolvedLogo({
+  String? logo,
+  String? baseCurrency,
+  String? Function(String currency)? lookupLogo,
+}) {
+  final String current = logo?.trim() ?? '';
+  if (current.isNotEmpty) {
+    return logo;
+  }
+  final String base = baseCurrency?.trim() ?? '';
+  if (base.isEmpty || lookupLogo == null) {
+    return logo;
+  }
+  final String resolved = lookupLogo(base)?.trim() ?? '';
+  return resolved.isEmpty ? logo : resolved;
+}
+
+/// 供单测覆盖现货行情 WebSocket 回写，确认 logo 等静态字段不会被 ticker 覆盖掉。
+List<Map<String, dynamic>> processSpotQuotaWsDataForTest(
+  Map<String, dynamic> params,
+) {
+  return _computeProcessSpotWsData(params);
+}
+
+/// WS 与行情列表使用同一套币对键，统一大小写并兼容短横线分隔符。
+String normalizeSpotSymbolValue(String? symbol) {
+  return (symbol ?? '').replaceAll('-', '_').toLowerCase();
 }

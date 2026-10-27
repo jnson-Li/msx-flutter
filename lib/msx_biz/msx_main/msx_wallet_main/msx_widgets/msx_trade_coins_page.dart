@@ -49,7 +49,7 @@ class MSXTradeCoinsPage extends StatelessWidget {
   }
   _buildFirstPart(BuildContext context){
     if (type != "1" && Global.channelConfigModel?.appConfig?.hideC2C == true) {
-      return SizedBox();
+      return const SizedBox();
     }
     return Column(
         crossAxisAlignment: CrossAxisAlignment.start,

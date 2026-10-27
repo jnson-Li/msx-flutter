@@ -1,12 +1,9 @@
-import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_controller/msx_spot_quota_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_time_countdown_widget.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
-import 'package:intl/intl.dart';
 
 /// 现货行情集合竞价item
 class MSXSpotQuotaListingItem extends StatefulWidget {
@@ -48,13 +45,13 @@ class MSX_JuSpotQuotaListingItemState extends State<MSXSpotQuotaListingItem> {
         child: InkWell(
           onTap: widget.onTap,
           splashColor: Colors.transparent,
-          highlightColor: context.cvColors().bgSecond,
+          highlightColor: context.cvColors().cellClick,
           child: Container(
             height: 60,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.centerLeft,
             color: widget.controller.onLongPressedListingIndex == widget.index
-                ? context.cvColors().bgSecond
+                ? context.cvColors().cellClick
                 : Colors.transparent,
             child: Row(
               children: [
@@ -81,16 +78,6 @@ class MSX_JuSpotQuotaListingItemState extends State<MSXSpotQuotaListingItem> {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          // 自选标记
-                          if (widget.bean.isOptional == true)
-                            Container(
-                              padding: const EdgeInsets.only(right: 8, top: 1),
-                              child: SvgPicture.asset(
-                                MsximageAsset.assetSvgMsxQuotaFavStarFill,
-                                width: 12,
-                                height: 12,
-                              ),
-                            ),
                           Text(
                             '--',
                             style: context.cvColors().textThird.s12W400,

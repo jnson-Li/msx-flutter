@@ -45,22 +45,22 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
     return Obx(
       () => Container(
           height: MSXUIConstants.px_256 * 2,
-          padding: EdgeInsetsDirectional.symmetric(horizontal: MSXUIConstants.px_16),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: MSXUIConstants.px_16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
+              const Center(
                 child: MSXCommonDialogHeaderWidget(),
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_14,
               ),
               Text(
                 context.l10n().jupay_select_payment_method,
                 style: context.cvColors().textFirst.s18W600,
               ),
-              SizedBox(height: MSXUIConstants.px_16,),
+              const SizedBox(height: MSXUIConstants.px_16,),
               _mController.isLoadPaymentType.value
                   ? Expanded(child: _shimmerWidget())
                   : Expanded(
@@ -114,7 +114,7 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
                               color: Colors.transparent,
                               child: Column(
                                 children: [
-                                  Expanded(child: SizedBox()),
+                                  const Expanded(child: SizedBox()),
                                   Container(
                                     // 宽度可以按需调整，这里用屏幕宽度的 85%
                                     width: MediaQuery.of(buildContext)
@@ -159,7 +159,7 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
                     });
                   },
                 ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_12,
               )
             ],
@@ -171,7 +171,7 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
     return Padding(
       padding: const EdgeInsets.only(bottom: MSXUIConstants.px_24),
       child: Container(
-        padding: EdgeInsetsGeometry.all(MSXUIConstants.px_12),
+        padding: const EdgeInsetsGeometry.all(MSXUIConstants.px_12),
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(MSXUIConstants.px_12),
             color: context.cvColors().layerCard),
@@ -186,7 +186,7 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
             if (_mController
                     .paymentTypes[_mController.selectIndex.value].type ==
                 BANK)
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_12,
               ),
             if (_mController
@@ -202,7 +202,7 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
             if (_mController
                     .paymentTypes[_mController.selectIndex.value].type ==
                 ALIPAY)
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_12,
               ),
             if (_mController
@@ -263,7 +263,7 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
                 width: 14,
                 height: 14,
               ),
-             SizedBox(width:MSXUIConstants.px_8 ,),
+             const SizedBox(width:MSXUIConstants.px_8 ,),
              Text(getNick(paymentMethod.type??''),style: context.cvColors().textFirst.s14W500,)
             ],
           ),

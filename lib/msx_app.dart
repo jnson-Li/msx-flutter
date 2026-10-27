@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
@@ -22,6 +23,7 @@ import 'package:lottie/lottie.dart';
 import 'package:showcaseview/showcaseview.dart';
 
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
+import 'package:msx/msx_upgrade/msx_app_theme_utils.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 
 class MSXApp extends ConsumerWidget {
@@ -48,11 +50,10 @@ class MSXJCApp extends ConsumerStatefulWidget {
   ConsumerState<MSXJCApp> createState() => MSX_JCAppState();
 }
 
-class MSX_JCAppState extends ConsumerState<MSXJCApp> with MSXAppInfoEventObserver {
+class MSX_JCAppState extends ConsumerState<MSXJCApp>
+    with MSXAppInfoEventObserver, WidgetsBindingObserver {
   //
   final _navigatorKey = GlobalKey<NavigatorState>();
-
-
 
   // 是否是红涨绿跌
   var themeRedGreenUpDownColor = true;
@@ -63,19 +64,17 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp> with MSXAppInfoEventObserve
   bool _showLottie = false;
   // bool _showPreheat = true;
 
-  //检查推送权限
-  // void _checkPushPermission() async {
-  //   await CVJPushUtil().checkAndRequestNotificationPermission();
-  // }
-
   @override
   void initState() {
     super.initState();
-    //_checkPushPermission();
     hostAppRepository.addAppInfoObserver(this);
+    // 添加系统亮度监听器（用于跟随系统主题）
+    WidgetsBinding.instance.addObserver(this);
     MSXLoading.config(widget.appInfo?.themeMode == "dark");
     MSXJCLokalise.updateTranslations();
-    final value =  MSXMMKVUtil.getString(MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,defaultValue: "")!;
+    final value = MSXMMKVUtil.getString(
+        MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
+        defaultValue: "")!;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       hostAppRepository.syncNativeThemeAndStatusBar(widget.appInfo?.themeMode);
       if (mounted) {
@@ -238,11 +237,33 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp> with MSXAppInfoEventObserve
   @override
   void dispose() {
     super.dispose();
+    // 移除系统亮度监听器
+    WidgetsBinding.instance.removeObserver(this);
     hostAppRepository.removeAppInfoObserver(this);
     MSXClipboardService().dispose();
     // try{
     // MSXUserBehaviorTracker().dispose();
     // }catch(e){}
+  }
+
+  /// 监听系统亮度变化（用于跟随系统主题）
+  @override
+  void didChangePlatformBrightness() {
+    super.didChangePlatformBrightness();
+    // appInfo 保存实际主题；只有 MMKV 偏好为 system 时才响应系统亮度变化。
+    MSXAppThemeUtils().getAppTheme().then((savedTheme) {
+      if (!mounted || savedTheme != MSXAppThemeUtils.system) {
+        return;
+      }
+      final actualTheme = MSXAppThemeUtils.resolveThemeMode(
+        savedTheme,
+        platformBrightness:
+            SchedulerBinding.instance.platformDispatcher.platformBrightness,
+      );
+      hostAppRepository.themeChanged(
+        actualTheme == MSXAppThemeUtils.dark ? 1 : 0,
+      );
+    });
   }
 }
 
@@ -255,30 +276,30 @@ class MSXPreheatWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-        alignment: Alignment.center,
-        color:  color ?? Colors.black,
-        child: Lottie.asset(
-          MsximageAsset.assetJsonMsxLoginAppLaunchLottie,
-          fit: BoxFit.fitWidth,
-          repeat: false,
-          // 使用常量动画把帧定格在 1.0（最后一帧）
-          controller: const AlwaysStoppedAnimation<double>(1.0),
-            onLoaded: (_) {
-              Future.delayed(const Duration(milliseconds: 1000), () {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  onFinish?.call();
-                });
-              });
-            },
-          errorBuilder: (context, error, stack) {
-              Future.delayed(const Duration(milliseconds: 1000), () {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  onFinish?.call();
-                });
-              });
-            return const SizedBox.shrink();
-          },
-        ),
-      );
+      alignment: Alignment.center,
+      color: color ?? Colors.black,
+      child: Lottie.asset(
+        MsximageAsset.assetJsonMsxLoginAppLaunchLottie,
+        fit: BoxFit.fitWidth,
+        repeat: false,
+        // 使用常量动画把帧定格在 1.0（最后一帧）
+        controller: const AlwaysStoppedAnimation<double>(1.0),
+        onLoaded: (_) {
+          Future.delayed(const Duration(milliseconds: 1000), () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              onFinish?.call();
+            });
+          });
+        },
+        errorBuilder: (context, error, stack) {
+          Future.delayed(const Duration(milliseconds: 1000), () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              onFinish?.call();
+            });
+          });
+          return const SizedBox.shrink();
+        },
+      ),
+    );
   }
 }

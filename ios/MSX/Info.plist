@@ -8,6 +8,8 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>MSX Pro</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,11 +17,11 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>MSX</string>
+	<string>MSX Pro</string>
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
-	<string>$(MARKETING_VERSION)</string>
+	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -39,13 +41,16 @@
 			<string>Internal link</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>mxcmappinternal</string>
+				<string>msxpro</string>
 			</array>
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>FirebaseAutomaticScreenReportingEnabled</key>
+	<false/>
+	<!-- 产品统计数据不用于个性化广告。 -->
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
 	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
@@ -58,13 +63,35 @@
 		<string>wemeet</string>
 		<string>tencent-meeting</string>
 		<string>comgooglemaps</string>
+		<string>twitter</string>
+		<string>twitterauth</string>
+		<string>tg</string>
+		<string>telegram</string>
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>MSXSimulatorRepositoryPath</key>
+	<string>$(SRCROOT)/..</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
-		<true/>
+		<false/>
+		<!--
+		HTTP 域名例外参考：确需启用时移除此段注释，并将 legacy.example.com 替换为真实域名。
+		域名须小写，不带协议、端口或路径；NSIncludesSubdomains=false 仅放行该域名。
+		若已有 NSExceptionDomains，请将域名条目合入已有字典，避免重复配置键。
+		启用后需重新构建安装，并在 App Store 审核时说明例外原因。
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>legacy.example.com</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<false/>
+			</dict>
+		</dict>
+		-->
 	</dict>
 	<key>NSBonjourServices</key>
 	<array>
@@ -72,10 +99,14 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Allow camera access to capture verification footage and scan QR codes</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Allow connections to your computer for internal debugging and network diagnostics</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to sign in quickly without entering your password each time</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location is used to complete identity verification</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Allow tracking to measure the effectiveness of activity promotions shown in this app and limit repeated displays. This is optional and does not affect core app features.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Allow microphone access for verification recordings and voice calls</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
@@ -84,8 +115,12 @@
 	<string>Select photos from your library to upload QR codes or verification documents</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>IntercomAutoIntegratePushNotifications</key>
+	<false/>
 	<key>UIBackgroundModes</key>
-	<array/>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>Storyboard.storyboard</string>
 	<key>UIRequiredDeviceCapabilities</key>
@@ -105,5 +140,22 @@
 	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 </dict>
 </plist>

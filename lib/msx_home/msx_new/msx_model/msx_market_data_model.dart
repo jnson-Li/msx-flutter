@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 /// 即将上线币种模型
 class MSXUpcomingModel {

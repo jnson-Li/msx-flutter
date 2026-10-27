@@ -19,7 +19,6 @@ import 'package:go_router/go_router.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_wallets_repository.dart';
-import 'package:msx/main.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_recharge_model.dart';

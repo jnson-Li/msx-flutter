@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_widgets/msx_button.dart';
@@ -15,7 +16,8 @@ Future<String?> showBasicDialog(
     bool? contentIsCenter,
     String? smallTips,
     Widget? customContent,
-    Widget? iconWidget,
+    Widget? iconWidget, // 顶部icon，showIconWidget=true会显示默认
+    bool? showIconWidget = false,
     String? positiveText, // 积极按钮 右边的按钮
     VoidCallback? positiveOnPressed,
     String? negativeText, // 消极按钮 左边的按钮
@@ -23,9 +25,9 @@ Future<String?> showBasicDialog(
     VoidCallback? negativeOnPressed,
     bool hasSizeBox = true,
     bool ifShowClose = false, // 是否显示关闭按钮，默认不显示
-    BorderRadiusGeometry borderRadius = const BorderRadius.all(Radius.circular(6)),
-    Color? positiveBgColor
-    }) {
+    BorderRadiusGeometry borderRadius =
+        const BorderRadius.all(Radius.circular(6)),
+    Color? positiveBgColor}) {
   assert(content != null || customContent != null);
   return showGeneralDialog(
     context: context,
@@ -46,7 +48,7 @@ Future<String?> showBasicDialog(
                 MediaQuery.of(context).orientation == Orientation.portrait
                     ? 48
                     : (MediaQuery.of(context).size.width - 280) / 2),
-        shape:  RoundedRectangleBorder(borderRadius: borderRadius),
+        shape: RoundedRectangleBorder(borderRadius: borderRadius),
         backgroundColor: context.cvColors().bgFirst,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -63,7 +65,12 @@ Future<String?> showBasicDialog(
             positiveBgColor: positiveBgColor,
             hasSizeBox: hasSizeBox,
             ifShowClose: ifShowClose,
-            iconWidget: iconWidget,
+            showIconWidget: showIconWidget,
+            iconWidget: iconWidget ??SvgPicture.asset(
+                MsximageAsset.assetSvgMsxIconsDialogWarning,
+                width: 64,
+                height: 64,
+              ),
           ),
         ),
       );
@@ -91,9 +98,10 @@ class MSXJCAlertBasic extends StatelessWidget {
   final bool hasSizeBox;
 
   final Color? positiveBgColor;
-
+  
+  // 顶部icon，showIconWidget=true会显示默认
   final Widget? iconWidget;
-
+  final bool? showIconWidget;
   const MSXJCAlertBasic(
       {Key? key,
       this.title,
@@ -108,17 +116,16 @@ class MSXJCAlertBasic extends StatelessWidget {
       this.ifShowClose = false,
       this.positiveBgColor,
       this.iconWidget,
+      this.showIconWidget = false,
       required this.hasSizeBox})
       : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     List<Widget> children = [];
-    if (iconWidget != null) {
-      children.addAll([
-        iconWidget!,
-        const SizedBox(height: 24)
-      ]);
+    
+    if (iconWidget != null && showIconWidget == true) {
+      children.addAll([iconWidget!, const SizedBox(height: 24)]);
     }
 
     /// title
@@ -131,7 +138,7 @@ class MSXJCAlertBasic extends StatelessWidget {
               child: Text(
                 title!,
                 textAlign: TextAlign.center,
-                style: context.cvColors().textFirst.s18W600,
+                style: context.cvColors().textFirst.s20W600,
               ),
             ),
             // Spacer(),
@@ -143,7 +150,8 @@ class MSXJCAlertBasic extends StatelessWidget {
                 child: Image.asset(
                     width: 20,
                     height: 20,
-                    context.asset(MsximageAsset.assetWebpMsxIconsSearchCleanIcon)),
+                    context
+                        .asset(MsximageAsset.assetWebpMsxIconsSearchCleanIcon)),
               )
           ],
         ),
@@ -213,7 +221,7 @@ class MSXJCAlertBasic extends StatelessWidget {
     if (negativeText != null) {
       final negativeButton = MSXSquareJCButton(
         negativeText!,
-        backgroundColor: context.cvColors().bgSecond,
+        backgroundColor: context.cvColors().btnSoft,
         textColor: context.cvColors().textFirst,
         onPressed: () {
           if (negativeOnPressed != null) {
@@ -228,9 +236,9 @@ class MSXJCAlertBasic extends StatelessWidget {
     if (positiveText != null) {
       final positiveButton = MSXSquareJCButton(
         positiveText!,
-        textColor: context.cvColors().black,
+        textColor: context.cvColors().btnTextPrimary,
         // backgroundColor: context.cvColors().bgInversePrimary,
-        backgroundColor: context.cvColors().main,
+        backgroundColor: context.cvColors().btnPrimary,
         onPressed: () {
           if (positiveOnPressed != null) {
             positiveOnPressed!();

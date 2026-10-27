@@ -5,10 +5,7 @@ import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';
 import 'package:intl/intl.dart';
 
-import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
-import 'package:msx/msx_apis/msx_config/msx_stocks_market_config_repository.dart';
 import 'package:msx/msx_spot_trade/msx_btc_sn/msx_nft_utils.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 

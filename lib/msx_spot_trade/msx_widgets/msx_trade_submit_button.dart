@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
-import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stock_check_kyc_controller.dart';
+import 'package:msx/msx_widgets/msx_button.dart';
 
 ///现货交易的下单按钮的封装
 class MSXTradeSubmitButton extends ConsumerStatefulWidget {
@@ -58,52 +57,44 @@ class MSXTradeSubmitButtonState extends ConsumerState<MSXTradeSubmitButton>
             ?.displayName ??
         '';
 
-    return InkWell(
-      onTap: () async {
-        if (widget.isPause == true) {
-          return;
-        }
-        if (MSXUserInfoManager().isLogin()) {
-          if (widget.isStock == true) {
-            if (await _checkKYCController.checkKYC(context)) {
-              if (widget.canOnClick()) {
-                widget.callBack.call();
-              }
-            }
-          } else {
-            if (widget.canOnClick()) {
-              widget.callBack.call();
-            }
-          }
-
-        } else {
-          pushToLogin();
-        }
+    return MSXGeneralButton(
+      label: MSXUserInfoManager().isLogin()
+          ? widget.state == 0
+              ? context.l10n().buy_with_coin.format([baseCurrency])
+              : context.l10n().sell_with_coin.format([baseCurrency])
+          : context.l10n().login,
+      style: widget.state == 0
+          ? MSXGeneralButtonStyle.green
+          : MSXGeneralButtonStyle.red,
+      size: MSXGeneralButtonSize.s40,
+      maxRadius: true,
+      expanded: true,
+      enabled: widget.isPause != true,
+      onTap: () {
+        _onSubmitTap();
       },
-      child: Container(
-        width: double.infinity,
-        height: MSXUIConstants.px_36,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: widget.state == 0
-              ? widget.isPause == true
-                  ? context.cvColors().positiveA20
-                  : context.cvColors().positive
-              : widget.isPause == true
-                  ? context.cvColors().negativeA20
-                  : context.cvColors().negative,
-          borderRadius: BorderRadius.circular(MSXUIConstants.px_4),
-        ),
-        child: Text(
-          MSXUserInfoManager().isLogin()
-              ? widget.state == 0
-                  ? context.l10n().buy_with_coin.format([baseCurrency])
-                  : context.l10n().sell_with_coin.format([baseCurrency])
-              : context.l10n().login,
-          style: context.cvColors().white.s12W500.copyWith(height: 16 / 12),
-        ),
-      ),
     );
+  }
+
+  Future<void> _onSubmitTap() async {
+    if (widget.isPause == true) {
+      return;
+    }
+    if (MSXUserInfoManager().isLogin()) {
+      if (widget.isStock == true) {
+        if (await _checkKYCController.checkKYC(context)) {
+          if (widget.canOnClick()) {
+            widget.callBack.call();
+          }
+        }
+      } else {
+        if (widget.canOnClick()) {
+          widget.callBack.call();
+        }
+      }
+    } else {
+      pushToLogin();
+    }
   }
 
   @override

@@ -45,13 +45,22 @@ class MSX_SymbolCurrencyChooseSheetState extends State<MSXSymbolCurrencyChooseSh
   Widget build(BuildContext context) {
     return Column(
       children: [
+        // 顶部短拖拽条，与类型筛选弹层一致，不用邀请页那条浅色长横线
         SizedBox(
-          height: 16.0,
-          child: SvgPicture.asset(
-            context.asset(MsximageAsset.assetSvgMsxInvitationInviteRecommendLine),
+          height: MSXUIConstants.spacing12,
+          width: double.infinity,
+          child: Center(
+            child: Container(
+              width: MSXUIConstants.px_31,
+              height: MSXUIConstants.px_3,
+              decoration: BoxDecoration(
+                color: context.cvColors().borderDefault,
+                borderRadius: BorderRadius.circular(MSXUIConstants.radius999),
+              ),
+            ),
           ),
         ),
-        SizedBox(height: MSXUIConstants.commonPageMarginPro,),
+        const SizedBox(height: MSXUIConstants.commonPageMarginPro,),
         SizedBox(
           height: 40,
           child: MSXSymbolCurrencyChooseSearchWidget(
@@ -74,7 +83,7 @@ class MSX_SymbolCurrencyChooseSheetState extends State<MSXSymbolCurrencyChooseSh
                 : context.l10n().spot_search_symbol,
           ),
         ),
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.px_10,
         ),
         Expanded(
@@ -136,8 +145,8 @@ class MSX_CurrencyListViewState extends State<MSXCurrencyListView> {
         widget.onItemTaped(item);
       },
       child: Padding(
-        padding: EdgeInsets.symmetric(
-            vertical: MSXUIConstants.px_16, horizontal: MSXUIConstants.px_20),
+        padding: const EdgeInsets.symmetric(
+            vertical: MSXUIConstants.px_11, horizontal: MSXUIConstants.px_20),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

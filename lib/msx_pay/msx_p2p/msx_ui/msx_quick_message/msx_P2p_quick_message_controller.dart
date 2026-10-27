@@ -24,7 +24,7 @@ class MSXP2pQuickMessageController extends GetxController {
   }
 
   Future refreshQuickMessages() async {
-    await Future.delayed(Duration(seconds: 2));
+    await Future.delayed(const Duration(seconds: 2));
     final result = await _p2pRepository.getQuickMessages();
     if (result != null) {
       result.forEach((e) {
@@ -56,7 +56,7 @@ class MSXP2pQuickMessageController extends GetxController {
   }
 
   Future<bool> updateQuickMessages(int id, String content) async {
-    await Future.delayed(Duration(seconds: 2));
+    await Future.delayed(const Duration(seconds: 2));
     // return true;
     final result = await _p2pRepository.updateQuickMessages(id, content);
     if (result) {

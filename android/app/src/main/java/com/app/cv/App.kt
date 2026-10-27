@@ -16,8 +16,71 @@ import io.flutter.embedding.engine.FlutterEngineGroup
 import java.lang.ref.WeakReference
 import com.dx.mobile.risk.RiskSdk
 import com.app.cv.sdks.risk.JcRiskSdk
+import io.maido.intercom.IntercomFlutterPlugin
+import io.intercom.android.sdk.Intercom
+import com.engagelab.privates.push.api.MTPushPrivatesApi
+import com.engagelab.privates.core.api.MTCorePrivatesApi
+import com.google.firebase.messaging.FirebaseMessaging
+import io.intercom.android.sdk.push.IntercomPushClient
+import android.util.Log
 
 lateinit var mApplication: Application
+
+// 与 iOS 一样在原生进程启动时固定环境；Flutter 热重启不得视为进程重启。
+object MsxEnvironmentBootstrap {
+    val processId: String = java.util.UUID.randomUUID().toString()
+    lateinit var environment: String
+    private fun prefs(context: android.content.Context) =
+        context.getSharedPreferences("msx_environment", android.content.Context.MODE_PRIVATE)
+    private val identity: String get() = if (BuildConfig.DEBUG)
+        "debug:${BuildConfig.APPLICATION_ID}:${BuildConfig.MSX_BUILD_ENV}:${BuildConfig.MSX_DEBUG_BUILD_ID}"
+        else "${BuildConfig.VERSION_NAME}+${BuildConfig.VERSION_CODE}:${BuildConfig.MSX_BUILD_ENV}"
+
+    fun initialize(context: android.content.Context) {
+        val stored = prefs(context)
+        val value = stored.getString("environment", null)
+        // 同一构建恢复保存值，新 Debug 构建覆盖安装则采用新包参数，先于 SDK 初始化。
+        environment = if (BuildConfig.MSX_ALLOW_ENV_SWITCH &&
+            stored.getString("package", null) == identity &&
+            value in setOf("develop", "test", "pre", "prd")) value!! else BuildConfig.MSX_BUILD_ENV
+    }
+
+    fun register(engine: io.flutter.embedding.engine.FlutterEngine, context: android.content.Context) {
+        io.flutter.plugin.common.MethodChannel(engine.dartExecutor.binaryMessenger, "msx/environment")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getState" -> result.success(mapOf("processId" to processId,
+                        "environment" to environment, "canSwitch" to BuildConfig.MSX_ALLOW_ENV_SWITCH, "package" to identity))
+                    "terminate" -> {
+                        // 仅内部包可执行；先返回桥接结果，再结束整个进程以重建原生 SDK。
+                        if (!BuildConfig.MSX_ALLOW_ENV_SWITCH) {
+                            result.error("environment_switch_disabled", null, null)
+                        } else {
+                            result.success(true)
+                            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                android.os.Process.killProcess(android.os.Process.myPid())
+                            }, 100L)
+                        }
+                    }
+                    "stage" -> {
+                        val value = call.arguments as? String
+                        if (!BuildConfig.MSX_ALLOW_ENV_SWITCH || value !in setOf("develop", "test", "pre", "prd")) {
+                            result.error("invalid_environment", null, null)
+                        } else {
+                            result.success(prefs(context).edit().putString("environment", value)
+                                .putString("package", identity).commit())
+                        }
+                    }
+                    "clearAccount" -> {
+                        SPSettings.jcToken = ""
+                        SPSettings.riskToken = ""
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+}
 
 class App : MultiDexApplication(),
     Application.ActivityLifecycleCallbacks {//, Thread.UncaughtExceptionHandler
@@ -47,6 +110,28 @@ class App : MultiDexApplication(),
     override fun onCreate() {
         super.onCreate()
         if (!ProcessUtils.isMainProcess()) return
+        // 后台 FCM 可以直接启动应用进程：必须在 Flutter 引擎之前初始化 Intercom。
+        MsxEnvironmentBootstrap.initialize(this)
+        val productionWorkspace = BuildConfig.MSX_WORKSPACE_OVERRIDE == "production" ||
+            (BuildConfig.MSX_WORKSPACE_OVERRIDE == "auto" &&
+                MsxEnvironmentBootstrap.environment in setOf("pre", "prd"))
+        val intercomAppId = if (productionWorkspace) BuildConfig.INTERCOM_PRODUCTION_APP_ID else BuildConfig.INTERCOM_TEST_APP_ID
+        val intercomApiKey = if (productionWorkspace) BuildConfig.INTERCOM_PRODUCTION_API_KEY else BuildConfig.INTERCOM_TEST_API_KEY
+        IntercomFlutterPlugin.initSdk(this, intercomAppId, intercomApiKey)
+        Intercom.client().setLauncherVisibility(Intercom.Visibility.GONE)
+        Intercom.client().setInAppMessageVisibility(Intercom.Visibility.GONE)
+        MTCorePrivatesApi.configDebugMode(this, false)
+        MTPushPrivatesApi.init(this)
+        // 已有 FCM Token 不一定触发 onNewToken；启动时也同步给 Intercom。
+        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+            try {
+                IntercomPushClient().sendTokenToIntercom(this, token)
+            } catch (error: Exception) {
+                Log.w("PushStartup", "Intercom token sync failed: ${error.javaClass.simpleName}")
+            }
+        }.addOnFailureListener { error ->
+            Log.w("PushStartup", "FCM token unavailable: ${error.javaClass.simpleName}")
+        }
         mApplication = this
         appPackageName = packageName
         InitTool.init(this)

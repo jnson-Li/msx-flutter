@@ -1,3 +1,4 @@
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 
 import 'dart:math';
 
@@ -79,8 +80,8 @@ class MSX_FuturesAdjustLeverPageState extends ConsumerState<MSXFuturesAdjustLeve
   String get _amountsText {
     String amountsText = "--";
     if (_position != null) {
-      final zhang = _position!.positionSize.decimal.toBigInt();
-      amountsText = MSXFuturesDataCenter.zhangToShowAmounts(coinType: widget.coinType, symbolM: _symbolM, zhang: zhang);
+      final zhang = _position!.positionSize.decimal;
+      amountsText = MSXFuturesDataCenter.zhangDecimalToShowAmounts(coinType: widget.coinType, symbolM: _symbolM, zhang: zhang, leverage: _position!.leverage);
     }
     final unit = widget.coinType.amountsUnit(ref: ref, symbolModel: _symbolM);
     return "$amountsText $unit";
@@ -211,17 +212,42 @@ class MSX_FuturesAdjustLeverPageState extends ConsumerState<MSXFuturesAdjustLeve
   void _fetchUpdate() async {
     final symbol = _symbolM.symbol;
     final side = _longShortType.value;
-    // TODO: 当前存在持仓或挂单，不可进行修改type
-    if (_cannotModifyTabType) {
-      //XCMToast.warning("当前存在持仓或挂单，不可进行修改");
-    } else {
-      final newLeverType = ref.read(leverTypeProvider);
-      if (_fromLeverType != newLeverType) {
-        final pType = newLeverType == MSXLeverageType.CROSS ? "CROSSED" : "ISOLATED";
-        final res = await MSXFuturesRepository(type: widget.coinType).updatePositionType(symbol: symbol, positionSide: side, positionType: pType);
-      }
+    final newLeverType = ref.read(leverTypeProvider);
+    if (_fromLeverType != newLeverType) {
+      final pType = newLeverType == MSXLeverageType.CROSS ? "CROSSED" : "ISOLATED";
+      await MSXFuturesRepository(type: widget.coinType).updatePositionType(
+        symbol: symbol,
+        positionSide: side,
+        positionType: pType,
+      );
     }
-    final res2 = await MSXFuturesRepository(type: widget.coinType).updatePositionLever(symbol: symbol, positionSide: side, leverage: _leverValue.toString());
+    await MSXFuturesRepository(type: widget.coinType).updatePositionLever(
+      symbol: symbol,
+      positionSide: side,
+      leverage: _leverValue.toBigInt().toString(),
+    );
+    if (!mounted) {
+      return;
+    }
+    final pType = newLeverType == MSXLeverageType.CROSS ? "CROSSED" : "ISOLATED";
+    final positionType = _fromLeverType == newLeverType ? null : pType;
+    final leverage = _leverValue.toBigInt().toInt();
+    final notifier = ref.read(futuresStateProvider(type: widget.coinType).notifier);
+    notifier.applyLeverageChange(
+      symbol: symbol,
+      leverage: leverage,
+      positionSide: side,
+      positionType: positionType,
+    );
+    MSXFuturesRepository(type: widget.coinType).allPositionList().then((value) {
+      notifier.updateAllPositionList(value);
+      notifier.applyLeverageChange(
+        symbol: symbol,
+        leverage: leverage,
+        positionSide: side,
+        positionType: positionType,
+      );
+    });
     XCMToast.success(context.l10n().adjust_lever_success);
 
     if (mounted && Navigator.of(context).canPop()) {
@@ -301,13 +327,13 @@ class MSX_FuturesAdjustLeverPageState extends ConsumerState<MSXFuturesAdjustLeve
             });
           },
           child: Container(
-            height: 38,
+            height: 48,
             margin: const EdgeInsets.fromLTRB(0, 38, 0, 50),
-            decoration: BoxDecoration(color: context.cvColors().main, borderRadius: BorderRadius.circular(4)),
+            decoration: BoxDecoration(color: context.cvColors().bgInversePrimary, borderRadius: BorderRadius.circular(24)),
             child: Center(
               child: Text(
                 context.l10n().confirm,
-                style: context.h3().copyWith(color: context.cvColors().textFirst),
+                style: context.cvColors().textInverseMain.s16W500,
               ),
             ),
           ),

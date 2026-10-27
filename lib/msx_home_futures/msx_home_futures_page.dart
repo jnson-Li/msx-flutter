@@ -14,6 +14,10 @@ class MSXJCHomeFuturesPage extends ConsumerStatefulWidget {
     required this.openFuturesDrawer,
     required this.symbolChangeController,
     this.isContractDemo = false,
+    this.tabMarginTop,
+    this.embedInParentTab = false,
+    this.marketType = MSXKlineMarketType.uType,
+    this.pageListKey,
   });
 
   /// 左边的菜单栏
@@ -23,6 +27,18 @@ class MSXJCHomeFuturesPage extends ConsumerStatefulWidget {
 
   /// 是否是模拟盘
   final bool isContractDemo;
+
+  /// 嵌入父级 Tab 时传 0，避免重复预留状态栏高度
+  final double? tabMarginTop;
+
+  /// 嵌入「交易」顶部分页时不再渲染合约自身的 Tab（现货 / 合约已在外层）
+  final bool embedInParentTab;
+
+  /// 外层 RWA 合约入口复用同一交易 UI，但请求和状态通过独立市场类型隔离。
+  final MSXKlineMarketType marketType;
+
+  /// 外层交易 Tab 用它校验当前市场开户，并在 RWA 子 Tab 重新选中时刷新配置。
+  final GlobalKey<MSX_JCHomeFuturesPageListState>? pageListKey;
 
   @override
   ConsumerState<MSXJCHomeFuturesPage> createState() => MSX_JCHomeFuturesPageState();
@@ -73,7 +89,8 @@ class MSX_JCHomeFuturesPageState extends ConsumerState<MSXJCHomeFuturesPage>
             index: 0,
             wantKeepAlive: true,
             child: MSXJCHomeFuturesPageList(
-              coinType: MSXKlineMarketType.uType,
+              key: widget.pageListKey,
+              coinType: widget.marketType,
               openFuturesDrawer: (coinType) {
                 // 显示侧边栏
                 widget.openFuturesDrawer(coinType);
@@ -88,7 +105,8 @@ class MSX_JCHomeFuturesPageState extends ConsumerState<MSXJCHomeFuturesPage>
             index: 0,
             wantKeepAlive: true,
             child: MSXJCHomeFuturesPageList(
-              coinType: MSXKlineMarketType.uType,
+              key: widget.pageListKey,
+              coinType: widget.marketType,
               openFuturesDrawer: (coinType) {
                 // 显示侧边栏
                 widget.openFuturesDrawer(coinType);
@@ -151,6 +169,14 @@ class MSX_JCHomeFuturesPageState extends ConsumerState<MSXJCHomeFuturesPage>
   }
 
   Widget _bodyContainerWidget() {
+    if (widget.embedInParentTab) {
+      return PageViewLifecycleWrapper(
+        child: Container(
+          color: context.cvColors().bgFirst,
+          child: tabPages.isNotEmpty ? tabPages.first : const SizedBox(),
+        ),
+      );
+    }
     return PageViewLifecycleWrapper(
       child: Container(
         color: context.cvColors().bgFirst,
@@ -161,6 +187,7 @@ class MSX_JCHomeFuturesPageState extends ConsumerState<MSXJCHomeFuturesPage>
               isShowLine: true,
               tabPages: tabPages,
               control: _tabControl,
+              marginTop: widget.tabMarginTop,
               marginLeft: 16,
               callback: (index) {
                 if (index == 1) {
@@ -225,7 +252,7 @@ class MSX_JCHomeFuturesPageState extends ConsumerState<MSXJCHomeFuturesPage>
   void openContractDemo() {
     // 刷新模拟盘杠杆模式
     ref.read(visibleMarketTypeProvider.notifier).update((state) => MSXKlineMarketType.simUType);
-    ref.read(leverModelProvider.notifier).getLeverageMode();
+    ref.read(leverModelProvider(MSXKlineMarketType.simUType).notifier).getLeverageMode();
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) {
@@ -239,7 +266,7 @@ class MSX_JCHomeFuturesPageState extends ConsumerState<MSXJCHomeFuturesPage>
       }),
     ).then((value) {
       ref.invalidate(visibleMarketTypeProvider);
-      ref.read(leverModelProvider.notifier).getLeverageMode();
+      ref.read(leverModelProvider(widget.marketType).notifier).getLeverageMode();
     });
   }
 }

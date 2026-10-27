@@ -6,7 +6,6 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_fav_stock_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
 
-import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
 
 class MSXFavStocksEmptyItem extends StatefulWidget {

@@ -5,10 +5,9 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_biz/msx_futures/msx_index.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
+import 'package:msx/msx_rwa/msx_rwa_market_policy.dart';
 
 /// 保证金模式弹窗
 Future showFuturesAdjustLeverDialog(
@@ -23,7 +22,7 @@ Future showFuturesAdjustLeverDialog(
       context: context,
       backgroundColor: context.cvColors().bgFirst,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (context) {
         return dialog;
       });
@@ -66,12 +65,12 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
   @override
   void initState() {
     super.initState();
+    // 先用交易对或已有仓位信息填入杠杆，避免等待杠杆档位请求期间输入框为空。
+    _initData();
     _initSymbolLeverList(widget.symbolM.symbol);
     _inputFocusNode.addListener(() {
-      if (_inputFocusNode.hasFocus &&
-          _leverController.selection.extent.offset == _leverController.text.length) {
-        _leverController.selection =
-            TextSelection.fromPosition(TextPosition(offset: _leverController.text.length - 1));
+      if (!_inputFocusNode.hasFocus) {
+        _updateLeverValue(lever: _leverController.text.decimal);
       }
     });
   }
@@ -92,6 +91,7 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
     }
     // 没有数据先请求单个 symbol 的 leverList 显示UI，再请求所有的 leverList 缓存
     MSXFuturesRepository(type: widget.coinType).symbolLeverBracket(symbol: symbol).then((value) {
+      if (!mounted) return;
       _leverList = value.leverageBrackets;
       _initData();
       setState(() {});
@@ -117,16 +117,13 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
     _isSelectedCross = _oldIsCross;
     _oldLever = _getLeverage();
     _newLever = _oldLever;
-    _leverController.text = "${_newLever}x";
+    _leverController.text = "$_newLever";
   }
 
-  // 是否可以切换仓位类型
-  bool _isHavePositionOrEntrust() {
-    final symbol = widget.symbolM.symbol;
-    return MSXFuturesDataCenter.isHavePositionOrEntrust(
+  // 仓位类型（全仓/逐仓）沿用原有规则；此限制不阻止调整杠杆倍数。
+  bool _isHaveAnyPositionOrEntrust() {
+    return MSXFuturesDataCenter.isHaveAnyPositionOrEntrust(
       coinType: widget.coinType,
-      longshortType: widget.longShortType,
-      symbol: symbol,
     );
   }
 
@@ -139,41 +136,93 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
     String? positionType = position?.positionType;
     // 简约模式优先取持仓数据对应的类型，没有则获取杠杠模式的数据
     if (widget.isSimpleMode) {
-      positionType ??= ref.read(leverModelProvider).positionType;
+      positionType ??= ref.read(leverModelProvider(widget.coinType)).positionType;
     }
     // 没有持仓数据，显示初始仓位类型
     positionType ??= widget.symbolM.initPositionType;
-    final leverType = positionType == "CROSSED" ? MSXLeverageType.CROSS : MSXLeverageType.ISOLATED;
+    positionType = resolveDefaultFuturesPositionType(
+      market: widget.coinType,
+      configuredPositionType: positionType,
+    );
+    final leverType = positionType == "CROSSED"
+        ? MSXLeverageType.CROSS
+        : MSXLeverageType.ISOLATED;
     return leverType;
   }
 
   // 获取杠杆倍数(传多空类型)
   Decimal _getLeverage() {
-    final position = widget.positionM;
-    final symbolM = widget.symbolM;
+    return resolveCurrentLeverage(
+      symbolM: widget.symbolM,
+      positionM: widget.positionM,
+      leverList: _leverList,
+      market: widget.coinType,
+    );
+  }
 
-    int initLever = symbolM.initLeverage;
-    final leverList = _leverList;
+  @visibleForTesting
+  // 没有持仓时使用交易对默认杠杆并受档位上限约束；已有持仓显示服务端杠杆。
+  // 判断是否已有真实持仓不能依赖 positionType：未找到持仓时 getPositionModel
+  // 返回的占位空模型和部分市场真实持仓的 positionType 都可能为空，会误判为无持仓，
+  // 导致回退到 symbolM.initLeverage（配置缺失时默认为 0），与外部展示的持仓杠杆不一致。
+  // 真实持仓的杠杆恒 >= 1，占位空模型杠杆为 0，用杠杆有效性即可区分。
+  static Decimal resolveCurrentLeverage({
+    required MSXFuturesSymbolModel symbolM,
+    required MSXFuturesPositionModel? positionM,
+    required List<MSXFuturesLeverageModel> leverList,
+    MSXKlineMarketType market = MSXKlineMarketType.uType,
+  }) {
+    var initLever = market == MSXKlineMarketType.rwaFutures
+        ? resolveRwaDefaultLeverage(symbolM.initLeverage)
+        : symbolM.initLeverage;
     if (leverList.isNotEmpty) {
-      // 最大杠杆倍数
-      final maxLever = leverList.map((e) => e.maxLeverage.decimal.toDouble()).toList().max;
+      final maxLever =
+          leverList.map((item) => item.maxLeverage.decimal.toDouble()).toList().max;
       if (maxLever > 0 && initLever > maxLever) {
         initLever = maxLever.toInt();
       }
     }
-    final lever =
-        (position == null || position.positionType.isEmpty) ? initLever : position.leverage;
+    final hasPosition = positionM != null && positionM.leverage > 0;
+    final lever = hasPosition ? positionM.leverage : initLever;
     return lever.decimal;
   }
 
   void _fetchUpdate() async {
     EasyLoading.show();
-    Future.wait([_fetchUpdateMarginType(), _fetchUpdateLeverage()]).then((value) {
-      EasyLoading.dismiss();
-      // ref.invalidate(getHttpPositionsProvoider);
-      // ref.read(getHttpPositionsProvoider.notifier).update((state) => true);
+    try {
+      await Future.wait([_fetchUpdateMarginType(), _fetchUpdateLeverage()]);
+      if (!mounted) {
+        return;
+      }
+      final lever = _newLever.toBigInt().toInt();
+      final pType = _isSelectedCross ? "CROSSED" : "ISOLATED";
+      final positionType = _oldIsCross == _isSelectedCross ? null : pType;
+      final notifier = ref.read(futuresStateProvider(type: widget.coinType).notifier);
+      notifier.applyLeverageChange(
+        symbol: widget.symbolM.symbol,
+        leverage: lever,
+        positionSide: widget.longShortType.value,
+        positionType: positionType,
+        isSimpleMode: widget.isSimpleMode,
+      );
+      final coinType = widget.coinType;
+      final symbol = widget.symbolM.symbol;
+      final positionSide = widget.longShortType.value;
+      final isSimpleMode = widget.isSimpleMode;
+      MSXFuturesRepository(type: coinType).allPositionList().then((value) {
+        notifier.updateAllPositionList(value);
+        notifier.applyLeverageChange(
+          symbol: symbol,
+          leverage: lever,
+          positionSide: positionSide,
+          positionType: positionType,
+          isSimpleMode: isSimpleMode,
+        );
+      });
       context.pop();
-    });
+    } finally {
+      EasyLoading.dismiss();
+    }
   }
 
   Future<void> _fetchUpdateMarginType() async {
@@ -196,7 +245,7 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
       'contract_type': widget.coinType.eventTrackType,
     });
     EasyLoading.show();
-    final res = await MSXFuturesRepository(type: widget.coinType).updatePositionType(
+    await MSXFuturesRepository(type: widget.coinType).updatePositionType(
       symbol: symbol,
       positionSide: widget.longShortType.value,
       positionType: pType,
@@ -224,8 +273,10 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
       'contract_type': widget.coinType.eventTrackType,
     });
 
-    final res = await MSXFuturesRepository(type: widget.coinType).updatePositionLever(
-        symbol: symbol, positionSide: positionSide, leverage: _newLever.toString());
+    await MSXFuturesRepository(type: widget.coinType).updatePositionLever(
+        symbol: symbol,
+        positionSide: positionSide,
+        leverage: _newLever.toBigInt().toString());
   }
 
   void _updateLeverValue({required Decimal lever}) {
@@ -237,15 +288,36 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
     } else if (lever > maxLever) {
       res = maxLever;
     }
-    _leverController.text = "${res}x";
-    if (_inputFocusNode.hasFocus &&
-        _leverController.selection.extent.offset == _leverController.text.length) {
-      _leverController.selection =
-          TextSelection.fromPosition(TextPosition(offset: _leverController.text.length - 1));
-    }
+    _leverController.text = "$res";
     setState(() {
       _newLever = res;
     });
+  }
+
+  @visibleForTesting
+  static Decimal? parseLeverInput(String value) {
+    final text = value.trim();
+    if (text.isEmpty) return null;
+    return text.decimal;
+  }
+
+  void _onLeverInputChanged(String value) {
+    // 输入过程允许暂时为空或小于 1，避免每次按键都回填最小杠杆干扰连续输入。
+    final lever = parseLeverInput(value);
+    if (lever == null) {
+      setState(() {});
+      return;
+    }
+    final boundedLever = lever > _maxLever ? _maxLever : lever;
+    setState(() {
+      _newLever = boundedLever;
+    });
+    if (boundedLever != lever) {
+      _leverController.text = "$boundedLever";
+      _leverController.selection = TextSelection.collapsed(
+        offset: _leverController.text.length,
+      );
+    }
   }
 
   Widget _body() {
@@ -258,7 +330,7 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
         child: Container(
           decoration: BoxDecoration(
             color: context.cvColors().bgFirst,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
           ),
           padding: EdgeInsets.only(
             bottom: kJCScreenUtil.sheetBottomPadding + MSXJCScreenUtil.getKeyboardH(context),
@@ -344,7 +416,7 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
         children: [
           InkWell(
             onTap: () {
-              if (_isHavePositionOrEntrust()) {
+              if (_isHaveAnyPositionOrEntrust()) {
                 XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
                 return;
               }
@@ -379,7 +451,7 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
   /// 请输入金额
   Widget _numberInputWidget() {
     return Container(
-      height: 40,
+      height: 48,
       padding: const EdgeInsets.only(left: 0, right: 0),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
@@ -403,31 +475,50 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
               ),
             ),
           ),
+          // 杠杆输入值与倍数标记作为一个整体居中，避免 x 固定在输入框最右侧。
           Expanded(
-              child: TextField(
-            controller: _leverController,
-            enabled: true,
-            focusNode: _inputFocusNode,
-            textAlign: TextAlign.center,
-            style: context
-                .font14()
-                .copyWith(fontWeight: FontWeight.w600, color: context.cvColors().textFirst),
-            scrollPadding: EdgeInsets.zero,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            minLines: 1,
-            decoration: const InputDecoration(
-              // hintText: context.l10n().input_money,
-              // hintStyle: context.h8().copyWith(color: context.cvColors().textPrompt),
-              isCollapsed: true,
-              border: InputBorder.none,
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: (_leverController.text.length * 10.0)
+                        .clamp(20.0, 64.0)
+                        .toDouble(),
+                    child: TextField(
+                      controller: _leverController,
+                      enabled: true,
+                      focusNode: _inputFocusNode,
+                      textAlign: TextAlign.end,
+                      style: context.font14().copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: context.cvColors().textFirst),
+                      scrollPadding: EdgeInsets.zero,
+                      keyboardType: TextInputType.number,
+                      minLines: 1,
+                      decoration: const InputDecoration(
+                        // hintText: context.l10n().input_money,
+                        // hintStyle: context.h8().copyWith(color: context.cvColors().textPrompt),
+                        isCollapsed: true,
+                        border: InputBorder.none,
+                      ),
+                      inputFormatters: [
+                        MSXNumberTextInputFormatter(decimalDigits: 0),
+                      ],
+                      onChanged: _onLeverInputChanged,
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    "x",
+                    style: context.font14().copyWith(
+                      color: context.cvColors().textFirst,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            inputFormatters: [
-              MSXNumberTextInputFormatter(decimalDigits: 0),
-            ],
-            onChanged: (text) {
-              _updateLeverValue(lever: text.decimal);
-            },
-          )),
+          ),
           InkWell(
             onTap: () {
               //执行加法操作
@@ -491,7 +582,7 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
                     text: context.l10n().jc_here,
                     style: context
                         .cvColors()
-                        .main
+                        .linkNormal
                         .s12W400
                         .copyWith(decoration: TextDecoration.underline),
                     recognizer: TapGestureRecognizer()
@@ -524,11 +615,11 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
               child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                    color: context.cvColors().main,
-                    borderRadius: BorderRadius.circular(8)),
+                    color: context.cvColors().bgInversePrimary,
+                    borderRadius: BorderRadius.circular(24)),
                 child: Text(
                   context.l10n().confirm,
-                  style: context.cvColors().black.s16W500,
+                  style: context.cvColors().textInverseMain.s16W500,
                 ),
               ),
             ),

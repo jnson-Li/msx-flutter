@@ -114,7 +114,7 @@ class MSX_MsgItemState extends State<MSXMsgItemPage> {
                   Visibility(
                     visible: unReadMsg > 0,
                     child: Container(
-                        padding: EdgeInsets.only(left: 4,right: 4),
+                        padding: const EdgeInsets.only(left: 4,right: 4),
                         height: 14,
                         decoration: BoxDecoration(
                             color: context.cvColors().red,
@@ -132,7 +132,7 @@ class MSX_MsgItemState extends State<MSXMsgItemPage> {
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: 8,
             ),
             Expanded(
@@ -148,7 +148,7 @@ class MSX_MsgItemState extends State<MSXMsgItemPage> {
                         .font16()
                         .copyWith(fontWeight: MSXFontWeightXT.w500),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     height: 4,
                   ),
                   Text(

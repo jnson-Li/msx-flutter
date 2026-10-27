@@ -1,14 +1,12 @@
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_public_widget.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_repository.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_risk_limits_model.dart';
 import 'package:msx/msx_futures/msx_information/msx_futures_k_line_information.dart';
@@ -66,10 +64,13 @@ class MSX_FuturesInformationTabPageRiskLimits
     });
   }
 
-  void _getSymbolInfo() {
+  // 信息页独立解析市场配置；切换币对/市场或销毁后不应用旧结果。
+  void _getSymbolInfo() async {
+    final requestedSymbol = _symbol;
+    final requestedApi = _futuresTypeApi;
     try {
-      final infoBean = MSXFuturesMarketConfigRepository().getFuturesMarketConfig(
-          symbol: _symbol, isUFutures: _futuresTypeApi == 'future-u');
+      final infoBean = await MSXFuturesMarketDataRepository.instance.resolve(MSXFuturesMarketDataRepository.marketForApi(_futuresTypeApi), _symbol);
+    if (!mounted || requestedSymbol != _symbol || requestedApi != _futuresTypeApi) return;
       setState(() {
         if (infoBean?.underlyingType == "U_BASED") {
           positionUnit = infoBean?.quoteCoin.toUpperCase();
@@ -96,8 +97,8 @@ class MSX_FuturesInformationTabPageRiskLimits
   Widget build(BuildContext context) {
     return Expanded(
         child: ListView.separated(
-          padding: EdgeInsets.symmetric(vertical: 12,horizontal: 16),
-      separatorBuilder: (BuildContext context, int index) => SizedBox(height: 16),
+          padding: const EdgeInsets.symmetric(vertical: 12,horizontal: 16),
+      separatorBuilder: (BuildContext context, int index) => const SizedBox(height: 16),
       itemCount: riskLimitList?.length ?? 0,
       itemBuilder: _itemBuilder,
     ));
@@ -245,7 +246,7 @@ class MSXRiskLimitListItemWidget extends StatelessWidget {
                   style: context.cvColors().textSecond.s14W400),
             ),
           ),
-          SizedBox(width: 20,),
+          const SizedBox(width: 20,),
           Expanded(
             flex: 1,
             child: Padding(

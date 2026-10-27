@@ -1,7 +1,5 @@
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 
 /// K线埋点工具类

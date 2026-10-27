@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_untils/msx_captcha_diagnostics.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
@@ -69,12 +72,20 @@ class MSXGt4Utils {
   }
 
   Future<MSXCaptchaModel> getCaptchaApply() async {
-    final resultJson =
-    await MSXRequest().get(path: _getCaptchaUrl, queryParameters: {'type': 2});
+    // 配置请求与返回使用固定标签关联；返回只展示开关及字段元数据，不输出 Key 或认证凭证。
+    logger.i('[Auth captcha apply] request: GET $_getCaptchaUrl?type=2');
+    final dynamic resultJson;
+    try {
+      resultJson = await MSXRequest().get(path: _getCaptchaUrl, queryParameters: {'type': 2});
+      logger.i('[Auth captcha apply] response: ${jsonEncode(msxCaptchaResponseForLog(resultJson))}');
+    } catch (error) {
+      logger.w('[Auth captcha apply] request failed: ${error.runtimeType}');
+      rethrow;
+    }
     if (resultJson != null) {
       return MSXCaptchaModel.fromJson(resultJson);
     }
-    return MSXCaptchaModel(code: '', enabled: false, sdkKey: '');
+    return MSXCaptchaModel(code: '', enabled: false, sdkKey: '', available: false);
   }
 
 
@@ -110,9 +121,11 @@ class MSXCaptchaModel {
   String code = '';
   String sdkKey = '';
   bool enabled = false;
+  // 空响应与后端明确关闭验证必须区分，登录流程不能把网络异常当成放行。
+  bool available = true;
 
   MSXCaptchaModel(
-      {required this.code, required this.enabled, required this.sdkKey});
+      {required this.code, required this.enabled, required this.sdkKey, this.available = true});
 
   MSXCaptchaModel.fromJson(Map<String, dynamic> json) {
     code = json['code'] ?? '';

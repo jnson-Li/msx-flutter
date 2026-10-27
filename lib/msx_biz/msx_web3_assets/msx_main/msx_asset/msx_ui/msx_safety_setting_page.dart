@@ -175,21 +175,21 @@ class MSX_SafetySettingPageState
                   title,
                   style: context.cvColors().textFirst.s16W500,
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
                 Text(
                   content,
                   style: context.cvColors().textFirst.s14W400,
                 ),
                 content2 == null
-                    ? SizedBox()
+                    ? const SizedBox()
                     : Container(
-                        margin: EdgeInsets.only(top: 8),
+                        margin: const EdgeInsets.only(top: 8),
                         child: Text(
                           content2,
                           style: context.cvColors().textFirst.s14W500,
                         ),
                       ),
-                SizedBox(height: 24),
+                const SizedBox(height: 24),
                 MSXRowTwoButtonWidget2(
                     btnHeight: 40,
                     leftClick: () {

@@ -64,7 +64,7 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
   final ScreenshotController _screenshotController = ScreenshotController();
 
 
-  MSXKlineMarketType _marketType = MSXKlineMarketType.onChainType;
+  final MSXKlineMarketType _marketType = MSXKlineMarketType.onChainType;
 
   List<DepthEntity>? _bidEntitys;
   List<DepthEntity>? _askEntitys;
@@ -166,12 +166,12 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
               onTap: _onOpenSymbolDrawer,
               child: Row(
                 children: [
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Obx(() {
                     MSXOnChainTokenDetailModel? detail =
                         controller.tokenDetail.value;
                     return Container(
-                      margin: EdgeInsets.only(right: 8),
+                      margin: const EdgeInsets.only(right: 8),
                       child: MSXOnChainSymbolAvatarWidget(
                         name: detail?.symbol ?? '',
                         chainName: detail?.chain ?? '',
@@ -192,7 +192,7 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
                           .copyWith(color: context.cvColors().textFirst),
                     );
                   }),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
                   SvgPicture.asset(
                     MsximageAsset.assetSvgMsxKLineDownArrow,
                     width: 20,
@@ -268,7 +268,7 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
                   controller: _topTabController,
                   children: [
                     _buildChartPage(),
-                    MSXTokenInformationWidget(),
+                    const MSXTokenInformationWidget(),
                   ],
                 ),
               ),
@@ -303,7 +303,7 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
         controller: _topTabController,
         padding: EdgeInsets.zero,
         isScrollable: true,
-        indicator: MSXJCCustomIndicator(radius: 1),
+        indicator: const MSXJCCustomIndicator(radius: 1),
         unselectedLabelStyle: context
             .cvColors().textThird.s14W500,
         labelStyle: context
@@ -327,11 +327,6 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
         ?.chartHeight ?? 400;
     double marketCurrentHeight = 102;
     final double headerHeight = (charHeight + secondaryCount * 64 + 66);
-    List<Tab> tabs = [
-      Tab(text: context.l10n().on_chain_kline_recently_trade, height: 38),
-      Tab(text: context.l10n().on_chain_kline_liquidity_pool_title, height: 38),
-      Tab(text: context.l10n().on_chain_kline_user_asset_title, height: 38),
-    ];
     return ExtendedNestedScrollView(
       onlyOneScrollInBody: true,
       controller: controller.scrollController,
@@ -344,14 +339,12 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
             delegate: MSXStickyWidgetDelegate(
               child: PreferredSize(
                 preferredSize: Size.fromHeight(marketCurrentHeight),
-                child: Container(
-                  child: SizedBox(
+                child: SizedBox(
+                  height: marketCurrentHeight,
+                  width: double.infinity,
+                  child: MSXOnChainHeaderWidget(
                     height: marketCurrentHeight,
-                    width: double.infinity,
-                    child: MSXOnChainHeaderWidget(
-                      height: marketCurrentHeight,
-                      quote: 'USDT',
-                    ),
+                    quote: 'USDT',
                   ),
                 ),
               ),
@@ -439,8 +432,8 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
               chain: controller.tokenDetail.value?.chain,
             );
           }),
-          MSXLiquidityPoolWidget(),
-          XCMUserAssetWidget(),
+          const MSXLiquidityPoolWidget(),
+          const XCMUserAssetWidget(),
         ],
       ),
     );
@@ -554,7 +547,6 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
       child: MSXKLineBottomActionWidget(
         marketType: MSXKlineMarketType.onChainType,
         symbol: '',
-        isFutures: false,
         isEnableWarning: false,
         isLever: false,
         // isLever: _isLever,
@@ -599,22 +591,27 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
     MSXLoading.show();
 
     _kLineScreenshotController.capture().then((value) {
-      if (value != null) {
-        final klineImage = Image.memory(value);
-
-        _screenshotController
-            .captureFromWidget(
-            klineChartShareWidget(
-              context: context,
-              image: klineImage,
-            ),
-            delay: const Duration(milliseconds: 50))
-            .then((value) {
-          MSXLoading.dismiss();
-
-          showKlineShareWidget(context, imageValue: value);
-        });
+      // 截图返回时页面可能已经退出，失效的 context 不能再拿来生成或弹出分享图。
+      if (!mounted || value == null) {
+        MSXLoading.dismiss();
+        return;
       }
+      final klineImage = Image.memory(value);
+
+      _screenshotController
+          .captureFromWidget(
+          klineChartShareWidget(
+            context: context,
+            image: klineImage,
+          ),
+          delay: const Duration(milliseconds: 50))
+          .then((imageValue) {
+        MSXLoading.dismiss();
+        if (!mounted) {
+          return;
+        }
+        showKlineShareWidget(context, imageValue: imageValue);
+      });
     });
   }
 

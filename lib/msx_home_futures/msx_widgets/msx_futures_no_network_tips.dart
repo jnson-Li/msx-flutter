@@ -22,7 +22,7 @@ class MSXJCFuturesNoNetworkTipsWidgetState
   Widget _getMainTipsWarning(BuildContext context) {
     return Container(
       alignment: Alignment.centerLeft,
-      margin: EdgeInsets.only(left: 16, right: 16, top: 10),
+      margin: const EdgeInsets.only(left: 16, right: 16, top: 10),
       padding: const EdgeInsets.only(left: 10, top: 4, bottom: 4),
       decoration: BoxDecoration(
         color: context.cvColors().orangeA10,

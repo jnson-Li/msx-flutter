@@ -11,6 +11,7 @@ void showCommonTipsBottomSheetDialog(
   String? btnText,
   String? linkText,
   String? link,
+  bool useInverseButtonStyle = false,
   VoidCallback? btnCallBack,
   VoidCallback? linkCallBack,
 }) {
@@ -30,6 +31,7 @@ void showCommonTipsBottomSheetDialog(
             btnText: btnText,
             linkText: linkText,
             link: link,
+            useInverseButtonStyle: useInverseButtonStyle,
             linkCallBack: linkCallBack,
             btnCallBack: btnCallBack);
       });
@@ -42,6 +44,7 @@ class MSXCommonTipsBottomSheetDialog extends StatelessWidget {
   final String? btnText;
   final String? linkText;
   final String? link;
+  final bool useInverseButtonStyle;
   final VoidCallback? linkCallBack;
   final VoidCallback? btnCallBack;
 
@@ -52,6 +55,7 @@ class MSXCommonTipsBottomSheetDialog extends StatelessWidget {
     this.btnText,
     this.linkText,
     this.link,
+    this.useInverseButtonStyle = false,
     this.btnCallBack,
     this.linkCallBack,
   });
@@ -71,7 +75,8 @@ class MSXCommonTipsBottomSheetDialog extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: context.cvColors().bgFirst,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(8)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,29 +90,26 @@ class MSXCommonTipsBottomSheetDialog extends StatelessWidget {
                     ? _richText(context)
                     : Text(
                         content ?? '',
-                        style: context.cvColors().textFirst.s14W400.copyWith(height: 1.6),
+                        style: context
+                            .cvColors()
+                            .textFirst
+                            .s14W400
+                            .copyWith(height: 1.6),
                       ),
                 const SizedBox(height: 32),
-                InkWell(
+                MSXCommonButton(
+                  btnText ?? context.l10n().confirm,
+                  btnStyle: useInverseButtonStyle
+                      ? MSXCommonButtonStyle.black
+                      : MSXCommonButtonStyle.main,
+                  height: 48,
+                  borderRadius: 24,
+                  textSize: 16,
+                  weight: FontWeight.w400,
                   onTap: () {
-                    if (btnCallBack != null) {
-                      btnCallBack?.call();
-                    }
+                    btnCallBack?.call();
                     context.popHybrid();
                   },
-                  child: Container(
-                    height: 40,
-                    decoration: BoxDecoration(
-                        // color: context.cvColors().bgInversePrimary,
-                        color: context.cvColors().main,
-                        borderRadius: BorderRadius.circular(8)),
-                    child: Center(
-                      child: Text(
-                        btnText ?? context.l10n().confirm,
-                        style: context.cvColors().black.s16W400,
-                      ),
-                    ),
-                  ),
                 )
               ],
             ),
@@ -120,22 +122,23 @@ class MSXCommonTipsBottomSheetDialog extends StatelessWidget {
   Widget _richText(BuildContext context) {
     return RichText(
       textAlign: TextAlign.left,
-      text:
-          TextSpan(style: context.cvColors().textFirst.s14W400.copyWith(height: 1.6), children: [
-        TextSpan(text: content),
-        TextSpan(
-          text: linkText,
-          style: TextStyle(color: context.cvColors().main),
-          recognizer: TapGestureRecognizer()
-            ..onTap = () {
-              if (linkCallBack != null) {
-                linkCallBack?.call();
-              } else {
-                pushToWebView(url: link);
-              }
-            },
-        ),
-      ]),
+      text: TextSpan(
+          style: context.cvColors().textFirst.s14W400.copyWith(height: 1.6),
+          children: [
+            TextSpan(text: content),
+            TextSpan(
+              text: linkText,
+              style: TextStyle(color: context.cvColors().main),
+              recognizer: TapGestureRecognizer()
+                ..onTap = () {
+                  if (linkCallBack != null) {
+                    linkCallBack?.call();
+                  } else {
+                    pushToWebView(url: link);
+                  }
+                },
+            ),
+          ]),
     );
   }
 }

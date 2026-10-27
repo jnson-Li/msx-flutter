@@ -105,8 +105,8 @@ class MSX_OnChainTradeFeeWidgetState extends State<MSXOnChainTradeFeeWidget> {
             );
           },
           child: Container(
-            margin: EdgeInsets.symmetric(horizontal: 16),
-            padding: EdgeInsets.symmetric(horizontal: 16),
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             height: 30,
             alignment: Alignment.center,
             decoration: BoxDecoration(
@@ -154,14 +154,14 @@ class MSX_OnChainTradeFeeWidgetState extends State<MSXOnChainTradeFeeWidget> {
         const SizedBox(width: 4),
         Container(
           height: 18,
-          padding: EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             border: Border.all(
               color: context.cvColors().textFirst,
               width: 1,
             ),
-            borderRadius: BorderRadius.all(
+            borderRadius: const BorderRadius.all(
               Radius.circular(4),
             ),
           ),
@@ -211,14 +211,14 @@ class MSX_OnChainTradeFeeWidgetState extends State<MSXOnChainTradeFeeWidget> {
         const SizedBox(width: 4),
         Container(
           height: 18,
-          padding: EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             border: Border.all(
               color: context.cvColors().textFirst,
               width: 1,
             ),
-            borderRadius: BorderRadius.all(
+            borderRadius: const BorderRadius.all(
               Radius.circular(4),
             ),
           ),

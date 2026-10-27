@@ -49,7 +49,7 @@ class MSXChartsSettingState extends State<MSXChartsSetting> {
                         MSXTimeZoneSettingController.getTimeZoneString(
                             context, timeZoneSettingController.timezoneInHour),
                         style: context.cvColors().textSecond.s16W400),
-                    SizedBox(
+                    const SizedBox(
                       width: 8,
                     ),
                     SvgPicture.asset(

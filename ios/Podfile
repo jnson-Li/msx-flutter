@@ -1,7 +1,9 @@
 # Uncomment this line to define a global platform for your project
 source 'https://github.com/CocoaPods/Specs.git'
 source 'https://github.com/SumSubstance/Specs.git'
-platform :ios, '13.0'
+platform :ios, '15.0'
+
+# 使用包含广告标识支持的 Firebase Analytics 变体；是否实际读取 IDFA 仍受 ATT 授权状态限制。
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -11,6 +13,7 @@ project 'MSX', {
   'Debug' => :debug,
   'Profile' => :release,
   'Release' => :release,
+  'Release-Store' => :release,
 }
 
 def flutter_root
@@ -28,16 +31,29 @@ end
 
 require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
 
+# 客户端参数以 Dart 文件为唯一来源；pod install 自动生成原生启动资源。
+# 无需每次构建传入参数，且不包含 JWT、服务端密钥或用户身份。
+raise 'Push configuration generation failed' unless system(RbConfig.ruby, File.join(__dir__, '../scripts/generate_push_config.rb'), File.join(__dir__, 'Flutter/PushConfig.plist'))
+
 flutter_ios_podfile_setup
 
 target 'MSX' do
   use_frameworks!
+
+  # ---------- 本地组件 ----------
+  # 版本由 ios/MSX/DXRisk/DXRisk.podspec 中的 s.version = '1.0.0' 定义。
   pod 'DXRisk', :path => 'MSX/DXRisk'
-  pod 'SwiftyJSON', '~> 4.0'
-  pod "PKHUD"
+
+  # ---------- 第三方 Pod 固定版本 ----------
+  # 统一固定直接依赖，避免 CocoaPods 在不同机器或不同时间解析出不同版本。
+  # sensors_analytics_flutter_plugin 声明的是 >= 4.9.0；显式锁定到官方存在的 5.0.10，
+  # 避免 CocoaPods 解析到仓库中不存在 v5.0.11 的版本。
+  pod 'SensorsAnalyticsSDK', '5.0.10'
+  pod 'MTPush', '5.4.1'
+  pod 'SwiftyJSON', '4.3.0'
+  pod 'PKHUD', '5.3.0'
   #pod 'Lokalise', '~> 1.0.2'
-#  路由
-  pod 'URLNavigator'
+  pod 'URLNavigator', '2.5.1'
 #  
 #  # 图表库
 #  pod 'DGCharts'
@@ -47,9 +63,9 @@ target 'MSX' do
 #  pod 'Alamofire'
   # 自动布局库
 #  pod 'SnapKit'
-  pod 'DeviceKit'
-  pod 'SwiftKeychainWrapper'
-  pod 'OrderedSet'
+  pod 'DeviceKit', '5.8.0'
+  pod 'SwiftKeychainWrapper', '4.0.1'
+  pod 'OrderedSet', '6.0.3'
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
   
@@ -66,6 +82,11 @@ post_install do |installer|
     target.build_configurations.each do |config|
       # Needed for building for simulator on M1 Macs
       config.build_settings['ONLY_ACTIVE_ARCH'] = 'NO'
+
+      # Older Flutter plugins are not Swift 6 compatible yet. Keep Pods on the
+      # same Swift 5 language mode as the MSX application target.
+      config.build_settings['SWIFT_VERSION'] = '5.0'
+      config.build_settings['SWIFT_STRICT_CONCURRENCY'] = 'minimal'
       
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= [
       '$(inherited)',
@@ -91,18 +112,28 @@ post_install do |installer|
       end
     end
   end
+  # 确保所有 Pod 依赖库的最低兼容版本不低于 15.0，避免 Xcode 报 Target Integrity 错误
   installer.pods_project.targets.each do |target|
-      if ['connectivity_plus', 'ReachabilitySwift'].include? target.name
-        target.build_configurations.each do |config|
-          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '12.0'
-        end
+    target.build_configurations.each do |config|
+      if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
       end
+    end
   end
-  installer.pods_project.targets.each do |target|
-     if ['background_downloader'].include? target.name
-       target.build_configurations.each do |config|
-         config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
-       end
-     end
-   end
+end
+
+# Flutter controls the app output directory when launching through Xcode.
+# Resolve Pod framework inputs from the Pods build directory independently;
+# regenerate this adjustment on every install rather than editing generated files.
+post_integrate do |installer|
+  support_dir = installer.sandbox.root + 'Target Support Files/Pods-MSX'
+  paths = [support_dir + 'Pods-MSX-frameworks.sh'] +
+          Dir.glob((support_dir + 'Pods-MSX-frameworks-*-input-files.xcfilelist').to_s)
+  paths.each do |path|
+    path = Pathname.new(path)
+    next unless path.file?
+    source = path.read
+    updated = source.gsub('${BUILT_PRODUCTS_DIR}', '${PODS_CONFIGURATION_BUILD_DIR}')
+    path.write(updated) unless source == updated
+  end
 end

@@ -370,7 +370,7 @@ class MSXOnChainTradeLeftWidgetState
   //登录，买入，卖出按钮
   Widget _getBtn() {
     return Container(
-      margin: EdgeInsets.only(top: MSXUIConstants.px_28),
+      margin: const EdgeInsets.only(top: MSXUIConstants.px_28),
       child: MSXOnChainTradeSubmitButton(
         state: state,
         onChainDetailModel: widget.onChainDetailModel,
@@ -726,7 +726,7 @@ class MSXOnChainTradeLeftWidgetState
   /// 估值
   Widget _appraisementValueWidget() {
     return Container(
-      margin: EdgeInsets.only(top: MSXUIConstants.px_8),
+      margin: const EdgeInsets.only(top: MSXUIConstants.px_8),
       child: Row(
         children: [
           Text(context.l10n().wallet_margin_valuation, style: context.font13()),
@@ -852,7 +852,7 @@ class MSXOnChainTradeLeftWidgetState
         ? '${widget.onChainDetailModel?.chainCoinSymbol ?? ''}'
         : widget.onChainDetailModel?.symbol ?? '';
     return Container(
-        margin: EdgeInsets.only(top: MSXUIConstants.px_8),
+        margin: const EdgeInsets.only(top: MSXUIConstants.px_8),
         child: MSXChangeUnitEt(
           //价格精度：数量精度 SOL链9位，EVM链18位
           maxAccuracy:
@@ -887,14 +887,14 @@ class MSXOnChainTradeLeftWidgetState
           ),
         ],
       ),
-      margin: EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 8),
     );
   }
 
   /// 预估获得
   Widget _getEstimatedAcquisitionInput() {
     return Container(
-        margin: EdgeInsets.only(top: MSXUIConstants.px_4),
+        margin: const EdgeInsets.only(top: MSXUIConstants.px_4),
         child: MSXCommonTextfieldWidget(
           focusNode: focusNodeEstimatedAcquisition,
           controller: controllerEstimatedAcquisition,
@@ -929,10 +929,10 @@ class MSXOnChainTradeLeftWidgetState
     return Container(
       height: MSXUIConstants.px_24,
       padding: const EdgeInsets.only(left: 6, right: 10),
-      margin: EdgeInsets.only(top: MSXUIConstants.px_8),
+      margin: const EdgeInsets.only(top: MSXUIConstants.px_8),
       decoration: BoxDecoration(
           color: context.cvColors().bgThird,
-          borderRadius: BorderRadius.all(Radius.circular(MSXUIConstants.px_4))),
+          borderRadius: const BorderRadius.all(Radius.circular(MSXUIConstants.px_4))),
       child: Row(
         children: [
           InkWell(
@@ -945,7 +945,7 @@ class MSXOnChainTradeLeftWidgetState
             },
             child: Container(
               height: double.infinity,
-              padding: EdgeInsets.only(left: MSXUIConstants.px_4, right: 6),
+              padding: const EdgeInsets.only(left: MSXUIConstants.px_4, right: 6),
               child: SvgPicture.asset(
                   context.asset(MsximageAsset.assetSvgMsxSpotEntrustTipIcon,
                       noDark: true),

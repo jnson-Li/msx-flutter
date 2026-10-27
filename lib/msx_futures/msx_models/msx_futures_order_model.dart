@@ -6,6 +6,14 @@ import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_position_model.dart';
 
 extension MSXFuturesOrderModelEx on MSXFuturesOrderModel {
+  /// 历史数量按订单自身价格估值；缺少有效价格时保留未知，不查询当前行情。
+  String get quantityDisplayPrice {
+    for (final value in [avgPrice, price, stopPrice, delegatePrice]) {
+      if (value.decimal > 0.decimal) return value;
+    }
+    return '';
+  }
+
   String getSideText(BuildContext context) {
     if (orderSide == "BUY" && positionSide == "LONG") {
       //买入开多

@@ -108,7 +108,6 @@ class MSXHomeHotsCoinController extends GetxController
           btcUsdtKlineModel.addAll(value);
         }
       });
-      ;
 
       _homeRepository.getKline('eth_usdt').then((value) {
         if (value != null) {
@@ -122,7 +121,8 @@ class MSXHomeHotsCoinController extends GetxController
           solUsdtKlineModel.addAll(value);
         }
       });
-    } catch (e) {
+    } catch (e) { 
+      logger.e(e);
     } finally {
       isLoading.value = false;
     }

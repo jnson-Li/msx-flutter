@@ -8,6 +8,10 @@ class MSXAsset {
   String? convertUsdtAmount;
   String? freeze;
 
+  /// 持仓成本与浮动盈亏保持接口精度，缺失时不补零。
+  String? costPrice;
+  String? profit;
+
   ///冻结
   String? copyTrade; //跟单
   String? lock;
@@ -21,7 +25,9 @@ class MSXAsset {
   ///提现冻结
 
   MSXAsset(
-      {this.currency,
+      {this.costPrice,
+      this.profit,
+      this.currency,
       this.currencyId,
       this.frozenAmount,
       this.availableAmount,
@@ -35,6 +41,8 @@ class MSXAsset {
       this.withdraw});
 
   MSXAsset.fromJson(Map<String, dynamic> json) {
+    costPrice = json['costPrice']?.toString();
+    profit = json['profit']?.toString();
     currency = json['currency'];
     currencyId = json['currencyId'];
     frozenAmount = json['frozenAmount'];
@@ -51,6 +59,8 @@ class MSXAsset {
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = <String, dynamic>{};
+    if (costPrice != null) data['costPrice'] = costPrice;
+    if (profit != null) data['profit'] = profit;
     data['currency'] = currency;
     data['currencyId'] = currencyId;
     data['frozenAmount'] = frozenAmount;

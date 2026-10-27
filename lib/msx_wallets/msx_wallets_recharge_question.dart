@@ -1,14 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_widgets/msx_alert.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:go_router/go_router.dart';
 
-import 'package:msx/main.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/generated/jc_assets.dart';
 

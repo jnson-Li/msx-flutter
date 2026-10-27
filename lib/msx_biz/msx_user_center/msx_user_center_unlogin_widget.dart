@@ -24,10 +24,21 @@ class MSX_MSXUserCenterUnloginWidgetState extends State<MSXUserCenterUnloginWidg
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            context.l10n().welcome_to_Ju,
-            style: context.cvColors().textFirst.s28W600,
-          ).paddingSymmetric(horizontal: 4),
+          // 欢迎文案保持单行，右侧额外留白 24dp；长翻译缩小，短文案保持原字号和高度。
+          // Align 放松横向紧约束，避免 FittedBox 为短文案额外撑高标题区域。
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                context.l10n().welcome_to_Ju,
+                maxLines: 1,
+                softWrap: false,
+                style: context.cvColors().textFirst.s28W700,
+              ),
+            ),
+          ).paddingOnly(left: 4, right: 28),
           const SizedBox(height: 4),
           Text(
             context.l10n().trusted_crypto_partner,
@@ -45,14 +56,15 @@ class MSX_MSXUserCenterUnloginWidgetState extends State<MSXUserCenterUnloginWidg
                     child: Container(
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        border: Border.all(color: context.cvColors().borderStrong),
+                        // border: Border.all(color: context.cvColors().borderStrong),
+                        color: context.cvColors().btnSoft,
                         borderRadius: const BorderRadius.all(
-                          Radius.circular(8),
+                          Radius.circular(20),
                         ),
                       ),
                       child: Text(
                         context.l10n().login,
-                        style: context.cvColors().textFirst.s16W500,
+                        style: context.cvColors().textFirst.s14W400,
                       ),
                     ),
                   ),
@@ -66,12 +78,12 @@ class MSX_MSXUserCenterUnloginWidgetState extends State<MSXUserCenterUnloginWidg
                       decoration: BoxDecoration(
                         color: context.cvColors().main,
                         borderRadius: const BorderRadius.all(
-                          Radius.circular(8),
+                          Radius.circular(20),
                         ),
                       ),
                       child: Text(
                         context.l10n().jc_register,
-                        style: context.cvColors().colorBlack.s16W500,
+                        style: context.cvColors().colorBlack.s14W400,
                       ),
                     ),
                   ),

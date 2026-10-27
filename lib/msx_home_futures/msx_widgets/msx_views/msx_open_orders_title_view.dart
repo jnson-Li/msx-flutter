@@ -1,6 +1,5 @@
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_ui_common.dart';
@@ -168,7 +167,7 @@ class MSX_JCOpenOrdersTitleViewState extends ConsumerState<MSXJCOpenOrdersTitleV
     buttons.add(const SizedBox(width: 16,));
     return Container(
       height: 40,
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       alignment: Alignment.center,
       child: CustomScrollView(
         scrollDirection: Axis.horizontal,
@@ -239,7 +238,7 @@ class MSX_JCOpenOrdersTitleViewState extends ConsumerState<MSXJCOpenOrdersTitleV
 
   Widget _sortButton(title, index, isSelected) {
     final bgColor =
-        isSelected ? context.cvColors().bgThird : Colors.transparent;
+        isSelected ? context.cvColors().container : Colors.transparent;
     final textColor = isSelected
         ? context.cvColors().textFirst
         : context.cvColors().blackWhiteA40;
@@ -262,11 +261,12 @@ class MSX_JCOpenOrdersTitleViewState extends ConsumerState<MSXJCOpenOrdersTitleV
         }
       },
       child: Container(
-        height: 20,
+        height: 28,
         margin: marginLeft,
-        padding: const EdgeInsets.symmetric(vertical:3, horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          // 二级订单类型选中态使用截图中的胶囊背景，未选中项保持透明。
+          borderRadius: BorderRadius.circular(14),
           color: bgColor,
         ),
         alignment: Alignment.center,

@@ -1,12 +1,10 @@
 import 'dart:io';
 
-import 'package:auto_size_text/auto_size_text.dart';
-import 'package:easy_rich_text/easy_rich_text.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
-import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_broken_circles_page.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_widget.dart';
@@ -50,16 +48,17 @@ class MSX_CheckFaItem extends State<MSXCheckFaItem> {
   Widget build(BuildContext context) {
     String levelContent = '';
     int level = widget.configs.levelNum(hasLoginPwd: true);
-    if (level == 2 || level == 3) {
+    if (level == 2) {
       levelContent = context.l10n().tfa_middle;
-    } else if (level == 4) {
+    } else if (level == 3) {
       levelContent = context.l10n().tfa_high;
     } else {
       levelContent = context.l10n().tfa_low;
     }
     return SafeArea(
       child: Container(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, kJCScreenUtil.sheetBottomPadding),
+        padding:
+            EdgeInsets.fromLTRB(16, 0, 16, kJCScreenUtil.sheetBottomPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -70,39 +69,37 @@ class MSX_CheckFaItem extends State<MSXCheckFaItem> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(top: 14,bottom: 16),
-              child: Text(context.l10n().security_auth,style: context.cvColors().textFirst.s18W600),
+              padding: const EdgeInsets.only(top: 14, bottom: 16),
+              child: Text(context.l10n().security_auth,
+                  style: context.cvColors().textFirst.s18W600),
             ),
-            Text(
-                context
-                    .l10n()
-                    .tfa_safe_level_tip_title
-                    .format([levelContent]),
+            Text(context.l10n().tfa_safe_level_tip_title.format([levelContent]),
                 style: context.cvColors().textFirst.s14W400),
             const SizedBox(height: 12),
-            MSXSecurityLevelWidget(current: level),
-            const SizedBox(height: 12),
-            Text(
-                context
-                    .l10n()
-                    .tfa_safe_level_tip_content
-                    .format([context.l10n().tfa_low]),
-                style: context.cvColors().textThird.s14W400),
-            const SizedBox(height: 20),
-            getItem(),
-            const SizedBox(height: 16),
-            Container(
-              height: 1,
-              color: context.cvColors().bgButtonGray,
+            MSXSecurityLevelWidget(
+              current: level,
+              configs: widget.configs,
+              authLevel: MSXUserInfoManager().getUserInfo()?.authLevel,
             ),
+            const SizedBox(height: 12),
+            Text(MSXSecurityFaType.ga.bindText(context),
+                style: context.cvColors().textThird.s14W400),
+            // const SizedBox(height: 20),
+            // getItem(),
+            // const SizedBox(height: 16),
+            // Container(
+            //   height: 1,
+            //   color: context.cvColors().bgButtonGray,
+            // ),
             const SizedBox(
               height: 16,
             ),
             getGaItem(),
-            Platform.isAndroid ?
-            const SizedBox(
-              height: 20,
-            ) : const SizedBox(),
+            Platform.isAndroid
+                ? const SizedBox(
+                    height: 20,
+                  )
+                : const SizedBox(),
           ],
         ),
       ),
@@ -116,10 +113,11 @@ class MSX_CheckFaItem extends State<MSXCheckFaItem> {
         if (widget.configs.email.bind == 0) {
           MSXSecurityCenterRouters.goFaItemManagementPage(context,
               faType: MSXSecurityFaType.email, configs: widget.configs);
-        } else if (widget.configs.mobile.bind == 0) {
-          MSXSecurityCenterRouters.goFaItemManagementPage(context,
-              faType: MSXSecurityFaType.mobile, configs: widget.configs);
         }
+        // else if (widget.configs.mobile.bind == 0) {
+        //   MSXSecurityCenterRouters.goFaItemManagementPage(context,
+        //       faType: MSXSecurityFaType.mobile, configs: widget.configs);
+        // }
       },
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -130,14 +128,14 @@ class MSX_CheckFaItem extends State<MSXCheckFaItem> {
                 : context.l10n().wallet_withdraw_email,
             style: context.cvColors().textFirst.s16W400,
           ),
-          Spacer(),
-          Text(context.l10n().binding,style: context.cvColors().textSecond.s14W400),
-          SizedBox(width: 8),
+          const Spacer(),
+          Text(context.l10n().binding,
+              style: context.cvColors().textSecond.s14W400),
+          const SizedBox(width: 8),
           SvgPicture.asset(
             context.assetNoDark(MsximageAsset.assetSvgMsxIconsCommonArrowRight),
             colorFilter: ColorFilter.mode(
-                context.cvColors().textDisable,
-                BlendMode.srcIn),
+                context.cvColors().textDisable, BlendMode.srcIn),
           ),
         ],
       ),
@@ -159,14 +157,14 @@ class MSX_CheckFaItem extends State<MSXCheckFaItem> {
             context.l10n().ga_verify,
             style: context.font16(),
           ),
-          Spacer(),
-          Text(context.l10n().binding,style: context.cvColors().textSecond.s14W400),
-          SizedBox(width: 8),
+          const Spacer(),
+          Text(context.l10n().binding,
+              style: context.cvColors().textSecond.s14W400),
+          const SizedBox(width: 8),
           SvgPicture.asset(
             context.assetNoDark(MsximageAsset.assetSvgMsxIconsCommonArrowRight),
             colorFilter: ColorFilter.mode(
-                context.cvColors().textDisable,
-                BlendMode.srcIn),
+                context.cvColors().textDisable, BlendMode.srcIn),
           ),
         ],
       ),

@@ -2,8 +2,6 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:get/get.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_recever_send_crypto_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_token/token_entity.dart';
@@ -50,7 +48,7 @@ class MSX_ReceverCryptoState
       },
       child: Padding(
         padding:
-            EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20, vertical: 12),
+            const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20, vertical: 12),
         child: SvgPicture.asset(
             context.asset(MsximageAsset.assetSvgMsxWeb3IcWeb3TradeClose, noDark: true)),
       ),
@@ -78,7 +76,7 @@ class MSX_ReceverCryptoState
             height: 45,
           );
         }),
-        SizedBox(
+        const SizedBox(
           height: 18,
         ),
         Obx(() {
@@ -91,7 +89,7 @@ class MSX_ReceverCryptoState
             ),
           );
         }),
-        SizedBox(height: 12),
+        const SizedBox(height: 12),
         MSXPlatformText(
             platform: controller.chainName.value,
             defaultStyle: context.font12().copyWith(
@@ -100,11 +98,11 @@ class MSX_ReceverCryptoState
             platformStyle: context.font12().copyWith(
                 color: context.cvColors().textFirst,
                 fontWeight: FontWeight.w500)),
-        SizedBox(
+        const SizedBox(
           height: 40,
         ),
         Container(
-          padding: EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(16.0),
           decoration: BoxDecoration(
               border: Border.all(color: context.cvColors().divideSecondLine),
               borderRadius: BorderRadius.circular(10)),
@@ -122,11 +120,11 @@ class MSX_ReceverCryptoState
                             .font15()
                             .copyWith(fontWeight: MSXFontWeightXT.w500),
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: 4,
                       ),
                       Container(
-                        padding: EdgeInsets.only(
+                        padding: const EdgeInsets.only(
                             left: 6, right: 6, top: 1, bottom: 1),
                         decoration:
                             BoxDecoration(color: context.cvColors().bgThird),
@@ -138,7 +136,7 @@ class MSX_ReceverCryptoState
                       )
                     ],
                   ),
-                  SizedBox(
+                  const SizedBox(
                     height: 4,
                   ),
                   Obx(() {
@@ -159,7 +157,7 @@ class MSX_ReceverCryptoState
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: 24,
             ),
             InkWell(

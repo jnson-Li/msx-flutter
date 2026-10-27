@@ -61,7 +61,9 @@ class MSXJCFuturesSheetTitleWidgetState extends ConsumerState<MSXJCFuturesSheetT
     showCommonTipsBottomSheetDialog(context,
         title: widget.title,
         content: context.l10n().ct_tpsl_dialog_content,
-        btnText: context.l10n().learn_more, btnCallBack: () {
+        btnText: context.l10n().learn_more,
+        useInverseButtonStyle: true,
+        btnCallBack: () {
       // todo, zendesk 链接
       logger.i('[zoe] btnCallBack');
       pushToWebView(url: 'https://www.baidu.com');
@@ -165,16 +167,16 @@ class MSXJCFuturesSymbolNameWidgetState extends ConsumerState<MSXJCFuturesSymbol
           ? context.l10n().futures_close_long
           : context.l10n().futures_close_short;
       color = widget.direction == MSXLongShortDirection.LONG
-          ? context.cvColors().negative
-          : context.cvColors().positive;
+          ? context.cvColors().tradeSell
+          : context.cvColors().tradeBuy;
     } else if (widget.isOpen == true) {
       // 开仓：展示为开多/开空
       textValue = widget.direction == MSXLongShortDirection.LONG
           ? context.l10n().futures_open_long
           : context.l10n().futures_open_short;
       color = widget.direction == MSXLongShortDirection.LONG
-          ? context.cvColors().positive
-          : context.cvColors().negative;
+          ? context.cvColors().tradeBuy
+          : context.cvColors().tradeSell;
     } else {
       MSXPositionDirection orderSide = ref.read(futuresStateProvider(type: widget.coinType)).orderSide;
       if (orderSide == MSXPositionDirection.OPEN) {
@@ -183,32 +185,40 @@ class MSXJCFuturesSymbolNameWidgetState extends ConsumerState<MSXJCFuturesSymbol
             ? context.l10n().futures_open_long
             : context.l10n().futures_open_short;
         color = widget.direction == MSXLongShortDirection.LONG
-            ? context.cvColors().positive
-            : context.cvColors().negative;
+            ? context.cvColors().tradeBuy
+            : context.cvColors().tradeSell;
       } else {
         // 平仓：展示为平多/平空
         textValue = widget.direction == MSXLongShortDirection.LONG
             ? context.l10n().futures_close_long
             : context.l10n().futures_close_short;
         color = widget.direction == MSXLongShortDirection.LONG
-            ? context.cvColors().negative
-            : context.cvColors().positive;
+            ? context.cvColors().tradeSell
+            : context.cvColors().tradeBuy;
       }
     }
     return Container(
       margin: EdgeInsets.only(top: widget.top),
-      alignment: Alignment.bottomLeft,
-      // color: Colors.orange,
+      // 标题行整体按左侧垂直居中，避免币对文字与标签上下错位。
+      alignment: Alignment.centerLeft,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.start,
-        // crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            widget.singleShowName,
-            style: context.cvColors().textFirst.s14W600,
+          // 币对名称与合约类型标签共用固定行高，并统一文字行盒的中心线。
+          SizedBox(
+            height: 24,
+            child: Align(
+              alignment: Alignment.center,
+              child: Text(
+                widget.singleShowName,
+                style: context.cvColors().textFirst.s16W600.copyWith(height: 1.3),
+              ),
+            ),
           ),
           if (widget.futureType != null)
             Container(
+              height: 24,
               margin: const EdgeInsets.only(
                 left: 4,
               ),
@@ -216,10 +226,11 @@ class MSXJCFuturesSymbolNameWidgetState extends ConsumerState<MSXJCFuturesSymbol
                 color: context.cvColors().bgSecond,
                 borderRadius: BorderRadius.circular(4),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              alignment: Alignment.center,
               child: Text(
                 widget.futureType!,
-                style: context.cvColors().textFirst.s10W500,
+                style: context.cvColors().textFirst.s10W500.copyWith(height: 1),
               ),
             ),
 

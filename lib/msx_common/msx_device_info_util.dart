@@ -33,7 +33,7 @@ class MSXDeviceInfoUtil {
 
     try {
       deviceInfo = await DeviceInfoPlugin().deviceInfo.timeout(
-        Duration(seconds: 1)
+        const Duration(seconds: 1)
       );
     } on TimeoutException {
       deviceInfo = null;

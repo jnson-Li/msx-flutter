@@ -5,7 +5,6 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 class MSXSharkFinCoinCellWidget extends StatelessWidget {
   const MSXSharkFinCoinCellWidget({

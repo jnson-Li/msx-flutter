@@ -1,5 +1,4 @@
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_row_two_button_widget2.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -85,7 +84,7 @@ class MSX_CustomInputWidgetState extends State<MSXCustomInputWidget> {
             padding: EdgeInsets.only(
                 bottom: MediaQuery.of(context).viewInsets.bottom),
             child: Container(
-              padding: EdgeInsets.only(left: 20, right: 20, bottom: 20),
+              padding: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -140,7 +139,7 @@ class MSX_CustomInputWidgetState extends State<MSXCustomInputWidget> {
                   Container(
                     alignment: Alignment.center,
                     height: 44,
-                    padding: EdgeInsets.only(left: 16, right: 16),
+                    padding: const EdgeInsets.only(left: 16, right: 16),
                     decoration: BoxDecoration(
                       border: Border.all(
                         color: isError
@@ -167,7 +166,7 @@ class MSX_CustomInputWidgetState extends State<MSXCustomInputWidget> {
                           focusedBorder: InputBorder.none,
                           disabledBorder: InputBorder.none,
                           filled: false,
-                          contentPadding: EdgeInsets.only(top: 2),
+                          contentPadding: const EdgeInsets.only(top: 2),
                           isDense: true,
                           suffixIcon: _clearWidget(context),
                           suffixIconConstraints:

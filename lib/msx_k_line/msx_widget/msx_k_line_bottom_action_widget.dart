@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
+import 'package:msx/msx_widgets/msx_button.dart';
 import 'package:flutter_svg/svg.dart';
 
 class MSXKLineBottomActionWidget extends StatelessWidget {
@@ -11,12 +11,10 @@ class MSXKLineBottomActionWidget extends StatelessWidget {
     super.key,
     required this.marketType,
     required this.symbol,
-    this.isFutures = false,
     this.isLever = false,
     this.isSpot = false,
     this.onBuy,
     this.onSell,
-    this.onFutures,
     this.onMargin,
     this.onSpot,
     this.onEarlyWarning,
@@ -25,9 +23,6 @@ class MSXKLineBottomActionWidget extends StatelessWidget {
 
   final MSXKlineMarketType marketType;
   final String symbol;
-
-  /// 是否支持合约
-  final bool isFutures;
 
   /// 是否支持杠杆
   final bool isLever;
@@ -40,138 +35,43 @@ class MSXKLineBottomActionWidget extends StatelessWidget {
 
   final VoidCallback? onBuy;
   final VoidCallback? onSell;
-  final VoidCallback? onFutures;
   final VoidCallback? onMargin;
   final VoidCallback? onSpot;
   final VoidCallback? onEarlyWarning;
 
+  /// 底部按钮组尺寸，对应设计系统 Size40：按钮高 40、图标 16、圆角取最大值
+  static const _actionSize = MSXGeneralButtonSize.s40;
+
+  /// 除当前市场以外可跳转的市场入口，收敛市场类型与入参的组合判断
+  bool get _isEnableLever => marketType == MSXKlineMarketType.spot && isLever;
+
+  bool get _isEnableSpot => marketType == MSXKlineMarketType.margin && isSpot;
+
   @override
   Widget build(BuildContext context) {
-    String buyTitle;
-    String sellTitle;
-    switch (marketType) {
-      case MSXKlineMarketType.spot:
-      case MSXKlineMarketType.stock:
-      case MSXKlineMarketType.onChainType:
-      case MSXKlineMarketType.margin:
-      case MSXKlineMarketType.stock:
-        buyTitle = context.l10n().flutter_buy;
-        sellTitle = context.l10n().flutter_sell;
-        break;
-      case MSXKlineMarketType.uType:
-      case MSXKlineMarketType.deUType:
-      case MSXKlineMarketType.forceType:
-      case MSXKlineMarketType.cType:
-      case MSXKlineMarketType.deCType:
-      case MSXKlineMarketType.simUType:
-      case MSXKlineMarketType.simCType:
-        buyTitle = context.l10n().flutter_futures_open_position;
-        sellTitle = context.l10n().flutter_futures_close_position;
-        break;
-    }
-
-    List<Widget> tradeWidgets = [];
-
-    tradeWidgets.add(
-      Expanded(
-        child: InkWell(
-          onTap: onBuy,
-          child: Container(
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                color: context.cvColors().main),
-            child: Text(
-              context.l10n().home_trade,
-              style: context.font16().copyWith(
-                  color: context.cvColors().textBlack,
-                  fontWeight: MSXFontWeightXT.medium),
-            ),
-          ),
+    // 底部按钮组：左侧是圆形软色图标按钮（预警和其他市场入口），
+    // 右侧是占满剩余宽度的交易主按钮，两者间距 12、四周留白 16。
+    final leadingActions = <Widget>[
+      if (isEnableWarning)
+        _iconAction(
+          label: context.l10n().early_warning_tab_title,
+          icon: const MSXGeneralButtonIcon(
+              ImagesIconAsset.assetSvgNotificationSimple),
+          onTap: onEarlyWarning,
         ),
-      ),
-    );
-
-    tradeWidgets.add(const SizedBox(width: 16));
-
-    bool isEnableFutures = false;
-    bool isEnableLever = false;
-    bool isEnableSpot = false;
-
-    switch (marketType) {
-      case MSXKlineMarketType.spot:
-        isEnableFutures = isFutures;
-        isEnableLever = isLever;
-        isEnableSpot = false;
-        break;
-      case MSXKlineMarketType.margin:
-        isEnableFutures = isFutures;
-        isEnableLever = false;
-        isEnableSpot = true;
-        break;
-      default:
-        isEnableFutures = false;
-        isEnableLever = false;
-        isEnableSpot = false;
-        break;
-    }
-
-    List<Widget> marketWidgets = [];
-    if (isEnableWarning) {
-      // marketWidgets.add(const SizedBox(width: 16));
-      marketWidgets.add(_iconButton(
-        context,
-        icon: context.asset(MsximageAsset.assetSvgMsxKEarlyWarning, noDark: true),
-        title: context.l10n().early_warning_tab_title,
-        onTap: onEarlyWarning,
-      ));
-    }
-
-    if (isEnableFutures) {
-      if (marketWidgets.isEmpty) {
-        // marketWidgets.add(const SizedBox(width: 16));
-      } else {
-        marketWidgets.add(const SizedBox(width: 16));
-      }
-      marketWidgets.add(_iconButton(
-        context,
-        icon: context.asset(MsximageAsset.assetSvgMsxKFuturesLogo, noDark: true),
-        title: context.l10n().flutter_futures,
-        onTap: onFutures,
-      ));
-    }
-    if (isEnableLever) {
-      if (marketWidgets.isEmpty) {
-        // marketWidgets.add(const SizedBox(width: 16));
-      } else {
-        marketWidgets.add(const SizedBox(width: 16));
-      }
-      marketWidgets.add(_iconButton(
-        context,
-        icon: context.asset(MsximageAsset.assetSvgMsxKLeverLogo),
-        title: context.l10n().flutter_margin,
-        onTap: onMargin,
-      ));
-    }
-    if (isEnableSpot) {
-      if (marketWidgets.isEmpty) {
-        // marketWidgets.add(const SizedBox(width: 16));
-      } else {
-        marketWidgets.add(const SizedBox(width: 16));
-      }
-      marketWidgets.add(_iconButton(
-        context,
-        icon: context.asset(MsximageAsset.assetSvgMsxKSpotLogo),
-        title: context.l10n().flutter_spot,
-        onTap: onSpot,
-      ));
-    }
-
-    if (marketWidgets.isNotEmpty) {
-      marketWidgets.add(const SizedBox(width: 16));
-      tradeWidgets.addAll(marketWidgets);
-    }
+      if (_isEnableLever)
+        _iconAction(
+          label: context.l10n().flutter_margin,
+          icon: _marketLogo(context, MsximageAsset.assetSvgMsxKLeverLogo),
+          onTap: onMargin,
+        ),
+      if (_isEnableSpot)
+        _iconAction(
+          label: context.l10n().flutter_spot,
+          icon: _marketLogo(context, MsximageAsset.assetSvgMsxKSpotLogo),
+          onTap: onSpot,
+        ),
+    ];
 
     return Container(
       decoration: BoxDecoration(
@@ -186,42 +86,58 @@ class MSXKLineBottomActionWidget extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+          Padding(
+            padding: const EdgeInsets.all(MSXUIConstants.px_16),
             child: Row(
-              children: tradeWidgets,
+              children: [
+                for (final action in leadingActions) ...[
+                  action,
+                  const SizedBox(width: MSXUIConstants.spacing12),
+                ],
+                Expanded(
+                  child: MSXGeneralButton(
+                    label: context.l10n().home_trade,
+                    size: _actionSize,
+                    expanded: true,
+                    onTap: onBuy,
+                  ),
+                ),
+              ],
             ),
           ),
-          Container(height: MediaQuery.of(context).padding.bottom)
+          SizedBox(height: MediaQuery.of(context).padding.bottom)
         ],
       ),
     );
   }
 
-  Widget _iconButton(BuildContext context,
-      {required String icon, required String title, VoidCallback? onTap}) {
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SvgPicture.asset(
-            icon,
-            width: 20,
-            height: 20,
-            colorFilter: ColorFilter.mode(
-                context.cvColors().textFirst, BlendMode.srcATop),
-          ),
-          const SizedBox(height: 4),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 60),
-            child: Text(title,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: context.cvColors().textFirst.s10W400),
-          ),
-        ],
+  /// 圆形图标按钮：设计稿无文案，改用 Semantics 保留无障碍朗读
+  Widget _iconAction({
+    required String label,
+    required Widget icon,
+    VoidCallback? onTap,
+  }) {
+    return Semantics(
+      label: label,
+      button: true,
+      child: MSXGeneralButton(
+        style: MSXGeneralButtonStyle.secondary,
+        size: _actionSize,
+        onlyIcon: true,
+        icon: icon,
+        onTap: onTap,
       ),
+    );
+  }
+
+  /// 市场入口 logo 不使用 currentColor，需要显式染色跟随按钮前景色
+  Widget _marketLogo(BuildContext context, String asset) {
+    return SvgPicture.asset(
+      context.asset(asset),
+      width: _actionSize.iconSize,
+      height: _actionSize.iconSize,
+      colorFilter:
+          ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcATop),
     );
   }
 }

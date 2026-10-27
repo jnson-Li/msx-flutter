@@ -1,12 +1,9 @@
 import 'dart:async';
-import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_apis/msx_on_chain/msx_on_chain_trade_repository.dart';
-import 'package:msx/msx_apis/web_socket/on_chain_web_socket_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_api/msx_on_chain_quota_api.dart';
-import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_data/msx_on_chain_risk_notice_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_quota_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_ticker_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_token_detail_model.dart';
@@ -242,12 +239,12 @@ class MSXOnChainTradeController extends GetxController
       // OnChainPublicWsManager().addChannel(
       //     OnChainPublicTopic(OnChainPublicEvent.latest, args: [address]));
     }
-    _wsSlowTimer = Timer.periodic(Duration(seconds: 1), (time) {
+    _wsSlowTimer = Timer.periodic(const Duration(seconds: 1), (time) {
       wsSlowSignal.toggle();
 
       lastPrice = ticker?.displayPrice ?? '';
     });
-    _userDataTimer = Timer.periodic(Duration(seconds: 3), (value) {
+    _userDataTimer = Timer.periodic(const Duration(seconds: 3), (value) {
       if (MSXUserInfoManager().isLogin()) {
         getUserData();
       }

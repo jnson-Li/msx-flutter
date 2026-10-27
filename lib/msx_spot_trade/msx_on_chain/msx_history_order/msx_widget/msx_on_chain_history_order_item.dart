@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -19,7 +18,7 @@ class MSXOnChainHistoryOrderItem extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: 12,),
+        const SizedBox(height: 12,),
         GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTap: () {
@@ -49,7 +48,7 @@ class MSXOnChainHistoryOrderItem extends StatelessWidget {
                         chainWidth: 11,
                         chainHeight: 11,
                       ),
-                      SizedBox(width: 8,),
+                      const SizedBox(width: 8,),
                       Text(
                         order.baseSymbol ?? '',
                         style: context.font15().copyWith(
@@ -68,7 +67,7 @@ class MSXOnChainHistoryOrderItem extends StatelessWidget {
                   ),
                 ],
               ),
-              SizedBox(height: 4,),
+              const SizedBox(height: 4,),
               Text(
                 order.direction == 1
                     ? context.l10n().flutter_buy
@@ -77,26 +76,26 @@ class MSXOnChainHistoryOrderItem extends StatelessWidget {
                     color: order.direction == 1
                         ? context.cvColors().positive
                         : context.cvColors().negative),
-                strutStyle: StrutStyle(forceStrutHeight: true),
+                strutStyle: const StrutStyle(forceStrutHeight: true),
               ),
-              SizedBox(height: 12,),
+              const SizedBox(height: 12,),
             ],
           ),
         ),
         _buildContent(context, context.l10n().jc_order_price, context.l10n().market_price),
-        SizedBox(height: 8,),
+        const SizedBox(height: 8,),
         _buildContent(context, context.l10n().count, order.tokenQuantity?.onChainQuantityFormat(showK: false) ?? '--'),
-        SizedBox(height: 8,),
+        const SizedBox(height: 8,),
         _buildContent(context, '${context.l10n().average_transaction_price}(USDT)', order.price?.onChainPriceFormat() ?? '--'),
-        SizedBox(height: 8,),
+        const SizedBox(height: 8,),
         _buildContent(context, '${context.l10n().on_chain_trade_order_amount}(${order.quotaSymbol})', order.orderAmount?.onChainQuantityFormat(showK: false) ?? '--'),
-        SizedBox(height: 8,),
+        const SizedBox(height: 8,),
         _buildContent(context, '${context.l10n().on_chain_trade_order_trading_fee}(${order.quotaSymbol})', order.tradingFee?.onChainQuantityFormat(showK: false) ?? '--'),
-        SizedBox(height: 8,),
+        const SizedBox(height: 8,),
         _buildTxHashContent(context, context.l10n().on_chain_trade_tx_hash, order.txHash ?? '--'),
-        SizedBox(height: 8,),
+        const SizedBox(height: 8,),
         _buildContent(context, context.l10n().on_chain_trade_order_status, order.getStatusStr(context) ?? '--'),
-        SizedBox(height: 12,),
+        const SizedBox(height: 12,),
       ],
     );
   }
@@ -109,14 +108,14 @@ class MSXOnChainHistoryOrderItem extends StatelessWidget {
           label,
           style: context.font13().copyWith(
               color: context.cvColors().textSecond),
-          strutStyle: StrutStyle(forceStrutHeight: true),
+          strutStyle: const StrutStyle(forceStrutHeight: true),
         ),
         Text(
           content,
           style: context.font13().copyWith(
               fontWeight: MSXFontWeightXT.w500,
               color: context.cvColors().textFirst),
-          strutStyle: StrutStyle(forceStrutHeight: true),
+          strutStyle: const StrutStyle(forceStrutHeight: true),
         ),
       ],
     );
@@ -130,7 +129,7 @@ class MSXOnChainHistoryOrderItem extends StatelessWidget {
           label,
           style: context.font13().copyWith(
               color: context.cvColors().textSecond),
-          strutStyle: StrutStyle(forceStrutHeight: true),
+          strutStyle: const StrutStyle(forceStrutHeight: true),
         ),
         Row(
           children: [
@@ -139,9 +138,9 @@ class MSXOnChainHistoryOrderItem extends StatelessWidget {
               style: context.font13().copyWith(
                   fontWeight: MSXFontWeightXT.w500,
                   color: context.cvColors().textFirst),
-              strutStyle: StrutStyle(forceStrutHeight: true),
+              strutStyle: const StrutStyle(forceStrutHeight: true),
             ),
-            SizedBox(width: 2,),
+            const SizedBox(width: 2,),
             InkWell(
               onTap: () {
                 Clipboard.setData(

@@ -1,4 +1,3 @@
-import 'package:path/path.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 
@@ -45,7 +44,7 @@ class MSX_AssetChartWidgetState extends State<MSXAssetChartWidget>  with TickerP
 
   List<MSXChartPoint> currentChatDataPoint = [];
   List<MSXChartPoint> oldChatDataPoint = [];
-  Color _lineColor = Color(0xFFBCFF2F);
+  Color _lineColor = const Color(0xFFBCFF2F);
 
   @override
   void initState() {
@@ -236,12 +235,12 @@ class MSX_AssetChartWidgetState extends State<MSXAssetChartWidget>  with TickerP
           },
           onPanCancel: () {},
           child: Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
             child: AnimatedBuilder(
               animation: animationController,
               builder: (context, child) {
                 return CustomPaint(
-                  size: Size(double.infinity, 180),
+                  size: const Size(double.infinity, 180),
                   painter: MSXCurveChartPainter(
                       ctx:context,
                       currentChatDataPoint,
@@ -514,7 +513,7 @@ class MSXCurveChartPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.butt
     //阴影
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4);
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
     canvas.drawPath(linePath, glowPaint3);
 
     Paint corePaint = Paint()
@@ -634,7 +633,7 @@ class MSXCurveChartPainter extends CustomPainter {
           fillPath.close();
         }
         //线条下面的 绘制点状图案
-        _drawDotPattern(canvas, fillPath, size, Color(0xFFBCFF2F).withValues(alpha: 0.1));
+        _drawDotPattern(canvas, fillPath, size, const Color(0xFFBCFF2F).withValues(alpha: 0.1));
       }
 
       canvas.restore();

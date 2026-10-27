@@ -10,7 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 
 class MSXLiquidityPoolInfoDialog extends StatelessWidget {
-  const MSXLiquidityPoolInfoDialog({
+  const MSXLiquidityPoolInfoDialog({super.key, 
     required this.liquidity,
   });
 
@@ -42,8 +42,7 @@ class MSXLiquidityPoolInfoDialog extends StatelessWidget {
           return ConstrainedBox(
             constraints: BoxConstraints(maxHeight: kJCScreenUtil.screenHeight * 0.6),
             child: SingleChildScrollView(
-              child: Container(
-                child: Column(
+              child: Column(
                   children: [
                     _buildDexInfoWidget(context: context, pv: pv),
                     _buildCoinInfoWidget(
@@ -56,7 +55,6 @@ class MSXLiquidityPoolInfoDialog extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
           );
         },
       ),
@@ -84,7 +82,7 @@ class MSXLiquidityPoolInfoDialog extends StatelessWidget {
                   iconUrl: liquidity.dexLogo,
                   name: liquidity.dexName,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 _buildNameAndValue(context: context, pv: pv),
               ],
             ),
@@ -141,7 +139,7 @@ class MSXLiquidityPoolInfoDialog extends StatelessWidget {
       width: 28,
       decoration: BoxDecoration(
         color: context.cvColors().bgThird,
-        borderRadius: BorderRadius.all(
+        borderRadius: const BorderRadius.all(
           Radius.circular(14),
         ),
       ),

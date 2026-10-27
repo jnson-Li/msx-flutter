@@ -1,8 +1,13 @@
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
+import 'package:msx/msx_invitation/msx_model/msx_partner_apply_request.dart';
 
 //邀请返佣的接口定义
 class MSXInvitationRepository {
+  final MSXRequest _request;
+
+  MSXInvitationRepository([MSXRequest? request])
+      : _request = request ?? MSXRequest();
   //用户返佣信息
   Future<MSXProfileInfo?> getProfileInfo() async {
     final resultJson = await MSXRequest().get(path: "/ex/invite/profile/info");
@@ -13,7 +18,9 @@ class MSXInvitationRepository {
   Future<MSXCommissionLevelHigh?> getCommissionLevelHigh() async {
     final resultJson =
         await MSXRequest().get(path: "/ex/invite/public/commission-level/high");
-    return resultJson == null ? null : MSXCommissionLevelHigh.fromJson(resultJson);
+    return resultJson == null
+        ? null
+        : MSXCommissionLevelHigh.fromJson(resultJson);
   }
 
   //数据总览
@@ -26,9 +33,16 @@ class MSXInvitationRepository {
 
   //申请成为代理商的门槛
   Future<MSXTradeSummary?> getTradeSummary() async {
-    final resultJson =
-        await MSXRequest().get(path: "/ex/invite/commission-data/trade-day-summary");
+    final resultJson = await MSXRequest()
+        .get(path: "/ex/invite/commission-data/trade-day-summary");
     return resultJson == null ? null : MSXTradeSummary.fromJson(resultJson);
+  }
+
+  //提交合伙人（渠道）申请，与申请记录查询同路径
+  Future submitPartnerApply(MSXPartnerApplyRequest request) async {
+    final resultJson = await MSXRequest()
+        .post(path: "/ex/invite/partner/channel/apply", data: request.toMap());
+    return resultJson;
   }
 
   //邀请码列表
@@ -94,13 +108,25 @@ class MSXInvitationRepository {
   }
 
   ///被邀请人列表
-  Future<MSXInvitationFriend?> getInvitationFriends(int limite,num? fromId) async {
-    final resultJson =
-    await MSXRequest().get(path: "/ex/invite/commission-data/invitees",queryParameters: {
-  "fromId": fromId,
-  "direction": "NEXT",
-  "limit": limite
-  });
+  Future<MSXInvitationFriend?> getInvitationFriends(
+      int limite, num? fromId) async {
+    final resultJson = await MSXRequest().get(
+        path: "/ex/invite/commission-data/invitees",
+        queryParameters: {
+          "fromId": fromId,
+          "direction": "NEXT",
+          "limit": limite
+        });
     return resultJson == null ? null : MSXInvitationFriend.fromJson(resultJson);
+  }
+
+  /// 合伙人海报配置接口：获取多语言海报背景图与分享文案配置列表
+  Future<List<MSXShareConfigItem>?> getShareConfig() async {
+    final resultJson =
+        await _request.get(path: "/ex/invite/public/share/config");
+    if (resultJson is List) {
+      return resultJson.map((e) => MSXShareConfigItem.fromJson(e)).toList();
+    }
+    return null;
   }
 }

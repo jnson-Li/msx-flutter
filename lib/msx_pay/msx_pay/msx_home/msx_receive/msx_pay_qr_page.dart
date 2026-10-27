@@ -5,7 +5,6 @@ import 'package:msx/msx_pay/msx_pay/msx_home/msx_receive/msx_widget/msx_pay_radi
 import 'package:msx/msx_pay/msx_widgets/msx_commonSafeAreaPadding/msx_cexpay_common_safe_area_padding.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:skeletonizer/skeletonizer.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
@@ -120,7 +119,7 @@ class MSX_JuPayQrPageState extends State<MSXPayQrPage> {
                         child: Column(
                           children: [
                             Obx(() => controller.receivePaymentQRCode.value.isEmpty
-                                ? MSX_QrPlaceholder()
+                                ? const MSX_QrPlaceholder()
                                 : Container(
                                     width: 260,
                                     height: 260,
@@ -226,7 +225,7 @@ class MSX_JuPayQrPageState extends State<MSXPayQrPage> {
                           ],
                         ),
                       ),
-                      Spacer(),
+                      const Spacer(),
                       MSXCommonButton(context.l10n().jupay_set_payment_info,
                           enableTextColor: context.cvColors().white,
                           height: 52,
@@ -282,7 +281,7 @@ class MSX_QrPlaceholder extends StatelessWidget {
           ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: QrImageView(
-                  padding: EdgeInsets.fromLTRB(8, 16, 8, 0),
+                  padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
                   data: 'requesting',
                   version: QrVersions.auto,
                   size: 260.0,

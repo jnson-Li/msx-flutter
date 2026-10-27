@@ -86,9 +86,11 @@ class MSXSearchHistoryItemWidget extends StatelessWidget {
       required this.data,
       required this.isPopClick,
       required this.bizType,
-      this.clickSymbolCallback});
+      this.clickSymbolCallback, this.compact = false, this.onKeywordTap});
 
   final MSXHomeSearchHistoryItem data;
+  final bool compact;
+  final ValueChanged<String>? onKeywordTap;
   final bool isPopClick;
   final MSXBizType bizType;
 
@@ -97,11 +99,11 @@ class MSXSearchHistoryItemWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String? titleLeft = data.symbol;
+    String? titleLeft = compact ? data.symbol?.toUpperCase() : data.symbol;
     String? titleLeft2 = data.rightText;
     bool isMargin = (data.marketType == MSXKlineMarketType.margin);
-    if (data.marketType == MSXKlineMarketType.spot ||
-        data.marketType == MSXKlineMarketType.margin) {
+    if (!compact && (data.marketType == MSXKlineMarketType.spot ||
+        data.marketType == MSXKlineMarketType.margin)) {
       final config = MSXSpotMarketConfigRepository()
           .getSpotMarketConfig(symbol: data.symbol ?? '');
       titleLeft = config?.displayName ?? data.symbol?.toUpperCase();
@@ -118,6 +120,10 @@ class MSXSearchHistoryItemWidget extends StatelessWidget {
     }
     return InkWell(
       onTap: () {
+        if (data.isKeyword) {
+          onKeywordTap?.call(data.keyword!);
+          return;
+        }
         if (isPopClick) {
           ///切换市场的点击事件
           var config = MSXEtfMarketConfigRepository()
@@ -143,24 +149,31 @@ class MSXSearchHistoryItemWidget extends StatelessWidget {
         }
       },
       child: Container(
-        height: 28,
+        height: compact ? 32 : 28,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: context.cvColors().bgFirst,
-          border: Border.all(color: context.cvColors().borderSubtle, width: 1),
-          borderRadius: BorderRadius.circular(4),
+          color: compact ? context.cvColors().bgSecond : context.cvColors().bgFirst,
+          border: compact ? null : Border.all(color: context.cvColors().borderSubtle, width: 1),
+          borderRadius: BorderRadius.circular(compact ? 999 : 4),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _nameWidget(context, titleLeft, titleLeft2),
+            // 默认页标签只展示基础币种，保留原有点击导航和其他页面标签。
+            // 关键词保持输入原文，不按交易对截取、不执行币对详情跳转。
+            data.isKeyword
+                ? ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - 80),
+                    child: Text(data.keyword ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: context.cvColors().textFirst.s12W500))
+                : _nameWidget(context, compact ? titleLeft?.split('/').first.split('_').first : titleLeft, compact ? null : titleLeft2),
             isMargin
                 ? Row(
                   children: [
                     const SizedBox(width: 2),
                     Container(
-                        padding: EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
                         decoration: ShapeDecoration(
                           color: context.cvColors().mainA10,
                           shape: RoundedRectangleBorder(

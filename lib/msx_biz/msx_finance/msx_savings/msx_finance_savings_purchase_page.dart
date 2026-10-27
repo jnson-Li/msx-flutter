@@ -698,7 +698,7 @@ class MSX_FinanceSavingsPurchasePageState
                 context,
                 MaterialPageRoute(
                   builder: (context) =>
-                      MSXFinanceFAQPage(categoryType: categoryType),
+                      const MSXFinanceFAQPage(categoryType: categoryType),
                 ));
           },
           child: SvgPicture.asset(

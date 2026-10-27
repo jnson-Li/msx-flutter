@@ -1,5 +1,4 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_etf_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
@@ -598,6 +597,7 @@ class MSXTopMarketRepository implements MSXTickersListener {
               mDecimalSeparator: mDecimalSeparator,
               mGroupingSeparator: mGroupingSeparator),
           rate: ticker.changeRate,
+          volume: ticker.volume,
           leverage: marginConfig?.maxLeverage,
           openDate: (config.state != MSXSpotMarketState.online &&
                   config.nextState == MSXSpotMarketState.online &&
@@ -695,6 +695,7 @@ class MSXTopMarketRepository implements MSXTickersListener {
               mDecimalSeparator: mDecimalSeparator,
               mGroupingSeparator: mGroupingSeparator),
           rate: ticker.changeRate,
+          volume: ticker.volume,
           openDate: config.onboardDate,
         );
       } else {

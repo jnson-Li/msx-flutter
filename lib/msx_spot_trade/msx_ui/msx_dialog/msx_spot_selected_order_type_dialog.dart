@@ -16,7 +16,7 @@ void showSpotSelectOrderTypeDialog(
       useSafeArea: false,
       context: context,
       backgroundColor: context.cvColors().bgFirst,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(MSXUIConstants.px_8))),
       builder: (context) {
         return MSXSpotSelectOrderTypeDialog(
@@ -59,7 +59,7 @@ class MSXSpotSelectOrderTypeDialogState extends ConsumerState<MSXSpotSelectOrder
               isShowCloseBtn: false,
               titleOnLeft: true,
             ),
-            SizedBox(
+            const SizedBox(
               height: MSXUIConstants.px_20,
             ),
             ListView.builder(
@@ -90,7 +90,7 @@ class MSXSpotSelectOrderTypeDialogState extends ConsumerState<MSXSpotSelectOrder
               type.getTypeName(context), // '限价单'  '市价单'
               style: context.cvColors().textFirst.s16W400,
             ),
-            Spacer(),
+            const Spacer(),
             SvgPicture.asset(
               context.assetNoDark(type == widget.selectedOrderType
                   ? MsximageAsset.assetSvgMsxIconsCommonCircleSelected

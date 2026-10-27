@@ -6,8 +6,6 @@ import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_sheet_title_widget.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-import 'package:msx/msx_widgets/msx_primary_button.dart';
-import 'package:mmkv/mmkv.dart';
 
 /// ---------- 反手第一个弹窗 ----------
 void showReveresFirstDialog(
@@ -90,16 +88,17 @@ class MSXJCFuturesReveresFirstDialogState extends ConsumerState<MSXJCFuturesReve
         .removeGroupingSeparator()
         .toString();
     MSXUnitType unitType = ref.read(futuresStateProvider(type: widget.coinType)).unitType;
-    final qty = MSXUnitConverter.getShowAmounts(
+    final qty = MSXUnitConverter.getShowDecimalAmounts(
       unitType: unitType,
       isUBased: widget.coinType.isUBased,
-      zhang: widget.positionModel.positionSize.decimal.toBigInt(),
+      zhang: widget.positionModel.positionSize.decimal,
       par: symbolModel.contractSize.toString(),
       price: price ?? "",
+      lever: position.leverage,
     );
     int countF =
         MSXFuturesDataCenter.getCountPrecision(coinType: widget.coinType, symbolM: symbolModel);
-    String amount = qty.decimal.scaleString(digits: countF);
+    String amount = qty.quantityFormat(digits: countF);
 
     bool foreType = symbolModel.contractType != "PREDICT" ? false : true;
 
@@ -374,23 +373,28 @@ class MSXJCFuturesReveresFirstDialogState extends ConsumerState<MSXJCFuturesReve
 
   /// 底部按钮
   Widget _bottomButtonWidget() {
-    return MSXPrimaryButton(
-      margin: const EdgeInsets.only(top: 16),
-      name: context.l10n().confirm,
-      onTap: () {
-        _saveIsShowReveresDialogType();
-        Navigator.of(context).pop();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: MSXCommonButton(
+        context.l10n().confirm,
+        btnStyle: MSXCommonButtonStyle.black,
+        height: 48,
+        borderRadius: 24,
+        onTap: () {
+          _saveIsShowReveresDialogType();
+          Navigator.of(context).pop();
 
         /// 打开第二个弹窗
-        if (widget.showReveresDialogType == MSXJCShowReveresDialogType.all) {
-          /// 只有显示全部了，点击确认才会有第二个弹窗
-          showReveresSecondDialog(context, widget.coinType, widget.showReveresDialogType,
-              widget.positionModel, widget.confirmCallback);
-        } else if (widget.showReveresDialogType == MSXJCShowReveresDialogType.first) {
-          /// 只显示第二个弹窗就直接确认返回了
-          widget.confirmCallback();
-        }
-      },
+          if (widget.showReveresDialogType == MSXJCShowReveresDialogType.all) {
+            /// 只有显示全部了，点击确认才会有第二个弹窗
+            showReveresSecondDialog(context, widget.coinType, widget.showReveresDialogType,
+                widget.positionModel, widget.confirmCallback);
+          } else if (widget.showReveresDialogType == MSXJCShowReveresDialogType.first) {
+            /// 只显示第二个弹窗就直接确认返回了
+            widget.confirmCallback();
+          }
+        },
+      ),
     );
   }
 
@@ -510,16 +514,17 @@ class MSXJCFuturesReveresSecondDialogState extends ConsumerState<MSXJCFuturesRev
         "--";
 
     ///
-    final amount = MSXUnitConverter.getShowAmounts(
+    final amount = MSXUnitConverter.getShowDecimalAmounts(
       unitType: unitType,
       isUBased: _coinType.isUBased,
-      zhang: (widget.positionModel.positionSize.decimal.toBigInt() -
-          widget.positionModel.closeOrderSize.decimal.toBigInt()),
+      zhang: (widget.positionModel.positionSize.decimal -
+          widget.positionModel.closeOrderSize.decimal),
       par: _symbolModel.contractSize.toString(),
       price: MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _symbolModel.symbol),
-    ).decimal;
+      lever: widget.positionModel.leverage,
+    );
     final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolModel);
-    String futuresSizeValue = amount.formatString(digits: maxF);
+    String futuresSizeValue = amount.quantityFormat(digits: maxF);
 
     ///
     final unitText = _coinType.amountsUnit(ref: ref);
@@ -642,14 +647,19 @@ class MSXJCFuturesReveresSecondDialogState extends ConsumerState<MSXJCFuturesRev
 
   /// 底部按钮
   Widget _bottomButtonWidget() {
-    return MSXPrimaryButton(
-      margin: const EdgeInsets.only(top: 16, bottom: 0),
-      name: context.l10n().confirm,
-      onTap: () {
-        _saveIsShowSecondReveresDialogType();
-        widget.confirmCallback();
-        Navigator.of(context).pop();
-      },
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: MSXCommonButton(
+        context.l10n().confirm,
+        btnStyle: MSXCommonButtonStyle.black,
+        height: 48,
+        borderRadius: 24,
+        onTap: () {
+          _saveIsShowSecondReveresDialogType();
+          widget.confirmCallback();
+          Navigator.of(context).pop();
+        },
+      ),
     );
   }
 

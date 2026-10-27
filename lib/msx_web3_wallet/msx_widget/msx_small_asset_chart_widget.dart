@@ -44,7 +44,7 @@ class MSX_SmallAssetChartWidgetState extends State<MSXSmallAssetChartWidget> wit
 
   List<MSXChartPoint> currentChatDataPoint = [];
   List<MSXChartPoint> oldChatDataPoint = [];
-  Color _lineColor = Color(0xFFBCFF2F);
+  Color _lineColor = const Color(0xFFBCFF2F);
 
   // 根据缩放比例计算的尺寸
   double get chartHeight => 160 * widget.scale;

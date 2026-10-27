@@ -2,21 +2,38 @@ import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_limit_manager.dart';
 import 'package:msx/msx_apis/msx_config/msx_user_ip_config_repository.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'dart:async';
+import 'msx_market_config_load_gate.dart';
 import 'package:msx/msx_apis/msx_home/user_symbol_limit_model.dart';
 import 'package:msx/msx_apis/msx_config/msx_config_prefs.dart';
 
 class MSXSpotMarketConfigRepository {
-  MSXSpotMarketConfigRepository._internal();
+  MSXSpotMarketConfigRepository._internal(this.product);
+
+  final MSXSpotProduct product;
 
   static final MSXSpotMarketConfigRepository _singleton =
-      MSXSpotMarketConfigRepository._internal();
+      MSXSpotMarketConfigRepository._internal(MSXSpotProduct.spot);
+
+  static final MSXSpotMarketConfigRepository _rwaSingleton =
+      MSXSpotMarketConfigRepository._internal(MSXSpotProduct.rwa);
 
   factory MSXSpotMarketConfigRepository() => _singleton;
 
+  factory MSXSpotMarketConfigRepository.forProduct(MSXSpotProduct product) =>
+      product == MSXSpotProduct.rwa ? _rwaSingleton : _singleton;
+
+  static bool shouldReplaceRwaSymbols({required int count,
+      String? requestedVersion, String? returnedVersion}) =>
+      count > 0 || requestedVersion == null ||
+      requestedVersion != returnedVersion;
+
   bool _isLoading = false;
+  final _loadGate = MSXMarketConfigLoadGate();
   String? _lastVersion;
   DateTime _lastUpdateTime = DateTime.now();
 
@@ -38,13 +55,14 @@ class MSXSpotMarketConfigRepository {
 
   // 通知监听器
   void _notifyListeners() {
-    for (final listener in _listeners) {
+    for (final listener in List<VoidCallback>.from(_listeners)) {
       listener();
     }
   }
 
   ///从本地缓存中拿一下市场配置
   void getSPMarketConfig() {
+    if (product == MSXSpotProduct.rwa) return;
     MSXConfigPrefs.getMarketConfig().then((value) {
       if (value != null) {
         _disposalData(value);
@@ -81,7 +99,6 @@ class MSXSpotMarketConfigRepository {
 
   /// 更新市场配置(调整)-》使用黑白名单筛选
   Future<void> updateMarketConfigFuture({bool useCache = true}) async {
-
     //源代码
     //    _isLoading = true;
     //     await MSXHomeRepository().symbol(version: useCache ? _lastVersion : null).then((value) {
@@ -134,20 +151,52 @@ class MSXSpotMarketConfigRepository {
     return _cacheSymbolDatas.values.toList();
   }
 
-  ///带黑白名单筛选的筛选方法
-  Future<void> updateMarketConfigWithFilter({bool useCache = true}) async {
-    if (_isLoading) return;
+  /// 等待市场配置进入内存。启动后立刻进入交易页时，symbol 接口可能还在请求中。
+  Future<void> ensureMarketConfigReady() async {
+    if (_cacheSymbolDatas.isNotEmpty) {
+      return;
+    }
+    // LoadGate 会复用在途请求，冷启动并发调用不会重复发起 symbol 接口；
+    // 这次加载失败时不在此重试，由 _getShowMarketConfig 的强制拉取兜底。
+    await updateMarketConfigWithFilter(useCache: true);
+  }
 
+  ///带黑白名单筛选的筛选方法
+  Future<void> updateMarketConfigWithFilter({bool useCache = true}) {
+    return _loadGate.run(() => _loadMarketConfigWithFilter(useCache: useCache));
+  }
+
+  Future<void> _loadMarketConfigWithFilter({required bool useCache}) async {
     _isLoading = true;
 
     try {
+      if (product == MSXSpotProduct.rwa) {
+        // RWA 交易对单独缓存；服务端按 assetType 分栏，不套用币币黑白名单。
+        final requestedVersion = useCache ? _lastVersion : null;
+        final value = await MSXHomeRepository().symbol(
+            version: requestedVersion, assetType: msxRwaSpotAssetType);
+        final version = value == null ? null : MSXSpotMarketConfigVersion.fromJson(value);
+        final symbols = version?.symbols;
+        _lastVersion = version?.version;
+        if (symbols != null && shouldReplaceRwaSymbols(
+            count: symbols.length, requestedVersion: requestedVersion,
+            returnedVersion: version?.version)) {
+          _cacheSymbolDatas
+            ..clear()
+            ..addEntries(symbols.where((item) => item.symbol != null)
+                .map((item) => MapEntry(item.symbol!, item)));
+          _notifyListeners();
+        }
+        _lastUpdateTime = DateTime.now();
+        return;
+      }
       // 并行发起三个请求（symbol 是原始数据，需要最先获得，然后在根据后面两个接口筛选，为了不影响列表显示，所以并行请求）
-      final symbolFuture = MSXHomeRepository().symbol(version: useCache ? _lastVersion : null);
+      final symbolFuture =
+          MSXHomeRepository().symbol(version: useCache ? _lastVersion : null);
       final spotLimitFuture = _getFilteredSpotLimitData();
 
       // 先等待 symbol 接口完成
       final value = await symbolFuture;
-      _isLoading = false;
 
       MSXSpotMarketConfigVersion? version =
           value != null ? MSXSpotMarketConfigVersion.fromJson(value) : null;
@@ -163,7 +212,8 @@ class MSXSpotMarketConfigRepository {
 
         // 2.等待黑白名单数据完成，然后进行筛选
         final spotLimitData = await spotLimitFuture;
-        final filteredSymbols = _filterSymbolsBySpotLimit(symbols, spotLimitData);
+        final filteredSymbols =
+            _filterSymbolsBySpotLimit(symbols, spotLimitData);
         // 3用筛选后的数据重新设置缓存
         if (filteredSymbols.isNotEmpty) {
           _updateCacheWithFilteredData(filteredSymbols);
@@ -172,8 +222,9 @@ class MSXSpotMarketConfigRepository {
       }
 
       _lastUpdateTime = DateTime.now();
-
     } catch (error) {
+      logger.e('现货市场配置加载失败，异常类型: ${error.runtimeType}');
+    } finally {
       _isLoading = false;
     }
   }
@@ -214,7 +265,9 @@ class MSXSpotMarketConfigRepository {
       final symbolsToRemove = <String>{};
 
       // 如果城市代码为空或黑白名单数据为空，直接返回空结果
-      if (userCityCodeStr == null || userCityCodeStr.isEmpty || spotLimitList == null) {
+      if (userCityCodeStr == null ||
+          userCityCodeStr.isEmpty ||
+          spotLimitList == null) {
         return {'symbolsToRemove': symbolsToRemove};
       }
 
@@ -229,10 +282,11 @@ class MSXSpotMarketConfigRepository {
         final allowedDisallowed = spotItem.allowedDisallowed;
         final countryIdsStr = spotItem.countryIds;
 
-        if (symbol == null || allowedDisallowed == null || countryIdsStr == null) {
+        if (symbol == null ||
+            allowedDisallowed == null ||
+            countryIdsStr == null) {
           continue;
         }
-
 
         final countryIds = _parseCountryIds(countryIdsStr);
 
@@ -252,18 +306,16 @@ class MSXSpotMarketConfigRepository {
       }
 
       return {'symbolsToRemove': symbolsToRemove};
-
     } catch (e) {
       return {'symbolsToRemove': <String>{}};
     }
   }
 
-
   ///从总的symbol池子中筛选出去掉黑白名单的，然后整理
   List<MSXSpotMarketConfig> _filterSymbolsBySpotLimit(
-      List<MSXSpotMarketConfig> symbols,
-      Map<String, Set<String>> spotLimitData,
-      ) {
+    List<MSXSpotMarketConfig> symbols,
+    Map<String, Set<String>> spotLimitData,
+  ) {
     final symbolsToRemove = spotLimitData['symbolsToRemove'] ?? <String>{};
 
     return symbols.where((symbol) {
@@ -306,6 +358,11 @@ class MSXSpotMarketConfigRepository {
   }
 
   /// 获取市场配置
+  /// 展示组件只读已经加载的产品配置，build 中不触发网络刷新。
+  MSXSpotMarketConfig? peekSpotMarketConfig({required String symbol}) {
+    return _cacheSymbolDatas[symbol];
+  }
+
   MSXSpotMarketConfig? getSpotMarketConfig({required String symbol}) {
     _detectCacheDataIsAvailable();
     return _cacheSymbolDatas[symbol];
@@ -356,7 +413,6 @@ class MSXSpotMarketConfigRepository {
     _detectCacheDataIsAvailable();
     return _cacheSymbolDatas.values.toList();
   }
-
 
   //移除坚挺
   void dispose() {

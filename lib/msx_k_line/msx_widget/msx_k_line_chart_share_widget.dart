@@ -1,16 +1,10 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_common/msx_string_extension.dart';
-import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
+import 'package:msx/msx_widgets/msx_share_bottom_action_old_widget.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -65,7 +59,11 @@ class MSX_KlineChartShareWidgetState extends State<MSXKlineChartShareWidget> {
   }
 
   Widget _bottomActionWidget(BuildContext context) {
-    return MSXShareBottomActionWidget(onSave: _onSave, onShare: _onShare);
+    // 底部分享动作：复制文案 / 保存图片
+    return MSXShareBottomActionOldWidget(
+      onShare: _onShare,
+      onSave: _onSave,
+    );
   }
 
   /// 下载
@@ -73,16 +71,15 @@ class MSX_KlineChartShareWidgetState extends State<MSXKlineChartShareWidget> {
     MSXHostAppRepository()
         .hostAppInfoApi
         .downloadImg(uint8ListTob64(widget.imageValue)).then((value){
-          if(value){
+          // 保存成功且页面仍在展示时才退出，避免跨异步使用失效 context
+          if (value && mounted) {
             context.popHybrid();
           }
     });
 
   }
 
-  /// 分享
   void _onShare() {
-
     MSXHostAppRepository()
         .hostAppInfoApi
         .shareSocial(2, null, uint8ListTob64(widget.imageValue), 2);

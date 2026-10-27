@@ -1,0 +1,9 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Edit icon container">
+<circle id="shape" cx="12" cy="12" r="11.5" fill="white" stroke="#EBEDF1"/>
+<g id="edit-simple-line">
+<rect width="14" height="14" transform="translate(5 5)" fill="white"/>
+<path id="Vector (Stroke)" d="M17.7832 9.95833L11.6582 16.0833H17.25V17.25H6.75V13.2088L14.0508 6.22591L17.7832 9.95833ZM7.91667 13.7073V16.0833H10.0085L14.5863 11.505L12.4079 9.41089L7.91667 13.7073ZM13.2515 8.60368L15.4111 10.6801L16.1335 9.95833L14.0326 7.85742L13.2515 8.60368Z" fill="#0D0E0F"/>
+</g>
+</g>
+</svg>

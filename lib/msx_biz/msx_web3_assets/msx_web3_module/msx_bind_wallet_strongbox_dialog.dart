@@ -1,7 +1,5 @@
-import 'dart:math';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:wallet_core/plugin/wallet_core.g.dart';
 
 import 'package:msx/generated/jc_assets.dart';
@@ -147,7 +145,7 @@ class MSX_JuBindWalletStrongBoxDialogState
           padding: const EdgeInsets.only(left: 20, right: 20, bottom: 20, top: 6),
           decoration: BoxDecoration(
             color: context.cvColors().bgFirst,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
           ),
           child: Column(
             children: [
@@ -172,7 +170,7 @@ class MSX_JuBindWalletStrongBoxDialogState
               const SizedBox(height: 32),
 
               // 图标区
-              Row(
+              const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // SvgPicture.asset(
@@ -386,7 +384,7 @@ class MSX_JuBindWalletStrongBoxDialogState
                   ),
                 ],
               ),
-              SafeArea(child: const SizedBox(height: 0,),) // 20
+              const SafeArea(child: SizedBox(height: 0,),) // 20
             ],
           ),
         );
@@ -510,7 +508,7 @@ class MSX_SelectWalletSheetState extends State<MSX_SelectWalletSheet> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
-                      side: BorderSide(color: Color(0xffDEDFE0)),
+                      side: const BorderSide(color: Color(0xffDEDFE0)),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     child: Text(

@@ -100,7 +100,7 @@ class MSX_JuPayPaymentOrderPageState extends State<MSXPayPaymentOrderPage> {
                     color: context.cvColors().textThird,
                   ),
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Expanded(
               child: ReorderableListView.builder(
                 itemCount: _assets.length ?? 0,
@@ -135,7 +135,7 @@ class MSX_JuPayPaymentOrderPageState extends State<MSXPayPaymentOrderPage> {
   Widget getPaymentOrderCell(MSXPayAssetItemModel model) {
     return Container(
       key: ValueKey(model),
-      margin: EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         border:
@@ -168,7 +168,7 @@ class MSX_JuPayPaymentOrderPageState extends State<MSXPayPaymentOrderPage> {
                   '${model.currencyConfig?.displayName?.toUpperCase() ?? model.currency?.toUpperCase() ?? ''}',
                   style: context.cvColors().textFirst.s14W500,
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   '${model.currencyConfig?.fullName ?? ''}',
                   style: context.cvColors().textThird.s12W400,
@@ -194,7 +194,7 @@ class MSX_JuPayPaymentOrderPageState extends State<MSXPayPaymentOrderPage> {
                       '≈${model.priceInfo?.eqPrice ?? '0.0'} ${model.priceInfo?.convert ?? ''}',
                       style: context.cvColors().textFirst.s14W500,
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       '${context.l10n().jupay_funds}: ${model.availableAmount ?? '0.0'} ${model.currency ?? ''}',
                       style: context.cvColors().textThird.s12W400,

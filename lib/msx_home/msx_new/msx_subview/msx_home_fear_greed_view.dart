@@ -91,7 +91,7 @@ class MSXHomeFearGreedViewState extends State<MSXHomeFearGreedView> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-        padding: EdgeInsets.only(left: 16, right: 16, top: 0, bottom: 12),
+        padding: const EdgeInsets.only(left: 16, right: 16, top: 0, bottom: 12),
         child: Container(
             height: 88,
             decoration: BoxDecoration(
@@ -99,7 +99,7 @@ class MSXHomeFearGreedViewState extends State<MSXHomeFearGreedView> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Padding(
-              padding: EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
                   Expanded(
@@ -150,7 +150,7 @@ class MSXHomeFearGreedViewState extends State<MSXHomeFearGreedView> {
                         Column(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            SizedBox(
+                            const SizedBox(
                               height: 8,
                             ),
                             Obx(() => Text(

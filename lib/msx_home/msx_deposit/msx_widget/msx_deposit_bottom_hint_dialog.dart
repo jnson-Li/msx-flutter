@@ -48,7 +48,7 @@ class MSXDepositBottomHintState extends State<MSXDepositBottomHint> {
                 width: MSXUIConstants.px_20,
                 height: MSXUIConstants.px_20,
               ),
-              SizedBox(
+              const SizedBox(
                 width: MSXUIConstants.px_4,
               ),
               Expanded(

@@ -1,4 +1,4 @@
-/// 环境配置入口(暂时从该配置类写死配置)
+/// 包内默认环境入口；冷启动优先级与 DevTool 规则见 docs/DevTool环境切换与数据清理.md。
 
 enum MSXEnv {
   develop,
@@ -9,7 +9,7 @@ enum MSXEnv {
 
 /// 从环境变量读取 MSXEnv 配置
 /// 支持的值: develop, test, pre, prd
-/// 默认值: test
+/// 未指定参数默认 prd；运行时保存值及 Debug 显式参数由启动流程统一解析。
 MSXEnv jcEnv = _getJcEnvFromEnvironment();
 
 /// 从环境变量获取 MSXEnv 配置

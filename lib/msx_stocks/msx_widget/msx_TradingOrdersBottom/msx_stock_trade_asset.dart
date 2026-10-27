@@ -5,9 +5,7 @@ import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 
-import 'package:msx/msx_apis/msx_config/msx_stocks_market_config_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_stock_controller.dart';
-import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stock_balance_model.dart';
@@ -80,10 +78,10 @@ class MSXStockTradeAssetState extends State<MSXStockTradeAsset> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      SizedBox(width: MSXUIConstants.px_4),
+                      const SizedBox(width: MSXUIConstants.px_4),
                       if (pledgable)
                         Container(
-                            padding: EdgeInsets.symmetric(
+                            padding: const EdgeInsets.symmetric(
                                 horizontal: MSXUIConstants.px_4,
                                 vertical: MSXUIConstants.px_2),
                             decoration: BoxDecoration(

@@ -112,8 +112,8 @@ class MSX_FinanceTabControllerState extends State<MSXFinanceTabController>
                   indicatorWeight: 2,
                   labelColor: context.cvColors().textFirst,
                   unselectedLabelColor: context.cvColors().textThird,
-                  indicator: MSXJCCustomIndicator(),
-                  labelPadding: EdgeInsets.symmetric(horizontal: 16),
+                  indicator: const MSXJCCustomIndicator(),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 16),
                   labelStyle: context.cvColors().textFirst.s16W600,
                   unselectedLabelStyle: context.cvColors().textThird.s16W600,
                   tabs: widget.titles.map((item) {

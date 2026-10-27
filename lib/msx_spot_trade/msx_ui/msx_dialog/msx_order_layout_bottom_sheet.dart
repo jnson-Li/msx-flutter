@@ -1,5 +1,4 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 
 /// 下单布局的弹窗
 Future showSpotOrderLayoutBottomSheet(
@@ -38,13 +37,13 @@ class MSXOrderLayoutBottomSheet extends StatelessWidget {
           MSXCommonDialogHeaderWidget(
             title: context.l10n().jc_order_layout_title,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_20,
           ),
           Row(
             children: [
               _optionWidget(context, mIndexString: 'left'),
-              SizedBox(
+              const SizedBox(
                 width: MSXUIConstants.px_20,
               ),
               _optionWidget(context, mIndexString: 'right'),

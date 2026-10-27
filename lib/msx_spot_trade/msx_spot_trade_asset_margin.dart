@@ -6,6 +6,7 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_trade_model.dart';
 
 ///现货交易页面中的资产页面
@@ -69,11 +70,14 @@ class MSXSpotTradeAssetMarginState extends State<MSXSpotTradeAssetMargin> with A
                 color: context.cvColors().blackWhiteA8,
                 shape: BoxShape.circle,
               ),
+              // 统一网络图：支持 SVG，加载失败时露出灰色圆底，避免位图解码失败出现红叉
               child: bean?.coinLogo?.isNullOrEmpty == true
-                  ? Container()
-                  : Image.network(
+                  ? const SizedBox.shrink()
+                  : MSXJCNetWorkImage(
                       bean?.coinLogo ?? '',
+                      isCircle: true,
                       fit: BoxFit.cover,
+                      placeholderWidget: const SizedBox.shrink(),
                     ),
             ),
             const SizedBox(

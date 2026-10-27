@@ -2,7 +2,6 @@ import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_models/msx_finance_p
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 const double kProgressWidth = 15;
 const double kProgressHeight = 2;

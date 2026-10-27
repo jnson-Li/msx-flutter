@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'dart:async';
 
-import 'package:msx/msx_common/msx_toast.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_models/msx_mnemonic_entity.dart';
@@ -32,7 +31,7 @@ class MSXClipboardService {
     _clearTimer = Timer(Duration(seconds: seconds), () async {
       // ClipboardData? data = await Clipboard.getData('text/plain');
       // if (data?.text == text) {
-        await Clipboard.setData(ClipboardData(text: ''));
+        await Clipboard.setData(const ClipboardData(text: ''));
     // }
     });
 

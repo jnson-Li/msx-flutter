@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dartx/dartx.dart';
-import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_etf_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
@@ -11,15 +10,17 @@ import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_rwa_home_ranking_data.dart';
+import 'package:msx/msx_home/msx_model/msx_favorite_item_order.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_home/msx_widget/msx_home_list_widget.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 import 'package:msx/msx_quota/msx_repository/msx_tickers_repo.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
@@ -52,6 +53,7 @@ abstract class MSXTopMarketNewListener {
     List<MSXHomeListWidgetModel>? hotFutures,
     List<MSXHomeListWidgetModel>? upFutures,
     List<MSXHomeListWidgetModel>? downFutures,
+    List<MSXHomeListWidgetModel>? newestFutures,
   });
 
   void didReceiveHomeSpotFavorites(
@@ -73,7 +75,9 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
 
   void _trace(String msg) {
     final start = _traceStartMs;
-    final cost = start == null ? '-' : '${DateTime.now().millisecondsSinceEpoch - start}ms';
+    final cost = start == null
+        ? '-'
+        : '${DateTime.now().millisecondsSinceEpoch - start}ms';
     logger.i('[HomeRankingTrace] t+$cost $msg');
   }
 
@@ -84,25 +88,32 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
   final Map<String, MSXTickerModel> _spotTickers = <String, MSXTickerModel>{};
 
   /// 币种配置
-  final Map<String, MSXCurrencyConfig> _currencyConfigs = <String, MSXCurrencyConfig>{};
+  final Map<String, MSXCurrencyConfig> _currencyConfigs =
+      <String, MSXCurrencyConfig>{};
 
   /// 现货市场配置
-  final Map<String, MSXSpotMarketConfig> _spotMarketConfigs = <String, MSXSpotMarketConfig>{};
+  final Map<String, MSXSpotMarketConfig> _spotMarketConfigs =
+      <String, MSXSpotMarketConfig>{};
 
   /// 杠杆市场配置
-  final Map<String, MSXLeverMarketConfig> _marginMarketConfigs = <String, MSXLeverMarketConfig>{};
+  final Map<String, MSXLeverMarketConfig> _marginMarketConfigs =
+      <String, MSXLeverMarketConfig>{};
 
   /// etf市场配置
-  final Map<String, MSXETFMarketConfig> _etfMarketConfigs = <String, MSXETFMarketConfig>{};
+  final Map<String, MSXETFMarketConfig> _etfMarketConfigs =
+      <String, MSXETFMarketConfig>{};
 
   /// 合约行情数据
-  final Map<String, MSXTickerModel> _futuresTickers = <String, MSXTickerModel>{};
+  final Map<String, MSXTickerModel> _futuresTickers =
+      <String, MSXTickerModel>{};
 
   /// U本位市场配置
-  final Map<String, MSXFuturesSymbolModel> _futuresUMarketConfigs = <String, MSXFuturesSymbolModel>{};
+  final Map<String, MSXFuturesSymbolModel> _futuresUMarketConfigs =
+      <String, MSXFuturesSymbolModel>{};
 
   /// 币本位市场配置
-  final Map<String, MSXFuturesSymbolModel> _futuresCMarketConfigs = <String, MSXFuturesSymbolModel>{};
+  final Map<String, MSXFuturesSymbolModel> _futuresCMarketConfigs =
+      <String, MSXFuturesSymbolModel>{};
 
   late MSXSpotTickersRepos _spotTickersRepository;
   late MSXFuturesTickersRepo _futuresTickersRepository;
@@ -110,9 +121,13 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
   List<MSXSpotQuotaListModel> spotOptionListData = [];
   bool isSpotOptionalEmpty = true;
 
+  /// 自选列表刷新代数。置顶会先改本地顺序，过期的整表回拉和行情推送不得把币打回原位。
+  int _spotFavoriteEpoch = 0;
+
   late MSXFuturesQuotaRepo _futuresQuotaRepository;
   bool isFutureOptionalEmpty = true;
   List<MSXFuturesQuotaListBean> futureOptionListData = [];
+  int _futureFavoriteEpoch = 0;
 
   List<MSXHomeListWidgetModel>? _up;
   List<MSXHomeListWidgetModel>? _down;
@@ -121,10 +136,11 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
   List<MSXHomeListWidgetModel>? _hotFutures;
   List<MSXHomeListWidgetModel>? _upFutures;
   List<MSXHomeListWidgetModel>? _downFutures;
+  List<MSXHomeListWidgetModel>? _newestFutures;
 
   /// 数据量
   final int itemCount;
-  
+
   /// 新币榜数据量
   final int newestItemCount;
 
@@ -132,16 +148,14 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
 
   final MSXTopMarketNewListener? delegate;
 
-  MSXTopMarketNewRepository({
-    this.itemCount = 10, 
-    this.newestItemCount = 6,
-    this.delegate
-  }) {
+  MSXTopMarketNewRepository(
+      {this.itemCount = 10, this.newestItemCount = 6, this.delegate}) {
     _spotTickersRepository = MSXSpotTickersRepos(delegate: this);
     _quotaRepository = MSXQuotaRepo();
     _futuresQuotaRepository = MSXFuturesQuotaRepo();
 
-    _futuresTickersRepository = MSXFuturesTickersRepo(type: MSXKlineMarketType.uType, delegate: this);
+    _futuresTickersRepository =
+        MSXFuturesTickersRepo(type: MSXKlineMarketType.uType, delegate: this);
   }
 
   void startTopMarketFollow() {
@@ -149,7 +163,8 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     // marketConfig 返回/更新时，主动触发一次刷新（首次安装时“自选”依赖 marketConfig，可能出现一直 Shimmer）
     _spotMarketConfigListener ??= () {
       _marketConfigRefreshDebounce?.cancel();
-      _marketConfigRefreshDebounce = Timer(const Duration(milliseconds: 120), () {
+      _marketConfigRefreshDebounce =
+          Timer(const Duration(milliseconds: 120), () {
         // 只有在我们已进入 follow 状态（traceStartMs 有值）时才刷新，避免后台频繁触发
         if (_traceStartMs == null) return;
         // 重新拉一次自选（会在 marketConfig 就绪后补齐默认自选/精度等）
@@ -174,7 +189,8 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     _marketConfigRefreshDebounce?.cancel();
     _marketConfigRefreshDebounce = null;
     if (_spotMarketConfigListener != null) {
-      MSXSpotMarketConfigRepository().removeListener(_spotMarketConfigListener!);
+      MSXSpotMarketConfigRepository()
+          .removeListener(_spotMarketConfigListener!);
       _spotMarketConfigListener = null;
     }
     _stopData();
@@ -207,7 +223,10 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
 
     // 现货市场配置
     MSXSpotMarketConfigRepository().getSpotMarketConfigFromApi().then((value) {
-      final displayList = value.filter((element) => element.displayLevel == MSXSpotMarketDisplayLevel.full).toList();
+      final displayList = value
+          .filter((element) =>
+              element.displayLevel == MSXSpotMarketDisplayLevel.full)
+          .toList();
       for (var element in displayList) {
         final symbol = element.symbol?.toLowerCase();
         if (symbol != null) {
@@ -220,7 +239,9 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     });
 
     // 杠杆市场配置
-    MSXLeverMarketConfigRepository().getLeverMarketConfigFromApi().then((value) {
+    MSXLeverMarketConfigRepository()
+        .getLeverMarketConfigFromApi()
+        .then((value) {
       final availables = value.mapNotNull((e) => e).toList();
       for (var element in availables) {
         final symbol = element.symbol?.toLowerCase();
@@ -247,7 +268,9 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     });
 
     // U本位市场配置
-    MSXFuturesMarketConfigRepository().getFuturesMarketConfigFromApi(isUFutures: true).then((value) {
+    MSXFuturesMarketConfigRepository()
+        .getFuturesMarketConfigFromApi(isUFutures: true)
+        .then((value) {
       final available = value.mapNotNull((e) => e).toList();
       for (var element in available) {
         final symbol = element.symbol.toLowerCase();
@@ -287,7 +310,9 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       logger.e(error.toString());
     });
 
-    MSXFuturesQuotaRepo().obtainFuturesTickersFromCache(typeApi: 'future-u').then((value) {
+    MSXFuturesQuotaRepo()
+        .obtainFuturesTickersFromCache(typeApi: 'future-u')
+        .then((value) {
       if (value != null) {
         final list = value.map((e) => e.toTickerModel()).toList();
         for (var element in list) {
@@ -352,7 +377,8 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
         mDecimalSeparator: decimalSeparator,
         currentTime: time ?? DateTime.now().millisecondsSinceEpoch,
       );
-      final resp = await workerManager.execute(() => _computeTopMarket(message));
+      final resp =
+          await workerManager.execute(() => _computeTopMarket(message));
       // final resp = await compute(_computeTopMarket, message);
       _up = resp.up;
       _down = resp.down;
@@ -361,6 +387,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       _hotFutures = resp.hotFutures;
       _upFutures = resp.upFutures;
       _downFutures = resp.downFutures;
+      _newestFutures = resp.newestFutures;
     }
 
     delegate?.didReceiveTopMarketData(
@@ -371,13 +398,164 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       hotFutures: _hotFutures,
       upFutures: _upFutures,
       downFutures: _downFutures,
+      newestFutures: _newestFutures,
     );
+  }
+
+  bool isSpotFavorite(String symbol) {
+    return _quotaRepository.userOptionalList?.any((e) => e.symbol == symbol) ==
+        true;
+  }
+
+  bool isFutureFavorite(String symbol) {
+    return _futuresQuotaRepository.userOptionalList
+            ?.any((e) => e.symbol == symbol) ==
+        true;
+  }
+
+  Future<void> changeSpotFavorite(String symbol, {required bool add}) async {
+    await _quotaRepository.changeOptional(symbol, type: add ? 0 : 1);
+    await getSpotOptionSymbolList();
+  }
+
+  Future<void> changeFutureFavorite(
+    String symbol, {
+    required bool add,
+    String? contractType,
+    String? cnName,
+    String? enName,
+  }) async {
+    await _futuresQuotaRepository.setOptional(
+      symbol,
+      type: add ? 0 : 1,
+      marketType: MSXKlineMarketType.uType,
+      contractType: contractType,
+      cnName: cnName,
+      enName: enName,
+    );
+    await getFutureOptionSymbolList();
+  }
+
+  Future<void> pinSpotFavorite(String symbol) async {
+    // 先改首页可见列表并通知界面。行情自选置顶后立刻重排；这里若等置顶接口和整表回拉，上移会晚一截。
+    final previousDisplay =
+        List<MSXSpotQuotaListModel>.from(spotOptionListData);
+    final moved = moveFavoriteItemToTop(
+      spotOptionListData,
+      (item) => item.symbol == symbol,
+    );
+    if (moved) {
+      _spotFavoriteEpoch++;
+      delegate?.didReceiveHomeSpotFavorites(
+        spotOptionListData,
+        isSpotOptionalEmpty,
+      );
+    }
+
+    List<MSXSpotSymbolStar>? spotLastList;
+    List<MSXSpotSymbolStar>? previousOptional;
+    var optionalMutated = false;
+    if (MSXUserInfoManager().isLogin()) {
+      previousOptional = _quotaRepository.userOptionalList;
+      final list = List<MSXSpotSymbolStar>.from(previousOptional ?? []);
+      final bean = list.firstOrNullWhere((e) => e.symbol == symbol);
+      if (bean != null) {
+        list.remove(bean);
+        list.insert(0, bean);
+        _quotaRepository.userOptionalList = list;
+        optionalMutated = true;
+      }
+      spotLastList = list;
+    }
+    try {
+      await _quotaRepository.setSingleDataTop(
+          symbol, spotLastList: spotLastList);
+    } catch (error, stackTrace) {
+      // 置顶请求失败时恢复点击前的顺序，避免界面停在未生效的位置。
+      if (moved) {
+        spotOptionListData = previousDisplay;
+        _spotFavoriteEpoch++;
+        delegate?.didReceiveHomeSpotFavorites(
+          spotOptionListData,
+          isSpotOptionalEmpty,
+        );
+      }
+      if (optionalMutated) {
+        _quotaRepository.userOptionalList = previousOptional;
+      }
+      logger.e('[HomeFavorite] pin spot failed, symbol=$symbol',
+          error: error, stackTrace: stackTrace);
+      rethrow;
+    }
+    await getSpotOptionSymbolList();
+  }
+
+  Future<void> pinFutureFavorite(String symbol) async {
+    // 与现货相同：先把合约自选移到首位，再后台提交顺序并回拉，避免整表请求挡住上移。
+    final previousDisplay =
+        List<MSXFuturesQuotaListBean>.from(futureOptionListData);
+    final moved = moveFavoriteItemToTop(
+      futureOptionListData,
+      (item) => item.symbol == symbol,
+    );
+    if (moved) {
+      _futureFavoriteEpoch++;
+      delegate?.didReceiveHomeFutureFavorites(
+        futureOptionListData,
+        isFutureOptionalEmpty,
+      );
+    }
+
+    List<String>? futuresLastList;
+    List<MSXSpotSymbolStar>? previousOptional;
+    var optionalMutated = false;
+    if (MSXUserInfoManager().isLogin()) {
+      previousOptional = _futuresQuotaRepository.userOptionalList;
+      final list = List<MSXSpotSymbolStar>.from(previousOptional ?? []);
+      final bean = list.firstOrNullWhere((e) => e.symbol == symbol);
+      if (bean != null) {
+        list.remove(bean);
+        list.insert(0, bean);
+        _futuresQuotaRepository.userOptionalList = list;
+        optionalMutated = true;
+      }
+      futuresLastList = list
+          .map((e) => e.symbol ?? '')
+          .where((e) => e.isNotEmpty)
+          .toList();
+      futuresLastList.remove(symbol);
+      futuresLastList.insert(0, symbol);
+    }
+    try {
+      await _futuresQuotaRepository.setSingleDataTopping(
+        symbol,
+        futuresLastList: futuresLastList,
+      );
+    } catch (error, stackTrace) {
+      if (moved) {
+        futureOptionListData = previousDisplay;
+        _futureFavoriteEpoch++;
+        delegate?.didReceiveHomeFutureFavorites(
+          futureOptionListData,
+          isFutureOptionalEmpty,
+        );
+      }
+      if (optionalMutated) {
+        _futuresQuotaRepository.userOptionalList = previousOptional;
+      }
+      logger.e('[HomeFavorite] pin future failed, symbol=$symbol',
+          error: error, stackTrace: stackTrace);
+      rethrow;
+    }
+    await getFutureOptionSymbolList();
   }
 
   /// 批量添加自选
   void multiAddFavorite(List<String> symbolList, bool isFuture) {
     if (isFuture) {
-      _futuresQuotaRepository.add2FuturesOptional(symbolList).then((value) async {
+      _futuresQuotaRepository
+          .add2FuturesOptional(symbolList)
+          .then((value) async {
         await getFutureOptionSymbolList();
         MSXLoading.dismiss();
       });
@@ -389,12 +567,14 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     }
   }
 
-  static Future<MSXTopMarketNewComputeResp> _computeTopMarket(MSXTopMarketComputeMessage message) async {
+  static Future<MSXTopMarketNewComputeResp> _computeTopMarket(
+      MSXTopMarketComputeMessage message) async {
     final availableTickers = message.spotTickers.filter((element) {
       final symbol = element.symbol?.toLowerCase();
       if (symbol != null) {
         final config = message.spotMarketConfigs[symbol];
-        if (config != null && config.displayLevel == MSXSpotMarketDisplayLevel.full) {
+        if (config != null &&
+            config.displayLevel == MSXSpotMarketDisplayLevel.full) {
           return true;
         }
       }
@@ -481,6 +661,13 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       mGroupingSeparator: message.mGroupingSeparator,
       futuresUMarketConfigs: message.futuresUMarketConfigs,
     );
+    final newestFutures = _filterNewestFutures(
+      tickers: message.futuresTickers,
+      maxLength: message.newestMaxLength,
+      currencyConfigs: message.currencyConfigs,
+      futuresUMarketConfigs: message.futuresUMarketConfigs,
+      currentTime: message.currentTime,
+    );
 
     return MSXTopMarketNewComputeResp(
       up: up,
@@ -490,7 +677,52 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       hotFutures: hotFutures,
       upFutures: upFutures,
       downFutures: downFutures,
+      newestFutures: newestFutures,
     );
+  }
+
+  /// 币币合约新币：展示中的永续，上线时间规则与行情最新板块相同，最多取 [maxLength] 条。
+  static List<MSXHomeListWidgetModel> _filterNewestFutures({
+    required List<MSXTickerModel> tickers,
+    required int maxLength,
+    required int currentTime,
+    Map<String, MSXCurrencyConfig> currencyConfigs =
+        const <String, MSXCurrencyConfig>{},
+    Map<String, MSXFuturesSymbolModel> futuresUMarketConfigs =
+        const <String, MSXFuturesSymbolModel>{},
+  }) {
+    final tickerMap = <String, MSXTickerModel>{};
+    for (final ticker in tickers) {
+      final symbol = ticker.symbol?.toLowerCase();
+      if (symbol != null) {
+        tickerMap[symbol] = ticker;
+      }
+    }
+    final configs = futuresUMarketConfigs.values.where((config) {
+      return config.contractType == 'PERPETUAL' &&
+          config.isDisplay == true &&
+          msxHomeFuturesOnboardInNewestWindow(
+            onboardDate: config.onboardDate,
+            now: currentTime,
+          );
+    }).toList()
+      ..sort((a, b) => b.onboardDate.compareTo(a.onboardDate));
+    return configs.take(maxLength).map((config) {
+      final symbol = config.symbol.toLowerCase();
+      final ticker = tickerMap[symbol];
+      final coinConfig = currencyConfigs[config.baseCoin];
+      return MSXHomeListWidgetModel(
+        symbol: config.symbol,
+        baseCurrency: config.baseCoin,
+        quoteCurrency: config.quoteCoin,
+        logo: coinConfig?.logo,
+        price: ticker?.close,
+        rate: ticker?.changeRate,
+        volume: ticker?.volume,
+        openDate: config.onboardDate,
+        pricePrecision: config.pricePrecision,
+      );
+    }).toList();
   }
 
   static Future<List<MSXHomeListWidgetModel>> _filterWith(
@@ -500,10 +732,14 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     required int maxLength,
     required String mDecimalSeparator,
     required String mGroupingSeparator,
-    Map<String, MSXCurrencyConfig> currencyConfigs = const <String, MSXCurrencyConfig>{},
-    Map<String, MSXSpotMarketConfig> spotMarketConfigs = const <String, MSXSpotMarketConfig>{},
-    Map<String, MSXLeverMarketConfig> marginMarketConfigs = const <String, MSXLeverMarketConfig>{},
-    Map<String, MSXETFMarketConfig> etfMarketConfigs = const <String, MSXETFMarketConfig>{},
+    Map<String, MSXCurrencyConfig> currencyConfigs =
+        const <String, MSXCurrencyConfig>{},
+    Map<String, MSXSpotMarketConfig> spotMarketConfigs =
+        const <String, MSXSpotMarketConfig>{},
+    Map<String, MSXLeverMarketConfig> marginMarketConfigs =
+        const <String, MSXLeverMarketConfig>{},
+    Map<String, MSXETFMarketConfig> etfMarketConfigs =
+        const <String, MSXETFMarketConfig>{},
     required int currentTime,
   }) async {
     var topSymbols = <String>[];
@@ -564,18 +800,22 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     }
     switch (type) {
       case MSXTopType.up:
-        filterData = filterData.sortedByDescending((element) => element.changeRate?.toDouble() ?? 0);
+        filterData = filterData.sortedByDescending(
+            (element) => element.changeRate?.toDouble() ?? 0);
         break;
       case MSXTopType.down:
-        filterData = filterData.sortedBy((element) => element.changeRate?.toDouble() ?? 0);
+        filterData = filterData
+            .sortedBy((element) => element.changeRate?.toDouble() ?? 0);
         break;
       case MSXTopType.hot:
-        filterData = filterData.sortedByDescending((element) => element.volume?.toDouble() ?? 0);
+        filterData = filterData
+            .sortedByDescending((element) => element.volume?.toDouble() ?? 0);
         break;
       case MSXTopType.newest:
         // 集合竞价：state != online 且 isListing == 1
         final listingData = spotMarketConfigs.values.filter((element) {
-          if (element.state != MSXSpotMarketState.online && element.isListing == 1) {
+          if (element.state != MSXSpotMarketState.online &&
+              element.isListing == 1) {
             return true;
           }
           return false;
@@ -634,7 +874,12 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
           return config?.stateTime ?? 0;
         });
 
-        filterData = [...listingData, ...upcomingData, ...maybeOnlineData, ...newestData];
+        filterData = [
+          ...listingData,
+          ...upcomingData,
+          ...maybeOnlineData,
+          ...newestData
+        ];
         break;
     }
 
@@ -656,22 +901,39 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     switch (type) {
       case MSXTopType.up:
       case MSXTopType.down:
-        var etfTickers = topTickers.filter((e) => etfMarketConfigs[e.symbol] != null).toList();
-        final etfData = filterData.filter((e) => etfMarketConfigs[e.symbol] != null).toList();
+        var etfTickers = topTickers
+            .filter((e) => etfMarketConfigs[e.symbol] != null)
+            .toList();
+        final etfData = filterData
+            .filter((e) => etfMarketConfigs[e.symbol] != null)
+            .toList();
         etfTickers = _filterTopTickers(
-            maxLength: maxLength, topSymbols: topSymbols, topTickers: etfTickers, allTickers: etfData);
+            maxLength: maxLength,
+            topSymbols: topSymbols,
+            topTickers: etfTickers,
+            allTickers: etfData);
 
-        var spotTickers = topTickers.filter((e) => etfMarketConfigs[e.symbol] == null).toList();
-        final spotData = filterData.filter((e) => etfMarketConfigs[e.symbol] == null).toList();
+        var spotTickers = topTickers
+            .filter((e) => etfMarketConfigs[e.symbol] == null)
+            .toList();
+        final spotData = filterData
+            .filter((e) => etfMarketConfigs[e.symbol] == null)
+            .toList();
         spotTickers = _filterTopTickers(
-            maxLength: maxLength, topSymbols: topSymbols, topTickers: spotTickers, allTickers: spotData);
+            maxLength: maxLength,
+            topSymbols: topSymbols,
+            topTickers: spotTickers,
+            allTickers: spotData);
 
         topTickers = etfTickers + spotTickers;
         break;
       case MSXTopType.hot:
       case MSXTopType.newest:
         topTickers = _filterTopTickers(
-            maxLength: maxLength, topSymbols: topSymbols, topTickers: topTickers, allTickers: filterData);
+            maxLength: maxLength,
+            topSymbols: topSymbols,
+            topTickers: topTickers,
+            allTickers: filterData);
         break;
     }
     final result = topTickers.mapNotNull((ticker) {
@@ -685,9 +947,9 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
             config.nextStateTime != null &&
             config.nextStateTime! > currentTime &&
             config.isListing != 1;
-        final isListing = config.state != MSXSpotMarketState.online && config.isListing == 1;
-        
-        
+        final isListing =
+            config.state != MSXSpotMarketState.online && config.isListing == 1;
+
         return MSXHomeListWidgetModel(
             symbol: ticker.symbol,
             logo: coinConfig?.logo,
@@ -695,6 +957,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
             quoteCurrency: config.quoteCurrency,
             price: ticker.close,
             rate: ticker.changeRate,
+            volume: ticker.volume,
             leverage: marginConfig?.maxLeverage,
             openDate: (config.state != MSXSpotMarketState.online &&
                     config.nextState == MSXSpotMarketState.online &&
@@ -714,8 +977,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
         return null;
       }
     }).toList();
-    
-    
+
     return result;
   }
 
@@ -725,24 +987,30 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     required int maxLength,
     required String mDecimalSeparator,
     required String mGroupingSeparator,
-    Map<String, MSXCurrencyConfig> currencyConfigs = const <String, MSXCurrencyConfig>{},
-    Map<String, MSXFuturesSymbolModel> futuresUMarketConfigs = const <String, MSXFuturesSymbolModel>{},
+    Map<String, MSXCurrencyConfig> currencyConfigs =
+        const <String, MSXCurrencyConfig>{},
+    Map<String, MSXFuturesSymbolModel> futuresUMarketConfigs =
+        const <String, MSXFuturesSymbolModel>{},
   }) async {
     var availableData = <MSXTickerModel>[];
 
     for (var element in tickers) {
       final config = futuresUMarketConfigs[element.symbol?.toLowerCase()];
-      if (config != null && config.contractType == 'PERPETUAL' && config.isDisplay == true) {
+      if (config != null &&
+          config.contractType == 'PERPETUAL' &&
+          config.isDisplay == true) {
         availableData.add(element);
       }
     }
 
     switch (type) {
       case MSXTopType.up:
-        availableData = availableData.sortedByDescending((element) => element.changeRate?.toDouble() ?? 0);
+        availableData = availableData.sortedByDescending(
+            (element) => element.changeRate?.toDouble() ?? 0);
         break;
       case MSXTopType.down:
-        availableData = availableData.sortedBy((element) => element.changeRate?.toDouble() ?? 0);
+        availableData = availableData
+            .sortedBy((element) => element.changeRate?.toDouble() ?? 0);
         break;
       case MSXTopType.hot:
         // TODO: Handle this case.
@@ -764,6 +1032,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
           logo: coinConfig?.logo,
           price: ticker.close,
           rate: ticker.changeRate,
+          volume: ticker.volume,
           openDate: config.onboardDate,
           pricePrecision: config.pricePrecision,
         );
@@ -774,31 +1043,52 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
   }
 
   Future<void> getSpotOptionSymbolList() async {
+    final requestEpoch = ++_spotFavoriteEpoch;
     final value = await _quotaRepository.obtainTabSymbolList(
-        quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.optional.value), bizType: MSXBizType.spot, isPopup: false);
+        quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.optional.value),
+        bizType: MSXBizType.spot,
+        isPopup: false);
+    // 置顶已先改本地顺序时，丢弃这次回拉，避免旧结果把币打回原位。
+    if (requestEpoch != _spotFavoriteEpoch) {
+      return;
+    }
     isSpotOptionalEmpty = value.first ?? false;
-    spotOptionListData = value.second.take(isSpotOptionalEmpty ? 6 : 8).toList();
+    spotOptionListData =
+        value.second.take(isSpotOptionalEmpty ? 6 : 8).toList();
 
     final value2 = await _quotaRepository.getTabSymbolTickers(
       tabList: spotOptionListData,
     );
-    final value3 = await _quotaRepository.sortSpotQuotaList(value2, MSXQuotaSortTypeEnum.none, true);
+    if (requestEpoch != _spotFavoriteEpoch) {
+      return;
+    }
+    final value3 = await _quotaRepository.sortSpotQuotaList(
+        value2, MSXQuotaSortTypeEnum.none, true);
+    if (requestEpoch != _spotFavoriteEpoch) {
+      return;
+    }
     spotOptionListData = value3;
 
-    delegate?.didReceiveHomeSpotFavorites(spotOptionListData, isSpotOptionalEmpty);
+    delegate?.didReceiveHomeSpotFavorites(
+        spotOptionListData, isSpotOptionalEmpty);
   }
 
   /// 获取交易对信息列表数据
   Future<void> getFutureOptionSymbolList() async {
+    final requestEpoch = ++_futureFavoriteEpoch;
     final value = await _futuresQuotaRepository.obtainTypeSymbolList(
       quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.all.value),
       uFutures: true,
       isOptional: true,
       currentIndex: 1,
     );
+    if (requestEpoch != _futureFavoriteEpoch) {
+      return;
+    }
 
     isFutureOptionalEmpty = value.first ?? false;
-    futureOptionListData = value.second.take(isFutureOptionalEmpty ? 6 : 8).toList();
+    futureOptionListData =
+        value.second.take(isFutureOptionalEmpty ? 6 : 8).toList();
 
     //后获取ticker，是否在收藏列表中
     final value2 = await _futuresQuotaRepository.obtainTabSymbolTickers(
@@ -806,9 +1096,13 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       typeApi: MSXKlineMarketType.uType.futuresTypeApi(),
       isOptional: true,
     );
+    if (requestEpoch != _futureFavoriteEpoch) {
+      return;
+    }
     futureOptionListData = value2;
 
-    delegate?.didReceiveHomeFutureFavorites(futureOptionListData, isFutureOptionalEmpty);
+    delegate?.didReceiveHomeFutureFavorites(
+        futureOptionListData, isFutureOptionalEmpty);
   }
 
   /// 筛选排行市场
@@ -843,8 +1137,10 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       required int maxLength,
       required String mDecimalSeparator,
       required String mGroupingSeparator,
-      Map<String, MSXCurrencyConfig> currencyConfigs = const <String, MSXCurrencyConfig>{},
-      Map<String, MSXFuturesSymbolModel> futuresUMarketConfigs = const <String, MSXFuturesSymbolModel>{}}) {
+      Map<String, MSXCurrencyConfig> currencyConfigs =
+          const <String, MSXCurrencyConfig>{},
+      Map<String, MSXFuturesSymbolModel> futuresUMarketConfigs =
+          const <String, MSXFuturesSymbolModel>{}}) {
     var hotTickers = <MSXTickerModel>[];
     for (var element in tickers) {
       final config = futuresUMarketConfigs[element.symbol?.toLowerCase()];
@@ -885,6 +1181,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
           logo: coinConfig?.logo,
           price: ticker.close,
           rate: ticker.changeRate,
+          volume: ticker.volume,
           openDate: config.onboardDate,
           pricePrecision: config.pricePrecision,
         );
@@ -897,7 +1194,8 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
   // MARK: - MSXTickersListener
 
   @override
-  void didReceiveFuturesTickersData(List<MSXTickerModel> data, MSXKlineMarketType type) {
+  void didReceiveFuturesTickersData(
+      List<MSXTickerModel> data, MSXKlineMarketType type) {
     for (var element in data) {
       final symbol = element.symbol?.toLowerCase();
       if (symbol != null) {
@@ -907,8 +1205,15 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     _sortData();
 
     if (futureOptionListData.isNotEmpty) {
-      _futuresQuotaRepository.dealWsTickersDatas(data, futureOptionListData).then((value) {
-        delegate?.didReceiveHomeFutureFavorites(value ?? [], isFutureOptionalEmpty);
+      final epoch = _futureFavoriteEpoch;
+      _futuresQuotaRepository
+          .dealWsTickersDatas(data, futureOptionListData)
+          .then((value) {
+        if (epoch != _futureFavoriteEpoch) {
+          return;
+        }
+        delegate?.didReceiveHomeFutureFavorites(
+            value ?? [], isFutureOptionalEmpty);
       });
     }
   }
@@ -924,7 +1229,13 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     _sortData();
 
     if (spotOptionListData.isNotEmpty) {
-      _quotaRepository.dealWsTickersDatas(data, spotOptionListData).then((value) {
+      final epoch = _spotFavoriteEpoch;
+      _quotaRepository
+          .dealWsTickersDatas(data, spotOptionListData)
+          .then((value) {
+        if (epoch != _spotFavoriteEpoch) {
+          return;
+        }
         delegate?.didReceiveHomeSpotFavorites(value ?? [], isSpotOptionalEmpty);
       });
     }
@@ -934,7 +1245,14 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
 extension MSXFuturesTickerExt on MSXFuturesTickerModel {
   MSXTickerModel toTickerModel() {
     return MSXTickerModel(
-        symbol: symbol, changeRate: rateChange, open: o, low: low, high: high, close: close, quantity: a, volume: vol);
+        symbol: symbol,
+        changeRate: rateChange,
+        open: o,
+        low: low,
+        high: high,
+        close: close,
+        quantity: a,
+        volume: vol);
   }
 }
 
@@ -978,7 +1296,15 @@ class MSXTopMarketNewComputeResp {
   List<MSXHomeListWidgetModel>? hotFutures;
   List<MSXHomeListWidgetModel>? upFutures;
   List<MSXHomeListWidgetModel>? downFutures;
+  List<MSXHomeListWidgetModel>? newestFutures;
 
   MSXTopMarketNewComputeResp(
-      {this.up, this.down, this.hot, this.newest, this.hotFutures, this.upFutures, this.downFutures});
+      {this.up,
+      this.down,
+      this.hot,
+      this.newest,
+      this.hotFutures,
+      this.upFutures,
+      this.downFutures,
+      this.newestFutures});
 }

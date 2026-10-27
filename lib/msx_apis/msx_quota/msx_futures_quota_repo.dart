@@ -1,24 +1,24 @@
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
+import 'package:msx/msx_apis/msx_quota/msx_futures_favorites_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'package:collection/collection.dart';
 import 'package:dartx/dartx.dart';
+import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_global_state/msx_global_var.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_futures/msx_models/cex_futures_plate.dart';
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
-import 'package:msx/msx_quota_futures/msx_data/msx_futures_quota_prefs.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
-import 'package:msx/msx_apis/msx_k_line/msx_futures_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 
 import '../../msx_common/msx_constants/msx_str_constants.dart';
@@ -28,8 +28,9 @@ class MSXFuturesQuotaRepo {
   List<MSXSpotSymbolStar>? userOptionalList;
 
   Future<List<MSXFuturesQuotaListBean>> refreshFavoriteLists(
-      List<MSXFuturesQuotaListBean> list, MSXQuotaItemModel tabBean) async {
-    userOptionalList = await getOptionalList();
+      List<MSXFuturesQuotaListBean> list, MSXQuotaItemModel tabBean,
+      {MSXKlineMarketType marketType = MSXKlineMarketType.uType}) async {
+    userOptionalList = await getOptionalList(marketType: marketType);
     if (userOptionalList != null) {
       for (var e in list) {
         e.isOptional =
@@ -56,18 +57,9 @@ class MSXFuturesQuotaRepo {
   }
 
   ///更新合约市场（用于首次自选没有数据时，批量添加至自选）
-  Future<bool> add2FuturesOptional(List<String> list) async {
-    if (MSXUserInfoManager().isLogin()) {
-      //更新合约自选列表
-      await MSXFuturesQuotaRepo().updateFuturesOptionalListService(
-          typeApi: MSXKlineMarketType.uType.futuresTypeApi(), symbols: list);
-    } else {
-      var soList = list
-          .map((e) =>
-          MSXOptionalFuturesSymbol(symbol: e, contractType: 'PERPETUAL'))
-          .toList();
-       MSXFuturesQuotaPrefs.updateFuturesOptionalLists(soList);
-    }
+  Future<bool> add2FuturesOptional(List<String> list,
+      {MSXKlineMarketType marketType = MSXKlineMarketType.uType}) async {
+    await MSXFuturesFavoritesRepository().update(marketType, list);
     return true;
   }
 
@@ -78,17 +70,14 @@ class MSXFuturesQuotaRepo {
   Future<Pair<bool?, List<MSXFuturesQuotaListBean>>> obtainTypeSymbolList({
     required MSXQuotaItemModel quotaBean,
     required bool uFutures,
+    MSXKlineMarketType? marketType,
     required bool isOptional,
     required int currentIndex,
   }) async {
     bool? isOptionalEmpty;
-    var resultJson = MSXFuturesMarketConfigRepository().getAllMarketConfig(isUFutures: uFutures);
-    if(resultJson.isEmpty){
-       resultJson =await MSXFuturesMarketConfigRepository().getFuturesMarketConfigFromApi(isUFutures: uFutures);
-    }
-
-    ///如果是自选，获取自选列表
-    userOptionalList = await getOptionalList();
+    final market = marketType ?? (uFutures ? MSXKlineMarketType.uType : MSXKlineMarketType.cType);
+    final resultJson = await MSXFuturesMarketDataRepository.instance.load(market);
+    userOptionalList = await getOptionalList(marketType: market);
     List<MSXFuturesQuotaListBean> returnList = [];
 
     if (isOptional) {
@@ -171,6 +160,9 @@ class MSXFuturesQuotaRepo {
           });
 
           final addFunc = () {
+            // 与自选列表一致：用标的币种配置补 logo，供行情合约 item 展示
+            var baseCurrency = MSXCurrencyConfigRepository()
+                .getCurrencyConfig(currency: bean.baseCoin);
             returnList.add(
               MSXFuturesQuotaListBean(
                 symbol: bean.symbol,
@@ -183,6 +175,7 @@ class MSXFuturesQuotaRepo {
                 contractType: bean.contractType,
                 isOptional: mIsOptional,
                 plates: bean.plates.map((e) => e.toString()).toList(),
+                logo: baseCurrency?.logo,
                 index: index,
                 isUcontract: uFutures,
                 onboardDate: bean.onboardDate,
@@ -211,8 +204,10 @@ class MSXFuturesQuotaRepo {
 
   ///获取板块信息-合约
   Future<List<MSXPlateConfig>?> obtainPlateList({required String typeApi}) async {
+    // Web 的公开行情不插入 RWA 段，市场身份仅用于参数和本地隔离。
+    final api = typeApi == 'rwa-futures' ? 'future-u' : typeApi;
     final result =
-    await MSXRequest().get(path: "/ex/$typeApi/market/public/plate/list");
+    await MSXRequest().get(path: '/ex/$api/market/public/plate/list');
     if (result is List) {
       late List<MSXPlateConfig> values =
       result.map((e) => MSXPlateConfig.fromJson(e)).toList();
@@ -224,8 +219,10 @@ class MSXFuturesQuotaRepo {
 
     ///获取板块信息-合约
   Future<List<CexFuturesPlate>?> obtainPlateListV2({required String typeApi}) async {
+    final api = typeApi == 'rwa-futures' ? 'future-u' : typeApi;
     final result =
-    await MSXRequest().get(path: "/ex/$typeApi/market/public/plate/v2/list");
+    await MSXRequest().get(path: '/ex/$api/market/public/plate/v2/list',
+        queryParameters: typeApi == 'rwa-futures' ? const {'assetType': 'rwa'} : null);
         if (result is List) {
       late List<CexFuturesPlate> values =
       result.map((e) => CexFuturesPlate.fromJson(e)).toList();
@@ -271,10 +268,7 @@ class MSXFuturesQuotaRepo {
       var bean = convertList.firstOrNullWhere(
           (convertBean) => convertBean.symbol == element.symbol);
 
-      var configU = MSXFuturesMarketConfigRepository()
-          .getFuturesMarketConfig(
-              symbol: element.symbol ?? '', isUFutures: true)
-          ?.pricePrecision;
+      var configU = element.pricePrecision;
       int pricePrecision = configU ?? 0;
       element.close = bean?.price?.toDecimalString(minDigits: pricePrecision);
       element.realClose = bean?.price;
@@ -317,9 +311,14 @@ class MSXFuturesQuotaRepo {
 
   Future<List<MSXFuturesTickerModel>?> obtainFuturesTickers(
       {required String typeApi}) async {
+    final api = typeApi == 'rwa-futures' ? 'future-u' : typeApi;
     final resultJson = await MSXRequest().get(
-        path: "/ex/$typeApi/market/public/q/tickers",
-        queryParameters: {"isDelivery": true, "isPredict": false});
+        path: '/ex/$api/market/public/q/tickers',
+        queryParameters: {"isDelivery": true, "isPredict": false,
+          if (typeApi == 'rwa-futures') 'assetType': 'rwa'},
+        // 本地 Debug 保留错误 Toast，便于排查；Profile/Release（包括
+        // TestFlight）只保留日志并交给调用方处理，避免公开行情错误打扰用户。
+        apiErrorHandler: (error) => !kDebugMode);
     if (resultJson is List) {
       var list = resultJson.map((e) => MSXFuturesTickerModel.fromJson(e)).toList();
       return list;
@@ -347,9 +346,7 @@ class MSXFuturesQuotaRepo {
 
       var convertAmount = MSXAssistPriceRepository().calculateConvertPriceSting(coin: inBean.quoteCurrency ?? '', amount: wsData[i].close ?? '0',fiat: MSXConvertRepository().currency);
 
-      var configU = MSXFuturesMarketConfigRepository()
-          .getFuturesMarketConfig(symbol: inBean.symbol ?? '', isUFutures: true)
-          ?.pricePrecision;
+      var configU = inBean.pricePrecision;
 
       int pricePrecision = configU ?? 0;
       returnList[mIndex] = MSXFuturesQuotaListBean(
@@ -388,12 +385,12 @@ class MSXFuturesQuotaRepo {
       List<MSXFuturesQuotaListBean> originList,
       MSXQuotaSortTypeEnum type,
       bool isOptionalSort,
-      {bool sortDefault = true}) async {
+      {bool sortDefault = true, MSXKlineMarketType marketType = MSXKlineMarketType.uType}) async {
     switch (type) {
       case MSXQuotaSortTypeEnum.none:
         if (isOptionalSort) {
           ///如果是自选，获取自选列表
-          userOptionalList ??= await getOptionalList();
+          userOptionalList = await getOptionalList(marketType: marketType);
           var configList = <MSXFuturesQuotaListBean>[];
           if (userOptionalList != null && userOptionalList!.isNotEmpty) {
             for (var element in userOptionalList!) {
@@ -535,8 +532,11 @@ class MSXFuturesQuotaRepo {
 
   ///获取合约自选交易对列表 - 保存在服务器内的数据
   Future<List<String>> getFuturesOptionalListService({required String typeApi}) async {
+    // 旧调用入口也遵循 RWA 共用收藏路径，并通过参数限定 RWA 列表。
+    final api = typeApi == 'rwa-futures' ? 'future-u' : typeApi;
     final resultJson = await MSXRequest().get(
-      path: '/ex/$typeApi/user/user/collection/list',
+      path: '/ex/$api/user/user/collection/list',
+      queryParameters: typeApi == 'rwa-futures' ? const {'assetType': 'rwa'} : null,
       apiErrorHandler: (error) => true,
     );
     if (resultJson is List) {
@@ -549,130 +549,47 @@ class MSXFuturesQuotaRepo {
   ///更新自选交易对列表
   Future<bool> updateFuturesOptionalListService(
       {required String typeApi, required List<String> symbols}) async {
+    final api = typeApi == 'rwa-futures' ? 'future-u' : typeApi;
     final resultJson = await MSXRequest().post(
-        path: '/ex/$typeApi/user/user/collection/update',
-        data: {'symbols': symbols});
+        path: '/ex/$api/user/user/collection/update',
+        data: {'symbols': symbols,
+          if (typeApi == 'rwa-futures') 'assetType': 'rwa'});
     return resultJson;
   }
 
   /*--------------------------------*/
 
-  ///加入收藏/取消收藏，未登录时加入本地缓存，登录状态时请求接口 type:0 -> 存储 ; 1 -> 移除
-  Future setOptional(String symbol,
-      {required int type,
-      int? symbolId,
-      required MSXKlineMarketType marketType,
-      String? contractType,
-      String? cnName,
-      String? enName}) async {
-    if (MSXUserInfoManager().isLogin()) {
-      if (type == 0) {
-        await MSXFuturesRepository(type: marketType).collectionAdd(symbol: symbol);
-      } else {
-        await MSXFuturesRepository(type: marketType)
-            .collectionCancel(symbol: symbol);
-      }
-    } else {
-      if (contractType != null) {
-         MSXFuturesQuotaPrefs.setSymbolOptional(symbol,
-            type: type,
-            contractType: contractType,
-            cnName: cnName,
-            enName: enName);
-      } else {
-        final resultJson =
-            MSXFuturesMarketConfigRepository().getAllMarketConfig(isUFutures: true);
-        var bean = resultJson
-                .firstOrNullWhere((element) => element.symbol == symbol);
-         MSXFuturesQuotaPrefs.setSymbolOptional(symbol,
-            type: type,
-            contractType: bean?.contractType,
-            cnName: bean?.cnName,
-            enName: bean?.enName);
-      }
+  /// 收藏操作显式传入所属市场；服务端失败继续交由页面显示错误。
+  Future<void> setOptional(String symbol, {required int type, int? symbolId,
+      required MSXKlineMarketType marketType, String? contractType,
+      String? cnName, String? enName}) {
+    // RWA 交易页复用行情和 K 线收藏入口，统一接口路径及未登录时的本地自选。
+    if (marketType == MSXKlineMarketType.rwaFutures) {
+      final stars = MSXRwaFuturesStarRepository();
+      return type == 0 ? stars.add(symbol) : stars.remove(symbol);
     }
+    return MSXFuturesFavoritesRepository().set(marketType, symbol, add: type == 0);
   }
 
-  ///单条数据置顶功能
-  Future setSingleDataTopping(String symbol,
-      {List<String>? futuresLastList, String? contractType}) async {
-    if (MSXUserInfoManager().isLogin()) {
-      if (futuresLastList != null) {
-        var result = await updateFuturesOptionalListService(
-            typeApi: MSXKlineMarketType.uType.futuresTypeApi(),
-            symbols: futuresLastList);
-        return result;
-      } else {
-        return;
-      }
-    } else {
-       MSXFuturesQuotaPrefs.setSingleDataTop(symbol, contractType);
-    }
+  Future<void> setSingleDataTopping(String symbol,
+      {List<String>? futuresLastList, String? contractType,
+      MSXKlineMarketType marketType = MSXKlineMarketType.uType}) async {
+    final repository = MSXFuturesFavoritesRepository();
+    final list = [...(futuresLastList ?? (await repository.load(marketType)).map((e) => e.symbol ?? '').toList())];
+    list.remove(symbol);
+    list.insert(0, symbol);
+    await repository.update(marketType, list);
   }
 
-  ///获取收藏列表,未登录时获取的时本地缓存，登录时获取的是接口数据
-  Future<List<MSXSpotSymbolStar>?> getOptionalList() async {
-    if (MSXUserInfoManager().isLogin()) {
-      final result = await getFuturesOptionalListService(
-              typeApi: MSXKlineMarketType.uType.futuresTypeApi())
-          .onError((error, stackTrace) {
-        return [];
-      });
-
-      var resultJson = MSXFuturesMarketConfigRepository().getAllMarketConfig(isUFutures: true);
-      if(resultJson.isEmpty){
-        resultJson =await MSXFuturesMarketConfigRepository().getFuturesMarketConfigFromApi(isUFutures: true);
-      }
-      var screenList = result.filter((element) {
-        var symbolBean = resultJson
-            .firstOrNullWhere((inElement) => inElement.symbol == element);
-
-        return symbolBean != null && symbolBean.isDisplay == true;
-      }).map((e) {
-        var symbolBean =
-            resultJson.firstOrNullWhere((inElement) => inElement.symbol == e);
-        var contractType = symbolBean?.contractType;
-        var cnName = symbolBean?.cnName;
-        var enName = symbolBean?.enName;
-        return MSXOptionalFuturesSymbol(
-            symbol: e,
-            contractType: contractType,
-            cnName: cnName,
-            enName: enName);
-      });
-      var list = screenList
-          .map((e) => MSXSpotSymbolStar(
-              symbol: e.symbol,
-              contractType: e.contractType,
-              symbolDisplayName: e.symbol?.toUpperCase(),
-              cnName: e.cnName,
-              enName: e.enName))
-          .toList();
-      return list;
-    } else {
-      final result = <MSXSpotSymbolStar>[];
-      final list = await MSXFuturesQuotaPrefs.getSymbolOptional();
-
-      var resultJson = MSXFuturesMarketConfigRepository().getAllMarketConfig(isUFutures: true);
-      if(resultJson.isEmpty){
-        resultJson =await MSXFuturesMarketConfigRepository().getFuturesMarketConfigFromApi(isUFutures: true);
-      }
-
-      var screenList = list.filter((element) {
-        var symbolBean = resultJson.firstOrNullWhere(
-            (inElement) => inElement.symbol == element.symbol);
-        return symbolBean != null && symbolBean.isDisplay == true;
-      });
-
-      for (var element in screenList) {
-        result.add(MSXSpotSymbolStar(
-            symbol: element.symbol,
-            contractType: element.contractType,
-            symbolDisplayName: element.symbol?.toUpperCase(),
-            cnName: element.cnName,
-            enName: element.enName));
-      }
-      return result;
+  Future<List<MSXSpotSymbolStar>?> getOptionalList(
+      {MSXKlineMarketType marketType = MSXKlineMarketType.uType}) async {
+    // RWA 列表使用共用收藏路径并带 assetType=rwa，避免读到普通合约自选。
+    if (marketType == MSXKlineMarketType.rwaFutures) {
+      final symbols = await MSXRwaFuturesStarRepository().symbols();
+      return symbols.map((symbol) => MSXSpotSymbolStar(symbol: symbol)).toList();
     }
+    final list = await MSXFuturesFavoritesRepository().load(marketType);
+    return list.map((e) => MSXSpotSymbolStar(symbol: e.symbol, contractType: e.contractType,
+        symbolDisplayName: e.symbol?.toUpperCase(), cnName: e.cnName, enName: e.enName)).toList();
   }
 }

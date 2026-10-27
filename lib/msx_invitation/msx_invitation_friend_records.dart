@@ -124,22 +124,22 @@ class MSXInvitationFriendsRecordState extends ConsumerState<MSXInvitationFriendR
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           getFirendItem(context.l10n().invitation_firend_item_id, _invitationFriend[index]!.userId.toString()),
-          SizedBox(height: 12,),
+          const SizedBox(height: 12,),
           // 根据 isPartner 状态显示不同的返佣比例
           if (_profileInfo?.isPartner == true) ...[
             // 合伙人模式：显示现货和合约返佣比例
             getFirendItem(context.l10n().invitation_partner_list_spot, '${_partnerValue(_invitationFriend[index]?.selfSpotCommissionRate)}/${_partnerValue(_invitationFriend[index]?.inviteeSpotCommissionRate)}'),
-            SizedBox(height: 8,),
+            const SizedBox(height: 8,),
             getFirendItem(context.l10n().invitation_partner_list_future, '${_partnerValue(_invitationFriend[index]?.selfFuturesCommissionRate)}/${_partnerValue(_invitationFriend[index]?.inviteeFuturesCommissionRate)}'),
           ] else ...[
             // 普通用户模式：显示原有的返佣比例
             getFirendItem(context.l10n().invitation_firend_item_rebate_ratio, '${_transValue(_invitationFriend[index]?.selfCommissionRate)}/${_transValue(_invitationFriend[index]?.inviteeCommissionRate)}'),
           ],
-          SizedBox(height: 8,),
+          const SizedBox(height: 8,),
           getFirendItem(context.l10n().invitation_firend_item_trade, _invitationFriend[index]!.isTrade! ? context.l10n().yes:context.l10n().no),
-          SizedBox(height: 8,),
+          const SizedBox(height: 8,),
           getFirendItem(context.l10n().reg_time , formatTime(_invitationFriend[index]!.regTime!)),
-          SizedBox(height: 8,),
+          const SizedBox(height: 8,),
           getFirendItem(context.l10n().welfare_center_coupon_status, _invitationFriend[index]!.isLoginLimit! ?context.l10n().invitation_friend_item_state_prohibit:context.l10n().invitation_friend_item_state_normal),
         ],
       ).intoPadding(padding:const EdgeInsets.only(left: 20, right: 20,top: 16,bottom: 16));

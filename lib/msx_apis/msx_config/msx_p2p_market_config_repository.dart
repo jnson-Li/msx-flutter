@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_model/msx_p2p_model.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_repository/msx_p2p_repository.dart';

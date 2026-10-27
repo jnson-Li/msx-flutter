@@ -12,6 +12,7 @@ import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_widgets/msx_futures_input_view.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_available_change_controller.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_tickers_change_controller.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -27,6 +28,7 @@ Future showModifyOrderDialog(BuildContext context,
     required bool isCurrentMarket,
     MSXAvailableChangeController? availableChangeController,
     required MSXBizType bizType,
+    MSXSpotProduct product = MSXSpotProduct.spot,
     required ValueChanged<Map<String, String?>> submitCallback}) {
   return showModalBottomSheet(
       isScrollControlled: true,
@@ -51,6 +53,7 @@ Future showModifyOrderDialog(BuildContext context,
                 availableChangeController: availableChangeController,
                 submitCallback: submitCallback,
                 bizType: bizType,
+                product: product,
               ),
             ),
           ));
@@ -68,7 +71,8 @@ class MSXModifyOrderDialog extends StatefulWidget {
       this.assets,
       this.availableChangeController,
       required this.submitCallback,
-      required this.bizType});
+      required this.bizType,
+      this.product = MSXSpotProduct.spot});
 
 
   final ValueChanged<Map<String, String?>> submitCallback;
@@ -90,6 +94,7 @@ class MSXModifyOrderDialog extends StatefulWidget {
   final String? initAmount;
 
   final MSXBizType bizType;
+  final MSXSpotProduct product;
   @override
   State<StatefulWidget> createState() => MSXModifyOrderDialogState();
 }
@@ -139,8 +144,8 @@ class MSXModifyOrderDialogState extends State<MSXModifyOrderDialog>
     //     }
     //   }
     // });
-    _tickersRepository = MSXSpotTickerRepository(delegate: this);
-    _config = MSXSpotMarketConfigRepository()
+    _tickersRepository = MSXSpotTickerRepository(delegate: this, product: widget.product);
+    _config = MSXSpotMarketConfigRepository.forProduct(widget.product)
         .getSpotMarketConfig(symbol: widget.spotOrderInfo?.symbol ?? '');
 
     if (widget.isCurrentMarket) {
@@ -484,6 +489,17 @@ class MSXModifyOrderDialogState extends State<MSXModifyOrderDialog>
                       margin: const EdgeInsets.only(top: 30),
                       child: InkWell(
                         onTap: () {
+                          // RWA 限价改单先拦截价格和数量的零值，保留弹窗供用户修正；
+                          // 按本地小数分隔符解析，并用 Decimal 避免微小正数被误判为零。
+                          if (widget.product == MSXSpotProduct.rwa &&
+                              (Decimal.tryParse(_textEditingPriceController
+                                          .text.doubleSubmit()) == Decimal.zero ||
+                                  Decimal.tryParse(_textEditingAmountController
+                                          .text.doubleSubmit()) == Decimal.zero)) {
+                            XCMToast.error(context.l10n()
+                                .rwa_spot_modify_order_zero_input);
+                            return;
+                          }
                           Map<String,String?> map = {
                             'orderId':widget.spotOrderInfo?.orderId,
                             'price':_textEditingPriceController.text,

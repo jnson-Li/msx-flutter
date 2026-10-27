@@ -1,4 +1,4 @@
-import 'package:msx/msx_apis/web_socket/on_chain_web_socket_manager.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_k_line/msx_on_chain/msx_model/msx_latest_trade_model.dart';
 import 'package:msx/msx_k_line/msx_on_chain/msx_tab_page/msx_recently_trade/msx_recently_trade_list_item.dart';
@@ -35,7 +35,6 @@ class MSX_RecentlyTradeListState extends State<MSXRecentlyTradeList>
   /// 最大展示item的行数
   int maxTradeRecord = 50;
 
-  @override
   void didReceiveLatestTradeData(
     MSXLatestTradeModel data,
     String address,
@@ -47,7 +46,8 @@ class MSX_RecentlyTradeListState extends State<MSXRecentlyTradeList>
     try {
       _insert(data);
       _remove();
-    } catch(e) {
+    } catch (e, stackTrace) {
+      logger.e('链上最新成交插入失败', error: e, stackTrace: stackTrace);
     }
   }
 
@@ -66,17 +66,11 @@ class MSX_RecentlyTradeListState extends State<MSXRecentlyTradeList>
     //OnChainPublicWsManager().addListener(this);
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-
-    //OnChainPublicWsManager().removeListener(this);
-  }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedList(
-      physics: NeverScrollableScrollPhysics(),
+      physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.zero,
       key: _listKey,
       shrinkWrap: true,
@@ -86,7 +80,7 @@ class MSX_RecentlyTradeListState extends State<MSXRecentlyTradeList>
         if (_list != null && _list!.length > index) {
           itemModel = _list![index];
         } else if (index > 30) {
-          return SizedBox();
+          return const SizedBox();
         }
         return MSXRecentlyTradeListItem(data: itemModel);
       },

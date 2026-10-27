@@ -1,6 +1,7 @@
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:intl/intl.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
@@ -44,36 +45,33 @@ class MSXPasskeysItemWidget extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 5),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SvgPicture.asset(
-            context.asset(MsximageAsset.assetSvgMsxSecurityPasskeysIco),
-            width: 25,
-            height: 25,
-          ),
-          const SizedBox(width: 7),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                ///图标、标题
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                    SvgPicture.asset(
+                              context.asset(
+                                  MsximageAsset.assetSvgMsxSecurityPasskeysIco),
+                              width: 24,
+                              height: 24,
+                              colorFilter: ColorFilter.mode(
+                                  context.cvColors().textFirst,
+                                  BlendMode.srcIn)),
+                          const SizedBox(width: 8),
                           Flexible(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 1),
                               child: Text(
                                 model.displayName ??
                                     context.l10n().passkey_fido_title,
-                                style: context
-                                    .font16()
-                                    .copyWith(fontWeight: FontWeight.w500),
+                                style: context.cvColors().textFirst.s14W500,
                               ),
                             ),
                           ),
@@ -92,65 +90,85 @@ class MSXPasskeysItemWidget extends StatelessWidget {
                                 ),
                                 child: Text(
                                   context.l10n().cross_device,
-                                  style: context
-                                      .h4()
-                                      .copyWith(color: context.cvColors().main),
+                                  style: context.cvColors().textBrand.s14W500,
                                 ),
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                ///使用时间、创建时间
+                Row(
+                  children: [
+                    const SizedBox(
+                      width: 24,
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        InkWell(
-                          onTap: onEdit,
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                                top: 4, bottom: 4, right: 9),
-                            child: SvgPicture.asset(
-                              context.asset(MsximageAsset.assetSvgMsxSecurityEdit),
-                              width: 16,
-                              height: 16,
-                            ),
-                          ),
+                        Text(
+                          '${context.l10n().passkey_added_at}: ${DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.fromMillisecondsSinceEpoch(model.createdTime ?? 0))}',
+                          style: context.cvColors().textSecond.s12W400,
                         ),
-                        InkWell(
-                          onTap: onDelete,
+                        Visibility(
+                          visible: model.lastUseTime != null,
                           child: Padding(
-                            padding: const EdgeInsets.only(
-                                top: 4, bottom: 4, left: 9),
-                            child: SvgPicture.asset(
-                              context
-                                  .asset(MsximageAsset.assetSvgMsxSecurityDelete),
-                              width: 17,
-                              height: 17,
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              '${context.l10n().last_use_time}: ${DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.fromMillisecondsSinceEpoch(model.lastUseTime ?? 0))}',
+                              style: context.cvColors().textSecond.s12W400,
                             ),
                           ),
                         ),
                       ],
-                    ),
+                    ))
                   ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${context.l10n().finance_create_time}: ${DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.fromMillisecondsSinceEpoch(model.createdTime ?? 0))}',
-                  style: context.h4(),
-                ),
-                Visibility(
-                  visible: model.lastUseTime != null,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      '${context.l10n().last_use_time}: ${DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.fromMillisecondsSinceEpoch(model.lastUseTime ?? 0))}',
-                      style: context.h4(),
+                )
+              ],
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.max,
+            children: [
+              InkWell(
+                onTap: onEdit,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 4, right: 9),
+                  child: SvgPicture.asset(
+                    context.asset(MsximageAsset.assetSvgMsxSecurityEdit,
+                        noDark: true),
+                    width: 20,
+                    height: 20,
+                    colorFilter: ColorFilter.mode(
+                      context.cvColors().textThird,
+                      BlendMode.srcIn,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(
+                width: 20,
+              ),
+              InkWell(
+                onTap: onDelete,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 4, left: 9),
+                  child: SvgPicture.asset(
+                    context.asset(MsximageAsset.assetSvgMsxSecurityDelete,
+                        noDark: true),
+                    width: 20,
+                    height: 20,
+                    colorFilter: ColorFilter.mode(
+                      context.cvColors().textThird,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -189,7 +207,7 @@ class MSXPasskeysShimmerItemWidget extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  context.l10n().finance_create_time,
+                  context.l10n().passkey_added_at,
                   style: context.h4(),
                 ).intoShimmer(context),
                 Padding(

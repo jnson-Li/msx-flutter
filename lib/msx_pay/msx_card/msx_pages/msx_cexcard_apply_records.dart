@@ -109,7 +109,7 @@ class MSX_JuCardApplyRecordsState extends State<MSXCardApplyRecords> {
                       Text(context.l10n().jucard_virtual_card, style: context.font16().copyWith(
                           fontWeight: MSXFontWeightXT.w700
                       ),),
-                      SizedBox(width: 4,),
+                      const SizedBox(width: 4,),
                       Container(
                         padding: const EdgeInsets.only(left: MSXUIConstants.px_4,
                             top: MSXUIConstants.px_1,
@@ -127,7 +127,7 @@ class MSX_JuCardApplyRecordsState extends State<MSXCardApplyRecords> {
                       )
                     ],
                   ),
-                  SizedBox(height: 4,),
+                  const SizedBox(height: 4,),
                   Text(_mJuCardState?[index].updatedAt??'', style: context.font12().copyWith(
                       color: context
                           .cvColors()

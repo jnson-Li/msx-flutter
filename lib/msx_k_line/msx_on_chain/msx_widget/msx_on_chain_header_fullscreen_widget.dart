@@ -17,7 +17,7 @@ class MSXOnChainHeaderFullscreenWidget extends StatelessWidget {
 
   final String quote;
 
-  MSXOnChainKLineController kLineController = Get.find<MSXOnChainKLineController>();
+  final MSXOnChainKLineController kLineController = Get.find<MSXOnChainKLineController>();
 
   @override
   Widget build(BuildContext context) {

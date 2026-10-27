@@ -11,31 +11,34 @@ import 'package:msx/msx_pay/msx_p2p/msx_model/msx_p2p_model.dart';
 ///sp的存储
 class MSXConfigPrefs {
   ///存储市场配置的sp
-  static void setMarketConfig({required Map marketConfig})  {
-
+  static void setMarketConfig({required Map marketConfig}) {
     String ss = '';
     try {
       ss = jsonEncode(marketConfig);
     } catch (e) {
       logger.e("$e");
     }
-     MSXMMKVUtil.setString('spotMarketConfig', ss);
+    MSXMMKVUtil.setString('spotMarketConfig', ss);
   }
 
   ///获取存储市场配置的sp
   static Future<List<MSXSpotMarketConfig>?> getMarketConfig() async {
-
     String? jsonData = MSXMMKVUtil.getString('spotMarketConfig');
 
-    MSXSpotMarketConfigVersion? version = jsonData != null
-        ? MSXSpotMarketConfigVersion.fromJson(jsonDecode(jsonData))
-        : null;
-    return version?.symbols;
+    if (jsonData == null || jsonData.isEmpty) {
+      return null;
+    }
+    try {
+      final version = MSXSpotMarketConfigVersion.fromJson(jsonDecode(jsonData));
+      return version.symbols;
+    } catch (e) {
+      logger.e("$e");
+      return null;
+    }
   }
 
   ///存储币种配置的sp
-  static void setCurrencyConfig({required Map currencyConfig})  {
-
+  static void setCurrencyConfig({required Map currencyConfig}) {
     String ss = '';
     try {
       ss = jsonEncode(currencyConfig);
@@ -46,8 +49,7 @@ class MSXConfigPrefs {
   }
 
   ///获取存储币种配置的sp
-  static List<MSXCurrencyConfig>? getCurrencyConfig()  {
-
+  static List<MSXCurrencyConfig>? getCurrencyConfig() {
     String? jsonData = MSXMMKVUtil.getString('currencyConfig');
 
     MSXCurrencyConfigVersion? version = jsonData != null
@@ -57,8 +59,7 @@ class MSXConfigPrefs {
   }
 
   ///存储市场配置的sp
-  static void setLeverMarketConfig({required dynamic marketConfig})  {
-
+  static void setLeverMarketConfig({required dynamic marketConfig}) {
     String ss = '';
     try {
       ss = jsonEncode(marketConfig);
@@ -69,8 +70,7 @@ class MSXConfigPrefs {
   }
 
   ///获取存储市场配置的sp
-  static List<MSXLeverMarketConfig>? getLeverMarketConfig()  {
-
+  static List<MSXLeverMarketConfig>? getLeverMarketConfig() {
     String? jsonData = MSXMMKVUtil.getString('leverMarketConfig');
 
     List<MSXLeverMarketConfig>? leverList;
@@ -86,8 +86,7 @@ class MSXConfigPrefs {
   ///存储合约市场配置的sp
   static void setFuturesMarketConfig(
       {required List<MSXFuturesSymbolModel> marketList,
-      required bool isUFutures})  {
-
+      required bool isUFutures}) {
     String ss = '';
     try {
       ss = jsonEncode(marketList.map((e) => e.toMap()).toList());
@@ -100,8 +99,7 @@ class MSXConfigPrefs {
 
   ///获取存储合约市场配置的sp
   static List<MSXFuturesSymbolModel>? getFuturesMarketConfig(
-      {required bool isUFutures})  {
-
+      {required bool isUFutures}) {
     final jsonData = MSXMMKVUtil.getString(
             isUFutures ? 'uFuturesMarketConfig' : 'bFuturesMarketConfig') ??
         '';
@@ -112,8 +110,7 @@ class MSXConfigPrefs {
   }
 
   ///存储市场配置的sp
-  static void setEtfMarketConfig({required dynamic marketConfig})  {
-
+  static void setEtfMarketConfig({required dynamic marketConfig}) {
     String ss = '';
     try {
       ss = jsonEncode(marketConfig);
@@ -124,8 +121,7 @@ class MSXConfigPrefs {
   }
 
   ///获取存储市场配置的sp
-  static List<MSXETFMarketConfig>? getEtfMarketConfig()  {
-
+  static List<MSXETFMarketConfig>? getEtfMarketConfig() {
     String? jsonData = MSXMMKVUtil.getString('etfMarketConfig');
 
     List<MSXETFMarketConfig>? list;
@@ -139,8 +135,7 @@ class MSXConfigPrefs {
   }
 
   ///存储OTC市场配置的sp
-  static void setP2pMarketConfig({required dynamic marketConfig})  {
-
+  static void setP2pMarketConfig({required dynamic marketConfig}) {
     String ss = '';
     try {
       ss = jsonEncode(marketConfig);
@@ -151,8 +146,7 @@ class MSXConfigPrefs {
   }
 
   ///获取存储OTC市场配置的sp
-  static List<MSXP2pMarketConfigModel>? getP2pMarketConfig()  {
-
+  static List<MSXP2pMarketConfigModel>? getP2pMarketConfig() {
     String? jsonData = MSXMMKVUtil.getString('p2pMarketConfig');
 
     List<MSXP2pMarketConfigModel>? leverList;
@@ -166,8 +160,7 @@ class MSXConfigPrefs {
   }
 
   ///存储折算价格的sp
-  static void setCurrencyConvert({required Map currencyConvert})  {
-
+  static void setCurrencyConvert({required Map currencyConvert}) {
     String ss = '';
     try {
       ss = jsonEncode(currencyConvert);
@@ -178,8 +171,7 @@ class MSXConfigPrefs {
   }
 
   ///获取折算价格的sp
-  static Map? getCurrencyConvert()  {
-
+  static Map? getCurrencyConvert() {
     String? jsonData = MSXMMKVUtil.getString('currencyConvert');
 
     if (jsonData != null) {
@@ -189,8 +181,7 @@ class MSXConfigPrefs {
   }
 
   ///存储股票市场配置的sp
-  static void setStocksMarketConfig({required Map marketConfig})  {
-
+  static void setStocksMarketConfig({required Map marketConfig}) {
     String ss = '';
     try {
       ss = jsonEncode(marketConfig);
@@ -201,8 +192,7 @@ class MSXConfigPrefs {
   }
 
   ///获取存储市场配置的sp
-  static List<MSXSpotMarketConfig>? getStocksMarketConfig()  {
-
+  static List<MSXSpotMarketConfig>? getStocksMarketConfig() {
     String? jsonData = MSXMMKVUtil.getString('stocksMarketConfig');
 
     MSXSpotMarketConfigVersion? version = jsonData != null

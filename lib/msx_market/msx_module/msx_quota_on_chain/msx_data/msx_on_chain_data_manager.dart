@@ -8,7 +8,6 @@ import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_ch
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_quota_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_ticker_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_debug.dart';
-import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
 
 class MSXOnChainDataManager {
@@ -27,17 +26,17 @@ class MSXOnChainDataManager {
     });
   }
 
-  Map<String, MSXOnChainMarketModel> _marketMap = {};
+  final Map<String, MSXOnChainMarketModel> _marketMap = {};
 
-  List<MSXOnChainTickerModel> _cacheList = [];
+  final List<MSXOnChainTickerModel> _cacheList = [];
 
-  List<OnChainPublicTopic> _lastTopicList = [];
+  final List<OnChainPublicTopic> _lastTopicList = [];
 
   /// 接口返回的链配置数据，未经过业务逻辑的加工处理
-  List<MSXChainListModel> _chainList = [];
+  final List<MSXChainListModel> _chainList = [];
 
   /// 接口返回的榜单配置数据，未经过业务逻辑的加工处理
-  List<MSXChainPlateModel> _plateList = [];
+  final List<MSXChainPlateModel> _plateList = [];
 
   Timer? _updateTimer;
 
@@ -94,7 +93,7 @@ class MSXOnChainDataManager {
         },
       );
       //OnChainPublicWsManager().addChannels(topicList);
-      _updateTimer = Timer.periodic(Duration(seconds: 3), (int) {
+      _updateTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
         _synCache();
       });
     }
@@ -124,14 +123,12 @@ class MSXOnChainDataManager {
 
   void _synCache() {
     if (_cacheList.isNotEmpty) {
-      _cacheList.forEach(
-        (e) {
+      for (var e in _cacheList) {
           MSXOnChainMarketModel? market = _marketMap[e.address ?? ''];
           if (market != null) {
             market.ticker.value = e;
           }
-        },
-      );
+        }
       _cacheList.clear();
     }
   }

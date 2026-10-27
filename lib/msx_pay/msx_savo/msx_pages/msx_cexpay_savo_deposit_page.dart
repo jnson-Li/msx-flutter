@@ -109,7 +109,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
                         _mController.requestFiatLimit(true, value);
                       },
                     ),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_32,
                     ),
                     MSXPayDepositInputBg(
@@ -131,7 +131,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
                         _mController.requestFiatLimit(false, value);
                       },
                     ),
-                    SizedBox(
+                    const SizedBox(
                       height: MSXUIConstants.px_24,
                     ),
                   ],
@@ -139,7 +139,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
               )),
           Container(
             height: MSXUIConstants.px_64,
-            padding: EdgeInsetsDirectional.symmetric(
+            padding: const EdgeInsetsDirectional.symmetric(
                 horizontal: MSXUIConstants.px_16),
             decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(MSXUIConstants.px_12),
@@ -148,7 +148,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
                     width: MSXUIConstants.px_1)),
             child: _buildPaymentChannel(),
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_12,
           ),
           MSXCommonButton(
@@ -162,7 +162,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
               _mController.hanlderDeposit(context);
             },
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_12,
           ),
           Container(child: MSXPayCustomNumericKeyword(
@@ -252,7 +252,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
                 ),
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: MSXUIConstants.px_12,
             ),
             Expanded(
@@ -270,7 +270,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
                         ),
                     if (_mController.channels.value?.isNotEmpty == true &&
                         _mController.channels.first == channel)
-                      SizedBox(
+                      const SizedBox(
                         width: MSXUIConstants.px_4,
                       ),
                     if (_mController.channels.value?.isNotEmpty == true &&
@@ -297,7 +297,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
                     ),
                   ],
                 )),
-              SizedBox(
+              const SizedBox(
                 width: MSXUIConstants.px_12,
               ),
               Text(context
@@ -336,25 +336,25 @@ class MSXPayChannelWidget extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
+          const Center(
             child: MSXCommonDialogHeaderWidget(),
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_14,
           ),
           Text(
             context.l10n().jupay_remittance_payment_channel,
             style: context.cvColors().textFirst.s18W600,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_4,
           ),
           ...controller.channels.value.mapIndexed((index, channel) {
             return GestureDetector(
               child: Obx(() {
                 return Container(
-                  margin: EdgeInsetsDirectional.only(top: MSXUIConstants.px_12),
-                  padding: EdgeInsetsDirectional.symmetric(
+                  margin: const EdgeInsetsDirectional.only(top: MSXUIConstants.px_12),
+                  padding: const EdgeInsetsDirectional.symmetric(
                       horizontal: MSXUIConstants.px_16,
                       vertical: MSXUIConstants.px_20),
                   child: Row(
@@ -375,7 +375,7 @@ class MSXPayChannelWidget extends StatelessWidget {
                           ),
                         ),
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: MSXUIConstants.px_12,
                       ),
                       Expanded(
@@ -389,7 +389,7 @@ class MSXPayChannelWidget extends StatelessWidget {
                                   style: context.cvColors().textFirst.s16W500,
                                 ),
                                 if (index == 0)
-                                  SizedBox(
+                                  const SizedBox(
                                     width: MSXUIConstants.px_4,
                                   ),
                                 if (index == 0)
@@ -436,7 +436,7 @@ class MSXPayChannelWidget extends StatelessWidget {
           }),
         ],
       ),
-      padding: EdgeInsets.only(
+      padding: const EdgeInsets.only(
         left: MSXUIConstants.px_16,
         right: MSXUIConstants.px_16,
         bottom: MSXUIConstants.px_8,

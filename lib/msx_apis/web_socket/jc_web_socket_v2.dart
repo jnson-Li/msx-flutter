@@ -1,12 +1,14 @@
+import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:msx/msx_common/logger.dart';
-import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
 import 'package:web_socket_client/web_socket_client.dart';
+
+import 'owned_web_socket_client.dart';
 
 typedef StringCallback = String Function();
 
@@ -43,11 +45,40 @@ class ReconnectConfig {
     this.initialInterval = 1,
     this.maxInterval = 60,
     this.backoffMultiplier = 2.0,
-  });
+  }) : assert(initialInterval > 0),
+       assert(maxInterval >= initialInterval),
+       assert(backoffMultiplier > 1);
+
+  /// 内部重连与组件重建共用同一实例，持续失败时不会重新从最短间隔开始。
+  Backoff createBackoff() => _BoundedReconnectBackoff(this);
+}
+
+/// 持续失败时按倍数延长等待，并精确限制最大间隔，避免步数换算导致上限失真。
+class _BoundedReconnectBackoff implements Backoff {
+  _BoundedReconnectBackoff(this.config) {
+    reset();
+  }
+
+  final ReconnectConfig config;
+  late Duration _nextDelay;
+
+  @override
+  Duration next() {
+    final delay = _nextDelay;
+    final maximum = Duration(seconds: config.maxInterval).inMicroseconds;
+    final next = (delay.inMicroseconds * config.backoffMultiplier).round();
+    _nextDelay = Duration(microseconds: next.clamp(1, maximum).toInt());
+    return delay;
+  }
+
+  @override
+  void reset() {
+    _nextDelay = Duration(seconds: config.initialInterval);
+  }
 }
 
 /// 改进版 WebSocket 管理类
-/// 
+///
 class JCWebSocketV2 {
   JCWebSocketV2(
     StringCallback wsHost,
@@ -57,10 +88,13 @@ class JCWebSocketV2 {
     this.connectionTimeout = const Duration(seconds: 8),
     this.enableMessageQueue = true,
     this.maxQueueSize = 50,
+    this.customClientFactory,
+    this.socketFactory,
   }) {
     _wsHost = wsHost;
     _listener = listener;
     _init();
+    MSXEnvironmentSwitchGate.register(dispose);
   }
 
   /// host 回调
@@ -83,6 +117,11 @@ class JCWebSocketV2 {
 
   /// 消息队列最大大小
   final int maxQueueSize;
+
+  /// 返回本组件独占的客户端，组件负责关闭；默认显式使用统一代理策略。
+  final HttpClient Function()? customClientFactory;
+  final WebSocket Function(Uri, Backoff, HttpClient?)? socketFactory;
+  HttpClient? _customClient;
 
   /// WebSocket 实例
   WebSocket? _socket;
@@ -108,30 +147,31 @@ class JCWebSocketV2 {
   /// ping 定时器
   Timer? _pingTimer;
 
-  /// 是否正在关闭旧连接
-  bool _isClosingOldSocket = false;
+  /// 自动重连组件耗尽重试并关闭状态流后，重新创建连接组件。
+  Timer? _reconnectTimer;
 
-  void _init() {
-  }
+  late final Backoff _reconnectBackoff = reconnectConfig.createBackoff();
+
+  // 合并并发 connect；生命周期代次防止等待旧连接期间已断开/销毁后重新建连。
+  Future<bool>? _connectFuture;
+  int _connectionGeneration = 0;
+
+  void _init() {}
 
   /// 释放资源
   void dispose() {
+    MSXEnvironmentSwitchGate.unregister(dispose);
     if (_isDisposed) {
       return;
     }
-    
+
     _isDisposed = true;
 
-    _stopPingTimer();
-    _connectionSubscription?.cancel();
-    _messageSubscription?.cancel();
-    
-    try {
-      if (_socket != null) {
-        _socket?.close(1000, '正常关闭');
-      }
-    } catch (e) {}
-    
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+
+    _closeSocket('正常关闭');
+
     if (_messageQueue.isNotEmpty) {
       _messageQueue.clear();
     }
@@ -171,16 +211,11 @@ class JCWebSocketV2 {
         'queue_size': _messageQueue.length,
       },
     );
-    _stopPingTimer();
-    
-    try {
-      if (_socket != null) {
-        _socket?.close(1000, 'App 进入后台');
-      }
-    } catch (e) {
-    }
-    
+    _closeSocket('App 进入后台');
+
     _connectStatus = WSConnectStatus.disconnected;
+    // 旧订阅已取消，主动通知业务层，不能再依赖旧组件稍后发出的 Disconnected。
+    _listener.connectionDidChanged(this);
   }
 
   /// App 恢复前台
@@ -196,63 +231,86 @@ class JCWebSocketV2 {
   }
 
   /// 连接 WebSocket
-  Future<bool> connect() async {
-    if (_isDisposed) {
-      return false;
-    }
+  Future<bool> connect() {
+    if (MSXEnvironmentSwitchGate.blocked) return Future.value(false);
+    if (_isDisposed || _isInBackground) return Future.value(false);
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    if (_connectFuture != null) return _connectFuture!;
+    late final Future<bool> operation;
+    operation = _replaceConnection().whenComplete(() {
+      // 后台/主动断开会作废旧任务，旧任务完成不得覆盖前台新任务的引用。
+      if (identical(_connectFuture, operation)) _connectFuture = null;
+    });
+    return _connectFuture = operation;
+  }
 
-    if (_isInBackground) {
-      return false;
+  Future<bool> _replaceConnection() async {
+    final hadSocket = _socket != null;
+    _closeSocket('重新连接');
+    final generation = _connectionGeneration;
+    if (hadSocket) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
     }
-
-    // 等待旧连接关闭
-    if (_isClosingOldSocket) {
-      int waitCount = 0;
-      while (_isClosingOldSocket && waitCount < 10) {
-        await Future.delayed(const Duration(milliseconds: 100));
-        waitCount++;
-      }
-      if (_isClosingOldSocket) {
-        _isClosingOldSocket = false;
-      }
-    }
-
-    // 关闭旧连接
-    if (_socket != null) {
-      _isClosingOldSocket = true;
-      
-      try {
-        await _connectionSubscription?.cancel();
-        await _messageSubscription?.cancel();
-        _connectionSubscription = null;
-        _messageSubscription = null;
-        _socket?.close(1000, '重新连接');
-        await Future.delayed(const Duration(milliseconds: 300));
-      } catch (e) {
-      } finally {
-        _socket = null;
-        _isClosingOldSocket = false;
-      }
-    }
-
+    if (generation != _connectionGeneration) return false;
     return _bindServer();
+  }
+
+  /// 先解绑实例归属，再停止旧组件的自动重连，最后释放其专用 HttpClient。
+  /// 所有主动结束路径共用此入口，重复关闭不会影响随后创建的新客户端。
+  /// 普通网络断线不调用这里：同一个自动重连组件仍然需要这个客户端。
+  void _closeSocket(String reason) {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _connectionGeneration++;
+    _connectFuture = null;
+    final socket = _socket;
+    final client = _customClient;
+    final connectionSubscription = _connectionSubscription;
+    final messageSubscription = _messageSubscription;
+    _socket = null;
+    _customClient = null;
+    _connectionSubscription = null;
+    _messageSubscription = null;
+    _stopPingTimer();
+    for (final subscription in [connectionSubscription, messageSubscription]) {
+      if (subscription != null) {
+        unawaited(subscription.cancel().catchError((Object error) {
+          logger.w('[WS_V2] 取消订阅失败: ${error.runtimeType}');
+        }));
+      }
+    }
+    try {
+      socket?.close(1000, reason);
+    } catch (error) {
+      logger.w('[WS_V2] 关闭连接失败: ${error.runtimeType}');
+    } finally {
+      client?.close(force: true);
+    }
+  }
+
+  void _scheduleReconnect() {
+    if (_isDisposed || _isInBackground || _reconnectTimer != null) return;
+
+    _reconnectTimer = Timer(
+      _reconnectBackoff.next(),
+      () {
+        _reconnectTimer = null;
+        if (!_isDisposed && !_isInBackground && !isConnected()) {
+          connect();
+        }
+      },
+    );
   }
 
   /// 断开连接
   void disconnect() {
     if (_isDisposed) return;
 
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
     _connectStatus = WSConnectStatus.disconnected;
-    _stopPingTimer();
-    
-    try {
-      if (_socket != null) {
-        _socket?.close(1000, '用户主动断开');
-      }
-    } catch (e) {
-    }
-    
-    _socket = null;
+    _closeSocket('用户主动断开');
     _listener.connectionDidChanged(this);
   }
 
@@ -261,7 +319,7 @@ class JCWebSocketV2 {
     if (_isDisposed) return;
 
     disconnect();
-    
+
     Future.delayed(const Duration(milliseconds: 100), () {
       if (!_isDisposed && !_isInBackground) {
         connect();
@@ -291,7 +349,7 @@ class JCWebSocketV2 {
     }
 
     if (_messageQueue.length >= maxQueueSize) {
-      final removed = _messageQueue.removeFirst();
+      _messageQueue.removeFirst();
     }
 
     _messageQueue.addLast(message);
@@ -300,9 +358,6 @@ class JCWebSocketV2 {
   /// 发送队列中的消息
   void _flushMessageQueue() {
     if (!enableMessageQueue || _messageQueue.isEmpty) return;
-
-    final queueSize = _messageQueue.length;
-
 
     int successCount = 0;
     while (_messageQueue.isNotEmpty && isConnected()) {
@@ -316,8 +371,7 @@ class JCWebSocketV2 {
       }
     }
 
-    if (successCount > 0) {
-    }
+    if (successCount > 0) {}
   }
 
   /// 连接到服务器
@@ -328,43 +382,53 @@ class JCWebSocketV2 {
       final host = _wsHost.call();
       final uri = Uri.parse(host);
 
-    MSXUserBehaviorTracker().trackWebSocketInfo(
+      MSXUserBehaviorTracker().trackWebSocketInfo(
         extraData: {
           'action': 'connect_to_server',
-          'host': host,
-          'uri': uri.toString(),
+          'scheme': uri.scheme,
         },
       );
 
-      // 创建重连策略
-      final backoff = BinaryExponentialBackoff(
-        initial: Duration(seconds: reconnectConfig.initialInterval),
-        maximumStep: _calculateMaxStep(),
-      );
+      // 两层重试共用退避进度；组件重建后仍保持长间隔，连接成功才重置。
+      final backoff = _reconnectBackoff;
 
-      // 创建代理（如需要）
-      HttpClient? customClient;
-      if (MSXDevToolConfig.proxyIp.isNotEmpty) {
-        customClient = HttpClient();
-        customClient.connectionTimeout = connectionTimeout;
-        customClient.findProxy = (uri) {
-          return "PROXY ${MSXDevToolConfig.proxyIp}:${MSXDevToolConfig.proxyPort};";
-        };
-        customClient.badCertificateCallback =
-            (X509Certificate cert, String host, int port) => true;
-      }
-
-      // 创建WebSocket
-      _socket = WebSocket(uri, backoff: backoff, customClient: customClient);
+      // 自动重连组件会复用客户端。不能在本方法 finally 中释放；将所有权保留
+      // 到组件结束。先记录归属再配置，确保配置或构造失败同样能清理已创建资源。
+      final customClient = customClientFactory != null
+          ? customClientFactory!()
+          : createWebSocketHttpClient();
+      _customClient = customClient;
+      configureWebSocketHttpClient(customClient, connectionTimeout);
+      final socket = socketFactory != null
+          ? socketFactory!(uri, backoff, customClient)
+          : WebSocket(
+              uri,
+              backoff: backoff,
+              pingInterval: pingInterval,
+              customClient: customClient,
+            );
+      _socket = socket;
 
       // 监听连接状态
       _connectionSubscription = _socket!.connection.listen(
         _onConnectionState,
+        onDone: () {
+          // 自动重连耗尽等终止场景也会关闭状态流；只清理仍属于该组件的客户端。
+          if (identical(_socket, socket)) {
+            final client = _customClient;
+            _customClient = null;
+            client?.close(force: true);
+            if (_connectStatus != WSConnectStatus.disconnected) {
+              _connectStatus = WSConnectStatus.connectFailed;
+              _listener.connectionDidChanged(this);
+              _scheduleReconnect();
+            }
+          }
+        },
         onError: (error) {
           MSXUserBehaviorTracker().trackWebSocketInfo(
             extraData: {
               'action': 'connection_state_stream_error',
-              'error': error.toString(),
               'error_type': error.runtimeType.toString(),
             },
           );
@@ -378,7 +442,6 @@ class JCWebSocketV2 {
           MSXUserBehaviorTracker().trackWebSocketInfo(
             extraData: {
               'action': 'message_stream_error',
-              'error': error.toString(),
               'error_type': error.runtimeType.toString(),
             },
           );
@@ -388,28 +451,18 @@ class JCWebSocketV2 {
 
       return true;
     } catch (e) {
+      _closeSocket('连接初始化失败');
       MSXUserBehaviorTracker().trackWebSocketInfo(
         extraData: {
           'action': 'connect_failed',
-          'error': e.toString(),
           'error_type': e.runtimeType.toString(),
         },
       );
       _connectStatus = WSConnectStatus.connectFailed;
       _listener.connectionDidChanged(this);
+      _scheduleReconnect();
       return false;
     }
-  }
-
-  /// 计算最大退避步数
-  int _calculateMaxStep() {
-    int step = 0;
-    int current = reconnectConfig.initialInterval;
-    while (current < reconnectConfig.maxInterval && step < 20) {
-      step++;
-      current = reconnectConfig.initialInterval * (1 << step); // 2^step
-    }
-    return step > 0 ? step - 1 : 0;
   }
 
   /// 处理连接状态变化
@@ -425,8 +478,8 @@ class JCWebSocketV2 {
         },
       );
       _listener.connectionDidChanged(this);
-      
     } else if (state is Connected) {
+      _reconnectBackoff.reset();
       _connectStatus = WSConnectStatus.connected;
       MSXUserBehaviorTracker().trackWebSocketInfo(
         extraData: {
@@ -440,36 +493,35 @@ class JCWebSocketV2 {
       if (_messageQueue.isNotEmpty) {
         _flushMessageQueue();
       }
-      
     } else if (state is Reconnecting) {
       _connectStatus = WSConnectStatus.connectFailed;
       MSXUserBehaviorTracker().trackWebSocketInfo(
         extraData: {
           'state': 'reconnecting',
-          'reconnect_config': '${reconnectConfig.initialInterval}s~${reconnectConfig.maxInterval}s',
+          'reconnect_config':
+              '${reconnectConfig.initialInterval}s~${reconnectConfig.maxInterval}s',
         },
       );
       _stopPingTimer();
       _listener.connectionDidChanged(this);
-      
     } else if (state is Reconnected) {
+      _reconnectBackoff.reset();
       _connectStatus = WSConnectStatus.connected;
       _startPingTimer();
       _listener.connectionDidChanged(this);
       if (_messageQueue.isNotEmpty) {
         _flushMessageQueue();
       }
-      
     } else if (state is Disconnected) {
       final disconnectedState = state;
       final code = disconnectedState.code;
-      final reason = disconnectedState.reason ?? "无";
+      final reasonLength = disconnectedState.reason?.length ?? 0;
       final error = disconnectedState.error;
-      
+
       String errorMsg = '';
       String errorType = '';
       if (error != null) {
-        errorMsg = ', 错误: ${error.runtimeType} - $error';
+        errorMsg = ', 错误: ${error.runtimeType}';
         errorType = error.runtimeType.toString();
         if (error is SocketException) {
           errorMsg += ' (SocketException)';
@@ -479,7 +531,7 @@ class JCWebSocketV2 {
           errorMsg += ' (SSL/TLS证书问题)';
         }
       }
-      
+
       String codeMsg = '';
       if (code == 1000) {
         codeMsg = ' (正常关闭)';
@@ -488,32 +540,30 @@ class JCWebSocketV2 {
       } else if (code == 1006) {
         codeMsg = ' (异常关闭-可能网络中断)';
       }
-      
-      
+
       MSXUserBehaviorTracker().trackWebSocketInfo(
         extraData: {
           'state': 'disconnected',
           'code': code,
-          'reason': reason,
+          'reason_length': reasonLength,
           'error_type': errorType,
           'error_msg': errorMsg,
           'code_msg': codeMsg,
-          'is_user_disconnected': _connectStatus == WSConnectStatus.disconnected,
+          'is_user_disconnected':
+              _connectStatus == WSConnectStatus.disconnected,
         },
       );
-      
+
       if (_connectStatus == WSConnectStatus.disconnected) {
         logger.i('[WS_V2] 用户主动断开，不会自动重连');
       } else {
         _connectStatus = WSConnectStatus.connectFailed;
       }
-      
+
       _stopPingTimer();
       _listener.connectionDidChanged(this);
-      
     } else if (state is Disconnecting) {
       logger.i('[WS_V2] [Disconnecting] 正在断开...');
-      
     } else {
       logger.i('[WS_V2] [Unknown] 未知状态: ${state.runtimeType}');
     }
@@ -521,6 +571,7 @@ class JCWebSocketV2 {
 
   /// 处理接收到的消息
   void _onMessage(dynamic event) {
+    if (MSXEnvironmentSwitchGate.blocked) return;
     if (_isDisposed) return;
 
     try {
@@ -538,9 +589,7 @@ class JCWebSocketV2 {
         logger.i('[WS_V2] 收到非Map数据: ${data.runtimeType}');
       }
     } catch (e) {
-      final eventStr = event.toString();
-      final preview = eventStr.length > 100 ? eventStr.substring(0, 100) : eventStr;
-      logger.e('[WS_V2] 消息解析失败: ${e.runtimeType} - $e, 原始数据: $preview');
+      logger.e('[WS_V2] 消息解析失败: ${e.runtimeType}');
     }
   }
 
@@ -571,7 +620,7 @@ class JCWebSocketV2 {
     try {
       _socket!.send('ping');
     } catch (e) {
-      logger.e('[WS_V2] Ping失败: ${e.runtimeType} - $e');
+      logger.e('[WS_V2] Ping失败: ${e.runtimeType}');
     }
   }
 

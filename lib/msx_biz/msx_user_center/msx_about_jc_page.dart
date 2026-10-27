@@ -1,15 +1,15 @@
 import 'package:dartx/dartx.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/services.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_agreement/msx_agreement_data.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_agreement/msx_agreement_page.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_test_centre_page.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version_enum.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
 import 'package:msx/msx_widgets/msx_futures_input_view.dart';
 import 'package:msx/msx_widgets/msx_divider_line.dart';
 import 'package:get/get_utils/src/extensions/widget_extensions.dart';
@@ -17,11 +17,15 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:msx/msx_apis/msx_user_center/msx_user_center_repository.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_app_version_display.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
+
+const _localDisplayBuildSequence =
+    String.fromEnvironment('MSX_LOCAL_BUILD_SEQUENCE');
 
 /// 关于我们
 class MSXAboutJCPage extends StatefulWidget {
@@ -50,8 +54,25 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
   late int _sendTrackCount = 0;
 
   String currentVersion = "";
+  String updateCheckVersion = "";
   String? bottomVersionTip;
   bool isShowUpgradeRed = false; //小红点
+
+  // Display sequence is separate from the native build number used for update checks.
+  String _formatDisplayedVersion(
+    String versionName,
+    String packageBuildNumber,
+  ) {
+    return formatAboutLogoVersion(
+      versionName,
+      _localDisplayBuildSequence,
+      packageBuildNumber,
+    );
+  }
+
+  String _formatUpdateCheckVersion(String versionName) {
+    return formatMarketingVersion(versionName);
+  }
 
   @override
   void initState() {
@@ -61,10 +82,24 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
 
   Future<void> checkVersion() async {
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
-    currentVersion = 'V${packageInfo.version}';
+    if (!mounted) return;
+    setState(() {
+      currentVersion = _formatDisplayedVersion(
+        packageInfo.version,
+        packageInfo.buildNumber,
+      );
+      updateCheckVersion = _formatUpdateCheckVersion(packageInfo.version);
+    });
     MSXUserCenterRepository().getAppVersion().then((value) {
+      if (!mounted) return;
       setState(() {
-        currentVersion = 'V${MSXAppInfoManager().appInfo?.versionName}';
+        currentVersion = _formatDisplayedVersion(
+          MSXAppInfoManager().appInfo?.versionName ?? packageInfo.version,
+          MSXAppInfoManager().appInfo?.versionCode ?? packageInfo.buildNumber,
+        );
+        updateCheckVersion = _formatUpdateCheckVersion(
+          MSXAppInfoManager().appInfo?.versionName ?? packageInfo.version,
+        );
         int versionCode =
         (MSXAppInfoManager().appInfo?.versionCode ?? "0").toInt();
         isShowUpgradeRed = (value?.build ?? 0) > versionCode;
@@ -125,26 +160,25 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
                       //开启上传日志页面
                       _goToSendFile();
                     },
-                    child:                     ClipOval(
-                      child: Image.asset(
-                        context.assetNoDark(
-                          MsximageAsset.assetPngMsxUserAppLogo,
+                    child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16), // 圆角半径，按需调整
+                        child: Image.asset(
+                          // 由 iOS AppIcon 母版生成，明暗主题均与安装图标保持一致。
+                          'assets/images/logo/app_icon.png',
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.fill,
                         ),
-                        width: 72,
-                        height: 72,
-                        fit: BoxFit.fill,
                       ),
-                    ),
                   ),
                   const SizedBox(height: 16),
                   Builder(builder: (context) {
-                    final versionName = MSXAppInfoManager().appInfo?.versionName ?? '';
                     return Text(
-                      'V$versionName',
-                      style: context.cvColors().textFirst.s12W400,
+                      currentVersion,
+                      style: context.cvColors().textFirst.s14W400,
                     );
                   }),
-                  const SizedBox(height: 44),
+                  const SizedBox(height: 46),
                 ],
               ),
             ),
@@ -155,21 +189,33 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
         _rowWidget(
           title: context.l10n().about_jc_user_agreement,
           onTap: () {
-            final url = MSXZendeskHelper.getZendeskPathUrlWith(MSXZendeskHelper.userProtocol);
-            pushToWebView(url: url);
+            // 用户协议：进入本地多语言协议展示页
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    const MSXAgreementPage(type: MSXAgreementType.userAgreement),
+              ),
+            );
           },
         ),
         _rowWidget(
           title: context.l10n().about_jc_privacy,
           onTap: () {
-            final url = MSXZendeskHelper.getZendeskPathUrlWith(MSXZendeskHelper.userPrivateProtocol);
-            pushToWebView(url: url);
+            // 隐私条款：进入本地多语言协议展示页
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    const MSXAgreementPage(type: MSXAgreementType.privacyProtection),
+              ),
+            );
           },
         ),
         Container(
           height: 56,
           alignment: Alignment.center,
-          padding: EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
               Expanded(
@@ -181,7 +227,7 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
               Expanded(
                   child: InkWell(
                     onTap: () {
-                      Clipboard.setData(const ClipboardData(text: "support@mxcm.com"));
+                      Clipboard.setData(const ClipboardData(text: "support@msx.tech"));
                       XCMToast.success(context.l10n().copy_success);
                     },
                     child: Row(
@@ -189,13 +235,15 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
                       children: [
                         Flexible(
                           child: Text(
-                            "support@mxcm.com",
-                            style: context.font12(),
+                            "support@msx.tech",
+                            style: context.cvColors().textThird.s14W400,
                           ),
                         ),
                         const SizedBox(width: 8),
                         SvgPicture.asset(
                           context.asset(MsximageAsset.assetSvgMsxUserCopyIcon, noDark: true),
+                          height: 18,
+                          width: 18,
                           colorFilter:
                           ColorFilter.mode(context.cvColors().textThird, BlendMode.srcIn),
                         ),
@@ -210,7 +258,7 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
             leftTitle: context.l10n().about_jc_check_download,
             bottomText: bottomVersionTip,
             isShowUpgradeRed: isShowUpgradeRed,
-            rightText: currentVersion, onTap: () {
+            rightText: updateCheckVersion, onTap: () {
           EasyThrottle.throttle('app-check-version', const Duration(milliseconds: 1000), () {
             MSXLoading.show();
             MSXCheckVersionUtils().checkVersion(context, MSXCheckVersionType.other).then((value) {
@@ -242,7 +290,7 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
       child: Container(
         alignment: Alignment.center,
         height: MSXUIConstants.px_56,
-        padding: EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
             Text(
@@ -254,8 +302,8 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
             const SizedBox(width: 12),
             SvgPicture.asset(
                 context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight, noDark: true),
-                width: MSXUIConstants.px_18,
-                height: MSXUIConstants.px_18,
+                width: MSXUIConstants.px_20,
+                height: MSXUIConstants.px_20,
                 colorFilter: ColorFilter.mode(
                     context.cvColors().textThird, BlendMode.srcATop))
           ],
@@ -264,6 +312,7 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
     );
   }
 
+  /// 检查更新行：蓝色左边框 + 标题旁红点 + 右侧版本号+箭头
   Widget _buildItem(
       BuildContext context, {
         required String leftTitle,
@@ -272,65 +321,50 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
         String? rightSvg,
         VoidCallback? onTap,
         bool? isShowUpgradeRed,
-        bool? isRightTextRegular,
       }) {
     return InkWell(
       onTap: onTap,
       child: Container(
         height: 56,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  leftTitle,
-                  style: context.cvColors().textFirst.s15W400,
-                ),
-                if (bottomText?.isNotEmpty == true) ...[
-                  Text(
-                    bottomText ?? '',
-                    style: context.cvColors().textSecond.s12W400,
-                  ),
-                ]
-              ],
+        padding: const EdgeInsets.only(left: 3, right: 16),
+        child: Row(
+          children: [
+            
+            const SizedBox(width: 12),
+            // 标题 + 红点
+            Text(
+              leftTitle,
+              style: context.cvColors().textFirst.s15W400,
             ),
-          ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              if (isShowUpgradeRed == true) ...[
-                Container(
-                  width: 6,
-                  height: 6,
-                  padding: const EdgeInsets.all(1),
-                  decoration: BoxDecoration(
-                    color: context.cvColors().textError,
-                    shape: BoxShape.circle,
-                  ),
+            if (isShowUpgradeRed == true) ...[
+              const SizedBox(width: 6),
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: context.cvColors().textError,
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(width: 6),
-                rightSvg != null
-                    ? SvgPicture.asset(context.assetNoDark(rightSvg), width: 18, height: 18)
-                    : Text(
-                        rightText ?? '',
-                        textAlign: TextAlign.end,
-                        style: context.cvColors().textSecond.s14W400.copyWith(height: 18 / 14),
-                      ),
-              ]
+              ),
             ],
-          ),
-          const SizedBox(width: 4),
-          SvgPicture.asset(
+            const Spacer(),
+            // 版本号
+            if (rightText != null)
+              Text(
+                rightText,
+                style: context.cvColors().textFirst.s14W400,
+              ),
+            const SizedBox(width: 4),
+            // 右箭头
+            SvgPicture.asset(
               context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight, noDark: true),
               width: MSXUIConstants.px_18,
-              height: MSXUIConstants.px_18,
+              height: MSXUIConstants.px_20,
               colorFilter: ColorFilter.mode(
-                  context.cvColors().textThird, BlendMode.srcATop))
-        ]),
+                context.cvColors().textThird, BlendMode.srcATop),
+            ),
+          ],
+        ),
       ),
     );
   }

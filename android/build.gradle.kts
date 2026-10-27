@@ -3,6 +3,18 @@ import org.gradle.kotlin.dsl.*
 import org.gradle.api.tasks.Delete
 
 apply(from = "${rootProject.projectDir}/config.gradle")
+
+val githubUser = providers.gradleProperty("gpr_user")
+    .orElse(providers.gradleProperty("gpr.user"))
+    .orElse(providers.environmentVariable("GITHUB_USER"))
+    .orNull
+    .orEmpty()
+val githubToken = providers.gradleProperty("gpr_key")
+    .orElse(providers.gradleProperty("gpr.key"))
+    .orElse(providers.environmentVariable("GITHUB_TOKEN"))
+    .orNull
+    .orEmpty()
+
 buildscript {
     // 定义扩展属性
     extra.apply {
@@ -62,8 +74,8 @@ allprojects {
         maven {
             url = uri("https://maven.pkg.github.com/trustwallet/wallet-core")
             credentials {
-                username = "jucoin-account"
-                password = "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"
+                username = githubUser
+                password = githubToken
             }
         }
     }

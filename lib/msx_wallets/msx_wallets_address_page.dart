@@ -8,6 +8,7 @@ import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
@@ -17,13 +18,10 @@ import 'package:msx/msx_wallets/msx_widget/msx_wallets_tag.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
-import 'package:go_router/go_router.dart';
-import 'package:lifecycle/lifecycle.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_withdraw_model.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -49,7 +47,8 @@ class MSXWalletsWithdrawAddressPage extends StatefulWidget {
   }
 }
 
-class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage> {
+class MSX_WalletsWithdrawAddressPage
+    extends State<MSXWalletsWithdrawAddressPage> {
   String? selectCoin;
 
   List<MSXWalletsAddressListItem> list = [];
@@ -200,12 +199,12 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                   enablePullDown: true,
                   enablePullUp: hasNextPage,
                   onRefresh: () {
-                    loadAddress(true).whenComplete((){
+                    loadAddress(true).whenComplete(() {
                       _refreshController.refreshCompleted();
                     });
                   },
                   onLoading: () {
-                    loadAddress(false).whenComplete((){
+                    loadAddress(false).whenComplete(() {
                       _refreshController.loadComplete();
                     });
                   },
@@ -218,6 +217,9 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                       const EdgeInsets.only(left: 20, right: 20, bottom: 8),
                   child: MSXCommonButton(
                     context.l10n().wallet_add_adress,
+                    enableBackgroundColor: context.cvColors().btnPrimary,
+                    enableTextColor: context.cvColors().btnTextPrimary,
+                    borderRadius: 9999,
                     onTap: () {
                       if (widget.type == '0') {
                         context.push(MSXWalletsRouters.withdrawAddAddres(
@@ -226,8 +228,8 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                         context.push(MSXWalletsRouters.withdrawInnerAddAddres(
                             null, null, null));
                       }
-                    },)
-              ),
+                    },
+                  )),
             ],
           ),
         ),
@@ -243,7 +245,7 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
         padding: const EdgeInsets.all(16),
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          height: widget.type == '0' ? 100 : 60,
+          height: widget.type == '0' ? 60 : 60,
           color: context.cvColors().bgThird,
         ).intoShimmer(context),
       ));
@@ -257,8 +259,13 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
     if (list.isEmpty) {
       return MSXEmptyDataWidget(
         prompt: context.l10n().no_data,
-        top: 280,
-        drawablePadding: 10,
+        icon: context.asset(MsximageAsset.assetSvgMsxIconsNoDataNew),
+        imgWidth: 96,
+        imgHeight: 96,
+        top: 200,
+        drawablePadding: 8,
+        textStyle: context.font16().copyWith(
+            color: context.cvColors().textFirst, fontWeight: FontWeight.w500),
       );
     }
     return SingleChildScrollView(
@@ -329,7 +336,11 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                       topLeft: Radius.circular(4),
                       bottomLeft: Radius.circular(4))),
               child: Center(
-                child: SvgPicture.asset(MsximageAsset.assetSvgMsxWalletsMoreAddressEdit),
+                child: SvgPicture.asset(
+                  MsximageAsset.assetSvgMsxWalletsMoreAddressEdit,
+                  colorFilter: ColorFilter.mode(
+                      context.cvColors().textThird, BlendMode.srcIn),
+                ),
               ),
             ),
           ),
@@ -341,7 +352,7 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
             },
             child: Container(
               decoration: BoxDecoration(
-                  color: context.cvColors().red,
+                  color: context.cvColors().textError,
                   borderRadius: const BorderRadius.only(
                       topRight: Radius.circular(4),
                       bottomRight: Radius.circular(4))),
@@ -413,8 +424,9 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                     Expanded(
                       child: Text(
                         context.l10n().wallet_open_fast_withdraw_tips,
-                        style: context.h4().copyWith(
-                            color: context.cvColors().textFirst),
+                        style: context
+                            .h4()
+                            .copyWith(color: context.cvColors().textFirst),
                       ),
                     ),
                     const SizedBox(
@@ -454,15 +466,17 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                       children: [
                         Text(
                           context.l10n().wallets_coin,
-                          style: context.h3().copyWith(
-                              color: context.cvColors().textDisable),
+                          style: context
+                              .h3()
+                              .copyWith(color: context.cvColors().textDisable),
                         ),
                         Text(
-                          item.withdrawType == 0 && item.currencyId == 0 ?
-                          context.l10n().generic_address
-                              :item.currency?.toUpperCase() ?? '',
-                          style: context.h3().copyWith(
-                              color: context.cvColors().textFirst),
+                          item.withdrawType == 0 && item.currencyId == 0
+                              ? context.l10n().generic_address
+                              : item.currency?.toUpperCase() ?? '',
+                          style: context
+                              .h3()
+                              .copyWith(color: context.cvColors().textFirst),
                         ),
                       ],
                     ),
@@ -478,9 +492,7 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                             Text(
                               context.l10n().wallet_address,
                               style: context.h3().copyWith(
-                                  color: context
-                                      .cvColors()
-                                      .textDisable),
+                                  color: context.cvColors().textDisable),
                             ),
                             const SizedBox(
                               width: 50,
@@ -491,9 +503,9 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                           child: Text(
                             textAlign: TextAlign.end,
                             item.address ?? '',
-                            style: context.h3().copyWith(
-                                color:
-                                    context.cvColors().textFirst),
+                            style: context
+                                .h3()
+                                .copyWith(color: context.cvColors().textFirst),
                           ),
                         ),
                       ],
@@ -506,13 +518,15 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                       children: [
                         Text(
                           context.l10n().wallet_network_name,
-                          style: context.h3().copyWith(
-                              color: context.cvColors().textDisable),
+                          style: context
+                              .h3()
+                              .copyWith(color: context.cvColors().textDisable),
                         ),
                         Text(
                           "${item.chain ?? ""}${item.protocol.isNotNullOrBlank ? "(${item.protocol})" : ""}",
-                          style: context.h3().copyWith(
-                              color: context.cvColors().textFirst),
+                          style: context
+                              .h3()
+                              .copyWith(color: context.cvColors().textFirst),
                         ),
                       ],
                     ),
@@ -525,17 +539,14 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                             Text(
                               'Memo',
                               style: context.h3().copyWith(
-                                  color: context
-                                      .cvColors()
-                                      .textDisable),
+                                  color: context.cvColors().textDisable),
                             ),
                             Text(
                               (item.memo ?? '').isEmpty
                                   ? '--'
                                   : (item.memo ?? ''),
                               style: context.h3().copyWith(
-                                  color:
-                                      context.cvColors().textFirst),
+                                  color: context.cvColors().textFirst),
                             ),
                           ],
                         ),
@@ -547,8 +558,9 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                       children: [
                         Text(
                           context.l10n().remark,
-                          style: context.h3().copyWith(
-                              color: context.cvColors().textDisable),
+                          style: context
+                              .h3()
+                              .copyWith(color: context.cvColors().textDisable),
                         ),
                       ],
                     ),
@@ -595,8 +607,9 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                       title: context
                           .l10n()
                           .wallet_withdraw_whitelist_address_remind,
-                      textStyle: context.h4().copyWith(
-                          color: context.cvColors().textFirst),
+                      textStyle: context
+                          .h4()
+                          .copyWith(color: context.cvColors().textFirst),
                     ),
                     const SizedBox(
                       height: 10,
@@ -606,7 +619,8 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                         if (selectAddreessIndex > list.length - 1) {
                           return;
                         }
-                        MSXWalletsAddressListItem item = list[selectAddreessIndex];
+                        MSXWalletsAddressListItem item =
+                            list[selectAddreessIndex];
 
                         if (saveWhiteAddressBox && item.isWhiteList == 0) {
                           Navigator.of(context).pop();
@@ -616,14 +630,14 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                             return;
                           }
                           getFaCheckItem(
-                                  faBizType:
-                                      MSXFaBizType.innerSaveWhiteListAddress.value,
+                                  faBizType: MSXFaBizType
+                                      .innerSaveWhiteListAddress.value,
                                   faCheckId: null,
                                   userName: null)
                               .then((value) {
                             MSXWithdrawDto dto = MSXWithdrawDto();
                             dto.address = item.address;
-                            if(item.memo.isNotNullOrBlank){
+                            if (item.memo.isNotNullOrBlank) {
                               dto.memo = item.memo;
                             }
                             MSXSecurityAuthenticationRouters()
@@ -632,7 +646,7 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                                         MSXFaBizType.innerSaveWhiteListAddress,
                                     model: value,
                                     puzzleValidateString: "",
-                                withdrawData: dto)
+                                    withdrawData: dto)
                                 .then((faResultId) {
                               if (faResultId != null &&
                                   faResultId.isNotNullOrBlank) {
@@ -645,8 +659,8 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                           });
                         } else {
                           Navigator.of(context).pop();
-                          twoFAResultReturned(
-                              null, MSXWalletsConst.innerSaveWhiteListAddress, "");
+                          twoFAResultReturned(null,
+                              MSXWalletsConst.innerSaveWhiteListAddress, "");
                         }
                       },
                       child: Container(
@@ -682,8 +696,9 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                       children: [
                         Text(
                           context.l10n().remark,
-                          style: context.h3().copyWith(
-                              color: context.cvColors().textDisable),
+                          style: context
+                              .h3()
+                              .copyWith(color: context.cvColors().textDisable),
                         ),
                       ],
                     ),
@@ -727,8 +742,9 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                       title: context
                           .l10n()
                           .wallet_withdraw_whitelist_address_remind,
-                      textStyle: context.h4().copyWith(
-                          color: context.cvColors().textFirst),
+                      textStyle: context
+                          .h4()
+                          .copyWith(color: context.cvColors().textFirst),
                     ),
                     const SizedBox(
                       height: 10,
@@ -738,7 +754,8 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                         if (selectAddreessIndex > list.length - 1) {
                           return;
                         }
-                        MSXWalletsAddressListItem item = list[selectAddreessIndex];
+                        MSXWalletsAddressListItem item =
+                            list[selectAddreessIndex];
                         if (saveWhiteAddressBox && item.isWhiteList == 0) {
                           context.pop();
                           BuildContext? globalContext =
@@ -747,17 +764,17 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                             return;
                           }
                           getFaCheckItem(
-                                  faBizType:
-                                      MSXFaBizType.innerSaveWhiteListAddress.value,
+                                  faBizType: MSXFaBizType
+                                      .innerSaveWhiteListAddress.value,
                                   faCheckId: null,
                                   userName: null)
                               .then((value) {
                             MSXWithdrawDto dto = MSXWithdrawDto();
                             dto.address = item.address;
-                            if(item.countryCode.isNotNullOrBlank){
+                            if (item.countryCode.isNotNullOrBlank) {
                               dto.countryCode = item.countryCode;
                             }
-                            if(item.memo.isNotNullOrBlank){
+                            if (item.memo.isNotNullOrBlank) {
                               dto.memo = item.memo;
                             }
                             MSXSecurityAuthenticationRouters()
@@ -779,8 +796,8 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                           });
                         } else {
                           Navigator.of(context).pop();
-                          twoFAResultReturned(
-                              null, MSXWalletsConst.innerSaveWhiteListAddress, "");
+                          twoFAResultReturned(null,
+                              MSXWalletsConst.innerSaveWhiteListAddress, "");
                         }
                       },
                       child: Opacity(
@@ -788,14 +805,14 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                         child: Container(
                             height: 40,
                             decoration: BoxDecoration(
-                                color: context.cvColors().main,
-                                borderRadius: BorderRadius.circular(4)),
+                                color: context.cvColors().bgInversePrimary,
+                                borderRadius: BorderRadius.circular(20)),
                             child: Center(
                               child: Text(
                                 context.l10n().save,
                                 style: context.h2().copyWith(
                                     fontWeight: MSXFontWeightXT.medium2,
-                                    color: context.cvColors().textBlack),
+                                    color: context.cvColors().textInverseMain),
                               ),
                             )),
                       ),
@@ -815,19 +832,25 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
         ? Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 8),
             child: Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.only(left: 16, right: 16),
               decoration: BoxDecoration(
                   border: selectAddressItem?.id == item.id
                       ? Border.all(
                           color: context.cvColors().main, // 边框颜色为红色
-                          width: 1, // 边框宽度为1
+                          width: 0.5, // 边框宽度为1
                         )
-                      : null,
+                      : Border.all(
+                          color: context.cvColors().borderSubtle, // 边框颜色为红色
+                          width: 0.5, // 边框宽度为1
+                        ),
                   borderRadius: BorderRadius.circular(4),
-                  color: context.cvColors().bgSecond),
+                  ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const SizedBox(
+                    height: 6,
+                  ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -836,72 +859,60 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                           spacing: 12,
                           runSpacing: 8,
                           children: [
-                            Text(
-                              item.withdrawType == 0 && item.currencyId == 0 ?
-                              context.l10n().generic_address
-                                  :item.currency?.toUpperCase() ?? '',
-                              style: context.h3(),
-                            ),
-                            MSXWalletsTag(
-                                bgColor: context.cvColors().mainA10,
-                                textColor: context.cvColors().main,
-                                text: "${item.chain ?? ""}${item.protocol.isNotNullOrBlank ? "(${item.protocol})" : ""}"),
-                            item.isWhiteList == 1
-                                ? MSXWalletsTag(
-                              bgColor: context.cvColors().greenA10,
-                              text: context
-                                  .l10n()
-                                  .wallet_withdraw_whitelist_address,
-                              textColor: context.cvColors().green,
-                            )
-                                : const SizedBox()
+                            if ((item.name ?? '').isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                  item.name ?? '',
+                                  style: context.cvColors().textFirst.s16W500,
+                                ),
+                              )
+                            else
+                              Text(
+                                item.withdrawType == 0 && item.currencyId == 0
+                                    ? context.l10n().generic_address
+                                    : (item.currency?.toUpperCase() ?? ''),
+                                style: context.h3(),
+                              ),
+
+                            if (item.withdrawStatus == 0)
+                              Text(
+                                context.l10n().wallet_pause,
+                                style: context.cvColors().textDisable.s10W400,
+                              )
+                            // MSXWalletsTag(
+                            //     bgColor: context.cvColors().mainA10,
+                            //     textColor: context.cvColors().main,
+                            //     text: "${item.chain ?? ""}${item.protocol.isNotNullOrBlank ? "(${item.protocol})" : ""}"),
                           ],
                         ),
                       ),
-                      item.withdrawStatus == 0
-                          ? Text(
-                              context.l10n().wallet_pause,
-                              style: context.h3().copyWith(
-                                  color: context
-                                      .cvColors()
-                                      .textDisable),
-                            )
-                          : const SizedBox(),
+                      if (item.isWhiteList == 1)
+                        MSXWalletsTag(
+                          bgColor: context.cvColors().main,
+                          text:
+                              context.l10n().wallet_withdraw_whitelist_address,
+                          textColor: context.cvColors().textFirst,
+                        )
                     ],
                   ),
                   const SizedBox(
-                    height: 16,
-                  ),
-                  Container(
-                    height: 1,
-                    color: context.cvColors().bgStrokeTertiaryLine,
-                  ),
-                  const SizedBox(
-                    height: 12,
+                    height: 5,
                   ),
                   Text(
                     (item.address ?? ''),
-                    style: context.h3().copyWith(
-                        color: context.cvColors().textSecond),
+                    style: context.cvColors().textFirst.s14W400,
                   ),
-                  if ((item.memo ?? '').isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        (item.memo ?? ''),
-                        style: context.h8().copyWith(
-                            color: context.cvColors().textSecond),
-                      ),
-                    ),
                   const SizedBox(
                     height: 6,
                   ),
-                  if ((item.name ?? '').isNotEmpty)
-                    Text(
-                      (item.name ?? ''),
-                      style: context.h8().copyWith(
-                          color: context.cvColors().textSecond),
-                    ),
+                  Text(
+                    "${item.chain ?? ""}${item.protocol.isNotNullOrBlank ? "(${item.protocol})" : ""}",
+                    style: context.cvColors().textSecond.s12W400,
+                  ),
+                  const SizedBox(
+                    height: 6,
+                  ),
                 ],
               ),
             ),
@@ -914,31 +925,32 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                   border: selectAddressItem?.id == item.id
                       ? Border.all(
                           color: context.cvColors().main, // 边框颜色为红色
-                          width: 1, // 边框宽度为1
+                          width: 0.5, // 边框宽度为1
                         )
-                      : null,
-                  borderRadius: BorderRadius.circular(4),
-                  color: context.cvColors().bgSecond),
+                      : Border.all(
+                          color: context.cvColors().borderSubtle, // 边框颜色为红色
+                          width: 0.5, // 边框宽度为1
+                        ),
+                  borderRadius: BorderRadius.circular(4)
+                  ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Text(
-                        // ((item.countryCode ?? '') + (item.address ?? '')),
-                        item.countryCode == null
-                            ? (item.address ?? '')
-                            : ('+${item.countryCode ?? ''} ${item.address ?? ''}'),
-                        style: context.h3().copyWith(
-                            color: context.cvColors().textFirst),
+                      Expanded(
+                        child: Text(
+                        (item.name ?? ''),
+                        style: context.cvColors().textFirst.s16W500,
+                      ),
                       ),
                       const SizedBox(
                         width: 10,
                       ),
                       item.isWhiteList == 1
                           ? MSXWalletsTag(
-                              bgColor: context.cvColors().greenA10,
-                              textColor: context.cvColors().green,
+                              bgColor: context.cvColors().main,
+                              textColor: context.cvColors().textFirst,
                               text: context
                                   .l10n()
                                   .wallet_withdraw_whitelist_address)
@@ -949,9 +961,11 @@ class MSX_WalletsWithdrawAddressPage extends State<MSXWalletsWithdrawAddressPage
                     height: 6,
                   ),
                   Text(
-                    (item.name ?? ''),
-                    style: context.h8().copyWith(
-                        color: context.cvColors().textSecond),
+                    // ((item.countryCode ?? '') + (item.address ?? '')),
+                    item.countryCode == null
+                        ? (item.address ?? '')
+                        : ('+${item.countryCode ?? ''} ${item.address ?? ''}'),
+                    style: context.cvColors().textFirst.s14W400,
                   ),
                 ],
               ),

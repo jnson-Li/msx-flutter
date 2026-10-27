@@ -7,6 +7,7 @@
 */
 
 {
+    "NSLocalNetworkUsageDescription" = "Allow connections to your computer for internal debugging and network diagnostics";
     "NSCameraUsageDescription" = "Allow camera access to capture verification footage and scan QR codes";
     "NSFaceIDUsageDescription" = "Use Face ID to sign in quickly without entering your password each time";
     "NSMicrophoneUsageDescription" = "Allow microphone access for verification recordings and voice calls";

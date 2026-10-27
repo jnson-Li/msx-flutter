@@ -27,6 +27,7 @@ class MSXEventTradeRepository {
 
 
   /// 检查事件合约状态
+  // ignore: unused_element
   String get _checkEventStatus => '$_jcAccountEvent/status';
 
   /// 开通
@@ -34,13 +35,9 @@ class MSXEventTradeRepository {
 
   /// 检查事件合约状态
   Future<MSXEventCheckStatusModel?> checkEventStatus() async {
-    try {
-      final resultJson = await MSXRequest().get(
-        path: _checkEventStatus,
-      );
-      return MSXEventCheckStatusModel.fromJson(resultJson);
-    } catch (e) {
-    }
+    // 状态接口暂不可用时保留未知状态，避免调用方误判为未开通并弹出开通提示。
+    // final resultJson = await MSXRequest().get(path: _checkEventStatus);
+    // return MSXEventCheckStatusModel.fromJson(resultJson);
     return null;
   }
 

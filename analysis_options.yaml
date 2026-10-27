@@ -1,0 +1,29 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - builds/**
+    - build/**
+    - .dart_tool/**
+    # library/ 下是独立 Dart/Flutter package，由各自的依赖上下文单独分析。
+    - library/**
+    - lib/l10n/generated/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+
+  # 分阶段治理：异常吞掉属于高风险问题，未使用代码和无效 override
+  # 先作为 warning 收敛，后续可在 CI 中逐步升级为阻断项。
+  errors:
+    # empty_catches: error
+    unused_import: warning
+    unused_local_variable: warning
+    override_on_non_overriding_member: warning
+
+linter:
+  rules:
+    camel_case_types: false
+    constant_identifier_names: false

@@ -36,7 +36,7 @@ class MSX_CustomBoxPainter extends BoxPainter {
     final Rect rect = newOffset & Size(indWidth, indHeight);
     final Paint paint = Paint();
     BuildContext? context = Global.navigatorKey.currentState?.context;
-    paint.color = context?.cvColors().textFirst ?? Color(0xFF02B7CF);
+    paint.color = context?.cvColors().textFirst ?? const Color(0xFF02B7CF);
     paint.style = PaintingStyle.fill;
     final effectiveRadius = Radius.circular(radius.clamp(0, indHeight / 2));
     canvas.drawRRect(

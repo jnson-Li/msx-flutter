@@ -63,7 +63,7 @@ class MSXInputTextWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         titleWidget ?? Text(title, style: context.font14()),
-        SizedBox(
+        const SizedBox(
           height: 8,
         ),
         Container(
@@ -84,7 +84,7 @@ class MSXInputTextWidget extends StatelessWidget {
               Expanded(
                 child: getLeftWidget(context),
               ),
-              SizedBox(
+              const SizedBox(
                 width: 12,
               ),
               InkWell(
@@ -100,7 +100,7 @@ class MSXInputTextWidget extends StatelessWidget {
         Visibility(
             visible: errorMsg?.isNotEmpty == true,
             child: Padding(
-              padding: EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: 4),
               child: Text(
                 errorMsg ?? "",
                 style: context
@@ -150,7 +150,7 @@ class MSXInputTextWidget extends StatelessWidget {
     return Row(
       children: [
         left,
-        SizedBox(
+        const SizedBox(
           width: 4,
         ),
         Expanded(
@@ -246,7 +246,7 @@ class MSXInputTextWidget extends StatelessWidget {
             inputRightTextIconClick?.call();
           },
         ),
-        SizedBox(
+        const SizedBox(
           width: 12,
         ),
         SvgPicture.asset(context.asset(rightIcon))

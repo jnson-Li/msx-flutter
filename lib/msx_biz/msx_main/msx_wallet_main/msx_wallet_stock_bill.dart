@@ -88,7 +88,7 @@ class MSX_MSXWalletStockBill extends ConsumerState<MSXWalletStockBill> {
                   const SizedBox(width: MSXUIConstants.px_4),
                 if (widget.stock?.pledgable == true)
                   Container(
-                      padding: EdgeInsets.symmetric(
+                      padding: const EdgeInsets.symmetric(
                           horizontal: MSXUIConstants.px_4,
                           vertical: MSXUIConstants.px_2),
                       decoration: BoxDecoration(
@@ -138,7 +138,7 @@ class MSX_MSXWalletStockBill extends ConsumerState<MSXWalletStockBill> {
                           const SizedBox(
                             height: MSXUIConstants.px_24,
                           ),
-                          MSXCommonDividerLine(),
+                          const MSXCommonDividerLine(),
                           const SizedBox(
                             height: MSXUIConstants.px_12,
                           ),
@@ -187,7 +187,7 @@ class MSX_MSXWalletStockBill extends ConsumerState<MSXWalletStockBill> {
                             ),
                           ),
                         if (widget.stock?.pledgable == true)
-                          SizedBox(
+                          const SizedBox(
                             width: MSXUIConstants.px_12,
                           ),
                         Expanded(

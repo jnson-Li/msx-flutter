@@ -120,7 +120,7 @@ Widget _buildSelectedCurrencyCell(
                       color: context.cvColors().textFirst,
                     ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
                 '${asset.currencyConfig?.fullName ?? ''}',
                 style: context.font12().copyWith(
@@ -249,7 +249,7 @@ Widget _buildPayCurrencyCell(BuildContext context, MSXPayAssetItemModel asset) {
                       color: context.cvColors().textFirst,
                     ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
                 '${asset.currencyConfig?.fullName ?? ''}',
                 style: context.font12().copyWith(
@@ -270,7 +270,7 @@ Widget _buildPayCurrencyCell(BuildContext context, MSXPayAssetItemModel asset) {
                     color: context.cvColors().textFirst,
                   ),
             ),
-            SizedBox(height: 4),
+            const SizedBox(height: 4),
             Text(
               '${context.l10n().jupay_fund}: ${asset.availableAmount ?? '0.0'} ${asset.currency ?? ''}',
               style: context.font12().copyWith(

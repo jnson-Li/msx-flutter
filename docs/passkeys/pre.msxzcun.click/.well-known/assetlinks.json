@@ -1,0 +1,28 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.app.msx",
+      "sha256_cert_fingerprints": [
+        "69:80:DA:EC:28:6C:5A:11:ED:1B:94:B1:DE:B7:59:E6:96:96:54:36:AF:A9:86:4D:09:D7:FB:BC:66:C7:DB:3C"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.aiden",
+      "sha256_cert_fingerprints": [
+        "69:80:DA:EC:28:6C:5A:11:ED:1B:94:B1:DE:B7:59:E6:96:96:54:36:AF:A9:86:4D:09:D7:FB:BC:66:C7:DB:3C"
+      ]
+    }
+  }
+]

@@ -176,18 +176,18 @@ class MSX_Web3AllAccountPageState
                                 fontWeight: MSXFontWeightXT.medium,
                               ),
                             ),
-                            SizedBox(width: 8,),
+                            const SizedBox(width: 8,),
                             if (controller.walletList[index].isVault.toLowerCase() == 'true')
                               Container(
-                                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: Color(0xff00c080).withOpacity(0.12),
+                                    color: const Color(0xff00c080).withOpacity(0.12),
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                   child: Text(context.l10n().safewallet_vault_title,
                                     style: context.font12().copyWith(
                                         fontWeight: FontWeight.w500,
-                                        color: Color(0xff00c080)
+                                        color: const Color(0xff00c080)
 
                                     ),
                                   )

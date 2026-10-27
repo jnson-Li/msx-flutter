@@ -1,7 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_ad_banner_view.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';

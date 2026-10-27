@@ -141,15 +141,13 @@ class MSX_JuStocksDrawerState extends State<MSXStocksDrawer> {
                       onTap: () {
                         _controller.text = "";
                       },
-                      child: Container(
-                        child: SvgPicture.asset(
-                          context.asset(MsximageAsset.assetSvgMsxIconsSearchCleanIcon),
-                          width: 20,
-                          height: 20,
-                          colorFilter: ColorFilter.mode(
-                            context.cvColors().textThird,
-                            BlendMode.srcATop,
-                          ),
+                      child: SvgPicture.asset(
+                        context.asset(MsximageAsset.assetSvgMsxIconsSearchCleanIcon),
+                        width: 20,
+                        height: 20,
+                        colorFilter: ColorFilter.mode(
+                          context.cvColors().textThird,
+                          BlendMode.srcATop,
                         ),
                       ),
                     ),

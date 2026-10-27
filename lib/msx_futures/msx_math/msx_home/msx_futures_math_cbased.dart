@@ -16,6 +16,7 @@ class MSXCoinBasedMath extends MSXFuturesMath {
   });
 
   /// 可开多数量
+  @override
   Decimal openLongAmounts() {
     // (净资产余额最大可开) = 可用/【面值*(起始保证金率 + Taker费率)/【min（输入框中的价格，最新成交价）】】
     final a = (Decimal.one | longLever) + takerFee;
@@ -29,6 +30,7 @@ class MSXCoinBasedMath extends MSXFuturesMath {
   }
 
   /// 可开空数量
+  @override
   Decimal openShortAmounts() {
     // 净资产余额最大可开 = 可用/【面值*(起始保证金率 + Taker费率)/（输入框中的价格）】
     final a = (Decimal.one | shortLever) + takerFee;
@@ -41,21 +43,15 @@ class MSXCoinBasedMath extends MSXFuturesMath {
     return maxZhang;
   }
 
-  /// 可平多数量
-  Decimal closeLongAmounts() {
-    final position = longPosition;
-    final zhang = position.positionSize.decimal;
-    return zhang;
-  }
+  /// 平仓滑杆和最大值共用扣除挂单占用后的可平数量。
+  @override
+  Decimal closeLongAmounts() => MSXFuturesMath.closableQuantity(longPosition);
 
-  /// 可平空数量
-  Decimal closeShortAmounts() {
-    final position = shortPosition;
-    Decimal res = position.positionSize.decimal;
-    return res;
-  }
+  @override
+  Decimal closeShortAmounts() => MSXFuturesMath.closableQuantity(shortPosition);
 
   /// 开多保证金
+  @override
   Decimal openLongMargins() {
     if (unitType == MSXUnitType.costValue) {
       return inputCount;
@@ -65,6 +61,7 @@ class MSXCoinBasedMath extends MSXFuturesMath {
   }
 
   /// 开空保证金
+  @override
   Decimal openShortMargins() {
     if (unitType == MSXUnitType.costValue) {
       return inputCount;
@@ -74,6 +71,7 @@ class MSXCoinBasedMath extends MSXFuturesMath {
   }
 
   /// 多仓风险档位最大可开
+  @override
   Decimal longRiskMaxValue() {
     final position = longPosition;
     //最大名义价值
@@ -97,6 +95,7 @@ class MSXCoinBasedMath extends MSXFuturesMath {
   }
 
   /// 空仓风险档位最大可开
+  @override
   Decimal shortRiskMaxValue() {
     final position = shortPosition;
     //最大名义价值

@@ -1,4 +1,3 @@
-import 'package:msx/msx_common/logger.dart';
 
 class MSXNativeEventNames {
   /// app host

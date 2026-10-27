@@ -135,7 +135,7 @@ class MSX_ThirdPayMethodsList extends State<MSXThirdPayMethodsListWidget> {
                     ),
                   ),
                 ),
-                SizedBox(width: 10,),
+                const SizedBox(width: 10,),
                 Expanded(
                     child: Text(
                   item.method ?? "",
@@ -151,9 +151,9 @@ class MSX_ThirdPayMethodsList extends State<MSXThirdPayMethodsListWidget> {
               ],
             ),
           ),
-          SizedBox(height: 12,)
+          const SizedBox(height: 12,)
         ],
-      ).intoPadding(padding: EdgeInsets.only(left: 20.0,right: 20.0)),
+      ).intoPadding(padding: const EdgeInsets.only(left: 20.0,right: 20.0)),
     );
   }
 

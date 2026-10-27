@@ -56,7 +56,7 @@ class MSXOnChainCurrentOrderItem extends StatelessWidget {
                             color: context.cvColors().textFirst,
                             fontWeight: MSXFontWeightXT.medium,
                           ),
-                      strutStyle: StrutStyle(forceStrutHeight: true),
+                      strutStyle: const StrutStyle(forceStrutHeight: true),
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -67,7 +67,7 @@ class MSXOnChainCurrentOrderItem extends StatelessWidget {
                           color: onChainOrderModel?.direction == 1
                               ? context.cvColors().positive
                               : context.cvColors().negative),
-                      strutStyle: StrutStyle(forceStrutHeight: true),
+                      strutStyle: const StrutStyle(forceStrutHeight: true),
                     ),
                     const Spacer(),
                     Container(
@@ -78,7 +78,7 @@ class MSXOnChainCurrentOrderItem extends StatelessWidget {
                         borderRadius: const BorderRadius.all(Radius.circular(12)),
                       ),
                     ),
-                    SizedBox(
+                    const SizedBox(
                       width: 4,
                     ),
                     Text(
@@ -101,7 +101,7 @@ class MSXOnChainCurrentOrderItem extends StatelessWidget {
                         color: context.cvColors().textSecond),
                   ),
                   // const SizedBox(width: 12),
-                  Spacer(),
+                  const Spacer(),
                   Text(
                     context.l10n().market_price,
                     style: context.font13().medium().copyWith(
@@ -184,11 +184,11 @@ class MSXOnChainCurrentOrderItem extends StatelessWidget {
             ],
           ),
         ),
-        Positioned(
+        const Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          child: const MSXCommonDividerLine(),
+          child: MSXCommonDividerLine(),
         ),
       ],
     );

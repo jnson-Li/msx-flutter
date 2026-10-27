@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/msx_events/msx_currency_event.dart';
@@ -87,6 +88,12 @@ class MSXSpotQuotaPageController extends GetxController
 
   Future<void> loadInitialData(BuildContext context) async {
     try {
+      // Tab 文案依赖 context，在异步请求前生成，避免请求返回后使用失效的 context。
+      final List<MSXQuotaItemModel> tabList = _quotaRepository.obtainQuotaTabList(
+        context,
+        bizType: MSXBizType.spot,
+        isPopup: isPopup,
+      );
       isInitialDataLoaded.value = false;
       spotLog('[MSXSpotQuotaPage] 开始加载数据...');
       // 保护：获取折合币种单位失败不影响后续流程
@@ -108,8 +115,6 @@ class MSXSpotQuotaPageController extends GetxController
       spotApiLog(
           '[MSXSpotQuotaPage] A plateList: ${plateList.map((e) => e.plate).toList()}');
 
-      final List<MSXQuotaItemModel> tabList = _quotaRepository
-          .obtainQuotaTabList(context, bizType: MSXBizType.spot, isPopup: isPopup);
       spotApiLog('[MSXSpotQuotaPage] tabList 初始数量: ${tabList.length}');
       spotApiLog(
           '[MSXSpotQuotaPage] A tabList: ${tabList.map((e) => e.name).toList()}');
@@ -117,7 +122,7 @@ class MSXSpotQuotaPageController extends GetxController
       for (var element in plateList) {
         if (element.plateCode == 'new_list') {
           tabList.add(MSXQuotaItemModel(
-              name: '${element.plate}',
+              name: element.plate,
               id: MSXQuotaItemIdEnum.newest.value,
               plateCode: element.plateCode));
         } else {
@@ -203,7 +208,16 @@ class MSXSpotQuotaPageController extends GetxController
         if (ticker.symbol == null) {
           continue;
         }
-        newData[ticker.symbol!] = ticker;
+        // 页面列表和 WS 可能返回不同大小写或分隔符，统一 key 后才能被
+        // 各个行情列表 controller 稳定匹配并触发对应行刷新。
+        final symbol = ticker.symbol!.replaceAll('-', '_').toLowerCase();
+        newData[symbol] = ticker;
+      }
+
+      if (kDebugMode && MSXSpotDebug.btcTicker) {
+        final btcTicker = newData['btc_usdt'];
+        spotWsLog(
+            '[MSXSpotQuotaPage] WS BTC ticker: close=${btcTicker?.close ?? '--'}, changeRate=${btcTicker?.changeRate ?? '--'}');
       }
 
       if (newData.isNotEmpty) {

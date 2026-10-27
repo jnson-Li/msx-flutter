@@ -1,6 +1,5 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
-import 'package:msx/msx_web3_wallet/msx_model/single_coin_deal_record_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_deal_record_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
@@ -27,7 +26,7 @@ class MSXSingleDealCoinItemWidget extends StatelessWidget {
     return InkWell(
       onTap: itemClickCallback,
       child: Padding(
-        padding: EdgeInsets.only(bottom: 12, top: 12),
+        padding: const EdgeInsets.only(bottom: 12, top: 12),
         child: Row(
           children: [
             Stack(
@@ -121,7 +120,7 @@ class MSXSingleDealCoinItemWidget extends StatelessWidget {
                                       .cvColors()
                                       .textSecond,
                                   fontWeight: FontWeight.w400)),
-                          WidgetSpan(
+                          const WidgetSpan(
                             child: SizedBox(
                               width: 2,
                             ),

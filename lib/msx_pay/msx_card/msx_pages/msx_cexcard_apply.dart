@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:msx/msx_apis/msx_identity_verification/msx_identity_verification_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
@@ -14,7 +12,6 @@ import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_pay/msx_p2p/msx_utils/msx_p2p_utils.dart';
@@ -108,7 +105,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
             SvgPicture.asset(isProcess(widget.status)
                 ? context.asset(MsximageAsset.assetSvgMsxJucardIcJucardAppling)
                 : context.asset(MsximageAsset.assetSvgMsxJucardJcJucardApplyFailed)),
-            SizedBox(
+            const SizedBox(
               width: 4,
             ),
             Text(
@@ -295,7 +292,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
         ///证件图片
         _getTwoTextWidget(context.l10n().jucard_primary_img, null),
         photoUpload(),
-        SizedBox(
+        const SizedBox(
           height: 8,
         ),
         Text(
@@ -343,7 +340,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
             _mController.sendPhoneCode(context);
           }
         }, _mController.widgetEnable.value),
-        SizedBox(
+        const SizedBox(
           height: 8,
         ),
       ],
@@ -357,7 +354,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
             width: double.infinity,
             child: Column(
               children: [
-                SizedBox(
+                const SizedBox(
                   height: 12,
                 ),
                 Row(
@@ -368,7 +365,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                         style: context
                             .font14()
                             .copyWith(fontWeight: MSXFontWeightXT.w700)),
-                    SizedBox(
+                    const SizedBox(
                       width: 8,
                     ),
                     Stack(
@@ -388,7 +385,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                     )
                   ],
                 ),
-                SizedBox(
+                const SizedBox(
                   height: 12,
                 ),
                 Row(
@@ -419,7 +416,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                         ),
                       ),
                     ),
-                    SizedBox(
+                    const SizedBox(
                       width: 16,
                     ),
                     Expanded(
@@ -461,7 +458,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
           ))
         : Column(
             children: [
-              SizedBox(
+              const SizedBox(
                 height: 12,
               ),
               Row(
@@ -471,7 +468,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                       style: context
                           .font14()
                           .copyWith(fontWeight: MSXFontWeightXT.w700)),
-                  SizedBox(
+                  const SizedBox(
                     width: 8,
                   ),
                   Stack(
@@ -490,7 +487,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                   )
                 ],
               ),
-              SizedBox(
+              const SizedBox(
                 height: 12,
               ),
               Container(
@@ -562,7 +559,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                                   width: 15,
                                   height: 15,
                                   context.asset(MsximageAsset.assetSvgMsxJucardJcAddPic,noDark: true)),
-                              SizedBox(
+                              const SizedBox(
                                 height: 8,
                               ),
                               Text(
@@ -602,7 +599,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
             ],
           ),
         ),
-        SizedBox(
+        const SizedBox(
           width: 12,
         ),
         Expanded(
@@ -634,7 +631,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                                       height: 15,
                                       context
                                           .asset(MsximageAsset.assetSvgMsxJucardJcAddPic,noDark: true)),
-                                  SizedBox(
+                                  const SizedBox(
                                     height: 8,
                                   ),
                                   Text(
@@ -763,7 +760,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
       children: [
         Expanded(
             child: Container(
-          padding: EdgeInsets.only(left: 8, right: 8),
+          padding: const EdgeInsets.only(left: 8, right: 8),
           height: 48,
           decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(6),
@@ -816,7 +813,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
         )),
         Visibility(
           visible: isShowRightWidget,
-          child: SizedBox(
+          child: const SizedBox(
             width: 12,
           ),
         ),
@@ -825,7 +822,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
           child: Expanded(
             child: Container(
               height: 48,
-              padding: EdgeInsets.only(left: 16, right: 16),
+              padding: const EdgeInsets.only(left: 16, right: 16),
               decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   color: context.cvColors().bgSecond),
@@ -877,7 +874,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
           ),
         ),
       ],
-    ).intoPadding(padding: EdgeInsets.only(bottom: 16.0));
+    ).intoPadding(padding: const EdgeInsets.only(bottom: 16.0));
   }
 
   ///二个Title文案
@@ -889,7 +886,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
           leftStr,
           style: context.cvColors().textFirst.s14W400,
         )),
-        SizedBox(
+        const SizedBox(
           width: 12,
         ),
         Visibility(
@@ -900,6 +897,6 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
               style: context.cvColors().textFirst.s14W400,
             ))),
       ],
-    ).intoPadding(padding: EdgeInsets.only(bottom: 4));
+    ).intoPadding(padding: const EdgeInsets.only(bottom: 4));
   }
 }

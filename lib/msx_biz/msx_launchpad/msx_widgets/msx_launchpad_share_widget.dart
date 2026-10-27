@@ -2,7 +2,7 @@ import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
+import 'package:msx/msx_widgets/msx_share_bottom_action_old_widget.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screenshot/screenshot.dart';
 
@@ -78,9 +78,9 @@ class MSX_LaunchpadShareWidgetState extends State<MSXLaunchpadShareWidget> {
             child: Column(
               children: [
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
-                  decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(8)),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  decoration: const BoxDecoration(
+                    borderRadius: BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(8)),
                     color: Color(0xFF161617),
                   ),
                   clipBehavior: Clip.hardEdge,
@@ -95,7 +95,7 @@ class MSX_LaunchpadShareWidgetState extends State<MSXLaunchpadShareWidget> {
                         width: 146,
                         height: 40,
                       ),
-                      SizedBox(height: 28),
+                      const SizedBox(height: 28),
                       Text(
                         context.l10n().launchpad_join_title,
                         style: context
@@ -171,7 +171,11 @@ class MSX_LaunchpadShareWidgetState extends State<MSXLaunchpadShareWidget> {
   }
 
   Widget _bottomActionWidget(BuildContext context) {
-    return MSXShareBottomActionWidget(onSave: _onSave, onShare: _onShare);
+    // 底部分享动作：复制文案 / 保存图片
+    return MSXShareBottomActionOldWidget(
+      onShare: _onShare,
+      onSave: _onSave,
+    );
   }
 
   // 分享链接
@@ -201,24 +205,28 @@ class MSX_LaunchpadShareWidgetState extends State<MSXLaunchpadShareWidget> {
   void _onSave() {
     _screenshotController.capture().then((value) {
       if (value != null) {
-        MSXHostAppRepository().hostAppInfoApi.downloadImg(uint8ListTob64(value)).then((value){
-          if(value)
+        MSXHostAppRepository().hostAppInfoApi.downloadImg(uint8ListTob64(value)).then((value) {
+          // 保存成功且弹层仍在展示时才关闭，避免跨异步使用失效 context
+          if (value && mounted) {
             context.popHybrid();
+          }
         });
       }
     }).onError((error, stackTrace) {
     });
   }
 
-  /// 分享
   void _onShare() {
     _screenshotController.capture().then((value) {
       if (value != null) {
-        MSXHostAppRepository().hostAppInfoApi.shareSocial(2, null, uint8ListTob64(value), 2);
-        context.popHybrid();
+        MSXHostAppRepository().hostAppInfoApi.shareSocial(2, null, uint8ListTob64(value), 2).then((success) {
+          if (success) {
+            XCMToast.message(context.l10n().share_share_success);
+          }
+        });
+        Navigator.of(context).pop();
       }
     }).onError((error, stackTrace) {
-      logger.e(error.toString());
     });
   }
 }

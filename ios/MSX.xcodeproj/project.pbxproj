@@ -65,11 +65,15 @@
 		2D717CCD2E5CBC210006CF73 /* CVAccountLoginListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BA92E5CBC210006CF73 /* CVAccountLoginListener.swift */; };
 		2D717CCE2E5CBC210006CF73 /* NimbusNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BBE2E5CBC210006CF73 /* NimbusNotifier.swift */; };
 		2D717CD02E5CBC210006CF73 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717C2C2E5CBC210006CF73 /* AppDelegate.swift */; };
+		2D717CD12E5CBC210006CF73 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717C2B2E5CBC210006CF73 /* SceneDelegate.swift */; };
 		2D717CD42E5CBE840006CF73 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 2D717C3F2E5CBC210006CF73 /* InfoPlist.strings */; };
 		331C808B294A63AB00263BE5 /* MSXTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* MSXTests.swift */; };
 		53BF00B92E609A1A00030E25 /* Launch.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 53BF00B82E609A1A00030E25 /* Launch.storyboard */; };
 		7CFD0B969C69005D8D922145 /* Pods_MSXTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 20932D95296F8151F07E2DE5 /* Pods_MSXTests.framework */; };
 		891CEF892E77BD1200A9C90B /* AdServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 891CEF882E77BD1200A9C90B /* AdServices.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
+		A12553000000000000000001 /* PushConfig.plist in Resources */ = {isa = PBXBuildFile; fileRef = A12553000000000000000002 /* PushConfig.plist */; };
+		A12553000000000000000003 /* PushTapGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12553000000000000000004 /* PushTapGate.swift */; };
+		A12610000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A12610000000000000000002 /* PrivacyInfo.xcprivacy */; };
 		C6D461533382CB702134FC80 /* Pods_MSX.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E59637020FA2784DC0A963B0 /* Pods_MSX.framework */; };
 		C92B9D0C2FFB9DA3000BF1DC /* MXCSafeManger.swift in Sources */ = {isa = PBXBuildFile; fileRef = C92B9D0B2FFB9DA3000BF1DC /* MXCSafeManger.swift */; };
 		C99154CF2FFBB08B004F0CA4 /* MXCTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = C99154CE2FFBB089004F0CA4 /* MXCTool.swift */; };
@@ -100,6 +104,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		07914FF69A5E5F8841354E74 /* Pods-MSX.release-store.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MSX.release-store.xcconfig"; path = "Target Support Files/Pods-MSX/Pods-MSX.release-store.xcconfig"; sourceTree = "<group>"; };
 		09CAAE7932EB81AC71BD69E3 /* Pods-MSXTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MSXTests.release.xcconfig"; path = "Target Support Files/Pods-MSXTests/Pods-MSXTests.release.xcconfig"; sourceTree = "<group>"; };
 		1122383E27C1A63AD5540579 /* Pods-MSX.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MSX.profile.xcconfig"; path = "Target Support Files/Pods-MSX/Pods-MSX.profile.xcconfig"; sourceTree = "<group>"; };
 		20932D95296F8151F07E2DE5 /* Pods_MSXTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_MSXTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -158,10 +163,11 @@
 		2D717C252E5CBC210006CF73 /* SmoothBeaconDeltaMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmoothBeaconDeltaMonitor.swift; sourceTree = "<group>"; };
 		2D717C292E5CBC210006CF73 /* App+FirebaseSDK.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App+FirebaseSDK.swift"; sourceTree = "<group>"; };
 		2D717C2A2E5CBC210006CF73 /* App+CVService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App+CVService.swift"; sourceTree = "<group>"; };
+		2D717C2B2E5CBC210006CF73 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		2D717C2C2E5CBC210006CF73 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		2D717C2D2E5CBC210006CF73 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		2D717C2E2E5CBC210006CF73 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
-		2D717C2F2E5CBC210006CF73 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		2D717C2E2E5CBC210006CF73 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../Runner/GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
+		2D717C2F2E5CBC210006CF73 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ../Runner/GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		2D717C302E5CBC210006CF73 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		2D717C312E5CBC210006CF73 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2D717C322E5CBC210006CF73 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -182,6 +188,7 @@
 		2D717C602E5CBC210006CF73 /* MSX-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MSX-Bridging-Header.h"; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* MSXTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MSXTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* MSXTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MSXTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		3A2169BE89D6451514E8BE06 /* Pods-MSXTests.release-store.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MSXTests.release-store.xcconfig"; path = "Target Support Files/Pods-MSXTests/Pods-MSXTests.release-store.xcconfig"; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		48A6A4A13C38BE9C862F272E /* Pods-MSXTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MSXTests.debug.xcconfig"; path = "Target Support Files/Pods-MSXTests/Pods-MSXTests.debug.xcconfig"; sourceTree = "<group>"; };
 		53BF00B82E609A1A00030E25 /* Launch.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = Launch.storyboard; sourceTree = "<group>"; };
@@ -191,9 +198,13 @@
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
 		97C146EE1CF9000F007C117D /* MSX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MSX.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A12553000000000000000002 /* PushConfig.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Flutter/PushConfig.plist; sourceTree = SOURCE_ROOT; };
+		A12553000000000000000004 /* PushTapGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MSX/PushTapGate.swift; sourceTree = SOURCE_ROOT; };
+		A12610000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C92B9D0B2FFB9DA3000BF1DC /* MXCSafeManger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MXCSafeManger.swift; sourceTree = "<group>"; };
 		C99154CE2FFBB089004F0CA4 /* MXCTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MXCTool.swift; sourceTree = "<group>"; };
 		C9E897292F179998002B5A13 /* MSXConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MSXConstants.swift; sourceTree = "<group>"; };
+		CD491422F7C46E88F5B44F62 /* Release-Store.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Flutter/Release-Store.xcconfig"; sourceTree = "<group>"; };
 		E59637020FA2784DC0A963B0 /* Pods_MSX.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_MSX.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		FB90C35CD5B1D54FE31050D0 /* Pods-MSXTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MSXTests.profile.xcconfig"; path = "Target Support Files/Pods-MSXTests/Pods-MSXTests.profile.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -368,6 +379,7 @@
 		2D717C612E5CBC210006CF73 /* MSX */ = {
 			isa = PBXGroup;
 			children = (
+				A12610000000000000000002 /* PrivacyInfo.xcprivacy */,
 				2D717BAC2E5CBC210006CF73 /* XCXCXCMAccount */,
 				C92B9D0B2FFB9DA3000BF1DC /* MXCSafeManger.swift */,
 				C99154CE2FFBB089004F0CA4 /* MXCTool.swift */,
@@ -384,6 +396,8 @@
 				2D717C292E5CBC210006CF73 /* App+FirebaseSDK.swift */,
 				2D717C2A2E5CBC210006CF73 /* App+CVService.swift */,
 				2D717C2C2E5CBC210006CF73 /* AppDelegate.swift */,
+				A12553000000000000000004 /* PushTapGate.swift */,
+				2D717C2B2E5CBC210006CF73 /* SceneDelegate.swift */,
 				2D717BB62E5CBC210006CF73 /* XCXCXCMsystem */,
 			);
 			path = MSX;
@@ -430,10 +444,12 @@
 		9740EEB11CF90186004384FC /* Flutter */ = {
 			isa = PBXGroup;
 			children = (
+				A12553000000000000000002 /* PushConfig.plist */,
 				3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */,
 				9740EEB21CF90195004384FC /* Debug.xcconfig */,
 				7AFA3C8E1D35360C0083082E /* Release.xcconfig */,
 				9740EEB31CF90195004384FC /* Generated.xcconfig */,
+				CD491422F7C46E88F5B44F62 /* Release-Store.xcconfig */,
 			);
 			name = Flutter;
 			sourceTree = "<group>";
@@ -468,6 +484,8 @@
 				48A6A4A13C38BE9C862F272E /* Pods-MSXTests.debug.xcconfig */,
 				09CAAE7932EB81AC71BD69E3 /* Pods-MSXTests.release.xcconfig */,
 				FB90C35CD5B1D54FE31050D0 /* Pods-MSXTests.profile.xcconfig */,
+				07914FF69A5E5F8841354E74 /* Pods-MSX.release-store.xcconfig */,
+				3A2169BE89D6451514E8BE06 /* Pods-MSXTests.release-store.xcconfig */,
 			);
 			path = Pods;
 			sourceTree = "<group>";
@@ -500,6 +518,7 @@
 			buildPhases = (
 				C78BC7202319F039DF7D60CD /* [CP] Check Pods Manifest.lock */,
 				9740EEB61CF901F6004384FC /* Run Script */,
+				A12553000000000000000005 /* Generate Push Configuration */,
 				97C146EA1CF9000F007C117D /* Sources */,
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
@@ -595,6 +614,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A12610000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
+				A12553000000000000000001 /* PushConfig.plist in Resources */,
 				2D717CD42E5CBE840006CF73 /* InfoPlist.strings in Resources */,
 				2D717C622E5CBC210006CF73 /* GoogleService-Info.plist in Resources */,
 				2D717C6A2E5CBC210006CF73 /* Assets.xcassets in Resources */,
@@ -693,6 +714,24 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build\n";
+		};
+		A12553000000000000000005 /* Generate Push Configuration */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../scripts/generate_push_config.rb",
+				"$(SRCROOT)/../lib/msx_untils/msx_intercom_config.dart",
+			);
+			name = "Generate Push Configuration";
+			outputPaths = (
+				"$(SRCROOT)/Flutter/PushConfig.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "ruby \"$SRCROOT/../scripts/generate_push_config.rb\"\n";
 		};
 		A1B2C3D42E7A966000AB5D33 /* Strip Framework Bitcode */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -823,6 +862,8 @@
 				2D717CCE2E5CBC210006CF73 /* NimbusNotifier.swift in Sources */,
 				C92B9D0C2FFB9DA3000BF1DC /* MXCSafeManger.swift in Sources */,
 				2D717CD02E5CBC210006CF73 /* AppDelegate.swift in Sources */,
+				A12553000000000000000003 /* PushTapGate.swift in Sources */,
+				2D717CD12E5CBC210006CF73 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -897,7 +938,7 @@
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -911,7 +952,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphonesimulator iphoneos";
@@ -930,30 +971,31 @@
 				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = MSX/MSX.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10002;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = 009C7052928D0E876D54A5F974CD1BDD1DEFDB9E;
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1793019548;
 				DEPLOYMENT_POSTPROCESSING = YES;
-				DEVELOPMENT_TEAM = SG7HHRSB68;
+				DEVELOPMENT_TEAM = 36QCPL8SQX;
 				ENABLE_BITCODE = NO;
 				EXCLUDED_ARCHS = "";
 				FLUTTER_BUILD_MODE = profile;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
+					"$(PODS_CONFIGURATION_BUILD_DIR)",
 					"$(PROJECT_DIR)/MSX/Lib/GTCaptcha4",
 				);
 				INFOPLIST_FILE = MSX/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = MSX;
+				INFOPLIST_KEY_CFBundleDisplayName = "MSX Pro";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.matrix.mxcm;
+				MARKETING_VERSION = 1.10.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dac.msx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "f01c8f57-6b99-46a2-b1ce-de064135c475";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -971,7 +1013,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 1793019548;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.flutterJc.MSXTests;
@@ -989,7 +1031,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 1793019548;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.flutterJc.MSXTests;
@@ -1005,7 +1047,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 1793019548;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.flutterJc.MSXTests;
@@ -1014,6 +1056,67 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MSX.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MSX";
 			};
 			name = Profile;
+		};
+		727FBD4BF0D79F725F9B108B /* Release-Store */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 3A2169BE89D6451514E8BE06 /* Pods-MSXTests.release-store.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1793019548;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.flutterJc.MSXTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MSX.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MSX";
+			};
+			name = "Release-Store";
+		};
+		7602A48A7C4A2B6647887115 /* Release-Store */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CD491422F7C46E88F5B44F62 /* Release-Store.xcconfig */;
+			buildSettings = {
+				ARCHS = "$(ARCHS_STANDARD)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = MSX/MSX.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1793019548;
+				DEPLOYMENT_POSTPROCESSING = YES;
+				DEVELOPMENT_TEAM = T976SHD946;
+				ENABLE_BITCODE = NO;
+				EXCLUDED_ARCHS = "";
+				FLUTTER_BUILD_MODE = release;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PODS_CONFIGURATION_BUILD_DIR)",
+					"$(PROJECT_DIR)/MSX/Lib/GTCaptcha4",
+				);
+				INFOPLIST_FILE = MSX/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "MSX Pro";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.10.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.msxfintech.msxex;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "MSX/MSX-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = "Release-Store";
 		};
 		97C147031CF9000F007C117D /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -1064,7 +1167,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -1101,7 +1204,7 @@
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1115,7 +1218,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphonesimulator iphoneos";
@@ -1137,32 +1240,34 @@
 				CODE_SIGN_ENTITLEMENTS = MSX/MSX.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10002;
+				CURRENT_PROJECT_VERSION = 1793019548;
 				DEPLOYMENT_POSTPROCESSING = YES;
-				DEVELOPMENT_TEAM = SG7HHRSB68;
+				DEVELOPMENT_TEAM = 36QCPL8SQX;
 				ENABLE_BITCODE = NO;
 				EXCLUDED_ARCHS = "";
 				FLUTTER_BUILD_MODE = debug;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
+					"$(PODS_CONFIGURATION_BUILD_DIR)",
 					"$(PROJECT_DIR)/MSX/Lib/GTCaptcha4",
 				);
 				INFOPLIST_FILE = MSX/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = MSX;
+				INFOPLIST_KEY_CFBundleDisplayName = "MSX Pro";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.matrix.mxcm;
+				MARKETING_VERSION = 1.10.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dac.msx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 				SWIFT_OBJC_BRIDGING_HEADER = "MSX/MSX-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -1180,30 +1285,31 @@
 				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = MSX/MSX.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10002;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = 009C7052928D0E876D54A5F974CD1BDD1DEFDB9E;
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1793019548;
 				DEPLOYMENT_POSTPROCESSING = YES;
-				DEVELOPMENT_TEAM = SG7HHRSB68;
+				DEVELOPMENT_TEAM = 36QCPL8SQX;
 				ENABLE_BITCODE = NO;
 				EXCLUDED_ARCHS = "";
 				FLUTTER_BUILD_MODE = release;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
+					"$(PODS_CONFIGURATION_BUILD_DIR)",
 					"$(PROJECT_DIR)/MSX/Lib/GTCaptcha4",
 				);
 				INFOPLIST_FILE = MSX/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = MSX;
+				INFOPLIST_KEY_CFBundleDisplayName = "MSX Pro";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.matrix.mxcm;
+				MARKETING_VERSION = 1.10.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dac.msx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "f01c8f57-6b99-46a2-b1ce-de064135c475";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -1215,6 +1321,60 @@
 			};
 			name = Release;
 		};
+		A9A09E9D249D3CAFBF56C88F /* Release-Store */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphonesimulator iphoneos";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = "Release-Store";
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1224,6 +1384,7 @@
 				331C8088294A63A400263BE5 /* Debug */,
 				331C8089294A63A400263BE5 /* Release */,
 				331C808A294A63A400263BE5 /* Profile */,
+				727FBD4BF0D79F725F9B108B /* Release-Store */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -1234,6 +1395,7 @@
 				97C147031CF9000F007C117D /* Debug */,
 				97C147041CF9000F007C117D /* Release */,
 				249021D3217E4FDB00AE95B9 /* Profile */,
+				A9A09E9D249D3CAFBF56C88F /* Release-Store */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -1244,6 +1406,7 @@
 				97C147061CF9000F007C117D /* Debug */,
 				97C147071CF9000F007C117D /* Release */,
 				249021D4217E4FDB00AE95B9 /* Profile */,
+				7602A48A7C4A2B6647887115 /* Release-Store */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

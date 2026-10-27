@@ -3,17 +3,14 @@ import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.
 import 'package:msx/msx_biz/msx_identity_verification/msx_widget/msx_upload_image_widget.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_string_extension.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
-import 'package:lifecycle/lifecycle.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_widgets/msx_button.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
-import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_reset_title_widget.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_reset_warning_banner.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXResetFaItemKycPage extends StatefulWidget {
@@ -81,39 +78,128 @@ class MSX_ResetFaItemKycPageState extends State<MSXResetFaItemKycPage>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const MSXJCAppBar(title: ' '),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const MSXResetTitleWidget(),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              height: 1,
-              decoration: BoxDecoration(
-                color: context.cvColors().bgStrokeTertiaryLine,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 内容区：大标题、正在重置的安全项说明、警告条、KYC 信息与照片上传
+          Expanded(
+            child: SingleChildScrollView(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _kycInfoWidget(context),
-                  _uploadImgWidget(context),
-                  const SizedBox(height: 40),
-                  MSXCommonButton(
-                    context.l10n().submint,
-                    onTap: _onNext,
-                    enable: _submitEnable,
+                  // 大标题“重置安全验证”
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 15),
+                    child: Text(
+                      context.l10n().tfa_reset_auth,
+                      style: context
+                          .font28()
+                          .copyWith(fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                  // 正在重置的安全项说明：灰色前缀 + 加粗业务名列表
+                  _resettingItemsWidget(context),
+                  const SizedBox(height: 12),
+                  const MSXResetWarningBanner(),
+                  const SizedBox(height: 30),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _kycInfoWidget(context),
+                        _uploadImgWidget(context),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-            SizedBox(height: MediaQuery.of(context).padding.bottom + 10),
+          ),
+          // 底部操作区：固定在下方的提交按钮，选择照片后可用
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: MSXCommonButton(
+              context.l10n().submint,
+              btnStyle: MSXCommonButtonStyle.black,
+              onTap: _onNext,
+              height: 48,
+              borderRadius: 24,
+              enable: _submitEnable,
+            ),
+          ),
+          SizedBox(height: MediaQuery.of(context).padding.bottom),
+        ],
+      ),
+    );
+  }
+
+  /// 正在重置的安全项说明行
+  ///
+  /// 前缀文案灰色，业务名按组合重置类型拼接（如“重置邮箱、重置谷歌验证”）并加粗显示
+  Widget _resettingItemsWidget(BuildContext context) {
+    final names = _bizNames(context);
+    // 列表分隔符：中文使用顿号，其他语言使用逗号，属于标点差异不新增文案
+    final separator =
+        Localizations.localeOf(context).languageCode == 'zh' ? '、' : ', ';
+    final joined = names.join(separator);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Text.rich(
+        TextSpan(
+          style: context.font15(),
+          children: [
+            TextSpan(
+              text: context.l10n().tfa_reset_biz_prefix,
+              style: context.cvColors().textSecond.s14W400,
+            ),
+            TextSpan(
+              text: joined,
+              style: context.cvColors().textFirst.s14W500,
+            ),
           ],
         ),
       ),
     );
+  }
+
+  /// 按重置业务组合返回对应的业务名多语言文案
+  ///
+  /// 组合类型的顺序为 谷歌、手机、邮箱，与接口枚举组合顺序保持一致
+  List<String> _bizNames(BuildContext context) {
+    switch (widget.faBizType) {
+      case MSXFaBizType.resetEmail:
+      case MSXFaBizType.notLoginResetEmail:
+        return [context.l10n().tfa_resetEmail];
+      case MSXFaBizType.resetMobile:
+      case MSXFaBizType.notLoginResetMobile:
+        return [context.l10n().reset_phone];
+      case MSXFaBizType.resetGa:
+      case MSXFaBizType.notLoginResetGa:
+        return [context.l10n().reset_google_auth];
+      case MSXFaBizType.resetGaMobile:
+      case MSXFaBizType.notLoginResetGaMobile:
+        return [context.l10n().reset_google_auth, context.l10n().reset_phone];
+      case MSXFaBizType.resetGaEmail:
+      case MSXFaBizType.notLoginResetGaEmail:
+        return [
+          context.l10n().reset_google_auth,
+          context.l10n().tfa_resetEmail
+        ];
+      case MSXFaBizType.resetEmailMobile:
+      case MSXFaBizType.notLoginResetEmailMobile:
+        return [context.l10n().tfa_resetEmail, context.l10n().reset_phone];
+      case MSXFaBizType.resetGaMobileEmail:
+      case MSXFaBizType.notLoginResetGaMobileEmail:
+        return [
+          context.l10n().reset_google_auth,
+          context.l10n().reset_phone,
+          context.l10n().tfa_resetEmail
+        ];
+      default:
+        return [];
+    }
   }
 
   /// KYC认证信息
@@ -127,8 +213,11 @@ class MSX_ResetFaItemKycPageState extends State<MSXResetFaItemKycPage>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
             decoration: BoxDecoration(
-              color: context.cvColors().bgThird,
               borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: context.cvColors().borderStrong, // 边框颜色，按需替换
+                width: 1,                                // 默认就是 1，可省略
+              ),
             ),
             child: Column(
               children: [
@@ -157,7 +246,7 @@ class MSX_ResetFaItemKycPageState extends State<MSXResetFaItemKycPage>
 
   Widget _uploadImgWidget(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(context.l10n().tfa_kyc_uploadpic, style: context.h2()),
         const SizedBox(height: 15),
@@ -185,7 +274,7 @@ class MSX_ResetFaItemKycPageState extends State<MSXResetFaItemKycPage>
                     .tfa_kyc_uploadtip
                     .format([context.l10n().tfa_identity_doc]),
                 style: context
-                    .font16()
+                    .font14()
                     .copyWith(color: context.cvColors().textDisable),
               ),
         const SizedBox(height: 20),
@@ -193,10 +282,14 @@ class MSX_ResetFaItemKycPageState extends State<MSXResetFaItemKycPage>
           controller: _kycImageController,
           bizType: MSXBizType.resetSecurityCenter,
           faCheckId: widget.faCheckId,
-          logo: context.assetNoDark(MsximageAsset.assetPngMsxSecurityResetImg),
-          isSvg: false,
-          width: 320,
-          height: 176,
+          logo: SvgPicture.asset(
+        context.asset(MsximageAsset.assetSvgMsxSecurityResetImg),
+        colorFilter: ColorFilter.mode(
+            context.cvColors().textFirst, BlendMode.srcIn),
+      ),
+          width: 115,
+          height: 115,
+          showBorder: false,
         ),
       ],
     );
@@ -210,12 +303,11 @@ class MSX_ResetFaItemKycPageState extends State<MSXResetFaItemKycPage>
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(title,
-              style: context
-                  .h3()
-                  .copyWith(color: context.cvColors().textDisable)),
+              style:
+                   context.cvColors().textFirst.s14W400),
           Text(
             value ?? '',
-            style: context.h3(),
+            style: context.cvColors().textFirst.s14W400,
           ),
         ],
       ),
@@ -241,7 +333,8 @@ class MSX_ResetFaItemKycPageState extends State<MSXResetFaItemKycPage>
     MSXLoading.show();
     _repository
         .getResetKycInfo(
-            faResultId: MSXUserInfoManager().isLogin() ? null : widget.faResultId)
+            faResultId:
+                MSXUserInfoManager().isLogin() ? null : widget.faResultId)
         .then((value) {
       MSXLoading.dismiss();
       setState(() {

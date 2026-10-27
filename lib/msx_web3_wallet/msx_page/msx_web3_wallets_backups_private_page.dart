@@ -1,6 +1,4 @@
 import 'dart:io';
-import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
-import 'package:go_router/go_router.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
@@ -32,7 +30,7 @@ class MSX_Web3WalletsBackupsPrivatePageState
 
   @override
   PreferredSizeWidget? buildAppBar(BuildContext context) {
-    return MSXJCAppBar();
+    return const MSXJCAppBar();
   }
 
   Widget? buildBottomNavigationBar(BuildContext context) {
@@ -62,7 +60,7 @@ class MSX_Web3WalletsBackupsPrivatePageState
                   color: context.cvColors().bgSecond,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                padding: EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Platform.isIOS
                     ? _getTextField()
                     : Listener(
@@ -91,14 +89,14 @@ class MSX_Web3WalletsBackupsPrivatePageState
                   visible: controller.pwdText.value.isNotEmpty,
                   child: Row(
                     children: [
-                      Spacer(),
+                      const Spacer(),
                       InkWell(
                         onTap: () async {
                           // _clipboardHelper.copyWithAutoClear(context, controller.pwdText.value);
                           MSXClipboardService().copyWithAutoClear(context, controller.pwdText.value, seconds: 30);
                         },
                         child: Container(
-                          padding: EdgeInsets.only(left: 12, right: 12, top: 5, bottom: 5),
+                          padding: const EdgeInsets.only(left: 12, right: 12, top: 5, bottom: 5),
                           decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(100),
                               border: Border.all(color: context.cvColors().divideSecondLine)),
@@ -137,7 +135,7 @@ class MSX_Web3WalletsBackupsPrivatePageState
       decoration: InputDecoration(
         hintStyle: context.font14().copyWith(color: context.cvColors().textDisable),
         border: InputBorder.none,
-        contentPadding: EdgeInsets.only(left: 5, right: 5, top: 10, bottom: 10),
+        contentPadding: const EdgeInsets.only(left: 5, right: 5, top: 10, bottom: 10),
       ),
       style: context.font14(),
       maxLines: null,

@@ -100,7 +100,7 @@ class MainIndicatorUtils {
       if (mainCharts[i] == MainState.MA) {
         if (data.maValueList?.isNotEmpty == true) {
           if (result.isNotEmpty) {
-            result.add(TextSpan(text: "\n"));
+            result.add(const TextSpan(text: "\n"));
           }
           for (int j = 0; j < (data.maValueList?.length ?? 0); j++) {
             final ma = data.maValueList![j];
@@ -117,7 +117,7 @@ class MainIndicatorUtils {
       if (mainCharts[i] == MainState.EMA) {
         if (data.emaValueList?.isNotEmpty == true) {
           if (result.isNotEmpty) {
-            result.add(TextSpan(text: "\n"));
+            result.add(const TextSpan(text: "\n"));
           }
           if ((data.emaValueList?.length ?? 0) > i &&
               data.emaValueList?[i] != 0) {
@@ -137,7 +137,7 @@ class MainIndicatorUtils {
 
       if (mainCharts[i] == MainState.BOLL) {
         if (result.isNotEmpty) {
-          result.add(TextSpan(text: "\n"));
+          result.add(const TextSpan(text: "\n"));
         }
         final bollSetting = mainChartStyle.bollIndicatorSetting;
         final bollSpan = TextSpan(
@@ -162,7 +162,7 @@ class MainIndicatorUtils {
 
       if (mainCharts[i] == MainState.SAR) {
         if (result.isNotEmpty) {
-          result.add(TextSpan(text: "\n"));
+          result.add(const TextSpan(text: "\n"));
         }
         final sarSetting = mainChartStyle.sarIndicatorSetting;
         final sarSpan = TextSpan(

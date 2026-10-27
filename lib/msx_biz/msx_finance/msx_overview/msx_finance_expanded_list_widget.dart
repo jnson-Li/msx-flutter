@@ -1,6 +1,5 @@
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
-import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_tag_icon_new_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:msx/msx_biz/msx_finance/msx_shark_fin/msx_extension/msx_shark_fin_product_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
@@ -16,7 +15,6 @@ import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_models/msx_finance_p
 import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_product_model.dart';
 import 'package:msx/msx_biz/msx_finance/msx_savings/msx_finance_savings_purchase_page.dart';
 import 'package:msx/msx_biz/msx_finance/msx_overview/msx_finance_product_item_widget.dart';
-import 'package:msx/msx_biz/msx_finance/msx_overview/msx_finance_product_item_widget_new.dart';
 
 /*展开列表规则
   新手单独一条

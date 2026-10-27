@@ -7,9 +7,9 @@ import 'package:msx/msx_pay/msx_pay/msx_home/msx_common/msx_cexpay_commons.dart'
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_feature_item.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_subview/msx_balance/msx_pay_home_balance_view.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
-import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_transfer_entry.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_placeholder_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
@@ -91,7 +91,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
               },
               child: MSXKeepAliveWrapper(
                 child: (_mController.isWaitingLoad.value)
-                    ? MSXWalletShimmerWidget(
+                    ? const MSXWalletShimmerWidget(
                         rowNum: 3,
                         type: 1,
                       )
@@ -275,14 +275,16 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
           Expanded(
               child: InkWell(
                   onTap: () {
+                    final entry = MSXWalletTransferEntry.juPayDetail;
                     pushToTransfer(
-                        from: 'SPOT',
-                        to: MSXTransferAccountTag.JuPay.value,
-                        currency: 'usdt');
+                      from: entry.from,
+                      to: entry.to,
+                      currency: entry.currency,
+                    );
                   },
                   child: _walletFunction(context.l10n().wallet_recharge_f,
                       MsximageAsset.assetSvgMsxJucardJcRecharge))),
-          SizedBox(
+          const SizedBox(
             width: MSXUIConstants.px_8,
           ),
           Expanded(
@@ -294,7 +296,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
                   MsximageAsset.assetSvgMsxJupayTransfer),
             ),
           ),
-          SizedBox(
+          const SizedBox(
             width: MSXUIConstants.px_8,
           ),
           Expanded(
@@ -320,7 +322,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_6,
           ),
           SvgPicture.asset(
@@ -328,7 +330,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
             width: MSXUIConstants.px_28,
             height: MSXUIConstants.px_28,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_14,
           ),
           AutoSizeText(

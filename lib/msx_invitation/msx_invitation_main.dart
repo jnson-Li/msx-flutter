@@ -1,12 +1,8 @@
 import 'dart:io';
 
-import 'package:auto_size_text/auto_size_text.dart';
-import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
-import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
-import 'package:msx/msx_invitation/msx_widget/msx_main/msx_invitation_code_dialog.dart';
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_common_faq_widget.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_main_bottom_widget.dart';
@@ -147,23 +143,23 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
                         });
                       })
                   : const MSXMainCenterWidget(),
-              MSXUserInfoManager().isLogin() ? MSXCommonDividerLine() : Container(),
+              MSXUserInfoManager().isLogin() ? const MSXCommonDividerLine() : Container(),
               MSXUserInfoManager().isLogin() ? const MSXMainCenterDataWidget(isPartner: true) : Container(),
-              MSXCommonDividerLine(),
+              const MSXCommonDividerLine(),
               MSXCommonFaqWidget(faqList: _getWidgetList(), targetString: context.l10n().jc_partner),
-              MSXCommonDividerLine(),
-              Offstage(
-                offstage: _profileInfo?.isPartner ?? false,
-                child: MSXMainBottomWidget(isPartner: _profileInfo?.isPartner),
-              ),
-              SizedBox(
-                  height: Platform.isAndroid
-                      ? isShowFloatingActionButton
-                          ? 68.0
-                          : 0
-                      : isShowFloatingActionButton
-                          ? 80
-                          : 12)
+              // const MSXCommonDividerLine(),
+              // Offstage(
+              //   offstage: _profileInfo?.isPartner ?? false,
+              //   child: MSXMainBottomWidget(isPartner: _profileInfo?.isPartner),
+              // ),
+              // SizedBox(
+              //     height: Platform.isAndroid
+              //         ? isShowFloatingActionButton
+              //             ? 68.0
+              //             : 0
+              //         : isShowFloatingActionButton
+              //             ? 80
+              //             : 12)
             ],
           )),
       floatingActionButton: getFloatingActionButton(),
@@ -171,62 +167,9 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
     );
   }
 
-  //邀请好友底部弹出框
+  //邀请好友底部弹出框：当前已禁用，返回空组件
   Widget getFloatingActionButton() {
     return Container();
-    return Visibility(
-      visible: isShowFloatingActionButton,
-      child: Row(
-        children: [
-          InkWell(
-              onTap: () {
-                myVCode(context, _inviteText().data);
-              },
-              child: Container(
-                height: 48,
-                width: 48,
-                padding: EdgeInsets.all(MSXUIConstants.px_12),
-                decoration: BoxDecoration(
-                    color: context.cvColors().bgIconBgBlack, borderRadius: const BorderRadius.all(Radius.circular(24))),
-                child: SvgPicture.asset(
-                  context.asset(MsximageAsset.assetSvgMsxInvitationLittleVcode),
-                  height: 24,
-                ),
-              )),
-          const SizedBox(width: 10),
-          Expanded(
-              child: InkWell(
-            onTap: () {
-              showJcAppShareWidget(context);
-            },
-            child: Container(
-              height: 48.0,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: context.cvColors().main),
-              child: AutoSizeText(
-                context.l10n().invitation_friend,
-                maxLines: 1,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                softWrap: true,
-                style:
-                    TextStyle(fontSize: 16, color: context.cvColors().textWhite, fontWeight: MSXUIConstants.fontWeight600),
-              ),
-            ),
-          )),
-        ],
-      ).intoPadding(
-          padding: EdgeInsets.only(
-              left: 20, right: 20, bottom: Platform.isAndroid ? 20 : MediaQuery.of(context).viewInsets.bottom)),
-    );
-  }
-
-  Text _inviteText() {
-    return Text(
-      _profileInfo?.inviteCode ?? "",
-      style: context.h8().copyWith(color: context.cvColors().textFirst, fontWeight: FontWeight.w500),
-    );
   }
 
   Widget _getHints(BuildContext context) {
@@ -234,7 +177,7 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
     if (_profileInfo?.isPartner ?? false) {
       return Text(
         context.l10n().invitation_partner_sub_title,
-        textAlign: TextAlign.start,
+        textAlign: TextAlign.center,
         style: context.h3().copyWith(
               height: 1.45,
               fontWeight: FontWeight.w400,
@@ -263,7 +206,7 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
       style: context.h3().copyWith(fontWeight: FontWeight.w500, color: context.cvColors().linkNormal),
     ));
     return RichText(
-      textAlign: TextAlign.start,
+      textAlign: TextAlign.center,
       text: TextSpan(
         style:
             context.h3().copyWith(height: 1.45, fontWeight: FontWeight.w400, color: context.cvColors().textThird),
@@ -293,12 +236,14 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
                       child: SvgPicture.asset(
                         context.asset(MsximageAsset.assetSvgMsxInvitationInviteRecommendLine),
                         width: 33,
-                        height: 4,
+                        height: 4, 
                       ),
                     ),
                     const SizedBox(height: 16),
                     // 标题和关闭按钮
-                    Row(
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16,bottom: 16),
+                      child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
@@ -319,6 +264,7 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
                           ),
                         ),
                       ],
+                    ),
                     ),
                     Expanded(child: _planTextWidget()),
                   ],

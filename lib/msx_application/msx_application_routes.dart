@@ -11,7 +11,7 @@ class MSXApplicationRouters {
     GoRoute(
         path: applicationMain,
         builder: (context, state) {
-          return MSXJCApplicationPage();
+          return const MSXJCApplicationPage();
         }),
   ];
 }

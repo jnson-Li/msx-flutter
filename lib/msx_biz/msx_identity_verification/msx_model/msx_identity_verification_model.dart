@@ -122,7 +122,7 @@ class MSXUserAuthInfoVo {
     failReason = json['failReason'];
     type = json['type'];
     upgradeSumsub = json['upgradeSumsub'];
-    this.countryName = countryName;
+    this.countryName = MSXCountry.formatCountryName(countryName, code: countryCode);
   }
 }
 

@@ -16,7 +16,7 @@ Future spotSymbolSelect(BuildContext context,
       context: context,
       backgroundColor: context.cvColors().bgFirst,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (context) {
         return WillPopScope(
             child: AnimatedPadding(
@@ -101,7 +101,7 @@ class MSXSpotSymbolSelectDialogState extends State<MSXSpotSymbolSelectDialog> {
       child: Container(
         height: screenHeight * 0.6,
         width: double.infinity,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
         child: Column(
           children: [
             Container(

@@ -1,12 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:get/get.dart';
 
 class BottomNavBar extends StatefulWidget {
   const BottomNavBar({
@@ -78,7 +74,7 @@ class _DAppBottomBarState extends State<BottomNavBar> {
                 : null,
           );
         }));
-    buttons.add(SizedBox(
+    buttons.add(const SizedBox(
       width: 60,
     ));
     buttons.add(FutureBuilder<bool>(
@@ -101,7 +97,7 @@ class _DAppBottomBarState extends State<BottomNavBar> {
                 : null,
           );
         }));
-    buttons.add(Expanded(child: SizedBox()));
+    buttons.add(const Expanded(child: SizedBox()));
     buttons.add(
       IconButton(
         padding: EdgeInsets.zero,
@@ -116,7 +112,7 @@ class _DAppBottomBarState extends State<BottomNavBar> {
         },
       ),
     );
-    buttons.add(SizedBox(
+    buttons.add(const SizedBox(
       width: 60,
     ));
     buttons.add(

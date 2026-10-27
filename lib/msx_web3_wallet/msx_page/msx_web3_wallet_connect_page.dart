@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:msx/msx_web3_wallet/msx_db/msx_dao/msx_wallet_dao_extension.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -11,16 +9,11 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_wallet_connect_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_dialog/msx_common_self_widget_dialog.dart';
-import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
-import 'package:msx/msx_web3_wallet/msx_service/msx_wallet_connect_service.dart';
-import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_change_wallet_connect_account.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_display_wallet_connect_supported_chains.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_row_two_button_widget2.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_wallet_connect_loading_widget.dart';
 
 class MSXWeb3WalletConnectPage extends StatefulWidget {
   const MSXWeb3WalletConnectPage(
@@ -72,7 +65,7 @@ class MSX_Web3WalletConnectPageState extends MSXWalletBaseState<MSXWeb3WalletCon
   Widget? buildBottomNavigationBar(BuildContext context) {
     return SafeArea(
       bottom: true,
-      minimum: EdgeInsets.only(bottom: 20),
+      minimum: const EdgeInsets.only(bottom: 20),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 30),
         child: MSXRowTwoButtonWidget2(
@@ -179,7 +172,7 @@ class MSX_Web3WalletConnectPageState extends MSXWalletBaseState<MSXWeb3WalletCon
                       ],
                     ),
                   ),
-                  Spacer(),
+                  const Spacer(),
                   Text(
                     "\$${controller.selectedBalance.value}",
                     style: context
@@ -255,7 +248,7 @@ class MSX_Web3WalletConnectPageState extends MSXWalletBaseState<MSXWeb3WalletCon
                 style: context.font17(),
               ),
             ),
-            SizedBox(
+            const SizedBox(
               height: 15,
             ),
             InkWell(
@@ -333,7 +326,7 @@ class MSX_Web3WalletConnectPageState extends MSXWalletBaseState<MSXWeb3WalletCon
   void showAccountSheet() {
     showCommonSelfWidgetDialog(
       context,
-      MSXChangeWalletConnectAccount(),
+      const MSXChangeWalletConnectAccount(),
       maxHeightPercent: 0.35,
       isInputWidget: false,
     );

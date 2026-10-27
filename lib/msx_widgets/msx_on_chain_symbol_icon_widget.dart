@@ -20,7 +20,7 @@ class MSXOnChainSymbolIconWidget extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: 2),// 文本对齐
+        const SizedBox(height: 2),// 文本对齐
         Row(children: _buildFlagImages(context)),
       ],
     );
@@ -35,7 +35,7 @@ class MSXOnChainSymbolIconWidget extends StatelessWidget {
     return [
       // 风险提醒
       if (showRiskIcon) ...[
-        SizedBox(width: 4),
+        const SizedBox(width: 4),
         GestureDetector(
           onTap: () {
             MSXOnChainRiskNoticeManager.showRisktoastContent(
@@ -52,18 +52,18 @@ class MSXOnChainSymbolIconWidget extends StatelessWidget {
       ],
       // 发射平台
       if (showLaunchPad) ...[
-        SizedBox(width: 4),
+        const SizedBox(width: 4),
         CachedNetworkImage(
           imageUrl: data.launchpadImage!,
           width: 16,
           height: 16,
-          placeholder: (_, __) => SizedBox.shrink(),
-          errorWidget: (_, __, ___) => SizedBox.shrink(),
+          placeholder: (_, __) => const SizedBox.shrink(),
+          errorWidget: (_, __, ___) => const SizedBox.shrink(),
         )
       ],
       // 金标
       if (showGold) ...[
-        SizedBox(width: 4),
+        const SizedBox(width: 4),
         SvgPicture.asset(
           context.assetNoDark(MsximageAsset.assetSvgMsxQuotaOnChainGoldCoin),
           width: 16,

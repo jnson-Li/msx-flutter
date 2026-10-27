@@ -1,9 +1,6 @@
 import 'dart:io';
 
-import 'package:msx/msx_user_center/msx_widget/msx_security_center_tab_page.dart';
 
-import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
-import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
@@ -28,17 +25,13 @@ class MSXUserCenterRepository {
   }
 
   Future logoutClearData() async {
-
-
-
     MSXMMKVUtil.setBool(MSXMmkvKeyConstants.kLocalAuthOpenKey, false);
-    MSXMMKVUtil.setString(MSXMmkvKeyConstants.kGesturePasswordValueKey,"");
-    if(Platform.isAndroid){
-
-
+    MSXMMKVUtil.setString(MSXMmkvKeyConstants.kGesturePasswordValueKey, "");
+    if (Platform.isAndroid) {
       MSXMMKVUtil.setBool(MSXMmkvKeyConstants.kAndroidLocalAuthOpenKey, false);
+    } else if (Platform.isIOS) {
+      MSXMMKVUtil.setBool(MSXMmkvKeyConstants.kIOSLocalAuthOpenKey, false);
     }
-
   }
 
   /// 根据 accountId 获取头像昵称

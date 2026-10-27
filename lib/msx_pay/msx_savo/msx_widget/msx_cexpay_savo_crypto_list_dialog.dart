@@ -4,7 +4,6 @@ import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:msx/msx_widgets/msx_search_box_widget.dart';
 import 'package:go_router/go_router.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -78,7 +77,7 @@ class MSX_SavoFiatListSearch extends State<MSXSavoFiatListSearch> {
     return SizedBox(
       height: MediaQuery.of(context).size.height * (widget.type==REMITTANCE?0.4:0.9),
       child: Padding(
-        padding:  EdgeInsets.only(left: MSXUIConstants.px_16,right:  MSXUIConstants.px_16),
+        padding:  const EdgeInsets.only(left: MSXUIConstants.px_16,right:  MSXUIConstants.px_16),
         child: Column(
           children: [
             Container(

@@ -45,8 +45,8 @@ class MSXSecurityAuthenticationItemView extends StatelessWidget {
                     padding: const EdgeInsets.only(right: 12),
                     child: SvgPicture.asset(
                         bean?.status == true
-                            ? context.asset(MsximageAsset.assetSvgMsxIconsCommonCheckedIconV2,)
-                            : context.asset(MsximageAsset.assetSvgMsxUserArrowRight),
+                            ? context.asset(MsximageAsset.assetSvgMsxCircleGreenSuccess,)
+                            : context.asset(MsximageAsset.assetSvgMsxSecurityVerificationArrowRightNew),
                         width: 20,
                         height: 20,
                         ),

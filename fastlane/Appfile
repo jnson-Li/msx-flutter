@@ -1,0 +1,10 @@
+# ============================================================
+# fastlane Appfile —— 应用级全局配置（MSX / flutter_jc）
+# ============================================================
+# iOS: bundle id = com.dac.msx，手动签名(AdHoc)，team = 36QCPL8SQX
+# Apple ID 仅在使用本地签名更新或 App Store Connect 上传时才需要，可通过 FASTLANE_USER 提供。
+# ============================================================
+
+app_identifier "com.dac.msx"   # iOS bundle identifier
+apple_id     ""                # 如需 match / 上传 App Store，请填写 Apple ID（可选）
+team_id      "36QCPL8SQX"      # Apple Developer Team ID

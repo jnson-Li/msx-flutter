@@ -1,6 +1,5 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 
 class MSXJCTabControlWithIcon extends ChangeNotifier {
   int index = 0;
@@ -93,10 +92,10 @@ class MSX_JCTabControllerWithIconState extends State<MSXJCTabControllerWithIcon>
                   isScrollable: true,
                   indicatorWeight: 2,
                   indicator: const BoxDecoration(),
-                  padding: EdgeInsets.only(left: 20),
+                  padding: const EdgeInsets.only(left: 20),
 
                   /// this.left, this.top, this.right, this.bottom
-                  labelPadding: EdgeInsets.fromLTRB(0, 0, 16, 0),
+                  labelPadding: const EdgeInsets.fromLTRB(0, 0, 16, 0),
                   tabs: widget.titles
                       .mapIndexed((index, item) => Tab(
                             iconMargin: EdgeInsets.zero,

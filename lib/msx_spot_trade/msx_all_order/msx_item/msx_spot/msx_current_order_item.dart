@@ -1,15 +1,17 @@
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_pair_labels.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:intl/intl.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
-import 'package:msx/msx_apis/msx_config/msx_stocks_market_config_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_spot_trade/msx_btc_sn/msx_nft_utils.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';
+import 'package:msx/msx_widgets/msx_order_price_edit.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 
 ///当前委托单的条目item组件
@@ -17,6 +19,7 @@ class MSXCurrentOrderItem extends StatelessWidget {
   const MSXCurrentOrderItem(
       {super.key,
       this.spotOrderInfo,
+      this.product = MSXSpotProduct.spot,
       this.symbolTap,
         required this.bizType,
       required this.cancelTap,
@@ -24,6 +27,7 @@ class MSXCurrentOrderItem extends StatelessWidget {
       required this.orderType});
 
   final MSXBizType bizType;
+  final MSXSpotProduct product;
 
   final MSXSpotOrderInfo? spotOrderInfo;
 
@@ -68,9 +72,11 @@ class MSXCurrentOrderItem extends StatelessWidget {
       }
       itemSymbol = displayName;
     } else {
-      config = MSXSpotMarketConfigRepository()
-          .getSpotMarketConfig(symbol: spotOrderInfo?.symbol ?? '');
-      itemSymbol = config?.displayName ?? '';
+      // RWA 与普通现货分别读本栏交易对配置，配置未到时使用订单 symbol 兜底。
+      config = MSXSpotMarketConfigRepository.forProduct(product)
+          .peekSpotMarketConfig(symbol: spotOrderInfo?.symbol ?? '');
+      itemSymbol = MSXSpotPairLabels(config: config,
+          symbol: spotOrderInfo?.symbol, displayName: spotOrderInfo?.displayName).pair;
     }
 
     bool showModifyBtn = config?.type == MSXSymbolType.normal.value;
@@ -125,7 +131,7 @@ class MSXCurrentOrderItem extends StatelessWidget {
             border: Border(
                 bottom: BorderSide(
                     color: context.cvColors().borderGutter, width: 1))),
-        child: Stack(
+        child: Column(
           children: [
             InkWell(
               onTap: () {
@@ -135,7 +141,7 @@ class MSXCurrentOrderItem extends StatelessWidget {
               },
               child: Column(
                 children: [
-                  // 交易对：BTC/USDT
+                  // 交易对与成交进度：左侧交易对，右侧只保留进度条，撤单改到底部全宽按钮
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -218,34 +224,6 @@ class MSXCurrentOrderItem extends StatelessWidget {
                           ),
                         ],
                       )),
-
-
-                      const SizedBox(
-                        width: 12,
-                      ),
-                      InkWell(
-                        onTap: () {
-                          // 撤单
-                          cancelTap(orderType == MSXSpotDoOrderModel.market
-                              ? spotOrderInfo?.orderId
-                              : spotOrderInfo?.id);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 2, horizontal: 8),
-                          decoration: BoxDecoration(
-                            color: context.cvColors().bgSecond,
-                            borderRadius:
-                                const BorderRadius.all(Radius.circular(4)),
-                          ),
-                          height: 24,
-                          alignment: Alignment.center,
-                          child: Text(
-                            context.l10n().spot_cancel_order, //撤单
-                            style: context.cvColors().textFirst.s12W400,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -316,7 +294,7 @@ class MSXCurrentOrderItem extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  // 价格
+                  // 价格：币币及 RWA 共用数字和编辑图标的点击区域，保持原有样式及改单条件。
                   Row(
                     children: [
                       Text(
@@ -324,13 +302,51 @@ class MSXCurrentOrderItem extends StatelessWidget {
                         style: context.cvColors().textThird.s14W400,
                       ),
                       const Spacer(),
-                      Text(
-                        price,
-                        style: context.cvColors().textFirst.s14W400,
+                      MSXOrderPriceEdit(
+                        onTap: showModifyBtn
+                            ? () => modifyTap(spotOrderInfo)
+                            : null,
+                        price: Text(
+                          price,
+                          style: context.cvColors().textFirst.s14W400,
+                        ),
+                        editIcon: Padding(
+                          padding: const EdgeInsets.only(left: 4),
+                          child: SvgPicture.asset(
+                            ImagesIconAsset.assetSvgEditSimpleLine,
+                            width: 12,
+                            height: 12,
+                            colorFilter: ColorFilter.mode(
+                                context.cvColors().textThird, BlendMode.srcIn),
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            // 底部撤单：全宽 36 高圆角按钮，避免与右上进度条抢位置
+            InkWell(
+              onTap: () {
+                cancelTap(orderType == MSXSpotDoOrderModel.market
+                    ? spotOrderInfo?.orderId
+                    : spotOrderInfo?.id);
+              },
+              borderRadius: BorderRadius.circular(100),
+              child: Container(
+                height: 36,
+                width: double.infinity,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: context.cvColors().btnSoft,
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: Text(
+                  context.l10n().spot_cancel_order,
+                  style: context.cvColors().textFirst.s14W500,
+                ),
               ),
             ),
           ],

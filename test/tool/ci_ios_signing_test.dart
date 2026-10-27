@@ -1,0 +1,203 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yaml/yaml.dart';
+
+void main() {
+  // 对真实工程的临时副本运行签名配置，不读取证书、不修改源工程、不执行 Xcode。
+  const harness = r'''
+require 'tmpdir'
+require 'time'
+require 'fileutils'
+require File.join(ARGV[0], 'scripts/configure_ci_ios_signing')
+scenario = ARGV[1]
+Dir.mktmpdir('ci-signing-') do |dir|
+  project_path = File.join(dir, 'MSX.xcodeproj')
+  FileUtils.cp_r(File.join(ARGV[0], 'ios/MSX.xcodeproj'), project_path)
+  store = scenario == 'appstore'
+  export_path = File.join(dir, 'export.plist')
+  FileUtils.cp(File.join(ARGV[0], store ? 'ios/ExportOptionsAppStore.plist' : 'ios/ExportOptionsDev.plist'), export_path)
+  team = Xcodeproj::Plist.read_from_path(export_path).fetch('teamID')
+  profile = {
+    'Name' => 'CI fixture profile', 'UUID' => 'fixture-uuid',
+    'TeamIdentifier' => [team], 'ApplicationIdentifierPrefix' => [team],
+    'ExpirationDate' => Time.now.utc + 86400,
+    'Entitlements' => {'application-identifier' => "#{team}.com.dac.msx", 'get-task-allow' => false}
+  }
+  profile['ProvisionedDevices'] = ['fixture-device'] unless store
+  case scenario
+  when 'wrong team'; profile['TeamIdentifier'] = ['wrong']
+  when 'wrong app'; profile['Entitlements']['application-identifier'] = "#{team}.other"
+  when 'expired'; profile['ExpirationDate'] = Time.now.utc - 86400
+  when 'development'; profile['Entitlements']['get-task-allow'] = true
+  when 'wrong method'; profile.delete('ProvisionedDevices')
+  end
+  profile_path = File.join(dir, 'profile.plist')
+  Xcodeproj::Plist.write_to_path(profile, profile_path)
+  original = File.binread(File.join(project_path, 'project.pbxproj'))
+  original_export = File.binread(export_path)
+  project = Xcodeproj::Project.open(project_path)
+  configured_names = store ? %w[Release-Store] : %w[Profile Release]
+  preserved = project.targets.flat_map { |t| t.build_configurations.reject { |c| t.name == 'MSX' && configured_names.include?(c.name) }.map { |c| [t.name, c.name, c.build_settings] } }
+  error = nil
+  begin
+    MSXCiIosSigning.configure(project_path, profile_path, export_path)
+  rescue => e
+    error = e
+  end
+  if %w[adhoc appstore].include?(scenario)
+    raise error if error
+    updated = Xcodeproj::Project.open(project_path)
+    preserved.each do |target, name, settings|
+      actual = updated.targets.find { |t| t.name == target }.build_configurations.find { |c| c.name == name }.build_settings
+      raise 'Unrelated configuration modified' unless actual == settings
+    end
+    updated.targets.find { |t| t.name == 'MSX' }.build_configurations.each do |config|
+      next unless (store ? %w[Release-Store] : %w[Profile Release]).include?(config.name)
+      settings = config.build_settings
+      raise 'Wrong app identifier' unless settings['PRODUCT_BUNDLE_IDENTIFIER'] == 'com.dac.msx'
+      raise 'Wrong profile' unless settings['PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]'] == 'fixture-uuid'
+      raise 'Legacy profile remains' if settings.key?('PROVISIONING_PROFILE') || settings.key?('PROVISIONING_PROFILE_SPECIFIER')
+      raise 'Wrong signing identity' unless settings['CODE_SIGN_IDENTITY[sdk=iphoneos*]'] == 'Apple Distribution'
+    end
+    export_bundle_id = 'com.dac.msx'
+    raise 'Export profile mismatch' unless Xcodeproj::Plist.read_from_path(export_path)['provisioningProfiles'][export_bundle_id] == 'fixture-uuid'
+  else
+    expected_errors = {
+      'wrong team' => 'Profile team mismatch',
+      'wrong app' => 'Profile app identifier mismatch',
+      'expired' => 'Expired provisioning profile',
+      'development' => 'Development profile cannot sign distribution archive',
+      'wrong method' => 'Ad Hoc profile requires registered devices'
+    }
+    raise 'Expected profile validation failure' unless error && error.message == expected_errors.fetch(scenario)
+    raise 'Project modified on failure' unless File.binread(File.join(project_path, 'project.pbxproj')) == original
+    raise 'Export modified on failure' unless File.binread(export_path) == original_export
+  end
+end
+''';
+  for (final scenario in [
+    'adhoc',
+    'appstore',
+    'wrong team',
+    'wrong app',
+    'expired',
+    'development',
+    'wrong method',
+  ]) {
+    test('CI signing: $scenario', () async {
+      final result = await Process.run('ruby', [
+        '-e',
+        harness,
+        Directory.current.path,
+        scenario,
+      ]);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+    });
+  }
+
+  test('every iOS build configures signing after profile install', () {
+    final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
+    for (final job in [
+      '.ios_store_testflight_base',
+      'ios_pre_store_testflight_public',
+      '.ios_fir_adhoc',
+      'ios_store_testflight',
+    ]) {
+      final steps = (ci[job]['script'] as YamlList).cast<String>();
+      final signing = steps.indexWhere(
+        (s) =>
+            s.contains('bundle exec ruby scripts/configure_ci_ios_signing.rb'),
+      );
+      final build = steps.indexWhere((s) => s.contains('bundle exec fastlane'));
+      final profile = job == '.ios_fir_adhoc' ? 'adhoc' : 'appstore';
+      expect(
+          signing,
+          greaterThan(steps.lastIndexWhere(
+              (s) => s.startsWith('    cp ') || s.startsWith('cp '))));
+      expect(signing, lessThan(build));
+      expect(steps[signing], contains('$profile-profile.plist'));
+      expect(
+        steps[signing],
+        contains(profile == 'appstore'
+            ? 'ExportOptionsAppStore.plist'
+            : 'ExportOptionsDev.plist'),
+      );
+    }
+  });
+
+  test('Store TestFlight job is last and internal only', () {
+    final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
+    final stages = (ci['stages'] as YamlList).cast<String>();
+    final store = ci['ios_store_testflight'] as YamlMap;
+    final script = (store['script'] as YamlList).cast<String>();
+    expect(store['stage'], stages.last);
+    expect(stages.indexOf('ios_store_testflight'),
+        greaterThan(stages.indexOf('pre_ios_testflight_public')));
+    expect(script.any((step) => step.contains('fastlane ios_store netenv:prd')),
+        isTrue);
+    expect(script.any((step) => step.contains('FIR_API_TOKEN')), isFalse);
+    expect(script.where((step) => step.contains('notify_lark')), isEmpty);
+    expect(script.any((step) => step.contains('IOS_ADHOC_PROFILE_BASE64')),
+        isFalse);
+    expect(store['variables'], isNull);
+    final rules = store['rules'] as YamlList;
+    expect(rules[0]['if'], r'$CI_COMMIT_BRANCH == "main"');
+    expect(rules[0]['when'], 'manual');
+    expect(rules[1]['if'], r'$CI_COMMIT_TAG');
+    expect(rules[1]['when'], 'manual');
+  });
+
+  // Store 身份由导出配置和签名脚本注入；上面的临时工程测试验证最终 AppID 和 Profile。
+  test('iOS Store configuration uses the requested export identity',
+      () async {
+    const harness = r'''
+require 'xcodeproj'
+project = Xcodeproj::Project.open(File.join(ARGV[0], 'ios/MSX.xcodeproj'))
+raise 'Store build mode must be visible to Flutter' unless project.build_configurations.any? { |item| item.name == 'Release-Store' }
+target = project.targets.find { |item| item.name == 'MSX' }
+release = target.build_configurations.find { |item| item.name == 'Release' }
+store = target.build_configurations.find { |item| item.name == 'Release-Store' }
+raise 'Default Release must use the Ad Hoc app identity' unless release.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] == 'com.dac.msx'
+raise 'Default Release must use a configured distribution profile' unless release.build_settings['PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]'].to_s.match?(/\A[0-9a-f-]{36}\z/i)
+export = Xcodeproj::Plist.read_from_path(File.join(ARGV[0], 'ios/ExportOptionsAppStore.plist'))
+raise 'Store export must use the release team and requested app identity' unless export['provisioningProfiles'].keys == ['com.dac.msx'] && export['teamID'] == 'T976SHD946'
+raise 'Store profile must be injected by CI, not fixed to a local profile' unless store.build_settings['PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]'].nil?
+scheme = File.read(File.join(ARGV[0], 'ios/MSX.xcodeproj/xcshareddata/xcschemes/Store.xcscheme'))
+raise 'Store scheme must archive Release-Store' unless scheme.match?(/<ArchiveAction\s+buildConfiguration\s*=\s*"Release-Store"/)
+''';
+    final result = await Process.run('ruby', [
+      '-e',
+      harness,
+      Directory.current.path,
+    ]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+
+    final podfile = File('ios/Podfile').readAsStringSync();
+    expect(podfile, contains("'Release-Store' => :release"));
+    final storeXcconfig =
+        File('ios/Flutter/Release-Store.xcconfig').readAsStringSync();
+    expect(storeXcconfig, contains('Pods-MSX.release-store.xcconfig'));
+    final fastfile = File('fastlane/Fastfile').readAsStringSync();
+    final storeLane = fastfile.substring(fastfile.indexOf('lane :ios_store'));
+    expect(storeLane, contains('"--flavor=store"'));
+  });
+
+  // 防止内测脚本、导出配置与商店签名切换时误用另一团队的凭据。
+  test('iOS build scripts keep development and release teams separate', () {
+    final devExport = File('ios/ExportOptionsDev.plist').readAsStringSync();
+    final storeExport =
+        File('ios/ExportOptionsAppStore.plist').readAsStringSync();
+    final jenkins = File('ios_build_jenkins.sh').readAsStringSync();
+    final fastfile = File('fastlane/Fastfile').readAsStringSync();
+
+    expect(devExport, contains('<string>36QCPL8SQX</string>'));
+    expect(storeExport, contains('<string>T976SHD946</string>'));
+    expect(jenkins, contains('export DEVELOPMENT_TEAM="36QCPL8SQX"'));
+    expect(
+        jenkins, contains('export COCOAPODS_DEVELOPMENT_TEAM="36QCPL8SQX"'));
+    expect(jenkins, contains('export XCODE_DEVELOPMENT_TEAM="36QCPL8SQX"'));
+    expect(jenkins, isNot(contains('E73VKWY7KP')));
+    expect(fastfile, contains('IOS_APPSTORE_TEAM_ID = "T976SHD946"'));
+  });
+}

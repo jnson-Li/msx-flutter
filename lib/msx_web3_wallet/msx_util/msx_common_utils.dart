@@ -2,10 +2,8 @@ import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_wallet/wallet_entity.d
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_common_dialog_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_private_key_dialog_widget.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 
@@ -56,7 +54,7 @@ class MSXCommonUtils {
     );
 
     // 或者显式添加8小时
-    final localDateTime = utcDateTime.add(Duration(hours: 8));
+    final localDateTime = utcDateTime.add(const Duration(hours: 8));
 
     return DateFormat('yyyy-MM-dd HH:mm:ss').format(localDateTime);
   }
@@ -78,7 +76,7 @@ class MSXCommonUtils {
       isUtc: true,
     );
 
-    final localDateTime = utcDateTime.add(Duration(hours: 8));
+    final localDateTime = utcDateTime.add(const Duration(hours: 8));
     return DateFormat('yyyy-MM-dd HH:mm:ss').format(localDateTime);
   }
 
@@ -162,7 +160,7 @@ class MSXCommonUtils {
     } else {
       return MSXCommonDialogWidget.show(
               context: context,
-              child: MSXPrivateKeyDialogWidget(
+              child: const MSXPrivateKeyDialogWidget(
                   type: MSXPrivateKeyDialogWidgetType.showMnemonic))
           .then((value) {
         if (value == true) {

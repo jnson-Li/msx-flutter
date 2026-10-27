@@ -1,4 +1,4 @@
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_biz/msx_futures/msx_extension/msx_futures_extension.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
@@ -19,6 +19,7 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_order_m
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_public_widget.dart';
 import 'package:msx/msx_biz/msx_futures/msx_dialogs/msx_futures_dialog.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_history_config_gate.dart';
 
 class MSXJCFuturesCurrentCell extends ConsumerStatefulWidget {
   const MSXJCFuturesCurrentCell({
@@ -85,19 +86,21 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
   }
 
   //
-  BigInt get _zhangOrigQty {
-    return _orderModel.origQty.decimal.toBigInt();
+  Decimal get _zhangOrigQty {
+    return _orderModel.origQty.decimal;
   }
 
   //
-  BigInt get _zhangExecutedQty {
-    return _orderModel.executedQty.decimal.toBigInt();
+  Decimal get _zhangExecutedQty {
+    return _orderModel.executedQty.decimal;
   }
 
   //
   String get _amountsOrigQty {
-    return MSXFuturesDataCenter.zhangToShowAmounts(
-        coinType: _coinType, symbolM: _symbolModel!, zhang: _zhangOrigQty);
+    return MSXFuturesDataCenter.zhangDecimalToShowAmounts(
+        coinType: _coinType, symbolM: _symbolModel!, zhang: _zhangOrigQty,
+        price: _orderModel.quantityDisplayPrice.isEmpty ? null : _orderModel.quantityDisplayPrice,
+        leverage: _orderModel.leverage);
   }
 
   //
@@ -120,8 +123,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
   }
 
   void _initData() {
-    final symbolModel = MSXFuturesMarketConfigRepository().getFuturesMarketConfig(
-        symbol: widget.orderModel.symbol, isUFutures: _coinType.isUBased);
+    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, widget.orderModel.symbol);
     setState(() {
       _symbolModel = symbolModel;
     });
@@ -129,6 +131,13 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
 
   @override
   Widget build(BuildContext context) {
+    // 旧订单可能已从配置列表移除；保留撤单入口，不对缺失面值做金额换算。
+    if (_symbolModel == null) {
+      return MSXFuturesOrderConfigUnavailable(
+        symbol: _orderModel.symbol,
+        onCancel: _fetchCancelEntrust,
+      );
+    }
     return Container(
         padding:
         const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 16),
@@ -247,14 +256,14 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
                     color: context.cvColors().bgSecond,
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Text(
                     contractTypeDec,
                     textAlign: TextAlign.left,
                     style: context.cvColors().textFirst.s10W500,
                   ),
                 ),
-                SizedBox(
+                const SizedBox(
                   width: 4,
                 ),
                 SvgPicture.asset(
@@ -271,7 +280,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
           ],
         ),
         _cellDataFirstRow(),
-        SizedBox(height: 6,),
+        const SizedBox(height: 6,),
       ],
     );
   }
@@ -316,7 +325,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
               color: context.cvColors().bgSecond,
               borderRadius: BorderRadius.circular(4),
             ),
-            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
             alignment: Alignment.center,
             child: Text(
               typeText,
@@ -330,7 +339,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
               borderRadius: BorderRadius.circular(4),
             ),
             margin: const EdgeInsets.only(left: 4),
-            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
             alignment: Alignment.center,
             child: Text(
               directionText,
@@ -338,7 +347,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
             ),
           ),
           const SizedBox(width: 4),
-          Spacer(),
+          const Spacer(),
           Text(time,
             textAlign: TextAlign.right,
             style: context.cvColors().textSecond.s12W400,),
@@ -347,7 +356,11 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
     );
   }
 
-  /// 修改止盈止损
+  /// 从合约“当前委托”列表编辑当前选中的止盈止损委托。
+  ///
+  /// 当前单元格由当前委托页按委托记录渲染；进入止盈止损分类后，行内修改按钮会将该
+  /// 委托转换为表单需要的持仓模型，并按 `closeType` 选择部分仓位或全部仓位编辑状态。
+  /// 后续打开的是 `showPositionStopPLSettingDialog` 单笔编辑弹窗，不是主持仓行的管理弹窗。
   void _showStopPLDialog(MSXFuturesOrderModel data) {
     MSXFuturesPositionModel positionM = data.toPostionModel();
     MSXLongShortDirection longshortType = data.positionSide == "LONG" ? MSXLongShortDirection.LONG : MSXLongShortDirection.SHORT;
@@ -374,15 +387,15 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
     bool isMarketPrice = _orderModel.entrustType.contains("MARKET");
     String price = isMarketPrice ? newestPrice : _orderModel.price;
     // 数量
-    final amountLeft = MSXFuturesDataCenter.zhangToShowAmounts(
+    final amountLeft = MSXFuturesDataCenter.zhangDecimalToShowAmounts(
         coinType: _coinType,
         symbolM: _symbolModel!,
         zhang: _zhangExecutedQty,
-        price: price);
-    final leftText = amountLeft.decimal
-        .formatString(digits: _maxF, mode: MSXRoundingMode.floor);
-    final rightText = _amountsOrigQty.decimal
-        .formatString(digits: _maxF, mode: MSXRoundingMode.floor);
+        price: price, leverage: _orderModel.leverage);
+    final leftText = amountLeft
+        .quantityFormat(digits: _maxF, mode: MSXRoundingMode.floor);
+    final rightText = _amountsOrigQty
+        .quantityFormat(digits: _maxF, mode: MSXRoundingMode.floor);
     final countText =
         isPlan ? "$rightText $_unitText" : "$leftText/$rightText $_unitText";
     // 价格
@@ -437,22 +450,19 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             _rightTitleText(countText),
-            Row(
-              children: [
-                _rightTitleText(priceText),
-                modifyOrderIcon(
-                    context: context,
-                    visible: [MSXFuturesEntrustTabType.limit].contains(_entrustTabType),
-                    onTap: (){
-                      showOrderModifySheet(
-                            context,
-                            coinType: _coinType,
-                            orderModel: _orderModel,
-                            reloadDataBlcok: widget.reloadDataBlcok,
-                          );
-                    }
-                ),
-              ],
+            // 订单页与交易页一致：点击委托价格或编辑图标均打开同一改单弹窗。
+            modifyOrderPrice(
+              context: context,
+              price: _rightTitleText(priceText),
+              visible: [MSXFuturesEntrustTabType.limit].contains(_entrustTabType),
+              onTap: () {
+                showOrderModifySheet(
+                  context,
+                  coinType: _coinType,
+                  orderModel: _orderModel,
+                  reloadDataBlcok: widget.reloadDataBlcok,
+                );
+              },
             ),
             if (postOnly)
               _rightTitleText(context.l10n().futures_postonly_value),
@@ -477,7 +487,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
   }
 
   Widget _stopPLOrderCellWidget() {
-    var amountsText = _amountsOrigQty.decimal.formatString(digits: _maxF);
+    var amountsText = _amountsOrigQty.quantityFormat(digits: _maxF);
     if (_orderModel.closeType == "ALL") {
       amountsText = context.l10n().futures_all_position;
     } else {
@@ -547,7 +557,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
 
   /// 跟踪委托
   Widget _trackingOrderCellWidget() {
-    var amountsText = _amountsOrigQty.decimal.formatString(digits: _maxF);
+    var amountsText = _amountsOrigQty.quantityFormat(digits: _maxF);
     if (_orderModel.closeType == "ALL") {
       amountsText = context.l10n().futures_all_position;
     } else {
@@ -698,6 +708,14 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
     required MSXFuturesOrderModel model,
   }) {
     if (_isFollowUpOrderLoading == true) {
+      return;
+    }
+    final symbolM = MSXFuturesDataCenter.getSymbolModel(
+        coinType: _coinType, symbol: model.symbol);
+    if (!MSXFuturesOrderQuantity.isValid(model.origQty.decimal,
+        minQty: symbolM.minQty.decimal)) {
+      XCMToast.error(
+          MSXFuturesQuantityText.error(context, symbolM, model.origQty.decimal));
       return;
     }
     // late Decimal price = model.price.decimal;

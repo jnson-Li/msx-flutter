@@ -39,7 +39,8 @@ class MSX_JuFutureDrawerSearchListState extends State<MSXFutureDrawerSearchList>
       builder: (MSXFutureDrawerSearchController c) {
         return ListView.builder(
           padding: EdgeInsets.only(bottom: statusBarHeight),
-          itemExtent: 60,
+          // 行高与弹层板块列表一致，结果行透明铺在弹层底色上。
+          itemExtent: msxFuturePopupRowHeight,
           shrinkWrap: true,
           itemCount: c.filterData.length,
           itemBuilder: _itemBuilder,

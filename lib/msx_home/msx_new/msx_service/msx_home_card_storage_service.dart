@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:mmkv/mmkv.dart';
 import 'package:get/get.dart';
-import 'package:flutter/foundation.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_home_card_model.dart';
 
 /// 首页卡片本地存储服务

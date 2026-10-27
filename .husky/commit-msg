@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+
+set -e
+
+python3 "$(git rev-parse --show-toplevel)/scripts/validate_commit_message.py" "$1"

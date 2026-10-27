@@ -1,4 +1,3 @@
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_sp.dart';
 
 class MSXDevToolConfig {
@@ -35,6 +34,11 @@ class MSXDevToolConfig {
   static set devOpen(bool value) {
     _devOpen = value;
     saveDevOpenConfig();
+  }
+
+  // 启动时只更新当前进程状态；包类型限制和配置恢复不能覆盖用户保存的偏好。
+  static void setDevOpenForCurrentRun(bool value) {
+    _devOpen = value;
   }
 
   static void initDevOpenConfig()  {

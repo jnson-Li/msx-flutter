@@ -57,7 +57,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
       ),
       body: Container(
         child: _buildBody(),
-        padding: EdgeInsetsDirectional.symmetric(
+        padding: const EdgeInsetsDirectional.symmetric(
             horizontal: MSXUIConstants.commonPageMarginPro),
       ),
     )
@@ -69,13 +69,13 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
       onLifecycleEvent: _onLifecycleEvent,
       child: Obx(
             () => Container(
-          padding: EdgeInsetsDirectional.symmetric(horizontal: MSXUIConstants.commonPageMarginPro),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: MSXUIConstants.commonPageMarginPro),
           child: Column(
             children: [
-              Center(
+              const Center(
                 child: MSXCommonDialogHeaderWidget(),
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_14,
               ),
               Row(
@@ -94,7 +94,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                       Navigator.pop(context);
                     },
                   ),
-                  SizedBox(width: MSXUIConstants.px_16,),
+                  const SizedBox(width: MSXUIConstants.px_16,),
                   Text(
                     context.l10n().ju_remittance_select_card.format([
                       (widget.type == ALIPAY
@@ -103,7 +103,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                     ]),
                     style: context.cvColors().textFirst.s18W600,
                   ),
-                  Expanded(child: SizedBox()),
+                  const Expanded(child: SizedBox()),
                   InkWell(
                       onTap: () {
                         context.push(
@@ -117,7 +117,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                       )),
                 ],
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_8,
               ),
               Expanded(child: _buildBody()),
@@ -146,7 +146,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                   child: _buildNoDataWidget(),
                   width: double.infinity,
                 )),
-          SizedBox(height: MSXUIConstants.px_24,),
+          const SizedBox(height: MSXUIConstants.px_24,),
           if (_mController.bankCards.isNotEmpty)
             Expanded(
               child: MediaQuery.removePadding(
@@ -157,7 +157,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                     return _buildPaymentCollection(index);
                   }),
                   separatorBuilder: (BuildContext context, int index) {
-                    return SizedBox(
+                    return const SizedBox(
                       height: MSXUIConstants.px_16,
                     );
                   },
@@ -189,7 +189,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
               });
             },
           ),
-          SizedBox(height: MSXUIConstants.px_12,),
+          const SizedBox(height: MSXUIConstants.px_12,),
           SizedBox(
             height: MediaQuery.of(context).padding.bottom,
           ),
@@ -210,7 +210,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
         context.popHybrid(_mController.bankCard.value);
       },
       child: Container(
-        padding: EdgeInsets.symmetric(
+        padding: const EdgeInsets.symmetric(
           horizontal: MSXUIConstants.commonPageMarginPro,
           vertical: MSXUIConstants.commonPageMarginPro,
         ),
@@ -253,7 +253,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
 
                 },
                 child: Padding(
-                  padding: EdgeInsetsGeometry.only(left: MSXUIConstants.px_12,),
+                  padding: const EdgeInsetsGeometry.only(left: MSXUIConstants.px_12,),
                   child: Text(context.l10n().jupay_remittance_edit, style: context
                       .cvColors()
                       .textFirst
@@ -285,7 +285,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                     },
                       context: context);
                 },
-                child: Padding(padding: EdgeInsetsGeometry.symmetric(
+                child: Padding(padding: const EdgeInsetsGeometry.symmetric(
                   horizontal: MSXUIConstants.px_12,),
                   child: Text(context.l10n().jupay_remittance_del, style: context
                       .cvColors()
@@ -302,7 +302,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
   Widget _buildNoDataWidget() {
     return Column(
       children: [
-        SizedBox(
+        const SizedBox(
           height: 125,
         ),
         SvgPicture.asset(
@@ -311,7 +311,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
           height: 56,
           fit: BoxFit.fill,
         ),
-        SizedBox(
+        const SizedBox(
           height: 8,
         ),
         Text(widget.type==ALIPAY?context.l10n().jupay_remittance_add_alipay_hint:context.l10n().jupay_remittance_add_bank_hint,
@@ -319,7 +319,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                 .cvColors()
                 .textSecond
                 .s14W400),
-        Expanded(child: SizedBox()),
+        const Expanded(child: SizedBox()),
       ],
     );
   }
@@ -348,7 +348,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
       list.add(const MSXPayTransactionShimmerWidget());
     }
     return Padding(
-      padding: EdgeInsets.fromLTRB(0, 12, 0, 12),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
       child: SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
           child: list.intoColumn()),

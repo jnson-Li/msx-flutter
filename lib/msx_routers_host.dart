@@ -11,11 +11,16 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_router/msx_route_navigator.dart';
+import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:msx/msx_single_webview/msx_webview_page.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
+import 'package:msx/msx_transfer/msx_trade_page_transfer.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_untils/msx_zendesk_check_result.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
+import 'package:msx/msx_untils/msx_intercom_service.dart';
+import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_finance/msx_index.dart';
@@ -89,13 +94,13 @@ String? handleWebViewUrl(String? url) {
 
 /// 新手引导
 void openBeginnerGuide() {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/futures/guide');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/futures/guide');
 }
 
 /// 计算器
 void openCalculator(MSXKlineMarketType coinType, String symbol) {
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/futures/calculator?coinType=${coinType.value}&symbol=$symbol');
+      '${MSXRouteScheme.baseUri}/futures/calculator?coinType=${coinType.value}&symbol=$symbol');
 }
 
 /// 充值详情
@@ -131,13 +136,13 @@ void openFinancingPageNew(BuildContext context, {String? title}) {
 /// 合约信息
 void openFuturesInfo(MSXKlineMarketType coinType, String symbol) {
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/futures/info?coinType=${coinType.value}&symbol=$symbol');
+      '${MSXRouteScheme.baseUri}/futures/info?coinType=${coinType.value}&symbol=$symbol');
 }
 
 /// 合约偏好设置
 void openFuturesSettings(MSXKlineMarketType coinType) {
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/futures/settings?coinType=${coinType.value}');
+      '${MSXRouteScheme.baseUri}/futures/settings?coinType=${coinType.value}');
 }
 
 /// NFT详情
@@ -155,15 +160,15 @@ void openNFTDetail(BuildContext context, String? price, String? currency, String
 
 /// 场外交易详情
 void openP2PTradingDetail(String? id) {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/p2p-trading/detail?id=$id');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/p2p-trading/detail?id=$id');
 }
 
 /// 提现详情
 void openWithdrawDetail(String? id, {bool fromHistory = true}) {
   if (fromHistory) {
-    MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/withdraw/detail?id=$id&fromHistory=1');
+    MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/withdraw/detail?id=$id&fromHistory=1');
   } else {
-    MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/withdraw/detail?id=$id&fromHistory=0');
+    MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/withdraw/detail?id=$id&fromHistory=0');
   }
 }
 
@@ -174,7 +179,7 @@ void pushChainRecords(BuildContext context) {
 
 /// 跳转到现货币种详情页面
 void pushCoinDetail({String? coin}) {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/wallets/spot/bill-details?currency=$coin');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/wallets/spot/bill-details?currency=$coin');
 }
 
 // 理财资产记录
@@ -204,7 +209,7 @@ void pushFundingRecords(BuildContext context, {MSXSpotFundsHistoryTag? index}) {
 // 2 止盈止损
 // 3 资金流水
 void pushFuturesCFundingRecords({int? index = 0}) {
-  String url = "mxcmappinternal://app.com/futures/coin-m/history-record?index=$index";
+  String url = "${MSXRouteScheme.baseUri}/futures/coin-m/history-record?index=$index";
   MSXRouteNavigator.pushWithUri(url);
 }
 
@@ -214,7 +219,7 @@ void pushFuturesCFundingRecords({int? index = 0}) {
 // 2 止盈止损
 // 3 资金流水
 void pushFuturesUFundingRecords({int? index = 0}) {
-  MSXRouteNavigator.pushWithUri("mxcmappinternal://app.com/futures/usd-m/history-record?index=$index");
+  MSXRouteNavigator.pushWithUri("${MSXRouteScheme.baseUri}/futures/usd-m/history-record?index=$index");
 }
 
 /// 跳转到杠杆的市场资产详情页
@@ -224,7 +229,7 @@ void pushMarginSymbolDetail(BuildContext context, {String? symbol}) {
 
 ///跳转到快捷买币-订单
 void pushP2pOrder() {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/quick-buy/order');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/quick-buy/order');
 }
 
 ///跳转到场外交易:index = buy,sell
@@ -234,7 +239,7 @@ void pushP2pTrading(BuildContext context, {String index = 'buy'}) {
 
 /// 跳转到现货，杠杆的所有订单页面
 void pushSpotMarginOrder({String? bizType}) {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/spot/spot-margin-order?bizType=$bizType');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/spot/spot-margin-order?bizType=$bizType');
 }
 
 ///跳转到第三方支付
@@ -244,10 +249,7 @@ Future pushThirdParty(BuildContext context, {String index = 'buy'}) async {
 
 /// 原生路由uri
 void pushTo(BuildContext context, {String? uri}) async {
-  if(uri?.contains("jcappinternal") == true){
-    uri = uri?.replaceAll("jcappinternal://jcapp.com", "mxcmappinternal://app.com");
-  }
-  const baseUrl = "mxcmappinternal://app.com";
+  const baseUrl = MSXRouteScheme.baseUri;
   if (uri == "$baseUrl/finance/overview" || uri == "$baseUrl/saving") {
     context.push(MSXFinanceRouters.financeOverviewPageNew);
   } else if (uri == "$baseUrl/finance/savings") {
@@ -304,9 +306,13 @@ void pushTo(BuildContext context, {String? uri}) async {
       return;
     }
 
-    if (uri != null && uri.startsWith('mxcmappinternal://app.com/') == true) {
+    if (uri != null && uri.startsWith('${MSXRouteScheme.baseUri}/') == true) {
       MSXRouteNavigator.pushWithUri(uri);
     } else {
+      //加入 preipo 拼接逻辑
+      if (uri?.contains('preipo') == true && !uri!.contains('hidNav=')) {
+        uri = uri!.contains('?') ? '$uri&hidNav=true' : '$uri?hidNav=true';
+      }
       pushToWebView(url: uri);
     }
   }
@@ -385,37 +391,43 @@ void pushDepositDialog(BuildContext context, {String? coin, String? type}) {
 
 /// 小額資產兌換JC
 void pushToExChangeXT() {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/exchange-jc');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/exchange-jc');
 }
 
 /// 钱包 spot margin futures savings
 void pushToFinance({String? index}) {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/finance?index=$index');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/finance?index=$index');
 }
 
 /// 跳转到持有产品详情
 void pushToFinancialHoldProductDetails(MSXHoldProduct item) {
   final json = item.toJson();
   final query = Uri(queryParameters: json).query;
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/financial/hold-product/detail?$query');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/financial/hold-product/detail?$query');
 }
 
 /// 跳转币本位交易
 void pushToFuturesCoinMTrade({String? symbol, String? side}) {
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/futures/coin-m?market=${symbol ?? ''}&side=${side ?? ''}');
+      '${MSXRouteScheme.baseUri}/futures/coin-m?market=${symbol ?? ''}&side=${side ?? ''}');
 }
 
 /// 跳转合约预测交易
 void pushToFuturesForceTrade({String? symbol, String? side}) {
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/futures/predict-m?market=${symbol ?? ''}&side=${side ?? ''}');
+      '${MSXRouteScheme.baseUri}/futures/predict-m?market=${symbol ?? ''}&side=${side ?? ''}');
 }
 
 /// 跳转U本位交易
 void pushToFuturesUsdMTrade({String? symbol, String? side}) {
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/futures/usd-m?market=${symbol ?? ''}&side=${side ?? ''}');
+      '${MSXRouteScheme.baseUri}/futures/usd-m?market=${symbol ?? ''}&side=${side ?? ''}');
+}
+
+/// 跳转 RWA 合约交易。复用 U 本位路由，用 product=rwa 落到 RWA 合约 Tab。
+void pushToRwaFuturesTrade({String? symbol, String? side}) {
+  MSXRouteNavigator.pushWithUri(
+      '${MSXRouteScheme.baseUri}/futures/usd-m?market=${symbol ?? ''}&side=${side ?? ''}&product=$msxRwaFuturesTradeProduct');
 }
 
 /// 客服
@@ -432,15 +444,37 @@ void pushToHelp() {
   } catch (e) {}
 }
 
+/// 打开 Intercom 消息页；此入口只供首页客服按钮使用。
+Future<void> pushToIntercom() async {
+  try {
+    final language = await MSXLocalizationUtils().getCurrentLan();
+    final userInfo = MSXUserInfoManager().getUserInfo();
+    final profile = MSXIntercomProfile.current(userInfo);
+    await MSXIntercomService.instance.showCustomerService(
+      isLoggedIn: MSXUserInfoManager().isLogin(),
+      userId: userInfo?.userId?.toString(),
+      language: language,
+      profile: profile,
+    );
+  } catch (error, stackTrace) {
+    logger.e('Open Intercom customer service failed: ${error.runtimeType}\n$stackTrace');
+    final context = Global.navigatorKey.currentState?.context;
+    if (context?.mounted == true) {
+      XCMToast.error(
+        MSXLocalizationUtils.getString(context!, 'http_server_error_toast'),
+      );
+    }
+  }
+}
+
 /// 帮助中心(
 void pushToHelpCenter() {
-  String lan = MSXAppInfoManager().getZendeskLang();
-  pushToWebView(url: '${MSXZendeskHelper.baseZendeskUrl}$lan');
+  pushToWebView(url: MSXHelpCenter.helpCenterUrl);
 }
 
 /// 线路切换
 void pushToLineSwitch() {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/line-switch');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/line-switch');
 }
 
 ///跳转到原生登录页面
@@ -458,13 +492,13 @@ void pushToLogin() {
 //trade 成交历史
 void pushToMarginFundingRecords({String? index = "transfer"}) {
   MSXRouteNavigator.pushWithUri(
-      "mxcmappinternal://app.com/wallets/margin/funding-records?index=$index");
+      "${MSXRouteScheme.baseUri}/wallets/margin/funding-records?index=$index");
 }
 
 /// 跳转杠杆交易
 void pushToMarginTrade({String? symbol, String? side}) {
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/trade/margin?market=${symbol ?? ''}&side=${side ?? ''}');
+      '${MSXRouteScheme.baseUri}/trade/margin?market=${symbol ?? ''}&side=${side ?? ''}');
 }
 
 /// 站内信
@@ -479,12 +513,12 @@ void pushToNotification(BuildContext context, {String? type}) {
 /// 跳转OnChain现货交易
 void pushToOnChainTrade({String? symbol, String? chain, String? address, String? side}) {
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/trade/onchain?market=${symbol ?? ''}&chain=${chain ?? ''}&address=${address ?? ''}&side=${side ?? ''}');
+      '${MSXRouteScheme.baseUri}/trade/onchain?market=${symbol ?? ''}&chain=${chain ?? ''}&address=${address ?? ''}&side=${side ?? ''}');
 }
 
 /// 个人中心
 void pushToPersonalCenter() {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/personal-center');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/personal-center');
 }
 
 /// 费率折扣
@@ -503,24 +537,25 @@ void pushToRegister() {
 
 /// 安全中心
 void pushToSafeCenter() {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/security-center');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/security-center');
 }
 
 /// currencyId 币种id
 void pushToSoftNoteWithDraw(String? currencyId) {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/softnote/withdraw?currencyId=$currencyId');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/softnote/withdraw?currencyId=$currencyId');
 }
 
-/// 跳转现货交易
-void pushToSpotTrade({String? symbol, String? side}) {
+/// 跳转现货交易。RWA 现货详情的交易按钮传 [rwa]，落到 RWA 现货 Tab。
+void pushToSpotTrade({String? symbol, String? side, bool rwa = false}) {
+  final product = rwa ? '&product=${MSXSpotProduct.rwa.tradeQuery}' : '';
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/trade/spot?market=${symbol ?? ''}&side=${side ?? ''}');
+      '${MSXRouteScheme.baseUri}/trade/spot?market=${symbol ?? ''}&side=${side ?? ''}$product');
 }
 
 /// 跳转股票交易
 void pushToStockTrade({String? symbol, String? side}) {
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/trade/stock?market=${symbol ?? ''}&side=${side ?? ''}');
+      '${MSXRouteScheme.baseUri}/trade/stock?market=${symbol ?? ''}&side=${side ?? ''}');
 }
 
 /// 策略交易 网格
@@ -533,7 +568,7 @@ void pushToStrategyTrading(BuildContext context, {String market = "btc_usdt"}) a
 
 /// 测试中心
 void pushToTestCenter() {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/test-center');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/test-center');
 }
 
 void pushToTransfer({String? from, String? to, String? currency, String? symbol}) {
@@ -545,10 +580,10 @@ void pushToTransfer({String? from, String? to, String? currency, String? symbol}
     return;
   }
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/transfer?from=${from ?? ''}&to=${to ?? ''}&currency=${currency ?? ''}&symbol=${symbol ?? ''}');
+      '${MSXRouteScheme.baseUri}/transfer?from=${from ?? ''}&to=${to ?? ''}&currency=${currency ?? ''}&symbol=${symbol ?? ''}');
 }
 
-/// 划转
+/// 合约交易页划转。U 本位和 RWA 合约从资金账户转入，币本位和模拟盘保持原方向。
 void pushToTransferWithCoinType({
   required MSXKlineMarketType coinType,
   MSXFuturesSymbolModel? symbolM,
@@ -557,12 +592,17 @@ void pushToTransferWithCoinType({
     pushToLogin();
     return;
   }
-  String to = coinType.isUBased ? "FUTURES_U" : "FUTURES_C";
-  String currency = coinType.isUBased ? "usdt" : "btc";
-  if (symbolM != null) {
-    currency = coinType.isUBased ? symbolM.quoteCoin : symbolM.baseCoin;
-  }
-  pushToTransfer(from: 'SPOT', to: to, currency: currency, symbol: symbolM?.symbol);
+  final direction = MSXTradePageTransferDirection.forFutures(
+    coinType,
+    quoteCoin: symbolM?.quoteCoin,
+    baseCoin: symbolM?.baseCoin,
+  );
+  pushToTransfer(
+    from: direction.from,
+    to: direction.to,
+    currency: direction.currency,
+    symbol: symbolM?.symbol,
+  );
 }
 
 /// 实名认证信息
@@ -597,7 +637,8 @@ void pushToWebView({String? url, String? title}) {
   }
   BuildContext? context = Global.navigatorKey.currentState?.context;
   context?.let((self) {
-    context.push(MSXRouterManifest.webViewPage, extra: MSXInitRequest(url!));
+    context.push(MSXRouterManifest.webViewPage,
+        extra: MSXInitRequest(url!, title: title));
   });
 }
 
@@ -607,38 +648,38 @@ void pushToWebViewDelHandleMethod({String? url, String? title}) {
 
 /// 福利中心
 void pushToWelfareCenter() {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/welfare-center');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/welfare-center');
 }
 
 /// 福利中心 使用券
 void pushToWelfareCenterUse({String? market, String? id, String? type}) {
   MSXRouteNavigator.pushWithUri(
-      'mxcmappinternal://app.com/welfare-center/use?market=${market ?? ''}&id=${id ?? ''}&type=${type ?? ''}');
+      '${MSXRouteScheme.baseUri}/welfare-center/use?market=${market ?? ''}&id=${id ?? ''}&type=${type ?? ''}');
 }
 
 void pushToWelfareCenterCoupon() {
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/activity/coupon');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/activity/coupon');
 }
 
 /// 提现 index = 0外部提现, 1是内部提现
 void pushToWithDraw({String? coin, String? index}) {
   if (coin == null && index == null) {
-    MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/withdraw');
+    MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/withdraw');
   } else if (coin != null && index == null) {
-    MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/withdraw?currency=$coin');
+    MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/withdraw?currency=$coin');
   } else if (coin == null && index != null) {
-    MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/withdraw?type=$index');
+    MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/withdraw?type=$index');
   } else {
-    MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/withdraw?currency=$coin&type=$index');
+    MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/withdraw?currency=$coin&type=$index');
   }
 }
 
 void pushWalletsPage({String? index}) {
   if (index.isNullOrBlank) {
-    MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com//finance');
+    MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}//finance');
     return;
   }
-  MSXRouteNavigator.pushWithUri('mxcmappinternal://app.com/finance?index=$index');
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/finance?index=$index');
 }
 
 void _pushToStrategyTrading(BuildContext context, {String market = "btc_usdt"}) async {

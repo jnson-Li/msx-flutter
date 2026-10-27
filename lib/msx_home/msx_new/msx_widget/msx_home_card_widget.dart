@@ -132,7 +132,7 @@ class MSXHomeCardWidget extends StatelessWidget {
   Widget _buildBalanceCard(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(top: 12),
-      child: MSXHomeHeadWidget(),
+      child: const MSXHomeHeadWidget(),
     );
   }
 

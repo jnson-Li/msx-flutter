@@ -1,4 +1,3 @@
-import 'package:lifecycle/lifecycle.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
 /// APP 首页TAB

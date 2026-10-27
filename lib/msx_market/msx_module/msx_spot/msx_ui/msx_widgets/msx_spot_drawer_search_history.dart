@@ -1,7 +1,6 @@
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_config/msx_etf_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
-import 'package:msx/msx_biz/msx_main/msx_search/msx_search_history_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_search_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -94,8 +93,6 @@ class MSX_HistoryItemWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String? titleLeft = data.symbol;
-    String? titleLeft2 = data.rightText;
-    bool isMargin = (data.marketType == MSXKlineMarketType.margin);
     if (data.marketType == MSXKlineMarketType.spot ||
         data.marketType == MSXKlineMarketType.margin) {
       final config = MSXSpotMarketConfigRepository()
@@ -104,11 +101,9 @@ class MSX_HistoryItemWidget extends StatelessWidget {
     } else if (data.marketType == MSXKlineMarketType.cType ||
         data.marketType == MSXKlineMarketType.uType) {
       titleLeft = data.symbol?.replaceAll("_", "").toUpperCase();
-      titleLeft2 = context.l10n().market_future_swap_short;
     } else if (data.marketType == MSXKlineMarketType.deCType ||
         data.marketType == MSXKlineMarketType.deUType) {
       titleLeft = data.leftText?.replaceAll("_", "").toUpperCase();
-      titleLeft2 = data.rightText ?? "";
     } else if (data.marketType == MSXKlineMarketType.onChainType) {
       titleLeft = data.symbol?.toUpperCase();
     }
@@ -147,7 +142,6 @@ class MSX_HistoryItemWidget extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _leftWidget(context, titleLeft),
-            //_rightWidget(context, titleLeft2),
             Container(),
           ],
         ),
@@ -159,33 +153,6 @@ class MSX_HistoryItemWidget extends StatelessWidget {
     return Text(
       text ?? "",
       style: context.cvColors().textFirst.s12W500,
-    );
-  }
-
-  Widget _rightWidget(BuildContext context, String? text) {
-    if (data.marketType == MSXKlineMarketType.cType ||
-        data.marketType == MSXKlineMarketType.uType) {
-      return Row(
-        children: [
-          Container(
-            height: 28,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(3),
-              color: context.cvColors().bgSecond,
-            ),
-            child: Text(
-              text ?? "",
-              style: context.cvColors().textFirst.s12W500,
-            ),
-          ),
-        ],
-      );
-    }
-    return Text(
-      text ?? "",
-      style: context.cvColors().textThird.s10W400,
     );
   }
 }

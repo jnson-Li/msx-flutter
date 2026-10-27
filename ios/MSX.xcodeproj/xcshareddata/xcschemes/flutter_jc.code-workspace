@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "../../../.."
+		},
+		{
+			"path": "../../../../../mystks_react_native"
+		}
+	],
+	"settings": {
+		"dart.showTodos": false,
+		"dart.flutterHotReloadOnSave": "allIfDirty"
+	}
+}

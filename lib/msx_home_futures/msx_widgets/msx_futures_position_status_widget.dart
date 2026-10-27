@@ -1,6 +1,6 @@
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_common_tips_bottom_sheet.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 
 class MSXJCFuturesPositionStatusView extends StatefulWidget {
   const MSXJCFuturesPositionStatusView({
@@ -27,13 +27,14 @@ class MSXJCFuturesPositionStatusViewState
     return InkWell(
       onTap: () {
         final url =
-        MSXZendeskHelper.getZendeskPathUrlWith(
-            MSXZendeskHelper.adlMoreLink);
+        MSXHelpCenter.getZendeskPathUrlWith(
+            MSXHelpCenter.adlMoreLink);
         showCommonTipsBottomSheetDialog(
             context,
             title: context.l10n().futures_auto_deleveraging,
             content: context.l10n().futures_auto_deleveraging_tips_2,
             btnText: context.l10n().i_know,
+            useInverseButtonStyle: true,
             linkText: context.l10n().learn_more,
             link: url);
       },

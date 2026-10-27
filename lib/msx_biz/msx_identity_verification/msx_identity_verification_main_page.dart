@@ -8,18 +8,20 @@ import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_router/msx_country_code_router.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_model/msx_identity_verification_model.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_widgets/msx_dash_line.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet2.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_identity_verification/msx_identity_verification_repository.dart';
+import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
+import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
@@ -151,7 +153,7 @@ class MSX_IdentityVerificationMainPageState extends State<MSXIdentityVerificatio
                       fontWeight: MSXFontWeightXT.medium,
                     ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               InkWell(
                 onTap: _onInformation,
                 child: Container(
@@ -219,7 +221,7 @@ class MSX_IdentityVerificationMainPageState extends State<MSXIdentityVerificatio
                   style: context.h4().copyWith(color: context.cvColors().textSecond),
                 ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               SvgPicture.asset(
                 context.asset(MsximageAsset.assetSvgMsxIconsRightArrowIcon, noDark: true),
                 width: 8,
@@ -244,7 +246,7 @@ class MSX_IdentityVerificationMainPageState extends State<MSXIdentityVerificatio
       onTap: _onCountry,
       child: Column(
         children: [
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
           Container(width: double.infinity, height: 0.5, color: context.cvColors().divideFirstLine),
           Container(
             height: 48,
@@ -258,14 +260,12 @@ class MSX_IdentityVerificationMainPageState extends State<MSXIdentityVerificatio
               children: [
                 Row(
                   children: [
-                    SizedBox(
+                    // 认证国家国旗：优先加载内置本地国旗，并提供降级占位支持
+                    MSXCountryFlagWidget.fromCountry(
+                      _userCountry,
                       width: 24,
                       height: 24,
-                      child: MSXJCNetWorkImage(
-                        _userCountry?.nationalFlagIcon ?? '',
-                        fit: BoxFit.contain,
-                        placeholderWidget: SvgPicture.asset(MsximageAsset.assetSvgMsxIconsCoinDefault),
-                      ),
+                      fit: BoxFit.contain,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -921,18 +921,42 @@ class MSX_IdentityVerificationMainPageState extends State<MSXIdentityVerificatio
     final countryId = _userCountry?.id;
     if (countryId == null) return;
 
-    // 人工认证
+    // 人工认证：选择国家后先进行 2FA 安全验证，成功获取凭据后再进入信息填写与拍照页面
     manualVerify(int? verifyCode) {
       if (verifyCode == null) return;
-      MSXIdentityVerificationRouters.goDefaultVerificationMessagePage(context,
-          verifyCode: verifyCode,
-          country: _userCountry,
-          kycLevel: _authLevel.toString(),
-          kycType: _authType.toString());
-      MSXEventsTrackUtil.track(MSXKYCEvent.kycStartClick.name, properties: {
-        'kyc_type': _authType.toString(),
-        'kyc_level': _authLevel.toString(),
-        'page_name': 'account_info',
+      MSXLoading.show();
+      getFaCheckItem(
+              faBizType: MSXFaBizType.advanceAuth.value,
+              faCheckId: null,
+              userName: null)
+          .then((checkItem) {
+        MSXLoading.dismiss();
+        if (!mounted) return;
+        MSXSecurityAuthenticationRouters()
+            .flutterPushToAuth(context,
+                faBizType: MSXFaBizType.advanceAuth,
+                model: checkItem,
+                puzzleValidateString: "")
+            .then((faResultId) {
+          if (!mounted) return;
+          if (faResultId != null && faResultId.isNotNullOrBlank) {
+            MSXIdentityVerificationRouters.goDefaultVerificationMessagePage(
+                context,
+                verifyCode: verifyCode,
+                country: _userCountry,
+                kycLevel: _authLevel.toString(),
+                kycType: _authType.toString(),
+                faResultId: faResultId);
+            MSXEventsTrackUtil.track(MSXKYCEvent.kycStartClick.name, properties: {
+              'kyc_type': _authType.toString(),
+              'kyc_level': _authLevel.toString(),
+              'page_name': 'account_info',
+            });
+          }
+        });
+      }).onError((error, stackTrace) {
+        MSXLoading.dismiss();
+        logger.e(error.toString());
       });
     }
 

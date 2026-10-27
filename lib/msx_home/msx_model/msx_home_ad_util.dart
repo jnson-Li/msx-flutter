@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:dartx/dartx.dart';
-import 'package:flutter/foundation.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 

@@ -1,0 +1,778 @@
+# frozen_string_literal: true
+
+# 保留团队手工维护的打包说明，避免生成文档使下次 Store 打包的工作区检查失败。
+ENV["FASTLANE_SKIP_DOCS"] = "1"
+
+require "base64"
+require "shellwords"
+require "yaml"
+require "open3"
+require_relative "devtool_config"
+require_relative "android_store_artifacts"
+require_relative "../scripts/testflight_changelog_formatter"
+
+# ============================================================
+# fastlane 配置 —— MSX (flutter_jc) 打包能力
+# ============================================================
+# 用法示例：
+#   bundle exec fastlane ios       netenv:test build_name:1.10.1 build_number:1792731839
+#   bundle exec fastlane ios       netenv:test upload_testflight:true
+#   bundle exec fastlane android   netenv:test flavor:JuTest build_type:release
+#
+# 与现有命令行打包对齐：多环境通过 --dart-define=MSXEnv 传入 Dart 层（如 MSXEnv=test）。
+# Flutter 统一走 fvm（项目锁定 3.38.10），不依赖全局 flutter。
+# 详细说明见 fastlane/README.md
+# ============================================================
+
+# ---------- 网络环境 -> MSXEnv 映射 ----------
+MSX_ENV_MAP = {
+  "develop" => "develop",
+  "test"    => "test",
+  "pre"     => "pre",
+  "prd"     => "prd"
+}.freeze
+
+# ---------- 网络环境 -> Android flavor 默认映射（可在命令行用 flavor: 覆盖） ----------
+# Android 默认包名：develop/test/pre 使用 JuTest 测试包配置；prd 使用 JuPro 正式包配置。
+NETENV_FLAVOR_MAP = {
+  "develop" => "JuTest",
+  "test"    => "JuTest",
+  "pre"     => "JuTest",
+  "prd"     => "JuPro"
+}.freeze
+
+# ---------- iOS 导出配置：Ad Hoc 使用开发团队，App Store 使用发布团队 ----------
+IOS_SCHEME          = "MSX"
+IOS_EXPORT_OPTIONS  = "ios/ExportOptionsDev.plist"
+IOS_APPSTORE_EXPORT_OPTIONS = "ios/ExportOptionsAppStore.plist"
+IOS_APPSTORE_BUNDLE_ID = "com.dac.msx"
+IOS_APPSTORE_TEAM_ID = "T976SHD946"
+
+# ---------- 项目根目录 ----------
+# Fastfile 位于 fastlane/ 下，其上一级即项目根；所有路径基于它，避免依赖执行目录
+PROJECT_ROOT = File.expand_path("..", __dir__)
+
+# 本机 App Store Connect 凭据文件（不放入项目仓库）。
+# 可通过 MSX_FASTLANE_ENV_FILE 指定其他路径；已有环境变量优先于文件内容，便于 CI 注入凭据。
+DEFAULT_FASTLANE_ENV_FILE = File.join(Dir.home, ".config/msx-fastlane/appstore-connect.env")
+
+def load_local_fastlane_env
+  # GitLab Runner 与开发机共用账号时，HOME 下可能存在本机凭据文件。
+  # CI 必须只使用 GitLab CI/CD Variables，避免本机凭据意外作为兜底来源。
+  if ENV["CI"].to_s == "true"
+    UI.message("ℹ️ CI 环境仅使用 CI/CD Variables，不读取本机 Fastlane 凭据文件")
+    return
+  end
+
+  env_file = ENV["MSX_FASTLANE_ENV_FILE"].to_s
+  env_file = DEFAULT_FASTLANE_ENV_FILE if env_file.empty?
+  return unless File.file?(env_file)
+
+  File.foreach(env_file) do |line|
+    line = line.strip
+    next if line.empty? || line.start_with?("#")
+
+    key, value = line.split("=", 2)
+    next if key.to_s.empty? || value.nil? || !ENV[key].to_s.empty?
+
+    value = value.strip
+    value = value[1..-2] if value.length >= 2 &&
+      ((value.start_with?("\"") && value.end_with?("\"")) ||
+        (value.start_with?("'") && value.end_with?("'")))
+    ENV[key] = value
+  end
+
+  UI.message("ℹ️ 已读取本机 Fastlane 凭据文件：#{env_file}")
+end
+
+# ---------- 工具封装 ----------
+# 统一通过 fvm 调用 flutter，保证使用项目锁定的 SDK 版本；固定在工作目录为项目根执行
+FLUTTER_RUNTIME_ENV = [
+  "env",
+  "-u", "BUNDLE_GEMFILE",
+  "-u", "BUNDLE_BIN_PATH",
+  "-u", "BUNDLE_PATH",
+  "-u", "RUBYOPT"
+].freeze
+FLUTTER_BUILD_LOG_FILTER = File.join(PROJECT_ROOT, "scripts/filter_flutter_build_log.awk")
+
+def fvm_flutter(args)
+  # bundle exec 启动 Fastlane 后会注入 Bundler 环境变量；清除这些变量，
+  # 避免 Flutter 调用 CocoaPods 时再次进入嵌套 Bundler 解析。
+  Dir.chdir(PROJECT_ROOT) { sh *FLUTTER_RUNTIME_ENV, "fvm", "flutter", *args }
+end
+
+def fvm_flutter_build(args, signing_mode: nil)
+  # iOS 本地构建在归档前动态选择签名；CI 保持任务安装的签名材料。
+  # 导出配置由临时文件传递，构建退出后恢复工程，Android 沿用原流程。
+  if args.first(2) == ["build", "ipa"]
+    require_relative "../scripts/configure_local_ios_signing"
+    export_arg = args.find { |arg| arg.start_with?("--export-options-plist=") }
+    UI.user_error!("❌ iOS 打包缺少导出配置") unless export_arg
+    begin
+      return MSXLocalIosSigning.with_signing(
+        project_root: PROJECT_ROOT,
+        export_options: export_arg.split("=", 2).last,
+        signing_mode: signing_mode
+      ) do |export_path|
+        run_flutter_build(args.map { |arg| arg == export_arg ? "--export-options-plist=#{export_path}" : arg })
+      end
+    rescue MSXLocalIosSigning::SigningError => error
+      UI.user_error!("❌ #{error.message}")
+    end
+  end
+  run_flutter_build(args)
+end
+
+def run_flutter_build(args)
+  command = [*FLUTTER_RUNTIME_ENV, "fvm", "flutter", *args, "--verbose"].shelljoin
+  gitlab_ci = ENV["GITLAB_CI"].to_s == "true"
+  # 本地默认使用 verbose：Flutter 工具链的高频明细交给过滤器处理，
+  # Xcode build 开始后保留完整原始输出，便于定位编译、脚本和签名问题。
+  # FASTLANE_FLUTTER_VERBOSE=true 时输出完整 Flutter verbose，不做过滤。
+  if !gitlab_ci && ENV["FASTLANE_FLUTTER_VERBOSE"].to_s == "true"
+    return fvm_flutter([*args, "--verbose"])
+  end
+
+  filtered_command = <<~SHELL
+    set -o pipefail
+    export FILTER_FULL_XCODE=#{gitlab_ci ? "0" : "1"}
+    # Flutter/Xcode 在长时间编译阶段可能暂时没有可过滤的输出；定时打印阶段心跳，
+    # 避免本地终端或 GitLab CI 看起来像任务卡死。
+    (
+      while true; do
+        sleep 20
+        echo "[Flutter] Xcode 构建仍在进行中，等待下一条关键节点..."
+      done
+    ) &
+    heartbeat_pid=$!
+    trap 'kill "$heartbeat_pid" 2>/dev/null || true' EXIT
+    mkdir -p #{File.join(PROJECT_ROOT, "ci-failure-logs").shellescape}
+    #{command} 2>&1 | tee #{File.join(PROJECT_ROOT, "ci-failure-logs/flutter-build-raw.log").shellescape} | awk -f #{FLUTTER_BUILD_LOG_FILTER.shellescape}
+    exit ${PIPESTATUS[0]}
+  SHELL
+  # 使用非登录 shell 保留 rbenv/Homebrew PATH，避免 CocoaPods 切回系统 Ruby。
+  Dir.chdir(PROJECT_ROOT) { sh "bash", "-c", filtered_command }
+end
+
+def fvm_dart(args)
+  Dir.chdir(PROJECT_ROOT) { sh *FLUTTER_RUNTIME_ENV, "fvm", "dart", *args }
+end
+
+def ensure_l10n_generated
+  Dir.chdir(PROJECT_ROOT) { sh "bash", "tool/ensure_l10n_generated.sh" }
+end
+
+# 本地由 lane 在构建/上传成功后通知；GitLab CI 统一由最外层任务通知，
+# 避免内层提前报告成功，或同一次打包发送两张卡片。通知失败不改变构建结果。
+def notify_local_build(platform:, netenv:, display_build_sequence:, download_url: nil)
+  return if ENV["CI"].to_s == "true" || ENV["GITLAB_CI"].to_s == "true"
+
+  args = ["bash", File.join(PROJECT_ROOT, "scripts/notify_lark_card.sh"),
+          "--platform", platform, "--netenv", netenv]
+  args += ["--sequence", display_build_sequence] unless display_build_sequence.to_s.empty?
+  args += ["--download-url", download_url] if download_url
+  begin
+    sh(*args)
+  rescue StandardError
+    UI.important("⚠️ Lark 通知失败（不影响构建结果）")
+  end
+end
+
+# 校验并规范化网络环境参数
+def resolve_netenv(netenv)
+  netenv = (netenv || "test").to_s.downcase
+  unless MSX_ENV_MAP.key?(netenv)
+    UI.user_error!("非法 netenv: #{netenv}，可选值：#{MSX_ENV_MAP.keys.join(' / ')}")
+  end
+  netenv
+end
+
+# 取目录下最新产物（按修改时间）
+def latest_artifact(pattern)
+  Dir.glob(pattern).max_by { |f| File.mtime(f) }
+end
+
+# 本地 Store 打包先同步当前分支；保留工作区改动，且只允许快进，避免覆盖开发者代码。
+def sync_store_source!
+  return if %w[true 1].include?(ENV["CI"].to_s.downcase) ||
+    %w[true 1].include?(ENV["GITLAB_CI"].to_s.downcase)
+
+  git = ["git", "-C", PROJECT_ROOT]
+  output, status = Open3.capture2e(*git, "status", "--porcelain")
+  UI.user_error!("无法检查 Git 工作区：#{output.strip}") unless status.success?
+  UI.user_error!("请先提交或清理工作区改动，再执行 Store 打包") unless output.strip.empty?
+
+  branch, status = Open3.capture2e(*git, "symbolic-ref", "--quiet", "--short", "HEAD")
+  UI.user_error!("detached HEAD，无法同步 Store 源码") unless status.success?
+  upstream, status = Open3.capture2e(*git, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}")
+  UI.user_error!("分支 #{branch.strip} 未配置 Git upstream，无法同步 Store 源码") unless status.success?
+
+  UI.message("▶ 同步 Store 打包代码：#{branch.strip} ← #{upstream.strip}")
+  sh(*git, "pull", "--ff-only")
+end
+
+# 校验外部构建号格式，避免传入不符合平台约定的值。
+def validated_build_number(value, length: nil)
+  value = value.to_s.strip
+  valid = value.match?(/\A\d+\z/) && (length.nil? || value.length == length)
+  UI.user_error!("❌ build_number 格式错误，要求 #{length || '正整数'} 位数字，当前值：#{value}") unless valid
+  value
+end
+
+# iOS 和 Android versionCode 都使用 Unix 秒级时间戳。
+def default_ios_build_number(time = Time.now)
+  time.to_i.to_s
+end
+
+def default_android_build_number(time = Time.now)
+  time.to_i.to_s
+end
+
+# 本地使用 checkout 计数器；CI 使用单调递增的流水线编号映射到 10001 起始区间。
+def local_display_build_sequence
+  ci = ENV["CI"].to_s.downcase == "true" || ENV["GITLAB_CI"].to_s.downcase == "true"
+  if ci
+    ci_build_id = ENV["CI_PIPELINE_IID"].to_s.strip
+    ci_build_id = ENV["BUILD_NUMBER"].to_s.strip if ci_build_id.empty?
+    UI.user_error!("❌ CI 缺少 CI_PIPELINE_IID 或 BUILD_NUMBER，无法生成展示序号") if ci_build_id.empty?
+    UI.user_error!("❌ CI 流水线编号必须是正整数") unless ci_build_id.match?(/\A[1-9]\d*\z/)
+    sequence = (10_000 + ci_build_id.to_i).to_s
+  else
+    script = File.join(PROJECT_ROOT, "scripts/next_local_build_sequence.rb")
+    output = IO.popen(["ruby", script], &:read)
+    UI.user_error!("❌ 无法分配本地展示构建号") unless $?.success?
+    sequence = output.to_s.strip
+  end
+
+  write_display_build_sequence(sequence) if ci
+  sequence
+end
+
+def write_display_build_sequence(sequence)
+  dir = File.join(PROJECT_ROOT, "build")
+  Dir.mkdir(dir) unless Dir.exist?(dir)
+  File.write(File.join(dir, "last_display_build_sequence.txt"), sequence.to_s)
+end
+
+# 构建号只取显式值或本机 10 位 Unix 秒级时间戳，不查询 App Store Connect。
+# TestFlight 的重复或递增约束由实际上传结果反馈，避免查询接口阻塞编译。
+def resolve_ios_build_number(explicit:)
+  return validated_build_number(explicit, length: 10) unless explicit.nil? || explicit.to_s.strip.empty?
+  default_ios_build_number
+end
+
+# Store lane 默认沿用 pubspec 的商店版本号；仅显式 build_name 参数覆盖它。
+def resolve_ios_build_name(explicit:)
+  value = explicit.to_s.strip
+  return value unless value.empty?
+
+  pubspec = YAML.safe_load_file(File.join(PROJECT_ROOT, "pubspec.yaml"))
+  version = pubspec.is_a?(Hash) ? pubspec["version"].to_s.strip : ""
+  build_name = version.split("+", 2).first.to_s.strip
+  UI.user_error!("❌ pubspec.yaml 缺少有效的 version 字段") if build_name.empty?
+  build_name
+rescue Psych::Exception => e
+  UI.user_error!("❌ 无法读取 pubspec.yaml 版本：#{e.message}")
+end
+
+# 只更新 Xcode 工程的构建号，避免 agvtool 同时改写 Info.plist。
+def write_xcode_build_number(build_number)
+  build_number = validated_build_number(build_number, length: 10)
+  script = File.join(PROJECT_ROOT, "scripts/set_xcode_build_number.rb")
+  success = system("ruby", script, build_number, chdir: PROJECT_ROOT)
+  UI.user_error!("❌ 未能更新 Xcode 工程构建号") unless success
+end
+
+# Store 本地构建使用临时构建号，构建结束后恢复工程文件；CI 工作副本保留实际归档号。
+def with_ios_store_build_number(build_number, restore:)
+  project_path = File.join(PROJECT_ROOT, "ios/MSX.xcodeproj/project.pbxproj")
+  original = File.binread(project_path) if restore
+  begin
+    write_xcode_build_number(build_number)
+    yield
+  ensure
+    File.binwrite(project_path, original) if restore
+  end
+end
+
+# 记录本次实际使用的构建号到 build 目录，供 CI 通知脚本读取。
+# 构建号可能被 fastlane 覆盖为平台秒级时间戳（本地/CI 未显式传参时），
+# 通知卡片需要展示真实产物版本，而不是 pubspec.yaml 里的默认 +1。
+def write_build_number_file(build_number)
+  dir = File.join(PROJECT_ROOT, "build")
+  Dir.mkdir(dir) unless Dir.exist?(dir)
+  File.write(File.join(dir, "last_build_number.txt"), build_number.to_s)
+end
+
+# 读取 TestFlight 上传凭据；只在显式开启 upload_testflight 时执行。
+def testflight_api_key
+  load_local_fastlane_env
+  api_key_base64 = ENV["APP_STORE_CONNECT_API_KEY_BASE64"].to_s
+  UI.user_error!("❌ 缺少 APP_STORE_CONNECT_KEY_ID") if ENV["APP_STORE_CONNECT_KEY_ID"].to_s.empty?
+  UI.user_error!("❌ 缺少 APP_STORE_CONNECT_ISSUER_ID") if ENV["APP_STORE_CONNECT_ISSUER_ID"].to_s.empty?
+  UI.user_error!("❌ 缺少 APP_STORE_CONNECT_API_KEY_BASE64") if api_key_base64.empty?
+
+  app_store_connect_api_key(
+    key_id: ENV["APP_STORE_CONNECT_KEY_ID"],
+    issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
+    key_content: Base64.strict_decode64(api_key_base64),
+    is_key_content_base64: false,
+    in_house: false
+  )
+end
+
+# ---------- iOS 打包 ----------
+desc "更新本机 iOS Ad Hoc 证书和 Provisioning Profile"
+lane :ios_signing do
+  apple_id = ENV["FASTLANE_USER"].to_s
+  UI.user_error!("❌ 请先设置 FASTLANE_USER（Apple ID）") if apple_id.empty?
+
+  # 本地签名流程：证书安装到当前 Mac 钥匙串，Profile 下载到项目目录；不依赖 match 或远程证书仓库。
+  cert(
+    development: false,
+    username: apple_id
+  )
+
+  sigh(
+    adhoc: true,
+    force: true,
+    app_identifier: "com.dac.msx",
+    team_id: "36QCPL8SQX",
+    filename: "com.dac.msx AdHoc.mobileprovision",
+    output_path: File.join(PROJECT_ROOT, "ios/signing")
+  )
+
+  UI.success("✅ 本机 Ad Hoc 签名配置更新完成")
+end
+
+desc "更新本机 iOS App Store 证书和 Provisioning Profile（首次配置或证书变更时执行）"
+lane :ios_appstore_signing do
+  apple_id = ENV["FASTLANE_USER"].to_s
+  UI.user_error!("❌ 请先设置 FASTLANE_USER（Apple ID）") if apple_id.empty?
+
+  cert(
+    development: false,
+    username: apple_id,
+    team_id: IOS_APPSTORE_TEAM_ID
+  )
+
+  sigh(
+    appstore: true,
+    force: true,
+    app_identifier: IOS_APPSTORE_BUNDLE_ID,
+    team_id: IOS_APPSTORE_TEAM_ID,
+    filename: "MSXFlutterAppStore.mobileprovision",
+    output_path: File.join(PROJECT_ROOT, "ios/signing")
+  )
+
+  UI.success("✅ 本机 App Store 签名配置更新完成")
+end
+
+desc "构建 iOS ipa（TestFlight 使用 Store 签名，FIR 内测使用 Ad Hoc 签名）"
+lane :ios do |options|
+  netenv        = resolve_netenv(options[:netenv])
+  display_build_sequence = local_display_build_sequence
+  msx_env       = MSX_ENV_MAP[netenv]
+  upload_testflight = options[:upload_testflight].to_s == "true"
+  # 未指定 TestFlight 时，iOS Ad Hoc 包默认上传 FIR；显式 upload_fir:false 可关闭。
+  fir_upload = options[:upload_fir].nil? ? !upload_testflight : options[:upload_fir].to_s == "true"
+  public_testflight = options[:public_testflight].to_s == "true"
+  testflight_group = options[:testflight_group].to_s.strip
+  # 外部测试分发要求必须提供 changelog；允许 CI/本地按版本覆盖，未传时使用稳定的默认文案。
+  testflight_changelog = (options[:changelog] || ENV["TESTFLIGHT_CHANGELOG"] ||
+    "Improved usability and stability.").to_s.strip
+  testflight_changelog = "Improved usability and stability." if testflight_changelog.empty?
+  testflight_changelog = TestflightChangelogFormatter.format(testflight_changelog)
+  open_output = options[:open_output].nil? ? true : options[:open_output].to_s == "true"
+  UI.user_error!("❌ public_testflight 需要 testflight_group") if public_testflight && testflight_group.empty?
+  # TestFlight 上传始终使用 Store Release 配置；仅 FIR 内测沿用 Ad Hoc Profile 配置。
+  default_config = upload_testflight ? "Release" : "Profile"
+  build_config  = (options[:build_config] || default_config).to_s.capitalize
+  # build-name 未传时使用 pubspec.yaml 版本；构建号独立使用本机秒级时间戳。
+  build_name    = options[:build_name]
+  testflight_api_key_value = upload_testflight ? testflight_api_key : nil
+  build_number  = resolve_ios_build_number(explicit: options[:build_number])
+  write_build_number_file(build_number)
+  # TestFlight 使用 App Store Connect 导出；未上传 TestFlight 的内部包使用 Ad Hoc 导出。
+  export_options = options[:export_options] ||
+    (upload_testflight ? IOS_APPSTORE_EXPORT_OPTIONS : IOS_EXPORT_OPTIONS)
+  expected_export_options = upload_testflight ? IOS_APPSTORE_EXPORT_OPTIONS : IOS_EXPORT_OPTIONS
+  unless File.expand_path(export_options, PROJECT_ROOT) ==
+         File.expand_path(expected_export_options, PROJECT_ROOT)
+    UI.user_error!("❌ TestFlight 需使用 Store 导出配置，FIR 内测需使用 Ad Hoc 导出配置")
+  end
+  enable_devtool = MSXDevtoolConfig.ios(
+    export_options: File.expand_path(export_options, PROJECT_ROOT),
+    value: options[:enable_devtool]
+  )
+  UI.message("▶ iOS 打包参数：netenv=#{netenv} msx_env=#{msx_env} config=#{build_config} " \
+             "build_name=#{build_name} build_number=#{build_number} devtool=#{enable_devtool} " \
+             "testflight=#{upload_testflight} fir_upload=#{fir_upload} " \
+             "public_testflight=#{public_testflight} open_output=#{open_output}")
+
+  UI.message("ℹ️ TestFlight 上传使用 App Store Connect 导出配置") if upload_testflight
+
+  # 工程的 CURRENT_PROJECT_VERSION 是固定值，Flutter 参数不会覆盖它；
+  # 只更新 Xcode 工程，Info.plist 通过变量引用该构建号。
+  write_xcode_build_number(build_number)
+
+  # 避免构建失败或产物命名变化时误上传 build/ios/ipa 目录中的旧 IPA。
+  ipa_output_dir = File.join(PROJECT_ROOT, "build/ios/ipa")
+  Dir.glob(File.join(ipa_output_dir, "*.ipa")).each { |artifact| File.delete(artifact) }
+
+  # 1. 拉取依赖（fvm 锁定版本）
+  fvm_flutter(["pub", "get"])
+  # 仅在生成目录缺失或 ARB 校验文件过期时生成本地化代码。
+  ensure_l10n_generated
+
+  # 2. 构建 ipa（对齐现有命令行：flutter build ipa --profile --export-options-plist ... --dart-define=MSXEnv=...）
+  config_flag = build_config == "Release" ? "--release" : "--profile"
+  cmd = [
+    "build", "ipa",
+    config_flag,
+    "--export-options-plist=#{File.join(PROJECT_ROOT, export_options)}",
+    "--dart-define=MSXEnv=#{msx_env}",
+    "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}",
+    "--dart-define=MSX_PACKAGE_PURPOSE=#{upload_testflight ? 'store' : 'internal'}"
+  ]
+  cmd << "--flavor=store" if upload_testflight
+  cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
+  cmd << "--build-name=#{build_name}" if build_name
+  cmd << "--build-number=#{build_number}" if build_number
+  fvm_flutter_build(cmd)
+
+  # 3. 定位产物并上报
+  ipa = latest_artifact(File.join(PROJECT_ROOT, "build/ios/ipa/*.ipa"))
+  UI.user_error!("❌ 未找到 ipa 产物（build/ios/ipa/）") if ipa.nil?
+  UI.success("✅ iOS 构建成功：#{ipa}")
+
+  if upload_testflight
+    testflight_options = {
+      api_key: testflight_api_key_value,
+      ipa: ipa,
+      skip_waiting_for_build_processing: !public_testflight
+    }
+    if public_testflight
+      # 公开外部测试必须等待 App Store Connect 处理完成，再把 Build 加入指定外部分组。
+      testflight_options[:groups] = [testflight_group]
+      testflight_options[:distribute_external] = true
+      testflight_options[:notify_external_testers] = true
+      testflight_options[:changelog] = testflight_changelog
+    end
+    upload_to_testflight(**testflight_options)
+  end
+
+  if fir_upload
+    UI.user_error!("❌ 缺少 FIR_API_TOKEN") if ENV["FIR_API_TOKEN"].to_s.empty?
+    sh "bash", File.join(PROJECT_ROOT, "scripts/upload_fir.sh"), ipa, netenv
+  end
+
+  # 本地 macOS 打包完成后打开产物目录；CI 通常没有桌面会话，因此跳过。
+  ipa_directory = File.join(PROJECT_ROOT, "build/ios/ipa")
+  if open_output && RUBY_PLATFORM.include?("darwin") && ENV["CI"].to_s.empty?
+    system("open", ipa_directory)
+  end
+
+  # 通知入口跟随上传渠道；同时上传两个渠道时优先展示 TestFlight 外部测试入口，
+  # 脚本据此选择对应二维码，避免 TestFlight 上传后仍显示默认 FIR 下载链接。
+  download_url = upload_testflight ? "https://testflight.apple.com/join/PszZs2Np" : "https://fir.xcxwo.com/cxw6tzeq"
+  notify_local_build(platform: "ios", netenv: netenv,
+                     display_build_sequence: display_build_sequence,
+                     download_url: download_url)
+end
+
+desc "构建 iOS 测试 Release Ad Hoc 包并上传 FIR"
+lane :ios_test_release_fir do |options|
+  load_local_fastlane_env
+  netenv = resolve_netenv(options[:netenv] || "test")
+  build_number = options[:build_number]
+  upload_fir = options[:upload_fir].nil? || options[:upload_fir].to_s == "true"
+
+  # FIR 上传使用独立脚本和 API Token；账号密码不写入仓库，也不通过命令行参数传递。
+  ios(
+    netenv: netenv,
+    build_config: "release",
+    build_number: build_number,
+    export_options: options[:export_options] || IOS_EXPORT_OPTIONS,
+    enable_devtool: options[:enable_devtool],
+    upload_fir: upload_fir,
+    open_output: "false"
+  )
+
+  ipa = latest_artifact(File.join(PROJECT_ROOT, "build/ios/ipa/*.ipa"))
+  UI.user_error!("❌ 未找到 iOS IPA 产物") if ipa.nil?
+  # 本地上传已由 ios lane 完成，不在包装入口重复上传；
+  # CI 传入 upload_fir:false 后，仍由 CI 脚本负责上传。
+  if RUBY_PLATFORM.include?("darwin") && ENV["CI"].to_s.empty?
+    system("open", File.join(PROJECT_ROOT, "build/ios/ipa"))
+  end
+end
+
+# 本地 ios_store 只生成并打开 Store IPA；CI 中构建后上传 TestFlight。
+desc "构建 iOS Store IPA（CI 自动上传 TestFlight）"
+lane :ios_store do |options|
+  load_local_fastlane_env
+  ci_upload_testflight = ENV["CI"].to_s == "true" || ENV["GITLAB_CI"].to_s == "true"
+  # 开发模式只验证 Store 的生产配置编译、归档和开发 IPA 导出；不得上传商店。
+  # 提前校验参数，避免误执行 CI 上传或在非法模式下修改构建号及清理产物。
+  signing_mode = (options[:signing_mode] || "distribution").to_s
+  UI.user_error!("❌ signing_mode 仅支持 distribution 或 development") unless %w[distribution development].include?(signing_mode)
+  if signing_mode == "development" && ci_upload_testflight
+    UI.user_error!("❌ signing_mode:development 仅支持本机验证，禁止 CI/TestFlight 上传")
+  end
+  sync_store_source!
+  # 本地 Store 使用商店版本号和原生构建号；CI 保留流水线展示序号。
+  display_build_sequence = ci_upload_testflight ? local_display_build_sequence : nil
+  netenv         = resolve_netenv(options[:netenv] || "prd")
+  msx_env        = MSX_ENV_MAP[netenv]
+  build_name     = resolve_ios_build_name(explicit: options[:build_name])
+  enable_devtool = MSXDevtoolConfig.ios(
+    export_options: File.join(PROJECT_ROOT, IOS_APPSTORE_EXPORT_OPTIONS),
+    value: options[:enable_devtool]
+  )
+  api_key_base64 = ENV["APP_STORE_CONNECT_API_KEY_BASE64"].to_s
+
+  # App Store Connect 认证仅供 CI 上传使用；本地打包不需要商店凭据。
+  if ci_upload_testflight
+    UI.user_error!("❌ 缺少 APP_STORE_CONNECT_KEY_ID") if ENV["APP_STORE_CONNECT_KEY_ID"].to_s.empty?
+    UI.user_error!("❌ 缺少 APP_STORE_CONNECT_ISSUER_ID") if ENV["APP_STORE_CONNECT_ISSUER_ID"].to_s.empty?
+    UI.user_error!("❌ 缺少 APP_STORE_CONNECT_API_KEY_BASE64") if api_key_base64.empty?
+  end
+
+  api_key = if ci_upload_testflight
+    app_store_connect_api_key(
+      key_id: ENV["APP_STORE_CONNECT_KEY_ID"],
+      issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
+      key_content: Base64.strict_decode64(api_key_base64),
+      is_key_content_base64: false,
+      in_house: false
+    )
+  end
+
+  build_number = resolve_ios_build_number(explicit: options[:build_number])
+
+  UI.message("▶ Store 参数：netenv=#{netenv} msx_env=#{msx_env} " \
+             "build_name=#{build_name || 'pubspec'} build_number=#{build_number}")
+
+  ipa_output_dir = File.join(PROJECT_ROOT, "build/ios/ipa")
+  Dir.glob(File.join(ipa_output_dir, "*.ipa")).each { |artifact| File.delete(artifact) }
+
+  fvm_flutter(["pub", "get"])
+  # Store lane 同样按需生成本地化代码。
+  ensure_l10n_generated
+  cmd = [
+    "build", "ipa", "--release",
+    "--flavor=store",
+    "--export-options-plist=#{File.join(PROJECT_ROOT, IOS_APPSTORE_EXPORT_OPTIONS)}",
+    "--dart-define=MSXEnv=#{msx_env}",
+    "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}",
+    "--dart-define=MSX_PACKAGE_PURPOSE=store",
+    "--build-number=#{build_number}"
+  ]
+  cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
+  cmd << "--build-name=#{build_name}" if build_name
+  with_ios_store_build_number(build_number, restore: !ci_upload_testflight) do
+    if signing_mode == "development"
+      UI.important("开发签名验证：生成的 IPA 仅供已注册设备测试，不能上传 App Store/TestFlight")
+      fvm_flutter_build(cmd, signing_mode: signing_mode)
+    else
+      fvm_flutter_build(cmd)
+    end
+  end
+
+  ipa = latest_artifact(File.join(PROJECT_ROOT, "build/ios/ipa/*.ipa"))
+  UI.user_error!("❌ 未找到 ipa 产物（build/ios/ipa/）") if ipa.nil?
+
+  if ci_upload_testflight
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: ipa,
+      skip_waiting_for_build_processing: true
+    )
+    UI.success("✅ 已上传 TestFlight：#{File.basename(ipa)}")
+  else
+    ipa_directory = File.join(PROJECT_ROOT, "build/ios/ipa")
+    system("open", ipa_directory) if RUBY_PLATFORM.include?("darwin")
+    UI.success("✅ #{signing_mode == 'development' ? '开发验证 IPA' : 'Store IPA'} 已生成并打开目录：#{ipa}")
+  end
+end
+
+# ---------- Android 打包 ----------
+desc "打包 Android：Store 输出混淆 AAB，internal 输出 APK"
+lane :android do |options|
+  load_local_fastlane_env
+  netenv      = resolve_netenv(options[:netenv])
+  msx_env     = MSX_ENV_MAP[netenv]
+  build_type  = (options[:build_type] || "release").to_s.downcase
+  # Store 用途统一输出 Google Play AAB；仅允许生产 Release，内部渠道继续使用 APK。
+  push_package_purpose = options[:distribution] ||
+    (netenv == "prd" && build_type == "release" ? "store" : "internal")
+  store_build = push_package_purpose == "store"
+  if store_build && (netenv != "prd" || build_type != "release")
+    UI.user_error!("❌ Store 打包要求 netenv:prd build_type:release")
+  end
+  flavor = options[:flavor] || (store_build ? "JuProGp" : NETENV_FLAVOR_MAP[netenv])
+  if store_build && !%w[JuPro JuProGp].include?(flavor)
+    UI.user_error!("❌ Store 打包只支持 JuPro / JuProGp 正式渠道")
+  end
+  # 测试/预发 Release 仍是内部分发；prd Release 默认正式发布，可显式指定用途。
+  enable_devtool = MSXDevtoolConfig.android(
+    netenv: netenv, build_type: build_type,
+    distribution: options[:distribution], value: options[:enable_devtool]
+  )
+  build_name  = options[:build_name]
+  build_number = options[:build_number]
+  # Android 使用 Unix 秒级时间戳作为 versionCode。
+  build_number = default_android_build_number if build_number.nil?
+  build_number = validated_build_number(build_number, length: 10)
+  # Android 本地和 CI 默认只生成 arm64-v8a；如确需关闭拆分，可显式传 split_per_abi:false。
+  split_per_abi = !store_build && (options[:split_per_abi].nil? ? true : options[:split_per_abi].to_s == "true")
+  optimize = store_build || options[:optimize].to_s == "true"
+  upload_fir = options[:upload_fir].to_s == "true"
+  UI.user_error!("❌ Store AAB 不能上传 FIR，请使用 distribution:internal 生成 APK") if store_build && upload_fir
+
+  valid_flavors = %w[JuTest JuTestGp JuPro JuProGp]
+  valid_build_types = %w[debug release internal]
+  UI.user_error!("非法 flavor: #{flavor}，可选值：#{valid_flavors.join(' / ')}") unless valid_flavors.include?(flavor)
+  UI.user_error!("非法 build_type: #{build_type}，可选值：#{valid_build_types.join(' / ')}") unless valid_build_types.include?(build_type)
+
+  # 网络环境与原生包身份一起校验，禁止显式 flavor 参数把测试环境切到正式证书和包名。
+  if %w[develop test pre].include?(netenv) && !%w[JuTest JuTestGp].include?(flavor)
+    UI.user_error!("❌ #{netenv} 环境只能使用 JuTest / JuTestGp 测试包，禁止使用正式 flavor")
+  end
+  display_build_sequence = local_display_build_sequence
+
+  UI.message("▶ Android 打包参数：netenv=#{netenv} msx_env=#{msx_env} flavor=#{flavor} type=#{build_type} " \
+             "split_per_abi=#{split_per_abi} optimize=#{optimize} devtool=#{enable_devtool} upload_fir=#{upload_fir}")
+
+  # Store 强制开启；internal 包继续按 optimize 参数决定。
+  write_build_number_file(build_number)
+  ENV["CI_ANDROID_OPTIMIZE"] = optimize ? "true" : "false"
+
+  # 1. 拉取依赖
+  fvm_flutter(["pub", "get"])
+  # Android 构建按需生成本地化代码。
+  ensure_l10n_generated
+
+  # Store 通过 Flutter appbundle 执行 Dart 混淆，符号与 AAB 按构建独立保留。
+  # 不传 split-per-abi 或 -Pshrink=false；当前沿用项目的 arm64 设备支持范围。
+  symbols_directory = nil
+  if store_build
+    symbols_directory = MSXAndroidStoreArtifacts.prepare(
+      root: PROJECT_ROOT, flavor: flavor, build_number: build_number
+    )
+    cmd = ["build", "appbundle", "--release", "--flavor", flavor,
+           "--target-platform=android-arm64", "--obfuscate",
+           "--split-debug-info=#{File.join(symbols_directory, 'dart')}",
+           "--dart-define=MSXEnv=#{msx_env}", "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}",
+           "--dart-define=MSX_PACKAGE_PURPOSE=store", "--build-number=#{build_number}"]
+    cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
+    cmd << "--build-name=#{build_name}" if build_name
+    fvm_flutter(cmd)
+  elsif build_type == "internal"
+    # Flutter CLI 只直接暴露 debug/profile/release 三种模式；Internal 通过 Gradle
+    # 自定义 buildType 执行，并将 dart-define 以 Flutter Gradle 插件要求的 Base64 传入。
+    dart_define_values = ["MSXEnv=#{msx_env}", "ENABLE_DEVTOOL=#{enable_devtool}", "MSX_PACKAGE_PURPOSE=#{push_package_purpose}"]
+    dart_define_values << "MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
+    dart_defines = dart_define_values.map { |value| Base64.strict_encode64(value) }.join(",")
+    gradle_args = [
+      "-p", "android", "assemble#{flavor}Internal",
+      "-Ptarget=lib/main.dart",
+      "-Pdart-defines=#{dart_defines}"
+    ]
+    # 本地和 CI 统一只产出 arm64-v8a，避免生成不需要的 armv7/x86_64 包。
+    if split_per_abi
+      gradle_args << "-Ptarget-platform=android-arm64"
+      gradle_args << "-Psplit-per-abi=true"
+      gradle_args << "-Pshrink=false"
+    else
+      gradle_args << "-Ptarget-platform=android-arm64"
+    end
+    gradle_args << "-Pbuild-name=#{build_name}" if build_name
+    gradle_args << "-Pbuild-number=#{build_number}" if build_number
+    Dir.chdir(PROJECT_ROOT) { sh "android/gradlew", *gradle_args }
+  else
+    if split_per_abi
+      # CI 拆分包使用 Gradle 直接 assemble，并关闭 Flutter 插件对依赖库的二次混淆；
+      # 应用模块仍由 android/app 的 R8 配置负责压缩，避免多个库混淆后产生同名类。
+      dart_define_values = ["MSXEnv=#{msx_env}", "ENABLE_DEVTOOL=#{enable_devtool}", "MSX_PACKAGE_PURPOSE=#{push_package_purpose}"]
+      dart_define_values << "MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
+      dart_defines = dart_define_values.map { |value| Base64.strict_encode64(value) }.join(",")
+      gradle_args = [
+        "-p", "android", "assemble#{flavor}#{build_type.capitalize}",
+        "-Ptarget=lib/main.dart",
+        "-Pdart-defines=#{dart_defines}",
+        "-Ptarget-platform=android-arm64",
+        "-Psplit-per-abi=true",
+        "-Pshrink=false"
+      ]
+      gradle_args << "-Pbuild-name=#{build_name}" if build_name
+      gradle_args << "-Pbuild-number=#{build_number}" if build_number
+      Dir.chdir(PROJECT_ROOT) { sh "android/gradlew", *gradle_args }
+    else
+      cmd = ["build", "apk", "--flavor", flavor, "--dart-define=MSXEnv=#{msx_env}", "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}", "--dart-define=MSX_PACKAGE_PURPOSE=#{push_package_purpose}"]
+      cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
+      cmd << (build_type == "debug" ? "--debug" : "--release")
+      cmd << "--build-name=#{build_name}" if build_name
+      cmd << "--build-number=#{build_number}" if build_number
+      fvm_flutter(cmd)
+    end
+  end
+
+  # Store 同时校验 AAB、Dart 符号和 R8 mapping，内部包沿用原 APK 查找规则。
+  if store_build
+    artifact = MSXAndroidStoreArtifacts.finish(
+      root: PROJECT_ROOT, flavor: flavor, build_number: build_number, directory: symbols_directory
+    )
+    UI.success("✅ Android Store AAB 与符号已归档：#{artifact}")
+  else
+    apk_pattern = if build_type == "internal"
+      File.join(PROJECT_ROOT, "build/app/outputs/apk/#{flavor}/internal/*.apk")
+    else
+      File.join(PROJECT_ROOT, "build/app/outputs/flutter-apk/*#{flavor.downcase}*#{build_type}*.apk")
+    end
+    artifact = latest_artifact(apk_pattern)
+    UI.user_error!("❌ 未找到 apk 产物（build/app/outputs/flutter-apk/）") if artifact.nil?
+    UI.success("✅ Android 构建成功：#{artifact}")
+  end
+
+  if upload_fir
+    UI.user_error!("❌ 缺少 FIR_API_TOKEN") if ENV["FIR_API_TOKEN"].to_s.empty?
+    sh "bash", File.join(PROJECT_ROOT, "scripts/upload_fir.sh"), artifact, netenv
+  end
+
+  if RUBY_PLATFORM.include?("darwin") && ENV["CI"].to_s.empty?
+    system("open", File.dirname(artifact))
+  end
+
+  unless store_build
+    notify_local_build(platform: "android", netenv: netenv,
+                       display_build_sequence: display_build_sequence)
+  end
+end
+
+desc "构建 Google Play Store AAB，强制优化并保留 Dart/R8 符号"
+lane :android_store do |options|
+  sync_store_source!
+  android(options.merge(netenv: options[:netenv] || "prd", build_type: "release", distribution: "store"))
+end
+
+desc "构建 Android 测试/预发 arm64-v8a 包；FIR 上传必须显式传 upload_fir:true"
+lane :android_test_release_fir do |options|
+  netenv = resolve_netenv(options[:netenv])
+  default_build_type = netenv == "pre" ? "release" : "internal"
+
+  android(
+    netenv: netenv,
+    build_type: options[:build_type] || default_build_type,
+    distribution: "internal",
+    enable_devtool: options[:enable_devtool],
+    split_per_abi: options[:split_per_abi].nil? ? "true" : options[:split_per_abi],
+    upload_fir: options[:upload_fir].nil? ? "false" : options[:upload_fir],
+    build_name: options[:build_name],
+    build_number: options[:build_number],
+    flavor: options[:flavor],
+    optimize: options[:optimize]
+  )
+end

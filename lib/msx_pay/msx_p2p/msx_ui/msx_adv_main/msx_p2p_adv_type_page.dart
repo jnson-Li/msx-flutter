@@ -1,14 +1,10 @@
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_events_track/msx_events_constant.dart';
-import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:lifecycle/lifecycle.dart';
 import 'package:msx/msx_apis/msx_config/msx_p2p_market_config_repository.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_commons/msx_p2p_keys.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_model/msx_p2p_model.dart';
@@ -20,7 +16,6 @@ import 'package:msx/msx_pay/msx_p2p/msx_widget/msx_c2c_crypto_list_dialog.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_widget/msx_c2c_flitter_list_dialog.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_widget/msx_trade_type_screen_widget.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_personal_center/msx_widget/msx_show_onboarding_guide_dialog.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_pay/msx_p2p/msx_ui/msx_adv_main/msx_p2p_adv_list_page.dart';
 
@@ -242,7 +237,7 @@ class MSX_P2pAdvTypePageState extends State<MSXP2pAdvTypePage>
     return Column(
       children: [
         _getFlitterHead(),
-        MSXCommonDividerLine(),
+        const MSXCommonDividerLine(),
         Expanded(child: _getBody(market: selectCoinUnit.market??''))
       ],
     );
@@ -286,7 +281,7 @@ class MSX_P2pAdvTypePageState extends State<MSXP2pAdvTypePage>
                       ),
                     ),
                   ),
-                  SizedBox(width: 4,),
+                  const SizedBox(width: 4,),
                   Text(
                       selectCoinUnit.symbol?.toUpperCase() ?? '',
                       style: context.font12().copyWith(
@@ -422,7 +417,7 @@ class MSX_P2pAdvTypePageState extends State<MSXP2pAdvTypePage>
               ),
             ),
           ],
-        ).intoPadding(padding: EdgeInsets.only(top: 8)),
+        ).intoPadding(padding: const EdgeInsets.only(top: 8)),
       ),
     );
   }

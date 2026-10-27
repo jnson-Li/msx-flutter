@@ -1,3 +1,6 @@
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
+import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_style.dart';
 import 'dart:io';
 
 import 'package:msx/msx_Routers.dart';
@@ -20,11 +23,12 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 class MSXWelcomeJoinPage extends StatefulWidget {
   const MSXWelcomeJoinPage(
-      {super.key, this.accessToken, this.clientIpCountryCode, this.setPwdId});
+      {super.key, this.accessToken, this.clientIpCountryCode, this.setPwdId, this.registrationComplete = false});
 
   final String? accessToken;
   final String? clientIpCountryCode;
   final String? setPwdId;
+  final bool registrationComplete;
 
   @override
   State<MSXWelcomeJoinPage> createState() => MSX_WelcomeJoinPageState();
@@ -37,6 +41,7 @@ class MSX_WelcomeJoinPageState extends State<MSXWelcomeJoinPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.registrationComplete) return _success();
     return Scaffold(
       appBar: const MSXJCAppBar(),
       body: SafeArea(
@@ -92,6 +97,26 @@ class MSX_WelcomeJoinPageState extends State<MSXWelcomeJoinPage> {
     );
   }
 
+  // 成功页仅展示已完成的注册结果；交易按钮使用主页面现有交易 Tab 事件。
+  Widget _success() => PopScope(canPop: false, child: Scaffold(
+    backgroundColor: context.cvColors().bgFirst,
+    body: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 32, 16, 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: SingleChildScrollView(child: Column(children: [
+          const SizedBox(height: 112),
+          SvgPicture.asset(MsximageAsset.assetSvgMsxLoginWelcomeJoin, width: 72, height: 72),
+          const SizedBox(height: 24),
+          Text(context.l10n().welcome_to_join_jucoin, style: context.cvColors().textFirst.s20W500),
+          const SizedBox(height: 8),
+          Text(context.l10n().auth_account_created, style: context.cvColors().textThird.s14W400),
+        ]))),
+        msxAuthButton(context, context.l10n().wallet_go_trade,
+          key: const ValueKey('registration-go-trade'), onTap: () {
+            eventBus.fire(MSXTradeTabSelectEvent(null, null, null), sticky: true);
+            context.go(MSXRouterManifest.mainPage);
+          }),
+      ])))));
+
   void _onTapSkip() {
     eventBus.fire(MSXUserInfoUpdateEvent(accessToken: widget.accessToken));
     eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
@@ -107,6 +132,7 @@ class MSX_WelcomeJoinPageState extends State<MSXWelcomeJoinPage> {
               .enable ??
           false;
       passkeysEnable().then((passkeysValue) {
+        if (!mounted) return;
         if (passkeysValue &&
             !userPassKey &&
             (MSXUserInfoManager().getUserInfo()?.isMasterAccount() ?? true) &&
@@ -137,6 +163,7 @@ class MSX_WelcomeJoinPageState extends State<MSXWelcomeJoinPage> {
     final value = _loginRepository.getPromptForLocalAuth();
     if (!value) {
       _hostRepository.hostAppInfoApi.getLocalAuthType().then((value) {
+        if (!mounted) return;
         _pop();
         if (Platform.isIOS) {
           //1:指纹 2:面容
@@ -165,7 +192,8 @@ class MSX_WelcomeJoinPageState extends State<MSXWelcomeJoinPage> {
         context.popUntil(MSXLoginRouters.registerPage);
         context.popUntil(MSXLoginRouters.loginPage);
         context.popHybrid();
-      } catch (e) {
+      } catch (_) {
+        logger.w('Welcome flow navigation failed');
       }
     }
   }

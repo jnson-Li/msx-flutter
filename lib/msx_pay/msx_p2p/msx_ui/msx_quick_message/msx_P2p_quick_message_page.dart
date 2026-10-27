@@ -41,7 +41,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
 
   Widget _getBody() {
     return Padding(
-        padding: EdgeInsets.fromLTRB(16, 24, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
         child: SingleChildScrollView(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -52,7 +52,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
                       fontWeight: MSXFontWeightXT.medium,
                       height: 1.375,
                       color: context.cvColors().textFirst)),
-              Spacer(),
+              const Spacer(),
               Obx(() =>
                   controller.sellQuickMessage.value.content.isNotNullOrEmpty
                       ? Row(children: [
@@ -64,7 +64,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
                             child: Container(
                               height: 22,
                               width: 22,
-                              padding: EdgeInsets.all(3),
+                              padding: const EdgeInsets.all(3),
                               child: SvgPicture.asset(
                                 MsximageAsset.assetSvgMsxP2pQuickMessageEdit,
                                 colorFilter: ColorFilter.mode(
@@ -74,7 +74,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
                               ),
                             ),
                           ),
-                          SizedBox(
+                          const SizedBox(
                             width: 20 - 6,
                           ),
                           InkWell(
@@ -87,7 +87,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
                             child: Container(
                               height: 22,
                               width: 22,
-                              padding: EdgeInsets.all(3),
+                              padding: const EdgeInsets.all(3),
                               child: SvgPicture.asset(
                                 MsximageAsset.assetSvgMsxP2pQuickMessageDel,
                                 colorFilter: ColorFilter.mode(
@@ -121,7 +121,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
                       height: 1.375,
                       color: context.cvColors().textSecond))
               : Container()),
-          SizedBox(
+          const SizedBox(
             height: 24,
           ),
           Row(
@@ -131,7 +131,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
                       fontWeight: MSXFontWeightXT.regular,
                       height: 1.375,
                       color: context.cvColors().textFirst)),
-              Spacer(),
+              const Spacer(),
               Obx(() =>
                   controller.buyQuickMessage.value.content.isNotNullOrEmpty
                       ? Row(children: [
@@ -143,7 +143,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
                             child: Container(
                               height: 22,
                               width: 22,
-                              padding: EdgeInsets.all(3),
+                              padding: const EdgeInsets.all(3),
                               child: SvgPicture.asset(
                                 MsximageAsset.assetSvgMsxP2pQuickMessageEdit,
                                 colorFilter: ColorFilter.mode(
@@ -153,7 +153,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
                               ),
                             ),
                           ),
-                          SizedBox(
+                          const SizedBox(
                             width: 20 - 6,
                           ),
                           InkWell(
@@ -166,7 +166,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
                             child: Container(
                               height: 22,
                               width: 22,
-                              padding: EdgeInsets.all(3),
+                              padding: const EdgeInsets.all(3),
                               child: SvgPicture.asset(
                                 MsximageAsset.assetSvgMsxP2pQuickMessageDel,
                                 colorFilter: ColorFilter.mode(
@@ -200,7 +200,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
                       height: 1.375,
                       color: context.cvColors().textSecond))
               : Container()),
-          SizedBox(
+          const SizedBox(
             height: 24,
           ),
 
@@ -255,7 +255,7 @@ class MSX_P2pQuickMessageShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

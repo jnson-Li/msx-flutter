@@ -1,5 +1,6 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_user_balance_model.dart';
@@ -9,8 +10,6 @@ import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 
-import '../../msx_common/msx_request/msx_http_request.dart';
-import '../../msx_wallets/msx_models/msx_wallets_escort_model.dart';
 
 class MSXSpotUserBalanceRepositor {
   MSXSpotUserBalanceRepositor._internal();
@@ -46,10 +45,11 @@ class MSXSpotUserBalanceRepositor {
     return 2;
   }
 
-  Future<List<MSXWalletUserBalanceModel>> getSpotBalance() async {
+  Future<List<MSXWalletUserBalanceModel>> getSpotBalance(
+      {MSXSpotProduct product = MSXSpotProduct.spot}) async {
     MSXWalletSpotViewModel? userBanalce =
         await MSXWalletRepository()
-            .getSpotAssetData(convert: '', currencies: '');
+            .getSpotAssetData(convert: '', currencies: '', product: product);
 
     List<MSXAsset> balances =
         (userBanalce?.assets ?? []).filterNotNull().toList();
@@ -81,6 +81,8 @@ class MSXSpotUserBalanceRepositor {
               fiat: MSXConvertRepository().currency);
 
       MSXWalletUserBalanceModel model = MSXWalletUserBalanceModel(
+          costPrice: item.costPrice,
+          profit: item.profit,
           coinName: item.currency ?? '',
           coinLogo: config?.logo,
           coinFullName: config?.fullName,

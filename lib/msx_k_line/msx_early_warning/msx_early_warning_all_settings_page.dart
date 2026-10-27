@@ -62,12 +62,14 @@ class MSX_EarlyWarningAllSettingsPageState
   @override
   Widget build(BuildContext context) {
     final list = _list;
-    return WillPopScope(
-      onWillPop: _isEditing
-          ? () async {
-              return _onPop();
-            }
-          : null,
+    return PopScope(
+      canPop: !_isEditing,
+      onPopInvokedWithResult: (didPop, result) {
+        // 编辑态拦截系统返回，只退出编辑，不关闭预警列表。
+        if (!didPop && _isEditing) {
+          _onPop();
+        }
+      },
       child: Scaffold(
         appBar: MSXJCAppBar(
           title: context.l10n().early_warning_all,
@@ -385,10 +387,11 @@ class MSX_EarlyWarningAllSettingsPageState
 
   /// 删除预警
   _deleteEarlyWarning({required List<int> ids}) {
+    final successText = context.l10n().jc_operation_successful;
     MSXLoading.show();
     MSXEarlyWarningRepository().deleteEarlyWarning(ids: ids).then((value) {
       MSXLoading.dismiss();
-      XCMToast.success(context.l10n().jc_operation_successful);
+      XCMToast.success(successText);
       _isEditing = false;
       _getEarlyWarning();
     }).onError((error, stackTrace) {

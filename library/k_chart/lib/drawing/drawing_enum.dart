@@ -50,17 +50,17 @@ enum LineColor {
   Color get value {
     switch (this) {
       case LineColor.red:
-        return Color(0xFFFD5760);
+        return const Color(0xFFFD5760);
       case LineColor.orange:
-        return Color(0xFFFF7A00);
+        return const Color(0xFFFF7A00);
       case LineColor.yellow:
-        return Color(0xFFBCFF2F);
+        return const Color(0xFFBCFF2F);
       case LineColor.green:
-        return Color(0xFF5AD8A6);
+        return const Color(0xFF5AD8A6);
       case LineColor.blue:
-        return Color(0xFF5B8FF9);
+        return const Color(0xFF5B8FF9);
       case LineColor.purple:
-        return Color(0xFF5C00F3);
+        return const Color(0xFF5C00F3);
     }
   }
 
@@ -156,19 +156,19 @@ enum LineAreaColor {
   Color get value {
     switch (this) {
       case LineAreaColor.red:
-        return Color(0x33FD5760);
+        return const Color(0x33FD5760);
       case LineAreaColor.orange:
-        return Color(0x33FF7A00);
+        return const Color(0x33FF7A00);
       case LineAreaColor.yellow:
-        return Color(0x33BCFF2F);
+        return const Color(0x33BCFF2F);
       case LineAreaColor.transparent:
         return Colors.transparent;
       case LineAreaColor.green:
-        return Color(0x335AD8A6);
+        return const Color(0x335AD8A6);
       case LineAreaColor.blue:
-        return Color(0x335B8FF9);
+        return const Color(0x335B8FF9);
       case LineAreaColor.purple:
-        return Color(0x335C00F3);
+        return const Color(0x335C00F3);
     }
   }
 

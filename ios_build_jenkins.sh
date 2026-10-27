@@ -13,11 +13,40 @@ PREFIX="${S3_PREFIX:-public-test/app}"
 BUILD_CONFIG="${BUILD_CONFIG:-Profile}"
 EXPORT_OPTIONS="${EXPORT_OPTIONS:-ios/ExportOptionsDev.plist}"
 TARGET_NAME="${TARGET_NAME:-jutest}"
-BUILD_NAME="${BUILD_NAME:-1.0.0}"
-BUILD_NUMBER="${BUILD_NUMBER:-$(date +%Y%m%d%H%M%S)}"
+BUILD_NAME="${BUILD_NAME:-1.10.1}"
+# Keep a display sequence separate from the timestamp used as the native build number.
+JENKINS_BUILD_NUMBER="${BUILD_NUMBER:-}"
+if [[ -n "${CI_PIPELINE_IID:-}" ]]; then
+  if [[ ! "${CI_PIPELINE_IID}" =~ ^[1-9][0-9]*$ ]]; then
+    echo "❌ CI_PIPELINE_IID 必须是正整数：${CI_PIPELINE_IID}" >&2
+    exit 1
+  fi
+  DISPLAY_BUILD_SEQUENCE=$((10000 + CI_PIPELINE_IID))
+elif [[ -n "${JENKINS_BUILD_NUMBER}" ]]; then
+  if [[ ! "${JENKINS_BUILD_NUMBER}" =~ ^[1-9][0-9]*$ ]]; then
+    echo "❌ Jenkins BUILD_NUMBER 必须是正整数：${JENKINS_BUILD_NUMBER}" >&2
+    exit 1
+  fi
+  DISPLAY_BUILD_SEQUENCE=$((10000 + JENKINS_BUILD_NUMBER))
+else
+  echo "❌ CI 缺少 CI_PIPELINE_IID 或 Jenkins BUILD_NUMBER，无法生成展示序号" >&2
+  exit 1
+fi
+# Use Unix epoch seconds for the iOS bundle build number. Keep a project-specific
+# override so Jenkins' built-in BUILD_NUMBER remains the display sequence only.
+BUILD_NUMBER="${MSX_BUILD_NUMBER:-$(date '+%s')}"
+if [[ ! "${BUILD_NUMBER}" =~ ^[0-9]{10}$ ]]; then
+  echo "❌ iOS 构建号必须是 10 位 Unix 秒级时间戳：${BUILD_NUMBER}" >&2
+  exit 1
+fi
 
-# DevTool 开关参数
-ENABLE_DEVTOOL="${ENABLE_DEVTOOL:-true}"
+case "${EXPORT_OPTIONS}" in
+  ios/ExportOptionsDev.plist) ;;
+  *) echo "❌ ios_build_jenkins.sh 仅允许 Ad Hoc 导出：${EXPORT_OPTIONS}" >&2; exit 1 ;;
+esac
+
+# Jenkins 内部分发包需要显示 DevTool；正式商店包仍由独立任务保持关闭。
+ENABLE_DEVTOOL=true
 
 # 网络环境参数
 NETENV="${NETENV:-test}"
@@ -57,6 +86,9 @@ BUILD_START_READABLE=$(date '+%Y-%m-%d %H:%M:%S')
 
 # 进入工作目录
 cd "$WORKSPACE"
+ruby scripts/set_xcode_build_number.rb "${BUILD_NUMBER}"
+mkdir -p build
+printf '%s' "${DISPLAY_BUILD_SEQUENCE}" > build/last_display_build_sequence.txt
 
 # 在脚本开头就设置 Flutter 环境
 echo "========== 设置 Flutter 环境 =========="
@@ -114,7 +146,10 @@ echo "========== 清理项目 =========="
 echo "执行 flutter clean..."
 flutter clean
 echo "执行 flutter pub get..."
-flutter pub get
+flutter pub get --enforce-lockfile
+
+# 仅 CI 按需刷新 Specs；本地 Flutter / Fastlane 打包入口保持不变。
+bash scripts/install_ci_ios_pods.sh --system-pod
 
 # 清理Xcode构建缓存（避免配置冲突）
 echo "清理Xcode构建缓存..."
@@ -185,10 +220,10 @@ export CODESIGN_ALLOCATE="/Applications/Xcode.app/Contents/Developer/Toolchains/
 
 # 配置代码签名环境变量
 export CODESIGNING_REQUIRES_TEAM_ID=YES
-export DEVELOPMENT_TEAM="E73VKWY7KP"
+export DEVELOPMENT_TEAM="36QCPL8SQX"
 
-# 使用手动签名配置
-export CODESIGN_IDENTITY="C6EBB8A958DB5FA2BCDFDF4E99D6DFCF11A00B91"
+# 由 DEVELOPMENT_TEAM 约束 Xcode 从钥匙串选择该开发团队的 Distribution 证书。
+export CODESIGN_IDENTITY="Apple Distribution"
 
 # 强制禁用自动签名
 export CODE_SIGN_STYLE="Manual"
@@ -235,12 +270,12 @@ echo "配置 CocoaPods 环境变量..."
 export COCOAPODS_DISABLE_STATS=true
 export COCOAPODS_SKIP_CACHE=true
 export COCOAPODS_CODESIGNING_REQUIRES_TEAM_ID=YES
-export COCOAPODS_DEVELOPMENT_TEAM="E73VKWY7KP"
+export COCOAPODS_DEVELOPMENT_TEAM="36QCPL8SQX"
 
 # 配置 Xcode 环境变量
 echo "配置 Xcode 环境变量..."
 export XCODE_CODESIGNING_REQUIRES_TEAM_ID=YES
-export XCODE_DEVELOPMENT_TEAM="E73VKWY7KP"
+export XCODE_DEVELOPMENT_TEAM="36QCPL8SQX"
 
 # 强制Xcode使用手动签名
 export XCODE_CODE_SIGN_STYLE="Manual"
@@ -251,18 +286,18 @@ export XCODE_CODE_SIGN_IDENTITY_IPHONESIMULATOR="Apple Development"
 # 验证证书配置
 echo "========== 验证证书配置 =========="
 echo "使用手动签名模式"
-echo "证书 SHA1: ${CODESIGN_IDENTITY}"
+echo "证书类型: ${CODESIGN_IDENTITY}"
 echo "开发团队: ${DEVELOPMENT_TEAM}"
 
 # 验证指定证书是否存在（非交互式）
 echo "检查指定证书..."
-CERT_CHECK=$(security find-identity -v -p codesigning 2>/dev/null | grep "${CODESIGN_IDENTITY}" || echo "")
+CERT_CHECK=$(security find-identity -v -p codesigning 2>/dev/null | grep -E "Apple Distribution: .*\\(${DEVELOPMENT_TEAM}\\)" || echo "")
 if [[ -n "${CERT_CHECK}" ]]; then
-    echo "✅ 指定证书验证成功"
+    echo "✅ 找到属于开发团队 ${DEVELOPMENT_TEAM} 的 Distribution 证书"
     echo "证书详情: ${CERT_CHECK}"
 else
-    echo "⚠️ 指定证书验证失败，但继续使用配置的证书"
-    echo "注意: 在CI环境中，证书验证可能受限"
+    echo "❌ 未找到属于开发团队 ${DEVELOPMENT_TEAM} 的 Distribution 证书"
+    exit 1
 fi
 
 # 显示最终配置
@@ -290,8 +325,8 @@ if [[ ${#MISSING_VARS[@]} -gt 0 ]]; then
     echo "尝试使用默认值..."
     
     # 设置默认值
-    export CODESIGN_IDENTITY="${CODESIGN_IDENTITY:-Apple Distribution: zhiyuan yang (E73VKWY7KP)}"
-    export DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-E73VKWY7KP}"
+    export CODESIGN_IDENTITY="${CODESIGN_IDENTITY:-Apple Distribution}"
+    export DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-36QCPL8SQX}"
     
     echo "✅ 已设置默认值:"
     echo "  CODESIGN_IDENTITY: ${CODESIGN_IDENTITY}"
@@ -394,6 +429,8 @@ if flutter build ipa \
   --export-options-plist="${EXPORT_OPTIONS}" \
   --build-name="${BUILD_NAME}" \
   --build-number="${BUILD_NUMBER}" \
+  --dart-define=MSX_LOCAL_BUILD_SEQUENCE="${DISPLAY_BUILD_SEQUENCE}" \
+  --dart-define=MSX_PACKAGE_PURPOSE=internal \
   --dart-define=ENABLE_DEVTOOL="${ENABLE_DEVTOOL}" \
   --dart-define=JcEnv="${JC_ENV}"; then
     echo "✅ iOS 构建成功"
@@ -404,13 +441,13 @@ else
     # 检查环境变量
     echo "代码签名配置:"
     echo "签名模式: 手动签名"
-    echo "CODESIGN_IDENTITY (SHA1): ${CODESIGN_IDENTITY}"
+    echo "CODESIGN_IDENTITY: ${CODESIGN_IDENTITY}"
     echo "DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}"
     
     # 检查证书状态
     echo ""
     echo "证书状态:"
-    CERT_STATUS=$(security find-identity -v -p codesigning 2>/dev/null | grep "${CODESIGN_IDENTITY}" || echo "")
+    CERT_STATUS=$(security find-identity -v -p codesigning 2>/dev/null | grep -E "Apple Distribution: .*\\(${DEVELOPMENT_TEAM}\\)" || echo "")
     if [[ -n "${CERT_STATUS}" ]]; then
         echo "✅ 指定证书存在: ${CERT_STATUS}"
     else
@@ -839,6 +876,7 @@ CARD_JSON=$(
   jq -n \
     --arg job "$JOB_NAME" \
     --arg buildNum "$BUILD_NUMBER" \
+    --arg appVersion "${BUILD_NAME}.${DISPLAY_BUILD_SEQUENCE}(${BUILD_NUMBER})" \
     --arg executor "$EXECUTOR_NAME" \
     --arg buildUrl "$BUILD_URL" \
     --arg flutterBranch "$FLUTTER_BRANCH" \
@@ -856,7 +894,7 @@ CARD_JSON=$(
           tag: "div",
           text: {
             tag: "lark_md",
-            content: ("**🚀 构建成功**  \n任务: `"+$job+"` #"+$buildNum+"  \n触发人: `"+$executor+"`  \n⏱️ 耗时: "+$buildDuration+"  \n[🔗 构建链接]("+$buildUrl+")")
+            content: ("**🚀 构建成功**  \n版本: `"+$appVersion+"`  \n任务: `"+$job+"` #"+$buildNum+"  \n触发人: `"+$executor+"`  \n⏱️ 耗时: "+$buildDuration+"  \n[🔗 构建链接]("+$buildUrl+")")
           }
         },
         { tag: "hr" },

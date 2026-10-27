@@ -142,7 +142,7 @@ class MSX_SafetyHomeAssetPageState
                     context.pop();
                   },
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
+                    padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
                     child: SvgPicture.asset(
                       MsximageAsset.assetSvgMsxIconsIconBack,
                       colorFilter: ColorFilter.mode(context.cvColors().white, BlendMode.srcATop),
@@ -312,8 +312,8 @@ class MSX_SafetyHomeAssetPageState
                             height: MSXUIConstants.px_16,
                             context.asset(MsximageAsset.assetSvgMsxSpotCopyIcon,
                                 noDark: true),
-                            colorFilter: ColorFilter.mode(
-                              const Color(0xFFA9A9A9),
+                            colorFilter: const ColorFilter.mode(
+                              Color(0xFFA9A9A9),
                               BlendMode.srcIn,
                             ),
                           ),
@@ -340,8 +340,8 @@ class MSX_SafetyHomeAssetPageState
                                       ? MsximageAsset.assetSvgMsxSecurityEyeOpen
                                       : MsximageAsset.assetSvgMsxSecurityEyeClose,
                                   noDark: true),
-                              colorFilter: ColorFilter.mode(
-                                const Color(0xFFA9A9A9),
+                              colorFilter: const ColorFilter.mode(
+                                Color(0xFFA9A9A9),
                                 BlendMode.srcIn,
                               ),
                             ),
@@ -620,7 +620,7 @@ class MSX_SafetyHomeAssetPageState
                                 }
                               },
                             )
-                          : MSXCommonListEmptyWidget(
+                          : const MSXCommonListEmptyWidget(
                               emptyTitle: "",
                               emptyContent: "",
                               margTop: 100,

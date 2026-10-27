@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_widgets/msx_button.dart';
+import 'package:msx/msx_widgets/msx_common_button_widget.dart';
 
 import '../../../msx_common/msx_textfield_widget.dart';
 
@@ -45,6 +45,7 @@ class MSXPasskeysNameSettingWidgetState extends State<MSXPasskeysNameSettingWidg
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const SizedBox(height: 3),
           Text(
             '${context.l10n().passkey_fido_display_name} ($textLength/$maxLength)',
             style: context
@@ -55,27 +56,23 @@ class MSXPasskeysNameSettingWidgetState extends State<MSXPasskeysNameSettingWidg
           MSXTextFieldWidget(
             controller: _controller,
             text: widget.text,
-            height: 40,
+            height: 48,
             hintText: context.l10n().passkey_fido_display_name,
             inputFormatters: [
               LengthLimitingTextInputFormatter(maxLength),
             ],
           ),
           const SizedBox(height: 30),
-          MSXRoundedButton(
+          MSXCommonButton(
             context.l10n().save,
-            onPressed: () {
+            onTap: () {
               widget.onSave?.call(trimText);
             },
             height: 48,
             borderRadius: 24,
-            textColor: trimText.isNotEmpty
-                ? context.cvColors().textWhite
-                : context.cvColors().textIconStaticDisabledButtonText,
-            backgroundColor: trimText.isNotEmpty
-                ? context.cvColors().main
-                : context.cvColors().mainA40,
-          ),
+            enable: trimText.isNotEmpty,
+            btnStyle: MSXCommonButtonStyle.black,
+          )
         ],
       ),
     );

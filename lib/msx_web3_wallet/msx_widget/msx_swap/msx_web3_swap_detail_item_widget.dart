@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -30,7 +29,7 @@ class MSXWeb3SwapDetailItemWidget extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(width: 20,),
+          const SizedBox(width: 20,),
           InkWell(
             onTap: (){
               if(showCopyImg?? false) {
@@ -58,7 +57,7 @@ class MSXWeb3SwapDetailItemWidget extends StatelessWidget {
                   ),
                 ),
                 if (showCopyImg?? false) ...[
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: SvgPicture.asset(

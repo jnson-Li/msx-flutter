@@ -1,16 +1,13 @@
 import 'package:flutter/gestures.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_common.dart';
-import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_public_widget.dart';
 import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_product_model.dart';
-import 'package:msx/msx_biz/msx_finance/msx_savings/msx_count_down_button_widget.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
 
 import 'package:msx/msx_biz/msx_finance/msx_savings/msx_finance_savings_countdown_button_widget.dart';
-import 'package:msx/msx_biz/msx_finance/msx_savings/msx_finance_savings_countdown_widget.dart';
 
 class MSXJCFinanceBottomBtnWidget extends ConsumerStatefulWidget {
   const MSXJCFinanceBottomBtnWidget({
@@ -104,7 +101,7 @@ class MSX_JCFinanceBottomBtnWidgetState extends ConsumerState<MSXJCFinanceBottom
                         },
                       ),
                       Container(
-                        margin: EdgeInsets.only(top: 12),
+                        margin: const EdgeInsets.only(top: 12),
                         width: kJCScreenUtil.screenWidth - 16 * 2 - 16 - 5,
                         child: RichText(
                           text: TextSpan(
@@ -176,7 +173,7 @@ class MSX_JCFinanceBottomBtnWidgetState extends ConsumerState<MSXJCFinanceBottom
     } else {
       url = "https://support.jucoin.blog/hc/$lan/articles/48558254552345";
     }
-    url = MSXZendeskHelper.getZendeskPathUrlWith(MSXZendeskHelper.managerMoneyAgreement);
+    url = MSXHelpCenter.getZendeskPathUrlWith(MSXHelpCenter.managerMoneyAgreement);
     pushToWebView(url: url);
   }
 

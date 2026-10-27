@@ -1,14 +1,11 @@
 import 'package:auto_size_text_field/auto_size_text_field.dart';
-import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_web3_wallet/msx_controller/msx_recever_send_crypto_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_web3_swap_home_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_token_model.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_swap_service.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_web3_common_token_and_chain_icon_widget.dart';
 import 'package:get/get.dart';
 
@@ -47,7 +44,7 @@ class MSX_SwapTokenViewState extends State<MSXSwapTokenView> {
     final chainInfo = MSXWeb3SwapService.ins.getChainInfo(widget.chainId);
     final controller = Get.find<MSXWeb3SwapHomeController>();
     return Container(
-      padding: EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 24),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 24),
       decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
@@ -64,7 +61,7 @@ class MSX_SwapTokenViewState extends State<MSXSwapTokenView> {
                 widget.title,
                 style: context.cvColors().textSecond.s12W400,
               ),
-              SizedBox(
+              const SizedBox(
                 height: 16,
               ),
               InkWell(
@@ -77,14 +74,14 @@ class MSX_SwapTokenViewState extends State<MSXSwapTokenView> {
                       chainLogVisible:true,
                       chainLogUrl: chainInfo?.icon,
                     ),
-                    SizedBox(
+                    const SizedBox(
                       width: 8,
                     ),
                     Text(
                       widget.token.symbol ?? '',
                       style: context.cvColors().textFirst.s20W600,
                     ),
-                    SizedBox(
+                    const SizedBox(
                       width: 4,
                     ),
                     SvgPicture.asset(
@@ -133,7 +130,7 @@ class MSX_SwapTokenViewState extends State<MSXSwapTokenView> {
                           ),
                     if (controller.isClickMaxAndCalEstimateGas.value)
                       Align(
-                        alignment: Alignment(0.9, 0),
+                        alignment: const Alignment(0.9, 0),
                         child: SizedBox(
                           width: 15,
                           height: 15,
@@ -338,7 +335,7 @@ class MSX_SwapTextFieldState extends State<MSXSwapTextField> {
           enabled: widget.enabled,
           controller: widget.controller,
           focusNode: widget.focusNode,
-          keyboardType: TextInputType.numberWithOptions(decimal: true),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [MSXKeyboardInputFormatter(decimal: widget.decimal)],
           textAlign: TextAlign.end,
           style: context

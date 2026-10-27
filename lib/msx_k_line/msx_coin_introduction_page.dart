@@ -812,6 +812,7 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
       style: context.cvColors().textFirst.s14W400,
     );
     String valueString = value == null ? '--' : '$prefix$value';
+    // 白皮书/官网/区块查询等 URL 可能很长，必须限制在剩余宽度内省略，避免 Row 横向溢出
     Widget valueWidget = InkWell(
       onTap: () {
         if (isLink && value != null) {
@@ -819,13 +820,11 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
         }
       },
       child: Text(
-        isLoading
-            ? '----'
-            : valueString,
+        isLoading ? '----' : valueString,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.right,
         style: (valueColor ?? context.cvColors().textFirst).s14W500,
-        // color: isLink
-        //     ? context.cvColors().main
-        //     : context.cvColors().textFirst,
       ),
     );
 
@@ -834,7 +833,10 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         isLoading ? titleWidget.intoShimmer(context) : titleWidget,
-        isLoading ? valueWidget.intoShimmer(context) : valueWidget,
+        const SizedBox(width: 12),
+        Flexible(
+          child: isLoading ? valueWidget.intoShimmer(context) : valueWidget,
+        ),
       ],
     );
   }

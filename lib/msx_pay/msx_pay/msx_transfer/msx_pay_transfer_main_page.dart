@@ -2,13 +2,11 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_pay/msx_event/msx_cexpay_move_event.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_enter_amount_page_args.dart';
-import 'package:msx/msx_pay/msx_pay/msx_home/msx_transfer/msx_pay_transfer_page.dart';
 import 'package:msx/msx_pay/msx_pay/msx_remittance/msx_page/msx_cexpay_remittance_home.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/msx_pay/msx_event/msx_cexpay_clean_event.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_common/msx_cexpay_commons.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_transfer/msx_pay_enter_amount_page.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
@@ -58,16 +56,16 @@ class MSXPayTransferMainPageState extends State<MSXPayTransferMainPage>
           children: [
             Row(
               children: [
-                SizedBox(width: MSXUIConstants.commonPageMarginPro,),
+                const SizedBox(width: MSXUIConstants.commonPageMarginPro,),
                 TabBar(
                   tabAlignment: TabAlignment.start,
                   labelPadding:
-                      EdgeInsetsDirectional.only(end: MSXUIConstants.px_16),
+                      const EdgeInsetsDirectional.only(end: MSXUIConstants.px_16),
                   unselectedLabelColor: context.cvColors().textThird,
                   unselectedLabelStyle: context.cvColors().textThird.s18W600,
                   labelStyle: context.cvColors().textFirst.s18W600,
                   indicatorSize: TabBarIndicatorSize.label,
-                  indicator: MSXJCCustomIndicator(indHeight: 3,radius: 1),
+                  indicator: const MSXJCCustomIndicator(indHeight: 3,radius: 1),
                   dividerHeight: 0,
                   tabs: [
                     Tab(
@@ -80,7 +78,7 @@ class MSXPayTransferMainPageState extends State<MSXPayTransferMainPage>
                   controller: _tabController,
                   isScrollable: true,
                 ),
-                Expanded(child: SizedBox()),
+                const Expanded(child: SizedBox()),
                 Visibility(
                   visible: _tabIndex==1,
                   child: InkWell(
@@ -95,7 +93,7 @@ class MSXPayTransferMainPageState extends State<MSXPayTransferMainPage>
                             context.cvColors().textFirst, BlendMode.srcIn),
                       )),
                 ),
-                SizedBox(width: MSXUIConstants.commonPageMarginPro,),
+                const SizedBox(width: MSXUIConstants.commonPageMarginPro,),
               ],
             ),
             Expanded(
@@ -110,7 +108,7 @@ class MSXPayTransferMainPageState extends State<MSXPayTransferMainPage>
               Container(
                 width: double.infinity,
                 height: double.infinity,
-                child: MSXJpRemittanceHome(isTab: true,),
+                child: const MSXJpRemittanceHome(isTab: true,),
               )
             ])),
           ],

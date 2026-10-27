@@ -40,7 +40,7 @@ class MSX_SpotFundsHistoryBuyCoinViewState
   Widget build(BuildContext context) {
     return Column(
       children: [
-        MSXCommonDividerLine(),
+        const MSXCommonDividerLine(),
         const SizedBox(height: 10),
         if (chooseWay == 0)
           const Expanded(

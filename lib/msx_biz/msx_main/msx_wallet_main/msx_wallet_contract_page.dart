@@ -5,7 +5,7 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_search_box_widge
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_select_fiat_currency.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_head_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_balance_widget.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_functions_widget.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_functions_widget_v2.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -153,7 +153,7 @@ class MSXWalletContractPageState extends ConsumerState<MSXWalletContractPage> {
                                     _mController.list.isEmpty ? 1 : _mController.list.length),
                           ),
                           // 底部让出80导航栏高度，避免滑到底部展示不全
-                          SliverToBoxAdapter(child: SizedBox(height: 80)),
+                          const SliverToBoxAdapter(child: SizedBox(height: 80)),
                         ]),
                       ),
               ));
@@ -192,7 +192,7 @@ class MSXWalletContractPageState extends ConsumerState<MSXWalletContractPage> {
           },
         ),
         MSXWalletBalanceWidget(jubitWalletBalanceModel: _mController.balanceModel.value),
-        const MSXWalletFunctionsWidget(type: WALLET_CONTRACT),
+        const MSXWalletFunctionsWidgetV2(type: WALLET_CONTRACT),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -231,7 +231,8 @@ class MSXWalletContractPageState extends ConsumerState<MSXWalletContractPage> {
                                     content: context
                                         .l10n()
                                         .flutter_wallet_little_asset_tips
-                                        .format([_mController.limitAmount.value]));
+                                        .format([_mController.limitAmount.value]),
+                                    useInverseButtonStyle: true);
                               },
                               child: Text(
                                 context.l10n().wallet_hide_zero_asset,

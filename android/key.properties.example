@@ -1,0 +1,6 @@
+# Copy to key.properties (gitignored), then fill passwords through a secure channel.
+# Paths are relative to the android/ directory.
+storeFile=keystore/msx.jks
+keyAlias=MSXCoin
+storePassword=
+keyPassword=

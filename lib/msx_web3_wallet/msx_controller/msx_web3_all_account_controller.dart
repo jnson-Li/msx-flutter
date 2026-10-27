@@ -1,6 +1,5 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
-import 'package:get/get_rx/src/rx_types/rx_types.dart';
 
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_wallet/wallet_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';

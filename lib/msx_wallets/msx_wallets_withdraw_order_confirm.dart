@@ -124,7 +124,7 @@ class MSX_WalletsWithdrawOrderConfirm extends State<MSXWalletsWithdrawOrderConfi
                       style: context.h8().copyWith(
                           color: context.cvColors().textDisable),
                     ),
-                    Text(context.l10n().wallet_spot_account,
+                    Text(context.l10n().wallet_new_funding_account,
                         style: context.h8().copyWith(
                             color: context.cvColors().textFirst)),
                   ],
@@ -231,17 +231,11 @@ class MSX_WalletsWithdrawOrderConfirm extends State<MSXWalletsWithdrawOrderConfi
                                 color:
                                     context.cvColors().textDisable),
                           ),
-                          Container(
-                            padding: const EdgeInsets.only(left: 6, right: 6),
-                            decoration: BoxDecoration(
-                                color: context.cvColors().mainA10,
-                                borderRadius: BorderRadius.circular(3)),
-                            child: Text(
-                              widget.item.chain!,
-                              style: context
-                                  .h8()
-                                  .copyWith(color: context.cvColors().main),
-                            ),
+                          Text(
+                            widget.item.chain!,
+                            style: context
+                                .h8()
+                                .copyWith(color: context.cvColors().textBrand),
                           )
                         ],
                       ),
@@ -333,6 +327,9 @@ class MSX_WalletsWithdrawOrderConfirm extends State<MSXWalletsWithdrawOrderConfi
               : const SizedBox(),
           MSXCommonButton(
             context.l10n().confirm,
+            enableBackgroundColor: context.cvColors().btnPrimary,
+            enableTextColor: context.cvColors().btnTextPrimary,
+            borderRadius: 9999,
             onTap: () {
               if (!confirm) {
                 XCMToast.error(context.l10n().wallets_confirm_order);

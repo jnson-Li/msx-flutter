@@ -24,7 +24,7 @@ abstract class BaseChartRenderer<T> {
     ..isAntiAlias = true
     ..filterQuality = FilterQuality.high
     ..strokeWidth = 1
-    ..color = Color(0xff151515);
+    ..color = const Color(0xff151515);
 
   BaseChartRenderer({
     required this.chartRect,

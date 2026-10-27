@@ -92,7 +92,7 @@ class MSXUserCenterFeatureSection extends StatelessWidget {
                         alignment: Alignment.centerRight,
                         child: item.badge,
                       ) ??
-                      SizedBox())
+                      const SizedBox())
           ],
         ),
       ),

@@ -28,7 +28,7 @@ Future showOnChainAddBalanceDialog(BuildContext context, String title, String? c
       enableDrag: true,
       context: context,
       backgroundColor: context.cvColors().bgFirst,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
           borderRadius:
               BorderRadius.vertical(top: Radius.circular(MSXUIConstants.px_20))),
       builder: (context) {
@@ -72,7 +72,7 @@ class MSXOnChainAddBalanceDialogState extends State<MSXOnChainAddBalanceDialog> 
                 title: widget.title ?? '',
                 isShowCloseBtn: false,
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_20,
               ),
               getItem(
@@ -83,7 +83,7 @@ class MSXOnChainAddBalanceDialogState extends State<MSXOnChainAddBalanceDialog> 
                     Navigator.of(context).pop();
                     pushToSpotTrade(symbol: '${widget.coin?.toLowerCase()}_usdt', side: 'buy');
                   }),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_16,
               ),
               getItem(
@@ -95,7 +95,7 @@ class MSXOnChainAddBalanceDialogState extends State<MSXOnChainAddBalanceDialog> 
                     Navigator.of(context).pop();
                   }),
               if (Global.channelConfigModel?.appConfig?.showTransfer == true) ...[
-                SizedBox(
+                const SizedBox(
                   height: MSXUIConstants.px_16,
                 ),
                 getItem(
@@ -113,7 +113,7 @@ class MSXOnChainAddBalanceDialogState extends State<MSXOnChainAddBalanceDialog> 
                       Navigator.of(context).pop();
                     }),
               ],
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_20,
               ),
             ],
@@ -130,7 +130,7 @@ class MSXOnChainAddBalanceDialogState extends State<MSXOnChainAddBalanceDialog> 
         clickBack();
       },
       child: Container(
-        padding: EdgeInsets.fromLTRB(MSXUIConstants.px_20, MSXUIConstants.px_16,
+        padding: const EdgeInsets.fromLTRB(MSXUIConstants.px_20, MSXUIConstants.px_16,
             MSXUIConstants.px_20, MSXUIConstants.px_16),
         height: MSXUIConstants.px_60,
         decoration: BoxDecoration(
@@ -150,7 +150,7 @@ class MSXOnChainAddBalanceDialogState extends State<MSXOnChainAddBalanceDialog> 
               title,
               style: context.font16().copyWith(fontWeight: MSXFontWeightXT.medium),
             ),
-            Spacer(),
+            const Spacer(),
             SvgPicture.asset(
                 context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowNextRight,
                     noDark: true),

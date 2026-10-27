@@ -1,4 +1,3 @@
-import 'package:msx/msx_apis/web_socket/on_chain_web_socket_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_k_line/msx_on_chain/msx_model/msx_latest_trade_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_api/msx_on_chain_quota_api.dart';
@@ -95,7 +94,7 @@ class MSX_OnChainTradeRightListState extends State<MSXOnChainTradeRightList>
     var count = countNum > maxTradeRecord ? maxTradeRecord : countNum;
 
     return AnimatedList(
-      physics: NeverScrollableScrollPhysics(),
+      physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.zero,
       key: _listKey,
       shrinkWrap: true,
@@ -105,7 +104,7 @@ class MSX_OnChainTradeRightListState extends State<MSXOnChainTradeRightList>
         if (_list != null && _list!.length > index) {
           itemModel = _list![index];
         } else if (index > count) {
-          return SizedBox();
+          return const SizedBox();
         }
         return SizeTransition(
           sizeFactor: CurvedAnimation(
@@ -117,7 +116,7 @@ class MSX_OnChainTradeRightListState extends State<MSXOnChainTradeRightList>
             child: SlideTransition(
               position: animation.drive(
                 Tween<Offset>(
-                  begin: Offset(0, 0.05),
+                  begin: const Offset(0, 0.05),
                   end: Offset.zero,
                 ).chain(CurveTween(curve: Curves.easeOut)),
               ),

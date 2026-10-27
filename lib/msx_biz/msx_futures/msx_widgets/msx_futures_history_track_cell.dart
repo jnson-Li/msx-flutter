@@ -48,11 +48,11 @@ class MSX_JCFuturesHistoryTrackCellState extends ConsumerState<MSXJCFuturesHisto
   int get _maxF {
     return MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolModel);
   }
-  BigInt get _zhangOrigQty {
-    return _orderModel.origQty.decimal.toBigInt();
+  Decimal get _zhangOrigQty {
+    return _orderModel.origQty.decimal;
   }
   String get _amountsOrigQty {
-    return MSXFuturesDataCenter.zhangToShowAmounts(coinType: _coinType, symbolM: _symbolModel, zhang: _zhangOrigQty);
+    return MSXFuturesDataCenter.zhangDecimalToShowAmounts(coinType: _coinType, symbolM: _symbolModel, zhang: _zhangOrigQty, leverage: _orderModel.leverage, price: _orderModel.quantityDisplayPrice);
   }
   //
   String get _unitText {
@@ -119,7 +119,7 @@ class MSX_JCFuturesHistoryTrackCellState extends ConsumerState<MSXJCFuturesHisto
       MSXMaxWidthContainer(
         text: singleShowName,
         maxWidth: 200,
-        style: context.cvColors().textFirst.s14W600,
+        style: context.cvColors().textFirst.s16W500,
       ),
       Container(
         margin: const EdgeInsets.only(left: 4,),
@@ -127,7 +127,7 @@ class MSX_JCFuturesHistoryTrackCellState extends ConsumerState<MSXJCFuturesHisto
           color: context.cvColors().bgSecond,
           borderRadius: BorderRadius.circular(4),
         ),
-        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         child: Text(
           contractTypeDec,
           textAlign: TextAlign.left,
@@ -154,7 +154,7 @@ class MSX_JCFuturesHistoryTrackCellState extends ConsumerState<MSXJCFuturesHisto
           crossAxisAlignment: CrossAxisAlignment.start,
           children: childrens,
         ),
-        SizedBox(height: 8,),
+        const SizedBox(height: 8,),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -194,7 +194,7 @@ class MSX_JCFuturesHistoryTrackCellState extends ConsumerState<MSXJCFuturesHisto
   }
 
   Widget _thirdRow() {
-    var amountsText = _amountsOrigQty.decimal.formatString(digits: _maxF);
+    var amountsText = _amountsOrigQty.quantityFormat(digits: _maxF);
     if (_orderModel.closeType == "ALL") {
       amountsText = context.l10n().futures_all_position;
     } else {

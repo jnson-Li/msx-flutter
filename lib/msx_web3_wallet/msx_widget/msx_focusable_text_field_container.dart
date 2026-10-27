@@ -41,7 +41,7 @@ class MSX_FocusableTextFieldContainerState extends State<MSXFocusableTextFieldCo
     return Container(
       alignment: Alignment.center,
       height: 44,
-      padding: EdgeInsets.only(left: 16, right: 16),
+      padding: const EdgeInsets.only(left: 16, right: 16),
       decoration: BoxDecoration(
         border: Border.all(
           color: widget.hasError
@@ -57,7 +57,7 @@ class MSX_FocusableTextFieldContainerState extends State<MSXFocusableTextFieldCo
 
       Row(
         children: [
-          widget.widgets ?? SizedBox(),
+          widget.widgets ?? const SizedBox(),
           Expanded(
             child: TextField(
               focusNode: _focusNode,
@@ -65,7 +65,7 @@ class MSX_FocusableTextFieldContainerState extends State<MSXFocusableTextFieldCo
                 color: context.cvColors().textFirst,
                 fontWeight: FontWeight.w700,
               ),
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: '',
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,

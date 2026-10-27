@@ -5,11 +5,9 @@ import 'package:msx/msx_web3_wallet/msx_db/msx_dao/msx_wallet_dao_extension.dart
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_wallet/wallet_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_import_private_key_by_chain_widget.dart';
-import 'package:get/get.dart';
 import 'package:wallet_core/plugin/wallet_core.g.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
 

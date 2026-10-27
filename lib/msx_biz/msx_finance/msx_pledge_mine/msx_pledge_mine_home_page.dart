@@ -227,7 +227,7 @@ class MSX_JCPledgeMineHomePageState extends ConsumerState<MSXJCPledgeMineHomePag
             isScrollable: true,
             indicatorWeight: 2,
             labelPadding: const EdgeInsets.symmetric(horizontal: 16),
-            indicator: MSXJCCustomIndicator(),
+            indicator: const MSXJCCustomIndicator(),
             labelStyle: context
                 .cvColors()
                 .textFirst

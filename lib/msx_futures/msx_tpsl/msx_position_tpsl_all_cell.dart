@@ -198,7 +198,9 @@ class MSXPositionTpslAllCellState extends ConsumerState<MSXPositionTpslAllCell> 
                 const SizedBox(width: 4),
                 Text(
                   _getProfit,
-                  style: context.cvColors().positive.s12W400,
+                  style: _getProfit == '--'
+                      ? context.cvColors().textFirst.s12W400
+                      : context.cvColors().tradeBuy.s12W400,
                 ),
                 Text(
                   '/',
@@ -206,7 +208,9 @@ class MSXPositionTpslAllCellState extends ConsumerState<MSXPositionTpslAllCell> 
                 ),
                 Text(
                   _getLoss,
-                  style: context.cvColors().negative.s12W400,
+                  style: _getLoss == '--'
+                      ? context.cvColors().textFirst.s12W400
+                      : context.cvColors().tradeSell.s12W400,
                 ),
               ],
             ),

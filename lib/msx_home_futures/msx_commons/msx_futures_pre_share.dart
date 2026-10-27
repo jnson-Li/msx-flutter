@@ -14,6 +14,7 @@ Future<int?> showPreShareDialog({
   required BuildContext context,
   required MSXJCFuturesShareModel bean,
   required MSXFuturesShareType type,
+  required MSXKlineMarketType coinType,
   // required String openPrice,
   // required String holdTime,
 }) {
@@ -37,7 +38,7 @@ Future<int?> showPreShareDialog({
           borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
       builder: (context) {
         return MSXFuturesShareTemplatePage(
-          bean, type,
+          bean, type, coinType: coinType,
           // openPrice, holdTime
         );
       });
@@ -46,12 +47,13 @@ Future<int?> showPreShareDialog({
 class MSXFuturesShareTemplatePage extends ConsumerStatefulWidget {
   final MSXJCFuturesShareModel bean;
   final MSXFuturesShareType type;
+  final MSXKlineMarketType coinType;
   // final String openPrice;
   // final String holdTime;
 
   const MSXFuturesShareTemplatePage(this.bean, this.type,
       // this.openPrice, this.holdTime,
-      {Key? key})
+      {Key? key, required this.coinType})
       : super(key: key);
 
   @override
@@ -153,6 +155,7 @@ class MSX_FuturesShareTemplateState extends ConsumerState<MSXFuturesShareTemplat
                         onTap: () {
                           context.popHybrid();
                           showShareDialog(
+                              coinType: widget.coinType,
                               context: context,
                               type: widget.type,
                               bean: widget.bean,

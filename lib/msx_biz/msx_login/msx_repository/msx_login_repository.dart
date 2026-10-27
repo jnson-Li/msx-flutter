@@ -13,6 +13,8 @@ import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_mo
 import 'package:msx/msx_biz/msx_login/msx_model/msx_login_model.dart';
 
 class MSXLoginRepository {
+  MSXLoginRepository({MSXRequest? resetRequest}) : _resetRequest = resetRequest;
+  final MSXRequest? _resetRequest;
   final String uaUaaPath = '/ex/uaa';
 
   /// 登录前置校验URL
@@ -131,12 +133,12 @@ class MSXLoginRepository {
 
   ///登录密码重置
   Future<dynamic> resetLoginPwd({String? faResultId, String? loginPwd}) async {
-    var publicKey = await MSXSecurityCenterRepository().publicKey();
+    var publicKey = await MSXSecurityCenterRepository(request: _resetRequest).publicKey();
     if (publicKey == null) {
       return null;
     }
     final rsaPwd = loginPwd?.rsaEncryptBy(publicKey.publicKey ?? '');
-    final resultJson = await MSXRequest().put(path: _resetPasswd, data: {
+    final resultJson = await (_resetRequest ?? MSXRequest()).put(path: _resetPasswd, data: {
       'faResultId': faResultId,
       'newLoginPwd': rsaPwd,
       'passwdId': publicKey.passwdId,
@@ -253,7 +255,7 @@ class MSXLoginRepository {
     try {
       ss = jsonEncode(loginUserCache);
     } catch (e) {
-      logger.e("$e");
+      logger.e("Login request failed: ${e.runtimeType}");
     }
     MSXMMKVUtil.setString(_loginUserCache, ss);
   }

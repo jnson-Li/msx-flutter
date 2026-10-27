@@ -2,10 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_web3_wallet/msx_api/msx_web3_wallet_repository.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_dialog/msx_common_self_widget_dialog.dart';
-import 'package:msx/msx_web3_wallet/msx_model/web3_new_home_hide_asset_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
 import 'package:msx/msx_web3_wallet/msx_models/msx_select_token_info_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_wallet_connect_service.dart';
@@ -72,7 +70,7 @@ class MSX_WalletHomeTabWalletPageNewState extends MSXWalletBaseState<
     controller.refreshController = RefreshController(initialRefresh: false);
     _tabController = TabController(length: tabItemsTitle.length, vsync: this);
     _rotationController = AnimationController(
-      duration: Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 500),
       vsync: this,
     );
     //轮训请求接口每5分钟一次
@@ -537,7 +535,7 @@ class MSX_WalletHomeTabWalletPageNewState extends MSXWalletBaseState<
                                     });
                               },
                             )
-                          : MSXCommonListEmptyWidget(
+                          : const MSXCommonListEmptyWidget(
                               emptyTitle: "",
                               emptyContent: "",
                               margTop: 50,
@@ -562,7 +560,7 @@ class MSX_WalletHomeTabWalletPageNewState extends MSXWalletBaseState<
   Widget dateWidget(MSXDateType dateType, {required int index}) {
     return Obx(() {
       if (controller.chartTimeList.length <= 0) {
-        return SizedBox();
+        return const SizedBox();
       }
 
       return InkWell(
@@ -739,8 +737,8 @@ class MSX_WalletHomeTabWalletPageNewState extends MSXWalletBaseState<
             children: [
               Column(
                 children: [
-                  Padding(padding: EdgeInsets.only(bottom: 24),
-                    child: Text(context.l10n().web3_hide_asset, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),)
+                  Padding(padding: const EdgeInsets.only(bottom: 24),
+                    child: Text(context.l10n().web3_hide_asset, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),)
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,

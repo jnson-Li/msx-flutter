@@ -1,6 +1,6 @@
 {
   "timestamp": "2026-07-02 22:10:22",
-  "project_name": "mxcm",
+  "project_name": "msx",
   "directories_renamed": {
     "lib/cex_wallets/cex_widget": "lib/xcm_wallets/xcm_widget",
     "lib/cex_wallets/cex_models": "lib/xcm_wallets/xcm_models",

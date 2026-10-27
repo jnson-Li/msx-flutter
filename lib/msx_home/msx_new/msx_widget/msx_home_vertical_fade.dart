@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:get/get.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_theme_mode_controller.dart';
 

@@ -1,5 +1,4 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
@@ -7,7 +6,6 @@ import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_extension/msx_string_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_market_ranking_list_controller.dart';
@@ -16,6 +14,9 @@ import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_title_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_view_more.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_market_tab.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_ranking_quote_list.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_min_height.dart';
+import 'package:msx/msx_quota/msx_quota_product_tab_order.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_ticker_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
 import 'package:msx/msx_widgets/msx_on_chain_symbol_avatar_widget.dart';
@@ -35,16 +36,19 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
   late TabController _tabController;
   MSXMarketRankingListController logic = Get.find();
 
-  final int _tabLength = 2;
   bool get _showFuturesTab =>
       Global.channelConfigModel?.appConfig?.hideFutures == false;
+  int get _tabLength =>
+      buildMSXQuotaProductTabOrder(showFutures: _showFuturesTab).length;
 
   @override
   void initState() {
     _tabController = TabController(
         length: _tabLength,
         vsync: this,
-        initialIndex: logic.subTabIndex >= _tabLength ? _tabLength - 1 : logic.subTabIndex);
+        initialIndex: logic.subTabIndex >= _tabLength
+            ? _tabLength - 1
+            : logic.subTabIndex);
     _tabController.addListener(() {
       logic.saveTabIndex(null, _tabController.index);
       // 子tab点击埋点
@@ -63,7 +67,7 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
   /// 子tab点击埋点
   void _trackSubTabClick(int index) {
     String objText = _getSubTabTextByIndex(index);
-    
+
     MSXHomeEventsTracker.trackExploreCoinListClick(
       objId: MSXHomeElementIds.exploreCoinListHot,
       objText: objText,
@@ -73,28 +77,32 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
 
   /// 根据子tab索引获取obj_text
   String _getSubTabTextByIndex(int index) {
-    switch (index) {
-      case 0:
+    switch (msxQuotaProductTabAt(index, showFutures: _showFuturesTab)) {
+      case MSXQuotaProductTab.spot:
         return 'Spot';
-      case 1:
+      case MSXQuotaProductTab.futures:
         return 'Futures';
-      case 2:
-        return 'OnChain';
-      default:
+      case MSXQuotaProductTab.rwaSpot:
+        return 'RWA_Spot';
+      case MSXQuotaProductTab.rwaFutures:
+        return 'RWA_Futures';
+      case null:
         return 'Spot';
     }
   }
 
   /// 根据子tab索引获取ViewMore的obj_text
   String _getViewMoreTextByTabIndex(int index) {
-    switch (index) {
-      case 0:
+    switch (msxQuotaProductTabAt(index, showFutures: _showFuturesTab)) {
+      case MSXQuotaProductTab.spot:
         return 'ViewMore_Spot';
-      case 1:
+      case MSXQuotaProductTab.futures:
         return 'ViewMore_Futures';
-      case 2:
-        return 'ViewMore_OnChain';
-      default:
+      case MSXQuotaProductTab.rwaSpot:
+        return 'ViewMore_RWA_Spot';
+      case MSXQuotaProductTab.rwaFutures:
+        return 'ViewMore_RWA_Futures';
+      case null:
         return 'ViewMore_Spot';
     }
   }
@@ -106,31 +114,39 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
         MSXRankingMarketTab(
           controller: _tabController,
           nameList: [
-            context.l10n().flutter_spot,
-            if (_showFuturesTab) context.l10n().flutter_futures,
+            ...buildMSXQuotaProductTabOrder(showFutures: _showFuturesTab)
+                .map((tab) => msxQuotaProductTabLabel(context, tab)),
             // context.l10n().on_chain_title_simple
           ],
         ),
         MSXRankingListTitleView(),
         _buildContent(_tabController.index),
-        Spacer(),
         MSXRankingListViewMore(
           objId: MSXHomeElementIds.exploreCoinListHot,
           objText: _getViewMoreTextByTabIndex(_tabController.index),
           onTap: () {
-            if (_tabController.index == 0) {
+            final selectedProduct = msxQuotaProductTabAt(
+              _tabController.index,
+              showFutures: _showFuturesTab,
+            );
+            if (selectedProduct == MSXQuotaProductTab.spot) {
               eventBus.fire(
                 MSXMarketTabSelectEvent(firstTab: 'spot', secondTab: 'all'),
                 sticky: true,
               );
-            } else if (_tabController.index == 1) {
+            } else if (selectedProduct == MSXQuotaProductTab.futures) {
               eventBus.fire(
-                MSXMarketTabSelectEvent(firstTab: 'futures', secondTab: 'U_BASED', thirdTab: 'all'),
+                MSXMarketTabSelectEvent(
+                    firstTab: 'futures', secondTab: 'U_BASED', thirdTab: 'all'),
                 sticky: true,
               );
             } else {
               eventBus.fire(
-                MSXMarketTabSelectEvent(firstTab: 'onChain', secondTab: 'all'),
+                MSXMarketTabSelectEvent(
+                  firstTab: selectedProduct == MSXQuotaProductTab.rwaSpot
+                      ? 'rwaSpot'
+                      : 'rwaFutures',
+                ),
                 sticky: true,
               );
             }
@@ -139,14 +155,53 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
       ],
     );
   }
+
   Widget _buildContent(int index) {
-    if (index == 0) {
-      return _buildSpotList();
-    } else
-      return _buildFutureList();
-    // } else {
-    //   return _buildOnChainList();
-    // }
+    switch (msxQuotaProductTabAt(index, showFutures: _showFuturesTab)) {
+      case MSXQuotaProductTab.spot:
+        return _buildSpotList();
+      case MSXQuotaProductTab.futures:
+        return _buildFutureList();
+      case MSXQuotaProductTab.rwaSpot:
+        return _buildRwaList(isFutures: false);
+      case MSXQuotaProductTab.rwaFutures:
+        return _buildRwaList(isFutures: true);
+      case null:
+        return const SizedBox.shrink();
+    }
+  }
+
+  /// RWA 热门和币币热门同一行组件。现货按成交额，合约按 HOT 标签，价格走各自的 tickers。
+  Widget _buildRwaList({required bool isFutures}) {
+    return GetBuilder<MSXMarketRankingListController>(
+      id: MSXMarketRankingListController.rankingListDataUpdate,
+      builder: (logic) {
+        return MSXHomeRankingQuoteList(
+          items: isFutures
+              ? logic.hotRwaFuturesSymbols
+              : logic.hotRwaSpotSymbols,
+          fiatUnit: logic.fiatUnit,
+          isFutures: isFutures,
+          klineType: isFutures
+              ? MSXKlineMarketType.rwaFutures
+              : MSXKlineMarketType.stock,
+          objId: MSXHomeElementIds.exploreCoinListHot,
+          objText: isFutures ? 'Hot_RWA_Futures' : 'Hot_RWA_Spot',
+          onLongPress: (details, item) {
+            logic.onSymbolLongPress(
+              context: context,
+              details: details,
+              symbol: item.symbol ?? '',
+              isFuture: isFutures,
+              isOptionalTab: false,
+              market: isFutures
+                  ? MSXHomeRankingMarket.rwaFutures
+                  : MSXHomeRankingMarket.rwaSpot,
+            );
+          },
+        );
+      },
+    );
   }
 
   Widget _buildSpotList() {
@@ -158,7 +213,7 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
           }
           return Column(
             children: logic.hotSymbols!.map(
-                  (e) {
+              (e) {
                 final baseConfig = MSXCurrencyConfigRepository()
                     .getCurrencyConfig(currency: e.baseCurrency ?? '');
                 final quoteConfig = MSXCurrencyConfigRepository()
@@ -166,9 +221,9 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
 
                 String? convertPrice = MSXAssistPriceRepository()
                     .calculateConvertPriceSting(
-                    coin: e.quoteCurrency ?? '',
-                    amount: e.price ?? '0',
-                    fiat: MSXConvertRepository().currency);
+                        coin: e.quoteCurrency ?? '',
+                        amount: e.price ?? '0',
+                        fiat: MSXConvertRepository().currency);
 
                 if (convertPrice != null) {
                   convertPrice = '${logic.fiatUnit}$convertPrice';
@@ -178,8 +233,9 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
                   symbolName: baseConfig?.displayName ??
                       e.baseCurrency?.toUpperCase() ??
                       '',
-                  closePrice: e.price ,
+                  closePrice: e.price,
                   convertPrice: convertPrice ?? '--',
+                  baseCode: e.baseCurrency,
                   quoteName: quoteConfig?.displayName ??
                       e.quoteCurrency?.toUpperCase() ??
                       '',
@@ -189,14 +245,25 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
                   objId: MSXHomeElementIds.exploreCoinListHot,
                   objText: 'Hot_Spot',
                   coinType: e.symbol ?? '',
+                  onLongPressStart: (details) {
+                    logic.onSymbolLongPress(
+                      context: context,
+                      details: details,
+                      symbol: e.symbol ?? '',
+                      isFuture: false,
+                      isOptionalTab: false,
+                    );
+                  },
                   onTap: () {
                     context.push(MSXRouterManifest.kLineMainPage(
                         type: MSXKlineMarketType.spot,
-                        symbol: e.symbol ?? '', initPrice: e.price));
+                        symbol: e.symbol ?? '',
+                        initPrice: e.price));
                   },
                 );
               },
-            ).toList(),
+            ).map<Widget>((view) => view).toList()
+              ..add(msxRankingListGapBox(logic.hotSymbols!.length)),
           );
         });
   }
@@ -210,39 +277,49 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
           }
           return Column(
             children: logic.hotContractSymbols!.map(
-                  (e) {
+              (e) {
                 String? convertPrice = MSXAssistPriceRepository()
                     .calculateConvertPriceSting(
-                    coin: e.quoteCurrency ?? '',
-                    amount: e.price ?? '0',
-                    fiat: MSXConvertRepository().currency);
+                        coin: e.quoteCurrency ?? '',
+                        amount: e.price ?? '0',
+                        fiat: MSXConvertRepository().currency);
                 if (convertPrice != null) {
                   convertPrice = '${logic.fiatUnit}$convertPrice';
                 }
                 return MSXRankingListSymbolView(
                   symbolName: e.symbol?.replaceFirst('_', '').toUpperCase() ??
-                      '${e.baseCurrency?.toUpperCase()}${e.quoteCurrency
-                          ?.toUpperCase()} ?? ',
+                      '${e.baseCurrency?.toUpperCase()}${e.quoteCurrency?.toUpperCase()} ?? ',
                   closePrice: e.price ?? '--',
                   convertPrice: convertPrice ?? '--',
+                  baseCode: e.baseCurrency,
+                  quoteName: e.quoteCurrency?.toUpperCase(),
                   logo: e.logo,
                   change: e.rate?.toDouble(),
                   isSpot: false,
                   pricePrecision: e.pricePrecision,
-                  typeName: context
-                      .l10n()
-                      .futures_perpetual,
+                  typeName: context.l10n().futures_perpetual,
                   objId: MSXHomeElementIds.exploreCoinListHot,
                   objText: 'Hot_Futures',
                   coinType: e.symbol ?? '',
+                  onLongPressStart: (details) {
+                    logic.onSymbolLongPress(
+                      context: context,
+                      details: details,
+                      symbol: e.symbol ?? '',
+                      isFuture: true,
+                      isOptionalTab: false,
+                    );
+                  },
                   onTap: () {
                     context.push(MSXRouterManifest.kLineMainPage(
                         type: MSXKlineMarketType.uType,
-                        symbol: e.symbol ?? '', initPrice: e.price));
+                        symbol: e.symbol ?? '',
+                        initPrice: e.price));
                   },
                 );
               },
-            ).toList(),
+            ).map<Widget>((view) => view).toList()
+              ..add(msxRankingListGapBox(logic.hotContractSymbols!.length)),
           );
         });
   }
@@ -259,8 +336,9 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
             children: logic.hotOnChainList.map((data) {
               return Obx(() {
                 MSXOnChainTickerModel? ticker = data.ticker.value;
-                String price =
-                    ticker?.displayPrice?.onChainQuantityFormat() ?? data.symbol.displayPrice?.onChainQuantityFormat() ?? '--';
+                String price = ticker?.displayPrice?.onChainQuantityFormat() ??
+                    data.symbol.displayPrice?.onChainQuantityFormat() ??
+                    '--';
                 double originPrice =
                     ticker?.originPrice ?? data.symbol.latestPriceInUsdF ?? 0;
 
@@ -271,11 +349,12 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
                 }
                 String? convertPrice = MSXAssistPriceRepository()
                     .calculateConvertPriceSting(
-                    coin: 'USDT',
-                    amount: originPrice.toString(),
-                    fiat: MSXConvertRepository().currency);
+                        coin: 'USDT',
+                        amount: originPrice.toString(),
+                        fiat: MSXConvertRepository().currency);
                 if (convertPrice != null) {
-                  convertPrice = '${logic.fiatUnit}${convertPrice.onChainQuantityFormat()}';
+                  convertPrice =
+                      '${logic.fiatUnit}${convertPrice.onChainQuantityFormat()}';
                 }
                 return MSXRankingListSymbolView(
                   symbolName: data.symbol.symbol ?? '',
@@ -284,17 +363,19 @@ class MSX_RankingListHotState extends State<MSXRankingListHot>
                   logo: data.symbol.image,
                   change: priceChange,
                   isOnChain: true,
-                  nameSuffixWidget: MSXOnChainSymbolIconWidget(data: data.symbol),
+                  nameSuffixWidget:
+                      MSXOnChainSymbolIconWidget(data: data.symbol),
                   objId: MSXHomeElementIds.exploreCoinListHot,
                   objText: 'Hot_OnChain',
                   coinType: data.symbol.symbol ?? '',
                   logoWidget: Container(
-                    margin: EdgeInsets.only(right: 12),
+                    margin: const EdgeInsets.only(right: 12),
                     child: MSXOnChainSymbolAvatarWidget(
                       symbolImage: data.symbol.image,
                       chainImage: data.symbol.chainImage,
                       name: data.symbol.symbol ?? '',
-                      chainName: data.symbol.chain ?? '', ),
+                      chainName: data.symbol.chain ?? '',
+                    ),
                   ),
                   onTap: () {
                     MSXOnChainTracker.trackButtonClick(

@@ -1,15 +1,11 @@
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_safe_deposit_widget.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_pay/msx_card/msx_common/msx_commons_params.dart';
 
 import 'package:msx/msx_home/msx_deposit/msx_common/msx_deposit_common.dart';
 import 'package:msx/msx_home/msx_deposit/msx_controller/msx_home_deposit_guide_controller.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
-import 'package:msx/msx_untils/msx_zendesk_helper.dart';
-import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 
 
 class MSXWalletRechargeHintPage extends StatefulWidget {
@@ -48,7 +44,7 @@ class MSXWalletRechargeHintPageState
             context.assetNoDark(MsximageAsset.assetPngMsxHomeDepositNow),
           )),
         ),
-        SizedBox(
+        const SizedBox(
           height: 12,
         ),
         Text(
@@ -56,7 +52,7 @@ class MSXWalletRechargeHintPageState
           context.l10n().wallet_recharge_hint,
           style: context.cvColors().textFirst.s18W500,
         ),
-        SizedBox(
+        const SizedBox(
           height: 20,
         ),
         MSXCommonButton(
@@ -74,7 +70,7 @@ class MSXWalletRechargeHintPageState
             child:  Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                  borderRadius: const BorderRadius.all(Radius.circular(12)),
                   border: Border.all(
                       color: context.cvColors().borderSubtle, width: 1.0)),
               child: Column(
@@ -115,7 +111,7 @@ class MSXWalletRechargeHintPageState
             ),
           ),
         ),
-        SizedBox(
+        const SizedBox(
           height: MSXUIConstants.commonPageMarginPro,
 
         ),
@@ -136,7 +132,7 @@ class MSXWalletRechargeHintPageState
           colorFilter:
               ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcIn),
         ),
-        SizedBox(
+        const SizedBox(
           width: 12,
         ),
         Expanded(
@@ -147,7 +143,7 @@ class MSXWalletRechargeHintPageState
               title,
               style: context.cvColors().textThird.s12W400,
             ),
-            SizedBox(
+            const SizedBox(
               height: 4,
             ),
             _getHighlightText(content, key),

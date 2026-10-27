@@ -1,9 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_widget_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -11,7 +9,6 @@ import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:msx/msx_widgets/msx_button.dart';
 
 import 'package:msx/msx_starter/msx_model/msx_starter_model.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_math/msx_pledge_mine_math.dart';
@@ -295,7 +292,7 @@ class MSX_LaunchpadItemWidgetState extends State<MSXLaunchpadItemWidget> {
     final currencyName = _currencyReceiveName;
 
     return Container(
-      padding: EdgeInsets.only(left: 14, right: 14, top: 20),
+      padding: const EdgeInsets.only(left: 14, right: 14, top: 20),
       child: Row(
         children: [
           Row(
@@ -324,7 +321,7 @@ class MSX_LaunchpadItemWidgetState extends State<MSXLaunchpadItemWidget> {
     final currencyName = _isAirDrop ? _currencyReceiveName : _currencyPayName;
     final progress = _model.rate?.toDouble() ?? 0;
     return Container(
-      padding: EdgeInsets.only(left: 14, right: 14, top: 12),
+      padding: const EdgeInsets.only(left: 14, right: 14, top: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -406,7 +403,7 @@ class MSX_LaunchpadItemWidgetState extends State<MSXLaunchpadItemWidget> {
     final currencyName = _isAirDrop ? _currencyReceiveName : _currencyPayName;
     final allTimeHigh = _model.allTimeHigh;
     return Container(
-      padding: EdgeInsets.only(left: 14, right: 14, top: 12),
+      padding: const EdgeInsets.only(left: 14, right: 14, top: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -655,7 +652,7 @@ Widget pictureWidget(
               ),
             ),
             child: Container(
-              margin: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
               child: Row(
                 //去掉倒计时间距
                 // mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -718,7 +715,7 @@ Widget _tagWidget(BuildContext context,
     case MSX_TagType.novice:
       padding = const EdgeInsetsDirectional.symmetric(horizontal: 8);
       decoration = BoxDecoration(
-        color: Color(0xFF14AE69),
+        color: const Color(0xFF14AE69),
         borderRadius: BorderRadius.circular(4),
       );
       textColor = context.cvColors().textIconStaticPrimaryWhite;

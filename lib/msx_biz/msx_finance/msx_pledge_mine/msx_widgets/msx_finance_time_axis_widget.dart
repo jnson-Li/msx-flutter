@@ -100,7 +100,7 @@ class MSX_JCFinanceTimeAxisWidgetState
         children: [
           // 左边的图标和线
           Container(
-            margin: EdgeInsets.only(top: 4),
+            margin: const EdgeInsets.only(top: 4),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,7 +161,7 @@ class MSX_JCFinanceTimeAxisWidgetState
           Expanded(
               child:
               Container(
-                margin: EdgeInsets.only(bottom: 20),
+                margin: const EdgeInsets.only(bottom: 20),
                 child: Row(
                   children: [
                     Text(title ?? "",

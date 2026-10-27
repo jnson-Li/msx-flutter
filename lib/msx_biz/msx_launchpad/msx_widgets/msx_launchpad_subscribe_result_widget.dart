@@ -53,7 +53,7 @@ class MSXLaunchpadSubscribeResultWidget extends StatelessWidget {
           width: 60,
           height: 60,
         ),
-        SizedBox(height: 10),
+        const SizedBox(height: 10),
         Text(
           model.configFormName == MSXLaunchpadProductType.airDrop
               ? context.l10n().jc_claim_successfully

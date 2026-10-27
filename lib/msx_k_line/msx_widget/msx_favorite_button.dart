@@ -27,7 +27,8 @@ class MSX_FavoriteButtonState extends State<MSXFavoriteButton> {
   @override
   Widget build(BuildContext context) {
     final imagePath = widget.isFavorite ?  MsximageAsset.assetSvgMsxQuotaFavStarFill : MsximageAsset.assetSvgMsxQuotaFavStar ;
-    final color = widget.isFavorite ? context.cvColors().main : context.cvColors().textFirst;
+    // 已收藏使用规范星标色（#FDB022），与 Figma favorite-fill 一致，不再套用品牌绿
+    final color = widget.isFavorite ? context.cvColors().star : context.cvColors().textFirst;
     final margin = widget.margin ??   const EdgeInsets.symmetric(horizontal: 12);
     double wh = widget.imageWithHeight ?? 24;
     return InkWell(

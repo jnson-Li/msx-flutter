@@ -61,7 +61,7 @@ class MSX_JpRemittanceOrderDettailState extends State<MSXJpRemittanceOrderDettai
           enabled: _mController.isLoadOrderDetail.value,
           child: Column(
             children: [
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_40,
               ),
               // Text(
@@ -79,14 +79,14 @@ class MSX_JpRemittanceOrderDettailState extends State<MSXJpRemittanceOrderDettai
                   maxFontSize: 44,
                 ),
                 width: double.infinity,
-                padding: EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
+                padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
                 alignment: Alignment.center,
               ),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_8,
               ),
               _buildState(),
-              SizedBox(
+              const SizedBox(
                 height: MSXUIConstants.px_52,
               ),
               _buildOrderItem(context.l10n().jupay_remittance_order_id,
@@ -110,7 +110,7 @@ class MSX_JpRemittanceOrderDettailState extends State<MSXJpRemittanceOrderDettai
                   '${_mController.remittanceOrderDetail.value?.completeTime?.formatAsDateTime() ?? '--'}'),
             ],
           ).intoPadding(
-              padding: EdgeInsets.symmetric(
+              padding: const EdgeInsets.symmetric(
                   horizontal: MSXUIConstants.commonPageMargin)),
         ),
       ),
@@ -135,7 +135,7 @@ class MSX_JpRemittanceOrderDettailState extends State<MSXJpRemittanceOrderDettai
           width: 16,
           height: 16,
         ),
-        SizedBox(
+        const SizedBox(
           width: MSXUIConstants.px_8,
         ),
         Text(

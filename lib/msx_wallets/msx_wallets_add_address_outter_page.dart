@@ -1,5 +1,4 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/gestures.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
@@ -11,15 +10,10 @@ import 'package:msx/msx_wallets/msx_wallets_const.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_currency_chain_list.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_recharge_title.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_withdraw_input.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
-import 'package:go_router/go_router.dart';
-import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
-import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_shared/msx_components/msx_Tag/msx_comm_tip_text.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
@@ -171,6 +165,9 @@ class MSX_WalletsAddOutterAddressPage extends State<MSXWalletsAddOutterAddressPa
         ),
         MSXCommonButton(
           context.l10n().wallet_add_adress,
+          enableBackgroundColor: context.cvColors().btnPrimary,
+          enableTextColor: context.cvColors().btnTextPrimary,
+          borderRadius: 9999,
           onTap: (){
             _addAddressBtnClick();
           },
@@ -298,7 +295,7 @@ class MSX_WalletsAddOutterAddressPage extends State<MSXWalletsAddOutterAddressPa
         ),
         _getCoinSelect(),
         const SizedBox(
-          height: 8,
+          height: 4,
         ),
         _getGenericAddress(),
         const SizedBox(
@@ -371,7 +368,9 @@ class MSX_WalletsAddOutterAddressPage extends State<MSXWalletsAddOutterAddressPa
       rightAction: chooseGenericAddress == true
           ? const SizedBox()
           : SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxWalletsWithddrawTriDown, noDark: true),
+              context.asset(MsximageAsset.assetSvgMsxWalletsWithddrawTriDown),
+              colorFilter: ColorFilter.mode(
+            context.cvColors().textFirst, BlendMode.srcIn),
               width: 12,
               height: 6,
             ),
@@ -381,6 +380,7 @@ class MSX_WalletsAddOutterAddressPage extends State<MSXWalletsAddOutterAddressPa
 
   Widget _getGenericAddress() {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         MSXCheckboxView(
           size: 14,
@@ -403,7 +403,10 @@ class MSX_WalletsAddOutterAddressPage extends State<MSXWalletsAddOutterAddressPa
             });
             _getCoinListAndChain();
           },
-          child: _getCheckBoxText(context.l10n().setting_generic_address),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: _getCheckBoxText(context.l10n().setting_generic_address),
+          ),
         ),
       ],
     );
@@ -456,7 +459,10 @@ class MSX_WalletsAddOutterAddressPage extends State<MSXWalletsAddOutterAddressPa
             child: SvgPicture.asset(
                 height: 16,
                 width: 16,
-                context.asset(MsximageAsset.assetSvgMsxWalletsScan)),
+                context.asset(MsximageAsset.assetSvgMsxWalletsScan),
+                colorFilter: ColorFilter.mode(
+            context.cvColors().textFirst, BlendMode.srcIn),
+                ),
           ),
         ],
       ),
@@ -511,7 +517,9 @@ class MSX_WalletsAddOutterAddressPage extends State<MSXWalletsAddOutterAddressPa
           color: context.cvColors().textIconCommonQuaternary,
           fontWeight: FontWeight.w400),
       rightAction: SvgPicture.asset(
-        context.asset(MsximageAsset.assetSvgMsxWalletsWithddrawTriDown, noDark: true),
+        context.asset(MsximageAsset.assetSvgMsxWalletsWithddrawTriDown,),
+        colorFilter: ColorFilter.mode(
+            context.cvColors().textFirst, BlendMode.srcIn),
         width: 12,
         height: 6,
       ),

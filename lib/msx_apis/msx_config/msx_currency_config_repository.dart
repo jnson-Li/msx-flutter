@@ -23,7 +23,6 @@ class MSXCurrencyConfigRepository {
 
   ///从本地缓存中拿一下市场配置
   void getSPCurrencyConfig() {
-
     final value = MSXConfigPrefs.getCurrencyConfig();
     if (value != null) {
       _disposalData(value);
@@ -148,7 +147,8 @@ class MSXCurrencyConfigRepository {
         _disposalData(value);
         return _cacheCurrencyDatas[currency.toLowerCase()];
       } else {
-        final result = await MSXHomeRepository().currencies(version: _lastVersion);
+        final result =
+            await MSXHomeRepository().currencies(version: _lastVersion);
         MSXCurrencyConfigVersion? version =
             value != null ? MSXCurrencyConfigVersion.fromJson(result) : null;
         final currencies = version?.currencies;
@@ -172,7 +172,8 @@ class MSXCurrencyConfigRepository {
         _disposalData(value);
         return _cacheCurrencyIdDatas[currencyId];
       } else {
-        final result = await MSXHomeRepository().currencies(version: _lastVersion);
+        final result =
+            await MSXHomeRepository().currencies(version: _lastVersion);
         MSXCurrencyConfigVersion? version =
             value != null ? MSXCurrencyConfigVersion.fromJson(result) : null;
         final currencies = version?.currencies;

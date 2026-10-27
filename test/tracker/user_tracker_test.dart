@@ -2,7 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:msx/tracker/user_tracker.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:msx/msx_tracker/msx_user_tracker.dart';
 import 'package:path/path.dart' as p;
 import 'package:pointycastle/export.dart';
 
@@ -35,16 +36,18 @@ Future<Directory> _prepareCaseDirectory(String testName) async {
 void main() {
   // 初始化 Flutter 测试环境（必须在所有测试之前）
   TestWidgetsFlutterBinding.ensureInitialized();
+  sqfliteFfiInit();
+  MSXUserBehaviorTracker().setLogDatabaseFactory(databaseFactoryFfi);
 
   group('UserBehaviorTracker 测试', () {
-    late UserBehaviorTracker tracker;
+    late MSXUserBehaviorTracker tracker;
     late Directory testFilesDir;
     late Directory testRunDir;
     late Directory logRootDir;
 
     setUp(() async {
       // 每个测试前创建新的 tracker 实例和测试目录
-      tracker = UserBehaviorTracker();
+      tracker = MSXUserBehaviorTracker();
 
       // 使用固定的测试目录：test/tracker/testFiles/
       testFilesDir = _baseTestFilesDir;
@@ -99,8 +102,7 @@ void main() {
       await tracker.debugOverrideLogRootDirectory(null);
       await tracker.initialize();
       final currentDir = tracker.debugCurrentLogRootDirectory();
-      expect(currentDir, isNotNull,
-          reason: '日志根目录尚未初始化，请检查目录提供者配置');
+      expect(currentDir, isNotNull, reason: '日志根目录尚未初始化，请检查目录提供者配置');
       logRootDir = currentDir!;
     }
 
@@ -121,6 +123,25 @@ void main() {
 
       final inspection = await tracker.debugInspectLogStorage();
       expect(inspection['files']!.length, greaterThan(0));
+    });
+
+    test('线路配置请求诊断可持久化到用户日志', () async {
+      await _initializeTrackerFor('线路配置请求诊断可持久化到用户日志');
+
+      final result = await tracker.trackNormalEvent(
+        'line_config_request',
+        extraData: {
+          'stage': 'response',
+          'outcome': 'success',
+          'status_code': 200,
+          'elapsed_ms': 123,
+          'line_count': 2,
+        },
+      );
+
+      expect(result.isDurable, isTrue);
+      final archive = await tracker.debugCreateLogArchive();
+      expect(archive, isNotNull);
     });
 
     test('批量写入日志', () async {
@@ -164,7 +185,6 @@ void main() {
           method: Request_Api_Post,
           statusCode: 200,
           requestData: {'param': i},
-          responseData: {'result': 'success'},
         );
       }
 
@@ -312,7 +332,7 @@ void main() {
 
     test('日志大小限制', () async {
       await _initializeTrackerFor('日志大小限制');
-      
+
       // 设置较小的日志大小限制（1MB）
       tracker.maxLogSize = 1;
 
@@ -342,29 +362,60 @@ void main() {
       }
     });
 
-    test('API 请求日志记录', () async {
-      await _initializeTrackerFor('API 请求日志记录');
+    // 通过归档后的事件断言，确保成功/失败路径和附加数据都不会保存响应正文。
+    test('API 诊断事件归档时不包含响应正文', () async {
+      await _initializeTrackerFor('API 诊断事件归档时不包含响应正文');
+      final requestPath =
+          '/api/diagnostic-test-${DateTime.now().microsecondsSinceEpoch}';
+      final errorPath = '$requestPath/error';
 
-      tracker.trackApiRequest(
-        '/api/user/login',
+      await tracker.trackApiRequest(
+        requestPath,
         method: Request_Api_Post,
         statusCode: 200,
-        header: {'Authorization': 'Bearer token'},
+        extraData: {
+          'traceId': 'safe-trace-id',
+          'nested': {'responseData': 'success-response-body-fixture'},
+        },
         requestData: {'username': 'test', 'password': '***'},
-        responseData: {'success': true, 'userId': 123},
       );
 
-      tracker.trackApiRequestError(
-        '/api/user/info',
+      await tracker.trackApiRequestError(
+        errorPath,
         method: Request_Api_Get,
-        error: 'Network error',
+        error: {
+          'code': 'fixture-code',
+          'responseBody': 'error-response-body-fixture',
+        },
         requestData: {'userId': 123},
       );
 
-      await Future.delayed(const Duration(seconds: 1));
-
+      await tracker.flushLogs();
       final inspection = await tracker.debugInspectLogStorage();
       expect(inspection['files']!.length, greaterThan(0));
+      final events = <Map<String, dynamic>>[];
+      for (final relativePath in inspection['files']!) {
+        final file = File(p.join(logRootDir.path, relativePath));
+        if (!file.path.endsWith('.json')) continue;
+        final decoded = jsonDecode(await file.readAsString());
+        if (decoded is List) {
+          events.addAll(decoded.whereType<Map>().cast<Map<String, dynamic>>());
+        }
+      }
+
+      final requestEvent = events.singleWhere(
+        (event) => event['api_path'] == requestPath,
+      );
+      final errorEvent = events.singleWhere(
+        (event) => event['api_path'] == errorPath,
+      );
+      expect(requestEvent['extra_data']['traceId'], 'safe-trace-id');
+      expect(requestEvent.containsKey('responseData'), isFalse);
+      expect(requestEvent['extra_data']['nested'], isEmpty);
+      expect(errorEvent['error_data'], {'code': 'fixture-code'});
+      final serializedEvents = jsonEncode([requestEvent, errorEvent]);
+      expect(serializedEvents, isNot(contains('success-response-body-fixture')));
+      expect(serializedEvents, isNot(contains('error-response-body-fixture')));
     });
 
     test('多线程并发写入日志', () async {
@@ -419,8 +470,7 @@ void main() {
 
   group('加密解密功能测试（独立测试，不依赖插件）', () {
     test('AES-GCM 加密解密循环测试', () async {
-      final caseDir =
-          await _prepareCaseDirectory('AES-GCM 加密解密循环测试');
+      final caseDir = await _prepareCaseDirectory('AES-GCM 加密解密循环测试');
       final logFile = File(p.join(caseDir.path, 'result.txt'));
 
       const testData = 'Hello, 这是测试数据! 🚀';
@@ -445,7 +495,8 @@ void main() {
       final encrypted = payload.toBytes();
 
       print('原始数据长度: ${plainBytes.length} 字节');
-      print('加密后长度: ${encrypted.length} 字节 (IV: 12, 密文+Tag: ${encrypted.length - 12})');
+      print(
+          '加密后长度: ${encrypted.length} 字节 (IV: 12, 密文+Tag: ${encrypted.length - 12})');
 
       // 解密
       final decrypted = _decryptBytes(encrypted, key);
@@ -473,8 +524,7 @@ void main() {
       print('✓ 密钥长度: ${key1.length} 字节 (256 bit)');
 
       await logFile.writeAsString(
-        'key1: ${key1.map((e) => e.toString()).join(', ')}\n'
-        'key2: ${key2.map((e) => e.toString()).join(', ')}\n'
+        '密钥派生一致性验证通过（不输出密钥内容）\n'
         '长度: ${key1.length}\n',
         mode: FileMode.writeOnly,
         flush: true,
@@ -548,11 +598,11 @@ void main() {
 
       // 验证格式
       expect(encrypted.length, greaterThan(12 + 16)); // IV + 至少有数据 + Tag
-      
+
       // 验证 IV
       final extractedIv = Uint8List.view(encrypted.buffer, 0, 12);
       expect(extractedIv, equals(iv));
-      
+
       print('✓ 加密格式验证通过');
       print('  - 总长度: ${encrypted.length} 字节');
       print('  - IV长度: 12 字节');
@@ -589,22 +639,29 @@ void main() {
     //     () => _decryptBytes(encrypted, wrongKey),
     //     throwsA(isA<StateError>()),
     //   );
-      
+
     //   print('✓ 错误密钥解密失败（符合预期）');
     // });
 
     test('模拟完整的文件加密解密流程', () async {
-      final tempDir =
-          await _prepareCaseDirectory('模拟完整的文件加密解密流程');
+      final tempDir = await _prepareCaseDirectory('模拟完整的文件加密解密流程');
       final testFile = File(p.join(tempDir.path, 'test.json'));
-      
+
       final testData = {
         'logs': [
-          {'event': 'page_view', 'page': 'HomePage', 'timestamp': DateTime.now().toIso8601String()},
-          {'event': 'button_click', 'button': 'LoginButton', 'timestamp': DateTime.now().toIso8601String()},
+          {
+            'event': 'page_view',
+            'page': 'HomePage',
+            'timestamp': DateTime.now().toIso8601String()
+          },
+          {
+            'event': 'button_click',
+            'button': 'LoginButton',
+            'timestamp': DateTime.now().toIso8601String()
+          },
         ]
       };
-      
+
       await testFile.writeAsString(jsonEncode(testData));
       print('创建测试文件: ${testFile.path}');
 
@@ -620,7 +677,7 @@ void main() {
       final payload = BytesBuilder()
         ..add(iv)
         ..add(cipherTextWithTag);
-      
+
       final encryptedFile = File('${testFile.path}.enc');
       await encryptedFile.writeAsBytes(payload.toBytes());
       print('加密文件: ${encryptedFile.path}');
@@ -628,7 +685,7 @@ void main() {
       // 解密文件
       final encryptedBytes = await encryptedFile.readAsBytes();
       final decryptedBytes = _decryptBytes(encryptedBytes, key);
-      
+
       final decryptedFile = File('${testFile.path}.decrypted');
       await decryptedFile.writeAsBytes(decryptedBytes);
       print('解密文件: ${decryptedFile.path}');
@@ -636,15 +693,15 @@ void main() {
       // 验证内容一致
       final originalContent = await testFile.readAsString();
       final decryptedContent = await decryptedFile.readAsString();
-      
+
       expect(decryptedContent, equals(originalContent));
-      
+
       final originalJson = jsonDecode(originalContent);
       final decryptedJson = jsonDecode(decryptedContent);
       expect(decryptedJson, equals(originalJson));
 
       print('✓ 完整文件加密解密流程测试通过');
-      
+
       final manifestFile = File(p.join(tempDir.path, 'result.txt'));
       await manifestFile.writeAsString(
         '原始文件: ${testFile.path}\n加密文件: ${encryptedFile.path}\n解密文件: ${decryptedFile.path}\n',
@@ -724,4 +781,3 @@ String _formatDateForDir(DateTime date) {
       '${date.month.toString().padLeft(2, '0')}_'
       '${date.day.toString().padLeft(2, '0')}';
 }
-

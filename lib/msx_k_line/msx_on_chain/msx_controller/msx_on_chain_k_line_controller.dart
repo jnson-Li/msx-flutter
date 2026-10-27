@@ -2,14 +2,12 @@
 import 'dart:async';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_kline_repository.dart';
-import 'package:msx/msx_apis/web_socket/on_chain_web_socket_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_k_line/msx_model/msx_k_line_data_prefs.dart';
 import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_params_state.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_prefs.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_api/msx_on_chain_quota_api.dart';
-import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_data/msx_on_chain_risk_notice_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_quota_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_ticker_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_token_detail_model.dart';
@@ -37,7 +35,7 @@ class MSXOnChainKLineController extends GetxController
   Rxn<MSXOnChainTokenDetailModel> tokenDetail = Rxn();
   RxBool isFavorite = false.obs;
 
-  MSXOnChainTickerModel? ticker = null;
+  MSXOnChainTickerModel? ticker;
 
   // 上一次的价格
   String lastPrice = '';
@@ -75,6 +73,7 @@ class MSXOnChainKLineController extends GetxController
     });
   }
 
+  @override
   void onClose() {
     timezoneStreamSubscription?.cancel();
   }
@@ -185,6 +184,7 @@ class MSXOnChainKLineController extends GetxController
   }
 
   /// 刷新
+  @override
   void refresh() {
     inLoading = true;
     initToken();
@@ -215,7 +215,7 @@ class MSXOnChainKLineController extends GetxController
 
     _startTickerFollow();
     _startLatestTradeFollow();
-    _wsUpdateTimer = Timer.periodic(Duration(seconds: 1), (time) {
+    _wsUpdateTimer = Timer.periodic(const Duration(seconds: 1), (time) {
       wsUpdateSignal.toggle();
 
       lastPrice = ticker?.originPrice.toString() ?? '';

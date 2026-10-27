@@ -1,4 +1,7 @@
 import 'package:dartx/dartx_io.dart';
+import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
 import 'package:msx/msx_common/msx_lang_utils.dart';
@@ -380,7 +383,11 @@ class MSX_JCFuturesDrawerListCellState extends ConsumerState<MSXJCFuturesDrawerL
       'contract_type': widget.coinType.eventTrackType
     });
     _quotaServer.setOptional(_infoItem.symbol, type: 0, marketType: _coinType).then((value) {
+      if (!mounted) return;
       _getOptionalList();
+      if (_coinType == MSXKlineMarketType.rwaFutures) {
+        eventBus.fire(MSXCollectEvent(page: MSXRwaFuturesStarRepository.eventPage));
+      }
       XCMToast.success(context.l10n().collect_success);
     }).onError((error, stackTrace) {
       logger.e(error.toString());
@@ -396,7 +403,11 @@ class MSX_JCFuturesDrawerListCellState extends ConsumerState<MSXJCFuturesDrawerL
       'contract_type': widget.coinType.eventTrackType
     });
     _quotaServer.setOptional(_infoItem.symbol, type: 1, marketType: _coinType).then((value) {
+      if (!mounted) return;
       _getOptionalList();
+      if (_coinType == MSXKlineMarketType.rwaFutures) {
+        eventBus.fire(MSXCollectEvent(page: MSXRwaFuturesStarRepository.eventPage));
+      }
       XCMToast.success(context.l10n().cancel_collect_success);
     }).onError((error, stackTrace) {
       logger.e(error.toString());
@@ -427,7 +438,8 @@ class MSX_JCFuturesDrawerListCellState extends ConsumerState<MSXJCFuturesDrawerL
         _stateNotifier.updateOptionalList(value ?? []);
       });
     } else {
-      _quotaServer.getOptionalList().then((value) {
+      _quotaServer.getOptionalList(marketType: _coinType).then((value) {
+        if (!mounted) return;
         final optionalSymbols = value?.map((e) => e.symbol ?? '').toList() ?? [];
         _stateNotifier.updateOptionalList(optionalSymbols);
       });

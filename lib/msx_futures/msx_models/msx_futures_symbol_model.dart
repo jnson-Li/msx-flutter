@@ -3,6 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_futures/msx_models/msx_futures_contract_type.dart';
+import 'package:msx/msx_futures/msx_models/msx_rwa_contract_types.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_company_name.dart';
 
 extension MSXFuturesSymbolModelEx on MSXFuturesSymbolModel {
   bool get isUBased {
@@ -15,13 +18,13 @@ extension MSXFuturesSymbolModelEx on MSXFuturesSymbolModel {
   /// 是否是预测
   bool get isPredict => contractType == "PREDICT";
 
-  /// 是否是交割
-  bool get isDelivery => !isPerpetual && !isPredict;
+  /// 只有明确的到期类型才是交割，RWA 不参与交割结算和临近交割禁开仓判断。
+  bool get isDelivery => isFuturesDeliveryContractType(contractType);
 
   // 是否在创新区
   bool get isInnovation {
     // final innovationId = ["dev", "test"].contains(MSXRequest().apiEvn) ? 53 : 2;
-    final innovationId = kDebugMode ? 53 : 2;
+    const innovationId = kDebugMode ? 53 : 2;
     return plates.contains(innovationId);
   }
 
@@ -81,6 +84,11 @@ extension MSXFuturesSymbolModelEx on MSXFuturesSymbolModel {
         : context.l10n().futures_delivery;
     String symbolName = symbol.replaceAll('_', '');
     return "${symbolName.toUpperCase()} $contractTypeDec";
+  }
+
+    String singleOnlyName(BuildContext context) {  
+      String symbolName = symbol.replaceAll('_', '');
+      return symbolName.toUpperCase();
   }
 
   String futureType(BuildContext context) {
@@ -277,6 +285,15 @@ class MSXFuturesSymbolModel {
   /// 标的资产实际币种
   String spotCoin = '';
 
+  /// RWA 公司中文名。行情副标题在中文、繁体下使用。
+  String? companyNameZh;
+
+  /// RWA 公司英文名。行情副标题在其他语言下使用。
+  String? companyNameEn;
+
+  /// RWA 公司全称 `company_name`。抽屉搜索匹配，不用于副标题。
+  String? companyName;
+
   /// 报价资产
   String quoteCoin = "";
 
@@ -392,6 +409,9 @@ class MSXFuturesSymbolModel {
 
   /// 交易对
   String symbol = "";
+  /// RWA 股票合约标识；普通合约为空。
+  String instrumentId = "";
+  MSXStockType? stockType;
   int symbolGroupId = 0;
 
   /// taker手续费
@@ -495,6 +515,11 @@ class MSXFuturesSymbolModel {
     required this.fastTrackCallbackRate2,
     required this.minTrackCallbackRate,
     required this.maxTrackCallbackRate,
+    this.instrumentId = "",
+    this.stockType,
+    this.companyNameZh,
+    this.companyNameEn,
+    this.companyName,
   });
 
   factory MSXFuturesSymbolModel.fromNativeModel(MSXFuturesSymbolModel item) {
@@ -502,6 +527,7 @@ class MSXFuturesSymbolModel {
   }
 
   factory MSXFuturesSymbolModel.fromMap(Map<String, dynamic> map) {
+    final companyNames = MSXRwaCompanyNames.fromSymbolJson(map);
     return MSXFuturesSymbolModel(
       id: int.tryParse('${map['id']}') ?? 0,
       minStepPrice: double.tryParse('${map['minStepPrice']}') ?? 0.0,
@@ -548,6 +574,8 @@ class MSXFuturesSymbolModel {
       cnDesc: map['cnDesc'] ?? '',
       enDesc: map['enDesc'] ?? '',
       symbol: map['symbol'] ?? '',
+      instrumentId: map['instrumentId']?.toString() ?? '',
+      stockType: MSXStockType.fromApiValue(map['stockType']),
       symbolGroupId: int.tryParse('${map['symbolGroupId']}') ?? 0,
       takerFee: double.tryParse('${map['takerFee']}') ?? 0.0,
       underlyingType: map['underlyingType'] ?? '',
@@ -566,6 +594,9 @@ class MSXFuturesSymbolModel {
       fastTrackCallbackRate2: map['fastTrackCallbackRate2'] ?? '',
       minTrackCallbackRate: map['minTrackCallbackRate'] ?? '',
       maxTrackCallbackRate: map['maxTrackCallbackRate'] ?? '',
+      companyNameZh: companyNames.zh,
+      companyNameEn: companyNames.en,
+      companyName: companyNames.name,
     );
   }
 
@@ -616,6 +647,8 @@ class MSXFuturesSymbolModel {
       'cnDesc': cnDesc,
       'enDesc': enDesc,
       'symbol': symbol,
+      'instrumentId': instrumentId,
+      'stockType': stockType?.apiValue,
       'symbolGroupId': symbolGroupId,
       'takerFee': takerFee,
       'underlyingType': underlyingType,
@@ -632,6 +665,9 @@ class MSXFuturesSymbolModel {
       'fastTrackCallbackRate2': fastTrackCallbackRate2,
       'minTrackCallbackRate': minTrackCallbackRate,
       'maxTrackCallbackRate': maxTrackCallbackRate,
+      'company_name_zh': companyNameZh,
+      'company_name_en': companyNameEn,
+      'company_name': companyName,
     };
   }
 

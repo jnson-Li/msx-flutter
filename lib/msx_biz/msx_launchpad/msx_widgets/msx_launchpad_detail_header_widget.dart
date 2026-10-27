@@ -1,15 +1,11 @@
 import 'dart:math';
 
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_common.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_enum/msx_launchpad_enum.dart';
-import 'package:msx/msx_biz/msx_launchpad/msx_widgets/msx_launchpad_item_widget.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
-import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_theme/msx_Colors.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -236,7 +232,7 @@ class MSXLaunchpadDetailHeaderWidget extends StatelessWidget {
         children: [
           _titleWidget(context),
           Container(
-            padding: EdgeInsets.symmetric(vertical: 20),
+            padding: const EdgeInsets.symmetric(vertical: 20),
             child: Column(
               children: [
                 Row(
@@ -258,7 +254,7 @@ class MSXLaunchpadDetailHeaderWidget extends StatelessWidget {
                     ),
                   ],
                 ),
-                SizedBox(height: 12),
+                const SizedBox(height: 12),
                 LinearProgressIndicator(
                   value: progress > 1 ? progress - 1 : progress,
                   minHeight: 4,
@@ -266,7 +262,7 @@ class MSXLaunchpadDetailHeaderWidget extends StatelessWidget {
                   color: progress > 1 ? context.cvColors().orange : context.cvColors().main,
                   backgroundColor:progress > 1 ? context.cvColors().main : context.cvColors().bgSecond,
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -445,7 +441,7 @@ class MSXLaunchpadDetailHeaderWidget extends StatelessWidget {
         color: context.cvColors().bgThird,
         borderRadius: BorderRadius.circular(12),
       ),
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Visibility(
@@ -455,7 +451,7 @@ class MSXLaunchpadDetailHeaderWidget extends StatelessWidget {
                 value:
                     '1 $currencyReceiveName = ${model?.price?.toDecimalString(scale: currencyPayPrecision, mode: MSXRoundingMode.ceil) ?? '--'} $currencyPayName'),
           ),
-          Visibility(visible: !isAirDrop, child: SizedBox(height: 16)),
+          Visibility(visible: !isAirDrop, child: const SizedBox(height: 16)),
           _titleValueWidget(context,
               title: isAirDrop
                   ? context.l10n().total_airdrop_amount
@@ -472,7 +468,7 @@ class MSXLaunchpadDetailHeaderWidget extends StatelessWidget {
                     '${model?.minMoney?.toDecimalString(scale: currencyPayPrecision, mode: MSXRoundingMode.ceil) ?? '--'} $currencyPayName',
                 crossAxisAlignment: CrossAxisAlignment.end),
           ),
-          Visibility(visible: !isAirDrop, child: SizedBox(height: 16)),
+          Visibility(visible: !isAirDrop, child: const SizedBox(height: 16)),
           _titleValueWidget(context,
               title: isAirDrop
                   ? context.l10n().max_receive_amount

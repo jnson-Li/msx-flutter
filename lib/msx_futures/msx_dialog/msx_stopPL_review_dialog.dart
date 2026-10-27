@@ -1,5 +1,4 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 
 import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -16,7 +15,7 @@ void showStopPLReviewDialog({
       enableDrag: true,
       context: context,
       backgroundColor: context.cvColors().bgFirst,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
           borderRadius:
               BorderRadius.vertical(top: Radius.circular(MSXUIConstants.px_20))),
       builder: (context) {
@@ -136,7 +135,7 @@ class MSX_FuturesStopPLReviewDialogState
       decoration: BoxDecoration(
           color: context.cvColors().bgFirst,
           borderRadius:
-              BorderRadius.vertical(top: Radius.circular(MSXUIConstants.px_20))),
+              const BorderRadius.vertical(top: Radius.circular(MSXUIConstants.px_20))),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -154,15 +153,18 @@ class MSX_FuturesStopPLReviewDialogState
             title: context.l10n().futures_tp_sl,
             isShowCloseBtn: false,
           ),
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_16,
           ),
           ...titlevalueChildren,
-          SizedBox(
+          const SizedBox(
             height: MSXUIConstants.px_30,
           ),
           MSXCommonButton(
             context.l10n().i_know,
+            btnStyle: MSXCommonButtonStyle.black,
+            height: 48,
+            borderRadius: 24,
             onTap: () {
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).pop();

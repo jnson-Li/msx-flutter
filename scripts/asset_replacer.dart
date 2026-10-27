@@ -51,7 +51,7 @@ AssetData parseJCAssets(String content) {
   final classMap = <String, Map<String, String>>{};
   String? currentClass;
 
-  final lines = LineSplitter().convert(content);
+  final lines = const LineSplitter().convert(content);
 
   for (final line in lines) {
     // 识别类定义

@@ -1,8 +1,6 @@
 import 'dart:io';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
-import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/msx_common/msx_events/msx_native_events.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
@@ -18,27 +16,13 @@ class MSXAppVersionManager {
 
   // final _localDataStore = LocalDataStore();
 
-  /// 判断 app 是否是首次更新或者首次打开
-  bool get _isUpdateOrFirstOpen => isFirstOpen || isUpdate;
-
   /// 首次打开
   var isFirstOpen = true;
 
   /// 首次更新
   var isUpdate = true;
 
-  /// 是否已更新审核状态，更新后是否审核判断方式需要变更
-  var _didUpdateAuditStatus = false;
-
-  /// app 缓存的 审核状态
-  /// 1 -> 审核中
-  /// 2 -> 审核完成
-  // Future<int?> get _cacheAuditStatus => _localDataStore.getInt(cacheAPPAuditingKey);
-  int? get _cacheAuditStatus => MSXMMKVUtil.getInt(cacheAPPAuditingKey);
-
   void updateCacheAuditStatus(int auditStatus) {
-    _didUpdateAuditStatus = true;
-
     MSXMMKVUtil.setInt(cacheAPPAuditingKey, auditStatus);
   }
 
@@ -84,19 +68,9 @@ class MSXAppVersionManager {
     _updateCacheAppBuildVersionNumber(versionCode);
   }
 
-  /// 是否在审核
-  Future<bool> get isAuditing async {
-    if (Platform.isIOS) {
-      final status = await _cacheAuditStatus;
-      if (_didUpdateAuditStatus) {
-        return status == 1;
-      } else {
-        return _isUpdateOrFirstOpen || status == 1;
-      }
-    } else {
-      return false;
-    }
-  }
+  /// iOS 固定使用审核中规则；首次安装、旧缓存和服务端审核状态不能切换展示。
+  /// Android 保持原有非审核逻辑。
+  Future<bool> get isAuditing async => Platform.isIOS;
 
   /// 检测审核状态
   void checkAudit({bool isFirst = false}) {

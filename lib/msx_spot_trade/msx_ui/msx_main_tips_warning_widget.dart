@@ -1,7 +1,5 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_spot_trade/msx_model/msx_spot_trade_model.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 /// 维护提示的ui组件
@@ -29,7 +27,7 @@ class MSXMainTipsWarningWidgetState
       offstage: !(widget.content?.isNotEmpty == true),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        margin: EdgeInsets.only(left: 16, top: 16, right: 16, bottom: 8),
+        margin: const EdgeInsets.only(left: 16, top: 16, right: 16, bottom: 8),
         decoration: BoxDecoration(
           color: context.cvColors().redA10,
           borderRadius: const BorderRadius.all(
@@ -46,7 +44,7 @@ class MSXMainTipsWarningWidgetState
               colorFilter: ColorFilter.mode(
                   context.cvColors().textError, BlendMode.srcATop),
             ),
-            SizedBox(width: 8,),
+            const SizedBox(width: 8,),
             Expanded(
               child: Text(
                 widget.content ?? "",

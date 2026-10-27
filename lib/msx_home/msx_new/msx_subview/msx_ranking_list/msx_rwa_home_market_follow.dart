@@ -1,0 +1,431 @@
+import 'dart:async';
+
+import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_rwa_home_ranking_data.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_market.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_market.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_mock.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_quota_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_star_repository.dart';
+import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
+import 'package:msx/msx_quota/msx_repository/msx_tickers_repo.dart';
+import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
+
+/// 首页 RWA 榜单回调。现货和合约分开通知，避免一次推送把另一边的列表刷掉。
+abstract class MSXRwaHomeMarketListener {
+  void didReceiveRwaSpotRankings(MSXRwaHomeSpotRanks ranks);
+
+  void didReceiveRwaFuturesRankings(MSXRwaHomeFuturesRanks ranks);
+
+  void didReceiveRwaSpotFavorites(
+    List<MSXSpotQuotaListModel> list,
+    bool isOptionalEmpty,
+  );
+
+  void didReceiveRwaFuturesFavorites(
+    List<MSXFuturesQuotaListBean> list,
+    bool isOptionalEmpty,
+  );
+}
+
+/// 首页 RWA 行情。接口和 WebSocket 与行情页相同：现货 `assetType=1` + `tickers@rwa`，
+/// 合约 `assetType=rwa` + U 本位 `tickers@rwa`。榜单在本地排序，和币币首页一样。
+class MSXRwaHomeMarketFollow implements MSXTickersListener {
+  MSXRwaHomeMarketFollow({
+    required this.listener,
+    this.rankLimit = 8,
+    this.newestLimit = 6,
+    MSXRwaSpotQuotaRepository? spotRepository,
+    MSXRwaFuturesQuotaRepository? futuresRepository,
+    MSXRwaSpotStarRepository? spotStars,
+    MSXRwaFuturesStarRepository? futuresStars,
+    MSXTickersRepo? spotTickers,
+    MSXTickersRepo? futuresTickers,
+  })  : _spotRepository = spotRepository ?? MSXRwaSpotQuotaRepository(),
+        _futuresRepository =
+            futuresRepository ?? MSXRwaFuturesQuotaRepository(),
+        _spotStars = spotStars ?? MSXRwaSpotStarRepository(),
+        _futuresStars = futuresStars ?? MSXRwaFuturesStarRepository() {
+    _spotTickersRepo = spotTickers ??
+        MSXSpotTickersRepos(delegate: this, scope: msxRwaSpotTickersScope);
+    _futuresTickersRepo = futuresTickers ??
+        MSXFuturesTickersRepo(
+          delegate: this,
+          type: MSXKlineMarketType.uType,
+          scope: msxRwaFuturesTickersScope,
+        );
+  }
+
+  final MSXRwaHomeMarketListener listener;
+  final int rankLimit;
+  final int newestLimit;
+  final MSXRwaSpotQuotaRepository _spotRepository;
+  final MSXRwaFuturesQuotaRepository _futuresRepository;
+  final MSXRwaSpotStarRepository _spotStars;
+  final MSXRwaFuturesStarRepository _futuresStars;
+  late final MSXTickersRepo _spotTickersRepo;
+  late final MSXTickersRepo _futuresTickersRepo;
+
+  final Map<String, MSXTickerModel> _spotTickers = {};
+  final Map<String, MSXTickerModel> _futuresTickers = {};
+  List<MSXSpotQuotaListModel> _spotQuotes = [];
+  List<MSXFuturesQuotaListBean> _futuresQuotes = [];
+  List<String> _spotFavoriteSymbols = [];
+  List<String> _futuresFavoriteSymbols = [];
+  int _spotLoadEpoch = 0;
+  int _futuresLoadEpoch = 0;
+  int _spotFavoriteEpoch = 0;
+  int _futuresFavoriteEpoch = 0;
+  bool _started = false;
+  StreamSubscription<MSXCollectEvent>? _collectSubscription;
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
+
+  bool isSpotFavorite(String symbol) {
+    return _spotFavoriteSymbols.contains(msxRwaSpotSymbolKey(symbol));
+  }
+
+  bool isFuturesFavorite(String symbol) {
+    return _futuresFavoriteSymbols.contains(msxRwaFuturesSymbolKey(symbol));
+  }
+
+  void start() {
+    if (_started) {
+      return;
+    }
+    _started = true;
+    _collectSubscription = eventBus.on<MSXCollectEvent>().listen((event) {
+      if (event.page == MSXRwaSpotStarRepository.eventPage) {
+        reloadSpotFavorites();
+      } else if (event.page == MSXRwaFuturesStarRepository.eventPage) {
+        reloadFuturesFavorites();
+      }
+    });
+    _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((_) {
+      reloadSpotFavorites();
+      reloadFuturesFavorites();
+    });
+    _spotTickersRepo.startTickerFollow();
+    _futuresTickersRepo.startTickerFollow();
+    reloadSpotQuotes();
+    reloadFuturesQuotes();
+    reloadSpotFavorites();
+    reloadFuturesFavorites();
+  }
+
+  void stop() {
+    if (!_started) {
+      return;
+    }
+    _started = false;
+    _spotLoadEpoch++;
+    _futuresLoadEpoch++;
+    _spotFavoriteEpoch++;
+    _futuresFavoriteEpoch++;
+    _collectSubscription?.cancel();
+    _loginSubscription?.cancel();
+    _collectSubscription = null;
+    _loginSubscription = null;
+    _spotTickersRepo.stopTickerFollow();
+    _futuresTickersRepo.stopTickerFollow();
+  }
+
+  Future<void> reloadSpotQuotes() {
+    final epoch = ++_spotLoadEpoch;
+    return _loadSpotQuotes(epoch);
+  }
+
+  Future<void> reloadFuturesQuotes() {
+    final epoch = ++_futuresLoadEpoch;
+    return _loadFuturesQuotes(epoch);
+  }
+
+  Future<void> reloadSpotFavorites() {
+    final epoch = ++_spotFavoriteEpoch;
+    return _loadSpotFavorites(epoch);
+  }
+
+  Future<void> reloadFuturesFavorites() {
+    final epoch = ++_futuresFavoriteEpoch;
+    return _loadFuturesFavorites(epoch);
+  }
+
+  Future<void> addSpotFavorites(List<String> symbols) async {
+    if (symbols.isEmpty) {
+      return;
+    }
+    await _spotStars.replace(symbols);
+    eventBus.fire(MSXCollectEvent(page: MSXRwaSpotStarRepository.eventPage));
+  }
+
+  Future<void> addFuturesFavorites(List<String> symbols) async {
+    if (symbols.isEmpty) {
+      return;
+    }
+    await _futuresStars.replace(symbols);
+    eventBus.fire(MSXCollectEvent(page: MSXRwaFuturesStarRepository.eventPage));
+  }
+
+  Future<void> changeSpotFavorite(String symbol, {required bool add}) async {
+    if (add) {
+      await _spotStars.add(symbol);
+    } else {
+      await _spotStars.remove(symbol);
+    }
+    eventBus.fire(MSXCollectEvent(page: MSXRwaSpotStarRepository.eventPage));
+  }
+
+  Future<void> changeFuturesFavorite(String symbol, {required bool add}) async {
+    if (add) {
+      await _futuresStars.add(symbol);
+    } else {
+      await _futuresStars.remove(symbol);
+    }
+    eventBus.fire(MSXCollectEvent(page: MSXRwaFuturesStarRepository.eventPage));
+  }
+
+  Future<void> pinSpotFavorite(String symbol) async {
+    await _spotStars.top(symbol);
+    eventBus.fire(MSXCollectEvent(page: MSXRwaSpotStarRepository.eventPage));
+  }
+
+  Future<void> pinFuturesFavorite(String symbol) async {
+    await _futuresStars.top(symbol);
+    eventBus.fire(MSXCollectEvent(page: MSXRwaFuturesStarRepository.eventPage));
+  }
+
+  @override
+  void didReceiveTickersData(List<MSXTickerModel> data) {
+    if (!_started || data.isEmpty) {
+      return;
+    }
+    for (final ticker in data) {
+      final key = msxRwaSpotSymbolKey(ticker.symbol);
+      if (key.isEmpty) {
+        continue;
+      }
+      _spotTickers[key] = ticker;
+    }
+    _paintSpotQuotes();
+    _publishSpot();
+  }
+
+  @override
+  void didReceiveFuturesTickersData(
+    List<MSXTickerModel> data,
+    MSXKlineMarketType type,
+  ) {
+    if (!_started || data.isEmpty || type != MSXKlineMarketType.uType) {
+      return;
+    }
+    for (final ticker in data) {
+      final key = msxRwaFuturesSymbolKey(ticker.symbol);
+      if (key.isEmpty) {
+        continue;
+      }
+      _futuresTickers[key] = ticker;
+    }
+    _paintFuturesQuotes();
+    _publishFutures();
+  }
+
+  Future<void> _loadSpotQuotes(int epoch) async {
+    try {
+      final quotes = await _spotRepository.getSymbols(
+        plateId: MSXRwaSpotPlateId.all,
+      );
+      if (epoch != _spotLoadEpoch || !_started) {
+        return;
+      }
+      _spotQuotes = quotes;
+      _paintSpotQuotes();
+      _publishSpot();
+    } catch (error, stackTrace) {
+      logger.e('RWA现货首页行情加载失败', error: error, stackTrace: stackTrace);
+      if (epoch == _spotLoadEpoch && _started) {
+        listener.didReceiveRwaSpotRankings(
+          const MSXRwaHomeSpotRanks(hot: [], up: [], down: [], newest: []),
+        );
+      }
+    }
+  }
+
+  Future<void> _loadFuturesQuotes(int epoch) async {
+    try {
+      final quotes = await _futuresRepository.getSymbols(
+        plateId: msxRwaFuturesAllPlateId,
+      );
+      if (epoch != _futuresLoadEpoch || !_started) {
+        return;
+      }
+      _futuresQuotes = quotes;
+      _paintFuturesQuotes();
+      _publishFutures();
+    } catch (error, stackTrace) {
+      logger.e('RWA合约首页行情加载失败', error: error, stackTrace: stackTrace);
+      if (epoch == _futuresLoadEpoch && _started) {
+        listener.didReceiveRwaFuturesRankings(
+          const MSXRwaHomeFuturesRanks(hot: [], up: [], down: [], newest: []),
+        );
+      }
+    }
+  }
+
+  Future<void> _loadSpotFavorites(int epoch) async {
+    try {
+      final symbols = await _spotStars.symbols();
+      if (epoch != _spotFavoriteEpoch || !_started) {
+        return;
+      }
+      _spotFavoriteSymbols = symbols;
+      if (_spotQuotes.isEmpty) {
+        final quotes = await _spotRepository.getSymbols(
+          plateId: MSXRwaSpotPlateId.all,
+        );
+        if (epoch != _spotFavoriteEpoch || !_started) {
+          return;
+        }
+        _spotQuotes = quotes;
+        _paintSpotQuotes();
+        _publishSpotRanks();
+      }
+      _publishSpotFavorites();
+    } catch (error, stackTrace) {
+      logger.e('RWA现货首页自选加载失败', error: error, stackTrace: stackTrace);
+      if (epoch == _spotFavoriteEpoch && _started) {
+        listener.didReceiveRwaSpotFavorites(const [], true);
+      }
+    }
+  }
+
+  Future<void> _loadFuturesFavorites(int epoch) async {
+    try {
+      final symbols = await _futuresStars.symbols();
+      if (epoch != _futuresFavoriteEpoch || !_started) {
+        return;
+      }
+      _futuresFavoriteSymbols = symbols;
+      if (_futuresQuotes.isEmpty) {
+        final quotes = await _futuresRepository.getSymbols(
+          plateId: msxRwaFuturesAllPlateId,
+        );
+        if (epoch != _futuresFavoriteEpoch || !_started) {
+          return;
+        }
+        _futuresQuotes = quotes;
+        _paintFuturesQuotes();
+        _publishFuturesRanks();
+      }
+      _publishFuturesFavorites();
+    } catch (error, stackTrace) {
+      logger.e('RWA合约首页自选加载失败', error: error, stackTrace: stackTrace);
+      if (epoch == _futuresFavoriteEpoch && _started) {
+        listener.didReceiveRwaFuturesFavorites(const [], true);
+      }
+    }
+  }
+
+  /// 用已经收到的 `tickers@rwa` 覆盖现货行。开盘价沿用行情仓库，和行情页涨跌幅一致。
+  void _paintSpotQuotes() {
+    final openPrices = _spotRepository.openPrices;
+    for (final item in _spotQuotes) {
+      final key = msxRwaSpotSymbolKey(item.symbol);
+      final ticker = _spotTickers[key];
+      if (ticker == null) {
+        continue;
+      }
+      msxRwaSpotWriteQuote(
+        item,
+        close: ticker.close,
+        changeRate: ticker.changeRate,
+        volume: ticker.volume,
+        openPrice: openPrices[key],
+        convert: _spotRepository.convertQuote(
+          item.quoteCurrency ?? '',
+          ticker.close ?? '0',
+        ),
+      );
+    }
+  }
+
+  /// 用已经收到的合约 `tickers@rwa` 覆盖价格、涨跌幅和成交额。
+  void _paintFuturesQuotes() {
+    for (final item in _futuresQuotes) {
+      final key = msxRwaFuturesSymbolKey(item.symbol);
+      final ticker = _futuresTickers[key];
+      if (ticker == null) {
+        continue;
+      }
+      final close = ticker.close;
+      msxRwaFuturesWriteQuote(
+        item,
+        close: close,
+        changeRate: ticker.changeRate,
+        volume: ticker.volume,
+        convert: close == null || close.isEmpty
+            ? null
+            : _futuresRepository.convertQuote(item.quoteCurrency ?? '', close),
+      );
+    }
+  }
+
+  void _publishSpot() {
+    _publishSpotRanks();
+    _publishSpotFavorites();
+  }
+
+  void _publishFutures() {
+    _publishFuturesRanks();
+    _publishFuturesFavorites();
+  }
+
+  void _publishSpotRanks() {
+    listener.didReceiveRwaSpotRankings(
+      msxRwaHomeRankSpotMarkets(
+        rows: _spotQuotes,
+        maxLength: rankLimit,
+        newestMaxLength: newestLimit,
+        now: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+  }
+
+  void _publishFuturesRanks() {
+    listener.didReceiveRwaFuturesRankings(
+      msxRwaHomeRankFuturesMarkets(
+        rows: _futuresQuotes,
+        maxLength: rankLimit,
+        newestMaxLength: newestLimit,
+        now: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+  }
+
+  void _publishSpotFavorites() {
+    final slice = msxRwaHomeFavoriteSlice<MSXSpotQuotaListModel>(
+      favoriteSymbols: _spotFavoriteSymbols,
+      catalog: _spotQuotes,
+      symbolOf: (item) => msxRwaSpotSymbolKey(item.symbol),
+      recommendable: msxRwaHomeSpotRecommendable,
+    );
+    listener.didReceiveRwaSpotFavorites(slice.items, slice.isOptionalEmpty);
+  }
+
+  void _publishFuturesFavorites() {
+    final slice = msxRwaHomeFavoriteSlice<MSXFuturesQuotaListBean>(
+      favoriteSymbols: _futuresFavoriteSymbols,
+      catalog: _futuresQuotes,
+      symbolOf: (item) => msxRwaFuturesSymbolKey(item.symbol),
+      recommendable: msxRwaHomeFuturesRecommendable,
+    );
+    listener.didReceiveRwaFuturesFavorites(slice.items, slice.isOptionalEmpty);
+  }
+}

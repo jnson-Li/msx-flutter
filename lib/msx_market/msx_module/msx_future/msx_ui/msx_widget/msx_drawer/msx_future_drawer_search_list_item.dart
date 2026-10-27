@@ -1,15 +1,21 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_controller/msx_future_drawer_search_controller.dart';
+import 'package:msx/msx_market/msx_module/msx_future/msx_futures_pair_selection.dart';
+import 'package:msx/msx_market/msx_module/msx_future/msx_ui/msx_widget/msx_drawer/msx_future_drawer_icon.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
-import 'package:msx/msx_shared/msx_components/msx_Tag/msx_common_tag.dart';
+import 'package:msx/msx_shared/msx_components/msx_Tag/msx_percent_change.dart';
+import 'package:msx/msx_widgets/msx_future_perpetual_tag_widget.dart';
+
+export 'package:msx/msx_market/msx_module/msx_future/msx_ui/msx_widget/msx_drawer/msx_future_drawer_icon.dart';
+
+/// 合约弹层搜索行高度，与板块列表弹层行高一致，避免搜索行被拉高后露出另一层底色。
+const double msxFuturePopupRowHeight = 56;
 
 class MSXFutureDrawerSearchListItem extends StatefulWidget {
   const MSXFutureDrawerSearchListItem({
@@ -29,26 +35,83 @@ class MSXFutureDrawerSearchListItem extends StatefulWidget {
   final MSXFutureDrawerSearchController controller;
 
   @override
-  State<MSXFutureDrawerSearchListItem> createState() => MSX_JuFutureDrawerSearchListItemState();
+  State<MSXFutureDrawerSearchListItem> createState() =>
+      MSX_JuFutureDrawerSearchListItemState();
 }
 
-class MSX_JuFutureDrawerSearchListItemState extends State<MSXFutureDrawerSearchListItem> {
+class MSX_JuFutureDrawerSearchListItemState
+    extends State<MSXFutureDrawerSearchListItem> {
   @override
   Widget build(BuildContext context) {
+    final info = widget.infoItem;
+    final base = info.baseCurrency?.trim() ?? '';
+    final inSettlement = _isInSettlement(info);
+    // 搜索结果对齐弹层 CryptoCell：透明底、左侧收藏星、永续标签，右侧价格列宽 98。
     return Material(
-      color: context.cvColors().bgFirst,
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         splashColor: Colors.transparent,
         highlightColor: context.cvColors().bgSecond,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            mainAxisAlignment: MainAxisAlignment.center,
+        child: Container(
+          height: msxFuturePopupRowHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          child: Row(
             children: [
-              _createNameAndPrice(),
-              _createVolAndChange(),
+              _favoriteButton(context),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: MSXPerpetualTagWidget(
+                            leftTitle: _getSymbolShow(info),
+                            leftTextStyle: context.cvColors().textFirst.s15W500,
+                            shouldAddSizedBox: true,
+                            spacing: 4,
+                            rightTitle: _getTypeName(info),
+                            type: getDrawerIconType(info),
+                          ),
+                        ),
+                        if (inSettlement) _inSettlementWidget(),
+                      ],
+                    ),
+                    Text(
+                      base.isEmpty ? '--' : base.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.cvColors().textSecond.s12W400,
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: 98,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AutoSizeText(
+                      info.close ?? '--',
+                      maxLines: 1,
+                      textAlign: TextAlign.end,
+                      style: context.cvColors().textFirst.s15W500,
+                    ),
+                    AutoSizeText(
+                      msxPercentChangeDisplayText(info.cr),
+                      maxLines: 1,
+                      minFontSize: 1,
+                      textAlign: TextAlign.end,
+                      style: msxPopupChangeTextColor(context, info.cr).s12W400,
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -56,75 +119,33 @@ class MSX_JuFutureDrawerSearchListItemState extends State<MSXFutureDrawerSearchL
     );
   }
 
-  Widget _createNameAndPrice() {
-    // 名称
-    final symbolName = _getSymbolShow(widget.infoItem);
-    List<Widget> rowChildren = [
-      Container(
-        constraints: const BoxConstraints(maxWidth: 120.0),
-        child: Text(
-          symbolName,
-          maxLines: 1,
-          textAlign: TextAlign.start,
-          style: context.cvColors().textFirst.s16W500,
-          overflow: TextOverflow.ellipsis,
-          strutStyle: const StrutStyle(
-            forceStrutHeight: true,
-          ),
-        ),
-      ),
-      const SizedBox(width: 4),
-      Container(
-        height: 16,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-        decoration: BoxDecoration(
-          color: context.cvColors().bgSecond,
-          borderRadius: const BorderRadius.all(Radius.circular(3)),
-        ),
-        child: Text(
-          _getTypeName(widget.infoItem),
-          textAlign: TextAlign.center,
-          style: context.cvColors().textFirst.s10W400.copyWith(height: 1),
-        ),
-      ),
-    ];
-    // 图标
-    MSXJCDrawerIconType iconType = getDrawerIconType(widget.infoItem);
-    if (iconType == MSXJCDrawerIconType.hotIcon) {
-      rowChildren.add(getImgWidget(context, isHot: true));
-    } else if (iconType == MSXJCDrawerIconType.newIcon) {
-      rowChildren.add(getImgWidget(context, isHot: false));
-    } else if (iconType == MSXJCDrawerIconType.allIcon) {
-      rowChildren.add(getImgWidget(context, isHot: true));
-      rowChildren.add(getImgWidget(context, isHot: false));
-    }
-    // 结算标记
-    int time = (widget.infoItem.deliveryDate) ~/ 1000;
-    int timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    int diffTime = time - timestamp;
-    bool isInSettlement = widget.infoItem.isDelivery && diffTime < 0;
-    if (isInSettlement) {
-      rowChildren.add(_inSettlementWidget());
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          alignment: Alignment.centerLeft,
-          child: Row(children: rowChildren),
-        ),
-        Expanded(
-          child: AutoSizeText(
-            widget.infoItem.close ?? '--',
-            maxLines: 1,
-            textAlign: TextAlign.end,
-            style: context.cvColors().textFirst.s16W500,
-          ),
-        ),
-      ],
+  /// 收藏星：16，与名称间距 12。已收藏实心，未收藏描边。
+  Widget _favoriteButton(BuildContext context) {
+    final isFavorite = widget.infoItem.isOptional == true;
+    return InkWell(
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      onTap: () {
+        widget.controller.toggleFavorite(
+          context: context,
+          bean: widget.infoItem,
+        );
+      },
+      child: isFavorite
+          ? SvgPicture.asset(
+              MsximageAsset.assetSvgMsxQuotaFavStarFill,
+              width: 16,
+              height: 16,
+            )
+          : SvgPicture.asset(
+              MsximageAsset.assetSvgMsxQuotaFavStar,
+              width: 16,
+              height: 16,
+              colorFilter: ColorFilter.mode(
+                context.cvColors().textDisable,
+                BlendMode.srcATop,
+              ),
+            ),
     );
   }
 
@@ -133,7 +154,8 @@ class MSX_JuFutureDrawerSearchListItemState extends State<MSXFutureDrawerSearchL
     if (bean?.contractType == 'PERPETUAL') {
       name = bean?.symbol;
     } else if (bean?.contractType == 'PREDICT') {
-      name = MSXAppInfoManager().languageIsSimpleChinese() || MSXAppInfoManager().languageIsTwChinese()
+      name = MSXAppInfoManager().languageIsSimpleChinese() ||
+              MSXAppInfoManager().languageIsTwChinese()
           ? bean?.cnName
           : bean?.enName;
     } else {
@@ -142,46 +164,31 @@ class MSX_JuFutureDrawerSearchListItemState extends State<MSXFutureDrawerSearchL
     return name?.replaceAll("_", "").toUpperCase() ?? "--";
   }
 
-  Widget _createVolAndChange() {
-    Color changeTextColor = widget.infoItem.cr?.contains('-') == true
-        ? context.cvColors().negative
-        : context.cvColors().positive;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Text(
-            '${widget.infoItem.vol?.toAbbreviationString(context) ?? '--'} ${widget.infoItem.quoteCurrency?.toUpperCase()}',
-            style: context.cvColors().textThird.s12W400,
-          ),
-        ),
-        AutoSizeText(
-          maxLines: 1,
-          minFontSize: 1,
-          widget.infoItem.cr ?? '--',
-          style: changeTextColor.s12W400,
-        ),
-      ],
-    );
-  }
-
   /// 获取市场的类型名称
   String _getTypeName(MSXFuturesQuotaListBean? bean) {
     String name = context.l10n().market_future_swap_short; //永续
     if (bean?.contractType != 'PERPETUAL') {
-      var names =
-          MSXAppInfoManager().languageIsSimpleChinese() || MSXAppInfoManager().languageIsTwChinese()
-              ? bean?.cnName
-              : bean?.enName;
+      var names = MSXAppInfoManager().languageIsSimpleChinese() ||
+              MSXAppInfoManager().languageIsTwChinese()
+          ? bean?.cnName
+          : bean?.enName;
       var namesSplit = names?.split(" ");
-      if (namesSplit != null && namesSplit.length > 2 && (namesSplit[2].length) >= 6) {
+      if (namesSplit != null &&
+          namesSplit.length > 2 &&
+          (namesSplit[2].length) >= 6) {
         name = "${namesSplit[1]} ${namesSplit[2].substring(2, 6)}";
       } else {
         name = names ?? '';
       }
     }
     return name;
+  }
+
+  bool _isInSettlement(MSXFuturesQuotaListBean info) {
+    int time = info.deliveryDate ~/ 1000;
+    int timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    int diffTime = time - timestamp;
+    return info.isDelivery && diffTime < 0;
   }
 
   Widget _inSettlementWidget() {
@@ -203,56 +210,27 @@ class MSX_JuFutureDrawerSearchListItemState extends State<MSXFutureDrawerSearchL
 
   /// 点击事件，返回选中的交易对
   void onTap() {
-    MSXEventsTrackUtil.track(MSXSearchEvent.transactionPairsClick.name, properties: {
-      'page_name': widget.controller.fromPageName,
-      'is_self_choose': widget.infoItem.isOptional,
-      'tradepair_name': widget.infoItem.symbol,
-      'is_search_click': true,
-      'search_keyword': widget.controller.keyword.value,
-    });
-    MSXFuturesSymbolModel? symbolModel = MSXFuturesMarketConfigRepository().getFuturesMarketConfig(
+    MSXEventsTrackUtil.track(MSXSearchEvent.transactionPairsClick.name,
+        properties: {
+          'page_name': widget.controller.fromPageName,
+          'is_self_choose': widget.infoItem.isOptional,
+          'tradepair_name': widget.infoItem.symbol,
+          'is_search_click': true,
+          'search_keyword': widget.controller.keyword.value,
+        });
+    MSXFuturesSymbolModel? symbolModel =
+        MSXFuturesMarketConfigRepository().getFuturesMarketConfig(
       symbol: widget.infoItem.symbol ?? '',
       isUFutures: true,
     );
     if (symbolModel != null && symbolModel.symbol.isNotEmpty) {
       widget.controller.insertHistoryData(symbolModel);
     }
-    context.popHybrid(symbolModel);
+    if (symbolModel != null) {
+      context.popHybrid(MSXFuturesPairSelection(
+        marketType: MSXKlineMarketType.uType,
+        symbolModel: symbolModel,
+      ));
+    }
   }
-}
-
-/// 获取图标类型
-/// 跟产品确认，如果有多个标签只识别第一个
-MSXJCDrawerIconType getDrawerIconType(MSXFuturesQuotaListBean model) {
-  late List<String?>? labels = model.labels;
-  if (labels.isEmpty) {
-    return MSXJCDrawerIconType.none;
-  }
-  if (labels[0] == 'HOT' || labels[0] == 'hot') {
-    return MSXJCDrawerIconType.hotIcon;
-  }
-  if (labels[0] == 'NEW' || labels[0] == 'new') {
-    return MSXJCDrawerIconType.newIcon;
-  }
-  return MSXJCDrawerIconType.none;
-}
-
-/// 获取热搜、新币图标
-Widget getImgWidget(BuildContext context, {required bool isHot}) {
-  String assetPath = MsximageAsset.assetSvgMsxFuturesJcFuturesDrawerHotIcon;
-  if (isHot) {
-    return Container(
-      margin: const EdgeInsets.only(left: 4),
-      child: SvgPicture.asset(
-        context.assetNoDark(assetPath),
-        width: 16,
-        height: 16,
-      ),
-    );
-  }
-
-  return Padding(
-      padding: EdgeInsets.only(left: 4),
-      child: MSXCommonTag(text: "New")
-  );
 }

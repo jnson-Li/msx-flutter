@@ -52,12 +52,12 @@ class MSXSearchAppbarState extends State<MSXSearchAppbar> {
                     child: TextField(
                   textInputAction: TextInputAction.search,
                   onChanged: widget.onChanged,
-                  style: context.cvColors().textFirst.s14W500,
+                  style: context.cvColors().textFirst.s14W400,
                   strutStyle: const StrutStyle(
                     forceStrutHeight: true,
                   ),
                   decoration: InputDecoration(
-                    contentPadding: EdgeInsets.only(top: 0, bottom: 0),
+                    contentPadding: const EdgeInsets.only(top: 0, bottom: 0),
                     suffixIcon: widget.controller.text.isEmpty
                         ? const SizedBox(
                             width: 0,
@@ -85,7 +85,7 @@ class MSXSearchAppbarState extends State<MSXSearchAppbar> {
                     prefixIcon: Container(
                       margin: const EdgeInsets.only(right: 8),
                       child: SvgPicture.asset(
-                        context.assetNoDark(MsximageAsset.assetSvgMsxIconsIconSearch),
+                        'assets/images/icon/search_default_search.svg',
                         width: 20,
                         height: 20,
                         colorFilter: ColorFilter.mode(
@@ -97,23 +97,23 @@ class MSXSearchAppbarState extends State<MSXSearchAppbar> {
                     hintText: widget.hintText == null
                         ? context.l10n().input_coin_symbol
                         : widget.hintText!,
-                    hintStyle: context.cvColors().textThird.s14W500,
-                    border: OutlineInputBorder(
+                    hintStyle: context.cvColors().textThird.s14W400,
+                    border: const OutlineInputBorder(
                       borderSide: BorderSide(
                         color: Colors.transparent,
                       ),
                     ),
-                    enabledBorder: OutlineInputBorder(
+                    enabledBorder: const OutlineInputBorder(
                       borderSide: BorderSide(
                         color: Colors.transparent,
                       ),
                     ),
-                    disabledBorder: OutlineInputBorder(
+                    disabledBorder: const OutlineInputBorder(
                       borderSide: BorderSide(
                         color: Colors.transparent,
                       ),
                     ),
-                    focusedBorder: OutlineInputBorder(
+                    focusedBorder: const OutlineInputBorder(
                       borderSide: BorderSide(
                         color: Colors.transparent,
                       ),
@@ -139,7 +139,7 @@ class MSXSearchAppbarState extends State<MSXSearchAppbar> {
             ? InkWell(
                 child: Text(
                   context.l10n().cancel,
-                  style: context.cvColors().textFirst.s14W400,
+                  style: (widget.cancelColor ?? context.cvColors().textThird).s14W400,
                 ),
                 onTap: () {
                   widget.controller.clear();

@@ -1,12 +1,7 @@
-import 'package:msx/msx_biz/msx_finance/msx_index.dart';
-import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 class MSXWalletTabWidget extends StatefulWidget {
   const MSXWalletTabWidget({
@@ -48,7 +43,7 @@ class MSXWalletTabWidgetState extends State<MSXWalletTabWidget> {
                 labelColor: context.cvColors().textFirst,
                 labelStyle:widget.labelStyle??context.cvColors().textFirst.s16W700,
                 labelPadding: const EdgeInsets.fromLTRB(0, MSXUIConstants.px_8, MSXUIConstants.commonPageMarginPro,0),
-                indicator: MSXJCCustomIndicator(indHeight: 3,radius: 1),
+                indicator: const MSXJCCustomIndicator(indHeight: 3,radius: 1),
                 tabs: widget.tabs.map((title)=>Tab(
                   text:title,
                   height:widget.height??MSXUIConstants.px_40,

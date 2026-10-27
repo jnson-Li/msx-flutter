@@ -349,7 +349,7 @@ class MSX_LaunchpadSubscribeWidgetState extends State<MSXLaunchpadSubscribeWidge
               controller: _tabController,
               padding: EdgeInsets.zero,
               isScrollable: true,
-              indicator: MSXJCCustomIndicator(),
+              indicator: const MSXJCCustomIndicator(),
               labelPadding: const EdgeInsetsDirectional.only(end: 22),
               tabs: [
                 Tab(text: context.l10n().subscription_by_amount, height: 30),
@@ -464,7 +464,7 @@ class MSX_LaunchpadSubscribeWidgetState extends State<MSXLaunchpadSubscribeWidge
                 //     height: 14,
                 //   ),
                 // ),
-                Spacer(),
+                const Spacer(),
                 Text(
                   '${_availableAmount?.toDecimalString(scale: payPrecision, mode: MSXRoundingMode.floor) ?? zeroFormatted()}',
                   style: context.h4().copyWith(
@@ -504,7 +504,7 @@ class MSX_LaunchpadSubscribeWidgetState extends State<MSXLaunchpadSubscribeWidge
                     ),
                   ),
                 ),
-                Spacer(),
+                const Spacer(),
                 Text(
                   '${_maxSubscribe.toDouble().toDecimalString(scale: _type == MSX_SubscribeType.byMoney ? payPrecision : receivePrecision, mode: MSXRoundingMode.floor) ?? '-'}',
                   style: context.h4().copyWith(

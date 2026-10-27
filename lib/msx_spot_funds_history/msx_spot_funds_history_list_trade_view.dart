@@ -1,10 +1,8 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_spot_funds_history/msx_model/msx_spot_funds_model.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:msx/msx_apis/msx_spot_funds_history/msx_spot_funds_history_repository.dart';
@@ -207,10 +205,10 @@ class MSX_SpotFundsHistoryListTradeViewState
   Widget build(BuildContext context) {
     return Column(
       children: [
-        MSXCommonDividerLine(),
+        const MSXCommonDividerLine(),
         //筛选控件
         Padding(
-            padding: EdgeInsets.fromLTRB(MSXUIConstants.commonPageMargin, 14,
+            padding: const EdgeInsets.fromLTRB(MSXUIConstants.commonPageMargin, 14,
                 MSXUIConstants.commonPageMargin, 0),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -243,7 +241,7 @@ class MSX_SpotFundsHistoryListTradeViewState
                     getOtherWidget();
                   },
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(10, 0, 0, 0),
+                    padding: const EdgeInsets.fromLTRB(10, 0, 0, 0),
                     child: context.walletFilterImage()
                   ),
                 ),
@@ -349,7 +347,7 @@ class MSXSpotFundsHistoryTradeItemWidget extends StatelessWidget {
 
     return Container(
       // padding: const EdgeInsets.all(16),
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
           MSXUIConstants.px_20, MSXUIConstants.px_14, MSXUIConstants.px_20, 14),
       decoration: BoxDecoration(
           border: Border(

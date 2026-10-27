@@ -1,14 +1,9 @@
 import 'dart:async';
-import 'dart:math';
 
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_uri_routers.dart';
-import 'package:msx/msx_web3_wallet/msx_base/msx_gas_fee.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_wallet_base_state.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_wallet_controller.dart';
 import 'package:msx/msx_web3_wallet/msx_controller/msx_wallet_home_tab_wallet_controller.dart';
@@ -20,24 +15,16 @@ import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 import 'package:msx/msx_web3_wallet/msx_page/msx_swap/msx_swap_chose_crypto_page.dart';
 import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_account_service.dart';
-import 'package:msx/msx_web3_wallet/msx_service/msx_web3_chain_service.dart';
 import 'package:msx/msx_web3_wallet/msx_service/msx_web3_swap_service.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_common_utils.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_utils.dart';
-import 'package:msx/msx_web3_wallet/msx_web3_evm/msx_abi/msx_erc20.contract.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_backup_wallet_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_common_dialog_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_one_button_widget.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_setups_wallet_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_swap_slippage_widget.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_swap_to_token_view.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_swap_token_view.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_swap_transaction_confirm.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:on_chain/ethereum/src/models/transaction_receipt.dart';
-import 'package:tuple/tuple.dart';
-import 'package:web3dart/web3dart.dart' hide TransactionReceipt;
 
 class MSXSwapHomePage extends StatefulWidget {
   @override
@@ -65,7 +52,7 @@ class MSX_SwapHomePageState
         if (index == 1) {
           controller.quoteFromTokenBalanceAndFromNativeTokenBalance(
               isRefresh: true);
-          Future.delayed(Duration(seconds: 1), () {
+          Future.delayed(const Duration(seconds: 1), () {
             controller.quoteToTokenBalance(isRefresh: true);
           });
           startTimer();
@@ -108,7 +95,7 @@ class MSX_SwapHomePageState
       if (mounted) {
         controller.quoteFromTokenBalanceAndFromNativeTokenBalance(
             isRefresh: true);
-        Future.delayed(Duration(seconds: 1), () {
+        Future.delayed(const Duration(seconds: 1), () {
           controller.quoteToTokenBalance(isRefresh: true);
         });
         controller.debounceQuote(isRefresh: true);
@@ -210,7 +197,7 @@ class MSX_SwapHomePageState
                                   context.cvColors().textFirst,
                                   BlendMode.srcIn),
                             ),
-                            SizedBox(
+                            const SizedBox(
                               width: 8,
                             ),
                             Text(
@@ -224,7 +211,7 @@ class MSX_SwapHomePageState
                               //     maxDecimals: 8),
                               style: context.cvColors().textFirst.s12W600,
                             ),
-                            SizedBox(
+                            const SizedBox(
                               width: 8,
                             ),
                             InkWell(
@@ -305,7 +292,7 @@ class MSX_SwapHomePageState
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           MSXSwapTokenView(
-                            key: ValueKey('from'),
+                            key: const ValueKey('from'),
                             title: context.l10n().swap_pay,
                             token: controller.fromToken.value,
                             chainId: controller.chainId.value,
@@ -376,11 +363,11 @@ class MSX_SwapHomePageState
                               });
                             },
                           ),
-                          SizedBox(
+                          const SizedBox(
                             height: 8,
                           ),
                           MSXSwapToTokenView(
-                            key: ValueKey('to'),
+                            key: const ValueKey('to'),
                             title: context.l10n().swap_receive,
                             token: controller.toToken.value,
                             chainId: controller.chainId.value,
@@ -491,7 +478,7 @@ class MSX_SwapHomePageState
                                     context.cvColors().textFirst,
                                     BlendMode.srcIn),
                               ),
-                              SizedBox(
+                              const SizedBox(
                                 width: 8,
                               ),
                               Text(
@@ -568,11 +555,11 @@ class MSX_SwapHomePageState
                         ))
                     ],
                   ),
-                  SizedBox(
+                  const SizedBox(
                     height: 16,
                   ),
                   if (controller.quoteModel.value?.fromTokenAmount != null)
-                    MSX_SwapExchangeRateWidget(),
+                    const MSX_SwapExchangeRateWidget(),
                 ],
               ),
             ),
@@ -587,7 +574,7 @@ class MSX_SwapHomePageState
             MediaQuery.of(context).viewPadding.bottom,
         child: Visibility(
             visible: MediaQuery.of(context).viewInsets.bottom > 50,
-            child: MSX_swapChoseBalancePercentWidget()),
+            child: const MSX_swapChoseBalancePercentWidget()),
       ),
     ]);
   }
@@ -716,7 +703,7 @@ class MSX_SwapExchangeRateWidget extends StatelessWidget {
                   context.l10n().swap_exchange_rate,
                   style: context.cvColors().textThird.s14W500,
                 ),
-                Spacer(),
+                const Spacer(),
                 InkWell(
                   onTap: () {
                     //switch exchange rate
@@ -728,7 +715,7 @@ class MSX_SwapExchangeRateWidget extends StatelessWidget {
                         controller.getExchangeRate(),
                         style: context.cvColors().textFirst.s14W500,
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: 8,
                       ),
                       SvgPicture.asset(
@@ -757,7 +744,7 @@ class MSX_SwapExchangeRateWidget extends StatelessWidget {
                   context.l10n().swap_slippage,
                   style: context.cvColors().textThird.s14W500,
                 ),
-                Spacer(),
+                const Spacer(),
                 InkWell(
                   onTap: () {
                     //click modify slippage
@@ -781,7 +768,7 @@ class MSX_SwapExchangeRateWidget extends StatelessWidget {
                         '${controller.slip.value}%',
                         style: context.cvColors().textFirst.s14W500,
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: 8,
                       ),
                       SvgPicture.asset(
@@ -810,7 +797,7 @@ class MSX_SwapExchangeRateWidget extends StatelessWidget {
                   context.l10n().swap_min_obtain_quantity,
                   style: context.cvColors().textThird.s14W500,
                 ),
-                Spacer(),
+                const Spacer(),
                 Text(
                   controller.minObtainedAmount(controller.slip.value),
                   style: context.cvColors().textFirst.s14W500,

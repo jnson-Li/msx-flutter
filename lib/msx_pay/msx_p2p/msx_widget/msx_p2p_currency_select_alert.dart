@@ -1,7 +1,6 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 
 import 'package:msx/msx_pay/msx_p2p/msx_model/msx_p2p_model.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -111,7 +110,7 @@ class MSX_P2pCurrencySelectDialogState extends State<MSXP2pCurrencySelectDialog>
             child: inputEmpty
                 ? SingleChildScrollView(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(
+                      padding: const EdgeInsets.symmetric(
                           horizontal: MSXUIConstants.commonPageMargin,
                           vertical: MSXUIConstants.px_20),
                       child: Column(
@@ -126,7 +125,7 @@ class MSX_P2pCurrencySelectDialogState extends State<MSXP2pCurrencySelectDialog>
                                           .textSecond))),
                           Visibility(
                               visible: widget.isShowUserFait??true,
-                              child:  SizedBox(
+                              child:  const SizedBox(
                                 height: MSXUIConstants.px_10,
                               )),
                           ListView.builder(
@@ -135,7 +134,7 @@ class MSX_P2pCurrencySelectDialogState extends State<MSXP2pCurrencySelectDialog>
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                           ),
-                          SizedBox(
+                          const SizedBox(
                             height: MSXUIConstants.px_20,
                           ),
                           Text(context.l10n().all_fait,
@@ -143,7 +142,7 @@ class MSX_P2pCurrencySelectDialogState extends State<MSXP2pCurrencySelectDialog>
                                   color: context
                                       .cvColors()
                                       .textSecond)),
-                          SizedBox(
+                          const SizedBox(
                             height: MSXUIConstants.px_10,
                           ),
                           ListView.builder(

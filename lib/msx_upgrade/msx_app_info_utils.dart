@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_model.dart';
@@ -109,7 +110,13 @@ class MSXAppInfo {
 
 class MSXAppInfoUtils {
   Future<MSXAppInfo?> getAppInfo() async {
-    String themeMode = await MSXAppThemeUtils().getAppTheme();
+    final savedThemeMode = await MSXAppThemeUtils().getAppTheme();
+    // appInfo 始终保存实际生效主题，用户的 system 偏好单独保留在 MMKV。
+    final themeMode = MSXAppThemeUtils.resolveThemeMode(
+      savedThemeMode,
+      platformBrightness:
+          SchedulerBinding.instance.platformDispatcher.platformBrightness,
+    );
     String language = await MSXLocalizationUtils().getCurrentLan();
 
     // 获取应用版本信息
@@ -128,10 +135,11 @@ class MSXAppInfoUtils {
     String appChannel = await _getAppChannel();
 
     // 用户代理
-    String userAgent =
-        "ex/$versionName(${packageInfo.packageName};${Platform.isAndroid
-        ? 'android'
-        : 'ios'} ${packageInfo.version};com.mxcm.app;Flutter)";
+    final userAgent = buildMsxUserAgent(
+      packageName: packageInfo.packageName,
+      version: versionName,
+      isAndroid: Platform.isAndroid,
+    );
 
     // 分隔符
     String currencyDecimalSeparator = NumberFormat
@@ -166,6 +174,16 @@ class MSXAppInfoUtils {
   }
 }
 
+/// 保持既有 UA 字段顺序，仅使用 MSX 品牌标识，供请求头与 H5 识别客户端。
+String buildMsxUserAgent({
+  required String packageName,
+  required String version,
+  required bool isAndroid,
+}) {
+  final os = isAndroid ? 'android' : 'ios';
+  return 'ex/$version($packageName;$os $version;com.msx.app;Flutter)';
+}
+
 // 获取设备 ID
 Future<String> _getDeviceId(DeviceInfoPlugin deviceInfo) async {
   if (Platform.isAndroid) {
@@ -194,10 +212,10 @@ Future<String> _getDeviceName() async {
 
   if (Platform.isAndroid) {
     AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
-    deviceVersion = '${androidInfo.version.release}';
+    deviceVersion = androidInfo.version.release;
   } else if (Platform.isIOS) {
     IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
-    deviceVersion = '${iosInfo.systemVersion}';
+    deviceVersion = iosInfo.systemVersion;
   }
   return "$deviceName $deviceVersion";
 }
@@ -211,15 +229,20 @@ Future<String> _getFlutterEnv() async {
 // 获取应用渠道（可以根据构建配置来获取渠道，通常通过 build flavor 区分）
 Future<String> _getAppChannel() async {
   if (Platform.isAndroid) {
-    PackageInfo packageInfo = await PackageInfo.fromPlatform();
-    String packageName = packageInfo.packageName;
-    // 判断包名是否来自 Google Play
-    if (packageName.contains("com.google.android")) {
-      return "google-play";
-    } else {
-      return "exApk";
-    }
+    final packageInfo = await PackageInfo.fromPlatform();
+    return resolveAppChannel(
+      isAndroid: true,
+      installerStore: packageInfo.installerStore,
+    );
   } else {
-    return "exApk";
+    return resolveAppChannel(isAndroid: false);
   }
+}
+
+/// 根据安装来源返回渠道；包名标识应用本身，不能用于判断应用商店来源。
+String resolveAppChannel({required bool isAndroid, String? installerStore}) {
+  if (!isAndroid) return 'ipa';
+  return installerStore?.toLowerCase() == 'com.android.vending'
+      ? 'google-play'
+      : 'exApk';
 }

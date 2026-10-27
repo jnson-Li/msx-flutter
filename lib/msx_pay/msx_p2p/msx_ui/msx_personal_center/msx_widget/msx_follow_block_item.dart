@@ -1,12 +1,10 @@
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
@@ -118,7 +116,7 @@ class MSX_FollowBlockState extends State<MSXFollowBlockItem> {
                   ),
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 width: 12,
               ),
               InkWell(
@@ -136,7 +134,7 @@ class MSX_FollowBlockState extends State<MSXFollowBlockItem> {
                   ),
                 ),
               ),
-              SizedBox(
+              const SizedBox(
                 width: 4,
               ),
               SvgPicture.asset(context.asset(
@@ -167,7 +165,7 @@ class MSX_FollowBlockState extends State<MSXFollowBlockItem> {
               ),
             ],
           ).intoPadding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 20)),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20)),
         ),
         MSXCommonDividerLine(
           lineHeight: 0.5,

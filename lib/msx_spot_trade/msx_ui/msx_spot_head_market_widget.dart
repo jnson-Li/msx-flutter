@@ -16,6 +16,21 @@ import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_trade_model.dart';
+import 'package:msx/msx_spot_trade/msx_controller/msx_spot_symbol_selection.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
+
+/// 交易页顶部 K 线入口的详情类型。RWA 现货进入 stock 详情，币币和杠杆沿用原类型。
+MSXKlineMarketType msxSpotHeadKlineType({
+  required MSXBizType bizType,
+  MSXKlineMarketType? override,
+}) {
+  if (override != null) {
+    return override;
+  }
+  return bizType == MSXBizType.spot
+      ? MSXKlineMarketType.spot
+      : MSXKlineMarketType.margin;
+}
 
 ///现货交易页面顶部的市场，导航按钮的显示组件
 class MSXSpotHeadMarketWidget extends StatefulWidget {
@@ -24,6 +39,7 @@ class MSXSpotHeadMarketWidget extends StatefulWidget {
     this.symbolConfig,
     this.tradeRiskWaringItem,
     required this.bizType,
+    this.product = MSXSpotProduct.spot,
     this.ratio,
     this.spotTicker24h,
     required this.openSpotDrawer,
@@ -32,12 +48,15 @@ class MSXSpotHeadMarketWidget extends StatefulWidget {
     required this.jcMiniKlinePosition,
     required this.onMiniKlineClick,
     this.miniKlineExpand = false,
+    this.showRwaClosedTag = false,
+    this.klineMarketType,
   });
 
   final ValueChanged<Pair<MSXBizType, int>> openSpotDrawer;
 
   //该组件是现货还是杠杆：SPOT:现货，LEVER:杠杆
   final MSXBizType bizType;
+  final MSXSpotProduct product;
 
   final int index;
 
@@ -56,6 +75,10 @@ class MSXSpotHeadMarketWidget extends StatefulWidget {
   final VoidCallback callback;
   final Function(bool expand) onMiniKlineClick;
   final bool miniKlineExpand;
+  final bool showRwaClosedTag;
+
+  /// 顶部 K 线入口的详情类型。RWA 现货传 stock，币币沿用 bizType。
+  final MSXKlineMarketType? klineMarketType;
   final MSXJCMiniKlinePosition jcMiniKlinePosition;
 
   @override
@@ -65,29 +88,25 @@ class MSXSpotHeadMarketWidget extends StatefulWidget {
 }
 
 class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
-  late MSXJCMiniKlinePosition _jcMiniKlinePosition;
-  bool _miniKlineExpand = false;
+  MSXJCMiniKlinePosition get _jcMiniKlinePosition => widget.jcMiniKlinePosition;
+  bool get _miniKlineExpand => widget.miniKlineExpand;
+
+  // RWA 与合约对齐：真实配置未就绪时显示占位，配置到达后再展示交易对名称。
+  // 使用页面一致的可用配置判定，避免不完整配置短暂显示成 BTC 或残缺币对。
+  String get _symbolText {
+    final config = widget.symbolConfig;
+    if (widget.product == MSXSpotProduct.rwa && !isUsableSpotSymbol(config)) {
+      return '--';
+    }
+    if (config?.displayName?.isNotEmpty == true) {
+      return config!.displayName!;
+    }
+    return config?.symbol?.replaceAll('_', '/').toUpperCase() ?? 'BTC/USDT';
+  }
 
   @override
   void initState() {
     super.initState();
-    _jcMiniKlinePosition = widget.jcMiniKlinePosition;
-    _miniKlineExpand = widget.miniKlineExpand;
-  }
-
-  @override
-  void didUpdateWidget(covariant MSXSpotHeadMarketWidget oldWidget) {
-    if (oldWidget.miniKlineExpand != widget.miniKlineExpand) {
-      setState(() {
-        _miniKlineExpand = widget.miniKlineExpand;
-      });
-    }
-    if (oldWidget.jcMiniKlinePosition != widget.jcMiniKlinePosition) {
-      setState(() {
-        _jcMiniKlinePosition = widget.jcMiniKlinePosition;
-      });
-    }
-    super.didUpdateWidget(oldWidget);
   }
 
   @override
@@ -98,15 +117,25 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
   Widget _getHeadMarketWidget(BuildContext context) {
     bool urlIsEmpty = widget.tradeRiskWaringItem?.link.isNullOrEmpty == true;
 
-    var crValue = widget.spotTicker24h?.getCrValue() ?? '0.00';
-    bool flag = crValue.contains('-'); //true:负数，false:正数
+    final rawChangeRate = widget.spotTicker24h?.changeRate;
+    final hasChangeRate = rawChangeRate?.isNotEmpty == true;
+    final crValue = hasChangeRate ? widget.spotTicker24h!.getCrValue() : null;
+    bool flag = crValue?.contains('-') == true; //true:负数，false:正数
 
-    String showCrValue = flag ? '$crValue%' : '+$crValue%'; //显示文案
-    Color crColor = flag ? context.cvColors().negative : context.cvColors().positive; //文字颜色
-    Color bgColor = flag ? context.cvColors().negativeA10 : context.cvColors().positiveA10; //背景色
+    // 行情尚未返回时显示占位符，避免将未初始化状态误显示为真实的 0%。
+    final String showCrValue = crValue == null
+        ? '--'
+        : flag
+            ? '$crValue%'
+            : '+$crValue%'; //显示文案
+    Color crColor =
+        flag ? context.cvColors().negative : context.cvColors().positive; //文字颜色
+    Color bgColor = flag
+        ? context.cvColors().negativeA10
+        : context.cvColors().positiveA10; //背景色
 
-    var etfConfig =
-        MSXEtfMarketConfigRepository().getEtfMarketConfig(symbol: widget.symbolConfig?.symbol ?? '');
+    var etfConfig = MSXEtfMarketConfigRepository()
+        .getEtfMarketConfig(symbol: widget.symbolConfig?.symbol ?? '');
     return Padding(
       padding: const EdgeInsets.only(top: 10, left: 16),
       child: Column(
@@ -118,15 +147,17 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
               //左侧市场名称以其图表
               InkWell(
                 onTap: () {
-                  widget.openSpotDrawer.call(Pair(widget.bizType, widget.index));
+                  widget.openSpotDrawer
+                      .call(Pair(widget.bizType, widget.index));
                   // Scaffold.of(context).openDrawer();
                 },
                 child: Row(
                   children: [
                     ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: kJCScreenUtil.screenWidth - 220),
+                      constraints: BoxConstraints(
+                          maxWidth: kJCScreenUtil.screenWidth - 220),
                       child: AutoSizeText(
-                        widget.symbolConfig?.displayName ?? '',
+                        _symbolText,
                         style: context.cvColors().textFirst.s18W600,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -135,7 +166,7 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
                     const SizedBox(
                       width: MSXUIConstants.px_4,
                     ),
-                   context.walletDropDownImage(height: 16,width: 16)
+                    context.walletDropDownImage(height: 16, width: 16)
                   ],
                 ),
               ),
@@ -150,10 +181,12 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
                           title: context.l10n().risk_warning,
                           //风险提示
                           content: widget.tradeRiskWaringItem?.content,
-                          negativeText: urlIsEmpty ? null : context.l10n().confirm,
+                          negativeText:
+                              urlIsEmpty ? null : context.l10n().confirm,
                           //确认
-                          positiveText:
-                              urlIsEmpty ? context.l10n().confirm : context.l10n().learn_more,
+                          positiveText: urlIsEmpty
+                              ? context.l10n().confirm
+                              : context.l10n().learn_more,
                           positiveOnPressed: urlIsEmpty
                               ? () {
                                   Navigator.of(context).pop();
@@ -170,11 +203,14 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
                     child: Padding(
                         padding: const EdgeInsets.only(left: 4),
                         child: SvgPicture.asset(
-                          context.asset(MsximageAsset.assetSvgMsxIconsCommonWarningIcon, noDark: true),
+                          context.asset(
+                              MsximageAsset.assetSvgMsxIconsCommonWarningIcon,
+                              noDark: true),
                           width: 16,
                           height: 16,
-                          colorFilter:
-                              ColorFilter.mode(context.cvColors().iconFillColor, BlendMode.srcIn),
+                          colorFilter: ColorFilter.mode(
+                              context.cvColors().iconFillColor,
+                              BlendMode.srcIn),
                         ))),
               ),
               // Visibility(
@@ -227,27 +263,31 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
               // ),
               Expanded(child: Container()),
               Visibility(
+                // 底部布局由底部标题栏控制，顶部不再显示展开入口。
                 visible: _jcMiniKlinePosition == MSXJCMiniKlinePosition.top,
                 child: InkWell(
+                  key: const ValueKey('trade-mini-kline-toggle'),
                   onTap: () {
-                    _miniKlineExpand = !_miniKlineExpand;
-                    widget.onMiniKlineClick.call(_miniKlineExpand);
-                    setState(() {});
+                    // 按钮仅发送意图，由页面统一更新展开状态。
+                    widget.onMiniKlineClick.call(!_miniKlineExpand);
                   },
-                  child: _getSvgPicture(MsximageAsset.assetSvgMsxFuturesTradeMiniKlineTopIcon,
+                  child: _getSvgPicture(
+                      MsximageAsset.assetSvgMsxFuturesTradeMiniKlineTopIcon,
                       color: _miniKlineExpand
-                          ? context.cvColors().main
-                          : context.cvColors().textThird),
+                          ? context.cvColors().textBrand
+                          : context.cvColors().textFirst),
                 ),
               ),
               InkWell(
+                key: const ValueKey('trade-full-kline-link'),
                 onTap: () {
                   //跳转到k线页面
                   widget.symbolConfig?.symbol?.let((self) => context.push(
                       MSXRouterManifest.kLineMainPage(
-                          type: widget.bizType == MSXBizType.spot
-                              ? MSXKlineMarketType.spot
-                              : MSXKlineMarketType.margin,
+                          type: msxSpotHeadKlineType(
+                            bizType: widget.bizType,
+                            override: widget.klineMarketType,
+                          ),
                           symbol: self)));
                   //todo 暂时去掉部分埋点
                   // FirebaseAnalyticsUtil.logEvent(
@@ -258,8 +298,9 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
                   margin: const EdgeInsets.only(
                     left: 12,
                   ),
-                  child: _getSvgPicture(
-                      context.asset(MsximageAsset.assetSvgMsxSpotToKlineIcon, noDark: true)),
+                  child: _getSvgPicture(context.asset(
+                      MsximageAsset.assetSvgMsxSpotToKlineIcon,
+                      noDark: true)),
                 ),
               ),
               InkWell(
@@ -268,8 +309,9 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
                   },
                   child: Container(
                     margin: const EdgeInsets.only(left: 12, right: 16),
-                    child: _getSvgPicture(
-                        context.asset(MsximageAsset.assetSvgMsxSpotMoreIcon, noDark: true)),
+                    child: _getSvgPicture(context.asset(
+                        MsximageAsset.assetSvgMsxSpotMoreIcon,
+                        noDark: true)),
                   ))
             ],
           ),
@@ -277,8 +319,12 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
           Container(
             margin: const EdgeInsets.only(top: 2),
             child: Text(
-              showCrValue, // ws不停的变动的
-              style: context.font12().semiBold().copyWith(color: crColor),
+              widget.showRwaClosedTag
+                  ? context.l10n().market_session_status_closed
+                  : showCrValue, // RWA 现货显示休市状态，其他市场仍显示实时涨跌幅。
+              style: widget.showRwaClosedTag
+                  ? context.cvColors().textSecond.s12W500
+                  : context.font12().semiBold().copyWith(color: crColor),
             ),
           ),
         ],
@@ -292,7 +338,8 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
       imagePath,
       width: 20,
       height: 20,
-      colorFilter: ColorFilter.mode(color ?? context.cvColors().textThird, BlendMode.srcATop),
+      colorFilter: ColorFilter.mode(
+          color ?? context.cvColors().textFirst, BlendMode.srcATop),
     );
   }
 }

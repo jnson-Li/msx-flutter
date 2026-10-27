@@ -1,5 +1,4 @@
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 /// AB 开关管理类
 class MSXABSwitchManager {

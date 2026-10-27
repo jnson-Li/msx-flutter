@@ -51,11 +51,11 @@ class MSX_JuPayKrwBankManagePageState extends State<MSXPayKrwBankManagePage> {
           Expanded(
             child: Obx(() {
               if (controller.isLoadingAddBankCard.value) {
-                return MSXPayKrwLoadingBankCardsShimmerWidget();
+                return const MSXPayKrwLoadingBankCardsShimmerWidget();
               }
 
               if (controller.cards.isEmpty) {
-                return Column(
+                return const Column(
                   children: [
                     SizedBox(
                       height: 40,

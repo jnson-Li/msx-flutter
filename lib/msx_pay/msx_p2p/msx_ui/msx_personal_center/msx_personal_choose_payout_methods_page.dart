@@ -1,7 +1,5 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_search_box_widget.dart';
@@ -147,7 +145,7 @@ class MSXPersonalChoosePayoutMethodsPageState
         children: [
           // const SizedBox(height: 15),
           Padding(
-            padding: EdgeInsets.only(
+            padding: const EdgeInsets.only(
                 top: MSXUIConstants.px_16, bottom: MSXUIConstants.px_16),
             child: Row(
               children: [

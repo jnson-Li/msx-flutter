@@ -2,9 +2,7 @@ import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:lifecycle/lifecycle.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_p2p_market_config_repository.dart';
@@ -83,13 +81,13 @@ class MSX_P2pAdvManageMainPageState extends State<MSXP2pAdvManageMainPage>
         onLifecycleEvent: _onLifecycleEvent,
         child: Column(
           children: [
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
               child: Container(
                 height: 30,
-                margin: EdgeInsets.only(left: 20),
-                padding: EdgeInsets.all(3),
+                margin: const EdgeInsets.only(left: 20),
+                padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
                   color: context.cvColors().bgSecond,
@@ -131,7 +129,7 @@ class MSX_P2pAdvManageMainPageState extends State<MSXP2pAdvManageMainPage>
                     ]),
               ),
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             MSXCommonDividerLine(color: context.cvColors().divideSecondLine),
             Expanded(
               child: PageViewLifecycleWrapper(

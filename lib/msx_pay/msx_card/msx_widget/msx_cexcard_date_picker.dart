@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_widgets/flutter_cupertino_datetime_picker/flutter_cupertino_datetime_picker.dart';
 import 'package:msx/msx_widgets/flutter_cupertino_datetime_picker/src/date_picker_constants.dart';
@@ -72,7 +71,8 @@ class MSX_JuCardDatePickerModal extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  MSX_JuCardDatePickerModalState createState() => MSX_JuCardDatePickerModalState();
+  MSX_JuCardDatePickerModalState createState() =>
+      MSX_JuCardDatePickerModalState();
 }
 
 class MSX_JuCardDatePickerModalState extends State<MSX_JuCardDatePickerModal> {
@@ -91,7 +91,7 @@ class MSX_JuCardDatePickerModalState extends State<MSX_JuCardDatePickerModal> {
     return Container(
       decoration: BoxDecoration(
         color: context.cvColors().bgFirst,
-        borderRadius: BorderRadius.only(
+        borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(8),
           topRight: Radius.circular(8),
         ),
@@ -101,7 +101,7 @@ class MSX_JuCardDatePickerModalState extends State<MSX_JuCardDatePickerModal> {
           mainAxisSize: MainAxisSize.min,
           children: [
             // 顶部拖动指示器
-            SizedBox(height: 6),
+            const SizedBox(height: 6),
             Container(
               width: 31,
               height: 3,
@@ -112,10 +112,10 @@ class MSX_JuCardDatePickerModalState extends State<MSX_JuCardDatePickerModal> {
             ),
 
             // 标题
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             Container(
               width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 context.l10n().jucard_select_birthday,
                 style: context.font18().copyWith(
@@ -125,70 +125,41 @@ class MSX_JuCardDatePickerModalState extends State<MSX_JuCardDatePickerModal> {
             ),
 
             // 日期选择器 - 使用自定义 Stack 布局
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             _buildDatePickerWithUnifiedOverlay(),
 
-            // 底部按钮区域
-            SizedBox(height: 8),
+            // 底栏：40 高胶囊 Reset + Confirm，间距和 TimePicker 设计稿一致
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.all(MSXUIConstants.spacing16),
               child: Row(
                 children: [
-                  // Reset 按钮
                   Expanded(
-                    child: GestureDetector(
+                    child: MSXGeneralButton(
+                      label: context.l10n().reset,
+                      style: MSXGeneralButtonStyle.secondary,
+                      size: MSXGeneralButtonSize.s40,
                       onTap: () {
                         widget.onReset();
                         setState(() {
                           _currentDateTime = widget.initialDateTime;
                         });
                       },
-                      child: Container(
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: context.cvColors().bgSecond,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          context.l10n().reset,
-                          style: context
-                              .font16()
-                              .copyWith(fontWeight: MSXUIConstants.fontWeight500),
-                        ),
-                      ),
                     ),
                   ),
-
-                  SizedBox(width: 12),
-
-                  // Confirm 按钮
+                  const SizedBox(width: MSXUIConstants.spacing16),
                   Expanded(
-                    child: GestureDetector(
+                    child: MSXGeneralButton(
+                      label: context.l10n().confirm,
+                      style: MSXGeneralButtonStyle.primary,
+                      size: MSXGeneralButtonSize.s40,
                       onTap: () {
                         widget.onConfirm(_currentDateTime, _currentIndexes);
                       },
-                      child: Container(
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: context.cvColors().main,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          context.l10n().confirm,
-                          style: context.font16().copyWith(
-                              fontWeight: MSXUIConstants.fontWeight500,
-                              color: context.cvColors().white),
-                        ),
-                      ),
                     ),
                   ),
                 ],
               ),
             ),
-
-            SizedBox(height: 12),
           ],
         ),
       ),
@@ -205,7 +176,7 @@ class MSX_JuCardDatePickerModalState extends State<MSX_JuCardDatePickerModal> {
 
     return Container(
       height: pickerHeight,
-      padding: EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Stack(
         children: [
           // 底层：统一的选中横条背景
