@@ -53,6 +53,9 @@ when 'expired certificate', 'future certificate'
   cert.sign(key, OpenSSL::Digest::SHA256.new)
   identities = [Digest::SHA1.hexdigest(cert.to_der).upcase]
   profile['DeveloperCertificates'] = [cert.to_der]
+when 'testflight'
+  export['method'] = 'app-store'
+  profile.delete('ProvisionedDevices')
 when 'appstore', 'appstore rejects adhoc'
   export['method'] = 'app-store'
   export['provisioningProfiles'] = {'com.msxfintech.msxex' => 'outdated name'}
@@ -133,11 +136,11 @@ Dir.mktmpdir('local-signing-test-') do |dir|
   env = scenario == 'ci' ? {'CI' => 'true'} : scenario == 'gitlab ci' ? {'GITLAB_CI' => 'true'} : {}
   installer = ->(choice) { installed += 1; raise 'Wrong install' unless choice[:path] == path }
   project = Xcodeproj::Project.open(File.dirname(project_file))
-  names = development || scenario == 'appstore' ? %w[Release-Store] : %w[Release Profile]
+  names = scenario == 'testflight' ? %w[Release] : development || scenario == 'appstore' ? %w[Release-Store] : %w[Release Profile]
   preserved = project.targets.flat_map { |t| t.build_configurations.reject { |c| t.name == 'MSX' && names.include?(c.name) }.map { |c| [t.name, c.name, c.build_settings] } }
   begin
     MSXLocalIosSigning.with_signing(project_root: project_root, export_options: export_path,
-                                   env: env, signing_mode: development ? 'development' : nil,
+                                   env: env, build_configuration: scenario == 'testflight' ? 'Release' : nil, signing_mode: development ? 'development' : nil,
                                    installer: installer, directories: directories,
                                    identities: identities, decoder: decoder, now: now) do |temporary_export|
       yielded_path = temporary_export
@@ -196,6 +199,7 @@ end
     'restore success',
     'restore failure',
     'appstore',
+    'testflight',
     'ci',
     'gitlab ci',
     'dev export',
@@ -221,8 +225,9 @@ def lane(*); end
 load File.join(ARGV[0], 'fastlane/Fastfile')
 require File.join(ARGV[0], 'scripts/configure_local_ios_signing')
 module MSXLocalIosSigning
-  def self.with_signing(project_root:, export_options:, signing_mode: nil)
+  def self.with_signing(project_root:, export_options:, signing_mode: nil, build_configuration: nil)
     raise 'Wrong source export' unless export_options == '/source.plist'
+    raise 'Internal Release not selected' unless build_configuration == 'Release'
     yield '/temporary.plist'
   end
 end
@@ -231,12 +236,13 @@ args = fvm_flutter_build(['build', 'ipa', '--release', '--export-options-plist=/
 raise 'Temporary export not forwarded' unless args.include?('--export-options-plist=/temporary.plist')
 raise 'Original export retained' if args.include?('--export-options-plist=/source.plist')
 module MSXLocalIosSigning
-  def self.with_signing(project_root:, export_options:, signing_mode: nil)
+  def self.with_signing(project_root:, export_options:, signing_mode: nil, build_configuration: nil)
     raise 'Development mode missing' unless signing_mode == 'development'
+    raise 'Store configuration not selected' unless build_configuration == 'Release-Store'
     yield '/development.plist'
   end
 end
-development = fvm_flutter_build(['build', 'ipa', '--export-options-plist=/source.plist'], signing_mode: 'development')
+development = fvm_flutter_build(['build', 'ipa', '--release', '--flavor=store', '--export-options-plist=/source.plist'], signing_mode: 'development')
 raise 'Development export not forwarded' unless development.include?('--export-options-plist=/development.plist')
 android = ['build', 'apk', '--release']
 raise 'Android path changed' unless fvm_flutter_build(android) == android

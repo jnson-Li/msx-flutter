@@ -5,7 +5,7 @@ require 'xcodeproj'
 # 配置主应用签名；CI 修改工作副本，本地调用方负责在构建后恢复。
 # 先完整校验，再保存，避免错误的 profile 将归档引导到其他团队或应用。
 module MSXCiIosSigning
-  def self.configure(project_path, profile_path, export_path, certificate_sha1: nil)
+  def self.configure(project_path, profile_path, export_path, certificate_sha1: nil, build_configuration: nil)
     profile = Xcodeproj::Plist.read_from_path(profile_path)
     export = Xcodeproj::Plist.read_from_path(export_path)
     team = export.fetch('teamID')
@@ -15,11 +15,17 @@ module MSXCiIosSigning
     uuid = profile.fetch('UUID')
     name = profile.fetch('Name')
     raise 'Missing profile identity' if [uuid, name].any? { |v| !v.is_a?(String) || v.empty? }
-    raise 'Profile team mismatch' unless profile.fetch('TeamIdentifier').include?(team)
+    # 仅显示公开的签名身份字段，便于定位 CI 注入了另一团队的 profile；不输出描述文件内容。
+    profile_teams = profile.fetch('TeamIdentifier')
+    unless profile_teams.include?(team)
+      raise "Profile team mismatch: expected #{team}, got #{profile_teams.join(', ')}; " \
+        'check the provisioning profile CI variable and ExportOptions teamID'
+    end
     entitlements = profile.fetch('Entitlements')
     prefixes = profile.fetch('ApplicationIdentifierPrefix')
     unless prefixes.any? { |prefix| entitlements['application-identifier'] == "#{prefix}.#{bundle_id}" }
-      raise 'Profile app identifier mismatch'
+      raise "Profile app identifier mismatch: expected #{bundle_id}; " \
+        'check the provisioning profile CI variable and ExportOptions provisioningProfiles'
     end
     development = %w[development debugging].include?(export['method'])
     if development
@@ -44,7 +50,16 @@ module MSXCiIosSigning
     project = Xcodeproj::Project.open(project_path)
     target = project.targets.find { |item| item.name == 'MSX' }
     raise 'MSX app target not found' unless target
-    config_names = development || method == 'app-store' || method == 'app-store-connect' ? %w[Release-Store] : %w[Profile Release]
+    # TestFlight 使用 App Store Connect 导出方式，但仍构建内测 Release；独立商店包使用 Release-Store。
+    # CI 显式指定 Release，仅覆盖内测归档，保留 Release-Store 的团队、包名和签名。
+    if build_configuration && !%w[Profile Release Release-Store].include?(build_configuration)
+      raise 'Unsupported signing build configuration'
+    end
+    config_names = if build_configuration
+      [build_configuration]
+    else
+      development || method == 'app-store' || method == 'app-store-connect' ? %w[Release-Store] : %w[Profile Release]
+    end
     configs = config_names.map do |name|
       target.build_configurations.find { |config| config.name == name } || raise('Missing distribution build configuration')
     end
@@ -68,6 +83,6 @@ module MSXCiIosSigning
 end
 
 if $PROGRAM_NAME == __FILE__
-  abort 'Usage: configure_ci_ios_signing.rb project decoded-profile export-options' unless ARGV.length == 3
-  MSXCiIosSigning.configure(*ARGV)
+  abort 'Usage: configure_ci_ios_signing.rb project decoded-profile export-options [build-configuration]' unless (3..4).cover?(ARGV.length)
+  MSXCiIosSigning.configure(*ARGV.first(3), build_configuration: ARGV[3])
 end

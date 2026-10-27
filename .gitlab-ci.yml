@@ -12,7 +12,7 @@
 # - IOS_DISTRIBUTION_CERTIFICATE_BASE64
 # - IOS_DISTRIBUTION_CERTIFICATE_PASSWORD
 # - IOS_ADHOC_PROFILE_BASE64
-# - IOS_STORE_PROFILE_BASE64（所有 TestFlight 任务使用的 App Store Connect profile）
+# - IOS_TESTFLIGHT_PROFILE_BASE64（TestFlight 专用 App Store Connect profile，Team 36QCPL8SQX）
 # - FIR_API_TOKEN（Android/iOS FIR 任务需要）
 # - lark_notify_robot（打包完成后的飞书/Lark 卡片通知机器人 webhook，格式
 #   https://open.larksuite.com/open-apis/bot/v2/hook/<token>；
@@ -343,7 +343,7 @@ android_pre_fir:
   script:
     - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_BASE64"; exit 1; }'
     - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_PASSWORD"; exit 1; }'
-    - 'test -n "$IOS_STORE_PROFILE_BASE64" || { echo "Missing CI variable: IOS_STORE_PROFILE_BASE64"; exit 1; }'
+    - 'test -n "$IOS_TESTFLIGHT_PROFILE_BASE64" || { echo "Missing CI variable: IOS_TESTFLIGHT_PROFILE_BASE64"; exit 1; }'
     # 只使用当前 Job 的临时钥匙串，不读取或修改本机登录钥匙串；每个 Job 使用唯一文件避免并发冲突。
     - export CI_KEYCHAIN_PATH="/tmp/msx-build-signing-${CI_PIPELINE_ID}-${CI_JOB_ID}.keychain-db"
     - export CI_KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
@@ -355,18 +355,18 @@ android_pre_fir:
     - security list-keychains -d user -s "$CI_KEYCHAIN_PATH"
     - 'security set-key-partition-list -S apple-tool:,apple: -s -k "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"'
     - mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles" ios/signing
-    - printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 -D > ios/signing/MSXFlutterAppStore.mobileprovision 2>/dev/null || printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 --decode > ios/signing/MSXFlutterAppStore.mobileprovision
-    - security cms -D -i ios/signing/MSXFlutterAppStore.mobileprovision > "$CI_PROJECT_DIR/appstore-profile.plist"
-    - export APPSTORE_PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$CI_PROJECT_DIR/appstore-profile.plist")"
-    - cp ios/signing/MSXFlutterAppStore.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/${APPSTORE_PROFILE_UUID}.mobileprovision"
+    - printf '%s' "$IOS_TESTFLIGHT_PROFILE_BASE64" | base64 -D > ios/signing/MSXFlutterTestFlight.mobileprovision 2>/dev/null || printf '%s' "$IOS_TESTFLIGHT_PROFILE_BASE64" | base64 --decode > ios/signing/MSXFlutterTestFlight.mobileprovision
+    - security cms -D -i ios/signing/MSXFlutterTestFlight.mobileprovision > "$CI_PROJECT_DIR/testflight-profile.plist"
+    - export TESTFLIGHT_PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$CI_PROJECT_DIR/testflight-profile.plist")"
+    - cp ios/signing/MSXFlutterTestFlight.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/${TESTFLIGHT_PROFILE_UUID}.mobileprovision"
     - 'test -n "$APP_STORE_CONNECT_KEY_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_KEY_ID"; exit 1; }'
     - 'test -n "$APP_STORE_CONNECT_ISSUER_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_ISSUER_ID"; exit 1; }'
     - 'test -n "$APP_STORE_CONNECT_API_KEY_BASE64" || { echo "Missing CI variable: APP_STORE_CONNECT_API_KEY_BASE64"; exit 1; }'
     # 导出 plist 不控制归档签名；根据已安装 profile 覆盖当前 CI 工作副本的签名设置。
-    - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/appstore-profile.plist" ios/ExportOptionsAppStore.plist
+    - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/testflight-profile.plist" ios/ExportOptionsTestFlight.plist Release
     # iOS 使用 Unix 秒级时间戳；生成 IPA 后直接上传，由 Apple 校验构建号。
     # 更新说明固定标记测试环境，同时保留 CI 自定义的版本说明。
-    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:test export_options:ios/ExportOptionsAppStore.plist upload_testflight:true enable_devtool:false public_testflight:"${PUBLIC_TESTFLIGHT:-false}" testflight_group:"${TESTFLIGHT_EXTERNAL_GROUP:-}" changelog:"[Test] ${TESTFLIGHT_CHANGELOG:-Improved usability and stability.}"
+    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:test export_options:ios/ExportOptionsTestFlight.plist upload_testflight:true public_testflight:"${PUBLIC_TESTFLIGHT:-false}" testflight_group:"${TESTFLIGHT_EXTERNAL_GROUP:-}" changelog:"[Test] ${TESTFLIGHT_CHANGELOG:-Improved usability and stability.}"
     # 普通任务在这里通知；公开任务由子任务统一通知。
     - |
       if [ "${MSX_DEFER_LARK:-false}" != "true" ]; then
@@ -378,9 +378,9 @@ android_pre_fir:
     # Runner 使用的是临时钥匙串；任务结束后恢复登录钥匙串，避免工作目录删除后留下失效路径。
     - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
     - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
-    # 临时钥匙串已从搜索列表移除；仅清理本 Job 创建的固定 /tmp 文件，不调用 delete-keychain API。
-    - 'case "$CI_KEYCHAIN_PATH" in /tmp/msx-build-signing-*.keychain-db) rm -f -- "$CI_KEYCHAIN_PATH" ;; *) echo "Skip unsafe keychain cleanup path" ;; esac'
-    - rm -f "$CI_PROJECT_DIR/distribution.p12" "$CI_PROJECT_DIR/appstore-profile.plist"
+    # after_script 不继承 script 导出的变量；从内置 Job ID 重建路径，只清理本任务钥匙串。
+    - bash scripts/cleanup_ci_ios_keychain.sh
+    - rm -f "$CI_PROJECT_DIR/distribution.p12" "$CI_PROJECT_DIR/testflight-profile.plist"
     - |
       if [ "${CI_JOB_STATUS:-}" != "success" ]; then
         mkdir -p ci-failure-logs
@@ -421,7 +421,7 @@ ios_pre_store_testflight_public:
   script:
     - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_BASE64"; exit 1; }'
     - 'test -n "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" || { echo "Missing CI variable: IOS_DISTRIBUTION_CERTIFICATE_PASSWORD"; exit 1; }'
-    - 'test -n "$IOS_STORE_PROFILE_BASE64" || { echo "Missing CI variable: IOS_STORE_PROFILE_BASE64"; exit 1; }'
+    - 'test -n "$IOS_TESTFLIGHT_PROFILE_BASE64" || { echo "Missing CI variable: IOS_TESTFLIGHT_PROFILE_BASE64"; exit 1; }'
     # 只使用当前 Job 的临时钥匙串，不读取或修改本机登录钥匙串；每个 Job 使用唯一文件避免并发冲突。
     - export CI_KEYCHAIN_PATH="/tmp/msx-build-signing-${CI_PIPELINE_ID}-${CI_JOB_ID}.keychain-db"
     - export CI_KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
@@ -433,25 +433,25 @@ ios_pre_store_testflight_public:
     - security list-keychains -d user -s "$CI_KEYCHAIN_PATH"
     - 'security set-key-partition-list -S apple-tool:,apple: -s -k "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"'
     - mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles" ios/signing
-    - printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 -D > ios/signing/MSXFlutterAppStore.mobileprovision 2>/dev/null || printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 --decode > ios/signing/MSXFlutterAppStore.mobileprovision
-    - security cms -D -i ios/signing/MSXFlutterAppStore.mobileprovision > "$CI_PROJECT_DIR/appstore-profile.plist"
-    - export APPSTORE_PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$CI_PROJECT_DIR/appstore-profile.plist")"
-    - cp ios/signing/MSXFlutterAppStore.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/${APPSTORE_PROFILE_UUID}.mobileprovision"
+    - printf '%s' "$IOS_TESTFLIGHT_PROFILE_BASE64" | base64 -D > ios/signing/MSXFlutterTestFlight.mobileprovision 2>/dev/null || printf '%s' "$IOS_TESTFLIGHT_PROFILE_BASE64" | base64 --decode > ios/signing/MSXFlutterTestFlight.mobileprovision
+    - security cms -D -i ios/signing/MSXFlutterTestFlight.mobileprovision > "$CI_PROJECT_DIR/testflight-profile.plist"
+    - export TESTFLIGHT_PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$CI_PROJECT_DIR/testflight-profile.plist")"
+    - cp ios/signing/MSXFlutterTestFlight.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/${TESTFLIGHT_PROFILE_UUID}.mobileprovision"
     - 'test -n "$APP_STORE_CONNECT_KEY_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_KEY_ID"; exit 1; }'
     - 'test -n "$APP_STORE_CONNECT_ISSUER_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_ISSUER_ID"; exit 1; }'
     - 'test -n "$APP_STORE_CONNECT_API_KEY_BASE64" || { echo "Missing CI variable: APP_STORE_CONNECT_API_KEY_BASE64"; exit 1; }'
     # 导出 plist 不控制归档签名；根据已安装 profile 覆盖当前 CI 工作副本的签名设置。
-    - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/appstore-profile.plist" ios/ExportOptionsAppStore.plist
+    - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/testflight-profile.plist" ios/ExportOptionsTestFlight.plist Release
     # 更新说明固定标记预发环境，同时保留 CI 自定义的版本说明。
-    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:pre export_options:ios/ExportOptionsAppStore.plist upload_testflight:true enable_devtool:false public_testflight:"${PUBLIC_TESTFLIGHT:-true}" testflight_group:"${TESTFLIGHT_EXTERNAL_GROUP:-}" changelog:"[Pre-release] ${TESTFLIGHT_CHANGELOG:-Improved usability and stability.}"
+    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:pre export_options:ios/ExportOptionsTestFlight.plist upload_testflight:true public_testflight:"${PUBLIC_TESTFLIGHT:-true}" testflight_group:"${TESTFLIGHT_EXTERNAL_GROUP:-}" changelog:"[Pre-release] ${TESTFLIGHT_CHANGELOG:-Improved usability and stability.}"
     - bash scripts/notify_lark_card.sh --platform ios --netenv pre --download-url "https://testflight.apple.com/join/PszZs2Np" || echo "⚠️ Lark 通知失败（不影响构建结果）"
   after_script:
     # Runner 使用的是临时钥匙串；任务结束后恢复登录钥匙串，避免工作目录删除后留下失效路径。
     - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
     - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
-    # 临时钥匙串已从搜索列表移除；仅清理本 Job 创建的固定 /tmp 文件，不调用 delete-keychain API。
-    - 'case "$CI_KEYCHAIN_PATH" in /tmp/msx-build-signing-*.keychain-db) rm -f -- "$CI_KEYCHAIN_PATH" ;; *) echo "Skip unsafe keychain cleanup path" ;; esac'
-    - rm -f "$CI_PROJECT_DIR/distribution.p12" "$CI_PROJECT_DIR/appstore-profile.plist"
+    # after_script 不继承 script 导出的变量；从内置 Job ID 重建路径，只清理本任务钥匙串。
+    - bash scripts/cleanup_ci_ios_keychain.sh
+    - rm -f "$CI_PROJECT_DIR/distribution.p12" "$CI_PROJECT_DIR/testflight-profile.plist"
     - |
       if [ "${CI_JOB_STATUS:-}" != "success" ]; then
         mkdir -p ci-failure-logs
@@ -537,7 +537,7 @@ ios_test_store_testflight_public:
     # 仅恢复本机钥匙串搜索路径，并清理当前 Job 创建的临时文件，不删除本机钥匙串。
     - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
     - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
-    - 'case "$CI_KEYCHAIN_PATH" in /tmp/msx-build-signing-*.keychain-db) rm -f -- "$CI_KEYCHAIN_PATH" ;; *) echo "Skip unsafe keychain cleanup path" ;; esac'
+    - bash scripts/cleanup_ci_ios_keychain.sh
     - rm -f "$CI_PROJECT_DIR/distribution.p12" "$CI_PROJECT_DIR/adhoc-profile.plist"
     - |
       if [ "${CI_JOB_STATUS:-}" != "success" ]; then
@@ -583,7 +583,7 @@ ios_pre_adhoc_fir:
     FIR_NETENV: "pre"
     FIR_ARTIFACT_NAME: "pre-fir"
 
-# Store 包通过 App Store Connect 上传 TestFlight，仅供内部测试，不配置外部分组。
+# 生产环境内测包使用内测团队上传 TestFlight；本地 Release-Store 独立用于商店提审。
 # 任务位于最后一个 stage；使用 Release-Store 和 App Store 专用签名配置。
 # Store 构建及 TestFlight 上传均不发送 Lark 通知。
 ios_store_testflight:
@@ -605,23 +605,23 @@ ios_store_testflight:
     - security list-keychains -d user -s "$CI_KEYCHAIN_PATH"
     - 'security set-key-partition-list -S apple-tool:,apple: -s -k "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN_PATH"'
     - mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles" ios/signing
-    - test -n "$IOS_STORE_PROFILE_BASE64"
-    - printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 -D > ios/signing/MSXFlutterAppStore.mobileprovision 2>/dev/null || printf '%s' "$IOS_STORE_PROFILE_BASE64" | base64 --decode > ios/signing/MSXFlutterAppStore.mobileprovision
-    - security cms -D -i ios/signing/MSXFlutterAppStore.mobileprovision > "$CI_PROJECT_DIR/appstore-profile.plist"
-    - export APPSTORE_PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$CI_PROJECT_DIR/appstore-profile.plist")"
-    - cp ios/signing/MSXFlutterAppStore.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/${APPSTORE_PROFILE_UUID}.mobileprovision"
+    - test -n "$IOS_TESTFLIGHT_PROFILE_BASE64"
+    - printf '%s' "$IOS_TESTFLIGHT_PROFILE_BASE64" | base64 -D > ios/signing/MSXFlutterTestFlight.mobileprovision 2>/dev/null || printf '%s' "$IOS_TESTFLIGHT_PROFILE_BASE64" | base64 --decode > ios/signing/MSXFlutterTestFlight.mobileprovision
+    - security cms -D -i ios/signing/MSXFlutterTestFlight.mobileprovision > "$CI_PROJECT_DIR/testflight-profile.plist"
+    - export TESTFLIGHT_PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$CI_PROJECT_DIR/testflight-profile.plist")"
+    - cp ios/signing/MSXFlutterTestFlight.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/${TESTFLIGHT_PROFILE_UUID}.mobileprovision"
     - 'test -n "$APP_STORE_CONNECT_KEY_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_KEY_ID"; exit 1; }'
     - 'test -n "$APP_STORE_CONNECT_ISSUER_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_ISSUER_ID"; exit 1; }'
     - 'test -n "$APP_STORE_CONNECT_API_KEY_BASE64" || { echo "Missing CI variable: APP_STORE_CONNECT_API_KEY_BASE64"; exit 1; }'
-    - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/appstore-profile.plist" ios/ExportOptionsAppStore.plist
-    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios_store netenv:prd
+    - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/testflight-profile.plist" ios/ExportOptionsTestFlight.plist Release
+    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:prd export_options:ios/ExportOptionsTestFlight.plist upload_testflight:true open_output:false
   after_script:
     # Runner 使用的是临时钥匙串；任务结束后恢复登录钥匙串，避免工作目录删除后留下失效路径。
     - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
     - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
-    # 临时钥匙串已从搜索列表移除；仅清理本 Job 创建的固定 /tmp 文件，不调用 delete-keychain API。
-    - 'case "$CI_KEYCHAIN_PATH" in /tmp/msx-build-signing-*.keychain-db) rm -f -- "$CI_KEYCHAIN_PATH" ;; *) echo "Skip unsafe keychain cleanup path" ;; esac'
-    - rm -f "$CI_PROJECT_DIR/distribution.p12" "$CI_PROJECT_DIR/appstore-profile.plist"
+    # after_script 不继承 script 导出的变量；从内置 Job ID 重建路径，只清理本任务钥匙串。
+    - bash scripts/cleanup_ci_ios_keychain.sh
+    - rm -f "$CI_PROJECT_DIR/distribution.p12" "$CI_PROJECT_DIR/testflight-profile.plist"
     - |
       if [ "${CI_JOB_STATUS:-}" != "success" ]; then
         mkdir -p ci-failure-logs

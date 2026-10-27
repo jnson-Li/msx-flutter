@@ -35,15 +35,17 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 [bundle exec] fastlane ios
 ```
 
-打包 iOS ipa；TestFlight 上传自动使用 Store 签名，FIR 内测使用 Ad Hoc 签名。
+打包 iOS IPA；内测 `Release` 上传 TestFlight 时使用内测团队的 App Store Connect 描述文件，FIR 内测使用 Ad Hoc 签名。
 
-TestFlight 的 App Store Connect Profile 需匹配 `com.dac.msx` 和发布 Team `T976SHD946`。将 Apple Developer 下载的 `.mobileprovision` 转成单行 Base64：
+TestFlight 使用内测 `Release` 和 `ios/ExportOptionsTestFlight.plist`，App Store Connect Profile 需匹配内测应用 `com.dac.msx` 和 Team `36QCPL8SQX`；不能使用另一团队的 Profile，也不能用 Ad Hoc Profile 替代。`Release` 支持 `netenv` 环境切换，DevTool 默认开启，可通过 `enable_devtool:true/false` 覆盖。`IOS_DISTRIBUTION_CERTIFICATE_BASE64` 中的分发证书须属于该团队，并包含在此 Profile 中。将 Apple Developer 下载的 `.mobileprovision` 转成单行 Base64：
 
 ```sh
-base64 < MSXFlutterAppStore.mobileprovision | tr -d '\n'
+base64 < MSXFlutterTestFlight.mobileprovision | tr -d '\n'
 ```
 
-把结果保存到 GitLab CI/CD Variables 的 `IOS_STORE_PROFILE_BASE64`。不要将 Profile 或 Base64 内容提交到仓库。
+把结果保存到 GitLab CI/CD Variables 的 `IOS_TESTFLIGHT_PROFILE_BASE64`。不要将 Profile 或 Base64 内容提交到仓库。该变量只供 TestFlight CI job 使用；独立 Store 身份使用 `Release-Store` 和 `ExportOptionsAppStore.plist`，不传入 TestFlight 签名校验。
+
+只有 `ios_store` 使用独立的 `Release-Store` 和 `ios/ExportOptionsAppStore.plist` 生成真正的商店发布包，对应商店团队 `T976SHD946` / `com.msxfintech.msxex`；该配置固定关闭 DevTool，与 CI TestFlight 签名分开维护。
 
 ### ios_test_release_fir
 

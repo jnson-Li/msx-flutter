@@ -147,7 +147,7 @@ module MSXLocalIosSigning
     end
   end
 
-  def self.with_signing(project_root:, export_options:, signing_mode: nil, env: ENV, installer: method(:install_profile), **discovery_options)
+  def self.with_signing(project_root:, export_options:, signing_mode: nil, build_configuration: nil, env: ENV, installer: method(:install_profile), **discovery_options)
     development = signing_mode == 'development'
     ci = env['CI'].to_s == 'true' || env['GITLAB_CI'].to_s == 'true'
     raise SigningError, '开发签名验证仅支持本机运行，禁止用于 CI 上传' if development && ci
@@ -181,7 +181,8 @@ module MSXLocalIosSigning
       Xcodeproj::Plist.write_to_path(export, temporary_export)
       begin
         MSXCiIosSigning.configure(project_path, profile_path, temporary_export,
-                                 certificate_sha1: selected.fetch(:certificate_sha1))
+                                 certificate_sha1: selected.fetch(:certificate_sha1),
+                                 build_configuration: build_configuration)
         yield temporary_export
       ensure
         File.binwrite(project_file, original)

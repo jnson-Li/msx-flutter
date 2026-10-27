@@ -15,8 +15,10 @@ void main() {
     expect(reference, ['.ios_store_testflight_base', 'script']);
     final base = ci['.ios_store_testflight_base'] as YamlMap;
     final commands = (base['script'] as YamlList).cast<String>().join('\n');
-    expect(commands, contains('IOS_STORE_PROFILE_BASE64'));
-    expect(commands, contains('ExportOptionsAppStore.plist'));
+    expect(commands, contains('IOS_TESTFLIGHT_PROFILE_BASE64'));
+    expect(commands, contains('testflight-profile.plist'));
+    expect(commands, isNot(contains('appstore-profile.plist')));
+    expect(commands, contains('ExportOptionsTestFlight.plist'));
     expect(commands, contains('fastlane ios netenv:test'));
     expect(commands, contains('upload_testflight:true'));
     expect(commands, contains(r'public_testflight:"${PUBLIC_TESTFLIGHT:-false}"'));

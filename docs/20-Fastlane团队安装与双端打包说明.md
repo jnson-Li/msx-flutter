@@ -12,7 +12,7 @@
 bundle exec fastlane ios_store netenv:prd
 ```
 
-本地执行会使用 `Store` scheme 和 `Release-Store` 配置构建 IPA，并在 macOS 上打开产物目录；不会自动上传 TestFlight。需要上传时，在 GitLab CI 的 `ios_store_testflight` 手动任务执行，任务只在 `main` 分支和 tag 流水线显示，构建后上传 TestFlight，不加入外部分组。
+本地执行会使用 `Store` scheme 和 `Release-Store` 配置构建真正的商店 IPA，并在 macOS 上打开产物目录；不会自动上传 TestFlight。需要上传内测 `Release` 时，在 GitLab CI 的 `ios_store_testflight` 手动任务执行，任务只在 `main` 分支和 tag 流水线显示，构建后上传 TestFlight，不加入外部分组。
 
 产物目录：`build/ios/ipa/`。
 
@@ -262,8 +262,8 @@ bundle exec fastlane lanes
 iOS 打包必须在 macOS 上完成。打包电脑需要具备：
 
 1. 已登录有权限的 Apple Developer 账号。
-2. Team ID：开发 / Ad Hoc 使用 `36QCPL8SQX`；App Store / TestFlight 使用 `T976SHD946`。
-3. App Store Bundle ID：`com.msxfintech.msxex`；Ad Hoc 内部分发仍使用 `com.dac.msx`。
+2. Team ID：开发 / Ad Hoc / CI TestFlight 使用内测团队 `36QCPL8SQX`；本地 `Release-Store` 提审使用独立商店团队 `T976SHD946`。
+3. Bundle ID：内测和 CI TestFlight 使用 `com.dac.msx`；本地 Store 提审使用 `com.msxfintech.msxex`。两者使用各自团队的 App Store Connect 描述文件，不能用 Ad Hoc 描述文件替代。
 4. Apple Distribution 证书。
 5. 与项目匹配的 Ad Hoc 描述文件 `com.dac.msx AdHoc.mobileprovision`（内部 Name 为 `com.dac.msx AdHoc`，需包含 Associated Domains 权限）。
 6. 描述文件包含待安装测试设备的 UDID。
@@ -310,7 +310,9 @@ bundle exec fastlane ios_store netenv:prd
 
 本地关于页显示如 `1.10.1(1792775250)`，不读取或递增 `.msx_local_build_sequence`。构建前仍检查工作区是否干净并拉取当前分支的 upstream；Xcode 构建号在构建期间临时写入，成功或失败均恢复原工程，因此重复执行本地 Store 打包不会再因展示计数和 Xcode 构建号留下改动。既有的其他工作区改动仍需先处理。Ad Hoc 和 CI 展示规则保持原状。
 
-CI 通过 `ios_store_testflight` 手动任务构建并上传 TestFlight。Store Bundle ID 为 `com.msxfintech.msxex`，App Store 描述文件为 `MSXFlutterAppStore`，DevTool 默认关闭。
+CI 通过 `ios_store_testflight` 手动任务构建并上传内测应用 TestFlight：使用内测 `Release`、`ios/ExportOptionsTestFlight.plist`、Team `36QCPL8SQX` 和 Bundle ID `com.dac.msx`，DevTool 默认开启，也可通过 `enable_devtool:true/false` 覆盖。TestFlight 使用 App Store Connect 上传方式，但包用途仍为 internal。CI 从 `IOS_TESTFLIGHT_PROFILE_BASE64` 解码 TestFlight 专用描述文件到 `testflight-profile.plist`；分发证书和 App Store Connect API Key 也必须匹配这套内测身份。签名检查只处理 `Release`。
+
+本地 `ios_store` 继续使用 `Store` scheme / `Release-Store`、`ios/ExportOptionsAppStore.plist`、Team `T976SHD946` 和 Bundle ID `com.msxfintech.msxex`，生成独立商店提审 IPA。CI TestFlight 不修改这一配置。
 
 需要在本机用开发签名验证 Store 配置的编译、归档与开发 IPA 导出时，执行：
 
@@ -322,9 +324,9 @@ bundle exec fastlane ios_store netenv:prd signing_mode:development
 
 开发验证 IPA 仅可用于对应已注册设备，不能上传 App Store 或 TestFlight；CI 会拒绝此模式。不传 `signing_mode` 或指定 `signing_mode:distribution` 时，继续使用正式分发签名流程。该命令不会自动创建或下载 Apple 签名材料。
 
-### 4.4 Store 包上传 TestFlight
+### 4.4 生产环境内测包上传 TestFlight
 
-正式 Store 包通过 GitLab CI 的 `ios_store_testflight` 手动任务上传 TestFlight；该任务在 `main` 分支和 tag 流水线显示，不加入外部分组。CI 需要配置 App Store Connect API 凭据。开发者本地执行 `bundle exec fastlane ios_store netenv:prd` 只构建 IPA，不执行上传。
+GitLab CI 的 `ios_store_testflight` 手动任务使用内测团队和 `Release` 构建生产环境内测包，再上传 TestFlight；该任务在 `main` 分支和 tag 流水线显示，不加入外部分组。CI 需要配置 App Store Connect API 凭据。真正的 Store 发布包只由本地 `bundle exec fastlane ios_store netenv:prd` 使用 `Release-Store` 构建，不在此任务中生成。
 
 ### 4.5 外部测试分组 TestFlight 打包
 
@@ -349,8 +351,8 @@ ios_test_adhoc_testflight_public
 - 需要快速发给已登记设备安装、验证当前开发功能并上传 FIR：使用 `bundle exec fastlane ios netenv:test`。
 - 只生成 Ad Hoc 包、不上传 FIR：使用 `bundle exec fastlane ios netenv:test upload_fir:false`。
 - 需要沿用 Ad Hoc 签名并在构建后上传 TestFlight：使用 `bundle exec fastlane ios netenv:test upload_testflight:true`。
-- 需要构建 Store 包并由 CI 上传 TestFlight：使用 `ios_store_testflight`；本地命令 `bundle exec fastlane ios_store netenv:prd` 只生成 IPA。
-- `ios` lane 追加 `upload_testflight:true` 后仍使用当前 Ad Hoc 导出配置；`ios_store` 使用 App Store 导出配置和 `Release-Store`。
+- 需要构建生产环境内测 Release 并由 CI 上传 TestFlight：使用 `ios_store_testflight`；真正的 Store 发布包由 `bundle exec fastlane ios_store netenv:prd` 使用 `Release-Store` 生成。
+- `ios` lane 使用内测 `Release` 或 Ad Hoc `Profile`，并可通过 `netenv` 切换业务环境；`upload_testflight:true` 时改用内测 App Store Connect 描述文件上传 TestFlight，仍保持 internal 包用途。只有 `ios_store` 使用商店 App Store 导出配置和 `Release-Store`。
 - 同一个 `netenv:test` 只控制 Flutter 连接的后台环境，不代表分发渠道是“测试包”或“正式包”。分发渠道由 lane、签名和导出配置决定。
 
 产物位于：
@@ -373,7 +375,7 @@ bundle exec fastlane ios netenv:test build_name:1.10.1 build_number:1791871506
 
 ```
 
-`netenv` 会转换为 Flutter 的 `--dart-define=MSXEnv=...`。Ad Hoc 内部分发包固定开启 DevTool；正式 App Store 导出包固定关闭。iOS 最低支持版本当前为 iOS 15，若修改原生工程配置，需同步验证 TestFlight/Ad Hoc 安装。
+`netenv` 会转换为 Flutter 的 `--dart-define=MSXEnv=...`。内测 `Release` 和 Ad Hoc 包默认开启 DevTool，可用 `enable_devtool:false` 关闭；只有 `Release-Store` 正式商店包固定关闭 DevTool。iOS 最低支持版本当前为 iOS 15，若修改原生工程配置，需同步验证 TestFlight/Ad Hoc 安装。
 
 ### 4.7 iOS 常见问题
 

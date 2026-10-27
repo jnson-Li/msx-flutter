@@ -134,8 +134,14 @@ puts JSON.generate(value: value, error: error, queries: $queries,
             contains(
                 '--build-number=${scenario == 'explicit' ? '1792731234' : '1792731600'}'));
         final events = data['events'] as List;
-        expect(data['build_args'], contains('--dart-define=MSX_PACKAGE_PURPOSE=store'));
-        expect(data['build_args'], contains('--dart-define=ENABLE_DEVTOOL=false'));
+        expect(
+          data['build_args'],
+          contains('--dart-define=MSX_PACKAGE_PURPOSE=${lane == 'ios' ? 'internal' : 'store'}'),
+        );
+        expect(
+          data['build_args'],
+          contains('--dart-define=ENABLE_DEVTOOL=${lane == 'ios' ? 'true' : 'false'}'),
+        );
         if (scenario == 'build failure') {
           expect(data['error'], 'fixture build failure');
           expect(events, ['build']);

@@ -149,6 +149,17 @@ puts JSON.generate([default_ios_build_number(time), default_android_build_number
       'export_options': 'ios/ExportOptionsAppStore.plist',
       'value': 'true',
     }, 'false');
+    await expectValue({
+      'platform': 'ios',
+      'export_options': 'ios/ExportOptionsTestFlight.plist',
+      'package_purpose': 'internal',
+    }, 'true');
+    await expectValue({
+      'platform': 'ios',
+      'export_options': 'ios/ExportOptionsTestFlight.plist',
+      'package_purpose': 'internal',
+      'value': 'false',
+    }, 'false');
   });
 
   // 两种 Store 导出方式都不能通过字符串或布尔参数开启调试代理；内部包仍可覆盖。
@@ -371,6 +382,7 @@ def load_local_fastlane_env; end
 def write_build_number_file(*); end
 def write_xcode_build_number(*); end
 def resolve_ios_build_number(**); '123'; end
+def testflight_api_key; {key: 'fixture'}; end
 def ensure_l10n_generated; end
 def fvm_flutter(args)
   return if args.first == 'pub'
@@ -405,12 +417,24 @@ puts JSON.generate(result)
         'lane': 'ios', 'netenv': 'prd', 'purpose': 'internal',
         'devtool': 'true',
       },
+      {
+        'lane': 'ios', 'netenv': 'test', 'purpose': 'internal',
+        'devtool': 'true', 'upload_testflight': 'true',
+      },
+      {
+        'lane': 'ios', 'netenv': 'pre', 'purpose': 'internal',
+        'devtool': 'false', 'explicit_devtool': 'false',
+        'upload_testflight': 'true',
+      },
     ]) {
       final result = await Process.run('ruby', ['-r', 'json', '-e', harness,
         File('fastlane/Fastfile').absolute.path, scenario['lane']!, jsonEncode({
           'netenv': scenario['netenv'], 'build_type': 'release', 'build_config': 'release',
           'build_number': '1791871506',
           'split_per_abi': 'false',
+          if (scenario['explicit_devtool'] != null)
+            'enable_devtool': scenario['explicit_devtool'],
+          if (scenario['upload_testflight'] != null) 'upload_testflight': scenario['upload_testflight'],
           if (scenario['distribution'] != null) 'distribution': scenario['distribution'],
         })], environment: {
           'CI': '',
@@ -419,8 +443,15 @@ puts JSON.generate(result)
         });
       expect(result.exitCode, 0, reason: '${result.stderr}');
       final command = jsonDecode(result.stdout.toString()) as List;
-      expect(command, contains('--dart-define=MSX_PACKAGE_PURPOSE=${scenario['purpose']}'));
-      expect(command, contains('--dart-define=ENABLE_DEVTOOL=${scenario['devtool']}'));
+      final isStoreLane = scenario['lane'] == 'ios_store';
+      expect(command, contains('--dart-define=MSX_PACKAGE_PURPOSE=${isStoreLane ? 'store' : scenario['purpose']}'));
+      expect(command, contains('--dart-define=ENABLE_DEVTOOL=${isStoreLane ? 'false' : scenario['devtool']}'));
+      expect(command, contains('--dart-define=MSXEnv=${scenario['netenv']}'));
+      if (scenario['upload_testflight'] == 'true') {
+        expect(command, contains('--release'));
+        expect(command, isNot(contains('--flavor=store')));
+        expect(command.any((arg) => arg.toString().endsWith('/ios/ExportOptionsTestFlight.plist')), isTrue);
+      }
     }
   });
 
@@ -447,17 +478,18 @@ puts JSON.generate(result)
     expect(command, contains('--dart-define=MSX_PACKAGE_PURPOSE=internal'));
   });
 
-  test('TestFlight uses Store export options and FIR keeps Ad Hoc signing',
+  test('TestFlight Release is internal while Release-Store is the store package',
       () async {
     final fastfile = File('fastlane/Fastfile').readAsStringSync();
     expect(fastfile, contains('IOS_APPSTORE_EXPORT_OPTIONS = "ios/ExportOptionsAppStore.plist"'));
-    expect(fastfile, contains('upload_testflight ? IOS_APPSTORE_EXPORT_OPTIONS : IOS_EXPORT_OPTIONS'));
+    expect(fastfile, contains('upload_testflight ? IOS_TESTFLIGHT_EXPORT_OPTIONS : IOS_EXPORT_OPTIONS'));
+    expect(fastfile, contains('--dart-define=MSX_PACKAGE_PURPOSE=internal'));
 
     final ci = File('.gitlab-ci.yml').readAsStringSync();
     expect(ci,
-        contains('fastlane ios netenv:test export_options:ios/ExportOptionsAppStore.plist upload_testflight:true'));
+        contains('fastlane ios netenv:test export_options:ios/ExportOptionsTestFlight.plist upload_testflight:true'));
     expect(ci,
-        contains('fastlane ios netenv:pre export_options:ios/ExportOptionsAppStore.plist upload_testflight:true'));
+        contains('fastlane ios netenv:pre export_options:ios/ExportOptionsTestFlight.plist upload_testflight:true'));
     expect(ci,
         contains('fastlane ios_test_release_fir netenv:"\$FIR_NETENV" export_options:ios/ExportOptionsDev.plist'));
   });
@@ -484,7 +516,7 @@ puts JSON.generate(result)
         xcodeProject.split('MARKETING_VERSION = 1.10.1;').length - 1, 4);
   });
 
-  test('GitLab internal build commands enable DevTool and store keeps it off',
+  test('GitLab Release jobs keep TestFlight internal and do not disable DevTool',
       () async {
     final parsed = await Process.run('ruby', [
       '-r',
@@ -510,7 +542,8 @@ puts JSON.generate(result)
         final command =
             script.substring(script.indexOf('bundle exec fastlane '));
         final store = command.contains('fastlane ios_store ') ||
-            command.contains('upload_testflight:true');
+            (command.contains('fastlane android ') &&
+                command.contains('distribution:store'));
         if (store) {
           storeJobs++;
         } else {
@@ -530,9 +563,9 @@ puts JSON.generate(result)
           final arguments = result.stdout.toString().split('\n');
           if (store) {
             expect(arguments, isNot(contains('enable_devtool:true')));
-            if (command.contains('upload_testflight:true')) {
-              expect(arguments, contains('enable_devtool:false'));
-            }
+            expect(arguments, contains('enable_devtool:false'));
+          } else if (command.contains('upload_testflight:true')) {
+            expect(arguments, isNot(contains('enable_devtool:false')));
           } else {
             expect(arguments, contains('enable_devtool:true'),
                 reason: entry.key);
@@ -543,7 +576,7 @@ puts JSON.generate(result)
         }
       }
     }
-    expect(internalJobs, 3);
-    expect(storeJobs, 3);
+    expect(internalJobs, 6);
+    expect(storeJobs, 0);
   });
 }

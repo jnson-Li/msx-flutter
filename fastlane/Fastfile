@@ -41,11 +41,12 @@ NETENV_FLAVOR_MAP = {
   "prd"     => "JuPro"
 }.freeze
 
-# ---------- iOS 导出配置：Ad Hoc 使用开发团队，App Store 使用发布团队 ----------
+# ---------- iOS 导出配置：CI TestFlight 与本地 Store 使用独立团队和应用身份 ----------
 IOS_SCHEME          = "MSX"
 IOS_EXPORT_OPTIONS  = "ios/ExportOptionsDev.plist"
 IOS_APPSTORE_EXPORT_OPTIONS = "ios/ExportOptionsAppStore.plist"
-IOS_APPSTORE_BUNDLE_ID = "com.dac.msx"
+IOS_TESTFLIGHT_EXPORT_OPTIONS = "ios/ExportOptionsTestFlight.plist"
+IOS_APPSTORE_BUNDLE_ID = "com.msxfintech.msxex"
 IOS_APPSTORE_TEAM_ID = "T976SHD946"
 
 # ---------- 项目根目录 ----------
@@ -113,7 +114,8 @@ def fvm_flutter_build(args, signing_mode: nil)
       return MSXLocalIosSigning.with_signing(
         project_root: PROJECT_ROOT,
         export_options: export_arg.split("=", 2).last,
-        signing_mode: signing_mode
+        signing_mode: signing_mode,
+        build_configuration: args.include?("--flavor=store") ? "Release-Store" : (args.include?("--release") ? "Release" : "Profile")
       ) do |export_path|
         run_flutter_build(args.map { |arg| arg == export_arg ? "--export-options-plist=#{export_path}" : arg })
       end
@@ -369,7 +371,7 @@ lane :ios_appstore_signing do
   UI.success("✅ 本机 App Store 签名配置更新完成")
 end
 
-desc "构建 iOS ipa（TestFlight 使用 Store 签名，FIR 内测使用 Ad Hoc 签名）"
+desc "构建 iOS ipa（Release/TestFlight 为可切环境内测包，FIR 使用 Ad Hoc 签名）"
 lane :ios do |options|
   netenv        = resolve_netenv(options[:netenv])
   display_build_sequence = local_display_build_sequence
@@ -386,7 +388,7 @@ lane :ios do |options|
   testflight_changelog = TestflightChangelogFormatter.format(testflight_changelog)
   open_output = options[:open_output].nil? ? true : options[:open_output].to_s == "true"
   UI.user_error!("❌ public_testflight 需要 testflight_group") if public_testflight && testflight_group.empty?
-  # TestFlight 上传始终使用 Store Release 配置；仅 FIR 内测沿用 Ad Hoc Profile 配置。
+  # TestFlight 使用内测应用的 Release；独立商店应用只由 ios_store 的 Release-Store 构建。
   default_config = upload_testflight ? "Release" : "Profile"
   build_config  = (options[:build_config] || default_config).to_s.capitalize
   # build-name 未传时使用 pubspec.yaml 版本；构建号独立使用本机秒级时间戳。
@@ -396,15 +398,16 @@ lane :ios do |options|
   write_build_number_file(build_number)
   # TestFlight 使用 App Store Connect 导出；未上传 TestFlight 的内部包使用 Ad Hoc 导出。
   export_options = options[:export_options] ||
-    (upload_testflight ? IOS_APPSTORE_EXPORT_OPTIONS : IOS_EXPORT_OPTIONS)
-  expected_export_options = upload_testflight ? IOS_APPSTORE_EXPORT_OPTIONS : IOS_EXPORT_OPTIONS
+    (upload_testflight ? IOS_TESTFLIGHT_EXPORT_OPTIONS : IOS_EXPORT_OPTIONS)
+  expected_export_options = upload_testflight ? IOS_TESTFLIGHT_EXPORT_OPTIONS : IOS_EXPORT_OPTIONS
   unless File.expand_path(export_options, PROJECT_ROOT) ==
          File.expand_path(expected_export_options, PROJECT_ROOT)
-    UI.user_error!("❌ TestFlight 需使用 Store 导出配置，FIR 内测需使用 Ad Hoc 导出配置")
+    UI.user_error!("❌ TestFlight 需使用独立 TestFlight 导出配置，FIR 内测需使用 Ad Hoc 导出配置")
   end
   enable_devtool = MSXDevtoolConfig.ios(
     export_options: File.expand_path(export_options, PROJECT_ROOT),
-    value: options[:enable_devtool]
+    value: options[:enable_devtool],
+    package_purpose: "internal"
   )
   UI.message("▶ iOS 打包参数：netenv=#{netenv} msx_env=#{msx_env} config=#{build_config} " \
              "build_name=#{build_name} build_number=#{build_number} devtool=#{enable_devtool} " \
@@ -434,9 +437,8 @@ lane :ios do |options|
     "--export-options-plist=#{File.join(PROJECT_ROOT, export_options)}",
     "--dart-define=MSXEnv=#{msx_env}",
     "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}",
-    "--dart-define=MSX_PACKAGE_PURPOSE=#{upload_testflight ? 'store' : 'internal'}"
+    "--dart-define=MSX_PACKAGE_PURPOSE=internal"
   ]
-  cmd << "--flavor=store" if upload_testflight
   cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
   cmd << "--build-name=#{build_name}" if build_name
   cmd << "--build-number=#{build_number}" if build_number
@@ -529,7 +531,8 @@ lane :ios_store do |options|
   build_name     = resolve_ios_build_name(explicit: options[:build_name])
   enable_devtool = MSXDevtoolConfig.ios(
     export_options: File.join(PROJECT_ROOT, IOS_APPSTORE_EXPORT_OPTIONS),
-    value: options[:enable_devtool]
+    value: options[:enable_devtool],
+    package_purpose: "store"
   )
   api_key_base64 = ENV["APP_STORE_CONNECT_API_KEY_BASE64"].to_s
 

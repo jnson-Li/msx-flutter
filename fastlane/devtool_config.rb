@@ -11,15 +11,18 @@ module MSXDevtoolConfig
     result
   end
 
-  def self.ios(export_options:, value: nil)
+  def self.ios(export_options:, value: nil, package_purpose: nil)
     document = REXML::Document.new(File.read(export_options))
     key = REXML::XPath.first(document, "/plist/dict/key[text()='method']")
     method = key&.next_element&.text
-    # 内部分发允许显式覆盖；商店导出即使收到 true 也强制关闭，避免生成
-    # MSX_PACKAGE_PURPOSE=store 且开启全局调试代理的包。非法参数仍需报错。
-    default = %w[development debugging ad-hoc release-testing enterprise].include?(method)
+    purpose = package_purpose ||
+      (%w[development debugging ad-hoc release-testing enterprise].include?(method) ? "internal" : "store")
+    raise ArgumentError, "package_purpose 必须为 internal 或 store" unless %w[internal store].include?(purpose)
+    # 包用途决定 DevTool 策略；TestFlight 可使用 App Store Connect 导出方式，
+    # 但其 Release 仍是可切环境的内测包，默认开启并允许显式覆盖。
+    default = purpose == "internal"
     result = resolve(value, default: default)
-    %w[app-store app-store-connect].include?(method) ? "false" : result
+    purpose == "store" ? "false" : result
   end
 
   def self.android(netenv:, build_type:, distribution: nil, value: nil)
