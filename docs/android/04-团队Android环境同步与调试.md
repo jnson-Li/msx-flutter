@@ -36,7 +36,7 @@ fvm flutter --version
 
 ```bash
 fvm flutter pub get
-fvm dart run lokalise_flutter_sdk:gen-lok-l10n
+fvm dart run tool/ensure_l10n_generated.dart --force
 ```
 
 ## 3. 配置 JDK 17
@@ -156,7 +156,7 @@ export GITHUB_USER="你的GitHub用户名"
 export GITHUB_TOKEN="你的GitHub Token"
 
 fvm flutter pub get
-fvm dart run lokalise_flutter_sdk:gen-lok-l10n
+fvm dart run tool/ensure_l10n_generated.dart --force
 ```
 
 先验证 Gradle 和 NDK：

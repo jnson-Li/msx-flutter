@@ -4,8 +4,6 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:yaml/yaml.dart';
 
-import 'merge_pending_l10n.dart';
-
 /// 本机成功生成凭据与产物一起被 Git 忽略，不能由团队源文件清单代替。
 class L10nGenerationState {
   L10nGenerationState(this.root);
@@ -104,8 +102,6 @@ class L10nGenerationState {
       'lib/l10n/lok-l10n.yaml',
       'tool/ensure_l10n_generated.dart',
       'tool/generate_l10n_manifest.dart',
-      'tool/merge_pending_l10n.dart',
-      'lib/l10n/pending_lokalise.json',
     ]) {
       final file = File('${root.path}/$path');
       files[path] = file.existsSync() ? _hash(file) : 'missing';
@@ -208,8 +204,6 @@ Future<void> main(List<String> arguments) async {
       exitCode = reasons.isEmpty ? 0 : 1;
       return;
     }
-    // 生成前先灌入 pending key，避免只改 pending 文件时仍使用旧 ARB 产物。
-    PendingL10nMerger(Directory.current).merge();
     final initialReasons = state.staleReasons();
     final generated = await state.ensure(() async {
       final reasons = arguments.contains('--force')

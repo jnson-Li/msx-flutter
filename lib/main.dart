@@ -111,7 +111,7 @@ void main() async {
   } catch (error) {
     // 清理失败或仅热重启时阻止账号恢复与业务初始化，保留事务供完整重启重试。
     logger.e('Environment startup blocked: ${error.runtimeType}');
-    await initializeLokalise();
+    await initializeLocalizations();
     runApp(MSXEnvironmentRestartApp(
       failed: error is! MSXEnvironmentRestartRequired,
     ));
@@ -244,9 +244,9 @@ void main() async {
   MSXPayService.start();
   await MSXHomeModuleInitService.initHomeModule();
 
-  // 本地化 delegate 会在 MaterialApp 首次构建时访问 Lokalise.instance。
-  // 必须在启动正式应用前等待 SDK 初始化完成，否则首屏构建会因实例为空而失败。
-  await initializeLokalise();
+  // 本地化 delegate 由生成代码依赖 Lokalise 的消息代理；初始化为空的内存代理，
+  // 只使用随包 ARB 生成的文案，不读取缓存译文，也不访问 Lokalise 远端。
+  await initializeLocalizations();
   // // 神策初始化（并行，不阻塞）
   // unawaited(SensorsAnalyticsFlutterPlugin.init(
   //     serverUrl: (isDevelopEnv || isTestEnv)
@@ -321,16 +321,11 @@ void main() async {
 
 }
 
-// 将本地化 SDK 初始化封装成可等待、可测试的启动步骤，避免 MaterialApp
-// 在 Lokalise.instance 创建前加载 Lt.delegate。
-Future<void> initializeLokalise({Future<void> Function()? initializer}) async {
+// 生成的本地化 delegate 需要初始化消息代理；空内存代理保证文案只来自本地 ARB。
+Future<void> initializeLocalizations({Future<void> Function()? initializer}) async {
   final init = initializer ??
       () async {
-        await Lokalise.init(
-          projectId: "9646433ba397fc2a9.7924457",
-          sdkToken: "493df4ab01605d9e5f37220aa",
-          preRelease: MSXAppInfoManager().appInfo?.envMode == "test",
-        );
+        await Lokalise.initMock();
       };
   await init();
 }

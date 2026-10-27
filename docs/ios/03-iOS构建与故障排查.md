@@ -69,7 +69,7 @@ open ios/MSX.xcworkspace
 执行：
 
 ```bash
-fvm dart run lokalise_flutter_sdk:gen-lok-l10n
+fvm dart run tool/ensure_l10n_generated.dart --force
 ```
 
 ### `rive_native` 找不到 `pubspec.yaml`
@@ -97,7 +97,7 @@ pod install --repo-update
 
 ```bash
 fvm flutter pub get
-fvm dart run lokalise_flutter_sdk:gen-lok-l10n
+fvm dart run tool/ensure_l10n_generated.dart --force
 fvm dart run rive_native:setup --verbose --platform ios
 cd ios && pod install && cd ..
 fvm flutter build ios --simulator --debug

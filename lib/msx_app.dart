@@ -71,7 +71,6 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp>
     // 添加系统亮度监听器（用于跟随系统主题）
     WidgetsBinding.instance.addObserver(this);
     MSXLoading.config(widget.appInfo?.themeMode == "dark");
-    MSXJCLokalise.updateTranslations();
     final value = MSXMMKVUtil.getString(
         MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
         defaultValue: "")!;
@@ -126,9 +125,9 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp>
           MaterialApp.router(
             debugShowCheckedModeBanner: false,
             routerConfig: routers,
-            localizationsDelegates: MSXJCLokalise.localizationsDelegates,
-            supportedLocales: MSXJCLokalise.supported,
-            locale: MSXJCLokalise.getLocale(widget.appInfo?.lang ?? "en"),
+            localizationsDelegates: MSXLocalizations.localizationsDelegates,
+            supportedLocales: MSXLocalizations.supported,
+            locale: MSXLocalizations.getLocale(widget.appInfo?.lang ?? "en"),
             key: _navigatorKey,
             darkTheme: MSXJCThemeData.dark,
             themeMode: widget.appInfo?.themeMode == "dark"

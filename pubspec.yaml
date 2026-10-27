@@ -246,10 +246,7 @@ dev_dependencies:
 scripts:
   assets: dart scripts/generate_assets.dart
   gen: flutter pub run build_runner build --delete-conflicting-outputs
-  i18n: sh lokalise.sh
   l10n: sh tool/ensure_l10n_generated.sh --force
-  l10n-pending: dart run tool/merge_pending_l10n.dart
-  l10n-pending-list: dart run tool/merge_pending_l10n.dart --list
   l10n-manifest: dart run tool/generate_l10n_manifest.dart
   l10n-check: dart run tool/generate_l10n_manifest.dart --check
   run: sh tool/flutter_run.sh

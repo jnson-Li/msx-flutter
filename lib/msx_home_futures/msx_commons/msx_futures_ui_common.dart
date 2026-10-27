@@ -60,6 +60,14 @@ Color getRandomColor() {
 }
 
 /// 全部平仓和撤销全部的按钮
+bool shouldEnableCancelAllEntrust({
+  required bool hasOrders,
+  required bool hideOtherSymbols,
+}) {
+  // 隐藏其他合约时，撤销请求会按当前交易对限定范围，因此筛选状态不应禁用按钮。
+  return hasOrders;
+}
+
 Widget listRightBtn(
   BuildContext context, {
   required String title,

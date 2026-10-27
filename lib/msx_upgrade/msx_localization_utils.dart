@@ -102,7 +102,7 @@ class MSXLocalizationUtils {
   }
 
   String _getSupportedLocale(String systemLocale) {// zh_TW zh_CN
-    List<Locale> supportedLocales = MSXJCLokalise.supported;
+    List<Locale> supportedLocales = MSXLocalizations.supported;
     //原来的写法
     // Locale matchedLocale = supportedLocales.firstWhere(
     //   (locale) => locale.languageCode.contains(systemLocale),zh

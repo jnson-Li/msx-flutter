@@ -1,13 +1,11 @@
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 
 import 'package:msx/l10n/generated/l10n.dart';
 
-class MSXJCLokalise {
+class MSXLocalizations {
   static const supported = Lt.supportedLocales;
 
   static const localizationsDelegates = [
@@ -27,16 +25,6 @@ class MSXJCLokalise {
       default:
         return Locale.fromSubtags(languageCode: locale);
     }
-  }
-
-  // 更新本地翻译
-  static void updateTranslations() {
-    if (kDebugMode) {
-      return;
-    }
-    Lokalise.instance.update().then((value) {
-    }).onError((error, stackTrace) {
-    });
   }
 }
 

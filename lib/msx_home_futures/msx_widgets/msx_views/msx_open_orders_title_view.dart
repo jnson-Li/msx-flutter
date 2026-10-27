@@ -212,22 +212,17 @@ class MSX_JCOpenOrdersTitleViewState extends ConsumerState<MSXJCOpenOrdersTitleV
             ),
           ),
           const SizedBox(width: 20,),
-          _isHideCancel == false
+          shouldEnableCancelAllEntrust(
+                  hasOrders: !_isHideCancel, hideOtherSymbols: isHide)
               ? InkWell(
                   onTap: () {
-                    // 撤销全部
-                    if (!isHideOther) {
-                      widget.cancelAllBlock();
-                    } else {
-                      XCMToast.warning(context.l10n().futures_cancel_all_entrust_unavailable_tips);
-                    }
+                    // 隐藏其他合约时，页面回调会将撤销范围限定为当前交易对。
+                    widget.cancelAllBlock();
                   },
             child: listRightBtn(
                     context,
                     title: context.l10n().spot_cancel_all,
-                    textColor: isHideOther
-                        ? context.cvColors().textDisable
-                        : context.cvColors().textFirst,
+                    textColor: context.cvColors().textFirst,
                   ),
                 )
               : const SizedBox(),

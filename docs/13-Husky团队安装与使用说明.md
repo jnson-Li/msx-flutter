@@ -359,7 +359,7 @@ fvm --version
 
 ```bash
 fvm flutter pub get
-fvm dart run lokalise_flutter_sdk:gen-lok-l10n
+fvm dart run tool/ensure_l10n_generated.dart --force
 ```
 
 再重新提交。

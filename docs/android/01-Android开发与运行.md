@@ -30,7 +30,7 @@ fvm flutter --version
 
 ```bash
 fvm flutter pub get
-fvm dart run lokalise_flutter_sdk:gen-lok-l10n
+fvm dart run tool/ensure_l10n_generated.dart --force
 ```
 
 打开 Android Studio 时，打开工程根目录或 `android/`，不要把 `build/` 目录当作工程目录。

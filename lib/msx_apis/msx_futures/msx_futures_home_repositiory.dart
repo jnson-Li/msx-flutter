@@ -1,5 +1,4 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_futures_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_order_metadata.dart';
@@ -726,14 +725,14 @@ extension MSXFuturesRepositoryMarket on MSXFuturesRepository {
     return (result as List).map((e) => MSXFuturesTickertModel.fromMap(e)).toList();
   }
 
-  /// symbol不传就是获取所有的指数价格
-  Future<List<MSXFuturesPriceModel>> allIndexPrice({String? symbol}) async {
+  /// 全量查询省略 symbol，不能用空字符串代替；request 可注入以隔离网络验证。
+  Future<List<MSXFuturesPriceModel>> allIndexPrice({String? symbol, MSXRequest? request}) async {
     final params = <String, dynamic>{
-      "symbol": symbol ?? "",
+      if (symbol != null && symbol.trim().isNotEmpty) "symbol": symbol.trim(),
       ...futuresMarketAssetTypeParams(type),
     };
     final result =
-        await MSXRequest().get(path: _allIndexPrice, topDomain: _topDomain, queryParameters: params);
+        await (request ?? MSXRequest()).get(path: _allIndexPrice, topDomain: _topDomain, queryParameters: params);
     return (result as List).map((e) => MSXFuturesPriceModel.fromMap(e)).toList();
   }
 
@@ -785,15 +784,13 @@ extension MSXFuturesRepositoryMarket on MSXFuturesRepository {
     return MSXFuturesPriceModel.fromMap(result).copyWith(type: MSXJCCoinSelectedPrice.MARK);
   }
 
-  Future<MSXFuturesMarketTipsConfigModel> marketTipsConfig({required String symbol}) async {
-    if (kDebugMode) {
-      symbol = 'jc_usdt';
-    }
+  /// 所有构建模式都查询实际币对，避免调试占位币对造成错误提示。
+  Future<MSXFuturesMarketTipsConfigModel> marketTipsConfig({required String symbol, MSXRequest? request}) async {
     var params = {
       "bizType": 1, // 业务类型,0现货,1合约,默认0
       "marketName": symbol,
     };
-    final result = await MSXRequest()
+    final result = await (request ?? MSXRequest())
         .get(path: _marketTipsConfig, topDomain: _topDomain, queryParameters: params);
     try {
       return MSXFuturesMarketTipsConfigModel.fromMap((result as List).first);

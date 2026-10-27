@@ -20,7 +20,7 @@ JDK、Gradle Wrapper 和 Android Gradle Plugin 必须匹配。不要只升级本
 ```bash
 fvm flutter clean
 fvm flutter pub get
-fvm dart run lokalise_flutter_sdk:gen-lok-l10n
+fvm dart run tool/ensure_l10n_generated.dart --force
 ```
 
 然后重新运行或构建。不要手工修改 `build/`、`.dart_tool/` 等生成目录。
