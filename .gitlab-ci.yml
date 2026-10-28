@@ -19,8 +19,15 @@
 #   本地手动打包时可省略，脚本会回退读取 ~/.config/msx-fastlane/appstore-connect.env 同名变量）
 
 workflow:
+  # 同一 MR 推送新提交时取消旧检查，仅中断显式标记为可取消的任务。
+  auto_cancel:
+    on_new_commit: interruptible
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    # 已有 MR 的分支推送只跑 MR 流水线，避免同一提交重复执行检查。
+    # 仅拦截 push，保留 web/API/trigger 等入口供手动打包和集成调用。
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
     - if: '$CI_COMMIT_BRANCH'
     - if: '$CI_COMMIT_TAG'
 
@@ -655,6 +662,13 @@ ios_store_testflight:
 # 分析任务只准备 Flutter；测试任务还会执行 Ruby/Gradle 脚本，需准备对应运行环境。
 .flutter_check:
   stage: check
+  # analyze/test 不发布制品，新提交到达后可以安全取消旧提交的检查。
+  interruptible: true
+  # 检查由合并前的 MR 流水线承担；合并后目标分支只保留手动打包任务。
+  # squash 会生成新的提交，不能依靠提交信息或源提交 SHA 判断是否重复检查。
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - when: never
   needs: []
   tags:
     - android

@@ -1,0 +1,187 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yaml/yaml.dart';
+
+void main() {
+  final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
+  final rules = ci['workflow']['rules'] as YamlList;
+
+  // 按顺序读取真实 YAML 规则；当前规则只使用 Bash 与 GitLab 语义一致的
+  // 字符串判空、相等比较和 &&，不模拟 GitLab 的完整表达式语言。
+  // CI 变量通过独立环境传入，避免本地或 Runner 的变量影响测试场景。
+  bool allows(Map<String, String> variables, {YamlList? jobRules}) {
+    for (final rule in (jobRules ?? rules).cast<YamlMap>()) {
+      final condition = rule['if'] as String?;
+      if (condition != null) {
+        final result = Process.runSync(
+          '/bin/bash',
+          ['-c', 'if [[ $condition ]]; then exit 0; else exit 1; fi'],
+          environment: variables,
+          includeParentEnvironment: false,
+        );
+        expect(result.stderr, isEmpty, reason: condition);
+        expect(result.exitCode, anyOf(0, 1), reason: condition);
+        if (result.exitCode != 0) continue;
+      }
+      return rule['when'] != 'never';
+    }
+    return false;
+  }
+
+  test('push with an open MR creates only the MR pipeline', () {
+    const context = {
+      'CI_COMMIT_BRANCH': 'feature/example',
+      'CI_OPEN_MERGE_REQUESTS': 'app/flutter_jc!123',
+    };
+    expect(allows({...context, 'CI_PIPELINE_SOURCE': 'push'}), isFalse);
+    expect(
+      allows({...context, 'CI_PIPELINE_SOURCE': 'merge_request_event'}),
+      isTrue,
+    );
+  });
+
+  test(
+      'new commits cancel interruptible checks while iOS uploads stay protected',
+      () {
+    expect(ci['workflow']['auto_cancel']['on_new_commit'], 'interruptible');
+    expect(ci['.ios_job']['interruptible'], isFalse);
+  });
+
+  test('each new commit pushed to an existing MR can start a new pipeline', () {
+    for (final sha in ['old-commit', 'new-commit']) {
+      expect(
+        allows({
+          'CI_PIPELINE_SOURCE': 'merge_request_event',
+          'CI_COMMIT_SHA': sha,
+          'CI_OPEN_MERGE_REQUESTS': 'app/flutter_jc!123',
+        }),
+        isTrue,
+      );
+    }
+  });
+
+  test('branch pushes without an open MR still run', () {
+    expect(
+      allows({
+        'CI_PIPELINE_SOURCE': 'push',
+        'CI_COMMIT_BRANCH': 'feature/example',
+      }),
+      isTrue,
+    );
+  });
+
+  test('target branch pushes after merging still run', () {
+    expect(
+      allows({'CI_PIPELINE_SOURCE': 'push', 'CI_COMMIT_BRANCH': 'main'}),
+      isTrue,
+    );
+  });
+
+  test('tag pushes still run', () {
+    expect(
+      allows({'CI_PIPELINE_SOURCE': 'push', 'CI_COMMIT_TAG': 'v1.0.0'}),
+      isTrue,
+    );
+  });
+
+  for (final source in ['web', 'api', 'trigger', 'pipeline', 'schedule']) {
+    test('$source remains available on a branch with an open MR', () {
+      expect(
+        allows({
+          'CI_PIPELINE_SOURCE': source,
+          'CI_COMMIT_BRANCH': 'feature/example',
+          'CI_OPEN_MERGE_REQUESTS': 'app/flutter_jc!123',
+        }),
+        isTrue,
+      );
+    });
+  }
+
+  test('approval does not change pipeline eligibility or skip MR checks', () {
+    for (final approved in ['true', 'false']) {
+      for (final type in ['detached', 'merged_result', 'merge_train']) {
+        expect(
+          allows({
+            'CI_PIPELINE_SOURCE': 'merge_request_event',
+            'CI_MERGE_REQUEST_APPROVED': approved,
+            'CI_MERGE_REQUEST_EVENT_TYPE': type,
+          }),
+          isTrue,
+          reason: 'approved=$approved, type=$type',
+        );
+      }
+    }
+  });
+
+  test('unmatched pipeline sources without a branch or tag remain excluded',
+      () {
+    expect(allows({'CI_PIPELINE_SOURCE': 'api'}), isFalse);
+  });
+
+  // 验证两个检查任务实际继承的规则，防止只修改模板却被任务自身规则覆盖。
+  // 合并后的目标分支流水线继续提供打包入口，但不重复执行 MR 已完成的检查。
+  for (final name in ['flutter-analyze', 'flutter-test']) {
+    final job = ci[name] as YamlMap;
+    final template = ci[job['extends']] as YamlMap;
+    final checkRules = (job['rules'] ?? template['rules']) as YamlList?;
+
+    test('$name can be canceled when a newer MR commit arrives', () {
+      expect(job['interruptible'] ?? template['interruptible'], isTrue);
+    });
+
+    test('$name runs in MR pipelines before and after approval', () {
+      expect(checkRules, isNotNull);
+      expect(job['allow_failure'], isNot(true));
+      expect(template['allow_failure'], isNot(true));
+      for (final approved in ['true', 'false']) {
+        for (final type in ['detached', 'merged_result', 'merge_train']) {
+          expect(
+            allows({
+              'CI_PIPELINE_SOURCE': 'merge_request_event',
+              'CI_MERGE_REQUEST_APPROVED': approved,
+              'CI_MERGE_REQUEST_EVENT_TYPE': type,
+            }, jobRules: checkRules),
+            isTrue,
+            reason: 'approved=$approved, type=$type',
+          );
+        }
+      }
+    });
+
+    for (final branch in ['main_qa', 'main']) {
+      test('$name does not rerun on the squash commit merged into $branch', () {
+        expect(checkRules, isNotNull);
+        final context = {
+          'CI_PIPELINE_SOURCE': 'push',
+          'CI_COMMIT_BRANCH': branch,
+          'CI_COMMIT_MESSAGE': '修复交易页面显示',
+        };
+        expect(allows(context), isTrue);
+        expect(allows(context, jobRules: checkRules), isFalse);
+      });
+    }
+
+    test('$name only runs for MR events, not branch, tag or manual pipelines',
+        () {
+      expect(checkRules, isNotNull);
+      for (final source in ['push', 'web', 'api', 'trigger', 'schedule']) {
+        expect(
+          allows({
+            'CI_PIPELINE_SOURCE': source,
+            'CI_COMMIT_BRANCH': 'feature/example',
+          }, jobRules: checkRules),
+          isFalse,
+          reason: source,
+        );
+      }
+      expect(
+        allows({
+          'CI_PIPELINE_SOURCE': 'push',
+          'CI_COMMIT_TAG': 'v1.0.0',
+        }, jobRules: checkRules),
+        isFalse,
+      );
+    });
+  }
+}
