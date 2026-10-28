@@ -269,6 +269,135 @@ void main() {
     expect(listener.spotFavorites.last.isOptionalEmpty, isFalse);
   });
 
+  test('现货推送先于目录时不发空榜，目录返回后直接带上交易对', () async {
+    final quotes = Completer<List<MSXSpotQuotaListModel>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(listener: listener, spotQuotes: quotes);
+    addTearDown(follow.stop);
+
+    follow.start();
+    follow.didReceiveTickersData([
+      MSXTickerModel(symbol: 'btc_usdt', close: '1'),
+    ]);
+    await _pump();
+    expect(listener.spotRanks, isEmpty);
+
+    quotes.complete([_spot('aapl_usdt')]);
+    await _pump();
+
+    expect(listener.spotRanks, isNotEmpty);
+    expect(
+      listener.spotRanks.every((ranks) => ranks.hot.contains('aapl_usdt')),
+      isTrue,
+    );
+  });
+
+  test('合约推送先于目录时不发空榜，目录返回后直接带上交易对', () async {
+    final quotes = Completer<List<MSXFuturesQuotaListBean>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(listener: listener, futuresQuotes: quotes);
+    addTearDown(follow.stop);
+
+    follow.start();
+    follow.didReceiveFuturesTickersData(
+      [MSXTickerModel(symbol: 'btc_usdt', close: '1')],
+      MSXKlineMarketType.uType,
+    );
+    await _pump();
+    expect(listener.futuresRanks, isEmpty);
+
+    quotes.complete([_future('aapl_usdt')]);
+    await _pump();
+
+    expect(listener.futuresRanks, isNotEmpty);
+    expect(
+      listener.futuresRanks.every((ranks) => ranks.hot.contains('aapl_usdt')),
+      isTrue,
+    );
+  });
+
+  test('现货目录失败时不发空榜，已展示的榜单在刷新失败后保持', () async {
+    final quotes = Completer<List<MSXSpotQuotaListModel>>();
+    final spotRepository = _FailNextSpotQuotes(quotes);
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      spotRepository: spotRepository,
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    quotes.completeError(StateError('quotes failed'));
+    await _pump();
+    follow.didReceiveTickersData([
+      MSXTickerModel(symbol: 'btc_usdt', close: '1'),
+    ]);
+    expect(listener.spotRanks, isEmpty);
+
+    final retry = Completer<List<MSXSpotQuotaListModel>>();
+    spotRepository.pending = retry;
+    follow.reloadSpotQuotes();
+    retry.complete([_spot('aapl_usdt')]);
+    await _pump();
+    expect(listener.spotRanks, isNotEmpty);
+    final published = listener.spotRanks.length;
+
+    spotRepository.fail = true;
+    follow.reloadSpotQuotes();
+    await _pump();
+    follow.didReceiveTickersData([
+      MSXTickerModel(symbol: 'other_usdt', close: '2'),
+    ]);
+
+    expect(listener.spotRanks.length, greaterThan(published));
+    expect(
+      listener.spotRanks.every((ranks) => ranks.hot.contains('aapl_usdt')),
+      isTrue,
+    );
+  });
+
+  test('合约目录失败时不发空榜，已展示的榜单在刷新失败后保持', () async {
+    final quotes = Completer<List<MSXFuturesQuotaListBean>>();
+    final futuresRepository = _FailNextFuturesQuotes(quotes);
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      futuresRepository: futuresRepository,
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    quotes.completeError(StateError('quotes failed'));
+    await _pump();
+    follow.didReceiveFuturesTickersData(
+      [MSXTickerModel(symbol: 'btc_usdt', close: '1')],
+      MSXKlineMarketType.uType,
+    );
+    expect(listener.futuresRanks, isEmpty);
+
+    final retry = Completer<List<MSXFuturesQuotaListBean>>();
+    futuresRepository.pending = retry;
+    follow.reloadFuturesQuotes();
+    retry.complete([_future('aapl_usdt')]);
+    await _pump();
+    expect(listener.futuresRanks, isNotEmpty);
+    final published = listener.futuresRanks.length;
+
+    futuresRepository.fail = true;
+    follow.reloadFuturesQuotes();
+    await _pump();
+    follow.didReceiveFuturesTickersData(
+      [MSXTickerModel(symbol: 'other_usdt', close: '2')],
+      MSXKlineMarketType.uType,
+    );
+
+    expect(listener.futuresRanks.length, greaterThan(published));
+    expect(
+      listener.futuresRanks.every((ranks) => ranks.hot.contains('aapl_usdt')),
+      isTrue,
+    );
+  });
+
   test('已展示的合约自选在刷新失败后保持原列表', () async {
     final quotes = Completer<List<MSXFuturesQuotaListBean>>();
     final first = Completer<List<String>>();
@@ -307,16 +436,20 @@ void main() {
 MSXRwaHomeMarketFollow _follow({
   required _FavoriteListener listener,
   Completer<List<MSXSpotQuotaListModel>>? spotQuotes,
+  MSXRwaSpotQuotaRepository? spotRepository,
   Completer<List<String>>? spotStars,
   List<Completer<List<String>>>? spotStarSteps,
   Completer<List<MSXFuturesQuotaListBean>>? futuresQuotes,
+  MSXRwaFuturesQuotaRepository? futuresRepository,
   Completer<List<String>>? futuresStars,
   List<Completer<List<String>>>? futuresStarSteps,
 }) {
   return MSXRwaHomeMarketFollow(
     listener: listener,
-    spotRepository: _DelayedSpotQuotes(spotQuotes ?? Completer()),
-    futuresRepository: _DelayedFuturesQuotes(futuresQuotes ?? Completer()),
+    spotRepository:
+        spotRepository ?? _DelayedSpotQuotes(spotQuotes ?? Completer()),
+    futuresRepository: futuresRepository ??
+        _DelayedFuturesQuotes(futuresQuotes ?? Completer()),
     spotStars: MSXRwaSpotStarRepository(
       client: spotStarSteps == null
           ? _SpotStarClient(spotStars ?? Completer())
@@ -379,15 +512,31 @@ class _FavoriteSnapshot {
   final bool isOptionalEmpty;
 }
 
+class _RankSnapshot {
+  const _RankSnapshot({required this.hot});
+
+  final List<String> hot;
+}
+
 class _FavoriteListener implements MSXRwaHomeMarketListener {
   final List<_FavoriteSnapshot> spotFavorites = [];
   final List<_FavoriteSnapshot> futuresFavorites = [];
+  final List<_RankSnapshot> spotRanks = [];
+  final List<_RankSnapshot> futuresRanks = [];
 
   @override
-  void didReceiveRwaSpotRankings(MSXRwaHomeSpotRanks ranks) {}
+  void didReceiveRwaSpotRankings(MSXRwaHomeSpotRanks ranks) {
+    spotRanks.add(_RankSnapshot(
+      hot: [for (final item in ranks.hot) item.symbol ?? ''],
+    ));
+  }
 
   @override
-  void didReceiveRwaFuturesRankings(MSXRwaHomeFuturesRanks ranks) {}
+  void didReceiveRwaFuturesRankings(MSXRwaHomeFuturesRanks ranks) {
+    futuresRanks.add(_RankSnapshot(
+      hot: [for (final item in ranks.hot) item.symbol ?? ''],
+    ));
+  }
 
   @override
   void didReceiveRwaSpotFavorites(
@@ -409,6 +558,46 @@ class _FavoriteListener implements MSXRwaHomeMarketListener {
       symbols: [for (final item in list) item.symbol ?? ''],
       isOptionalEmpty: isOptionalEmpty,
     ));
+  }
+}
+
+class _FailNextSpotQuotes extends MSXRwaSpotQuotaRepository {
+  _FailNextSpotQuotes(this.pending);
+
+  Completer<List<MSXSpotQuotaListModel>> pending;
+  var fail = false;
+
+  @override
+  Future<List<MSXSpotQuotaListModel>> getSymbols({
+    required String plateId,
+    bool force = false,
+  }) {
+    if (fail) {
+      return Future<List<MSXSpotQuotaListModel>>.error(
+        StateError('reload failed'),
+      );
+    }
+    return pending.future;
+  }
+}
+
+class _FailNextFuturesQuotes extends MSXRwaFuturesQuotaRepository {
+  _FailNextFuturesQuotes(this.pending);
+
+  Completer<List<MSXFuturesQuotaListBean>> pending;
+  var fail = false;
+
+  @override
+  Future<List<MSXFuturesQuotaListBean>> getSymbols({
+    required String plateId,
+    bool force = false,
+  }) {
+    if (fail) {
+      return Future<List<MSXFuturesQuotaListBean>>.error(
+        StateError('reload failed'),
+      );
+    }
+    return pending.future;
   }
 }
 

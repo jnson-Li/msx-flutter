@@ -361,6 +361,10 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     final config = _config;
     final spotTickers = _spotTickers.values.toList();
     final futuresTickers = _futuresTickers.values.toList();
+    // 在计算前记下输入是否到齐。计算过程中新行情到达，也不能把这次的空结果当成暂无数据。
+    final spotSourceReady = _spotTickers.isNotEmpty;
+    final futuresSourceReady =
+        _futuresUMarketConfigs.isNotEmpty && _futuresTickers.isNotEmpty;
     if (config != null && _spotMarketConfigs.isNotEmpty) {
       final message = MSXTopMarketComputeMessage(
         config: config,
@@ -380,14 +384,47 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       final resp =
           await workerManager.execute(() => _computeTopMarket(message));
       // final resp = await compute(_computeTopMarket, message);
-      _up = resp.up;
-      _down = resp.down;
-      _hot = resp.hot;
-      _newest = resp.newest;
-      _hotFutures = resp.hotFutures;
-      _upFutures = resp.upFutures;
-      _downFutures = resp.downFutures;
-      _newestFutures = resp.newestFutures;
+      // 行情或合约配置还没到时，空榜留在加载中。输入到齐后的空列表才是暂无数据。
+      _up = msxHomeRankingSnapshot(
+        current: _up,
+        next: resp.up,
+        sourceReady: spotSourceReady,
+      );
+      _down = msxHomeRankingSnapshot(
+        current: _down,
+        next: resp.down,
+        sourceReady: spotSourceReady,
+      );
+      _hot = msxHomeRankingSnapshot(
+        current: _hot,
+        next: resp.hot,
+        sourceReady: spotSourceReady,
+      );
+      _newest = msxHomeRankingSnapshot(
+        current: _newest,
+        next: resp.newest,
+        sourceReady: spotSourceReady,
+      );
+      _hotFutures = msxHomeRankingSnapshot(
+        current: _hotFutures,
+        next: resp.hotFutures,
+        sourceReady: futuresSourceReady,
+      );
+      _upFutures = msxHomeRankingSnapshot(
+        current: _upFutures,
+        next: resp.upFutures,
+        sourceReady: futuresSourceReady,
+      );
+      _downFutures = msxHomeRankingSnapshot(
+        current: _downFutures,
+        next: resp.downFutures,
+        sourceReady: futuresSourceReady,
+      );
+      _newestFutures = msxHomeRankingSnapshot(
+        current: _newestFutures,
+        next: resp.newestFutures,
+        sourceReady: futuresSourceReady,
+      );
     }
 
     delegate?.didReceiveTopMarketData(

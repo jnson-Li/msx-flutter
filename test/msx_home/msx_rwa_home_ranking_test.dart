@@ -1,11 +1,41 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_rwa_home_ranking_data.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_min_height.dart';
+import 'package:msx/msx_home/msx_widget/msx_home_list_widget.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 import 'package:msx/msx_quota/msx_quota_product_tab_order.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 
 void main() {
+  test('行情还没到时不把空榜交给界面，到齐后的空列表才是暂无数据', () {
+    final kept = msxHomeRankingSnapshot(
+      current: null,
+      next: const [],
+      sourceReady: false,
+    );
+    final readyEmpty = msxHomeRankingSnapshot(
+      current: null,
+      next: const [],
+      sourceReady: true,
+    );
+    final filled = msxHomeRankingSnapshot(
+      current: null,
+      next: [_row('btc')],
+      sourceReady: false,
+    );
+    final previous = [_row('eth')];
+    final unchanged = msxHomeRankingSnapshot(
+      current: previous,
+      next: const [],
+      sourceReady: false,
+    );
+
+    expect(kept, isNull);
+    expect(readyEmpty, isEmpty);
+    expect(filled?.map((item) => item.symbol), ['btc']);
+    expect(identical(unchanged, previous), isTrue);
+  });
+
   test('不足 6 条时按 6 行补空白，满 6 条不再补', () {
     expect(msxRankingListGap(0), 360);
     expect(msxRankingListGap(1), 300);
@@ -188,6 +218,10 @@ void main() {
       ['googl_usdt', 'tsla_usdt'],
     );
   });
+}
+
+MSXHomeListWidgetModel _row(String symbol) {
+  return MSXHomeListWidgetModel(symbol: symbol);
 }
 
 MSXSpotQuotaListModel _spot(

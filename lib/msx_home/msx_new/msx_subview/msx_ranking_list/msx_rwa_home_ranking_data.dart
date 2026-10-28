@@ -9,6 +9,22 @@ import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 /// 合约新币时间窗，和行情页最新上线一致：30 天。
 const int msxHomeNewestWindowMs = 30 * 24 * 60 * 60 * 1000;
 
+/// 榜单输入还没到时，空结果只是还在加载，继续用上一份（首次通常是 null，界面保持骨架屏）。
+/// 这次已经算出条目，或对应行情已经就绪，才把结果交给界面。就绪后的空列表才是暂无数据。
+List<MSXHomeListWidgetModel>? msxHomeRankingSnapshot({
+  required List<MSXHomeListWidgetModel>? current,
+  required List<MSXHomeListWidgetModel>? next,
+  required bool sourceReady,
+}) {
+  if (next == null) {
+    return current;
+  }
+  if (next.isNotEmpty || sourceReady) {
+    return next;
+  }
+  return current;
+}
+
 /// 上线时间落在最近 30 天且不晚于当前时间。没有上线时间时保留，和合约最新板块一致。
 bool msxHomeFuturesOnboardInNewestWindow({
   required int? onboardDate,

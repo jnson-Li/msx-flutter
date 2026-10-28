@@ -275,12 +275,8 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       _paintSpotQuotes();
       _publishSpot();
     } catch (error, stackTrace) {
+      // 失败时不发空榜。首次失败继续骨架屏，已经展示过的列表留给下一次成功的行情刷新。
       logger.e('RWA现货首页行情加载失败', error: error, stackTrace: stackTrace);
-      if (epoch == _spotLoadEpoch && _started) {
-        listener.didReceiveRwaSpotRankings(
-          const MSXRwaHomeSpotRanks(hot: [], up: [], down: [], newest: []),
-        );
-      }
     }
   }
 
@@ -297,12 +293,8 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       _paintFuturesQuotes();
       _publishFutures();
     } catch (error, stackTrace) {
+      // 与现货相同：失败不把空榜交给界面，避免先闪暂无数据。
       logger.e('RWA合约首页行情加载失败', error: error, stackTrace: stackTrace);
-      if (epoch == _futuresLoadEpoch && _started) {
-        listener.didReceiveRwaFuturesRankings(
-          const MSXRwaHomeFuturesRanks(hot: [], up: [], down: [], newest: []),
-        );
-      }
     }
   }
 
@@ -415,6 +407,10 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
   }
 
   void _publishSpotRanks() {
+    // 行情推送可能先到。目录还是空名单时，排出来的空榜不是「没有币」，不能刷成暂无数据。
+    if (!_spotCatalogReady) {
+      return;
+    }
     listener.didReceiveRwaSpotRankings(
       msxRwaHomeRankSpotMarkets(
         rows: _spotQuotes,
@@ -426,6 +422,9 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
   }
 
   void _publishFuturesRanks() {
+    if (!_futuresCatalogReady) {
+      return;
+    }
     listener.didReceiveRwaFuturesRankings(
       msxRwaHomeRankFuturesMarkets(
         rows: _futuresQuotes,
