@@ -66,6 +66,7 @@ class KChartWidget extends StatefulWidget {
     required this.mainCharts,
     required this.secondaryCharts,
     required this.fixedNumFormat,
+    this.percentNumFormat,
     required this.priceNumFormat,
     required this.translation,
     this.logo,
@@ -113,6 +114,9 @@ class KChartWidget extends StatefulWidget {
 
   //自定义小数 数字格式化问题
   final I18nFixedNumberFormat fixedNumFormat;
+
+  /// 浮窗涨跌幅单独格式化；未指定时沿用原固定精度格式。
+  final I18nNumFormat? percentNumFormat;
   final CandleType candleType;
   final int flingTime;
   final double flingRatio;
@@ -871,9 +875,12 @@ class _KChartWidgetState extends State<KChartWidget>
             }
           }
 
-          KLineEntity entity = snapshot.data!.kLineEntity!;
-          double upDown = entity.change ?? entity.close - entity.open;
-          double upDownPercent = entity.ratio ?? (upDown / entity.open) * 100;
+          // 涨跌按同一次绘制传来的前收计算，首根回退开盘价；涨跌幅独立格式化。
+          // 无法计算的数值用中性色占位，不向格式化函数传入 NaN 或无限值。
+          final info = snapshot.data!;
+          KLineEntity entity = info.kLineEntity!;
+          final upDown = info.priceChange;
+          final upDownPercent = info.priceChangePercent;
           final double? entityAmount = entity.amount;
           final normalColor = widget.chartColors.infoWindowValueTextColor;
           final upColor = widget.chartColors.infoWindowUpColor;
@@ -884,11 +891,16 @@ class _KChartWidgetState extends State<KChartWidget>
             Pair(widget.priceNumFormat(entity.high), normalColor),
             Pair(widget.priceNumFormat(entity.low), normalColor),
             Pair(widget.priceNumFormat(entity.close), normalColor),
-            Pair("${upDown >= 0 ? '+' : ''}${widget.priceNumFormat(upDown)}",
-                upDown < 0 ? downColor : upColor),
             Pair(
-                "${upDownPercent >= 0 ? '+' : ''}${widget.fixedNumFormat(upDownPercent, 2)}%",
-                upDownPercent < 0 ? downColor : upColor),
+                upDown == null
+                    ? '--'
+                    : "${upDown >= 0 ? '+' : ''}${widget.priceNumFormat(upDown)}",
+                upDown == null ? normalColor : upDown < 0 ? downColor : upColor),
+            Pair(
+                upDownPercent == null
+                    ? '--'
+                    : "${upDownPercent >= 0 ? '+' : ''}${widget.percentNumFormat?.call(upDownPercent) ?? widget.fixedNumFormat(upDownPercent, 2)}%",
+                upDownPercent == null ? normalColor : upDownPercent < 0 ? downColor : upColor),
             if (entityAmount != null)
               Pair(widget.fixedNumFormat(entityAmount, 2), normalColor)
           ];

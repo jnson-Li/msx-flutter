@@ -1,6 +1,7 @@
 {
     "@@locale": "en",
     "@@last_modified": "2026-05-14T08:45:54+02:00",
+    "RWA_006": "The market is currently closed. Trading is temporarily unavailable.",
     "Invitation_code_optional": "Referral Code (Optional)",
     "KYC_USER_ADDRESS_FAIL_01": "The address proof is not clear, please take a new photo and upload it.",
     "KYC_USER_ADDRESS_FAIL_02": "Please upload the correct address proof document and ensure the authenticity of the document.",

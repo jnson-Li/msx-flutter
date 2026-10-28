@@ -1,6 +1,7 @@
 {
     "@@locale": "ko",
     "@@last_modified": "2026-05-14T08:45:54+02:00",
+    "RWA_006": "현재 휴장 중으로 거래를 일시적으로 이용할 수 없습니다",
     "Invitation_code_optional": "초대 코드(선택 옵션)",
     "KYC_USER_ADDRESS_FAIL_01": "주소 증명이 명확하지 않습니다. 새로운 사진을 찍어서 업로드해 주세요.",
     "KYC_USER_ADDRESS_FAIL_02": "정확한 주소 증명 서류를 업로드하고 서류의 진위 여부를 확인하세요.",

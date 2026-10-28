@@ -204,6 +204,9 @@ class MSXKlineChartWidget extends ConsumerWidget {
                 .toAbbreviationString(minDigits: fixedPrecision, scale: fixedPrecision) ??
             '-';
       },
+      // 浮窗涨跌幅按两位四舍五入，价格、成交量及指标继续使用各自格式。
+      percentNumFormat: (number) => number.toDecimalString(
+          minDigits: 2, scale: 2, mode: MSXRoundingMode.round) ?? '-',
       timePeriodMilliseconds: selectedInterval?.millisecondsRefreshTime(),
       showYear: (selectedInterval?.millisecondsRefreshTime() ?? 0) > MSXKlineInterval.hour12.millisecondsRefreshTime(),
       translation: ChartTranslations(

@@ -1,6 +1,7 @@
 {
     "@@locale": "zh_TW",
     "@@last_modified": "2026-05-14T08:45:54+02:00",
+    "RWA_006": "目前休市中，暫不支援交易",
     "Invitation_code_optional": "邀請碼 (可選)",
     "KYC_USER_ADDRESS_FAIL_01": "地址證明不清晰，請您重新拍攝上傳。",
     "KYC_USER_ADDRESS_FAIL_02": "請您上傳正確的地址證明文件，並保證證明文件的真實性。",

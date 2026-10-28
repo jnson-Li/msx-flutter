@@ -515,6 +515,8 @@ class ChartPainter extends BaseChartPainter {
       sink?.add(InfoWindowEntity(
         entity,
         price,
+        // 从完整数据取前收，屏幕外的上一根也参与；首根由浮窗回退开盘价。
+        previousClose: index > 0 ? getItem(index - 1).close : null,
         isLeft: translateXtoX(getTranslateX(index)) > mWidth / 2,
       ));
     } else {
