@@ -129,28 +129,13 @@ class _MSXPartnerApplyPageState extends State<MSXPartnerApplyPage> {
     super.dispose();
   }
 
-  /// 预填登录用户信息：账户 ID、邮箱、名字取自用户信息，
-  /// BD 邀请码取自返佣信息接口的邀请码；未登录时留空由用户手动填写
+  /// 预填登录用户信息：账户 ID、邮箱、名字取自用户信息。
+  /// BD 邀请码初始保持为空，由用户按需手动输入，不使用默认邀请码预填
   void _initUserInfo() {
     final user = MSXUserInfoManager().getUserInfo();
     _uidController.text = user?.getUID() ?? '';
     _emailController.text = user?.email ?? '';
     // _nameController.text = user?.nickName ?? user?.userName ?? '';
-    _loadInviteCode();
-  }
-
-  /// 拉取返佣信息接口获取当前用户邀请码，自动填入 BD 邀请码（仍可编辑）
-  Future<void> _loadInviteCode() async {
-    try {
-      final profile = await _invitationRepository.getProfileInfo();
-      final inviteCode = profile?.inviteCode;
-      if (mounted && inviteCode?.isNotEmpty == true) {
-        _bdCodeController.text = inviteCode!;
-      }
-    } catch (e) {
-      // 拉取失败时 BD 邀请码留空由用户手动填写
-      logger.e('load invite code for partner apply error: $e');
-    }
   }
 
   @override
