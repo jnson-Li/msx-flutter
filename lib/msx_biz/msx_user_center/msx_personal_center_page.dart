@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_spot_api_repository.dart';
-import 'package:msx/msx_apis/msx_welfare_center/msx_welfare_center_repository.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_text_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
@@ -26,7 +25,6 @@ import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_user_center/msx_data/msx_user_center_prefs.dart';
-import 'package:msx/msx_welfare_center/msx_enum/msx_welfare_center_enum.dart';
 import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
 
 import 'package:msx/msx_Routers.dart';
@@ -39,6 +37,7 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_about_jc_page.dart';
+import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/main.dart';
 
 /// 个人中心页面
@@ -74,7 +73,9 @@ enum MSXUserCenterRowType {
   //pre-IPO
   pre_ipo,
   // 通用组件展示（开发预览入口）
-  widget_showcase;
+  widget_showcase,
+  // 卡券中心
+  coupon_center;
 
   String getTitle(BuildContext context) {
     switch (this) {
@@ -104,6 +105,8 @@ enum MSXUserCenterRowType {
       // 开发预览入口，不对外发布，沿用测试中心的硬编码文案方式，不进本地化资源
       case MSXUserCenterRowType.widget_showcase:
         return '组件展示';
+      case MSXUserCenterRowType.coupon_center:
+        return context.l10n().coupon_center_title;
     }
   }
 
@@ -133,6 +136,9 @@ enum MSXUserCenterRowType {
       // 复用链上交易图标，仅作为开发预览入口的占位图标
       case MSXUserCenterRowType.widget_showcase:
         return MsximageAsset.assetSvgMsxUserOnchainTrade;
+      case MSXUserCenterRowType.coupon_center:
+        // 卡券中心专属图片尚未迁移，暂时使用通用占位图标。
+        return ImagesIconAsset.assetSvgCoupon;
     }
   }
 }
@@ -141,10 +147,6 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     with LifecycleAware, LifecycleMixin {
   // 网络请求
   final _repository = MSXHomeRepository();
-  final _welfareRepository = MSXWelfareCenterRepository();
-
-  // 待使用卡券数量
-  int _activeCouponCount = 0;
 
   var generalList = [
     // MSXUserCenterRowType.c2c,
@@ -160,6 +162,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     MSXUserCenterRowType.safe_center,
     MSXUserCenterRowType.share_app,
     MSXUserCenterRowType.help_center,
+    // MSXUserCenterRowType.coupon_center,
     MSXUserCenterRowType.pre_ipo,
     // 开发预览入口，排在基础工具第二行第一个
     MSXUserCenterRowType.widget_showcase,
@@ -185,55 +188,14 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     });
     MSXEventsTrackUtil.track(MSXCommonEvent.pageEnter.name,
         properties: {MSXCommonEvent.pageId.name: 'my_account'});
-    _fetchCouponCount();
   }
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     if (event == LifecycleEvent.visible) {
       _getUserInfo(accessToken: MSXUserInfoManager().getUserInfo()?.token);
-      if (MSXUserInfoManager().isLogin()) {
-        _fetchCouponCount();
-      }
       _checkVersion();
     }
-  }
-
-  /// 获取待使用卡券数量
-  void _fetchCouponCount() {
-    if (!MSXUserInfoManager().isLogin()) {
-      setState(() {
-        _activeCouponCount = 0;
-      });
-      return;
-    }
-
-    _welfareRepository.welfareUserCouponCount().then((value) {
-      if (!mounted) return;
-
-      // 查找状态为 ACTIVE 的卡券数量
-      int activeCount = 0;
-      if (value != null) {
-        for (var item in value) {
-          if (item.userCouponStatusEnum ==
-              MSXWelfareCenterCouponStatus.active) {
-            activeCount = item.couponCount ?? 0;
-            break;
-          }
-        }
-      }
-
-      setState(() {
-        _activeCouponCount = activeCount;
-      });
-    }).onError((error, stackTrace) {
-      // 错误时不影响显示，保持为0
-      if (mounted) {
-        setState(() {
-          _activeCouponCount = 0;
-        });
-      }
-    });
   }
 
   Future<void> _getUserInfo({String? accessToken}) async {
@@ -376,91 +338,90 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
 
   /// 福利中心和邀请好友
   Widget _headerWidget() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      // 入口卡片区域：两张卡片等分宽度，IntrinsicHeight + stretch 保证两张卡片等高
       child: IntrinsicHeight(
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // _buildHeadItem(context.l10n().welfare_center_title,
-            //     MsximageAsset.assetSvgMsxCvRewardsCenter, () {
-            //   if (MSXUserInfoManager().isLogin() == false) {
-            //     pushToLogin();
-            //     return;
-            //   }
-            //   _onTapWealCenter();
-            //   MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,
-            //       properties: {
-            //         MSXCommonEvent.pageId.name: 'my_account',
-            //         MSXCommonEvent.objId.name: 'rewards_hub_entrance',
-            //       });
-            // }),
-            // const SizedBox(width: 15),
-            Expanded(
-              child: InkWell(
-                onTap: _onTapInvitation,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    color: context.cvColors().bgSecond,
-                  ),
-                  padding: const EdgeInsets.only(top: 5, bottom: 5),
-                  child: Row(
-                    children: [
-                      Expanded(
-                          child: Row(children: [
-                        Text(context.l10n().invitation_friend,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.cvColors().textFirst.s15W500),
-                      ]).marginOnly(left: MSXUIConstants.px_16)),
-                      const SizedBox(width: 18),
-                      Image.asset(
-                        context.asset(
-                          MsximageAsset.assetPngMsxCvInviteFriend,
-                          noDark: true,
-                        ),
-                        width: 50,
-                        height: 50,
-                      ),
-                    ],
-                  ),
-                ),
+            _buildHeadItem(
+              title: context.l10n().welfare_center_title,
+              icon: Image.asset(
+                context.asset(MsximageAsset.assetPngMsxCvRewardsCenter),
+                width: 66,
+                height: 66,
               ),
-            )
+              onTap: _onTapRewardsHub,
+            ),
+            const SizedBox(width: 15),
+            _buildHeadItem(
+              title: context.l10n().invitation_friend,
+              icon: Image.asset(
+                context.asset(
+                  MsximageAsset.assetPngMsxCvInviteFriend,
+                  noDark: true,
+                ),
+                width: 66,
+                height: 66,
+              ),
+              onTap: _onTapInvitation,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeadItem(
-      String title, String imagePath, GestureTapCallback? onTap) {
+  /// 个人中心顶部入口卡片：左侧标题、右侧图标
+  ///
+  /// 标题使用 Expanded 受剩余宽度约束，长文案最多两行后省略，避免横向溢出；
+  /// 背景放在 Material 上并裁剪圆角，保证点击水波纹可见且不超出卡片。
+  Widget _buildHeadItem({
+    required String title,
+    required Widget icon,
+    VoidCallback? onTap,
+  }) {
     return Expanded(
+      child: Material(
+        color: context.cvColors().bgSecond,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-            onTap: onTap,
-            child: Container(
-              decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  color: context.cvColors().bgSecond),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                      child: Row(children: [
-                    Text(title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.cvColors().textFirst.s15W500),
-                  ]).marginOnly(left: MSXUIConstants.px_16)),
-                  const SizedBox(width: 18),
-                  SvgPicture.asset(
-                    context.asset(imagePath),
-                    width: 66,
-                    height: 66,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.only(left: MSXUIConstants.px_16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.cvColors().textFirst.s15W500,
                   ),
-                ],
-              ),
-            )));
+                ),
+                const SizedBox(width: 18),
+                icon,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 点击福利中心：未登录先跳转登录，已登录打开福利中心并上报点击埋点
+  void _onTapRewardsHub() {
+    if (!MSXUserInfoManager().isLogin()) {
+      pushToLogin();
+      return;
+    }
+    _onTapWealCenter();
+    MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name, properties: {
+      MSXCommonEvent.pageId.name: 'my_account',
+      MSXCommonEvent.objId.name: 'rewards_hub_entrance',
+    });
   }
 
   /// 用户信息
@@ -1053,14 +1014,12 @@ extension on MSXPersonalCenterPageState {
   }
 
   void _onTapPreIPO() {
-    String preIPOUrl =
-        MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.preIPOUrl);
-    pushToWebView(
-        url: preIPOUrl, title: "Pre IPO");
+    String preIPOUrl = MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.preIPOUrl);
+    pushToWebView(url: preIPOUrl, title: "Pre IPO");
   }
 
   void _onTapInvitation() {
-    context.push(MSXRouterManifest.invitationCommissionPath);   
+    context.push(MSXRouterManifest.invitationCommissionPath);
   }
 
   /// 扫码登录
@@ -1276,6 +1235,9 @@ extension on MSXPersonalCenterPageState {
         break;
       case MSXUserCenterRowType.widget_showcase:
         context.push(MSXRouterManifest.widgetShowcasePath);
+        break;
+      case MSXUserCenterRowType.coupon_center:
+        MSXCouponCenterRouters.open(context);
         break;
     }
   }

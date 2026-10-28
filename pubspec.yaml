@@ -308,6 +308,7 @@ flutter:
     - assets/images/media/
     - assets/images/country/
     - assets/images/currency/
+    - assets/images/coupon_center/
     - assets/images/status/
     - assets/images/empty/
     - assets/lottie/

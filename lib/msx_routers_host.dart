@@ -51,7 +51,8 @@ String? handleWebViewUrl(String? url) {
     res = res.replaceAll("__financehost__", appHost);
   }
   if (res.contains("__token__")) {
-    res = res.replaceAll("__token__", MSXUserInfoManager().getUserInfo()?.token ?? "");
+    res = res.replaceAll(
+        "__token__", MSXUserInfoManager().getUserInfo()?.token ?? "");
   }
   if (res.contains("__userid__")) {
     res = res.replaceAll("__userid__", MSXUserInfoManager().userId ?? "");
@@ -110,8 +111,8 @@ void openDepositDetail(BuildContext context, String? id) {
 }
 
 /// 分发详情
-void openDistributeDetail(BuildContext context, String? price, String? currency, String? side,
-    int? timeMS, String? remark) {
+void openDistributeDetail(BuildContext context, String? price, String? currency,
+    String? side, int? timeMS, String? remark) {
   String url = MSXWalletMainRouters.spotBillDistruteNFTPage(
       type: "3",
       amount: price ?? '',
@@ -146,8 +147,8 @@ void openFuturesSettings(MSXKlineMarketType coinType) {
 }
 
 /// NFT详情
-void openNFTDetail(BuildContext context, String? price, String? currency, String? side, int? timeMS,
-    String? remark) {
+void openNFTDetail(BuildContext context, String? price, String? currency,
+    String? side, int? timeMS, String? remark) {
   String url = MSXWalletMainRouters.spotBillDistruteNFTPage(
       type: "4",
       amount: price ?? '',
@@ -244,7 +245,8 @@ void pushSpotMarginOrder({String? bizType}) {
 
 ///跳转到第三方支付
 Future pushThirdParty(BuildContext context, {String index = 'buy'}) async {
-  await MSXP2pRouters.startP2pMainPage(context, type: MSXP2pType.thridParty.value, index: index);
+  await MSXP2pRouters.startP2pMainPage(context,
+      type: MSXP2pType.thridParty.value, index: index);
 }
 
 /// 原生路由uri
@@ -288,7 +290,8 @@ void pushTo(BuildContext context, {String? uri}) async {
     if (uri != null) {
       Uri uriWeb = Uri.parse(uri);
       // 解析地址中的APPUrl
-      String appUrl = Uri.decodeComponent(uriWeb.queryParameters['appUrl'] ?? '');
+      String appUrl =
+          Uri.decodeComponent(uriWeb.queryParameters['appUrl'] ?? '');
       if (appUrl.isNotNullOrBlank && appUrl.contains("contract_share")) {
         Uri uriData = Uri.parse(appUrl);
         // 合约分享
@@ -297,7 +300,8 @@ void pushTo(BuildContext context, {String? uri}) async {
         String? coinType = uriData.queryParameters['coinType'];
 
         /// 合约分享地址
-        eventBus.fire(MSXFuturesTabSelectEvent(type: coinType, symbol: symbol), sticky: true);
+        eventBus.fire(MSXFuturesTabSelectEvent(type: coinType, symbol: symbol),
+            sticky: true);
         return;
       }
     }
@@ -322,7 +326,8 @@ void pushTo(BuildContext context, {String? uri}) async {
 /// type 1 jupay
 void pushToDeposit({String? coin, String? type}) {
   //adjust 点击了充值
-  MSXAdjustManager().setAdjustEvent(MSXAdjustCode().initialDeposit, MSXAdEventType.Other);
+  MSXAdjustManager()
+      .setAdjustEvent(MSXAdjustCode().initialDeposit, MSXAdEventType.Other);
   BuildContext? context = Global.navigatorKey.currentState?.context;
   if (!MSXUserInfoManager().isLogin()) {
     pushToLogin();
@@ -349,7 +354,8 @@ void pushToDeposit({String? coin, String? type}) {
         context.push('${MSXWalletsRouters.addFounds}?type=$type');
       } else {
         MSXRechargeFromAccountType accountType =
-            MSXRechargeFromAccountType.fromString("SPOT") ?? MSXRechargeFromAccountType.spot;
+            MSXRechargeFromAccountType.fromString("SPOT") ??
+                MSXRechargeFromAccountType.spot;
         String path = MSXWalletsRouters.rechargeMain(coin, accountType);
         context.push(path);
       }
@@ -358,7 +364,8 @@ void pushToDeposit({String? coin, String? type}) {
 }
 
 void pushDepositDialog(BuildContext context, {String? coin, String? type}) {
-  MSXAdjustManager().setAdjustEvent(MSXAdjustCode().initialDeposit, MSXAdEventType.Other);
+  MSXAdjustManager()
+      .setAdjustEvent(MSXAdjustCode().initialDeposit, MSXAdEventType.Other);
   if (!MSXUserInfoManager().isLogin()) {
     pushToLogin();
     return;
@@ -383,7 +390,8 @@ void pushDepositDialog(BuildContext context, {String? coin, String? type}) {
     showHomeAddFoundsBottomSheet(context, type: type);
   } else {
     MSXRechargeFromAccountType accountType =
-        MSXRechargeFromAccountType.fromString("SPOT") ?? MSXRechargeFromAccountType.spot;
+        MSXRechargeFromAccountType.fromString("SPOT") ??
+            MSXRechargeFromAccountType.spot;
     String path = MSXWalletsRouters.rechargeMain(coin, accountType);
     context.push(path);
   }
@@ -511,7 +519,8 @@ void pushToNotification(BuildContext context, {String? type}) {
 }
 
 /// 跳转OnChain现货交易
-void pushToOnChainTrade({String? symbol, String? chain, String? address, String? side}) {
+void pushToOnChainTrade(
+    {String? symbol, String? chain, String? address, String? side}) {
   MSXRouteNavigator.pushWithUri(
       '${MSXRouteScheme.baseUri}/trade/onchain?market=${symbol ?? ''}&chain=${chain ?? ''}&address=${address ?? ''}&side=${side ?? ''}');
 }
@@ -523,7 +532,8 @@ void pushToPersonalCenter() {
 
 /// 费率折扣
 void pushToRateDiscount() {
-  String rateDiscount = MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.rateDiscount);
+  String rateDiscount =
+      MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.rateDiscount);
   pushToWebView(url: rateDiscount);
 }
 
@@ -559,9 +569,11 @@ void pushToStockTrade({String? symbol, String? side}) {
 }
 
 /// 策略交易 网格
-void pushToStrategyTrading(BuildContext context, {String market = "btc_usdt"}) async {
+void pushToStrategyTrading(BuildContext context,
+    {String market = "btc_usdt"}) async {
   // 限制重复点击
-  EasyThrottle.throttle(kThrottleCheckIsOpenFutures, const Duration(seconds: 2), () {
+  EasyThrottle.throttle(kThrottleCheckIsOpenFutures, const Duration(seconds: 2),
+      () {
     _pushToStrategyTrading(context, market: market);
   });
 }
@@ -571,7 +583,8 @@ void pushToTestCenter() {
   MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/test-center');
 }
 
-void pushToTransfer({String? from, String? to, String? currency, String? symbol}) {
+void pushToTransfer(
+    {String? from, String? to, String? currency, String? symbol}) {
   if (Global.channelConfigModel?.appConfig?.showTransfer != true) {
     final context = Global.navigatorKey.currentState?.context;
     if (context != null) {
@@ -661,6 +674,11 @@ void pushToWelfareCenterCoupon() {
   MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/activity/coupon');
 }
 
+/// 卡券中心
+void pushToCouponCenter() {
+  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/coupon-center');
+}
+
 /// 提现 index = 0外部提现, 1是内部提现
 void pushToWithDraw({String? coin, String? index}) {
   if (coin == null && index == null) {
@@ -682,7 +700,8 @@ void pushWalletsPage({String? index}) {
   MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/finance?index=$index');
 }
 
-void _pushToStrategyTrading(BuildContext context, {String market = "btc_usdt"}) async {
+void _pushToStrategyTrading(BuildContext context,
+    {String market = "btc_usdt"}) async {
   // 校验开通合约
   final isOpen = await checkIsOpenFutures();
   if (!isOpen) return;

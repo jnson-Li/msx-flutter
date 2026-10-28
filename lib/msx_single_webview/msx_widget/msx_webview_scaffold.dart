@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// WebView 的系统边界布局，独立于原生 WebView 插件以便验证双端布局。
 class MSXWebViewScaffold extends StatelessWidget {
@@ -12,6 +13,7 @@ class MSXWebViewScaffold extends StatelessWidget {
     this.appBar,
     this.bottomNavigationBar,
     this.backgroundColor,
+    this.systemOverlayStyle,
   });
 
   final Widget child;
@@ -23,6 +25,10 @@ class MSXWebViewScaffold extends StatelessWidget {
   final Widget? bottomNavigationBar;
   final Color? backgroundColor;
 
+  /// 页面级状态栏样式（Android 生效）。调用方需在页面生命周期内固定是否传值，
+  /// 避免外层结构变化导致 WebView 重新挂载；原生导航栏显示时其 AppBar 样式优先。
+  final SystemUiOverlayStyle? systemOverlayStyle;
+
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
@@ -32,7 +38,7 @@ class MSXWebViewScaffold extends StatelessWidget {
     // iOS 刘海/灵动岛与 Android 状态栏/挖孔均使用系统 inset，非全屏网页自动避让；
     // 有原生导航栏时由 AppBar 留白，全屏网页仍可延伸到顶部。
     // Android 沿用底部系统导航区避让规则，键盘弹出时不再额外保留导航区间距。
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: hideNavigationBar ? null : appBar,
       backgroundColor: backgroundColor,
       body: SafeArea(
@@ -46,6 +52,12 @@ class MSXWebViewScaffold extends StatelessWidget {
       ),
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       bottomNavigationBar: bottomNavigationBar,
+    );
+    final overlayStyle = systemOverlayStyle;
+    if (overlayStyle == null) return scaffold;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle,
+      child: scaffold,
     );
   }
 }

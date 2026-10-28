@@ -88,6 +88,7 @@ import 'package:msx/msx_home/msx_home_vajra_edit_page.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_invitation/msx_invitation_main.dart';
 import 'package:msx/msx_pay/msx_card/msx_cexcard_routers.dart';
+import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_p2p_routers.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_pay_home_page.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
@@ -277,7 +278,7 @@ class MSXRouterManifest {
   static const redPacketHistoryDetailPath = '/red-packet-history-detail';
 
   /// 福利中心首页
-  static const welfareCenterMainPath = '/welfare-center';
+  static const welfareCenterMainPath = '/benefit-center';
 
   //邀请返佣
   static const invitationCommissionPath = '/invitation_commission';
@@ -758,6 +759,7 @@ final GoRouter routers = GoRouter(
     ...MSXApplicationRouters.routersList,
     ...MSXWalletMainRouters.mainRouters,
     ...MSXCardRouters.routersList,
+    ...MSXCouponCenterRouters.routersList,
     ...MSXInvitationRouters.routersList,
     ...MSXPayRouters.juPayRoutes,
     ...MSXRouteGenerator.generateRoutes(),

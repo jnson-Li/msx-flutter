@@ -22,8 +22,7 @@ void main() {
     expect(schemes, MSXRouteScheme.acceptedSchemes);
     expect(source, contains('requested.scheme in INTERNAL_SCHEMES'));
     expect(source, contains('requested.host == "app.com"'));
-    expect(source,
-        contains('Uri.parse("msxpro://app.com/notifications")'));
+    expect(source, contains('Uri.parse("msxpro://app.com/notifications")'));
   });
 
   // 使用轻量 GoRouter 挂载真实推送分发入口；不会访问网络或初始化原生 SDK。

@@ -1,10 +1,13 @@
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_statusbar_utils.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 import 'package:msx/msx_single_webview/msx_js_bridge/msx_webview_bridge.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_appbar.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_fail.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_scaffold.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_web3_wallet/msx_base/msx_base_state.dart';
 
 class MSXInitRequest {
@@ -26,7 +29,16 @@ class MSXWebViewPage extends StatefulWidget {
 }
 
 class MSX_DappPageState
-    extends MSXBaseState<MSXWebViewPage, MSXWebViewController> {
+    extends MSXBaseState<MSXWebViewPage, MSXWebViewController>
+    with LifecycleAware, LifecycleMixin {
+  /// 页面当前是否对用户可见（被其他页面覆盖或 App 退到后台时为 false）。
+  bool _isVisible = false;
+
+  /// 当前是否已临时覆盖为浅色状态栏，用于成对恢复，避免重复发送原生事件。
+  bool _isStatusBarOverridden = false;
+
+  Worker? _hideNavWorker;
+
   @override
   MSXWebViewController? createController() => MSXWebViewController(
       title: widget.initRequest.title, sourceUrl: widget.initRequest.url);
@@ -39,14 +51,62 @@ class MSX_DappPageState
         onMessageReceived: (message) {
       webViewBridge.handleOldVersionJs(message.message);
     });
-    controller.webViewController.setBackgroundColor(context.cvColors().bgFirst);
+    controller.webViewController
+        .setBackgroundColor(_pageBackgroundColor(context));
+    // 原生导航栏显隐变化会改变状态栏区域的背景来源，需同步状态栏内容颜色。
+    _hideNavWorker = ever<bool>(controller.needHideNav, (_) {
+      _syncStatusBarStyle();
+    });
     controller.loadUrl(widget.initRequest.url);
     super.onReady();
   }
 
   @override
   void onClose() {
+    _hideNavWorker?.dispose();
+    _hideNavWorker = null;
+    _isVisible = false;
+    _syncStatusBarStyle();
     super.onClose();
+  }
+
+  @override
+  void onLifecycleEvent(LifecycleEvent event) {
+    if (event == LifecycleEvent.visible) {
+      _isVisible = true;
+      _syncStatusBarStyle();
+    } else if (event == LifecycleEvent.invisible) {
+      _isVisible = false;
+      _syncStatusBarStyle();
+    }
+  }
+
+  /// 仅暗黑主题 H5（如福利中心）在日间模式下隐藏原生导航栏时，强制状态栏为浅色内容。
+  ///
+  /// iOS 状态栏由原生 FlutterViewController 统一控制，AnnotatedRegion 不生效，
+  /// 需通过原生事件临时覆盖；该覆盖对所有 Flutter 页面全局生效，因此页面不可见
+  /// 或销毁时必须按 App 主题恢复，避免后续日间页面出现白底白字。
+  void _syncStatusBarStyle() {
+    final shouldOverride = _isVisible &&
+        shouldForceLightStatusBar(
+          darkOnlyPage: controller.isDarkOnlyPage,
+          hideNav: controller.needHideNav.value,
+          appDarkMode: MSXAppInfoManager().appInfo?.themeMode == 'dark',
+        );
+    if (shouldOverride == _isStatusBarOverridden) return;
+    _isStatusBarOverridden = shouldOverride;
+    if (shouldOverride) {
+      MSXStatusBarUtils.setStatusBarStyleLight();
+    } else {
+      MSXStatusBarUtils.setStatusBarStyleDefault();
+    }
+  }
+
+  /// 仅暗黑主题 H5 固定使用暗黑背景，保证状态栏区域、加载遮罩与网页底色一致。
+  Color _pageBackgroundColor(BuildContext context) {
+    return controller.isDarkOnlyPage
+        ? MSXColors.dark().bgFirst
+        : context.cvColors().bgFirst;
   }
 
   @override
@@ -66,7 +126,11 @@ class MSX_DappPageState
           hideNavigationBar: controller.needHideNav.value,
           fullScreen: controller.needFullScreen.value,
           horizontalSafeArea: controller.safeArea.value,
-          backgroundColor: context.cvColors().bgFirst,
+          backgroundColor: _pageBackgroundColor(context),
+          // Android 由 AnnotatedRegion 驱动状态栏；是否传值按入口固定，避免 WebView 重新挂载。
+          systemOverlayStyle: controller.isDarkOnlyPage
+              ? MSXJCThemeData.overlayStyleDark
+              : null,
           appBar: buildAppBar(context),
           resizeToAvoidBottomInset: resizeToAvoidBottomInset,
           bottomNavigationBar: buildBottomNavigationBar(context),
@@ -97,7 +161,7 @@ class MSX_DappPageState
                 Positioned.fill(
                   child: AbsorbPointer(
                     child: ColoredBox(
-                      color: context.cvColors().bgFirst,
+                      color: _pageBackgroundColor(context),
                       child: Center(
                         child: CircularProgressIndicator(
                           color: context.cvColors().main,

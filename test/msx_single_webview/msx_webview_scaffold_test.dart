@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_scaffold.dart';
 
@@ -12,6 +13,7 @@ Widget _host({
   bool fullScreen = false,
   bool horizontalSafeArea = true,
   EdgeInsets viewInsets = EdgeInsets.zero,
+  SystemUiOverlayStyle? systemOverlayStyle,
 }) {
   return MaterialApp(
     theme: ThemeData(platform: platform),
@@ -27,6 +29,7 @@ Widget _host({
         fullScreen: fullScreen,
         horizontalSafeArea: horizontalSafeArea,
         resizeToAvoidBottomInset: false,
+        systemOverlayStyle: systemOverlayStyle,
         appBar: AppBar(title: const Text('Native navigation')),
         child: const SizedBox.expand(key: _contentKey),
       ),
@@ -108,5 +111,54 @@ void main() {
 
     expect(tester.getRect(find.byKey(_contentKey)),
         const Rect.fromLTRB(59, 0, 741, 600));
+  });
+
+  group('页面级状态栏样式', () {
+    const padding = EdgeInsets.only(top: 32, bottom: 24);
+    final overlayFinder = find.byWidgetPredicate(
+        (widget) => widget is AnnotatedRegion<SystemUiOverlayStyle>);
+
+    testWidgets('传入样式且隐藏原生导航栏时，状态栏区域使用该样式', (tester) async {
+      await tester.pumpWidget(_host(
+        platform: TargetPlatform.android,
+        padding: padding,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+      ));
+
+      expect(overlayFinder, findsOneWidget);
+      expect(
+        tester
+            .widget<AnnotatedRegion<SystemUiOverlayStyle>>(overlayFinder)
+            .value,
+        SystemUiOverlayStyle.light,
+      );
+    });
+
+    testWidgets('未传样式时不额外覆盖状态栏，沿用 App 主题', (tester) async {
+      await tester.pumpWidget(_host(
+        platform: TargetPlatform.android,
+        padding: padding,
+      ));
+
+      expect(overlayFinder, findsNothing);
+    });
+
+    testWidgets('传入样式后切换原生导航栏不重新挂载正文', (tester) async {
+      await tester.pumpWidget(_host(
+        platform: TargetPlatform.android,
+        padding: padding,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+      ));
+      final element = tester.element(find.byKey(_contentKey));
+
+      await tester.pumpWidget(_host(
+        platform: TargetPlatform.android,
+        padding: padding,
+        hideNavigationBar: false,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+      ));
+
+      expect(tester.element(find.byKey(_contentKey)), same(element));
+    });
   });
 }

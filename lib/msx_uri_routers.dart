@@ -1,5 +1,6 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/msx_biz/msx_futures/msx_index.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
@@ -212,7 +213,9 @@ class MSXUriRouter {
         context.go("/");
         eventBus.fire(MSXFuturesTabSelectEvent(), sticky: true);
         break;
+      // 福利中心"去使用"与 U 本位合约交易同一处理，和冷启动 MSXRedirectRouteHandler 保持一致
       case "/futures/usd-m":
+      case '/welfare-center/use':
         context.go("/");
         final futuresEvent = msxFuturesTabEventFromTradeQuery(
           market: queries?["market"],
@@ -254,8 +257,8 @@ class MSXUriRouter {
       //充值
       case "/deposit":
         //adjust 点击了充值
-        MSXAdjustManager()
-            .setAdjustEvent(MSXAdjustCode().initialDeposit, MSXAdEventType.Other);
+        MSXAdjustManager().setAdjustEvent(
+            MSXAdjustCode().initialDeposit, MSXAdEventType.Other);
         var currency = queries?["coin"] ?? queries?["currency"];
         if (currency == null || currency.isEmpty) {
           context.push(MSXWalletsRouters.rechargCoinPath);
@@ -310,20 +313,13 @@ class MSXUriRouter {
       case "/invitation-partner":
         context.push(MSXRouterManifest.jcPlanPath);
         break;
-      case "/welfare-center":
-        context.push(
-            '${MSXRouterManifest.welfareCenterMainPath}?index=${queries?['index']}');
-        break;
-      case '/welfare-center/use':
-        // 同 "/futures/usd-m"
-        final symbol = queries?["market"];
-        String side = "open";
-        side = queries?["side"]?.toLowerCase() == "sell" ? "close" : "open";
-        eventBus.fire(MSXFuturesTabSelectEvent(
-          type: "futures-u",
-          side: side,
-          symbol: symbol,
-        ));
+      // 原生福利中心为旧版本已不可用，暂时关闭该深链，恢复时取消注释
+      // case "/welfare-center":
+      //   context.push(
+      //       '${MSXRouterManifest.welfareCenterMainPath}?index=${queries?['index']}');
+      //   break;
+      case "/coupon-center":
+        context.push(MSXCouponCenterRouters.couponCenterPath);
         break;
       case '/personal-verification':
         // 实名认证
@@ -351,10 +347,11 @@ class MSXUriRouter {
         final faBizType = queries?['faBizType'] ?? "";
         final securityResp = queries?['resp'] ?? "";
         final puzzleValidateString = queries?['puzzleValidateString'] ?? "";
-        context.push(MSXSecurityAuthenticationRouters.securityAuthenticationMain(
-            faBizType: faBizType,
-            securityResp: securityResp,
-            puzzleValidateString: puzzleValidateString));
+        context.push(
+            MSXSecurityAuthenticationRouters.securityAuthenticationMain(
+                faBizType: faBizType,
+                securityResp: securityResp,
+                puzzleValidateString: puzzleValidateString));
         break;
       case '/security-center':
         MSXUserCenterRouters.toAccountInfoPage(context, pageIndex: 1);

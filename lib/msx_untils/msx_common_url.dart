@@ -2,16 +2,15 @@
 // import 'package:frame/constants/environment_const.dart';
 // import 'package:shared_data/service/config_service.dart';
 
-
 class MSXCommonlH5Url {
   MSXCommonlH5Url._();
 
   /// 福利中心
-  static const wealCenterUrl = 'benefit-center?hidNav=false';
+  static const wealCenterUrl = 'benefit-center?hidNav=true';
 
   /// Pre-IPO
   static const preIPOUrl = 'preipo?hidNav=true';
-  
+
   ///福利中心使用卷
   static const wealCenterUseUrl =
       'activity/coupon?hidNav=true&page=weal&status=0';
@@ -27,12 +26,13 @@ class MSXCommonlH5Url {
 
   /// about US
   static const about = '/about';
+
   ///引导3ds
-  static const guide3DS='dsAuth?hidNav=true';
+  static const guide3DS = 'dsAuth?hidNav=true';
 
   ///绑卡
-  static const jupayBindCard='jupay-bindcard?hidNav=false&backToFinish=true';
-  ///订单成功
-  static const jupayOrder='jupay-order?hidNav=false&backToFinish=true';
+  static const jupayBindCard = 'jupay-bindcard?hidNav=false&backToFinish=true';
 
+  ///订单成功
+  static const jupayOrder = 'jupay-order?hidNav=false&backToFinish=true';
 }

@@ -20,8 +20,7 @@ void main() {
     test('rejects another host and regular web links', () {
       expect(isSupportedInternalWebViewUri('msxpro://other.com/notifications'),
           isFalse);
-      expect(
-          isSupportedInternalWebViewUri('https://app.com/notifications'),
+      expect(isSupportedInternalWebViewUri('https://app.com/notifications'),
           isFalse);
     });
   });

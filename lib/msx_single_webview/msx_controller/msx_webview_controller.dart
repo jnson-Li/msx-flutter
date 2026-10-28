@@ -78,6 +78,34 @@ bool resolveHidNavDecision({required bool? declared, required bool current}) {
   return declared ?? current;
 }
 
+/// 只提供暗黑主题、未适配日间模式的 H5 页面路径段。
+const Set<String> _darkOnlyWebViewPathSegments = {'benefit-center'};
+
+/// 入口 URL 是否为仅暗黑主题的 H5 页面（如福利中心）。
+///
+/// 这类页面在日间模式下仍按暗黑主题绘制，原生容器的背景和状态栏需要跟随暗黑主题，
+/// 否则隐藏原生导航栏后，状态栏区域会露出日间背景色。
+bool isDarkOnlyWebViewUrl(String? url) {
+  if (url == null || url.isEmpty) return false;
+  final uri = Uri.tryParse(url);
+  if (uri == null) return false;
+  return uri.pathSegments.any(
+    (segment) => _darkOnlyWebViewPathSegments.contains(segment.toLowerCase()),
+  );
+}
+
+/// 是否需要临时把状态栏内容强制为浅色（白字）。
+///
+/// 只在日间模式下、仅暗黑主题 H5 隐藏原生导航栏时生效：此时状态栏区域由页面深色背景填充。
+/// 原生导航栏显示时由 AppBar 按 App 主题绘制状态栏；暗黑模式本身就是浅色内容，无需覆盖。
+bool shouldForceLightStatusBar({
+  required bool darkOnlyPage,
+  required bool hideNav,
+  required bool appDarkMode,
+}) {
+  return darkOnlyPage && hideNav && !appDarkMode;
+}
+
 /// 仅将目标应用支持的内部 URI 交给 Flutter 路由，不把它加载进 WebView。
 bool isSupportedInternalWebViewUri(String url) {
   final uri = Uri.tryParse(url);
@@ -113,7 +141,11 @@ class MSXWebViewController extends MSXBaseController {
   RxBool safeArea = true.obs;
   RxBool isBackToFinish = false.obs;
 
-  MSXWebViewController({this.title, this.sourceUrl}) {
+  /// 入口是否为仅暗黑主题的 H5 页面，页面生命周期内按入口 URL 固定。
+  final bool isDarkOnlyPage;
+
+  MSXWebViewController({this.title, this.sourceUrl})
+      : isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl) {
     // 问题1修复：若调用方已传入标题，提前预填 currentTitle，
     // 消除 onPageFinished 之前导航栏标题空白的闪烁。
     if (title != null && title!.isNotEmpty) {
