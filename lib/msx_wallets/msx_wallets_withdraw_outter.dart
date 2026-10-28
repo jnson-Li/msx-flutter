@@ -8,6 +8,8 @@ import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_user_balance_repository.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_withdraw_balance_source.dart';
+import 'package:msx/msx_transfer/msx_funding_transfer_rule.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_2fa_check_item_utils.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
@@ -75,13 +77,15 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
   ///当前选择币种
   MSXCurrencyConfig? selectCoin;
 
-  /// 当前币种的资金账户可用额。null 表示未加载或查询失败。
+  /// 当前币种的提现可用额（USDT 为资金账户，其他币种为 RWA 现货）。null 表示未加载或查询失败。
   String? fundAvailable;
 
-  /// 资金账户余额查询失败，可用额显示 --。
+  /// 可用额查询失败，显示 --。
   bool fundBalanceFailed = false;
 
   int _fundBalanceRequestId = 0;
+
+  int _coinRequestId = 0;
 
   ///提现输入框
   TextEditingController inputAmountC = TextEditingController();
@@ -412,14 +416,14 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     }
   }
 
-  /// 提现扣资金账户，可用额只取资金账户。旧请求晚到时丢弃；
+  /// 提现可用额按币种分流：USDT 取资金账户，其他币种取 RWA 现货。旧请求晚到时丢弃；
   /// 失败时置空可用额，展示 -- 并由余额校验拦截提交，不用 0 或旧值代替。
   Future<void> _loadFundAvailable() async {
     final requestId = ++_fundBalanceRequestId;
     final coin = _coin;
     String? available;
     try {
-      available = await MSXWalletRepository().getFundAccountAvailableOf(coin);
+      available = await MSXWalletRepository().getWithdrawAvailableOf(coin);
     } catch (e) {
       logger.e('withdraw outter load fund balance failed, '
           'coin: $coin, error: ${e.runtimeType}');
@@ -436,23 +440,36 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     }
   }
 
-  void _getCoinConfig() {
-    final list = MSXCurrencyConfigRepository().getAllCurrencyConfig() ?? [];
-
-    final tempSelectCoin = list.firstOrNullWhere(
-        (element) => element.currency?.toLowerCase() == _coin.toLowerCase());
-    selectCoin = tempSelectCoin;
-    coinList = list;
+  /// USDT 查普通币种配置，其他币种查 RWA 配置（assetType=1）。
+  /// 查询失败只记日志并返回 null，后续链/手续费按空币种处理。
+  Future<MSXCurrencyConfig?> _getCoinConfig(String coin) async {
+    try {
+      return await MSXWalletRepository().getWithdrawCurrencyConfig(coin);
+    } catch (e) {
+      logger.e('withdraw outter load currency config failed, '
+          'coin: $coin, error: ${e.runtimeType}');
+      return null;
+    }
   }
 
+  /// 先取币种配置拿到币种 id，再请求链列表和手续费；页内切币后旧请求结果丢弃。
   void _getCoinListAndBalance() async {
+    final requestId = ++_coinRequestId;
     try {
-      _getCoinConfig();
+      final config = await _getCoinConfig(_coin);
+      if (!mounted || requestId != _coinRequestId) {
+        return;
+      }
+      selectCoin = config;
+      coinList = MSXCurrencyConfigRepository().getAllCurrencyConfig() ?? [];
 
       await _loadFundAvailable();
 
       final tempChainList = await MSXWalletsReposity()
           .getCoinChain(selectCoin?.id?.toString() ?? '');
+      if (!mounted || requestId != _coinRequestId) {
+        return;
+      }
       if (selectChain != null) {
         selectChain = tempChainList.firstWhereOrNull(
             (element) => element.chainId == selectChain?.chainId);
@@ -486,15 +503,15 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
 
   ///获取提币额度
   void _getWithdrawLimitMode() async {
-    final list = MSXCurrencyConfigRepository().getAllCurrencyConfig();
-
-    final tempSelectCoin = list?.firstOrNullWhere(
-        (element) => element.currency?.toLowerCase() == _coin.toLowerCase());
-
-    String currencyId = tempSelectCoin?.id?.toString() ?? '';
-
     try {
+      // 额度按币种 id 查询，id 同样按 USDT/RWA 分流取自对应配置。
+      final config =
+          await MSXWalletRepository().getWithdrawCurrencyConfig(_coin);
+      String currencyId = config?.id?.toString() ?? '';
       final limit = await MSXWithdrawRepository().getWithdrawLimit(currencyId);
+      if (!mounted) {
+        return;
+      }
       setState(() {
         limitModel = limit;
       });
@@ -1913,10 +1930,15 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
         const SizedBox(
           width: 6,
         ),
-        if (Global.channelConfigModel?.appConfig?.showTransfer == true)
+        // 只有 USDT 能从币币现货划入资金账户；RWA 代币不提供划转入口。
+        if (Global.channelConfigModel?.appConfig?.showTransfer == true &&
+            MSXWithdrawBalanceSource.showTransferEntry(_coin))
           InkWell(
             onTap: () {
-              pushToTransfer(from: 'SPOT', to: 'FUND', currency: widget.coin);
+              pushToTransfer(
+                  from: MSXFundingTransferRule.spotAccount,
+                  to: MSXFundingTransferRule.fundAccount,
+                  currency: _coin);
             },
             child: SvgPicture.asset(
               context.asset(MsximageAsset.assetSvgMsxWalletsTransferAccount),

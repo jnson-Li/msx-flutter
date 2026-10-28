@@ -25,12 +25,28 @@ enum MSXNewFundingRecordSideKind {
   unknown,
 }
 
-/// 备注只认三种业务类型，其余显示「其他」。不使用接口返回的 remark。
+/// 备注类型，由 type + bizScene 决定。除划转、链上充值、提现和「其他」外，
+/// 展示时都要拼接接口返回的 remark。
 enum MSXNewFundingRecordRemarkKind {
+  transfer,
+  activityReward,
+  internalTransfer,
+  chainDeposit,
+  chainWithdraw,
+  globalRemittance,
+  cardWithdraw,
+  cardTopUp,
   ipoRedeem,
   ipoSubscribe,
-  transfer,
+  ipoRefund,
   other,
+}
+
+/// 活动奖励 remark 花括号段里已登记的子业务（后端 FundSubBizTypeEnum）。
+enum MSXNewFundingSubBizKind {
+  blindBox,
+  checkIn,
+  invite,
 }
 
 /// 划转备注里已确认的账本。RWA 合约使用 FUTURES_RWA_U。
@@ -125,6 +141,8 @@ class MSXNewFundingRecord {
     required this.bizType,
     required this.toBizType,
     required this.timestamp,
+    this.remark,
+    this.bizScene,
   });
 
   final String? id;
@@ -135,6 +153,8 @@ class MSXNewFundingRecord {
   final String? bizType;
   final String? toBizType;
   final int? timestamp;
+  final String? remark;
+  final String? bizScene;
 }
 
 class MSXNewFundingRecordPage {
@@ -181,6 +201,8 @@ class MSXNewFundingRecordPage {
       bizType: _text(json['bizType']),
       toBizType: _text(json['toBizType']),
       timestamp: _millis(json['createdTime'] ?? json['timestamp']),
+      remark: _text(json['remark']),
+      bizScene: _text(json['bizScene']),
     );
   }
 
@@ -261,17 +283,154 @@ class MSXNewFundingRecordDisplay {
     return '$transferLabel（$fromLabel>$toLabel）';
   }
 
-  static MSXNewFundingRecordRemarkKind remarkKindOf(String? type) {
-    switch (type?.trim()) {
-      case 'FUND_IPO_ADD':
-        return MSXNewFundingRecordRemarkKind.ipoRedeem;
-      case 'FUND_IPO_SUB':
-        return MSXNewFundingRecordRemarkKind.ipoSubscribe;
-      case 'TRANSFER_OUT':
-        return MSXNewFundingRecordRemarkKind.transfer;
+  /// 按后端备注规则的优先级判断：划转先于 bizScene；XCARD、IPO 还要看 type。
+  /// 都不匹配（含 bizScene 为空的历史数据、已删除的数字类型）归为「其他」。
+  static MSXNewFundingRecordRemarkKind remarkKindOf({
+    required String? type,
+    required String? bizScene,
+  }) {
+    final billType = type?.trim().toUpperCase();
+    if (billType == 'TRANSFER_OUT' || billType == 'TRANSFER_IN') {
+      return MSXNewFundingRecordRemarkKind.transfer;
+    }
+    switch (bizScene?.trim().toUpperCase()) {
+      // ACTIVITY_REWAED 是业务方确认的写法，同时兼容正确拼写。
+      case 'ACTIVITY_REWAED':
+      case 'ACTIVITY_REWARD':
+        return MSXNewFundingRecordRemarkKind.activityReward;
+      case 'INTERNAL_TRANSFER':
+        return MSXNewFundingRecordRemarkKind.internalTransfer;
+      case 'CHAIN_DEPOSIT':
+        return MSXNewFundingRecordRemarkKind.chainDeposit;
+      case 'CHAIN_WITHDRAW':
+        return MSXNewFundingRecordRemarkKind.chainWithdraw;
+      case 'GLOBAL_REMITTANCE':
+        return MSXNewFundingRecordRemarkKind.globalRemittance;
+      case 'XCARD':
+        switch (billType) {
+          case 'FUND_STD_ADD':
+            return MSXNewFundingRecordRemarkKind.cardWithdraw;
+          case 'FUND_STD_SUB':
+            return MSXNewFundingRecordRemarkKind.cardTopUp;
+        }
+        return MSXNewFundingRecordRemarkKind.other;
+      case 'IPO':
+        switch (billType) {
+          case 'FUND_STD_ADD':
+            return MSXNewFundingRecordRemarkKind.ipoRedeem;
+          case 'FUND_STD_SUB':
+            return MSXNewFundingRecordRemarkKind.ipoSubscribe;
+          case 'FUND_STD_REFUND':
+            return MSXNewFundingRecordRemarkKind.ipoRefund;
+        }
+        return MSXNewFundingRecordRemarkKind.other;
       default:
         return MSXNewFundingRecordRemarkKind.other;
     }
+  }
+
+  /// 业务方可能写进 remark 的中文业务名（含后端 FundRecordTypeEnum 前缀）。
+  /// 非中文界面也要靠它识别重复，不用于展示。
+  static const _backendPrefixes = <MSXNewFundingRecordRemarkKind, List<String>>{
+    MSXNewFundingRecordRemarkKind.internalTransfer: ['内部转账'],
+    MSXNewFundingRecordRemarkKind.globalRemittance: ['全球速汇'],
+    MSXNewFundingRecordRemarkKind.cardWithdraw: ['卡提现'],
+    MSXNewFundingRecordRemarkKind.cardTopUp: ['充卡'],
+    MSXNewFundingRecordRemarkKind.ipoRedeem: ['IPO赎回'],
+    MSXNewFundingRecordRemarkKind.ipoSubscribe: ['IPO申购'],
+    MSXNewFundingRecordRemarkKind.ipoRefund: ['IPO退款', '退款'],
+  };
+
+  static const _subBizValues = <String, MSXNewFundingSubBizKind>{
+    'BlindBox': MSXNewFundingSubBizKind.blindBox,
+    'CheckIn': MSXNewFundingSubBizKind.checkIn,
+    'Invite': MSXNewFundingSubBizKind.invite,
+  };
+
+  static final _braceSegment = RegExp(r'\{([^{}]*)\}');
+
+  /// 生成备注列文案。[label] 返回各备注类型的本地化前缀（transfer 为「划转」，
+  /// other 为「其他」，activityReward 为 remark 为空时的兜底业务名）。
+  static String remarkText(
+    MSXNewFundingRecord record, {
+    required String Function(MSXNewFundingRecordRemarkKind kind) label,
+    required String Function(MSXNewFundingAccountKind kind) accountName,
+    required String Function(MSXNewFundingSubBizKind kind) subBizName,
+  }) {
+    final kind = remarkKindOf(type: record.type, bizScene: record.bizScene);
+    switch (kind) {
+      case MSXNewFundingRecordRemarkKind.transfer:
+        final from = accountKindOf(record.bizType);
+        final to = accountKindOf(record.toBizType);
+        return transferRemark(
+          transferLabel: label(kind),
+          fromLabel: from == null ? null : accountName(from),
+          toLabel: to == null ? null : accountName(to),
+        );
+      case MSXNewFundingRecordRemarkKind.activityReward:
+        final parsed = activityRewardRemark(record.remark, subBizName);
+        return parsed.isEmpty ? label(kind) : parsed;
+      case MSXNewFundingRecordRemarkKind.chainDeposit:
+      case MSXNewFundingRecordRemarkKind.chainWithdraw:
+      case MSXNewFundingRecordRemarkKind.other:
+        return label(kind);
+      case MSXNewFundingRecordRemarkKind.internalTransfer:
+      case MSXNewFundingRecordRemarkKind.globalRemittance:
+      case MSXNewFundingRecordRemarkKind.cardWithdraw:
+      case MSXNewFundingRecordRemarkKind.cardTopUp:
+      case MSXNewFundingRecordRemarkKind.ipoRedeem:
+      case MSXNewFundingRecordRemarkKind.ipoSubscribe:
+      case MSXNewFundingRecordRemarkKind.ipoRefund:
+        return prefixedRemark(
+          prefix: label(kind),
+          remark: record.remark,
+          backendPrefixes: _backendPrefixes[kind] ?? const [],
+        );
+    }
+  }
+
+  /// 「前缀-remark」。remark 为空，或与前缀（本地化或后端中文）相同时只显示前缀。
+  static String prefixedRemark({
+    required String prefix,
+    required String? remark,
+    List<String> backendPrefixes = const [],
+  }) {
+    final text = remark?.trim() ?? '';
+    if (text.isEmpty) {
+      return prefix;
+    }
+    final lower = text.toLowerCase();
+    if (lower == prefix.trim().toLowerCase() ||
+        backendPrefixes.any((item) => lower == item.toLowerCase())) {
+      return prefix;
+    }
+    return '$prefix-$text';
+  }
+
+  /// 活动奖励 remark 按花括号分段，用「-」连接，空段忽略。
+  /// 不含「{」或一个段都没匹配上时原样返回；已登记的子业务换成本地化名称。
+  static String activityRewardRemark(
+    String? remark,
+    String Function(MSXNewFundingSubBizKind kind) subBizName,
+  ) {
+    final text = remark?.trim() ?? '';
+    if (text.isEmpty || !text.contains('{')) {
+      return text;
+    }
+    final matches = _braceSegment.allMatches(text).toList();
+    if (matches.isEmpty) {
+      return text;
+    }
+    final segments = <String>[];
+    for (final match in matches) {
+      final segment = match.group(1)!.trim();
+      if (segment.isEmpty) {
+        continue;
+      }
+      final subBiz = _subBizValues[segment];
+      segments.add(subBiz == null ? segment : subBizName(subBiz));
+    }
+    return segments.join('-');
   }
 
   static String currencyTitle(String? currency) {

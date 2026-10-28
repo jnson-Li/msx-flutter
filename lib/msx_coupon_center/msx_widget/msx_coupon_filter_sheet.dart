@@ -70,7 +70,6 @@ class _MSXCouponFilterSheetContent extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           // 标题
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -115,8 +114,10 @@ class _MSXCouponFilterSheetContent extends StatelessWidget {
                     // 选中勾选图标
                     if (isSelected)
                       SvgPicture.asset(
-                    context.asset(MsximageAsset.assetSvgMsxIconsCommonCheckedIconV2),
-                    width: 20, height: 20)
+                          context.asset(MsximageAsset
+                              .assetSvgMsxIconsCommonCheckedIconV2),
+                          width: 20,
+                          height: 20)
                   ],
                 ),
               ),

@@ -1,0 +1,376 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_record.dart';
+
+const _zhLabels = <MSXNewFundingRecordRemarkKind, String>{
+  MSXNewFundingRecordRemarkKind.transfer: '划转',
+  MSXNewFundingRecordRemarkKind.activityReward: '活动奖励',
+  MSXNewFundingRecordRemarkKind.internalTransfer: '内部转账',
+  MSXNewFundingRecordRemarkKind.chainDeposit: '链上充值',
+  MSXNewFundingRecordRemarkKind.chainWithdraw: '提现',
+  MSXNewFundingRecordRemarkKind.globalRemittance: '全球速汇',
+  MSXNewFundingRecordRemarkKind.cardWithdraw: '卡提现',
+  MSXNewFundingRecordRemarkKind.cardTopUp: '充卡',
+  MSXNewFundingRecordRemarkKind.ipoRedeem: 'IPO赎回',
+  MSXNewFundingRecordRemarkKind.ipoSubscribe: 'IPO申购',
+  MSXNewFundingRecordRemarkKind.ipoRefund: 'IPO退款',
+  MSXNewFundingRecordRemarkKind.other: '其他',
+};
+
+const _enLabels = <MSXNewFundingRecordRemarkKind, String>{
+  MSXNewFundingRecordRemarkKind.transfer: 'Transfer',
+  MSXNewFundingRecordRemarkKind.activityReward: 'Activity Reward',
+  MSXNewFundingRecordRemarkKind.internalTransfer: 'Internal Transfer',
+  MSXNewFundingRecordRemarkKind.chainDeposit: 'On-chain Deposit',
+  MSXNewFundingRecordRemarkKind.chainWithdraw: 'Withdrawal',
+  MSXNewFundingRecordRemarkKind.globalRemittance: 'Global Remittance',
+  MSXNewFundingRecordRemarkKind.cardWithdraw: 'Card Withdrawal',
+  MSXNewFundingRecordRemarkKind.cardTopUp: 'Card Top-up',
+  MSXNewFundingRecordRemarkKind.ipoRedeem: 'IPO Redemption',
+  MSXNewFundingRecordRemarkKind.ipoSubscribe: 'IPO Subscription',
+  MSXNewFundingRecordRemarkKind.ipoRefund: 'IPO Refund',
+  MSXNewFundingRecordRemarkKind.other: 'Other',
+};
+
+const _zhAccounts = <MSXNewFundingAccountKind, String>{
+  MSXNewFundingAccountKind.spot: '币币现货账户',
+  MSXNewFundingAccountKind.fund: '资金账户',
+  MSXNewFundingAccountKind.rwaSpot: 'RWA现货账户',
+  MSXNewFundingAccountKind.usdtFutures: '币币合约账户',
+  MSXNewFundingAccountKind.rwaContract: 'RWA合约账户',
+};
+
+const _zhSubBiz = <MSXNewFundingSubBizKind, String>{
+  MSXNewFundingSubBizKind.blindBox: '盲盒',
+  MSXNewFundingSubBizKind.checkIn: '签到',
+  MSXNewFundingSubBizKind.invite: '邀请',
+};
+
+MSXNewFundingRecord _record({
+  String? type,
+  String? bizScene,
+  String? remark,
+  String? bizType = 'FUND',
+  String? toBizType,
+}) {
+  return MSXNewFundingRecord(
+    id: '1',
+    currency: 'usdt',
+    amount: '1',
+    side: 'ADD',
+    type: type,
+    bizType: bizType,
+    toBizType: toBizType,
+    timestamp: 1792489018000,
+    remark: remark,
+    bizScene: bizScene,
+  );
+}
+
+String _zh(MSXNewFundingRecord record) {
+  return MSXNewFundingRecordDisplay.remarkText(
+    record,
+    label: (kind) => _zhLabels[kind]!,
+    accountName: (kind) => _zhAccounts[kind]!,
+    subBizName: (kind) => _zhSubBiz[kind]!,
+  );
+}
+
+String _en(MSXNewFundingRecord record) {
+  return MSXNewFundingRecordDisplay.remarkText(
+    record,
+    label: (kind) => _enLabels[kind]!,
+    accountName: (kind) => kind.name,
+    subBizName: (kind) => kind.name,
+  );
+}
+
+void main() {
+  group('fund record parsing', () {
+    test('reads remark and bizScene from the records response', () {
+      final page = MSXNewFundingRecordPage.tryParse({
+        'hasNext': false,
+        'items': [
+          {
+            'id': '680859360712241240',
+            'createdTime': 1792489600000,
+            'coin': 'usdt',
+            'side': 'SUB',
+            'type': 'FUND_STD_SUB',
+            'bizType': 'FUND',
+            'toBizType': null,
+            'amount': '1000.00000000',
+            'remark': '1234',
+            'bizScene': 'GLOBAL_REMITTANCE',
+          },
+          {
+            'id': '680859360712241220',
+            'createdTime': 1792489400000,
+            'coin': 'usdt',
+            'side': 'ADD',
+            'type': 'DEPOSIT',
+            'bizType': 'FUND',
+            'amount': '500.00000000',
+            'remark': '',
+            'bizScene': null,
+          },
+        ],
+      })!;
+
+      expect(page.items.first.remark, '1234');
+      expect(page.items.first.bizScene, 'GLOBAL_REMITTANCE');
+      expect(page.items.last.remark, isNull);
+      expect(page.items.last.bizScene, isNull);
+    });
+  });
+
+  group('remark text from backend samples', () {
+    test('transfer ignores remark and shows both accounts', () {
+      expect(
+        _zh(_record(
+          type: 'TRANSFER_OUT',
+          bizType: 'SPOT',
+          toBizType: 'FUND',
+          remark: '现货转入资金账户',
+        )),
+        '划转（币币现货账户>资金账户）',
+      );
+      expect(
+        _zh(_record(
+          type: 'TRANSFER_OUT',
+          bizType: 'FUND',
+          toBizType: 'SPOT',
+          remark: '资金账户转出现货',
+        )),
+        '划转（资金账户>币币现货账户）',
+      );
+    });
+
+    test('global remittance prefixes remark', () {
+      expect(
+        _zh(_record(
+          type: 'FUND_STD_SUB',
+          bizScene: 'GLOBAL_REMITTANCE',
+          remark: '1234',
+        )),
+        '全球速汇-1234',
+      );
+    });
+
+    test('xcard add is card withdrawal and sub is card top-up', () {
+      expect(
+        _zh(_record(type: 'FUND_STD_ADD', bizScene: 'XCARD', remark: '1234')),
+        '卡提现-1234',
+      );
+      expect(
+        _zh(_record(type: 'FUND_STD_SUB', bizScene: 'XCARD', remark: '1234')),
+        '充卡-1234',
+      );
+    });
+
+    test('ipo redeem, subscribe and refund', () {
+      expect(
+        _zh(_record(type: 'FUND_STD_ADD', bizScene: 'IPO', remark: 'spax')),
+        'IPO赎回-spax',
+      );
+      expect(
+        _zh(_record(type: 'FUND_STD_SUB', bizScene: 'IPO', remark: 'spax')),
+        'IPO申购-spax',
+      );
+      expect(
+        _zh(_record(type: 'FUND_STD_REFUND', bizScene: 'IPO', remark: 'spax')),
+        'IPO退款-spax',
+      );
+      expect(
+        _zh(_record(
+            type: 'FUND_STD_REFUND', bizScene: 'IPO', remark: '2026-1027')),
+        'IPO退款-2026-1027',
+      );
+    });
+
+    test('ipo refund remark written as refund or ipo refund is not repeated',
+        () {
+      for (final remark in ['退款', 'IPO退款', 'ipo退款']) {
+        expect(
+          _zh(_record(
+              type: 'FUND_STD_REFUND', bizScene: 'IPO', remark: remark)),
+          'IPO退款',
+        );
+        expect(
+          _en(_record(
+              type: 'FUND_STD_REFUND', bizScene: 'IPO', remark: remark)),
+          'IPO Refund',
+        );
+      }
+    });
+
+    test('chain deposit and withdraw never show remark', () {
+      expect(
+        _zh(_record(type: 'DEPOSIT', bizScene: 'CHAIN_DEPOSIT', remark: '')),
+        '链上充值',
+      );
+      expect(
+        _zh(_record(
+          type: 'WITHDRAW',
+          bizScene: 'CHAIN_WITHDRAW',
+          remark: 'USDT 链上提现',
+        )),
+        '提现',
+      );
+    });
+
+    test('internal transfer in both directions', () {
+      for (final type in ['WITHDRAW', 'DEPOSIT']) {
+        expect(
+          _zh(_record(
+            type: type,
+            bizScene: 'INTERNAL_TRANSFER',
+            toBizType: 'FUND',
+            remark: '8902',
+          )),
+          '内部转账-8902',
+        );
+      }
+    });
+  });
+
+  group('remark text rules', () {
+    test('transfer in is also a transfer', () {
+      expect(
+        _zh(_record(
+            type: 'TRANSFER_IN', bizType: 'RWA_SPOT', toBizType: 'FUND')),
+        '划转（RWA现货账户>资金账户）',
+      );
+    });
+
+    test('transfer wins over bizScene', () {
+      expect(
+        _zh(_record(
+          type: 'TRANSFER_OUT',
+          bizScene: 'IPO',
+          bizType: 'FUTURES_U',
+          toBizType: 'FUTURES_RWA_U',
+          remark: 'spax',
+        )),
+        '划转（币币合约账户>RWA合约账户）',
+      );
+    });
+
+    test('transfer with unknown or missing account shows only transfer', () {
+      expect(
+        _zh(_record(type: 'TRANSFER_OUT', bizType: 'LEVER', toBizType: 'FUND')),
+        '划转',
+      );
+      expect(
+        _zh(_record(type: 'TRANSFER_OUT', bizType: 'SPOT', toBizType: null)),
+        '划转',
+      );
+    });
+
+    test('empty remark keeps only the prefix', () {
+      expect(
+        _zh(_record(type: 'FUND_STD_SUB', bizScene: 'XCARD', remark: null)),
+        '充卡',
+      );
+      expect(
+        _zh(_record(
+            type: 'WITHDRAW', bizScene: 'INTERNAL_TRANSFER', remark: '  ')),
+        '内部转账',
+      );
+    });
+
+    test('remark equal to the prefix is not repeated', () {
+      expect(
+        _zh(_record(type: 'FUND_STD_ADD', bizScene: 'IPO', remark: 'IPO赎回')),
+        'IPO赎回',
+      );
+      expect(
+        _zh(_record(type: 'FUND_STD_ADD', bizScene: 'IPO', remark: 'ipo赎回')),
+        'IPO赎回',
+      );
+      expect(
+        _en(_record(type: 'FUND_STD_ADD', bizScene: 'IPO', remark: 'IPO赎回')),
+        'IPO Redemption',
+      );
+      expect(
+        _zh(_record(
+            type: 'FUND_STD_ADD', bizScene: 'XCARD', remark: 'XCard提现')),
+        '卡提现-XCard提现',
+      );
+    });
+
+    test('type and bizScene are matched ignoring case and spaces', () {
+      expect(
+        _zh(_record(type: ' fund_std_sub ', bizScene: ' ipo ', remark: 'spax')),
+        'IPO申购-spax',
+      );
+    });
+
+    test('unmatched records fall back to other', () {
+      expect(_zh(_record(type: 'DEPOSIT', remark: '8902')), '其他');
+      expect(_zh(_record(type: '620', remark: '620')), '其他');
+      expect(_zh(_record(type: null, bizScene: null)), '其他');
+      expect(
+        _zh(_record(type: 'FUND_STD_REFUND', bizScene: 'XCARD', remark: '1')),
+        '其他',
+      );
+      expect(
+        _zh(_record(type: 'DEPOSIT', bizScene: 'IPO', remark: 'spax')),
+        '其他',
+      );
+      expect(
+        _zh(_record(type: 'FUND_STD_ADD', bizScene: 'CMS_DEPOSIT')),
+        '其他',
+      );
+    });
+  });
+
+  group('activity reward remark', () {
+    String activity(String? remark, {String bizScene = 'ACTIVITY_REWAED'}) {
+      return _zh(_record(
+        type: 'FUND_STD_ADD',
+        bizScene: bizScene,
+        remark: remark,
+      ));
+    }
+
+    test('splits braces and maps registered sub business', () {
+      expect(activity('{BlindBox}{1234}{abc}{ef}'), '盲盒-1234-abc-ef');
+      expect(activity('{CheckIn}{20261028}'), '签到-20261028');
+      expect(activity('{Invite}{8902}'), '邀请-8902');
+    });
+
+    test('accepts the correct ACTIVITY_REWARD spelling', () {
+      expect(
+        activity('{BlindBox}{1}', bizScene: 'ACTIVITY_REWARD'),
+        '盲盒-1',
+      );
+    });
+
+    test('unregistered sub business stays as is', () {
+      expect(activity('{MysteryBox}{1234}{abc}{ef}'), 'MysteryBox-1234-abc-ef');
+    });
+
+    test('legacy remark without braces is shown as is', () {
+      expect(activity('8902'), '8902');
+      expect(activity('spax'), 'spax');
+    });
+
+    test('unmatched brace falls back to the raw remark', () {
+      expect(activity('abc{'), 'abc{');
+    });
+
+    test('empty segments are skipped', () {
+      expect(activity('{BlindBox}{}{ }{1234}'), '盲盒-1234');
+    });
+
+    test('empty remark shows the business name', () {
+      expect(activity(null), '活动奖励');
+      expect(activity(''), '活动奖励');
+      expect(activity('{}{ }'), '活动奖励');
+    });
+
+    test('has no prefix', () {
+      expect(activity('{Invite}{8902}'), isNot(startsWith('活动奖励')));
+    });
+  });
+}

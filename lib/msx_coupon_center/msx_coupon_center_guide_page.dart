@@ -89,14 +89,14 @@ class _GuideTabBar extends StatelessWidget {
             children: [
               // 唯一 Tab 项，带底部选中线
               Text(
-                  context.l10n().coupon_center_guide_tab_trial_fund,
-                  style: context.cvColors().textFirst.s14W500,
-                ),
+                context.l10n().coupon_center_guide_tab_trial_fund,
+                style: context.cvColors().textFirst.s14W500,
+              ),
 
               Container(
                 height: 2,
                 width: 16,
-                color: context.cvColors().textFirst, 
+                color: context.cvColors().textFirst,
               )
             ],
           ),

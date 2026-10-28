@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_search_appbar_widget.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_withdraw_balance_source.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_toast.dart';
@@ -214,24 +216,51 @@ class MSX_WalletsRechargeCurrencyListPage
     }
   }
 
+  /// 充值场景（type == 1）与网页充值页一致，列表只有 USDT 和 RWA 代币。
+  bool get _isRecharge => widget.type == 1;
+
+  /// RWA 配置失败只记日志，列表退化为仅 USDT，不阻断充值。
+  Future<List<MSXCurrencyConfig>?> _loadRwaCurrencies() async {
+    try {
+      return await MSXWalletRepository().getRwaCurrencies();
+    } catch (e) {
+      logger.e('recharge currency list load rwa currencies failed: '
+          '${e.runtimeType}');
+      return null;
+    }
+  }
+
   void _getCoinList() async {
     try {
+      final rwaFuture = _isRecharge && !widget.onlySoftnoteCoin
+          ? _loadRwaCurrencies()
+          : null;
       final list = await MSXCurrencyConfigRepository().asynGetAllCurrencyConfig();
       if (widget.onlySoftnoteCoin) {
         coinList = [];
+      } else if (rwaFuture != null) {
+        coinList = MSXWithdrawBalanceSource.usdtAndRwaCurrencies(
+          spotConfigs: list,
+          rwaConfigs: await rwaFuture,
+        );
       } else {
         coinList = list
                 ?.mapNotNull((element) => element)
                 .toList() ??
             [];
       }
+      if (!mounted) {
+        return;
+      }
 
       Map<String, List<MSXCurrencyConfig>> tempSectionMap = {};
       List<String> tempKeys = [];
 
+      // 字母开头按首字母分组；数字、中文等开头（如 1022-007、赎回代币）归入「#」，排在 Z 之后。
       for (int i = 0; i < coinList.length; i++) {
         MSXCurrencyConfig item = coinList[i];
-        String firstC = (item.currency?.characters.first ?? "").toLowerCase();
+        String firstC =
+            MSXWithdrawBalanceSource.currencySectionKey(item.currency);
         List<MSXCurrencyConfig> sectionList = tempSectionMap[firstC] ?? [];
 
         sectionList.add(item);
@@ -240,7 +269,7 @@ class MSX_WalletsRechargeCurrencyListPage
         tempSectionMap[firstC] = sectionList;
       }
       tempKeys = tempSectionMap.keys
-          .sorted((a, b) => a.toUpperCase().compareTo(b.toUpperCase()));
+          .sorted(MSXWithdrawBalanceSource.compareCurrencySectionKeys);
 
       List<List<MSXCurrencyConfig>> tempSectionList = [];
 
@@ -249,14 +278,19 @@ class MSX_WalletsRechargeCurrencyListPage
         tempSectionList.add(list);
       }
 
-      hotCoinList = coinList.sortedWith(sortByWeight);
+      // 充值热门与列表同池（USDT + RWA 代币），排除下线后按权重取前 6；其他 type 保持原逻辑。
       List<MSXCurrencyConfig> tempHot = [];
-      if (hotCoinList.length >= 6) {
-        for (int i = 0; i < 6; i++) {
-          tempHot.add(hotCoinList[i]);
-        }
+      if (rwaFuture != null) {
+        tempHot = MSXWithdrawBalanceSource.hotCurrencies(coinList);
       } else {
-        tempHot = hotCoinList;
+        hotCoinList = coinList.sortedWith(sortByWeight);
+        if (hotCoinList.length >= 6) {
+          for (int i = 0; i < 6; i++) {
+            tempHot.add(hotCoinList[i]);
+          }
+        } else {
+          tempHot = hotCoinList;
+        }
       }
 
       setState(() {
@@ -409,17 +443,25 @@ class MSX_WalletsRechargeCurrencyListPage
     );
   }
 
+  /// 热门按钮文案：充值场景用展示名（如 TSM.M），其他场景保持大写符号。
+  String _hotTitle(MSXCurrencyConfig config) => _isRecharge
+      ? MSXWithdrawBalanceSource.withdrawTitleCoin(
+          config.currency ?? '', config)
+      : (config.currency ?? '').toUpperCase();
+
   Widget buidTop() {
-    List<String> coins =
-        hotCoinList.map((e) => (e.currency ?? '').toUpperCase()).toList();
+    List<String> coins = hotCoinList.map(_hotTitle).toList();
 
     return MSXCommonHotCurrency(
       titles: coins,
       spacing: 12,
       runSpacing: 12,
       callBack: (itemName) {
-        MSXCurrencyConfig? currencyConfig =
-            MSXCurrencyConfigRepository().getCurrencyConfig(currency: itemName);
+        // 充值热门含 RWA 代币，普通配置查不到，按按钮文案在热门列表里取回配置。
+        MSXCurrencyConfig? currencyConfig = _isRecharge
+            ? hotCoinList.firstOrNullWhere((e) => _hotTitle(e) == itemName)
+            : MSXCurrencyConfigRepository()
+                .getCurrencyConfig(currency: itemName);
         jumpRecharge(currencyConfig);
       },
     );
@@ -504,11 +546,12 @@ class MSX_WalletsRechargeCurrencyListPage
 
   void _searchTextChanged(String text) {
     searchText = text;
+    final keyword = searchText.toLowerCase();
+    // RWA 代币展示名（如 TSM.M）与符号不同，两者都参与匹配。
     List<MSXCurrencyConfig> tempList = coinList.filter(
       (element) {
-        return (element.currency ?? '')
-            .toLowerCase()
-            .contains(searchText.toLowerCase().toLowerCase());
+        return (element.currency ?? '').toLowerCase().contains(keyword) ||
+            (element.displayName ?? '').toLowerCase().contains(keyword);
       },
     ).toList();
     setState(() {

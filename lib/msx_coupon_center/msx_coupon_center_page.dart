@@ -47,8 +47,7 @@ class _MSXCouponCenterPageState extends State<MSXCouponCenterPage> {
   int _pageIndex = 0;
   bool _hasMore = true;
 
-  final MSXCouponCenterRequestGate _requestGate =
-      MSXCouponCenterRequestGate();
+  final MSXCouponCenterRequestGate _requestGate = MSXCouponCenterRequestGate();
 
   final RefreshController _refreshController =
       RefreshController(initialRefresh: false);

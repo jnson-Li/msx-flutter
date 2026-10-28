@@ -129,132 +129,135 @@ class _MSXCouponItemWidgetState extends State<MSXCouponItemWidget> {
               child: _CouponCardBackground(isExpiredStyle: isExpiredStyle),
             ),
             Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // ── 主体内容区：标题行、来源标签、有效期，整列垂直居中 ──
-              Expanded(
-                flex: 212,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 12, right: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // 标题行：单行截断 + 信息图标（打开详情 Sheet）
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              typeLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.cvColors().textFirst.s14W500,
-                            ),
-                          ),
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => widget.onPressInfo?.call(item),
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: SvgPicture.asset(
-                                context.asset(MsximageAsset.assetSvgMsxIdentityAddressCirclefilledInfo,
-                                    noDark: true),
-                                width: 16,
-                                height: 16,
-                                colorFilter: ColorFilter.mode(
-                                    context.cvColors().textThird, BlendMode.srcIn),
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // ── 主体内容区：标题行、来源标签、有效期，整列垂直居中 ──
+                Expanded(
+                  flex: 212,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 12, right: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // 标题行：单行截断 + 信息图标（打开详情 Sheet）
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                typeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.cvColors().textFirst.s14W500,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 9),
-                      // 来源标签：纯文本，单行截断
-                      Text(
-                        sourceLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.cvColors().textSecond.s12W400,
-                      ),
-                      const SizedBox(height: 9),
-                      // 有效期：标签与日期同色，单行截断
-                      Text(
-                        context.l10n().coupon_center_validity_label +
-                            expireText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.cvColors().textSecond.s12W400,
-                      ),
-                    ],
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => widget.onPressInfo?.call(item),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: SvgPicture.asset(
+                                  context.asset(
+                                      MsximageAsset
+                                          .assetSvgMsxIdentityAddressCirclefilledInfo,
+                                      noDark: true),
+                                  width: 16,
+                                  height: 16,
+                                  colorFilter: ColorFilter.mode(
+                                      context.cvColors().textThird,
+                                      BlendMode.srcIn),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 9),
+                        // 来源标签：纯文本，单行截断
+                        Text(
+                          sourceLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.cvColors().textSecond.s12W400,
+                        ),
+                        const SizedBox(height: 9),
+                        // 有效期：标签与日期同色，单行截断
+                        Text(
+                          context.l10n().coupon_center_validity_label +
+                              expireText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.cvColors().textSecond.s12W400,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              // 分隔缝：透出页面背景，形成撕裂线效果
-              const Spacer(flex: 2),
-              // ── 票根区：面值、货币单位、操作胶囊按钮，水平垂直居中 ──
-              Expanded(
-                flex: 144,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // 面值数字
-                    Text(
-                      formatFaceValue(item.faceValue),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 22,
-                        height: 1.2,
-                        fontWeight: MSXFontWeightXT.medium2,
-                        color: amountColor,
-                      ),
-                    ),
-                    // 货币单位（仅当有 rewardUnit 时显示）
-                    if (hasUnit) ...[
-                      const SizedBox(height: 7),
+                // 分隔缝：透出页面背景，形成撕裂线效果
+                const Spacer(flex: 2),
+                // ── 票根区：面值、货币单位、操作胶囊按钮，水平垂直居中 ──
+                Expanded(
+                  flex: 144,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // 面值数字
                       Text(
-                        item.rewardUnit!.toUpperCase(),
+                        formatFaceValue(item.faceValue),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 22,
                           height: 1.2,
-                          fontWeight: MSXFontWeightXT.medium,
+                          fontWeight: MSXFontWeightXT.medium2,
                           color: amountColor,
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 5),
-                    // 操作按钮：97x31 胶囊，禁用态不响应点击
-                    GestureDetector(
-                      onTap: actionEnabled
-                          ? () => widget.onPressAction?.call(item)
-                          : null,
-                      child: Container(
-                        width: 97,
-                        height: 31,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: actionBgColor,
-                          borderRadius: BorderRadius.circular(15.5),
-                        ),
-                        child: Text(
-                          actionLabel,
+                      // 货币单位（仅当有 rewardUnit 时显示）
+                      if (hasUnit) ...[
+                        const SizedBox(height: 7),
+                        Text(
+                          item.rewardUnit!.toUpperCase(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
+                            height: 1.2,
                             fontWeight: MSXFontWeightXT.medium,
-                            color: actionTextColor,
+                            color: amountColor,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 5),
+                      // 操作按钮：97x31 胶囊，禁用态不响应点击
+                      GestureDetector(
+                        onTap: actionEnabled
+                            ? () => widget.onPressAction?.call(item)
+                            : null,
+                        child: Container(
+                          width: 97,
+                          height: 31,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: actionBgColor,
+                            borderRadius: BorderRadius.circular(15.5),
+                          ),
+                          child: Text(
+                            actionLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: MSXFontWeightXT.medium,
+                              color: actionTextColor,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
             ),
           ],
         ),
@@ -329,44 +332,46 @@ class MSXCouponItemSkeleton extends StatelessWidget {
               child: _CouponCardBackground(isExpiredStyle: true),
             ),
             Row(
-            children: [
-              // 主体内容骨架：标题行、来源标签、有效期占位
-              Expanded(
-                flex: 212,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 12, right: 8),
+              children: [
+                // 主体内容骨架：标题行、来源标签、有效期占位
+                Expanded(
+                  flex: 212,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 12, right: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const SizedBox(width: 140, height: 16)
+                            .intoShimmer(context),
+                        const SizedBox(height: 9),
+                        const SizedBox(width: 64, height: 12)
+                            .intoShimmer(context),
+                        const SizedBox(height: 9),
+                        const SizedBox(width: 120, height: 12)
+                            .intoShimmer(context),
+                      ],
+                    ),
+                  ),
+                ),
+                // 分隔缝与正式卡片保持一致
+                const Spacer(flex: 2),
+                // 票根骨架：面值与操作按钮占位
+                Expanded(
+                  flex: 144,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const SizedBox(width: 140, height: 16)
+                      const SizedBox(width: 60, height: 24)
                           .intoShimmer(context),
-                      const SizedBox(height: 9),
-                      const SizedBox(width: 64, height: 12)
-                          .intoShimmer(context),
-                      const SizedBox(height: 9),
-                      const SizedBox(width: 120, height: 12)
+                      const SizedBox(height: 10),
+                      const SizedBox(width: 97, height: 31)
                           .intoShimmer(context),
                     ],
                   ),
                 ),
-              ),
-              // 分隔缝与正式卡片保持一致
-              const Spacer(flex: 2),
-              // 票根骨架：面值与操作按钮占位
-              Expanded(
-                flex: 144,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(width: 60, height: 24).intoShimmer(context),
-                    const SizedBox(height: 10),
-                    const SizedBox(width: 97, height: 31).intoShimmer(context),
-                  ],
-                ),
-              ),
-            ],
+              ],
             ),
           ],
         ),

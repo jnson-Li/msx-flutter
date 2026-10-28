@@ -9,6 +9,30 @@ import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 
+/// 资金历史记录页展示的 Tab；分发暂不展示，理财由渠道配置决定是否展示。
+@visibleForTesting
+List<MSXSpotFundsHistoryTag> spotFundsHistoryTabs({required bool showFinancial}) => [
+      MSXSpotFundsHistoryTag.Deposit,
+      MSXSpotFundsHistoryTag.Withdraw,
+      MSXSpotFundsHistoryTag.MSXTransfer,
+      // MSXSpotFundsHistoryTag.ExchangeXT,
+      // MSXSpotFundsHistoryTag.OTCBuy,
+      // MSXSpotFundsHistoryTag.NFT,
+      MSXSpotFundsHistoryTag.Trade,
+      // MSXSpotFundsHistoryTag.Distribute,
+      if (showFinancial) MSXSpotFundsHistoryTag.Financial,
+      MSXSpotFundsHistoryTag.launchpad,
+      // MSXSpotFundsHistoryTag.StakingLending,
+      // MSXSpotFundsHistoryTag.Event,
+    ];
+
+/// 路由可能带入未展示的 Tab（如分发、被渠道隐藏的理财），此时回退到第一个 Tab。
+@visibleForTesting
+int spotFundsHistoryInitialIndex(List<MSXSpotFundsHistoryTag> tabs, MSXSpotFundsHistoryTag tag) {
+  final index = tabs.indexOf(tag);
+  return index < 0 ? 0 : index;
+}
+
 class MSXSpotFundsHistoryMainPage extends StatefulWidget {
   const MSXSpotFundsHistoryMainPage({Key? key, required this.tag}) : super(key: key);
 
@@ -22,27 +46,14 @@ class MSX_SpotFundsHistoryMainPageState extends State<MSXSpotFundsHistoryMainPag
     with TickerProviderStateMixin {
   late TabController _tabController;
 
-  final _tabItems = [
-    MSXSpotFundsHistoryTag.Deposit,
-    MSXSpotFundsHistoryTag.Withdraw,
-    MSXSpotFundsHistoryTag.MSXTransfer,
-    // MSXSpotFundsHistoryTag.ExchangeXT,
-    // MSXSpotFundsHistoryTag.OTCBuy,
-    // MSXSpotFundsHistoryTag.NFT,
-    MSXSpotFundsHistoryTag.Trade,
-    MSXSpotFundsHistoryTag.Distribute,
-    if (Global.channelConfigModel?.appConfig?.hideWealthManagement == false) MSXSpotFundsHistoryTag.Financial,
-    MSXSpotFundsHistoryTag.launchpad,
-    // MSXSpotFundsHistoryTag.StakingLending,
-    // MSXSpotFundsHistoryTag.Event,
-  ];
+  final _tabItems = spotFundsHistoryTabs(
+      showFinancial: Global.channelConfigModel?.appConfig?.hideWealthManagement == false);
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: _tabItems.length, vsync: this);
-    final index = _tabItems.indexOf(widget.tag);
-    _tabController.animateTo(index);
+    _tabController.animateTo(spotFundsHistoryInitialIndex(_tabItems, widget.tag));
   }
 
   @override

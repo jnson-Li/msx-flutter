@@ -365,25 +365,47 @@ class _MSXWalletNewFundingHistoryPageState
   }
 
   String _remarkValue(BuildContext context, MSXNewFundingRecord record) {
-    switch (MSXNewFundingRecordDisplay.remarkKindOf(record.type)) {
-      case MSXNewFundingRecordRemarkKind.ipoRedeem:
-        return context.l10n().wallet_new_funding_remark_ipo_add;
-      case MSXNewFundingRecordRemarkKind.ipoSubscribe:
-        return context.l10n().wallet_new_funding_remark_ipo_sub;
+    return MSXNewFundingRecordDisplay.remarkText(
+      record,
+      label: (kind) => _remarkLabel(context, kind),
+      accountName: (kind) => _accountName(context, kind),
+      subBizName: (kind) => _subBizName(context, kind),
+    );
+  }
+
+  String _remarkLabel(
+      BuildContext context, MSXNewFundingRecordRemarkKind kind) {
+    final l10n = context.l10n();
+    switch (kind) {
       case MSXNewFundingRecordRemarkKind.transfer:
-        return MSXNewFundingRecordDisplay.transferRemark(
-          transferLabel: context.l10n().wallet_transfer,
-          fromLabel: _accountName(context, record.bizType),
-          toLabel: _accountName(context, record.toBizType),
-        );
+        return l10n.wallet_transfer;
+      case MSXNewFundingRecordRemarkKind.activityReward:
+        return l10n.wallet_new_funding_remark_activity_reward;
+      case MSXNewFundingRecordRemarkKind.internalTransfer:
+        return l10n.wallet_new_funding_remark_internal_transfer;
+      case MSXNewFundingRecordRemarkKind.chainDeposit:
+        return l10n.wallet_new_funding_remark_chain_deposit;
+      case MSXNewFundingRecordRemarkKind.chainWithdraw:
+        return l10n.wallet_new_funding_remark_withdraw;
+      case MSXNewFundingRecordRemarkKind.globalRemittance:
+        return l10n.wallet_new_funding_remark_global_remittance;
+      case MSXNewFundingRecordRemarkKind.cardWithdraw:
+        return l10n.wallet_new_funding_remark_card_withdraw;
+      case MSXNewFundingRecordRemarkKind.cardTopUp:
+        return l10n.wallet_new_funding_remark_card_top_up;
+      case MSXNewFundingRecordRemarkKind.ipoRedeem:
+        return l10n.wallet_new_funding_remark_ipo_add;
+      case MSXNewFundingRecordRemarkKind.ipoSubscribe:
+        return l10n.wallet_new_funding_remark_ipo_sub;
+      case MSXNewFundingRecordRemarkKind.ipoRefund:
+        return l10n.wallet_new_funding_remark_ipo_refund;
       case MSXNewFundingRecordRemarkKind.other:
-        return context.l10n().jc_other;
+        return l10n.jc_other;
     }
   }
 
-  /// 已确认账本才有名称。认不出的类型保持空，不编一个账户名。
-  String? _accountName(BuildContext context, String? bizType) {
-    switch (MSXNewFundingRecordDisplay.accountKindOf(bizType)) {
+  String _accountName(BuildContext context, MSXNewFundingAccountKind kind) {
+    switch (kind) {
       case MSXNewFundingAccountKind.spot:
         return context.l10n().wallet_crypto_spot_account;
       case MSXNewFundingAccountKind.fund:
@@ -394,8 +416,17 @@ class _MSXWalletNewFundingHistoryPageState
         return context.l10n().wallet_crypto_contract_account;
       case MSXNewFundingAccountKind.rwaContract:
         return context.l10n().wallet_rwa_contract_tab;
-      case null:
-        return null;
+    }
+  }
+
+  String _subBizName(BuildContext context, MSXNewFundingSubBizKind kind) {
+    switch (kind) {
+      case MSXNewFundingSubBizKind.blindBox:
+        return context.l10n().wallet_new_funding_remark_sub_biz_blind_box;
+      case MSXNewFundingSubBizKind.checkIn:
+        return context.l10n().wallet_new_funding_remark_sub_biz_check_in;
+      case MSXNewFundingSubBizKind.invite:
+        return context.l10n().wallet_new_funding_remark_sub_biz_invite;
     }
   }
 }

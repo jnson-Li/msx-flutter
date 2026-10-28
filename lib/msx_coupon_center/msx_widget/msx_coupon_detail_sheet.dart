@@ -35,8 +35,7 @@ class _MSXDetailRow extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style:
-                  context.cvColors().textSecond.s14W400,
+              style: context.cvColors().textSecond.s14W400,
             ),
           ),
           const SizedBox(width: 16),

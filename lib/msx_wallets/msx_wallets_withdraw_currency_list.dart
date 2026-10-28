@@ -1,6 +1,10 @@
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_user_balance_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_withdraw_balance_source.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_user_balance_model.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -37,6 +41,11 @@ class MSX_WalletWithdrawCurrencyList
   List<MSXCurrencyConfig> hotCoinList = [];
 
   List<MSXWalletUserBalanceModel> balanceList = [];
+
+  /// RWA 币种配置（assetType=1），供 RWA 币判断暂停提现。
+  List<MSXCurrencyConfig> rwaConfigs = [];
+
+  int _balanceRequestId = 0;
 
   String convertUnit = '';
   String? seachText;
@@ -93,30 +102,34 @@ class MSX_WalletWithdrawCurrencyList
     );
   }
 
+  /// 按币种在普通配置或 RWA 配置里查找，USDT 走普通配置，其他走 RWA 配置。
+  MSXCurrencyConfig? _configOf(String? currency) {
+    return MSXWithdrawBalanceSource.configOf(
+      currency,
+      spotConfigs: coinList,
+      rwaConfigs: rwaConfigs,
+    );
+  }
+
+  void _pushWithdrawMain(int type, String currency) {
+    context.push(MSXWithdrawBalanceSource.withdrawMainLocation(
+      path: MSXWalletsRouters.withdrawMainPath,
+      type: type,
+      currency: currency,
+    ));
+  }
+
   Widget _buildOfflineAssets() {
-    List<MSXCurrencyConfig> offLineList = coinList.filter((element) {
-      return element.isListing == 0;
-    }).toList();
-    offLineList.sort(((a, b) => (b.weight ?? 0).compareTo((a.weight ?? 0))));
-
-    List<MSXWalletUserBalanceModel> offLineBalanceAsset = [];
-
-    for (var offLine in offLineList) {
-      for (var balance in balanceList) {
-        if (offLine.id.toString() == balance.coinId &&
-            balance.coinAvailableAmount != '0') {
-          offLineBalanceAsset.add(balance);
-        }
-      }
-    }
+    // 下线资产：配置 isListing == 0 且有可用余额，balanceList 已只含可用额大于 0 的币。
+    List<MSXWalletUserBalanceModel> offLineBalanceAsset =
+        balanceList.filter((balance) => balance.isOffLine == true).toList();
 
     List<Widget> list = offLineBalanceAsset.map((coin) {
-      MSXCurrencyConfig? config = coinList
-          .firstOrNullWhere((element) => element.id?.toString() == coin.coinId);
+      MSXCurrencyConfig? config = _configOf(coin.coinName);
       bool suspend = config?.withdrawStatus == 0;
       return InkWell(
         onTap: () {
-          String itemName = config?.currency ?? '';
+          String itemName = coin.coinName ?? '';
 
           if (widget.pop) {
             showJCModalBottomSheet(
@@ -126,21 +139,18 @@ class MSX_WalletWithdrawCurrencyList
                   currency: itemName,
                   ifShowEscort:
                       ifShowEscort && itemName.toLowerCase() == "usdt",
-                  callBack: (index) {
-                    context.push(
-                        '${MSXWalletsRouters.withdrawMainPath}?type=$index&coin=$itemName');
-                  },
+                  callBack: (index) => _pushWithdrawMain(index, itemName),
                 ),
                 ifShowEscort && itemName.toLowerCase() == "usdt" ? 350 : 280);
           } else {
-            context.popHybrid(config?.currency ?? '');
+            context.popHybrid(itemName);
           }
         },
         child: Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: MSXCoinListItemWidget(
             logo: coin.coinLogo ?? '',
-            name: coin.coinName ?? '',
+            name: coin.displayTitle,
             amount: coin.coinAvailableAmount ?? '',
             detailName: coin.coinFullName ?? '',
             convertAmount: '0',
@@ -204,15 +214,10 @@ class MSX_WalletWithdrawCurrencyList
   List<Widget> _bulidList() {
     List<Widget> list = [];
     if (seachText == null || seachText == '') {
-      for (int i = 0; i < balanceList.length; i++) {
-        MSXWalletUserBalanceModel item = balanceList[i];
-        if (item.coinAvailableAmount != '0') {
-          MSXCurrencyConfig? config = coinList.firstOrNullWhere(
-              (element) => element.id?.toString() == item.coinId);
-
-          if (config?.isListing == 1) {
-            list.add(_itemBuilder(context, balanceList[i]));
-          }
+      // 配置缺失的币按上架展示（默认图标和大写符号），只有明确下线的进入下线区。
+      for (final item in balanceList) {
+        if (item.isOffLine != true) {
+          list.add(_itemBuilder(context, item));
         }
       }
       list.add(_buildOfflineAssets());
@@ -233,77 +238,84 @@ class MSX_WalletWithdrawCurrencyList
     coinList = coinList
         .filter((element) => element.type?.toLowerCase() != 'nft')
         .toList();
-    hotCoinList = coinList.sortedWith(sortByWeight).toList();
-    List<MSXCurrencyConfig> tempHot = [];
-    if (hotCoinList.length >= 6) {
-      for (int i = 0; i < 6; i++) {
-        tempHot.add(hotCoinList[i]);
-      }
-    } else {
-      tempHot = hotCoinList;
-    }
-    hotCoinList = tempHot;
+    hotCoinList = _buildHotCoinList(rwaConfigs);
   }
 
-//WalletUserBalanceModel
-  void _getBalanceList() async {
-    try {
-      final list = await MSXSpotUserBalanceRepositor().getSpotBalance();
-      var tempBalanceList =
-          list.whereType<MSXWalletUserBalanceModel>().toList();
-      tempBalanceList = tempBalanceList.sortedWith((a, b) {
-        double aCoinC =
-            double.tryParse(a.coinAvailableConvertAmount ?? '0') ?? 0;
-        double bCoinC =
-            double.tryParse(b.coinAvailableConvertAmount ?? '0') ?? 0;
-        return bCoinC.compareTo(aCoinC);
-      }).toList();
+  /// 热门与提现可选范围一致：USDT + RWA 代币，排除下线后按权重取前 6。
+  /// RWA 配置返回前只有 USDT，返回后在 _getBalanceList 中重算。
+  List<MSXCurrencyConfig> _buildHotCoinList(List<MSXCurrencyConfig> rwa) {
+    return MSXWithdrawBalanceSource.hotCurrencies(
+      MSXWithdrawBalanceSource.usdtAndRwaCurrencies(
+        spotConfigs: coinList,
+        rwaConfigs: rwa,
+      ),
+    );
+  }
 
-      tempBalanceList = tempBalanceList.filter((element) {
-        MSXCurrencyConfig? config = MSXCurrencyConfigRepository()
-            .getCurrencyConfig(currency: element.coinName ?? '');
-        return config?.type?.toLowerCase() != "nft";
-      }).toList();
-      tempBalanceList = tempBalanceList.filter((element) {
-        return (double.tryParse(element.coinAvailableAmount ?? '0') ?? 0) > 0;
-      }).toList();
+  /// 热门按钮显示展示名（如 TSM.M），点击时据此映射回 currency。
+  String _hotTitle(MSXCurrencyConfig config) =>
+      MSXWithdrawBalanceSource.withdrawTitleCoin(config.currency ?? '', config);
 
-      final List<MSXWalletUserBalanceModel> zeroBalanceLList = [];
-
-      for (var coin in coinList) {
-        List<dynamic> list = tempBalanceList
-            .filter((element) => element.coinId == coin.id?.toString())
-            .toList();
-        if (list.isEmpty) {
-          MSXWalletUserBalanceModel item =
-              MSXWalletUserBalanceModel(
-            coinName: coin.currency,
-            coinLogo: coin.logo,
-            coinFullName: coin.fullName,
-            coinId: coin.id?.toString(),
-            coinPrecision: coin.maxPrecision,
-            coinAvailableAmount: '0',
-            coinTotal: '0',
-            coinConvert: '0',
-            coinConvertAmount: '0',
-            frozenAmount: '0',
-            freeze: '0',
-          );
-
-          zeroBalanceLList.add(item);
-        }
-      }
-      tempBalanceList.addAll(zeroBalanceLList);
-
-      convertUnit = MSXConvertRepository().getLegalTenderUnit();
-
-      logger.i(list);
-      setState(() {
-        balanceList = tempBalanceList;
-      });
-    } catch (e) {
-      logger.e(e.toString());
+  /// 提现扣款来源：USDT 在资金账户，其他币种在 RWA 现货。
+  /// 两份余额和 RWA 配置并发请求；任一失败只记日志并展示成功的部分，旧请求晚到时丢弃。
+  Future<void> _getBalanceList() async {
+    final requestId = ++_balanceRequestId;
+    final repository = MSXWalletRepository();
+    final fundFuture =
+        _loadOrNull('fund balances', repository.getFundAccountBalances);
+    final rwaFuture = _loadOrNull('rwa balances', repository.getRwaSpotBalances);
+    final rwaConfigFuture =
+        _loadOrNull('rwa currencies', repository.getRwaCurrencies);
+    final fund = await fundFuture;
+    final rwa = await rwaFuture;
+    final latestRwaConfigs = await rwaConfigFuture;
+    if (!mounted || requestId != _balanceRequestId) {
+      return;
     }
+
+    final configs = latestRwaConfigs ?? rwaConfigs;
+    final unit = MSXConvertRepository().getLegalTenderUnit();
+    final merged = MSXWithdrawBalanceSource.mergeBalances(
+      fund: fund,
+      rwa: rwa,
+      spotConfigs: coinList,
+      rwaConfigs: configs,
+      fiatUnit: unit,
+      convertUsdt: (usdtAmount) => MSXAssistPriceRepository()
+          .calculateConvertPriceSting(
+              coin: 'usdt',
+              amount: usdtAmount,
+              fiat: MSXConvertRepository().currency)
+          ?.reverseFormat()
+          ?.toString(),
+    );
+    setState(() {
+      rwaConfigs = configs;
+      hotCoinList = _buildHotCoinList(configs);
+      convertUnit = unit;
+      balanceList = merged;
+      _applySearch();
+    });
+  }
+
+  Future<T?> _loadOrNull<T>(String source, Future<T> Function() load) async {
+    try {
+      return await load();
+    } catch (e) {
+      logger.e('withdraw currency list load $source failed: ${e.runtimeType}');
+      return null;
+    }
+  }
+
+  /// 按符号或展示名过滤；余额刷新后需要重新执行，避免搜索结果停留在旧数据。
+  void _applySearch() {
+    final keyword = (seachText ?? '').trim().toLowerCase();
+    searchBalanceList = keyword.isEmpty
+        ? []
+        : balanceList.filter((element) {
+            return (element.coinName ?? '').toLowerCase().contains(keyword) ||
+                element.displayTitle.toLowerCase().contains(keyword);
+          }).toList();
   }
 
   //列表
@@ -317,18 +329,20 @@ class MSX_WalletWithdrawCurrencyList
 
     String itemDetailName = index.coinFullName ?? '';
 
-    String itemConvertAmount =
-        "$convertUnit${index.coinAvailableConvertAmount?.toDecimalString() ?? zeroFormatted}";
+    // 折合换算失败时显示 --，不用 0 代替。
+    final convertedAmount = index.coinAvailableConvertAmount?.toDecimalString();
+    String itemConvertAmount = convertedAmount == null
+        ? MSXNewFundingBalanceDisplay.failedText
+        : "$convertUnit$convertedAmount";
 
-    MSXCurrencyConfig? config = coinList
-        .firstOrNullWhere((element) => element.id?.toString() == index.coinId);
+    MSXCurrencyConfig? config = _configOf(itemName);
 
     bool suspend = config?.withdrawStatus == 0;
 
     Widget item;
     item = MSXCoinListItemWidget(
       logo: itemLogo,
-      name: itemName,
+      name: index.displayTitle,
       amount: itemAmount,
       detailName: itemDetailName,
       convertAmount: itemConvertAmount,
@@ -346,10 +360,7 @@ class MSX_WalletWithdrawCurrencyList
               MSXWalletSelectWithdrawType(
                 currency: itemName,
                 ifShowEscort: ifShowEscort && itemName.toLowerCase() == "usdt",
-                callBack: (index) {
-                  context.push(
-                      '${MSXWalletsRouters.withdrawMainPath}?type=$index&coin=$itemName');
-                },
+                callBack: (index) => _pushWithdrawMain(index, itemName),
               ),
               ifShowEscort && itemName.toLowerCase() == "usdt" ? 350 : 280);
         } else {
@@ -397,14 +408,17 @@ class MSX_WalletWithdrawCurrencyList
   }
 
   Widget buidTop() {
-    List<String> coins =
-        hotCoinList.map((e) => (e.currency ?? '').toUpperCase()).toList();
+    List<String> coins = hotCoinList.map(_hotTitle).toList();
 
     return MSXCommonHotCurrency(
       titles: coins,
       spacing: 12,
       runSpacing: 12,
-      callBack: (itemName) async {
+      callBack: (title) async {
+        // 按钮文案是展示名，后续提现流程需要真实 currency。
+        final config =
+            hotCoinList.firstOrNullWhere((e) => _hotTitle(e) == title);
+        final itemName = config?.currency ?? title;
         if (widget.pop) {
           showJCModalBottomSheet(
               context,
@@ -412,10 +426,7 @@ class MSX_WalletWithdrawCurrencyList
               MSXWalletSelectWithdrawType(
                 currency: itemName,
                 ifShowEscort: ifShowEscort && itemName.toLowerCase() == "usdt",
-                callBack: (index) {
-                  context.push(
-                      '${MSXWalletsRouters.withdrawMainPath}?type=$index&coin=$itemName');
-                },
+                callBack: (index) => _pushWithdrawMain(index, itemName),
               ),
               ifShowEscort && itemName.toLowerCase() == "usdt" ? 350 : 280);
         } else {
@@ -449,15 +460,9 @@ class MSX_WalletWithdrawCurrencyList
                   });
                 },
                 onChange: (value) {
-                  seachText = value;
-                  final temp = balanceList.filter((element) {
-                    return (element.coinName ?? '')
-                        .toLowerCase()
-                        .contains(value.toLowerCase().toLowerCase());
-                  }).toList();
-
                   setState(() {
-                    searchBalanceList = temp;
+                    seachText = value;
+                    _applySearch();
                   });
                 },
               ),

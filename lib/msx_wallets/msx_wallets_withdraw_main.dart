@@ -4,8 +4,9 @@ import 'package:dartx/dartx.dart';
 import 'package:easy_rich_text/easy_rich_text.dart';
 import 'package:flutter/gestures.dart';
 import 'package:msx/msx_apis/msx_common/msx_common_repository.dart';
-import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_withdraw_balance_source.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_events_track/msx_events_constant.dart';
@@ -50,10 +51,15 @@ class MSX_WalletsWithdrawMain extends ConsumerState<MSXWalletsWithdrawMain>
 
   String? withdrawCloseReason;
 
+  /// 币种配置是否已返回（成功或失败）。
+  bool _configLoaded = false;
+
   @override
   Widget build(BuildContext context) {
-    String coin = widget.coin.toUpperCase();
-    bool suspend = currency?.withdrawStatus == 0;
+    String coin =
+        MSXWithdrawBalanceSource.withdrawTitleCoin(widget.coin, currency);
+    final bodyType = MSXWithdrawBalanceSource.withdrawMainBody(
+        configLoaded: _configLoaded, config: currency);
 
     return Scaffold(
         backgroundColor: context.cvColors().bgFirst,
@@ -68,22 +74,45 @@ class MSX_WalletsWithdrawMain extends ConsumerState<MSXWalletsWithdrawMain>
                 child: context.walletOrderHistoryImage()),
           ],
         ),
-        body: suspend
-            ? getSuspendWidget()
-            : Column(
-                children: [
-                  getFreezeTopView(),
-                  Expanded(
-                      child: selectIndex == 0 || selectIndex == 3
-                          ? MSXWalletsWithdrawOutter(
-                              coin: widget.coin,
-                              type: selectIndex,
-                            )
-                          : MSXWalletsWithdrawInner(
-                              coin: widget.coin,
-                            ))
-                ],
-              ));
+        body: _getBody(bodyType));
+  }
+
+  /// 配置返回前显示加载；暂停提现显示暂停页；否则显示冻结提示和链上/内部提现表单。
+  Widget _getBody(MSXWithdrawMainBody bodyType) {
+    switch (bodyType) {
+      case MSXWithdrawMainBody.loading:
+        return _getLoadingWidget();
+      case MSXWithdrawMainBody.suspended:
+        return getSuspendWidget();
+      case MSXWithdrawMainBody.form:
+        return Column(
+          children: [
+            getFreezeTopView(),
+            Expanded(
+                child: selectIndex == 0 || selectIndex == 3
+                    ? MSXWalletsWithdrawOutter(
+                        coin: widget.coin,
+                        type: selectIndex,
+                      )
+                    : MSXWalletsWithdrawInner(
+                        coin: widget.coin,
+                      ))
+          ],
+        );
+    }
+  }
+
+  Widget _getLoadingWidget() {
+    return Center(
+      child: SizedBox(
+        width: 18,
+        height: 18,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: context.cvColors().main,
+        ),
+      ),
+    );
   }
 
   getWithdrawCloseReason() {
@@ -205,18 +234,7 @@ class MSX_WalletsWithdrawMain extends ConsumerState<MSXWalletsWithdrawMain>
     super.initState();
     selectIndex = widget.withdrawType.toInt();
     print("当前进入的类型$selectIndex");
-    currency =
-        MSXCurrencyConfigRepository().getCurrencyConfig(currency: widget.coin);
-    if (currency?.withdrawStatus == 0) {
-      getWithdrawCloseReason();
-    }
-    if (currency?.withdrawStatus == 1) {
-      MSXWithdrawRepository().riskTotal().then((value) {
-        setState(() {
-          risk = value;
-        });
-      });
-    }
+    _loadCurrencyConfig();
     MSXEventsTrackUtil.track(eventWithdrawPageView);
     showFreezeErrorEvent = eventBus.on<String>().listen((event) {
       if (event != showFreezeError ||
@@ -239,51 +257,84 @@ class MSX_WalletsWithdrawMain extends ConsumerState<MSXWalletsWithdrawMain>
           },
           title: context.l10n().jc_reminder);
     });
+  }
 
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-      MSXCurrencyConfig? config =
-          MSXCurrencyConfigRepository().getCurrencyConfig(currency: widget.coin);
-      if (config?.withdrawStatus == 0) {
+  /// 币种配置按 USDT/RWA 分流读取（USDT 普通配置，RWA 代币 assetType=1 配置）。
+  /// 返回后再决定暂停页或表单：暂停时拉关闭原因；可提现时拉冻结总额、风控限制和下线提示。
+  /// 查询失败只记日志，按非暂停处理，由后端提现接口兜底。
+  Future<void> _loadCurrencyConfig() async {
+    MSXCurrencyConfig? config;
+    try {
+      config =
+          await MSXWalletRepository().getWithdrawCurrencyConfig(widget.coin);
+    } catch (e) {
+      logger.e('withdraw main load currency config failed, '
+          'coin: ${widget.coin}, error: ${e.runtimeType}');
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      currency = config;
+      _configLoaded = true;
+    });
+    if (config?.withdrawStatus == 0) {
+      getWithdrawCloseReason();
+      return;
+    }
+    if (config?.withdrawStatus == 1) {
+      MSXWithdrawRepository().riskTotal().then((value) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          risk = value;
+        });
+      });
+    }
+    _checkRiskLimitAndOffline(config?.isListing == 0);
+  }
+
+  /// 有风控限制时弹限制说明；否则下线资产弹下线提示。
+  void _checkRiskLimitAndOffline(bool isOffline) {
+    MSXWithdrawRepository().riskLimit(1).then((value) {
+      if (!mounted) {
         return;
       }
-      bool isOffline = config?.isListing == 0;
-
-      MSXWithdrawRepository().riskLimit(1).then((value) {
-        if (value?.safeBusinessType != null) {
-          alertLimti(value);
-          return;
-        }
-        if (!isOffline) {
-          return;
-        }
-        showBasicDialog(
-          context: context,
-          positiveText: context.l10n().confirm,
-          positiveOnPressed: () {
-            context.pop();
+      if (value?.safeBusinessType != null) {
+        alertLimti(value);
+        return;
+      }
+      if (!isOffline) {
+        return;
+      }
+      showBasicDialog(
+        context: context,
+        positiveText: context.l10n().confirm,
+        positiveOnPressed: () {
+          context.pop();
+        },
+        customContent: StatefulBuilder(
+          builder: (context, setState) {
+            return Column(
+              children: [
+                SvgPicture.asset(
+                  width: 72,
+                  height: 72,
+                  MsximageAsset.assetSvgMsxIconsMainAlert,
+                ),
+                const SizedBox(
+                  height: 20,
+                ),
+                Text(context.l10n().wallet_offline_assets_coin_tips,
+                    style: context.h3().copyWith(
+                          fontWeight: MSXFontWeightXT.medium,
+                        )),
+              ],
+            );
           },
-          customContent: StatefulBuilder(
-            builder: (context, setState) {
-              return Column(
-                children: [
-                  SvgPicture.asset(
-                    width: 72,
-                    height: 72,
-                    MsximageAsset.assetSvgMsxIconsMainAlert,
-                  ),
-                  const SizedBox(
-                    height: 20,
-                  ),
-                  Text(context.l10n().wallet_offline_assets_coin_tips,
-                      style: context.h3().copyWith(
-                            fontWeight: MSXFontWeightXT.medium,
-                          )),
-                ],
-              );
-            },
-          ),
-        );
-      });
+        ),
+      );
     });
   }
 

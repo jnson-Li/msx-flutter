@@ -4,8 +4,9 @@ import 'package:easy_rich_text/easy_rich_text.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
-import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_wallets_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_withdraw_balance_source.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 
@@ -61,6 +62,8 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
 
   String _coin = '';
 
+  int _coinRequestId = 0;
+
   /// 合约账号是否开通
   bool futuresOpen = false;
   bool showApplyFastRecharge = true;
@@ -82,7 +85,8 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
     }
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: '${context.l10n().wallet_recharge} ${_coin.toUpperCase()}',
+        title:
+            '${context.l10n().wallet_recharge} ${MSXWithdrawBalanceSource.withdrawTitleCoin(_coin, coinItem)}',
         actions: [
           InkWell(
             onTap: () {
@@ -287,19 +291,24 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
     _getAccountAndFutureCoinData();
   }
 
+  /// 币种配置按 USDT/RWA 分流查（USDT 普通配置，RWA 代币 assetType=1 配置），
+  /// 拿到币种 id 后再取链列表；切币后旧请求结果丢弃。
   void _getCoinData() async {
+    final requestId = ++_coinRequestId;
+    final coin = _coin;
     try {
-      final list = MSXCurrencyConfigRepository().getSpotCoinList(null);
-      List<MSXCurrencyConfig> coinList = list;
-
-      coinItem = coinList
-          .filter((element) =>
-              element.currency?.toLowerCase() == _coin.toLowerCase())
-          .toList()
-          .first;
+      final config =
+          await MSXWalletRepository().getWithdrawCurrencyConfig(coin);
+      if (!mounted || requestId != _coinRequestId) {
+        return;
+      }
+      coinItem = config;
 
       final tempChainList =
           await MSXWalletsReposity().getCoinChain(coinItem?.id?.toString() ?? '');
+      if (!mounted || requestId != _coinRequestId) {
+        return;
+      }
 
       setState(() {
         chainList = tempChainList;
@@ -309,7 +318,8 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
             null, (model, fee) => {selectChainModel(model)});
       });
     } catch (e) {
-      logger.i(e);
+      logger.e('recharge main load coin data failed, '
+          'coin: $coin, error: ${e.runtimeType}');
     }
   }
 
@@ -647,7 +657,7 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
             ),
             const SizedBox(width: 8),
             Text(
-              _coin.toUpperCase(),
+              MSXWithdrawBalanceSource.withdrawTitleCoin(_coin, coinItem),
               style: context.h7().copyWith(fontWeight: FontWeight.w400),
             ),
             const Spacer(),
@@ -1180,6 +1190,30 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
                         .l10n()
                         .wallet_network_china_block_confirmation
                         .format([confirms]),
+                    style: context
+                        .font14()
+                        .copyWith(color: context.cvColors().textFirst),
+                  )
+                ],
+              ),
+            ),
+            // 充值账户：USDT 入资金账户，RWA 代币入 RWA 现货，与网页充值页一致，仅展示。
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.l10n().wallet_top_up_account,
+                    style: context
+                        .font14()
+                        .copyWith(color: context.cvColors().textSecond),
+                  ),
+                  Text(
+                    MSXWithdrawBalanceSource.depositAccountIsFund(_coin)
+                        ? context.l10n().wallet_new_funding_account
+                        : context.l10n().wallet_rwa_spot_tab,
                     style: context
                         .font14()
                         .copyWith(color: context.cvColors().textFirst),

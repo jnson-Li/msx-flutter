@@ -88,8 +88,7 @@ class _MSXCouponCenterRecordPageState extends State<MSXCouponCenterRecordPage> {
   List<MSXCouponModel> _records = [];
   int _pageIndex = 0;
   bool _hasMore = true;
-  final MSXCouponCenterRequestGate _requestGate =
-      MSXCouponCenterRequestGate();
+  final MSXCouponCenterRequestGate _requestGate = MSXCouponCenterRequestGate();
 
   final RefreshController _refreshController =
       RefreshController(initialRefresh: false);
@@ -429,8 +428,7 @@ class _CouponDateWheelColumn extends StatefulWidget {
   });
 
   @override
-  State<_CouponDateWheelColumn> createState() =>
-      _CouponDateWheelColumnState();
+  State<_CouponDateWheelColumn> createState() => _CouponDateWheelColumnState();
 }
 
 class _CouponDateWheelColumnState extends State<_CouponDateWheelColumn> {

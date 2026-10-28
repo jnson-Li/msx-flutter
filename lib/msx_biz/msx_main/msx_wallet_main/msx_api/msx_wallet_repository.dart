@@ -9,6 +9,7 @@ import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_spot_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_withdraw_balance_source.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_record.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_pre_ipo_api.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_asset_bill_model.dart';
@@ -40,11 +41,20 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_overvi
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 
 class MSXWalletRepository {
-  MSXWalletRepository({MSXRequest? balanceRequest})
-      : _balanceRequest = balanceRequest;
+  MSXWalletRepository({
+    MSXRequest? balanceRequest,
+    Future<dynamic> Function(String version)? rwaCurrenciesFetch,
+    Future<List<MSXCurrencyConfig>?> Function()? spotCurrenciesLoad,
+  })  : _balanceRequest = balanceRequest,
+        _rwaCurrenciesFetch = rwaCurrenciesFetch,
+        _spotCurrenciesLoad = spotCurrenciesLoad;
 
   // 余额请求允许注入客户端，测试可验证实际参数而不访问外部服务。
   final MSXRequest? _balanceRequest;
+
+  // 币种配置来源同样允许注入，默认走公开配置接口和普通现货配置缓存。
+  final Future<dynamic> Function(String version)? _rwaCurrenciesFetch;
+  final Future<List<MSXCurrencyConfig>?> Function()? _spotCurrenciesLoad;
 
   String baseUrl = "/ex/spot/balance";
 
@@ -112,10 +122,11 @@ class MSXWalletRepository {
 
   /// 固定 assetType=1，首次传空版本，后续传上次完整配置的版本。
   Future<List<MSXCurrencyConfig>> getRwaCurrencies() {
-    return _rwaCurrencies.load((version) => MSXHomeRepository().currencies(
-          version: version,
-          assetType: msxRwaSpotAssetType,
-        ));
+    return _rwaCurrencies.load(_rwaCurrenciesFetch ??
+        (version) => MSXHomeRepository().currencies(
+              version: version,
+              assetType: msxRwaSpotAssetType,
+            ));
   }
 
   /// RWA 现货 USDT 可用额，供划转使用。没有 USDT 时返回 0。请求失败向外抛出。
@@ -166,7 +177,7 @@ class MSXWalletRepository {
 
   /// 资金账户资产。折 U 估值无法解析时返回 null，页面显示 --，不用 0 代替失败。
   Future<MSXFundAccountBalances?> getFundAccountBalances() async {
-    final result = await MSXRequest().get(
+    final result = await (_balanceRequest ?? MSXRequest()).get(
       path: '$baseUrl/fundAccount/balances',
     );
     return MSXFundAccountBalances.tryParse(result);
@@ -185,6 +196,39 @@ class MSXWalletRepository {
   Future<String?> getFundAccountAvailableOf(String currency) async {
     final balances = await getFundAccountBalances();
     return balances?.walletBalanceOf(currency);
+  }
+
+  /// 提现可用额。USDT 取资金账户 walletBalance，其他币种取 RWA 现货 availableAmount。
+  /// 没有该币返回 0，解析失败返回 null，请求失败向外抛出。
+  Future<String?> getWithdrawAvailableOf(String currency) async {
+    if (MSXWithdrawBalanceSource.usesFundAccount(currency)) {
+      return getFundAccountAvailableOf(currency);
+    }
+    final balances = await getRwaSpotBalances();
+    if (balances == null) {
+      return null;
+    }
+    return MSXWithdrawBalanceSource.rwaAvailableOf(balances, currency);
+  }
+
+  /// 提现币种配置。USDT 查普通现货配置，其他币种查 RWA 配置（assetType=1）。
+  /// 找不到返回 null；RWA 配置请求失败向外抛出。
+  Future<MSXCurrencyConfig?> getWithdrawCurrencyConfig(String currency) async {
+    if (MSXWithdrawBalanceSource.usesFundAccount(currency)) {
+      final spotConfigs = await (_spotCurrenciesLoad ??
+          MSXCurrencyConfigRepository().asynGetAllCurrencyConfig)();
+      return MSXWithdrawBalanceSource.configOf(
+        currency,
+        spotConfigs: spotConfigs,
+        rwaConfigs: null,
+      );
+    }
+    final rwaConfigs = await getRwaCurrencies();
+    return MSXWithdrawBalanceSource.configOf(
+      currency,
+      spotConfigs: null,
+      rwaConfigs: rwaConfigs,
+    );
   }
 
   /// 资金账户流水。响应无法解析时返回 null，由页面显示失败而不是空列表。

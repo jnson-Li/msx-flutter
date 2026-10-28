@@ -1,7 +1,7 @@
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -40,6 +40,7 @@ class MSXWalletsApplyRecharge extends ConsumerStatefulWidget {
 class MSX_WalletsApplyRecharge extends ConsumerState<MSXWalletsApplyRecharge> {
   String _coin = '';
   String _chainID = '';
+  int _coinRequestId = 0;
 
   MSXCurrencyConfig? coinItem;
   List<MSXWalletsChainInfoModel> chainList = [];
@@ -193,19 +194,22 @@ class MSX_WalletsApplyRecharge extends ConsumerState<MSXWalletsApplyRecharge> {
     });
   }
 
+  /// 币种配置按 USDT/RWA 分流查，选币页已包含 RWA 代币；切币后旧请求结果丢弃。
   void _getCoinData() async {
+    final requestId = ++_coinRequestId;
     try {
-      final list = MSXCurrencyConfigRepository().getSpotCoinList(null);
-      List<MSXCurrencyConfig> coinList = list;
-
-      coinItem = coinList
-          .filter((element) =>
-              element.currency?.toLowerCase() == _coin.toLowerCase())
-          .toList()
-          .first;
+      final config =
+          await MSXWalletRepository().getWithdrawCurrencyConfig(_coin);
+      if (!mounted || requestId != _coinRequestId) {
+        return;
+      }
+      coinItem = config;
 
       final tempChainList =
           await MSXWalletsReposity().getCoinChain(coinItem?.id.toString() ?? '');
+      if (!mounted || requestId != _coinRequestId) {
+        return;
+      }
 
       MSXWalletsChainInfoModel firstChain = tempChainList.first;
 
