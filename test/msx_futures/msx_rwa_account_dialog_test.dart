@@ -9,6 +9,38 @@ import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 void main() {
   setUp(() async => Lokalise.initMock());
 
+  test('opening agreement URL matches market and language',
+      () {
+    expect(
+      MSXOpenFuturesAccountDialog.agreementUrlForMarket(
+        MSXKlineMarketType.rwaFutures,
+        languageCode: 'en',
+      ),
+      'https://msx-demo-webstatic-8047924.s3.ap-southeast-1.amazonaws.com/agreements/rwa-futures-service/en.html',
+    );
+    expect(
+      MSXOpenFuturesAccountDialog.agreementUrlForMarket(
+        MSXKlineMarketType.rwaFutures,
+        languageCode: 'zh',
+      ),
+      'https://msx-demo-webstatic-8047924.s3.ap-southeast-1.amazonaws.com/agreements/rwa-futures-service/zh.html',
+    );
+    expect(
+      MSXOpenFuturesAccountDialog.agreementUrlForMarket(
+        MSXKlineMarketType.uType,
+        languageCode: 'en',
+      ),
+      'https://msx-demo-webstatic-8047924.s3.ap-southeast-1.amazonaws.com/agreements/futures-service/en.html',
+    );
+    expect(
+      MSXOpenFuturesAccountDialog.agreementUrlForMarket(
+        MSXKlineMarketType.uType,
+        languageCode: 'zh',
+      ),
+      'https://msx-demo-webstatic-8047924.s3.ap-southeast-1.amazonaws.com/agreements/futures-service/zh.html',
+    );
+  });
+
   // 挂载真正的共用开户表单验证标题分支，保留邀请码及协议内容，不提交真实开户。
   for (final market in [
     MSXKlineMarketType.rwaFutures,

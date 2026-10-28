@@ -40,6 +40,12 @@ String futuresTradePath(MSXKlineMarketType type) =>
 String futuresOrderCreatePath(MSXKlineMarketType type) =>
     '${futuresTradePath(type)}/order/create';
 
+/// 追单接口路径。RWA 标识已包含在交易前缀中，后缀只追加订单路由。
+String futuresFollowUpOrderPath(MSXKlineMarketType type) =>
+    type == MSXKlineMarketType.rwaFutures
+        ? '${futuresTradePath(type)}/order/follow-up'
+        : '${futuresTradePath(type)}/order/follow-up';
+
 /// RWA 行情复用 U 本位市场接口，assetType 用于限定 RWA 数据集。
 Map<String, dynamic> futuresMarketAssetTypeParams(
   MSXKlineMarketType type,
@@ -362,7 +368,7 @@ extension on MSXFuturesRepository {
   // 修改订单
   String get _updateOrderPath => '$_tradePath/order/update';
   // 修改订单
-  String get _followUpOrderPath => '$_tradePath/order/follow-up';
+  String get _followUpOrderPath => futuresFollowUpOrderPath(type);
   // 获取收益率
   String get _orderReleaseMarginPath => '$_tradePath/order/release-margin';
   // 查询止盈止损价差保护开关是否开启

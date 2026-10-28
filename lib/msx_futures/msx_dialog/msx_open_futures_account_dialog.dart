@@ -5,7 +5,6 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/main.dart';
-import 'package:msx/msx_untils/msx_help_center.dart';
 
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 
@@ -21,6 +20,17 @@ class MSXOpenFuturesAccountDialog extends StatefulWidget {
   final bool? needAuthCode;
   final bool? needReadRiskBook;
   final GestureTapCallback? onTapOpen;
+
+  static String agreementUrlForMarket(
+    MSXKlineMarketType market, {
+    String languageCode = 'en',
+  }) {
+    final serviceType = market == MSXKlineMarketType.rwaFutures
+        ? 'rwa-futures-service'
+        : 'futures-service';
+    final language = languageCode == 'zh' ? 'zh' : 'en';
+    return 'https://msx-demo-webstatic-8047924.s3.ap-southeast-1.amazonaws.com/agreements/$serviceType/$language.html';
+  }
 
   @override
   State<MSXOpenFuturesAccountDialog> createState() =>
@@ -131,8 +141,12 @@ class MSX_JcOpenFuturesAccountDialogState
                 style: context.cvColors().main.s12W400,
                 recognizer: TapGestureRecognizer()
                   ..onTap = () {
-                    final url = MSXHelpCenter.getZendeskPathUrlWith(
-                        MSXHelpCenter.contractOpenAgreement);
+                    final url = MSXOpenFuturesAccountDialog
+                        .agreementUrlForMarket(
+                      widget.coinType,
+                      languageCode:
+                          Localizations.localeOf(context).languageCode,
+                    );
                     pushToWebView(url: url);
                   },
               ),

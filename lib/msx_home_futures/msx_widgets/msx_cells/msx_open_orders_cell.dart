@@ -151,6 +151,25 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        if (_tabType == MSXFuturesEntrustTabType.limit) ...[
+          InkWell(
+            key: const ValueKey('follow-up-order-button'),
+            onTap: () => widget.trackingOrdersBlock?.call(_orderM),
+            borderRadius: BorderRadius.circular(100),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: context.cvColors().bgSecond,
+                borderRadius: BorderRadius.circular(100),
+              ),
+              child: Text(
+                context.l10n().tracking_orders,
+                style: context.cvColors().textFirst.s12W500,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
         _tabType == MSXFuturesEntrustTabType.limit
             ? Container(
                 child: Column(

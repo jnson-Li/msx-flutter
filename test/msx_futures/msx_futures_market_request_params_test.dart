@@ -80,4 +80,15 @@ void main() {
         {'bizType': '1', 'marketName': 'aapl_usdt'});
     expect(result.marketName, 'aapl_usdt');
   });
+
+  test('追单路径按普通合约与 RWA 合约区分', () {
+    expect(
+      futuresFollowUpOrderPath(MSXKlineMarketType.uType),
+      '${MSXKlineMarketType.uType.futuresApiPath('trade')}/order/follow-up',
+    );
+    expect(
+      futuresFollowUpOrderPath(MSXKlineMarketType.rwaFutures),
+      '/ex/future-u/trade/rwa/order/follow-up',
+    );
+  });
 }

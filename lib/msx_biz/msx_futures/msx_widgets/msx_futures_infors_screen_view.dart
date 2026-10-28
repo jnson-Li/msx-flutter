@@ -3,6 +3,7 @@ import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_public_widget.dar
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_information_contract_type.dart';
 import 'package:msx/msx_widgets/msx_common_tips_bottom_sheet.dart';
 import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
 import 'package:msx/msx_widgets/msx_dropdown_button.dart';
@@ -85,7 +86,7 @@ class MSX_JCFuturesInforsScreenViewState
     } else {
       _refreshAllSymbolList();
     }
-    final selectedIndex = _coinType.isUBased ? 0 : 1;
+    final selectedIndex = futuresInfoContractTypeIndex(_coinType);
     final buttonWidgets = Container(
       padding: const EdgeInsets.only(left: 20, right: 20),
       height: widget.height,
@@ -97,15 +98,24 @@ class MSX_JCFuturesInforsScreenViewState
       ),
       child: Row(
         children: [
-          MSXJCDropdownButton(
-            title: _coinTypeTitles[selectedIndex],
-            onTap: () {
-              _contractChooseDialog(context);
-            },
-          ),
-          const SizedBox(
-            width: 20,
-          ),
+          if (shouldShowFuturesInfoContractTypeSelector(_coinType)) ...[
+            MSXJCDropdownButton(
+              title: _coinTypeTitles[selectedIndex],
+              onTap: () {
+                _contractChooseDialog(context);
+              },
+            ),
+            const SizedBox(width: 20),
+          ] else ...[
+            Text(
+              _coinTypeTitles[selectedIndex],
+              style: context.font14().copyWith(
+                    color: context.cvColors().textSecond,
+                    fontWeight: MSXFontWeightXT.w500,
+                  ),
+            ),
+            const SizedBox(width: 20),
+          ],
           MSXJCDropdownButton(
             title: symbolTitle,
             onTap: () {
