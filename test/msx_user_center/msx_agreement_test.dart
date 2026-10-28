@@ -2,20 +2,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_agreement/msx_agreement_data.dart';
 
 void main() {
-  const supportedLangs = ['zh', 'zh_TW', 'en', 'ja', 'ko', 'ru', 'es', 'pt'];
+  const supportedLangs = ['zh', 'zh_TW', 'en', 'ja', 'ko'];
 
-  // 与 RN 源文件中每种语言的章节数量保持一致，防止迁移过程中内容丢失
+  // 服务条款保留原有章节；隐私政策按 2026-10-27 Word 原文覆盖完整 19 节。
   const expectedSectionCount = {
     MSXAgreementType.userAgreement: 10,
-    MSXAgreementType.privacyProtection: 13,
+    MSXAgreementType.privacyProtection: 20,
   };
 
   group('协议数据完整性', () {
     for (final type in MSXAgreementType.values) {
-      test('${type.name} 覆盖 8 种语言且章节数量一致', () {
+      test('${type.name} 仅覆盖个人中心的 5 种语言且章节数量一致', () {
         final dataMap = type == MSXAgreementType.userAgreement
             ? msxUserAgreementData
             : msxPrivacyProtectionData;
+        expect(dataMap.keys, unorderedEquals(supportedLangs));
         for (final lang in supportedLangs) {
           expect(dataMap.containsKey(lang), isTrue, reason: '$type 缺少语言 $lang');
           expect(dataMap[lang], hasLength(expectedSectionCount[type]));
@@ -62,13 +63,10 @@ void main() {
       expect(sections.first.mainTitle, 'MSX 服務條款');
     });
 
-    test('ja/ko/ru/es/pt 解析为对应语言数据', () {
+    test('ja/ko 解析为对应语言数据', () {
       final expectedMainTitle = {
         'ja': 'MSX 利用規約',
         'ko': 'MSX 서비스 이용약관',
-        'ru': 'Условия обслуживания MSX',
-        'es': 'Términos de Servicio de MSX',
-        'pt': 'Termos de Serviço da MSX',
       };
       expectedMainTitle.forEach((lang, mainTitle) {
         final sections =
@@ -84,7 +82,7 @@ void main() {
     });
 
     test('未覆盖语言与 null 回退英文数据', () {
-      const fallbackLangs = [null, 'vi', 'th', 'id', 'tr', 'hi', 'ms'];
+      const fallbackLangs = [null, 'vi', 'th', 'id', 'tr', 'hi', 'ms', 'ru', 'es', 'pt'];
       for (final lang in fallbackLangs) {
         final sections =
             agreementSectionsByLang(MSXAgreementType.userAgreement, lang);
@@ -96,12 +94,12 @@ void main() {
     test('隐私条款按语言解析正确', () {
       final zh =
           agreementSectionsByLang(MSXAgreementType.privacyProtection, 'zh_CN');
-      expect(zh.first.mainTitle, 'MSX 隐私保护协议');
+      expect(zh.first.mainTitle, '隐私政策');
       expect(zh.first.subTitle?.isNotEmpty, isTrue);
 
       final en =
           agreementSectionsByLang(MSXAgreementType.privacyProtection, 'en');
-      expect(en.first.mainTitle, 'MSX Privacy Protection Agreement');
+      expect(en.first.mainTitle, 'PRIVACY POLICY');
     });
   });
 
@@ -116,13 +114,15 @@ void main() {
           startsWith('1.2 本平台 MSX Fintech Holding limited(MSX)'));
     });
 
-    test('中文隐私条款章节内容与 RN 一致', () {
+    test('中文隐私政策包含 Word 新版的地域限制与身份验证说明', () {
       final sections =
           agreementSectionsByLang(MSXAgreementType.privacyProtection, 'zh');
       final dataSection = sections[2];
-      expect(dataSection.title, '2. 用户资格与受限司法管辖区');
+      expect(dataSection.title, '2. 地域限制');
       expect(
-          dataSection.content.any((text) => text.contains('禁入区域声明')), isTrue);
+          dataSection.content.any((text) => text.contains('中国大陆')), isTrue);
+      expect(sections[3].content.join('\n'), contains('生物识别信息'));
+      expect(sections[3].content.join('\n'), contains('Sumsub'));
     });
   });
 }

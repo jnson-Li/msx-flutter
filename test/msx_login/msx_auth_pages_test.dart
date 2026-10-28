@@ -1292,7 +1292,7 @@ void main() {
           .descendant(
               of: find.byType(MSXAuthTerms), matching: find.byType(RichText))
           .first);
-      final label = privacy ? '《隐私保护协议》' : '《服务条款》';
+      final label = privacy ? '《隐私政策》' : '《服务条款》';
       TapGestureRecognizer? link;
       rich.text.visitChildren((span) {
         if (span is TextSpan && span.text == label) {
