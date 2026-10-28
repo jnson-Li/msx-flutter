@@ -114,21 +114,213 @@ void main() {
 
     expect(listener.spotFavorites, isEmpty);
   });
+
+  test('现货自选先返回、目录后完成时展示该次自选', () async {
+    final quotes = Completer<List<MSXSpotQuotaListModel>>();
+    final stars = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      spotQuotes: quotes,
+      spotStars: stars,
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    stars.complete(['jpm_usdt']);
+    await _pump();
+    expect(listener.spotFavorites, isEmpty);
+
+    quotes.complete([
+      _spot('aapl_usdt'),
+      _spot('jpm_usdt'),
+    ]);
+    await _pump();
+
+    expect(listener.spotFavorites, isNotEmpty);
+    expect(listener.spotFavorites.last.symbols, ['jpm_usdt']);
+    expect(listener.spotFavorites.last.isOptionalEmpty, isFalse);
+  });
+
+  test('合约自选先返回、目录后完成时展示该次自选', () async {
+    final quotes = Completer<List<MSXFuturesQuotaListBean>>();
+    final stars = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      futuresQuotes: quotes,
+      futuresStars: stars,
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    stars.complete(['jpm_usdt']);
+    await _pump();
+    expect(listener.futuresFavorites, isEmpty);
+
+    quotes.complete([
+      _future('aapl_usdt'),
+      _future('jpm_usdt'),
+    ]);
+    await _pump();
+
+    expect(listener.futuresFavorites, isNotEmpty);
+    expect(listener.futuresFavorites.last.symbols, ['jpm_usdt']);
+    expect(listener.futuresFavorites.last.isOptionalEmpty, isFalse);
+  });
+
+  test('被顶掉的现货自选失败后，目录完成也不发布旧名单', () async {
+    // 第一次自选已写入，但目录还没到，界面仍是骨架屏。后一次请求失败时不能补发这份旧名单。
+    final quotes = Completer<List<MSXSpotQuotaListModel>>();
+    final first = Completer<List<String>>();
+    final second = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      spotQuotes: quotes,
+      spotStarSteps: [first, second],
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    first.complete(['jpm_usdt']);
+    await _pump();
+    expect(listener.spotFavorites, isEmpty);
+
+    follow.reloadSpotFavorites();
+    second.completeError(StateError('replaced failed'));
+    await _pump();
+    quotes.complete([
+      _spot('aapl_usdt'),
+      _spot('jpm_usdt'),
+    ]);
+    await _pump();
+    follow.didReceiveTickersData([
+      MSXTickerModel(symbol: 'other_usdt', close: '1'),
+    ]);
+
+    expect(listener.spotFavorites, isEmpty);
+  });
+
+  test('被顶掉的合约自选失败后，目录完成也不发布旧名单', () async {
+    // 和现货同一竞态：后一次合约自选失败后，不能把被顶掉的名单当成已就绪发给界面。
+    final quotes = Completer<List<MSXFuturesQuotaListBean>>();
+    final first = Completer<List<String>>();
+    final second = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      futuresQuotes: quotes,
+      futuresStarSteps: [first, second],
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    first.complete(['jpm_usdt']);
+    await _pump();
+    expect(listener.futuresFavorites, isEmpty);
+
+    follow.reloadFuturesFavorites();
+    second.completeError(StateError('replaced failed'));
+    await _pump();
+    quotes.complete([
+      _future('aapl_usdt'),
+      _future('jpm_usdt'),
+    ]);
+    await _pump();
+    follow.didReceiveFuturesTickersData(
+      [MSXTickerModel(symbol: 'other_usdt', close: '1')],
+      MSXKlineMarketType.uType,
+    );
+
+    expect(listener.futuresFavorites, isEmpty);
+  });
+
+  test('已展示的现货自选在刷新失败后保持原列表', () async {
+    final quotes = Completer<List<MSXSpotQuotaListModel>>();
+    final first = Completer<List<String>>();
+    final second = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      spotQuotes: quotes,
+      spotStarSteps: [first, second],
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    quotes.complete([
+      _spot('aapl_usdt'),
+      _spot('jpm_usdt'),
+    ]);
+    first.complete(['jpm_usdt']);
+    await _pump();
+    expect(listener.spotFavorites.single.symbols, ['jpm_usdt']);
+
+    follow.reloadSpotFavorites();
+    second.completeError(StateError('refresh failed'));
+    await _pump();
+    follow.didReceiveTickersData([
+      MSXTickerModel(symbol: 'other_usdt', close: '2'),
+    ]);
+
+    expect(listener.spotFavorites, hasLength(2));
+    expect(listener.spotFavorites.last.symbols, ['jpm_usdt']);
+    expect(listener.spotFavorites.last.isOptionalEmpty, isFalse);
+  });
+
+  test('已展示的合约自选在刷新失败后保持原列表', () async {
+    final quotes = Completer<List<MSXFuturesQuotaListBean>>();
+    final first = Completer<List<String>>();
+    final second = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      futuresQuotes: quotes,
+      futuresStarSteps: [first, second],
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    quotes.complete([
+      _future('aapl_usdt'),
+      _future('jpm_usdt'),
+    ]);
+    first.complete(['jpm_usdt']);
+    await _pump();
+    expect(listener.futuresFavorites.single.symbols, ['jpm_usdt']);
+
+    follow.reloadFuturesFavorites();
+    second.completeError(StateError('refresh failed'));
+    await _pump();
+    follow.didReceiveFuturesTickersData(
+      [MSXTickerModel(symbol: 'other_usdt', close: '2')],
+      MSXKlineMarketType.uType,
+    );
+
+    expect(listener.futuresFavorites, hasLength(2));
+    expect(listener.futuresFavorites.last.symbols, ['jpm_usdt']);
+    expect(listener.futuresFavorites.last.isOptionalEmpty, isFalse);
+  });
 }
 
 MSXRwaHomeMarketFollow _follow({
   required _FavoriteListener listener,
   Completer<List<MSXSpotQuotaListModel>>? spotQuotes,
   Completer<List<String>>? spotStars,
+  List<Completer<List<String>>>? spotStarSteps,
   Completer<List<MSXFuturesQuotaListBean>>? futuresQuotes,
   Completer<List<String>>? futuresStars,
+  List<Completer<List<String>>>? futuresStarSteps,
 }) {
   return MSXRwaHomeMarketFollow(
     listener: listener,
     spotRepository: _DelayedSpotQuotes(spotQuotes ?? Completer()),
     futuresRepository: _DelayedFuturesQuotes(futuresQuotes ?? Completer()),
     spotStars: MSXRwaSpotStarRepository(
-      client: _SpotStarClient(spotStars ?? Completer()),
+      client: spotStarSteps == null
+          ? _SpotStarClient(spotStars ?? Completer())
+          : _SequenceSpotStarClient(spotStarSteps),
       local: MSXRwaOptionalRepository(
         market: MSXRwaOptionalMarket.spot,
         storage: _MemoryOptionalStorage(),
@@ -136,7 +328,9 @@ MSXRwaHomeMarketFollow _follow({
       isLoggedIn: () => true,
     ),
     futuresStars: MSXRwaFuturesStarRepository(
-      client: _FuturesStarClient(futuresStars ?? Completer()),
+      client: futuresStarSteps == null
+          ? _FuturesStarClient(futuresStars ?? Completer())
+          : _SequenceFuturesStarClient(futuresStarSteps),
       local: MSXRwaOptionalRepository(
         market: MSXRwaOptionalMarket.futures,
         storage: _MemoryOptionalStorage(),
@@ -282,6 +476,55 @@ class _FuturesStarClient implements MSXRwaFuturesStarClient {
 
   @override
   Future<List<String>> list() => pending.future;
+
+  @override
+  Future<void> add(String symbol) async {}
+
+  @override
+  Future<void> remove(String symbol) async {}
+
+  @override
+  Future<void> replace(List<String> symbols) async {}
+}
+
+/// 按调用顺序返回不同的自选结果，用来模拟后一次请求顶掉前一次。
+class _SequenceSpotStarClient implements MSXRwaSpotStarClient {
+  _SequenceSpotStarClient(this.steps);
+
+  final List<Completer<List<String>>> steps;
+  var _index = 0;
+
+  @override
+  Future<List<String>> list() {
+    if (_index >= steps.length) {
+      throw StateError('unexpected spot star request');
+    }
+    return steps[_index++].future;
+  }
+
+  @override
+  Future<void> add(String symbol) async {}
+
+  @override
+  Future<void> remove(String symbol) async {}
+
+  @override
+  Future<void> replace(List<String> symbols) async {}
+}
+
+class _SequenceFuturesStarClient implements MSXRwaFuturesStarClient {
+  _SequenceFuturesStarClient(this.steps);
+
+  final List<Completer<List<String>>> steps;
+  var _index = 0;
+
+  @override
+  Future<List<String>> list() {
+    if (_index >= steps.length) {
+      throw StateError('unexpected futures star request');
+    }
+    return steps[_index++].future;
+  }
 
   @override
   Future<void> add(String symbol) async {}

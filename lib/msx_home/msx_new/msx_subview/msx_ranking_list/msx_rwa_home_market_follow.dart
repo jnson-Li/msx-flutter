@@ -91,6 +91,9 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
   bool _spotCatalogReady = false;
   bool _futuresFavoritesReady = false;
   bool _futuresCatalogReady = false;
+  // 已经把自选交给过界面。之后的刷新失败时保留这份列表，不用新请求把界面打回骨架屏。
+  bool _spotFavoritesPublished = false;
+  bool _futuresFavoritesPublished = false;
   StreamSubscription<MSXCollectEvent>? _collectSubscription;
   StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
 
@@ -139,6 +142,8 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
     _spotCatalogReady = false;
     _futuresFavoritesReady = false;
     _futuresCatalogReady = false;
+    _spotFavoritesPublished = false;
+    _futuresFavoritesPublished = false;
     _collectSubscription?.cancel();
     _loginSubscription?.cancel();
     _collectSubscription = null;
@@ -159,11 +164,22 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
 
   Future<void> reloadSpotFavorites() {
     final epoch = ++_spotFavoriteEpoch;
+    // 自选还没展示过时，新请求一发出就作废上一份名单。
+    // 否则上一份在目录未完成时被标成就绪，这次请求失败后，目录返回仍会把旧名单发出去。
+    if (!_spotFavoritesPublished) {
+      _spotFavoritesReady = false;
+      _spotFavoriteSymbols = [];
+    }
     return _loadSpotFavorites(epoch);
   }
 
   Future<void> reloadFuturesFavorites() {
     final epoch = ++_futuresFavoriteEpoch;
+    // 与现货相同：还没展示过的名单在新请求开始时作废，已展示的列表留给失败后的行情继续刷新。
+    if (!_futuresFavoritesPublished) {
+      _futuresFavoritesReady = false;
+      _futuresFavoriteSymbols = [];
+    }
     return _loadFuturesFavorites(epoch);
   }
 
@@ -432,6 +448,7 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       recommendable: msxRwaHomeSpotRecommendable,
     );
     listener.didReceiveRwaSpotFavorites(slice.items, slice.isOptionalEmpty);
+    _spotFavoritesPublished = true;
   }
 
   void _publishFuturesFavorites() {
@@ -445,5 +462,6 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       recommendable: msxRwaHomeFuturesRecommendable,
     );
     listener.didReceiveRwaFuturesFavorites(slice.items, slice.isOptionalEmpty);
+    _futuresFavoritesPublished = true;
   }
 }
