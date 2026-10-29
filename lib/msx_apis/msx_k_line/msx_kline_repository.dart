@@ -4,6 +4,8 @@ import 'package:msx/msx_apis/web_socket/futures_web_socket_manager.dart';
 import 'package:msx/msx_apis/web_socket/spot_web_socket_manager.dart';
 import 'package:msx/msx_apis/web_socket/stock_web_socket_manager.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_price_basis.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_series.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_api/msx_on_chain_quota_api.dart';
@@ -37,8 +39,20 @@ abstract class MSXKlineRepository {
   String? _lastInterval;
   int? _lastTimezone;
 
+  /// 切换价格基准或重新订阅后，旧的 K 线回包不再写入。
+  int _klineRequestToken = 0;
+
+  /// 竖屏最新价/标记价。现货和全屏不调用，合约子类才会改请求。
+  void updateKlineSeries(MSXKlinePriceBasis basis) {}
+
+  void _invalidatePendingKline() {
+    _klineRequestToken++;
+    _cacheDatas.clear();
+  }
+
   /// 开始订阅
   void startKlineFollow({required String symbol, required String interval}) {
+    _klineRequestToken++;
     if (_lastSymbol != null && _lastInterval != null && _lastTimezone != null) {
       _removeFollow(symbol: _lastSymbol!, interval: _lastInterval!, timezone: _lastTimezone!);
     }
@@ -70,8 +84,13 @@ abstract class MSXKlineRepository {
 
   /// 请求 k 线数据
   void _getData({required String symbol, required String interval}) {
+    final token = _klineRequestToken;
     int timezone = timeZoneSettingController.timezone;
     _getKline(symbol: symbol, interval: interval, timezone: timezone).then((value) {
+      // 价格基准或交易对已经换过，这份回包属于上一次订阅。
+      if (token != _klineRequestToken) {
+        return;
+      }
       if (value != null) {
         _receiveNewDatas(value, symbol: symbol, interval: interval, timezone: timezone);
         _addFollow(symbol: symbol, interval: interval, timezone: timezone);
@@ -79,6 +98,9 @@ abstract class MSXKlineRepository {
         delegate?.loadKlineDatasFailure();
       }
     }).onError((error, stackTrace) {
+      if (token != _klineRequestToken) {
+        return;
+      }
       delegate?.loadKlineDatasFailure();
     });
   }
@@ -379,23 +401,50 @@ class MSXFuturesKlineRepository extends MSXKlineRepository with FuturesListener 
 
   final MSXKlineMarketType type;
 
+  MSXKlinePriceBasis _series = MSXKlinePriceBasis.latest;
+
+  bool get _useMarkSeries =>
+      msxKlineUsesMarkSeries(marketType: type, basis: _series);
+
+  String? get _priceType => _useMarkSeries ? msxKlineMarkPriceType : null;
+
+  @override
+  void updateKlineSeries(MSXKlinePriceBasis basis) {
+    _series = basis;
+    // 旧的最新价回包和缓存不能混进标记价 K 线。
+    _invalidatePendingKline();
+  }
+
+  List<Object> _topicArgs(String symbol, String interval, int timezone) {
+    return msxFuturesKlineTopicArgs(
+      rwa: type == MSXKlineMarketType.rwaFutures,
+      symbol: symbol,
+      interval: interval,
+      timezone: timezone,
+      markSeries: _useMarkSeries,
+    );
+  }
+
   @override
   void getKlineHistory(
       {required String symbol,
       required String interval,
       required int endTime,
       required int timezone}) {
+    final token = _klineRequestToken;
     MSXFuturesRepository(type: type)
         .kline(
             symbol: symbol,
             interval: interval,
             endTime: endTime,
-            timezone: timezone)
+            timezone: timezone,
+            priceType: _priceType)
         .then((value) {
-      if (value != null) {
-        final datas = value.map((e) => e.toKLineEntity()).toList();
-        _receiveHistoryDatas(datas, symbol: symbol, interval: interval, timezone: timezone);
+      if (token != _klineRequestToken || value == null) {
+        return;
       }
+      final datas = value.map((e) => e.toKLineEntity()).toList();
+      _receiveHistoryDatas(datas, symbol: symbol, interval: interval, timezone: timezone);
     }).onError((error, stackTrace) {
       logger.e(error.toString());
     });
@@ -404,8 +453,11 @@ class MSXFuturesKlineRepository extends MSXKlineRepository with FuturesListener 
   @override
   Future<List<KLineEntity>?> _getKline(
       {required String symbol, required String interval, required int timezone,}) async {
-    final result = await MSXFuturesRepository(type: type)
-        .kline(symbol: symbol, interval: interval, timezone: timezone);
+    final result = await MSXFuturesRepository(type: type).kline(
+        symbol: symbol,
+        interval: interval,
+        timezone: timezone,
+        priceType: _priceType);
     if (result != null) {
       return result.map((e) => e.toKLineEntity()).toList();
     }
@@ -414,20 +466,15 @@ class MSXFuturesKlineRepository extends MSXKlineRepository with FuturesListener 
 
   @override
   void _addKlineFollow({required String symbol, required String interval, required int timezone}) {
-    type
-        .wsManager()
-        .addChannel(FuturesTopic(FuturesEvent.kline,
-            args: type == MSXKlineMarketType.rwaFutures
-                ? [symbol, interval] : [symbol, interval, timezone]));
+    type.wsManager().addChannel(
+        FuturesTopic(FuturesEvent.kline, args: _topicArgs(symbol, interval, timezone)));
     type.wsManager().addListener(this);
   }
 
   @override
   void _removeKlineFollow({required String symbol, required String interval, required int timezone}) {
     type.wsManager().removeChannel(
-        FuturesTopic(FuturesEvent.kline,
-            args: type == MSXKlineMarketType.rwaFutures
-                ? [symbol, interval] : [symbol, interval, timezone]));
+        FuturesTopic(FuturesEvent.kline, args: _topicArgs(symbol, interval, timezone)));
     type.wsManager().removeListener(this);
   }
 
@@ -436,9 +483,19 @@ class MSXFuturesKlineRepository extends MSXKlineRepository with FuturesListener 
   @override
   void didReceiveFuturesKlineData(FuturesWsManager manager, MSXFuturesKline data,
       String symbol, String interval, int timezone) {
+    final trading = _lastSymbol;
+    if (trading == null ||
+        !msxKlineAcceptsStreamSymbol(
+          tradingSymbol: trading,
+          streamSymbol: symbol,
+          markSeries: _useMarkSeries,
+        )) {
+      return;
+    }
     // RWA 的 WS 主题不回传时区；按当前请求时区写入缓存，保持与 HTTP 首屏一致。
+    // 标记价推送的交易对是 btc_mark，页面仍按原交易对接收。
     _receiveNewDatas([data.toKLineEntity()],
-        symbol: symbol, interval: interval,
+        symbol: trading, interval: interval,
         timezone: type == MSXKlineMarketType.rwaFutures ? _lastTimezone ?? timezone : timezone);
   }
 }

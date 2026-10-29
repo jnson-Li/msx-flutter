@@ -4,6 +4,8 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_price_basis.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_kline_price_basis_selector.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_market_info_widget.dart';
 
 class MSXMarketCurrentHeaderWidgetModel {
@@ -37,6 +39,12 @@ class MSXMarketCurrentHeaderWidgetModel {
   /// 标记价格
   String? markPrice;
 
+  /// 标记价格相对上一笔的方向，1 涨，-1 跌。
+  int? markPriceCompare;
+
+  /// 标记价格的折合价，由数据层按标记价算出，单位复用 [eqUnit]。
+  String? markEqPrice;
+
   /// 最低
   String? low;
 
@@ -66,6 +74,9 @@ class MSXMarketCurrentHeaderWidgetModel {
   /// ticker 原始开盘价
   String? rawOpen;
 
+  /// 涨跌幅使用的开盘价。合约优先是时区今开，没有时区今开时为空。
+  String? open;
+
   /// 涨跌额
   String? changeValue;
 
@@ -89,6 +100,8 @@ class MSXMarketCurrentHeaderWidgetModel {
     this.changeRate,
     this.isEnableMarkPrice = false,
     this.markPrice,
+    this.markPriceCompare,
+    this.markEqPrice,
     this.low,
     this.high,
     this.quantity,
@@ -99,6 +112,7 @@ class MSXMarketCurrentHeaderWidgetModel {
     this.isEnableNetAsset = false,
     this.netAsset,
     this.rawOpen,
+    this.open,
     this.changeValue,
     this.marketSession,
     this.eventTime,
@@ -116,6 +130,8 @@ class MSXMarketCurrentHeaderWidgetModel {
     String? changeRate,
     bool? isEnableMarkPrice,
     String? markPrice,
+    int? markPriceCompare,
+    String? markEqPrice,
     String? low,
     String? high,
     String? quantity,
@@ -126,6 +142,7 @@ class MSXMarketCurrentHeaderWidgetModel {
     bool? isEnableNetAsset,
     String? netAsset,
     String? rawOpen,
+    String? open,
     String? changeValue,
     String? marketSession,
     int? eventTime,
@@ -142,6 +159,8 @@ class MSXMarketCurrentHeaderWidgetModel {
       changeRate: changeRate ?? this.changeRate,
       isEnableMarkPrice: isEnableMarkPrice ?? this.isEnableMarkPrice,
       markPrice: markPrice ?? this.markPrice,
+      markPriceCompare: markPriceCompare ?? this.markPriceCompare,
+      markEqPrice: markEqPrice ?? this.markEqPrice,
       low: low ?? this.low,
       high: high ?? this.high,
       quantity: quantity ?? this.quantity,
@@ -152,6 +171,7 @@ class MSXMarketCurrentHeaderWidgetModel {
       isEnableNetAsset: isEnableNetAsset ?? this.isEnableNetAsset,
       netAsset: netAsset ?? this.netAsset,
       rawOpen: rawOpen ?? this.rawOpen,
+      open: open ?? this.open,
       changeValue: changeValue ?? this.changeValue,
       marketSession: marketSession ?? this.marketSession,
       eventTime: eventTime ?? this.eventTime,
@@ -161,12 +181,16 @@ class MSXMarketCurrentHeaderWidgetModel {
 }
 
 class MSXMarketCurrentHeaderWidget extends StatelessWidget {
-  const MSXMarketCurrentHeaderWidget(
-      {super.key,
-      this.model,
-      required this.base,
-      required this.quote,
-      required this.plates});
+  const MSXMarketCurrentHeaderWidget({
+    super.key,
+    this.model,
+    required this.base,
+    required this.quote,
+    required this.plates,
+    this.enablePriceBasis = false,
+    this.priceBasis = MSXKlinePriceBasis.latest,
+    this.onPriceBasisChanged,
+  });
 
   // final double height;
 
@@ -177,6 +201,13 @@ class MSXMarketCurrentHeaderWidget extends StatelessWidget {
   final String quote;
 
   final List<String> plates;
+
+  /// 合约竖屏展示最新价/标记价切换，并去掉价格下方的标记价文案。
+  final bool enablePriceBasis;
+
+  final MSXKlinePriceBasis priceBasis;
+
+  final ValueChanged<MSXKlinePriceBasis>? onPriceBasisChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -190,6 +221,7 @@ class MSXMarketCurrentHeaderWidget extends StatelessWidget {
     String? low;
     String? quantity;
     String? volume;
+    int? shownCompare;
 
     final baseConfig =
         MSXCurrencyConfigRepository().getCurrencyConfig(currency: base);
@@ -197,19 +229,43 @@ class MSXMarketCurrentHeaderWidget extends StatelessWidget {
         MSXCurrencyConfigRepository().getCurrencyConfig(currency: quote);
 
     if (model != null) {
-      price = model?.price?.toDecimalString(
+      // 标记价模式改用标记价本身算大号价格、涨跌幅和约等于；最新价继续用 ticker。
+      final useMark =
+          enablePriceBasis && priceBasis == MSXKlinePriceBasis.mark;
+      final displayed = useMark
+          ? msxKlineDisplayedPrice(
+              basis: MSXKlinePriceBasis.mark,
+              latestPrice: model?.price,
+              markPrice: model?.markPrice,
+              latestChangeRate: model?.changeRate,
+              openPrice: model?.open,
+              rawOpen: model?.rawOpen,
+              latestPriceCompare: model?.priceCompare,
+              markPriceCompare: model?.markPriceCompare,
+              markEqPrice: model?.markEqPrice,
+            )
+          : null;
+      final rawPrice = useMark ? displayed?.price : model?.price;
+      final rawRate = useMark ? displayed?.changeRate : model?.changeRate;
+      shownCompare = useMark ? displayed?.priceCompare : model?.priceCompare;
+      price = rawPrice?.toDecimalString(
           minDigits: model?.pricePrecision ?? 0,
           scale: model?.pricePrecision ?? 18);
-      if (model?.eqUnit != null && model?.eqPrice != null) {
+      if (useMark) {
+        eqPrice = msxKlineFormatEquivalent(
+          converted: displayed?.equivalentConverted,
+          unit: model?.eqUnit,
+        );
+      } else if (model?.eqUnit != null && model?.eqPrice != null) {
         eqPrice = '≈${model!.eqUnit}${model!.eqPrice!}';
       }
       markPrice = model?.markPrice?.toDecimalString(
           minDigits: model?.pricePrecision ?? 0,
           scale: model?.pricePrecision ?? 18);
-      rate = model?.changeRate?.toDouble() ?? 0;
-      if (model?.changeRate != null) {
+      rate = rawRate?.toDouble() ?? 0;
+      if (rawRate != null) {
         rateStr =
-            '${rate < 0 ? '' : '+'}${(model!.changeRate!.toDouble() * 100).toDecimalString(minDigits: 2, scale: 2)}%';
+            '${rate < 0 ? '' : '+'}${(rawRate.toDouble() * 100).toDecimalString(minDigits: 2, scale: 2)}%';
       }
       netAsset = model?.netAsset?.toDecimalString(
           minDigits: model?.pricePrecision ?? 0,
@@ -234,6 +290,11 @@ class MSXMarketCurrentHeaderWidget extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (enablePriceBasis)
+                MSXKlinePriceBasisSelector(
+                  basis: priceBasis,
+                  onChanged: onPriceBasisChanged ?? (_) {},
+                ),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -241,9 +302,9 @@ class MSXMarketCurrentHeaderWidget extends StatelessWidget {
                   price?.toIndentString() ?? '--',
                   style: (price == null
                           ? context.cvColors().textFirst
-                          : (model?.priceCompare ?? 0) == 0
+                          : (shownCompare ?? 0) == 0
                               ? context.cvColors().textFirst
-                              : (model?.priceCompare ?? 0) == -1
+                              : (shownCompare ?? 0) == -1
                                   ? context.cvColors().negative
                                   : context.cvColors().positive)
                       .s28W600,
@@ -298,8 +359,8 @@ class MSXMarketCurrentHeaderWidget extends StatelessWidget {
     );
   }
 
-  /// 左侧底部：合约展示标记价格，ETF 展示净值，现货仅在有板块时展示。
-  /// 不展示 Figma 中的 No.1 / Exchange Tokens；现货 ticker 接口无 markPrice。
+  /// 左侧底部：未切换的合约仍展示标记价格，ETF 展示净值，现货仅在有板块时展示。
+  /// 竖屏合约改到价格上方切换后，这里不再重复展示标记价。
   List<Widget> _leftBottomWidgets(BuildContext context,
       {String? markPrice, String? netAsset}) {
     final children = _additionWidgets(
@@ -321,6 +382,9 @@ class MSXMarketCurrentHeaderWidget extends StatelessWidget {
   /// 板块/标记价格/净值
   List<Widget> _additionWidgets(BuildContext context,
       {String? markPrice, String? netAsset}) {
+    if (enablePriceBasis) {
+      return const [];
+    }
     if (model?.isEnableMarkPrice == true) {
       // 标记价格：合约独立 markPrice 通道才有数据，现货 ticker 不返回该字段
       return [

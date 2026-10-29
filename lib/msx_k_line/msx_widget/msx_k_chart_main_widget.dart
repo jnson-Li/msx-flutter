@@ -8,6 +8,7 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_interval_enum.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_chart_slot.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_chart_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_time_interval_widget.dart';
 import 'package:msx/main.dart';
@@ -176,7 +177,7 @@ class MSX_KChartMainWidgetState extends ConsumerState<MSXKChartMainWidget> {
     return Column(
       children: [
         Container(
-          height: 32,
+          height: msxKlineIntervalBarHeight,
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
@@ -240,7 +241,7 @@ class MSX_KChartMainWidgetState extends ConsumerState<MSXKChartMainWidget> {
           offstage:
               !(widget.isShowKChart && widget.klineDatas?.isNotEmpty == true),
           child: Container(
-            height: 32,
+            height: msxKlineIndicatorBarHeight,
             decoration: BoxDecoration(
               border: Border(
                 top: BorderSide(
@@ -326,11 +327,12 @@ class MSX_KChartMainWidgetState extends ConsumerState<MSXKChartMainWidget> {
 
   /// k线图
   Widget _klineChartWidget() {
-    int bottom = 64 * widget.secondaryChartCount;
+    final secondaryHeight =
+        msxKlineSecondaryPaneHeight * widget.secondaryChartCount;
 
     return SizedBox(
       width: double.infinity,
-      height: widget.chartHeight + bottom,
+      height: widget.chartHeight + secondaryHeight,
       child: Stack(
         children: [
           MSXKlineChartWidget(
@@ -349,7 +351,7 @@ class MSX_KChartMainWidgetState extends ConsumerState<MSXKChartMainWidget> {
             priceFormat: widget.priceFormat,
           ),
           Positioned(
-            bottom: 36 + bottom.toDouble(),
+            bottom: 36 + secondaryHeight,
             left: 16,
             child: InkWell(
               onTap: widget.onFullScreen,
@@ -375,7 +377,7 @@ class MSX_KChartMainWidgetState extends ConsumerState<MSXKChartMainWidget> {
     depthColors.defaultTextStyle = context.h6();
 
     return SizedBox(
-      height: 300,
+      height: msxKlineDepthChartHeight,
       child: Stack(
         children: [
           Positioned(

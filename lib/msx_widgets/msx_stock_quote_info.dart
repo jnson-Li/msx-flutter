@@ -159,9 +159,13 @@ class MSXStockQuoteInfo extends StatefulWidget {
     this.extendedQuote,
     this.expanded = false,
     this.onExpandedChanged,
+    this.priceBasisSelector,
   });
 
   final MSXStockQuoteData data;
+
+  /// 合约竖屏放在最新价上方。现货不传，行情块保持原样。
+  final Widget? priceBasisSelector;
 
   /// 为空时不展示延长时段摘要行
   final MSXStockExtendedQuote? extendedQuote;
@@ -457,10 +461,12 @@ class _MSXStockQuoteInfoState extends State<MSXStockQuoteInfo> {
     final percent = data.changePercent;
     final hasFiat = fiat != null && fiat.isNotEmpty;
     final hasPercent = percent != null && percent.isNotEmpty;
+    final selector = widget.priceBasisSelector;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (selector != null) selector,
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,

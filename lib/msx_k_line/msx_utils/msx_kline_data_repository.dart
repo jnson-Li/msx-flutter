@@ -38,6 +38,10 @@ import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_futures_ws_helper.dart';
 import 'package:msx/msx_k_line/msx_depth_page.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_interval_enum.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_displayed_bars.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_header_price.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_price_basis.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_series.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_k_line_data_prefs.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
@@ -227,10 +231,13 @@ class MSXKlineDataRepository
   /// 行情
   MSXMarketCurrentHeaderWidgetModel? _ticker;
 
-  /// K线数据
-  List<KLineEntity>? _klineData;
+  /// K线数据。切换价格基准时由它丢掉旧柱，并拦住尚未发布的计算结果。
+  final MSXKlineDisplayedBars _displayedBars = MSXKlineDisplayedBars();
   MSXKlineInterval? _activeKlineInterval;
   String? _displayedKlineContext;
+
+  /// 竖屏价格基准。只有币币 U 本位和 RWA 合约会据此切换 K 线。
+  MSXKlinePriceBasis _klineSeries = MSXKlinePriceBasis.latest;
 
   /// 深度数据
   List<MSXDepthItemWidgetModel>? _depthData;
@@ -302,6 +309,8 @@ class MSXKlineDataRepository
     _symbol = symbol;
     _rawTradeRecords = [];
     _tradeRecords = null;
+    // 换交易对后丢掉上一份行情，避免新标的先用旧标记价和开盘价计算。
+    _ticker = null;
     _updateMarketConfig();
     startWsFollow();
   }
@@ -362,6 +371,34 @@ class MSXKlineDataRepository
     _tradeRepository.stopTradeFollow();
     _spotUserRepository?.stopUserFollow();
     _futuresUserRepository?.stopUserFollow();
+  }
+
+  /// 切换最新价/标记价。跟随的市场先丢掉旧柱并作废进行中的计算，再退订、按新基准拉首屏。
+  /// 币币 U 本位和 RWA 合约的竖屏、全屏都会调用；其他市场只记下选择，K 线仍是最新价。
+  void updatePriceBasis(MSXKlinePriceBasis basis) {
+    if (_klineSeries == basis) {
+      return;
+    }
+    final follows = msxKlineSeriesFollowsPriceBasis(_marketType);
+    final interval = _activeKlineInterval;
+    // 标记价柱还在时，切到最新价后的成交会改这些柱并发布。不换图的市场不能清。
+    final reload = _displayedBars.invalidateForBasisSwitch(
+      marketType: _marketType,
+      hasActiveInterval: interval != null,
+    );
+    if (reload) {
+      _displayedKlineContext = null;
+      _klineRepository.stopKlineFollow();
+    }
+    _klineSeries = basis;
+    if (!follows) {
+      return;
+    }
+    _klineRepository.updateKlineSeries(basis);
+    if (interval == null) {
+      return;
+    }
+    _klineRepository.startKlineFollow(symbol: _symbol, interval: interval.key());
   }
 
   /// 更新时间间隔
@@ -815,6 +852,15 @@ class MSXKlineDataRepository
     delegate.tickerDataUpdate(_ticker);
   }
 
+  /// 把报价币金额折算成法币金额。缺报价币或金额时返回空，由上层展示未知状态。
+  String? _convertedPrice(String? quote, String? amount) {
+    if (quote == null || quote.isEmpty || amount == null || amount.isEmpty) {
+      return null;
+    }
+    return MSXAssistPriceRepository().calculateConvertPriceSting(
+        coin: quote, amount: amount, fiat: MSXConvertRepository().currency);
+  }
+
   // 行情
   /// 行情更新
   @override
@@ -904,6 +950,8 @@ class MSXKlineDataRepository
       eqPrice = MSXAssistPriceRepository().calculateConvertPriceSting(
           coin: quote, amount: data.close!, fiat: MSXConvertRepository().currency);
     }
+    // 报价币可能是这一笔 ticker 才拿到，这里补算标记价的折合价。
+    final markEqPrice = _convertedPrice(quote, _ticker?.markPrice);
 
     int? compare;
     if (_ticker != null) {
@@ -921,6 +969,7 @@ class MSXKlineDataRepository
       priceCompare: compare == 0 ? null : compare,
       changeRate: data.changeRate,
       isEnableMarkPrice: isEnableMarkPrice,
+      markEqPrice: markEqPrice,
       low: data.low,
       high: data.high,
       quantity: quantity,
@@ -934,7 +983,8 @@ class MSXKlineDataRepository
       eventTime: data.eventTime,
       rwaExtra: data.rwaExtra,
     );
-    _ticker = model;
+    // 今开单独写入：为空时清掉上一笔，标记价涨跌幅才能退回 rawOpen。
+    _ticker = msxKlineApplyTickerOpen(model, data.open);
     delegate.tickerDataUpdate(_ticker);
     if (!_marketType.isSpot) {
       _calculatePositionPnl();
@@ -956,8 +1006,12 @@ class MSXKlineDataRepository
           _stateNotifier
               .updateMarkPrice(MSXFuturesPriceModel.fromMap(data.toMap()));
         }
-        _ticker = (_ticker ?? MSXMarketCurrentHeaderWidgetModel())
-            .copyWith(isEnableMarkPrice: true, markPrice: data.price);
+        // 标记价只更新自己的价格、跳动方向和折合价，不改最新价涨跌幅。
+        _ticker = msxKlineHeaderAfterMarkPrice(
+          previous: _ticker,
+          price: data.price,
+          equivalent: _convertedPrice(_ticker?.quote, data.price),
+        );
         delegate.tickerDataUpdate(_ticker);
         _calculatePositionPnl();
         break;
@@ -996,7 +1050,7 @@ class MSXKlineDataRepository
         ? MSXRealtimeKlineMerger.mergeServerBars(
             serverBars: datas,
             displayedBars:
-                _displayedKlineContext == contextKey ? _klineData : null,
+                _displayedKlineContext == contextKey ? _displayedBars.bars : null,
           )
         : datas;
     _processingKlineData(mergedDatas, symbol, contextKey: contextKey);
@@ -1036,6 +1090,8 @@ class MSXKlineDataRepository
   // k线数据处理
   void _processingKlineData(List<KLineEntity> data, String symbol,
       {String? contextKey}) async {
+    // 指标计算会跨过 await。期间如果价格基准已经切走，这次结果属于上一套价格。
+    final generation = _displayedBars.capture();
     final params = await MSXKlineIndicatorPrefs.getAwaitIndicatorSP();
     var mainChartStyle = MainChartStyle();
     var secondaryChartStyle = SecondaryChartStyle();
@@ -1051,11 +1107,14 @@ class MSXKlineDataRepository
         params.stochRSI);
     DataUtil.resolveData(data, mainChartStyle, secondaryChartStyle).then(
       (value) {
-        _klineData = value;
+        if (!_displayedBars.accepts(generation)) {
+          return;
+        }
+        _displayedBars.bars = value;
         if (contextKey != null) {
           _displayedKlineContext = contextKey;
         }
-        delegate.klineDataUpdate(_klineData);
+        delegate.klineDataUpdate(_displayedBars.bars);
       },
     );
   }
@@ -1196,10 +1255,13 @@ class MSXKlineDataRepository
       delegate.tickerDataUpdate(_ticker);
       _calculatePositionPnl();
 
-      final list = _klineData;
+      final list = _displayedBars.bars;
       if (list != null && list.isNotEmpty) {
         final interval = _activeKlineInterval;
-        if (_usesTradeMerge && interval != null) {
+        // 标记价 K 线不能用最新成交去改柱，否则会把标记价画成最新价。
+        if (_usesTradeMerge &&
+            interval != null &&
+            !msxKlineUsesMarkSeries(marketType: _marketType, basis: _klineSeries)) {
           final updated = MSXRealtimeKlineMerger.applyTrade(
             bars: list,
             tradeTime: newestIncomingTrade?.time,

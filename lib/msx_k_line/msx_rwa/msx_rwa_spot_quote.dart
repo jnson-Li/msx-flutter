@@ -36,6 +36,19 @@ class MSXRwaSpotLiveQuote {
   final int pricePrecision;
 }
 
+/// 只替换行情块左上角的价格、涨跌幅和约等于。延长时段摘要仍用 ticker 最新价。
+class MSXRwaQuoteMainPrice {
+  const MSXRwaQuoteMainPrice({
+    this.close,
+    this.changeRate,
+    this.fiatPrice,
+  });
+
+  final String? close;
+  final String? changeRate;
+  final String? fiatPrice;
+}
+
 class MSXRwaSpotQuoteView {
   const MSXRwaSpotQuoteView({
     required this.data,
@@ -53,12 +66,19 @@ MSXRwaSpotQuoteView buildRwaSpotQuote({
   required MSXRwaSpotLiveQuote live,
   MSXRwaSpotExtInfo? ext,
   required bool chinese,
+  MSXRwaQuoteMainPrice? mainPrice,
 }) {
   final metricsExt = ext != null && ext.isValid ? ext : null;
   final precision = live.pricePrecision < 0 ? 0 : live.pricePrecision;
   final session = msxRwaSessionFromCode(live.session);
-  final price = msxRwaFormatPrice(live.close, precision) ?? '';
-  final changePercent = msxRwaFormatChangeRate(live.changeRate);
+  // mainPrice 只覆盖左上角。盘前盘后摘要继续用 live 里的最新价和涨跌。
+  final headlineClose = mainPrice == null ? live.close : mainPrice.close;
+  final headlineRate = mainPrice == null ? live.changeRate : mainPrice.changeRate;
+  final headlineFiat = mainPrice == null ? live.fiatPrice : mainPrice.fiatPrice;
+  final price = msxRwaFormatPrice(headlineClose, precision) ?? '';
+  final livePrice = msxRwaFormatPrice(live.close, precision) ?? '';
+  final changePercent = msxRwaFormatChangeRate(headlineRate);
+  final liveChangePercent = msxRwaFormatChangeRate(live.changeRate);
   final metrics = <MSXStockQuoteMetric, String>{};
   // 最高、最低、今开优先用有效的扩展快照，否则用实时 ticker，和现货详情同一套行情字段。
   _put(
@@ -131,19 +151,19 @@ MSXRwaSpotQuoteView buildRwaSpotQuote({
     session: session,
     data: MSXStockQuoteData(
       price: price,
-      fiatPrice: live.fiatPrice,
+      fiatPrice: headlineFiat,
       changePercent: changePercent,
-      trend: msxRwaTrendOf(live.changeRate),
+      trend: msxRwaTrendOf(headlineRate),
       metrics: metrics,
     ),
-    extended: session == null || price.isEmpty
+    extended: session == null || livePrice.isEmpty
         ? null
         : MSXStockExtendedQuote(
             session: session,
-            price: price,
+            price: livePrice,
             currency: quote.isEmpty ? null : quote,
             change: msxRwaFormatChangeValue(live.changeValue, precision),
-            changePercent: changePercent,
+            changePercent: liveChangePercent,
             trend: msxRwaTrendOf(live.changeRate),
             time: eventTime == null ? '--' : msxRwaEasternClock(eventTime),
           ),

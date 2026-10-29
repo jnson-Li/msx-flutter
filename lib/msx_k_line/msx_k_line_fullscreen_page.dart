@@ -21,6 +21,8 @@ import 'package:msx/msx_k_line/msx_enum/msx_k_line_interval_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_k_line/msx_trade_record_page.dart';
 import 'package:msx/msx_k_line/msx_utils/msx_kline_data_repository.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_price_basis.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_series.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_draw_tool_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_drawing_progress_overlay.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_chart_main_widget.dart';
@@ -182,6 +184,11 @@ class MSX_KLineFullscreenPageState extends ConsumerState<MSXKLineFullscreenPage>
 
     _klineDataRepository = MSXKlineDataRepository(
         delegate: this, marketType: _marketType, symbol: _symbol);
+    // 横屏没有价格切换。币币 U 本位和 RWA 合约沿用竖屏保存的标记价，首屏就订标记价 K 线。
+    _klineDataRepository.updatePriceBasis(msxKlineFullscreenSeries(
+      marketType: _marketType,
+      stored: MSXKlinePriceBasisPrefs.read(),
+    ));
   }
 
   @override

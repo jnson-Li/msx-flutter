@@ -31,7 +31,11 @@ import 'package:msx/msx_k_line/msx_kline_perpetual_badge.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_k_line/msx_track/msx_kline_events_tracker.dart';
 import 'package:msx/msx_k_line/msx_trade_record_page.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_chart_slot.dart';
 import 'package:msx/msx_k_line/msx_utils/msx_kline_data_repository.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_price_basis.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_series.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_kline_price_basis_selector.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_depth_precision_button.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_favorite_button.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_chart_main_widget.dart';
@@ -155,6 +159,9 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
 
   /// 行情
   MSXMarketCurrentHeaderWidgetModel? _ticker;
+
+  /// 竖屏价格基准。默认最新价，币币合约和 RWA 合约共用本地记录。全屏不使用。
+  MSXKlinePriceBasis _priceBasis = MSXKlinePriceBasis.latest;
 
   /// RWA 现货交易对配置和 ext_info。
   MSXRwaSpotSymbolSnapshot? _rwaSymbol;
@@ -296,6 +303,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     WidgetsBinding.instance.addObserver(this);
     _marketType = MSXKlineMarketType.fromString(widget.marketType) ?? MSXKlineMarketType.spot;
     _symbol = widget.klineSymbolController?.symbol ?? widget.symbol;
+    _priceBasis = MSXKlinePriceBasisPrefs.read();
     // 第一帧就要占住第二行，避免时段和公司名接口返回后才把标题撑开。
     _rwaSessionLoading = _isRwaKline;
     _rwaCompanyLoading = _isRwaKline;
@@ -328,6 +336,8 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
 
     _klineDataRepository =
         MSXKlineDataRepository(delegate: this, marketType: _marketType, symbol: _symbol);
+    // 本地若已选标记价，首屏订阅就要用标记价 K 线，不能等用户再切一次。
+    _klineDataRepository.updatePriceBasis(_priceBasis);
     _startRwaSessionTicker();
   }
 
@@ -616,15 +626,16 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     final secondaryCount = mKlineDataParamsWatcher?.secondaryStates?.length ?? 0;
 
     final charHeight = ref.watch(klineParamsProvider)?.chartHeight ?? 300;
-    double marketCurrentHeight = 102;
-    final double headerHeight = marketCurrentHeight +
-        (_isOpen
-            ? _klineDatas == null
-                ? 400
-                : _isShowKChart
-                    ? (charHeight + secondaryCount * 64 + 64)
-                    : 332
-            : 400);
+    const marketCurrentHeight = 102.0;
+    // 槽高跟实际图表一致。数据为空时如果仍按 400 占位，图表更高会在底部溢出。
+    final chartSlotHeight = msxKlineHeaderChartSlotHeight(
+      isOpen: _isOpen,
+      loadFailed: _isLoadKlineDataFailure,
+      showKChart: _isShowKChart,
+      chartHeight: charHeight,
+      secondaryCount: secondaryCount,
+    );
+    final headerHeight = marketCurrentHeight + chartSlotHeight;
 
     List<Widget> tabBarViews = [
       MSXDepthPage(
@@ -667,12 +678,17 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                         base: base,
                         quote: quote,
                         plates: _plates,
+                        // 币本位等 K 线不跟随的市场不展示选择器，头部继续用最新价。
+                        enablePriceBasis:
+                            msxKlineHeaderEnablesPriceBasis(_marketType),
+                        priceBasis: _priceBasis,
+                        onPriceBasisChanged: _onPriceBasisChanged,
                       ),
                     ),
                     _isOpen
                         ? _isLoadKlineDataFailure
                             ? SizedBox(
-                                height: 400,
+                                height: msxKlineClosedChartSlotHeight,
                                 width: double.infinity,
                                 child: InkWell(
                                   onTap: _refresh,
@@ -681,7 +697,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                               )
                             : _klineChartWidget()
                         : SizedBox(
-                            height: 400,
+                            height: msxKlineClosedChartSlotHeight,
                             width: double.infinity,
                             child: MSXOpenQuotationCountdownWidget(
                               endTime: _openTime ?? 0,
@@ -796,6 +812,9 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                 ? MSXStockQuoteInfo(
                     data: quoteView.data,
                     extendedQuote: quoteView.extended,
+                    priceBasisSelector: _marketType == MSXKlineMarketType.rwaFutures
+                        ? _priceBasisSelector()
+                        : null,
                   )
                 : MSXStockQuoteInfo(
                     data: MSXRwaKlineMock.quote(),
@@ -882,7 +901,11 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     }
 
     return SizedBox(
-      height: _isShowKChart ? (charHeight + secondaryCount * 64 + 64) : 332,
+      height: msxKlineChartBlockHeight(
+        showKChart: _isShowKChart,
+        chartHeight: charHeight,
+        secondaryCount: secondaryCount,
+      ),
       width: double.infinity,
       child: MSXKChartMainWidget(
         marketType: _marketType,
@@ -1930,10 +1953,24 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   }
 
   /// 最新价和涨跌用 ticker，交易时段用合约 session 接口，扩展指标用 ext_info。
+  /// 切到标记价时，只替换左上角价格、涨跌幅和约等于，盘前摘要仍用最新价。
   MSXRwaSpotQuoteView _rwaFuturesQuoteView() {
     final ticker = _ticker;
     final fiat = ticker?.eqPrice;
     final unit = ticker?.eqUnit;
+    final quote = ticker?.quote ?? _futuresMarketConfig?.quoteCoin;
+    final displayed = msxKlineDisplayedPrice(
+      basis: _priceBasis,
+      latestPrice: ticker?.price,
+      markPrice: ticker?.markPrice,
+      latestChangeRate: ticker?.changeRate,
+      openPrice: ticker?.open,
+      rawOpen: ticker?.rawOpen,
+      latestPriceCompare: ticker?.priceCompare,
+      markPriceCompare: ticker?.markPriceCompare,
+      markEqPrice: ticker?.markEqPrice,
+    );
+    final useMark = _priceBasis == MSXKlinePriceBasis.mark;
     return buildRwaSpotQuote(
       live: MSXRwaSpotLiveQuote(
         close: ticker?.price,
@@ -1946,14 +1983,52 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         turnover: ticker?.volume,
         session: msxRwaSessionCode(_rwaDisplayedSession),
         eventTime: ticker?.eventTime ?? _rwaFuturesExt?.timestamp,
-        quote: ticker?.quote ?? _futuresMarketConfig?.quoteCoin,
+        quote: quote,
         fiatPrice: fiat == null || fiat.isEmpty ? null : '≈${unit ?? ''}$fiat',
         pricePrecision:
             ticker?.pricePrecision ?? _futuresMarketConfig?.pricePrecision ?? 2,
       ),
       ext: _rwaFuturesExt,
       chinese: MSXAppInfoManager().languageIsChinese(),
+      mainPrice: useMark
+          ? MSXRwaQuoteMainPrice(
+              close: displayed.price,
+              changeRate: displayed.changeRate,
+              fiatPrice: msxKlineFormatEquivalent(
+                converted: displayed.equivalentConverted,
+                unit: unit,
+              ),
+            )
+          : null,
     );
+  }
+
+  Widget _priceBasisSelector() {
+    return MSXKlinePriceBasisSelector(
+      basis: _priceBasis,
+      onChanged: _onPriceBasisChanged,
+    );
+  }
+
+  void _onPriceBasisChanged(MSXKlinePriceBasis basis) {
+    // 不跟随的市场没有选择器。再挡一次，避免把标记价写进 U 本位和 RWA 共用的记录。
+    if (_priceBasis == basis ||
+        !msxKlineHeaderEnablesPriceBasis(_marketType)) {
+      return;
+    }
+    MSXKlinePriceBasisPrefs.write(basis);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _priceBasis = basis;
+      // 币币 U 本位和 RWA 合约同时换 K 线，先清掉上一套价格的柱。
+      if (msxKlineSeriesFollowsPriceBasis(_marketType)) {
+        _isLoading = true;
+        _klineDatas = null;
+      }
+    });
+    _klineDataRepository.updatePriceBasis(basis);
   }
 
   /// 拉取 RWA 交易对配置和 ext_info。旧请求返回时如果已经换了交易对，直接丢掉。

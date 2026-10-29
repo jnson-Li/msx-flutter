@@ -2,6 +2,7 @@ import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_k_line/msx_utils/msx_kline_series.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_symbol.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
@@ -130,16 +131,19 @@ class MSXFuturesRepository {
       int? startTime,
       int? endTime,
       int? limit = 500,
+      String? priceType,
       }) async {
-    final result =
-        await MSXRequest().get(path: '$_futuresMarket/q/kline', queryParameters: {
-      'symbol': symbol,
-      'interval': interval,
-      'startTime': startTime,
-      'endTime': endTime,
-      'limit': limit,
-      'timezone': timezone,
-    });
+    final result = await MSXRequest().get(
+        path: '$_futuresMarket/q/kline',
+        queryParameters: msxFuturesKlineQueryParameters(
+          symbol: symbol,
+          interval: interval,
+          timezone: timezone,
+          startTime: startTime,
+          endTime: endTime,
+          limit: limit,
+          priceType: priceType,
+        ));
     if (result is List) {
       return result
           .map((e) => MSXFuturesKline.fromJson(e, interval: interval))
