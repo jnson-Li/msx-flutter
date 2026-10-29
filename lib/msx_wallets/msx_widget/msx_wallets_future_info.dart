@@ -77,6 +77,7 @@ class MSX_ShowFutureInfoDialog extends State<MSXShowFutureInfoDialog> {
             ),
             MSXCommonButton(
               context.l10n().jc_copy,
+              borderRadius: MSXUIConstants.radius999,
               onTap: () {
                 String address = widget.chain.contract ?? '';
                 XCMToast.success(context.l10n().copy_success);

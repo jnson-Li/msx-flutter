@@ -433,11 +433,8 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
                   height: MSXUIConstants.px_4,
                 ),
                 _mController.isLoadBalance.value == true
-                    ? Container(
-                        height: 15,
-                        width: 50,
-                        color: context.cvColors().inputBackground,
-                      ).intoShimmer(context)
+                    ? const Bone(width: 50, height: 15, uniRadius: 100)
+                        .intoShimmer(context)
                     : Text(
                         _mController.isShowAsset.value
                             ? (_mController.balance.value?.assets?.firstOrNull
@@ -493,11 +490,8 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
                 ),
                 //0.00000000
                 _mController.isLoadBalance.value == true
-                    ? Container(
-                        height: 15,
-                        width: 50,
-                        color: context.cvColors().inputBackground,
-                      ).intoShimmer(context)
+                    ? const Bone(width: 50, height: 15, uniRadius: 100)
+                        .intoShimmer(context)
                     : Text(
                         _mController.isShowAsset.value
                             ? (_mController.balance.value?.assets?.firstOrNull
@@ -644,19 +638,13 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
             const SizedBox(
               height: MSXUIConstants.px_4,
             ),
-            Container(
-              height: 20,
-              width: 100,
-              color: context.cvColors().inputBackground,
-            ).intoShimmer(context),
+            const Bone(width: 100, height: 20, uniRadius: 100)
+                .intoShimmer(context),
             const SizedBox(
               height: 4,
             ),
-            Container(
-              height: 20,
-              width: 200,
-              color: context.cvColors().inputBackground,
-            ).intoShimmer(context),
+            const Bone(width: 200, height: 20, uniRadius: 100)
+                .intoShimmer(context),
           ],
         ),
       );
@@ -938,16 +926,8 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
                       style: context.cvColors().textThird.s14W400,
                     ),
                     isLoading
-                        ? Skeleton.leaf(
-                            child: Container(
-                              height: 20,
-                              width: 60,
-                              decoration: BoxDecoration(
-                                color: context.cvColors().layerCard,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                            ),
-                          )
+                        ? const Bone(width: 60, height: 20, uniRadius: 100)
+                            .intoShimmer(context)
                         : Text(
                             _mController.isShowAsset.value
                                 ? vaultAmount

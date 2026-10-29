@@ -40,10 +40,13 @@ class MSX_CurrencyListViewWithSearchViewState
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SizedBox(
+        Container(
           height: 16.0,
+          alignment: Alignment.center,
           child: SvgPicture.asset(
             context.asset(MsximageAsset.assetSvgMsxInvitationInviteRecommendLine),
+            width: 33,
+            height: 4,
           ),
         ),
         const SizedBox(height: MSXUIConstants.commonPageMarginPro,),

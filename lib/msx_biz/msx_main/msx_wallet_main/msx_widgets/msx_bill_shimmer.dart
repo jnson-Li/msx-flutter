@@ -46,11 +46,12 @@ class MSXBillHomeMarketShimmer extends StatelessWidget {
   }
 
   Widget getTickerWidget(BuildContext context) {
+    final cardColor = context.cvColors().layerCard;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 8, 0, 8),
       decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(5),
-          color: context.cvColors().bgThird),
+          color: cardColor),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,22 +61,23 @@ class MSXBillHomeMarketShimmer extends StatelessWidget {
               Text('BTC',
                   style: context.h3().copyWith(
                         fontWeight: MSXFontWeightXT.medium2,
-                      )).intoShimmer(context),
+                      )).intoShimmer(context, bgColor: cardColor),
+              const SizedBox(width: 4),
               Text('/USDT',
                   style: context.h4().copyWith(
                         fontWeight: MSXFontWeightXT.medium2,
-                      )).intoShimmer(context),
+                      )).intoShimmer(context, bgColor: cardColor),
             ],
           ),
           Text('10000',
               style: context.h2().copyWith(
                     fontWeight: MSXFontWeightXT.medium2,
-                  )).intoShimmer(context),
+                  )).intoShimmer(context, bgColor: cardColor),
           Text('10%',
                   style: context.h4().copyWith(
                       fontWeight: MSXFontWeightXT.medium2,
                       color: context.cvColors().positive))
-              .intoShimmer(context),
+              .intoShimmer(context, bgColor: cardColor),
         ],
       ),
     );

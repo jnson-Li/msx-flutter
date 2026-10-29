@@ -309,6 +309,7 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
                 height: 20,
               ),
               InkWell(
+                borderRadius: BorderRadius.circular(MSXUIConstants.radius999),
                 onTap: () {
                   Clipboard.setData(
                       ClipboardData(text: selectChain?.contract ?? ''));
@@ -317,7 +318,8 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
                 },
                 child: Container(
                   decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius:
+                          BorderRadius.circular(MSXUIConstants.radius999),
                       color: context.cvColors().main),
                   height: 40,
                   child: Center(

@@ -210,25 +210,31 @@ class _MSXWalletRwaSpotDetailState extends State<MSXWalletRwaSpotDetail> {
         // RWA 标的没有链上充提契约，不复用普通币种的充提、理财或保险库入口。
         bottomNavigationBar: SafeArea(
             child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(
+              horizontal: MSXUIConstants.commonPageMarginPro,
+              vertical: MSXUIConstants.px_10),
           child: Row(children: [
             if (_currency == 'usdt') ...[
               Expanded(
-                  child: OutlinedButton(
-                      onPressed: kind != MSXNewFundingBalanceKind.success
-                          ? null
-                          : () => pushToTransfer(
-                              from: 'RWA_SPOT', to: 'FUND', currency: 'usdt'),
-                      child: Text(context.l10n().wallet_transfer_f))),
-              const SizedBox(width: 12),
+                  child: MSXGeneralButton(
+                label: context.l10n().wallet_transfer_f,
+                style: MSXGeneralButtonStyle.secondary,
+                expanded: true,
+                enabled: kind == MSXNewFundingBalanceKind.success,
+                onTap: () => pushToTransfer(
+                    from: 'RWA_SPOT', to: 'FUND', currency: 'usdt'),
+              )),
+              const SizedBox(width: MSXUIConstants.px_12),
             ],
             Expanded(
-                child: ElevatedButton(
-                    onPressed: _markets.isEmpty
-                        ? null
-                        : () => pushToSpotTrade(
-                            symbol: _markets.firstOrNull?.symbol, rwa: true),
-                    child: Text(context.l10n().home_trade))),
+                child: MSXGeneralButton(
+              label: context.l10n().home_trade,
+              style: MSXGeneralButtonStyle.primary,
+              expanded: true,
+              enabled: _markets.isNotEmpty,
+              onTap: () => pushToSpotTrade(
+                  symbol: _markets.firstOrNull?.symbol, rwa: true),
+            )),
           ]),
         )),
       );

@@ -48,12 +48,12 @@ class MSXWalletSelectFiatCurrencyState
       children: [
         Container(
           width: double.infinity,
+          height: 12.0,
           alignment: Alignment.center,
-          child: SizedBox(
-            height: 12.0,
-            child:SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxInvitationInviteRecommendLine),
-            ),
+          child: SvgPicture.asset(
+            context.asset(MsximageAsset.assetSvgMsxInvitationInviteRecommendLine),
+            width: 33,
+            height: 4,
           ),
         ),
         MSXWalletTabWidget(tabs: [
