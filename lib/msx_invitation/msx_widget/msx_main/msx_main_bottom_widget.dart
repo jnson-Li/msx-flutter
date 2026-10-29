@@ -1,10 +1,9 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
+// 邀请返佣主页未登录底部按钮：点击跳转登录
 class MSXMainBottomWidget extends StatelessWidget {
-  final bool? isPartner;
-
-  const MSXMainBottomWidget({super.key, required this.isPartner});
+  const MSXMainBottomWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -12,7 +11,7 @@ class MSXMainBottomWidget extends StatelessWidget {
   }
 
   Widget _bottomWidget(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -28,9 +27,7 @@ class MSXMainBottomWidget extends StatelessWidget {
             // ),
             // const SizedBox(height: 20),
             MSXCommonButton(
-              MSXUserInfoManager().isLogin()
-                  ? context.l10n().apply
-                  : context.l10n().earn_commission,
+              context.l10n().earn_commission,
               height: 48,
               borderRadius: 24,
               onTap: () {

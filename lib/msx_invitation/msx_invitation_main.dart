@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -12,6 +12,8 @@ import 'package:msx/msx_invitation/msx_widget/msx_main/msx_main_center_widget.da
 import 'package:msx/msx_invitation/msx_invitation_provider.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_invitation_header_card.dart';
 
+import 'package:msx/msx_invitation/msx_utils/msx_invitation_profile_request_guard.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_untils/msx_deep_link_util.dart';
@@ -31,6 +33,11 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
   final _invitationRepository = MSXInvitationRepository();
 
   MSXProfileInfo? _profileInfo;
+
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
+
+  // 用户信息请求守卫：退出登录时作废旧请求，防止旧结果回写
+  final _profileRequestGuard = MSXInvitationProfileRequestGuard();
 
   late final ScrollController _controller;
 
@@ -78,16 +85,28 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
   //监听用户登录
   void observerLogin() {
     /// 用户登录状态
-    eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+    _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
       if (event.isLogin) {
         // 用户登录
         getProfileInfo();
+      } else {
+        // 退出登录：作废未完成的用户信息请求，清空返佣信息及共享佣金比例，
+        // 并重新拉取未登录展示所需的最高佣金比例
+        _profileRequestGuard.invalidate();
+        if (!mounted) return;
+        setState(() {
+          _profileInfo = null;
+          highCommissionRate = "";
+        });
+        ref.read(invitationCommissionRateTextProvider.notifier).state = "";
+        _getCommissionLevelHigh();
       }
     });
   }
 
   @override
   void dispose() {
+    _loginSubscription?.cancel();
     super.dispose();
     _controller.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -146,12 +165,11 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
               MSXUserInfoManager().isLogin() ? const MSXCommonDividerLine() : Container(),
               MSXUserInfoManager().isLogin() ? const MSXMainCenterDataWidget(isPartner: true) : Container(),
               const MSXCommonDividerLine(),
-              MSXCommonFaqWidget(faqList: _getWidgetList(), targetString: context.l10n().jc_partner),
-              // const MSXCommonDividerLine(),
-              // Offstage(
-              //   offstage: _profileInfo?.isPartner ?? false,
-              //   child: MSXMainBottomWidget(isPartner: _profileInfo?.isPartner),
-              // ),
+              MSXInvitationMainFooterSection(
+                isLogin: MSXUserInfoManager().isLogin(),
+                faqList: _getWidgetList(),
+                targetString: context.l10n().jc_partner,
+              ),
               // SizedBox(
               //     height: Platform.isAndroid
               //         ? isShowFloatingActionButton
@@ -331,6 +349,7 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
   //获取佣金比例
   void _getCommissionLevelHigh() {
     _invitationRepository.getCommissionLevelHigh().then((value) {
+      if (!mounted) return;
       setState(() {
         _commissionLevelHigh = value;
       });
@@ -340,16 +359,25 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
   //接口获取当前用户返佣信息
   void getProfileInfo() {
     //是否已登录
-    if (MSXUserInfoManager().isLogin()) {
-      _invitationRepository.getProfileInfo().then((value) {
-        setState(() {
-          _profileInfo = value;
-          highCommissionRate = _getStringRate(_profileInfo?.highCommissionRate);
-          ref.read(invitationCommissionRateTextProvider.notifier).state =
-              _profileInfo?.highCommissionRate.toString() ?? "";
-        });
-      }).onError((error, stackTrace) {});
-    }
+    final identity = _currentLoginIdentity();
+    if (identity == null) return;
+    final ticket = _profileRequestGuard.begin(identity);
+    _invitationRepository.getProfileInfo().then((value) {
+      // 仅接受同一登录身份下最新一次请求的结果，避免退出登录或切换账号后旧结果回写
+      if (!mounted || !_profileRequestGuard.accepts(ticket, _currentLoginIdentity())) return;
+      setState(() {
+        _profileInfo = value;
+        highCommissionRate = _getStringRate(_profileInfo?.highCommissionRate);
+        ref.read(invitationCommissionRateTextProvider.notifier).state =
+            _profileInfo?.highCommissionRate.toString() ?? "";
+      });
+    }).onError((error, stackTrace) {});
+  }
+
+  // 当前登录身份：以登录 token 区分每次登录，未登录返回 null
+  String? _currentLoginIdentity() {
+    final token = MSXUserInfoCase().getUserInfoCase?.token;
+    return (token?.isNotEmpty ?? false) ? token : null;
   }
 
   List<MSXBodyWidgetBean> _getWidgetList() {
@@ -368,6 +396,28 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
               [MSXUserInfoManager().isLogin() ? highCommissionRate : _commissionLevelHigh?.getStringRate() ?? "--"]))
     ];
     return widgetList;
+  }
+}
+
+// 邀请返佣主页底部区域：已登录展示 FAQ，未登录展示“立即赚取佣金”按钮
+class MSXInvitationMainFooterSection extends StatelessWidget {
+  final bool isLogin;
+  final List<MSXBodyWidgetBean> faqList;
+  final String? targetString;
+
+  const MSXInvitationMainFooterSection({
+    super.key,
+    required this.isLogin,
+    required this.faqList,
+    this.targetString,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLogin) {
+      return MSXCommonFaqWidget(faqList: faqList, targetString: targetString);
+    }
+    return const MSXMainBottomWidget();
   }
 }
 
