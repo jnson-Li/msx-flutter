@@ -2717,11 +2717,10 @@ class MSX_JCHomeFuturesPageListState
     final slider = state.sliderValue;
     _isCheckingMarketOrderSession = true;
     try {
-      final allowed = await canSubmitFuturesMarketOrder(
+      final allowed = await canSubmitFuturesMarketAction(
+        context,
         market: market,
-        orderType: state.orderType,
-        loadLimitOnly: () => loadRwaFuturesLimitOnly(context,
-            market: market, symbols: [symbol]),
+        symbol: symbol,
         isCurrent: () {
           if (!mounted || !_isLogin || widget.coinType != market) return false;
           final current = ref.read(futuresStateProvider(type: widget.coinType));
@@ -2731,7 +2730,6 @@ class MSX_JCHomeFuturesPageListState
               current.countInputValue == count &&
               current.sliderValue == slider;
         },
-        onClosed: () => showRwaFuturesMarketClosedTip(context),
       );
       if (allowed && mounted && _isLogin) _submitAddOrder(isBuy);
     } finally {

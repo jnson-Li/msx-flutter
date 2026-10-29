@@ -128,8 +128,8 @@ void main() {
         .readAsStringSync();
     final entry = source.substring(source.indexOf('void _fetchAddOrder('),
         source.indexOf('void _submitAddOrder('));
-    expect(entry, contains('canSubmitFuturesMarketOrder('));
-    expect(entry, contains('loadRwaFuturesLimitOnly(context,'));
+    expect(entry, contains('canSubmitFuturesMarketAction('));
+    expect(entry, contains('symbol: symbol,'));
     expect(
         entry,
         contains(

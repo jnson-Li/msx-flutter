@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
 
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
@@ -403,8 +404,10 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
     }
   }
 
-  // 追单按钮的点击事件
-  void _trackingOrders({required MSXFuturesOrderModel orderM}) {
+  // 追单会以市价执行，先按委托自身交易对校验，休市时不打开确认弹窗。
+  Future<void> _trackingOrders({required MSXFuturesOrderModel orderM}) async {
+    if (!await _canFollowUpOrder(orderM)) return;
+    if (!mounted) return;
     showTrackingOrdersDialog(
         context: context,
         positiveOnPressed: () {
@@ -414,13 +417,30 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
         });
   }
 
-  // 追单
-  void _fetchFollowUpOrder({
+  // 全币对列表不能借用顶部当前币对的状态；等待期间退出页面、退出登录或切换
+  // 市场则停止操作，查询失败也不能默认为开市。公共校验会合并同入口的重复点击。
+  Future<bool> _canFollowUpOrder(MSXFuturesOrderModel model) {
+    if (!mounted || !MSXUserInfoManager().isLogin()) return Future.value(false);
+    final market = _coinType;
+    return canSubmitFuturesMarketAction(
+      context,
+      market: market,
+      symbol: MSXFuturesDataCenter.getSymbolModel(
+          coinType: market, symbol: model.symbol),
+      isCurrent: () => mounted && widget.coinType == market &&
+          MSXUserInfoManager().isLogin(),
+    );
+  }
+
+  // 确认或免确认入口提交前再次复核时段，不缓存弹窗打开时的开市结果。
+  Future<void> _fetchFollowUpOrder({
     required MSXFuturesOrderModel model,
-  }) {
+  }) async {
     if (_isFollowUpOrderLoading == true) {
       return;
     }
+    if (!await _canFollowUpOrder(model)) return;
+    if (!mounted) return;
     final symbolM = MSXFuturesDataCenter.getSymbolModel(
         coinType: _coinType, symbol: model.symbol);
     if (!MSXFuturesOrderQuantity.isValid(model.origQty.decimal,
@@ -450,6 +470,7 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
     )
         .then((value) {
       MSXLoading.dismiss();
+      if (!mounted) return;
       ref.invalidate(refreshPositionDataProvoider);
       ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
       XCMToast.success(context.l10n().delegated_successfully);
@@ -458,9 +479,9 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
       //
       _isFollowUpOrderLoading = false;
     }).onError((error, stackTrace) {
-      XCMToast.error(context.l10n().failed);
       _isFollowUpOrderLoading = false;
       MSXLoading.dismiss();
+      if (mounted) XCMToast.error(context.l10n().failed);
     });
   }
 

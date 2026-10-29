@@ -1,5 +1,6 @@
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
+import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
 
 typedef MSXRwaFuturesSessionLoader = Future<MSXRwaSpotSession?> Function(
     int id);
@@ -34,7 +35,8 @@ class MSXRwaFuturesClosePolicy {
               .contains(state)) {
         throw StateError('Invalid RWA contract session');
       }
-      return state == 'CLOSED' || state == 'HALTED';
+      // 与顶部标签使用同一服务器时钟和时段表，覆盖原始 state 尚未切换的边界。
+      return isRwaFuturesSessionClosed(session, session.now());
     }));
     return states.any((closed) => closed);
   }

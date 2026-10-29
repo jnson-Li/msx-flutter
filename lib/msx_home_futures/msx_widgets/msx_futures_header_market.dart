@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_session_state.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 
 import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
@@ -152,6 +153,7 @@ class MSXJCFuturesHeadMarketWidgetState
       _rwaSessionSymbolId = symbolId;
       _rwaSessionFlightSymbolId = null;
       _rwaSession = null;
+      ref.read(rwaFuturesSessionClosedProvider(symbolId).notifier).state = false;
       if (_isRwaSessionClosed && mounted) {
         setState(() => _isRwaSessionClosed = false);
       } else {
@@ -173,6 +175,8 @@ class MSXJCFuturesHeadMarketWidgetState
       }
       final now = session?.now() ?? DateTime.now().toUtc();
       final closed = isRwaFuturesSessionClosed(session, now);
+      // 校验请求版本和币对后才发布，让操作入口与顶部休市标签保持一致。
+      ref.read(rwaFuturesSessionClosedProvider(symbolId).notifier).state = closed;
       final sessionWasMissing = _rwaSession == null && session != null;
       _rwaSession = session;
       if (_isRwaSessionClosed != closed || sessionWasMissing) {
@@ -284,6 +288,11 @@ class MSXJCFuturesHeadMarketWidgetState
   }
 
   Widget _getHeadMarketWidget() {
+    if (_coinType == MSXKlineMarketType.rwaFutures) {
+      final symbolId = ref.watch(futuresStateProvider(type: _coinType)
+          .select((value) => value.symbolM.id));
+      ref.watch(rwaFuturesSessionClosedProvider(symbolId));
+    }
     ref.listen(rwaMarketStateRefreshProvider, (previous, next) {
       if (!mounted || _coinType != MSXKlineMarketType.rwaFutures) return;
       // 时段请求在途时保留一次补刷新，不能丢弃其间收到的交易状态变化。

@@ -1,4 +1,6 @@
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_margin_format.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_market_order_preflight.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_session_state.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -272,7 +274,7 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
   // 买入开多 卖出开空 按钮
   Widget _getBuySellButtonWidget() {
     final orderType =
-        ref.read(futuresStateProvider(type: _coinType).select((value) => value.orderType));
+        ref.watch(futuresStateProvider(type: _coinType).select((value) => value.orderType));
     return Column(
       children: [
         _getOneButtonWidget(true, _longMaxText, _longCostText, _longLiqPriceText),
@@ -402,7 +404,8 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
     required bool isBuyKaiduo,
   }) {
     final orderSide = ref.read(futuresStateProvider(type: _coinType)).orderSide;
-    final isCanPlaceOrder = ref.read(futuresStateProvider(type: _coinType)).isCanPlaceOrder;
+    final isCanPlaceOrder = ref.watch(futuresStateProvider(type: _coinType)
+        .select((value) => value.isCanPlaceOrder));
     // ref.watch(futuresStateProvider(type: _coinType).select((v) => v.countInputValue));
     final state = ref.read(futuresStateProvider(type: _coinType));
     MSXLongShortDirection longshortType;
@@ -415,8 +418,14 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
     final showCount = state.getFinalOrderCount(longshortType);
     final counUnit = _coinType.amountsUnit(ref: ref);
     // 配色与现货共用规则；只让按钮局部响应按压，保留双行数量提示和原下单校验。
-    // 未登录时登录按钮可用；已登录但不可下单时显示通用灰色禁用态。
-    final visuallyEnabled = !MSXUserInfoManager().isLogin() || isCanPlaceOrder;
+    // 复用顶部按币对发布的休市状态，仅禁用即时市价单；开/平仓与买/卖保持一致。
+    // 未登录保留登录入口，已登录时按钮颜色和点击资格使用同一条件。
+    final symbolId = ref.watch(futuresStateProvider(type: _coinType)
+        .select((value) => value.symbolM.id));
+    final marketClosed = needsRwaMarketOrderSessionCheck(_coinType, state.orderType) &&
+        ref.watch(rwaFuturesSessionClosedProvider(symbolId));
+    final visuallyEnabled = !MSXUserInfoManager().isLogin() ||
+        (isCanPlaceOrder && !marketClosed);
     var pressed = false;
     return Container(
       margin: const EdgeInsets.only(top: 8),
@@ -434,7 +443,7 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
             onHighlightChanged: (value) {
               setButtonState(() => pressed = value);
             },
-            onTap: () {
+            onTap: visuallyEnabled ? () {
               // 防止抖动连点，保留现有登录跳转和下单资格校验。
               EasyThrottle.throttle(
                   kThrottleFuturesOrderButtonClick,
@@ -446,7 +455,7 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
                   pushToLogin();
                 }
               });
-            },
+            } : null,
             // 40px 胶囊按钮：主文案和数量提示一起使用当前状态的前景色。
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 80),
