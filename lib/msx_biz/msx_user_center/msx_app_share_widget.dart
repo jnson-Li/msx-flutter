@@ -272,13 +272,11 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 右上角 logo
+                  // 两种分享统一使用紧凑 Logo：84px 图片按 28 逻辑像素展示，覆盖 3 倍屏。
                   Align(
                     alignment: Alignment.topRight,
-                    child: SvgPicture.asset(
-                      context.asset(
-                          MsximageAsset.assetSvgMsxInvitationshareLogo,
-                          noDark: true),
+                    child: Image.asset(
+                      ImagesLogoAsset.assetPngMsxShareIcon,
                       width: 28,
                       height: 28,
                     ),
@@ -330,13 +328,11 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 右上角 logo
+                  // 两种分享统一使用紧凑 Logo：84px 图片按 28 逻辑像素展示，覆盖 3 倍屏。
                   Align(
                     alignment: Alignment.topRight,
-                    child: SvgPicture.asset(
-                      context.asset(
-                          MsximageAsset.assetSvgMsxInvitationshareLogo,
-                          noDark: true),
+                    child: Image.asset(
+                      ImagesLogoAsset.assetPngMsxShareIcon,
                       width: 28,
                       height: 28,
                     ),

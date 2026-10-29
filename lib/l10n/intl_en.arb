@@ -6588,7 +6588,7 @@
     "send_amount": "Transfer Amount",
     "send_code": "Get code",
     "send_diagnostic_logs": "Send diagnostic logs",
-    "send_diagnostic_logs_confirmation": "Local diagnostic logs will be sent to MSX to help troubleshoot the issue. Account and key fields are redacted, and API response bodies are omitted. Other log content may still contain sensitive information. Continue?",
+    "send_diagnostic_logs_confirmation": "Local diagnostic logs will be sent to MSX to help troubleshoot the issue. Logs may include records of your activity in the app. Before sending, identified account and credential fields are redacted according to filtering rules, and API response bodies are omitted. Send logs?",
     "send_log_dialog_content": "Send app logs to help us identify the issue.",
     "send_log_failure": "Log upload failed",
     "send_log_feedback": "System Feedback",

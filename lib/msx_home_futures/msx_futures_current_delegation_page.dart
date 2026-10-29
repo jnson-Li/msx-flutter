@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_follow_up_submission_guard.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
 
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
@@ -57,8 +58,8 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
   // 订单类型
   MSXFuturesEntrustTabType _tabType = MSXFuturesEntrustTabType.limit;
 
-  // 是否追单请求中
-  late bool _isFollowUpOrderLoading = false;
+  // 同页追单互斥覆盖时段校验和提交，避免同单或跨委托并发下单。
+  final _followUpSubmissionGuard = MSXFuturesFollowUpSubmissionGuard();
 
   double _availableBalance = 0;
 
@@ -418,7 +419,7 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
   }
 
   // 全币对列表不能借用顶部当前币对的状态；等待期间退出页面、退出登录或切换
-  // 市场则停止操作，查询失败也不能默认为开市。公共校验会合并同入口的重复点击。
+  // 市场则停止操作，查询失败也不能默认为开市。公共校验只合并查询，提交另行互斥。
   Future<bool> _canFollowUpOrder(MSXFuturesOrderModel model) {
     if (!mounted || !MSXUserInfoManager().isLogin()) return Future.value(false);
     final market = _coinType;
@@ -436,59 +437,47 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
   Future<void> _fetchFollowUpOrder({
     required MSXFuturesOrderModel model,
   }) async {
-    if (_isFollowUpOrderLoading == true) {
-      return;
-    }
-    if (!await _canFollowUpOrder(model)) return;
-    if (!mounted) return;
-    final symbolM = MSXFuturesDataCenter.getSymbolModel(
-        coinType: _coinType, symbol: model.symbol);
-    if (!MSXFuturesOrderQuantity.isValid(model.origQty.decimal,
-        minQty: symbolM.minQty.decimal)) {
-      XCMToast.error(
-          MSXFuturesQuantityText.error(context, symbolM, model.origQty.decimal));
-      return;
-    }
-    MSXLoading.show();
-    _isFollowUpOrderLoading = true;
-    _apiServer!
-        .followUpOrder(
-      orderId: model.id,
-      origQty: model.origQty.decimal,
-      // 止盈
-      triggerProfitPrice: model.triggerProfitPrice.decimal,
-      profitDelegatePrice: model.profitDelegatePrice.decimal,
-      profitDelegateOrderType: model.profitDelegateOrderType,
-      profitDelegateTimeInForce: model.profitDelegateTimeInForce,
-      // 止损
-      triggerStopPrice: model.triggerStopPrice.decimal,
-      stopDelegatePrice: model.stopDelegatePrice.decimal,
-      stopDelegateOrderType: model.stopDelegateOrderType,
-      stopDelegateTimeInForce: model.stopDelegateTimeInForce,
-      //
-      triggerPriceType: model.triggerPriceType,
-    )
-        .then((value) {
-      MSXLoading.dismiss();
-      if (!mounted) return;
-      ref.invalidate(refreshPositionDataProvoider);
-      ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
-      XCMToast.success(context.l10n().delegated_successfully);
-      // 下单成功
-      eventBus.fire(const MSXJCFuturesOrderNotification(isSuccess: true));
-      //
-      _isFollowUpOrderLoading = false;
-    }).onError((error, stackTrace) {
-      _isFollowUpOrderLoading = false;
-      MSXLoading.dismiss();
-      if (mounted) XCMToast.error(context.l10n().failed);
-    });
-  }
-
-  @override
-  void dispose() {
-    // 确保清理资源
-    _isFollowUpOrderLoading = false;
-    super.dispose();
+    await _followUpSubmissionGuard.run(
+      canSubmit: () async => await _canFollowUpOrder(model) && mounted,
+      submit: () async {
+        if (!mounted) return;
+        final symbolM = MSXFuturesDataCenter.getSymbolModel(
+            coinType: _coinType, symbol: model.symbol);
+        if (!MSXFuturesOrderQuantity.isValid(model.origQty.decimal,
+            minQty: symbolM.minQty.decimal)) {
+          XCMToast.error(
+              MSXFuturesQuantityText.error(context, symbolM, model.origQty.decimal));
+          return;
+        }
+        MSXLoading.show();
+        try {
+          await _apiServer!.followUpOrder(
+            orderId: model.id,
+            origQty: model.origQty.decimal,
+            // 止盈
+            triggerProfitPrice: model.triggerProfitPrice.decimal,
+            profitDelegatePrice: model.profitDelegatePrice.decimal,
+            profitDelegateOrderType: model.profitDelegateOrderType,
+            profitDelegateTimeInForce: model.profitDelegateTimeInForce,
+            // 止损
+            triggerStopPrice: model.triggerStopPrice.decimal,
+            stopDelegatePrice: model.stopDelegatePrice.decimal,
+            stopDelegateOrderType: model.stopDelegateOrderType,
+            stopDelegateTimeInForce: model.stopDelegateTimeInForce,
+            //
+            triggerPriceType: model.triggerPriceType,
+          );
+          if (!mounted) return;
+          ref.invalidate(refreshPositionDataProvoider);
+          ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
+          XCMToast.success(context.l10n().delegated_successfully);
+          eventBus.fire(const MSXJCFuturesOrderNotification(isSuccess: true));
+        } catch (error) {
+          if (mounted) XCMToast.error(context.l10n().failed);
+        } finally {
+          MSXLoading.dismiss();
+        }
+      },
+    );
   }
 }

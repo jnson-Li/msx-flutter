@@ -88,10 +88,10 @@ class ImagesLogoAsset {
   static const String assetPngAppIcon = 'assets/images/logo/app_icon.png';
   static const String assetSvgAppIcon = 'assets/images/logo/app_icon.svg';
   static const String assetSvgDisabledCoin = 'assets/images/logo/disabled_coin.svg';
-  static const String assetSvgBrandSymbol = 'assets/images/logo/brand_symbol.svg';
   static const String assetSvgBlackWordmark = 'assets/images/logo/black_wordmark.svg';
   static const String assetSvgDisabledWordmark = 'assets/images/logo/disabled_wordmark.svg';
   static const String assetSvgBlackSymbol = 'assets/images/logo/black_symbol.svg';
+  static const String assetPngMsxShareIcon = 'assets/images/logo/msx_share_icon.png';
   static const String assetSvgBrandWordmark = 'assets/images/logo/brand_wordmark.svg';
 }
 

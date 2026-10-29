@@ -6583,7 +6583,7 @@
     "send_amount": "發送數量",
     "send_code": "發送驗證碼",
     "send_diagnostic_logs": "傳送診斷日誌",
-    "send_diagnostic_logs_confirmation": "將上傳本機診斷日誌至 MSX 以排查問題。日誌中的帳號和金鑰欄位會被遮蔽，介面回應正文會被省略。其他日誌內容仍可能包含敏感資訊。是否繼續？",
+    "send_diagnostic_logs_confirmation": "將向 MSX 傳送本機診斷日誌，協助排查問題。日誌可能包含與您有關的應用程式操作記錄；傳送前會依規則遮蔽已識別的帳號及憑證欄位，並省略 API 回應本文。是否傳送？",
     "send_log_dialog_content": "發送App日誌，幫助我們找出問題",
     "send_log_failure": "日誌上傳失敗",
     "send_log_feedback": "回饋",

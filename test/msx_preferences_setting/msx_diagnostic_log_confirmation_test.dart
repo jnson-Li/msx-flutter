@@ -48,7 +48,7 @@ void main() {
 
     expect(
         find.text(
-            'Local diagnostic logs will be sent to MSX to help troubleshoot the issue. Account and key fields are redacted, and API response bodies are omitted. Other log content may still contain sensitive information. Continue?'),
+            'Local diagnostic logs will be sent to MSX to help troubleshoot the issue. Logs may include records of your activity in the app. Before sending, identified account and credential fields are redacted according to filtering rules, and API response bodies are omitted. Send logs?'),
         findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -66,7 +66,7 @@ void main() {
     expect(uploads, 1);
     expect(
         find.text(
-            'Local diagnostic logs will be sent to MSX to help troubleshoot the issue. Account and key fields are redacted, and API response bodies are omitted. Other log content may still contain sensitive information. Continue?'),
+            'Local diagnostic logs will be sent to MSX to help troubleshoot the issue. Logs may include records of your activity in the app. Before sending, identified account and credential fields are redacted according to filtering rules, and API response bodies are omitted. Send logs?'),
         findsNothing);
   });
 }
