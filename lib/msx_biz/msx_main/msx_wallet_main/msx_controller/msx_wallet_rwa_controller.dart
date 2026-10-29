@@ -62,8 +62,9 @@ class MSXWalletRwaController extends GetxController {
   /// 现货首次加载是否结束。结束前页面不显示「暂无数据」，避免进入时先闪空态。
   final RxBool hasLoaded = false.obs;
 
-  /// 现货请求进行中。页面创建和生命周期回调会连续触发刷新，进行中时不重复请求。
-  bool _spotLoading = false;
+  /// 进行中的现货请求。页面创建、生命周期回调和下拉会连续触发刷新，
+  /// 进行中时复用同一次请求，下拉刷新也会等它真正结束。
+  Future<void>? _spotLoading;
 
   /// 合约页状态。现货实例不使用。
   final Rx<MSXRwaContractViewKind> contractKind =
@@ -143,7 +144,7 @@ class MSXWalletRwaController extends GetxController {
   /// 进行中的请求作废，登录后可立即重新请求；页面直接按已清空展示。
   void clearBalance() {
     _balanceRequestId++;
-    _spotLoading = false;
+    _spotLoading = null;
     totalUsdtAmount.value = null;
     totalBtcAmount.value = null;
     assets.clear();
@@ -175,10 +176,13 @@ class MSXWalletRwaController extends GetxController {
       clearBalance();
       return;
     }
-    if (_spotLoading) {
-      return;
+    final inFlight = _spotLoading;
+    if (inFlight != null) {
+      return inFlight;
     }
-    _spotLoading = true;
+    // 先登记再发请求，即使仓库同步抛错，finally 也能正确清掉登记。
+    final done = Completer<void>();
+    _spotLoading = done.future;
     final requestId = ++_balanceRequestId;
     // 余额和配置并发请求，都结束后一次性提交。刷新期间保留上一份数据，
     // 列表不会因为配置先清空或晚到而闪一下空态。切换用户由 clearBalance 清掉旧配置。
@@ -215,12 +219,24 @@ class MSXWalletRwaController extends GetxController {
         'MSXWalletRwaController loadBalance failed: ${error.runtimeType}\n$stackTrace',
       );
     } finally {
-      // 只收口仍对应当前刷新的请求。已被 clearBalance 作废的请求不改加载状态。
+      // 只收口仍对应当前刷新的请求。已被 clearBalance 作废的请求不改加载状态，
+      // 但仍结束自己的 Future，避免等待它的下拉刷新一直不收起。
       if (!isClosed && requestId == _balanceRequestId) {
-        _spotLoading = false;
+        _spotLoading = null;
         hasLoaded.value = true;
       }
+      done.complete();
     }
+  }
+
+  /// 下拉刷新：等本次余额请求结束，返回是否成功，由页面决定刷新头显示完成还是失败。
+  /// 未登录按清空处理，不算失败。
+  Future<bool> refreshBalance() async {
+    await loadBalance();
+    if (type == MSXWalletRwaAccountType.spot) {
+      return balanceKind.value != MSXNewFundingBalanceKind.failed;
+    }
+    return contractKind.value != MSXRwaContractViewKind.failed;
   }
 
   /// RWA 币种配置。失败返回 null，由调用方清掉 logo 和占位。

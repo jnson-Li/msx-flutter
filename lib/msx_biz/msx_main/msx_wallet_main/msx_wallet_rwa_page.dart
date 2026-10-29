@@ -29,6 +29,8 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_dashed_underline_painter.da
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
+import 'package:pull_to_refresh/pull_to_refresh.dart'
+    show RefreshController, SmartRefresher;
 
 /// RWA 合约资产页的记录入口。打开资金流水，市场类型固定为 RWA 合约。
 String msxRwaContractAssetRecordsRoute() {
@@ -59,6 +61,10 @@ class MSXWalletRwaPage extends ConsumerStatefulWidget {
 class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
   late final MSXWalletRwaController _controller;
 
+  /// 下拉刷新状态跟随页面释放。Controller 由 GetX 注册，生命周期比页面长。
+  final RefreshController _refreshController =
+      RefreshController(initialRefresh: false);
+
   @override
   void initState() {
     super.initState();
@@ -67,6 +73,24 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
       _controller = Get.put(MSXWalletRwaController(widget.type), tag: tag);
     } else {
       _controller = Get.find<MSXWalletRwaController>(tag: tag);
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onRefresh() async {
+    final success = await _controller.refreshBalance();
+    if (!mounted) {
+      return;
+    }
+    if (success) {
+      _refreshController.refreshCompleted();
+    } else {
+      _refreshController.refreshFailed();
     }
   }
 
@@ -130,28 +154,36 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: ColoredBox(
         color: context.cvColors().bgFirst,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 80),
-          children: [
-            _buildHeader(context, coin, fiat, showAsset, headerText, fiatText),
-            if (!isSpot) _buildContractSummary(context, coin, showAsset),
-            _buildActions(context),
-            _buildListTools(context),
-            if (isSpot)
-              // 首次加载结束前留白，不先显示「暂无数据」
-              if (!_controller.hasLoaded.value)
-                const SizedBox(height: 48)
-              else if (assets.isEmpty)
+        // 整页下拉刷新，刷新头样式沿用全局配置，与币币现货、合约一致。
+        child: SmartRefresher(
+          controller: _refreshController,
+          enablePullDown: true,
+          enablePullUp: false,
+          onRefresh: _onRefresh,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 80),
+            children: [
+              _buildHeader(
+                  context, coin, fiat, showAsset, headerText, fiatText),
+              if (!isSpot) _buildContractSummary(context, coin, showAsset),
+              _buildActions(context),
+              _buildListTools(context),
+              if (isSpot)
+                // 首次加载结束前留白，不先显示「暂无数据」
+                if (!_controller.hasLoaded.value)
+                  const SizedBox(height: 48)
+                else if (assets.isEmpty)
+                  _buildNoAsset(context)
+                else
+                  for (final asset in assets)
+                    _buildAssetRow(context, asset, fiat, showAsset)
+              else if (contractAssets.isEmpty)
                 _buildNoAsset(context)
               else
-                for (final asset in assets)
-                  _buildAssetRow(context, asset, fiat, showAsset)
-            else if (contractAssets.isEmpty)
-              _buildNoAsset(context)
-            else
-              for (final balance in contractAssets)
-                _buildContractRow(context, balance, showAsset),
-          ],
+                for (final balance in contractAssets)
+                  _buildContractRow(context, balance, showAsset),
+            ],
+          ),
         ),
       ),
     );

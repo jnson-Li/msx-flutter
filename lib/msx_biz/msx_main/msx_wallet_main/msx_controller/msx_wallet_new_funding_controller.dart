@@ -11,7 +11,10 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
 /// 新资金账户页面状态。余额来自 fundAccount/balances，不请求 JuPay。
 class MSXWalletNewFundingController extends GetxController {
-  final MSXWalletRepository repository = MSXWalletRepository();
+  MSXWalletNewFundingController({MSXWalletRepository? repository})
+      : repository = repository ?? MSXWalletRepository();
+
+  final MSXWalletRepository repository;
 
   /// 与其他资产页共用眼睛显隐。
   final RxBool isShowAsset = true.obs;
@@ -131,6 +134,12 @@ class MSXWalletNewFundingController extends GetxController {
         'MSXWalletNewFundingController loadBalance failed: ${error.runtimeType}\n$stackTrace',
       );
     }
+  }
+
+  /// 下拉刷新：等余额请求结束，返回是否成功。未登录按清空处理，不算失败。
+  Future<bool> refreshBalance() async {
+    await loadBalance();
+    return balanceKind.value != MSXNewFundingBalanceKind.failed;
   }
 
   void _markBalanceFailed() {

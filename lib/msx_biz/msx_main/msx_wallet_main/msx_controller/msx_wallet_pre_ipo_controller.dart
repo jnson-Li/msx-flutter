@@ -13,7 +13,10 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
 /// Pre-IPO 资产页状态。三个列表和总估值分开请求，估值失败保持 --。
 class MSXWalletPreIpoController extends GetxController {
-  final MSXWalletRepository repository = MSXWalletRepository();
+  MSXWalletPreIpoController({MSXWalletRepository? repository})
+      : repository = repository ?? MSXWalletRepository();
+
+  final MSXWalletRepository repository;
 
   /// 与其他资产页共用眼睛显隐。
   final RxBool isShowAsset = true.obs;
@@ -152,6 +155,20 @@ class MSXWalletPreIpoController extends GetxController {
       _loadSubscriptions(generation),
       _loadRedemptions(generation),
     ]);
+  }
+
+  /// 子列表下拉刷新：估值和三个列表一起重新请求，返回当前子列表是否加载成功。
+  /// 未登录按清空处理，不算失败。
+  Future<bool> refreshTab(MSXPreIpoListTab tab) async {
+    await loadLists();
+    switch (tab) {
+      case MSXPreIpoListTab.holding:
+        return !holdingFailed.value;
+      case MSXPreIpoListTab.subscribe:
+        return !subscribeFailed.value;
+      case MSXPreIpoListTab.redeem:
+        return !redeemFailed.value;
+    }
   }
 
   /// 总余额只信估值接口。失败保留 --，不把持仓列表里回退到成本的估值加总。

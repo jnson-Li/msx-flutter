@@ -21,6 +21,8 @@ import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
+import 'package:pull_to_refresh/pull_to_refresh.dart'
+    show RefreshController, SmartRefresher;
 
 /// 新资金账户页。充值、提现仍打开现有页面。划转默认从资金账户到现货。
 class MSXWalletNewFundingPage extends ConsumerStatefulWidget {
@@ -35,6 +37,10 @@ class _MSXWalletNewFundingPageState
     extends ConsumerState<MSXWalletNewFundingPage> {
   late final MSXWalletNewFundingController _controller;
 
+  /// 下拉刷新状态跟随页面释放。Controller 由 GetX 注册，生命周期比页面长。
+  final RefreshController _refreshController =
+      RefreshController(initialRefresh: false);
+
   @override
   void initState() {
     super.initState();
@@ -42,6 +48,24 @@ class _MSXWalletNewFundingPageState
       _controller = Get.put(MSXWalletNewFundingController());
     } else {
       _controller = Get.find<MSXWalletNewFundingController>();
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onRefresh() async {
+    final success = await _controller.refreshBalance();
+    if (!mounted) {
+      return;
+    }
+    if (success) {
+      _refreshController.refreshCompleted();
+    } else {
+      _refreshController.refreshFailed();
     }
   }
 
@@ -111,23 +135,31 @@ class _MSXWalletNewFundingPageState
           onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
           child: ColoredBox(
             color: context.cvColors().bgFirst,
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 80),
-              children: [
-                _buildHeader(
-                    context, coin, fiat, showAsset, headerText, headerFiatText),
-                _buildActions(context),
-                _buildListTools(context),
-                if (_controller.showUsdt)
-                  _buildUsdtRow(
-                      context, fiat, showAsset, quantityText, rowFiatText)
-                else
-                  // 空状态与币币现货、合约及 RWA 一致，使用默认文案「暂无数据」
-                  MSXEmptyDataWidget(
-                    icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
-                    top: 48,
-                  ),
-              ],
+            // 整页下拉刷新，刷新头样式沿用全局配置，与币币现货、合约一致。
+            child: SmartRefresher(
+              controller: _refreshController,
+              enablePullDown: true,
+              enablePullUp: false,
+              onRefresh: _onRefresh,
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 80),
+                children: [
+                  _buildHeader(context, coin, fiat, showAsset, headerText,
+                      headerFiatText),
+                  _buildActions(context),
+                  _buildListTools(context),
+                  if (_controller.showUsdt)
+                    _buildUsdtRow(
+                        context, fiat, showAsset, quantityText, rowFiatText)
+                  else
+                    // 空状态与币币现货、合约及 RWA 一致，使用默认文案「暂无数据」
+                    MSXEmptyDataWidget(
+                      icon: context
+                          .asset(MsximageAsset.assetSvgMsxIconsNoResult),
+                      top: 48,
+                    ),
+                ],
+              ),
             ),
           ),
         );

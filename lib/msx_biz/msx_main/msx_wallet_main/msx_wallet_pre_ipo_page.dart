@@ -19,6 +19,8 @@ import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
+import 'package:pull_to_refresh/pull_to_refresh.dart'
+    show RefreshController, SmartRefresher;
 
 /// Pre-IPO 资产页。头部只展示总资产估值，小 K 线和今日盈亏先不做。
 class MSXWalletPreIpoPage extends ConsumerStatefulWidget {
@@ -33,6 +35,12 @@ class _MSXWalletPreIpoPageState extends ConsumerState<MSXWalletPreIpoPage>
     with SingleTickerProviderStateMixin {
   late final MSXWalletPreIpoController _controller;
   late final TabController _tabController;
+
+  /// 每个子列表各用一个刷新控制器。左右滑动时相邻两个列表会同时挂载，不能共用。
+  final Map<MSXPreIpoListTab, RefreshController> _refreshControllers = {
+    for (final tab in MSXPreIpoListTab.values)
+      tab: RefreshController(initialRefresh: false),
+  };
 
   @override
   void initState() {
@@ -49,7 +57,23 @@ class _MSXWalletPreIpoPageState extends ConsumerState<MSXWalletPreIpoPage>
   @override
   void dispose() {
     _tabController.dispose();
+    for (final controller in _refreshControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _onRefresh(MSXPreIpoListTab tab) async {
+    final success = await _controller.refreshTab(tab);
+    if (!mounted) {
+      return;
+    }
+    final refreshController = _refreshControllers[tab]!;
+    if (success) {
+      refreshController.refreshCompleted();
+    } else {
+      refreshController.refreshFailed();
+    }
   }
 
   void _onLifecycleEvent(LifecycleEvent event) {
@@ -386,6 +410,7 @@ class _MSXWalletPreIpoPageState extends ConsumerState<MSXWalletPreIpoPage>
         break;
     }
     // 滑到底或第一页不满一屏时继续请求。没有更多时 loadMore 直接返回。
+    // 下拉只刷新子列表区域，同时重拉头部估值；分页仍由外层监听触发。
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.metrics.axis != Axis.vertical) {
@@ -398,9 +423,15 @@ class _MSXWalletPreIpoPageState extends ConsumerState<MSXWalletPreIpoPage>
         }
         return false;
       },
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 80),
-        children: children,
+      child: SmartRefresher(
+        controller: _refreshControllers[tab]!,
+        enablePullDown: true,
+        enablePullUp: false,
+        onRefresh: () => _onRefresh(tab),
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 80),
+          children: children,
+        ),
       ),
     );
   }
