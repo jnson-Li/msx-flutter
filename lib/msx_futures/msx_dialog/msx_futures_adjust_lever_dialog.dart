@@ -209,8 +209,10 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
       final symbol = widget.symbolM.symbol;
       final positionSide = widget.longShortType.value;
       final isSimpleMode = widget.isSimpleMode;
-      MSXFuturesRepository(type: coinType).allPositionList().then((value) {
-        notifier.updateAllPositionList(value);
+      notifier.refreshPositions(
+        () => MSXFuturesRepository(type: coinType).allPositionList(),
+      ).then((applied) {
+        if (!applied) return;
         notifier.applyLeverageChange(
           symbol: symbol,
           leverage: lever,

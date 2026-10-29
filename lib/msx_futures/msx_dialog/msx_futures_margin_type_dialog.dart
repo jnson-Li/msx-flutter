@@ -101,9 +101,7 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
 
     MSXFuturesSateNotifier stateNotifier =
         ref.read(futuresStateProvider(type: widget.coinType).notifier);
-    apiServer.allPositionList().then((value) {
-      stateNotifier.updateAllPositionList(value);
-    });
+    stateNotifier.refreshPositions(() => apiServer.allPositionList());
     ref.read(leverModelProvider(widget.coinType).notifier).getLeverageMode();
     context.pop();
   }

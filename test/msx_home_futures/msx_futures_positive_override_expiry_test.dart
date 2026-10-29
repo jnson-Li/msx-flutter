@@ -48,7 +48,7 @@ void main() {
   });
 
   // 用虚拟单调时钟和可控 HTTP 返回顺序覆盖过期边界，不依赖网络或实际等待。
-  for (final type in [MSXKlineMarketType.uType, MSXKlineMarketType.cType]) {
+  for (final type in [MSXKlineMarketType.uType, MSXKlineMarketType.cType, MSXKlineMarketType.rwaFutures]) {
     group('$type positive WS override expiry', () {
       late Duration elapsed;
       late MSXFuturesPositionSnapshotGuard guard;
@@ -56,7 +56,10 @@ void main() {
 
       setUp(() {
         elapsed = Duration.zero;
-        guard = MSXFuturesPositionSnapshotGuard(elapsed: () => elapsed);
+        guard = MSXFuturesPositionSnapshotGuard(
+          positiveOverrideTtl: const Duration(seconds: 20),
+          elapsed: () => elapsed,
+        );
         notifier = MSXFuturesSateNotifier(type);
         addTearDown(notifier.dispose);
       });

@@ -14,6 +14,7 @@ import 'package:msx/msx_spot_trade/msx_ui/msx_spot_unavailable_panel.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'dart:async';
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_position_reconciler.dart';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dartx/dartx.dart';
@@ -97,6 +98,8 @@ class MSXFuturesPositionSnapshotGuard {
   final Duration Function() _elapsed;
   int _revision = 0;
   int _websocketRevision = 0;
+  int _requestSequence = 0;
+  int _appliedRequest = 0;
   final Map<String, MSXFuturesPositionModel?> _websocketOverrides = {};
   final Map<String, Duration> _websocketReceivedAt = {};
   final Map<String, int> _websocketRevisions = {};
@@ -142,10 +145,13 @@ class MSXFuturesPositionSnapshotGuard {
     required void Function(List<MSXFuturesPositionModel>) apply,
   }) async {
     final revision = _revision;
+    final request = ++_requestSequence;
     final requestStartedAt = _elapsed();
     final wsRevisionAtStart = _websocketRevision;
     final positions = await fetch();
-    if (revision != _revision || !isActive()) return;
+    // 页面和辅助入口可能并发；已应用较晚请求后，拒绝较早请求的迟到快照。
+    if (revision != _revision || request < _appliedRequest || !isActive()) return;
+    _appliedRequest = request;
     // HTTP 快照可能暂时落后于平仓 WS。保留 WS 已知状态，避免旧仓位重新出现。
     final merged = <String, MSXFuturesPositionModel>{
       for (final position in positions) _key(position): position,
@@ -449,7 +455,21 @@ class MSX_JCHomeFuturesPageListState
   // 用本地接收序号标记 WS/HTTP 到达顺序，检测 HTTP 请求期间是否发生过更新。
   int _positionWsRevision = 0;
   DateTime? _lastPositionWsAt;
-  final _positionSnapshotGuard = MSXFuturesPositionSnapshotGuard();
+  // 页面、杠杆和保证金入口共用同一份保护，避免旁路 HTTP 恢复已平仓数据。
+  MSXFuturesPositionSnapshotGuard get _positionSnapshotGuard =>
+      _stateNotifier.positionSnapshotGuard;
+  late final _positionReconciler = MSXFuturesPositionReconciler(
+    refresh: () async {
+      if (!mounted || !_canLoadAccountData) return;
+      try {
+        await _fetchAllPositionList(trigger: 'close-event-reconcile');
+      } catch (error) {
+        MSXFuturesRefreshDiagnostics.log('position.reconcile.error', {
+          'errorType': error.runtimeType,
+        });
+      }
+    },
+  );
   final _accountRequestGuard = MSXAccountRequestGuard();
   StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
   StreamSubscription<MSXUserInfoUpdateEvent>? _userInfoUpdateSubscription;
@@ -776,6 +796,7 @@ class MSX_JCHomeFuturesPageListState
     _cancelTimer();
     _entrustPollTimer?.cancel();
     _positionPollTimer?.cancel();
+    _positionReconciler.cancel();
     _loginStatusSubscription?.cancel();
     _userInfoUpdateSubscription?.cancel();
     _rwaBalanceSubscription?.cancel();
@@ -1202,7 +1223,7 @@ class MSX_JCHomeFuturesPageListState
   void _clearUserData() {
     // 使正在执行的账号请求失效，并清空账号私有状态；保留交易对和行情等公共数据。
     _accountRequestGuard.invalidate();
-    _positionSnapshotGuard.invalidate();
+    _positionReconciler.cancel();
     _entrustFetchGeneration++;
     _positionRefreshPending = false;
     _entrustRefreshPending = false;
@@ -2143,13 +2164,13 @@ class MSX_JCHomeFuturesPageListState
 
   void _startPositionPolling() {
     _positionPollTimer?.cancel();
-    _positionPollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+    _positionPollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted && _isLogin) {
         MSXFuturesRefreshDiagnostics.log('position.refresh.poll', {
-          'intervalSeconds': 10,
+          'intervalSeconds': 5,
           'symbol': _symbol,
         });
-        _fetchAllPositionList(trigger: 'poll-10s');
+        _fetchAllPositionList(trigger: 'poll-5s');
       }
     });
   }
@@ -3792,10 +3813,15 @@ class MSX_JCHomeFuturesPageListState
   /// 用户止盈止损
   @override
   void didReceiveFuturesUserProfitData(MSXFuturesProfitOrder data) {
+    if (!mounted || !_isLogin) return;
     final oldList = ref
         .read(futuresStateProvider(type: widget.coinType))
         .allStopPLEntrustList;
     final m = MSXFuturesOrderModel.fromProfitOrder(data);
+    // 触发只代表开始平仓，不直接删除持仓；通过两轮快照确认成交后的实际余额。
+    if (shouldReconcileFuturesPosition(m, isProfitEvent: true)) {
+      _positionReconciler.schedule();
+    }
     MSXFuturesRefreshDiagnostics.log('entrust.websocket.stopPL.received', {
       'symbol': m.symbol,
       'side': m.positionSide,
@@ -3838,10 +3864,12 @@ class MSX_JCHomeFuturesPageListState
   /// 用户订单
   @override
   void didReceiveFuturesUserOrderData(MSXFuturesOrder data) {
+    if (!mounted || !_isLogin) return;
     final oldList = ref
         .read(futuresStateProvider(type: widget.coinType))
         .allLimitMarketEntrustList;
     final m = MSXFuturesOrderModel.fromOrder(data);
+    if (shouldReconcileFuturesPosition(m)) _positionReconciler.schedule();
     MSXFuturesRefreshDiagnostics.log('entrust.websocket.order.received', {
       'symbol': m.symbol,
       'side': m.positionSide,
@@ -3929,10 +3957,12 @@ class MSX_JCHomeFuturesPageListState
   /// 用户计划委托
   @override
   void didReceiveFuturesUserEntrustData(MSXFuturesOrder data) {
+    if (!mounted || !_isLogin) return;
     final oldList = ref
         .read(futuresStateProvider(type: widget.coinType))
         .allPlanEntrustList;
     final m = MSXFuturesOrderModel.fromOrder(data);
+    if (shouldReconcileFuturesPosition(m)) _positionReconciler.schedule();
     MSXFuturesRefreshDiagnostics.log('entrust.websocket.plan.received', {
       'symbol': m.symbol,
       'side': m.positionSide,

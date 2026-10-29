@@ -239,8 +239,10 @@ class MSX_FuturesAdjustLeverPageState extends ConsumerState<MSXFuturesAdjustLeve
       positionSide: side,
       positionType: positionType,
     );
-    MSXFuturesRepository(type: widget.coinType).allPositionList().then((value) {
-      notifier.updateAllPositionList(value);
+    notifier.refreshPositions(
+      () => MSXFuturesRepository(type: widget.coinType).allPositionList(),
+    ).then((applied) {
+      if (!applied) return;
       notifier.applyLeverageChange(
         symbol: symbol,
         leverage: leverage,

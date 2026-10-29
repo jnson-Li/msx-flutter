@@ -27,6 +27,29 @@ class MSXFuturesTickerSnapshot {
 class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
   MSXFuturesSateNotifier(MSXKlineMarketType coinType)
       : super(MSXFuturesState.init(coinType));
+  /// 每个市场共享持仓对账缓存；账号清理和销毁使在途快照失效。
+  final positionSnapshotGuard = MSXFuturesPositionSnapshotGuard();
+
+  Future<bool> refreshPositions(
+      Future<List<MSXFuturesPositionModel>> Function() fetch) async {
+    var applied = false;
+    await positionSnapshotGuard.refresh(
+      fetch: fetch,
+      isActive: () => mounted,
+      apply: (positions) {
+        updateAllPositionList(positions);
+        applied = true;
+      },
+    );
+    return applied;
+  }
+
+  @override
+  void dispose() {
+    positionSnapshotGuard.invalidate();
+    super.dispose();
+  }
+
   final Map<String, int> _tickerLiveVersions = {};
   final Map<String, int> _tickerSnapshotRequests = {};
   int _tickerRequestSequence = 0;
@@ -271,6 +294,7 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
 
   /// 账号身份变化时清理账号私有数据，避免新账号请求完成前展示旧账号信息。
   void clearAccountScopedData() {
+    positionSnapshotGuard.invalidate();
     state = state.copyWith(
       balanceM: MSXFuturesBalanceModel.fromMap({}),
       balanceModelList: [],
