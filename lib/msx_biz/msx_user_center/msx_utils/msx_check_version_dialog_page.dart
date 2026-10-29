@@ -470,80 +470,88 @@ class _MSXSlideToUpdateButtonState extends State<MSXSlideToUpdateButton>
         final textOpacity =
             widget.isDownloading ? 1.0 : (1.0 - effectiveRatio).clamp(0.0, 1.0);
 
-        return GestureDetector(
-          onTap: () {
-            if (widget.isDownloading) return;
-            _nudgeHint();
-          },
-          onHorizontalDragStart: (_) {
-            if (!widget.isDownloading) _animController.stop();
-          },
-          onHorizontalDragUpdate: (details) =>
-              _onDragUpdate(details, maxDistance),
-          onHorizontalDragEnd: _onDragEnd,
-          onHorizontalDragCancel: _animateReset,
-          child: Container(
-            height: totalHeight,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: context.cvColors().bgSecond,
-              borderRadius: BorderRadius.circular(totalHeight / 2),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(totalHeight / 2),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // 荧光绿拖拽进度填充层：随着滑块拖动向右延伸
-                  if (greenWidth > 0)
+        // 无障碍语义支持：为屏幕阅读器提供语义按钮与双击激活支持，屏蔽内部碎片化图形节点
+        return Semantics(
+          button: true,
+          enabled: !widget.isDownloading,
+          label: widget.text,
+          excludeSemantics: true,
+          onTap: widget.isDownloading ? null : _animateComplete,
+          child: GestureDetector(
+            onTap: () {
+              if (widget.isDownloading) return;
+              _nudgeHint();
+            },
+            onHorizontalDragStart: (_) {
+              if (!widget.isDownloading) _animController.stop();
+            },
+            onHorizontalDragUpdate: (details) =>
+                _onDragUpdate(details, maxDistance),
+            onHorizontalDragEnd: _onDragEnd,
+            onHorizontalDragCancel: _animateReset,
+            child: Container(
+              height: totalHeight,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: context.cvColors().bgSecond,
+                borderRadius: BorderRadius.circular(totalHeight / 2),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(totalHeight / 2),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // 荧光绿拖拽进度填充层：随着滑块拖动向右延伸
+                    if (greenWidth > 0)
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: greenWidth,
+                        child: Container(
+                          color: context.cvColors().primary,
+                        ),
+                      ),
+                    // 中心提示文字：展示滑动更新提示或下载进度百分比
+                    Center(
+                      child: Opacity(
+                        opacity: textOpacity,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: thumbSize + thumbPadding * 2),
+                          child: Text(
+                            widget.isDownloading
+                                ? '${widget.text} (${(widget.downloadProgress * 100).clamp(0, 100).toStringAsFixed(0)}%)'
+                                : widget.text,
+                            style: context.cvColors().textFirst.s16W500,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // 滑块圆形拖拽手柄：黑色圆底带向右白色箭头
                     Positioned(
-                      left: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: greenWidth,
+                      left: thumbLeft,
                       child: Container(
-                        color: context.cvColors().primary,
-                      ),
-                    ),
-                  // 中心提示文字：展示滑动更新提示或下载进度百分比
-                  Center(
-                    child: Opacity(
-                      opacity: textOpacity,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: thumbSize + thumbPadding * 2),
-                        child: Text(
-                          widget.isDownloading
-                              ? '${widget.text} (${(widget.downloadProgress * 100).clamp(0, 100).toStringAsFixed(0)}%)'
-                              : widget.text,
-                          style: context.cvColors().textFirst.s16W500,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        width: thumbSize,
+                        height: thumbSize,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF1D1F24),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            color: Colors.white,
+                            size: 16,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  // 滑块圆形拖拽手柄：黑色圆底带向右白色箭头
-                  Positioned(
-                    left: thumbLeft,
-                    child: Container(
-                      width: thumbSize,
-                      height: thumbSize,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF1D1F24),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          color: Colors.white,
-                          size: 16,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

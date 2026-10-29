@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
@@ -325,5 +326,75 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(successCalled, isFalse);
+  });
+
+  testWidgets('屏幕阅读器用户可通过语义双击操作成功触发升级回调', (tester) async {
+    final semantics = tester.ensureSemantics();
+    var successCalled = false;
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 320,
+                child: MSXSlideToUpdateButton(
+                  text: '滑动更新',
+                  isDownloading: false,
+                  downloadProgress: 0.0,
+                  onSlideSuccess: () {
+                    successCalled = true;
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 屏幕阅读器执行语义激活操作（模拟 TalkBack/VoiceOver 双击）
+    tester.semantics.tap(find.semantics.byLabel('滑动更新'));
+    await tester.pumpAndSettle();
+
+    expect(successCalled, isTrue);
+
+    // 等待未进入下载时的自动复位计时器
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    semantics.dispose();
+  });
+
+  testWidgets('下载中屏幕阅读器语义按钮处于禁用状态', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 320,
+                child: MSXSlideToUpdateButton(
+                  text: '滑动更新',
+                  isDownloading: true,
+                  downloadProgress: 0.5,
+                  onSlideSuccess: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 验证找到语义节点，且下载中无 tap 动作
+    final node = tester.getSemantics(find.bySemanticsLabel('滑动更新'));
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+
+    semantics.dispose();
   });
 }
