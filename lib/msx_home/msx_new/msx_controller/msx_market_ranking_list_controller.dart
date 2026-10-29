@@ -101,20 +101,30 @@ class MSXMarketRankingListController extends GetxController
 
   List<MSXSpotQuotaListModel> spotOptionListData = [];
   bool isSpotOptionalEmpty = true;
+  bool spotFavoriteSettled = false;
+  bool spotFavoriteFailed = false;
+  bool spotRankFailed = false;
   List<String> addToOptionalSymbolList = [];
 
   List<MSXFuturesQuotaListBean> futureOptionListData = [];
   bool isFutureOptionalEmpty = true;
+  bool futureFavoriteSettled = false;
+  bool futureFavoriteFailed = false;
+  bool futuresRankFailed = false;
   List<String> addFutureToOptionalSymbolList = [];
 
   List<MSXSpotQuotaListModel> rwaSpotOptionListData = [];
   bool isRwaSpotOptionalEmpty = true;
   bool rwaSpotFavoriteReady = false;
+  bool rwaSpotFavoriteFailed = false;
+  bool rwaSpotRankFailed = false;
   List<String> addRwaSpotToOptionalSymbolList = [];
 
   List<MSXFuturesQuotaListBean> rwaFutureOptionListData = [];
   bool isRwaFutureOptionalEmpty = true;
   bool rwaFutureFavoriteReady = false;
+  bool rwaFutureFavoriteFailed = false;
+  bool rwaFuturesRankFailed = false;
   List<String> addRwaFutureToOptionalSymbolList = [];
 
   List<MSXOnChainMarketModel> _onChainOptionListData = [];
@@ -177,6 +187,12 @@ class MSXMarketRankingListController extends GetxController
     List<MSXHomeListWidgetModel>? downFutures,
     List<MSXHomeListWidgetModel>? newestFutures,
   }) {
+    if (hot != null) {
+      spotRankFailed = false;
+    }
+    if (hotFutures != null) {
+      futuresRankFailed = false;
+    }
     hotSymbols = hot;
     newSymbols = newest;
     increaseSymbols = up;
@@ -190,7 +206,44 @@ class MSXMarketRankingListController extends GetxController
   }
 
   @override
+  void didFailHomeSpotRanks() {
+    if (hotSymbols != null) {
+      return;
+    }
+    spotRankFailed = true;
+    update([rankingListDataUpdate]);
+  }
+
+  @override
+  void didFailHomeFuturesRanks() {
+    if (hotContractSymbols != null) {
+      return;
+    }
+    futuresRankFailed = true;
+    update([rankingListDataUpdate]);
+  }
+
+  @override
+  void didFailHomeSpotFavorites() {
+    if (spotFavoriteSettled && spotOptionListData.isNotEmpty) {
+      return;
+    }
+    spotFavoriteFailed = true;
+    update([rankingListOptionalDataUpdate]);
+  }
+
+  @override
+  void didFailHomeFutureFavorites() {
+    if (futureFavoriteSettled && futureOptionListData.isNotEmpty) {
+      return;
+    }
+    futureFavoriteFailed = true;
+    update([rankingListOptionalDataUpdate]);
+  }
+
+  @override
   void didReceiveRwaSpotRankings(MSXRwaHomeSpotRanks ranks) {
+    rwaSpotRankFailed = false;
     hotRwaSpotSymbols = ranks.hot;
     increaseRwaSpotSymbols = ranks.up;
     decreaseRwaSpotSymbols = ranks.down;
@@ -199,11 +252,30 @@ class MSXMarketRankingListController extends GetxController
   }
 
   @override
+  void didFailRwaSpotRanks() {
+    if (hotRwaSpotSymbols != null) {
+      return;
+    }
+    rwaSpotRankFailed = true;
+    update([rankingListDataUpdate]);
+  }
+
+  @override
   void didReceiveRwaFuturesRankings(MSXRwaHomeFuturesRanks ranks) {
+    rwaFuturesRankFailed = false;
     hotRwaFuturesSymbols = ranks.hot;
     increaseRwaFuturesSymbols = ranks.up;
     decreaseRwaFuturesSymbols = ranks.down;
     newRwaFuturesSymbols = ranks.newest;
+    update([rankingListDataUpdate]);
+  }
+
+  @override
+  void didFailRwaFuturesRanks() {
+    if (hotRwaFuturesSymbols != null) {
+      return;
+    }
+    rwaFuturesRankFailed = true;
     update([rankingListDataUpdate]);
   }
 
@@ -221,6 +293,16 @@ class MSXMarketRankingListController extends GetxController
     rwaSpotOptionListData = list;
     isRwaSpotOptionalEmpty = isOptionalEmpty;
     rwaSpotFavoriteReady = true;
+    rwaSpotFavoriteFailed = false;
+    update([rankingListOptionalDataUpdate]);
+  }
+
+  @override
+  void didFailRwaSpotFavorites() {
+    if (rwaSpotFavoriteReady) {
+      return;
+    }
+    rwaSpotFavoriteFailed = true;
     update([rankingListOptionalDataUpdate]);
   }
 
@@ -238,7 +320,54 @@ class MSXMarketRankingListController extends GetxController
     rwaFutureOptionListData = list;
     isRwaFutureOptionalEmpty = isOptionalEmpty;
     rwaFutureFavoriteReady = true;
+    rwaFutureFavoriteFailed = false;
     update([rankingListOptionalDataUpdate]);
+  }
+
+  @override
+  void didFailRwaFuturesFavorites() {
+    if (rwaFutureFavoriteReady) {
+      return;
+    }
+    rwaFutureFavoriteFailed = true;
+    update([rankingListOptionalDataUpdate]);
+  }
+
+  /// 把还停在失败空态的首页榜单再拉一次。已经有数据的榜单不动。
+  void retryHomeMarket() {
+    if (spotRankFailed) {
+      spotRankFailed = false;
+      _topMarketRepository.retrySpotRanks();
+    }
+    if (futuresRankFailed) {
+      futuresRankFailed = false;
+      _topMarketRepository.retryFuturesRanks();
+    }
+    if (spotFavoriteFailed) {
+      spotFavoriteFailed = false;
+      _topMarketRepository.getSpotOptionSymbolList();
+    }
+    if (futureFavoriteFailed) {
+      futureFavoriteFailed = false;
+      _topMarketRepository.getFutureOptionSymbolList();
+    }
+    if (rwaSpotRankFailed) {
+      rwaSpotRankFailed = false;
+      _rwaFollow.reloadSpotQuotes();
+    }
+    if (rwaFuturesRankFailed) {
+      rwaFuturesRankFailed = false;
+      _rwaFollow.reloadFuturesQuotes();
+    }
+    if (rwaSpotFavoriteFailed) {
+      rwaSpotFavoriteFailed = false;
+      _rwaFollow.reloadSpotFavorites();
+    }
+    if (rwaFutureFavoriteFailed) {
+      rwaFutureFavoriteFailed = false;
+      _rwaFollow.reloadFuturesFavorites();
+    }
+    update([rankingListDataUpdate, rankingListOptionalDataUpdate]);
   }
 
   /// 行情推送只改价格时保留用户已经勾掉的推荐。交易对集合变了才重新全选。
@@ -320,6 +449,8 @@ class MSXMarketRankingListController extends GetxController
       List<MSXSpotQuotaListModel> spotList, bool isSpotEmpty) {
     spotOptionListData = spotList;
     isSpotOptionalEmpty = isSpotEmpty;
+    spotFavoriteSettled = true;
+    spotFavoriteFailed = false;
     if (isSpotEmpty == true) {
       var addToOptionalList = spotList.map((e) => e.symbol ?? '');
       addToOptionalSymbolList.clear();
@@ -333,6 +464,8 @@ class MSXMarketRankingListController extends GetxController
       List<MSXFuturesQuotaListBean> futureList, bool isFuturesEmpty) {
     futureOptionListData = futureList;
     isFutureOptionalEmpty = isFuturesEmpty;
+    futureFavoriteSettled = true;
+    futureFavoriteFailed = false;
 
     if (isFuturesEmpty == true) {
       var addToOptionalList = futureList.map((e) => e.symbol ?? '');

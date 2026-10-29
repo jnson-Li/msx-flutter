@@ -22,7 +22,7 @@ import 'package:msx/msx_quota/msx_dialog/msx_spot_item_select_dialog.dart';
 import 'package:msx/msx_quota/msx_quota_utils.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
-import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_quote_list_placeholder.dart';
 import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
@@ -221,11 +221,7 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
                   },
                   child: controller.isOptionalEmpty == true ||
                           controller.listData.isEmpty
-                      ? widget.tabBean.id == MSXQuotaItemIdEnum.optional.value
-                          ? widget.isPopup
-                              ? const MSXEmptyDataWidget(top: 90, isCenter: false)
-                              : emptyWidget(context)
-                          : const MSXEmptyDataWidget(top: 90, isCenter: false)
+                      ? _emptyBody(controller)
                       : CustomScrollView(
                           controller: _verticalScrollController,
                           // 增加缓存区域，减少频繁的widget创建销毁
@@ -411,6 +407,26 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
         mainAxisSize: MainAxisSize.min,
         children: listWidget,
       ),
+    );
+  }
+
+  /// 自选仍用推荐卡片。其余空列表区分断网和暂无数据。
+  Widget _emptyBody(MSXSpotQuotaListController controller) {
+    final recommend = !widget.isPopup &&
+        widget.tabBean.id == MSXQuotaItemIdEnum.optional.value &&
+        controller.isOptionalEmpty == true &&
+        !controller.loadFailed;
+    if (recommend) {
+      return emptyWidget(context);
+    }
+    return MSXQuoteListPlaceholder(
+      failed: controller.loadFailed,
+      onRetry: () {
+        controller.refreshData(
+          forceRefresh: true,
+          isRefreshMarketConfig: true,
+        );
+      },
     );
   }
 

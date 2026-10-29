@@ -62,6 +62,9 @@ class MSXSpotQuotaListController extends GetxController {
   RxBool isLoading = true.obs;
   final RxBool isRefreshing = false.obs;
 
+  /// 最近一次刷新失败，且当前没有可展示的条目。
+  bool loadFailed = false;
+
   /// 排序方式
   final Rx<MSXQuotaSortTypeEnum> sortType = MSXQuotaSortTypeEnum.none.obs;
 
@@ -677,7 +680,8 @@ class MSXSpotQuotaListController extends GetxController {
         spotApiLog('[SpotQuotaList] MSXAPI 排序完成 - 数据量: ${sortedList.length}');
       }
 
-      // 标记加载完成
+      // 成功后清掉断网空态。空列表由界面显示暂无数据。
+      loadFailed = false;
       isLoading.value = false;
       refreshController.refreshCompleted();
 
@@ -714,6 +718,9 @@ class MSXSpotQuotaListController extends GetxController {
       // WebSocket监听在横向滚动开始且为当前页时再建立
     } catch (e) {
       spotError('[SpotQuotaList] refreshData 异常', error: e);
+      if (listData.isEmpty) {
+        loadFailed = true;
+      }
       isLoading.value = false;
       refreshController.refreshFailed();
       triggerQuotaListUpdate(reason: '刷新异常');

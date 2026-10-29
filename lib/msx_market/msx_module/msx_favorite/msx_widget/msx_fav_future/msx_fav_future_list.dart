@@ -6,7 +6,10 @@ import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_future
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_future/msx_fav_future_list_item.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_list_header.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_quota_shimmer_widget.dart';
+import 'package:msx/msx_widgets/msx_quote_list_placeholder.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
+
+void _msxFavFutureNoopRetry() {}
 
 class MSXFavFutureList extends StatefulWidget {
   const MSXFavFutureList({
@@ -102,26 +105,7 @@ class MSX_FavFutureListState extends State<MSXFavFutureList>
         GetBuilder(
           id: MSXFavFutureController.optionalListUpdate,
           builder: (MSXFavFutureController c) {
-            if (c.listData.isEmpty || c.isOptionalEmpty == true) {
-              // 空态留出气泡行：上 8、胶囊 28、下 8。
-              return const SizedBox(height: 44);
-            } else {
-              return Column(
-                children: [
-                  MSXFavEditEntranceWidget(
-                    index: widget.index,
-                    top: 8,
-                    bottom: 8,
-                  ),
-                  MSXFavListHeader(
-                    isPopup: false,
-                    sortTypeCallback: (value) {
-                      c.sortList(value);
-                    },
-                  ),
-                ],
-              );
-            }
+            return _buildChrome(c);
           },
         ),
         Expanded(
@@ -153,12 +137,51 @@ class MSX_FavFutureListState extends State<MSXFavFutureList>
     return GetBuilder(
       id: MSXFavFutureController.optionalListUpdate,
       builder: (MSXFavFutureController c) {
-        if (controller.listData.isEmpty || controller.isOptionalEmpty == true) {
-          return _createEmptyListView();
-        } else {
-          return _createListView();
+        if (c.loadFailed && c.listData.isEmpty) {
+          return MSXQuoteListPlaceholder(
+            failed: true,
+            onRetry: () => c.refreshData(forceRefresh: true),
+          );
         }
+        if (c.listData.isEmpty) {
+          return const MSXQuoteListPlaceholder(
+            failed: false,
+            onRetry: _msxFavFutureNoopRetry,
+          );
+        }
+        if (c.isOptionalEmpty == true) {
+          return _createEmptyListView();
+        }
+        return _createListView();
       },
+    );
+  }
+
+  /// 有收藏时带编辑入口。失败或空列表只留排序表头，推荐卡片仍让出气泡高度。
+  Widget _buildChrome(MSXFavFutureController c) {
+    final recommend = !c.isWaiting &&
+        !c.loadFailed &&
+        c.isOptionalEmpty == true &&
+        c.listData.isNotEmpty;
+    if (c.isWaiting || recommend) {
+      return const SizedBox(height: 44);
+    }
+    final hasFavorites = c.listData.isNotEmpty && c.isOptionalEmpty != true;
+    return Column(
+      children: [
+        if (hasFavorites)
+          MSXFavEditEntranceWidget(
+            index: widget.index,
+            top: 8,
+            bottom: 8,
+          ),
+        MSXFavListHeader(
+          isPopup: false,
+          sortTypeCallback: (value) {
+            c.sortList(value);
+          },
+        ),
+      ],
     );
   }
 

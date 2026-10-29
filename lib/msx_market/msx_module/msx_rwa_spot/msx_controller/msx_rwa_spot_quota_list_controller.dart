@@ -50,6 +50,9 @@ class MSXRwaSpotQuotaListController extends GetxController {
 
   bool isRefreshing = false;
 
+  /// 刷新失败且没有旧列表。成功后清掉，空列表显示暂无数据。
+  bool loadFailed = false;
+
   /// 三级板块。没有子板块时列表直接使用当前 Tab。
   List<MSXQuotaItemModel> subplates = <MSXQuotaItemModel>[];
 
@@ -108,6 +111,7 @@ class MSXRwaSpotQuotaListController extends GetxController {
           ? symbols
           : sortRwaSpotQuotaList(symbols, sortType);
       _markOptional(sorted, favorites);
+      loadFailed = false;
       listData
         ..clear()
         ..addAll(sorted);
@@ -120,6 +124,9 @@ class MSXRwaSpotQuotaListController extends GetxController {
       }
     } catch (e, s) {
       logger.e('RWA现货行情列表刷新失败 plate=$plateId', error: e, stackTrace: s);
+      if (listData.isEmpty) {
+        loadFailed = true;
+      }
       if (!isClosed) {
         refreshController.refreshFailed();
       }

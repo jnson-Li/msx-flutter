@@ -54,6 +54,9 @@ class MSXRwaFuturesQuotaListController extends GetxController {
 
   bool isRefreshing = false;
 
+  /// 刷新失败且没有旧列表。成功后清掉，空列表显示暂无数据。
+  bool loadFailed = false;
+
   /// 折合价前面的法币符号，和合约列表使用同一套本地设置。
   String convertCoinUnit = '\$';
 
@@ -102,6 +105,7 @@ class MSXRwaFuturesQuotaListController extends GetxController {
           ? symbols
           : sortRwaFuturesQuotaList(symbols, sortType);
       _markOptional(sorted, favorites);
+      loadFailed = false;
       listData
         ..clear()
         ..addAll(sorted);
@@ -114,6 +118,9 @@ class MSXRwaFuturesQuotaListController extends GetxController {
       }
     } catch (e, s) {
       logger.e('RWA合约行情列表刷新失败 plate=$_plateId', error: e, stackTrace: s);
+      if (listData.isEmpty) {
+        loadFailed = true;
+      }
       if (!isClosed) {
         refreshController.refreshFailed();
       }

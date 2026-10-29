@@ -15,6 +15,7 @@ import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_fav_on_chain_empty_item.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_fav_spot_empty_item.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_fav_stock_empty_item.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_rank_status.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_shimmer.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_symbol_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_title_view.dart';
@@ -249,19 +250,24 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
         final ready = isFutures
             ? logic.rwaFutureFavoriteReady
             : logic.rwaSpotFavoriteReady;
-        if (!ready) {
-          return MSXRankingListShimmer();
-        }
         final isEmpty = isFutures
             ? logic.isRwaFutureOptionalEmpty
             : logic.isRwaSpotOptionalEmpty;
         final count = isFutures
             ? logic.rwaFutureOptionListData.length
             : logic.rwaSpotOptionListData.length;
+        final blocked = MSXHomeRankStatus.favoriteBlocked(
+          settled: ready,
+          failed: isFutures
+              ? logic.rwaFutureFavoriteFailed
+              : logic.rwaSpotFavoriteFailed,
+          hasItems: count > 0,
+          onRetry: logic.retryHomeMarket,
+        );
+        if (blocked != null) {
+          return blocked;
+        }
         if (isEmpty) {
-          if (count == 0) {
-            return Center(child: Text(context.l10n().no_data));
-          }
           return _buildEmptyView(isFutures ? 5 : 4);
         }
         final rows = isFutures
@@ -340,8 +346,14 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
     return GetBuilder<MSXMarketRankingListController>(
         id: MSXMarketRankingListController.rankingListOptionalDataUpdate,
         builder: (logic) {
-          if (logic.spotOptionListData.isEmpty) {
-            return MSXRankingListShimmer();
+          final blocked = MSXHomeRankStatus.favoriteBlocked(
+            settled: logic.spotFavoriteSettled,
+            failed: logic.spotFavoriteFailed,
+            hasItems: logic.spotOptionListData.isNotEmpty,
+            onRetry: logic.retryHomeMarket,
+          );
+          if (blocked != null) {
+            return blocked;
           }
           if (logic.isSpotOptionalEmpty) {
             return _buildEmptyView(0);
@@ -436,8 +448,14 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
     return GetBuilder<MSXMarketRankingListController>(
         id: MSXMarketRankingListController.rankingListOptionalDataUpdate,
         builder: (logic) {
-          if (logic.futureOptionListData.isEmpty) {
-            return MSXRankingListShimmer();
+          final blocked = MSXHomeRankStatus.favoriteBlocked(
+            settled: logic.futureFavoriteSettled,
+            failed: logic.futureFavoriteFailed,
+            hasItems: logic.futureOptionListData.isNotEmpty,
+            onRetry: logic.retryHomeMarket,
+          );
+          if (blocked != null) {
+            return blocked;
           }
           if (logic.isFutureOptionalEmpty) {
             return _buildEmptyView(1);

@@ -10904,5 +10904,7 @@
     "spot_modify_cost_title": "Edit cost price",
     "spot_modify_cost_failed": "Unable to update cost price. Please try again.",
     "spot_modify_cost_invalid_price": "Please enter a valid price",
-    "spot_modify_cost_refresh_failed": "Cost price updated, but assets could not be refreshed."
+    "spot_modify_cost_refresh_failed": "Cost price updated, but assets could not be refreshed.",
+    "quota_data_load_failed": "Failed to load data",
+    "quota_check_network_retry": "Check the network and try again"
 }

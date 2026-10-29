@@ -80,6 +80,9 @@ class MSXFutureQuotaListController extends GetxController {
   RxBool isLoading = true.obs;
   final RxBool isRefreshing = false.obs;
 
+  /// 最近一次刷新失败，且当前没有可展示的条目。已有列表时失败不改这个标记。
+  bool loadFailed = false;
+
   /// Repository
   late MSXFuturesQuotaRepo apiRepo;
   late RefreshController refreshController;

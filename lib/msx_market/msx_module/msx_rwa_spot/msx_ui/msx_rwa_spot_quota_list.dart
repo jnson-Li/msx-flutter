@@ -13,7 +13,7 @@ import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_q
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_quota_popup_item.dart';
 import 'package:msx/msx_quota/msx_dialog/msx_spot_item_select_dialog.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
-import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_quote_list_placeholder.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 /// RWA 现货单个板块的列表。点击进入共用 K 线页，市场类型为 stock。
@@ -117,9 +117,12 @@ class _MSXRwaSpotQuotaListState extends State<MSXRwaSpotQuotaList>
                               notifyPeers: true,
                             ),
                             child: controller.listData.isEmpty
-                                ? const MSXEmptyDataWidget(
-                                    top: 90,
-                                    isCenter: false,
+                                ? MSXQuoteListPlaceholder(
+                                    failed: controller.loadFailed,
+                                    onRetry: () => controller.refreshData(
+                                      force: true,
+                                      notifyPeers: true,
+                                    ),
                                   )
                                 : _buildList(controller),
                           ),

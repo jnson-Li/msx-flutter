@@ -10891,5 +10891,7 @@
     "spot_modify_cost_title": "修改成本价",
     "spot_modify_cost_failed": "成本价修改失败，请重试",
     "spot_modify_cost_invalid_price": "请输入有效价格",
-    "spot_modify_cost_refresh_failed": "成本价已修改，资产刷新失败，请稍后刷新"
+    "spot_modify_cost_refresh_failed": "成本价已修改，资产刷新失败，请稍后刷新",
+    "quota_data_load_failed": "数据加载失败",
+    "quota_check_network_retry": "请检查网络后重试"
 }

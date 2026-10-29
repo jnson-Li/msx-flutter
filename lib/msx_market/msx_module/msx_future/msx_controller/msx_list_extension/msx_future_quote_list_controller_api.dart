@@ -133,7 +133,8 @@ extension MSXAPI on MSXFutureQuotaListController {
         futureApiLog('[FutureQuotaList] MSXAPI 排序完成 - 数据量: ${sortedList.length}');
       }
 
-      // 标记加载完成
+      // 标记加载完成。成功拿到结果后清掉断网空态，空列表交给界面显示暂无数据。
+      loadFailed = false;
       isLoading.value = false;
       refreshController.refreshCompleted();
 
@@ -170,6 +171,10 @@ extension MSXAPI on MSXFutureQuotaListController {
       // WebSocket监听在横向滚动开始且为当前页时再建立
     } catch (e) {
       futureError('[FutureQuotaList] refreshData 异常', error: e);
+      // 没有旧列表时才进入断网空态，避免刷新失败把已有行情刷成失败页。
+      if (listData.isEmpty) {
+        loadFailed = true;
+      }
       isLoading.value = false;
       refreshController.refreshFailed();
       triggerQuotaListUpdate(reason: '刷新异常');

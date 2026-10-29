@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_rwa_home_ranking_data.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_rank_status.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_min_height.dart';
 import 'package:msx/msx_home/msx_widget/msx_home_list_widget.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
@@ -34,6 +35,65 @@ void main() {
     expect(readyEmpty, isEmpty);
     expect(filled?.map((item) => item.symbol), ['btc']);
     expect(identical(unchanged, previous), isTrue);
+  });
+
+  test('断网时不显示查看更多，加载中和空数据仍然显示', () {
+    expect(
+      msxHomeRankHidesViewMore(
+        tab: MSXQuotaProductTab.spot,
+        spot: null,
+        futures: [_row('btc')],
+        rwaSpot: const [],
+        rwaFutures: null,
+        spotFailed: true,
+        futuresFailed: false,
+        rwaSpotFailed: false,
+        rwaFuturesFailed: true,
+      ),
+      isTrue,
+    );
+    expect(
+      msxHomeRankHidesViewMore(
+        tab: MSXQuotaProductTab.futures,
+        spot: null,
+        futures: [_row('btc')],
+        rwaSpot: const [],
+        rwaFutures: null,
+        spotFailed: true,
+        futuresFailed: true,
+        rwaSpotFailed: false,
+        rwaFuturesFailed: true,
+      ),
+      isFalse,
+    );
+    expect(
+      msxHomeRankHidesViewMore(
+        tab: MSXQuotaProductTab.rwaSpot,
+        spot: null,
+        futures: null,
+        rwaSpot: const [],
+        rwaFutures: null,
+        spotFailed: true,
+        futuresFailed: true,
+        rwaSpotFailed: false,
+        rwaFuturesFailed: true,
+      ),
+      isFalse,
+    );
+    expect(
+      msxHomeRankHidesViewMore(
+        tab: MSXQuotaProductTab.rwaFutures,
+        spot: null,
+        futures: null,
+        rwaSpot: const [],
+        rwaFutures: null,
+        spotFailed: false,
+        futuresFailed: false,
+        rwaSpotFailed: false,
+        rwaFuturesFailed: false,
+      ),
+      isFalse,
+    );
   });
 
   test('不足 6 条时按 6 行补空白，满 6 条不再补', () {

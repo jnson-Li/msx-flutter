@@ -10886,5 +10886,7 @@
     "spot_modify_cost_title": "取得単価を変更",
     "spot_modify_cost_failed": "取得単価を変更できませんでした。再試行してください。",
     "spot_modify_cost_invalid_price": "有効な価格を入力してください",
-    "spot_modify_cost_refresh_failed": "取得単価を変更しましたが、資産を更新できませんでした。"
+    "spot_modify_cost_refresh_failed": "取得単価を変更しましたが、資産を更新できませんでした。",
+    "quota_data_load_failed": "データの読み込みに失敗しました",
+    "quota_check_network_retry": "ネットワークを確認して再試行してください"
 }

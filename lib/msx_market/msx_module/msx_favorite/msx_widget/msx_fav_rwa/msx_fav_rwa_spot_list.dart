@@ -12,6 +12,7 @@ import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_q
 import 'package:msx/msx_quota/msx_dialog/msx_spot_item_select_dialog.dart';
 import 'package:msx/msx_quota/msx_widgets/msx_edit_optional_page.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
+import 'package:msx/msx_widgets/msx_quote_list_placeholder.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 /// 行情自选里的 RWA 现货。空态可勾选推荐后批量添加，有数据时长按可取消或置顶。
@@ -76,8 +77,11 @@ class _MSXFavRwaSpotListState extends State<MSXFavRwaSpotList>
       key: ValueKey(widget.index),
       id: MSXFavRwaSpotController.listUpdate,
       builder: (controller) {
-        // 有收藏时显示编辑入口和排序表头；空态只留出二级 Tab 的高度。
-        final showHeader = !controller.isWaiting && !controller.isOptionalEmpty;
+        // 推荐卡片只留出二级 Tab。失败、暂无数据和已收藏列表都保留排序表头。
+        final recommend = !controller.isWaiting &&
+            controller.isOptionalEmpty &&
+            controller.listData.isNotEmpty;
+        final showHeader = !controller.isWaiting && !recommend;
         return Column(
           children: [
             if (showHeader)
@@ -99,17 +103,40 @@ class _MSXFavRwaSpotListState extends State<MSXFavRwaSpotList>
                     _refreshController.refreshCompleted();
                   }
                 },
-                child: controller.isWaiting
-                    ? const MSXFavQuotaShimmerWidget()
-                    : controller.isOptionalEmpty
-                        ? _MSXFavRwaSpotEmpty(controller: controller)
-                        : _buildList(controller),
+                child: _buildBody(controller),
               ),
             ),
           ],
         );
       },
     );
+  }
+
+  /// 失败显示断网空态，成功但没有收藏和推荐时显示暂无数据。
+  Widget _buildBody(MSXFavRwaSpotController controller) {
+    if (controller.isWaiting) {
+      return const MSXFavQuotaShimmerWidget();
+    }
+    if (controller.loadFailed && controller.listData.isEmpty) {
+      return MSXQuoteListPlaceholder(
+        failed: true,
+        onRetry: () {
+          controller.refreshData();
+        },
+      );
+    }
+    if (controller.isOptionalEmpty && controller.listData.isNotEmpty) {
+      return _MSXFavRwaSpotEmpty(controller: controller);
+    }
+    if (controller.listData.isEmpty) {
+      return MSXQuoteListPlaceholder(
+        failed: false,
+        onRetry: () {
+          controller.refreshData();
+        },
+      );
+    }
+    return _buildList(controller);
   }
 
   Widget _buildList(MSXFavRwaSpotController controller) {

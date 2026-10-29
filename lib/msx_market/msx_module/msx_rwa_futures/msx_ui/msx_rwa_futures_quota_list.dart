@@ -12,7 +12,7 @@ import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_controller/msx_rwa
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures_quota_item.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures_quota_popup_item.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_list_skeletion.dart';
-import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_quote_list_placeholder.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 /// RWA 合约单个二级板块的列表。有三级板块时在表头上方展示胶囊筛选。
@@ -194,7 +194,13 @@ class _MSXRwaFuturesQuotaListState extends State<MSXRwaFuturesQuotaList>
       enablePullDown: true,
       onRefresh: () => controller.refreshData(force: true, notifyPeers: true),
       child: controller.listData.isEmpty
-          ? const MSXEmptyDataWidget(top: 90, isCenter: false)
+          ? MSXQuoteListPlaceholder(
+              failed: controller.loadFailed,
+              onRetry: () => controller.refreshData(
+                force: true,
+                notifyPeers: true,
+              ),
+            )
           : ListView.builder(
               padding: EdgeInsets.only(
                 bottom:

@@ -13,7 +13,7 @@ import 'package:msx/msx_market/msx_module/msx_future/msx_ui/msx_widget/msx_futur
 import 'package:msx/msx_market/msx_module/msx_future/msx_ui/msx_widget/msx_normal/msx_future_quota_normal_list_item.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_quota_shimmer_widget.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
-import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_quote_list_placeholder.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 ///行情列表
@@ -241,7 +241,8 @@ class MSX_JuFutureQuotaListState extends State<MSXFutureQuotaList> {
       id: MSXFutureQuotaListController.quotaListUpdate,
       builder: (controller) {
         return Offstage(
-          offstage: controller.listData.isEmpty,
+          // 只有首次骨架屏藏表头。空列表和断网都要留下名称、最新价、涨跌幅。
+          offstage: controller.isLoading.value && controller.listData.isEmpty,
           child: MSXFutureQuotaHeader(
             isPopup: widget.isPopup,
             sortTypeCallback: (value) {
@@ -277,7 +278,15 @@ class MSX_JuFutureQuotaListState extends State<MSXFutureQuotaList> {
                     );
                   },
                   child: controller.listData.isEmpty
-                          ? const MSXEmptyDataWidget(top: 90, isCenter: false)
+                          ? MSXQuoteListPlaceholder(
+                              failed: controller.loadFailed,
+                              onRetry: () {
+                                controller.refreshData(
+                                  forceRefresh: true,
+                                  isRefreshMarketConfig: true,
+                                );
+                              },
+                            )
                           : CustomScrollView(
                               controller: _verticalScrollController,
                               // 增加缓存区域，减少频繁的widget创建销毁

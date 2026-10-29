@@ -7,7 +7,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_market_ranking_list_controller.dart';
-import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_shimmer.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_rank_status.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_symbol_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_view_more.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_market_tab.dart';
@@ -85,7 +85,13 @@ class MSX_RankingListGainersState extends State<MSXRankingListGainers>
         ),
         MSXRankingListTitleView(),
         _buildContent(_tabController.index),
-        MSXRankingListViewMore(
+        GetBuilder<MSXMarketRankingListController>(
+          id: MSXMarketRankingListController.rankingListDataUpdate,
+          builder: (logic) {
+            if (_hidesViewMore(logic)) {
+              return const SizedBox.shrink();
+            }
+            return MSXRankingListViewMore(
           objId: MSXHomeElementIds.exploreCoinListGainer,
           objText: _getViewMoreTextByTabIndex(_tabController.index),
           onTap: () {
@@ -116,8 +122,28 @@ class MSX_RankingListGainersState extends State<MSXRankingListGainers>
               );
             }
           },
+        );
+          },
         ),
       ],
+    );
+  }
+
+  /// 当前二级市场断网时不展示查看更多。
+  bool _hidesViewMore(MSXMarketRankingListController logic) {
+    return msxHomeRankHidesViewMore(
+      tab: msxQuotaProductTabAt(
+        _tabController.index,
+        showFutures: _showFuturesTab,
+      ),
+      spot: logic.increaseSymbols,
+      futures: logic.increaseContractSymbols,
+      rwaSpot: logic.increaseRwaSpotSymbols,
+      rwaFutures: logic.increaseRwaFuturesSymbols,
+      spotFailed: logic.spotRankFailed,
+      futuresFailed: logic.futuresRankFailed,
+      rwaSpotFailed: logic.rwaSpotRankFailed,
+      rwaFuturesFailed: logic.rwaFuturesRankFailed,
     );
   }
 
@@ -145,6 +171,8 @@ class MSX_RankingListGainersState extends State<MSXRankingListGainers>
           items: isFutures
               ? logic.increaseRwaFuturesSymbols
               : logic.increaseRwaSpotSymbols,
+          failed: isFutures ? logic.rwaFuturesRankFailed : logic.rwaSpotRankFailed,
+          onRetry: logic.retryHomeMarket,
           fiatUnit: logic.fiatUnit,
           isFutures: isFutures,
           klineType: isFutures
@@ -173,8 +201,13 @@ class MSX_RankingListGainersState extends State<MSXRankingListGainers>
     return GetBuilder<MSXMarketRankingListController>(
         id: MSXMarketRankingListController.rankingListDataUpdate,
         builder: (logic) {
-          if (logic.increaseSymbols?.isEmpty ?? true) {
-            return MSXRankingListShimmer();
+          final blocked = MSXHomeRankStatus.ifBlocked(
+            items: logic.increaseSymbols,
+            failed: logic.spotRankFailed,
+            onRetry: logic.retryHomeMarket,
+          );
+          if (blocked != null) {
+            return blocked;
           }
           return Column(
             children: logic.increaseSymbols!.map(
@@ -240,8 +273,13 @@ class MSX_RankingListGainersState extends State<MSXRankingListGainers>
     return GetBuilder<MSXMarketRankingListController>(
         id: MSXMarketRankingListController.rankingListDataUpdate,
         builder: (logic) {
-          if (logic.increaseContractSymbols?.isEmpty ?? true) {
-            return MSXRankingListShimmer();
+          final blocked = MSXHomeRankStatus.ifBlocked(
+            items: logic.increaseContractSymbols,
+            failed: logic.futuresRankFailed,
+            onRetry: logic.retryHomeMarket,
+          );
+          if (blocked != null) {
+            return blocked;
           }
           return Column(
             children: logic.increaseContractSymbols!.map(

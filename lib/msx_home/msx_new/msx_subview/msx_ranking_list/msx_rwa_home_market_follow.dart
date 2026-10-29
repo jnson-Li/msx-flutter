@@ -35,6 +35,15 @@ abstract class MSXRwaHomeMarketListener {
     List<MSXFuturesQuotaListBean> list,
     bool isOptionalEmpty,
   );
+
+  /// 第一次加载失败。已经展示过的列表不走这里。
+  void didFailRwaSpotRanks();
+
+  void didFailRwaFuturesRanks();
+
+  void didFailRwaSpotFavorites();
+
+  void didFailRwaFuturesFavorites();
 }
 
 /// 首页 RWA 行情。接口和 WebSocket 与行情页相同：现货 `assetType=1` + `tickers@rwa`，
@@ -275,8 +284,11 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       _paintSpotQuotes();
       _publishSpot();
     } catch (error, stackTrace) {
-      // 失败时不发空榜。首次失败继续骨架屏，已经展示过的列表留给下一次成功的行情刷新。
+      // 还没展示过榜单时通知界面结束骨架。已经有榜时保持原列表。
       logger.e('RWA现货首页行情加载失败', error: error, stackTrace: stackTrace);
+      if (!_spotCatalogReady) {
+        listener.didFailRwaSpotRanks();
+      }
     }
   }
 
@@ -293,8 +305,10 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       _paintFuturesQuotes();
       _publishFutures();
     } catch (error, stackTrace) {
-      // 与现货相同：失败不把空榜交给界面，避免先闪暂无数据。
       logger.e('RWA合约首页行情加载失败', error: error, stackTrace: stackTrace);
+      if (!_futuresCatalogReady) {
+        listener.didFailRwaFuturesRanks();
+      }
     }
   }
 
@@ -320,8 +334,10 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       }
       _publishSpotFavorites();
     } catch (error, stackTrace) {
-      // 失败时不把空列表交给界面，首页继续骨架屏，和币币自选请求失败一样。
       logger.e('RWA现货首页自选加载失败', error: error, stackTrace: stackTrace);
+      if (!_spotFavoritesReady && !_spotFavoritesPublished) {
+        listener.didFailRwaSpotFavorites();
+      }
     }
   }
 
@@ -347,8 +363,10 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       }
       _publishFuturesFavorites();
     } catch (error, stackTrace) {
-      // 失败时保留当前界面。首次失败继续骨架屏，已有列表时不改成暂无数据。
       logger.e('RWA合约首页自选加载失败', error: error, stackTrace: stackTrace);
+      if (!_futuresFavoritesReady && !_futuresFavoritesPublished) {
+        listener.didFailRwaFuturesFavorites();
+      }
     }
   }
 

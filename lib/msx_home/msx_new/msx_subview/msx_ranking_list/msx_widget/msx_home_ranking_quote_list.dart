@@ -4,7 +4,7 @@ import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_min_height.dart';
-import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_shimmer.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_rank_status.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_symbol_view.dart';
 import 'package:msx/msx_home/msx_widget/msx_home_list_widget.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
@@ -19,6 +19,8 @@ class MSXHomeRankingQuoteList extends StatelessWidget {
     required this.objId,
     required this.objText,
     this.isFutures = false,
+    this.failed = false,
+    this.onRetry,
     this.onLongPress,
   });
 
@@ -28,6 +30,10 @@ class MSXHomeRankingQuoteList extends StatelessWidget {
   final String objId;
   final String objText;
   final bool isFutures;
+
+  /// 行情请求失败。列表还是 null 时显示断网空态，而不是继续骨架。
+  final bool failed;
+  final VoidCallback? onRetry;
   final void Function(
     LongPressStartDetails details,
     MSXHomeListWidgetModel item,
@@ -36,21 +42,13 @@ class MSXHomeRankingQuoteList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = items;
-    if (rows == null) {
-      return MSXRankingListShimmer();
-    }
-    if (rows.isEmpty) {
-      // 一条都没有时，空态区域仍按 6 行高度留白，「查看更多」在下面。
-      return SizedBox(
-        height: msxRankingRowHeight * msxRankingMinVisibleRows,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 40),
-            child: Text(context.l10n().no_data),
-          ),
-        ),
-      );
+    final blocked = MSXHomeRankStatus.ifBlocked(
+      items: rows,
+      failed: failed,
+      onRetry: onRetry ?? () {},
+    );
+    if (rows == null || rows.isEmpty) {
+      return blocked ?? const SizedBox.shrink();
     }
     return Column(
       children: [

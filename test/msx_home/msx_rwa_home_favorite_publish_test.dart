@@ -113,6 +113,7 @@ void main() {
     ]);
 
     expect(listener.spotFavorites, isEmpty);
+    expect(listener.spotFavoriteFailures, 1);
   });
 
   test('现货自选先返回、目录后完成时展示该次自选', () async {
@@ -333,6 +334,7 @@ void main() {
       MSXTickerModel(symbol: 'btc_usdt', close: '1'),
     ]);
     expect(listener.spotRanks, isEmpty);
+    expect(listener.spotRankFailures, 1);
 
     final retry = Completer<List<MSXSpotQuotaListModel>>();
     spotRepository.pending = retry;
@@ -354,6 +356,7 @@ void main() {
       listener.spotRanks.every((ranks) => ranks.hot.contains('aapl_usdt')),
       isTrue,
     );
+    expect(listener.spotRankFailures, 1);
   });
 
   test('合约目录失败时不发空榜，已展示的榜单在刷新失败后保持', () async {
@@ -374,6 +377,7 @@ void main() {
       MSXKlineMarketType.uType,
     );
     expect(listener.futuresRanks, isEmpty);
+    expect(listener.futuresRankFailures, 1);
 
     final retry = Completer<List<MSXFuturesQuotaListBean>>();
     futuresRepository.pending = retry;
@@ -396,6 +400,7 @@ void main() {
       listener.futuresRanks.every((ranks) => ranks.hot.contains('aapl_usdt')),
       isTrue,
     );
+    expect(listener.futuresRankFailures, 1);
   });
 
   test('已展示的合约自选在刷新失败后保持原列表', () async {
@@ -523,6 +528,10 @@ class _FavoriteListener implements MSXRwaHomeMarketListener {
   final List<_FavoriteSnapshot> futuresFavorites = [];
   final List<_RankSnapshot> spotRanks = [];
   final List<_RankSnapshot> futuresRanks = [];
+  var spotRankFailures = 0;
+  var futuresRankFailures = 0;
+  var spotFavoriteFailures = 0;
+  var futuresFavoriteFailures = 0;
 
   @override
   void didReceiveRwaSpotRankings(MSXRwaHomeSpotRanks ranks) {
@@ -558,6 +567,26 @@ class _FavoriteListener implements MSXRwaHomeMarketListener {
       symbols: [for (final item in list) item.symbol ?? ''],
       isOptionalEmpty: isOptionalEmpty,
     ));
+  }
+
+  @override
+  void didFailRwaSpotRanks() {
+    spotRankFailures++;
+  }
+
+  @override
+  void didFailRwaFuturesRanks() {
+    futuresRankFailures++;
+  }
+
+  @override
+  void didFailRwaSpotFavorites() {
+    spotFavoriteFailures++;
+  }
+
+  @override
+  void didFailRwaFuturesFavorites() {
+    futuresFavoriteFailures++;
   }
 }
 

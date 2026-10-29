@@ -51,6 +51,9 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
   /// 自选是否为空
   bool? isOptionalEmpty;
 
+  /// 自选请求失败且没有旧列表。结束后不再停在骨架屏。
+  bool loadFailed = false;
+
   /// 是否正在等待数据，在数据到达之前显示骨架
   bool isWaiting = true;
 
@@ -167,37 +170,48 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
 
   /// 获取交易对信息列表数据
   Future<void> _getTypeSymbolList({bool forceRefresh = false}) async {
-    final value = await _futuresQuotaRepository.obtainTypeSymbolList(
-      quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.optional.value),
-      uFutures: true,
-      isOptional: true,
-      currentIndex: 1,
-    );
+    try {
+      final value = await _futuresQuotaRepository.obtainTypeSymbolList(
+        quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.optional.value),
+        uFutures: true,
+        isOptional: true,
+        currentIndex: 1,
+      );
 
-    if (listData.isEmpty ||
-        (value.first != isOptionalEmpty) ||
-        (value.second.length != listData.length) ||
-        forceRefresh) {
-      isOptionalEmpty = value.first;
-      listData = value.second;
-      if (isOptionalEmpty == true) {
-        var addToOptionalList = listData.map((e) => e.symbol ?? '');
-        addToOptionalSymbolList.clear();
-        addToOptionalSymbolList.addAll(addToOptionalList);
+      if (listData.isEmpty ||
+          (value.first != isOptionalEmpty) ||
+          (value.second.length != listData.length) ||
+          forceRefresh) {
+        isOptionalEmpty = value.first;
+        listData = value.second;
+        if (isOptionalEmpty == true) {
+          var addToOptionalList = listData.map((e) => e.symbol ?? '');
+          addToOptionalSymbolList.clear();
+          addToOptionalSymbolList.addAll(addToOptionalList);
+        }
       }
+      //后获取ticker，是否在收藏列表中
+      final value2 = await _futuresQuotaRepository.obtainTabSymbolTickers(
+        tabList: value.second,
+        typeApi: MSXKlineMarketType.uType.futuresTypeApi(),
+        isOptional: true,
+      );
+      listData = value2;
+      loadFailed = false;
+      update([optionalListUpdate]);
+    } catch (e, s) {
+      logger.e('[FavListFuture] 自选列表加载失败', error: e, stackTrace: s);
+      if (listData.isEmpty) {
+        loadFailed = true;
+        update([optionalListUpdate]);
+      }
+    } finally {
       if (isWaiting) {
         isWaiting = false;
-        update([waitingStatusChange]);
+        // 表头监听的是列表更新。等骨架标记清掉后再刷一次，失败时空列表才能露出表头。
+        update([waitingStatusChange, optionalListUpdate]);
       }
     }
-    //后获取ticker，是否在收藏列表中
-    final value2 = await _futuresQuotaRepository.obtainTabSymbolTickers(
-      tabList: value.second,
-      typeApi: MSXKlineMarketType.uType.futuresTypeApi(),
-      isOptional: true,
-    );
-    listData = value2;
-    update([optionalListUpdate]);
   }
 
   /// 获取当前折合币种单位

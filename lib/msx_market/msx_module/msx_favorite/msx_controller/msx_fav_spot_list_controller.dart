@@ -48,6 +48,9 @@ class MSXFavSpotController extends GetxController implements MSXTickersListener 
   /// 是否正在等待数据，在数据到达之前显示骨架
   bool isWaiting = true;
 
+  /// 自选请求失败且没有旧列表。结束后不再停在骨架屏。
+  bool loadFailed = false;
+
   /// 自选是否为空
   bool? isOptionalEmpty;
 
@@ -248,39 +251,51 @@ class MSXFavSpotController extends GetxController implements MSXTickersListener 
   Future<void> _getTabSymbolList({
     bool forceRefresh = false,
   }) async {
-    final value = await _quotaRepository.obtainTabSymbolList(
-      quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.optional.value),
-      bizType: MSXBizType.spot,
-      isPopup: false,
-    );
-    bool firstReq = listData.isEmpty;
-    bool optionEmptyStatusChange = value.first != isOptionalEmpty;
-    bool listLenChange = value.second.length != listData.length;
-    if (firstReq || optionEmptyStatusChange || listLenChange || forceRefresh) {
-      isOptionalEmpty = value.first;
-      listData = value.second;
+    try {
+      final value = await _quotaRepository.obtainTabSymbolList(
+        quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.optional.value),
+        bizType: MSXBizType.spot,
+        isPopup: false,
+      );
+      bool firstReq = listData.isEmpty;
+      bool optionEmptyStatusChange = value.first != isOptionalEmpty;
+      bool listLenChange = value.second.length != listData.length;
+      if (firstReq || optionEmptyStatusChange || listLenChange || forceRefresh) {
+        isOptionalEmpty = value.first;
+        listData = value.second;
 
-      if (isOptionalEmpty == true) {
-        var addToOptionalList = listData.map((e) => e.symbol ?? '');
-        addToOptionalSymbolList.clear();
-        addToOptionalSymbolList.addAll(addToOptionalList);
+        if (isOptionalEmpty == true) {
+          var addToOptionalList = listData.map((e) => e.symbol ?? '');
+          addToOptionalSymbolList.clear();
+          addToOptionalSymbolList.addAll(addToOptionalList);
+        }
       }
+      final value2 = await _quotaRepository.getTabSymbolTickers(
+        tabList: listData,
+        isToConverIn: true,
+      );
+      final value3 = await _quotaRepository.sortSpotQuotaList(
+        value2,
+        _sortType,
+        true,
+      );
+      listData = value3;
+      loadFailed = false;
+      update([optionalListUpdate]);
+    } catch (e, s) {
+      logger.e('[FavListSpot] 自选列表加载失败', error: e, stackTrace: s);
+      // 没有旧列表时结束骨架，改成断网空态，避免弱网一直转圈。
+      if (listData.isEmpty) {
+        loadFailed = true;
+        update([optionalListUpdate]);
+      }
+    } finally {
       if (isWaiting) {
         isWaiting = false;
-        update([waitingStatusChange]);
+        // 表头监听的是列表更新。等骨架标记清掉后再刷一次，失败时空列表才能露出表头。
+        update([waitingStatusChange, optionalListUpdate]);
       }
     }
-    final value2 = await _quotaRepository.getTabSymbolTickers(
-      tabList: listData,
-      isToConverIn: true,
-    );
-    final value3 = await _quotaRepository.sortSpotQuotaList(
-      value2,
-      _sortType,
-      true,
-    );
-    listData = value3;
-    update([optionalListUpdate]);
   }
 
   /// 行情列表排序

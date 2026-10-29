@@ -65,6 +65,15 @@ abstract class MSXTopMarketNewListener {
     List<MSXFuturesQuotaListBean> futureList,
     bool isFuturesEmpty,
   );
+
+  /// 币币榜单第一次就失败。已经算出过榜单时不调用，避免把现有列表换成断网空态。
+  void didFailHomeSpotRanks();
+
+  void didFailHomeFuturesRanks();
+
+  void didFailHomeSpotFavorites();
+
+  void didFailHomeFutureFavorites();
 }
 
 class MSXTopMarketNewRepository implements MSXTickersListener {
@@ -138,6 +147,11 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
   List<MSXHomeListWidgetModel>? _downFutures;
   List<MSXHomeListWidgetModel>? _newestFutures;
 
+  bool _notifiedSpotRankFailure = false;
+  bool _notifiedFuturesRankFailure = false;
+  bool _spotFavoritesDelivered = false;
+  bool _futureFavoritesDelivered = false;
+
   /// 数据量
   final int itemCount;
 
@@ -203,6 +217,9 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       _sortData();
     }).onError((error, stackTrace) {
       logger.e(error.toString());
+      // 排行配置不到，现货和合约榜都排不出来。
+      _notifySpotRankFailure();
+      _notifyFuturesRankFailure();
     });
   }
 
@@ -236,6 +253,9 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       _sortData();
     }).onError((error, stackTrace) {
       logger.e(error.toString());
+      // 现货市场配置是两边榜单的入口，失败时都不能继续排。
+      _notifySpotRankFailure();
+      _notifyFuturesRankFailure();
     });
 
     // 杠杆市场配置
@@ -279,6 +299,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       _sortData();
     }).onError((error, stackTrace) {
       logger.e(error.toString());
+      _notifyFuturesRankFailure();
     });
 
     // 币本位市场配置
@@ -295,37 +316,8 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
   }
 
   void _getData() {
-    MSXSpotRepository().tickers24hFromCache().then((value) {
-      if (value != null) {
-        final list = value.map((e) => e.toTickerModel()).toList();
-        for (var element in list) {
-          final symbol = element.symbol?.toLowerCase();
-          if (symbol != null) {
-            _spotTickers[symbol] = element;
-          }
-        }
-      }
-      _sortData();
-    }).onError((error, stackTrace) {
-      logger.e(error.toString());
-    });
-
-    MSXFuturesQuotaRepo()
-        .obtainFuturesTickersFromCache(typeApi: 'future-u')
-        .then((value) {
-      if (value != null) {
-        final list = value.map((e) => e.toTickerModel()).toList();
-        for (var element in list) {
-          final symbol = element.symbol?.toLowerCase();
-          if (symbol != null) {
-            _futuresTickers[symbol] = element;
-          }
-        }
-      }
-      _sortData();
-    }).onError((error, stackTrace) {
-      logger.e(error.toString());
-    });
+    _loadSpotTickers();
+    _loadFuturesTickers();
     // MSXFuturesQuotaRepo()
     //     .obtainFuturesTickersFromCache(typeApi: 'future-c')
     //     .then((value) {
@@ -347,6 +339,76 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
 
     _spotTickersRepository.startTickerFollow();
     _futuresTickersRepository.startTickerFollow();
+  }
+
+  void _loadSpotTickers() {
+    MSXSpotRepository().tickers24hFromCache().then((value) {
+      if (value != null) {
+        final list = value.map((e) => e.toTickerModel()).toList();
+        for (var element in list) {
+          final symbol = element.symbol?.toLowerCase();
+          if (symbol != null) {
+            _spotTickers[symbol] = element;
+          }
+        }
+      }
+      _sortData();
+    }).onError((error, stackTrace) {
+      logger.e(error.toString());
+      _notifySpotRankFailure();
+    });
+  }
+
+  void _loadFuturesTickers() {
+    MSXFuturesQuotaRepo()
+        .obtainFuturesTickersFromCache(typeApi: 'future-u')
+        .then((value) {
+      if (value != null) {
+        final list = value.map((e) => e.toTickerModel()).toList();
+        for (var element in list) {
+          final symbol = element.symbol?.toLowerCase();
+          if (symbol != null) {
+            _futuresTickers[symbol] = element;
+          }
+        }
+      }
+      _sortData();
+    }).onError((error, stackTrace) {
+      logger.e(error.toString());
+      _notifyFuturesRankFailure();
+    });
+  }
+
+  /// 重拉还没成功的币币榜。不重复打开行情订阅。
+  void retrySpotRanks() {
+    _notifiedSpotRankFailure = false;
+    _getTopConfig();
+    _getMarketConfig();
+    _loadSpotTickers();
+  }
+
+  /// 重拉还没成功的币币合约榜。
+  void retryFuturesRanks() {
+    _notifiedFuturesRankFailure = false;
+    _getTopConfig();
+    _getMarketConfig();
+    _loadFuturesTickers();
+  }
+
+  void _notifySpotRankFailure() {
+    if (_hot != null || _notifiedSpotRankFailure) {
+      return;
+    }
+    _notifiedSpotRankFailure = true;
+    delegate?.didFailHomeSpotRanks();
+  }
+
+  void _notifyFuturesRankFailure() {
+    if (_hotFutures != null || _notifiedFuturesRankFailure) {
+      return;
+    }
+    _notifiedFuturesRankFailure = true;
+    delegate?.didFailHomeFuturesRanks();
   }
 
   void _stopData() {
@@ -1081,65 +1143,85 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
 
   Future<void> getSpotOptionSymbolList() async {
     final requestEpoch = ++_spotFavoriteEpoch;
-    final value = await _quotaRepository.obtainTabSymbolList(
-        quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.optional.value),
-        bizType: MSXBizType.spot,
-        isPopup: false);
-    // 置顶已先改本地顺序时，丢弃这次回拉，避免旧结果把币打回原位。
-    if (requestEpoch != _spotFavoriteEpoch) {
-      return;
-    }
-    isSpotOptionalEmpty = value.first ?? false;
-    spotOptionListData =
-        value.second.take(isSpotOptionalEmpty ? 6 : 8).toList();
+    try {
+      final value = await _quotaRepository.obtainTabSymbolList(
+          quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.optional.value),
+          bizType: MSXBizType.spot,
+          isPopup: false);
+      // 置顶已先改本地顺序时，丢弃这次回拉，避免旧结果把币打回原位。
+      if (requestEpoch != _spotFavoriteEpoch) {
+        return;
+      }
+      isSpotOptionalEmpty = value.first ?? false;
+      spotOptionListData =
+          value.second.take(isSpotOptionalEmpty ? 6 : 8).toList();
 
-    final value2 = await _quotaRepository.getTabSymbolTickers(
-      tabList: spotOptionListData,
-    );
-    if (requestEpoch != _spotFavoriteEpoch) {
-      return;
-    }
-    final value3 = await _quotaRepository.sortSpotQuotaList(
-        value2, MSXQuotaSortTypeEnum.none, true);
-    if (requestEpoch != _spotFavoriteEpoch) {
-      return;
-    }
-    spotOptionListData = value3;
+      final value2 = await _quotaRepository.getTabSymbolTickers(
+        tabList: spotOptionListData,
+      );
+      if (requestEpoch != _spotFavoriteEpoch) {
+        return;
+      }
+      final value3 = await _quotaRepository.sortSpotQuotaList(
+          value2, MSXQuotaSortTypeEnum.none, true);
+      if (requestEpoch != _spotFavoriteEpoch) {
+        return;
+      }
+      spotOptionListData = value3;
+      _spotFavoritesDelivered = true;
 
-    delegate?.didReceiveHomeSpotFavorites(
-        spotOptionListData, isSpotOptionalEmpty);
+      delegate?.didReceiveHomeSpotFavorites(
+          spotOptionListData, isSpotOptionalEmpty);
+    } catch (error, stackTrace) {
+      logger.e('[HomeFavorite] spot list failed',
+          error: error, stackTrace: stackTrace);
+      if (requestEpoch != _spotFavoriteEpoch || _spotFavoritesDelivered) {
+        return;
+      }
+      delegate?.didFailHomeSpotFavorites();
+    }
   }
 
   /// 获取交易对信息列表数据
   Future<void> getFutureOptionSymbolList() async {
     final requestEpoch = ++_futureFavoriteEpoch;
-    final value = await _futuresQuotaRepository.obtainTypeSymbolList(
-      quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.all.value),
-      uFutures: true,
-      isOptional: true,
-      currentIndex: 1,
-    );
-    if (requestEpoch != _futureFavoriteEpoch) {
-      return;
+    try {
+      final value = await _futuresQuotaRepository.obtainTypeSymbolList(
+        quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.all.value),
+        uFutures: true,
+        isOptional: true,
+        currentIndex: 1,
+      );
+      if (requestEpoch != _futureFavoriteEpoch) {
+        return;
+      }
+
+      isFutureOptionalEmpty = value.first ?? false;
+      futureOptionListData =
+          value.second.take(isFutureOptionalEmpty ? 6 : 8).toList();
+
+      //后获取ticker，是否在收藏列表中
+      final value2 = await _futuresQuotaRepository.obtainTabSymbolTickers(
+        tabList: futureOptionListData,
+        typeApi: MSXKlineMarketType.uType.futuresTypeApi(),
+        isOptional: true,
+      );
+      if (requestEpoch != _futureFavoriteEpoch) {
+        return;
+      }
+      futureOptionListData = value2;
+      _futureFavoritesDelivered = true;
+
+      delegate?.didReceiveHomeFutureFavorites(
+          futureOptionListData, isFutureOptionalEmpty);
+    } catch (error, stackTrace) {
+      logger.e('[HomeFavorite] futures list failed',
+          error: error, stackTrace: stackTrace);
+      if (requestEpoch != _futureFavoriteEpoch || _futureFavoritesDelivered) {
+        return;
+      }
+      delegate?.didFailHomeFutureFavorites();
     }
-
-    isFutureOptionalEmpty = value.first ?? false;
-    futureOptionListData =
-        value.second.take(isFutureOptionalEmpty ? 6 : 8).toList();
-
-    //后获取ticker，是否在收藏列表中
-    final value2 = await _futuresQuotaRepository.obtainTabSymbolTickers(
-      tabList: futureOptionListData,
-      typeApi: MSXKlineMarketType.uType.futuresTypeApi(),
-      isOptional: true,
-    );
-    if (requestEpoch != _futureFavoriteEpoch) {
-      return;
-    }
-    futureOptionListData = value2;
-
-    delegate?.didReceiveHomeFutureFavorites(
-        futureOptionListData, isFutureOptionalEmpty);
   }
 
   /// 筛选排行市场

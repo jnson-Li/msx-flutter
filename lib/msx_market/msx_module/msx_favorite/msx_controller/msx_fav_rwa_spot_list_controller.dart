@@ -48,6 +48,9 @@ class MSXFavRwaSpotController extends GetxController
   MSXQuotaSortTypeEnum sortType = MSXQuotaSortTypeEnum.none;
   bool isWaiting = true;
   bool isOptionalEmpty = false;
+
+  /// 刷新失败且没有旧列表。界面结束骨架后显示断网空态。
+  bool loadFailed = false;
   String convertCoinUnit = '\$';
 
   @override
@@ -166,6 +169,7 @@ class MSXFavRwaSpotController extends GetxController
         recommendSymbols: MSXConstants.defaultRwaCoinList,
       );
       isOptionalEmpty = view.isOptionalEmpty;
+      loadFailed = false;
       listData = view.items;
       if (isOptionalEmpty) {
         for (final item in listData) {
@@ -182,6 +186,9 @@ class MSXFavRwaSpotController extends GetxController
       }
     } catch (e, s) {
       logger.e('RWA现货自选刷新失败', error: e, stackTrace: s);
+      if (listData.isEmpty) {
+        loadFailed = true;
+      }
     } finally {
       isWaiting = false;
       if (!isClosed) {

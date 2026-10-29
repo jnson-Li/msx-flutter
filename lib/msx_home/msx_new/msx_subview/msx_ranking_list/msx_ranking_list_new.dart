@@ -11,7 +11,7 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_market_ranking_list_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_ranking_quote_list.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_min_height.dart';
-import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_shimmer.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_rank_status.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_symbol_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_title_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_view_more.dart';
@@ -20,7 +20,6 @@ import 'package:msx/msx_quota/msx_quota_product_tab_order.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_countdown_timer_widget.dart';
 import 'package:msx/msx_home/msx_widget/msx_home_list_widget.dart';
 import 'package:msx/msx_home/msx_widget/msx_upcoming_countdown_new_widget.dart';
-import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
@@ -80,18 +79,29 @@ class MSX_RankingListNewState extends State<MSXRankingListNew>
               showFutures: _showFuturesTab,
             ).map((tab) => msxQuotaProductTabLabel(context, tab)).toList(),
           );
-          // 表头和查看更多始终保留。加载中用骨架，没有行情用空态，避免整段被骨架替换掉。
-          final viewMore = MSXRankingListViewMore(
-            objId: MSXHomeElementIds.exploreCoinListNewListing,
-            objText: _getViewMoreText(selectedProduct),
-            onTap: () => _openMarketProduct(selectedProduct),
+          // 表头始终保留。断网时不放查看更多，加载中和空数据仍保留。
+          final hideViewMore = msxHomeRankHidesViewMore(
+            tab: selectedProduct,
+            spot: logic.newSymbols,
+            futures: logic.newContractSymbols,
+            rwaSpot: logic.newRwaSpotSymbols,
+            rwaFutures: logic.newRwaFuturesSymbols,
+            spotFailed: logic.spotRankFailed,
+            futuresFailed: logic.futuresRankFailed,
+            rwaSpotFailed: logic.rwaSpotRankFailed,
+            rwaFuturesFailed: logic.rwaFuturesRankFailed,
           );
           return Column(
             children: [
               tabBar,
               MSXRankingListTitleView(),
               _buildNewBody(logic, selectedProduct),
-              viewMore,
+              if (!hideViewMore)
+                MSXRankingListViewMore(
+                  objId: MSXHomeElementIds.exploreCoinListNewListing,
+                  objText: _getViewMoreText(selectedProduct),
+                  onTap: () => _openMarketProduct(selectedProduct),
+                ),
             ],
           );
         });
@@ -113,17 +123,13 @@ class MSX_RankingListNewState extends State<MSXRankingListNew>
     }
     final isRwaSpot = selectedProduct == MSXQuotaProductTab.rwaSpot;
     final symbols = isRwaSpot ? logic.newRwaSpotSymbols : logic.newSymbols;
-    if (symbols == null) {
-      return MSXRankingListShimmer();
-    }
-    if (symbols.isEmpty) {
-      return const SizedBox(
-        height: msxRankingRowHeight * msxRankingMinVisibleRows,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: MSXEmptyDataWidget(top: 40, bottom: 24),
-        ),
-      );
+    final blocked = MSXHomeRankStatus.ifBlocked(
+      items: symbols,
+      failed: isRwaSpot ? logic.rwaSpotRankFailed : logic.spotRankFailed,
+      onRetry: logic.retryHomeMarket,
+    );
+    if (symbols == null || symbols.isEmpty) {
+      return blocked ?? const SizedBox.shrink();
     }
     final marketType =
         isRwaSpot ? MSXKlineMarketType.stock : MSXKlineMarketType.spot;
@@ -160,17 +166,13 @@ class MSX_RankingListNewState extends State<MSXRankingListNew>
     List<MSXHomeListWidgetModel>? symbols, {
     required bool rwa,
   }) {
-    if (symbols == null) {
-      return MSXRankingListShimmer();
-    }
-    if (symbols.isEmpty) {
-      return const SizedBox(
-        height: msxRankingRowHeight * msxRankingMinVisibleRows,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: MSXEmptyDataWidget(top: 40, bottom: 24),
-        ),
-      );
+    final blocked = MSXHomeRankStatus.ifBlocked(
+      items: symbols,
+      failed: rwa ? logic.rwaFuturesRankFailed : logic.futuresRankFailed,
+      onRetry: logic.retryHomeMarket,
+    );
+    if (blocked != null) {
+      return blocked;
     }
     return MSXHomeRankingQuoteList(
       items: symbols,
