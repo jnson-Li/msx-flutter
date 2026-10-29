@@ -8,16 +8,16 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version_enum.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_version_reminder_store.dart';
 
-
 /// 用于检查是否有最新版本
 class MSXCheckVersionUtils {
-  Future<String?> checkVersion(BuildContext context, MSXCheckVersionType type) async {
+  Future<String?> checkVersion(
+      BuildContext context, MSXCheckVersionType type) async {
     final versionInfo = await MSXUserCenterRepository().getAppVersion();
 
     /// 判断是否是最新版本
-    final int versionCode = (MSXAppInfoManager().appInfo?.versionCode ?? "0").toInt();
+    final int versionCode =
+        (MSXAppInfoManager().appInfo?.versionCode ?? "0").toInt();
     final int remoteBuild = versionInfo?.build ?? 0;
-
     if (remoteBuild > versionCode && versionInfo != null) {
       final bool isForceAlert = versionInfo.alertType == 0;
 
