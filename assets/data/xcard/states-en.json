@@ -1,0 +1,2966 @@
+[
+  {
+    "code": "Aland Islands",
+    "name": "Aland Islands",
+    "country": "AX",
+    "countryStandardCode": "ALA"
+  },
+  {
+    "code": "Albania",
+    "name": "Albania",
+    "country": "AL",
+    "countryStandardCode": "ALB"
+  },
+  {
+    "code": "Algeria",
+    "name": "Algeria",
+    "country": "DZ",
+    "countryStandardCode": "DZA"
+  },
+  {
+    "code": "Andorra",
+    "name": "Andorra",
+    "country": "AD",
+    "countryStandardCode": "AND"
+  },
+  {
+    "code": "Angola",
+    "name": "Angola",
+    "country": "AO",
+    "countryStandardCode": "AGO"
+  },
+  {
+    "code": "Antarctica",
+    "name": "Antarctica",
+    "country": "AQ",
+    "countryStandardCode": "ATA"
+  },
+  {
+    "code": "Argentina",
+    "name": "Argentina",
+    "country": "AR",
+    "countryStandardCode": "ARG"
+  },
+  {
+    "code": "Armenia",
+    "name": "Armenia",
+    "country": "AM",
+    "countryStandardCode": "ARM"
+  },
+  {
+    "code": "Aruba",
+    "name": "Aruba",
+    "country": "AW",
+    "countryStandardCode": "ABW"
+  },
+  {
+    "code": "Australian Capital Territory",
+    "name": "Australian Capital Territory",
+    "country": "AU",
+    "countryStandardCode": "AUS"
+  },
+  {
+    "code": "New South Wales",
+    "name": "New South Wales",
+    "country": "AU",
+    "countryStandardCode": "AUS"
+  },
+  {
+    "code": "Northern Territory",
+    "name": "Northern Territory",
+    "country": "AU",
+    "countryStandardCode": "AUS"
+  },
+  {
+    "code": "Queensland",
+    "name": "Queensland",
+    "country": "AU",
+    "countryStandardCode": "AUS"
+  },
+  {
+    "code": "South Australia",
+    "name": "South Australia",
+    "country": "AU",
+    "countryStandardCode": "AUS"
+  },
+  {
+    "code": "Tasmania",
+    "name": "Tasmania",
+    "country": "AU",
+    "countryStandardCode": "AUS"
+  },
+  {
+    "code": "Victoria",
+    "name": "Victoria",
+    "country": "AU",
+    "countryStandardCode": "AUS"
+  },
+  {
+    "code": "Western Australia",
+    "name": "Western Australia",
+    "country": "AU",
+    "countryStandardCode": "AUS"
+  },
+  {
+    "code": "Azerbaijan",
+    "name": "Azerbaijan",
+    "country": "AZ",
+    "countryStandardCode": "AZE"
+  },
+  {
+    "code": "Bahrain",
+    "name": "Bahrain",
+    "country": "BH",
+    "countryStandardCode": "BHR"
+  },
+  {
+    "code": "BGD",
+    "name": "BGD",
+    "country": "BD",
+    "countryStandardCode": "BGD"
+  },
+  {
+    "code": "Belarus",
+    "name": "Belarus",
+    "country": "BY",
+    "countryStandardCode": "BLR"
+  },
+  {
+    "code": "Belize",
+    "name": "Belize",
+    "country": "BZ",
+    "countryStandardCode": "BLZ"
+  },
+  {
+    "code": "Benin",
+    "name": "Benin",
+    "country": "BJ",
+    "countryStandardCode": "BEN"
+  },
+  {
+    "code": "Bhutan",
+    "name": "Bhutan",
+    "country": "BT",
+    "countryStandardCode": "BTN"
+  },
+  {
+    "code": "Bolivia (Plurinational State of)",
+    "name": "Bolivia (Plurinational State of)",
+    "country": "BO",
+    "countryStandardCode": "BOL"
+  },
+  {
+    "code": "Bosnia and Herzegovina",
+    "name": "Bosnia and Herzegovina",
+    "country": "BA",
+    "countryStandardCode": "BIH"
+  },
+  {
+    "code": "Botswana",
+    "name": "Botswana",
+    "country": "BW",
+    "countryStandardCode": "BWA"
+  },
+  {
+    "code": "Bouvet Island",
+    "name": "Bouvet Island",
+    "country": "BV",
+    "countryStandardCode": "BVT"
+  },
+  {
+    "code": "Acre",
+    "name": "Acre",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Alagoas",
+    "name": "Alagoas",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Amapa",
+    "name": "Amapa",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Amazonas",
+    "name": "Amazonas",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Bahia",
+    "name": "Bahia",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Ceara",
+    "name": "Ceara",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Distrito Federal",
+    "name": "Distrito Federal",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Espirito Santo",
+    "name": "Espirito Santo",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Goias",
+    "name": "Goias",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Maranhao",
+    "name": "Maranhao",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Mato Grosso",
+    "name": "Mato Grosso",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Mato Grosso do Sul",
+    "name": "Mato Grosso do Sul",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Minas Gerais",
+    "name": "Minas Gerais",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Para",
+    "name": "Para",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Paraiba",
+    "name": "Paraiba",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Parana",
+    "name": "Parana",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Pernambuco",
+    "name": "Pernambuco",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Piaui",
+    "name": "Piaui",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Rio de Janeiro",
+    "name": "Rio de Janeiro",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Rio Grande do Norte",
+    "name": "Rio Grande do Norte",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Rio Grande do Sul",
+    "name": "Rio Grande do Sul",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Rondonia",
+    "name": "Rondonia",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Roraima",
+    "name": "Roraima",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Santa Catarina",
+    "name": "Santa Catarina",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Sao Paulo",
+    "name": "Sao Paulo",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Sergipe",
+    "name": "Sergipe",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "Tocantins",
+    "name": "Tocantins",
+    "country": "BR",
+    "countryStandardCode": "BRA"
+  },
+  {
+    "code": "British Indian Ocean Territory",
+    "name": "British Indian Ocean Territory",
+    "country": "IO",
+    "countryStandardCode": "IOT"
+  },
+  {
+    "code": "Brunei Darussalam",
+    "name": "Brunei Darussalam",
+    "country": "BN",
+    "countryStandardCode": "BRN"
+  },
+  {
+    "code": "Bulgaria",
+    "name": "Bulgaria",
+    "country": "BG",
+    "countryStandardCode": "BGR"
+  },
+  {
+    "code": "Burkina Faso",
+    "name": "Burkina Faso",
+    "country": "BF",
+    "countryStandardCode": "BFA"
+  },
+  {
+    "code": "Cabo Verde",
+    "name": "Cabo Verde",
+    "country": "CV",
+    "countryStandardCode": "CPV"
+  },
+  {
+    "code": "Battambang",
+    "name": "Battambang",
+    "country": "KH",
+    "countryStandardCode": "KHM"
+  },
+  {
+    "code": "Chbar Mon",
+    "name": "Chbar Mon",
+    "country": "KH",
+    "countryStandardCode": "KHM"
+  },
+  {
+    "code": "Kampong Cham",
+    "name": "Kampong Cham",
+    "country": "KH",
+    "countryStandardCode": "KHM"
+  },
+  {
+    "code": "Kampot",
+    "name": "Kampot",
+    "country": "KH",
+    "countryStandardCode": "KHM"
+  },
+  {
+    "code": "Phnom Penh",
+    "name": "Phnom Penh",
+    "country": "KH",
+    "countryStandardCode": "KHM"
+  },
+  {
+    "code": "Poipet",
+    "name": "Poipet",
+    "country": "KH",
+    "countryStandardCode": "KHM"
+  },
+  {
+    "code": "Serei Saophoan",
+    "name": "Serei Saophoan",
+    "country": "KH",
+    "countryStandardCode": "KHM"
+  },
+  {
+    "code": "Siem Reap",
+    "name": "Siem Reap",
+    "country": "KH",
+    "countryStandardCode": "KHM"
+  },
+  {
+    "code": "Sihanoukville",
+    "name": "Sihanoukville",
+    "country": "KH",
+    "countryStandardCode": "KHM"
+  },
+  {
+    "code": "Ta Khmau",
+    "name": "Ta Khmau",
+    "country": "KH",
+    "countryStandardCode": "KHM"
+  },
+  {
+    "code": "Cameroon",
+    "name": "Cameroon",
+    "country": "CM",
+    "countryStandardCode": "CMR"
+  },
+  {
+    "code": "Alberta",
+    "name": "Alberta",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "British Columbia",
+    "name": "British Columbia",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "Manitoba",
+    "name": "Manitoba",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "New Brunswick",
+    "name": "New Brunswick",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "Newfoundland and Labrador",
+    "name": "Newfoundland and Labrador",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "Northwest Territories",
+    "name": "Northwest Territories",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "Nova Scotia",
+    "name": "Nova Scotia",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "Nunavut",
+    "name": "Nunavut",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "Ontario",
+    "name": "Ontario",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "Prince Edward Island",
+    "name": "Prince Edward Island",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "Quebec",
+    "name": "Quebec",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "Saskatchewan",
+    "name": "Saskatchewan",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "Yukon",
+    "name": "Yukon",
+    "country": "CA",
+    "countryStandardCode": "CAN"
+  },
+  {
+    "code": "Chad",
+    "name": "Chad",
+    "country": "TD",
+    "countryStandardCode": "TCD"
+  },
+  {
+    "code": "Chile",
+    "name": "Chile",
+    "country": "CL",
+    "countryStandardCode": "CHL"
+  },
+  {
+    "code": "An Hui",
+    "name": "An Hui",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Ao Men Te Bie Xing Zheng",
+    "name": "Ao Men Te Bie Xing Zheng",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Bei Jing",
+    "name": "Bei Jing",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Chong Qing",
+    "name": "Chong Qing",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Fu Jian",
+    "name": "Fu Jian",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Gan Su",
+    "name": "Gan Su",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Guang Dong",
+    "name": "Guang Dong",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Guang Xi",
+    "name": "Guang Xi",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Gui Zhou",
+    "name": "Gui Zhou",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Hai Nan",
+    "name": "Hai Nan",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "He Bei",
+    "name": "He Bei",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "He Nan",
+    "name": "He Nan",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Hei Long Jiang",
+    "name": "Hei Long Jiang",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Hu Bei",
+    "name": "Hu Bei",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Hu Nan",
+    "name": "Hu Nan",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Ji Lin",
+    "name": "Ji Lin",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Jiang Su",
+    "name": "Jiang Su",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Jiang Xi",
+    "name": "Jiang Xi",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Liao Ning",
+    "name": "Liao Ning",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Nei Meng Gu",
+    "name": "Nei Meng Gu",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Ning Xia Hui Zu",
+    "name": "Ning Xia Hui Zu",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Qing Hai",
+    "name": "Qing Hai",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Shan Dong",
+    "name": "Shan Dong",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Shan Xi",
+    "name": "Shan Xi",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Shang Hai",
+    "name": "Shang Hai",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Si Chuan",
+    "name": "Si Chuan",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Tai Wan",
+    "name": "Tai Wan",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Tian Jin",
+    "name": "Tian Jin",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Xi Zang",
+    "name": "Xi Zang",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Xiang Gang Te Bie Xing Zheng",
+    "name": "Xiang Gang Te Bie Xing Zheng",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Xin Jiang Wei Wu Er",
+    "name": "Xin Jiang Wei Wu Er",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Yun Nan",
+    "name": "Yun Nan",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Zhe Jiang",
+    "name": "Zhe Jiang",
+    "country": "CN",
+    "countryStandardCode": "CHN"
+  },
+  {
+    "code": "Christmas Island",
+    "name": "Christmas Island",
+    "country": "CX",
+    "countryStandardCode": "CXR"
+  },
+  {
+    "code": "Cocos (Keeling) Islands",
+    "name": "Cocos (Keeling) Islands",
+    "country": "CC",
+    "countryStandardCode": "CCK"
+  },
+  {
+    "code": "Colombia",
+    "name": "Colombia",
+    "country": "CO",
+    "countryStandardCode": "COL"
+  },
+  {
+    "code": "Comoros",
+    "name": "Comoros",
+    "country": "KM",
+    "countryStandardCode": "COM"
+  },
+  {
+    "code": "Congo",
+    "name": "Congo",
+    "country": "CG",
+    "countryStandardCode": "COG"
+  },
+  {
+    "code": "Cook Islands",
+    "name": "Cook Islands",
+    "country": "CK",
+    "countryStandardCode": "COK"
+  },
+  {
+    "code": "Costa Rica",
+    "name": "Costa Rica",
+    "country": "CR",
+    "countryStandardCode": "CRI"
+  },
+  {
+    "code": "Cote dIvoire",
+    "name": "Cote dIvoire",
+    "country": "CI",
+    "countryStandardCode": "CIV"
+  },
+  {
+    "code": "Croatia",
+    "name": "Croatia",
+    "country": "HR",
+    "countryStandardCode": "HRV"
+  },
+  {
+    "code": "Cuba",
+    "name": "Cuba",
+    "country": "CU",
+    "countryStandardCode": "CUB"
+  },
+  {
+    "code": "Curacao",
+    "name": "Curacao",
+    "country": "CW",
+    "countryStandardCode": "CUW"
+  },
+  {
+    "code": "Cyprus",
+    "name": "Cyprus",
+    "country": "CY",
+    "countryStandardCode": "CYP"
+  },
+  {
+    "code": "Czech Republic",
+    "name": "Czech Republic",
+    "country": "CZ",
+    "countryStandardCode": "CZE"
+  },
+  {
+    "code": "Democratic Republic of Congo",
+    "name": "Democratic Republic of Congo",
+    "country": "CD",
+    "countryStandardCode": "COD"
+  },
+  {
+    "code": "Denmark",
+    "name": "Denmark",
+    "country": "DK",
+    "countryStandardCode": "DNK"
+  },
+  {
+    "code": "Djibouti",
+    "name": "Djibouti",
+    "country": "DJ",
+    "countryStandardCode": "DJI"
+  },
+  {
+    "code": "Ecuador",
+    "name": "Ecuador",
+    "country": "EC",
+    "countryStandardCode": "ECU"
+  },
+  {
+    "code": "Egypt",
+    "name": "Egypt",
+    "country": "EG",
+    "countryStandardCode": "EGY"
+  },
+  {
+    "code": "El Salvador",
+    "name": "El Salvador",
+    "country": "SV",
+    "countryStandardCode": "SLV"
+  },
+  {
+    "code": "Equatorial Guinea",
+    "name": "Equatorial Guinea",
+    "country": "GQ",
+    "countryStandardCode": "GNQ"
+  },
+  {
+    "code": "Eritrea",
+    "name": "Eritrea",
+    "country": "ER",
+    "countryStandardCode": "ERI"
+  },
+  {
+    "code": "Estonia",
+    "name": "Estonia",
+    "country": "EE",
+    "countryStandardCode": "EST"
+  },
+  {
+    "code": "Eswatini",
+    "name": "Eswatini",
+    "country": "SZ",
+    "countryStandardCode": "SWZ"
+  },
+  {
+    "code": "Ethiopia",
+    "name": "Ethiopia",
+    "country": "ET",
+    "countryStandardCode": "ETH"
+  },
+  {
+    "code": "Europe",
+    "name": "Europe",
+    "country": "EU",
+    "countryStandardCode": "EUR"
+  },
+  {
+    "code": "Faroe Islands",
+    "name": "Faroe Islands",
+    "country": "FO",
+    "countryStandardCode": "FRO"
+  },
+  {
+    "code": "Fiji",
+    "name": "Fiji",
+    "country": "FJ",
+    "countryStandardCode": "FJI"
+  },
+  {
+    "code": "France",
+    "name": "France",
+    "country": "FR",
+    "countryStandardCode": "FRA"
+  },
+  {
+    "code": "French Guiana",
+    "name": "French Guiana",
+    "country": "GF",
+    "countryStandardCode": "GUF"
+  },
+  {
+    "code": "French Polynesia",
+    "name": "French Polynesia",
+    "country": "PF",
+    "countryStandardCode": "PYF"
+  },
+  {
+    "code": "French Southern Territories",
+    "name": "French Southern Territories",
+    "country": "TF",
+    "countryStandardCode": "ATF"
+  },
+  {
+    "code": "Gabon",
+    "name": "Gabon",
+    "country": "GA",
+    "countryStandardCode": "GAB"
+  },
+  {
+    "code": "Gambia",
+    "name": "Gambia",
+    "country": "GM",
+    "countryStandardCode": "GMB"
+  },
+  {
+    "code": "Georgia",
+    "name": "Georgia",
+    "country": "GE",
+    "countryStandardCode": "GEO"
+  },
+  {
+    "code": "Ghana",
+    "name": "Ghana",
+    "country": "GH",
+    "countryStandardCode": "GHA"
+  },
+  {
+    "code": "Gibraltar",
+    "name": "Gibraltar",
+    "country": "GI",
+    "countryStandardCode": "GIB"
+  },
+  {
+    "code": "Greenland",
+    "name": "Greenland",
+    "country": "GL",
+    "countryStandardCode": "GRL"
+  },
+  {
+    "code": "Guadeloupe",
+    "name": "Guadeloupe",
+    "country": "GP",
+    "countryStandardCode": "GLP"
+  },
+  {
+    "code": "Guatemala",
+    "name": "Guatemala",
+    "country": "GT",
+    "countryStandardCode": "GTM"
+  },
+  {
+    "code": "Guernsey",
+    "name": "Guernsey",
+    "country": "GG",
+    "countryStandardCode": "GGY"
+  },
+  {
+    "code": "Guinea",
+    "name": "Guinea",
+    "country": "GN",
+    "countryStandardCode": "GIN"
+  },
+  {
+    "code": "Guinea-Bissau",
+    "name": "Guinea-Bissau",
+    "country": "GW",
+    "countryStandardCode": "GNB"
+  },
+  {
+    "code": "Guyana",
+    "name": "Guyana",
+    "country": "GY",
+    "countryStandardCode": "GUY"
+  },
+  {
+    "code": "Haiti",
+    "name": "Haiti",
+    "country": "HT",
+    "countryStandardCode": "HTI"
+  },
+  {
+    "code": "Heard Island and McDonald Islands",
+    "name": "Heard Island and McDonald Islands",
+    "country": "HM",
+    "countryStandardCode": "HMD"
+  },
+  {
+    "code": "Honduras",
+    "name": "Honduras",
+    "country": "HN",
+    "countryStandardCode": "HND"
+  },
+  {
+    "code": "HONGKONG ISLAND",
+    "name": "HONGKONG ISLAND",
+    "country": "HK",
+    "countryStandardCode": "HKG"
+  },
+  {
+    "code": "KOWLOON",
+    "name": "KOWLOON",
+    "country": "HK",
+    "countryStandardCode": "HKG"
+  },
+  {
+    "code": "NEW TERRITORIES",
+    "name": "NEW TERRITORIES",
+    "country": "HK",
+    "countryStandardCode": "HKG"
+  },
+  {
+    "code": "Hungary",
+    "name": "Hungary",
+    "country": "HU",
+    "countryStandardCode": "HUN"
+  },
+  {
+    "code": "Iceland",
+    "name": "Iceland",
+    "country": "IS",
+    "countryStandardCode": "ISL"
+  },
+  {
+    "code": "India",
+    "name": "India",
+    "country": "IN",
+    "countryStandardCode": "IND"
+  },
+  {
+    "code": "Indonesia",
+    "name": "Indonesia",
+    "country": "ID",
+    "countryStandardCode": "IDN"
+  },
+  {
+    "code": "Iran",
+    "name": "Iran",
+    "country": "IR",
+    "countryStandardCode": "IRN"
+  },
+  {
+    "code": "Iraq",
+    "name": "Iraq",
+    "country": "IQ",
+    "countryStandardCode": "IRQ"
+  },
+  {
+    "code": "Isle of Man",
+    "name": "Isle of Man",
+    "country": "IM",
+    "countryStandardCode": "IMN"
+  },
+  {
+    "code": "Israel",
+    "name": "Israel",
+    "country": "IL",
+    "countryStandardCode": "ISR"
+  },
+  {
+    "code": "AICHI-KEN",
+    "name": "AICHI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "AKITA-KEN",
+    "name": "AKITA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "AOMORI-KEN",
+    "name": "AOMORI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "CHIBA-KEN",
+    "name": "CHIBA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "EHIME-KEN",
+    "name": "EHIME-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "FUKUI-KEN",
+    "name": "FUKUI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "FUKUOKA-KEN",
+    "name": "FUKUOKA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "FUKUSHIMA-KEN",
+    "name": "FUKUSHIMA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "GIFU-KEN",
+    "name": "GIFU-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "GUMMA-KEN",
+    "name": "GUMMA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "HIROSHIMA-KEN",
+    "name": "HIROSHIMA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "HOKKAIDO",
+    "name": "HOKKAIDO",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "HYOGO-KEN",
+    "name": "HYOGO-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "IBARAKI-KEN",
+    "name": "IBARAKI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "ISHIKAWA-KEN",
+    "name": "ISHIKAWA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "IWATE-KEN",
+    "name": "IWATE-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "KAGAWA-KEN",
+    "name": "KAGAWA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "KAGOSHIMA-KEN",
+    "name": "KAGOSHIMA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "KANAGAWA-KEN",
+    "name": "KANAGAWA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "KOCHI-KEN",
+    "name": "KOCHI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "KUMAMOTO-KEN",
+    "name": "KUMAMOTO-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "KYOTO-FU",
+    "name": "KYOTO-FU",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "MIE-KEN",
+    "name": "MIE-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "MIYAGI-KEN",
+    "name": "MIYAGI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "MIYAZAKI-KEN",
+    "name": "MIYAZAKI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "NAGANO-KEN",
+    "name": "NAGANO-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "NAGASAKI-KEN",
+    "name": "NAGASAKI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "NARA-KEN",
+    "name": "NARA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "NIIGATA-KEN",
+    "name": "NIIGATA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "OITA-KEN",
+    "name": "OITA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "OKAYAMA-KEN",
+    "name": "OKAYAMA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "OKINAWA-KEN",
+    "name": "OKINAWA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "OSAKA-FU",
+    "name": "OSAKA-FU",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "SAGA-KEN",
+    "name": "SAGA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "SAITAMA-KEN",
+    "name": "SAITAMA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "SHIGA-KEN",
+    "name": "SHIGA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "SHIMANE-KEN",
+    "name": "SHIMANE-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "SHIZUOKA-KEN",
+    "name": "SHIZUOKA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "TOCHIGI-KEN",
+    "name": "TOCHIGI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "TOKUSHIMA-KEN",
+    "name": "TOKUSHIMA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "TOKYO-TO",
+    "name": "TOKYO-TO",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "TOTTORI-KEN",
+    "name": "TOTTORI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "TOYAMA-KEN",
+    "name": "TOYAMA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "WAKAYAMA-KEN",
+    "name": "WAKAYAMA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "YAMAGATA-KEN",
+    "name": "YAMAGATA-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "YAMAGUCHI-KEN",
+    "name": "YAMAGUCHI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "YAMANASHI-KEN",
+    "name": "YAMANASHI-KEN",
+    "country": "JP",
+    "countryStandardCode": "JPN"
+  },
+  {
+    "code": "Jersey",
+    "name": "Jersey",
+    "country": "JE",
+    "countryStandardCode": "JEY"
+  },
+  {
+    "code": "Jordan",
+    "name": "Jordan",
+    "country": "JO",
+    "countryStandardCode": "JOR"
+  },
+  {
+    "code": "Kazakhstan",
+    "name": "Kazakhstan",
+    "country": "KZ",
+    "countryStandardCode": "KAZ"
+  },
+  {
+    "code": "Kenya",
+    "name": "Kenya",
+    "country": "KE",
+    "countryStandardCode": "KEN"
+  },
+  {
+    "code": "Kiribati",
+    "name": "Kiribati",
+    "country": "KI",
+    "countryStandardCode": "KIR"
+  },
+  {
+    "code": "Kosovo",
+    "name": "Kosovo",
+    "country": "XK",
+    "countryStandardCode": "XKX"
+  },
+  {
+    "code": "Kuwait",
+    "name": "Kuwait",
+    "country": "KW",
+    "countryStandardCode": "KWT"
+  },
+  {
+    "code": "Kyrgyzstan",
+    "name": "Kyrgyzstan",
+    "country": "KG",
+    "countryStandardCode": "KGZ"
+  },
+  {
+    "code": "Laos",
+    "name": "Laos",
+    "country": "LA",
+    "countryStandardCode": "LAO"
+  },
+  {
+    "code": "Latvia",
+    "name": "Latvia",
+    "country": "LV",
+    "countryStandardCode": "LVA"
+  },
+  {
+    "code": "Lebanon",
+    "name": "Lebanon",
+    "country": "LB",
+    "countryStandardCode": "LBN"
+  },
+  {
+    "code": "Lesotho",
+    "name": "Lesotho",
+    "country": "LS",
+    "countryStandardCode": "LSO"
+  },
+  {
+    "code": "Liechtenstein",
+    "name": "Liechtenstein",
+    "country": "LI",
+    "countryStandardCode": "LIE"
+  },
+  {
+    "code": "Lithuania",
+    "name": "Lithuania",
+    "country": "LT",
+    "countryStandardCode": "LTU"
+  },
+  {
+    "code": "Macao",
+    "name": "Macao",
+    "country": "MO",
+    "countryStandardCode": "MAC"
+  },
+  {
+    "code": "Madagascar",
+    "name": "Madagascar",
+    "country": "MG",
+    "countryStandardCode": "MDG"
+  },
+  {
+    "code": "Malawi",
+    "name": "Malawi",
+    "country": "MW",
+    "countryStandardCode": "MWI"
+  },
+  {
+    "code": "Malaysia",
+    "name": "Malaysia",
+    "country": "MY",
+    "countryStandardCode": "MYS"
+  },
+  {
+    "code": "Maldives",
+    "name": "Maldives",
+    "country": "MV",
+    "countryStandardCode": "MDV"
+  },
+  {
+    "code": "Mali",
+    "name": "Mali",
+    "country": "ML",
+    "countryStandardCode": "MLI"
+  },
+  {
+    "code": "Marshall Islands",
+    "name": "Marshall Islands",
+    "country": "MH",
+    "countryStandardCode": "MHL"
+  },
+  {
+    "code": "Martinique",
+    "name": "Martinique",
+    "country": "MQ",
+    "countryStandardCode": "MTQ"
+  },
+  {
+    "code": "Mauritania",
+    "name": "Mauritania",
+    "country": "MR",
+    "countryStandardCode": "MRT"
+  },
+  {
+    "code": "Mauritius",
+    "name": "Mauritius",
+    "country": "MU",
+    "countryStandardCode": "MUS"
+  },
+  {
+    "code": "Mayotte",
+    "name": "Mayotte",
+    "country": "YT",
+    "countryStandardCode": "MYT"
+  },
+  {
+    "code": "Aguascalientes",
+    "name": "Aguascalientes",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Baja California",
+    "name": "Baja California",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Baja California Sur",
+    "name": "Baja California Sur",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Campeche",
+    "name": "Campeche",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Chiapas",
+    "name": "Chiapas",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Chihuahua",
+    "name": "Chihuahua",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Coahuila",
+    "name": "Coahuila",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Colima",
+    "name": "Colima",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Distrito Federal",
+    "name": "Distrito Federal",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Durango",
+    "name": "Durango",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Guanajuato",
+    "name": "Guanajuato",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Guerrero",
+    "name": "Guerrero",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Hidalgo",
+    "name": "Hidalgo",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Jalisco",
+    "name": "Jalisco",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Mexico",
+    "name": "Mexico",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Michoacan",
+    "name": "Michoacan",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Morelos",
+    "name": "Morelos",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Nayarit",
+    "name": "Nayarit",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Nuevo Leon",
+    "name": "Nuevo Leon",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Oaxaca",
+    "name": "Oaxaca",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Puebla",
+    "name": "Puebla",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Queretaro",
+    "name": "Queretaro",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Quintana Roo",
+    "name": "Quintana Roo",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "San Luis Potosi",
+    "name": "San Luis Potosi",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Sinaloa",
+    "name": "Sinaloa",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Sonora",
+    "name": "Sonora",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Tabasco",
+    "name": "Tabasco",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Tamaulipas",
+    "name": "Tamaulipas",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Tlaxcala",
+    "name": "Tlaxcala",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Veracruz",
+    "name": "Veracruz",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Yucatan",
+    "name": "Yucatan",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Zacatecas",
+    "name": "Zacatecas",
+    "country": "MX",
+    "countryStandardCode": "MEX"
+  },
+  {
+    "code": "Micronesia",
+    "name": "Micronesia",
+    "country": "FM",
+    "countryStandardCode": "FSM"
+  },
+  {
+    "code": "Moldova",
+    "name": "Moldova",
+    "country": "MD",
+    "countryStandardCode": "MDA"
+  },
+  {
+    "code": "Mongolia",
+    "name": "Mongolia",
+    "country": "MN",
+    "countryStandardCode": "MNG"
+  },
+  {
+    "code": "Montenegro",
+    "name": "Montenegro",
+    "country": "ME",
+    "countryStandardCode": "MNE"
+  },
+  {
+    "code": "Morocco",
+    "name": "Morocco",
+    "country": "MA",
+    "countryStandardCode": "MAR"
+  },
+  {
+    "code": "Myanmar",
+    "name": "Myanmar",
+    "country": "MM",
+    "countryStandardCode": "MMR"
+  },
+  {
+    "code": "Namibia",
+    "name": "Namibia",
+    "country": "NA",
+    "countryStandardCode": "NAM"
+  },
+  {
+    "code": "Nauru",
+    "name": "Nauru",
+    "country": "NR",
+    "countryStandardCode": "NRU"
+  },
+  {
+    "code": "Bagmati",
+    "name": "Bagmati",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Bheri",
+    "name": "Bheri",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Dhawalagiri",
+    "name": "Dhawalagiri",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Gandaki",
+    "name": "Gandaki",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Janakpur",
+    "name": "Janakpur",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Karnali",
+    "name": "Karnali",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Koshi",
+    "name": "Koshi",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Lumbini",
+    "name": "Lumbini",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Mahakali",
+    "name": "Mahakali",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Mechi",
+    "name": "Mechi",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Narayani",
+    "name": "Narayani",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Rapti",
+    "name": "Rapti",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Sagarmatha",
+    "name": "Sagarmatha",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "Seti",
+    "name": "Seti",
+    "country": "NP",
+    "countryStandardCode": "NPL"
+  },
+  {
+    "code": "New Caledonia",
+    "name": "New Caledonia",
+    "country": "NC",
+    "countryStandardCode": "NCL"
+  },
+  {
+    "code": "New Zealand",
+    "name": "New Zealand",
+    "country": "NZ",
+    "countryStandardCode": "NZL"
+  },
+  {
+    "code": "Nicaragua",
+    "name": "Nicaragua",
+    "country": "NI",
+    "countryStandardCode": "NIC"
+  },
+  {
+    "code": "Niger",
+    "name": "Niger",
+    "country": "NE",
+    "countryStandardCode": "NER"
+  },
+  {
+    "code": "Nigeria",
+    "name": "Nigeria",
+    "country": "NG",
+    "countryStandardCode": "NGA"
+  },
+  {
+    "code": "Niue",
+    "name": "Niue",
+    "country": "NU",
+    "countryStandardCode": "NIU"
+  },
+  {
+    "code": "Norfolk Island",
+    "name": "Norfolk Island",
+    "country": "NF",
+    "countryStandardCode": "NFK"
+  },
+  {
+    "code": "North Macedonia",
+    "name": "North Macedonia",
+    "country": "MK",
+    "countryStandardCode": "MKD"
+  },
+  {
+    "code": "Norway",
+    "name": "Norway",
+    "country": "NO",
+    "countryStandardCode": "NOR"
+  },
+  {
+    "code": "Oman",
+    "name": "Oman",
+    "country": "OM",
+    "countryStandardCode": "OMN"
+  },
+  {
+    "code": "Pakistan",
+    "name": "Pakistan",
+    "country": "PK",
+    "countryStandardCode": "PAK"
+  },
+  {
+    "code": "Palau",
+    "name": "Palau",
+    "country": "PW",
+    "countryStandardCode": "PLW"
+  },
+  {
+    "code": "Panama",
+    "name": "Panama",
+    "country": "PA",
+    "countryStandardCode": "PAN"
+  },
+  {
+    "code": "Papua New Guinea",
+    "name": "Papua New Guinea",
+    "country": "PG",
+    "countryStandardCode": "PNG"
+  },
+  {
+    "code": "Paraguay",
+    "name": "Paraguay",
+    "country": "PY",
+    "countryStandardCode": "PRY"
+  },
+  {
+    "code": "Peru",
+    "name": "Peru",
+    "country": "PE",
+    "countryStandardCode": "PER"
+  },
+  {
+    "code": "ABRA",
+    "name": "ABRA",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "AKLAN",
+    "name": "AKLAN",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "ALBAY",
+    "name": "ALBAY",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "ANTIQUE",
+    "name": "ANTIQUE",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "BATAAN",
+    "name": "BATAAN",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "BATANGAS",
+    "name": "BATANGAS",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "BULACAN",
+    "name": "BULACAN",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "CAMARINES NORTE",
+    "name": "CAMARINES NORTE",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "CAMARINES SUR",
+    "name": "CAMARINES SUR",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "CAVITE",
+    "name": "CAVITE",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "CEBU",
+    "name": "CEBU",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "ILOCOS NORTE",
+    "name": "ILOCOS NORTE",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "ILOCOS SUR",
+    "name": "ILOCOS SUR",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "ILOILO",
+    "name": "ILOILO",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "ISABELA",
+    "name": "ISABELA",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "LA UNION",
+    "name": "LA UNION",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "LAGUNA",
+    "name": "LAGUNA",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "METRO MANILA",
+    "name": "METRO MANILA",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "NEGROS OCCIDENTA",
+    "name": "NEGROS OCCIDENTA",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "NEGROS ORIENTAL",
+    "name": "NEGROS ORIENTAL",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "NUEVA ECIJA",
+    "name": "NUEVA ECIJA",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "NUEVA VIZCAYA",
+    "name": "NUEVA VIZCAYA",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "PAMPANGA",
+    "name": "PAMPANGA",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "PANGASINAN",
+    "name": "PANGASINAN",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "QUEZON",
+    "name": "QUEZON",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "RIZAL",
+    "name": "RIZAL",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "TARLAC",
+    "name": "TARLAC",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "ZAMBALES",
+    "name": "ZAMBALES",
+    "country": "PH",
+    "countryStandardCode": "PHL"
+  },
+  {
+    "code": "Pitcairn",
+    "name": "Pitcairn",
+    "country": "PN",
+    "countryStandardCode": "PCN"
+  },
+  {
+    "code": "Poland",
+    "name": "Poland",
+    "country": "PL",
+    "countryStandardCode": "POL"
+  },
+  {
+    "code": "Puerto Rico",
+    "name": "Puerto Rico",
+    "country": "PR",
+    "countryStandardCode": "PRI"
+  },
+  {
+    "code": "Qatar",
+    "name": "Qatar",
+    "country": "QA",
+    "countryStandardCode": "QAT"
+  },
+  {
+    "code": "Reunion",
+    "name": "Reunion",
+    "country": "RE",
+    "countryStandardCode": "REU"
+  },
+  {
+    "code": "Romania",
+    "name": "Romania",
+    "country": "RO",
+    "countryStandardCode": "ROU"
+  },
+  {
+    "code": "Russia",
+    "name": "Russia",
+    "country": "RU",
+    "countryStandardCode": "RUS"
+  },
+  {
+    "code": "Rwanda",
+    "name": "Rwanda",
+    "country": "RW",
+    "countryStandardCode": "RWA"
+  },
+  {
+    "code": "Saint Barthelemy",
+    "name": "Saint Barthelemy",
+    "country": "BL",
+    "countryStandardCode": "BLM"
+  },
+  {
+    "code": "Saint Martin",
+    "name": "Saint Martin",
+    "country": "MF",
+    "countryStandardCode": "MAF"
+  },
+  {
+    "code": "Saint Pierre and Miquelon",
+    "name": "Saint Pierre and Miquelon",
+    "country": "PM",
+    "countryStandardCode": "SPM"
+  },
+  {
+    "code": "Samoa",
+    "name": "Samoa",
+    "country": "WS",
+    "countryStandardCode": "WSM"
+  },
+  {
+    "code": "San Marino",
+    "name": "San Marino",
+    "country": "SM",
+    "countryStandardCode": "SMR"
+  },
+  {
+    "code": "Sao Tome and Principe",
+    "name": "Sao Tome and Principe",
+    "country": "ST",
+    "countryStandardCode": "STP"
+  },
+  {
+    "code": "Saudi Arabia",
+    "name": "Saudi Arabia",
+    "country": "SA",
+    "countryStandardCode": "SAU"
+  },
+  {
+    "code": "Senegal",
+    "name": "Senegal",
+    "country": "SN",
+    "countryStandardCode": "SEN"
+  },
+  {
+    "code": "Seychelles",
+    "name": "Seychelles",
+    "country": "SC",
+    "countryStandardCode": "SYC"
+  },
+  {
+    "code": "Sierra Leone",
+    "name": "Sierra Leone",
+    "country": "SL",
+    "countryStandardCode": "SLE"
+  },
+  {
+    "code": "Singapore",
+    "name": "Singapore",
+    "country": "SG",
+    "countryStandardCode": "SGP"
+  },
+  {
+    "code": "Slovakia",
+    "name": "Slovakia",
+    "country": "SK",
+    "countryStandardCode": "SVK"
+  },
+  {
+    "code": "Slovenia",
+    "name": "Slovenia",
+    "country": "SI",
+    "countryStandardCode": "SVN"
+  },
+  {
+    "code": "Solomon Islands",
+    "name": "Solomon Islands",
+    "country": "SB",
+    "countryStandardCode": "SLB"
+  },
+  {
+    "code": "South Africa",
+    "name": "South Africa",
+    "country": "ZA",
+    "countryStandardCode": "ZAF"
+  },
+  {
+    "code": "South Georgia and the South Sandwich Islands",
+    "name": "South Georgia and the South Sandwich Islands",
+    "country": "GS",
+    "countryStandardCode": "SGS"
+  },
+  {
+    "code": "Chungcheong",
+    "name": "Chungcheong",
+    "country": "KR",
+    "countryStandardCode": "KOR"
+  },
+  {
+    "code": "Gangwon",
+    "name": "Gangwon",
+    "country": "KR",
+    "countryStandardCode": "KOR"
+  },
+  {
+    "code": "Gyeonggi",
+    "name": "Gyeonggi",
+    "country": "KR",
+    "countryStandardCode": "KOR"
+  },
+  {
+    "code": "Jeju",
+    "name": "Jeju",
+    "country": "KR",
+    "countryStandardCode": "KOR"
+  },
+  {
+    "code": "North Chungcheong",
+    "name": "North Chungcheong",
+    "country": "KR",
+    "countryStandardCode": "KOR"
+  },
+  {
+    "code": "North Gyeongsang",
+    "name": "North Gyeongsang",
+    "country": "KR",
+    "countryStandardCode": "KOR"
+  },
+  {
+    "code": "North Jeolla",
+    "name": "North Jeolla",
+    "country": "KR",
+    "countryStandardCode": "KOR"
+  },
+  {
+    "code": "South Chungcheong",
+    "name": "South Chungcheong",
+    "country": "KR",
+    "countryStandardCode": "KOR"
+  },
+  {
+    "code": "South Gyeongsang",
+    "name": "South Gyeongsang",
+    "country": "KR",
+    "countryStandardCode": "KOR"
+  },
+  {
+    "code": "South Jeolla",
+    "name": "South Jeolla",
+    "country": "KR",
+    "countryStandardCode": "KOR"
+  },
+  {
+    "code": "Sri Lanka",
+    "name": "Sri Lanka",
+    "country": "LK",
+    "countryStandardCode": "LKA"
+  },
+  {
+    "code": "State of Palestine",
+    "name": "State of Palestine",
+    "country": "PS",
+    "countryStandardCode": "PSE"
+  },
+  {
+    "code": "Suriname",
+    "name": "Suriname",
+    "country": "SR",
+    "countryStandardCode": "SUR"
+  },
+  {
+    "code": "Sweden",
+    "name": "Sweden",
+    "country": "SE",
+    "countryStandardCode": "SWE"
+  },
+  {
+    "code": "Switzerland",
+    "name": "Switzerland",
+    "country": "CH",
+    "countryStandardCode": "CHE"
+  },
+  {
+    "code": "Syria",
+    "name": "Syria",
+    "country": "SY",
+    "countryStandardCode": "SYR"
+  },
+  {
+    "code": "Changhua",
+    "name": "Changhua",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Chiayi",
+    "name": "Chiayi",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Douliu",
+    "name": "Douliu",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Hsinchu",
+    "name": "Hsinchu",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Hualien",
+    "name": "Hualien",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Kaohsiung",
+    "name": "Kaohsiung",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Keelung",
+    "name": "Keelung",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Magong",
+    "name": "Magong",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Miaoli",
+    "name": "Miaoli",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Nantou",
+    "name": "Nantou",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "New Taipei",
+    "name": "New Taipei",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Pingtung",
+    "name": "Pingtung",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Puzi",
+    "name": "Puzi",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Taibao",
+    "name": "Taibao",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Taichung",
+    "name": "Taichung",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Tainan",
+    "name": "Tainan",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Taipei",
+    "name": "Taipei",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Taitung",
+    "name": "Taitung",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Taoyuan",
+    "name": "Taoyuan",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Toufen",
+    "name": "Toufen",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Yilan",
+    "name": "Yilan",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Yuanlin",
+    "name": "Yuanlin",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Zhubei",
+    "name": "Zhubei",
+    "country": "TW",
+    "countryStandardCode": "TWN"
+  },
+  {
+    "code": "Tajikistan",
+    "name": "Tajikistan",
+    "country": "TJ",
+    "countryStandardCode": "TJK"
+  },
+  {
+    "code": "Thailand",
+    "name": "Thailand",
+    "country": "TH",
+    "countryStandardCode": "THA"
+  },
+  {
+    "code": "Timor-Leste",
+    "name": "Timor-Leste",
+    "country": "TL",
+    "countryStandardCode": "TLS"
+  },
+  {
+    "code": "Togo",
+    "name": "Togo",
+    "country": "TG",
+    "countryStandardCode": "TGO"
+  },
+  {
+    "code": "Tokelau",
+    "name": "Tokelau",
+    "country": "TK",
+    "countryStandardCode": "TKL"
+  },
+  {
+    "code": "Tonga",
+    "name": "Tonga",
+    "country": "TO",
+    "countryStandardCode": "TON"
+  },
+  {
+    "code": "Tunisia",
+    "name": "Tunisia",
+    "country": "TN",
+    "countryStandardCode": "TUN"
+  },
+  {
+    "code": "Turkey",
+    "name": "Turkey",
+    "country": "TR",
+    "countryStandardCode": "TUR"
+  },
+  {
+    "code": "Turkmenistan",
+    "name": "Turkmenistan",
+    "country": "TM",
+    "countryStandardCode": "TKM"
+  },
+  {
+    "code": "Tuvalu",
+    "name": "Tuvalu",
+    "country": "TV",
+    "countryStandardCode": "TUV"
+  },
+  {
+    "code": "Uganda",
+    "name": "Uganda",
+    "country": "UG",
+    "countryStandardCode": "UGA"
+  },
+  {
+    "code": "Ukraine",
+    "name": "Ukraine",
+    "country": "UA",
+    "countryStandardCode": "UKR"
+  },
+  {
+    "code": "United Arab Emirates",
+    "name": "United Arab Emirates",
+    "country": "AE",
+    "countryStandardCode": "ARE"
+  },
+  {
+    "code": "United Kingdom",
+    "name": "United Kingdom",
+    "country": "GB",
+    "countryStandardCode": "GBR"
+  },
+  {
+    "code": "United Republic of Tanzania",
+    "name": "United Republic of Tanzania",
+    "country": "TZ",
+    "countryStandardCode": "TZA"
+  },
+  {
+    "code": "Alabama",
+    "name": "Alabama",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Alaska",
+    "name": "Alaska",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Arizona",
+    "name": "Arizona",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Arkansas",
+    "name": "Arkansas",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "California",
+    "name": "California",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Colorado",
+    "name": "Colorado",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Connecticut",
+    "name": "Connecticut",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Delaware",
+    "name": "Delaware",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Florida",
+    "name": "Florida",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Georgia",
+    "name": "Georgia",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Hawaii",
+    "name": "Hawaii",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Idaho",
+    "name": "Idaho",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Illinois",
+    "name": "Illinois",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Indiana",
+    "name": "Indiana",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Iowa",
+    "name": "Iowa",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Kansas",
+    "name": "Kansas",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Kentucky",
+    "name": "Kentucky",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Louisiana",
+    "name": "Louisiana",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Maine",
+    "name": "Maine",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Maryland",
+    "name": "Maryland",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Massachusetts",
+    "name": "Massachusetts",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Michigan",
+    "name": "Michigan",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Minnesota",
+    "name": "Minnesota",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Mississippi",
+    "name": "Mississippi",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Missouri",
+    "name": "Missouri",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Montana",
+    "name": "Montana",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Nebraska",
+    "name": "Nebraska",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Nevada",
+    "name": "Nevada",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "New Hampshire",
+    "name": "New Hampshire",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "New Jersey",
+    "name": "New Jersey",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "New Mexico",
+    "name": "New Mexico",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "New York",
+    "name": "New York",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "North Carolina",
+    "name": "North Carolina",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "North Dakota",
+    "name": "North Dakota",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Ohio",
+    "name": "Ohio",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Oklahoma",
+    "name": "Oklahoma",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Oregon",
+    "name": "Oregon",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Pennsylvania",
+    "name": "Pennsylvania",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Rhode Island",
+    "name": "Rhode Island",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "South Carolina",
+    "name": "South Carolina",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "South Dakota",
+    "name": "South Dakota",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Tennessee",
+    "name": "Tennessee",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Texas",
+    "name": "Texas",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Utah",
+    "name": "Utah",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Vermont",
+    "name": "Vermont",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Virginia",
+    "name": "Virginia",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Washington",
+    "name": "Washington",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "West Virginia",
+    "name": "West Virginia",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Wisconsin",
+    "name": "Wisconsin",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Wyoming",
+    "name": "Wyoming",
+    "country": "US",
+    "countryStandardCode": "USA"
+  },
+  {
+    "code": "Uruguay",
+    "name": "Uruguay",
+    "country": "UY",
+    "countryStandardCode": "URY"
+  },
+  {
+    "code": "Uzbekistan",
+    "name": "Uzbekistan",
+    "country": "UZ",
+    "countryStandardCode": "UZB"
+  },
+  {
+    "code": "Vanuatu",
+    "name": "Vanuatu",
+    "country": "VU",
+    "countryStandardCode": "VUT"
+  },
+  {
+    "code": "Bac Ninh Province",
+    "name": "Bac Ninh Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Cao Bang Province",
+    "name": "Cao Bang Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Ha Giang Province",
+    "name": "Ha Giang Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Hoa Binh Province",
+    "name": "Hoa Binh Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Lang Son Province",
+    "name": "Lang Son Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Lai Chau Province",
+    "name": "Lai Chau Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Lao Cai Province",
+    "name": "Lao Cai Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Nghe An Province",
+    "name": "Nghe An Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Phu Tho Province",
+    "name": "Phu Tho Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Quang Ninh Province",
+    "name": "Quang Ninh Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Thai Nguyen Province",
+    "name": "Thai Nguyen Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Tuyen Quang Province",
+    "name": "Tuyen Quang Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Yen Bai Province",
+    "name": "Yen Bai Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Dien Bien Province",
+    "name": "Dien Bien Province",
+    "country": "VN",
+    "countryStandardCode": "VNM"
+  },
+  {
+    "code": "Western Sahara",
+    "name": "Western Sahara",
+    "country": "EH",
+    "countryStandardCode": "ESH"
+  },
+  {
+    "code": "Yemen",
+    "name": "Yemen",
+    "country": "YE",
+    "countryStandardCode": "YEM"
+  },
+  {
+    "code": "Zambia",
+    "name": "Zambia",
+    "country": "ZM",
+    "countryStandardCode": "ZMB"
+  }
+]

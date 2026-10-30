@@ -299,12 +299,14 @@ flutter:
   # list giving the asset and other descriptors for the font. For
   # example:
     - assets/msxImage/
+    - assets/data/xcard/
     - assets/images/logo/
     - assets/images/icon/
     - assets/images/personal_center/
     - assets/images/message_center/
     - assets/images/crypto/
     - assets/images/vip/
+    - assets/images/xcard/
     - assets/images/media/
     - assets/images/country/
     - assets/images/currency/

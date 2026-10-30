@@ -1,0 +1,2 @@
+# 静态地区字典数据在 GitLab MR 中默认折叠展示
+assets/data/xcard/*.json linguist-generated=true
