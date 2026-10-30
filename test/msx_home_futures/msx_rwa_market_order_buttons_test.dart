@@ -238,6 +238,6 @@ void main() {
     expect(publish,
         greaterThan(source.indexOf('requestId != _rwaSessionRequest')));
     expect(source, contains('rwaFuturesSessionClosedProvider(symbolId)'));
-    expect(source, contains('isRwaFuturesSessionClosed(session, now)'));
+    expect(source, contains('isRwaFuturesSessionClosed(activeSession, now)'));
   });
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:msx/msx_home_futures/msx_widgets/msx_rwa_futures_header_status.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_session_state.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 
@@ -87,7 +88,7 @@ class MSXJCFuturesHeadMarketWidgetState
   int? _rwaSessionSymbolId;
   int? _rwaSessionFlightSymbolId;
   bool _rwaSessionRefreshPending = false;
-  bool _isRwaSessionClosed = false;
+  bool _rwaSessionLoading = true;
   MSXRwaSpotSession? _rwaSession;
   MSXJCMiniKlinePosition get _jcMiniKlinePosition => widget.jcMiniKlinePosition;
   bool get _miniKlineExpand => widget.miniKlineExpand;
@@ -123,8 +124,8 @@ class MSXJCFuturesHeadMarketWidgetState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.coinType != widget.coinType) {
       _rwaSessionSymbolId = null;
-      _isRwaSessionClosed = false;
       _rwaSession = null;
+      _rwaSessionLoading = true;
       _rwaSessionTimer?.cancel();
       _loadRwaSession();
     }
@@ -140,10 +141,9 @@ class MSXJCFuturesHeadMarketWidgetState
   /// RWA 顶部标签按币对 id 读取 session；切换交易对时丢弃旧响应并重启刷新。
   Future<void> _loadRwaSession() async {
     if (_coinType != MSXKlineMarketType.rwaFutures) {
-      if (_isRwaSessionClosed && mounted) {
-        setState(() => _isRwaSessionClosed = false);
+      if (_rwaSession != null && mounted) {
+        setState(() => _rwaSession = null);
       }
-      _rwaSession = null;
       return;
     }
     final symbol = ref.read(futuresStateProvider(type: _coinType)).symbolM;
@@ -152,12 +152,13 @@ class MSXJCFuturesHeadMarketWidgetState
     if (_rwaSessionSymbolId != symbolId) {
       _rwaSessionSymbolId = symbolId;
       _rwaSessionFlightSymbolId = null;
-      _rwaSession = null;
       ref.read(rwaFuturesSessionClosedProvider(symbolId).notifier).state = false;
-      if (_isRwaSessionClosed && mounted) {
-        setState(() => _isRwaSessionClosed = false);
-      } else {
-        _isRwaSessionClosed = false;
+      // 新币对首个响应完成前整行显示骨架；同币对后台刷新保留现有内容。
+      if (mounted) {
+        setState(() {
+          _rwaSession = null;
+          _rwaSessionLoading = true;
+        });
       }
     }
     if (_rwaSessionFlightSymbolId == symbolId) return;
@@ -173,15 +174,20 @@ class MSXJCFuturesHeadMarketWidgetState
           _rwaSessionSymbolId != symbolId) {
         return;
       }
-      final now = session?.now() ?? DateTime.now().toUtc();
-      final closed = isRwaFuturesSessionClosed(session, now);
+      // 与 K 线详情一致：空响应保留当前币对的上次状态，首次为空则仅显示涨跌幅。
+      final activeSession = rwaFuturesHeaderSessionAfterRefresh(
+        previous: _rwaSession,
+        incoming: session,
+      );
+      final now = activeSession?.now() ?? DateTime.now().toUtc();
+      final closed = isRwaFuturesSessionClosed(activeSession, now);
       // 校验请求版本和币对后才发布，让操作入口与顶部休市标签保持一致。
       ref.read(rwaFuturesSessionClosedProvider(symbolId).notifier).state = closed;
-      final sessionWasMissing = _rwaSession == null && session != null;
-      _rwaSession = session;
-      if (_isRwaSessionClosed != closed || sessionWasMissing) {
-        setState(() => _isRwaSessionClosed = closed);
-      }
+      // 每次响应都刷新标签，覆盖盘前/盘中/盘后互切，不能只比较休市布尔值。
+      setState(() {
+        _rwaSession = activeSession;
+        _rwaSessionLoading = false;
+      });
       final nextFetch = session == null
           ? DateTime.now().add(const Duration(seconds: 15))
           : nextRwaSpotSessionFetchAt(session, now).toLocal();
@@ -195,6 +201,8 @@ class MSXJCFuturesHeadMarketWidgetState
         'RWA futures session failed: symbolId=$symbolId ${error.runtimeType}',
       );
       if (!mounted || requestId != _rwaSessionRequest) return;
+      // 首次失败也结束占位并显示涨跌幅，后台重试不重复闪骨架。
+      setState(() => _rwaSessionLoading = false);
       _rwaSessionTimer = Timer(const Duration(seconds: 15), _loadRwaSession);
     } finally {
       if (_rwaSessionFlightSymbolId == symbolId) {
@@ -206,80 +214,6 @@ class MSXJCFuturesHeadMarketWidgetState
         }
       }
     }
-  }
-
-  DateTime _rwaSessionClock() =>
-      _rwaSession?.now() ?? DateTime.now().toUtc();
-
-  MSXMarketSessionSchedule? _rwaSessionSchedule() =>
-      _rwaSession?.toSchedule();
-
-  /// 停牌或 session 接口尚未返回时不高亮时段；其他情况按接口时间表定位。
-  int? _rwaSessionCurrentIndex() {
-    final data = _rwaSession;
-    if (data == null || data.isHalted) return null;
-    final window = currentRwaSpotSessionWindow(data, data.now());
-    if (window == null) return -1;
-    final index = data.sessions.indexOf(window);
-    return index < 0 ? -1 : index;
-  }
-
-  MSXMarketSession? _rwaSessionStatusOverride() =>
-      _rwaSession?.isHalted == true ? MSXMarketSession.nonTrading : null;
-
-  // 顶部休市标签复用 K 线详情交互，并把最新的 RWA session 时间表传给弹窗。
-  Widget _buildRwaClosedTag(BuildContext context) {
-    return _buildRwaSessionTap(
-      session: MSXMarketSession.closed,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: context.cvColors().bgGray,
-          borderRadius: BorderRadius.circular(MSXUIConstants.radius4),
-        ),
-        child: Text(
-          context.l10n().market_session_status_closed,
-          style: context.font12().copyWith(
-            color: context.cvColors().textFirst,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-      ),
-    );
-  }
-
-  // RWA 开市时保留涨跌幅样式，同时让它与休市标签进入同一交易时段弹窗。
-  Widget _buildRwaChangeRate(
-    BuildContext context,
-    String value,
-    Color color,
-  ) {
-    final child = Text(
-      value,
-      style: context.font12().copyWith(color: color, fontWeight: FontWeight.w600),
-    );
-    final data = _rwaSession;
-    if (data == null) return child;
-    return _buildRwaSessionTap(
-      session: resolveRwaSpotSession(data, _rwaSessionClock()),
-      child: child,
-    );
-  }
-
-  Widget _buildRwaSessionTap({
-    required MSXMarketSession session,
-    required Widget child,
-  }) {
-    final data = _rwaSession!;
-    return MSXMarketSessionTag(
-      session: session,
-      schedule: data.toSchedule(),
-      clock: _rwaSessionClock,
-      scheduleOf: _rwaSessionSchedule,
-      currentIndexOf: _rwaSessionCurrentIndex,
-      statusOverrideOf: _rwaSessionStatusOverride,
-      child: child,
-    );
   }
 
   @override
@@ -523,13 +457,17 @@ class MSXJCFuturesHeadMarketWidgetState
               )
             ],
           ),
-          // RWA 合约顶部沿用 RWA 现货的休市状态展示；其他合约继续显示 24h 涨跌幅。
+          // RWA 合约复用 K 线的时段文案和图标，后接涨跌幅；没有状态时仅显示涨跌幅。
           Container(
             margin: const EdgeInsets.only(top: 2),
             child: shouldShowRwaFuturesClosedTag(_coinType)
-                ? (_isRwaSessionClosed
-                    ? _buildRwaClosedTag(context)
-                    : _buildRwaChangeRate(context, showCrValue, crColor))
+                ? MSXRwaFuturesHeaderStatus(
+                    loading: _rwaSessionLoading,
+                    session: _rwaSession,
+                    sessionOf: () => _rwaSession,
+                    changeRate: showCrValue,
+                    changeColor: crColor,
+                  )
                 : Text(
                     showCrValue,
                     style: context

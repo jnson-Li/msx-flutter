@@ -23,6 +23,14 @@ String futuresSymbolFallbackText({required bool isRwa}) =>
 bool shouldShowRwaFuturesClosedTag(MSXKlineMarketType market) =>
     market == MSXKlineMarketType.rwaFutures;
 
+/// 与 K 线详情保持一致：首次空响应不展示时段，后台空响应保留上次快照。
+/// previous 必须属于当前币对，切换币对时由调用方先清理，避免沿用其它标的状态。
+MSXRwaSpotSession? rwaFuturesHeaderSessionAfterRefresh({
+  required MSXRwaSpotSession? previous,
+  required MSXRwaSpotSession? incoming,
+}) =>
+    incoming ?? previous;
+
 /// 交易页只在 RWA session 表示 CLOSED 或 HALTED 时显示“休市中”。
 bool isRwaFuturesSessionClosed(MSXRwaSpotSession? session, DateTime now) {
   if (session == null) return false;
