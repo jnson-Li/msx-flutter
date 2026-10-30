@@ -31,6 +31,15 @@ class MSXHomeMarketRankingListViewState
 
   late TabController _tabController;
   StreamSubscription? _appTabSubscription;
+
+  /// 当前这张榜单占住的订阅代数。旧卡片销毁时用自己的代数停止，不能取消新卡片。
+  int? _followGeneration;
+  bool _followHeld = false;
+
+  /// 行情推送会反复通知榜单刷新。页面创建后沿用同一个实例，避免把列表状态拆掉。
+  int? _contentIndex;
+  Widget? _content;
+
   @override
   void initState() {
     logic = Get.put(MSXMarketRankingListController());
@@ -56,15 +65,22 @@ class MSXHomeMarketRankingListViewState
     });
     _appTabSubscription = eventBus.on<MSXAppTabSelectEvent>().listen((event) {
       if (event.type == 'home' && event.index == 0) {
-        logic.startTopMarketFollow();
+        _holdRankingFollow();
       } else {
-        logic.stopTopMarketFollow();
+        _releaseRankingFollow();
       }
     });
 
-    // 排行榜列表曝光埋点
+    // 排行榜列表曝光埋点。首帧结束后再确认订阅仍在，
+    // 重装后卡片重建时，旧卡片的停止会落在新卡片启动之后。
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
       _trackRankingListExposure();
+      if (_followHeld) {
+        _holdRankingFollow();
+      }
     });
 
     super.initState();
@@ -124,7 +140,7 @@ class MSXHomeMarketRankingListViewState
           _buildTabBar(context),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _buildContent(logic),
+            child: _buildContent(),
           ),
         ],
       ),
@@ -132,19 +148,38 @@ class MSXHomeMarketRankingListViewState
   }
 
   /// 按当前一级 Tab 直接排内容，高度跟列表走，不再用固定高度把查看更多顶到底部。
-  Widget _buildContent(MSXMarketRankingListController controller) {
-    if (!controller.isDataReady) {
-      return _buildShimmer();
+  /// 榜单数据到了只通知 controller。这里必须跟着刷新，否则重装后第一次 setState
+  /// 仍看到未就绪，骨架会一直留着，直到切走首页再回来才重建。
+  Widget _buildContent() {
+    return GetBuilder<MSXMarketRankingListController>(
+      id: MSXMarketRankingListController.rankingListDataUpdate,
+      builder: (current) {
+        if (!current.isDataReady) {
+          return _buildShimmer();
+        }
+        final index = _tabController.index.clamp(0, 4);
+        if (_content == null || _contentIndex != index) {
+          _contentIndex = index;
+          _content = _rankingPage(index);
+        }
+        return _content!;
+      },
+    );
+  }
+
+  Widget _rankingPage(int index) {
+    switch (index) {
+      case 1:
+        return MSXRankingListHot();
+      case 2:
+        return const MSXRankingListNew();
+      case 3:
+        return MSXRankingListGainers();
+      case 4:
+        return MSXRankingListLosers();
+      default:
+        return MSXRankingListFavorites();
     }
-    final pages = <Widget>[
-      MSXRankingListFavorites(),
-      MSXRankingListHot(),
-      MSXRankingListNew(),
-      MSXRankingListGainers(),
-      MSXRankingListLosers(),
-    ];
-    final index = _tabController.index.clamp(0, pages.length - 1);
-    return pages[index];
   }
 
   Widget _buildShimmer() {
@@ -236,30 +271,40 @@ class MSXHomeMarketRankingListViewState
     );
   }
 
-  bool isPushed = false;
+  /// 占住榜单订阅。重复进入只换代，不把已经发出的列表请求取消。
+  void _holdRankingFollow() {
+    _followHeld = true;
+    _followGeneration = logic.beginTopMarketFollow();
+  }
+
+  /// 离开首页或卡片销毁时放开。代数过期时 controller 会留下新卡片的请求。
+  void _releaseRankingFollow() {
+    final generation = _followGeneration;
+    _followHeld = false;
+    _followGeneration = null;
+    if (generation == null) {
+      return;
+    }
+    logic.endTopMarketFollow(generation);
+  }
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     switch (event) {
       case LifecycleEvent.push:
-        isPushed = true;
-        logic.startTopMarketFollow();
+        _holdRankingFollow();
         break;
       case LifecycleEvent.visible:
-        if (isPushed) {
-          isPushed = false;
-          return;
-        }
-        logic.startTopMarketFollow();
+        // 首次 push 后如果插入过一次不可见，不能把这次 visible 丢掉，否则加载已被取消且不会再拉。
+        _holdRankingFollow();
         break;
       case LifecycleEvent.active:
         break;
       case LifecycleEvent.inactive:
         break;
       case LifecycleEvent.invisible:
-        logic.stopTopMarketFollow();
-        break;
       case LifecycleEvent.pop:
+        _releaseRankingFollow();
         break;
     }
   }

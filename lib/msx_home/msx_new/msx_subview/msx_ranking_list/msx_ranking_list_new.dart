@@ -408,8 +408,7 @@ class MSX_RankingListNewState extends State<MSXRankingListNew>
                     MSXUpcomingCountdownNewWidget(
                       endTime: element.upcomingDate ?? 0,
                       complete: () {
-                        logic.stopTopMarketFollow();
-                        logic.startTopMarketFollow();
+                        logic.restartTopMarketFollow();
                       },
                     ),
                     const SizedBox(
@@ -505,8 +504,7 @@ class MSX_RankingListNewState extends State<MSXRankingListNew>
                     MSXUpcomingCountdownNewWidget(
                       endTime: element.listingEndTime ?? 0,
                       complete: () {
-                        logic.stopTopMarketFollow();
-                        logic.startTopMarketFollow();
+                        logic.restartTopMarketFollow();
                       },
                     ),
                     const SizedBox(

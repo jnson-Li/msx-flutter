@@ -8,6 +8,7 @@ import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
 import 'package:msx/msx_common/msx_events/msx_currency_event.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_home/msx_model/msx_top_market_repository_new.dart';
+import 'package:msx/msx_home/msx_new/msx_controller/msx_home_ranking_follow_gate.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_rwa_home_market_follow.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_rwa_home_ranking_data.dart';
 import 'package:msx/msx_quota/msx_widgets/msx_edit_optional_page.dart';
@@ -145,6 +146,9 @@ class MSXMarketRankingListController extends GetxController
   double currentHeight = 588;
 
   bool hasStartTicker = false;
+
+  /// 重装后榜单卡片会重建。旧卡片的停止不能取消新卡片已经发出的加载。
+  final MSXHomeRankingFollowGate _followGate = MSXHomeRankingFollowGate();
 
   @override
   void onInit() {
@@ -403,9 +407,11 @@ class MSXMarketRankingListController extends GetxController
     return true;
   }
 
-  void startTopMarketFollow() {
-    if (hasStartTicker) {
-      stopTopMarketFollow();
+  /// 首页可见时占住订阅。已经在拉列表时不重开，避免把第一次请求取消。
+  int beginTopMarketFollow() {
+    final ticket = _followGate.begin();
+    if (!ticket.shouldStart) {
+      return ticket.generation;
     }
     hasStartTicker = true;
     // loadOnChainHotList();
@@ -413,12 +419,38 @@ class MSXMarketRankingListController extends GetxController
     // loadStockFavoritesData();
     _topMarketRepository.startTopMarketFollow();
     _rwaFollow.start();
+    return ticket.generation;
   }
 
-  void stopTopMarketFollow() {
+  /// 离开首页时停止。代数对不上说明已经有新的榜单在拉，这次停止作废。
+  void endTopMarketFollow(int generation) {
+    if (!_followGate.end(generation)) {
+      return;
+    }
     hasStartTicker = false;
     _topMarketRepository.stopTopMarketFollow();
     _rwaFollow.stop();
+  }
+
+  /// 新币倒计时结束时重拉。代次不变，页面离开时仍能停掉这次订阅。
+  void restartTopMarketFollow() {
+    if (!_followGate.isRunning) {
+      beginTopMarketFollow();
+      return;
+    }
+    _topMarketRepository.stopTopMarketFollow();
+    _rwaFollow.stop();
+    hasStartTicker = true;
+    _topMarketRepository.startTopMarketFollow();
+    _rwaFollow.start();
+  }
+
+  void startTopMarketFollow() {
+    beginTopMarketFollow();
+  }
+
+  void stopTopMarketFollow() {
+    endTopMarketFollow(_followGate.generation);
   }
 
   @override
