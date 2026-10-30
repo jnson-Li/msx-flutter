@@ -97,10 +97,7 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
           children: [
             Text(
               context.l10n().data_screening,
-              style: TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 18,
-                  color: context.cvColors().textFirst),
+              style: context.cvColors().textFirst.s20W600,
             ),
             const SizedBox(width: 8),
             InkWell(

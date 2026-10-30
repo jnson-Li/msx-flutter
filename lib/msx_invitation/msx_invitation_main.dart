@@ -1,9 +1,9 @@
 import 'dart:async';
-
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_common_faq_widget.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_main_bottom_widget.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_main_center_data_widget.dart';
@@ -11,11 +11,9 @@ import 'package:msx/msx_invitation/msx_widget/msx_main/msx_main_center_setting_w
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_main_center_widget.dart';
 import 'package:msx/msx_invitation/msx_invitation_provider.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_invitation_header_card.dart';
-
 import 'package:msx/msx_invitation/msx_utils/msx_invitation_profile_request_guard.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_untils/msx_deep_link_util.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
@@ -196,11 +194,7 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
       return Text(
         context.l10n().invitation_partner_sub_title,
         textAlign: TextAlign.center,
-        style: context.h3().copyWith(
-              height: 1.45,
-              fontWeight: FontWeight.w400,
-              color: MSXColors.dark().textFirst,
-            ),
+        style: context.cvColors().textSecond.s15W400,
       );
     }
     

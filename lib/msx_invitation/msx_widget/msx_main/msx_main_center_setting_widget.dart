@@ -4,7 +4,7 @@ import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -44,20 +44,24 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
         children: [
           InkWell(
             onTap: () {
-              // 如果是合伙人，打开指定的 URL
-              if (widget.profileInfo?.isPartner == true) {
-                final lang = MSXAppInfoManager().getWebLang();
-                final base = MSXLineSwitchManager().h5BaseUrl;
-                final url = base.endsWith('/')
-                    ? '${base}${lang}/affiliate/console/promotionTools/myInvitCode'
-                    : '$base/$lang/affiliate/console/promotionTools/myInvitCode';
-                pushToWebView(url: url);
-              } else {
-                // 普通用户走原来的逻辑
-                showSettingDialog(context, () {
-                  widget.callback();
-                });
-              }
+              // // 如果是合伙人，打开指定的 URL
+              // if (widget.profileInfo?.isPartner == true) {
+              //   final lang = MSXAppInfoManager().getWebLang();
+              //   final base = MSXLineSwitchManager().h5BaseUrl;
+              //   final url = base.endsWith('/')
+              //       ? '${base}${lang}/affiliate/console/promotionTools/myInvitCode'
+              //       : '$base/$lang/affiliate/console/promotionTools/myInvitCode';
+              //   pushToWebView(url: url);
+              // } else {
+              //   // 普通用户走原来的逻辑
+              //   showSettingDialog(context, () {
+              //     widget.callback();
+              //   });
+              // }
+              // 普通用户走原来的逻辑
+              showSettingDialog(context, () {
+                widget.callback();
+              });
             },
             child: Container(
               height: 26,
@@ -66,7 +70,7 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
                 children: [
                   Text(
                     context.l10n().invitation_friend,
-                    style: context.h10().copyWith(color: context.cvColors().textFirst),
+                    style: context.cvColors().textFirst.s20W600,
                   ),
                   Expanded(child: Container()),
                   Padding(

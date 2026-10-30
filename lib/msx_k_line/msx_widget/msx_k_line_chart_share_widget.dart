@@ -13,13 +13,66 @@ import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
 import 'package:msx/msx_widgets/msx_share_text.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:screenshot/screenshot.dart';
 
 import '../../main.dart';
 
+/// 获取 K 线分享邀请码的默认超时时间
+const Duration klineShareInviteCodeTimeout = Duration(seconds: 5);
+
+/// 获取当前登录用户的邀请码，供 K 线分享海报二维码和分享文案共用。
+/// 请求失败、超时或返回中没有邀请码时记录日志并返回 null，由调用方拦截分享；
+/// [fetchProfile] 仅用于测试注入，默认走邀请返佣 Repository。
+Future<String?> loadKlineShareInviteCode({
+  Future<MSXProfileInfo?> Function()? fetchProfile,
+  Duration timeout = klineShareInviteCodeTimeout,
+}) async {
+  final fetch = fetchProfile ?? MSXInvitationRepository().getProfileInfo;
+  try {
+    final profile = await fetch().timeout(timeout);
+    final code = profile?.inviteCode;
+    if (code == null || code.isEmpty) {
+      logger.w('kline share invite code is empty');
+      return null;
+    }
+    return code;
+  } catch (e) {
+    // 只记录异常类型，避免把接口返回内容写入日志
+    logger.e('kline share load invite code failed: ${e.runtimeType}');
+    return null;
+  }
+}
+
+/// K 线页分享入口：未登录跳登录页；已登录时只截取本地 K 线图，随后立即弹出分享框。
+/// 邀请码由弹框自行异步获取，不阻塞弹框展示。
+Future<void> startKlineShare(
+  BuildContext context, {
+  required ScreenshotController chartController,
+}) async {
+  if (!MSXUserInfoManager().isLogin()) {
+    pushToLogin();
+    return;
+  }
+  MSXLoading.show();
+  Uint8List? chart;
+  try {
+    chart = await chartController.capture();
+  } catch (e) {
+    logger.e('kline share capture chart failed: ${e.runtimeType}');
+  } finally {
+    MSXLoading.dismiss();
+  }
+  // 截图返回时页面可能已经退出，失效的 context 不能再用来弹出分享框
+  if (!context.mounted || chart == null) {
+    return;
+  }
+  showKlineShareWidget(context, chartImage: chart);
+}
+
 Future showKlineShareWidget(
   BuildContext context, {
-  required Uint8List imageValue,
-  String? otherCode,
+  required Uint8List chartImage,
+  Future<String?> Function()? inviteCodeLoader,
 }) {
   return showModalBottomSheet(
     context: context,
@@ -29,8 +82,8 @@ Future showKlineShareWidget(
     backgroundColor: Colors.transparent,
     builder: (context) {
       return MSXKlineChartShareWidget(
-        imageValue: imageValue,
-        otherCode: otherCode,
+        chartImage: chartImage,
+        inviteCodeLoader: inviteCodeLoader,
       );
     },
   );
@@ -39,12 +92,15 @@ Future showKlineShareWidget(
 class MSXKlineChartShareWidget extends StatefulWidget {
   const MSXKlineChartShareWidget({
     super.key,
-    required this.imageValue,
-    this.otherCode,
+    required this.chartImage,
+    this.inviteCodeLoader,
   });
 
-  final Uint8List imageValue;
-  final String? otherCode;
+  /// 页面截取的 K 线图，海报由弹框内的实时组件合成
+  final Uint8List chartImage;
+
+  /// 邀请码加载器，默认请求用户邀请信息；仅用于测试注入
+  final Future<String?> Function()? inviteCodeLoader;
 
   @override
   State<MSXKlineChartShareWidget> createState() =>
@@ -52,54 +108,37 @@ class MSXKlineChartShareWidget extends StatefulWidget {
 }
 
 class MSXKlineChartShareWidgetState extends State<MSXKlineChartShareWidget> {
-  MSXProfileInfo? _profileInfo;
-  Future<void>? _profileFuture;
+  final ScreenshotController _posterController = ScreenshotController();
 
-  /// 接口获取当前用户返佣/邀请信息；仅登录用户请求，未登录时直接返回空
-  Future<MSXProfileInfo?> _loadProfile() async {
-    if (!MSXUserInfoManager().isLogin()) {
-      return null;
-    }
-    return MSXInvitationRepository().getProfileInfo();
-  }
-
-  /// 加载邀请信息；失败时记录日志并降级为不带邀请码的分享，不影响弹窗使用
-  Future<void> _loadProfileInfo() async {
-    // 外部已传入邀请码时无需再请求
-    if (widget.otherCode != null) {
-      return;
-    }
-    try {
-      final value = await _loadProfile();
-      if (mounted) {
-        setState(() {
-          _profileInfo = value;
-        });
-      }
-    } catch (e) {
-      logger.e('kline share getProfileInfo failed: $e');
-    }
-  }
+  /// 邀请码；加载中、失败、超时时为 null，此时海报二维码和分享链接都不带 ref
+  String? _inviteCode;
+  late final Future<void> _inviteCodeFuture;
 
   @override
   void initState() {
     super.initState();
-    _profileFuture = _loadProfileInfo();
+    _inviteCodeFuture = _loadInviteCode();
   }
 
-  /// 当前分享使用的邀请码：优先使用外部传入的邀请码，未传时使用用户信息中的邀请码
-  String? get _inviteCode => widget.otherCode ?? _profileInfo?.inviteCode;
+  /// 弹框展示后异步获取邀请码，拿到后刷新海报二维码；弹框已关闭则丢弃结果
+  Future<void> _loadInviteCode() async {
+    final code = await (widget.inviteCodeLoader ?? loadKlineShareInviteCode)();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _inviteCode = code);
+  }
 
   /// 分享宣传语文案
   String get _shareTextTitle => context.l10n().share_join_msx_title;
 
-  /// 生成 X / 复制使用的完整分享文案：宣传语 + 邀请码 + 邀请链接。
-  /// 邀请信息可能尚未返回，先等待加载结束，避免用户过早点击时丢失邀请码。
+  /// 生成 X / 复制使用的完整分享文案：宣传语 + 邀请码（有才展示）+ 邀请链接。
+  /// 先等待邀请码请求结束（最长 5 秒），避免用户过早点击导致丢失邀请码。
   Future<String> _buildInviteShareText() async {
     // 异步等待前先取出文案，避免跨异步间隙使用 context
     final title = _shareTextTitle;
     final codeLabel = context.l10n().jc_invitation_code;
-    await _profileFuture;
+    await _inviteCodeFuture;
     return buildShareTextWithInviteCode(
       title: title,
       codeLabel: codeLabel,
@@ -125,25 +164,32 @@ class MSXKlineChartShareWidgetState extends State<MSXKlineChartShareWidget> {
   /// 复制完整邀请文案到剪贴板并提示
   Future<void> _onCopy() async {
     final text = await _buildInviteShareText();
-    // 等待邀请信息期间页面可能已关闭，需确认 context 仍有效
+    // 等待邀请码期间弹框可能已关闭，需确认 context 仍有效
     if (!mounted) {
       return;
     }
     await MSXHostAppRepository().copyShareText(context, text);
   }
 
-  /// 下载保存图片
+  /// 下载保存海报：先等邀请码请求结束并等一帧渲染完成，再对海报组件截图，
+  /// 保证保存的二维码与当前展示一致
   Future<void> _onSave() async {
     try {
+      await _inviteCodeFuture;
+      await WidgetsBinding.instance.endOfFrame;
+      final poster = await _posterController.capture();
+      if (poster == null) {
+        return;
+      }
       final value = await MSXHostAppRepository()
           .hostAppInfoApi
-          .downloadImg(uint8ListTob64(widget.imageValue));
-      // 保存成功且页面仍在展示时才退出，避免跨异步使用失效 context
+          .downloadImg(uint8ListTob64(poster));
+      // 保存成功且弹框仍在展示时才关闭，避免跨异步使用失效 context
       if (value && mounted) {
         Navigator.of(context).pop();
       }
     } catch (e) {
-      logger.e('kline share downloadImg failed: $e');
+      logger.e('kline share save poster failed: ${e.runtimeType}');
     }
   }
 
@@ -196,7 +242,8 @@ class MSXKlineChartShareWidgetState extends State<MSXKlineChartShareWidget> {
     );
   }
 
-  /// 中间海报图片卡片：带 borderDefault 边框与圆角，限制最大高度防止小屏设备溢出
+  /// 中间海报卡片：实时海报组件缩放适配弹框宽度，限制最大高度防止小屏设备溢出；
+  /// Screenshot 位于 FittedBox 内部，因此保存图片时截取的是未缩放的完整海报
   Widget _mainBody(BuildContext context) {
     final maxHeight = MediaQuery.of(context).size.height * 0.55;
 
@@ -212,9 +259,16 @@ class MSXKlineChartShareWidgetState extends State<MSXKlineChartShareWidget> {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: Image.memory(
-            widget.imageValue,
+          child: FittedBox(
             fit: BoxFit.contain,
+            child: Screenshot(
+              controller: _posterController,
+              child: klineChartShareWidget(
+                context: context,
+                image: Image.memory(widget.chartImage),
+                inviteCode: _inviteCode,
+              ),
+            ),
           ),
         ),
       ),
@@ -233,8 +287,14 @@ class MSXKlineChartShareWidgetState extends State<MSXKlineChartShareWidget> {
 }
 
 Widget klineChartShareWidget(
-    {required BuildContext context, required Image image, String? inviteCode}) {
+    {required BuildContext context,
+    required Image image,
+    String? inviteCode}) {
   final screenSize = MediaQuery.of(context).size;
+  // 邀请码为空时不带 ref 参数，避免生成 ref= 的空邀请链接
+  final qrUrl = MSXInvitationUtils.getInvitationUrl(
+    (inviteCode?.isEmpty ?? true) ? null : inviteCode,
+  );
 
   final radio = min((screenSize.height - 180) / screenSize.height, 0.8);
 
@@ -320,9 +380,11 @@ Widget klineChartShareWidget(
                 ],
               ),
               QrImageView(
+                // 以邀请链接作为 key，便于测试读取二维码内容
+                key: ValueKey(qrUrl),
                 padding: const EdgeInsets.all(2),
                 size: 64,
-                data: MSXInvitationUtils.getInvitationUrl(inviteCode ?? ''),
+                data: qrUrl,
                 backgroundColor: context.cvColors().white,
               )
             ],

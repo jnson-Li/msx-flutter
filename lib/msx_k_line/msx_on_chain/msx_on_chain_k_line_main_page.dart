@@ -61,7 +61,6 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
 
   final ScreenshotController _kLineScreenshotController =
   ScreenshotController();
-  final ScreenshotController _screenshotController = ScreenshotController();
 
 
   final MSXKlineMarketType _marketType = MSXKlineMarketType.onChainType;
@@ -588,31 +587,10 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
   /// 分享
   void _share() {
     MSXOnChainTracker.trackButtonClick('OnChainK线页右上角分享按钮点击');
-    MSXLoading.show();
-
-    _kLineScreenshotController.capture().then((value) {
-      // 截图返回时页面可能已经退出，失效的 context 不能再拿来生成或弹出分享图。
-      if (!mounted || value == null) {
-        MSXLoading.dismiss();
-        return;
-      }
-      final klineImage = Image.memory(value);
-
-      _screenshotController
-          .captureFromWidget(
-          klineChartShareWidget(
-            context: context,
-            image: klineImage,
-          ),
-          delay: const Duration(milliseconds: 50))
-          .then((imageValue) {
-        MSXLoading.dismiss();
-        if (!mounted) {
-          return;
-        }
-        showKlineShareWidget(context, imageValue: imageValue);
-      });
-    });
+    startKlineShare(
+      context,
+      chartController: _kLineScreenshotController,
+    );
   }
 
   /// 交易 [side] `BUY`为买，`SELL`为卖

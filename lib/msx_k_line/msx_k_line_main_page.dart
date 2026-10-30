@@ -131,7 +131,6 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   int? _openTime;
 
   final ScreenshotController _kLineScreenshotController = ScreenshotController();
-  final ScreenshotController _screenshotController = ScreenshotController();
 
   /// 已加载收藏市场
   bool _isLoadedFavorite = false;
@@ -1544,7 +1543,6 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
 
   /// 分享
   void _share() {
-    MSXLoading.show();
     if (_marketType == MSXKlineMarketType.spot || _marketType == MSXKlineMarketType.margin) {
       //todo 暂时去掉部分埋点
       // FirebaseAnalyticsUtil.logEvent(FireBaseEnum.APP_Trade_Kline_Share_click);
@@ -1553,29 +1551,10 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
       // FirebaseAnalyticsUtil.logEvent(
       //     FireBaseEnum.APP_Futures_Kline_Share_click);
     }
-    _kLineScreenshotController.capture().then((value) {
-      // 截图返回时页面可能已经退出，失效的 context 不能再拿来生成或弹出分享图。
-      if (!mounted || value == null) {
-        MSXLoading.dismiss();
-        return;
-      }
-      final klineImage = Image.memory(value);
-
-      _screenshotController
-          .captureFromWidget(
-              klineChartShareWidget(
-                context: context,
-                image: klineImage,
-              ),
-              delay: const Duration(milliseconds: 50))
-          .then((imageValue) {
-        MSXLoading.dismiss();
-        if (!mounted) {
-          return;
-        }
-        showKlineShareWidget(context, imageValue: imageValue);
-      });
-    });
+    startKlineShare(
+      context,
+      chartController: _kLineScreenshotController,
+    );
   }
 
   /// 交易 [side] `BUY`为买，`SELL`为卖
