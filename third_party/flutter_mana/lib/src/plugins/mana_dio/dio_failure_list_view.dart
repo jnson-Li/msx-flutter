@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'dio_list_view.dart';
 import 'mana_dio_collector.dart';
@@ -7,12 +8,16 @@ import 'mana_dio_failure.dart';
 /// 宿主应用从本地化资源注入文案；独立使用插件时保留英文默认文案。
 class ManaDioFailureLabels {
   const ManaDioFailureLabels({
+    this.copyCurl = 'Copy cURL',
+    this.copyError = 'Copy Error',
     this.category = 'No response',
     this.empty = 'No matching requests without a response',
     this.description =
-        'Requests that failed without an HTTP response. Sensitive request data is omitted.',
+        'Requests that failed without an HTTP response.',
   });
 
+  final String copyCurl;
+  final String copyError;
   final String category;
   final String empty;
   final String description;
@@ -55,7 +60,7 @@ class DioFailureListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 无响应列表与原 HTTP 响应列表独立；只展示安全快照，不提供原始请求/cURL/异常复制。
+    // 无响应使用独立数据源，展开后提供完整请求诊断和复制入口。
     return Expanded(
       child: ValueListenableBuilder<List<ManaDioFailure>>(
         valueListenable: ManaDioCollector().failures,
@@ -86,7 +91,7 @@ class DioFailureListView extends StatelessWidget {
                         itemCount: filtered.length,
                         padding: const EdgeInsets.only(bottom: 20),
                         itemBuilder: (context, index) =>
-                            _FailureItem(item: filtered[index]),
+                            _FailureItem(item: filtered[index], labels: labels),
                         separatorBuilder: (_, __) => const Divider(height: 1),
                       ),
               ),
@@ -99,7 +104,8 @@ class DioFailureListView extends StatelessWidget {
 }
 
 class _FailureItem extends StatelessWidget {
-  const _FailureItem({required this.item});
+  const _FailureItem({required this.item, required this.labels});
+  final ManaDioFailureLabels labels;
   final ManaDioFailure item;
 
   @override
@@ -110,9 +116,9 @@ class _FailureItem extends StatelessWidget {
         '${time.second.toString().padLeft(2, '0')}.'
         '${time.millisecond.toString().padLeft(3, '0')}';
     final duration = item.duration;
-    // 第一行显示方法和脱敏端点；第二行区分 Dio 分类及底层异常类型，避免把取消当成 DNS。
-    // 不展示异常 message、请求头、参数或请求体；未知开始时间的耗时不伪造为 0ms。
-    return ListTile(
+    // 折叠展示请求、错误分类和耗时；展开显示固定诊断文本与复制按钮。
+    // Wrap 保证窄屏按钮不溢出，未知开始时间不伪造为 0ms。
+    return ExpansionTile(
       leading: const Icon(Icons.cloud_off, color: Colors.redAccent, size: 20),
       title: Text('${item.method} ${item.endpoint}',
           style: const TextStyle(fontSize: 13)),
@@ -125,6 +131,36 @@ class _FailureItem extends StatelessWidget {
           Text(duration == null ? '--' : '${duration.inMilliseconds}ms'),
         ],
       ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => Clipboard.setData(
+                        ClipboardData(text: item.curl)),
+                    icon: const Icon(Icons.content_copy, size: 16),
+                    label: Text(labels.copyCurl),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => Clipboard.setData(
+                        ClipboardData(text: item.errorDetails)),
+                    icon: const Icon(Icons.content_copy, size: 16),
+                    label: Text(labels.copyError),
+                  ),
+                ],
+              ),
+              SelectableText(item.requestDetails),
+              const SizedBox(height: 12),
+              SelectableText(item.errorDetails),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

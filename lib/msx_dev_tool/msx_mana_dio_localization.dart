@@ -9,6 +9,8 @@ ManaDioFailureLabels msxManaDioFailureLabels(BuildContext? appContext) {
       appContext == null ? null : Localizations.of<Lt>(appContext, Lt);
   if (texts == null) return const ManaDioFailureLabels();
   return ManaDioFailureLabels(
+    copyCurl: texts.dev_dio_copy_curl,
+    copyError: texts.dev_dio_copy_error,
     category: texts.dev_dio_no_response,
     empty: texts.dev_dio_no_response_empty,
     description: texts.dev_dio_no_response_description,

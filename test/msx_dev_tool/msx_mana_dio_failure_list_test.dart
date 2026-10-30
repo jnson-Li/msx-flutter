@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_mana/flutter_mana.dart';
 import 'package:flutter_mana/src/plugins/mana_dio/dio_failure_list_view.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +34,7 @@ Future<void> _mount(WidgetTester tester, Locale locale) async {
     locale: locale,
     localizationsDelegates: Lt.localizationsDelegates,
     supportedLocales: Lt.supportedLocales,
-    home: Scaffold(
+    home: const Scaffold(
       body: ManaDio(
         failureLabelsBuilder: msxManaDioFailureLabels,
       ),
@@ -151,6 +152,58 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });
+  // 真实列表展开后复制内容必须来自采集快照；平台剪贴板用 mock 隔离。
+  testWidgets('无响应展开显示完整请求并复制 cURL 和错误信息', (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+    collector.onError(
+      DioException(
+        requestOptions: RequestOptions(
+          path: 'https://fixture.invalid/user/123?filter=all',
+          method: 'POST',
+          headers: {'X-Fixture': 'fixture-header'},
+          data: {'value': 'fixture-body'},
+        ),
+        type: DioExceptionType.connectionError,
+        message: 'fixture-message',
+        error: 'fixture-cause',
+      ),
+      _ErrorHandler(),
+    );
+    final item = collector.failures.value.single;
+    await _mount(tester, const Locale('zh', 'CN'));
+    final category = find.widgetWithText(FilterChip, '无响应 (1)');
+    await tester.ensureVisible(category);
+    await tester.tap(category);
+    await tester.pumpAndSettle();
+    expect(find.text('复制 cURL'), findsNothing);
+    await tester.tap(find.byType(ExpansionTile));
+    await tester.pumpAndSettle();
+    expect(find.text(item.requestDetails), findsOneWidget);
+    expect(find.text(item.errorDetails), findsOneWidget);
+    await tester.ensureVisible(find.text('复制 cURL'));
+    await tester.tap(find.text('复制 cURL'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('复制错误信息'));
+    await tester.pumpAndSettle();
+    expect(copied, [item.curl, item.errorDetails]);
+    expect(copied.first, contains('fixture-body'));
+    expect(copied.last, contains('fixture-cause'));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('窄屏分类可横向滚动，无响应内容不溢出', (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;

@@ -112,7 +112,7 @@ void main() {
     });
   }
 
-  test('诊断只保存脱敏端点和异常类型，不保留请求或异常内容', () {
+  test('内部诊断保留完整端点、请求和异常文本', () {
     final item = ManaDioFailure.fromException(DioException(
       requestOptions: RequestOptions(
         path: 'https://fixture-user:fixture-pass@fixture.invalid/user/12345/'
@@ -125,7 +125,13 @@ void main() {
       error: const SocketException('exception-fixture'),
     ));
     expect(item.endpoint,
-        'https://fixture.invalid/user/[redacted]/token/[redacted]');
+        'https://fixture-user:fixture-pass@fixture.invalid/user/12345/'
+        'token/path-fixture?token=query-fixture#fragment-fixture');
+    expect(item.curl, contains('header-fixture'));
+    expect(item.curl, contains('body-fixture'));
+    expect(item.requestDetails, contains('query-fixture'));
+    expect(item.errorDetails, contains('message-fixture'));
+    expect(item.errorDetails, contains('exception-fixture'));
     expect(item.errorClass, 'SocketException');
     expect(item.startedAt, isNull);
     expect(item.duration, isNull);
@@ -177,12 +183,14 @@ void main() {
     request.headers['Authorization'] = 'fixture-private';
     final item = collector.failures.value.single;
     expect(item.endpoint, '/public/original');
+    expect(item.curl, contains('/public/original'));
+    expect(item.curl, isNot(contains('fixture-private')));
     expect(item.startedAt, isNull);
     expect(item.duration, isNull);
     expect(item.errorClass, isNull);
   });
 
-  test('路径内的身份、地址和不合法 URI 安全降级', () {
+  test('完整路径保留，不合法 URI 不影响原错误传播', () {
     for (final segment in [
       'fixture@example.invalid',
       '0x1234567890abcdef1234567890abcdef12345678',
@@ -192,11 +200,12 @@ void main() {
       final item = ManaDioFailure.fromException(DioException(
         requestOptions: RequestOptions(path: '/public/$segment'),
       ));
-      expect(item.endpoint, '/public/[redacted]');
+      expect(item.endpoint, '/public/$segment');
     }
     final invalid = ManaDioFailure.fromException(DioException(
       requestOptions: RequestOptions(path: 'http://[invalid'),
     ));
-    expect(invalid.endpoint, '[unavailable]');
+    expect(invalid.endpoint, 'http://[invalid');
+    expect(invalid.curl, contains('cURL unavailable'));
   });
 }
