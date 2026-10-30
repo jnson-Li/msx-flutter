@@ -1,7 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_setting/msx_friend_list_dialog.dart';
 
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
@@ -46,7 +45,7 @@ class MSXAllRecommendDetailList extends StatelessWidget {
                     : context.cvColors().borderDefault,
                 width: 1)),
         child: Column(children: [
-         const SizedBox(
+          const SizedBox(
             height: 5,
           ),
           SizedBox(
@@ -69,12 +68,13 @@ class MSXAllRecommendDetailList extends StatelessWidget {
                         XCMToast.success(context.l10n().copy_success);
                       },
                       child: SvgPicture.asset(
-                          context.asset(
-                              MsximageAsset.assetSvgMsxInvitationCopyLight),
-                          width: 12,
-                          height: 12,
-                          colorFilter: ColorFilter.mode(
-            context.cvColors().textFirst, BlendMode.srcIn),),
+                        context.asset(
+                            MsximageAsset.assetSvgMsxInvitationCopyLight),
+                        width: 12,
+                        height: 12,
+                        colorFilter: ColorFilter.mode(
+                            context.cvColors().textFirst, BlendMode.srcIn),
+                      ),
                     ),
                   ],
                 ),
@@ -92,16 +92,12 @@ class MSXAllRecommendDetailList extends StatelessWidget {
               children: [
                 Text(
                   context.l10n().my_and_friend,
-                  style: context.font14().copyWith(
-                      color: context.cvColors().textSecond,
-                      fontWeight: FontWeight.w400),
+                  style: context.cvColors().textSecond.s14W400,
                 ),
                 Expanded(
                     child: Text(
                   "${value?.getSelfRate()} / ${value?.getFriendRate()}",
-                  style: context.font14().copyWith(
-                      color: context.cvColors().textFirst,
-                      fontWeight: FontWeight.w500),
+                  style: context.cvColors().textFirst.s14W500,
                   textAlign: TextAlign.right,
                 ))
               ],
@@ -113,9 +109,7 @@ class MSXAllRecommendDetailList extends StatelessWidget {
               children: [
                 Text(
                   context.l10n().invitation_link_main,
-                  style: context.font14().copyWith(
-                      color: context.cvColors().textSecond,
-                      fontWeight: FontWeight.w400),
+                  style: context.cvColors().textSecond.s14W400,
                 ),
                 const SizedBox(width: 20),
                 Expanded(
@@ -123,9 +117,7 @@ class MSXAllRecommendDetailList extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   softWrap: false,
                   _getRecommendStr(value?.inviteCode, isMajor: true),
-                  style: context.font14().copyWith(
-                      color: context.cvColors().textFirst,
-                      fontWeight: FontWeight.w500),
+                  style: context.cvColors().textFirst.s14W500,
                   textAlign: TextAlign.right,
                 )),
                 InkWell(
@@ -145,7 +137,7 @@ class MSXAllRecommendDetailList extends StatelessWidget {
                         width: 12,
                         height: 12,
                         colorFilter: ColorFilter.mode(
-            context.cvColors().textFirst, BlendMode.srcIn),
+                            context.cvColors().textFirst, BlendMode.srcIn),
                       ),
                     )),
               ],
@@ -158,16 +150,12 @@ class MSXAllRecommendDetailList extends StatelessWidget {
               children: [
                 Text(
                   context.l10n().remark,
-                  style: context.font14().copyWith(
-                      color: context.cvColors().textSecond,
-                      fontWeight: FontWeight.w400),
+                  style: context.cvColors().textSecond.s14W400,
                 ),
                 Expanded(
                     child: Text(
                   value?.remark ?? "",
-                  style: context.font14().copyWith(
-                      color: context.cvColors().textFirst,
-                      fontWeight: FontWeight.w500),
+                  style: context.cvColors().textFirst.s14W500,
                   textAlign: TextAlign.right,
                 )),
                 InkWell(
@@ -189,6 +177,8 @@ class MSXAllRecommendDetailList extends StatelessWidget {
                           MsximageAsset.assetSvgMsxInvitationInviteRemarkEdit),
                       height: 12,
                       width: 12,
+                      colorFilter: ColorFilter.mode(
+                          context.cvColors().textFirst, BlendMode.srcIn),
                     ),
                   ),
                 )
@@ -201,16 +191,12 @@ class MSXAllRecommendDetailList extends StatelessWidget {
               children: [
                 Text(
                   context.l10n().invitation_num,
-                  style: context.font14().copyWith(
-                      color: context.cvColors().textSecond,
-                      fontWeight: FontWeight.w400),
+                  style: context.cvColors().textSecond.s14W400,
                 ),
                 Expanded(
                     child: Text(
                   value?.inviteNum.toString() ?? "0",
-                  style: context.font14().copyWith(
-                      color: context.cvColors().textFirst,
-                      fontWeight: FontWeight.w500),
+                  style: context.cvColors().textFirst.s14W500,
                   textAlign: TextAlign.right,
                 )),
                 InkWell(
@@ -226,6 +212,8 @@ class MSXAllRecommendDetailList extends StatelessWidget {
                           MsximageAsset.assetSvgMsxInvitationInviteFriendsIcon),
                       height: 12,
                       width: 12,
+                      colorFilter: ColorFilter.mode(
+                          context.cvColors().textFirst, BlendMode.srcIn),
                     ),
                   ),
                 )
@@ -274,14 +262,7 @@ class MSXAllRecommendDetailList extends StatelessWidget {
             isDefault
                 ? context.l10n().default_text
                 : context.l10n().set_default,
-            style: context.h5().copyWith(
-                fontWeight: MSXUIConstants.fontWeight500,
-                fontSize: isDefault
-                    ? 12
-                    : Platform.isAndroid
-                        ? 11
-                        : 12,
-                color: context.cvColors().textFirst),
+            style: context.cvColors().colorBlack.s12W500,
           ),
         ),
       ),
