@@ -30,17 +30,25 @@ class MockGlobalTransferRepository extends MSXGlobalTransferRepository {
   MockGlobalTransferRepository()
       : super(postHandler: ({required path, data, headers}) async => null);
 
-  Map<String, dynamic>? lastSendersParams, lastReceiversParams, lastTransferParams, lastFieldParamsRequest;
-  dynamic sendersResponse, receiversResponse, transferInfoResponse, transactionDetailResponse;
+  Map<String, dynamic>? lastSendersParams,
+      lastReceiversParams,
+      lastTransferParams,
+      lastFieldParamsRequest;
+  dynamic sendersResponse,
+      receiversResponse,
+      transferInfoResponse,
+      transactionDetailResponse;
   dynamic acctBalanceResponse = {'availableBalance': '1000.00'};
   dynamic availableCurrenciesResponse = {'currencies': []};
   dynamic transactionListResponse = {'records': []};
   dynamic transferResponse = {'merchantOrderNo': 'ORD_MOCK_001'};
   Future<dynamic> Function([Map<String, dynamic>? data])? onGetFieldParams;
-  Future<dynamic> Function(Map<String, dynamic> data)? onGetTransactionList, onTransfer;
+  Future<dynamic> Function(Map<String, dynamic> data)? onGetTransactionList,
+      onTransfer;
 
   @override
-  Future<dynamic> getTransferInfo([Map<String, dynamic>? data]) async => transferInfoResponse;
+  Future<dynamic> getTransferInfo([Map<String, dynamic>? data]) async =>
+      transferInfoResponse;
 
   @override
   Future<dynamic> getAcctBalance([Map<String, dynamic>? data]) async {
@@ -54,7 +62,9 @@ class MockGlobalTransferRepository extends MSXGlobalTransferRepository {
 
   @override
   Future<dynamic> getTransactionList(Map<String, dynamic> data) async =>
-      onGetTransactionList != null ? onGetTransactionList!(data) : transactionListResponse;
+      onGetTransactionList != null
+          ? onGetTransactionList!(data)
+          : transactionListResponse;
 
   @override
   Future<dynamic> getTransactionDetail(Map<String, dynamic> data) async {
@@ -81,7 +91,9 @@ class MockGlobalTransferRepository extends MSXGlobalTransferRepository {
   @override
   Future<dynamic> getAvailableFieldParams([Map<String, dynamic>? data]) async {
     lastFieldParamsRequest = data;
-    return onGetFieldParams != null ? onGetFieldParams!(data) : fieldParamsResponse;
+    return onGetFieldParams != null
+        ? onGetFieldParams!(data)
+        : fieldParamsResponse;
   }
 
   @override
@@ -344,7 +356,9 @@ void main() {
     });
 
     // 验证 fetchPayers 在指定 filterByCurrency: false 时不传 payoutCurrency，写入 allPayerList 供底部 Tab 展示且不覆盖 payerList
-    test('fetchPayers 显式 filterByCurrency: false 时拉取全量列表至 allPayerList 且不污染 payerList', () async {
+    test(
+        'fetchPayers 显式 filterByCurrency: false 时拉取全量列表至 allPayerList 且不污染 payerList',
+        () async {
       testCtrl.selectedCurrency.value = {'payoutCurrency': 'AUD'};
       testCtrl.payerList.value = [
         {'id': 101, 'status': 'pass_audit'}
@@ -391,7 +405,9 @@ void main() {
     });
 
     // 验证 fetchPayees 在指定 filterByCurrency: false 时不传 payoutCurrency，写入 allPayeeList 供底部 Tab 展示且不覆盖 payeeList
-    test('fetchPayees 显式 filterByCurrency: false 时拉取全量列表至 allPayeeList 且不污染 payeeList', () async {
+    test(
+        'fetchPayees 显式 filterByCurrency: false 时拉取全量列表至 allPayeeList 且不污染 payeeList',
+        () async {
       testCtrl.selectedCurrency.value = {'payoutCurrency': 'AUD'};
       testCtrl.payeeList.value = [
         {'id': 201, 'status': 'pass_audit'}
@@ -445,8 +461,7 @@ void main() {
 
   group('MSXGlobalTransferPage & MSXGlobalTabsWidget UI与手势测试', () {
     // 验证页面标题右侧已去除所有多余 icon
-    testWidgets('MSXGlobalTransferPage 顶部标题右侧不包含任何操作 icon',
-        (tester) async {
+    testWidgets('MSXGlobalTransferPage 顶部标题右侧不包含任何操作 icon', (tester) async {
       Get.reset();
       Get.put(MSXGlobalTransferController(
           repository: MockGlobalTransferRepository()));
@@ -492,27 +507,23 @@ void main() {
       expect(testCtrl.activeTabIndex.value, 0);
 
       // 向左横向滑动 TabBarView -> 触发切换到第 1 个 Tab (付款人列表)
-      await tester.fling(
-          find.byType(TabBarView), const Offset(-400, 0), 1000);
+      await tester.fling(find.byType(TabBarView), const Offset(-400, 0), 1000);
       await tester.pumpAndSettle();
       expect(testCtrl.activeTabIndex.value, 1);
 
       // 再次向左横向滑动 -> 触发切换到第 2 个 Tab (收款人列表)
-      await tester.fling(
-          find.byType(TabBarView), const Offset(-400, 0), 1000);
+      await tester.fling(find.byType(TabBarView), const Offset(-400, 0), 1000);
       await tester.pumpAndSettle();
       expect(testCtrl.activeTabIndex.value, 2);
 
       // 向右横向滑动 -> 触发回退到第 1 个 Tab (付款人列表)
-      await tester.fling(
-          find.byType(TabBarView), const Offset(400, 0), 1000);
+      await tester.fling(find.byType(TabBarView), const Offset(400, 0), 1000);
       await tester.pumpAndSettle();
       expect(testCtrl.activeTabIndex.value, 1);
     });
 
     // 验证汇款金额输入框配置了 TextInputAction.done 以及点击输入框外部/页面时支持自动收起软键盘
-    testWidgets(
-        'MSXTransferTradeWidget 金额输入框包含 done 操作符与外部收起软键盘逻辑',
+    testWidgets('MSXTransferTradeWidget 金额输入框包含 done 操作符与外部收起软键盘逻辑',
         (tester) async {
       Get.reset();
       final mockRepo = MockGlobalTransferRepository();
@@ -535,7 +546,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final textFields = tester.widgetList<TextField>(find.byType(TextField)).toList();
+      final textFields =
+          tester.widgetList<TextField>(find.byType(TextField)).toList();
       expect(textFields.length, 2);
 
       // 验证两个输入框均配置了 textInputAction 为 done，且配置了 onTapOutside
@@ -546,8 +558,7 @@ void main() {
     });
 
     // 验证付款人列表展示“更多”按钮及全量信息字段，点击可唤起详情弹窗
-    testWidgets(
-        'MSXGlobalTabsViewWidget 付款人列表展示“更多”按钮及全量字段，点击呼出详情弹窗',
+    testWidgets('MSXGlobalTabsViewWidget 付款人列表展示“更多”按钮及全量字段，点击呼出详情弹窗',
         (tester) async {
       Get.reset();
       final mockRepo = MockGlobalTransferRepository();
@@ -619,8 +630,7 @@ void main() {
     });
 
     // 验证收款人列表展示“更多”按钮及全量信息字段，点击可唤起详情弹窗
-    testWidgets(
-        'MSXGlobalTabsViewWidget 收款人列表展示“更多”按钮及全量字段，点击呼出详情弹窗',
+    testWidgets('MSXGlobalTabsViewWidget 收款人列表展示“更多”按钮及全量字段，点击呼出详情弹窗',
         (tester) async {
       Get.reset();
       final mockRepo = MockGlobalTransferRepository();
@@ -929,7 +939,8 @@ void main() {
       expect(find.text('下一步'), findsOneWidget);
     });
 
-    testWidgets('MSXDocumentUploadCard 初始状态下“选择照片”按钮宽度不撑满且左右 padding 为 28', (tester) async {
+    testWidgets('MSXDocumentUploadCard 初始状态下“选择照片”按钮宽度不撑满且左右 padding 为 28',
+        (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('zh'),
@@ -957,10 +968,12 @@ void main() {
       final textFinder = find.text('选择照片');
       expect(textFinder, findsOneWidget);
 
-      final rowFinder = find.ancestor(
-        of: textFinder,
-        matching: find.byType(Row),
-      ).first;
+      final rowFinder = find
+          .ancestor(
+            of: textFinder,
+            matching: find.byType(Row),
+          )
+          .first;
 
       final Size rowSize = tester.getSize(rowFinder);
       // 卡片总宽为 350，按钮内部 Row 仅包裹文字，远小于 350（不撑满）
@@ -978,9 +991,7 @@ void main() {
       expect(paddingFinder, findsOneWidget);
     });
 
-    testWidgets(
-        'MSXKYCOptionsData 数据源与国家、区号、职业、账户类型字典解析测试',
-        (tester) async {
+    testWidgets('MSXKYCOptionsData 数据源与国家、区号、职业、账户类型字典解析测试', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('zh'),
@@ -993,12 +1004,11 @@ void main() {
           home: Builder(
             builder: (ctx) {
               // 1. 验证国家中英文展示
-              expect(
-                  MSXKYCOptionsData.findCountryDisplayName(ctx, 'CHN'), '中国 (CHN)');
-              expect(
-                  MSXKYCOptionsData.findCountryDisplayName(ctx, 'USA'), '美国 (USA)');
-              expect(
-                  MSXKYCOptionsData.findCountryDisplayName(ctx, 'UNKNOWN'),
+              expect(MSXKYCOptionsData.findCountryDisplayName(ctx, 'CHN'),
+                  '中国 (CHN)');
+              expect(MSXKYCOptionsData.findCountryDisplayName(ctx, 'USA'),
+                  '美国 (USA)');
+              expect(MSXKYCOptionsData.findCountryDisplayName(ctx, 'UNKNOWN'),
                   'UNKNOWN');
 
               // 2. 验证各选项列表非空且字段对齐
@@ -1032,8 +1042,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets(
-        'MSXGlobalTransferPayerKycPage 严格对齐 Web 端 Label 文案且下拉框支持模态选择交互',
+    testWidgets('MSXGlobalTransferPayerKycPage 严格对齐 Web 端 Label 文案且下拉框支持模态选择交互',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -1142,7 +1151,8 @@ void main() {
 
       final selectedOptionText = tester.widget<Text>(find.text('储蓄账户').last);
       final unselectedOptionText = tester.widget<Text>(find.text('个人账户'));
-      expect(selectedOptionText.style?.color, unselectedOptionText.style?.color);
+      expect(
+          selectedOptionText.style?.color, unselectedOptionText.style?.color);
 
       bool hasCircleFilledSuccessSvg = false;
       for (final element in tester.elementList(find.byType(SvgPicture))) {
@@ -1160,8 +1170,7 @@ void main() {
     });
 
     // 验证汇款目的信息页面 (Step 4) 与顶部流程状态组件视觉与交互对齐设计图（无汇款摘要与底部 Tab）
-    testWidgets('汇款目的信息页面 (Step 4) 与顶部流程状态组件对齐设计图改造测试',
-        (tester) async {
+    testWidgets('汇款目的信息页面 (Step 4) 与顶部流程状态组件对齐设计图改造测试', (tester) async {
       Get.reset();
       final mockRepo = MockGlobalTransferRepository();
       mockRepo.sendersResponse = {
@@ -1302,7 +1311,8 @@ void main() {
       expect(find.text('附言不能为空'), findsOneWidget);
 
       // 验证输入框报红：包含 Color(0xFFD32F2F) 的红色边框
-      final redContainers = tester.widgetList<Container>(find.byWidgetPredicate((w) {
+      final redContainers =
+          tester.widgetList<Container>(find.byWidgetPredicate((w) {
         if (w is Container && w.decoration is BoxDecoration) {
           final box = w.decoration as BoxDecoration;
           return box.border?.top.color == const Color(0xFFD32F2F);
@@ -1397,7 +1407,8 @@ void main() {
       MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh_CN');
       expect(MSXGlobalTransferStrings.tr(null, 'purpose'), '汇款目的');
       expect(MSXGlobalTransferStrings.tr(null, 'relationship'), '与收款人的关系');
-      expect(MSXGlobalTransferStrings.tr(null, 'step_currency_and_rate'), '币种汇率');
+      expect(
+          MSXGlobalTransferStrings.tr(null, 'step_currency_and_rate'), '币种汇率');
       expect(MSXGlobalTransferStrings.tr(null, 'confirm_transfer'), '确认转账');
       expect(MSXGlobalTransferStrings.tr(null, 'is_required'), '为必填项');
 
@@ -1405,16 +1416,21 @@ void main() {
       MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh_TW');
       expect(MSXGlobalTransferStrings.tr(null, 'purpose'), '匯款目的');
       expect(MSXGlobalTransferStrings.tr(null, 'relationship'), '與收款人的關係');
-      expect(MSXGlobalTransferStrings.tr(null, 'step_currency_and_rate'), '幣種匯率');
+      expect(
+          MSXGlobalTransferStrings.tr(null, 'step_currency_and_rate'), '幣種匯率');
       expect(MSXGlobalTransferStrings.tr(null, 'confirm_transfer'), '確認轉帳');
       expect(MSXGlobalTransferStrings.tr(null, 'is_required'), '為必填項');
 
       // 英文
       MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'en');
-      expect(MSXGlobalTransferStrings.tr(null, 'purpose'), 'Remittance Purpose');
-      expect(MSXGlobalTransferStrings.tr(null, 'relationship'), 'Relationship with Payee');
-      expect(MSXGlobalTransferStrings.tr(null, 'step_currency_and_rate'), 'Currency Rate');
-      expect(MSXGlobalTransferStrings.tr(null, 'confirm_transfer'), 'Confirm Transfer');
+      expect(
+          MSXGlobalTransferStrings.tr(null, 'purpose'), 'Remittance Purpose');
+      expect(MSXGlobalTransferStrings.tr(null, 'relationship'),
+          'Relationship with Payee');
+      expect(MSXGlobalTransferStrings.tr(null, 'step_currency_and_rate'),
+          'Currency Rate');
+      expect(MSXGlobalTransferStrings.tr(null, 'confirm_transfer'),
+          'Confirm Transfer');
       expect(MSXGlobalTransferStrings.tr(null, 'is_required'), 'is required');
     });
 
@@ -1515,8 +1531,7 @@ void main() {
   });
 
   group('全球速汇最后一步双结果页（转账记录已生成 & 转账详情）与回退第一步测试', () {
-    testWidgets(
-        '第一页（转账记录已生成）与第二页（转账详情）UI还原、同款成功Icon、详情跳转及“我知道了”回退第一步测试',
+    testWidgets('第一页（转账记录已生成）与第二页（转账详情）UI还原、同款成功Icon、详情跳转及“我知道了”回退第一步测试',
         (tester) async {
       Get.reset();
       final mockRepo = MockGlobalTransferRepository();
@@ -1596,7 +1611,8 @@ void main() {
       expect(find.text('查看转账记录'), findsOneWidget);
 
       // 4. 点击“查看本次转账详情”按钮跳转到第二页（速汇汇款处理APP.png）
-      final viewDetailBtn = find.byKey(const Key('view_this_transfer_detail_btn'));
+      final viewDetailBtn =
+          find.byKey(const Key('view_this_transfer_detail_btn'));
       await tester.ensureVisible(viewDetailBtn);
       await tester.pumpAndSettle();
       await tester.tap(viewDetailBtn);
@@ -1647,9 +1663,7 @@ void main() {
       expect(find.byType(MSXTransferTradeWidget), findsOneWidget);
     });
 
-    testWidgets(
-        '第一页点击“返回全球速汇”与“查看转账记录”按钮均重置并回到全球速汇第一步页面',
-        (tester) async {
+    testWidgets('第一页点击“返回全球速汇”与“查看转账记录”按钮均重置并回到全球速汇第一步页面', (tester) async {
       Get.reset();
       final mockRepo = MockGlobalTransferRepository();
       final testCtrl =
@@ -1699,8 +1713,7 @@ void main() {
   });
 
   group('全球速汇 KYC 横幅与转账记录补充合规资料横幅设计还原测试', () {
-    testWidgets(
-        'MSXGlobalTransferPage 顶部 KYC 未认证与审核中横幅位于步骤指示器上方且样式对齐设计稿',
+    testWidgets('MSXGlobalTransferPage 顶部 KYC 未认证与审核中横幅位于步骤指示器上方且样式对齐设计稿',
         (tester) async {
       Get.reset();
       final mockRepo = MockGlobalTransferRepository();
@@ -1748,8 +1761,7 @@ void main() {
       final reviewBanner =
           find.byKey(const Key('global_transfer_kyc_review_banner'));
       expect(reviewBanner, findsOneWidget);
-      expect(
-          find.text('您的 KYC 认证正在审核中，审核通过后即可使用汇款服务。'), findsOneWidget);
+      expect(find.text('您的 KYC 认证正在审核中，审核通过后即可使用汇款服务。'), findsOneWidget);
       expect(find.byKey(const Key('global_transfer_kyc_go_auth_btn')),
           findsNothing);
 
@@ -2194,7 +2206,8 @@ void main() {
   });
 
   group('MSXGlobalTransferRepository - Web 与 App 网关接口契约对齐单测', () {
-    test('所有业务接口路径与 App 网关文件上传 /ex/user/file/upload (type=XCARD) 契约一致', () async {
+    test('所有业务接口路径与 App 网关文件上传 /ex/user/file/upload (type=XCARD) 契约一致',
+        () async {
       final calls = <Map<String, dynamic>>[];
       String? uploadedPath;
       String? uploadedType;
@@ -2203,7 +2216,8 @@ void main() {
           calls.add({'path': path, 'data': data, 'headers': headers});
           return {'ok': true};
         },
-        uploadHandler: ({required path, required formData, apiErrorHandler}) async {
+        uploadHandler: (
+            {required path, required formData, apiErrorHandler}) async {
           uploadedPath = path;
           uploadedType =
               formData.fields.firstWhere((e) => e.key == 'type').value;
@@ -2232,12 +2246,18 @@ void main() {
       );
 
       expect(calls.map((c) => c['path']).toList(), [
-        '/api/xcard/transfer/data', '/api/xcard/acct/balance',
-        '/api/xcard/gt/availableCurrencies', '/api/xcard/gt/exchangeRate',
-        '/api/xcard/gt/availableFieldParams', '/api/xcard/gt/kyc/clientSenders',
-        '/api/xcard/gt/kyc/clientReceivers', '/api/xcard/gt/transaction/transfer',
-        '/api/xcard/gt/transaction/list', '/api/xcard/gt/transaction/detail',
-        '/api/xcard/gt/submitRfi', '/api/xcard/gt/fieldsTranslation',
+        '/api/xcard/transfer/data',
+        '/api/xcard/acct/balance',
+        '/api/xcard/gt/availableCurrencies',
+        '/api/xcard/gt/exchangeRate',
+        '/api/xcard/gt/availableFieldParams',
+        '/api/xcard/gt/kyc/clientSenders',
+        '/api/xcard/gt/kyc/clientReceivers',
+        '/api/xcard/gt/transaction/transfer',
+        '/api/xcard/gt/transaction/list',
+        '/api/xcard/gt/transaction/detail',
+        '/api/xcard/gt/submitRfi',
+        '/api/xcard/gt/fieldsTranslation',
       ]);
       expect(uploadedPath, '/ex/user/file/upload');
       expect(uploadedType, 'XCARD');
@@ -2254,20 +2274,27 @@ void main() {
     test('未支持语言回退至 en，且新增 CNY 身份证限制与正则报错多语言键完整', () {
       MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'ja');
       expect(MSXGlobalTransferStrings.getCurrentLanguageCode(), 'en');
-      expect(MSXGlobalTransferStrings.tr(null, 'purpose'), 'Remittance Purpose');
-      expect(MSXGlobalTransferStrings.tr(null, 'unknown_custom_key'), 'unknown_custom_key');
+      expect(
+          MSXGlobalTransferStrings.tr(null, 'purpose'), 'Remittance Purpose');
+      expect(MSXGlobalTransferStrings.tr(null, 'unknown_custom_key'),
+          'unknown_custom_key');
       for (final lang in ['zh_CN', 'zh_TW', 'en']) {
         MSXAppInfoManager().appInfo = MSXAppInfo(lang: lang);
-        expect(MSXGlobalTransferStrings.tr(null, 'fee_rate_cny_id_card_restriction'),
+        expect(
+            MSXGlobalTransferStrings.tr(
+                null, 'fee_rate_cny_id_card_restriction'),
             isNot('fee_rate_cny_id_card_restriction'));
         expect(MSXGlobalTransferStrings.tr(null, 'transfer_amount_regex_error'),
             isNot('transfer_amount_regex_error'));
       }
     });
 
-    test('fetchAccountBalance 优先读取 getTransferInfo 的 fundAcctBal 并兼容回退与错误状态', () async {
+    test('fetchAccountBalance 优先读取 getTransferInfo 的 fundAcctBal 并兼容回退与错误状态',
+        () async {
       final mockRepo = MockGlobalTransferRepository()
-        ..transferInfoResponse = {'data': {'fundAcctBal': '567.899'}}
+        ..transferInfoResponse = {
+          'data': {'fundAcctBal': '567.899'}
+        }
         ..acctBalanceResponse = {'availableBalance': '100.00'};
       final ctrl = MSXGlobalTransferController(repository: mockRepo);
       await ctrl.fetchAccountBalance();
@@ -2282,14 +2309,20 @@ void main() {
     test('反向编辑接收金额后切换币种与无效汇率：重算或清空 sendNumber，杜绝旧金额残留', () {
       controller.accountBalance.value = '5000.00';
       controller.selectedCurrency.value = {
-        'payoutCurrency': 'AUD', 'exchangeRate': '1.500', 'feeRate': '1.0', 'fixedFee': '1.00',
+        'payoutCurrency': 'AUD',
+        'exchangeRate': '1.500',
+        'feeRate': '1.0',
+        'fixedFee': '1.00',
       };
       controller.onReceiveAmountChanged('150.00');
       expect(controller.sendNumber.value, '100.00');
 
       // 切换币种时保持当前编辑维度重算发送金额与手续费
       controller.selectCurrency({
-        'payoutCurrency': 'CAD', 'exchangeRate': '2.000', 'feeRate': '1.0', 'fixedFee': '2.00',
+        'payoutCurrency': 'CAD',
+        'exchangeRate': '2.000',
+        'feeRate': '1.0',
+        'fixedFee': '2.00',
       });
       expect(controller.receiveNumber.value, '150.00');
       expect(controller.sendNumber.value, '75.00');
@@ -2304,23 +2337,34 @@ void main() {
       // 100% 全部内扣模式下切换币种同步重算净发送额与到账额
       controller.accountBalance.value = '200.00';
       controller.selectCurrency({
-        'payoutCurrency': 'AUD', 'exchangeRate': '1.500', 'feeRate': '1.0', 'fixedFee': '1.00',
+        'payoutCurrency': 'AUD',
+        'exchangeRate': '1.500',
+        'feeRate': '1.0',
+        'fixedFee': '1.00',
       });
       controller.onPercentSelected(1.0);
       expect(controller.sendNumber.value, '197');
       controller.selectCurrency({
-        'payoutCurrency': 'CAD', 'exchangeRate': '2.000', 'feeRate': '2.0', 'fixedFee': '1.00',
+        'payoutCurrency': 'CAD',
+        'exchangeRate': '2.000',
+        'feeRate': '2.0',
+        'fixedFee': '1.00',
       });
       expect(controller.sendNumber.value, '195');
       expect(controller.receiveNumber.value, '390');
       expect(controller.totalDeductionAmount.value, '200.00');
     });
 
-    test('validateStepOne 使用 Decimal 精确校验最小/最大限额边界，validateStepTwo 拦截 CNY 身份证', () {
+    test('validateStepOne 使用 Decimal 精确校验最小/最大限额边界，validateStepTwo 拦截 CNY 身份证',
+        () {
       controller.accountBalance.value = '500000.00';
       controller.selectedCurrency.value = {
-        'payoutCurrency': 'CNY', 'exchangeRate': '1.000', 'feeRate': '0', 'fixedFee': '0',
-        'minQuota': '50.00', 'maxQuota': '100000.00',
+        'payoutCurrency': 'CNY',
+        'exchangeRate': '1.000',
+        'feeRate': '0',
+        'fixedFee': '0',
+        'minQuota': '50.00',
+        'maxQuota': '100000.00',
       };
       controller.onSendAmountChanged('49.99');
       expect(controller.validateStepOne(), 'minimum_limit_not_met');
@@ -2337,10 +2381,14 @@ void main() {
         {'valueId': '2', 'value': 'Identification Card'},
       ];
       final idCardPayer = {
-        'id': 101, 'status': 'pass_audit', 'extData': jsonEncode({'senderIdType': '2'}),
+        'id': 101,
+        'status': 'pass_audit',
+        'extData': jsonEncode({'senderIdType': '2'}),
       };
       final passportPayer = {
-        'id': 102, 'status': 'pass_audit', 'extData': {'senderIdType': '1'},
+        'id': 102,
+        'status': 'pass_audit',
+        'extData': {'senderIdType': '1'},
       };
       controller.payerList.value = [idCardPayer, passportPayer];
       controller.selectedPayer.value = idCardPayer;
@@ -2349,7 +2397,10 @@ void main() {
       controller.selectedPayer.value = passportPayer;
       expect(controller.validateStepTwo(), isNull);
 
-      controller.selectedCurrency.value = {'payoutCurrency': 'AUD', 'exchangeRate': '1.500'};
+      controller.selectedCurrency.value = {
+        'payoutCurrency': 'AUD',
+        'exchangeRate': '1.500'
+      };
       controller.selectedPayer.value = idCardPayer;
       expect(controller.validateStepTwo(), isNull);
     });
@@ -2358,10 +2409,12 @@ void main() {
       final mockRepo = MockGlobalTransferRepository();
       final audCompleter = Completer<dynamic>();
       final cnyCompleter = Completer<dynamic>();
-      mockRepo.onGetFieldParams = ([data]) =>
-          data?['payoutCurrency'] == 'AUD' ? audCompleter.future : cnyCompleter.future;
+      mockRepo.onGetFieldParams = ([data]) => data?['payoutCurrency'] == 'AUD'
+          ? audCompleter.future
+          : cnyCompleter.future;
 
-      final ctrl = MSXGlobalTransferController(repository: mockRepo)..receiveNumber.value = '724.58';
+      final ctrl = MSXGlobalTransferController(repository: mockRepo)
+        ..receiveNumber.value = '724.58';
       ctrl.selectedCurrency.value = {'payoutCurrency': 'AUD'};
       final slowFuture = ctrl.fetchFieldParams();
       ctrl.selectedCurrency.value = {'payoutCurrency': 'CNY'};
@@ -2370,30 +2423,54 @@ void main() {
       cnyCompleter.complete({
         'fieldParams': [
           {
-            'fieldName': 'purposeOfRemittance', 'fieldUserType': 'common', 'sorting': 1, 'required': true,
-            'selectValues': [{'valueId': '9', 'value': 'Other'}, {'valueId': '1', 'value': 'Family support'}],
+            'fieldName': 'purposeOfRemittance',
+            'fieldUserType': 'common',
+            'sorting': 1,
+            'required': true,
+            'selectValues': [
+              {'valueId': '9', 'value': 'Other'},
+              {'valueId': '1', 'value': 'Family support'}
+            ],
           },
-          {'fieldName': 'remark', 'fieldUserType': 'common', 'sorting': 2, 'required': true, 'regex': r'^[a-zA-Z0-9 ]+$'},
-          {'fieldName': 'transferAmount', 'fieldUserType': 'common', 'sorting': 3, 'required': true, 'regex': r'^\d*\.00$'},
+          {
+            'fieldName': 'remark',
+            'fieldUserType': 'common',
+            'sorting': 2,
+            'required': true,
+            'regex': r'^[a-zA-Z0-9 ]+$'
+          },
+          {
+            'fieldName': 'transferAmount',
+            'fieldUserType': 'common',
+            'sorting': 3,
+            'required': true,
+            'regex': r'^\d*\.00$'
+          },
         ],
       });
       await fastFuture;
       audCompleter.complete({
-        'fieldParams': [{'fieldName': 'audOnlyField', 'fieldUserType': 'common', 'sorting': 1}],
+        'fieldParams': [
+          {'fieldName': 'audOnlyField', 'fieldUserType': 'common', 'sorting': 1}
+        ],
       });
       await slowFuture;
 
       expect(ctrl.commonFields.map((f) => f['fieldName']).toList(),
           ['purposeOfRemittance', 'remark', 'transferAmount']);
-      expect((ctrl.commonFields.first['selectValues'] as List).last['valueId'], '9');
+      expect((ctrl.commonFields.first['selectValues'] as List).last['valueId'],
+          '9');
       expect(ctrl.purposeFormValues['transferAmount'], '724.00');
 
       MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh_CN');
       ctrl.purposeFormValues.addAll({
-        'purposeOfRemittance': '1', 'remark': '非法中文@#', 'transferAmount': '724.50',
+        'purposeOfRemittance': '1',
+        'remark': '非法中文@#',
+        'transferAmount': '724.50',
       });
       expect(ctrl.validateStepFour(), '附言格式不正确');
-      expect(ctrl.purposeFormErrors['transferAmount'], '转账金额整数部分可以为空或是任意多个数字，小数部分必须是恰好两个零');
+      expect(ctrl.purposeFormErrors['transferAmount'],
+          '转账金额整数部分可以为空或是任意多个数字，小数部分必须是恰好两个零');
 
       ctrl.onPurposeFieldChanged('remark', 'Family living 2026');
       ctrl.onPurposeFieldChanged('transferAmount', '724.00');
@@ -2405,7 +2482,11 @@ void main() {
       bool shouldFail = true;
       mockRepo.onGetTransactionList = (params) async {
         if (shouldFail) throw Exception('network timeout');
-        return {'records': [{'merchantOrderNo': 'ORD_1001', 'sendAmount': '50.00'}]};
+        return {
+          'records': [
+            {'merchantOrderNo': 'ORD_1001', 'sendAmount': '50.00'}
+          ]
+        };
       };
       final ctrl = MSXGlobalTransferController(repository: mockRepo);
       await ctrl.fetchHistory(refresh: false);
@@ -2437,13 +2518,27 @@ void main() {
 
       ctrl.accountBalance.value = '1000.00';
       ctrl.selectedCurrency.value = {
-        'payoutCurrency': 'AUD', 'exchangeRate': '1.500', 'feeRate': '1.0',
-        'fixedFee': '1.00', 'minQuota': '10', 'maxQuota': '10000',
+        'payoutCurrency': 'AUD',
+        'exchangeRate': '1.500',
+        'feeRate': '1.0',
+        'fixedFee': '1.00',
+        'minQuota': '10',
+        'maxQuota': '10000',
       };
       ctrl.onSendAmountChanged('100.00');
-      ctrl.payerList.value = [{'status': 'pass_audit', 'extData': {'senderId': 'S_EXT_01'}}];
+      ctrl.payerList.value = [
+        {
+          'status': 'pass_audit',
+          'extData': {'senderId': 'S_EXT_01'}
+        }
+      ];
       ctrl.selectedPayer.value = ctrl.payerList.first;
-      ctrl.payeeList.value = [{'status': 'pass_audit', 'extData': {'receiverId': 'R_EXT_02'}}];
+      ctrl.payeeList.value = [
+        {
+          'status': 'pass_audit',
+          'extData': {'receiverId': 'R_EXT_02'}
+        }
+      ];
       ctrl.selectedPayee.value = ctrl.payeeList.first;
       ctrl.commonFields.value = [
         {'fieldName': 'purposeOfRemittance', 'required': true},
@@ -2451,7 +2546,9 @@ void main() {
         {'fieldName': 'remark', 'required': true},
       ];
       ctrl.purposeFormValues.assignAll({
-        'purposeOfRemittance': '1', 'relationshipWithReceiver': '2', 'remark': 'tuition fee',
+        'purposeOfRemittance': '1',
+        'relationshipWithReceiver': '2',
+        'remark': 'tuition fee',
       });
 
       final firstCall = ctrl.submitTransfer(twoFACode: '654321');
@@ -2471,8 +2568,7 @@ void main() {
   });
 
   group('全球速汇 UI 假默认值清除、输入限制、币种切换同步与 2FA 错误透传测试', () {
-    testWidgets(
-        'MSXTransferTradeWidget 未加载币种时不展示假汇率/假手续费，且输入格式器拦截超两位小数与非法字符',
+    testWidgets('MSXTransferTradeWidget 未加载币种时不展示假汇率/假手续费，且输入格式器拦截超两位小数与非法字符',
         (tester) async {
       Get.reset();
       final mockRepo = MockGlobalTransferRepository();
@@ -2520,12 +2616,22 @@ void main() {
       // 2. 配置币种后验证输入格式限制器与超额余额红字提示
       ctrl.currencies.value = [
         {
-          'payoutCurrency': 'AUD', 'currencyNameZh': '澳元', 'exchangeRate': '1.500',
-          'feeRate': '1.0', 'fixedFee': '1.00', 'minQuota': '10', 'maxQuota': '5000',
+          'payoutCurrency': 'AUD',
+          'currencyNameZh': '澳元',
+          'exchangeRate': '1.500',
+          'feeRate': '1.0',
+          'fixedFee': '1.00',
+          'minQuota': '10',
+          'maxQuota': '5000',
         },
         {
-          'payoutCurrency': 'EUR', 'currencyNameZh': '欧元', 'exchangeRate': '0.920',
-          'feeRate': '1.0', 'fixedFee': '1.00', 'minQuota': '10', 'maxQuota': '5000',
+          'payoutCurrency': 'EUR',
+          'currencyNameZh': '欧元',
+          'exchangeRate': '0.920',
+          'feeRate': '1.0',
+          'fixedFee': '1.00',
+          'minQuota': '10',
+          'maxQuota': '5000',
         },
       ];
       ctrl.selectedCurrency.value = ctrl.currencies.first;
@@ -2569,8 +2675,7 @@ void main() {
       expect(receiveTextCtrl.text, '276');
     });
 
-    testWidgets(
-        'MSXPurposeStepWidget 动态字段失败重试、自定义字段翻译防误匹配及 2FA 提交业务错误透传与成功跳转',
+    testWidgets('MSXPurposeStepWidget 动态字段失败重试、自定义字段翻译防误匹配及 2FA 提交业务错误透传与成功跳转',
         (tester) async {
       Get.reset();
       final mockRepo = MockGlobalTransferRepository();
@@ -2580,22 +2685,38 @@ void main() {
         return {
           'fieldParams': [
             {
-              'fieldName': 'purposeOfRemittance', 'fieldUserType': 'common',
-              'fieldType': 'select', 'required': true, 'sorting': 1,
-              'selectValues': [{'valueId': '1', 'value': 'Family support'}],
+              'fieldName': 'purposeOfRemittance',
+              'fieldUserType': 'common',
+              'fieldType': 'select',
+              'required': true,
+              'sorting': 1,
+              'selectValues': [
+                {'valueId': '1', 'value': 'Family support'}
+              ],
             },
             {
-              'fieldName': 'relationshipWithReceiver', 'fieldUserType': 'common',
-              'fieldType': 'select', 'required': true, 'sorting': 2,
-              'selectValues': [{'valueId': '2', 'value': 'Family'}],
+              'fieldName': 'relationshipWithReceiver',
+              'fieldUserType': 'common',
+              'fieldType': 'select',
+              'required': true,
+              'sorting': 2,
+              'selectValues': [
+                {'valueId': '2', 'value': 'Family'}
+              ],
             },
             {
-              'fieldName': 'remark', 'fieldUserType': 'common',
-              'fieldType': 'text', 'required': true, 'sorting': 3,
+              'fieldName': 'remark',
+              'fieldUserType': 'common',
+              'fieldType': 'text',
+              'required': true,
+              'sorting': 3,
             },
             {
-              'fieldName': 'refundReferenceCode', 'fieldUserType': 'common',
-              'fieldType': 'text', 'required': false, 'sorting': 4,
+              'fieldName': 'refundReferenceCode',
+              'fieldUserType': 'common',
+              'fieldType': 'text',
+              'required': false,
+              'sorting': 4,
             },
           ],
         };
@@ -2607,13 +2728,21 @@ void main() {
       final ctrl = Get.put(MSXGlobalTransferController(repository: mockRepo));
       ctrl.accountBalance.value = '1000.00';
       ctrl.selectedCurrency.value = {
-        'payoutCurrency': 'AUD', 'exchangeRate': '1.400', 'feeRate': '1.0',
-        'fixedFee': '1.00', 'minQuota': '10', 'maxQuota': '5000',
+        'payoutCurrency': 'AUD',
+        'exchangeRate': '1.400',
+        'feeRate': '1.0',
+        'fixedFee': '1.00',
+        'minQuota': '10',
+        'maxQuota': '5000',
       };
       ctrl.onSendAmountChanged('100.00');
-      ctrl.payerList.value = [{'id': 1, 'status': 'pass_audit', 'senderName': 'Alice'}];
+      ctrl.payerList.value = [
+        {'id': 1, 'status': 'pass_audit', 'senderName': 'Alice'}
+      ];
       ctrl.selectedPayer.value = ctrl.payerList.first;
-      ctrl.payeeList.value = [{'id': 2, 'status': 'pass_audit', 'receiverName': 'Bob'}];
+      ctrl.payeeList.value = [
+        {'id': 2, 'status': 'pass_audit', 'receiverName': 'Bob'}
+      ];
       ctrl.selectedPayee.value = ctrl.payeeList.first;
       ctrl.currentStep.value = 4;
 
@@ -2691,5 +2820,3 @@ void main() {
     });
   });
 }
-
-

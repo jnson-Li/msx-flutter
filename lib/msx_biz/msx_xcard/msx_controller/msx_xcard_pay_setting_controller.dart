@@ -124,7 +124,9 @@ class MSXXCardPaySettingController extends GetxController {
       if (parsed != null) {
         final rawMap = res is Map && res['data'] is Map
             ? Map<String, dynamic>.from(res['data'] as Map)
-            : (res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{});
+            : (res is Map
+                ? Map<String, dynamic>.from(res)
+                : <String, dynamic>{});
         limitInfo.assignAll(rawMap);
         currentLimitValue.value =
             MSXXCardRechargeController.formatCleanDecimal(parsed.currentAmount);

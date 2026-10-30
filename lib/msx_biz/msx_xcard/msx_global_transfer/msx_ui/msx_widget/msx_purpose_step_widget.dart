@@ -189,7 +189,8 @@ class MSXPurposeStepWidget extends StatelessWidget {
       return MSXGlobalTransferStrings.tr(context, 'relationship');
     } else if (lowerName == 'remark' || lowerName == 'postscript') {
       return MSXGlobalTransferStrings.tr(context, 'remark');
-    } else if (lowerName == 'transferamount' || lowerName == 'transfer_amount') {
+    } else if (lowerName == 'transferamount' ||
+        lowerName == 'transfer_amount') {
       return MSXGlobalTransferStrings.tr(context, 'receive_amount');
     } else if (lowerName == 'sendersourceoffunds' ||
         lowerName == 'remittancesourceoffunds' ||
@@ -233,7 +234,8 @@ class MSXPurposeStepWidget extends StatelessWidget {
       return MSXGlobalTransferStrings.tr(context, 'relationship_explanation');
     } else if (lowerName == 'remark' || lowerName == 'postscript') {
       return MSXGlobalTransferStrings.tr(context, 'remark_explanation');
-    } else if (lowerName == 'transferamount' || lowerName == 'transfer_amount') {
+    } else if (lowerName == 'transferamount' ||
+        lowerName == 'transfer_amount') {
       return MSXGlobalTransferStrings.tr(context, 'receive_amount_explanation');
     } else if (lowerName == 'sendersourceoffunds' ||
         lowerName == 'remittancesourceoffunds' ||
@@ -253,10 +255,8 @@ class MSXPurposeStepWidget extends StatelessWidget {
     MSXGlobalTransferController? controller,
   ]) {
     if (opt == null) return '';
-    final valId =
-        opt['valueId']?.toString() ?? opt['value']?.toString() ?? '';
-    final valStr =
-        opt['label']?.toString() ?? opt['value']?.toString() ?? '';
+    final valId = opt['valueId']?.toString() ?? opt['value']?.toString() ?? '';
+    final valStr = opt['label']?.toString() ?? opt['value']?.toString() ?? '';
 
     final dynamic rawFieldTrans = controller?.fieldsTranslation[fieldName];
     if (rawFieldTrans is Map &&
@@ -275,15 +275,25 @@ class MSXPurposeStepWidget extends StatelessWidget {
     if (lower == 'purposeofremittance') {
       if (valId == '1' || valStr == '家庭支持' || lowerVal == 'family support') {
         return MSXGlobalTransferStrings.tr(context, 'purpose_family_support');
-      } else if (valId == '2' || valStr == '生活费用' || lowerVal == 'living expenses') {
+      } else if (valId == '2' ||
+          valStr == '生活费用' ||
+          lowerVal == 'living expenses') {
         return MSXGlobalTransferStrings.tr(context, 'purpose_living_expenses');
-      } else if (valId == '3' || valStr == '商业服务' || lowerVal.contains('business')) {
+      } else if (valId == '3' ||
+          valStr == '商业服务' ||
+          lowerVal.contains('business')) {
         return MSXGlobalTransferStrings.tr(context, 'purpose_business');
-      } else if (valId == '4' || valStr == '旅行费用' || lowerVal.contains('travel')) {
+      } else if (valId == '4' ||
+          valStr == '旅行费用' ||
+          lowerVal.contains('travel')) {
         return MSXGlobalTransferStrings.tr(context, 'purpose_travel');
-      } else if (valId == '5' || valStr == '教育培训' || lowerVal.contains('education')) {
+      } else if (valId == '5' ||
+          valStr == '教育培训' ||
+          lowerVal.contains('education')) {
         return MSXGlobalTransferStrings.tr(context, 'purpose_education');
-      } else if (valId == '6' || valStr == '投资/资产配置' || lowerVal.contains('investment')) {
+      } else if (valId == '6' ||
+          valStr == '投资/资产配置' ||
+          lowerVal.contains('investment')) {
         return MSXGlobalTransferStrings.tr(context, 'purpose_investment');
       } else if (valId == '9' || valStr == '其他' || lowerVal == 'other') {
         return MSXGlobalTransferStrings.tr(context, 'other');
@@ -294,16 +304,24 @@ class MSXPurposeStepWidget extends StatelessWidget {
     if (lower == 'relationshipwithreceiver') {
       if (valId == '1' || valStr == '本人' || lowerVal == 'self') {
         return MSXGlobalTransferStrings.tr(context, 'relationship_self');
-      } else if (valId == '2' || valStr == '亲属/家人' || lowerVal.contains('family')) {
+      } else if (valId == '2' ||
+          valStr == '亲属/家人' ||
+          lowerVal.contains('family')) {
         return MSXGlobalTransferStrings.tr(context, 'relationship_family');
       } else if (valId == '3' || valStr == '朋友' || lowerVal == 'friend') {
         return MSXGlobalTransferStrings.tr(context, 'relationship_friend');
-      } else if (valId == '4' || valStr == '业务伙伴' || lowerVal.contains('partner')) {
+      } else if (valId == '4' ||
+          valStr == '业务伙伴' ||
+          lowerVal.contains('partner')) {
         return MSXGlobalTransferStrings.tr(
             context, 'relationship_business_partner');
-      } else if (valId == '5' || valStr == '雇员/雇主' || lowerVal.contains('employee')) {
+      } else if (valId == '5' ||
+          valStr == '雇员/雇主' ||
+          lowerVal.contains('employee')) {
         return MSXGlobalTransferStrings.tr(context, 'relationship_employee');
-      } else if (valId == '6' || valStr == '服务商' || lowerVal.contains('service')) {
+      } else if (valId == '6' ||
+          valStr == '服务商' ||
+          lowerVal.contains('service')) {
         return MSXGlobalTransferStrings.tr(
             context, 'relationship_service_provider');
       } else if (valId == '9' || valStr == '其他' || lowerVal == 'other') {
@@ -414,8 +432,8 @@ class MSXPurposeStepWidget extends StatelessWidget {
       },
       {
         'valueId': '4',
-        'value':
-            MSXGlobalTransferStrings.tr(context, 'relationship_business_partner')
+        'value': MSXGlobalTransferStrings.tr(
+            context, 'relationship_business_partner')
       },
       {
         'valueId': '5',
@@ -423,8 +441,8 @@ class MSXPurposeStepWidget extends StatelessWidget {
       },
       {
         'valueId': '6',
-        'value':
-            MSXGlobalTransferStrings.tr(context, 'relationship_service_provider')
+        'value': MSXGlobalTransferStrings.tr(
+            context, 'relationship_service_provider')
       },
       {'valueId': '9', 'value': MSXGlobalTransferStrings.tr(context, 'other')},
     ];
@@ -650,10 +668,9 @@ class MSXPurposeStepWidget extends StatelessWidget {
               .trim() ??
           '';
       final receiveAmt = controller.receiveNumber.value.trim();
-      final displayAmount =
-          (receiveAmt.isNotEmpty && payoutCurrency.isNotEmpty)
-              ? '$receiveAmt $payoutCurrency'
-              : (receiveAmt.isNotEmpty ? receiveAmt : '--');
+      final displayAmount = (receiveAmt.isNotEmpty && payoutCurrency.isNotEmpty)
+          ? '$receiveAmt $payoutCurrency'
+          : (receiveAmt.isNotEmpty ? receiveAmt : '--');
 
       return Container(
         height: 48,
@@ -667,7 +684,8 @@ class MSXPurposeStepWidget extends StatelessWidget {
         child: Text(
           displayAmount,
           style: context.font14().copyWith(
-                color: isDark ? const Color(0xFF86909C) : const Color(0xFF9EA4AF),
+                color:
+                    isDark ? const Color(0xFF86909C) : const Color(0xFF9EA4AF),
                 fontWeight: MSXFontWeightXT.regular,
               ),
         ),
@@ -710,8 +728,9 @@ class MSXPurposeStepWidget extends StatelessWidget {
                   ?.showErrorMsg(bizMsg.isNotEmpty ? bizMsg : failMsg);
               return;
             }
-            final Map? dataMap =
-                (res is Map && res['data'] is Map) ? (res['data'] as Map) : (res is Map ? res : null);
+            final Map? dataMap = (res is Map && res['data'] is Map)
+                ? (res['data'] as Map)
+                : (res is Map ? res : null);
             final merchantOrderNo =
                 (dataMap?['merchantOrderNo'] ?? dataMap?['orderNo'] ?? '')
                     .toString();
@@ -1081,9 +1100,8 @@ class MSXGlobalTransferGoogleVerifySheetState
           // 3. 6 位数字验证码输入区域：聚焦格白底黑框+绿色竖光标，未聚焦格浅灰底色无边框
           LayoutBuilder(
             builder: (context, constraints) {
-              final availableWidth = constraints.maxWidth.isFinite
-                  ? constraints.maxWidth
-                  : 343.0;
+              final availableWidth =
+                  constraints.maxWidth.isFinite ? constraints.maxWidth : 343.0;
               final itemWidth =
                   ((availableWidth - 5 * 10) / 6).clamp(40.0, 52.0);
               final separatorWidth = availableWidth > itemWidth * 6

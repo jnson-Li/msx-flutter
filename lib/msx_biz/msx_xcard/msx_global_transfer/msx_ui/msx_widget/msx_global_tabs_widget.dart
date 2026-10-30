@@ -44,16 +44,13 @@ class MSXGlobalTabsWidget extends StatelessWidget {
         ),
         labelColor: context.cvColors().textFirst,
         unselectedLabelColor: context.cvColors().textSecond,
-        labelStyle:
-            const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         unselectedLabelStyle:
             const TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
         dividerColor: Colors.transparent,
         tabAlignment: TabAlignment.start,
         tabs: [
-          Tab(
-              text:
-                  MSXGlobalTransferStrings.tr(context, 'transfer_history')),
+          Tab(text: MSXGlobalTransferStrings.tr(context, 'transfer_history')),
           Tab(text: MSXGlobalTransferStrings.tr(context, 'payer_list')),
           Tab(text: MSXGlobalTransferStrings.tr(context, 'payee_list')),
         ],
@@ -466,192 +463,196 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
         itemCount: list.length,
         itemBuilder: (ctx, idx) {
-        final payer = list[idx];
-        // 兼容解析动态表单 KYC 嵌套 extData 字典中的姓名、币种和手机号等字段
-        final extData = payer['extData'] is Map ? payer['extData'] as Map : {};
-        final firstName = (extData['senderFirstName'] ??
-                payer['senderFirstName'] ??
-                extData['firstName'] ??
-                payer['firstName'] ??
-                '')
-            .toString();
-        final lastName = (extData['senderLastName'] ??
-                payer['senderLastName'] ??
-                extData['lastName'] ??
-                payer['lastName'] ??
-                '')
-            .toString();
-        String fullName = '$firstName $lastName'.trim();
-        if (fullName.isEmpty) {
-          fullName = (payer['senderName'] ?? payer['name'] ?? '--').toString();
-        }
+          final payer = list[idx];
+          // 兼容解析动态表单 KYC 嵌套 extData 字典中的姓名、币种和手机号等字段
+          final extData =
+              payer['extData'] is Map ? payer['extData'] as Map : {};
+          final firstName = (extData['senderFirstName'] ??
+                  payer['senderFirstName'] ??
+                  extData['firstName'] ??
+                  payer['firstName'] ??
+                  '')
+              .toString();
+          final lastName = (extData['senderLastName'] ??
+                  payer['senderLastName'] ??
+                  extData['lastName'] ??
+                  payer['lastName'] ??
+                  '')
+              .toString();
+          String fullName = '$firstName $lastName'.trim();
+          if (fullName.isEmpty) {
+            fullName =
+                (payer['senderName'] ?? payer['name'] ?? '--').toString();
+          }
 
-        // 解析手机号：优先使用 extData 中的区号和手机号，与 Web 端 PayerList 保持一致
-        final areaCode = (extData['senderMobileAreaCode'] ??
-                extData['areaCode'] ??
-                payer['areaCode'] ??
-                payer['mobileAreaCode'] ??
-                '')
-            .toString();
-        final mobile = (extData['senderMobileNumber'] ??
-                extData['mobileNumber'] ??
-                payer['mobileNumber'] ??
-                payer['mobile'] ??
-                '')
-            .toString();
-        final phone = (areaCode.isNotEmpty || mobile.isNotEmpty)
-            ? '$areaCode $mobile'.trim()
-            : '--';
+          // 解析手机号：优先使用 extData 中的区号和手机号，与 Web 端 PayerList 保持一致
+          final areaCode = (extData['senderMobileAreaCode'] ??
+                  extData['areaCode'] ??
+                  payer['areaCode'] ??
+                  payer['mobileAreaCode'] ??
+                  '')
+              .toString();
+          final mobile = (extData['senderMobileNumber'] ??
+                  extData['mobileNumber'] ??
+                  payer['mobileNumber'] ??
+                  payer['mobile'] ??
+                  '')
+              .toString();
+          final phone = (areaCode.isNotEmpty || mobile.isNotEmpty)
+              ? '$areaCode $mobile'.trim()
+              : '--';
 
-        // 解析币种与银行账号（多币种/特定付款方式场景）
-        final currency = (extData['payoutCurrency'] ??
-                extData['senderCurrency'] ??
-                payer['senderCurrency'] ??
-                payer['payoutCurrency'] ??
-                '')
-            .toString();
-        final bankAccount = (extData['senderBankAccountNumber'] ??
-                extData['bankAccountNumber'] ??
-                payer['senderBankAccountNumber'] ??
-                payer['bankAccountNumber'] ??
-                '')
-            .toString();
-        final bankName = (extData['senderBankName'] ??
-                extData['senderBankId'] ??
-                payer['senderBankName'] ??
-                payer['bankName'] ??
-                '')
-            .toString();
-        final nationality =
-            (extData['nationality'] ?? payer['nationality'] ?? '').toString();
-        final idType = (extData['idType'] ?? payer['idType'] ?? '').toString();
-        final status = payer['status']?.toString() ?? 'pending';
+          // 解析币种与银行账号（多币种/特定付款方式场景）
+          final currency = (extData['payoutCurrency'] ??
+                  extData['senderCurrency'] ??
+                  payer['senderCurrency'] ??
+                  payer['payoutCurrency'] ??
+                  '')
+              .toString();
+          final bankAccount = (extData['senderBankAccountNumber'] ??
+                  extData['bankAccountNumber'] ??
+                  payer['senderBankAccountNumber'] ??
+                  payer['bankAccountNumber'] ??
+                  '')
+              .toString();
+          final bankName = (extData['senderBankName'] ??
+                  extData['senderBankId'] ??
+                  payer['senderBankName'] ??
+                  payer['bankName'] ??
+                  '')
+              .toString();
+          final nationality =
+              (extData['nationality'] ?? payer['nationality'] ?? '').toString();
+          final idType =
+              (extData['idType'] ?? payer['idType'] ?? '').toString();
+          final status = payer['status']?.toString() ?? 'pending';
 
-        final isDark = Get.isDarkMode;
-        String statusLabel;
-        Color statusColor;
+          final isDark = Get.isDarkMode;
+          String statusLabel;
+          Color statusColor;
 
-        if (status == 'pass_audit') {
-          statusLabel = MSXGlobalTransferStrings.tr(context, 'approved');
-          statusColor = const Color(0xFF22C55E);
-        } else if (status == 'rejected') {
-          statusLabel = MSXGlobalTransferStrings.tr(context, 'rejected');
-          statusColor = const Color(0xFFEF4444);
-        } else {
-          statusLabel = '--';
-          statusColor = context.cvColors().textSecond;
-        }
+          if (status == 'pass_audit') {
+            statusLabel = MSXGlobalTransferStrings.tr(context, 'approved');
+            statusColor = const Color(0xFF22C55E);
+          } else if (status == 'rejected') {
+            statusLabel = MSXGlobalTransferStrings.tr(context, 'rejected');
+            statusColor = const Color(0xFFEF4444);
+          } else {
+            statusLabel = '--';
+            statusColor = context.cvColors().textSecond;
+          }
 
-        final reasons = _extractReasons(payer);
+          final reasons = _extractReasons(payer);
 
-        // 付款人卡片布局：顶部为付款人姓名与“更多”按钮，下方补全币种、手机号、状态及未通过原因
-        return Container(
-          padding: const EdgeInsets.symmetric(vertical: 16.0),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: context.cvColors().borderSubtle,
-                width: 1.0,
+          // 付款人卡片布局：顶部为付款人姓名与“更多”按钮，下方补全币种、手机号、状态及未通过原因
+          return Container(
+            padding: const EdgeInsets.symmetric(vertical: 16.0),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: context.cvColors().borderSubtle,
+                  width: 1.0,
+                ),
               ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      fullName.isNotEmpty ? fullName : '--',
-                      overflow: TextOverflow.ellipsis,
-                      style: context.font16().copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: context.cvColors().textFirst,
-                          ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // “更多”普通按钮：高24、全圆角、左右padding 20、背景色#F2F4F6、12px黑白字体
-                  GestureDetector(
-                    onTap: () => _showPayerDetailBottomSheet(context, payer),
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      height: 24,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF2B2E33)
-                            : const Color(0xFFF2F4F6),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
                       child: Text(
-                        '更多',
-                        style: context.font12().copyWith(
+                        fullName.isNotEmpty ? fullName : '--',
+                        overflow: TextOverflow.ellipsis,
+                        style: context.font16().copyWith(
+                              fontWeight: FontWeight.w600,
                               color: context.cvColors().textFirst,
-                              fontWeight: MSXFontWeightXT.medium,
                             ),
                       ),
+                    ),
+                    const SizedBox(width: 12),
+                    // “更多”普通按钮：高24、全圆角、左右padding 20、背景色#F2F4F6、12px黑白字体
+                    GestureDetector(
+                      onTap: () => _showPayerDetailBottomSheet(context, payer),
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF2B2E33)
+                              : const Color(0xFFF2F4F6),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '更多',
+                          style: context.font12().copyWith(
+                                color: context.cvColors().textFirst,
+                                fontWeight: MSXFontWeightXT.medium,
+                              ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _buildDetailRow(
+                    context, '币种', currency.isNotEmpty ? currency : '--'),
+                _buildDetailRow(context, '手机号', phone),
+                _buildStatusDetailRow(context, '状态', statusLabel, statusColor),
+                if (bankName.isNotEmpty && bankName != '--')
+                  _buildDetailRow(context, '银行名称', bankName),
+                if (bankAccount.isNotEmpty && bankAccount != '--')
+                  _buildDetailRow(
+                      context, '银行账号', _maskBankAccount(bankAccount)),
+                if (nationality.isNotEmpty && nationality != '--')
+                  _buildDetailRow(context, '国籍', nationality),
+                if (idType.isNotEmpty && idType != '--')
+                  _buildDetailRow(context, '证件类型', idType),
+                // 状态为未通过且包含原因时，展示红色未通过原因列表
+                if (status == 'rejected' && reasons.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF381015)
+                          : const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '未通过原因：',
+                          style: context.font12().copyWith(
+                                color: const Color(0xFFEF4444),
+                                fontWeight: MSXFontWeightXT.medium,
+                              ),
+                        ),
+                        const SizedBox(height: 4),
+                        ...reasons.asMap().entries.map(
+                              (entry) => Padding(
+                                padding: const EdgeInsets.only(bottom: 2.0),
+                                child: Text(
+                                  '${entry.key + 1}. ${entry.value}',
+                                  style: context.font12().copyWith(
+                                        color: const Color(0xFFEF4444),
+                                      ),
+                                ),
+                              ),
+                            ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 10),
-              _buildDetailRow(
-                  context, '币种', currency.isNotEmpty ? currency : '--'),
-              _buildDetailRow(context, '手机号', phone),
-              _buildStatusDetailRow(context, '状态', statusLabel, statusColor),
-              if (bankName.isNotEmpty && bankName != '--')
-                _buildDetailRow(context, '银行名称', bankName),
-              if (bankAccount.isNotEmpty && bankAccount != '--')
-                _buildDetailRow(context, '银行账号', _maskBankAccount(bankAccount)),
-              if (nationality.isNotEmpty && nationality != '--')
-                _buildDetailRow(context, '国籍', nationality),
-              if (idType.isNotEmpty && idType != '--')
-                _buildDetailRow(context, '证件类型', idType),
-              // 状态为未通过且包含原因时，展示红色未通过原因列表
-              if (status == 'rejected' && reasons.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF381015)
-                        : const Color(0xFFFEF2F2),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '未通过原因：',
-                        style: context.font12().copyWith(
-                              color: const Color(0xFFEF4444),
-                              fontWeight: MSXFontWeightXT.medium,
-                            ),
-                      ),
-                      const SizedBox(height: 4),
-                      ...reasons.asMap().entries.map(
-                            (entry) => Padding(
-                              padding: const EdgeInsets.only(bottom: 2.0),
-                              child: Text(
-                                '${entry.key + 1}. ${entry.value}',
-                                style: context.font12().copyWith(
-                                      color: const Color(0xFFEF4444),
-                                    ),
-                              ),
-                            ),
-                          ),
-                    ],
-                  ),
-                ),
               ],
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        },
       );
     });
   }
@@ -697,205 +698,206 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
         itemCount: list.length,
         itemBuilder: (ctx, idx) {
-        final payee = list[idx];
-        // 兼容解析动态表单 KYC 嵌套 extData 字典中的收款人英文名/母语名、银行与币种等信息
-        final extData = payee['extData'] is Map ? payee['extData'] as Map : {};
-        final fName = (extData['receiverFirstName'] ??
-                payee['receiverFirstName'] ??
-                extData['firstName'] ??
-                payee['firstName'] ??
-                '')
-            .toString();
-        final lName = (extData['receiverLastName'] ??
-                payee['receiverLastName'] ??
-                extData['lastName'] ??
-                payee['lastName'] ??
-                '')
-            .toString();
-        final nativeFName = (extData['receiverNativeFirstName'] ??
-                payee['receiverNativeFirstName'] ??
-                '')
-            .toString();
-        final nativeLName = (extData['receiverNativeLastName'] ??
-                payee['receiverNativeLastName'] ??
-                '')
-            .toString();
+          final payee = list[idx];
+          // 兼容解析动态表单 KYC 嵌套 extData 字典中的收款人英文名/母语名、银行与币种等信息
+          final extData =
+              payee['extData'] is Map ? payee['extData'] as Map : {};
+          final fName = (extData['receiverFirstName'] ??
+                  payee['receiverFirstName'] ??
+                  extData['firstName'] ??
+                  payee['firstName'] ??
+                  '')
+              .toString();
+          final lName = (extData['receiverLastName'] ??
+                  payee['receiverLastName'] ??
+                  extData['lastName'] ??
+                  payee['lastName'] ??
+                  '')
+              .toString();
+          final nativeFName = (extData['receiverNativeFirstName'] ??
+                  payee['receiverNativeFirstName'] ??
+                  '')
+              .toString();
+          final nativeLName = (extData['receiverNativeLastName'] ??
+                  payee['receiverNativeLastName'] ??
+                  '')
+              .toString();
 
-        String receiverName = '$fName $lName'.trim();
-        if (receiverName.isEmpty) {
-          receiverName = '$nativeFName $nativeLName'.trim();
-        }
-        if (receiverName.isEmpty) {
-          receiverName = (payee['receiverName'] ??
-                  payee['accountName'] ??
-                  payee['name'] ??
+          String receiverName = '$fName $lName'.trim();
+          if (receiverName.isEmpty) {
+            receiverName = '$nativeFName $nativeLName'.trim();
+          }
+          if (receiverName.isEmpty) {
+            receiverName = (payee['receiverName'] ??
+                    payee['accountName'] ??
+                    payee['name'] ??
+                    '--')
+                .toString();
+          }
+
+          final bankName = (extData['receiverBankName'] ??
+                  extData['receiverBankId'] ??
+                  payee['bankName'] ??
+                  extData['bankName'] ??
                   '--')
               .toString();
-        }
+          final rawAccountNo = (extData['receiverBankAccountNumber'] ??
+                  extData['bankAccountNumber'] ??
+                  payee['accountNumber'] ??
+                  payee['cardNumber'] ??
+                  '')
+              .toString();
+          final payeeCurrency = (extData['payoutCurrency'] ??
+                  extData['receiverCurrency'] ??
+                  payee['receiverCurrency'] ??
+                  payee['payoutCurrency'] ??
+                  '')
+              .toString();
 
-        final bankName = (extData['receiverBankName'] ??
-                extData['receiverBankId'] ??
-                payee['bankName'] ??
-                extData['bankName'] ??
-                '--')
-            .toString();
-        final rawAccountNo = (extData['receiverBankAccountNumber'] ??
-                extData['bankAccountNumber'] ??
-                payee['accountNumber'] ??
-                payee['cardNumber'] ??
-                '')
-            .toString();
-        final payeeCurrency = (extData['payoutCurrency'] ??
-                extData['receiverCurrency'] ??
-                payee['receiverCurrency'] ??
-                payee['payoutCurrency'] ??
-                '')
-            .toString();
+          // 解析手机号：支持 extData 中的手机号与区号
+          final areaCode = (extData['receiverMobileAreaCode'] ??
+                  extData['areaCode'] ??
+                  payee['areaCode'] ??
+                  payee['mobileAreaCode'] ??
+                  '')
+              .toString();
+          final mobile = (extData['receiverMobileNumber'] ??
+                  extData['mobileNumber'] ??
+                  payee['mobileNumber'] ??
+                  payee['mobile'] ??
+                  '')
+              .toString();
+          final phone = (areaCode.isNotEmpty || mobile.isNotEmpty)
+              ? '$areaCode $mobile'.trim()
+              : '';
 
-        // 解析手机号：支持 extData 中的手机号与区号
-        final areaCode = (extData['receiverMobileAreaCode'] ??
-                extData['areaCode'] ??
-                payee['areaCode'] ??
-                payee['mobileAreaCode'] ??
-                '')
-            .toString();
-        final mobile = (extData['receiverMobileNumber'] ??
-                extData['mobileNumber'] ??
-                payee['mobileNumber'] ??
-                payee['mobile'] ??
-                '')
-            .toString();
-        final phone = (areaCode.isNotEmpty || mobile.isNotEmpty)
-            ? '$areaCode $mobile'.trim()
-            : '';
+          final swiftCode =
+              (extData['swiftCode'] ?? payee['swiftCode'] ?? '').toString();
+          final status = payee['status']?.toString() ?? 'pending';
 
-        final swiftCode =
-            (extData['swiftCode'] ?? payee['swiftCode'] ?? '').toString();
-        final status = payee['status']?.toString() ?? 'pending';
+          final isDark = Get.isDarkMode;
+          String statusLabel;
+          Color statusColor;
 
-        final isDark = Get.isDarkMode;
-        String statusLabel;
-        Color statusColor;
+          if (status == 'pass_audit') {
+            statusLabel = MSXGlobalTransferStrings.tr(context, 'approved');
+            statusColor = const Color(0xFF22C55E);
+          } else if (status == 'rejected') {
+            statusLabel = MSXGlobalTransferStrings.tr(context, 'rejected');
+            statusColor = const Color(0xFFEF4444);
+          } else {
+            statusLabel = '--';
+            statusColor = context.cvColors().textSecond;
+          }
 
-        if (status == 'pass_audit') {
-          statusLabel = MSXGlobalTransferStrings.tr(context, 'approved');
-          statusColor = const Color(0xFF22C55E);
-        } else if (status == 'rejected') {
-          statusLabel = MSXGlobalTransferStrings.tr(context, 'rejected');
-          statusColor = const Color(0xFFEF4444);
-        } else {
-          statusLabel = '--';
-          statusColor = context.cvColors().textSecond;
-        }
+          final reasons = _extractReasons(payee);
+          final maskedAccount = _maskBankAccount(rawAccountNo);
 
-        final reasons = _extractReasons(payee);
-        final maskedAccount = _maskBankAccount(rawAccountNo);
-
-        // 收款人卡片布局：顶部为收款人姓名与“更多”按钮，下方补全银行账号、银行、币种、手机号、状态及未通过原因
-        return Container(
-          padding: const EdgeInsets.symmetric(vertical: 16.0),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: context.cvColors().borderSubtle,
-                width: 1.0,
+          // 收款人卡片布局：顶部为收款人姓名与“更多”按钮，下方补全银行账号、银行、币种、手机号、状态及未通过原因
+          return Container(
+            padding: const EdgeInsets.symmetric(vertical: 16.0),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: context.cvColors().borderSubtle,
+                  width: 1.0,
+                ),
               ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      receiverName,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.font16().copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: context.cvColors().textFirst,
-                          ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // “更多”普通按钮：高24、全圆角、左右padding 20、背景色#F2F4F6、12px黑白字体
-                  GestureDetector(
-                    onTap: () => _showPayeeDetailBottomSheet(context, payee),
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      height: 24,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF2B2E33)
-                            : const Color(0xFFF2F4F6),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
                       child: Text(
-                        '更多',
-                        style: context.font12().copyWith(
+                        receiverName,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.font16().copyWith(
+                              fontWeight: FontWeight.w600,
                               color: context.cvColors().textFirst,
-                              fontWeight: MSXFontWeightXT.medium,
                             ),
                       ),
+                    ),
+                    const SizedBox(width: 12),
+                    // “更多”普通按钮：高24、全圆角、左右padding 20、背景色#F2F4F6、12px黑白字体
+                    GestureDetector(
+                      onTap: () => _showPayeeDetailBottomSheet(context, payee),
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF2B2E33)
+                              : const Color(0xFFF2F4F6),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '更多',
+                          style: context.font12().copyWith(
+                                color: context.cvColors().textFirst,
+                                fontWeight: MSXFontWeightXT.medium,
+                              ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _buildDetailRow(context, '银行账号', maskedAccount),
+                _buildDetailRow(context, '银行', bankName),
+                _buildDetailRow(context, '币种',
+                    payeeCurrency.isNotEmpty ? payeeCurrency : '--'),
+                _buildDetailRow(
+                    context, '手机号', phone.isNotEmpty ? phone : '--'),
+                _buildStatusDetailRow(context, '状态', statusLabel, statusColor),
+                if (swiftCode.isNotEmpty && swiftCode != '--')
+                  _buildDetailRow(context, 'SWIFT', swiftCode),
+                // 状态为未通过且包含原因时，展示红色未通过原因列表
+                if (status == 'rejected' && reasons.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF381015)
+                          : const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '未通过原因：',
+                          style: context.font12().copyWith(
+                                color: const Color(0xFFEF4444),
+                                fontWeight: MSXFontWeightXT.medium,
+                              ),
+                        ),
+                        const SizedBox(height: 4),
+                        ...reasons.asMap().entries.map(
+                              (entry) => Padding(
+                                padding: const EdgeInsets.only(bottom: 2.0),
+                                child: Text(
+                                  '${entry.key + 1}. ${entry.value}',
+                                  style: context.font12().copyWith(
+                                        color: const Color(0xFFEF4444),
+                                      ),
+                                ),
+                              ),
+                            ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 10),
-              _buildDetailRow(context, '银行账号', maskedAccount),
-              _buildDetailRow(context, '银行', bankName),
-              _buildDetailRow(context, '币种',
-                  payeeCurrency.isNotEmpty ? payeeCurrency : '--'),
-              _buildDetailRow(
-                  context, '手机号', phone.isNotEmpty ? phone : '--'),
-              _buildStatusDetailRow(context, '状态', statusLabel, statusColor),
-              if (swiftCode.isNotEmpty && swiftCode != '--')
-                _buildDetailRow(context, 'SWIFT', swiftCode),
-              // 状态为未通过且包含原因时，展示红色未通过原因列表
-              if (status == 'rejected' && reasons.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF381015)
-                        : const Color(0xFFFEF2F2),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '未通过原因：',
-                        style: context.font12().copyWith(
-                              color: const Color(0xFFEF4444),
-                              fontWeight: MSXFontWeightXT.medium,
-                            ),
-                      ),
-                      const SizedBox(height: 4),
-                      ...reasons.asMap().entries.map(
-                            (entry) => Padding(
-                              padding: const EdgeInsets.only(bottom: 2.0),
-                              child: Text(
-                                '${entry.key + 1}. ${entry.value}',
-                                style: context.font12().copyWith(
-                                      color: const Color(0xFFEF4444),
-                                    ),
-                              ),
-                            ),
-                          ),
-                    ],
-                  ),
-                ),
               ],
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        },
       );
     });
   }
@@ -931,8 +933,8 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
   }
 
   /// 构建状态专有明细行（支持红/绿/灰文字高亮）
-  Widget _buildStatusDetailRow(
-      BuildContext context, String label, String statusText, Color statusColor) {
+  Widget _buildStatusDetailRow(BuildContext context, String label,
+      String statusText, Color statusColor) {
     return Padding(
       padding: const EdgeInsets.only(top: 8.0),
       child: Row(
@@ -1006,11 +1008,10 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
             payer['currency'] ??
             '--')
         .toString();
-    final transferType = (extData['transferType'] ??
-            payer['transferType'] ??
-            'C2C')
-        .toString()
-        .toUpperCase();
+    final transferType =
+        (extData['transferType'] ?? payer['transferType'] ?? 'C2C')
+            .toString()
+            .toUpperCase();
     const paymentMethod = '银行转账';
 
     // 2. 合规信息
@@ -1112,18 +1113,14 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         ? '$nativeFirst $nativeLast'.trim()
         : '--';
 
-    final rawGender = (extData['senderGender'] ??
-            extData['gender'] ??
-            payer['gender'] ??
-            '')
-        .toString();
+    final rawGender =
+        (extData['senderGender'] ?? extData['gender'] ?? payer['gender'] ?? '')
+            .toString();
     final gender = _formatGender(rawGender);
 
-    final rawIdType = (extData['senderIdType'] ??
-            extData['idType'] ??
-            payer['idType'] ??
-            '')
-        .toString();
+    final rawIdType =
+        (extData['senderIdType'] ?? extData['idType'] ?? payer['idType'] ?? '')
+            .toString();
     final idType = _formatIdType(rawIdType);
 
     final idNumber = (extData['senderIdNumber'] ??
@@ -1148,11 +1145,9 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         .toString();
 
     // 5. 联系方式
-    final email = (extData['senderEmail'] ??
-            extData['email'] ??
-            payer['email'] ??
-            '--')
-        .toString();
+    final email =
+        (extData['senderEmail'] ?? extData['email'] ?? payer['email'] ?? '--')
+            .toString();
     final areaCode = (extData['senderMobileAreaCode'] ??
             extData['areaCode'] ??
             payer['areaCode'] ??
@@ -1180,16 +1175,12 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
             payer['region'] ??
             '--')
         .toString();
-    final state = (extData['senderState'] ??
-            extData['state'] ??
-            payer['state'] ??
-            '--')
-        .toString();
-    final city = (extData['senderCity'] ??
-            extData['city'] ??
-            payer['city'] ??
-            '--')
-        .toString();
+    final state =
+        (extData['senderState'] ?? extData['state'] ?? payer['state'] ?? '--')
+            .toString();
+    final city =
+        (extData['senderCity'] ?? extData['city'] ?? payer['city'] ?? '--')
+            .toString();
     final address = (extData['senderAddress'] ??
             extData['address'] ??
             payer['address'] ??
@@ -1315,11 +1306,10 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
             payee['payoutCurrency'] ??
             '--')
         .toString();
-    final transferType = (extData['transferType'] ??
-            payee['transferType'] ??
-            'C2C')
-        .toString()
-        .toUpperCase();
+    final transferType =
+        (extData['transferType'] ?? payee['transferType'] ?? 'C2C')
+            .toString()
+            .toUpperCase();
     const paymentMethod = '银行转账';
 
     // 2. 合规信息
@@ -1453,11 +1443,9 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         .toString();
 
     // 5. 联系方式
-    final email = (extData['receiverEmail'] ??
-            extData['email'] ??
-            payee['email'] ??
-            '--')
-        .toString();
+    final email =
+        (extData['receiverEmail'] ?? extData['email'] ?? payee['email'] ?? '--')
+            .toString();
     final areaCode = (extData['receiverMobileAreaCode'] ??
             extData['areaCode'] ??
             payee['areaCode'] ??
@@ -1485,16 +1473,12 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
             payee['region'] ??
             '--')
         .toString();
-    final state = (extData['receiverState'] ??
-            extData['state'] ??
-            payee['state'] ??
-            '--')
-        .toString();
-    final city = (extData['receiverCity'] ??
-            extData['city'] ??
-            payee['city'] ??
-            '--')
-        .toString();
+    final state =
+        (extData['receiverState'] ?? extData['state'] ?? payee['state'] ?? '--')
+            .toString();
+    final city =
+        (extData['receiverCity'] ?? extData['city'] ?? payee['city'] ?? '--')
+            .toString();
     final address = (extData['receiverAddress'] ??
             extData['address'] ??
             payee['address'] ??

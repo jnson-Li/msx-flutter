@@ -218,8 +218,7 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
                             elevation: 0,
                           ),
                           child: Text(
-                            MSXGlobalTransferStrings.tr(
-                                context, 'next_step'),
+                            MSXGlobalTransferStrings.tr(context, 'next_step'),
                             style: context.font16().copyWith(
                                   fontWeight: MSXFontWeightXT.bold,
                                   color: context.cvColors().bgFirst,

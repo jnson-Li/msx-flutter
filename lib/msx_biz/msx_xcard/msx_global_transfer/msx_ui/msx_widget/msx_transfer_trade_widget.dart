@@ -21,8 +21,8 @@ class MSXTransferAmountInputFormatter extends TextInputFormatter {
     if (text.startsWith('.')) {
       final normalized = '0$text';
       if (_validAmountPattern.hasMatch(normalized)) {
-        final nextOffset = (newValue.selection.baseOffset + 1)
-            .clamp(0, normalized.length);
+        final nextOffset =
+            (newValue.selection.baseOffset + 1).clamp(0, normalized.length);
         return TextEditingValue(
           text: normalized,
           selection: TextSelection.collapsed(offset: nextOffset),
@@ -397,9 +397,8 @@ class MSXTransferTradeWidget extends StatelessWidget {
                             Text(
                               MSXGlobalTransferStrings.tr(
                                   context, 'exchange_rate'),
-                              style: context
-                                  .font12()
-                                  .copyWith(color: context.cvColors().textFirst),
+                              style: context.font12().copyWith(
+                                  color: context.cvColors().textFirst),
                             ),
                             const SizedBox(width: 4),
                             Icon(

@@ -416,8 +416,7 @@ class _MSXXCardActivationBottomSheetState
           builder: (context, constraints) {
             final availableWidth =
                 constraints.maxWidth.isFinite ? constraints.maxWidth : 343.0;
-            final itemWidth =
-                ((availableWidth - 5 * 10) / 6).clamp(40.0, 52.0);
+            final itemWidth = ((availableWidth - 5 * 10) / 6).clamp(40.0, 52.0);
             final separatorWidth = availableWidth > itemWidth * 6
                 ? (availableWidth - itemWidth * 6) / 5
                 : 8.0;
@@ -662,8 +661,7 @@ class _MSXXCardActivationBottomSheetState
               height: 48,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color:
-                    canProceed ? context.cvColors().textFirst : secondaryBg,
+                color: canProceed ? context.cvColors().textFirst : secondaryBg,
                 borderRadius: BorderRadius.circular(24),
               ),
               child: _isLoading

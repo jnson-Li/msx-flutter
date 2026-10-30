@@ -24,7 +24,7 @@ class _MSXXCardAuthTransactionsWidgetState
     super.initState();
     _controller =
         Get.put(MSXXCardAuthTransactionsController(), tag: widget.cardNo);
-    
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _controller.initLoad(widget.cardNo);
     });
@@ -47,7 +47,8 @@ class _MSXXCardAuthTransactionsWidgetState
         children: [
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
               itemCount: _controller.transactions.length,
               itemBuilder: (context, index) {
                 final transaction = _controller.transactions[index];

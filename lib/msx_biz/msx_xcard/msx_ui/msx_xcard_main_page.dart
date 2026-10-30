@@ -249,8 +249,7 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage> {
                       '';
               showXCardActivationBottomSheet(
                 context,
-                cardNumber:
-                    (activeCard['cardNumber'] ?? cardNoStr).toString(),
+                cardNumber: (activeCard['cardNumber'] ?? cardNoStr).toString(),
                 cardNo: cardNoStr,
                 onSuccess: () {
                   _controller.fetchCardList(showLoading: true);
@@ -282,8 +281,8 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage> {
                         Text(
                           context.l10n().xcard_card_not_activated,
                           style: context.font12().copyWith(
-                            color: context.cvColors().textFirst,
-                          ),
+                                color: context.cvColors().textFirst,
+                              ),
                         ),
                         const SizedBox(height: 4),
                         Row(
@@ -291,9 +290,9 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage> {
                             Text(
                               context.l10n().xcard_activate_now,
                               style: context.font14().copyWith(
-                                color: context.cvColors().textFirst,
-                                fontWeight: FontWeight.w500,
-                              ),
+                                    color: context.cvColors().textFirst,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                             ),
                             Icon(
                               Icons.chevron_right,

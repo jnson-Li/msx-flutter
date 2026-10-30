@@ -324,9 +324,8 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
           // 3. 6位验证码输入框：聚焦态白底黑框+绿色竖线光标，默认/已输入态浅灰底无边框
           LayoutBuilder(
             builder: (context, constraints) {
-              final availableWidth = constraints.maxWidth.isFinite
-                  ? constraints.maxWidth
-                  : 343.0;
+              final availableWidth =
+                  constraints.maxWidth.isFinite ? constraints.maxWidth : 343.0;
               final itemWidth =
                   ((availableWidth - 5 * 10) / 6).clamp(40.0, 52.0);
               final separatorWidth = availableWidth > itemWidth * 6

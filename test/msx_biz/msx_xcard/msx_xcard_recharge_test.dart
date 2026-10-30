@@ -595,8 +595,7 @@ void main() {
 
   group('MSXXCardPaySettingPage & MSXXCardPaySettingBottomSheet - 支付设置页面与弹窗测试',
       () {
-    testWidgets('支付设置页面加载免密支付额度，并支持修改 Xcard 支付密码三步流程',
-        (tester) async {
+    testWidgets('支付设置页面加载免密支付额度，并支持修改 Xcard 支付密码三步流程', (tester) async {
       final fakeRepo = FakeXCardRepository();
 
       await tester.pumpWidget(
@@ -702,8 +701,7 @@ void main() {
       });
     });
 
-    testWidgets('点击免密支付额度行支持两步修改免密额度流程并实时更新页面额度展示',
-        (tester) async {
+    testWidgets('点击免密支付额度行支持两步修改免密额度流程并实时更新页面额度展示', (tester) async {
       final fakeRepo = FakeXCardRepository();
 
       await tester.pumpWidget(
@@ -804,7 +802,8 @@ void main() {
       expect(find.text('设置身份验证器App'), findsOneWidget);
       expect(find.text('此操作需要先绑定身份验证器App，是否前往绑定身份验证器App'), findsOneWidget);
       expect(find.byKey(const Key('xcard_verify_pinput')), findsNothing);
-      expect(find.byKey(const Key('xcard_bind_2fa_cancel_btn')), findsOneWidget);
+      expect(
+          find.byKey(const Key('xcard_bind_2fa_cancel_btn')), findsOneWidget);
       expect(
           find.byKey(const Key('xcard_bind_2fa_confirm_btn')), findsOneWidget);
 
@@ -855,8 +854,8 @@ void main() {
       await request.post(path: '/api/xcard/card/v2/list', data: {});
       await request.post(path: '/api/xcard/gt/availableCurrencies', data: {});
       await request.post(path: '/api/int_trf/fundTransfer', data: {});
-      await request.post(
-          path: '/copy-api/v1/trader/account/fund-transfer', data: {});
+      await request
+          .post(path: '/copy-api/v1/trader/account/fund-transfer', data: {});
       await request.get(path: '/ex/spot/payment/public/channels');
 
       expect(requestedUris.length, 5);
@@ -867,7 +866,8 @@ void main() {
       expect(requestedUris[0].path, '/api/v1/xcard/card/v2/list');
       expect(requestedUris[1].path, '/api/v1/xcard/gt/availableCurrencies');
       expect(requestedUris[2].path, '/api/v1/int_trf/fundTransfer');
-      expect(requestedUris[3].path, '/copy-api/v1/trader/account/fund-transfer');
+      expect(
+          requestedUris[3].path, '/copy-api/v1/trader/account/fund-transfer');
       expect(requestedUris[4].path, '/ex/spot/payment/public/channels');
 
       mockDio.close();

@@ -100,7 +100,6 @@ class MSXXCardApplyCardController extends GetxController {
   String? activationCardNumber;
   var cardHolderTemplate = Rxn<Map<String, dynamic>>();
 
-
   // TextEditingControllers
   final tcFirstName = TextEditingController();
   final tcLastName = TextEditingController();
@@ -115,30 +114,38 @@ class MSXXCardApplyCardController extends GetxController {
   final tcShippingEmail = TextEditingController();
   final tcShippingAddress = TextEditingController();
   final tcShippingPostalCode = TextEditingController();
-  
+
   final tcBindCardNumber = TextEditingController();
 
   @override
   void onInit() {
     super.onInit();
-    
+
     // Listen to TextEditingControllers to update maps
-    tcFirstName.addListener(() => newCardholder['firstName'] = tcFirstName.text);
+    tcFirstName
+        .addListener(() => newCardholder['firstName'] = tcFirstName.text);
     tcLastName.addListener(() => newCardholder['lastName'] = tcLastName.text);
     tcEmail.addListener(() => newCardholder['email'] = tcEmail.text);
     tcPhone.addListener(() => newCardholder['phoneNumber'] = tcPhone.text);
     tcAddress.addListener(() => newCardholder['address'] = tcAddress.text);
-    tcPostalCode.addListener(() => newCardholder['postalCode'] = tcPostalCode.text);
+    tcPostalCode
+        .addListener(() => newCardholder['postalCode'] = tcPostalCode.text);
 
-    tcShippingFirstName.addListener(() => shippingAddress['firstName'] = tcShippingFirstName.text);
-    tcShippingLastName.addListener(() => shippingAddress['lastName'] = tcShippingLastName.text);
-    tcShippingPhone.addListener(() => shippingAddress['phoneNumber'] = tcShippingPhone.text);
-    tcShippingEmail.addListener(() => shippingAddress['email'] = tcShippingEmail.text);
-    tcShippingAddress.addListener(() => shippingAddress['address'] = tcShippingAddress.text);
-    tcShippingPostalCode.addListener(() => shippingAddress['postalCode'] = tcShippingPostalCode.text);
-    
-    tcBindCardNumber.addListener(() => bindCardNumber.value = tcBindCardNumber.text);
-    
+    tcShippingFirstName.addListener(
+        () => shippingAddress['firstName'] = tcShippingFirstName.text);
+    tcShippingLastName.addListener(
+        () => shippingAddress['lastName'] = tcShippingLastName.text);
+    tcShippingPhone.addListener(
+        () => shippingAddress['phoneNumber'] = tcShippingPhone.text);
+    tcShippingEmail
+        .addListener(() => shippingAddress['email'] = tcShippingEmail.text);
+    tcShippingAddress
+        .addListener(() => shippingAddress['address'] = tcShippingAddress.text);
+    tcShippingPostalCode.addListener(
+        () => shippingAddress['postalCode'] = tcShippingPostalCode.text);
+
+    tcBindCardNumber
+        .addListener(() => bindCardNumber.value = tcBindCardNumber.text);
   }
 
   bool _isArgsSet = false;
@@ -193,24 +200,23 @@ class MSXXCardApplyCardController extends GetxController {
       final response = await _repository.xcardCardHolderTemplate({});
       if (response != null) {
         cardHolderTemplate.value = response;
-        
-            newCardholder['firstName'] = response['firstName'] ?? '';
-            tcFirstName.text = newCardholder['firstName'].toString();
-            newCardholder['lastName'] = response['lastName'] ?? '';
-            tcLastName.text = newCardholder['lastName'].toString();
-            newCardholder['email'] = response['email'] ?? '';
-            tcEmail.text = newCardholder['email'].toString();
-            newCardholder['phoneNumber'] = response['phoneNumber'] ?? '';
-            tcPhone.text = newCardholder['phoneNumber'].toString();
-            newCardholder['address'] = response['address'] ?? '';
-            tcAddress.text = newCardholder['address'].toString();
-            newCardholder['postalCode'] = response['postalCode'] ?? '';
-            tcPostalCode.text = newCardholder['postalCode'].toString();
-            newCardholder['lastName'] = response['lastName'] ?? '';
-            newCardholder['address'] = response['address'] ?? '';
-            newCardholder['phoneNumber'] = response['mobile'] ?? '';
-            newCardholder['postalCode'] = response['postCode'] ?? '';
-          
+
+        newCardholder['firstName'] = response['firstName'] ?? '';
+        tcFirstName.text = newCardholder['firstName'].toString();
+        newCardholder['lastName'] = response['lastName'] ?? '';
+        tcLastName.text = newCardholder['lastName'].toString();
+        newCardholder['email'] = response['email'] ?? '';
+        tcEmail.text = newCardholder['email'].toString();
+        newCardholder['phoneNumber'] = response['phoneNumber'] ?? '';
+        tcPhone.text = newCardholder['phoneNumber'].toString();
+        newCardholder['address'] = response['address'] ?? '';
+        tcAddress.text = newCardholder['address'].toString();
+        newCardholder['postalCode'] = response['postalCode'] ?? '';
+        tcPostalCode.text = newCardholder['postalCode'].toString();
+        newCardholder['lastName'] = response['lastName'] ?? '';
+        newCardholder['address'] = response['address'] ?? '';
+        newCardholder['phoneNumber'] = response['mobile'] ?? '';
+        newCardholder['postalCode'] = response['postCode'] ?? '';
       }
     } catch (e) {
       debugPrint('ongetCardHolderTemplate failed: $e');
@@ -231,14 +237,16 @@ class MSXXCardApplyCardController extends GetxController {
         final seen = <String>{};
         for (var i = 0; i < list.length; i++) {
           final h = list[i] as Map<String, dynamic>;
-          final key = h['merchantOrderNo'] ?? h['holderId']?.toString() ?? 'i-\$i';
+          final key =
+              h['merchantOrderNo'] ?? h['holderId']?.toString() ?? 'i-\$i';
           if (!seen.contains(key)) {
             seen.add(key);
             deduped.add(h);
           }
         }
         cardHolders.value = deduped;
-        availableCardHolders.value = deduped.where((h) => h['IsMatch'] == 1).toList();
+        availableCardHolders.value =
+            deduped.where((h) => h['IsMatch'] == 1).toList();
         cardHoldersLoaded.value = true;
         return true;
       }
@@ -255,7 +263,7 @@ class MSXXCardApplyCardController extends GetxController {
       final success = await ongetCardHolders();
       if (success) {
         // XCMToast.message(tl.msg_holders_refresh_success)
-        XCMToast.message(Get.context!.l10n().set_success); 
+        XCMToast.message(Get.context!.l10n().set_success);
       }
     } finally {
       refreshHoldersLoading.value = false;
@@ -286,10 +294,12 @@ class MSXXCardApplyCardController extends GetxController {
       return Get.context!.l10n().xcard_error_birthdate_required;
     }
     final birthDate = DateTime.tryParse(value);
-    if (birthDate == null) return Get.context!.l10n().xcard_error_birthdate_invalid;
+    if (birthDate == null)
+      return Get.context!.l10n().xcard_error_birthdate_invalid;
     final today = DateTime.now();
     var age = today.year - birthDate.year;
-    if (today.month < birthDate.month || (today.month == birthDate.month && today.day < birthDate.day)) {
+    if (today.month < birthDate.month ||
+        (today.month == birthDate.month && today.day < birthDate.day)) {
       age--;
     }
     if (age < 18) {
@@ -382,25 +392,48 @@ class MSXXCardApplyCardController extends GetxController {
     if (currentStep.value == 0) {
       if (showNewCardholderForm.value) {
         final l10n = Get.context!.l10n();
-        
+
         final errors = {
-          'firstName': validateName(newCardholder['firstName']?.toString() ?? '', l10n.xcard_label_first_name),
-          'lastName': validateName(newCardholder['lastName']?.toString() ?? '', l10n.xcard_label_last_name),
-          'gender': (newCardholder['gender'] == null || newCardholder['gender'] == '') ? l10n.xcard_error_select_gender : '',
-          'obverse': (holderPhotoPaths['obverse']?.isEmpty ?? true) ? l10n.xcard_error_obverse_required : '',
-          'reverse': (holderPhotoPaths['reverse']?.isEmpty ?? true) ? l10n.xcard_error_reverse_required : '',
-          'birthDate': validateBirthDate(newCardholder['birthDate']?.toString() ?? ''),
-          'countryCode': (newCardholder['countryCode']?.toString().isEmpty ?? true) ? l10n.xcard_error_select_area_code : '',
-          'phoneNumber': validatePhoneNumber(newCardholder['phoneNumber']?.toString() ?? ''),
-          'email': emailRequired ? validateEmail(newCardholder['email']?.toString() ?? '') : '',
-          'country': (newCardholder['country']?.toString().isEmpty ?? true) ? l10n.xcard_error_select_country : '',
-          'city': (newCardholder['city']?.toString().isEmpty ?? true) ? l10n.xcard_error_select_city : '',
-          'postalCode': validateBillPostalCode(newCardholder['postalCode']?.toString() ?? ''),
-          'address': validateBillAddress(newCardholder['address']?.toString() ?? ''),
+          'firstName': validateName(
+              newCardholder['firstName']?.toString() ?? '',
+              l10n.xcard_label_first_name),
+          'lastName': validateName(newCardholder['lastName']?.toString() ?? '',
+              l10n.xcard_label_last_name),
+          'gender':
+              (newCardholder['gender'] == null || newCardholder['gender'] == '')
+                  ? l10n.xcard_error_select_gender
+                  : '',
+          'obverse': (holderPhotoPaths['obverse']?.isEmpty ?? true)
+              ? l10n.xcard_error_obverse_required
+              : '',
+          'reverse': (holderPhotoPaths['reverse']?.isEmpty ?? true)
+              ? l10n.xcard_error_reverse_required
+              : '',
+          'birthDate':
+              validateBirthDate(newCardholder['birthDate']?.toString() ?? ''),
+          'countryCode':
+              (newCardholder['countryCode']?.toString().isEmpty ?? true)
+                  ? l10n.xcard_error_select_area_code
+                  : '',
+          'phoneNumber': validatePhoneNumber(
+              newCardholder['phoneNumber']?.toString() ?? ''),
+          'email': emailRequired
+              ? validateEmail(newCardholder['email']?.toString() ?? '')
+              : '',
+          'country': (newCardholder['country']?.toString().isEmpty ?? true)
+              ? l10n.xcard_error_select_country
+              : '',
+          'city': (newCardholder['city']?.toString().isEmpty ?? true)
+              ? l10n.xcard_error_select_city
+              : '',
+          'postalCode': validateBillPostalCode(
+              newCardholder['postalCode']?.toString() ?? ''),
+          'address':
+              validateBillAddress(newCardholder['address']?.toString() ?? ''),
         };
-        
+
         newCardholderErrors.value = errors;
-        
+
         if (errors.values.any((e) => e.isNotEmpty)) {
           return;
         }
@@ -426,9 +459,10 @@ class MSXXCardApplyCardController extends GetxController {
         if (emailRequired) {
           payload['email'] = newCardholder['email'];
         }
-        
+
         if (editHolder.value) {
-          payload['holderId'] = int.tryParse(newCardholder['holderId']?.toString() ?? '0') ?? 0;
+          payload['holderId'] =
+              int.tryParse(newCardholder['holderId']?.toString() ?? '0') ?? 0;
           final res = await _repository.updateCardHolder(payload);
           if (res != null) {
             editHolder.value = false;
@@ -456,7 +490,9 @@ class MSXXCardApplyCardController extends GetxController {
       nextLoading.value = true;
       try {
         final res = await _repository.xcardUserCardHolderStatus({
-          'holderId': int.tryParse(selectedCardholder.value!['holderId']?.toString() ?? '0') ?? 0,
+          'holderId': int.tryParse(
+                  selectedCardholder.value!['holderId']?.toString() ?? '0') ??
+              0,
         });
         if (res != null && res['isPassed'] == true) {
           currentStep.value++;
@@ -469,8 +505,8 @@ class MSXXCardApplyCardController extends GetxController {
       }
     } else if (isPhysical && !isBind && currentStep.value == 1) {
       if ((shippingAddress['firstName'] ?? '').isEmpty) {
-         XCMToast.message('Please enter shipping first name');
-         return;
+        XCMToast.message('Please enter shipping first name');
+        return;
       }
       currentStep.value++;
     } else {
@@ -493,10 +529,14 @@ class MSXXCardApplyCardController extends GetxController {
     nextLoading.value = true;
     try {
       final res = await _repository.cardCreatedCard({
-        'holderId': int.tryParse(selectedCardholder.value?['holderId']?.toString() ?? '0') ?? 0,
+        'holderId': int.tryParse(
+                selectedCardholder.value?['holderId']?.toString() ?? '0') ??
+            0,
         'amount': double.tryParse(initialAmount.value) ?? 0,
         'buyCardNum': buyCardNum.value,
-        'cardTypeId': int.tryParse(selectedCardholder.value?['cardTypeId']?.toString() ?? '0') ?? 0,
+        'cardTypeId': int.tryParse(
+                selectedCardholder.value?['cardTypeId']?.toString() ?? '0') ??
+            0,
         'cardNumber': bindCardNumber.value.replaceAll(' ', ''),
         'extData': shippingAddress,
       });
@@ -527,5 +567,4 @@ class MSXXCardApplyCardController extends GetxController {
     tcBindCardNumber.dispose();
     super.onClose();
   }
-
 }

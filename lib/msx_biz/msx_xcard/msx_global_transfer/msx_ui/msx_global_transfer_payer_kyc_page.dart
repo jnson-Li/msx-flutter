@@ -253,8 +253,7 @@ class _MSXGlobalTransferPayerKycPageState
 
   /// 从编辑入参及 `extData` 中按别名兼容规则提取单个字段的初始回显值
   String _extractInitialFieldValue(String key) {
-    final direct =
-        _firstNonEmpty([_extData[key], _payerArg?[key]]);
+    final direct = _firstNonEmpty([_extData[key], _payerArg?[key]]);
     if (direct.isNotEmpty) return direct;
 
     switch (key) {
@@ -312,8 +311,7 @@ class _MSXGlobalTransferPayerKycPageState
       default:
         // 动态扩展字段通用去前缀兜底：例如 senderNativeFirstName -> nativeFirstName
         if (key.startsWith('sender') && key.length > 6) {
-          final stripped =
-              key[6].toLowerCase() + key.substring(7);
+          final stripped = key[6].toLowerCase() + key.substring(7);
           return _firstNonEmpty([_extData[stripped], _payerArg?[stripped]]);
         }
         return '';
@@ -365,8 +363,8 @@ class _MSXGlobalTransferPayerKycPageState
             final name = field['fieldName']!.toString();
             final ctrl = _controllers.putIfAbsent(
               name,
-              () => TextEditingController(
-                  text: _extractInitialFieldValue(name)),
+              () =>
+                  TextEditingController(text: _extractInitialFieldValue(name)),
             );
 
             // 自动填充固定值或货币字段；下拉枚举字段将历史值对齐至服务端 selectValues 的 valueId
@@ -811,8 +809,8 @@ class _MSXGlobalTransferPayerKycPageState
     final current = _controllers['senderMobileAreaCode']?.text.trim();
     final res = await MSXKYCOptionsData.showKycSelectModal<String>(
       context: context,
-      title: MSXGlobalTransferStrings.tr(
-          context, 'field_payer_mobile_area_code'),
+      title:
+          MSXGlobalTransferStrings.tr(context, 'field_payer_mobile_area_code'),
       options: MSXKYCOptionsData.getAreaCodeOptions(context),
       selectedValue: current,
       enableSearch: true,
@@ -1235,8 +1233,8 @@ class _MSXGlobalTransferPayerKycPageState
       }
 
       // 4. 普通文本输入框（带长度限制、只读自动填充与实时错误清理）
-      final maxLen =
-          MSXKycDynamicFieldHelper.resolveInputMaxLength(field, _payoutCurrency);
+      final maxLen = MSXKycDynamicFieldHelper.resolveInputMaxLength(
+          field, _payoutCurrency);
       return MSXFormInputContainer(
         label: label,
         isRequired: isReq,

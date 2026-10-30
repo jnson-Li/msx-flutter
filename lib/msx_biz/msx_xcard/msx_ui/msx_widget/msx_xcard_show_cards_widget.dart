@@ -92,8 +92,8 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
 
   /// 获取卡片激活状态标签的文字颜色（已激活为 #22C55E，未激活等非已激活态为 #FDB022）
   Color _getStatusTextColor(String status, int? isValidActivation) {
-    final isActivated =
-        status == 'normal' && (isValidActivation == null || isValidActivation == 1);
+    final isActivated = status == 'normal' &&
+        (isValidActivation == null || isValidActivation == 1);
     return isActivated ? const Color(0xFF22C55E) : const Color(0xFFFDB022);
   }
 
@@ -102,8 +102,8 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
       BuildContext context, String status, int? isValidActivation) {
     final isDark =
         Theme.of(context).brightness == Brightness.dark || Get.isDarkMode;
-    final isActivated =
-        status == 'normal' && (isValidActivation == null || isValidActivation == 1);
+    final isActivated = status == 'normal' &&
+        (isValidActivation == null || isValidActivation == 1);
     if (isActivated) {
       return isDark ? const Color(0xFF022B1B) : const Color(0xFFF0FDF4);
     }
@@ -178,7 +178,8 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
     final int? isValidActivation = card['isValidActivation'];
     final bool isSilver = _isSilverLevel(level);
     final Color textColor = isSilver ? const Color(0xFF3F3F3F) : Colors.white;
-    final Color statusTextColor = _getStatusTextColor(status, isValidActivation);
+    final Color statusTextColor =
+        _getStatusTextColor(status, isValidActivation);
     final Color statusBgColor =
         _getStatusBgColor(context, status, isValidActivation);
 

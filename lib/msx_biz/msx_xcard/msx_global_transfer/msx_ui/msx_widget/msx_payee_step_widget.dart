@@ -30,7 +30,8 @@ class MSXPayeeStepWidget extends StatelessWidget {
               color: context.cvColors().bgSecond,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                  color: context.cvColors().borderSubtle.withValues(alpha: 0.3)),
+                  color:
+                      context.cvColors().borderSubtle.withValues(alpha: 0.3)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,9 +100,12 @@ class MSXPayeeStepWidget extends StatelessWidget {
                 ...list.map((payee) {
                   final isSelected =
                       selected != null && selected['id'] == payee['id'];
-                  final status = (payee['status']?.toString() ?? 'pending').toLowerCase();
+                  final status =
+                      (payee['status']?.toString() ?? 'pending').toLowerCase();
                   final isRejected = status == 'rejected';
-                  final isPassed = status == 'pass_audit' || status == 'approved' || status == 'completed';
+                  final isPassed = status == 'pass_audit' ||
+                      status == 'approved' ||
+                      status == 'completed';
 
                   // 提取联系人姓名与银行信息
                   final extData =
@@ -126,7 +130,11 @@ class MSXPayeeStepWidget extends StatelessWidget {
                     displayName = '$nativeFirst $nativeLast'.trim();
                   }
                   if (displayName.isEmpty) {
-                    displayName = (payee['receiverName'] ?? payee['accountName'] ?? payee['name'] ?? '--').toString();
+                    displayName = (payee['receiverName'] ??
+                            payee['accountName'] ??
+                            payee['name'] ??
+                            '--')
+                        .toString();
                   }
 
                   // 提取邮箱与手机号（对齐设计稿展示字段）
@@ -221,7 +229,10 @@ class MSXPayeeStepWidget extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: context.cvColors().textFirst.withValues(alpha: 0.3),
+                          color: context
+                              .cvColors()
+                              .textFirst
+                              .withValues(alpha: 0.3),
                           width: 1.0,
                         ),
                         borderRadius: BorderRadius.circular(12),
@@ -291,7 +302,8 @@ class MSXPayeeStepWidget extends StatelessWidget {
                           // 兜底展示：若邮箱和手机均为空，但包含银行账户要素则展示银行信息
                           if (email.isEmpty &&
                               phone.isEmpty &&
-                              (bankName.isNotEmpty || bankAccount.isNotEmpty)) ...[
+                              (bankName.isNotEmpty ||
+                                  bankAccount.isNotEmpty)) ...[
                             const SizedBox(height: 10),
                             Text(
                               '$bankName $bankAccount'.trim(),
@@ -344,7 +356,9 @@ class MSXPayeeStepWidget extends StatelessWidget {
                   height: 48,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF2B2E33) : const Color(0xFFF2F4F6),
+                    color: isDark
+                        ? const Color(0xFF2B2E33)
+                        : const Color(0xFFF2F4F6),
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Text(

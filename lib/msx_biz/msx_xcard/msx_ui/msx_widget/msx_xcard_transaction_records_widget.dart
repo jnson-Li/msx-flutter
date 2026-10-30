@@ -26,7 +26,7 @@ class _MSXXCardTransactionRecordsWidgetState
     super.initState();
     _controller =
         Get.put(MSXXCardTransactionRecordsController(), tag: widget.cardNo);
-    
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _controller.initLoad(widget.cardNo);
     });
@@ -49,7 +49,8 @@ class _MSXXCardTransactionRecordsWidgetState
         children: [
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
               itemCount: _controller.records.length,
               itemBuilder: (context, index) {
                 final record = _controller.records[index];

@@ -30,7 +30,8 @@ class MSXPayerStepWidget extends StatelessWidget {
               color: context.cvColors().bgSecond,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                  color: context.cvColors().borderSubtle.withValues(alpha: 0.3)),
+                  color:
+                      context.cvColors().borderSubtle.withValues(alpha: 0.3)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,9 +100,12 @@ class MSXPayerStepWidget extends StatelessWidget {
                 ...list.map((payer) {
                   final isSelected =
                       selected != null && selected['id'] == payer['id'];
-                  final status = (payer['status']?.toString() ?? 'pending').toLowerCase();
+                  final status =
+                      (payer['status']?.toString() ?? 'pending').toLowerCase();
                   final isRejected = status == 'rejected';
-                  final isPassed = status == 'pass_audit' || status == 'approved' || status == 'completed';
+                  final isPassed = status == 'pass_audit' ||
+                      status == 'approved' ||
+                      status == 'completed';
 
                   // 提取联系人姓名与电话
                   final extData =
@@ -189,7 +193,10 @@ class MSXPayerStepWidget extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: context.cvColors().textFirst.withValues(alpha: 0.3),
+                          color: context
+                              .cvColors()
+                              .textFirst
+                              .withValues(alpha: 0.3),
                           width: 1.0,
                         ),
                         borderRadius: BorderRadius.circular(12),
@@ -290,12 +297,13 @@ class MSXPayerStepWidget extends StatelessWidget {
                   height: 48,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF2B2E33) : const Color(0xFFF2F4F6),
+                    color: isDark
+                        ? const Color(0xFF2B2E33)
+                        : const Color(0xFFF2F4F6),
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Text(
-                    MSXGlobalTransferStrings.tr(
-                        context, 'field_add_new_payee'),
+                    MSXGlobalTransferStrings.tr(context, 'field_add_new_payee'),
                     style: context.font16().copyWith(
                           fontWeight: MSXFontWeightXT.medium,
                           color: context.cvColors().textFirst,

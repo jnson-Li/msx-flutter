@@ -342,13 +342,11 @@ class _MSXGlobalTransferCompliancePageState
             i is Map &&
             (i['customerType']?.toString().toLowerCase() ?? '') == 'receiver')
         .toList());
-    final otherItems = _sortRfiItems(rfiList
-        .where((i) {
-          if (i is! Map) return false;
-          final ct = i['customerType']?.toString().toLowerCase() ?? '';
-          return ct != 'sender' && ct != 'receiver';
-        })
-        .toList());
+    final otherItems = _sortRfiItems(rfiList.where((i) {
+      if (i is! Map) return false;
+      final ct = i['customerType']?.toString().toLowerCase() ?? '';
+      return ct != 'sender' && ct != 'receiver';
+    }).toList());
 
     final bool submitDisabled = _isSubmitDisabled();
     final Color submitBtnBg = submitDisabled
@@ -544,8 +542,9 @@ class _MSXGlobalTransferCompliancePageState
 
   /// 渲染单个动态合规字段（对齐 Web 端 renderField 的 `file` / `select` / `input` 三种类型与设计稿视觉）
   Widget _buildRfiFieldItem(BuildContext context, dynamic item) {
-    final info =
-        (item is Map && item['rfiFieldInfo'] is Map) ? item['rfiFieldInfo'] : {};
+    final info = (item is Map && item['rfiFieldInfo'] is Map)
+        ? item['rfiFieldInfo']
+        : {};
     final type = (info['fieldType'] ?? '').toString().toLowerCase();
     final rfiId = item['rfiId']?.toString() ?? '';
     final fieldName = (info['fieldName'] ?? '').toString();
@@ -559,7 +558,8 @@ class _MSXGlobalTransferCompliancePageState
         info['required'] == 'true';
 
     final descKey = (info['fieldDescription'] ?? '').toString();
-    final rawDescTrans = descKey.isNotEmpty ? _allFieldsTranslation[descKey] : null;
+    final rawDescTrans =
+        descKey.isNotEmpty ? _allFieldsTranslation[descKey] : null;
     final String desc = rawDescTrans != null
         ? (rawDescTrans is Map
                 ? (rawDescTrans['desc'] ?? rawDescTrans['title'] ?? descKey)
@@ -623,8 +623,8 @@ class _MSXGlobalTransferCompliancePageState
           rawTrans['fieldContent'] is Map) {
         final contentMap = rawTrans['fieldContent'] as Map;
         contentMap.forEach((k, v) {
-          options.add(
-              KycSelectOption<String>(value: k.toString(), label: v.toString()));
+          options.add(KycSelectOption<String>(
+              value: k.toString(), label: v.toString()));
         });
       }
 

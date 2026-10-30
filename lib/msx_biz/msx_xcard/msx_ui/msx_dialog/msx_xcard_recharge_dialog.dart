@@ -276,7 +276,8 @@ class _MSXXCardRechargeSheetContentState
                           onChanged: (val) =>
                               controller.setAmount(val, context),
                           decoration: InputDecoration(
-                            hintText: context.l10n().xcard_enter_recharge_amount,
+                            hintText:
+                                context.l10n().xcard_enter_recharge_amount,
                             hintStyle: context.font16().copyWith(
                                   color: secondaryGray,
                                   fontWeight: MSXFontWeightXT.regular,

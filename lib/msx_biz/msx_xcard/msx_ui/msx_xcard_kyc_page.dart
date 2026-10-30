@@ -64,7 +64,9 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
       height: 24,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isActive ? context.cvColors().primary : context.cvColors().bgStrokePrimaryLine,
+        color: isActive
+            ? context.cvColors().primary
+            : context.cvColors().bgStrokePrimaryLine,
       ),
       child: Center(
         child: Text(
@@ -134,8 +136,10 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
           label: context.l10n().xcard_kyc_gender,
           value: controller.gender.value == 0 ? null : controller.gender.value,
           items: [
-            DropdownMenuItem(value: 1, child: Text(context.l10n().xcard_kyc_male)),
-            DropdownMenuItem(value: 2, child: Text(context.l10n().xcard_kyc_female)),
+            DropdownMenuItem(
+                value: 1, child: Text(context.l10n().xcard_kyc_male)),
+            DropdownMenuItem(
+                value: 2, child: Text(context.l10n().xcard_kyc_female)),
           ],
           onChanged: (val) {
             controller.gender.value = val as int;
@@ -165,10 +169,14 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
         _buildDropdown(
           context,
           label: context.l10n().xcard_kyc_select_document_type,
-          value: controller.documentType.value == 0 ? null : controller.documentType.value,
+          value: controller.documentType.value == 0
+              ? null
+              : controller.documentType.value,
           items: [
-            DropdownMenuItem(value: 1, child: Text(context.l10n().xcard_kyc_id_card)),
-            DropdownMenuItem(value: 2, child: Text(context.l10n().xcard_kyc_passport)),
+            DropdownMenuItem(
+                value: 1, child: Text(context.l10n().xcard_kyc_id_card)),
+            DropdownMenuItem(
+                value: 2, child: Text(context.l10n().xcard_kyc_passport)),
           ],
           onChanged: (val) {
             controller.documentType.value = val as int;
@@ -241,7 +249,9 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
           ),
           const SizedBox(height: 24),
           Text(
-            approved ? context.l10n().xcard_kyc_status_approved : context.l10n().xcard_kyc_status_uploaded,
+            approved
+                ? context.l10n().xcard_kyc_status_approved
+                : context.l10n().xcard_kyc_status_uploaded,
             style: context.fontTextStyle(
               fontSize: 18,
               fontWeight: MSXFontWeightXT.medium,
@@ -261,13 +271,18 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
               ),
             ),
           const SizedBox(height: 48),
-          SizedBox(width: 200, child: ElevatedButton(onPressed: () => Get.back() as void Function()?, child: Text(context.l10n().xcard_kyc_btn_got_it))),
+          SizedBox(
+              width: 200,
+              child: ElevatedButton(
+                  onPressed: () => Get.back() as void Function()?,
+                  child: Text(context.l10n().xcard_kyc_btn_got_it))),
         ],
       ),
     );
   }
 
-  Widget _buildPhotoUpload(BuildContext context, {required String title, required int type, required File? photoFile}) {
+  Widget _buildPhotoUpload(BuildContext context,
+      {required String title, required int type, required File? photoFile}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 24.0),
       child: Column(
@@ -295,7 +310,8 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
                         title: const Text('Camera'),
                         onTap: () {
                           Get.back();
-                          controller.pickAndUploadPhoto(type, ImageSource.camera);
+                          controller.pickAndUploadPhoto(
+                              type, ImageSource.camera);
                         },
                       ),
                       ListTile(
@@ -303,7 +319,8 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
                         title: const Text('Gallery'),
                         onTap: () {
                           Get.back();
-                          controller.pickAndUploadPhoto(type, ImageSource.gallery);
+                          controller.pickAndUploadPhoto(
+                              type, ImageSource.gallery);
                         },
                       ),
                     ],
@@ -321,7 +338,8 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
               child: photoFile != null
                   ? Image.file(photoFile, fit: BoxFit.cover)
                   : Center(
-                      child: Icon(Icons.add_a_photo, color: context.cvColors().textSecond),
+                      child: Icon(Icons.add_a_photo,
+                          color: context.cvColors().textSecond),
                     ),
             ),
           ),
@@ -330,7 +348,8 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
     );
   }
 
-  Widget _buildTextField(BuildContext context, {
+  Widget _buildTextField(
+    BuildContext context, {
     required String label,
     required TextEditingController controller,
     required String hint,
@@ -370,7 +389,8 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
     );
   }
 
-  Widget _buildDropdown(BuildContext context, {
+  Widget _buildDropdown(
+    BuildContext context, {
     required String label,
     required dynamic value,
     required List<DropdownMenuItem> items,
@@ -466,7 +486,9 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
               style: context.fontTextStyle(
                 fontSize: 14,
                 fontWeight: MSXFontWeightXT.regular,
-                color: controller.birthDate.value != null ? context.cvColors().textFirst : context.cvColors().textSecond,
+                color: controller.birthDate.value != null
+                    ? context.cvColors().textFirst
+                    : context.cvColors().textSecond,
               ),
             ),
           ),
@@ -494,13 +516,25 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
         children: [
           if (controller.currentStep.value > 0)
             Expanded(
-              child: OutlinedButton(onPressed: controller.handlePrev as void Function()?, child: Text(context.l10n().xcard_btn_prev)),
+              child: OutlinedButton(
+                  onPressed: controller.handlePrev as void Function()?,
+                  child: Text(context.l10n().xcard_btn_prev)),
             ),
           if (controller.currentStep.value > 0) const SizedBox(width: 16),
           Expanded(
-            child: ElevatedButton(onPressed: controller.isSubmitDisabled() ? null : controller.handleNext as void Function()?, child: controller.submitting.value ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(controller.currentStep.value == 2 
-                  ? context.l10n().xcard_kyc_btn_submit 
-                  : (context.l10n().xcard_btn_next))),
+            child: ElevatedButton(
+                onPressed: controller.isSubmitDisabled()
+                    ? null
+                    : controller.handleNext as void Function()?,
+                child: controller.submitting.value
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
+                    : Text(controller.currentStep.value == 2
+                        ? context.l10n().xcard_kyc_btn_submit
+                        : (context.l10n().xcard_btn_next))),
           ),
         ],
       ),

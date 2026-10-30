@@ -812,7 +812,8 @@ class MSXGlobalTransferStrings {
       'upload_file_empty': 'The file content is empty',
       'upload_file_too_large': 'File size is not allowed to exceed 50M',
       'upload_invalid_file_type': 'Please upload the correct file type',
-      'upload_too_frequent': 'The operation is too frequent, please try again later',
+      'upload_too_frequent':
+          'The operation is too frequent, please try again later',
       'field_payer_english_name': 'Sender English First Name',
       'field_payer_english_surname': 'Sender English Surname',
       'field_payer_english_address': 'Sender English Address',
@@ -827,10 +828,12 @@ class MSXGlobalTransferStrings {
       'field_payee_id_type': 'Payee ID Type',
       'field_payee_currency': 'Payout Currency',
       'document_expiry_date': 'Document Expiry Date',
-      'please_select_document_expiry_date': 'Please select document expiry date',
+      'please_select_document_expiry_date':
+          'Please select document expiry date',
       'region_residence': 'Country/Region of Residence',
       'please_select_nationality': 'Please select nationality',
-      'please_select_region_residence': 'Please select country/region of residence',
+      'please_select_region_residence':
+          'Please select country/region of residence',
       'please_select_country': 'Please select country/region',
       'please_select_area_code': 'Please select mobile area code',
       'please_select_account_type': 'Please select account type',
@@ -850,17 +853,22 @@ class MSXGlobalTransferStrings {
       'occupation_customer_service': 'Customer Service',
       'occupation_business_owner': 'Business Owner/Self-employed',
       'occupation_retired': 'Retired',
-      'transfer_submit_failed': 'Transfer submission failed, please retry later',
+      'transfer_submit_failed':
+          'Transfer submission failed, please retry later',
       'network_anomaly': 'Network anomaly, please retry later',
       'is_required': 'is required',
       'field_required': '{name} is required',
       'field_min_length': '{name} must be at least {length} characters',
       'field_max_length': '{name} must not exceed {length} characters',
-      'field_invalid': '{name} may only contain English letters, pinyin, and spaces',
+      'field_invalid':
+          '{name} may only contain English letters, pinyin, and spaces',
       'field_format_invalid': '{name} format is invalid',
-      'field_payer_mobile_area_code_required': 'Payer mobile area code is required',
-      'field_payee_mobile_area_code_required': 'Payee mobile area code is required',
-      'field_payee_bank_account_type_invalid': '{name} should be a Chinese given name',
+      'field_payer_mobile_area_code_required':
+          'Payer mobile area code is required',
+      'field_payee_mobile_area_code_required':
+          'Payee mobile area code is required',
+      'field_payee_bank_account_type_invalid':
+          '{name} should be a Chinese given name',
       'field_payee_bank_account_type_invalid_last_name':
           '{name} should be a Chinese family name',
       'field_payee_currency_invalid':
@@ -965,7 +973,8 @@ class MSXGlobalTransferStrings {
           'The recharge amount cannot be less than the minimum amount of {amount} USDT',
       'xcard_recharge_max_amount_usdt':
           'The recharge amount cannot exceed the maximum amount of {amount} USDT',
-      'xcard_operation_failed_retry': 'Operation failed, please try again later',
+      'xcard_operation_failed_retry':
+          'Operation failed, please try again later',
     },
   };
 
@@ -1043,9 +1052,7 @@ class MSXGlobalTransferStrings {
     }
 
     // 4. 其它语言优先回退到英文，再回退到中文
-    return _localizedValues['en']?[key] ??
-        _localizedValues['zh']?[key] ??
-        key;
+    return _localizedValues['en']?[key] ?? _localizedValues['zh']?[key] ?? key;
   }
 
   /// 解析文件上传异常对应的用户可见提示文案：

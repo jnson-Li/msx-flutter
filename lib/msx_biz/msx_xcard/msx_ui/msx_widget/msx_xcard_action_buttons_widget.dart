@@ -48,8 +48,7 @@ class MSXXCardActionButtonsWidget extends StatelessWidget {
                 showXCardRechargeDialog(
                   context,
                   cardNo,
-                  initialCardNumber:
-                      activeCard['cardNumber']?.toString(),
+                  initialCardNumber: activeCard['cardNumber']?.toString(),
                   repository: controller.repository,
                   onSuccess: () {
                     controller.fetchCardList(showLoading: false);

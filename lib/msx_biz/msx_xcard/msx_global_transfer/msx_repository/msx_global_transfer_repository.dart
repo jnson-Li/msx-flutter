@@ -101,7 +101,9 @@ class MSXGlobalTransferRepository {
   Future<dynamic> _post(String path,
           [Map<String, dynamic>? data, Map<String, dynamic>? headers]) =>
       _postHandler(
-          path: path, data: data ?? const <String, dynamic>{}, headers: headers);
+          path: path,
+          data: data ?? const <String, dynamic>{},
+          headers: headers);
 
   /// 获取资金账户划转与可用余额信息 (POST /api/xcard/transfer/data，对齐 Web 端 index.jsx getTransferInfo)
   Future<dynamic> getTransferInfo([Map<String, dynamic>? data]) =>

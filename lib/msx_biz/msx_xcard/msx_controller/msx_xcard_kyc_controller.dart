@@ -9,7 +9,8 @@ class MSXXCardKycController extends GetxController {
   final ImagePicker _picker = ImagePicker();
 
   var currentStep = 0.obs;
-  var kycStatus = 0.obs; // 0: not submitted, 1: reviewing, 2: approved, 3: rejected
+  var kycStatus =
+      0.obs; // 0: not submitted, 1: reviewing, 2: approved, 3: rejected
   var uploading = false.obs;
   var submitting = false.obs;
 
@@ -150,8 +151,9 @@ class MSXXCardKycController extends GetxController {
     } else {
       final today = DateTime.now();
       int age = today.year - birthDate.value!.year;
-      if (today.month < birthDate.value!.month || 
-          (today.month == birthDate.value!.month && today.day < birthDate.value!.day)) {
+      if (today.month < birthDate.value!.month ||
+          (today.month == birthDate.value!.month &&
+              today.day < birthDate.value!.day)) {
         age--;
       }
       if (age < 18) {
@@ -193,14 +195,16 @@ class MSXXCardKycController extends GetxController {
     if (docNum.isEmpty) {
       documentNumberError.value = l10n.xcard_kyc_error_document_number;
       isValid = false;
-    } else if (documentType.value == 1) { // ID Card
+    } else if (documentType.value == 1) {
+      // ID Card
       if (!RegExp(r'^[a-zA-Z0-9]{6,20}$').hasMatch(docNum)) {
         documentNumberError.value = l10n.xcard_kyc_error_id_format;
         isValid = false;
       } else {
         documentNumberError.value = '';
       }
-    } else if (documentType.value == 2) { // Passport
+    } else if (documentType.value == 2) {
+      // Passport
       if (!RegExp(r'^[a-zA-Z0-9]{6,20}$').hasMatch(docNum)) {
         documentNumberError.value = l10n.xcard_kyc_error_passport_format;
         isValid = false;
@@ -221,7 +225,9 @@ class MSXXCardKycController extends GetxController {
         return false;
       }
     } else {
-      if (frontPhotoPath.value.isEmpty || backPhotoPath.value.isEmpty || personPhotoPath.value.isEmpty) {
+      if (frontPhotoPath.value.isEmpty ||
+          backPhotoPath.value.isEmpty ||
+          personPhotoPath.value.isEmpty) {
         XCMToast.message(l10n.xcard_kyc_msg_upload_all_photos);
         return false;
       }
@@ -235,25 +241,29 @@ class MSXXCardKycController extends GetxController {
     if (isPassport) {
       return frontPhotoPath.value.isEmpty || personPhotoPath.value.isEmpty;
     }
-    return frontPhotoPath.value.isEmpty || backPhotoPath.value.isEmpty || personPhotoPath.value.isEmpty;
+    return frontPhotoPath.value.isEmpty ||
+        backPhotoPath.value.isEmpty ||
+        personPhotoPath.value.isEmpty;
   }
 
   Future<void> pickAndUploadPhoto(int type, ImageSource source) async {
     // type: 1 = front, 2 = back, 3 = person
     try {
-      final XFile? image = await _picker.pickImage(source: source, imageQuality: 50);
+      final XFile? image =
+          await _picker.pickImage(source: source, imageQuality: 50);
       if (image == null) return;
 
       uploading.value = true;
       File imageFile = File(image.path);
-      
+
       // Update preview immediately
       if (type == 1) frontPhoto.value = imageFile;
       if (type == 2) backPhoto.value = imageFile;
       if (type == 3) personPhoto.value = imageFile;
 
       dio.FormData formData = dio.FormData.fromMap({
-        "photo": await dio.MultipartFile.fromFile(image.path, filename: image.name)
+        "photo":
+            await dio.MultipartFile.fromFile(image.path, filename: image.name)
       });
 
       final response = await _repository.stockKycNewUpload(formData);
@@ -291,15 +301,16 @@ class MSXXCardKycController extends GetxController {
 
   Future<void> handleSubmit() async {
     if (!validateStepThree()) return;
-    
+
     final l10n = Get.context!.l10n();
     bool isPassport = documentType.value == 2;
-    
+
     try {
       submitting.value = true;
       String birthDateStr = '';
       if (birthDate.value != null) {
-        birthDateStr = "\${birthDate.value!.year}-\${birthDate.value!.month.toString().padLeft(2, '0')}-\${birthDate.value!.day.toString().padLeft(2, '0')}";
+        birthDateStr =
+            "\${birthDate.value!.year}-\${birthDate.value!.month.toString().padLeft(2, '0')}-\${birthDate.value!.day.toString().padLeft(2, '0')}";
       }
 
       Map<String, dynamic> params = {

@@ -74,8 +74,9 @@ class MSXXcardController extends GetxController {
   void onInit() {
     super.onInit();
     // 监听全局登录态变更：退出登录时立即清空卡片与隐私数据，重新登录时刷新当前用户卡列表
-    _loginStatusSubscription =
-        eventBus.on<MSXUserLoginStatusEvent>().listen(_handleLoginStatusChanged);
+    _loginStatusSubscription = eventBus
+        .on<MSXUserLoginStatusEvent>()
+        .listen(_handleLoginStatusChanged);
     fetchCardList();
   }
 
@@ -162,9 +163,7 @@ class MSXXcardController extends GetxController {
       );
       cardListErrorStatus.value = 'timeout_or_error';
     } finally {
-      if (!isClosed &&
-          requestVersion == _fetchRequestVersion &&
-          showLoading) {
+      if (!isClosed && requestVersion == _fetchRequestVersion && showLoading) {
         isCardListLoading.value = false;
       }
     }

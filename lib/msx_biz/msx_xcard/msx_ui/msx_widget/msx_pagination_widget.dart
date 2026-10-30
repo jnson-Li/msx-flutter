@@ -1,4 +1,5 @@
 import 'package:msx/msx_common/msx_common_export.dart';
+
 class MSXPaginationWidget extends StatelessWidget {
   final int currentPage;
   final int totalPages;
@@ -41,9 +42,24 @@ class MSXPaginationWidget extends StatelessWidget {
       if (currentPage <= 3) {
         pagesToShow = [1, 2, 3, 4, -1, totalPages];
       } else if (currentPage >= totalPages - 2) {
-        pagesToShow = [1, -1, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+        pagesToShow = [
+          1,
+          -1,
+          totalPages - 3,
+          totalPages - 2,
+          totalPages - 1,
+          totalPages
+        ];
       } else {
-        pagesToShow = [1, -1, currentPage - 1, currentPage, currentPage + 1, -1, totalPages];
+        pagesToShow = [
+          1,
+          -1,
+          currentPage - 1,
+          currentPage,
+          currentPage + 1,
+          -1,
+          totalPages
+        ];
       }
     }
 
@@ -77,7 +93,9 @@ class MSXPaginationWidget extends StatelessWidget {
   }
 
   Widget _buildArrow(BuildContext context,
-      {required IconData icon, required bool enabled, required VoidCallback onTap}) {
+      {required IconData icon,
+      required bool enabled,
+      required VoidCallback onTap}) {
     return GestureDetector(
       onTap: enabled ? onTap : null,
       child: Container(

@@ -343,10 +343,8 @@ class _MSXGlobalTransferResultPageState
   /// 构建汇款摘要卡片及卡片内“查看本次转账详情”跳转按钮（严格对齐 `速汇转账记录已生成.png`）
   Widget _buildRemittanceSummaryCard(BuildContext context) {
     final isDark = Get.isDarkMode;
-    final sendCurrency =
-        _nonEmpty(detail['sendCurrency'], fallback: 'USD');
-    final payoutCurrency =
-        _nonEmpty(detail['payoutCurrency'], fallback: 'AUD');
+    final sendCurrency = _nonEmpty(detail['sendCurrency'], fallback: 'USD');
+    final payoutCurrency = _nonEmpty(detail['payoutCurrency'], fallback: 'AUD');
     final sendAmt = _nonEmpty(detail['sendAmount'], fallback: '100');
     final recAmt = _nonEmpty(detail['transferAmount'], fallback: '140');
     final exchangeRate = _nonEmpty(detail['exchangeRate'], fallback: '1.4');
@@ -416,9 +414,8 @@ class _MSXGlobalTransferResultPageState
               key: const Key('view_this_transfer_detail_btn'),
               onPressed: () => _openTransferDetailPage(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: isDark
-                    ? const Color(0xFF2B2E33)
-                    : const Color(0xFFEDEFF2),
+                backgroundColor:
+                    isDark ? const Color(0xFF2B2E33) : const Color(0xFFEDEFF2),
                 foregroundColor: context.cvColors().textFirst,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(22),
@@ -567,10 +564,8 @@ class _MSXGlobalTransferDetailPageState
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
-    final sendCurrency =
-        _nonEmpty(detail['sendCurrency'], fallback: 'USD');
-    final payoutCurrency =
-        _nonEmpty(detail['payoutCurrency'], fallback: 'AUD');
+    final sendCurrency = _nonEmpty(detail['sendCurrency'], fallback: 'USD');
+    final payoutCurrency = _nonEmpty(detail['payoutCurrency'], fallback: 'AUD');
     final sendAmt = _nonEmpty(detail['sendAmount'], fallback: '100');
     final recAmt = _nonEmpty(detail['transferAmount'], fallback: '140');
     final fee = _nonEmpty(detail['fee'], fallback: '6');
@@ -949,8 +944,9 @@ String _extractPayerName(Map<String, dynamic> detail) {
 
 /// 提取收款人姓名
 String _extractPayeeName(Map<String, dynamic> detail) {
-  final direct =
-      detail['receiverName'] ?? detail['receiverFullName'] ?? detail['payeeName'];
+  final direct = detail['receiverName'] ??
+      detail['receiverFullName'] ??
+      detail['payeeName'];
   if (direct != null && direct.toString().trim().isNotEmpty) {
     return direct.toString().trim();
   }
@@ -1039,9 +1035,8 @@ String _formatDetailExchangeRate(
   final rateVal = double.tryParse(rateStr);
   if (rateVal != null && rateVal > 0) {
     final inv = (1.0 / rateVal).toStringAsFixed(4);
-    final trimmed = inv
-        .replaceAll(RegExp(r'0+$'), '')
-        .replaceAll(RegExp(r'\.$'), '');
+    final trimmed =
+        inv.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
     return '1 $payoutCurrency = $sendCurrency $trimmed';
   }
   return '1 $payoutCurrency = $sendCurrency $rateStr';
@@ -1064,15 +1059,11 @@ String _extractPurposeText(BuildContext context, Map<String, dynamic> detail) {
       lower == 'living expenses' ||
       valStr.isEmpty) {
     return MSXGlobalTransferStrings.tr(context, 'purpose_living_expenses');
-  } else if (valStr == '3' ||
-      valStr == '商业服务' ||
-      lower.contains('business')) {
+  } else if (valStr == '3' || valStr == '商业服务' || lower.contains('business')) {
     return MSXGlobalTransferStrings.tr(context, 'purpose_business');
   } else if (valStr == '4' || valStr == '旅行费用' || lower.contains('travel')) {
     return MSXGlobalTransferStrings.tr(context, 'purpose_travel');
-  } else if (valStr == '5' ||
-      valStr == '教育培训' ||
-      lower.contains('education')) {
+  } else if (valStr == '5' || valStr == '教育培训' || lower.contains('education')) {
     return MSXGlobalTransferStrings.tr(context, 'purpose_education');
   } else if (valStr == '6' ||
       valStr == '投资/资产配置' ||

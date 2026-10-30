@@ -311,7 +311,9 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
                             context.l10n().xcard_recharge_range,
                             _buildRechargeRangeStr(currentExt, selectedBin)),
                         const SizedBox(height: 16),
-                        _buildInfoRow(context, context.l10n().xcard_recharge_fee,
+                        _buildInfoRow(
+                            context,
+                            context.l10n().xcard_recharge_fee,
                             _buildRechargeFeeStr(currentExt)),
                       ],
                     ),
@@ -439,4 +441,3 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
     );
   }
 }
-

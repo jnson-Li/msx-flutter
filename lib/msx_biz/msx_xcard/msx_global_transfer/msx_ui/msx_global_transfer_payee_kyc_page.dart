@@ -338,8 +338,7 @@ class _MSXGlobalTransferPayeeKycPageState
       default:
         // 动态扩展字段通用去前缀兜底：例如 receiverBankName -> bankName、receiverBankState -> bankState
         if (key.startsWith('receiver') && key.length > 8) {
-          final stripped =
-              key[8].toLowerCase() + key.substring(9);
+          final stripped = key[8].toLowerCase() + key.substring(9);
           return _firstNonEmpty([_extData[stripped], _payeeArg?[stripped]]);
         }
         return '';
@@ -391,8 +390,8 @@ class _MSXGlobalTransferPayeeKycPageState
             final name = field['fieldName']!.toString();
             final ctrl = _controllers.putIfAbsent(
               name,
-              () => TextEditingController(
-                  text: _extractInitialFieldValue(name)),
+              () =>
+                  TextEditingController(text: _extractInitialFieldValue(name)),
             );
 
             // 对齐 Web 端 payee-kyc.jsx：fixedValue 与货币字段强制采用系统值，历史回显值不覆盖
@@ -911,8 +910,8 @@ class _MSXGlobalTransferPayeeKycPageState
     final current = _controllers['receiverMobileAreaCode']?.text.trim();
     final res = await MSXKYCOptionsData.showKycSelectModal<String>(
       context: context,
-      title: MSXGlobalTransferStrings.tr(
-          context, 'field_payee_mobile_area_code'),
+      title:
+          MSXGlobalTransferStrings.tr(context, 'field_payee_mobile_area_code'),
       options: MSXKYCOptionsData.getAreaCodeOptions(context),
       selectedValue: current,
       enableSearch: true,
@@ -1303,8 +1302,8 @@ class _MSXGlobalTransferPayeeKycPageState
       }
 
       // 4. 普通文本输入框（带长度限制、只读自动填充与实时错误清理）
-      final maxLen =
-          MSXKycDynamicFieldHelper.resolveInputMaxLength(field, _payoutCurrency);
+      final maxLen = MSXKycDynamicFieldHelper.resolveInputMaxLength(
+          field, _payoutCurrency);
       return MSXFormInputContainer(
         label: label,
         isRequired: isReq,

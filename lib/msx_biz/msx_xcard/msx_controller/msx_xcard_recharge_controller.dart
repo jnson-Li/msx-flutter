@@ -158,15 +158,15 @@ class MSXXCardRechargeController extends GetxController {
     }
 
     final currentAmount = Decimal.tryParse(val) ?? Decimal.zero;
-    final minAmt = Decimal.tryParse(
-            rechargeData.value['minAmt']?.toString() ?? '0') ??
-        Decimal.zero;
-    final maxAmt = Decimal.tryParse(
-            rechargeData.value['maxAmt']?.toString() ?? '0') ??
-        Decimal.zero;
-    final xcardBal = Decimal.tryParse(
-            rechargeData.value['xcardBal']?.toString() ?? '0') ??
-        Decimal.zero;
+    final minAmt =
+        Decimal.tryParse(rechargeData.value['minAmt']?.toString() ?? '0') ??
+            Decimal.zero;
+    final maxAmt =
+        Decimal.tryParse(rechargeData.value['maxAmt']?.toString() ?? '0') ??
+            Decimal.zero;
+    final xcardBal =
+        Decimal.tryParse(rechargeData.value['xcardBal']?.toString() ?? '0') ??
+            Decimal.zero;
 
     if (currentAmount <= Decimal.zero || currentAmount < minAmt) {
       amountErrorType.value = MSXXCardRechargeErrorType.belowMin;
@@ -194,17 +194,17 @@ class MSXXCardRechargeController extends GetxController {
 
     switch (type) {
       case MSXXCardRechargeErrorType.belowMin:
-        final minAmt = Decimal.tryParse(
-                rechargeData.value['minAmt']?.toString() ?? '0') ??
-            Decimal.zero;
+        final minAmt =
+            Decimal.tryParse(rechargeData.value['minAmt']?.toString() ?? '0') ??
+                Decimal.zero;
         return MSXGlobalTransferStrings.tr(
           context,
           'xcard_recharge_min_amount_usdt',
         ).replaceFirst('{amount}', formatCleanDecimal(minAmt));
       case MSXXCardRechargeErrorType.aboveMax:
-        final maxAmt = Decimal.tryParse(
-                rechargeData.value['maxAmt']?.toString() ?? '0') ??
-            Decimal.zero;
+        final maxAmt =
+            Decimal.tryParse(rechargeData.value['maxAmt']?.toString() ?? '0') ??
+                Decimal.zero;
         return MSXGlobalTransferStrings.tr(
           context,
           'xcard_recharge_max_amount_usdt',
@@ -231,10 +231,9 @@ class MSXXCardRechargeController extends GetxController {
     final roundedBalDec =
         floorTo2Decimals(Decimal.tryParse(xcardBalStr) ?? Decimal.zero);
 
-    final Decimal useAmount =
-        (maxAmt == Decimal.zero || maxAmt > roundedBalDec)
-            ? roundedBalDec
-            : maxAmt;
+    final Decimal useAmount = (maxAmt == Decimal.zero || maxAmt > roundedBalDec)
+        ? roundedBalDec
+        : maxAmt;
 
     if (useAmount > Decimal.zero) {
       final formatted = formatCleanDecimal(useAmount);
@@ -249,7 +248,8 @@ class MSXXCardRechargeController extends GetxController {
 
   /// 当前输入的充值金额数值
   Decimal get chargeAmount =>
-      Decimal.tryParse(amount.value.trim().isEmpty ? '0' : amount.value.trim()) ??
+      Decimal.tryParse(
+          amount.value.trim().isEmpty ? '0' : amount.value.trim()) ??
       Decimal.zero;
 
   /// 手续费 = 充值金额 * 费率 + 固定手续费（纯 Decimal 向下截断保留两位小数）
@@ -364,8 +364,6 @@ class MSXXCardRechargeController extends GetxController {
   static String formatCleanDecimal(Decimal val) {
     final str = val.toString();
     if (!str.contains('.')) return str;
-    return str
-        .replaceAll(RegExp(r'0+$'), '')
-        .replaceAll(RegExp(r'\.$'), '');
+    return str.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
   }
 }

@@ -249,7 +249,8 @@ class MSXGlobalTransferController extends GetxController {
           final currentCcy =
               selectedCurrency.value?['payoutCurrency']?.toString();
           for (final item in list) {
-            if (item is Map && item['payoutCurrency']?.toString() == currentCcy) {
+            if (item is Map &&
+                item['payoutCurrency']?.toString() == currentCcy) {
               selectedCurrency.value = item;
               break;
             }
@@ -451,12 +452,12 @@ class MSXGlobalTransferController extends GetxController {
               mapCopy['selectValues'] is List) {
             final vals = List<dynamic>.from(mapCopy['selectValues'] as List);
             final nonOther = vals
-                .where((item) =>
-                    item is Map && item['valueId']?.toString() != '9')
+                .where(
+                    (item) => item is Map && item['valueId']?.toString() != '9')
                 .toList();
             final other = vals
-                .where((item) =>
-                    item is Map && item['valueId']?.toString() == '9')
+                .where(
+                    (item) => item is Map && item['valueId']?.toString() == '9')
                 .toList();
             mapCopy['selectValues'] = [...nonOther, ...other];
           }
@@ -636,8 +637,7 @@ class MSXGlobalTransferController extends GetxController {
       }
 
       // 反推公式: sendRaw = receive / rateTrunc3，对齐 Web 端 ROUND_HALF_UP 四舍五入保留两位小数
-      final sendRaw =
-          (recDec / rateDec).toDecimal(scaleOnInfinitePrecision: 8);
+      final sendRaw = (recDec / rateDec).toDecimal(scaleOnInfinitePrecision: 8);
       final roundedStr = _roundHalfUpTo2(sendRaw);
       sendNumber.value = roundedStr;
       _calculateFee(roundedStr);
@@ -659,8 +659,7 @@ class MSXGlobalTransferController extends GetxController {
     final floored = scaled.floor();
     final remainder = scaled - floored;
     final half = Decimal.parse('0.5');
-    final roundedCents =
-        remainder >= half ? floored + Decimal.one : floored;
+    final roundedCents = remainder >= half ? floored + Decimal.one : floored;
     final result = (roundedCents / Decimal.fromInt(100))
         .toDecimal(scaleOnInfinitePrecision: 2);
     return result.toStringAsFixed(2);
@@ -854,10 +853,8 @@ class MSXGlobalTransferController extends GetxController {
 
     // 校验接收数量在收款币种最小/最大限额范围内（全程使用 Decimal 杜绝浮点误差）
     final recDec = Decimal.tryParse(receiveNumber.value) ?? Decimal.zero;
-    final minQuota =
-        Decimal.tryParse(currency['minQuota']?.toString() ?? '');
-    final maxQuota =
-        Decimal.tryParse(currency['maxQuota']?.toString() ?? '');
+    final minQuota = Decimal.tryParse(currency['minQuota']?.toString() ?? '');
+    final maxQuota = Decimal.tryParse(currency['maxQuota']?.toString() ?? '');
 
     if (minQuota != null && minQuota > Decimal.zero && recDec < minQuota) {
       return 'minimum_limit_not_met';
@@ -1004,7 +1001,8 @@ class MSXGlobalTransferController extends GetxController {
             },
             {
               'fieldName': 'relationshipWithReceiver',
-              'fieldTitle': MSXGlobalTransferStrings.tr(context, 'relationship'),
+              'fieldTitle':
+                  MSXGlobalTransferStrings.tr(context, 'relationship'),
               'mandatory': true,
             },
             {

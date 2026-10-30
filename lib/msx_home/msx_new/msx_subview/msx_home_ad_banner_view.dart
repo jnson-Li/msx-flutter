@@ -8,11 +8,7 @@ import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_banner_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
-
-import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_widgets/msx_divider_line.dart';
 
 /// News 卡片数据模型
 class MSXHomeCardNewsModel {
@@ -55,6 +51,10 @@ class MSXHomeCardNewsModel {
 
 class MSXHomeAdBannerView extends StatefulWidget {
   static MSXHomeBannerController? myController;
+
+  /// 卡片容器与页码胶囊的 Key，供布局测试定位
+  static const cardKey = ValueKey('msx_home_ad_banner_card');
+  static const pagerKey = ValueKey('msx_home_ad_banner_pager');
 
   const MSXHomeAdBannerView({
     super.key,
@@ -101,6 +101,7 @@ class MSXtHomeAdBannerViewState extends State<MSXHomeAdBannerView> {
     }
   }
 
+  @override
   void dispose() {
     Get.delete<MSXHomeBannerController>(force: true);
     MSXHomeAdBannerView.myController = null;
@@ -144,16 +145,17 @@ class MSXtHomeAdBannerViewState extends State<MSXHomeAdBannerView> {
   Widget _getBody(BuildContext context) {
     // final screenWidth = MediaQuery.of(context).size.width;
     // final width = screenWidth - 32;
-    final height = 120.0;
-    return Column(children: [
-      MSXCommonDividerLine(color: context.cvColors().borderSubtle),
-      Container(
-          height: 120,
-          // width: width,
-          margin: const EdgeInsets.symmetric(horizontal: 16),
+    const height = 120.0;
+    // 广告卡片区域：圆角浅色背景，内部为轮播内容，右上角固定页码胶囊
+    return Container(
+          key: MSXHomeAdBannerView.cardKey,
+          height: height,
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: context.cvColors().bgFirst,
+            color: context.cvColors().layerCard,
+            borderRadius: BorderRadius.circular(16),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Stack(
             children: [
               // 用 GestureDetector 监听触摸事件，控制自动播放暂停和恢复
@@ -186,29 +188,36 @@ class MSXtHomeAdBannerViewState extends State<MSXHomeAdBannerView> {
                 ),
               ),
 
-              // 右下角页码指示
+              // 右上角页码胶囊：当前页高亮，总页数弱化
               Positioned(
-                  right: 0,
-                  bottom: 20,
-                  child: Row(children: [
-                    Obx(
-                      () => Text(
-                        '${controller.currentIndex.value + 1}',
-                        style: context.cvColors().textFirst.s12W500,
-                      ),
+                  right: 8,
+                  top: 8,
+                  child: Container(
+                    key: MSXHomeAdBannerView.pagerKey,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: context.cvColors().bgFirst,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    Obx(
-                      () => Text(
-                        '/${controller.newsList.length}',
-                        style: context.cvColors().textDisable.s12W500,
+                    child: Row(children: [
+                      Obx(
+                        () => Text(
+                          '${controller.currentIndex.value + 1}',
+                          style: context.cvColors().textFirst.s12W500,
+                        ),
                       ),
-                    ),
-                  ]),
+                      Obx(
+                        () => Text(
+                          '/${controller.newsList.length}',
+                          style: context.cvColors().textDisable.s12W500,
+                        ),
+                      ),
+                    ]),
+                  ),
                 ),
               ],
-            )),
-      MSXCommonDividerLine(color: context.cvColors().borderSubtle),
-    ],);
+            ));
   }
 
   Widget _buildCardView(
@@ -218,74 +227,42 @@ class MSXtHomeAdBannerViewState extends State<MSXHomeAdBannerView> {
         onTap: () {
           controller.handleNewsTap(index, context);
         },
-        child: Container(
-          // margin: const EdgeInsets.symmetric(horizontal: 16),
+        // 卡片内容：左侧 88x88 配图，右侧标题 + 两行描述，整体垂直居中
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
-            // crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // 图片
-              Container(
+              SizedBox(
                 width: 88,
                 height: 88,
                 child: MSXJCNetWorkImage(
                   controller.newsList[index].banner ?? '',
-                  fit: BoxFit.fill,
+                  fit: BoxFit.contain,
                   placeholderWidget: Container(
                     color: context.cvColors().bgIconBg,
                   ),
                 ),
               ),
               const SizedBox(width: 12),
-              // 文本内容
               Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: SizedBox(
-                    height: 76,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          controller.newsList[index].subTitle ?? '',
-                          maxLines: 1,
-                          style: context
-                              .cvColors()
-                              .textThird
-                              .s12W500,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          controller.newsList[index].content ?? '',
-                          style: context
-                              .cvColors()
-                              .textFirst
-                              .s14W500,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const Spacer(),
-                        Row(
-                          children: [
-                            Text(
-                              context.l10n().view_more,
-                              style: context.cvColors().textFirst.s12W500,
-                            ),
-                            const SizedBox(width: 4),
-                            SvgPicture.asset(
-                              width: 14,
-                              height: 14,
-                              context.asset(MsximageAsset.assetSvgMsxHomeSafetyTipRightArrow),
-                              colorFilter: ColorFilter.mode(
-                                context.cvColors().textFirst,
-                                BlendMode.srcIn,
-                              ),
-                            )
-                          ],
-                        )
-                      ],
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      controller.newsList[index].subTitle ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.cvColors().textFirst.s16W600,
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    Text(
+                      controller.newsList[index].content ?? '',
+                      style: context.cvColors().textThird.s13W400,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -305,17 +282,17 @@ class MSXHomeAdBannerViewLoadingView extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final width = screenWidth - 32;
-    final height = 88 / 343 * width;
+    const height = 120.0;
     return Container(
       height: height,
       width: width,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: context.cvColors().bgFirst,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Container(
+      child: SizedBox(
         height: height,
         width: width,
       ).intoShimmer(context),
