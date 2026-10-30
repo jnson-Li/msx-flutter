@@ -1,4 +1,5 @@
 import 'package:decimal/decimal.dart';
+import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_user_balance_model.dart';
@@ -96,6 +97,12 @@ class MSXWithdrawBalanceSource {
   /// 充值到账账户：USDT 入资金账户，其他币种（RWA 代币）入 RWA 现货。仅用于展示。
   static bool depositAccountIsFund(String? currency) =>
       usesFundAccount(currency);
+
+  /// 充值到账账户名称，充值页与充值详情页共用；仅按币种推断，不代表历史记录的实际入账账户。
+  static String depositAccountName(String? currency, Lt l10n) =>
+      depositAccountIsFund(currency)
+          ? l10n.wallet_new_funding_account
+          : l10n.wallet_rwa_spot_tab;
 
   /// 提现主页标题里的币种：有展示名用展示名（如 AAPL.M），否则用大写符号。
   static String withdrawTitleCoin(String coin, MSXCurrencyConfig? config) {

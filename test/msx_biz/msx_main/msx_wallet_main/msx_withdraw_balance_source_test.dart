@@ -3,7 +3,10 @@ import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_spot_balance.dart';
@@ -506,6 +509,22 @@ void main() {
         expect(MSXWithdrawBalanceSource.depositAccountIsFund(coin), isFalse,
             reason: coin);
       }
+    });
+
+    test('到账账户名称：充值页与充值详情页共用，USDT 显示资金账户，其他显示 RWA 现货', () async {
+      await Lokalise.initMock();
+      final zh = await Lt.load(const Locale('zh', 'CN'));
+      expect(MSXWithdrawBalanceSource.depositAccountName('USDT', zh), '资金账户');
+      expect(MSXWithdrawBalanceSource.depositAccountName('usdt', zh), '资金账户');
+      for (final coin in ['aapl', 'TSM', '', null]) {
+        expect(MSXWithdrawBalanceSource.depositAccountName(coin, zh), 'RWA现货',
+            reason: '$coin');
+      }
+
+      final en = await Lt.load(const Locale('en'));
+      expect(MSXWithdrawBalanceSource.depositAccountName('usdt', en),
+          en.wallet_new_funding_account);
+      expect(MSXWithdrawBalanceSource.depositAccountName('aapl', en), 'RWA Spot');
     });
   });
 

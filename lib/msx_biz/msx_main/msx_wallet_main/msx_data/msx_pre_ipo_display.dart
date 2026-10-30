@@ -7,6 +7,7 @@ enum MSXPreIpoAssetStatus {
   open,
   locked,
   redeemable,
+  ended,
   unknown,
 }
 
@@ -136,7 +137,7 @@ class MSXPreIpoDisplay {
     return pageIndex * pageSize < count;
   }
 
-  /// 1 待开放、2 开放中、3 锁仓中、4 可赎回。其他不当成其中一种。
+  /// 1 待开放、2 开放中、3 锁仓中、4 可赎回、5 已结束。其他不当成其中一种。
   static MSXPreIpoAssetStatus assetStatus(Object? value) {
     final code = value is int ? value : int.tryParse(value?.toString() ?? '');
     switch (code) {
@@ -148,6 +149,8 @@ class MSXPreIpoDisplay {
         return MSXPreIpoAssetStatus.locked;
       case 4:
         return MSXPreIpoAssetStatus.redeemable;
+      case 5:
+        return MSXPreIpoAssetStatus.ended;
       default:
         return MSXPreIpoAssetStatus.unknown;
     }

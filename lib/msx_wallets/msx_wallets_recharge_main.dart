@@ -1211,9 +1211,8 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
                         .copyWith(color: context.cvColors().textSecond),
                   ),
                   Text(
-                    MSXWithdrawBalanceSource.depositAccountIsFund(_coin)
-                        ? context.l10n().wallet_new_funding_account
-                        : context.l10n().wallet_rwa_spot_tab,
+                    MSXWithdrawBalanceSource.depositAccountName(
+                        _coin, context.l10n()),
                     style: context
                         .font14()
                         .copyWith(color: context.cvColors().textFirst),

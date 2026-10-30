@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_withdraw_balance_source.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_enum/msx_wallet_type_enum.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_detail_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_bill_shimmer.dart';
@@ -681,6 +682,9 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
     String unlockTile = unLockConfirmations >= unLockMaxConfirmations
         ? context.l10n().deposite_has_unlock
         : context.l10n().deposite_has_not_unlock;
+    // 充值账户：USDT 入资金账户，RWA 代币入 RWA 现货，与充值页规则一致。
+    final depositAccount = MSXWithdrawBalanceSource.depositAccountName(
+        detail?.currency, context.l10n());
 
     List<MSXCustomWalletsBillDetailItemMode> items = [
       MSXCustomWalletsBillDetailItemMode(
@@ -700,7 +704,7 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
           false),
       MSXCustomWalletsBillDetailItemMode(
           context.l10n().wallet_top_up_account,
-          context.l10n().wallet_crypto_spot_account,
+          depositAccount,
           false,
           false),
       MSXCustomWalletsBillDetailItemMode(
@@ -725,7 +729,7 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
               false),
           MSXCustomWalletsBillDetailItemMode(
               context.l10n().wallet_top_up_account,
-              context.l10n().wallet_crypto_spot_account,
+              depositAccount,
               false,
               false),
           MSXCustomWalletsBillDetailItemMode(
@@ -755,7 +759,7 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
               false),
           MSXCustomWalletsBillDetailItemMode(
               context.l10n().wallet_top_up_account,
-              context.l10n().wallet_crypto_spot_account,
+              depositAccount,
               false,
               false),
           MSXCustomWalletsBillDetailItemMode(

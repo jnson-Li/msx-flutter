@@ -818,6 +818,8 @@ String _assetStatusText(BuildContext context, MSXPreIpoAssetStatus status) {
       return context.l10n().wallet_pre_ipo_status_locked;
     case MSXPreIpoAssetStatus.redeemable:
       return context.l10n().wallet_pre_ipo_status_redeemable;
+    case MSXPreIpoAssetStatus.ended:
+      return context.l10n().wallet_pre_ipo_status_ended;
     case MSXPreIpoAssetStatus.unknown:
       return MSXPreIpoDisplay.headerAmount;
   }

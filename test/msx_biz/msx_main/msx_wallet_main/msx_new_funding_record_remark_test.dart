@@ -32,11 +32,11 @@ const _enLabels = <MSXNewFundingRecordRemarkKind, String>{
 };
 
 const _zhAccounts = <MSXNewFundingAccountKind, String>{
-  MSXNewFundingAccountKind.spot: '币币现货账户',
+  MSXNewFundingAccountKind.spot: '币币现货',
   MSXNewFundingAccountKind.fund: '资金账户',
-  MSXNewFundingAccountKind.rwaSpot: 'RWA现货账户',
-  MSXNewFundingAccountKind.usdtFutures: '币币合约账户',
-  MSXNewFundingAccountKind.rwaContract: 'RWA合约账户',
+  MSXNewFundingAccountKind.rwaSpot: 'RWA现货',
+  MSXNewFundingAccountKind.usdtFutures: '币币合约',
+  MSXNewFundingAccountKind.rwaContract: 'RWA合约',
 };
 
 const _zhSubBiz = <MSXNewFundingSubBizKind, String>{
@@ -132,7 +132,7 @@ void main() {
           toBizType: 'FUND',
           remark: '现货转入资金账户',
         )),
-        '划转（币币现货账户>资金账户）',
+        '划转（币币现货>资金账户）',
       );
       expect(
         _zh(_record(
@@ -141,7 +141,7 @@ void main() {
           toBizType: 'SPOT',
           remark: '资金账户转出现货',
         )),
-        '划转（资金账户>币币现货账户）',
+        '划转（资金账户>币币现货）',
       );
     });
 
@@ -238,7 +238,7 @@ void main() {
       expect(
         _zh(_record(
             type: 'TRANSFER_IN', bizType: 'RWA_SPOT', toBizType: 'FUND')),
-        '划转（RWA现货账户>资金账户）',
+        '划转（RWA现货>资金账户）',
       );
     });
 
@@ -251,7 +251,7 @@ void main() {
           toBizType: 'FUTURES_RWA_U',
           remark: 'spax',
         )),
-        '划转（币币合约账户>RWA合约账户）',
+        '划转（币币合约>RWA合约）',
       );
     });
 

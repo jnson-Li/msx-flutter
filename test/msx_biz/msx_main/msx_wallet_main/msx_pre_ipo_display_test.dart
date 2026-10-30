@@ -352,6 +352,33 @@ void main() {
     expect(redemptions.items.single.fee, '0');
   });
 
+  test('asset status 5 maps to ended from both list and raw values', () {
+    expect(MSXPreIpoDisplay.assetStatus(5), MSXPreIpoAssetStatus.ended);
+    expect(MSXPreIpoDisplay.assetStatus('5'), MSXPreIpoAssetStatus.ended);
+    expect(MSXPreIpoDisplay.assetStatus(6), MSXPreIpoAssetStatus.unknown);
+
+    final assets = MSXPreIpoAssetPage.tryParse({
+      'list': [
+        {
+          'id': 10002,
+          'symbol': '',
+          'name': '示例产品',
+          'price': '1',
+          'nowPrice': '0',
+          'buyAmtTotal': '200',
+          'buyVolTotal': '200',
+          'nowValuation': '0',
+          'pnl': '0',
+          'pnlRate': '0',
+          'status': 5,
+          'icon': '',
+          'ctime': 1792540800000,
+        }
+      ],
+    });
+    expect(assets!.items.single.status, MSXPreIpoAssetStatus.ended);
+  });
+
   test('a bad list stays failed instead of becoming empty', () {
     expect(MSXPreIpoAssetPage.tryParse({'list': 'bad'}), isNull);
     expect(
