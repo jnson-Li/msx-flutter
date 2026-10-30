@@ -1,3 +1,6 @@
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_simple_bind_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_bind_card_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_pay_setting_page.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +10,12 @@ import 'package:msx/msx_k_line/msx_k_line_oritation_page.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_router/msx_generated_route_paths.dart';
 import 'package:msx/msx_router/msx_generated_route_parameter_parser.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_main_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_result_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_payer_kyc_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_payee_kyc_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_compliance_page.dart';
 
 /// 路由映射配置
 /// 
@@ -50,6 +59,97 @@ class MSXRouteMapping {
       path: MSXGeneratedRoutePaths.Referral.path,
       builder: (context, state) {
         return const MSXInvitationMainPage();
+      },
+      requiresAuth: true,
+    ),
+    
+    // XCard主页
+    '/xcard/main': MSXRouteConfig(
+      path: '/xcard/main',
+      builder: (context, state) {
+        return const MSXXcardMainPage();
+      },
+      requiresAuth: true,
+    ),
+    
+    // XCard Simple Bind
+    "/xcard/simple-bind": MSXRouteConfig(
+      path: "/xcard/simple-bind",
+      builder: (context, state) {
+        return const MSXSimpleBindCardPage();
+      },
+      requiresAuth: true,
+    ),
+    
+    // XCard Bind Card Page
+    "/xcard/bind-card": MSXRouteConfig(
+      path: "/xcard/bind-card",
+      builder: (context, state) {
+        return const MSXXCardBindCardPage();
+      },
+      requiresAuth: true,
+    ),
+
+    // XCard 支付设置页面
+    "/xcard/pay-setting": MSXRouteConfig(
+      path: "/xcard/pay-setting",
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        final queryCardNo = state.queryParams['card_no'] ?? '';
+        final cardNo =
+            (extra['card_no'] ?? extra['cardNo'])?.toString() ?? queryCardNo;
+        return MSXXCardPaySettingPage(cardNo: cardNo);
+      },
+      requiresAuth: true,
+    ),
+
+    // 全球速汇主页
+    "/global-transfer": MSXRouteConfig(
+      path: "/global-transfer",
+      builder: (context, state) {
+        return const MSXGlobalTransferPage();
+      },
+      requiresAuth: true,
+    ),
+
+    // 全球速汇结果页
+    "/global-transfer/result": MSXRouteConfig(
+      path: "/global-transfer/result",
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        final queryNo = state.queryParams['merchantOrderNo'] ?? '';
+        final orderNo = extra['merchantOrderNo']?.toString() ?? queryNo;
+        return MSXGlobalTransferResultPage(merchantOrderNo: orderNo);
+      },
+      requiresAuth: true,
+    ),
+
+    // 付款人 KYC
+    "/global-transfer/payer-kyc": MSXRouteConfig(
+      path: "/global-transfer/payer-kyc",
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        return MSXGlobalTransferPayerKycPage(arguments: extra);
+      },
+      requiresAuth: true,
+    ),
+
+    // 收款人 KYC
+    "/global-transfer/payee-kyc": MSXRouteConfig(
+      path: "/global-transfer/payee-kyc",
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        return MSXGlobalTransferPayeeKycPage(arguments: extra);
+      },
+      requiresAuth: true,
+    ),
+
+    // 合规材料补充提交 (RFI)
+    "/global-transfer/compliance-documents": MSXRouteConfig(
+      path: "/global-transfer/compliance-documents",
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        return MSXGlobalTransferCompliancePage(arguments: extra);
       },
       requiresAuth: true,
     ),

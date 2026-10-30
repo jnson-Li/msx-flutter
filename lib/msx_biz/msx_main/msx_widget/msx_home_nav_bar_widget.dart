@@ -1,10 +1,80 @@
 import 'dart:math';
 
 import 'package:flutter/rendering.dart';
+import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_tab_widget.dart';
-
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+
+/// 主页底部 Tab 固定索引：交易、钱包（XCard 入口）、资产
+const int kMSXMainTradeTabIndex = 2;
+const int kMSXMainXcardTabIndex = 3;
+const int kMSXMainAssetsTabIndex = 4;
+
+/// 主页底部需要登录才可切入的 Tab 索引集合（钱包 XCard 与资产 Tab）
+const Set<int> kMSXMainLoginRequiredTabIndices = <int>{
+  kMSXMainXcardTabIndex,
+  kMSXMainAssetsTabIndex,
+};
+
+/// 构建主页底部 5 个导航项配置：将原第 4 个“资讯”Tab 替换为钱包（XCard 入口）
+List<MSXNavItemData> buildMSXMainNavTabs(BuildContext context) {
+  return <MSXNavItemData>[
+    MSXNavItemData(
+      path: MsximageAsset.assetSvgMsxIconsNavTabHomeInactive,
+      activePath: MsximageAsset.assetSvgMsxIconsNavTabHomeActive,
+      label: context.l10n().home_tab_msx,
+    ),
+    MSXNavItemData(
+      path: MsximageAsset.assetSvgMsxIconsNavTabMarketsInactive,
+      activePath: MsximageAsset.assetSvgMsxIconsNavTabMarketsActive,
+      label: context.l10n().home_market,
+    ),
+    MSXNavItemData(
+      path: MsximageAsset.assetSvgMsxIconsNavTabTradeInactive,
+      activePath: MsximageAsset.assetSvgMsxIconsNavTabTradeActive,
+      label: context.l10n().home_trade,
+      iconSize: 44,
+    ),
+    MSXNavItemData(
+      path: ImagesIconAsset.assetSvgWallet,
+      activePath: ImagesIconAsset.assetSvgWallet,
+      label: context.l10n().wallet,
+    ),
+    MSXNavItemData(
+      path: MsximageAsset.assetSvgMsxIconsNavTabAssetsInactive,
+      activePath: MsximageAsset.assetSvgMsxIconsNavTabAssetsActive,
+      label: context.l10n().home_finance,
+    ),
+  ];
+}
+
+/// 解析主页底部 Tab 点击埋点名称
+String resolveMSXMainBottomTabTrackName(int tabIndex) {
+  if (tabIndex == 0) return MSXHomeBottomTabNames.home;
+  if (tabIndex == 1) return MSXHomeBottomTabNames.market;
+  if (tabIndex == kMSXMainTradeTabIndex) return MSXHomeBottomTabNames.trade;
+  if (tabIndex == kMSXMainXcardTabIndex) return MSXHomeBottomTabNames.wallet;
+  if (tabIndex == kMSXMainAssetsTabIndex) return MSXHomeBottomTabNames.assets;
+  return MSXHomeBottomTabNames.home;
+}
+
+/// 解析主页底部 Tab 切换广播事件类型标识
+String resolveMSXMainAppTabEventType(int tabIndex) {
+  switch (tabIndex) {
+    case 0:
+      return 'home';
+    case 1:
+      return 'market';
+    case kMSXMainTradeTabIndex:
+      return 'trade';
+    case kMSXMainXcardTabIndex:
+      return 'wallet';
+    default:
+      return 'assets';
+  }
+}
 
 /// Figma Tabbar Container 高度
 const double _kTabBarHeight = 52;
@@ -23,15 +93,28 @@ class MSXHomeNavBarWidget extends StatefulWidget {
   // 当前索引
   final int currentIndex;
 
-  /// 需要登录才能进入的 Tab 索引（资产 Tab）
+  /// 需要登录才能进入的单个 Tab 索引（兼容旧调用方）
   final int loginRequiredTabIndex;
 
-  const MSXHomeNavBarWidget(
-      {super.key,
-      required this.tabs,
-      required this.onTap,
-      required this.currentIndex,
-      required this.loginRequiredTabIndex});
+  /// 需要登录才能进入的多个 Tab 索引集合（如钱包 XCard Tab 与资产 Tab）
+  final Set<int> loginRequiredTabIndices;
+
+  /// 登录态判定回调（默认读取全局用户登录态，支持单测注入）
+  final bool Function()? isLoggedIn;
+
+  /// 未登录点击受保护 Tab 时的跳转回调（默认跳转登录页，支持单测注入）
+  final VoidCallback? onLoginRequired;
+
+  const MSXHomeNavBarWidget({
+    super.key,
+    required this.tabs,
+    required this.onTap,
+    required this.currentIndex,
+    this.loginRequiredTabIndex = -1,
+    this.loginRequiredTabIndices = const <int>{},
+    this.isLoggedIn,
+    this.onLoginRequired,
+  });
 
   @override
   State<MSXHomeNavBarWidget> createState() => MSX_HomeNavBarState();
@@ -39,6 +122,21 @@ class MSXHomeNavBarWidget extends StatefulWidget {
 
 class MSX_HomeNavBarState extends State<MSXHomeNavBarWidget> {
   late int _selectedIndex = widget.currentIndex;
+
+  /// 判断指定索引的底部 Tab 是否需要登录后才可切入
+  bool _requiresLogin(int index) {
+    return index == widget.loginRequiredTabIndex ||
+        widget.loginRequiredTabIndices.contains(index);
+  }
+
+  /// 读取当前用户登录状态，优先使用外部注入的判定函数
+  bool _checkIsLoggedIn() {
+    final checker = widget.isLoggedIn;
+    if (checker != null) {
+      return checker();
+    }
+    return MSXUserInfoManager().isLogin();
+  }
 
   @override
   void didUpdateWidget(MSXHomeNavBarWidget oldWidget) {
@@ -88,9 +186,14 @@ class MSX_HomeNavBarState extends State<MSXHomeNavBarWidget> {
                   itemData: widget.tabs[index],
                   isActive: _selectedIndex == index,
                   onTap: () {
-                    if (index == widget.loginRequiredTabIndex &&
-                        !MSXUserInfoManager().isLogin()) {
-                      pushToLogin();
+                    // 登录态拦截：未登录点击受保护 Tab（如钱包 XCard、资产）时跳转登录页，不更新选中索引
+                    if (_requiresLogin(index) && !_checkIsLoggedIn()) {
+                      final loginHandler = widget.onLoginRequired;
+                      if (loginHandler != null) {
+                        loginHandler();
+                      } else {
+                        pushToLogin();
+                      }
                       return;
                     }
                     setState(() {

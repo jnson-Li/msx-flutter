@@ -5,11 +5,10 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_global_state/msx_global_var.dart';
 import 'package:msx/msx_biz/msx_main/msx_pages/msx_main_trade_page.dart';
-import 'package:msx/msx_biz/msx_main/msx_pages/msx_news_placeholder_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_nav_bar_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_tab_rive_widget.dart';
-import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_tab_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_main_page.dart';
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -17,9 +16,7 @@ import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_native_events.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_web3_event.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
-import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 import 'package:msx/msx_common/msx_lang_utils.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_new/msx_home_view.dart';
@@ -105,9 +102,9 @@ class MSXHomeViewState extends State<MSXMainPage>
   bool get _showFuturesTab =>
       Global.channelConfigModel?.appConfig?.hideFutures == false;
 
-  static const int _tradePageIndex = 2;
-  static const int _newsPageIndex = 3;
-  static const int _walletPageIndex = 4;
+  static const int _tradePageIndex = kMSXMainTradeTabIndex;
+  static const int _xcardPageIndex = kMSXMainXcardTabIndex;
+  static const int _walletPageIndex = kMSXMainAssetsTabIndex;
 
   @override
   void initState() {
@@ -271,7 +268,9 @@ class MSXHomeViewState extends State<MSXMainPage>
                             ip: ip,
                           ),
                         ),
-                        const Center(child: MSXNewsPlaceholderPage()),
+                        const Center(
+                          child: MSXXcardMainPage(showBackIcon: false),
+                        ),
                         const Center(child: MSXWalletMainPage()),
                       ],
                     ),
@@ -301,34 +300,12 @@ class MSXHomeViewState extends State<MSXMainPage>
                 //   },
                 // ),
                 MSXHomeNavBarWidget(
-                  tabs: [
-                    MSXNavItemData(
-                        path: MsximageAsset.assetSvgMsxIconsNavTabHomeInactive,
-                        activePath: MsximageAsset.assetSvgMsxIconsNavTabHomeActive,
-                        label: context.l10n().home_tab_msx),
-                    MSXNavItemData(
-                        path: MsximageAsset.assetSvgMsxIconsNavTabMarketsInactive,
-                        activePath: MsximageAsset.assetSvgMsxIconsNavTabMarketsActive,
-                        label: context.l10n().home_market),
-                    MSXNavItemData(
-                        path: MsximageAsset.assetSvgMsxIconsNavTabTradeInactive,
-                        activePath: MsximageAsset.assetSvgMsxIconsNavTabTradeActive,
-                        label: context.l10n().home_trade,
-                        iconSize: 44),
-                    MSXNavItemData(
-                        path: MsximageAsset.assetSvgMsxIconsNavTabNewsInactive,
-                        activePath: MsximageAsset.assetSvgMsxIconsNavTabNewsActive,
-                        label: context.l10n().home_news),
-                    MSXNavItemData(
-                        path: MsximageAsset.assetSvgMsxIconsNavTabAssetsInactive,
-                        activePath: MsximageAsset.assetSvgMsxIconsNavTabAssetsActive,
-                        label: context.l10n().home_finance),
-                  ],
-                  onTap: (index){
+                  tabs: buildMSXMainNavTabs(context),
+                  onTap: (index) {
                     _selectTab(index);
                   },
                   currentIndex: _pageIndex,
-                  loginRequiredTabIndex: _walletPageIndex,
+                  loginRequiredTabIndices: kMSXMainLoginRequiredTabIndices,
                 )
               ],
             ),
@@ -367,7 +344,9 @@ class MSXHomeViewState extends State<MSXMainPage>
   }
 
   void _selectTab(int i) {
-    if (i == _walletPageIndex && !MSXUserInfoManager().isLogin()) {
+    // 钱包（XCard）与资产两个底部 Tab 均要求已登录状态，未登录时统一跳转登录页
+    if (kMSXMainLoginRequiredTabIndices.contains(i) &&
+        !MSXUserInfoManager().isLogin()) {
       pushToLogin();
       return;
     }
@@ -381,26 +360,12 @@ class MSXHomeViewState extends State<MSXMainPage>
     });
     _pageController.jumpToPage(i);
 
-    String type = '';
-    switch (i) {
-      case 0: // 首页
-        _refreshHomeData();
-        type = 'home';
-        break;
-      case 1: // 市场
-        type = 'market';
-        eventBus.fire(MSXOnChainFavLoadEvent());
-        break;
-      case 2: // 交易
-        type = 'trade';
-        break;
-      case 3: // 资讯
-        type = 'news';
-        break;
-      default: // 钱包
-        type = 'assets';
-        break;
+    if (i == 0) {
+      _refreshHomeData();
+    } else if (i == 1) {
+      eventBus.fire(MSXOnChainFavLoadEvent());
     }
+    final type = resolveMSXMainAppTabEventType(i);
     eventBus.fire(MSXAppTabSelectEvent(type: type, index: i));
   }
 
@@ -410,17 +375,15 @@ class MSXHomeViewState extends State<MSXMainPage>
       String objText = _getBottomTabName(tabIndex);
       MSXHomeEventsTracker.trackBottomTabClick(objText: objText);
     } catch (e) {
+      debugPrint(
+        '[MSXMainPage] trackBottomTabClick error: ${e.runtimeType}',
+      );
     }
   }
 
   /// 获取底部tab名称
   String _getBottomTabName(int tabIndex) {
-    if (tabIndex == 0) return MSXHomeBottomTabNames.home;
-    if (tabIndex == 1) return MSXHomeBottomTabNames.market;
-    if (tabIndex == 2) return MSXHomeBottomTabNames.trade;
-    if (tabIndex == _newsPageIndex) return MSXHomeBottomTabNames.news;
-    if (tabIndex == _walletPageIndex) return MSXHomeBottomTabNames.assets;
-    return MSXHomeBottomTabNames.home;
+    return resolveMSXMainBottomTabTrackName(tabIndex);
   }
 
   /// 刷新首页数据
@@ -452,6 +415,11 @@ class MSXHomeViewState extends State<MSXMainPage>
       if (!event.isLogin) {
         MSXAssetsCommon.totalUsdtAmount = '0.0';
         isLimitTimeTaskCard = false;
+        // 退出登录或 Token 失效时，若当前停留在受登录保护的钱包（XCard）或资产 Tab，则自动切回首页 Tab
+        if (mounted &&
+            (_pageIndex == _xcardPageIndex || _pageIndex == _walletPageIndex)) {
+          _selectTab(0);
+        }
       }
     });
 

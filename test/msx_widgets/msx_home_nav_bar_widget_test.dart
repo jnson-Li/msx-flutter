@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_nav_bar_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_tab_widget.dart';
+import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 
 void main() {
+  setUpAll(() async {
+    await Lokalise.initMock();
+  });
+
   testWidgets('导航栏仅占标准高度，Trade 上探区域仍可点击', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -68,5 +75,80 @@ void main() {
     await tester.pump();
     expect(bodyTapCount, 1);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('主页底部第4个Tab由资讯替换为钱包（XCard入口），未登录拦截跳转登录，登录后可正常切入',
+      (tester) async {
+    var isLoggedIn = false;
+    var loginRedirectCount = 0;
+    final tappedIndices = <int>[];
+    late List<MSXNavItemData> builtTabs;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: Builder(
+          builder: (context) {
+            builtTabs = buildMSXMainNavTabs(context);
+            return Scaffold(
+              body: const SizedBox.expand(),
+              bottomNavigationBar: MSXHomeNavBarWidget(
+                tabs: builtTabs,
+                currentIndex: 0,
+                loginRequiredTabIndices: kMSXMainLoginRequiredTabIndices,
+                isLoggedIn: () => isLoggedIn,
+                onLoginRequired: () => loginRedirectCount++,
+                onTap: tappedIndices.add,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 验证底部5个Tab配置：第4个Tab已替换为钱包（使用 wallet.svg），不再展示“资讯”
+    expect(builtTabs, hasLength(5));
+    expect(builtTabs[kMSXMainXcardTabIndex].label, '钱包');
+    expect(
+      builtTabs[kMSXMainXcardTabIndex].path,
+      ImagesIconAsset.assetSvgWallet,
+    );
+    expect(
+      builtTabs[kMSXMainXcardTabIndex].activePath,
+      ImagesIconAsset.assetSvgWallet,
+    );
+    expect(find.text('钱包'), findsOneWidget);
+    expect(find.text('资讯'), findsNothing);
+    expect(
+      resolveMSXMainBottomTabTrackName(kMSXMainXcardTabIndex),
+      MSXHomeBottomTabNames.wallet,
+    );
+    expect(resolveMSXMainAppTabEventType(kMSXMainXcardTabIndex), 'wallet');
+
+    // 未登录态：点击公开 Tab（行情 index=1）正常切换；点击钱包(index=3)或资产(index=4)均拦截并触发登录回调
+    await tester.tap(find.byType(MSXHomeTabWidget).at(1));
+    await tester.pump();
+    expect(tappedIndices, [1]);
+    expect(loginRedirectCount, 0);
+
+    await tester.tap(find.byType(MSXHomeTabWidget).at(kMSXMainXcardTabIndex));
+    await tester.pump();
+    expect(loginRedirectCount, 1);
+    expect(tappedIndices, [1]);
+
+    await tester.tap(find.byType(MSXHomeTabWidget).at(kMSXMainAssetsTabIndex));
+    await tester.pump();
+    expect(loginRedirectCount, 2);
+    expect(tappedIndices, [1]);
+
+    // 已登录态：再次点击钱包（XCard入口）Tab，正常切入并回调 index=3
+    isLoggedIn = true;
+    await tester.tap(find.byType(MSXHomeTabWidget).at(kMSXMainXcardTabIndex));
+    await tester.pump();
+    expect(loginRedirectCount, 2);
+    expect(tappedIndices, [1, kMSXMainXcardTabIndex]);
   });
 }

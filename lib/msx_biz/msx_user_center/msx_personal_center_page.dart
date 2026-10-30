@@ -10,6 +10,7 @@ import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_te
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_user_center_unlogin_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_manager/msx_user_vip_info_manager.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_personal_center_header_cards.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart';
 import 'package:msx/msx_common/msx_cache/msx_local_data_store_strategy.dart';
 import 'package:msx/msx_common/msx_events/msx_native_events.dart';
@@ -336,78 +337,11 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     );
   }
 
-  /// 福利中心和邀请好友
+  /// 福利中心和邀请好友顶部卡片区域
   Widget _headerWidget() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      // 入口卡片区域：两张卡片等分宽度，IntrinsicHeight + stretch 保证两张卡片等高
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildHeadItem(
-              title: context.l10n().welfare_center_title,
-              icon: Image.asset(
-                context.asset(MsximageAsset.assetPngMsxCvRewardsCenter),
-                width: 66,
-                height: 66,
-              ),
-              onTap: _onTapRewardsHub,
-            ),
-            const SizedBox(width: 15),
-            _buildHeadItem(
-              title: context.l10n().invitation_friend,
-              icon: Image.asset(
-                context.asset(
-                  MsximageAsset.assetPngMsxCvInviteFriend,
-                  noDark: true,
-                ),
-                width: 66,
-                height: 66,
-              ),
-              onTap: _onTapInvitation,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// 个人中心顶部入口卡片：左侧标题、右侧图标
-  ///
-  /// 标题使用 Expanded 受剩余宽度约束，长文案最多两行后省略，避免横向溢出；
-  /// 背景放在 Material 上并裁剪圆角，保证点击水波纹可见且不超出卡片。
-  Widget _buildHeadItem({
-    required String title,
-    required Widget icon,
-    VoidCallback? onTap,
-  }) {
-    return Expanded(
-      child: Material(
-        color: context.cvColors().bgSecond,
-        borderRadius: BorderRadius.circular(12),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.only(left: MSXUIConstants.px_16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.cvColors().textFirst.s15W500,
-                  ),
-                ),
-                const SizedBox(width: 18),
-                icon,
-              ],
-            ),
-          ),
-        ),
-      ),
+    return MSXPersonalCenterHeaderCards(
+      onTapRewardsHub: _onTapRewardsHub,
+      onTapInvitation: _onTapInvitation,
     );
   }
 

@@ -1,3 +1,6 @@
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_simple_bind_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_apply_card_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_bind_card_page.dart';
 import 'dart:convert';
 
 import 'package:dartx/dartx.dart';
@@ -82,6 +85,13 @@ import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_r
 import 'package:msx/msx_biz/msx_small_exchange_jc/msx_small_exchange_jc.dart';
 import 'package:msx/msx_biz/msx_system_maintenance_page.dart';
 import 'package:msx/msx_common_page/msx_qr_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_transaction_details_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_pay_setting_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_result_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_payer_kyc_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_payee_kyc_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_compliance_page.dart';
 import 'package:msx/msx_home/msx_home_vajra_search.dart';
 import 'package:msx/msx_home/msx_home_login_page.dart';
 import 'package:msx/msx_home/msx_home_vajra_edit_page.dart';
@@ -1234,6 +1244,73 @@ final GoRouter routers = GoRouter(
         builder: (context, state) {
           MSXInitRequest req = state.extra as MSXInitRequest;
           return MSXWebViewPage(initRequest: req);
+        }),
+    
+    GoRoute(
+        path: MSXRouterManifest.xcardApplyCardPath,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return MSXXCardApplyCardPage(arguments: extra);
+        }),
+    
+    GoRoute(
+        path: MSXRouterManifest.xcardSimpleBindPath,
+        builder: (context, state) {
+          return const MSXSimpleBindCardPage();
+        }),
+    GoRoute(
+        path: MSXRouterManifest.xcardBindCardPath,
+        builder: (context, state) {
+          return const MSXXCardBindCardPage();
+        }),
+    GoRoute(
+        path: MSXRouterManifest.xcardTransactionDetailsPath,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          return MSXXCardTransactionDetailsPage(
+            cardNo: extra['card_no']?.toString() ?? '',
+            cardNumber: extra['cardNumber']?.toString() ?? '',
+          );
+        }),
+    GoRoute(
+        path: MSXRouterManifest.xcardPaySettingPath,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          final queryCardNo = state.queryParams['card_no'] ?? '';
+          final cardNo =
+              (extra['card_no'] ?? extra['cardNo'])?.toString() ?? queryCardNo;
+          return MSXXCardPaySettingPage(cardNo: cardNo);
+        }),
+    GoRoute(
+        path: MSXRouterManifest.globalTransferPath,
+        builder: (context, state) {
+          return const MSXGlobalTransferPage();
+        }),
+    GoRoute(
+        path: MSXRouterManifest.globalTransferResultPath,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          final queryNo = state.queryParams['merchantOrderNo'] ?? '';
+          final orderNo = extra['merchantOrderNo']?.toString() ?? queryNo;
+          return MSXGlobalTransferResultPage(merchantOrderNo: orderNo);
+        }),
+    GoRoute(
+        path: MSXRouterManifest.globalTransferPayerKycPath,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return MSXGlobalTransferPayerKycPage(arguments: extra);
+        }),
+    GoRoute(
+        path: MSXRouterManifest.globalTransferPayeeKycPath,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return MSXGlobalTransferPayeeKycPage(arguments: extra);
+        }),
+    GoRoute(
+        path: MSXRouterManifest.globalTransferCompliancePath,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return MSXGlobalTransferCompliancePage(arguments: extra);
         })
   ],
 );
