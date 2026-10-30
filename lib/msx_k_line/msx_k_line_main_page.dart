@@ -1961,7 +1961,6 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         quantity: ticker?.quantity,
         turnover: ticker?.volume,
         session: msxRwaSessionCode(_rwaDisplayedSession),
-        eventTime: ticker?.eventTime ?? _rwaFuturesExt?.timestamp,
         quote: quote,
         fiatPrice: fiat == null || fiat.isEmpty ? null : '≈${unit ?? ''}$fiat',
         pricePrecision:
@@ -2072,7 +2071,6 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         quantity: ticker?.quantity,
         turnover: ticker?.volume,
         session: msxRwaSessionCode(_rwaDisplayedSession),
-        eventTime: ticker?.eventTime ?? _rwaSymbol?.ext?.timestamp,
         quote: ticker?.quote ?? _spotMarketConfig?.quoteCurrency,
         fiatPrice: fiat == null || fiat.isEmpty ? null : '≈${unit ?? ''}$fiat',
         pricePrecision: ticker?.pricePrecision ?? _spotMarketConfig?.pricePrecision ?? 2,

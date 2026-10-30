@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -122,6 +124,7 @@ class MSXStockExtendedQuote {
     this.changePercent,
     this.trend = MSXQuoteTrend.flat,
     this.timeZoneLabel,
+    this.deviceEasternClock = false,
   });
 
   /// 时段，文案复用交易时段标签
@@ -141,11 +144,14 @@ class MSXStockExtendedQuote {
 
   final MSXQuoteTrend trend;
 
-  /// 行情时间，如 11:14
+  /// 行情时间，如 11:14。[deviceEasternClock] 为 true 时不使用。
   final String time;
 
   /// 时区文案；为空时使用本地化的美东时间
   final String? timeZoneLabel;
+
+  /// 为 true 时右侧时刻用设备当前时间换算美东，并按分钟刷新。
+  final bool deviceEasternClock;
 }
 
 /// 股票行情信息：最新价与当日行情，可展开三列指标，底部展示延长时段摘要
@@ -160,6 +166,7 @@ class MSXStockQuoteInfo extends StatefulWidget {
     this.expanded = false,
     this.onExpandedChanged,
     this.priceBasisSelector,
+    this.now,
   });
 
   final MSXStockQuoteData data;
@@ -173,6 +180,10 @@ class MSXStockQuoteInfo extends StatefulWidget {
   final bool expanded;
 
   final ValueChanged<bool>? onExpandedChanged;
+
+  /// 延长时段右侧时钟。为空时用设备当前时间，只在
+  /// [MSXStockExtendedQuote.deviceEasternClock] 为 true 时使用。
+  final DateTime Function()? now;
 
   static const rootKey = Key('msx_stock_quote_info');
   static const priceKey = Key('msx_stock_quote_info_price');
@@ -569,13 +580,15 @@ class _MSXStockQuoteInfoState extends State<MSXStockQuoteInfo> {
     );
   }
 
-  /// 左侧摘要跟随涨跌色并在空间不足时省略，右侧时间靠右
+  /// 左侧摘要跟随涨跌色并在空间不足时省略，右侧时间靠右。
+  /// 休市不展示时刻和美东时间，避免定时器空转；左侧休市摘要保留。
   Widget _extendedRow(
     MSXStockExtendedQuote quote,
     MSXColors colors,
     Lt l10n,
     TextStyle labelStyle,
   ) {
+    final showClock = quote.session != MSXMarketSession.closed;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -590,15 +603,84 @@ class _MSXStockQuoteInfoState extends State<MSXStockQuoteInfo> {
                 .copyWith(height: MSXStockQuoteInfo.lineHeight),
           ),
         ),
-        const SizedBox(width: MSXUIConstants.spacing4),
-        Text(
-          MSXStockQuoteInfo.extendedTimeOf(quote, l10n),
-          key: MSXStockQuoteInfo.extendedTimeKey,
-          maxLines: 1,
-          softWrap: false,
-          style: labelStyle,
-        ),
+        if (showClock) ...[
+          const SizedBox(width: MSXUIConstants.spacing4),
+          quote.deviceEasternClock
+              ? _DeviceEasternClock(
+                  style: labelStyle,
+                  zone: quote.timeZoneLabel ?? l10n.stock_quote_us_eastern_time,
+                  now: widget.now,
+                )
+              : Text(
+                  MSXStockQuoteInfo.extendedTimeOf(quote, l10n),
+                  key: MSXStockQuoteInfo.extendedTimeKey,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: labelStyle,
+                ),
+        ],
       ],
+    );
+  }
+}
+
+/// 延长时段右侧时钟：设备当前时间换算成美东 HH:mm，不读行情时间戳。
+/// 到下一分钟刷新一次，组件销毁时取消定时器。
+class _DeviceEasternClock extends StatefulWidget {
+  const _DeviceEasternClock({
+    required this.style,
+    required this.zone,
+    this.now,
+  });
+
+  final TextStyle style;
+  final String zone;
+  final DateTime Function()? now;
+
+  @override
+  State<_DeviceEasternClock> createState() => _DeviceEasternClockState();
+}
+
+class _DeviceEasternClockState extends State<_DeviceEasternClock> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _arm();
+  }
+
+  DateTime _now() => widget.now?.call() ?? DateTime.now();
+
+  /// 按设备时钟的下一分钟对齐。美东偏移是整小时，分钟和这里一致。
+  void _arm() {
+    _timer?.cancel();
+    final wait = MSXMarketSessionSchedule.easternClockRefreshDelay(_now());
+    _timer = Timer(wait, () {
+      if (!mounted) {
+        return;
+      }
+      setState(() {});
+      _arm();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clock = MSXMarketSessionSchedule.easternClock(_now());
+    final text = widget.zone.isEmpty ? clock : '$clock ${widget.zone}';
+    return Text(
+      text,
+      key: MSXStockQuoteInfo.extendedTimeKey,
+      maxLines: 1,
+      softWrap: false,
+      style: widget.style,
     );
   }
 }

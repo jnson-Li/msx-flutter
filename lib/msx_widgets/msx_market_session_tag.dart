@@ -177,6 +177,26 @@ class MSXMarketSessionSchedule {
     return !utc.isBefore(start) && utc.isBefore(end);
   }
 
+  /// 任意时刻换成美东 HH:mm。夏令时 UTC-4，冬令时 UTC-5。
+  /// 先转到 UTC 再减偏移，读出来的 hour/minute 就是美东钟面。
+  static String easternClock(DateTime time) {
+    final utc = time.toUtc();
+    final offsetHours = isUsDaylightSaving(utc) ? 4 : 5;
+    final eastern = utc.subtract(Duration(hours: offsetHours));
+    final hour = eastern.hour.toString().padLeft(2, '0');
+    final minute = eastern.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
+  /// 距离下一分钟的等待。美东偏移是整小时，分钟边界和设备时钟一致。
+  static Duration easternClockRefreshDelay(DateTime time) {
+    final remainder = time.millisecondsSinceEpoch % 60000;
+    if (remainder <= 0) {
+      return const Duration(minutes: 1);
+    }
+    return Duration(milliseconds: 60000 - remainder);
+  }
+
   static int _nthSunday(int year, int month, int nth) {
     final first = DateTime.utc(year, month);
     final offset = (DateTime.sunday - first.weekday) % 7;

@@ -15,7 +15,6 @@ class MSXRwaSpotLiveQuote {
     this.quantity,
     this.turnover,
     this.session,
-    this.eventTime,
     this.quote,
     this.fiatPrice,
     this.pricePrecision = 2,
@@ -30,7 +29,6 @@ class MSXRwaSpotLiveQuote {
   final String? quantity;
   final String? turnover;
   final String? session;
-  final int? eventTime;
   final String? quote;
   final String? fiatPrice;
   final int pricePrecision;
@@ -62,11 +60,13 @@ class MSXRwaSpotQuoteView {
 }
 
 /// 把 ticker 和 ext_info 收成行情组件需要的文案。ext_info 为 0 时改用 ticker 的最高、最低、今开和成交。
+/// 延长时段右侧时刻用 [now] 换算美东，不读行情时间戳。[now] 只给测试注入。
 MSXRwaSpotQuoteView buildRwaSpotQuote({
   required MSXRwaSpotLiveQuote live,
   MSXRwaSpotExtInfo? ext,
   required bool chinese,
   MSXRwaQuoteMainPrice? mainPrice,
+  DateTime Function()? now,
 }) {
   final metricsExt = ext != null && ext.isValid ? ext : null;
   final precision = live.pricePrecision < 0 ? 0 : live.pricePrecision;
@@ -146,7 +146,7 @@ MSXRwaSpotQuoteView buildRwaSpotQuote({
       msxRwaFormatDecimal(metricsExt?.dividendTtm));
 
   final quote = (live.quote ?? '').toUpperCase();
-  final eventTime = live.eventTime;
+  final clockNow = (now ?? DateTime.now)();
   return MSXRwaSpotQuoteView(
     session: session,
     data: MSXStockQuoteData(
@@ -165,7 +165,8 @@ MSXRwaSpotQuoteView buildRwaSpotQuote({
             change: msxRwaFormatChangeValue(live.changeValue, precision),
             changePercent: liveChangePercent,
             trend: msxRwaTrendOf(live.changeRate),
-            time: eventTime == null ? '--' : msxRwaEasternClock(eventTime),
+            time: MSXMarketSessionSchedule.easternClock(clockNow),
+            deviceEasternClock: true,
           ),
   );
 }
@@ -221,14 +222,11 @@ MSXQuoteTrend msxRwaTrendOf(String? changeRate) {
   return MSXQuoteTrend.flat;
 }
 
-/// 供应商事件时间转成美东 HH:mm，和延长时段行的时区文案一致。
+/// 毫秒时间戳换成美东 HH:mm，和延长时段行的时区文案一致。
 String msxRwaEasternClock(int millis) {
-  final utc = DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
-  final offset = MSXMarketSessionSchedule.isUsDaylightSaving(utc) ? 4 : 5;
-  final eastern = utc.subtract(Duration(hours: offset));
-  final hour = eastern.hour.toString().padLeft(2, '0');
-  final minute = eastern.minute.toString().padLeft(2, '0');
-  return '$hour:$minute';
+  return MSXMarketSessionSchedule.easternClock(
+    DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true),
+  );
 }
 
 String? msxRwaFormatPrice(String? raw, int precision) {

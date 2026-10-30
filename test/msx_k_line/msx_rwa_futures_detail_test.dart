@@ -225,7 +225,6 @@ void main() {
         changeRate: '0.0069',
         open: '338.10',
         session: 'CLOSED',
-        eventTime: 1792230941139,
         quote: 'usdt',
         pricePrecision: 2,
       ),

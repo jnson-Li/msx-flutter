@@ -216,7 +216,6 @@ void main() {
         changeValue: '-0.03',
         open: '338.10',
         session: 'PRE_MARKET',
-        eventTime: 1792230941139,
         quote: 'usdt',
         fiatPrice: '≈\$340.44',
         pricePrecision: 2,
