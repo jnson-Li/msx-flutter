@@ -102,9 +102,6 @@ class MSXHomeViewState extends State<MSXMainPage>
   // 标志：用户是否刚刚从web3wallet切换回来，用于避免自动跳转到市场tab
   // bool _justSwitchedFromWeb3 = false;
 
-  // 是否已预热过合约页
-  bool _hasPreheatedFutures = false;
-
   bool get _showFuturesTab =>
       Global.channelConfigModel?.appConfig?.hideFutures == false;
 
@@ -129,11 +126,10 @@ class MSXHomeViewState extends State<MSXMainPage>
       _initFutureCouponBadgeService();
     }
 
-    // 首帧后无感预热"合约"页（仅构建一次），再切回当前页
+    // 首帧只通知原生布局就绪，不切换 Tab。公共配置由启动流程预加载，
+    // 交易页首次真实进入时再构建，避免虚假曝光和覆盖用户/深链导航。
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_showFuturesTab) {
-        _preheatFuturesSilently();
-      }
+      if (!mounted) return;
       HostAppInfoApi().flutterLoaded();
     });
   }
@@ -637,28 +633,4 @@ class MSXHomeViewState extends State<MSXMainPage>
     });
   }
 
-  // 预加载“合约”Tab
-  void _preheatFuturesSilently() async {
-    if (!mounted || !_showFuturesTab) return;
-    if (_hasPreheatedFutures) return;
-    if (futureBanned) {
-      // 被禁用时不需要预热
-      _hasPreheatedFutures = true;
-      return;
-    }
-    if (!_pageController.hasClients) return;
-
-    _hasPreheatedFutures = true;
-    final int originIndex = _pageIndex;
-    try {
-      await Future.delayed(const Duration(milliseconds: 16)); // 等一帧，确保遮罩先绘制
-      // 快速跳过去，再跳回
-      _pageController.jumpToPage(_tradePageIndex);
-      await Future.delayed(const Duration(milliseconds: 60));
-      if (!mounted) return;
-      _pageController.jumpToPage(originIndex);
-      await Future.delayed(const Duration(milliseconds: 16)); // 等一帧
-    } catch (e, s) {
-    }
-  }
 }

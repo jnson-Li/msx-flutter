@@ -10893,5 +10893,8 @@
     "spot_modify_cost_invalid_price": "请输入有效价格",
     "spot_modify_cost_refresh_failed": "成本价已修改，资产刷新失败，请稍后刷新",
     "quota_data_load_failed": "数据加载失败",
-    "quota_check_network_retry": "请检查网络后重试"
+    "quota_check_network_retry": "请检查网络后重试",
+    "dev_dio_no_response": "无响应",
+    "dev_dio_no_response_empty": "暂无匹配的无响应记录",
+    "dev_dio_no_response_description": "请求失败且未收到 HTTP 响应；敏感请求数据不予展示"
 }

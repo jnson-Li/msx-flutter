@@ -10845,5 +10845,8 @@
     "spot_modify_cost_invalid_price": "유효한 가격을 입력하세요",
     "spot_modify_cost_refresh_failed": "평균 매입가는 수정되었으나 자산을 새로고침하지 못했습니다.",
     "quota_data_load_failed": "데이터를 불러오지 못했습니다",
-    "quota_check_network_retry": "네트워크를 확인한 후 다시 시도하세요"
+    "quota_check_network_retry": "네트워크를 확인한 후 다시 시도하세요",
+    "dev_dio_no_response": "응답 없음",
+    "dev_dio_no_response_empty": "조건에 맞는 응답 없는 요청이 없습니다",
+    "dev_dio_no_response_description": "HTTP 응답을 받지 못한 실패 요청입니다. 민감한 요청 데이터는 표시하지 않습니다."
 }

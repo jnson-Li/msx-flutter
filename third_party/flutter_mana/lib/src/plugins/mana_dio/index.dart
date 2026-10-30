@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mana/flutter_mana.dart';
 import 'package:flutter_mana/src/plugins/mana_dio/dio_list_view.dart';
 
+import 'dio_failure_list_view.dart';
 import 'filter_input.dart';
 import 'icon.dart';
 import 'top_bar.dart';
 
 class ManaDio extends StatefulWidget implements ManaPluggable {
-  const ManaDio({super.key});
+  const ManaDio({super.key, this.failureLabelsBuilder});
+
+  final ManaDioFailureLabels Function(BuildContext)? failureLabelsBuilder;
 
   @override
   State<ManaDio> createState() => _ManaDioState();
@@ -46,9 +49,8 @@ class _ManaDioState extends State<ManaDio> {
     'All',
     'Get',
     'Post',
-    'Put',
-    'Delete',
-    'Error'
+    'Error',
+    'NoResponse'
   ];
 
   @override
@@ -58,9 +60,11 @@ class _ManaDioState extends State<ManaDio> {
   }
 
   void _scrollToBottom() {
+    // 分类切换/清空后控制器可能尚未附着；迟到绘制回调不能访问已释放的列表。
+    if (!mounted || !_scrollController.hasClients || !_sortAscending) return;
     final double currentPosition = _scrollController.position.pixels;
     final double maxScroll = _scrollController.position.maxScrollExtent;
-    if (_scrollController.hasClients && (maxScroll - currentPosition <= 200)) {
+    if (maxScroll - currentPosition <= 200) {
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent,
         duration: const Duration(milliseconds: 300),
@@ -95,6 +99,8 @@ class _ManaDioState extends State<ManaDio> {
 
   @override
   Widget build(BuildContext context) {
+    final failureLabels = widget.failureLabelsBuilder?.call(context) ??
+        const ManaDioFailureLabels();
     return ManaFloatingWindow(
       name: widget.name,
       showModal: false,
@@ -104,14 +110,19 @@ class _ManaDioState extends State<ManaDio> {
       header: Column(
         children: [
           Divider(height: 1, color: Colors.grey[200]),
-          TopBar(
-            methods: _methods,
-            selectedMethod: _selectedMethod,
-            onMethodSelected: _onMethodSelected,
-            filterEnabled: _filter,
-            onToggleFilter: _toggleFilterVisibility,
-            sortAscending: _sortAscending,
-            onToggleSort: _toggleSortOrder,
+          // 无响应数量随采集实时更新；独立分类不混入原 All/Error HTTP 响应列表。
+          ValueListenableBuilder<List<ManaDioFailure>>(
+            valueListenable: ManaDioCollector().failures,
+            builder: (context, failures, _) => TopBar(
+              methods: _methods,
+              selectedMethod: _selectedMethod,
+              onMethodSelected: _onMethodSelected,
+              filterEnabled: _filter,
+              onToggleFilter: _toggleFilterVisibility,
+              sortAscending: _sortAscending,
+              onToggleSort: _toggleSortOrder,
+              noResponseLabel: '${failureLabels.category} (${failures.length})',
+            ),
           ),
           if (_filter) ...[
             Divider(height: 1, color: Colors.grey[200]),
@@ -122,16 +133,27 @@ class _ManaDioState extends State<ManaDio> {
           Divider(height: 1, color: Colors.grey[200]),
         ],
       ),
+      // 内容区按分类切换独立数据源，沿用同一套端点搜索和时间排序状态。
       body: Column(
         children: [
-          DioListView(
-            scrollController: _scrollController,
-            selectedMethod: _selectedMethod,
-            filterKeywords: _filterKeywords,
-            filterEnabled: _filter,
-            sortAscending: _sortAscending,
-            onResponsesUpdated: _scrollToBottom,
-          )
+          if (_selectedMethod == 'NoResponse')
+            DioFailureListView(
+              scrollController: _scrollController,
+              filterKeywords: _filterKeywords,
+              filterEnabled: _filter,
+              sortAscending: _sortAscending,
+              labels: failureLabels,
+              onFailuresUpdated: _scrollToBottom,
+            )
+          else
+            DioListView(
+              scrollController: _scrollController,
+              selectedMethod: _selectedMethod,
+              filterKeywords: _filterKeywords,
+              filterEnabled: _filter,
+              sortAscending: _sortAscending,
+              onResponsesUpdated: _scrollToBottom,
+            )
         ],
       ),
     );

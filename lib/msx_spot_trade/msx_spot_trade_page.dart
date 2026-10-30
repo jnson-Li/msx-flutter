@@ -1,3 +1,4 @@
+import 'package:msx/msx_spot_trade/msx_controller/msx_spot_trade_polling_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_star_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_market.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_rwa_trade_session_controller.dart';
@@ -238,8 +239,11 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   List<MSXSpotOrderInfo>? _profitTrackList;
 
   // 委托列表由事件立即刷新、定时轮询兜底；请求互斥并用序号丢弃旧结果。
-  Timer? _tradeEntrustPollTimer;
-  Timer? _assetPollTimer;
+  late final _privatePolling = MSXSpotTradePollingController(
+    shouldPoll: () => _canPollPrivateData,
+    refreshOrders: getTradeEntrust,
+    refreshAssets: getAssetList,
+  );
   int _tradeEntrustRequestGeneration = 0;
   int _tradeEntrustPendingResponses = 0;
   bool _tradeEntrustRequesting = false;
@@ -1328,9 +1332,38 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _refreshRwaSession();
-    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      _refreshPrivateData();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.hidden) {
       _rwaSession.stop();
+      _stopPrivatePolling();
     }
+  }
+
+  // 私有请求只属于可见、前台且已登录的页面；保活不代表仍可轮询。
+  // 停止时使旧委托响应失效，但保留在途请求计数，避免重新进入产生并发请求。
+  bool get _canPollPrivateData {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return mounted &&
+        _pageVisible &&
+        MSXUserInfoManager().isLogin() &&
+        lifecycle != AppLifecycleState.paused &&
+        lifecycle != AppLifecycleState.detached &&
+        lifecycle != AppLifecycleState.hidden;
+  }
+
+  void _refreshPrivateData() {
+    if (!_canPollPrivateData) return;
+    _privatePolling.start();
+    getTradeEntrust();
+    getAssetList();
+  }
+
+  void _stopPrivatePolling() {
+    _privatePolling.stop();
+    ++_tradeEntrustRequestGeneration;
+    _tradeEntrustRefreshPending = false;
   }
 
   bool _pageVisible = false;
@@ -1346,12 +1379,16 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         getOptionList();
       }
       if (event.isLogin) {
-        // 用户登录
+        // 可见页登录后立即刷新，隐藏页等实际进入后再启动私有轮询。
+        _refreshPrivateData();
       } else {
-        // 用户退出登录：让尚未返回的资产请求失效。
+        // 用户退出登录：停止轮询，并让尚未返回的资产/委托请求失效。
+        _stopPrivatePolling();
         ++_spotAssetGeneration;
         spotBalanceList = null;
         _asset = null;
+        getTradeEntrust();
+        getAssetList();
       }
     }));
     if (widget.product == MSXSpotProduct.rwa) {
@@ -1618,6 +1655,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         break;
       case LifecycleEvent.invisible:
         _pageVisible = false;
+        _stopPrivatePolling();
         _rwaSession.stop();
         spotTradeController.stopPreOrderTickerPriceTimer();
         _trackStayTime();
@@ -1710,11 +1748,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         isCallAuction: spotTradeController.isListing.value);
     _startWsFollow();
 
-    //获取当前委托列表
-    getTradeEntrust();
-    //资产列表
-    getAssetList();
-    _startAssetPolling();
+    // 当前可见页立即刷新私有数据，并启动唯一的资产轮询。
+    _refreshPrivateData();
     //获取杠杆账户数据
     getLeverAccount();
 
@@ -2110,7 +2145,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   //当前委托单查询
   void getTradeEntrust() {
-    _tradeEntrustPollTimer?.cancel();
+    _privatePolling.cancelOrders();
     final generation = ++_tradeEntrustRequestGeneration;
     if (!MSXUserInfoManager().isLogin()) {
       _tradeEntrustRefreshPending = false;
@@ -2122,6 +2157,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
       return;
     }
 
+    if (!_canPollPrivateData) return;
+
     // 请求尚未完成时只记录一次刷新意图，避免轮询和下单/撤单回调并发请求。
     if (_tradeEntrustRequesting) {
       _tradeEntrustRefreshPending = true;
@@ -2131,7 +2168,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   }
 
   void _loadTradeEntrust(int generation) {
-    if (generation != _tradeEntrustRequestGeneration || !MSXUserInfoManager().isLogin()) {
+    if (generation != _tradeEntrustRequestGeneration || !_canPollPrivateData) {
       return;
     }
     _tradeEntrustRequesting = true;
@@ -2210,14 +2247,13 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     if (_tradeEntrustPendingResponses > 0) return;
     _tradeEntrustPendingResponses = 0;
     _tradeEntrustRequesting = false;
-    if (!mounted || !MSXUserInfoManager().isLogin()) return;
+    if (!_privatePolling.canPoll) return;
     if (_tradeEntrustRefreshPending) {
       _tradeEntrustRefreshPending = false;
       getTradeEntrust();
       return;
     }
-    _tradeEntrustPollTimer?.cancel();
-    _tradeEntrustPollTimer = Timer(const Duration(seconds: 5), getTradeEntrust);
+    _privatePolling.scheduleOrders();
   }
 
   //获取当前的折合币种符号
@@ -2241,20 +2277,11 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
       });
       return;
     }
-    if (_assetRequesting || _assetCostSaving) return;
+    if (!_canPollPrivateData || _assetRequesting || _assetCostSaving) return;
     _assetRequesting = true;
     final request = widget.bizType == MSXBizType.spot ? getSpotAssetList() : getLeverAssetList();
     request.whenComplete(() {
       _assetRequesting = false;
-    });
-  }
-
-  void _startAssetPolling() {
-    _assetPollTimer?.cancel();
-    _assetPollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (mounted && MSXUserInfoManager().isLogin()) {
-        getAssetList();
-      }
     });
   }
 
@@ -2409,8 +2436,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     spotTradeController.onClose();
     MSXTradeKlinePreference.instance.removeListener(_onMiniKlinePreferenceChanged);
     _spotMarketConfigRepository.removeListener(_onSpotMarketConfigUpdated);
-    _tradeEntrustPollTimer?.cancel();
-    _assetPollTimer?.cancel();
+    _stopPrivatePolling();
+    _privatePolling.dispose();
     super.dispose();
     _scrollController?.dispose();
     WidgetsBinding.instance.removeObserver(this);

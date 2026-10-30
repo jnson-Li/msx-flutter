@@ -10888,5 +10888,8 @@
     "spot_modify_cost_invalid_price": "有効な価格を入力してください",
     "spot_modify_cost_refresh_failed": "取得単価を変更しましたが、資産を更新できませんでした。",
     "quota_data_load_failed": "データの読み込みに失敗しました",
-    "quota_check_network_retry": "ネットワークを確認して再試行してください"
+    "quota_check_network_retry": "ネットワークを確認して再試行してください",
+    "dev_dio_no_response": "応答なし",
+    "dev_dio_no_response_empty": "該当する応答なしのリクエストはありません",
+    "dev_dio_no_response_description": "HTTP 応答を受信できずに失敗したリクエストです。機密のリクエストデータは表示しません。"
 }

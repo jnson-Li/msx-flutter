@@ -10888,5 +10888,8 @@
     "spot_modify_cost_invalid_price": "請輸入有效價格",
     "spot_modify_cost_refresh_failed": "成本價已修改，資產重新整理失敗，請稍後重試",
     "quota_data_load_failed": "資料載入失敗",
-    "quota_check_network_retry": "請檢查網路後重試"
+    "quota_check_network_retry": "請檢查網路後重試",
+    "dev_dio_no_response": "無回應",
+    "dev_dio_no_response_empty": "暫無符合條件的無回應記錄",
+    "dev_dio_no_response_description": "請求失敗且未收到 HTTP 回應；不顯示敏感請求資料"
 }

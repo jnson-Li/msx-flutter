@@ -9,6 +9,7 @@ class TopBar extends StatelessWidget {
   final VoidCallback onToggleFilter;
   final bool sortAscending;
   final VoidCallback onToggleSort;
+  final String? noResponseLabel;
 
   const TopBar({
     super.key,
@@ -19,6 +20,7 @@ class TopBar extends StatelessWidget {
     required this.onToggleFilter,
     required this.sortAscending,
     required this.onToggleSort,
+    this.noResponseLabel,
   });
 
   @override
@@ -52,7 +54,9 @@ class TopBar extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                           selected: selectedMethod == method,
                           label: Text(
-                            method,
+                            method == 'NoResponse'
+                                ? noResponseLabel ?? method
+                                : method,
                             style: const TextStyle(fontSize: 12),
                           ),
                           onSelected: (_) => onMethodSelected(method),

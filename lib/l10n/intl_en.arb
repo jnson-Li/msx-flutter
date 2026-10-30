@@ -10906,5 +10906,8 @@
     "spot_modify_cost_invalid_price": "Please enter a valid price",
     "spot_modify_cost_refresh_failed": "Cost price updated, but assets could not be refreshed.",
     "quota_data_load_failed": "Failed to load data",
-    "quota_check_network_retry": "Check the network and try again"
+    "quota_check_network_retry": "Check the network and try again",
+    "dev_dio_no_response": "No response",
+    "dev_dio_no_response_empty": "No matching requests without a response",
+    "dev_dio_no_response_description": "Requests that failed without an HTTP response. Sensitive request data is omitted."
 }

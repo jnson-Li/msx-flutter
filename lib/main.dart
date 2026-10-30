@@ -35,6 +35,7 @@ import 'package:mmkv/mmkv.dart';
 import 'package:rive/rive.dart' as rive;
 import 'package:worker_manager/worker_manager.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool.dart';
+import 'package:msx/msx_dev_tool/msx_mana_dio_localization.dart';
 import 'package:msx/msx_dev_tool/msx_environment_switch.dart';
 import 'package:msx/msx_dev_tool/msx_environment_restart_app.dart';
 import 'package:msx/msx_dev_tool/msx_vm_service_bridge.dart';
@@ -291,7 +292,11 @@ void main() async {
         ..register(ManaLogger())
         ..register(const ManaDeviceInfo())
         ..register(const ManaColorSucker())
-        ..register(const ManaDio())
+        ..register(ManaDio(
+          // Mana Overlay 不含业务 Lt，文案从宿主导航树的本地 ARB 获取。
+          failureLabelsBuilder: (context) => msxManaDioFailureLabels(
+              Global.navigatorKey.currentContext ?? context),
+        ))
         ..register(const ManaWidgetInfoInspector())
         ..register(const ManaFpsMonitor())
         ..register(const ManaSharedPreferencesViewer())
