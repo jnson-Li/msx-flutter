@@ -5,7 +5,9 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_content.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_content_repository.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_content_page.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 /// RWA 现货、合约新闻和研报详情。列表只带摘要，正文从详情接口补齐。
 class MSXRwaKlineContentDetailPage extends StatefulWidget {
@@ -13,10 +15,14 @@ class MSXRwaKlineContentDetailPage extends StatefulWidget {
     super.key,
     required this.market,
     required this.item,
+    this.source,
   });
 
   final MSXRwaContentMarket market;
   final MSXRwaContentItem item;
+
+  /// 可替换的内容源。缺省走公开内容接口。
+  final MSXRwaContentSource? source;
 
   static Future<void> open(
     BuildContext context, {
@@ -40,7 +46,7 @@ class MSXRwaKlineContentDetailPage extends StatefulWidget {
 
 class _MSXRwaKlineContentDetailPageState
     extends State<MSXRwaKlineContentDetailPage> {
-  final MSXRwaContentRepository _repository = MSXRwaContentRepository();
+  late final MSXRwaContentSource _repository;
   int _ticket = 0;
   bool _loading = true;
   bool _failed = false;
@@ -49,6 +55,7 @@ class _MSXRwaKlineContentDetailPageState
   @override
   void initState() {
     super.initState();
+    _repository = widget.source ?? MSXRwaContentRepository();
     unawaited(_load());
   }
 
@@ -118,15 +125,11 @@ class _MSXRwaKlineContentDetailPageState
               widget.item.timeText,
               style: colors.textSecond.s12W400.copyWith(height: 1.3),
             ),
+            // 正文还在请求时只占位，避免摘要和骨架叠在一起。
             if (_loading) ...[
               const SizedBox(height: 12),
-              const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ],
-            if (_failed) ...[
+              const MSXRwaNewsDetailBodySkeleton(),
+            ] else if (_failed) ...[
               const SizedBox(height: 12),
               GestureDetector(
                 onTap: _retry,
@@ -136,8 +139,7 @@ class _MSXRwaKlineContentDetailPageState
                   style: colors.textSecond.s14W400.copyWith(height: 1.3),
                 ),
               ),
-            ],
-            if (body.isNotEmpty) ...[
+            ] else if (body.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
                 body,
@@ -145,6 +147,55 @@ class _MSXRwaKlineContentDetailPageState
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 详情正文占位。标题和时间沿用列表数据，这里只铺正文行。
+class MSXRwaNewsDetailBodySkeleton extends StatelessWidget {
+  const MSXRwaNewsDetailBodySkeleton({super.key});
+
+  /// 每段末行收短，读起来像换行后的正文。
+  static const List<double> lineWidthFactors = [
+    1,
+    1,
+    0.94,
+    0.72,
+    1,
+    0.9,
+    0.66,
+    1,
+    0.84,
+    0.48,
+  ];
+
+  static const double lineGap = 10;
+  static const double paragraphGap = 22;
+  static const Set<int> paragraphEnds = {3, 6};
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.cvColors().layerCard;
+    final lines = <Widget>[];
+    for (var index = 0; index < lineWidthFactors.length; index++) {
+      if (index > 0) {
+        final breakParagraph = paragraphEnds.contains(index - 1);
+        lines.add(SizedBox(height: breakParagraph ? paragraphGap : lineGap));
+      }
+      lines.add(
+        MSXRwaNewsSkeletonBar(
+          widthFactor: lineWidthFactors[index],
+          color: color,
+        ),
+      );
+    }
+    return MSXRwaNewsShimmer(
+      child: Skeleton.shade(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: lines,
         ),
       ),
     );
