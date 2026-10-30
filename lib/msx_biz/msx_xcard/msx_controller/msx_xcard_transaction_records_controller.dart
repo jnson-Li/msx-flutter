@@ -1,0 +1,156 @@
+import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_dateformat.dart';
+
+class MSXXCardTransactionRecordsController extends GetxController {
+  final MSXXCardRepository _repository = MSXXCardRepository();
+
+  var records = <Map<String, dynamic>>[].obs;
+  var isLoading = false.obs;
+  var currentPage = 1.obs;
+  var totalPages = 1.obs;
+  var totalCount = 0.obs;
+  var holderVisible = false.obs;
+
+  final int _pageSize = 10;
+
+  String? currentCardNo;
+
+  void initLoad(String? cardNo) {
+    if (cardNo == null || cardNo.isEmpty) return;
+    currentCardNo = cardNo;
+    currentPage.value = 1;
+    holderVisible.value = false;
+    records.clear();
+    _loadData();
+  }
+
+  void loadPage(int page) {
+    if (isLoading.value || currentCardNo == null) return;
+    if (page < 1 || page > totalPages.value) return;
+    if (page == currentPage.value) return;
+    currentPage.value = page;
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    isLoading.value = true;
+
+    try {
+      final res = await _repository.cardOperationTransaction({
+        'pageIndex': currentPage.value,
+        'pageSize': _pageSize,
+        'card_no': currentCardNo,
+      });
+
+      if (res != null) {
+        final List<dynamic> list = res['list'] ?? [];
+        final int count = res['count'] ?? 0;
+
+        totalCount.value = count;
+        int computedPages = (count / _pageSize).ceil();
+        totalPages.value = computedPages > 0 ? computedPages : 1;
+
+        records.value = list
+            .map((item) => _transformRecordData(item is Map
+                ? Map<String, dynamic>.from(item)
+                : item as Map<String, dynamic>))
+            .toList();
+      }
+    } catch (e) {
+      debugPrint('Failed to load transaction records: $e');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<String?> verifyHolderView({
+    required String cardNo,
+    String? cardNumber,
+    required String twoFACode,
+  }) async {
+    try {
+      if ((cardNumber == null || cardNumber.isEmpty) && cardNo.isEmpty) {
+        return 'Card number is required';
+      }
+
+      await _repository.xcardCardPrivacy({
+        'cardNo': cardNo,
+        'cardNumber': cardNumber,
+        'twoFACode': twoFACode,
+      });
+
+      holderVisible.value = true;
+      return null; // success
+    } catch (e) {
+      debugPrint('verifyHolderView error: $e');
+      if (e is Map && e['msg'] != null) {
+        return e['msg'].toString();
+      }
+      return e.toString();
+    }
+  }
+
+  void toggleHolderVisible() {
+    holderVisible.value = !holderVisible.value;
+  }
+
+  Map<String, dynamic> _transformRecordData(Map<String, dynamic> apiData) {
+    try {
+      return {
+        'amount': _formatAmount(apiData['amt']),
+        'receivedAmount': _formatAmount(
+            Decimal.tryParse(apiData['received_amount']?.toString() ?? '0')
+                ?.toDouble()),
+        'transactionId': apiData['order_no']?.toString().isNotEmpty == true
+            ? apiData['order_no']
+            : '-',
+        'cardNumber': apiData['card_number']?.toString().isNotEmpty == true
+            ? apiData['card_number']
+            : '-',
+        'type': apiData['type'],
+        'fee': _formatAmount(apiData['fee']),
+        'totalAmount': _formatAmount(apiData['amt']),
+        'transactionTime': apiData['created_by'] != null
+            ? noTranslateTimeFormat(
+                int.tryParse(apiData['created_by'].toString()) ?? 0)
+            : '-',
+        'billAmount':
+            apiData['amt'] != null ? _formatAmount(apiData['amt']) : null,
+        'status': apiData['status'],
+        'cardholderName':
+            _formatCardholderName(apiData['firstName'], apiData['lastName']) ??
+                (apiData['card_holder_name']?.toString().trim() ?? ''),
+      };
+    } catch (e, stack) {
+      debugPrint('Transform error: $e\n$stack');
+      return {
+        'amount': '-',
+        'receivedAmount': '-',
+        'transactionId': '-',
+        'cardNumber': '-',
+        'type': '-',
+        'fee': '-',
+        'totalAmount': '-',
+        'transactionTime': '-',
+        'status': 'success',
+        'cardholderName': '-'
+      };
+    }
+  }
+
+  String _formatAmount(dynamic amount, {String currency = 'USD'}) {
+    if (amount == null) return '-';
+    return '$amount $currency';
+  }
+
+  // 拼接持卡人姓名：过滤空白字符串，避免 firstName/lastName 为空串时生成纯空格而阻断回退字段
+  String? _formatCardholderName(dynamic firstName, dynamic lastName) {
+    final first = firstName?.toString().trim() ?? '';
+    final last = lastName?.toString().trim() ?? '';
+    if (first.isEmpty && last.isEmpty) {
+      return null;
+    }
+    return [first, last].where((e) => e.isNotEmpty).join(' ');
+  }
+}

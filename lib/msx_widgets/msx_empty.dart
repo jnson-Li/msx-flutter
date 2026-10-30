@@ -185,29 +185,31 @@ class MSXEmpty extends StatelessWidget {
       child: SizedBox(
         key: rootKey,
         width: double.infinity,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: MSXEmptyVisual.contentPadding,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _icon(colors, visual),
-                  if (_hasTitle || _hasDescription) ...[
-                    const SizedBox(height: MSXEmptyVisual.iconContentGap),
-                    _texts(colors, visual),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MSXEmptyVisual.contentPadding,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _icon(colors, visual),
+                    if (_hasTitle || _hasDescription) ...[
+                      const SizedBox(height: MSXEmptyVisual.iconContentGap),
+                      _texts(colors, visual),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            if (_hasButtons) ...[
-              const SizedBox(height: MSXEmptyVisual.contentButtonGap),
-              _buttons(),
+              if (_hasButtons) ...[
+                const SizedBox(height: MSXEmptyVisual.contentButtonGap),
+                _buttons(),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

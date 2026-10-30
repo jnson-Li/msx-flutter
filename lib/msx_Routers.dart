@@ -238,6 +238,17 @@ BuildContext? getNavigatorContext = _navigatorObserver.navigator?.context;
 
 class MSXRouterManifest {
   static const mainPage = "/";
+  static const xcardMainPath = "/xcard/main";
+  static const xcardApplyCardPath = "/xcard/apply-card";
+  static const xcardSimpleBindPath = "/xcard/simple-bind";
+  static const xcardBindCardPath = "/xcard/bind-card";
+  static const xcardTransactionDetailsPath = "/xcard/transaction-details";
+  static const xcardPaySettingPath = "/xcard/pay-setting";
+  static const globalTransferPath = "/global-transfer";
+  static const globalTransferResultPath = "/global-transfer/result";
+  static const globalTransferPayerKycPath = "/global-transfer/payer-kyc";
+  static const globalTransferPayeeKycPath = "/global-transfer/payee-kyc";
+  static const globalTransferCompliancePath = "/global-transfer/compliance-documents";
 
   /// 首页
   static const homePath = '/home';

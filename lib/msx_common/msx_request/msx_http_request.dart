@@ -79,6 +79,17 @@ class MSXRequest {
 
   String get baseHost => host ?? MSXLineSwitchManager().currentLine.appHost;
 
+  /// 构建完整请求 URL：统一使用 App 当前线路域名（baseHost），并兼容 XCard/内部转账的 /api/v1/ 路径前缀
+  String _buildUrl(String path) {
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    if (path.startsWith("/api/xcard/")) {
+      path = path.replaceFirst("/api/xcard/", "/api/v1/xcard/");
+    } else if (path.startsWith("/api/int_trf/")) {
+      path = path.replaceFirst("/api/int_trf/", "/api/v1/int_trf/");
+    }
+    return "${_getSchemata()}://$baseHost$path";
+  }
+
   /// post 发送 api 接口请求
   Future post({
     required String path,
@@ -95,7 +106,7 @@ class MSXRequest {
     if (showNetError) {
       checkNetWork();
     }
-    final url = "${_getSchemata()}://$baseHost$path";
+    final url = _buildUrl(path);
     try {
       final response = await _dio.post(url,
           data: formData ?? data,
@@ -161,7 +172,7 @@ class MSXRequest {
     if (showNetError) {
       checkNetWork();
     }
-    final url = "${_getSchemata()}://$baseHost$path";
+    final url = _buildUrl(path);
     logger.e(
         "==========> post url = ${Uri.tryParse(url)?.path}, queryParameters = ${msxAuthLogValue(queryParameters)}");
     try {
@@ -224,7 +235,7 @@ class MSXRequest {
     if (showNetError) {
       checkNetWork();
     }
-    final url = "${_getSchemata()}://$baseHost$path";
+    final url = _buildUrl(path);
     try {
       final response = await _dio.post(url,
           data: formData ?? data,
@@ -286,7 +297,7 @@ class MSXRequest {
     if (showNetError) {
       checkNetWork();
     }
-    final url = "${_getSchemata()}://$baseHost$path";
+    final url = _buildUrl(path);
     try {
       final response = await _dio.get(url,
           data: data,
@@ -347,7 +358,7 @@ class MSXRequest {
     if (showNetError) {
       checkNetWork();
     }
-    final url = "${_getSchemata()}://$baseHost$path";
+    final url = _buildUrl(path);
     try {
       final response = await _dio.get(url,
           data: data,
@@ -414,7 +425,7 @@ class MSXRequest {
     if (showNetError) {
       checkNetWork();
     }
-    final url = "${_getSchemata()}://$baseHost$path";
+    final url = _buildUrl(path);
     try {
       final response = await _dio.put(url,
           data: data,
@@ -454,7 +465,7 @@ class MSXRequest {
     ApiErrorHandler? apiErrorHandler,
     bool isBehaviorTracker = false,
   }) async {
-    final url = "${_getSchemata()}://$baseHost$path";
+    final url = _buildUrl(path);
     try {
       final response = await _dio.delete(url,
           data: data,
@@ -494,7 +505,7 @@ class MSXRequest {
     ProgressCallback? onSendProgress,
     ApiErrorHandler? apiErrorHandler,
   }) async {
-    final url = "${_getSchemata()}://$baseHost$path";
+    final url = _buildUrl(path);
     try {
       final response = await _dio.post(
         url,
@@ -555,7 +566,7 @@ class MSXRequest {
     String? topDomain,
     ApiErrorHandler? apiErrorHandler,
   }) async {
-    final url = "${_getSchemata()}://$baseHost$path";
+    final url = _buildUrl(path);
     try {
       final response = await _dio.get(url,
           data: data,
@@ -709,6 +720,7 @@ class MSXRequest {
         options.headers["Authorization"] = "";
         options.headers["userId"] = "";
       }
+
       if (options.method == 'POST') {
         // 判断请求方法
         String riskToken = MSXUserInfoCase().riskToken ?? "";
@@ -799,6 +811,7 @@ class MSXRequest {
         options.headers["Authorization"] = "";
         options.headers["userId"] = "";
       }
+
       if (options.method == 'POST') {
         String riskToken = MSXUserInfoCase().riskToken ?? "";
         options.headers['X-FINGER-TOKEN'] =
@@ -903,7 +916,7 @@ class MSXDioWrapper {
     } else if (e.type == DioExceptionType.cancel) {
       logger.e("取消 ${e.type}");
     } else if (e.type == DioExceptionType.unknown) {
-      logger.e("未知错误 ${e.type}");
+      logger.e("未知错误 ${e.type}, message: ${e.message}, error: ${e.error}");
       if (e.error is SocketException) {
         final socketException = e.error as SocketException;
         logger.e("未知错误 ${socketException.runtimeType}");

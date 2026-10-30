@@ -1,0 +1,315 @@
+import 'dart:convert';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+
+class MSXXcardSimpleBindController extends GetxController {
+  MSXXcardSimpleBindController({
+    MSXXCardRepository? repository,
+    String? initialOldEmail,
+  })  : _repository = repository ?? MSXXCardRepository(),
+        _initialOldEmail = initialOldEmail;
+
+  final MSXXCardRepository _repository;
+  final String? _initialOldEmail;
+
+  // input, success
+  final RxString viewState = 'input'.obs;
+
+  final TextEditingController cardNumberController = TextEditingController();
+  final RxBool bindLoading = false.obs;
+
+  // Format card number with spaces
+  void onCardInput(String value) {
+    String digitsOnly = value.replaceAll(RegExp(r'\D'), '');
+    String formatted = '';
+    for (int i = 0; i < digitsOnly.length; i++) {
+      if (i > 0 && i % 4 == 0) {
+        formatted += ' ';
+      }
+      formatted += digitsOnly[i];
+    }
+
+    // Maintain cursor position loosely
+    if (cardNumberController.text != formatted) {
+      cardNumberController.value = TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    }
+  }
+
+  Future<void> onConfirmBind(BuildContext context) async {
+    String cardDigits = cardNumberController.text.replaceAll(RegExp(r'\D'), '');
+    if (cardDigits.length < 16) {
+      XCMToast.warning(context.l10n().xcard_error_card_number_incomplete);
+      return;
+    }
+
+    bindLoading.value = true;
+    if (!Get.testMode) {
+      MSXLoading.show();
+    }
+    try {
+      final checkRes =
+          await _repository.xcardCardV2CreatedCheck({'cardNumber': cardDigits});
+
+      // checkRes is the unwrapped data payload
+      bool needEmail = checkRes['isInputEmail'] == true;
+      if (needEmail) {
+        if (!context.mounted) return;
+        showEmailChangeBottomSheet(context, cardDigits);
+        return;
+      }
+
+      if (!context.mounted) return;
+      await _submitBindV2(context, cardDigits);
+    } catch (e) {
+      if (!context.mounted) return;
+      if (e is MSXJCBizError) {
+        String displayMsg = _extractErrorMsg(e.message, context);
+        XCMToast.error(displayMsg);
+      } else {
+        XCMToast.error(context.l10n().xcard_msg_submit_failed);
+      }
+    } finally {
+      bindLoading.value = false;
+      if (!Get.testMode) {
+        MSXLoading.dismiss();
+      }
+    }
+  }
+
+  Future<void> _submitBindV2(BuildContext context, String cardDigits,
+      [String? email]) async {
+    bindLoading.value = true;
+    if (!Get.testMode) {
+      MSXLoading.show();
+    }
+    try {
+      Map<String, dynamic> payload = {'cardNumber': cardDigits};
+      if (email != null) {
+        payload['email'] = email;
+      }
+      await _repository.xcardCardV2Created(payload);
+      viewState.value = 'success';
+    } catch (e) {
+      if (!context.mounted) return;
+      if (e is MSXJCBizError) {
+        if (e.code == '1224000') {
+          // Need email code
+          showEmailChangeBottomSheet(context, cardDigits);
+        } else {
+          String displayMsg = _extractErrorMsg(e.message, context);
+          XCMToast.error(displayMsg);
+        }
+      } else {
+        XCMToast.error(context.l10n().xcard_msg_submit_failed);
+      }
+    } finally {
+      bindLoading.value = false;
+      if (!Get.testMode) {
+        MSXLoading.dismiss();
+      }
+    }
+  }
+
+  String _extractErrorMsg(String errorMsg, BuildContext context) {
+    if (errorMsg.isEmpty) return context.l10n().xcard_msg_submit_failed;
+    try {
+      if (errorMsg.trim().startsWith('{') && errorMsg.trim().endsWith('}')) {
+        final parsed = jsonDecode(errorMsg);
+        if (parsed is Map && parsed.containsKey('msg')) {
+          return parsed['msg'].toString();
+        }
+      }
+    } catch (_) {}
+    return errorMsg;
+  }
+
+  /// 弹出更换邮箱底部弹窗：
+  /// 整体视觉规范对齐谷歌验证码弹窗（MSXXCardVerifyDialog）：
+  /// 顶部圆角 20 + 顶部左右对称标题栏（左侧 20号粗体标题、右侧关闭按钮 ×） + 说明文案 + 邮箱输入框 + 底部双全圆角胶囊按钮（height: 48, radius: 24）
+  Future<void> showEmailChangeBottomSheet(
+      BuildContext context, String cardNumber) {
+    String newEmail = '';
+    final String oldEmail =
+        _initialOldEmail ?? (MSXUserInfoManager().getUserInfo()?.email ?? '');
+    return showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: true,
+      barrierColor: context.cvColors().toastBackground,
+      backgroundColor: context.cvColors().bgFirst,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (BuildContext ctx) {
+        final isDark = Get.isDarkMode;
+        final bottomSafe = MediaQuery.of(ctx).padding.bottom;
+
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(ctx).viewInsets.bottom,
+          ),
+          child: Container(
+            padding: EdgeInsets.only(
+              top: 24,
+              left: 16,
+              right: 16,
+              bottom: bottomSafe > 0 ? bottomSafe + 16 : 32,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 1. 顶部标题栏：左右对称布局，左侧粗体标题，右侧关闭按钮 ×
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.l10n().xcard_simple_bind_change_email_title,
+                        style: context.font20().copyWith(
+                              fontWeight: MSXFontWeightXT.bold,
+                              color: context.cvColors().textFirst,
+                            ),
+                      ),
+                    ),
+                    GestureDetector(
+                      key: const Key('xcard_change_email_close_btn'),
+                      onTap: () => Navigator.pop(ctx),
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.close,
+                          size: 22,
+                          color: context.cvColors().textFirst,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // 2. 副标题与原邮箱占用提示文案
+                if (oldEmail.isNotEmpty) ...[
+                  Text(
+                    context.l10n().xcard_simple_bind_email_used(oldEmail),
+                    style: context.font14().copyWith(
+                          fontWeight: MSXFontWeightXT.regular,
+                          color: context.cvColors().textError,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                Text(
+                  context.l10n().xcard_simple_bind_email_change_hint,
+                  style: context.font14().copyWith(
+                        color: const Color(0xFF86909C),
+                        fontWeight: MSXFontWeightXT.regular,
+                      ),
+                ),
+                const SizedBox(height: 24),
+
+                // 3. 新邮箱输入框区域
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF1E2026)
+                        : const Color(0xFFF2F4F6),
+                    borderRadius: BorderRadius.circular(MSXUIConstants.radius8),
+                  ),
+                  child: TextField(
+                    key: const Key('xcard_change_email_input'),
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      hintText:
+                          context.l10n().xcard_simple_bind_input_new_email,
+                      hintStyle: context.fontTextStyle(
+                        fontSize: 16,
+                        fontWeight: MSXFontWeightXT.regular,
+                        color: context.cvColors().textSecond,
+                      ),
+                      border: InputBorder.none,
+                    ),
+                    style: context.fontTextStyle(
+                      fontSize: 16,
+                      fontWeight: MSXFontWeightXT.medium,
+                      color: context.cvColors().textFirst,
+                    ),
+                    onChanged: (val) => newEmail = val.trim(),
+                  ),
+                ),
+                const SizedBox(height: 32),
+
+                // 4. 底部操作按钮行：左侧“取消”全圆角胶囊按钮，右侧“下一步”全圆角胶囊按钮
+                Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        key: const Key('xcard_change_email_cancel_btn'),
+                        onTap: () => Navigator.pop(ctx),
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          height: 48,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF2B2E33)
+                                : const Color(0xFFF2F4F6),
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: Text(
+                            context.l10n().cancel,
+                            style: context.font16().copyWith(
+                                  fontWeight: MSXFontWeightXT.medium,
+                                  color: context.cvColors().textFirst,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: GestureDetector(
+                        key: const Key('xcard_change_email_confirm_btn'),
+                        onTap: () async {
+                          if (newEmail.isEmpty || !GetUtils.isEmail(newEmail)) {
+                            XCMToast.warning(context.l10n().APP_1018);
+                            return;
+                          }
+                          Navigator.pop(ctx);
+                          await _submitBindV2(context, cardNumber, newEmail);
+                        },
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          height: 48,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: context.cvColors().textFirst,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: Text(
+                            context.l10n().next_step,
+                            style: context.font16().copyWith(
+                                  fontWeight: MSXFontWeightXT.bold,
+                                  color: context.cvColors().bgFirst,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

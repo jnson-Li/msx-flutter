@@ -1,0 +1,415 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_biz/msx_identity_verification/msx_enum/msx_identity_verification_enum.dart';
+import 'package:msx/msx_biz/msx_identity_verification/msx_model/msx_identity_verification_model.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_activation_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_simple_bind_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_activation_widget.dart';
+
+/// 模拟 XCard 仓库，返回绑卡激活页面所需的卡片等级与卡段信息
+class FakeBindCardXCardRepository extends MSXXCardRepository {
+  @override
+  Future<dynamic> getCardType(Map<String, dynamic> data) async {
+    return {
+      'card_base_info': [
+        {
+          'cardTypeId': '1001',
+          'type': 'Physical',
+          'organization': 'Visa',
+          'country': 'HK',
+          'cardPriceCurrency': 'USD',
+        }
+      ],
+      'card_ext_info': [
+        {
+          'card_level': 'level_silver',
+          'min_recharge_card': 10,
+          'max_recharge_card': 1000000,
+          'recharge_card_rate': 0,
+          'recharge_card_fix_rate': 0,
+        },
+        {
+          'card_level': 'level_silver2',
+          'min_recharge_card': 10,
+          'max_recharge_card': 1000000,
+          'recharge_card_rate': 0,
+          'recharge_card_fix_rate': 0,
+        },
+        {
+          'card_level': 'level_gold',
+          'min_recharge_card': 50,
+          'max_recharge_card': 2000000,
+          'recharge_card_rate': 0.01,
+          'recharge_card_fix_rate': 0,
+        },
+        {
+          'card_level': 'level_black',
+          'min_recharge_card': 100,
+          'max_recharge_card': 3000000,
+          'recharge_card_rate': 0.005,
+          'recharge_card_fix_rate': 0,
+        },
+        {
+          'card_level': 'level_supreme',
+          'min_recharge_card': 200,
+          'max_recharge_card': 5000000,
+          'recharge_card_rate': 0,
+          'recharge_card_fix_rate': 0,
+        },
+      ],
+    };
+  }
+
+  Map<String, dynamic>? lastCreatedV2Payload;
+
+  @override
+  Future<dynamic> xcardCardV2Created(Map<String, dynamic> data) async {
+    lastCreatedV2Payload = data;
+    return {'code': 0, 'msg': 'success'};
+  }
+}
+
+/// 构建带国际化委托的测试宿主应用
+Widget _buildTestApp(Widget child) {
+  return MaterialApp(
+    locale: const Locale('zh', 'CN'),
+    localizationsDelegates: Lt.localizationsDelegates,
+    supportedLocales: Lt.supportedLocales,
+    home: Scaffold(body: child),
+  );
+}
+
+void main() {
+  setUp(() async {
+    await Lokalise.initMock();
+    Get.reset();
+    Get.testMode = true;
+  });
+
+  tearDown(() {
+    Get.reset();
+  });
+
+  group('MSXXCardActivationController & MSXXCardActivationWidget - 绑卡页测试', () {
+    testWidgets(
+        '当用户中心身份认证状态为被拒绝 (unapprovedAndRetry) 时，对齐 Web 端隐藏顶部 KYC 横幅且前端不阻止底部绑定按钮操作',
+        (tester) async {
+      bool bindTapped = false;
+
+      final ctrl = Get.put(
+        MSXXCardActivationController(
+          repository: FakeBindCardXCardRepository(),
+          authInfoFetcher: () async => MSXRealAuthInfoVO.fromJson({
+            'userAuthInfoVo': {
+              'advanceAuthStatus': MSXUserAuthStatus.unapprovedAndRetry.value,
+              'failReason': '请上传真实证件照片',
+            },
+          }),
+        ),
+      );
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          MSXXCardActivationWidget(
+            controller: ctrl,
+            onTapBind: () {
+              bindTapped = true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 验证顶部 KYC 横幅已注释隐藏
+      expect(find.byKey(const Key('xcard_kyc_banner')), findsNothing);
+
+      // 验证“绑定”按钮位于 SingleChildScrollView 外部（固定在页面底部），且距离底部为 40
+      final bindBtnFinder = find.byKey(const Key('xcard_bind_bottom_btn'));
+      expect(bindBtnFinder, findsOneWidget);
+      expect(
+        find.ancestor(
+          of: bindBtnFinder,
+          matching: find.byType(SingleChildScrollView),
+        ),
+        findsNothing,
+      );
+      final bottomPaddingWidget = tester.widget<Padding>(
+        find
+            .ancestor(
+              of: bindBtnFinder,
+              matching: find.byType(Padding),
+            )
+            .first,
+      );
+      expect(
+        bottomPaddingWidget.padding,
+        const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 40.0),
+      );
+
+      // 验证底部固定“绑定”按钮文案为“绑定”并点击正常触发绑卡跳转，不受 KYC 状态阻断
+      expect(find.text('绑定'), findsOneWidget);
+      await tester.tap(find.text('绑定'));
+      await tester.pump();
+      expect(bindTapped, isTrue);
+    });
+
+    testWidgets('当用户中心身份认证状态为未提交 (notSubmit) 时，隐藏顶部 KYC 横幅且允许点击绑定',
+        (tester) async {
+      bool bindTapped = false;
+      final ctrl = Get.put(
+        MSXXCardActivationController(
+          repository: FakeBindCardXCardRepository(),
+          authInfoFetcher: () async => MSXRealAuthInfoVO.fromJson({
+            'userAuthInfoVo': {
+              'advanceAuthStatus': MSXUserAuthStatus.notSubmit.value,
+            },
+          }),
+        ),
+      );
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          MSXXCardActivationWidget(
+            controller: ctrl,
+            onTapBind: () {
+              bindTapped = true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('xcard_kyc_banner')), findsNothing);
+      await tester.tap(find.byKey(const Key('xcard_bind_bottom_btn')));
+      await tester.pump();
+      expect(bindTapped, isTrue);
+    });
+
+    testWidgets('当用户中心身份认证状态为审核中 (inReview) 时，隐藏顶部 KYC 横幅且允许点击绑定',
+        (tester) async {
+      bool bindTapped = false;
+      final ctrl = Get.put(
+        MSXXCardActivationController(
+          repository: FakeBindCardXCardRepository(),
+          authInfoFetcher: () async => MSXRealAuthInfoVO.fromJson({
+            'userAuthInfoVo': {
+              'advanceAuthStatus': MSXUserAuthStatus.inReview.value,
+            },
+          }),
+        ),
+      );
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          MSXXCardActivationWidget(
+            controller: ctrl,
+            onTapBind: () {
+              bindTapped = true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('xcard_kyc_banner')), findsNothing);
+      await tester.tap(find.byKey(const Key('xcard_bind_bottom_btn')));
+      await tester.pump();
+      expect(bindTapped, isTrue);
+    });
+
+    testWidgets('当用户中心身份认证状态为已通过 (approved) 时，隐藏顶部 KYC 横幅', (tester) async {
+      final ctrl = Get.put(
+        MSXXCardActivationController(
+          repository: FakeBindCardXCardRepository(),
+          authInfoFetcher: () async => MSXRealAuthInfoVO.fromJson({
+            'userAuthInfoVo': {
+              'advanceAuthStatus': MSXUserAuthStatus.approved.value,
+            },
+          }),
+        ),
+      );
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          MSXXCardActivationWidget(controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('xcard_kyc_banner')), findsNothing);
+      expect(find.byKey(const Key('xcard_bind_bottom_btn')), findsOneWidget);
+    });
+
+    testWidgets(
+        '绑卡页面轮播卡片严格对齐 Web 端 SwitchCards.jsx：即使接口返回 5 条 card_ext_info，也固定展示 4 张卡（level_silver -> level_gold -> level_black -> level_supreme）并联动匹配扩展信息',
+        (tester) async {
+      final ctrl = Get.put(
+        MSXXCardActivationController(
+          repository: FakeBindCardXCardRepository(),
+          authInfoFetcher: () async => MSXRealAuthInfoVO.fromJson({
+            'userAuthInfoVo': {
+              'advanceAuthStatus': MSXUserAuthStatus.approved.value,
+            },
+          }),
+        ),
+      );
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          MSXXCardActivationWidget(controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. 接口返回 5 条 card_ext_info，但固定卡片配置为 4 张，默认选中 level_silver
+      expect(ctrl.cardExtInfo.length, 5);
+      expect(MSXXCardActivationController.defaultCards.length, 4);
+      expect(ctrl.selectedCardLevel.value, 'level_silver');
+      expect(find.text('10 - 1000000USD'), findsOneWidget);
+
+      // 2. 向左滑动到第 2 张卡（level_gold），联动展示金卡充值范围
+      await tester.drag(find.byType(PageView), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect(ctrl.selectedCardLevel.value, 'level_gold');
+      expect(find.text('50 - 2000000USD'), findsOneWidget);
+
+      // 3. 向左滑动到第 3 张卡（level_black）
+      await tester.drag(find.byType(PageView), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect(ctrl.selectedCardLevel.value, 'level_black');
+      expect(find.text('100 - 3000000USD'), findsOneWidget);
+
+      // 4. 向左滑动到第 4 张卡（level_supreme）
+      await tester.drag(find.byType(PageView), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect(ctrl.selectedCardLevel.value, 'level_supreme');
+      expect(find.text('200 - 5000000USD'), findsOneWidget);
+    });
+
+    testWidgets(
+        '当 /api/xcard/card/type 返回空数据（无 card_base_info / card_ext_info）时，对齐 Web 端依然渲染 4 张默认卡片、实体卡标识、-- 占位符与底部绑定按钮，不展示暂无数据',
+        (tester) async {
+      final emptyTypeRepo = _EmptyCardTypeRepository();
+      final ctrl = Get.put(
+        MSXXCardActivationController(
+          repository: emptyTypeRepo,
+          authInfoFetcher: () async => MSXRealAuthInfoVO.fromJson({
+            'userAuthInfoVo': {
+              'advanceAuthStatus': MSXUserAuthStatus.approved.value,
+            },
+          }),
+        ),
+      );
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          MSXXCardActivationWidget(controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(ctrl.cardExtInfo, isEmpty);
+      expect(ctrl.binOptions, isEmpty);
+      expect(find.byType(PageView), findsOneWidget);
+      expect(find.text('实体卡'), findsOneWidget);
+      expect(find.text('--/--'), findsOneWidget);
+      expect(find.text('--'), findsNWidgets(2));
+      expect(find.byKey(const Key('xcard_bind_bottom_btn')), findsOneWidget);
+    });
+
+    testWidgets(
+        '更换邮箱底部弹窗对齐谷歌验证码弹窗样式：顶部标题与右侧关闭按钮左右对称，底部取消/下一步按钮为全圆角胶囊（borderRadius: 24, height: 48）',
+        (tester) async {
+      final repo = FakeBindCardXCardRepository();
+      final simpleBindCtrl = Get.put(
+        MSXXcardSimpleBindController(
+          repository: repo,
+          initialOldEmail: 'old@example.com',
+        ),
+      );
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          Builder(
+            builder: (context) => ElevatedButton(
+              key: const Key('open_change_email_sheet_btn'),
+              onPressed: () {
+                simpleBindCtrl.showEmailChangeBottomSheet(
+                  context,
+                  '4096360000001210',
+                );
+              },
+              child: const Text('打开更换邮箱弹窗'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('open_change_email_sheet_btn')));
+      await tester.pumpAndSettle();
+
+      // 1. 验证顶部左右对称标题栏：左侧标题 + 右侧关闭按钮 ×
+      expect(find.text('更换邮箱'), findsOneWidget);
+      expect(
+        find.byKey(const Key('xcard_change_email_close_btn')),
+        findsOneWidget,
+      );
+      expect(find.text('邮箱 old@example.com 已被使用'), findsOneWidget);
+
+      // 2. 验证底部取消与下一步按钮均为全圆角胶囊（height: 48, borderRadius: 24）
+      final cancelBtnFinder =
+          find.byKey(const Key('xcard_change_email_cancel_btn'));
+      final confirmBtnFinder =
+          find.byKey(const Key('xcard_change_email_confirm_btn'));
+      expect(cancelBtnFinder, findsOneWidget);
+      expect(confirmBtnFinder, findsOneWidget);
+
+      final cancelContainer = tester.widget<Container>(
+        find.descendant(of: cancelBtnFinder, matching: find.byType(Container)),
+      );
+      final confirmContainer = tester.widget<Container>(
+        find.descendant(of: confirmBtnFinder, matching: find.byType(Container)),
+      );
+      expect(
+        (cancelContainer.decoration as BoxDecoration).borderRadius,
+        BorderRadius.circular(24),
+      );
+      expect(
+        (confirmContainer.decoration as BoxDecoration).borderRadius,
+        BorderRadius.circular(24),
+      );
+
+      // 3. 输入合法新邮箱并点击“下一步”，验证提交绑卡接口并关闭弹窗
+      await tester.enterText(
+        find.byKey(const Key('xcard_change_email_input')),
+        'new@example.com',
+      );
+      await tester.tap(confirmBtnFinder);
+      await tester.pumpAndSettle();
+
+      expect(repo.lastCreatedV2Payload, {
+        'cardNumber': '4096360000001210',
+        'email': 'new@example.com',
+      });
+      expect(simpleBindCtrl.viewState.value, 'success');
+    });
+  });
+}
+
+/// 模拟 /api/xcard/card/type 返回空分页对象（不含 card_base_info 与 card_ext_info）的场景
+class _EmptyCardTypeRepository extends MSXXCardRepository {
+  @override
+  Future<dynamic> getCardType(Map<String, dynamic> data) async {
+    return {
+      'count': 0,
+      'list': null,
+      'pageIndex': 1,
+      'pageSize': 100,
+    };
+  }
+}
