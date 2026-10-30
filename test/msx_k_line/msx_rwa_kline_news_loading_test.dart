@@ -67,23 +67,30 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
-  testWidgets('研报加载仍使用居中转圈', (tester) async {
-    final source = _HoldSource();
-    await _mount(
-      tester,
-      MSXRwaKlineContentPage(
-        symbol: 'aapl_usdt',
-        market: MSXRwaContentMarket.futures,
-        kind: MSXRwaContentKind.research,
-        source: source,
-      ),
-    );
-    await tester.pump();
+  for (final futures in [false, true]) {
+    testWidgets('RWA ${futures ? '合约' : '现货'}研报加载时使用和新闻相同的骨架', (tester) async {
+      final source = _HoldSource();
+      await _mount(
+        tester,
+        MSXRwaKlineResearchPage(
+          symbol: 'aapl_usdt',
+          isFutures: futures,
+          source: source,
+        ),
+      );
+      await tester.pump();
 
-    expect(source.kinds.single, MSXRwaContentKind.research);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.byType(MSXRwaKlineNewsLoadingSkeleton), findsNothing);
-  });
+      expect(source.calls, 1);
+      expect(
+        source.markets.single,
+        futures ? MSXRwaContentMarket.futures : MSXRwaContentMarket.spot,
+      );
+      expect(source.kinds.single, MSXRwaContentKind.research);
+      expect(find.byType(MSXRwaKlineNewsLoadingSkeleton), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(MSXRwaNewsSkeletonBar), findsAtLeastNWidgets(3));
+    });
+  }
 
   testWidgets('骨架行高度与两行标题的新闻行一致，短条稍长', (tester) async {
     const width = 400.0;
@@ -280,6 +287,50 @@ void main() {
     expect(find.byType(MSXRwaNewsDetailBodySkeleton), findsNothing);
   });
 
+  for (final futures in [false, true]) {
+    testWidgets('RWA ${futures ? '合约' : '现货'}研报详情加载正文时使用和新闻相同的骨架',
+        (tester) async {
+      final source = _DetailHold();
+      await _mount(
+        tester,
+        MSXRwaKlineContentDetailPage(
+          market:
+              futures ? MSXRwaContentMarket.futures : MSXRwaContentMarket.spot,
+          item: _detailItem(
+            summary: '研报摘要',
+            contentType: 'RESEARCH',
+            title: '苹果研报',
+          ),
+          source: source,
+        ),
+      );
+      await tester.pump();
+
+      expect(source.detailCalls, 1);
+      expect(
+        source.detailMarket,
+        futures ? MSXRwaContentMarket.futures : MSXRwaContentMarket.spot,
+      );
+      expect(find.text('苹果研报'), findsOneWidget);
+      expect(find.text('研报摘要'), findsNothing);
+      expect(find.byType(MSXRwaNewsDetailBodySkeleton), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      source.gate.complete(
+        MSXRwaContentDetail(
+          item: _detailItem(contentType: 'RESEARCH', title: '苹果研报'),
+          body: '研报正文',
+          symbols: const [],
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('研报正文'), findsOneWidget);
+      expect(find.byType(MSXRwaNewsDetailBodySkeleton), findsNothing);
+    });
+  }
+
   testWidgets('新闻详情失败时展示重试，不留骨架', (tester) async {
     await Lokalise.initMock();
     final source = _DetailHold(fail: true);
@@ -370,11 +421,15 @@ class _NewsRowProbe extends StatelessWidget {
   }
 }
 
-MSXRwaContentItem _detailItem({String summary = ''}) {
+MSXRwaContentItem _detailItem({
+  String summary = '',
+  String contentType = 'NEWS',
+  String title = '期权大单追踪',
+}) {
   return MSXRwaContentItem(
     id: 7,
-    contentType: 'NEWS',
-    title: '期权大单追踪',
+    contentType: contentType,
+    title: title,
     summary: summary,
     source: '',
     author: '',

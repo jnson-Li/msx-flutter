@@ -44,10 +44,14 @@ class MSXRwaKlineResearchPage extends StatelessWidget {
     super.key,
     required this.symbol,
     required this.isFutures,
+    this.source,
   });
 
   final String symbol;
   final bool isFutures;
+
+  /// 可替换的内容源。缺省走公开内容接口。
+  final MSXRwaContentSource? source;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +59,7 @@ class MSXRwaKlineResearchPage extends StatelessWidget {
       symbol: symbol,
       market: msxRwaContentMarketOf(futures: isFutures),
       kind: MSXRwaContentKind.research,
+      source: source,
     );
   }
 }
@@ -171,18 +176,9 @@ class _MSXRwaKlineContentPageState extends State<MSXRwaKlineContentPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    // 新闻首屏用骨架占位；研报仍用居中转圈。
+    // 新闻和研报首屏共用同一套闪动骨架。
     if (_controller.initialLoading && _controller.items.isEmpty) {
-      if (widget.kind == MSXRwaContentKind.news) {
-        return const MSXRwaKlineNewsLoadingSkeleton();
-      }
-      return const Center(
-        child: SizedBox(
-          width: 24,
-          height: 24,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      );
+      return const MSXRwaKlineNewsLoadingSkeleton();
     }
     if (_controller.failed && _controller.items.isEmpty) {
       return _buildRetry(context, () => unawaited(_controller.reload()));
