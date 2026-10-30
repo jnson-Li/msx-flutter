@@ -49,6 +49,9 @@ class MSXWalletNewFundingHistoryController extends GetxController {
   final hasMore = false.obs;
 
   int _requestId = 0;
+
+  /// 已成功加载的最后一页，0 表示还没有数据。
+  int _page = 0;
   StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
 
   @override
@@ -133,7 +136,8 @@ class MSXWalletNewFundingHistoryController extends GetxController {
     return reload(replaceWithLoading: true);
   }
 
-  /// 拉取一页流水。刷新清空游标；上拉用最后一条 id。旧请求返回后丢弃。
+  /// 拉取一页流水。刷新从第 1 页开始；上拉请求下一页，成功后才推进页码，
+  /// 失败时下次上拉重试同一页。旧请求返回后丢弃。
   Future<MSXNewFundingHistoryLoadResult> _fetch({
     required bool refresh,
     required bool replaceWithLoading,
@@ -148,14 +152,14 @@ class MSXWalletNewFundingHistoryController extends GetxController {
       hasMore.value = false;
       loadKind.value = MSXNewFundingHistoryLoadKind.loading;
     }
-    final fromId = refresh ? null : records.last.id;
+    final nextPage = refresh ? 1 : _page + 1;
     try {
       final page = await _repository.getFundRecords(
         MSXNewFundingRecordQuery(
           side: side.value,
           startTime: dateFilter.value.startMillis,
           endTime: dateFilter.value.endMillis,
-          fromId: fromId,
+          page: nextPage,
         ),
       );
       if (requestId != _requestId) {
@@ -165,12 +169,17 @@ class MSXWalletNewFundingHistoryController extends GetxController {
         return _fail(refresh);
       }
       if (refresh) {
-        records.assignAll(page.items);
+        records.assignAll(
+          MSXNewFundingRecordPage.excludeLoaded(const [], page.items),
+        );
       } else {
-        records.addAll(page.items);
+        records.addAll(
+          MSXNewFundingRecordPage.excludeLoaded(records, page.items),
+        );
       }
-      final cursor = records.isEmpty ? null : records.last.id;
-      hasMore.value = page.hasNext && (cursor?.isNotEmpty ?? false);
+      _page = nextPage;
+      // 去重后本页可能一条都不剩，是否还有下一页仍以服务端为准。
+      hasMore.value = page.hasNext;
       loadKind.value = records.isEmpty
           ? MSXNewFundingHistoryLoadKind.empty
           : MSXNewFundingHistoryLoadKind.success;
@@ -230,6 +239,7 @@ class MSXWalletNewFundingHistoryController extends GetxController {
   /// 退出登录后丢掉进行中的请求和上一用户的记录。
   void _clearSignedOut() {
     _requestId++;
+    _page = 0;
     records.clear();
     hasMore.value = false;
     loadKind.value = MSXNewFundingHistoryLoadKind.empty;

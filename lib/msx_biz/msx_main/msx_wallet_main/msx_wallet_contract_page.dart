@@ -1,4 +1,5 @@
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
+import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_tab_helper.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_contract_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_search_box_widget.dart';
@@ -115,7 +116,7 @@ class MSXWalletContractPageState extends ConsumerState<MSXWalletContractPage> {
       }
     }
     return ChildPageLifecycleWrapper(
-      index: 2,
+      index: MSXWalletTabHelper.walletTypeToIndex(WALLET_CONTRACT),
       onLifecycleEvent: _lifecycleEvent,
       wantKeepAlive: true,
       child: Obx(

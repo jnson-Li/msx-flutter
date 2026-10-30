@@ -7611,6 +7611,7 @@
     "wallet_new_funding_remark_ipo_add": "IPO Redemption",
     "wallet_new_funding_remark_ipo_refund": "IPO Refund",
     "wallet_new_funding_remark_ipo_sub": "IPO Subscription",
+    "wallet_new_funding_remark_rebate": "Rebate",
     "wallet_new_funding_remark_sub_biz_blind_box": "Blind Box",
     "wallet_new_funding_remark_sub_biz_check_in": "Check-in",
     "wallet_new_funding_remark_sub_biz_invite": "Invite",

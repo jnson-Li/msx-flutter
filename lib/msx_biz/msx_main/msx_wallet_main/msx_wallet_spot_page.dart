@@ -1,6 +1,7 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_uis/msx_back_to_top_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
+import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_tab_helper.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_spot_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
@@ -118,7 +119,7 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
       }
     }
     return ChildPageLifecycleWrapper(
-      index: 1,
+      index: MSXWalletTabHelper.walletTypeToIndex(WALLET_SPOT),
       wantKeepAlive: true,
       onLifecycleEvent: _onLifecycleEvent,
       child: Obx(

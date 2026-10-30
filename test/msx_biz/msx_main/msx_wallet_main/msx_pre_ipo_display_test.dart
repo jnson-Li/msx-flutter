@@ -13,10 +13,9 @@ void main() {
     Global.channelConfigModel = previousConfig;
   });
 
-  test('preIpo sits after new funding and matches pre_ipo', () {
+  test('preIpo sits last and matches pre_ipo', () {
     Global.channelConfigModel = null;
     final tabs = MSXWalletTabHelper.visibleTabs;
-    expect(tabs[tabs.length - 2], MSXWalletMainTab.newFunding);
     expect(tabs.last, MSXWalletMainTab.preIpo);
     expect(
       MSXWalletTabHelper.fromFinanceEventType('pre_ipo'),
@@ -39,8 +38,7 @@ void main() {
       ),
     );
     final tabs = MSXWalletTabHelper.visibleTabs;
-    final fundingIndex = tabs.indexOf(MSXWalletMainTab.newFunding);
-    expect(tabs[fundingIndex + 1], MSXWalletMainTab.preIpo);
+    expect(tabs[tabs.length - 2], MSXWalletMainTab.funds);
     expect(tabs.last, MSXWalletMainTab.preIpo);
   });
 

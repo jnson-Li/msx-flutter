@@ -13,6 +13,7 @@ const _zhLabels = <MSXNewFundingRecordRemarkKind, String>{
   MSXNewFundingRecordRemarkKind.ipoRedeem: 'IPO赎回',
   MSXNewFundingRecordRemarkKind.ipoSubscribe: 'IPO申购',
   MSXNewFundingRecordRemarkKind.ipoRefund: 'IPO退款',
+  MSXNewFundingRecordRemarkKind.rebate: '返佣',
   MSXNewFundingRecordRemarkKind.other: '其他',
 };
 
@@ -28,6 +29,7 @@ const _enLabels = <MSXNewFundingRecordRemarkKind, String>{
   MSXNewFundingRecordRemarkKind.ipoRedeem: 'IPO Redemption',
   MSXNewFundingRecordRemarkKind.ipoSubscribe: 'IPO Subscription',
   MSXNewFundingRecordRemarkKind.ipoRefund: 'IPO Refund',
+  MSXNewFundingRecordRemarkKind.rebate: 'Rebate',
   MSXNewFundingRecordRemarkKind.other: 'Other',
 };
 
@@ -153,6 +155,48 @@ void main() {
           remark: '1234',
         )),
         '全球速汇-1234',
+      );
+    });
+
+    test('rebate prefixes remark as is', () {
+      expect(
+        MSXNewFundingRecordDisplay.remarkKindOf(
+          type: 'FUND_STD_ADD',
+          bizScene: 'REBATE',
+        ),
+        MSXNewFundingRecordRemarkKind.rebate,
+      );
+      expect(
+        _zh(_record(
+            type: 'FUND_STD_ADD', bizScene: 'REBATE', remark: '200261028')),
+        '返佣-200261028',
+      );
+      expect(
+        _zh(_record(
+            type: 'FUND_STD_ADD', bizScene: ' rebate ', remark: '20261028')),
+        '返佣-20261028',
+      );
+      expect(
+        _en(_record(
+            type: 'FUND_STD_ADD', bizScene: 'REBATE', remark: '20261028')),
+        'Rebate-20261028',
+      );
+    });
+
+    test('rebate with empty remark or remark equal to the prefix', () {
+      for (final remark in [null, '', '  ']) {
+        expect(
+          _zh(_record(type: 'FUND_STD_ADD', bizScene: 'REBATE', remark: remark)),
+          '返佣',
+        );
+      }
+      expect(
+        _zh(_record(type: 'FUND_STD_ADD', bizScene: 'REBATE', remark: '返佣')),
+        '返佣',
+      );
+      expect(
+        _en(_record(type: 'FUND_STD_ADD', bizScene: 'REBATE', remark: '返佣')),
+        'Rebate',
       );
     });
 

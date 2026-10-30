@@ -1,5 +1,6 @@
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
+import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_tab_helper.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_chain_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_financial_tab_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_onchain_list_model.dart';
@@ -136,7 +137,7 @@ class MSXWalletChainPageState extends ConsumerState<MSXWalletChainPage>
     }
 
     return ChildPageLifecycleWrapper(
-      index: 5,
+      index: MSXWalletTabHelper.walletTypeToIndex(WALLET_ONCHAIN),
       wantKeepAlive: true,
       onLifecycleEvent: _onLifecycleEvent,
       child: Obx(

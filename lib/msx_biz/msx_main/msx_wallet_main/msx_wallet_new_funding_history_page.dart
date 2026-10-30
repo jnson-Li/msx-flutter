@@ -399,6 +399,8 @@ class _MSXWalletNewFundingHistoryPageState
         return l10n.wallet_new_funding_remark_ipo_sub;
       case MSXNewFundingRecordRemarkKind.ipoRefund:
         return l10n.wallet_new_funding_remark_ipo_refund;
+      case MSXNewFundingRecordRemarkKind.rebate:
+        return l10n.wallet_new_funding_remark_rebate;
       case MSXNewFundingRecordRemarkKind.other:
         return l10n.jc_other;
     }

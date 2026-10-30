@@ -39,6 +39,7 @@ enum MSXNewFundingRecordRemarkKind {
   ipoRedeem,
   ipoSubscribe,
   ipoRefund,
+  rebate,
   other,
 }
 
@@ -96,22 +97,23 @@ class MSXNewFundingRecordQuery {
     this.side = MSXNewFundingRecordSideFilter.all,
     this.startTime,
     this.endTime,
-    this.fromId,
+    this.page = 1,
   });
 
-  static const pageLimit = 20;
-  static const directionNext = 'NEXT';
+  static const pageSize = 10;
 
   final MSXNewFundingRecordSideFilter side;
   final int? startTime;
   final int? endTime;
-  final String? fromId;
 
-  /// 首页只有 `limit` 和 `direction`。筛选和翻页才补上对应字段。
+  /// 页码从 1 开始。
+  final int page;
+
+  /// 分页只有 `page` 和 `size`。筛选时才补上对应字段。
   Map<String, dynamic> toParameters() {
     final parameters = <String, dynamic>{
-      'limit': pageLimit,
-      'direction': directionNext,
+      'page': page,
+      'size': pageSize,
     };
     final sideValue = side.queryValue;
     if (sideValue != null) {
@@ -122,10 +124,6 @@ class MSXNewFundingRecordQuery {
     }
     if (endTime != null) {
       parameters['endTime'] = endTime;
-    }
-    final cursor = fromId?.trim() ?? '';
-    if (cursor.isNotEmpty) {
-      parameters['fromId'] = cursor;
     }
     return parameters;
   }
@@ -211,7 +209,26 @@ class MSXNewFundingRecordPage {
     if (value is bool) {
       return value;
     }
-    return itemCount >= MSXNewFundingRecordQuery.pageLimit;
+    return itemCount >= MSXNewFundingRecordQuery.pageSize;
+  }
+
+  /// 页码翻页时，新增流水会把上一页末尾挤到下一页开头，按 id 去掉已加载的记录。
+  /// 同一页内重复的 id 只保留第一条；没有 id 的记录无法判断是否重复，原样保留。
+  static List<MSXNewFundingRecord> excludeLoaded(
+    List<MSXNewFundingRecord> loaded,
+    List<MSXNewFundingRecord> incoming,
+  ) {
+    final seen = <String>{
+      for (final record in loaded)
+        if (record.id?.isNotEmpty ?? false) record.id!,
+    };
+    return incoming.where((record) {
+      final id = record.id;
+      if (id == null || id.isEmpty) {
+        return true;
+      }
+      return seen.add(id);
+    }).toList();
   }
 
   static String? _text(Object? value) {
@@ -306,6 +323,8 @@ class MSXNewFundingRecordDisplay {
         return MSXNewFundingRecordRemarkKind.chainWithdraw;
       case 'GLOBAL_REMITTANCE':
         return MSXNewFundingRecordRemarkKind.globalRemittance;
+      case 'REBATE':
+        return MSXNewFundingRecordRemarkKind.rebate;
       case 'XCARD':
         switch (billType) {
           case 'FUND_STD_ADD':
@@ -339,6 +358,7 @@ class MSXNewFundingRecordDisplay {
     MSXNewFundingRecordRemarkKind.ipoRedeem: ['IPO赎回'],
     MSXNewFundingRecordRemarkKind.ipoSubscribe: ['IPO申购'],
     MSXNewFundingRecordRemarkKind.ipoRefund: ['IPO退款', '退款'],
+    MSXNewFundingRecordRemarkKind.rebate: ['返佣'],
   };
 
   static const _subBizValues = <String, MSXNewFundingSubBizKind>{
@@ -381,6 +401,7 @@ class MSXNewFundingRecordDisplay {
       case MSXNewFundingRecordRemarkKind.ipoRedeem:
       case MSXNewFundingRecordRemarkKind.ipoSubscribe:
       case MSXNewFundingRecordRemarkKind.ipoRefund:
+      case MSXNewFundingRecordRemarkKind.rebate:
         return prefixedRemark(
           prefix: label(kind),
           remark: record.remark,

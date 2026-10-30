@@ -7611,6 +7611,7 @@
     "wallet_new_funding_remark_ipo_add": "IPO赎回",
     "wallet_new_funding_remark_ipo_refund": "IPO退款",
     "wallet_new_funding_remark_ipo_sub": "IPO申购",
+    "wallet_new_funding_remark_rebate": "返佣",
     "wallet_new_funding_remark_sub_biz_blind_box": "盲盒",
     "wallet_new_funding_remark_sub_biz_check_in": "签到",
     "wallet_new_funding_remark_sub_biz_invite": "邀请",

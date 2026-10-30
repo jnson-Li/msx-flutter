@@ -7606,6 +7606,7 @@
     "wallet_new_funding_remark_ipo_add": "IPO 환매",
     "wallet_new_funding_remark_ipo_refund": "IPO 환불",
     "wallet_new_funding_remark_ipo_sub": "IPO 청약",
+    "wallet_new_funding_remark_rebate": "리베이트",
     "wallet_new_funding_remark_sub_biz_blind_box": "블라인드 박스",
     "wallet_new_funding_remark_sub_biz_check_in": "출석 체크",
     "wallet_new_funding_remark_sub_biz_invite": "초대",

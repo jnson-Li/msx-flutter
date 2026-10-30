@@ -261,8 +261,9 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                         bottom: MSXUIConstants.px_14,
                         left: MSXUIConstants.commonPageMarginPro,
                         right: MSXUIConstants.commonPageMarginPro)),
-                if (_mController.spotShow.value) _buildSpotAccount(),
-                if (_mController.uFutureShow.value) _builduFutureAccount(),
+                // 账户行顺序与顶栏一致：资金账户、RWA 现货、RWA 合约、币币现货、币币合约，
+                // 其余账户之后是 Pre-IPO。
+                _buildNewFundingAccount(),
                 _buildRwaAccount(
                   context.l10n().wallet_rwa_spot_tab,
                   WALLET_RWA_SPOT,
@@ -282,11 +283,12 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                   ),
                   notOpened: _mController.rwaContractOpened.value == false,
                 ),
+                if (_mController.spotShow.value) _buildSpotAccount(),
+                if (_mController.uFutureShow.value) _builduFutureAccount(),
                 if (_mController.financeShow.value)
                   _buildFinanceAccount(context),
                 if (_mController.onChainShow.value) _buildOnChainAccount(),
                 if (_mController.onJuPayShow.value) _buildJuCardAccount(),
-                _buildNewFundingAccount(),
                 // Pre-IPO 行用估值接口。失败显示 --，不并入头部总资产。
                 _buildRwaAccount(
                   context.l10n().wallet_pre_ipo_tab,

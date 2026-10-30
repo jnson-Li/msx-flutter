@@ -15,7 +15,7 @@ enum MSXWalletMainTab {
   funds,
   /// 新资金账户。funds 仍表示 JuPay。
   newFunding,
-  /// Pre-IPO。总览有一行，不并入头部总资产，放在资金账户之后。
+  /// Pre-IPO。总览有一行，不并入头部总资产，放在最后。
   preIpo,
 }
 
@@ -23,16 +23,18 @@ enum MSXWalletMainTab {
 class MSXWalletTabHelper {
   static List<MSXWalletMainTab> get visibleTabs {
     final config = Global.channelConfigModel?.appConfig;
+    // 资金账户、RWA 现货、RWA 合约排在币币账户之前，不受渠道开关影响。
+    // hideFutures 只隐藏币币合约 Tab。
     final tabs = <MSXWalletMainTab>[
       MSXWalletMainTab.overview,
+      MSXWalletMainTab.newFunding,
+      MSXWalletMainTab.rwaSpot,
+      MSXWalletMainTab.rwaContract,
       MSXWalletMainTab.spot,
     ];
     if (config?.hideFutures == false) {
       tabs.add(MSXWalletMainTab.contract);
     }
-    // RWA 账户始终紧跟合约，hideFutures 只隐藏现有合约 Tab。
-    tabs.add(MSXWalletMainTab.rwaSpot);
-    tabs.add(MSXWalletMainTab.rwaContract);
     if (config?.hideStock == false) {
       tabs.add(MSXWalletMainTab.stock);
     }
@@ -45,9 +47,7 @@ class MSXWalletTabHelper {
     if (config?.showFunds == true) {
       tabs.add(MSXWalletMainTab.funds);
     }
-    // 新资金账户始终放在现有 Tab 之后，不占用 JuPay 的 showFunds 开关。
-    tabs.add(MSXWalletMainTab.newFunding);
-    // Pre-IPO 固定在资金账户后面，不受渠道隐藏开关影响。总览展示这一行，但不计入头部总资产。
+    // Pre-IPO 固定在最后，不受渠道隐藏开关影响。总览展示这一行，但不计入头部总资产。
     tabs.add(MSXWalletMainTab.preIpo);
     return tabs;
   }

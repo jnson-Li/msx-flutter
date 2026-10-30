@@ -12,13 +12,13 @@ alwaysApply: false
 
 ## 已做
 
-- 顶栏和总览行都是「资金账户」。总览在资金账户后有 Pre-IPO 行，金额来自估值接口，失败显示 `--`。两行都不计入头部总资产。空账户显示 0。
+- 顶栏和总览行都是「资金账户」。总览最后一行是 Pre-IPO，金额来自估值接口，失败显示 `--`。两行都不计入头部总资产。空账户显示 0。
 - 新页面有总余额、眼睛、计价币种、法币折合、充值、提现、划转。提现是设计稿之外补上的。
 - 资产列表只有 USDT，可隐藏 0 余额。搜索复用现货、合约的展开搜索框，点击后在同一行展开。没有资产时显示「暂无数据」。
 - 资金账户、RWA 现货、RWA 合约的头部、功能区、隐藏 0 余额行和资产行的字号、颜色、间距与币币现货、币币合约一致，右侧记录图标用 `walletOrderHistoryImage()`。Pre-IPO 头部和隐藏 0 余额行同样对齐，空列表显示「暂无数据」。
 - 资金流水只有「全部」「不限时间」和空列表。下拉图标用合约记录的 `MSXJCDropdownButton`，不要右侧筛选图标。
-- 顶栏顺序是总览、现货、合约、RWA 现货、RWA 合约，之后才是股票、理财、链上、JuPay，然后是「资金账户」，Pre-IPO 在最后。`hideFutures` 只隐藏现有合约 Tab。
-- 总览在合约行后有 RWA 现货、RWA 合约两行。RWA 现货和资金账户行用各自余额接口，失败显示 `--`，不改头部总资产。RWA 合约行读取总览 `assets.FUTURES_RWA_U`，字段缺失按 0，总览失败按 `--`，不加进头部总额。RWA 合约行另查 `/ex/future-u/user/rwa/account/info`，确认未开通时和币币合约行一致显示「未开通」、不显示箭头，查询失败仍按金额展示。两个页面共用 `MSXWalletRwaPage`。RWA 现货请求 `/ex/spot/balance/rwa/balances`，头部用折 U / 折 BTC，失败显示 `--`。币种配置走 `/ex/spot/balance/public/currencies`，固定 `assetType=rwa`，不写入现货币种缓存。上架币补 logo、全称和 0 余额占位。配置失败或为空时只展示余额返回的币，用默认图标和币种符号。余额失败或未登录不用配置币冒充 0。没有资产时显示「暂无数据」，与币币现货、币币合约一致。RWA 合约先查 `/ex/future-u/user/rwa/account/info`，已开通再查 `/ex/future-u/user/rwa/balance/list`。头部用 USDT `walletBalance`。总资产下展示钱包余额和未实现盈亏，未实现盈亏读 `notProfit`，字段缺失显示 `--`。资产行展示钱包余额、净资产余额、抵扣金、体验金，顺序和间距与币币合约资产行一致。RWA 现货资产行折合为 0 时不展示法币折合，与币币现货一致，换算失败仍显示 `--`。净资产余额读 amount，字段缺失显示 --，不用可用余额代替。这四项和「隐藏余额为 0 的资产」带虚线，点击弹出说明。
+- 顶栏顺序是总览、「资金账户」、RWA 现货、RWA 合约、币币现货、币币合约，之后是股票、理财、链上、JuPay，Pre-IPO 在最后。`hideFutures` 只隐藏币币合约 Tab。总览「我的资产」行顺序与顶栏一致。顺序以 `MSXWalletTabHelper.visibleTabs` 为准，`msx_wallet_main.dart` 的 tabs/bodyList 和各页 `ChildPageLifecycleWrapper.index` 必须跟随（用 `walletTypeToIndex`，不要写死）。
+- 总览在资金账户行后有 RWA 现货、RWA 合约两行。RWA 现货和资金账户行用各自余额接口，失败显示 `--`，不改头部总资产。RWA 合约行读取总览 `assets.FUTURES_RWA_U`，字段缺失按 0，总览失败按 `--`，不加进头部总额。RWA 合约行另查 `/ex/future-u/user/rwa/account/info`，确认未开通时和币币合约行一致显示「未开通」、不显示箭头，查询失败仍按金额展示。两个页面共用 `MSXWalletRwaPage`。RWA 现货请求 `/ex/spot/balance/rwa/balances`，头部用折 U / 折 BTC，失败显示 `--`。币种配置走 `/ex/spot/balance/public/currencies`，固定 `assetType=rwa`，不写入现货币种缓存。上架币补 logo、全称和 0 余额占位。配置失败或为空时只展示余额返回的币，用默认图标和币种符号。余额失败或未登录不用配置币冒充 0。没有资产时显示「暂无数据」，与币币现货、币币合约一致。RWA 合约先查 `/ex/future-u/user/rwa/account/info`，已开通再查 `/ex/future-u/user/rwa/balance/list`。头部用 USDT `walletBalance`。总资产下展示钱包余额和未实现盈亏，未实现盈亏读 `notProfit`，字段缺失显示 `--`。资产行展示钱包余额、净资产余额、抵扣金、体验金，顺序和间距与币币合约资产行一致。RWA 现货资产行折合为 0 时不展示法币折合，与币币现货一致，换算失败仍显示 `--`。净资产余额读 amount，字段缺失显示 --，不用可用余额代替。这四项和「隐藏余额为 0 的资产」带虚线，点击弹出说明。
 - RWA 现货按钮是充值、提现、划转。划转默认从 RWA 现货到资金账户，币种固定 USDT。RWA 现货不能和币币现货、U 本位合约互转，可以和 RWA 合约双向划转。RWA 合约按钮是交易、充值、划转，划转从 `FUTURES_RWA_U` 到资金账户，币种固定 USDT。交易调用 `pushToRwaFuturesTrade`，进入交易页 RWA 合约，不调用 `pushToFuturesUsdMTrade`。资产页未开通不弹窗、不留开通按钮，不调用 `showOpenFuturesAlert`。开通由 RWA 合约交易页对接。头部右侧记录图标：RWA 现货进入全部订单（`spotAllOrdersPage` 带 `product=rwa`），RWA 合约进入 RWA 合约资金流水，未登录先去登录。
 - 资产页点划转时，上面的「从」是当前账户。资金账户页是资金账户到现货，合约页是 U 本位到现货，链上、JuPay、股票是各自账户到现货。总览和现货仍是现货到 U 本位。资金账户可与币币现货、U 本位合约、RWA 现货、RWA 合约双向划转，币种固定 USDT。RWA 合约可与资金账户、RWA 现货互转，不能和币币现货、U 本位合约互转。RWA 合约确认未开通时，账户弹框选项带「未开通」标签，涉及 RWA 合约时显示黄条 `transfer_rwa_futures_error`，不弹开通窗口；查询失败不展示。链上、JuPay、股票仍只和币币现货对向。
 - 充值、提现、划转仍打开现有页面，不请求 JuPay 余额。

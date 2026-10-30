@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
+import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_tab_helper.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_stock_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
@@ -141,7 +142,7 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
       }
     }
     return ChildPageLifecycleWrapper(
-      index: 3,
+      index: MSXWalletTabHelper.walletTypeToIndex(WALLET_STOCK),
       wantKeepAlive: true,
       onLifecycleEvent: _onLifecycleEvent,
       child: Obx(() {

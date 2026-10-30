@@ -63,20 +63,25 @@ class MSXWalletMainPageState extends State<MSXWalletMainPage> {
     List<String> tabs = []; //tab指示器
     List<Widget> bodyList = []; //tab指示器下面的内容Widget
 
+    // 顺序必须与 MSXWalletTabHelper.visibleTabs 一致：
+    // 总览、资金账户、RWA 现货、RWA 合约、币币现货、币币合约，其余账户之后是 Pre-IPO。
     tabs.add(context.l10n().wallet_overview);
+    bodyList.add(MSXWalletOverviewPage(tabControl: jcTabControl));
+    // 顶栏与总览行都用「资金账户」，和 JuPay 资金页分开。
+    tabs.add(context.l10n().wallet_new_funding_account);
+    bodyList.add(const MSXWalletNewFundingPage());
+    // RWA 账户不随 hideFutures 隐藏。
+    tabs.add(context.l10n().wallet_rwa_spot_tab);
+    bodyList.add(const MSXWalletRwaPage(type: MSXWalletRwaAccountType.spot));
+    tabs.add(context.l10n().wallet_rwa_contract_tab);
+    bodyList.add(const MSXWalletRwaPage(type: MSXWalletRwaAccountType.contract));
     // 顶栏与总览账户名一致，用新建键，不改 Lokalise 短标签。
     tabs.add(context.l10n().wallet_crypto_spot_account);
-    bodyList.add(MSXWalletOverviewPage(tabControl: jcTabControl));
     bodyList.add(const MSXWalletSpotPage());
     if (Global.channelConfigModel?.appConfig?.hideFutures == false) {
       tabs.add(context.l10n().wallet_crypto_contract_account);
       bodyList.add(const MSXWalletContractPage());
     }
-    // RWA 账户始终在合约之后，不随 hideFutures 隐藏。
-    tabs.add(context.l10n().wallet_rwa_spot_tab);
-    bodyList.add(const MSXWalletRwaPage(type: MSXWalletRwaAccountType.spot));
-    tabs.add(context.l10n().wallet_rwa_contract_tab);
-    bodyList.add(const MSXWalletRwaPage(type: MSXWalletRwaAccountType.contract));
 
     //股票
     if (Global.channelConfigModel?.appConfig?.hideStock == false){
@@ -98,10 +103,7 @@ class MSXWalletMainPageState extends State<MSXWalletMainPage> {
       tabs.add(context.l10n().wallet_b_jupay_account_f);
       bodyList.add(const MSXWalletFundHomePage());
     }
-    // 顶栏与总览行都用「资金账户」，和 JuPay 资金页分开。
-    tabs.add(context.l10n().wallet_new_funding_account);
-    bodyList.add(const MSXWalletNewFundingPage());
-    // Pre-IPO 在资金账户之后。总览有对应一行，但不计入头部总资产。
+    // Pre-IPO 固定在最后。总览有对应一行，但不计入头部总资产。
     tabs.add(context.l10n().wallet_pre_ipo_tab);
     bodyList.add(const MSXWalletPreIpoPage());
 
