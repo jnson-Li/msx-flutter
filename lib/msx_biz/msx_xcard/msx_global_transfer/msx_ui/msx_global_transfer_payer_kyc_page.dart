@@ -1,0 +1,1274 @@
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_dynamic_field_helper.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_options_data.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_kyc_step_widgets.dart';
+
+/// 全球速汇 - 付款人 KYC 录入与编辑页面
+///
+/// 严格对齐 Web 端 `src/view/global-transfer/payer-kyc.jsx` 与 `/Users/may/Downloads/ccc.png` 设计规范：
+/// 1. 分为两步流程（步骤 1：按 `availableFieldParams` `fieldUserType === 'sender'` 动态驱动的基础、联系与身份表单；步骤 2：证件照片上传）
+/// 2. 顶部状态横线与步骤指示器、底部全圆角胶囊按钮参考 `ccc.png`
+/// 3. 动态同步服务端必填项（如 `senderDateOfBirth`、`senderGender`、`senderOccupation`、`senderAddress` 等）、长度限制、正则规则及 `selectValues` 的 `valueId` 提交契约
+/// 4. 证件照片根据证件类型（护照/身份证）动态渲染对应上传卡片与占位图，通过 `/ex/user/file/upload` (`type=XCARD`) 上传
+class MSXGlobalTransferPayerKycPage extends StatefulWidget {
+  final Map<String, dynamic>? arguments;
+  final MSXGlobalTransferRepository? repository;
+  final ImagePicker? imagePicker;
+
+  const MSXGlobalTransferPayerKycPage({
+    Key? key,
+    this.arguments,
+    this.repository,
+    this.imagePicker,
+  }) : super(key: key);
+
+  @override
+  State<MSXGlobalTransferPayerKycPage> createState() =>
+      _MSXGlobalTransferPayerKycPageState();
+}
+
+class _MSXGlobalTransferPayerKycPageState
+    extends State<MSXGlobalTransferPayerKycPage> {
+  late final MSXGlobalTransferRepository _repository;
+  late final ImagePicker _picker;
+  late final String _payoutCurrency;
+  late final bool _shouldLoadRemoteFields;
+  Map<String, dynamic>? _payerArg;
+  Map<String, dynamic> _extData = <String, dynamic>{};
+
+  final _formKey = GlobalKey<FormState>();
+  final ScrollController _scrollController = ScrollController();
+
+  int _currentStep = 1; // 当前步骤：1-表单填写，2-照片上传
+  bool isSubmitting = false;
+  bool _isLoadingFields = false;
+  bool _fieldParamsLoadError = false;
+  int _fieldParamsSeq = 0;
+
+  // 服务端动态下发的 sender 字段定义列表与字段多语言翻译字典
+  List<Map<String, dynamic>> _dynamicFields = <Map<String, dynamic>>[];
+  Map<String, dynamic> _fieldsTranslation = <String, dynamic>{};
+
+  // 表单文本字段控制器与行内错误提示映射表
+  final Map<String, TextEditingController> _controllers = {};
+  final Map<String, String> _fieldErrors = {};
+
+  // 照片本地文件、远程已上传 URL 路径与分槽位上传并发序号映射表
+  final Map<String, File?> _localPhotos = {};
+  final Map<String, String> _photoPaths = {};
+  final Map<String, bool> _uploadingPhotos = {};
+  final Map<String, int> _uploadSeq = {};
+
+  // 离线/未注入动态字段配置时的兜底字段定义（确保 senderDateOfBirth 等核心必填项默认开启校验）
+  static const List<Map<String, dynamic>> _fallbackFieldConfigs = [
+    {
+      'fieldName': 'senderFirstName',
+      'fieldUserType': 'sender',
+      'fieldType': 'text',
+      'required': true,
+      'section': 'basic',
+    },
+    {
+      'fieldName': 'senderLastName',
+      'fieldUserType': 'sender',
+      'fieldType': 'text',
+      'required': true,
+      'section': 'basic',
+    },
+    {
+      'fieldName': 'senderGender',
+      'fieldUserType': 'sender',
+      'fieldType': 'select',
+      'required': false,
+      'section': 'basic',
+    },
+    {
+      'fieldName': 'senderDateOfBirth',
+      'fieldUserType': 'sender',
+      'fieldType': 'date',
+      'required': true,
+      'section': 'basic',
+    },
+    {
+      'fieldName': 'senderEmail',
+      'fieldUserType': 'sender',
+      'fieldType': 'text',
+      'required': true,
+      'section': 'contact',
+    },
+    {
+      'fieldName': 'senderMobileAreaCode',
+      'fieldUserType': 'sender',
+      'fieldType': 'area_code',
+      'required': true,
+      'section': 'contact',
+    },
+    {
+      'fieldName': 'senderMobileNumber',
+      'fieldUserType': 'sender',
+      'fieldType': 'text',
+      'required': true,
+      'section': 'contact',
+    },
+    {
+      'fieldName': 'senderOccupation',
+      'fieldUserType': 'sender',
+      'fieldType': 'select',
+      'required': false,
+      'section': 'contact',
+    },
+    {
+      'fieldName': 'senderNationality',
+      'fieldUserType': 'sender',
+      'fieldType': 'select',
+      'required': true,
+      'section': 'identity',
+    },
+    {
+      'fieldName': 'senderIdType',
+      'fieldUserType': 'sender',
+      'fieldType': 'select',
+      'required': true,
+      'section': 'identity',
+    },
+    {
+      'fieldName': 'senderIdNumber',
+      'fieldUserType': 'sender',
+      'fieldType': 'text',
+      'required': true,
+      'section': 'identity',
+    },
+    {
+      'fieldName': 'senderCardValidDate',
+      'fieldUserType': 'sender',
+      'fieldType': 'date',
+      'required': false,
+      'section': 'identity',
+    },
+    {
+      'fieldName': 'senderCountry',
+      'fieldUserType': 'sender',
+      'fieldType': 'select',
+      'required': true,
+      'section': 'identity',
+    },
+    {
+      'fieldName': 'senderState',
+      'fieldUserType': 'sender',
+      'fieldType': 'text',
+      'required': false,
+      'section': 'identity',
+    },
+    {
+      'fieldName': 'senderCity',
+      'fieldUserType': 'sender',
+      'fieldType': 'text',
+      'required': false,
+      'section': 'identity',
+    },
+    {
+      'fieldName': 'senderZipCode',
+      'fieldUserType': 'sender',
+      'fieldType': 'text',
+      'required': false,
+      'section': 'identity',
+    },
+    {
+      'fieldName': 'senderAddress',
+      'fieldUserType': 'sender',
+      'fieldType': 'text',
+      'required': false,
+      'section': 'identity',
+    },
+  ];
+
+  static String _firstNonEmpty(Iterable<dynamic> candidates) {
+    for (final raw in candidates) {
+      final str = raw?.toString().trim() ?? '';
+      if (str.isNotEmpty) return str;
+    }
+    return '';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final hasController = Get.isRegistered<MSXGlobalTransferController>();
+    final ctrl = hasController ? Get.find<MSXGlobalTransferController>() : null;
+    _repository =
+        widget.repository ?? ctrl?.repository ?? MSXGlobalTransferRepository();
+    _picker = widget.imagePicker ?? ImagePicker();
+    _shouldLoadRemoteFields = widget.repository != null || hasController;
+
+    // 安全提取传入的 payer 及 extData 参数（兼容 extData 为 Map 或 JSON 字符串）
+    _payerArg = widget.arguments?['payer'] is Map
+        ? Map<String, dynamic>.from(widget.arguments!['payer'] as Map)
+        : null;
+    _extData = MSXKycDynamicFieldHelper.extractExtDataMap(_payerArg);
+
+    _payoutCurrency = _firstNonEmpty([
+      widget.arguments?['payoutCurrency'],
+      ctrl?.selectedCurrency.value?['payoutCurrency'],
+      _payerArg?['payoutCurrency'],
+      _extData['payoutCurrency'],
+      'AUD',
+    ]);
+
+    if (ctrl != null && ctrl.fieldsTranslation.isNotEmpty) {
+      _fieldsTranslation = Map<String, dynamic>.from(ctrl.fieldsTranslation);
+    }
+
+    for (final conf in _fallbackFieldConfigs) {
+      final key = conf['fieldName']!.toString();
+      _controllers[key] =
+          TextEditingController(text: _extractInitialFieldValue(key));
+    }
+
+    // 回显已有证件照片路径（按非空优先级读取 extData 与顶层字段，避免空字符串覆盖 cardPassportUrl）
+    _photoPaths['frontPhotoPath'] = _firstNonEmpty([
+      _extData['cardFrontUrl'],
+      _extData['cardPassportUrl'],
+      _payerArg?['cardFrontUrl'],
+      _payerArg?['cardPassportUrl'],
+    ]);
+    _photoPaths['backPhotoPath'] = _firstNonEmpty([
+      _extData['cardBackUrl'],
+      _payerArg?['cardBackUrl'],
+    ]);
+    _photoPaths['personPhotoPath'] = _firstNonEmpty([
+      _extData['cardPersonUrl'],
+      _payerArg?['cardPersonUrl'],
+    ]);
+
+    if (_shouldLoadRemoteFields) {
+      _loadDynamicFieldParams();
+    }
+  }
+
+  /// 从编辑入参及 `extData` 中按别名兼容规则提取单个字段的初始回显值
+  String _extractInitialFieldValue(String key) {
+    final direct =
+        _firstNonEmpty([_extData[key], _payerArg?[key]]);
+    if (direct.isNotEmpty) return direct;
+
+    switch (key) {
+      case 'senderFirstName':
+        return _firstNonEmpty([_payerArg?['firstName']]);
+      case 'senderLastName':
+        return _firstNonEmpty([_payerArg?['lastName']]);
+      case 'senderEmail':
+        return _firstNonEmpty([_extData['email'], _payerArg?['email']]);
+      case 'senderMobileAreaCode':
+        return _firstNonEmpty([
+          _payerArg?['mobileAreaCode'],
+          _payerArg?['areaCode'],
+          '86',
+        ]);
+      case 'senderMobileNumber':
+        return _firstNonEmpty([
+          _payerArg?['mobileNumber'],
+          _payerArg?['mobile'],
+        ]);
+      case 'senderNationality':
+        return _firstNonEmpty(
+            [_extData['nationality'], _payerArg?['nationality']]);
+      case 'senderIdType':
+        return _firstNonEmpty([_extData['idType'], _payerArg?['idType']]);
+      case 'senderIdNumber':
+        return _firstNonEmpty([_extData['idNumber'], _payerArg?['idNumber']]);
+      case 'senderCountry':
+        return _firstNonEmpty([_extData['country'], _payerArg?['country']]);
+      case 'senderState':
+        return _firstNonEmpty([_extData['state'], _payerArg?['state']]);
+      case 'senderCity':
+        return _firstNonEmpty([_extData['city'], _payerArg?['city']]);
+      case 'senderZipCode':
+        return _firstNonEmpty([_extData['zipCode'], _payerArg?['zipCode']]);
+      case 'senderAddress':
+        return _firstNonEmpty([_extData['address'], _payerArg?['address']]);
+      case 'senderRegion':
+        return _firstNonEmpty([_extData['region'], _payerArg?['region']]);
+      case 'senderGender':
+        return _firstNonEmpty([_extData['gender'], _payerArg?['gender']]);
+      case 'senderDateOfBirth':
+        return _firstNonEmpty(
+            [_extData['dateOfBirth'], _payerArg?['dateOfBirth']]);
+      case 'senderOccupation':
+        return _firstNonEmpty(
+            [_extData['occupation'], _payerArg?['occupation']]);
+      case 'senderCardValidDate':
+        return _firstNonEmpty([
+          _extData['cardValidDate'],
+          _extData['documentExpiryDate'],
+          _payerArg?['cardValidDate'],
+          _payerArg?['documentExpiryDate'],
+        ]);
+      default:
+        // 动态扩展字段通用去前缀兜底：例如 senderNativeFirstName -> nativeFirstName
+        if (key.startsWith('sender') && key.length > 6) {
+          final stripped =
+              key[6].toLowerCase() + key.substring(7);
+          return _firstNonEmpty([_extData[stripped], _payerArg?[stripped]]);
+        }
+        return '';
+    }
+  }
+
+  /// 拉取当前币种对应的动态表单定义 (`availableFieldParams`) 与多语言字段翻译 (`fieldsTranslation`)
+  Future<void> _loadDynamicFieldParams() async {
+    final seq = ++_fieldParamsSeq;
+    setState(() {
+      _isLoadingFields = true;
+      _fieldParamsLoadError = false;
+    });
+
+    try {
+      final res = await _repository.getAvailableFieldParams(<String, dynamic>{
+        'payoutCurrency': _payoutCurrency,
+        'transferType': '3',
+        'payoutMethod': '1',
+      });
+      if (!mounted || seq != _fieldParamsSeq) return;
+
+      final senderFields = MSXKycDynamicFieldHelper.extractFieldParamsList(
+        res,
+        fieldUserType: 'sender',
+      );
+
+      // 非阻塞拉取动态字段翻译，翻译接口异常不影响主表单渲染与提交
+      Map<String, dynamic> loadedTrans = _fieldsTranslation;
+      try {
+        final transRes = await _repository.getFieldsTranslation();
+        final parsed =
+            MSXKycDynamicFieldHelper.extractFieldsTranslationMap(transRes);
+        if (parsed.isNotEmpty) {
+          loadedTrans = parsed;
+        }
+      } catch (e) {
+        debugPrint(
+          '[MSXGlobalTransferPayerKycPage] getFieldsTranslation fallback: ${e.runtimeType}',
+        );
+      }
+      if (!mounted || seq != _fieldParamsSeq) return;
+
+      setState(() {
+        _fieldsTranslation = loadedTrans;
+        if (senderFields.isNotEmpty) {
+          _dynamicFields = senderFields;
+          for (final field in senderFields) {
+            final name = field['fieldName']!.toString();
+            final ctrl = _controllers.putIfAbsent(
+              name,
+              () => TextEditingController(
+                  text: _extractInitialFieldValue(name)),
+            );
+
+            // 自动填充固定值或货币字段；下拉枚举字段将历史值对齐至服务端 selectValues 的 valueId
+            if (MSXKycDynamicFieldHelper.hasFixedValue(field)) {
+              ctrl.text = field['fixedValue'].toString();
+            } else if (MSXKycDynamicFieldHelper.isAutoCurrencyField(name)) {
+              ctrl.text = _payoutCurrency;
+            } else if (field['selectValues'] is List &&
+                ctrl.text.trim().isNotEmpty) {
+              ctrl.text = MSXKycDynamicFieldHelper.normalizeStoredSelectValue(
+                name,
+                ctrl.text,
+                field['selectValues'] as List,
+              );
+            }
+          }
+          _controllers.putIfAbsent(
+            'senderMobileAreaCode',
+            () => TextEditingController(
+                text: _extractInitialFieldValue('senderMobileAreaCode')),
+          );
+        }
+      });
+    } catch (e) {
+      debugPrint(
+        '[MSXGlobalTransferPayerKycPage] _loadDynamicFieldParams error: ${e.runtimeType}',
+      );
+      if (mounted && seq == _fieldParamsSeq) {
+        setState(() {
+          _fieldParamsLoadError = true;
+        });
+      }
+    } finally {
+      if (mounted && seq == _fieldParamsSeq) {
+        setState(() {
+          _isLoadingFields = false;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers.values) {
+      c.dispose();
+    }
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// 当前生效的表单字段列表：优先采用服务端 `availableFieldParams` 下发的动态列表，未下发时使用安全兜底配置
+  List<Map<String, dynamic>> get _activeFields {
+    if (_dynamicFields.isEmpty) {
+      return _fallbackFieldConfigs;
+    }
+    // 对齐 Web 端 payer-kyc.jsx：若下发了 senderMobileNumber 但未单独下发区号项，自动在手机号前补充本地手机区号选择项
+    final result = <Map<String, dynamic>>[];
+    final hasMobile =
+        _dynamicFields.any((f) => f['fieldName'] == 'senderMobileNumber');
+    bool areaInserted = false;
+    for (final field in _dynamicFields) {
+      final name = field['fieldName']?.toString() ?? '';
+      if (name == 'senderMobileAreaCode') {
+        continue;
+      }
+      if (hasMobile && !areaInserted && name == 'senderMobileNumber') {
+        result.add(<String, dynamic>{
+          'fieldName': 'senderMobileAreaCode',
+          'fieldUserType': 'sender',
+          'fieldType': 'area_code',
+          'required': true,
+        });
+        areaInserted = true;
+      }
+      result.add(field);
+    }
+    return result;
+  }
+
+  /// 获取 `senderIdType` 字段关联的服务端下拉枚举列表（优先页面动态字段，其次复用主控制器缓存）
+  List<dynamic> get _idTypeSelectValues {
+    for (final f in _dynamicFields) {
+      if (f['fieldName'] == 'senderIdType' && f['selectValues'] is List) {
+        return f['selectValues'] as List;
+      }
+    }
+    if (Get.isRegistered<MSXGlobalTransferController>()) {
+      final cached = Get.find<MSXGlobalTransferController>().idTypeSelectValues;
+      if (cached.isNotEmpty) return cached;
+    }
+    return const <dynamic>[];
+  }
+
+  /// 判断当前所选证件类型是否为护照（同时兼容服务端 `valueId` 与文本枚举）
+  bool get _isPassport {
+    final raw = _controllers['senderIdType']?.text.trim() ?? '';
+    return MSXKycDynamicFieldHelper.isPassportDocumentType(
+      raw,
+      _idTypeSelectValues,
+    );
+  }
+
+  /// 更新指定字段值并清除该字段已有的校验错误提示
+  void _setFieldValue(String key, String value) {
+    setState(() {
+      final ctrl = _controllers.putIfAbsent(key, () => TextEditingController());
+      ctrl.text = value;
+      _fieldErrors.remove(key);
+    });
+  }
+
+  /// 步骤 1 全量动态字段校验并流转至步骤 2（对齐 Web 端 `validateAllFields`）
+  void _handleNext() {
+    if (_isLoadingFields) return;
+    if (_fieldParamsLoadError && _dynamicFields.isEmpty) {
+      XCMToast.message(
+          MSXGlobalTransferStrings.tr(context, 'load_failed_retry'));
+      return;
+    }
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    final errors = <String, String>{};
+    String? firstError;
+
+    // 逐项执行必填、长度与正则格式校验，收集全部错误用于行内标红并弹出首个错误 Toast
+    for (final field in _activeFields) {
+      final name = field['fieldName']?.toString() ?? '';
+      if (name.isEmpty) continue;
+
+      if (name == 'senderMobileAreaCode') {
+        final hasMobile =
+            _activeFields.any((f) => f['fieldName'] == 'senderMobileNumber');
+        final areaVal = _controllers[name]?.text.trim() ?? '';
+        if (hasMobile && areaVal.isEmpty) {
+          final err = MSXGlobalTransferStrings.tr(
+            context,
+            'field_payer_mobile_area_code_required',
+          );
+          errors[name] = err;
+          firstError ??= err;
+        }
+        continue;
+      }
+
+      final val = _controllers[name]?.text ?? '';
+      final err = MSXKycDynamicFieldHelper.validateField(
+        context: context,
+        field: field,
+        value: val,
+        payoutCurrency: _payoutCurrency,
+        fieldsTranslation: _fieldsTranslation,
+      );
+      if (err != null && err.isNotEmpty) {
+        errors[name] = err;
+        firstError ??= err;
+      }
+    }
+
+    setState(() {
+      _fieldErrors
+        ..clear()
+        ..addAll(errors);
+    });
+
+    if (firstError != null) {
+      XCMToast.message(firstError);
+      return;
+    }
+
+    setState(() {
+      _currentStep = 2;
+    });
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+  }
+
+  /// 返回步骤 1
+  void _handlePrev() {
+    setState(() {
+      _currentStep = 1;
+    });
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+  }
+
+  /// 选取并上传照片
+  Future<void> _pickAndUploadPhoto(String type) async {
+    // 弹出底部操作表供用户选择拍照或从相册选择
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: context.cvColors().bgFirst,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.camera_alt),
+                title: Text(MSXGlobalTransferStrings.tr(ctx, 'take_photo')),
+                onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: Text(
+                    MSXGlobalTransferStrings.tr(ctx, 'choose_from_gallery')),
+                onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.close),
+                title: Text(MSXGlobalTransferStrings.tr(ctx, 'cancel')),
+                onTap: () => Navigator.of(ctx).pop(null),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (source == null) return;
+
+    final seq = (_uploadSeq[type] ?? 0) + 1;
+    _uploadSeq[type] = seq;
+    try {
+      final XFile? picked = await _picker.pickImage(
+        source: source,
+        imageQuality: 70,
+      );
+      if (picked == null || !mounted || _uploadSeq[type] != seq) return;
+
+      // 调用 App 网关统一文件上传接口 POST /ex/user/file/upload（type=XCARD），
+      // 先更新本地预览图，上传成功写入远程 S3 URL，失败或过期请求安全清理状态
+      final file = File(picked.path);
+      setState(() {
+        _localPhotos[type] = file;
+        _uploadingPhotos[type] = true;
+      });
+
+      final bytes = await picked.readAsBytes();
+      final fileUrl = await _repository.uploadXCardFile(
+        bytes: bytes,
+        fileName: picked.name,
+        mimeType: picked.mimeType,
+      );
+      if (!mounted || _uploadSeq[type] != seq) return;
+      if (fileUrl.isNotEmpty) {
+        setState(() {
+          _photoPaths['${type}Path'] = fileUrl;
+        });
+        XCMToast.message(
+            MSXGlobalTransferStrings.tr(context, 'upload_success'));
+      } else {
+        setState(() {
+          _localPhotos.remove(type);
+        });
+        XCMToast.message(
+            MSXGlobalTransferStrings.tr(context, 'upload_failed_retry'));
+      }
+    } catch (e) {
+      debugPrint(
+        '[MSXGlobalTransferPayerKycPage] upload photo ($type) error: ${e.runtimeType}',
+      );
+      if (mounted && _uploadSeq[type] == seq) {
+        setState(() {
+          _localPhotos.remove(type);
+        });
+        if (!MSXGlobalTransferRepository.isUnauthorizedUploadError(e)) {
+          XCMToast.message(
+              MSXGlobalTransferStrings.resolveUploadErrorToast(context, e));
+        }
+      }
+    } finally {
+      if (mounted && _uploadSeq[type] == seq) {
+        setState(() {
+          _uploadingPhotos[type] = false;
+        });
+      }
+    }
+  }
+
+  /// 删除已上传或已选取的照片（同时递增槽位序号，防止历史在途上传回调回写）
+  void _handleDeletePhoto(String type) {
+    setState(() {
+      _uploadSeq[type] = (_uploadSeq[type] ?? 0) + 1;
+      _uploadingPhotos[type] = false;
+      _localPhotos.remove(type);
+      _photoPaths['${type}Path'] = '';
+    });
+  }
+
+  /// 步骤 2 最终提交保存付款人 KYC（严格对齐 Web 端 `payer-kyc.jsx` `handleSubmit` 参数契约）
+  Future<void> _handleSubmit() async {
+    final front = _photoPaths['frontPhotoPath'] ?? '';
+    final back = _photoPaths['backPhotoPath'] ?? '';
+    final person = _photoPaths['personPhotoPath'] ?? '';
+
+    if (_isPassport) {
+      if (front.isEmpty || person.isEmpty) {
+        XCMToast.message(MSXGlobalTransferStrings.tr(
+            context, 'please_upload_required_photos'));
+        return;
+      }
+    } else {
+      if (front.isEmpty || back.isEmpty || person.isEmpty) {
+        XCMToast.message(MSXGlobalTransferStrings.tr(
+            context, 'please_upload_required_photos'));
+        return;
+      }
+    }
+
+    setState(() => isSubmitting = true);
+    try {
+      final Map<String, dynamic> data = <String, dynamic>{};
+
+      if (_payerArg != null && _payerArg!['id'] != null) {
+        data['id'] = _payerArg!['id'];
+      }
+      data['payoutCurrency'] = _payoutCurrency;
+
+      // 组装表单字段：
+      // - 动态模式下严格按服务端下发的 senderFields 提交（过滤前端辅助字段 senderMobileAreaCode，并将 senderIdType 映射为 valueId）
+      // - 离线兜底模式下提交非空字段并同样支持 senderIdType valueId 转换
+      if (_dynamicFields.isNotEmpty) {
+        for (final field in _dynamicFields) {
+          final name = field['fieldName']?.toString() ?? '';
+          if (name.isEmpty || name == 'senderMobileAreaCode') continue;
+          String val = _controllers[name]?.text.trim() ?? '';
+          if (name == 'senderIdType') {
+            val = MSXKycDynamicFieldHelper.resolveSubmitIdTypeValue(
+              val,
+              _idTypeSelectValues,
+            );
+          }
+          data[name] = val;
+        }
+      } else {
+        for (final entry in _controllers.entries) {
+          if (entry.key == 'senderMobileAreaCode') continue;
+          String text = entry.value.text.trim();
+          if (text.isEmpty) continue;
+          if (entry.key == 'senderIdType' && _idTypeSelectValues.isNotEmpty) {
+            text = MSXKycDynamicFieldHelper.resolveSubmitIdTypeValue(
+              text,
+              _idTypeSelectValues,
+            );
+          }
+          data[entry.key] = text;
+        }
+      }
+
+      // 组装证件照片参数（护照传 cardPassportUrl + cardPersonUrl，其它证件传正反面 + 人像）
+      if (_isPassport) {
+        data['cardPassportUrl'] = front;
+        data['cardPersonUrl'] = person;
+      } else {
+        data['cardFrontUrl'] = front;
+        data['cardBackUrl'] = back;
+        data['cardPersonUrl'] = person;
+      }
+
+      final res = await _repository.upsertClientSender(data);
+      if (MSXKycDynamicFieldHelper.isBizWriteResponseSuccess(res)) {
+        if (mounted) {
+          XCMToast.message(
+            MSXGlobalTransferStrings.tr(context, 'save_success'),
+          );
+        }
+        // 联动刷新控制器的当前币种付款人列表与底部 Tab 全量付款人列表
+        if (Get.isRegistered<MSXGlobalTransferController>()) {
+          final ctrl = Get.find<MSXGlobalTransferController>();
+          ctrl.fetchPayers(refresh: true, filterByCurrency: true);
+          ctrl.fetchPayers(refresh: true, filterByCurrency: false);
+        }
+        if (mounted) {
+          await Navigator.of(context).maybePop();
+        }
+      } else if (mounted) {
+        final msg = (res is Map ? res['msg']?.toString().trim() : null);
+        XCMToast.message(
+          (msg != null && msg.isNotEmpty)
+              ? msg
+              : MSXGlobalTransferStrings.tr(context, 'save_failed_retry'),
+        );
+      }
+    } catch (e) {
+      debugPrint(
+        '[MSXGlobalTransferPayerKycPage] _handleSubmit error: ${e.runtimeType}',
+      );
+      if (mounted) {
+        final toastMsg =
+            MSXKycDynamicFieldHelper.resolveSubmitErrorToast(context, e);
+        if (toastMsg != null && toastMsg.isNotEmpty) {
+          XCMToast.message(toastMsg);
+        }
+      }
+    } finally {
+      if (mounted) {
+        setState(() => isSubmitting = false);
+      }
+    }
+  }
+
+  /// 呼出通用动态下拉模态弹窗（支持性别、证件类型、职业、国家及服务端任意 `selectValues` 枚举）
+  Future<void> _showDynamicSelectPicker(
+    Map<String, dynamic> field,
+    String label,
+  ) async {
+    final key = field['fieldName']!.toString();
+    final current = _controllers[key]?.text.trim() ?? '';
+    final selectValues = field['selectValues'] is List
+        ? (field['selectValues'] as List)
+        : (key == 'senderIdType' ? _idTypeSelectValues : const <dynamic>[]);
+
+    final options = MSXKycDynamicFieldHelper.buildSelectOptions(
+      context: context,
+      fieldName: key,
+      selectValues: selectValues,
+      fieldsTranslation: _fieldsTranslation,
+    );
+    if (options.isEmpty) return;
+
+    final enableSearch =
+        MSXKycDynamicFieldHelper.isCountryField(key) || options.length > 8;
+    final res = await MSXKYCOptionsData.showKycSelectModal<String>(
+      context: context,
+      title: label,
+      options: options,
+      selectedValue: current,
+      enableSearch: enableSearch,
+    );
+    if (res != null && mounted) {
+      _setFieldValue(key, res);
+    }
+  }
+
+  /// 呼出手机区号下拉选择弹窗（带搜索过滤）
+  Future<void> _showAreaCodePicker() async {
+    final current = _controllers['senderMobileAreaCode']?.text.trim();
+    final res = await MSXKYCOptionsData.showKycSelectModal<String>(
+      context: context,
+      title: MSXGlobalTransferStrings.tr(
+          context, 'field_payer_mobile_area_code'),
+      options: MSXKYCOptionsData.getAreaCodeOptions(context),
+      selectedValue: current,
+      enableSearch: true,
+    );
+    if (res != null && mounted) {
+      _setFieldValue('senderMobileAreaCode', res);
+    }
+  }
+
+  /// 呼出日期选择器（支持回显已有 YYYY-MM-DD 日期）
+  Future<void> _showDatePickerForField(String key) async {
+    final now = DateTime.now();
+    final isBirth = key == 'senderDateOfBirth';
+    final firstDate = isBirth ? DateTime(1900, 1, 1) : DateTime(2000, 1, 1);
+    final lastDate = isBirth ? now : DateTime(2099, 12, 31);
+
+    DateTime initialDate = isBirth ? DateTime(1990, 1, 1) : now;
+    final existing = DateTime.tryParse(_controllers[key]?.text.trim() ?? '');
+    if (existing != null &&
+        !existing.isBefore(firstDate) &&
+        !existing.isAfter(lastDate)) {
+      initialDate = existing;
+    }
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+    );
+    if (picked != null && mounted) {
+      final y = picked.year.toString().padLeft(4, '0');
+      final m = picked.month.toString().padLeft(2, '0');
+      final d = picked.day.toString().padLeft(2, '0');
+      _setFieldValue(key, '$y-$m-$d');
+    }
+  }
+
+  /// 判断步骤 2 是否已上传齐全所有必填照片
+  bool get _isSubmitEnabled {
+    final front = _photoPaths['frontPhotoPath'] ?? '';
+    final back = _photoPaths['backPhotoPath'] ?? '';
+    final person = _photoPaths['personPhotoPath'] ?? '';
+
+    if (_isPassport) {
+      return front.isNotEmpty && person.isNotEmpty;
+    } else {
+      return front.isNotEmpty && back.isNotEmpty && person.isNotEmpty;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEdit = widget.arguments?['payer'] != null;
+
+    // 付款人页面脚手架结构：顶部导航栏、双步骤指示器、可滚动表单/证件区域以及底部常驻胶囊按钮栏
+    return Scaffold(
+      backgroundColor: context.cvColors().bgFirst,
+      appBar: AppBar(
+        title: Text(
+          isEdit
+              ? MSXGlobalTransferStrings.tr(context, 'modify')
+              : MSXGlobalTransferStrings.tr(context, 'field_add_new_payee'),
+          style: context.font18().copyWith(
+                fontWeight: MSXFontWeightXT.bold,
+                color: context.cvColors().textFirst,
+              ),
+        ),
+        centerTitle: true,
+        backgroundColor: context.cvColors().bgFirst,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_ios_new,
+              size: 18, color: context.cvColors().textFirst),
+          onPressed: () {
+            if (_currentStep == 2) {
+              _handlePrev();
+            } else {
+              Navigator.of(context).maybePop();
+            }
+          },
+        ),
+      ),
+      body: Column(
+        children: [
+          // 顶部横条步骤指示器
+          MSXTwoStepProgressWidget(currentStep: _currentStep),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: _currentStep == 1
+                  ? _buildStepOneForm(context)
+                  : _buildStepTwoPhotos(context),
+            ),
+          ),
+          // 底部常驻胶囊操作栏
+          MSXStepBottomBar(
+            currentStep: _currentStep,
+            isSubmitting: isSubmitting,
+            isSubmitEnabled: _currentStep == 1
+                ? (!_isLoadingFields &&
+                    !(_fieldParamsLoadError && _dynamicFields.isEmpty))
+                : _isSubmitEnabled,
+            onNext: _handleNext,
+            onPrev: _handlePrev,
+            onSubmit: _handleSubmit,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 步骤 1：基础信息、联系信息与身份信息动态分组表单
+  Widget _buildStepOneForm(BuildContext context) {
+    if (_isLoadingFields && _dynamicFields.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 64),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_fieldParamsLoadError && _dynamicFields.isEmpty) {
+      // 动态字段配置加载失败重试视图：防止在未拿到服务端必填规则前带缺省参数盲目提交
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48),
+        child: Column(
+          children: [
+            Text(
+              MSXGlobalTransferStrings.tr(context, 'load_failed_retry'),
+              style: context.font14().copyWith(
+                    color: context.cvColors().textSecond,
+                  ),
+            ),
+            const SizedBox(height: 16),
+            TextButton(
+              onPressed: _loadDynamicFieldParams,
+              child: Text(MSXGlobalTransferStrings.tr(context, 'retry')),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final basicWidgets = _buildSectionFields('basic');
+    final contactWidgets = _buildSectionFields('contact');
+    final identityWidgets = _buildSectionFields('identity');
+
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (basicWidgets.isNotEmpty) ...[
+            _buildSectionHeader('basic_info'),
+            ...basicWidgets,
+          ],
+          if (contactWidgets.isNotEmpty) ...[
+            if (basicWidgets.isNotEmpty) const SizedBox(height: 12),
+            _buildSectionHeader('contact_info'),
+            ...contactWidgets,
+          ],
+          if (identityWidgets.isNotEmpty) ...[
+            if (basicWidgets.isNotEmpty || contactWidgets.isNotEmpty)
+              const SizedBox(height: 12),
+            _buildSectionHeader('identity_info'),
+            ...identityWidgets,
+          ],
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  /// 步骤 2：证件照片上传区域
+  Widget _buildStepTwoPhotos(BuildContext context) {
+    // 照片上传区域：大标题、清晰度提示文案及细边框白底卡片
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 4),
+        Text(
+          MSXGlobalTransferStrings.tr(context, 'kyc_upload_photos'),
+          style: context.font22().copyWith(
+                fontWeight: MSXFontWeightXT.bold,
+                color: context.cvColors().textFirst,
+              ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          MSXGlobalTransferStrings.tr(context, 'please_ensure_photo_quality'),
+          style: context.font13().copyWith(
+                color: const Color(0xFF9CA3AF),
+              ),
+        ),
+        const SizedBox(height: 24),
+
+        // 正面照片（护照为护照个人信息页）
+        MSXDocumentUploadCard(
+          title: _isPassport
+              ? MSXGlobalTransferStrings.tr(context, 'passport_photo')
+              : MSXGlobalTransferStrings.tr(context, 'id_card_front_photo'),
+          isRequired: true,
+          isPortrait: false,
+          imageUrl: _photoPaths['frontPhotoPath'],
+          localFile: _localPhotos['frontPhoto'],
+          isUploading: _uploadingPhotos['frontPhoto'] ?? false,
+          onTap: () => _pickAndUploadPhoto('frontPhoto'),
+          onDelete: () => _handleDeletePhoto('frontPhoto'),
+        ),
+        const SizedBox(height: 24),
+
+        // 证件反面照片（仅身份证等非护照证件展示）
+        if (!_isPassport) ...[
+          MSXDocumentUploadCard(
+            title: MSXGlobalTransferStrings.tr(context, 'id_card_back_photo'),
+            isRequired: true,
+            isPortrait: false,
+            imageUrl: _photoPaths['backPhotoPath'],
+            localFile: _localPhotos['backPhoto'],
+            isUploading: _uploadingPhotos['backPhoto'] ?? false,
+            onTap: () => _pickAndUploadPhoto('backPhoto'),
+            onDelete: () => _handleDeletePhoto('backPhoto'),
+          ),
+          const SizedBox(height: 24),
+        ],
+
+        // 人像照片
+        MSXDocumentUploadCard(
+          title: MSXGlobalTransferStrings.tr(context, 'portrait_photo'),
+          isRequired: true,
+          isPortrait: true,
+          imageUrl: _photoPaths['personPhotoPath'],
+          localFile: _localPhotos['personPhoto'],
+          isUploading: _uploadingPhotos['personPhoto'] ?? false,
+          onTap: () => _pickAndUploadPhoto('personPhoto'),
+          onDelete: () => _handleDeletePhoto('personPhoto'),
+        ),
+        const SizedBox(height: 32),
+      ],
+    );
+  }
+
+  /// 构建分组标题
+  Widget _buildSectionHeader(String titleKey) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      child: Text(
+        MSXGlobalTransferStrings.tr(context, titleKey),
+        style: context.font16().copyWith(
+              fontWeight: MSXFontWeightXT.bold,
+              color: context.cvColors().textFirst,
+            ),
+      ),
+    );
+  }
+
+  /// 构建通用下拉选择输入容器（浅灰圆角填充，右侧带下拉三角箭头，支持错误与警告文案）
+  Widget _buildSelectFieldContainer({
+    required String label,
+    required bool isRequired,
+    required String displayVal,
+    required String hint,
+    required VoidCallback? onTap,
+    String? errorText,
+    String? warningText,
+  }) {
+    return MSXFormInputContainer(
+      label: label,
+      isRequired: isRequired,
+      errorText: errorText,
+      warningText: warningText,
+      child: InkWell(
+        onTap: onTap,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                displayVal.isNotEmpty ? displayVal : hint,
+                style: context.font14().copyWith(
+                      color: displayVal.isNotEmpty
+                          ? context.cvColors().textFirst
+                          : context.cvColors().textDisable,
+                    ),
+              ),
+            ),
+            if (onTap != null)
+              Icon(Icons.keyboard_arrow_down,
+                  size: 20, color: context.cvColors().textSecond),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 解析 CNY 收款币种场景下的证件类型与居住国家限制提示（对齐 Web 端 `renderExtraWarning`）
+  String? _resolveFieldWarning(String fieldName) {
+    if (_payoutCurrency.toUpperCase() != 'CNY') return null;
+    if (fieldName == 'senderIdType') {
+      final raw = _controllers['senderIdType']?.text.trim() ?? '';
+      if (MSXKycDynamicFieldHelper.isIdCardDocumentType(
+          raw, _idTypeSelectValues)) {
+        return MSXGlobalTransferStrings.tr(
+            context, 'fee_rate_cny_id_card_restriction');
+      }
+    }
+    if (fieldName == 'senderCountry') {
+      final country = _controllers['senderCountry']?.text.trim().toUpperCase();
+      if (country == 'CHN') {
+        return MSXGlobalTransferStrings.tr(
+            context, 'fee_rate_cny_residence_restriction');
+      }
+    }
+    return null;
+  }
+
+  /// 构建指定 section 的所有字段项（根据动态 `fieldType` 渲染文本输入、下拉选择或日期选择器）
+  List<Widget> _buildSectionFields(String section) {
+    final fields = _activeFields.where((f) {
+      final explicit = f['section']?.toString();
+      if (explicit != null && explicit.isNotEmpty) {
+        return explicit == section;
+      }
+      final name = f['fieldName']?.toString() ?? '';
+      return MSXKycDynamicFieldHelper.classifyPayerSection(name) == section;
+    }).toList();
+
+    return fields.map((field) {
+      final key = field['fieldName']!.toString();
+      final isReq = MSXKycDynamicFieldHelper.isFieldRequired(field);
+      final rawType = (field['fieldType'] ?? 'text').toString().toLowerCase();
+      final label = MSXKycDynamicFieldHelper.resolveFieldLabel(
+        context: context,
+        field: field,
+        payoutCurrency: _payoutCurrency,
+        fieldsTranslation: _fieldsTranslation,
+      );
+      final hint = MSXKycDynamicFieldHelper.resolveFieldHint(
+        context: context,
+        field: field,
+        payoutCurrency: _payoutCurrency,
+        fieldsTranslation: _fieldsTranslation,
+      );
+      final errorText = _fieldErrors[key];
+      final warningText = _resolveFieldWarning(key);
+      final isReadOnlyAuto = MSXKycDynamicFieldHelper.hasFixedValue(field) ||
+          MSXKycDynamicFieldHelper.isAutoCurrencyField(key);
+      final controller =
+          _controllers.putIfAbsent(key, () => TextEditingController());
+
+      // 1. 手机区号下拉选择框
+      if (rawType == 'area_code' || key == 'senderMobileAreaCode') {
+        final val = controller.text.trim();
+        final displayVal = val.isNotEmpty ? '+$val' : '';
+        return _buildSelectFieldContainer(
+          label: label,
+          isRequired: isReq,
+          displayVal: displayVal,
+          hint: hint,
+          errorText: errorText,
+          warningText: warningText,
+          onTap: _showAreaCodePicker,
+        );
+      }
+
+      // 2. 日期选择器（出生日期 senderDateOfBirth / 证件有效期 senderCardValidDate 等）
+      if (rawType == 'date' ||
+          key == 'senderDateOfBirth' ||
+          key == 'senderCardValidDate') {
+        final val = controller.text.trim();
+        return _buildSelectFieldContainer(
+          label: label,
+          isRequired: isReq,
+          displayVal: val,
+          hint: hint,
+          errorText: errorText,
+          warningText: warningText,
+          onTap: isReadOnlyAuto ? null : () => _showDatePickerForField(key),
+        );
+      }
+
+      // 3. 下拉选择框（性别、证件类型、职业、国籍、居住国家或服务端动态下发的省/州等 select 字段）
+      if (rawType == 'select' ||
+          MSXKycDynamicFieldHelper.isCountryField(key) ||
+          MSXKycDynamicFieldHelper.isIdTypeField(key)) {
+        final val = controller.text.trim();
+        final selectValues = field['selectValues'] is List
+            ? (field['selectValues'] as List)
+            : (key == 'senderIdType' ? _idTypeSelectValues : const <dynamic>[]);
+        final options = MSXKycDynamicFieldHelper.buildSelectOptions(
+          context: context,
+          fieldName: key,
+          selectValues: selectValues,
+          fieldsTranslation: _fieldsTranslation,
+        );
+        String displayVal = '';
+        if (val.isNotEmpty) {
+          final match = options.firstWhere(
+            (opt) => opt.value.toLowerCase() == val.toLowerCase(),
+            orElse: () => KycSelectOption<String>(
+              value: val,
+              label: MSXKycDynamicFieldHelper.isCountryField(key)
+                  ? MSXKYCOptionsData.findCountryDisplayName(context, val)
+                  : val,
+            ),
+          );
+          displayVal = match.label;
+        }
+        return _buildSelectFieldContainer(
+          label: label,
+          isRequired: isReq,
+          displayVal: displayVal,
+          hint: hint,
+          errorText: errorText,
+          warningText: warningText,
+          onTap: isReadOnlyAuto
+              ? null
+              : () => _showDynamicSelectPicker(field, label),
+        );
+      }
+
+      // 4. 普通文本输入框（带长度限制、只读自动填充与实时错误清理）
+      final maxLen =
+          MSXKycDynamicFieldHelper.resolveInputMaxLength(field, _payoutCurrency);
+      return MSXFormInputContainer(
+        label: label,
+        isRequired: isReq,
+        errorText: errorText,
+        warningText: warningText,
+        child: TextFormField(
+          controller: controller,
+          readOnly: isReadOnlyAuto,
+          inputFormatters: maxLen != null
+              ? <TextInputFormatter>[
+                  LengthLimitingTextInputFormatter(maxLen),
+                ]
+              : null,
+          onChanged: (_) {
+            if (_fieldErrors.containsKey(key)) {
+              setState(() {
+                _fieldErrors.remove(key);
+              });
+            }
+          },
+          style: context.font14().copyWith(color: context.cvColors().textFirst),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: context
+                .font13()
+                .copyWith(color: context.cvColors().textDisable),
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: EdgeInsets.zero,
+          ),
+        ),
+      );
+    }).toList();
+  }
+}
