@@ -503,12 +503,24 @@ class FuturesWsManager extends WebSocketManagerV2
             _parseUserFollowBalanceData(json['data']);
             break;
           case FuturesUserEvent.userPosition:
+            final positionTraceId = MSXFuturesRefreshDiagnostics.nextTraceId('position-ws');
+            // 无有效时间的持仓单独报 error，沿用相同关联号追踪后续兜底决策。
+            MSXFuturesRefreshDiagnostics.reportInvalidPositionUpdatedTime(
+              json['data'] is Map ? json['data'] : const {},
+              socketType: type.toFuturesTypeString(),
+              wsTrace: positionTraceId,
+            );
             // 在模型转换和页面过滤之前记录入口，区分未收到、解析失败及页面未应用。
             if (MSXFuturesRefreshDiagnostics.enabled) {
               MSXFuturesRefreshDiagnostics.log('position.websocket.transport', {
+                'wsTrace': positionTraceId,
                 'socketType': type.toFuturesTypeString(),
                 'listenerCount': listeners.whereType<FuturesListener>().length,
                 ...MSXFuturesRefreshDiagnostics.positionEnvelopeMetadata(json),
+                if (json['data'] is Map) ...{
+                  ...MSXFuturesRefreshDiagnostics.positionIdentityMetadata(json['data']),
+                  ...MSXFuturesRefreshDiagnostics.positionUpdatedTimeMetadata(json['data']),
+                },
               });
             }
             MSXUserBehaviorTracker().trackUserWebScoketEvent(
@@ -518,7 +530,7 @@ class FuturesWsManager extends WebSocketManagerV2
                 extraData: isRwaUser
                     ? {'fieldCount': (json['data'] as Map).length}
                     : json['data']);
-            _parseUserPositionData(json['data']);
+            _parseUserPositionData(json['data'], traceId: positionTraceId);
             break;
           case FuturesUserEvent.userTrade:
             _parseUserTradeData(json['data']);
@@ -742,11 +754,13 @@ class FuturesWsManager extends WebSocketManagerV2
     }
   }
 
-  /// 跟单持仓汇总
-  void _parseUserPositionData(Map<String, dynamic> data) {
+  /// 持仓解析和分发沿用入口关联号，解析失败也可反查原始字段状态。
+  void _parseUserPositionData(Map<String, dynamic> data, {String? traceId}) {
     try {
-      final model = MSXFuturesPosition.fromJson(data);
+      final model = MSXFuturesPosition.fromJson(data)
+        ..diagnosticWsTraceId = traceId;
       MSXFuturesRefreshDiagnostics.log('position.websocket.parsed', {
+        'wsTrace': traceId,
         'socketType': type.toFuturesTypeString(),
         'symbol': model.symbol,
         'side': model.positionSide,
@@ -761,6 +775,7 @@ class FuturesWsManager extends WebSocketManagerV2
     } catch (e) {
       // 不输出可能包含原始字段值的解析异常；保留类型和阶段以便定位。
       MSXFuturesRefreshDiagnostics.log('position.websocket.dispatch-error', {
+        'wsTrace': traceId,
         'socketType': type.toFuturesTypeString(),
         'errorType': e.runtimeType,
       });

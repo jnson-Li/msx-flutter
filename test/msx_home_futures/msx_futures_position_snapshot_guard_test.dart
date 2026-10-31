@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_refresh_diagnostics.dart';
 
 MSXFuturesPositionModel position(String quantity,
         {String symbol = 'BTCUSDT', bool welfareAccount = false}) =>
@@ -14,34 +13,14 @@ MSXFuturesPositionModel position(String quantity,
     });
 
 void main() {
-  test('diagnoses zero then positive WS and HTTP absence without blocking reopen',
-      () async {
-    // 重现可疑到达顺序并验证日志；正数仍可能是真实重新开仓，不在此擅自丢弃。
-    final previous = debugPrint;
-    final lines = <String>[];
-    debugPrint = (message, {wrapWidth}) => lines.add(message ?? '');
-    addTearDown(() => debugPrint = previous);
+  test('dated old WS cannot reopen closed state; later complete HTTP may reopen', () async {
     final guard = MSXFuturesPositionSnapshotGuard();
-    guard.updateFromWebsocket(position('0'));
-    guard.updateFromWebsocket(position('2'));
-    await guard.refresh(
-      fetch: () async => [],
-      isActive: () => true,
-      apply: (positions) => expect(positions.single.positionSize, '2'),
-    );
-    if (MSXFuturesRefreshDiagnostics.enabled) {
-      expect(lines.any((line) => line.contains('closed-to-positive')), isTrue);
-      expect(
-          lines.any((line) => line.contains('position.snapshot.conflict') &&
-              line.contains('httpSize=absent') && line.contains('wsSize=2')),
-          isTrue);
-    }
+    expect(guard.updateFromWebsocket(position('0')..updatedTime = 200), isTrue);
+    expect(guard.updateFromWebsocket(position('2')..updatedTime = 100), isFalse);
+    await guard.refresh(fetch: () async => [position('3')..updatedTime = 300],
+      isActive: () => true, apply: (rows) => expect(rows.single.positionSize, '3'));
     guard.invalidate();
-    await guard.refresh(
-      fetch: () async => [],
-      isActive: () => true,
-      apply: (positions) => expect(positions, isEmpty),
-    );
+    expect(guard.updateFromWebsocket(position('2')..updatedTime = 100), isTrue);
   });
 
   // 用可控返回顺序验证 WS 较新状态不会被滞后的 HTTP 快照覆盖。
@@ -76,44 +55,23 @@ void main() {
     }
   }
 
-  test('closed position stays hidden until HTTP confirms it is absent', () async {
+  test('post-zero complete HTTP recovers real reopen without waiting or absence acknowledgement', () async {
     final guard = MSXFuturesPositionSnapshotGuard();
-    var current = <MSXFuturesPositionModel>[];
     guard.updateFromWebsocket(position('0'));
-    await guard.refresh(
-      fetch: () async => [position('2')],
-      isActive: () => true,
-      apply: (value) => current = value,
-    );
-    expect(current, isEmpty);
-
-    await guard.refresh(
-      fetch: () async => [],
-      isActive: () => true,
-      apply: (value) => current = value,
-    );
-    expect(current, isEmpty);
-    await guard.refresh(
-      fetch: () async => [position('3')],
-      isActive: () => true,
-      apply: (value) => current = value,
-    );
-    expect(current.single.positionSize, '3');
+    await guard.refresh(fetch: () async => [position('3')], isActive: () => true,
+      apply: (rows) => expect(rows.single.positionSize, '3'));
   });
 
   test('main and welfare pockets on same symbol and side update independently',
       () async {
     final guard = MSXFuturesPositionSnapshotGuard();
     var current = <MSXFuturesPositionModel>[];
+    final response = Completer<List<MSXFuturesPositionModel>>();
+    final pending = guard.refresh(fetch: () => response.future,
+      isActive: () => true, apply: (value) => current = value);
     guard.updateFromWebsocket(position('0'));
-    await guard.refresh(
-      fetch: () async => [
-        position('2'),
-        position('5', welfareAccount: true),
-      ],
-      isActive: () => true,
-      apply: (value) => current = value,
-    );
+    response.complete([position('2'), position('5', welfareAccount: true)]);
+    await pending;
     expect(current, hasLength(1));
     expect(current.single.welfareAccount, isTrue);
     expect(current.single.positionSize, '5');

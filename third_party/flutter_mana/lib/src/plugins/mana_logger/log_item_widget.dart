@@ -23,8 +23,9 @@ class _LogItemWidgetState extends State<LogItemWidget> {
   Widget build(BuildContext context) {
     final timeStr = widget.log.origin.time.toIso8601String().split('T')[1];
 
-    final showContent =
-        _expanded || widget.log.origin.message.length < maxLength;
+    // Logger 消息允许异常对象、Map、数字或 null，统一转文本后再截断和复制。
+    final message = '${widget.log.origin.message}';
+    final showContent = _expanded || message.length < maxLength;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -57,7 +58,7 @@ class _LogItemWidgetState extends State<LogItemWidget> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  if (widget.log.origin.message.length >= maxLength)
+                  if (message.length >= maxLength)
                     IconButton(
                       icon: Icon(
                         _expanded ? Icons.expand_less : Icons.expand_more,
@@ -85,7 +86,7 @@ class _LogItemWidgetState extends State<LogItemWidget> {
                     ),
                     onPressed: () {
                       Clipboard.setData(
-                        ClipboardData(text: widget.log.origin.message),
+                        ClipboardData(text: message),
                       );
                     },
                   ),
@@ -97,8 +98,8 @@ class _LogItemWidgetState extends State<LogItemWidget> {
           // 下部分（内容）
           Text(
             showContent
-                ? widget.log.origin.message
-                : "${widget.log.origin.message.substring(0, maxLength)}...",
+                ? message
+                : "${message.substring(0, maxLength)}...",
             style: const TextStyle(fontSize: 12, height: 1.5),
           ),
         ],

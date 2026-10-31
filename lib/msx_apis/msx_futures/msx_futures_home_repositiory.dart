@@ -128,6 +128,11 @@ List<MSXFuturesPositionModel> parseFuturesPositionSnapshot(Object? result) {
           side is! String || side.trim().isEmpty || quantity == null) {
         throw const FormatException('Invalid position identity or quantity');
       }
+      MSXFuturesRefreshDiagnostics.log('position.http.updated-time', {
+        'symbol': symbol,
+        'side': side,
+        ...MSXFuturesRefreshDiagnostics.positionUpdatedTimeMetadata(row),
+      });
       return MSXFuturesPositionModel.fromMap(row);
     }).toList();
   } catch (error) {

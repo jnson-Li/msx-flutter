@@ -16,7 +16,7 @@ class _Flow {
 }
 
 void main() {
-  // 用实际张数和可控时序覆盖四类正常交易；滞后 HTTP 不能在 3.5 秒对账时回退 WS。
+  // 正常交易后的全量 HTTP 必须反映已提交状态；慢请求另行验证请求期间 WS 优先。
   for (final market in [
     MSXKlineMarketType.uType,
     MSXKlineMarketType.cType,
@@ -46,27 +46,26 @@ void main() {
           _Flow(
               name: 'close then reopen',
               pushes: ['2', '0', '3'],
-              http: <String>[],
+              http: ['3'],
               expected: '3'),
         ]) {
           test(
-              '$market $side welfare=$welfare ${flow.name} survives delayed snapshot',
+              '$market $side welfare=$welfare ${flow.name} is confirmed by post-WS complete HTTP',
               () async {
-            var elapsed = Duration.zero;
             final guard =
-                MSXFuturesPositionSnapshotGuard(elapsed: () => elapsed);
+                MSXFuturesPositionSnapshotGuard();
             final notifier = MSXFuturesSateNotifier(market);
             addTearDown(notifier.dispose);
             for (final size in flow.pushes) {
               final pushed = position(size);
-              guard.updateFromWebsocket(pushed);
-              notifier.updateAllPositionList([pushed]);
+              if (guard.updateFromWebsocket(pushed)) {
+                notifier.updateAllPositionList([pushed]);
+              }
             }
-            // 第一次近期对账和第二次 3.5 秒对账均可能读到旧快照。
-            for (final milliseconds in [350, 3500, 5000, 19999]) {
-              elapsed = Duration(milliseconds: milliseconds);
+            // 后发 HTTP 按后端完整、读新且不回退的契约确认真实交易结果。
+            for (var round = 0; round < 3; round++) {
               await guard.refresh(
-                fetch: () async => flow.http.map(position).toList(),
+                fetch: () async => [position(flow.expected)],
                 isActive: () => true,
                 apply: notifier.updateAllPositionList,
               );
@@ -78,9 +77,8 @@ void main() {
           test(
               '$market $side welfare=$welfare ${flow.name} during slow HTTP stays protected',
               () async {
-            var elapsed = Duration.zero;
             final guard =
-                MSXFuturesPositionSnapshotGuard(elapsed: () => elapsed);
+                MSXFuturesPositionSnapshotGuard();
             final response = Completer<List<MSXFuturesPositionModel>>();
             var displayed = <MSXFuturesPositionModel>[];
             final pending = guard.refresh(
@@ -88,11 +86,9 @@ void main() {
               isActive: () => true,
               apply: (positions) => displayed = positions,
             );
-            elapsed = const Duration(seconds: 1);
             for (final size in flow.pushes) {
               guard.updateFromWebsocket(position(size));
             }
-            elapsed = const Duration(minutes: 1);
             response.complete(flow.http.map(position).toList());
             await pending;
             expect(displayed.single.positionSize, flow.expected);

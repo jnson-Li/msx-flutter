@@ -28,6 +28,8 @@ dependencies:
   # 网络请求
   dio: ^5.1.1
   http: ^1.6.0
+  # 保留日志真实级别并输出到调试助手
+  logger: ^2.8.0
   flutter_mana:
     path: third_party/flutter_mana
   dio_http2_adapter: ^2.6.0

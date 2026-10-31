@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:msx/msx_common/logger.dart' as app_logging;
+
 import 'package:msx/msx_widgets/msx_app_logo_name.dart';
 import 'package:adjust_sdk/adjust_config.dart';
 // import 'package:dio_opentelemetry/dio_opentelemetry.dart';
@@ -285,6 +287,8 @@ void main() async {
     devToolOpen: MSXDevToolConfig.devOpen,
   )) {
     Future.microtask(() {
+      // 与日志查看器共用启用条件，将真实级别送入 Mana，并保留控制台输出。
+      app_logging.logger = app_logging.createAppLogger(collectForMana: true);
       // 延迟初始化 ManaPluginManager
       ManaPluginManager.instance
         ..register(const MSXJCDevTool())

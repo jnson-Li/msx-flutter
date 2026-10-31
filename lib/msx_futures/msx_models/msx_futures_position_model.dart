@@ -1,3 +1,4 @@
+import 'package:msx/msx_futures/msx_models/msx_futures_position_updated_time.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
@@ -64,8 +65,15 @@ class MSXFuturesPositionModel {
   MSXFuturesPositionModel.init();
 
   factory MSXFuturesPositionModel.fromPosition(MSXFuturesPosition position) {
-    return MSXFuturesPositionModel.fromMap(position.toMap());
+    return MSXFuturesPositionModel.fromMap(position.toMap())
+      ..diagnosticWsTraceId = position.diagnosticWsTraceId;
   }
+
+  /// 仅在 WS 处理链路携带的本地关联号，不写入 toMap 或请求参数。
+  String? diagnosticWsTraceId;
+
+  /// 服务端持仓更新时间；未知时沿用无时间戳的对账保护。
+  int? updatedTime;
 
   String contactMessage = "";
 
@@ -180,10 +188,12 @@ class MSXFuturesPositionModel {
     this.accountId,
     this.instrumentId = "",
     this.stockType,
+    this.updatedTime,
   });
 
   Map<String, dynamic> toMap() {
     return {
+      'updatedTime': updatedTime,
       'contactMessage': contactMessage,
       'autoMargin': autoMargin,
       'closeOrderSize': closeOrderSize,
@@ -219,6 +229,7 @@ class MSXFuturesPositionModel {
 
   factory MSXFuturesPositionModel.fromMap(Map<String, dynamic> map) {
     return MSXFuturesPositionModel(
+      updatedTime: parseFuturesPositionUpdatedTime(map['updatedTime']),
       contactMessage: map['contactMessage'].toString() ?? '',
       autoMargin: map['autoMargin'] ?? false,
       closeOrderSize: map['closeOrderSize']?.toString() ?? '',

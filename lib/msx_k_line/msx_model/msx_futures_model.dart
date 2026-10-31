@@ -1,3 +1,4 @@
+import 'package:msx/msx_futures/msx_models/msx_futures_position_updated_time.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -985,6 +986,12 @@ class MSXFuturesBalance {
 }
 
 class MSXFuturesPosition {
+  /// 本地诊断关联号，不来自服务端、不写入协议序列化。
+  String? diagnosticWsTraceId;
+
+  /// 服务端持仓更新时间，保留原协议单位。
+  int? updatedTime;
+
   String? contactMessage;
 
   /// 是否自动追加保证金
@@ -1053,7 +1060,8 @@ class MSXFuturesPosition {
   String? totalFundFee;
 
   MSXFuturesPosition(
-      {this.contactMessage,
+      {this.updatedTime,
+      this.contactMessage,
       this.autoMargin,
       this.closeOrderSize,
       this.entryPrice,
@@ -1081,6 +1089,7 @@ class MSXFuturesPosition {
       this.totalFundFee});
 
   MSXFuturesPosition.fromJson(Map<String, dynamic> json) {
+    updatedTime = parseFuturesPositionUpdatedTime(json['updatedTime']);
     autoMargin = json['autoMargin'];
     closeOrderSize = json['closeOrderSize'];
     entryPrice = json['entryPrice'];
@@ -1110,6 +1119,7 @@ class MSXFuturesPosition {
 
   Map<String, dynamic> toMap() {
     return {
+      'updatedTime': updatedTime,
       'contactMessage': contactMessage,
       'autoMargin': autoMargin,
       'closeOrderSize': closeOrderSize,

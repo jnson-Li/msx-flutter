@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_preference.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_layout_preference.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_market_order_preflight.dart';
@@ -85,58 +86,83 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_futures_trade_tab_widget.da
 
 import 'msx_widgets/msx_futures_coupons_tab.dart';
 
-/// 合并当前仓位 HTTP 快照与 WS 推送。
-class MSXFuturesPositionSnapshotGuard {
-  MSXFuturesPositionSnapshotGuard({
-    this.positiveOverrideTtl = const Duration(seconds: 20),
-    Duration Function()? elapsed,
-  }) : assert(positiveOverrideTtl > Duration.zero),
-       _elapsed = elapsed ?? _startElapsedClock();
+/// 暂存被较大时间水位拒绝的消息，供同一在途 HTTP 证明原水位异常后复核。
+class _MSXRejectedPositionUpdate {
+  const _MSXRejectedPositionUpdate(this.position, this.observation);
+  final MSXFuturesPositionModel position;
+  final int observation;
+}
 
-  /// 正数量 WS 只短暂保护滞后快照；用单调时钟计时，避免系统校时延长保护。
-  final Duration positiveOverrideTtl;
-  final Duration Function() _elapsed;
+/// WS 实时更新，HTTP 在完整、不回退且反映请求前提交状态的契约下全量对账。
+class MSXFuturesPositionSnapshotGuard {
   int _revision = 0;
   int _websocketRevision = 0;
+  int _websocketObservation = 0;
+  // 每仓只保留有限的异常时间和候选，不引入本机时间阈值或永久增长的历史。
+  final Map<String, Set<int>> _invalidatedWsTimes = {};
+  final Map<String, List<_MSXRejectedPositionUpdate>> _rejectedWsCandidates = {};
   int _requestSequence = 0;
   int _appliedRequest = 0;
-  final Map<String, MSXFuturesPositionModel?> _websocketOverrides = {};
-  final Map<String, Duration> _websocketReceivedAt = {};
+  // 显示状态与时间水位分开：HTTP 缺仓移除显示；后发 HTTP 可纠正水位，旧 WS 仍需校验。
+  final Map<String, MSXFuturesPositionModel> _positions = {};
+  final Map<String, MSXFuturesPositionModel> _latestPositionStates = {};
   final Map<String, int> _websocketRevisions = {};
-
-  static Duration Function() _startElapsedClock() {
-    final clock = Stopwatch()..start();
-    return () => clock.elapsed;
-  }
+  // 并发 HTTP 在缺仓应用前已发出的正仓快照不能借无删除时间恢复，后发对账可恢复。
+  final Map<String, int> _absenceRequests = {};
 
   void invalidate() {
     _revision++;
-    _websocketOverrides.clear();
-    _websocketReceivedAt.clear();
+    _invalidatedWsTimes.clear();
+    _rejectedWsCandidates.clear();
+    _positions.clear();
+    _latestPositionStates.clear();
     _websocketRevisions.clear();
+    _absenceRequests.clear();
   }
 
-  void updateFromWebsocket(MSXFuturesPositionModel position) {
-    // 记录同一仓位从零恢复为正数的到达顺序；可能是旧消息，也可能是真实重新开仓。
+  /// 拒绝旧/重复消息与 HTTP 已否定的时间；异常水位下的较低时间消息可被在途 HTTP 复核。
+  bool updateFromWebsocket(MSXFuturesPositionModel position) {
     final key = _key(position);
-    final previous = _websocketOverrides[key];
-    final previousAt = _websocketReceivedAt[key];
-    final receivedAt = _elapsed();
-    if (_websocketOverrides.containsKey(key) &&
-        previous == null &&
-        position.positionSize.decimal > Decimal.zero) {
-      MSXFuturesRefreshDiagnostics.log('position.websocket.closed-to-positive', {
-        'key': key,
-        'size': position.positionSize,
-        'sincePreviousWsMs': previousAt == null
-            ? null
-            : (receivedAt - previousAt).inMilliseconds,
-      });
+    final current = _latestPositionStates[key];
+    final observation = ++_websocketObservation;
+    final comparison = _compareUpdatedTime(position, 'websocket');
+    if (_invalidatedWsTimes[key]?.contains(position.updatedTime) == true) {
+      _logWebsocketDecision(position, 'reject', 'http-invalidated-time');
+      return false;
     }
-    _websocketReceivedAt[key] = receivedAt;
+    if (comparison != null && comparison < 0) {
+      // 先拒绝旧消息；若在途 HTTP 随后证明水位超前，再复核请求期间的有效候选。
+      final candidates = _rejectedWsCandidates.putIfAbsent(key, () => []);
+      candidates.removeWhere((candidate) =>
+          candidate.position.updatedTime == position.updatedTime);
+      final captured = MSXFuturesPositionModel.fromMap(position.toMap())
+        ..diagnosticWsTraceId = position.diagnosticWsTraceId;
+      candidates.add(_MSXRejectedPositionUpdate(captured, observation));
+      if (candidates.length > 8) candidates.removeAt(0);
+    }
+    if (comparison != null && comparison <= 0) {
+      _logWebsocketDecision(position, 'reject', comparison < 0 ? 'older' : 'equal');
+      return false;
+    }
+    if (current != null && current.updatedTime == null &&
+        position.updatedTime == null && mapEquals(current.toMap(), position.toMap())) {
+      // 无时间的完全重复状态不算新变化，不能反复使在途 HTTP 的正确结果失效。
+      _logWebsocketDecision(position, 'reject', 'duplicate-unversioned');
+      return false;
+    }
+    final reopens = current != null && !_positions.containsKey(key);
+    _latestPositionStates[key] = position;
     _websocketRevisions[key] = ++_websocketRevision;
-    _websocketOverrides[key] =
-        position.positionSize.decimal <= Decimal.zero ? null : position;
+    _absenceRequests.remove(key);
+    if (position.positionSize.decimal > Decimal.zero) {
+      _positions[key] = position;
+    } else {
+      _positions.remove(key);
+    }
+    _logWebsocketDecision(position, 'apply',
+        position.positionSize.decimal <= Decimal.zero ? 'close' :
+        reopens ? 'reopen' : 'open-or-update');
+    return true;
   }
 
   Future<void> refresh({
@@ -146,70 +172,147 @@ class MSXFuturesPositionSnapshotGuard {
   }) async {
     final revision = _revision;
     final request = ++_requestSequence;
-    final requestStartedAt = _elapsed();
     final wsRevisionAtStart = _websocketRevision;
+    final observationAtStart = _websocketObservation;
     final positions = await fetch();
-    // 页面和辅助入口可能并发；已应用较晚请求后，拒绝较早请求的迟到快照。
+    // 账号退出再登录、页面销毁，以及较晚 HTTP 已应用的情况均拒绝旧返回。
     if (revision != _revision || request < _appliedRequest || !isActive()) return;
     _appliedRequest = request;
-    // HTTP 快照可能暂时落后于平仓 WS。保留 WS 已知状态，避免旧仓位重新出现。
-    final merged = <String, MSXFuturesPositionModel>{
+    final snapshot = <String, MSXFuturesPositionModel>{
       for (final position in positions) _key(position): position,
     };
-    for (final entry in _websocketOverrides.entries.toList()) {
-      // 仅让请求发起前已满保护期的正数量缓存失效；请求中的新 WS 仍优先，
-      // 避免慢请求在返回时误删新开仓。零仓位保留原有保护，直到 HTTP 确认缺失。
-      final receivedAt = _websocketReceivedAt[entry.key]!;
-      final ageAtRequest = requestStartedAt - receivedAt;
-      if (entry.value != null &&
-          _websocketRevisions[entry.key]! <= wsRevisionAtStart &&
-          ageAtRequest >= positiveOverrideTtl) {
-        MSXFuturesRefreshDiagnostics.log('position.snapshot.override-expired', {
-          'key': entry.key,
-          'wsSize': entry.value!.positionSize,
-          'httpSize': merged[entry.key]?.positionSize ?? 'absent',
-          'ageAtRequestMs': ageAtRequest.inMilliseconds,
-          'ttlMs': positiveOverrideTtl.inMilliseconds,
-          'decision': 'use-http',
-        });
-        _removeOverride(entry.key);
-        continue;
-      }
-      // 同时记录 HTTP 原始值和保留的 WS 值，定位空快照仍显示持仓的来源。
-      final httpPosition = merged[entry.key];
-      if (httpPosition?.positionSize != entry.value?.positionSize) {
-        MSXFuturesRefreshDiagnostics.log('position.snapshot.conflict', {
-          'key': entry.key,
-          'httpSize': httpPosition?.positionSize ?? 'absent',
-          'wsSize': entry.value?.positionSize ?? 'closed',
-          'decision': 'keep-ws',
-          'wsAgeMs': (_elapsed() - receivedAt).inMilliseconds,
-        });
-      }
-      if (!merged.containsKey(entry.key)) {
-        if (entry.value == null) {
-          // 服务端快照已确认已平仓，后续快照可以直接采用服务端状态。
-          _removeOverride(entry.key);
-        } else {
-          // 保留较新的 WS 开仓/加仓状态，避免较早的 HTTP 快照将其删掉。
-          merged[entry.key] = entry.value!;
-        }
-      } else if (entry.value == null) {
-        merged.remove(entry.key);
+    final merged = <String, MSXFuturesPositionModel>{};
+    final keys = {..._latestPositionStates.keys, ...snapshot.keys};
+    for (final key in keys) {
+      final incoming = snapshot[key];
+      final current = _positions[key];
+      final known = _latestPositionStates[key];
+      final changedDuringRequest = (_websocketRevisions[key] ?? 0) > wsRevisionAtStart;
+      final comparison = incoming == null ? null : _compareUpdatedTime(incoming, 'http');
+      MSXFuturesPositionModel? selected;
+      String decision;
+      // 请求前状态由读新 HTTP 接管，即使 HTTP 时间更小也不能被异常 WS 水位永久拦截。
+      // 只有请求期间接受的新 WS 需要保护；HTTP 有明确更新的时间时仍可覆盖它。
+      if (changedDuringRequest && (comparison == null || comparison <= 0)) {
+        selected = current;
+        decision = 'keep-ws-during-request';
       } else {
-        merged[entry.key] = entry.value!;
+        selected = incoming;
+        decision = incoming == null ? 'http-absent' :
+            comparison != null && comparison > 0 ? 'use-newer-http' : 'use-http';
+        if (!changedDuringRequest && comparison != null && comparison < 0) {
+          final invalidTimes = _invalidatedWsTimes.putIfAbsent(key, () => <int>{});
+          invalidTimes.add(known!.updatedTime!);
+          if (invalidTimes.length > 8) invalidTimes.remove(invalidTimes.first);
+          MSXFuturesRefreshDiagnostics.log('position.http.time-ahead-corrected', {
+            'key': key,
+            'request': request,
+            'wsTrace': known.diagnosticWsTraceId,
+            'currentUpdatedTime': known.updatedTime,
+            'httpUpdatedTime': incoming!.updatedTime,
+            'currentSize': known.positionSize,
+            'httpSize': incoming.positionSize,
+            'decision': 'use-http',
+          });
+          // HTTP 提供较低但可信的时间后，重新接纳期间被异常大时间误拒绝的真实新 WS。
+          // 请求前候选和不晚于 HTTP 的旧消息都不能在复核中恢复。
+          _MSXRejectedPositionUpdate? newest;
+          for (final candidate in _rejectedWsCandidates[key] ?? <_MSXRejectedPositionUpdate>[]) {
+            final time = candidate.position.updatedTime!;
+            if (candidate.observation > observationAtStart &&
+                time > incoming.updatedTime! && !invalidTimes.contains(time) &&
+                (newest == null || time > newest.position.updatedTime!)) {
+              newest = candidate;
+            }
+          }
+          if (newest != null) {
+            selected = newest.position;
+            _websocketRevisions[key] = ++_websocketRevision;
+            _absenceRequests.remove(key);
+            decision = 'use-ws-after-http-rebase';
+            MSXFuturesRefreshDiagnostics.log('position.websocket.revalidated-after-http', {
+              'key': key, 'request': request,
+              'wsTrace': selected.diagnosticWsTraceId,
+              'updatedTime': selected.updatedTime,
+              'httpUpdatedTime': incoming.updatedTime,
+              'positionSize': selected.positionSize,
+              'decision': decision,
+            });
+          }
+        }
       }
+      final absenceRequest = _absenceRequests[key];
+      if (selected != null && selected.positionSize.decimal > Decimal.zero &&
+          current == null && absenceRequest != null && request <= absenceRequest) {
+        selected = null;
+        decision = 'wait-post-absence-http';
+      }
+      if (selected != null) {
+        if (identical(selected, incoming) && incoming!.updatedTime != null) {
+          // 服务端真实时间追上后解除旧隔离，不能永久屏蔽未来合法消息。
+          _invalidatedWsTimes[key]?.removeWhere((time) => time <= incoming.updatedTime!);
+        }
+        _latestPositionStates[key] = selected;
+        _absenceRequests.remove(key);
+        if (selected.positionSize.decimal > Decimal.zero) merged[key] = selected;
+      } else if (incoming == null && !changedDuringRequest &&
+          (current != null || absenceRequest != null)) {
+        _absenceRequests[key] = _requestSequence;
+      }
+      MSXFuturesRefreshDiagnostics.log('position.snapshot.merge', {
+        'key': key,
+        'request': request,
+        'wsTrace': known?.diagnosticWsTraceId,
+        'httpSize': incoming?.positionSize ?? 'absent',
+        'selectedSize': selected?.positionSize ?? 'absent',
+        'wsDuringRequest': changedDuringRequest,
+        'decision': decision,
+      });
     }
+    _positions
+      ..clear()
+      ..addAll(merged);
     apply(merged.values.toList());
   }
 
-  void _removeOverride(String key) {
-    _websocketOverrides.remove(key);
-    _websocketReceivedAt.remove(key);
-    _websocketRevisions.remove(key);
+  /// 只比较双方有效时间，缺时间明确回退到请求期间的 WS 版本判断。
+  int? _compareUpdatedTime(MSXFuturesPositionModel incoming, String source) {
+    final key = _key(incoming);
+    final currentTime = _latestPositionStates[key]?.updatedTime;
+    final incomingTime = incoming.updatedTime;
+    final comparable = currentTime != null && currentTime > 0 &&
+        incomingTime != null && incomingTime > 0;
+    final comparison = comparable ? incomingTime.compareTo(currentTime) : null;
+    MSXFuturesRefreshDiagnostics.log('position.updated-time.compare', {
+      'source': source,
+      'wsTrace': incoming.diagnosticWsTraceId,
+      'currentWsTrace': _latestPositionStates[key]?.diagnosticWsTraceId,
+      'key': key,
+      'positionSize': incoming.positionSize,
+      'currentPositionSize': _latestPositionStates[key]?.positionSize,
+      'wasClosed': _latestPositionStates.containsKey(key) && !_positions.containsKey(key),
+      'incomingUpdatedTime': incomingTime,
+      'currentUpdatedTime': currentTime,
+      'comparison': comparison == null ? 'unknown' :
+          comparison > 0 ? 'newer' : comparison < 0 ? 'older' : 'equal',
+      'decision': comparison == null ? 'fallback' :
+          comparison > 0 ? 'use-incoming' : 'keep-current',
+    });
+    return comparison;
   }
 
-  // 后端当前仓位按 symbol、方向和账户口袋区分；历史记录 ID 不用于当前仓标识。
+  void _logWebsocketDecision(MSXFuturesPositionModel position,
+      String decision, String reason) {
+    MSXFuturesRefreshDiagnostics.log('position.websocket.decision', {
+      'wsTrace': position.diagnosticWsTraceId,
+      ...MSXFuturesRefreshDiagnostics.positionIdentityMetadata(position.toMap()),
+      'updatedTime': position.updatedTime,
+      'decision': decision,
+      'reason': reason,
+    });
+  }
+
+  // 同一状态对象只服务一个市场和账号代次，口袋与方向必须独立更新。
   static String _key(MSXFuturesPositionModel position) =>
       '${position.symbol}|${position.positionSide}|${position.welfareAccount}';
 }
@@ -445,7 +548,10 @@ class MSX_JCHomeFuturesPageListState
   String? _tradeRequestKey;
   Future<void>? _tradeRequest;
   Timer? _entrustPollTimer;
-  Timer? _positionPollTimer;
+  late final _positionPolling = MSXFuturesPositionPolling(
+    refresh: () => _fetchAllPositionList(trigger: 'poll-5s'),
+    isActive: () => mounted && _canLoadAccountData,
+  );
   bool _entrustRequesting = false;
   bool _entrustRefreshPending = false;
   String? _entrustPendingFlowTraceId;
@@ -795,7 +901,7 @@ class MSX_JCHomeFuturesPageListState
     MSXTradeKlinePreference.instance.removeListener(_onMiniKlinePreferenceChanged);
     _cancelTimer();
     _entrustPollTimer?.cancel();
-    _positionPollTimer?.cancel();
+    _positionPolling.cancel();
     _positionReconciler.cancel();
     _loginStatusSubscription?.cancel();
     _userInfoUpdateSubscription?.cancel();
@@ -1128,8 +1234,9 @@ class MSX_JCHomeFuturesPageListState
     _loginStatusSubscription =
         eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
       if (event.isLogin) {
-        // 用户登录
+        // 登录后补启轮询，覆盖首次以未登录状态进入页面的场景。
         _handleAccountIdentityChange();
+        _startPositionPolling();
         _resetLeaderApplyState();
         _refreshData();
         Future.delayed(const Duration(milliseconds: 1000)).then((value) {
@@ -1152,7 +1259,10 @@ class MSX_JCHomeFuturesPageListState
 
     _userInfoUpdateSubscription =
         eventBus.on<MSXUserInfoUpdateEvent>().listen((_) {
-      if (_handleAccountIdentityChange()) _refreshData();
+      if (_handleAccountIdentityChange()) {
+        if (_isLogin) _startPositionPolling();
+        _refreshData();
+      }
     });
 
     /// 路由跳转进来的
@@ -1224,6 +1334,7 @@ class MSX_JCHomeFuturesPageListState
     // 使正在执行的账号请求失效，并清空账号私有状态；保留交易对和行情等公共数据。
     _accountRequestGuard.invalidate();
     _positionReconciler.cancel();
+    _positionPolling.cancel();
     _entrustFetchGeneration++;
     _positionRefreshPending = false;
     _entrustRefreshPending = false;
@@ -2163,16 +2274,7 @@ class MSX_JCHomeFuturesPageListState
   }
 
   void _startPositionPolling() {
-    _positionPollTimer?.cancel();
-    _positionPollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (mounted && _isLogin) {
-        MSXFuturesRefreshDiagnostics.log('position.refresh.poll', {
-          'intervalSeconds': 5,
-          'symbol': _symbol,
-        });
-        _fetchAllPositionList(trigger: 'poll-5s');
-      }
-    });
+    _positionPolling.start();
   }
 
   /// 处理持仓列表优化
@@ -3737,6 +3839,7 @@ class MSX_JCHomeFuturesPageListState
   void didReceiveFuturesUserPositionData(MSXFuturesPosition data) {
     if (!mounted || !_isLogin) return;
     MSXFuturesRefreshDiagnostics.log('position.websocket.received', {
+      'wsTrace': data.diagnosticWsTraceId,
       'symbol': data.symbol,
       'side': data.positionSide,
       'underlyingType': data.underlyingType,
@@ -3751,6 +3854,7 @@ class MSX_JCHomeFuturesPageListState
     // 全部平仓时，U本位页面会收到币本位的数据，需要拦截
     if (data.underlyingType != _symbolM?.underlyingType) {
       MSXFuturesRefreshDiagnostics.log('position.websocket.ignored', {
+        'wsTrace': data.diagnosticWsTraceId,
         'symbol': data.symbol,
         'reason': 'underlying-type-mismatch',
       });
@@ -3762,7 +3866,12 @@ class MSX_JCHomeFuturesPageListState
     final oldList =
         ref.read(futuresStateProvider(type: widget.coinType)).allPositionList;
     final m = MSXFuturesPositionModel.fromPosition(data);
-    _positionSnapshotGuard.updateFromWebsocket(m);
+    if (!_positionSnapshotGuard.updateFromWebsocket(m)) {
+      // 旧消息或重复消息不覆盖状态，仍主动核对完整 HTTP 并安排稍后复查。
+      unawaited(_positionReconciler.refresh());
+      _positionReconciler.schedule();
+      return;
+    }
     // WS 到达时直接更新对应仓位；较新的 WS 状态会覆盖滞后的 HTTP 快照。
     // 更改引用创建纯新列表
     var newList =
@@ -3796,6 +3905,7 @@ class MSX_JCHomeFuturesPageListState
     }
     _stateNotifier.updateAllPositionList(newList);
     MSXFuturesRefreshDiagnostics.log('position.websocket.applied', {
+      'wsTrace': m.diagnosticWsTraceId,
       'symbol': m.symbol,
       'side': m.positionSide,
       'foundExisting': found,

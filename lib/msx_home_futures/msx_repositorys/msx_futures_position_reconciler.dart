@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_refresh_diagnostics.dart';
+
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_order_model.dart';
 
@@ -45,5 +47,40 @@ class MSXFuturesPositionReconciler {
     _confirmation?.cancel();
     _soon = null;
     _confirmation = null;
+  }
+}
+
+/// 页面账号轮询：重复登录刷新不叠加 Timer，退出和销毁后停止刷新。
+class MSXFuturesPositionPolling {
+  MSXFuturesPositionPolling({required this.refresh, required this.isActive});
+
+  final Future<void> Function() refresh;
+  final bool Function() isActive;
+  Timer? _timer;
+
+  void start() {
+    _timer ??= Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!isActive()) return;
+      MSXFuturesRefreshDiagnostics.log('position.refresh.poll', {
+        'intervalSeconds': 5,
+      });
+      unawaited(_refreshSafely());
+    });
+  }
+
+  // 网络失败保留当前状态，下一个周期继续对账；不让定时器产生未处理异常。
+  Future<void> _refreshSafely() async {
+    try {
+      await refresh();
+    } catch (error) {
+      MSXFuturesRefreshDiagnostics.log('position.poll.error', {
+        'errorType': error.runtimeType,
+      });
+    }
+  }
+
+  void cancel() {
+    _timer?.cancel();
+    _timer = null;
   }
 }

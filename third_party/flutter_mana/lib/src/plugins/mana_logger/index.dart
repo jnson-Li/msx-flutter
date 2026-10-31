@@ -52,15 +52,18 @@ class _ManaLoggerState extends State<ManaLogger> {
   }
 
   void _scrollToBottom() {
-    final double currentPosition = _scrollController.position.pixels;
-    final double maxScroll = _scrollController.position.maxScrollExtent;
-    if (_scrollController.hasClients && (maxScroll - currentPosition <= 200)) {
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.ease,
-      );
-    }
+    // 空筛选、窗口切换或销毁后可能没有 ScrollPosition，先检查再访问控制器。
+    if (!mounted || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (!position.hasContentDimensions) return;
+    final distance = position.maxScrollExtent - position.pixels;
+    // 已在底部时不反复启动动画；用户查看历史日志时也不强制拉到底部。
+    if (distance.abs() < 0.5 || distance > 200) return;
+    _scrollController.animateTo(
+      position.maxScrollExtent,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.ease,
+    );
   }
 
   void _onLevelSelected(String level) {

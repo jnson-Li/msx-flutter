@@ -13,45 +13,21 @@ MSXFuturesPositionModel _position(String size) =>
     });
 
 void main() {
-  // 三个市场共用保护：近期正数量 WS 保留原有二十秒窗口，平仓事件不能缩短新开仓保护。
-  for (final type in [
-    MSXKlineMarketType.uType,
-    MSXKlineMarketType.cType,
-    MSXKlineMarketType.rwaFutures,
-  ]) {
-    test('$type default protection preserves recent WS until twenty seconds',
-        () async {
-      var elapsed = Duration.zero;
-      final guard = MSXFuturesPositionSnapshotGuard(elapsed: () => elapsed);
-      var current = <MSXFuturesPositionModel>[];
+  // 三市场同样执行无固定保护期对账，成交事件仍只查询而不推算持仓。
+  for (final type in [MSXKlineMarketType.uType, MSXKlineMarketType.cType, MSXKlineMarketType.rwaFutures]) {
+    test('$type first post-WS complete HTTP clears without a timer', () async {
+      final guard = MSXFuturesPositionSnapshotGuard();
       guard.updateFromWebsocket(_position('2'));
-      Future<void> refresh() => guard.refresh(
-            fetch: () async => [],
-            isActive: () => true,
-            apply: (value) => current = value,
-          );
-      elapsed = const Duration(milliseconds: 3500);
-      await refresh();
-      expect(current.single.positionSize, '2');
-      elapsed = const Duration(seconds: 20);
-      await refresh();
-      expect(current, isEmpty);
+      await guard.refresh(fetch: () async => [], isActive: () => true,
+        apply: (rows) => expect(rows, isEmpty));
     });
-
-    test('$type closing event reconciles old position without a zero WS', () {
+    test('$type closing event reconciles without a zero WS or TTL', () {
       fakeAsync((clock) {
-        final guard =
-            MSXFuturesPositionSnapshotGuard(elapsed: () => clock.elapsed);
+        final guard = MSXFuturesPositionSnapshotGuard();
         var current = [_position('2')];
         guard.updateFromWebsocket(current.single);
-        clock.elapse(const Duration(seconds: 20));
-        final reconciler = MSXFuturesPositionReconciler(
-          refresh: () => guard.refresh(
-            fetch: () async => [],
-            isActive: () => true,
-            apply: (positions) => current = positions,
-          ),
-        );
+        final reconciler = MSXFuturesPositionReconciler(refresh: () => guard.refresh(
+          fetch: () async => [], isActive: () => true, apply: (rows) => current = rows));
         reconciler.schedule();
         clock.elapse(const Duration(milliseconds: 350));
         expect(current, isEmpty);
@@ -60,17 +36,11 @@ void main() {
         reconciler.cancel();
       });
     });
-
-    test('$type partial close reconciles remaining quantity', () async {
-      var elapsed = Duration.zero;
-      final guard = MSXFuturesPositionSnapshotGuard(elapsed: () => elapsed);
+    test('$type partial close HTTP reconciles remaining quantity immediately', () async {
+      final guard = MSXFuturesPositionSnapshotGuard();
       guard.updateFromWebsocket(_position('2'));
-      elapsed = const Duration(seconds: 20);
-      await guard.refresh(
-        fetch: () async => [_position('1')],
-        isActive: () => true,
-        apply: (positions) => expect(positions.single.positionSize, '1'),
-      );
+      await guard.refresh(fetch: () async => [_position('1')], isActive: () => true,
+        apply: (rows) => expect(rows.single.positionSize, '1'));
     });
 
     test('$type auxiliary HTTP cannot restore closed position', () async {

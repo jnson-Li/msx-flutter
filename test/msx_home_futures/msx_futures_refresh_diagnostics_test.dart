@@ -36,6 +36,44 @@ void main() {
     );
   });
 
+  test('invalid WS time reports error with identity, zero flag and trace without secrets', () {
+    final errors = <String>[];
+    for (final fields in [
+      <String, Object?>{},
+      {'updatedTime': null},
+      {'updatedTime': 0},
+      {'updatedTime': -1},
+      {'updatedTime': 'secret-value'},
+    ]) {
+      MSXFuturesRefreshDiagnostics.reportInvalidPositionUpdatedTime({
+        'symbol': 'btc_usdt', 'positionSide': 'LONG', 'positionSize': '0',
+        'token': 'fake-secret-token', ...fields,
+      }, socketType: 'futures-u', wsTrace: 'position-ws-test', writeError: errors.add);
+    }
+    expect(errors, hasLength(5));
+    for (final line in errors) {
+      expect(line, contains('[ERROR] position.websocket.invalid-updated-time'));
+      expect(line, contains('wsTrace=position-ws-test'));
+      expect(line, contains('symbol=btc_usdt positionSide=LONG positionSize=0 isZeroPosition=true'));
+      expect(line, contains('updatedTimeValid=false'));
+      expect(line, isNot(contains('secret')));
+      expect(line, isNot(contains('token')));
+    }
+    expect(errors.first, contains('hasUpdatedTime=false'));
+    expect(errors.last, contains('hasUpdatedTime=true'));
+  });
+
+  test('valid WS time does not report error for numeric or string timestamp', () {
+    final errors = <String>[];
+    for (final time in [1793419296874, '1793419296874']) {
+      MSXFuturesRefreshDiagnostics.reportInvalidPositionUpdatedTime({
+        'symbol': 'btc_usdt', 'positionSide': 'LONG', 'positionSize': '2',
+        'updatedTime': time,
+      }, socketType: 'futures-u', writeError: errors.add);
+    }
+    expect(errors, isEmpty);
+  });
+
   test('diagnostic line has ordering, receive time and event context', () {
     final previous = debugPrint;
     final lines = <String>[];
