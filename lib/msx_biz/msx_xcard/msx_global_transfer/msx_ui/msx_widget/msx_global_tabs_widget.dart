@@ -254,10 +254,11 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     final remittanceAmount = '$sendAmountVal $sendCurrency';
     final receiveAmount = '$receiveAmountVal $payoutCurrency';
 
-    final rateVal = item['exchangeRate']?.toString();
-    final exchangeRate = rateVal != null && rateVal.isNotEmpty
+    final rateVal = item['exchangeRate']?.toString().trim() ?? '';
+    // 汇率缺失或为空时安全展示占位符，避免拼接出 "null" 或反转币种方向
+    final exchangeRate = rateVal.isNotEmpty
         ? '1 $payoutCurrency = $sendCurrency $rateVal'
-        : '1 $sendCurrency = $rateVal $payoutCurrency';
+        : '--';
 
     final referenceNo = item['merchantOrderNo']?.toString() ??
         item['orderNo']?.toString() ??
@@ -968,6 +969,19 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     return '${cleaned.substring(0, 6)}...${cleaned.substring(cleaned.length - 4)}';
   }
 
+  /// 证件号码脱敏：保留首尾必要识别位并隐藏中间字符，避免详情弹窗明文暴露完整身份号码
+  String _maskIdNumber(String rawId) {
+    final cleaned = rawId.trim();
+    if (cleaned.isEmpty || cleaned == '--') return '--';
+    if (cleaned.length <= 4) {
+      return '${cleaned[0]}***';
+    }
+    if (cleaned.length <= 8) {
+      return '${cleaned.substring(0, 2)}****${cleaned.substring(cleaned.length - 2)}';
+    }
+    return '${cleaned.substring(0, 3)}****${cleaned.substring(cleaned.length - 3)}';
+  }
+
   /// 提取拒绝原因列表（兼容数组 reasons 与单字符串 reason）
   List<String> _extractReasons(dynamic item) {
     if (item is! Map) return [];
@@ -1067,8 +1081,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
             payer['senderBankAccountNumber'] ??
             '')
         .toString();
-    final bankAccount =
-        rawAccount.isNotEmpty ? _groupByFourWithHyphen(rawAccount) : '--';
+    final bankAccount = _maskBankAccount(rawAccount);
     final accountType = (extData['senderBankAccountType'] ??
             extData['senderAccountType'] ??
             payer['senderAccountType'] ??
@@ -1123,11 +1136,12 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
             .toString();
     final idType = _formatIdType(rawIdType);
 
-    final idNumber = (extData['senderIdNumber'] ??
+    final rawIdNumber = (extData['senderIdNumber'] ??
             extData['idNumber'] ??
             payer['idNumber'] ??
-            '--')
+            '')
         .toString();
+    final idNumber = _maskIdNumber(rawIdNumber);
     final birthDate = (extData['senderDateOfBirth'] ??
             extData['dateOfBirth'] ??
             payer['dateOfBirth'] ??
@@ -1363,8 +1377,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
             payee['cardNumber'] ??
             '')
         .toString();
-    final bankAccount =
-        rawAccount.isNotEmpty ? _groupByFourWithHyphen(rawAccount) : '--';
+    final bankAccount = _maskBankAccount(rawAccount);
     final accountType = (extData['receiverBankAccountType'] ??
             extData['accountType'] ??
             payee['accountType'] ??
@@ -1421,11 +1434,12 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         .toString();
     final idType = _formatIdType(rawIdType);
 
-    final idNumber = (extData['receiverIdNumber'] ??
+    final rawIdNumber = (extData['receiverIdNumber'] ??
             extData['idNumber'] ??
             payee['idNumber'] ??
-            '--')
+            '')
         .toString();
+    final idNumber = _maskIdNumber(rawIdNumber);
     final birthDate = (extData['receiverDateOfBirth'] ??
             extData['dateOfBirth'] ??
             payee['dateOfBirth'] ??

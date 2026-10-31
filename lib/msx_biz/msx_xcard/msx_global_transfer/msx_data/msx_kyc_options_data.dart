@@ -169,7 +169,7 @@ class MSXKYCOptionsData {
       'dialCode': '971'
     },
     {
-      'code': 'BGD',
+      'code': 'BD',
       'standardCode': 'BGD',
       'nameZh': '孟加拉国',
       'nameEn': 'Bangladesh',

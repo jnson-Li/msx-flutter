@@ -343,12 +343,19 @@ class _MSXGlobalTransferResultPageState
   /// 构建汇款摘要卡片及卡片内“查看本次转账详情”跳转按钮（严格对齐 `速汇转账记录已生成.png`）
   Widget _buildRemittanceSummaryCard(BuildContext context) {
     final isDark = Get.isDarkMode;
-    final sendCurrency = _nonEmpty(detail['sendCurrency'], fallback: 'USD');
-    final payoutCurrency = _nonEmpty(detail['payoutCurrency'], fallback: 'AUD');
-    final sendAmt = _nonEmpty(detail['sendAmount'], fallback: '100');
-    final recAmt = _nonEmpty(detail['transferAmount'], fallback: '140');
-    final exchangeRate = _nonEmpty(detail['exchangeRate'], fallback: '1.4');
-    final fee = _nonEmpty(detail['fee'], fallback: '6');
+    // 字段缺失时安全回退为 '--'，禁止使用写死的演示币种、金额或汇率误导用户
+    final sendCurrency = _nonEmpty(detail['sendCurrency'], fallback: '');
+    final payoutCurrency = _nonEmpty(detail['payoutCurrency'], fallback: '');
+    final remittanceAmountText =
+        _formatAmountWithCurrency(detail['sendAmount'], sendCurrency);
+    final receivedAmountText =
+        _formatAmountWithCurrency(detail['transferAmount'], payoutCurrency);
+    final exchangeRateText = _formatSummaryExchangeRate(
+      detail['exchangeRate'],
+      sendCurrency,
+      payoutCurrency,
+    );
+    final feeText = _formatAmountWithCurrency(detail['fee'], sendCurrency);
     final statusLabel = _resolveStatusText(context, detail['status']);
 
     return Container(
@@ -372,25 +379,25 @@ class _MSXGlobalTransferResultPageState
           _buildSummaryRow(
             context,
             MSXGlobalTransferStrings.tr(context, 'remittance_amount'),
-            '$sendAmt $sendCurrency',
+            remittanceAmountText,
           ),
           const SizedBox(height: 12),
           _buildSummaryRow(
             context,
             MSXGlobalTransferStrings.tr(context, 'estimated_received_amount'),
-            '$recAmt $payoutCurrency',
+            receivedAmountText,
           ),
           const SizedBox(height: 12),
           _buildSummaryRow(
             context,
             MSXGlobalTransferStrings.tr(context, 'transaction_exchange_rate'),
-            '1 $sendCurrency = $exchangeRate $payoutCurrency',
+            exchangeRateText,
           ),
           const SizedBox(height: 12),
           _buildSummaryRow(
             context,
             MSXGlobalTransferStrings.tr(context, 'fee'),
-            '$fee $sendCurrency',
+            feeText,
           ),
           const SizedBox(height: 12),
           _buildSummaryRow(
@@ -564,11 +571,14 @@ class _MSXGlobalTransferDetailPageState
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
-    final sendCurrency = _nonEmpty(detail['sendCurrency'], fallback: 'USD');
-    final payoutCurrency = _nonEmpty(detail['payoutCurrency'], fallback: 'AUD');
-    final sendAmt = _nonEmpty(detail['sendAmount'], fallback: '100');
-    final recAmt = _nonEmpty(detail['transferAmount'], fallback: '140');
-    final fee = _nonEmpty(detail['fee'], fallback: '6');
+    // 字段缺失时安全展示 '--'，避免资金详情页出现硬编码的示例数值
+    final sendCurrency = _nonEmpty(detail['sendCurrency'], fallback: '');
+    final payoutCurrency = _nonEmpty(detail['payoutCurrency'], fallback: '');
+    final remittanceAmountText =
+        _formatAmountWithCurrency(detail['sendAmount'], sendCurrency);
+    final receivedAmountText =
+        _formatAmountWithCurrency(detail['transferAmount'], payoutCurrency);
+    final feeText = _formatAmountWithCurrency(detail['fee'], sendCurrency);
     final payerName = _extractPayerName(detail);
     final payeeName = _extractPayeeName(detail);
     final payeeAccount = _formatAccountWithHyphen(_extractPayeeAccount(detail));
@@ -635,12 +645,12 @@ class _MSXGlobalTransferDetailPageState
             _buildDetailRow(
               context,
               MSXGlobalTransferStrings.tr(context, 'remittance_amount'),
-              '$sendAmt $sendCurrency',
+              remittanceAmountText,
             ),
             _buildDetailRow(
               context,
               MSXGlobalTransferStrings.tr(context, 'estimated_received_amount'),
-              '$recAmt $payoutCurrency',
+              receivedAmountText,
             ),
             _buildDetailRow(
               context,
@@ -650,7 +660,7 @@ class _MSXGlobalTransferDetailPageState
             _buildDetailRow(
               context,
               MSXGlobalTransferStrings.tr(context, 'fee'),
-              '$fee $sendCurrency',
+              feeText,
             ),
             _buildDetailRow(
               context,
@@ -827,22 +837,30 @@ Map<String, dynamic> _buildFallbackDetail({
     final payer = ctrl.selectedPayer.value;
     final payee = ctrl.selectedPayee.value;
 
-    if (ctrl.sendNumber.value.trim().isNotEmpty) {
+    // 仅在用户实际录入了汇款金额时回填快照金额与手续费，避免未录入时误填默认 '0.00' 手续费
+    final hasEnteredAmount = ctrl.sendNumber.value.trim().isNotEmpty;
+    if (hasEnteredAmount) {
       map['sendAmount'] = ctrl.sendNumber.value.trim();
+      map['sendCurrency'] = (currency is Map && currency['sendCurrency'] != null)
+          ? currency['sendCurrency'].toString()
+          : 'USD';
+      if (ctrl.feeAmount.value.trim().isNotEmpty) {
+        map['fee'] = ctrl.feeAmount.value.trim();
+      }
     }
     if (ctrl.receiveNumber.value.trim().isNotEmpty) {
       map['transferAmount'] = ctrl.receiveNumber.value.trim();
     }
     if (currency is Map) {
+      if (currency['sendCurrency'] != null) {
+        map['sendCurrency'] = currency['sendCurrency'].toString();
+      }
       if (currency['payoutCurrency'] != null) {
         map['payoutCurrency'] = currency['payoutCurrency'].toString();
       }
       if (currency['exchangeRate'] != null) {
         map['exchangeRate'] = currency['exchangeRate'].toString();
       }
-    }
-    if (ctrl.feeAmount.value.trim().isNotEmpty) {
-      map['fee'] = ctrl.feeAmount.value.trim();
     }
     if (payer is Map) {
       map['senderDetail'] = payer;
@@ -1021,17 +1039,43 @@ String _extractBankName(Map<String, dynamic> detail) {
   return str.isNotEmpty ? str : '--';
 }
 
-/// 格式化详情页交易汇率（对齐设计图 `1 AUD = USD 0.7143`）
+/// 格式化金额与币种组合，金额缺失时返回 '--'，避免拼接空金额与伪造单位
+String _formatAmountWithCurrency(dynamic rawAmount, String currency) {
+  final amt = _nonEmpty(rawAmount, fallback: '');
+  if (amt.isEmpty) return '--';
+  return currency.isNotEmpty ? '$amt $currency' : amt;
+}
+
+/// 格式化摘要卡片交易汇率，汇率或任一币种缺失时返回 '--'
+String _formatSummaryExchangeRate(
+  dynamic rawRate,
+  String sendCurrency,
+  String payoutCurrency,
+) {
+  final rate = _nonEmpty(rawRate, fallback: '');
+  if (rate.isEmpty || sendCurrency.isEmpty || payoutCurrency.isEmpty) {
+    return '--';
+  }
+  return '1 $sendCurrency = $rate $payoutCurrency';
+}
+
+/// 格式化详情页交易汇率（对齐设计图 `1 AUD = USD 0.7143`，缺失或非法时安全返回 `--`）
 String _formatDetailExchangeRate(
   Map<String, dynamic> detail,
   String sendCurrency,
   String payoutCurrency,
 ) {
+  if (sendCurrency.isEmpty || payoutCurrency.isEmpty) {
+    return '--';
+  }
   final inverseRaw = detail['inverseExchangeRate']?.toString().trim() ?? '';
   if (inverseRaw.isNotEmpty) {
     return '1 $payoutCurrency = $sendCurrency $inverseRaw';
   }
-  final rateStr = _nonEmpty(detail['exchangeRate'], fallback: '1.4');
+  final rateStr = _nonEmpty(detail['exchangeRate'], fallback: '');
+  if (rateStr.isEmpty) {
+    return '--';
+  }
   final rateVal = double.tryParse(rateStr);
   if (rateVal != null && rateVal > 0) {
     final inv = (1.0 / rateVal).toStringAsFixed(4);
@@ -1039,7 +1083,7 @@ String _formatDetailExchangeRate(
         inv.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
     return '1 $payoutCurrency = $sendCurrency $trimmed';
   }
-  return '1 $payoutCurrency = $sendCurrency $rateStr';
+  return '--';
 }
 
 /// 提取并国际化映射汇款用途文案
