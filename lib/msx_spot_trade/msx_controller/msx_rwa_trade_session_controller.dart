@@ -6,13 +6,28 @@ import 'package:msx/msx_widgets/msx_market_session_tag.dart';
 
 /// 交易页只信接口 state，时间边界仅触发重拉，不在本地推断开市或休市。
 class MSXRwaTradeSessionController extends ValueNotifier<MSXRwaSpotSession?> {
-  MSXRwaTradeSessionController({required this.fetch}) : super(null);
+  MSXRwaTradeSessionController({
+    required this.fetch,
+    int Function()? localNowMillis,
+  }) : _localNowMillis =
+            localNowMillis ?? (() => DateTime.now().millisecondsSinceEpoch),
+        super(null);
 
   final Future<MSXRwaSpotSession?> Function(int symbolId) fetch;
+  final int Function() _localNowMillis;
   Timer? _timer;
   int? _symbolId;
   int _generation = 0;
   bool _active = false;
+  bool _loading = false;
+
+  bool get loading => _loading;
+
+  void _setLoading(bool loading) {
+    if (_loading == loading) return;
+    _loading = loading;
+    notifyListeners();
+  }
 
   bool get showClosed => value?.state.toUpperCase() == 'CLOSED';
 
@@ -32,6 +47,7 @@ class MSXRwaTradeSessionController extends ValueNotifier<MSXRwaSpotSession?> {
       return;
     }
     _active = true;
+    _setLoading(value == null);
     _refresh();
   }
 
@@ -40,6 +56,7 @@ class MSXRwaTradeSessionController extends ValueNotifier<MSXRwaSpotSession?> {
     ++_generation;
     _timer?.cancel();
     _timer = null;
+    _setLoading(false);
   }
 
   Future<void> _refresh() async {
@@ -53,10 +70,11 @@ class MSXRwaTradeSessionController extends ValueNotifier<MSXRwaSpotSession?> {
         throw StateError('Invalid RWA session response');
       }
       value = data;
+      _setLoading(false);
+      if (!_active || generation != _generation) return;
       // 服务端与手机时钟偏差由 serverTime 校正；Timer 使用相对时长，
       // 不受之后手动调整手机时间影响。到点只重拉，不改写当前 state。
-      final elapsed =
-          DateTime.now().millisecondsSinceEpoch - data.receivedAtMillis;
+      final elapsed = _localNowMillis() - data.receivedAtMillis;
       final serverNow = data.serverTime.add(Duration(milliseconds: elapsed));
       final boundary = rwaTradeSessionBoundary(data, serverNow);
       if (boundary != null) {
@@ -66,12 +84,14 @@ class MSXRwaTradeSessionController extends ValueNotifier<MSXRwaSpotSession?> {
       }
     } catch (error) {
       if (!_active || generation != _generation) return;
+      _setLoading(false);
       logger.e('RWA交易时段加载失败 type=${error.runtimeType}');
       // HALTED 无固定周期重试；已有快照保留到重新可见或下一次有效边界。
       final previous = value;
       if (previous?.isHalted == true) {
-        final boundary = rwaTradeSessionBoundary(previous!, previous.now());
-        if (boundary != null) _schedule(boundary.difference(previous.now()));
+        final now = previous!.now(_localNowMillis());
+        final boundary = rwaTradeSessionBoundary(previous, now);
+        if (boundary != null) _schedule(boundary.difference(now));
       } else {
         _schedule(rwaSpotSessionRetryDelay);
       }
@@ -93,16 +113,15 @@ class MSXRwaTradeSessionController extends ValueNotifier<MSXRwaSpotSession?> {
   }
 }
 
-/// 只关心收盘和下次开盘边界；停牌也允许在这两种真实边界重拉，无60秒轮询。
+/// 正常状态在每个时段结束时重拉，使标签覆盖盘前/盘中/盘后切换；
+/// 停牌仍只在收盘和下次开盘边界重拉，保留既有无固定轮询的限制行为。
 DateTime? rwaTradeSessionBoundary(MSXRwaSpotSession data, DateTime now) {
   DateTime? next;
   for (final window in data.sessions) {
     final eligible = data.isHalted
         ? window.session == MSXMarketSession.afterHours ||
             window.session == MSXMarketSession.closed
-        : data.state.toUpperCase() == 'CLOSED'
-            ? window.session == MSXMarketSession.closed
-            : window.session == MSXMarketSession.afterHours;
+        : true;
     if (eligible &&
         window.endAt.isAfter(now) &&
         (next == null || window.endAt.isBefore(next))) {

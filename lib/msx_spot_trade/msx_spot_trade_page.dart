@@ -581,7 +581,9 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
           MSXSpotHeadMarketWidget(
             product: widget.product,
             symbolConfig: currentSymbolConfig,
-            showRwaClosedTag: widget.product == MSXSpotProduct.rwa && _rwaSession.showClosed,
+            rwaSession: _rwaSession.value,
+            rwaSessionOf: () => _rwaSession.value,
+            rwaSessionLoading: _rwaSession.loading,
             klineMarketType: widget.product == MSXSpotProduct.rwa
                 ? MSXKlineMarketType.stock
                 : null,

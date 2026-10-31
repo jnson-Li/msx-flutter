@@ -18,6 +18,8 @@ import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_trade_model.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_spot_symbol_selection.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
+import 'package:msx/msx_widgets/msx_rwa_trade_header_status.dart';
 
 /// 交易页顶部 K 线入口的详情类型。RWA 现货进入 stock 详情，币币和杠杆沿用原类型。
 MSXKlineMarketType msxSpotHeadKlineType({
@@ -48,7 +50,9 @@ class MSXSpotHeadMarketWidget extends StatefulWidget {
     required this.jcMiniKlinePosition,
     required this.onMiniKlineClick,
     this.miniKlineExpand = false,
-    this.showRwaClosedTag = false,
+    this.rwaSession,
+    this.rwaSessionOf,
+    this.rwaSessionLoading = false,
     this.klineMarketType,
   });
 
@@ -75,7 +79,9 @@ class MSXSpotHeadMarketWidget extends StatefulWidget {
   final VoidCallback callback;
   final Function(bool expand) onMiniKlineClick;
   final bool miniKlineExpand;
-  final bool showRwaClosedTag;
+  final MSXRwaSpotSession? rwaSession;
+  final MSXRwaSpotSession? Function()? rwaSessionOf;
+  final bool rwaSessionLoading;
 
   /// 顶部 K 线入口的详情类型。RWA 现货传 stock，币币沿用 bizType。
   final MSXKlineMarketType? klineMarketType;
@@ -315,17 +321,20 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
                   ))
             ],
           ),
-          //涨跌幅
+          // RWA 现货展示时段与涨跌幅；其它现货和杠杆仍只显示原来的涨跌幅。
           Container(
             margin: const EdgeInsets.only(top: 2),
-            child: Text(
-              widget.showRwaClosedTag
-                  ? context.l10n().market_session_status_closed
-                  : showCrValue, // RWA 现货显示休市状态，其他市场仍显示实时涨跌幅。
-              style: widget.showRwaClosedTag
-                  ? context.cvColors().textSecond.s12W500
-                  : context.font12().semiBold().copyWith(color: crColor),
-            ),
+            child: widget.product == MSXSpotProduct.rwa
+                ? MSXRwaTradeHeaderStatus(
+                    session: widget.rwaSession,
+                    sessionOf: widget.rwaSessionOf,
+                    loading: widget.rwaSessionLoading,
+                    useServerState: true,
+                    changeRate: showCrValue,
+                    changeColor: crColor,
+                  )
+                : Text(showCrValue,
+                    style: context.font12().semiBold().copyWith(color: crColor)),
           ),
         ],
       ),
