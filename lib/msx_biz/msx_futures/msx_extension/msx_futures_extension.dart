@@ -33,8 +33,9 @@ extension MSXFuturesOrderModelExt on MSXFuturesOrderModel {
   }
 
   Decimal typePrice(WidgetRef ref, MSXKlineMarketType coinType) {
-    final tickerPriceMap = ref.watch(futuresStateProvider(type: coinType).select((v) => v.allCoinTickersMap));
-    final newestPrice = tickerPriceMap[symbol]?.c ?? "0";
+    // 最新价触发参考与盘口共用数据和订阅，标记/指数触发仍使用各自价格。
+    final newestPrice = ref.watch(futuresStateProvider(type: coinType)
+        .select((v) => v.latestTradeOrTickerPriceFor(symbol)));
     final markPriceMap = ref.watch(futuresStateProvider(type: coinType).select((v) => v.allMarkPriceMap));
     final markPrice = markPriceMap[symbol]?.p ?? "0";
     final indexPriceMap = ref.watch(futuresStateProvider(type: coinType).select((v) => v.allIndexPriceMap));

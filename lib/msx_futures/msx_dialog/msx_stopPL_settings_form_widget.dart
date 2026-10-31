@@ -616,9 +616,9 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
 
   @override
   Widget build(BuildContext context) {
-    /// 最新价格
+    /// 最新价格与盘口同源，最近成交变化也触发表单刷新。
     ref.watch(
-        futuresStateProvider(type: _coinType).select((v) => v.allCoinTickersMap))[_symbolM.symbol];
+        futuresStateProvider(type: _coinType).select((v) => v.latestTradeOrTickerPriceFor(_symbolM.symbol)));
     ref.watch(
         futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
     ref.watch(

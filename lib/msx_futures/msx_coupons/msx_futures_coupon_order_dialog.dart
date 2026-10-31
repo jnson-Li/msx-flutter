@@ -185,15 +185,16 @@ class MSX_FuturesCouponOrderDialogState extends ConsumerState<MSXFuturesCouponOr
   }
 
   Widget _bodyWidget() {
-    final tikcerM =
-        ref.watch(futuresStateProvider(type: _coinType).select((value) => value.tickerM));
+    // 体验金开仓的最新价和估算跟随盘口最近成交，不单独依赖 ticker 刷新。
+    final latestPrice =
+        ref.watch(futuresStateProvider(type: _coinType).select((value) => value.latestTradeOrTickerPrice));
     final markPriceM =
         ref.watch(futuresStateProvider(type: _coinType).select((value) => value.markPriceM));
     final symbolM =
         ref.watch(futuresStateProvider(type: _coinType).select((value) => value.symbolM));
 
     final digits = symbolM.pricePrecision;
-    final newestPrice = tikcerM.c;
+    final newestPrice = latestPrice;
     final markPrice = markPriceM.p;
     final newestPriceText =
         "${newestPrice.decimal.formatString(digits: digits)} ${symbolM.priceUnit}";

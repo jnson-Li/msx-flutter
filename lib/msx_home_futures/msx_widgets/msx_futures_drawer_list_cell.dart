@@ -9,7 +9,6 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
-import 'package:msx/main.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -88,14 +87,16 @@ class MSX_JCFuturesDrawerListCellState extends ConsumerState<MSXJCFuturesDrawerL
     ///
     final typeName =
         _coinType.getPerpetualName(context, symbol, MSXFuturesSymbolModel.fromNativeModel(_infoItem));
-    String priceText = "0.00";
+    String priceText = "--";
     var indexText = "0.00 %";
 
-    final tickersMap = kGlobalRef.read(futuresStateProvider(type: _coinType)).allCoinTickersMap;
+    // 当前交易币对与盘口同源刷新；其他币对沿用全市场 ticker 兜底规则。
+    final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
+        .select((v) => v.latestTradeOrTickerPriceFor(symbol)));
+    final tickersMap = ref.watch(futuresStateProvider(type: _coinType)
+        .select((v) => v.allCoinTickersMap));
     final ticker = tickersMap[_infoItem.symbol];
     if (ticker != null) {
-      var price = ticker.c.toDecimalString(scale: _infoItem.pricePrecision);
-      priceText = price!;
       var rValue = ticker.r.isNotNullOrEmpty ? ticker.r.toDouble() : 0;
       if (rValue >= 0) {
         indexText = "+${(rValue * 100.0).toDecimalString(minDigits: 2, scale: 2)}%";
@@ -103,8 +104,11 @@ class MSX_JCFuturesDrawerListCellState extends ConsumerState<MSXJCFuturesDrawerL
         indexText = "${(rValue * 100.0).toDecimalString(minDigits: 2, scale: 2)}%";
       }
     } else {
-      priceText = "0.00";
       indexText = "0.00%";
+    }
+    // 成交先于 ticker 就绪时也显示已知最新价，涨跌幅仍等待 ticker。
+    if (latestPrice.isNotEmpty) {
+      priceText = latestPrice.toDecimalString(scale: _infoItem.pricePrecision) ?? '--';
     }
     //
     MSXJCDrawerIconType iconType = getDrawerIconType(_infoItem);

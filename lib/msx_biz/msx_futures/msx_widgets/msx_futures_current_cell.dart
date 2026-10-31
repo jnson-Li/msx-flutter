@@ -374,9 +374,9 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
   }
 
   Widget _limitOrPlanOrderCellWidget(isPlan) {
-    final tickerPriceMap = ref.watch(futuresStateProvider(type: _coinType)
-        .select((v) => v.allCoinTickersMap));
-    final newestPrice = tickerPriceMap[_orderModel.symbol]?.c ?? "0";
+    // 当前币对委托价值与触发参考跟随盘口，成交推送即可触发重算。
+    final newestPrice = ref.watch(futuresStateProvider(type: _coinType)
+        .select((v) => v.latestTradeOrTickerPriceFor(_orderModel.symbol)));
     final markPriceMap = ref.watch(
         futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap));
     final markPrice = markPriceMap[_orderModel.symbol]?.p ?? "0";

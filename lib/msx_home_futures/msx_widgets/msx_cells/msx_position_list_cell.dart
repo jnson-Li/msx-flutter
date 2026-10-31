@@ -395,13 +395,13 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     return Consumer(
       builder: (context, ref, child) {
         // 按价格基准仅监听当前持仓的价格，避免其他交易对或无关价格更新触发重算。
-        // 切换基准时重新选择行情来源，收益额和收益率一起刷新。
+        // 最新价监听与盈亏计算、盘口同源；成交更新即重算收益额和收益率。
         final priceType = ref.watch(priceTypeProvider);
         final symbol = _positionModel.symbol;
         ref.watch(futuresStateProvider(type: _coinType).select((state) {
           switch (priceType) {
             case MSXJCCoinSelectedPrice.NEW:
-              return state.allCoinTickersMap[symbol]?.c;
+              return state.latestTradeOrTickerPriceFor(symbol);
             case MSXJCCoinSelectedPrice.MARK:
               return state.allMarkPriceMap[symbol]?.p;
             case MSXJCCoinSelectedPrice.INDEX:

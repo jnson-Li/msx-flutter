@@ -1,5 +1,8 @@
-// ignore: file_names
+// ignore_for_file: file_names
 import 'package:dartx/dartx.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_stop_pl_price_rule.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/main.dart';
@@ -13,9 +16,7 @@ import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart'
   校验止盈触发价是否小于等于订单委托价。小于等于订单委托价时，弹出提示：止盈触发价格需大于订单委托价格；
   校验止盈委托价是否输入。未输入，点击【确认】按钮，弹出提示：请输入止盈委托价；
   
-  新增：市价委托校验
-  校验止盈触发价是否大于卖一价。若小于等于卖一价，则提示：止盈触发价需大于卖一价；
-  校验止损触发价是否小于卖一价。若大于等于卖一价，则提示：止损触发价需小于卖一价；
+  市价开仓按所选触发价格类型的当前价格校验；最新价与盘口最近成交来源一致。
   
   勾选止损选项(同止盈, 提示换成止损)
   
@@ -24,9 +25,7 @@ import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart'
   校验止盈触发价是否输入。未输入，点击【确认】按钮，弹出提示：请输入止盈触发价；
   校验止盈触发价是否大于等于订单委托价。大于等于订单委托价时，弹出提示：止盈触发价格需小于订单委托价格；–限价委托校验
 
-  新增：市价委托校验
-  校验止盈触发价是否小于买一价。若大于等于买一价，则提示：止盈触发价需小于买一价；
-  校验止损触发价是否大于买一价。若小于等于买一价，则提示：止损触发价需大于买一价；
+  市价开仓按所选触发价格类型的当前价格校验；最新价与盘口最近成交来源一致。
   
   勾选止损选项(同止盈, 提示换成止损)
 
@@ -48,6 +47,68 @@ import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart'
 */
 
 class MSXFuturesStopPLValid {
+  /// 当前触发价校验供市价开仓和持仓提交共用；缺少行情时阻止提交，避免以零比较。
+  static bool validCurrentPrice(BuildContext context, {
+    required MSXFuturesStopPLState stopPL,
+    required bool isBuyLong,
+    required String price,
+    bool isHigh = true,
+  }) {
+    final error = currentPriceError(context.l10n(), stopPL: stopPL,
+        isBuyLong: isBuyLong, price: price, isHigh: isHigh);
+    if (error == null) return true;
+    XCMToast.error(error);
+    return false;
+  }
+
+  /// 返回可测试的校验结果；只有 UI 包装层负责弹出提示。
+  static String? currentPriceError(Lt l10n, {
+    required MSXFuturesStopPLState stopPL,
+    required bool isBuyLong,
+    required String price,
+    bool isHigh = true,
+  }) {
+    final profit = isHigh ? stopPL.pTriggerPrice : stopPL.pTriggerNormalPrice;
+    final loss = isHigh ? stopPL.lTriggerPrice : stopPL.lTriggerNormalPrice;
+    for (final isProfit in [true, false]) {
+      final enabled = isProfit ? stopPL.isEnableP : stopPL.isEnableL;
+      final trigger = (isProfit ? profit : loss).decimal;
+      if (!enabled || trigger <= Decimal.zero) continue;
+      final reference = Decimal.tryParse(price);
+      if (reference == null || reference <= Decimal.zero) {
+        return l10n.k_line_data_loading;
+      }
+      if (MSXFuturesStopPLPriceRule.accepts(
+        trigger: trigger, reference: reference,
+        isBuyLong: isBuyLong, isProfit: isProfit,
+      )) {
+        continue;
+      }
+      final greater = isBuyLong == isProfit;
+      // 触发类型决定比较价格和提示，不能用标记/指数价格校验后提示“最新价”。
+      final String text;
+      switch (stopPL.priceType) {
+        case MSXJCCoinSelectedPrice.NEW:
+          text = isProfit
+              ? (greater ? l10n.futures_profit_price_more_than_new_price : l10n.futures_profit_price_less_than_new_price)
+              : (greater ? l10n.futures_stop_price_more_new_price : l10n.futures_stop_price_less_new_price);
+          break;
+        case MSXJCCoinSelectedPrice.MARK:
+          text = isProfit
+              ? (greater ? l10n.trigger_profit_price_less_than_mark_price : l10n.trigger_profit_price_more_than_mark_price)
+              : (greater ? l10n.trigger_stop_price_less_than_mark_price : l10n.trigger_stop_price_more_than_mark_price);
+          break;
+        case MSXJCCoinSelectedPrice.INDEX:
+          text = isProfit
+              ? (greater ? l10n.trigger_profit_price_less_than_index_price : l10n.trigger_profit_price_more_than_index_price)
+              : (greater ? l10n.trigger_stop_price_less_than_index_price : l10n.trigger_stop_price_more_than_index_price);
+          break;
+      }
+      return text;
+    }
+    return null;
+  }
+
   // 校验止盈止损规则
   static bool validRules(
     BuildContext context, {
@@ -59,9 +120,6 @@ class MSXFuturesStopPLValid {
     // final stopPL = _stopPL;
     final ref = kGlobalRef;
     final futuresState = ref.read(futuresStateProvider(type: coinType));
-    //卖一价,买一价
-    final buyFirstPrice = ref.read(buyFirstPriceProvider(coinType));
-    final sellFirstPrice = ref.read(sellFirstPriceProvider(coinType));
     final isMarketOrder =
         futuresState.orderType == MSXFuturesOrderType.MARKET; // 是否为市价委托
     final isPlanMarketOrder =
@@ -80,15 +138,6 @@ class MSXFuturesStopPLValid {
     // 计划委托市价取触发价格
     if (isPlanMarketOrder) {
       price = futuresState.triggerPriceInputValue;
-    }
-    var isLatestPrice = false;
-    // 卖一价/买一价为空时，提示最新价
-    if (isMarketOrder) {
-      price = stopPL.isBuyLong ? sellFirstPrice : buyFirstPrice;
-      if (price.isNullOrEmpty) {
-        price = futuresState.latestTradeOrTickerPrice;
-        isLatestPrice = true;
-      }
     }
     price = price.removeGroupingSeparator() ?? "";
 
@@ -149,6 +198,15 @@ class MSXFuturesStopPLValid {
       return true;
     }
 
+    // 市价开仓与持仓共用当前触发价格校验，提示必须对应实际比较的价格类型。
+    // 限价和计划委托仍使用委托价/计划触发价，避免改变尚未成交订单的基准。
+    if (isMarketOrder && !validCurrentPrice(
+      context, stopPL: stopPL, isBuyLong: isBuyLong,
+      price: price, isHigh: isHighSettings,
+    )) {
+      return false;
+    }
+
     if (pTriggerPrice <= 0.decimal &&
         stopPL.pDelegatePrice.decimal > 0.decimal) {
       XCMToast.error(context.l10n().futures_toast_trigger_profit);
@@ -156,16 +214,10 @@ class MSXFuturesStopPLValid {
     }
     if (stopPL.isEnableP && pTriggerPrice > 0.decimal) {
       if (isBuyLong) {
-        if (pTriggerPrice <= price.decimal) {
+        if (!isMarketOrder && pTriggerPrice <= price.decimal) {
           var text = context
               .l10n()
               .trigger_profit_price_less_than_order_delegate_price;
-          if (isMarketOrder) {
-            text = context.l10n().futures_trigger_profit_greater_than_sell1;
-          }
-          if (isLatestPrice) {
-            text = context.l10n().futures_profit_price_more_than_new_price;
-          }
           if (isPlanMarketOrder) {
             text = context
                 .l10n()
@@ -175,16 +227,10 @@ class MSXFuturesStopPLValid {
           return false;
         }
       } else {
-        if (pTriggerPrice >= price.decimal) {
+        if (!isMarketOrder && pTriggerPrice >= price.decimal) {
           var text = context
               .l10n()
               .trigger_profit_price_more_than_order_delegate_price;
-          if (isMarketOrder) {
-            text = context.l10n().futures_trigger_profit_less_than_buy1;
-          }
-          if (isLatestPrice) {
-            text = context.l10n().futures_profit_price_less_than_new_price;
-          }
           if (isPlanMarketOrder) {
             text = context
                 .l10n()
@@ -211,15 +257,9 @@ class MSXFuturesStopPLValid {
     }
     if (stopPL.isEnableL && lTriggerPrice > 0.decimal) {
       if (isBuyLong) {
-        if (lTriggerPrice >= price.decimal) {
+        if (!isMarketOrder && lTriggerPrice >= price.decimal) {
           var text =
               context.l10n().trigger_stop_price_more_than_order_delegate_price;
-          if (isMarketOrder) {
-            text = context.l10n().futures_trigger_loss_less_than_sell1;
-          }
-          if (isLatestPrice) {
-            text = context.l10n().futures_stop_price_less_new_price;
-          }
           if (isPlanMarketOrder) {
             text = context
                 .l10n()
@@ -229,15 +269,9 @@ class MSXFuturesStopPLValid {
           return false;
         }
       } else {
-        if (lTriggerPrice <= price.decimal) {
+        if (!isMarketOrder && lTriggerPrice <= price.decimal) {
           var text =
               context.l10n().trigger_stop_price_less_than_order_delegate_price;
-          if (isMarketOrder) {
-            text = context.l10n().futures_trigger_loss_greater_than_buy1;
-          }
-          if (isLatestPrice) {
-            text = context.l10n().futures_stop_price_more_new_price;
-          }
           if (isPlanMarketOrder) {
             text = context
                 .l10n()

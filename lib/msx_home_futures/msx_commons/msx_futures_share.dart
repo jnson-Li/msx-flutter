@@ -78,8 +78,10 @@ MSXJCFuturesShareModel showShareDialogDelData(
 
   late String titleLabelName = "";
   late String? newPriceText = "";
-  final tickerM = ref.read(futuresStateProvider(type: coinType)
-      .select((v) => v.allCoinTickersMap))[symbolModel.symbol];
+  // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+  final latestSymbol = symbolModel.symbol;
+  final latestPrice = ref.read(futuresStateProvider(type: coinType)
+      .select((v) => v.latestTradeOrTickerPriceFor(latestSymbol)));
   final markPriceM = ref.read(futuresStateProvider(type: coinType)
       .select((v) => v.allMarkPriceMap))[symbolModel.symbol];
   if (priceType == MSXJCCoinSelectedPrice.MARK) {
@@ -87,7 +89,7 @@ MSXJCFuturesShareModel showShareDialogDelData(
     newPriceText = markPriceM?.p.decimal.formatString(digits: pricePrecision);
   } else {
     titleLabelName = context.l10n().jc_last_price;
-    newPriceText = tickerM?.c.decimal.formatString(digits: pricePrecision);
+    newPriceText = latestPrice.decimal.formatString(digits: pricePrecision);
   }
 
   /// 用户信息
@@ -249,8 +251,10 @@ MSXJCFuturesShareModel shareModelWithOrderModel(
 
   late String titleLabelName = "";
   late String? newPriceText = "";
-  final tickerM = ref.read(futuresStateProvider(type: coinType)
-      .select((v) => v.allCoinTickersMap))[symbolModel.symbol];
+  // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+  final latestSymbol = symbolModel.symbol;
+  final latestPrice = ref.read(futuresStateProvider(type: coinType)
+      .select((v) => v.latestTradeOrTickerPriceFor(latestSymbol)));
   final markPriceM = ref.read(futuresStateProvider(type: coinType)
       .select((v) => v.allMarkPriceMap))[symbolModel.symbol];
   if (priceType == MSXJCCoinSelectedPrice.MARK) {
@@ -258,7 +262,7 @@ MSXJCFuturesShareModel shareModelWithOrderModel(
     newPriceText = markPriceM?.p.decimal.formatString(digits: pricePrecision);
   } else {
     titleLabelName = context.l10n().jc_last_price;
-    newPriceText = tickerM?.c.decimal.formatString(digits: pricePrecision);
+    newPriceText = latestPrice.decimal.formatString(digits: pricePrecision);
   }
 
   /// 用户信息
@@ -347,8 +351,10 @@ MSXJCFuturesShareModel shareModelWithPositionHistoryModel(
 
   late String titleLabelName = "";
   late String? newPriceText = "";
-  final tickerM = ref.read(futuresStateProvider(type: coinType)
-      .select((v) => v.allCoinTickersMap))[symbolModel.symbol];
+  // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+  final latestSymbol = symbolModel.symbol;
+  final latestPrice = ref.read(futuresStateProvider(type: coinType)
+      .select((v) => v.latestTradeOrTickerPriceFor(latestSymbol)));
   final markPriceM = ref.read(futuresStateProvider(type: coinType)
       .select((v) => v.allMarkPriceMap))[symbolModel.symbol];
   if (priceType == MSXJCCoinSelectedPrice.MARK) {
@@ -356,7 +362,7 @@ MSXJCFuturesShareModel shareModelWithPositionHistoryModel(
     newPriceText = markPriceM?.p.decimal.formatString(digits: pricePrecision);
   } else {
     titleLabelName = context.l10n().jc_last_price;
-    newPriceText = tickerM?.c.decimal.formatString(digits: pricePrecision);
+    newPriceText = latestPrice.decimal.formatString(digits: pricePrecision);
   }
   // 用户信息
   late MSXProfileInfo profileInfoM = ref.read(futuresStateProvider(type: coinType)

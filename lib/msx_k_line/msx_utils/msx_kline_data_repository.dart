@@ -210,6 +210,23 @@ class MSXKlineDataRepository
   // ETF净值
   late MSXEtfNetAssetRepository _netAssetRepository;
 
+  /// 当前交易合约的 K 线报价使用盘口状态；浏览其他币对时保留该详情页自己的行情。
+  static String? currentContractLatestPrice(MSXFuturesState state,
+      {required String symbol, String? fallback}) {
+    if (state.symbolM.symbol.trim().toLowerCase() != symbol.trim().toLowerCase()) {
+      return fallback;
+    }
+    final shared = state.latestTradeOrTickerPriceFor(symbol);
+    return shared.isEmpty ? null : shared;
+  }
+
+  String? _latestPrice(String? fallback) {
+    if (_marketType.futuresType == null) return fallback;
+    return currentContractLatestPrice(
+        kGlobalRef.read(futuresStateProvider(type: _marketType)),
+        symbol: _symbol, fallback: fallback);
+  }
+
   // 行情
   late MSXTickerRepository _tickerRepository;
 
@@ -868,6 +885,14 @@ class MSXKlineDataRepository
     if (data.symbol?.toLowerCase() != _symbol.toLowerCase()) {
       return;
     }
+    // 普通合约与 RWA 共用盘口 ticker 缓存；已有最近成交时，ticker 只更新摘要。
+    if (_marketType.futuresType != null) {
+      final state = kGlobalRef.read(futuresStateProvider(type: _marketType));
+      if (state.symbolM.symbol.toLowerCase() == _symbol.toLowerCase()) {
+        _stateNotifier.updateTicker(MSXFuturesTickertModel.fromTicker(data.toFuturesTicker()));
+      }
+    }
+    final latestPrice = _latestPrice(data.close);
     String? base;
     String? quote;
     int? quantityPrecision;
@@ -912,12 +937,6 @@ class MSXKlineDataRepository
         volume = data.volume;
         break;
       default:
-        MSXFuturesState state =
-            kGlobalRef.read(futuresStateProvider(type: _marketType));
-        if (state.symbolM.symbol.toLowerCase() == data.symbol?.toLowerCase()) {
-          _stateNotifier.updateTicker(
-              MSXFuturesTickertModel.fromTicker(data.toFuturesTicker()));
-        }
         base = _futuresMarketConfig?.baseCoin;
         quote = _futuresMarketConfig?.quoteCoin;
         quantityPrecision = _futuresMarketConfig?.quantityPrecision;
@@ -946,16 +965,16 @@ class MSXKlineDataRepository
     }
     var unit = MSXConvertRepository().getLegalTenderUnit();
     String? eqPrice;
-    if (quote != null && data.close != null) {
+    if (quote != null && latestPrice != null) {
       eqPrice = MSXAssistPriceRepository().calculateConvertPriceSting(
-          coin: quote, amount: data.close!, fiat: MSXConvertRepository().currency);
+          coin: quote, amount: latestPrice, fiat: MSXConvertRepository().currency);
     }
     // 报价币可能是这一笔 ticker 才拿到，这里补算标记价的折合价。
     final markEqPrice = _convertedPrice(quote, _ticker?.markPrice);
 
     int? compare;
     if (_ticker != null) {
-      compare = (data.close?.toDouble() ?? 0)
+      compare = (latestPrice?.toDouble() ?? 0)
           .compareTo(_ticker!.price?.toDouble() ?? 0);
     }
 
@@ -963,7 +982,7 @@ class MSXKlineDataRepository
       symbol: data.symbol,
       base: base,
       quote: quote,
-      price: data.close,
+      price: latestPrice,
       eqPrice: eqPrice,
       eqUnit: unit,
       priceCompare: compare == 0 ? null : compare,
@@ -1194,6 +1213,14 @@ class MSXKlineDataRepository
     if (symbol.toLowerCase() != _symbol.toLowerCase()) {
       return;
     }
+    // HTTP 快照和 WS 成交先走盘口同一时间校验，迟到的成交不能回写详情最新价。
+    if (_marketType.futuresType != null &&
+        kGlobalRef.read(futuresStateProvider(type: _marketType))
+            .symbolM.symbol.toLowerCase() == _symbol.toLowerCase()) {
+      _stateNotifier.updateLatestTrades(datas.map((trade) => MSXFuturesTrade(
+        symbol: trade.symbol ?? symbol, price: trade.price, time: trade.time,
+      )).toList(), snapshot: isFull);
+    }
     int? precision;
     switch (_marketType) {
       case MSXKlineMarketType.spot:
@@ -1241,7 +1268,7 @@ class MSXKlineDataRepository
     }).toList();
     final sortList = values;
 
-    final newestPrice = sortList.firstOrNull?.price;
+    final newestPrice = _latestPrice(sortList.firstOrNull?.price);
     final newestIncomingTrade =
         datas.sortedByDescending((element) => element.time ?? 0).firstOrNull;
     if (newestPrice != null) {
@@ -1251,7 +1278,10 @@ class MSXKlineDataRepository
             (newestPrice.toDouble()).compareTo(_ticker!.price?.toDouble() ?? 0);
       }
       _ticker = _ticker?.copyWith(
-          price: newestPrice, priceCompare: compare == 0 ? null : compare);
+          price: newestPrice,
+          eqPrice: _marketType.futuresType != null
+              ? _convertedPrice(_ticker?.quote, newestPrice) : _ticker?.eqPrice,
+          priceCompare: compare == 0 ? null : compare);
       delegate.tickerDataUpdate(_ticker);
       _calculatePositionPnl();
 

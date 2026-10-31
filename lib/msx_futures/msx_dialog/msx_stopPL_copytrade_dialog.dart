@@ -222,15 +222,16 @@ class MSX_FuturesStopPLCopyTradeDialogState extends ConsumerState<MSX_FuturesSto
   }
 
   Widget _headerWidget() {
-    final tickerM = ref.watch(
-        futuresStateProvider(type: _coinType).select((v) => v.allCoinTickersMap))[_symbolM.symbol];
+    // 按持仓币对读取盘口同源最新价，并订阅最近成交变化。
+    final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
+        .select((v) => v.latestTradeOrTickerPriceFor(_symbolM.symbol)));
     final markPriceM = ref.watch(
         futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
     final entryPrice =
         widget.copyTradeM.entryPrice.decimal.formatString(digits: _symbolM.pricePrecision);
     final entryPriceText = "$entryPrice ${_symbolM.priceUnit}";
     final digits = _symbolM.pricePrecision;
-    final newestPrice = tickerM?.c.decimal.formatString(digits: digits);
+    final newestPrice = latestPrice.isEmpty ? '--' : latestPrice.decimal.formatString(digits: digits);
     final markPrice = markPriceM?.p.decimal.formatString(digits: digits);
     final newestPriceText = "$newestPrice ${_symbolM.priceUnit}";
     final markPriceText = "$markPrice ${_symbolM.priceUnit}";

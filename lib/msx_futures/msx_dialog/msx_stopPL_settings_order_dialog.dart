@@ -353,8 +353,9 @@ class MSX_FuturesStopPLSettingsDialogState extends ConsumerState<MSX_FuturesStop
   }
 
   Widget _headerWidget() {
-    final tikcerM =
-        ref.watch(futuresStateProvider(type: _coinType).select((value) => value.tickerM));
+    // 最新价与盘口共享最近成交优先、ticker 回退的来源。
+    final latestPrice =
+        ref.watch(futuresStateProvider(type: _coinType).select((value) => value.latestTradeOrTickerPrice));
     final markPriceM =
         ref.watch(futuresStateProvider(type: _coinType).select((value) => value.markPriceM));
     final symbolM =
@@ -364,7 +365,7 @@ class MSX_FuturesStopPLSettingsDialogState extends ConsumerState<MSX_FuturesStop
     final leverType = ref.read(futuresStateProvider(type: _coinType)).getLeverType(longshortType);
 
     final digits = symbolM.pricePrecision;
-    final newestPrice = tikcerM.c.decimal.formatString(digits: digits);
+    final newestPrice = latestPrice.isEmpty ? '--' : latestPrice.decimal.formatString(digits: digits);
     final markPrice = markPriceM.p.decimal.formatString(digits: digits);
     final newestPriceText = "$newestPrice ${symbolM.priceUnit}";
     final markPriceText = "$markPrice ${symbolM.priceUnit}";

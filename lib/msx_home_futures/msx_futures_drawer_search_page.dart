@@ -298,6 +298,8 @@ class MSX_JCFuturesDrawerSearchPageState extends ConsumerState<MSXJCFuturesDrawe
   /// 排序
   Future<List<MSXFuturesSymbolModel>> sortSymbolList(List<MSXFuturesSymbolModel> originList, MSXQuotaSortTypeEnum type) async {
     final tickersMap = kGlobalRef.read(futuresStateProvider(type: _coinType)).allCoinTickersMap;
+    // 最新价排序与每行价格使用同一行情快照，避免当前币对显示与排序不一致。
+    final priceState = kGlobalRef.read(futuresStateProvider(type: _coinType));
     switch (type) {
       case MSXQuotaSortTypeEnum.none:
       // 无任何排序，就按照权重来
@@ -333,17 +335,15 @@ class MSX_JCFuturesDrawerSearchPageState extends ConsumerState<MSXJCFuturesDrawe
       case MSXQuotaSortTypeEnum.lastUp:
       // 最新价从低到高
         originList.sort((a, b) {
-          late MSXFuturesTickertModel? aTicker = tickersMap[a.symbol];
-          late MSXFuturesTickertModel? bTicker = tickersMap[b.symbol];
-          return aTicker!.c.toDouble().compareTo(bTicker!.c.toDouble());
+          return priceState.latestTradeOrTickerPriceFor(a.symbol).decimal.compareTo(
+              priceState.latestTradeOrTickerPriceFor(b.symbol).decimal);
         });
         break;
       case MSXQuotaSortTypeEnum.lastDown:
       // 最新价从高到低
         originList.sort((a, b) {
-          late MSXFuturesTickertModel? aTicker = tickersMap[a.symbol];
-          late MSXFuturesTickertModel? bTicker = tickersMap[b.symbol];
-          return bTicker!.c.toDouble().compareTo(aTicker!.c.toDouble());
+          return priceState.latestTradeOrTickerPriceFor(b.symbol).decimal.compareTo(
+              priceState.latestTradeOrTickerPriceFor(a.symbol).decimal);
         });
         break;
       case MSXQuotaSortTypeEnum.crUp:

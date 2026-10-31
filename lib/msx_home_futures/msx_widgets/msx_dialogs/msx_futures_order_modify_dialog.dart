@@ -305,9 +305,9 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
   }
 
   void _initBuildData() {
-    // 最新价格
-    final tickerM = ref.watch(futuresStateProvider(type: _coinType)
-        .select((v) => v.allCoinTickersMap))[_symbolModel.symbol];
+    // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+    final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
+        .select((v) => v.latestTradeOrTickerPriceFor(_symbolModel.symbol)));
     // 标记价格
     final markPriceM = ref.watch(futuresStateProvider(type: _coinType)
         .select((v) => v.allMarkPriceMap))[_symbolModel.symbol];
@@ -315,7 +315,7 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
     final indexPriceM = ref.watch(futuresStateProvider(type: _coinType)
         .select((v) => v.allIndexPriceMap))[_symbolModel.symbol];
 
-    _newestPrice = tickerM?.c.decimal ?? 0.decimal;
+    _newestPrice = latestPrice.decimal;
     _markPrice = markPriceM?.p.decimal ?? 0.decimal;
     _indexPrice = indexPriceM?.p.decimal ?? 0.decimal;
     // if (widget.orderModel.isOpenSide == false &&

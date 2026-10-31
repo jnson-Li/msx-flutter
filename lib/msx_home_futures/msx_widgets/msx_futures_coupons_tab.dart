@@ -2,7 +2,6 @@ import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_welfare_center/msx_welfare_center_repository.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
@@ -17,7 +16,7 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_untils/msx_common_url.dart';
+import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/msx_welfare_center/msx_dialog/msx_welfare_center_dialog.dart';
 import 'package:msx/msx_welfare_center/msx_enum/msx_welfare_center_enum.dart';
 import 'package:msx/msx_welfare_center/msx_model/msx_welfare_center_coupon_model.dart';
@@ -1233,13 +1232,9 @@ class MSX_BottomActions extends StatelessWidget {
       children: [
         MSX_BottomButton(
           label: context.l10n().futures_coupons_view_more_data,
-          urlBuilder: MSXCommonlH5Url.wealCenterUseUrl,
+          // 复用 APP 内卡券中心，与个人中心入口保持一致。
+          onTap: () => MSXCouponCenterRouters.open(context),
         ),
-        /*const SizedBox(width: 12),
-        MSX_BottomButton(
-          label: context.l10n().futures_coupons_event,
-          urlBuilder: MSXCommonlH5Url.wealCenterUrl,
-        ),*/
       ],
     );
   }
@@ -1248,19 +1243,16 @@ class MSX_BottomActions extends StatelessWidget {
 class MSX_BottomButton extends StatelessWidget {
   const MSX_BottomButton({super.key, 
     required this.label,
-    required this.urlBuilder,
+    required this.onTap,
   });
 
   final String label;
-  final String urlBuilder;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        final url = MSXAppInfoManager().getFixedBaseH5(urlBuilder);
-        pushToWebView(url: url);
-      },
+      onTap: onTap,
       child: Container(
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 24),

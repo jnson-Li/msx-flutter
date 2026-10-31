@@ -133,9 +133,9 @@ class MSXJCFuturesClosePopWidgetState
   }
 
   ///
-  MSXFuturesTickertModel? get _tickertModel {
+  String get _latestPrice {
     return ref.read(futuresStateProvider(type: _coinType)
-        .select((v) => v.allCoinTickersMap))[_symbolModel.symbol];
+        .select((v) => v.latestTradeOrTickerPriceFor(_symbolModel.symbol)));
   }
 
   ///
@@ -164,7 +164,7 @@ class MSXJCFuturesClosePopWidgetState
   //
   String getQty({Decimal? zhang}) {
     zhang ??= MSXFuturesOrderQuantity.floor(_maxZhang, minQty: _symbolModel.minQty.decimal);
-    String? price = _tickertModel?.c.decimal
+    final price = _latestPrice.decimal
         .formatString(digits: _symbolModel.pricePrecision)
         .removeGroupingSeparator()
         .toString();
@@ -173,7 +173,7 @@ class MSXJCFuturesClosePopWidgetState
       isUBased: _coinType.isUBased,
       zhang: zhang,
       par: _symbolModel.contractSize.toString(),
-      price: price ?? "",
+      price: price,
       lever: widget.positionModel.leverage,
     );
     return qty.decimal.scaleString(digits: _countF);
@@ -221,16 +221,17 @@ class MSXJCFuturesClosePopWidgetState
     _countController!.text = _maxAmounts.toString();
 
     /// 设置市价的输入框
-    final tickerM = ref.read(futuresStateProvider(type: _coinType)
-        .select((v) => v.allCoinTickersMap))[_symbolModel.symbol];
-    String? price = tickerM?.c.decimal
+    // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+    final latestPrice = ref.read(futuresStateProvider(type: _coinType)
+        .select((v) => v.latestTradeOrTickerPriceFor(_symbolModel.symbol)));
+    final price = latestPrice.decimal
         .formatString(digits: _symbolModel.pricePrecision)
         .removeGroupingSeparator()
         .toString();
     // String textFieldText =
-    //     _isSelectedMarketPrice ? context.l10n().market_price : (price ?? "");
+    //     _isSelectedMarketPrice ? context.l10n().market_price : price;
     String textFieldText =
-        ((price ?? '').decimal > Decimal.zero ? (price ?? '') : '');
+        (price.decimal > Decimal.zero ? price : '');
     _textController!.text = textFieldText;
   }
 
@@ -354,7 +355,9 @@ class MSXJCFuturesClosePopWidgetState
   Widget build(BuildContext context) {
     ref.listen(
         futuresStateProvider(type: _coinType)
-            .select((v) => v.allCoinTickersMap), (previous, next) {
+            .select((v) => v.latestTradeOrTickerPriceFor(_symbolModel.symbol)), (previous, next) {
+      // 最新价变化同时刷新价值单位下的可平上限，输入框保留用户当前输入。
+      setState(() => _maxAmounts = getQty().decimal);
       _updateFloatMargins();
     });
     ref.listen(
@@ -442,11 +445,10 @@ class MSXJCFuturesClosePopWidgetState
                         /// 当前价格
                         Consumer(
                           builder: (context, ref, child) {
-                            final tickerM = ref.watch(
-                                    futuresStateProvider(type: _coinType)
-                                        .select((v) => v.allCoinTickersMap))[
-                                _symbolModel.symbol];
-                            String currentPrice = tickerM?.c.toDecimalString(
+                            // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+                            final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
+                                .select((v) => v.latestTradeOrTickerPriceFor(_symbolModel.symbol)));
+                            String currentPrice = latestPrice.toDecimalString(
                                     minDigits: _symbolModel.pricePrecision,
                                     scale: _symbolModel.pricePrecision) ??
                                 "--";
@@ -700,14 +702,15 @@ class MSXJCFuturesClosePopWidgetState
 
   // 更新市价和限价的状态
   void _marketLimitPriceHasChanged() {
-    final tickerM = ref.read(futuresStateProvider(type: _coinType)
-        .select((v) => v.allCoinTickersMap))[_symbolModel.symbol];
-    String? price = tickerM?.c.decimal
+    // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+    final latestPrice = ref.read(futuresStateProvider(type: _coinType)
+        .select((v) => v.latestTradeOrTickerPriceFor(_symbolModel.symbol)));
+    final price = latestPrice.decimal
         .formatString(digits: _symbolModel.pricePrecision)
         .removeGroupingSeparator()
         .toString();
     String textFieldText =
-        _isSelectedMarketPrice ? context.l10n().market_price : (price ?? "");
+        _isSelectedMarketPrice ? context.l10n().market_price : price;
     _textController!.text = textFieldText;
     _updateFloatMargins();
   }

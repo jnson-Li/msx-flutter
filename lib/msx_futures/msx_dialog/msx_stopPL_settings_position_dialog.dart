@@ -1,3 +1,5 @@
+// ignore_for_file: file_names
+import 'package:msx/msx_futures/msx_core/msx_futures_stopPL_valid.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
 import 'package:dartx/dartx.dart';
 import 'package:easy_debounce/easy_throttle.dart';
@@ -221,6 +223,14 @@ class MSX_FuturesStopPLSettingsPositionDialogState
     }
     if (quantity > widget.positionM.positionSize.decimal) {
       XCMToast.error(context.l10n().toast_num_can_close_max_error);
+      return;
+    }
+    // 提交时重新读取该持仓币对的触发参考价，防止行情变化后仍用弹窗打开时的价格。
+    if (!MSXFuturesStopPLValid.validCurrentPrice(context,
+      stopPL: state, isBuyLong: widget.positionM.isLong,
+      price: MSXFuturesDataCenter.getMathPrice(
+        coinType: _coinType, symbol: _symbolM.symbol, priceType: state.priceType),
+    )) {
       return;
     }
     // 修改止盈止损接口
@@ -477,15 +487,16 @@ class MSX_FuturesStopPLSettingsPositionDialogState
     return Consumer(builder: (context, ref, child) {
       // 监听杠杆分层数据
       ref.watch(futuresStateProvider(type: _coinType).select((value) => value.allLeverList));
-      final tickerM = ref.watch(futuresStateProvider(type: _coinType)
-          .select((v) => v.allCoinTickersMap))[_symbolM.symbol];
+      // 按持仓币对读取盘口同源最新价，并订阅最近成交变化。
+      final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
+          .select((v) => v.latestTradeOrTickerPriceFor(_symbolM.symbol)));
       final markPriceM = ref.watch(
           futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
       final lever = widget.positionM.leverage.toString();
 
       final digits = _symbolM.pricePrecision;
       final entryPrice = widget.positionM.entryPrice.decimal.formatString(digits: digits);
-      final newestPrice = tickerM?.c.decimal.formatString(digits: digits);
+      final newestPrice = latestPrice.isEmpty ? '--' : latestPrice.decimal.formatString(digits: digits);
       final markPrice = markPriceM?.p.decimal.formatString(digits: digits);
       final forcePrice =
           MSXFuturesPositionMath(coinType: _coinType, position: widget.positionM).mathForcePrice();

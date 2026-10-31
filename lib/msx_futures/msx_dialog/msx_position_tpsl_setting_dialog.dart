@@ -733,15 +733,16 @@ class MSX_FuturesStopPLSettingsPositionDialogState
     return Consumer(builder: (context, ref, child) {
       // 监听杠杆分层数据
       ref.watch(futuresStateProvider(type: _coinType).select((value) => value.allLeverList));
-      final tickerM = ref.watch(futuresStateProvider(type: _coinType)
-          .select((v) => v.allCoinTickersMap))[_symbolM.symbol];
+      // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+      final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
+          .select((v) => v.latestTradeOrTickerPriceFor(_symbolM.symbol)));
       final markPriceM = ref.watch(
           futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
       final lever = widget.positionM.leverage.toString();
 
       final digits = _symbolM.pricePrecision;
       final entryPrice = widget.positionM.entryPrice.decimal.formatString(digits: digits);
-      final newestPrice = tickerM?.c.decimal.formatString(digits: digits);
+      final newestPrice = latestPrice.isEmpty ? '--' : latestPrice.decimal.formatString(digits: digits);
       final markPrice = markPriceM?.p.decimal.formatString(digits: digits);
       final forcePrice =
           MSXFuturesPositionMath(coinType: _coinType, position: widget.positionM).mathForcePrice();

@@ -81,9 +81,10 @@ class MSXJCFuturesReveresFirstDialogState extends ConsumerState<MSXJCFuturesReve
 
     MSXFuturesSymbolModel symbolModel = MSXFuturesDataCenter.getSymbolModel(
         coinType: widget.coinType, symbol: widget.positionModel.symbol);
-    MSXFuturesTickertModel? tickerModel = ref.read(futuresStateProvider(type: widget.coinType)
-        .select((v) => v.allCoinTickersMap))[symbolModel.symbol];
-    String? price = tickerModel?.c.decimal
+    // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+    final latestPrice = ref.watch(futuresStateProvider(type: widget.coinType)
+        .select((v) => v.latestTradeOrTickerPriceFor(symbolModel.symbol)));
+    final price = latestPrice.decimal
         .formatString(digits: symbolModel.pricePrecision)
         .removeGroupingSeparator()
         .toString();
@@ -93,7 +94,7 @@ class MSXJCFuturesReveresFirstDialogState extends ConsumerState<MSXJCFuturesReve
       isUBased: widget.coinType.isUBased,
       zhang: widget.positionModel.positionSize.decimal,
       par: symbolModel.contractSize.toString(),
-      price: price ?? "",
+      price: price,
       lever: position.leverage,
     );
     int countF =
@@ -140,9 +141,10 @@ class MSXJCFuturesReveresFirstDialogState extends ConsumerState<MSXJCFuturesReve
               builder: (context, ref, child) {
                 MSXFuturesSymbolModel symbolModel = MSXFuturesDataCenter.getSymbolModel(
                     coinType: widget.coinType, symbol: widget.positionModel.symbol);
-                final tickerM = ref.watch(futuresStateProvider(type: widget.coinType)
-                    .select((v) => v.allCoinTickersMap))[symbolModel.symbol];
-                String currentPrice = tickerM?.c.toDecimalString(
+                // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+                final latestPrice = ref.watch(futuresStateProvider(type: widget.coinType)
+                    .select((v) => v.latestTradeOrTickerPriceFor(symbolModel.symbol)));
+                String currentPrice = latestPrice.toDecimalString(
                         minDigits: symbolModel.pricePrecision, scale: symbolModel.pricePrecision) ??
                     "--";
 
@@ -499,8 +501,9 @@ class MSXJCFuturesReveresSecondDialogState extends ConsumerState<MSXJCFuturesRev
     final unitType = ref.read(futuresStateProvider(type: _coinType)).unitType;
 
     ///
-    final tickerModel = ref.watch(futuresStateProvider(type: _coinType)
-        .select((v) => v.allCoinTickersMap))[_symbolModel.symbol];
+    // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+    final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
+        .select((v) => v.latestTradeOrTickerPriceFor(_symbolModel.symbol)));
 
     ///
     final coinDes = _coinType.regularPriceUnit();
@@ -509,7 +512,7 @@ class MSXJCFuturesReveresSecondDialogState extends ConsumerState<MSXJCFuturesRev
         "--";
 
     ///
-    String currentPrice = tickerModel?.c.toDecimalString(
+    String currentPrice = latestPrice.toDecimalString(
             minDigits: _symbolModel.pricePrecision, scale: _symbolModel.pricePrecision) ??
         "--";
 

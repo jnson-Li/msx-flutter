@@ -133,8 +133,9 @@ class MSX_FuturesCopyTradeCloseDialogState extends ConsumerState<MSX_FuturesCopy
 
   Widget _headerWidget() {
     // bool isLong = widget.copyTradeM.toPostionModel().isLong;
-    final tickerM = ref.watch(
-        futuresStateProvider(type: _coinType).select((v) => v.allCoinTickersMap))[_symbolM.symbol];
+    // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
+    final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
+        .select((v) => v.latestTradeOrTickerPriceFor(_symbolM.symbol)));
     // final markPriceM = ref.watch(futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
 
     final entryPrice =
@@ -142,7 +143,7 @@ class MSX_FuturesCopyTradeCloseDialogState extends ConsumerState<MSX_FuturesCopy
     final entryPriceText = "$entryPrice ${_symbolM.priceUnit}";
 
     final digits = _symbolM.pricePrecision;
-    final newestPrice = tickerM?.c.decimal.formatString(digits: digits);
+    final newestPrice = latestPrice.isEmpty ? '--' : latestPrice.decimal.formatString(digits: digits);
     // final markPrice = markPriceM?.p.decimal.formatString(digits: digits);
     final newestPriceText = "$newestPrice ${_symbolM.priceUnit}";
     // final markPriceText = "$markPrice ${_symbolM.priceUnit}";

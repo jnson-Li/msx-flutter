@@ -389,9 +389,9 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
   // 计划委托 或者 限价|市价
   Widget _limitOrPlanOrderCellWidget() {
     final isPlan = _tabType == MSXFuturesEntrustTabType.plan;
-    final tickerPriceMap =
-        ref.watch(futuresStateProvider(type: _coinType).select((v) => v.allCoinTickersMap));
-    final newestPrice = tickerPriceMap[_orderM.symbol]?.c ?? "0";
+    // 市价委托估算和最新价触发参考跟随盘口；历史成交/原委托价格保持各自基准。
+    final newestPrice = ref.watch(futuresStateProvider(type: _coinType)
+        .select((v) => v.latestTradeOrTickerPriceFor(_orderM.symbol)));
     final markPriceMap =
         ref.watch(futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap));
     final markPrice = markPriceMap[_orderM.symbol]?.p ?? "0";
