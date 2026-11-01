@@ -3,6 +3,7 @@ import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_balance_bill_display.dart';
 import 'package:msx/msx_widgets/msx_common_underline_text.dart';
 import 'package:intl/intl.dart';
 
@@ -16,6 +17,7 @@ class MSXJCFuturesBalanceBillsCell extends ConsumerStatefulWidget {
     super.key,
     required this.coinType,
     required this.billsModel,
+    this.marketRepository,
   });
 
   //
@@ -23,6 +25,9 @@ class MSXJCFuturesBalanceBillsCell extends ConsumerStatefulWidget {
 
   //
   final MSXKlineMarketType coinType;
+
+  /// 可注入行情配置仓库，隔离测试中的网络和缓存刷新。
+  final MSXFuturesMarketDataRepository? marketRepository;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -62,7 +67,8 @@ class MSX_JCFuturesBalanceBillsCellState extends ConsumerState<MSXJCFuturesBalan
   void initState() {
     // TODO: implement initState
     super.initState();
-    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, _symbol);
+    final symbolModel = (widget.marketRepository ?? MSXFuturesMarketDataRepository.instance)
+        .symbol(_coinType, _symbol);
     setState(() {
       _symbolModel = symbolModel;
     });
@@ -133,7 +139,7 @@ class MSX_JCFuturesBalanceBillsCellState extends ConsumerState<MSXJCFuturesBalan
   }
 
   Widget _firstRow() {
-    //
+    final display = formatFuturesBalanceBill(_billsModel);
     final createdTime =
         _defaultDft.format(DateTime.fromMillisecondsSinceEpoch(_billsModel.createdTime ?? 0));
     return Row(
@@ -144,7 +150,7 @@ class MSX_JCFuturesBalanceBillsCellState extends ConsumerState<MSXJCFuturesBalan
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
-              _billsModel.coin?.toUpperCase() ?? "--",
+              display.coin ?? "--",
               style: context.cvColors().textFirst.s16W500,
             ),
           ],
@@ -219,6 +225,7 @@ class MSX_JCFuturesBalanceBillsCellState extends ConsumerState<MSXJCFuturesBalan
   }
 
   Widget _fourthRow() {
+    final display = formatFuturesBalanceBill(_billsModel);
     bool showUnderLine = _billsModel.type != MSXJCBalanceBillsType.BONUS_GRANT.value &&
         _billsModel.type != MSXJCBalanceBillsType.BONUS_TAKE_BACK.value &&
         _billsModel.bonus != null &&
@@ -233,14 +240,14 @@ class MSX_JCFuturesBalanceBillsCellState extends ConsumerState<MSXJCFuturesBalan
         const Expanded(child: SizedBox()),
         showUnderLine
             ? MSXCommonUnderLineText(
-                text: _billsModel.amount ?? '',
+                text: display.amount ?? '',
                 textStyle: valueTextStyle(context),
                 alertContent: '${context.l10n().welfare_center_coupon_name}: ${_billsModel.bonus}')
             : RichText(
                 textAlign: TextAlign.left,
                 text: TextSpan(children: [
                   TextSpan(
-                    text: _billsModel.amount,
+                    text: display.amount,
                     style: valueTextStyle(context),
                   ),
                 ]),
@@ -250,6 +257,7 @@ class MSX_JCFuturesBalanceBillsCellState extends ConsumerState<MSXJCFuturesBalan
   }
 
   Widget _fifthRow() {
+    // afterAmount 是原 coin 的余额，不能随抵扣币种一起切换单位。
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [

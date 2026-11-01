@@ -6,6 +6,9 @@ class MSXJCBalanceBillsModel {
   String? amount;
   /// 币种
   String? coin;
+  /// 手续费抵扣金额及币种，仅供零金额 FEE 流水展示。
+  String? deductFee;
+  String? deductCoin;
   /// 时间
   int? createdTime;
   ///
@@ -25,8 +28,10 @@ class MSXJCBalanceBillsModel {
 
   MSXJCBalanceBillsModel.fromMap(Map<String, dynamic> json) {
     afterAmount = json['afterAmount'];
-    amount = json['amount'];
+    amount = json['amount']?.toString();
     coin = json['coin'];
+    deductFee = json['deductFee']?.toString();
+    deductCoin = json['deductCoin']?.toString();
     createdTime = json['createdTime'];
     id = json['id'];
     side = json['side'];
