@@ -418,6 +418,7 @@ class MSXRequest {
     Map<String, dynamic>? queryParameters,
     CancelToken? cancelToken,
     String? topDomain,
+    Map<String, dynamic>? headers,
     ApiErrorHandler? apiErrorHandler,
     bool showNetError = false,
     bool isBehaviorTracker = false,
@@ -429,6 +430,7 @@ class MSXRequest {
     try {
       final response = await _dio.put(url,
           data: data,
+          options: Options(headers: headers),
           queryParameters: queryParameters,
           cancelToken: cancelToken);
       final dataJSON = MSXDioWrapper.responseWrapper(response);
