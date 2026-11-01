@@ -11235,5 +11235,18 @@
     "xcard_continue_freeze": "Continue",
     "xcard_freeze_enter_google_code": "Please enter Google Authenticator code to freeze the card.",
     "xcard_card_not_activated": "This card is not activated",
-    "xcard_activate_now": "Activate now"
+    "xcard_activate_now": "Activate now",
+    "fee_deduction_buy_order": "Buy Order",
+    "fee_deduction_sell_order": "Sell Order",
+    "fee_deduction_original_rates": "Rates after disabling",
+    "fee_deduction_discounted_rates": "Estimated rates after enabling",
+    "fee_deduction_saved": "Saved. Takes effect shortly.",
+    "fee_deduction_engine_note": "Settings take effect asynchronously. Actual fees depend on execution. Standard fees apply if the MSX balance or quote is unavailable.",
+    "fee_deduction_balance_unavailable": "MSX balance is unavailable. Please try again later.",
+    "fee_deduction_insufficient_spot": "Insufficient available MSX. Deposit or transfer MSX first.",
+    "fee_deduction_insufficient_futures": "Insufficient MSX. Transfer MSX into this futures account first.",
+    "fee_deduction_invalid_asset": "This MSX asset is not eligible for fee deduction. Contact support.",
+    "fee_deduction_conflict": "Fee settings have changed. Review the latest settings and try again.",
+    "fee_deduction_unavailable": "Fee settings are unavailable. Refresh and try again.",
+    "fee_deduction_unknown": "Save result is unconfirmed. Tap the switch to retry the same operation."
 }

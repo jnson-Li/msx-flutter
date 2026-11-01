@@ -11169,5 +11169,18 @@
     "xcard_continue_freeze": "继续冻结",
     "xcard_freeze_enter_google_code": "请输入谷歌验证码以冻结卡片。",
     "xcard_card_not_activated": "此卡片未激活",
-    "xcard_activate_now": "立即激活"
+    "xcard_activate_now": "立即激活",
+    "fee_deduction_buy_order": "Buy Order",
+    "fee_deduction_sell_order": "Sell Order",
+    "fee_deduction_original_rates": "關閉後費率",
+    "fee_deduction_discounted_rates": "開啟後理論費率",
+    "fee_deduction_saved": "已儲存，稍後生效",
+    "fee_deduction_engine_note": "設定非同步生效，實際手續費以成交結果為準。餘額不足或報價不可用時按原方式收費。",
+    "fee_deduction_balance_unavailable": "暫時無法確認 MSX 餘額，請稍後重試",
+    "fee_deduction_insufficient_spot": "MSX 可用餘額不足，請先儲值或劃入 MSX",
+    "fee_deduction_insufficient_futures": "MSX 可用餘額不足，請先劃入目前合約帳戶",
+    "fee_deduction_invalid_asset": "目前 MSX 資產不支援手續費抵扣，請聯絡客服",
+    "fee_deduction_conflict": "抵扣設定已更新，請確認最新狀態後重新操作",
+    "fee_deduction_unavailable": "目前抵扣設定不可用，請重新整理後重試",
+    "fee_deduction_unknown": "儲存結果暫未確認，請再次點擊開關重試原操作"
 }
