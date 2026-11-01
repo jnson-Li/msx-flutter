@@ -26,7 +26,7 @@ void main() {
     expect(form, contains('widget.coinType == MSXKlineMarketType.rwaFutures'));
     expect(form, contains('MSXFuturesUnavailableForm('));
     expect(form, contains('isRwa: true'));
-    expect(form, contains('feeDeductionDiscountPercent:'));
+    expect(form, isNot(contains('feeDeductionDiscountPercent:')));
     final bookStart = source.indexOf('  Widget _orderRightWidget(');
     final bookEnd = source.indexOf('  /// 合并带单/跟单的ws数据', bookStart);
     expect(bookStart, greaterThanOrEqualTo(0));

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:custom_sliding_segmented_control/custom_sliding_segmented_control.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
@@ -115,10 +114,8 @@ void main() {
     final strings = Lt.of(tester.element(find.byType(MSXFuturesFormView)));
     expect(find.text(strings.full_warehouse), findsOneWidget);
     expect(find.text('1X'), findsOneWidget);
-    expect(find.byType(MSXTradeFeeDeduction), findsOneWidget);
-    final feeSwitch =
-        tester.widget<CupertinoSwitch>(find.byType(CupertinoSwitch));
-    expect(feeSwitch.onChanged, isNull);
+    // 无有效合约 ID 时不能展示账户偏好入口。
+    expect(find.byType(MSXTradeFeeDeduction), findsNothing);
     expect(find.byType(MSXFuturesPositionSelector), findsOneWidget);
     expect(find.byType(MSXFuturesQuantitySlider), findsOneWidget);
     final slider = tester

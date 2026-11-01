@@ -1,3 +1,7 @@
+import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
+import 'package:msx/msx_fee_deduction/msx_fee_deduction_controller.dart';
+import 'package:msx/msx_fee_deduction/msx_fee_deduction_model.dart';
+import 'package:msx/msx_fee_deduction/msx_fee_deduction_repository.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_spot_trade_polling_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_star_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_market.dart';
@@ -198,13 +202,17 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   late final MSXMarginRepository _marginRepository =
       MSXMarginTradeRepository(delegate: this, symbol: currentSymbolConfig?.symbol);
 
-  //$1JC$2
-  // 联调前用 mock 费率展示抵扣入口；接口返回后由真实配置覆盖。
-  MSXTradeDeductionFeeModel? _tradeDeductionFeeModel =
-      MSXTradeDeductionFeeModel.fromJson({
-    'deductEnable': false,
-    'discountRate': '0.1',
-  });
+  // 抵扣设置随页面释放，登录账户和币对变化都会重新读取，禁止共享其他产品的偏好。
+  late final _feeDeductionController = MSXFeeDeductionController(
+    source: MSXFeeDeductionRepository(),
+    accountIdentity: () {
+      final manager = MSXUserInfoManager();
+      if (!manager.isLogin()) return null;
+      final user = manager.getUserInfo();
+      final id = user?.getUID();
+      return id == null ? null : '${user?.userAccountLevel ?? 0}:$id';
+    },
+  );
 
   MSXUserVipInfoModel? _userVipInfoModel;
 
@@ -1237,7 +1245,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
             continuouslyPlacingOrders: continuouslyPlacingOrders,
             nftCurrencyId: nftCurrencyId,
             tickersChangeController: tickersChangeController,
-            tradeDeductionFeeModel: _tradeDeductionFeeModel,
+            feeDeductionController: _feeDeductionController,
             vipModel: _vipModel,
             userVipInfoModel: _userVipInfoModel,
           ),
@@ -1333,6 +1341,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _refreshFeeDeduction();
       _refreshRwaSession();
       _refreshPrivateData();
     } else if (state == AppLifecycleState.paused ||
@@ -1381,10 +1390,12 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         getOptionList();
       }
       if (event.isLogin) {
+        _refreshFeeDeduction();
         // 可见页登录后立即刷新，隐藏页等实际进入后再启动私有轮询。
         _refreshPrivateData();
       } else {
-        // 用户退出登录：停止轮询，并让尚未返回的资产/委托请求失效。
+        // 退出时同时清理手续费偏好和私有轮询，避免旧账号异步结果回填。
+        _feeDeductionController.clear();
         _stopPrivatePolling();
         ++_spotAssetGeneration;
         spotBalanceList = null;
@@ -1392,6 +1403,9 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         getTradeEntrust();
         getAssetList();
       }
+    }));
+    _pageSubscriptions.add(eventBus.on<MSXUserInfoUpdateEvent>().listen((_) {
+      _refreshFeeDeduction();
     }));
     if (widget.product == MSXSpotProduct.rwa) {
       // 与行情列表、搜索及详情页共用 RWA 事件；监听随页面统一释放。
@@ -1415,7 +1429,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     spotTradeController = MSXSpotTradeController();
     _addListen();
     // getMarketConfigList();
-    _getIsOpenJCFee();
+    _refreshFeeDeduction();
     // _getUserVipInfo();
     getSpotOrderLayout();
     getDepthBringAmount();
@@ -1613,7 +1627,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         _pageVisible = true;
         _refreshRwaSession();
         _visibleTimestamp = DateTime.now().millisecondsSinceEpoch;
-        _getIsOpenJCFee();
+        _refreshFeeDeduction();
         // _getUserVipInfo();
         getSpotOrderLayout();
         getTradePageShowKChart();
@@ -1652,6 +1666,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         });
         break;
       case LifecycleEvent.active:
+        _refreshFeeDeduction();
         break;
       case LifecycleEvent.inactive:
         break;
@@ -1672,13 +1687,17 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     }
   }
 
-  void _getIsOpenJCFee() {
-    _spotTradeRepository.getTradeDeductionFee().then((value) {
-      if (!mounted || value == null) return;
-      setState(() {
-        _tradeDeductionFeeModel = value;
-      });
-    });
+  void _refreshFeeDeduction() {
+    final config = currentSymbolConfig;
+    final supported = widget.bizType == MSXBizType.spot && widget.tabIndex == 0;
+    _feeDeductionController.load(!supported || config?.id == null ? null
+        : MSXFeeDeductionTarget(
+            productLine: widget.product == MSXSpotProduct.rwa
+                ? 'RWA_SPOT' : 'CRYPTO_SPOT',
+            symbolId: '${config!.id}', symbol: config.symbol ?? '',
+            displayName: config.displayName,
+            scope: widget.product.name,
+          ));
   }
 
   void _getUserVipInfo() {
@@ -1888,6 +1907,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
       {bool isRefresh = false}) async {
     final requestId = ++_symbolRequestId;
     _requestedSymbol = symbol;
+    if (symbol != currentSymbolConfig?.symbol) _feeDeductionController.detach();
     final isEtf = widget.tabIndex == 1;
     final defaultSymbol = isEtf ? 'btc3l_usdt' : widget.product.defaultSymbol;
     setState(() => _isSymbolLoading = true);
@@ -1953,6 +1973,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
           bizType: widget.bizType, isEtf: isEtf, product: widget.product);
       _miniKlineController.changeMiniKChartSymbol(
           widget.bizType == MSXBizType.lever ? '9' : '1', selectedSymbol);
+      _refreshFeeDeduction();
       getSymbolTicker();
       showTipPopup(selectedSymbol);
       getVipList();
@@ -2428,6 +2449,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   @override
   void dispose() {
+    _feeDeductionController.dispose();
     _rwaSession.removeListener(_onRwaSessionChanged);
     _rwaSession.dispose();
     for (final subscription in _pageSubscriptions) {

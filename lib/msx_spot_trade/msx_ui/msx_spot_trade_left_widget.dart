@@ -1,4 +1,5 @@
 import 'package:msx/msx_spot_trade/msx_controller/msx_spot_order_submission.dart';
+import 'package:msx/msx_fee_deduction/msx_fee_deduction_controller.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_pair_labels.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_available_balance.dart';
 import 'package:auto_size_text/auto_size_text.dart';
@@ -49,8 +50,7 @@ import 'package:msx/msx_spot_trade/msx_model/msx_spot_trade_model.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_spot_trade/msx_widgets/msx_trade_submit_button.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_confirmation_dialog.dart';
-import 'package:msx/msx_widgets/msx_toggle.dart';
-import 'package:msx/msx_widgets/msx_fee_deduction_info_sheet.dart';
+import 'package:msx/msx_widgets/msx_trade_fee_deduction.dart';
 
 ///现货中间交易区域的左边下单区域组件
 class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
@@ -86,6 +86,7 @@ class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
       required this.onRealHeightChange,
       this.doOrderComplete,
       this.tradeDeductionFeeModel,
+      this.feeDeductionController,
       this.userVipInfoModel,
       this.vipModel});
 
@@ -159,6 +160,7 @@ class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
   final VoidCallbackType<double> onRealHeightChange;
 
   final MSXTradeDeductionFeeModel? tradeDeductionFeeModel;
+  final MSXFeeDeductionController? feeDeductionController;
   final MSXUserVipInfoModel? userVipInfoModel;
   final MSXVipModel? vipModel;
 
@@ -344,6 +346,7 @@ class MSXSpotTradeLeftWidgetState
   @override
   void initState() {
     super.initState();
+    widget.feeDeductionController?.addListener(_onFeeDeductionChanged);
     spotTradeController = widget.tradeController ?? Get.find<MSXSpotTradeController>();
     // controllerActivationPrice.addListener(() {
     //   if (controllerActivationPrice.text.isNotEmpty) {
@@ -1423,7 +1426,6 @@ class MSXSpotTradeLeftWidgetState
               serialId: haveChooseNftId,
               orderType: _orderType,
               esFee: _estimatedFeeValue,
-              tradeDeductionFeeModel: widget.tradeDeductionFeeModel,
               triggerPrice:
                   controllerTrigger.text.doubleSubmit().toDecimalString(),
               price: controllerPrice.text.doubleSubmit().toDecimalString(),
@@ -1599,79 +1601,29 @@ class MSXSpotTradeLeftWidgetState
     });
   }
 
-  /// 手续费折扣：标题与折扣标签完整展示，窄面板时整体缩小，开关控制是否启用抵扣
-  Widget _feeDiscount() {
-    final colors = context.cvColors();
-    final rate = widget.tradeDeductionFeeModel?.discountRate?.toDouble();
-    String? tagText;
-    if (rate != null && rate > 0) {
-      final percent = rate <= 1 ? (rate * 100).round() : rate.round();
-      tagText = context.l10n().spot_fee_discount_tag.format(['$percent%']);
-    }
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  children: [
-                    Text(
-                      context.l10n().spot_fee_deduction,
-                      style: colors.textSecond.s12W400,
-                    ),
-                    if (tagText != null) ...[
-                      const SizedBox(width: 4),
-                      Container(
-                        height: 16,
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: colors.primary,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                        child: Text(
-                          tagText,
-                          style: colors.colorBlack.s10W500.copyWith(height: 1.3),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          MSXJCSwitch(
-            value: widget.tradeDeductionFeeModel?.deductEnable == true,
-            enabled: widget.tradeDeductionFeeModel != null,
-            size: MSXSwitchSize.s16,
-            onToggle: (value) async {
-              // 费率弹窗确认后再切换；关闭弹窗时保留原状态，不访问真实设置接口。
-              final confirmed = await MSXFeeDeductionInfoSheet.show(
-                context,
-                requestedEnabled: value,
-                symbol: widget.currentSymbolConfig?.symbol ?? '',
-              );
-              if (!mounted || confirmed == null) return;
-              setState(() {
-                widget.tradeDeductionFeeModel?.deductEnable = confirmed;
-              });
-              _mathEstimatedFee();
-            },
-          ),
-        ],
-      ),
-    );
+  /// 现货与 RWA 按服务端运营开关显隐，抵扣偏好统一在交易面板修改。
+  Widget _feeDiscount() => MSXTradeFeeDeduction(
+    controller: widget.feeDeductionController,
+  );
+
+  void _onFeeDeductionChanged() {
+    if (mounted) _mathEstimatedFee();
   }
 
-  ///计算预估手续费
+  /// 按当前买卖方向选服务端有效费率；折后值不再叠加 VIP 或重复乘减免比例。
   void _mathEstimatedFee() {
+    final overview = widget.feeDeductionController?.overview;
+    final rates = state == 0 ? overview?.buy : overview?.sell;
+    final discounted = overview?.lineEnabled == true && overview?.enabled == true;
+    final maker = _orderType == MSXSpotDoOrderModel.limit ||
+        _orderType == MSXSpotDoOrderModel.profitLoss;
+    final rate = maker
+        ? (discounted ? rates?.discountedMakerRate : rates?.makerRate)
+        : (discounted ? rates?.discountedTakerRate : rates?.takerRate);
     setState(() {
       _estimatedFeeValue = MSXSpotTradeMath(
+              useEffectiveRate: widget.feeDeductionController != null,
+              effectiveFeeRate: rate,
               tradeDeductionFeeModel: widget.tradeDeductionFeeModel,
               userVipInfoModel: widget.userVipInfoModel,
               vipModel: widget.vipModel,
@@ -2523,6 +2475,7 @@ class MSXSpotTradeLeftWidgetState
   @override
   void dispose() {
     _orderSubmission.dispose();
+    widget.feeDeductionController?.removeListener(_onFeeDeductionChanged);
     _priceAnimationController.dispose();
     _amountAnimationController.dispose();
     super.dispose();

@@ -11,6 +11,8 @@ import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialo
 class MSXSpotTradeMath {
   MSXSpotTradeMath(
       {this.tradeDeductionFeeModel,
+      this.effectiveFeeRate,
+      this.useEffectiveRate = false,
       this.userVipInfoModel,
       this.vipModel,
       this.symbol,
@@ -23,6 +25,10 @@ class MSXSpotTradeMath {
 
   //$1JC$2
   MSXTradeDeductionFeeModel? tradeDeductionFeeModel;
+
+  // 新概览已包含方向覆盖、VIP 和理论减免，预估只使用最终费率，禁止再次叠加。
+  final String? effectiveFeeRate;
+  final bool useEffectiveRate;
 
   MSXUserVipInfoModel? userVipInfoModel;
 
@@ -63,6 +69,7 @@ class MSXSpotTradeMath {
       required String lastPrice,
       String? volume //成交额
       }) {
+    if (useEffectiveRate && Decimal.tryParse(effectiveFeeRate ?? '') == null) return null;
     switch (spotDoOrderModel) {
       case MSXSpotDoOrderModel.limit:
       case MSXSpotDoOrderModel.profitLoss:
@@ -70,9 +77,10 @@ class MSXSpotTradeMath {
           return null;
         }
         var result1 = Decimal.parse(amount) *
-            Decimal.parse((userVipInfoModel?.vipMakerFeeRate ?? 0).toString()) *
-            Decimal.parse((vipModel?.makerFeeRate ?? 0).toString());
-        if (tradeDeductionFeeModel?.deductEnable == true) {
+            (useEffectiveRate ? Decimal.parse(effectiveFeeRate!) :
+                Decimal.parse((userVipInfoModel?.vipMakerFeeRate ?? 0).toString()) *
+                Decimal.parse((vipModel?.makerFeeRate ?? 0).toString()));
+        if (!useEffectiveRate && tradeDeductionFeeModel?.deductEnable == true) {
           result1 *= Decimal.parse(
               (1 - (tradeDeductionFeeModel?.discountRate?.toDouble() ?? 0))
                   .toString());
@@ -95,8 +103,9 @@ class MSXSpotTradeMath {
           return null;
         }
         var result1 = Decimal.parse(volume ?? amount) *
-            Decimal.parse((userVipInfoModel?.vipMakerFeeRate ?? 0).toString()) *
-            Decimal.parse((vipModel?.takerFeeRate ?? 0).toString());
+            (useEffectiveRate ? Decimal.parse(effectiveFeeRate!) :
+                Decimal.parse((userVipInfoModel?.vipMakerFeeRate ?? 0).toString()) *
+                Decimal.parse((vipModel?.takerFeeRate ?? 0).toString()));
         if (lastPrice.isEmpty) {
           return null;
         } else {
@@ -114,7 +123,7 @@ class MSXSpotTradeMath {
                 Decimal.parse(result1.toString()) * Decimal.parse(lastPrice);
           }
         }
-        if (tradeDeductionFeeModel?.deductEnable == true) {
+        if (!useEffectiveRate && tradeDeductionFeeModel?.deductEnable == true) {
           result1 *= Decimal.parse(
               (1 - (tradeDeductionFeeModel?.discountRate?.toDouble() ?? 0))
                   .toString());

@@ -5,7 +5,6 @@ import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart'
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_sheet_title_widget.dart';
-import 'package:msx/msx_widgets/msx_trade_fee_deduction.dart';
 
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
@@ -15,7 +14,6 @@ void showOrderConfirmSheet(
   required MSXKlineMarketType coinType,
   required bool isBuy,
   required GestureTapCallback confirmTap,
-  double feeDiscountPercent = 0,
 }) {
   showModalBottomSheet(
       isScrollControlled: true,
@@ -30,38 +28,8 @@ void showOrderConfirmSheet(
           coinType: coinType,
           isBuy: isBuy,
           confirmTap: confirmTap,
-          feeDiscountPercent: feeDiscountPercent,
         );
       });
-}
-
-/// 合约下单确认页中的手续费抵扣行。
-///
-/// 比例由合约页面从手续费抵扣接口读取后传入。
-class MSXFuturesOrderConfirmFeeDeduction extends StatelessWidget {
-  const MSXFuturesOrderConfirmFeeDeduction({
-    super.key,
-    this.discountPercent = 0,
-    this.initialEnabled = false,
-    this.onChanged,
-  });
-
-  final double discountPercent;
-  final bool initialEnabled;
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: MSXTradeFeeDeduction(
-        discountPercent: discountPercent,
-        symbol: '',
-        initialEnabled: initialEnabled,
-        onChanged: onChanged,
-      ),
-    );
-  }
 }
 
 class MSXJCFuturesOrderConfirmDialog extends ConsumerStatefulWidget {
@@ -70,13 +38,11 @@ class MSXJCFuturesOrderConfirmDialog extends ConsumerStatefulWidget {
     required this.coinType,
     required this.isBuy,
     this.confirmTap,
-    this.feeDiscountPercent = 0,
   });
 
   final MSXKlineMarketType coinType;
   final bool isBuy;
   final GestureTapCallback? confirmTap;
-  final double feeDiscountPercent;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -186,16 +152,6 @@ class MSXJCFuturesOrderConfirmDialogState
         singleShowName: _futuresState.symbolM.singleShowName(context),
         direction: longShortType,
         leverTypeText: leverTypeText,
-      ),
-
-      // 确认单沿用下单面板的手续费抵扣入口，并保持折扣比例可配置。
-      MSXFuturesOrderConfirmFeeDeduction(
-        key: const ValueKey('futures-order-confirm-fee-deduction'),
-        discountPercent: widget.feeDiscountPercent,
-        initialEnabled: ref.watch(msxFeeDeductionProvider(_coinType)),
-        onChanged: (enabled) => ref
-            .read(msxFeeDeductionProvider(_coinType).notifier)
-            .state = enabled,
       ),
 
       /// title: "类型", value: "市价单"

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_form_view.dart';
-import 'package:msx/msx_widgets/msx_trade_fee_deduction.dart';
 
 /// 无可用合约配置时的表单适配器：只显示未知数值，不创建交易控制器或订阅。
 class MSXFuturesUnavailableForm extends StatelessWidget {
@@ -11,15 +10,11 @@ class MSXFuturesUnavailableForm extends StatelessWidget {
     required this.height,
     this.isRwa = false,
     this.alignLeft = true,
-    this.feeDeductionDiscountPercent = 0,
-    this.isFeeDeductionEnabled = false,
   });
 
   final double height;
   final bool isRwa;
   final bool alignLeft;
-  final double feeDeductionDiscountPercent;
-  final bool isFeeDeductionEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -47,14 +42,6 @@ class MSXFuturesUnavailableForm extends StatelessWidget {
         _futuresField(context, strings.count,
             height: 36, unit: unknownBaseUnit),
         const MSXFuturesQuantitySlider(),
-        if (isRwa)
-          MSXTradeFeeDeduction(
-            discountPercent: feeDeductionDiscountPercent,
-            symbol: '',
-            initialEnabled: isFeeDeductionEnabled,
-            showWhenNoDiscount: true,
-            isEnabled: false,
-          ),
         _unavailableValue(context, strings.available, '-- USDT'),
       ],
       footer: [

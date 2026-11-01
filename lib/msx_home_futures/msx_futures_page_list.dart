@@ -1,3 +1,6 @@
+import 'package:msx/msx_fee_deduction/msx_fee_deduction_controller.dart';
+import 'package:msx/msx_fee_deduction/msx_fee_deduction_model.dart';
+import 'package:msx/msx_fee_deduction/msx_fee_deduction_repository.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_preference.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_layout_preference.dart';
@@ -487,6 +490,20 @@ class MSX_JCHomeFuturesPageListState
   // 是否显示可用体验金券
   bool _isShowValidCoupons = false;
 
+  // 页面级偏好与确认弹窗共享；兼容旧下单参数时只镜像当前标的服务端已保存状态。
+  late final _feeDeductionController = MSXFeeDeductionController(
+    source: MSXFeeDeductionRepository(), accountIdentity: _currentAccountIdentity,
+  )..addListener(_onFeeDeductionChanged);
+
+  void _onFeeDeductionChanged() {
+    if (!mounted) return;
+    final overview = _feeDeductionController.overview;
+    ref.read(msxFeeDeductionProvider(widget.coinType).notifier).state =
+        _feeDeductionController.currentAccount && overview?.enabled == true;
+    ref.read(msxFeeDiscountPercentProvider(widget.coinType).notifier).state =
+        double.tryParse(overview?.discountPercent ?? '') ?? 0;
+  }
+
   bool get _useMsxFee => ref.read(msxFeeDeductionProvider(widget.coinType));
 
   // 是否显示合约补贴计划
@@ -816,18 +833,23 @@ class MSX_JCHomeFuturesPageListState
     });
   }
 
-  /// 读取账户手续费抵扣配置，合约面板与确认弹窗共用接口下发的比例。
+  /// 合约使用自己的概览；模拟、预测等不在本次接入范围，不能回退读取现货配置。
   void _fetchTradeDeductionFee() {
-    final requestGeneration = _accountRequestGuard.generation;
-    final requestAccountIdentity = _currentAccountIdentity();
-    _spotTradeRepository?.getTradeDeductionFee().then((model) {
-      final percent = model?.discountPercent;
-      if (!mounted || percent == null ||
-          !_isCurrentAccountRequest(requestGeneration, requestAccountIdentity)) {
-        return;
-      }
-      ref.read(msxFeeDiscountPercentProvider(widget.coinType).notifier).state = percent;
-    });
+    const supported = {MSXKlineMarketType.uType, MSXKlineMarketType.cType,
+      MSXKlineMarketType.deUType, MSXKlineMarketType.deCType,
+      MSXKlineMarketType.rwaFutures};
+    final symbol = _symbolM;
+    _feeDeductionController.load(!supported.contains(widget.coinType) ||
+        !_isLogin || symbol == null || symbol.id <= 0 ? null
+        : MSXFeeDeductionTarget(
+            productLine: widget.coinType == MSXKlineMarketType.rwaFutures
+                ? 'RWA_FUTURES' : 'CRYPTO_FUTURES',
+            symbolId: '${symbol.id}', symbol: symbol.symbol,
+            displayName: (symbol.pair.isNotEmpty ? symbol.pair : symbol.symbol)
+                .replaceAll('_', '').toUpperCase(),
+            scope: widget.coinType.name,
+            underlyingType: widget.coinType.isCoinMode ? 'COIN_BASED' : 'U_BASED',
+          ));
   }
 
   /// 获取本地止盈止损状态
@@ -897,6 +919,8 @@ class MSX_JCHomeFuturesPageListState
 
   @override
   void dispose() {
+    _feeDeductionController.removeListener(_onFeeDeductionChanged);
+    _feeDeductionController.dispose();
     _connectivitySubscription?.cancel();
     MSXTradeKlinePreference.instance.removeListener(_onMiniKlinePreferenceChanged);
     _cancelTimer();
@@ -1066,6 +1090,7 @@ class MSX_JCHomeFuturesPageListState
 
     switch (event) {
       case LifecycleEvent.visible:
+        _fetchTradeDeductionFee();
         _visibleTimestamp = DateTime.now().millisecondsSinceEpoch;
         _localAllDataStore();
 
@@ -1102,6 +1127,7 @@ class MSX_JCHomeFuturesPageListState
       case LifecycleEvent.push:
         break;
       case LifecycleEvent.active:
+        _fetchTradeDeductionFee();
         _fetchLatestTrades();
         _refreshMissingPositionPrices();
         if (widget.coinType == MSXKlineMarketType.rwaFutures) {
@@ -1331,6 +1357,7 @@ class MSX_JCHomeFuturesPageListState
   }
 
   void _clearUserData() {
+    _feeDeductionController.clear();
     // 使正在执行的账号请求失效，并清空账号私有状态；保留交易对和行情等公共数据。
     _accountRequestGuard.invalidate();
     _positionReconciler.cancel();
@@ -1712,6 +1739,7 @@ class MSX_JCHomeFuturesPageListState
     _stateNotifier.updateSymbol(symbolM);
     _stateNotifier.updateOrderSide(_orderSide);
     _symbolM = symbolM;
+    _fetchTradeDeductionFee();
     // Tab 选中时配置可能尚未返回；在有效配置落地后补查开户，避免首次校验被跳过后不重试。
     // 保活页面已有配置时仍由 Tab 入口立即校验；离页、拒绝和并发去重沿用统一入口。
     _validOpenFutures();
@@ -2808,8 +2836,6 @@ class MSX_JCHomeFuturesPageListState
       context,
       coinType: widget.coinType,
       isBuy: isBuy,
-      feeDiscountPercent:
-          ref.read(msxFeeDiscountPercentProvider(widget.coinType)),
       confirmTap: () {
         Navigator.of(context).pop();
         _fetchAddOrder(isBuy);
@@ -3624,13 +3650,9 @@ class MSX_JCHomeFuturesPageListState
   }) {
     if (!_hasUsableConfig) {
       if (widget.coinType == MSXKlineMarketType.rwaFutures) {
-        return MSXFuturesUnavailableForm(
+        return const MSXFuturesUnavailableForm(
           height: 480,
           isRwa: true,
-          feeDeductionDiscountPercent:
-              ref.watch(msxFeeDiscountPercentProvider(widget.coinType)),
-          isFeeDeductionEnabled:
-              ref.watch(msxFeeDeductionProvider(widget.coinType)),
         );
       }
       return const MSXSpotUnavailablePanel(
@@ -3642,8 +3664,7 @@ class MSX_JCHomeFuturesPageListState
       child: PreferredSize(
         preferredSize: Size.fromHeight(_panelHeight),
         child: MSXJCFuturesTradeFormStackWidget(
-          futuresFeeDiscountPercent:
-              ref.watch(msxFeeDiscountPercentProvider(widget.coinType)),
+          feeDeductionController: _feeDeductionController,
           onRealHeightChange: (height) {
             setState(() {
               _panelHeight = height;
@@ -3654,10 +3675,6 @@ class MSX_JCHomeFuturesPageListState
           isShowForbid: _isShowForbid,
           isShowValidCoupons: _isShowValidCoupons &&
               widget.coinType != MSXKlineMarketType.rwaFutures,
-          feeDeductionChanged: (enabled) {
-            ref.read(msxFeeDeductionProvider(widget.coinType).notifier).state =
-                enabled;
-          },
           orderLayoutType: orderLayoutType,
           tpSlCallBack: (isSelected) {
             setState(() {

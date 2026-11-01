@@ -1,3 +1,4 @@
+import 'package:msx/msx_fee_deduction/msx_fee_deduction_controller.dart';
 import 'package:msx/msx_widgets/msx_trade_fee_deduction.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:custom_sliding_segmented_control/custom_sliding_segmented_control.dart';
@@ -36,7 +37,7 @@ class MSXJCFuturesTradeFormStackWidget extends ConsumerStatefulWidget {
   const MSXJCFuturesTradeFormStackWidget({
     super.key,
     required this.width,
-    this.futuresFeeDiscountPercent = 0,
+    this.feeDeductionController,
     required this.coinType,
     required this.tpSlCallBack,
     required this.activatePriceBack,
@@ -49,12 +50,11 @@ class MSXJCFuturesTradeFormStackWidget extends ConsumerStatefulWidget {
     this.unitCallBack,
     this.seniorCallBack,
     this.orderTypeCallback,
-    this.feeDeductionChanged,
     required this.onRealHeightChange,
   });
 
-  /// 手续费折扣百分比，后续由接口配置传入；与另一交易面板独立。
-  final double futuresFeeDiscountPercent;
+  /// 当前合约的服务端偏好与方向费率。
+  final MSXFeeDeductionController? feeDeductionController;
 
   /// 容器宽度
   final double width;
@@ -86,8 +86,6 @@ class MSXJCFuturesTradeFormStackWidget extends ConsumerStatefulWidget {
   /// 委托类型的改变
   final Function(MSXFuturesOrderType orderType)? orderTypeCallback;
 
-  /// 手续费抵扣开关变化
-  final ValueChanged<bool>? feeDeductionChanged;
 
   /// 显示/隐藏禁止开仓提示 (交割) 交割时间小于<=10分钟
   final bool isShowForbid;
@@ -826,18 +824,10 @@ class MSXJCFuturesTradeFormStackWidgetState
         _countInput(),
         // 滑杆
         _customSlider(),
-        // 数量滑杆下展示折扣标签和开关，状态同步到合约下单请求。
-        MSXTradeFeeDeduction(
-          discountPercent: widget.futuresFeeDiscountPercent,
-          symbol: _futuresState.symbolM.symbol,
-          showWhenNoDiscount:
-              widget.coinType == MSXKlineMarketType.rwaFutures,
-          initialEnabled:
-              ref.watch(msxFeeDeductionProvider(_coinType)),
-          onChanged: widget.feeDeductionChanged,
-        ),
         // 可用金额
         _availableAmount(),
+        // 普通合约与 RWA 合约共用此入口：开关放在可用金额下方、止盈止损区域之前。
+        MSXTradeFeeDeduction(controller: widget.feeDeductionController),
       ],
     );
   }

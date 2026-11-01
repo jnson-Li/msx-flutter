@@ -1,4 +1,3 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_enums.dart';
@@ -7,7 +6,6 @@ import 'package:msx/msx_widgets/msx_checkbox.dart';
 
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_pair_labels.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
-import 'package:msx/msx_spot_trade/msx_model/msx_spot_trade_model.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';
 
 Future showOrderConfirmationDialog(BuildContext context,
@@ -23,7 +21,6 @@ Future showOrderConfirmationDialog(BuildContext context,
     String? total,
     String? serialId,
     String? esFee, //预估手续费，弹框不再展示，保留入参避免调用方改动
-    MSXTradeDeductionFeeModel? tradeDeductionFeeModel,
     required int amountIndex,
     required MSXJCFuturesTrackType trackType,
     String? trackTypeValue, //回调幅度的值
@@ -47,7 +44,6 @@ Future showOrderConfirmationDialog(BuildContext context,
             volume: volume,
             fee: fee,
             esFee: esFee,
-            tradeDeductionFeeModel: tradeDeductionFeeModel,
             total: total,
             serialId: serialId,
             amountIndex: amountIndex,
@@ -71,7 +67,6 @@ class MSXOrderConfirmationDialog extends StatefulWidget {
   final String? total; //总计
   final String? serialId; //id
   final String? esFee; //预估手续费，弹框不再展示
-  final MSXTradeDeductionFeeModel? tradeDeductionFeeModel;
   final MSXSpotMarketConfig? symbolConfig;
 
   final int amountIndex;
@@ -94,7 +89,6 @@ class MSXOrderConfirmationDialog extends StatefulWidget {
       this.total,
       this.serialId,
       this.esFee,
-      this.tradeDeductionFeeModel,
       required this.amountIndex,
       required this.trackType,
       this.activationPrice,
@@ -121,10 +115,9 @@ class MSXOrderConfirmationDialogState
     final isLimitOrProfit =
         widget.orderType == MSXSpotDoOrderModel.limit || isProfitLoss;
 
-    // 订单信息区：交易对、手续费折扣和委托字段，行距与 Figma 一致为 8
+    // 确认单仅展示交易对与委托字段；抵扣设置统一在交易页面修改，行距为 8。
     final infoRows = <Widget>[
       _symbolRow(colors, baseCurrency, quoteCurrency, isBuy),
-      _feeDiscountRow(colors),
       _infoRow(
         colors,
         context.l10n().jc_type,
@@ -286,52 +279,6 @@ class MSXOrderConfirmationDialogState
         Text(
           value,
           style: colors.textFirst.s14W500.copyWith(height: 1.3),
-        ),
-      ],
-    );
-  }
-
-  /// 手续费折扣：标签展示折扣比例，开关与下单页共用同一份抵扣模型
-  Widget _feeDiscountRow(MSXColors colors) {
-    final raw = widget.tradeDeductionFeeModel?.discountRate;
-    final rate = raw?.toDouble() ?? double.tryParse(raw ?? '');
-    String? tagText;
-    if (rate != null && rate > 0) {
-      final percent = rate <= 1 ? (rate * 100).round() : rate.round();
-      tagText = context.l10n().spot_fee_discount_tag.format(['$percent%']);
-    }
-    return Row(
-      children: [
-        Text(
-          context.l10n().spot_fee_deduction,
-          style: colors.textSecond.s14W400.copyWith(height: 1.3),
-        ),
-        if (tagText != null) ...[
-          const SizedBox(width: 4),
-          Container(
-            height: 16,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.primary,
-              borderRadius: BorderRadius.circular(2),
-            ),
-            child: Text(
-              tagText,
-              style: colors.colorBlack.s10W500.copyWith(height: 1),
-            ),
-          ),
-        ],
-        const Spacer(),
-        MSXJCSwitch(
-          value: widget.tradeDeductionFeeModel?.deductEnable == true,
-          enabled: widget.tradeDeductionFeeModel != null,
-          size: MSXSwitchSize.s16,
-          onToggle: (value) {
-            setState(() {
-              widget.tradeDeductionFeeModel?.deductEnable = value;
-            });
-          },
         ),
       ],
     );
