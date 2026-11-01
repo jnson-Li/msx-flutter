@@ -5,6 +5,10 @@ class MSXJCFuturesTradeInfo {
   /// 手续费币种
   String? feeCoin;
 
+  /// 实际抵扣手续费及币种；仅在两者均非 null 时用于展示。
+  String? deductFee;
+  String? deductCoin;
+
   /// 订单id
   String? orderId;
 
@@ -32,6 +36,8 @@ class MSXJCFuturesTradeInfo {
   MSXJCFuturesTradeInfo.fromJson(Map<String, dynamic> json) {
     fee = json['fee'];
     feeCoin = json['feeCoin'];
+    deductFee = json['deductFee']?.toString();
+    deductCoin = json['deductCoin']?.toString();
     orderId = json['orderId'];
     price = json['price'];
     quantity = json['quantity'];

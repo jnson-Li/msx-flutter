@@ -195,6 +195,13 @@ class MSXFuturesOrderModel {
   ///总手续费(自己加的字段)
   String totalFee = "";
 
+  /// 订单汇总抵扣金额，详情页优先展示此字段，缺失时沿用 totalFee。
+  String? totalDeductFee;
+
+  /// 保留原抵扣字段解析；汇总金额以 totalDeductFee 为准。
+  String? deductFee;
+  String? deductCoin;
+
   /// 成交均价
   String avgPrice = "";
 
@@ -367,6 +374,9 @@ class MSXFuturesOrderModel {
       {required this.profitId,
       required this.entrustId,
       required this.totalFee,
+      this.totalDeductFee,
+      this.deductFee,
+      this.deductCoin,
       required this.avgPrice,
       required this.closePosition,
       required this.closeProfit,
@@ -435,6 +445,9 @@ class MSXFuturesOrderModel {
       profitId: map['profitId'] ?? '',
       entrustId: map['entrustId'] ?? '',
       totalFee: map['totalFee'] ?? '',
+      totalDeductFee: map['totalDeductFee']?.toString(),
+      deductFee: map['deductFee']?.toString(),
+      deductCoin: map['deductCoin']?.toString(),
       avgPrice: map['avgPrice'] ?? '',
       closePosition: map['closePosition'] ?? false,
       closeProfit: map['closeProfit'] ?? '',
@@ -505,6 +518,9 @@ class MSXFuturesOrderModel {
       'profitId': profitId,
       'entrustId': entrustId,
       'totalFee': totalFee,
+      'totalDeductFee': totalDeductFee,
+      'deductFee': deductFee,
+      'deductCoin': deductCoin,
       'avgPrice': avgPrice,
       'closePosition': closePosition,
       'closeProfit': closeProfit,

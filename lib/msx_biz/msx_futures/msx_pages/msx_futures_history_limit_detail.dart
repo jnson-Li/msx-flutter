@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_biz/msx_futures/msx_extension/msx_futures_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_fee_display.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
@@ -500,7 +501,12 @@ class MSX_JCFuturesHistoryLimitDetailState
           cellWithBorder(
               context: context,
               title: context.l10n().fee, // "手续费",
-              values: ["$_totalFee ${_symbolModel!.coinUnit}"],
+              values: [
+                formatFuturesOrderFee(
+                  order: _orderModel,
+                  fallbackText: "$_totalFee ${_symbolModel!.coinUnit}",
+                ),
+              ],
               showUnderLine: showUnderLine,
               alertContent: alertContent),
           cellSpace(),
@@ -604,7 +610,11 @@ class MSX_JCFuturesHistoryLimitDetailState
     //
     final price =
         "${tradeInfo.price}".decimal.formatString(digits: _pricePrecision);
-    final fees = "${tradeInfo.fee}";
+    final fees = formatFuturesFee(
+      fallbackText: "${tradeInfo.fee} ${_symbolModel!.coinUnit}",
+      deductFee: tradeInfo.deductFee,
+      deductCoin: tradeInfo.deductCoin,
+    );
 
     bool showUnderLine = ((tradeInfo.couponDeductFee?.decimal ?? Decimal.zero) +
             (tradeInfo.bonusDeductFee?.decimal ?? Decimal.zero)) >
@@ -645,7 +655,7 @@ class MSX_JCFuturesHistoryLimitDetailState
           title: context.l10n().fee_softnote, // "手续费",
           showUnderLine: showUnderLine,
           alertContent: alertContent,
-          value: "$fees ${_symbolModel!.coinUnit}"),
+          value: fees),
       cellSpace(height: 20),
       cellTitleValue(
         context: context,
