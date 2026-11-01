@@ -1,5 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 
@@ -88,12 +92,19 @@ class MSXGlobalTransferController extends GetxController {
   final selectedPayee = Rx<dynamic>(null);
 
   /// 请求递增序列号：防止快速切换币种或并发请求时旧响应结果覆盖新请求结果
+  int _balanceRequestSeq = 0;
   int _payerRequestSeq = 0;
   int _allPayerRequestSeq = 0;
   int _payeeRequestSeq = 0;
   int _allPayeeRequestSeq = 0;
   int _fieldParamsRequestSeq = 0;
   int _historyRequestSeq = 0;
+
+  /// 登录态事件订阅：在页面挂载期间监听账号切换或登出，清理上一账号缓存并释放订阅
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
+
+  /// 语言切换事件订阅：在应用语言变化时刷新按 `my-stonks-lang` 下发的币种与动态表单翻译字典
+  StreamSubscription<MSXLanChangeNotify>? _lanChangeSubscription;
 
   /// 汇款目的动态字段配置 (fieldUserType === 'common')
   final commonFields = <dynamic>[].obs;
@@ -155,13 +166,90 @@ class MSXGlobalTransferController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    // 监听全局登录态变更：退出登录时立即清空资金账户余额与收付款人私有数据，重新登录时自动刷新
+    _loginStatusSubscription = eventBus
+        .on<MSXUserLoginStatusEvent>()
+        .listen(_handleLoginStatusChanged);
+    _lanChangeSubscription =
+        eventBus.on<MSXLanChangeNotify>().listen(_handleLanguageChanged);
     initData();
+  }
+
+  @override
+  void onClose() {
+    _loginStatusSubscription?.cancel();
+    _loginStatusSubscription = null;
+    _lanChangeSubscription?.cancel();
+    _lanChangeSubscription = null;
+    _invalidateInFlightRequests();
+    super.onClose();
+  }
+
+  /// 响应全局语言切换事件：清理旧语言的校验提示并携带最新 `my-stonks-lang` 重新拉取动态字段翻译
+  void _handleLanguageChanged(MSXLanChangeNotify _) {
+    purposeFormErrors.clear();
+    fetchCurrencies();
+    if (selectedCurrency.value != null) {
+      fetchFieldParams();
+    }
+  }
+
+  /// 递增所有异步请求序列号，使控制器销毁或登出前发出的在途旧响应自动失效
+  void _invalidateInFlightRequests() {
+    _balanceRequestSeq++;
+    _payerRequestSeq++;
+    _allPayerRequestSeq++;
+    _payeeRequestSeq++;
+    _allPayeeRequestSeq++;
+    _fieldParamsRequestSeq++;
+    _historyRequestSeq++;
+  }
+
+  /// 响应登录与退出登录事件：隔离不同用户资金账户余额、收付款人列表及历史记录
+  void _handleLoginStatusChanged(MSXUserLoginStatusEvent event) {
+    resetUserState();
+    if (event.isLogin) {
+      initData();
+    }
+  }
+
+  /// 清空当前用户私有余额、收付款人、历史记录与表单录入快照，并使在途请求失效
+  void resetUserState() {
+    _invalidateInFlightRequests();
+    currentStep.value = 1;
+    activeTabIndex.value = 0;
+    accountBalance.value = '0.00';
+    balanceLoadError.value = false;
+    sendNumber.value = '';
+    receiveNumber.value = '';
+    feeAmount.value = '0.00';
+    totalDeductionAmount.value = '0.00';
+    isInternalDeduct.value = false;
+    _internalBaseAmount = '';
+    payerList.clear();
+    allPayerList.clear();
+    selectedPayer.value = null;
+    payeeList.clear();
+    allPayeeList.clear();
+    selectedPayee.value = null;
+    historyList.clear();
+    isHistoryLoading.value = false;
+    hasMoreHistory.value = true;
+    historyLoadError.value = false;
+    _historyPage = 1;
+    purposeFormValues.clear();
+    purposeFormErrors.clear();
+    isLoading.value = false;
+    isSubmitting.value = false;
   }
 
   /// 初始化主页面数据：先并行拉取币种、账户余额、转账历史及底部 Tab 全量付款人/收款人，
   /// 拿到初始选中币种后再按 payoutCurrency 过滤拉取转账步骤的付款人、收款人及动态表单配置
   Future<void> initData() async {
     isLoading.value = true;
+    final int payerSeqBefore = _payerRequestSeq;
+    final int payeeSeqBefore = _payeeRequestSeq;
+    final int fieldSeqBefore = _fieldParamsRequestSeq;
     try {
       // 第一阶段：并行拉取币种、账户余额、转账历史以及底部 Tab 全量付款人/收款人列表
       await Future.wait([
@@ -171,12 +259,14 @@ class MSXGlobalTransferController extends GetxController {
         fetchPayers(refresh: true, filterByCurrency: false),
         fetchPayees(refresh: true, filterByCurrency: false),
       ]);
-      // 第二阶段：确定当前选中币种后，按 payoutCurrency 过滤拉取步骤 2/3 选择列表及动态表单参数
+      // 第二阶段：确定当前选中币种后，仅对第一阶段期间未被用户手动切币种触发刷新的子项拉取初始配置
       if (selectedCurrency.value != null) {
         await Future.wait([
-          fetchPayers(refresh: true, filterByCurrency: true),
-          fetchPayees(refresh: true, filterByCurrency: true),
-          fetchFieldParams(),
+          if (_payerRequestSeq == payerSeqBefore)
+            fetchPayers(refresh: true, filterByCurrency: true),
+          if (_payeeRequestSeq == payeeSeqBefore)
+            fetchPayees(refresh: true, filterByCurrency: true),
+          if (_fieldParamsRequestSeq == fieldSeqBefore) fetchFieldParams(),
         ]);
       }
     } catch (e) {
@@ -266,31 +356,71 @@ class MSXGlobalTransferController extends GetxController {
     }
   }
 
-  /// 从余额响应中提取可用资金账户余额字段（优先对齐 Web 端 getTransferInfo 返回的 fundAcctBal）
-  dynamic _extractRawBalance(dynamic res) {
-    if (res == null) return null;
-    if (res is num || res is String) return res;
-    if (res is Map) {
-      final Map body = res['data'] is Map ? (res['data'] as Map) : res;
-      if (body.containsKey('fundAcctBal')) return body['fundAcctBal'];
-      if (body.containsKey('availableBalance')) return body['availableBalance'];
-      if (body.containsKey('balance')) return body['balance'];
-      if (body.containsKey('fundBalance')) return body['fundBalance'];
+  /// 从 `/ex/spot/balance/fundAccount/balances` 响应中提取 USDT 资金账户可用余额 `walletBalance`
+  /// 兼容 [MSXRequest] 已解包的 `data` Map 以及带外层 `code: 200, data: {...}` 的原始响应结构；
+  /// 结构非法或数值无法解析时返回 null，避免把接口异常伪装为 0.00。
+  String? _extractFundAccountWalletBalance(dynamic res) {
+    if (res is! Map) return null;
+    if (res.containsKey('code')) {
+      final code = res['code'];
+      if (code != 0 && code != 200 && code != '0' && code != '200') {
+        return null;
+      }
     }
-    return null;
+    final dynamic body = res['data'] is Map ? res['data'] : res;
+    if (body is! Map) return null;
+
+    final rawAssets = body['assets'];
+    if (rawAssets is! List) return null;
+
+    for (final item in rawAssets) {
+      if (item is! Map) continue;
+      final currency = item['currency']?.toString().trim().toLowerCase() ?? '';
+      if (currency == 'usdt') {
+        final rawWalletBal = item['walletBalance']?.toString().trim() ?? '';
+        final parsed = Decimal.tryParse(rawWalletBal);
+        if (parsed == null || parsed < Decimal.zero) {
+          return null;
+        }
+        final normalized = (rawWalletBal.contains('e') ||
+                rawWalletBal.contains('E'))
+            ? parsed.toString()
+            : rawWalletBal;
+        return truncateDecimals(normalized, 2);
+      }
+    }
+
+    // 响应结构合法但暂无 USDT 资产行（如新账户）时，校验 totalUsdtAmount 合法后按 0.00 可用处理
+    final totalUsdtStr = body['totalUsdtAmount']?.toString().trim() ?? '';
+    final totalUsdt = Decimal.tryParse(totalUsdtStr);
+    if (totalUsdt == null || totalUsdt < Decimal.zero) {
+      return null;
+    }
+    return '0.00';
   }
 
-  /// 2. 获取用户账户资金余额并截断两位小数（优先请求 /api/xcard/transfer/data，兼容回退 /api/xcard/acct/balance）
+  /// 2. 获取用户资金账户可用余额（GET /ex/spot/balance/fundAccount/balances -> walletBalance）并截断两位小数
   Future<void> fetchAccountBalance() async {
+    final int reqSeq = ++_balanceRequestSeq;
     balanceLoadError.value = false;
     try {
-      dynamic rawBal = _extractRawBalance(await _repository.getTransferInfo());
-      rawBal ??= _extractRawBalance(await _repository.getAcctBalance());
-      if (rawBal != null) {
-        accountBalance.value = truncateDecimals(rawBal.toString(), 2);
+      final res = await _repository.getFundAccountBalances();
+      if (reqSeq != _balanceRequestSeq) return;
+      final extracted = _extractFundAccountWalletBalance(res);
+      if (extracted == null) {
+        accountBalance.value = '0.00';
+        balanceLoadError.value = true;
+        return;
+      }
+      accountBalance.value = extracted;
+      if (isInternalDeduct.value) {
+        _recalculateAmountsForCurrentMode();
       }
     } catch (e) {
-      balanceLoadError.value = true;
+      if (reqSeq == _balanceRequestSeq) {
+        accountBalance.value = '0.00';
+        balanceLoadError.value = true;
+      }
       debugPrint(
         '[MSXGlobalTransferController] fetchAccountBalance error: ${e.runtimeType}',
       );
@@ -943,42 +1073,18 @@ class MSXGlobalTransferController extends GetxController {
     return null;
   }
 
-  /// 解析动态表单字段的多语言展示标题（兼容字符串与 {title, desc} 对象结构）
+  /// 解析动态表单字段的多语言展示标题（与 MSXPurposeStepWidget 共享同一解析规则，保证展示与必填报错文案一致）
   String _resolvePurposeFieldLabel(
     BuildContext? context,
     String name,
     dynamic field,
   ) {
-    final lowerName = name.toLowerCase();
-    final dynamic dynamicTrans = fieldsTranslation[name];
-    if (dynamicTrans is String && dynamicTrans.trim().isNotEmpty) {
-      return dynamicTrans.trim();
-    }
-    if (dynamicTrans is Map &&
-        dynamicTrans['title']?.toString().trim().isNotEmpty == true) {
-      return dynamicTrans['title'].toString().trim();
-    }
-    if (lowerName == 'purposeofremittance' || lowerName.contains('purpose')) {
-      return MSXGlobalTransferStrings.tr(context, 'purpose');
-    }
-    if (lowerName == 'relationshipwithreceiver' ||
-        lowerName.contains('relationship')) {
-      return MSXGlobalTransferStrings.tr(context, 'relationship');
-    }
-    if (lowerName == 'remark' || lowerName == 'postscript') {
-      return MSXGlobalTransferStrings.tr(context, 'remark');
-    }
-    if (_isAutoTransferAmountField(name)) {
-      return MSXGlobalTransferStrings.tr(context, 'receive_amount');
-    }
-    if (lowerName == 'sendersourceoffunds' ||
-        lowerName == 'remittancesourceoffunds' ||
-        lowerName == 'sourceoffunds') {
-      return MSXGlobalTransferStrings.tr(context, 'sender_source_of_fund');
-    }
-    return field['fieldTitle']?.toString() ??
-        field['fieldLabel']?.toString() ??
-        name;
+    return MSXPurposeFieldL10n.resolveFieldTitle(
+      context: context,
+      name: name,
+      field: field,
+      fieldsTranslation: fieldsTranslation,
+    );
   }
 
   /// 步骤4校验：汇款目的动态字段必填校验与服务端 regex 正则格式校验

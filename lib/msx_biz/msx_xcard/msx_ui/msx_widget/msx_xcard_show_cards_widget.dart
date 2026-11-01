@@ -5,7 +5,6 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_recharge_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_freeze_dialog.dart';
-import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 
 class MSXXCardShowCardsWidget extends StatefulWidget {
   final MSXXcardController controller;
@@ -54,19 +53,22 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
     return level == 'level_silver' || level == 'level_silver2';
   }
 
+  /// 解析顶部卡片徽章的多语言状态文案：全量对齐 Web 端 ShowCards.jsx 状态映射，
+  /// pending / processing / wait_process 及未知兜底态统一使用「绑定中 / Binding」多语言词条。
   String _getStatusText(
       BuildContext context, String status, int? isValidActivation) {
     final t = context.l10n();
 
     if (status == 'normal' && isValidActivation == 1) {
-      return t.otc_pay_method_used;
+      return t.xcard_valid_activation;
     }
     switch (status) {
       case 'pending':
       case 'processing':
-        return 'Processing'; // TODO: replace with proper localization key
+      case 'wait_process':
+        return t.xcard_bind_status_processing;
       case 'un_activated':
-        return t.otc_pay_method_unused;
+        return t.xcard_to_be_activated;
       case 'normal':
         return t.xcard_normal;
       case 'freeze':
@@ -86,28 +88,52 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
       case 'activated_pending':
         return t.xcard_activating;
       default:
-        return 'Processing';
+        return t.xcard_bind_status_processing;
     }
   }
 
-  /// 获取卡片激活状态标签的文字颜色（已激活为 #22C55E，未激活等非已激活态为 #FDB022）
-  Color _getStatusTextColor(String status, int? isValidActivation) {
-    final isActivated = status == 'normal' &&
-        (isValidActivation == null || isValidActivation == 1);
-    return isActivated ? const Color(0xFF22C55E) : const Color(0xFFFDB022);
+  /// 获取卡片状态标签的文字颜色，四档分类严格对齐 Web 端 ShowCards.jsx getBgColor：
+  /// - green（normal）：#22C55E
+  /// - red（un_activated / freeze / blocked / fail）：#EF4444
+  /// - grey（cancel）：#87909F
+  /// - warning（pending / processing / freezing / unfreezing / canceling / activated_pending 及默认态）：#FDB022
+  Color _getStatusTextColor(String status) {
+    switch (status) {
+      case 'normal':
+        return const Color(0xFF22C55E);
+      case 'un_activated':
+      case 'freeze':
+      case 'blocked':
+      case 'fail':
+        return const Color(0xFFEF4444);
+      case 'cancel':
+        return const Color(0xFF87909F);
+      default:
+        return const Color(0xFFFDB022);
+    }
   }
 
-  /// 获取卡片激活状态标签的背景颜色（已激活 light #F0FDF4 / dark #022B1B；未激活 light #FFFAEB / dark #361B06）
-  Color _getStatusBgColor(
-      BuildContext context, String status, int? isValidActivation) {
+  /// 获取卡片状态标签的背景颜色，四档分类对齐 Web 端并适配 App 浅色/深色主题：
+  /// - green（normal）：light #F0FDF4 / dark #022B1B
+  /// - red（un_activated / freeze / blocked / fail）：light #FEF2F2 / dark #381015
+  /// - grey（cancel）：light #F2F4F6 / dark #33373D
+  /// - warning（其余处理中及默认态）：light #FFFAEB / dark #361B06
+  Color _getStatusBgColor(BuildContext context, String status) {
     final isDark =
         Theme.of(context).brightness == Brightness.dark || Get.isDarkMode;
-    final isActivated = status == 'normal' &&
-        (isValidActivation == null || isValidActivation == 1);
-    if (isActivated) {
-      return isDark ? const Color(0xFF022B1B) : const Color(0xFFF0FDF4);
+    switch (status) {
+      case 'normal':
+        return isDark ? const Color(0xFF022B1B) : const Color(0xFFF0FDF4);
+      case 'un_activated':
+      case 'freeze':
+      case 'blocked':
+      case 'fail':
+        return isDark ? const Color(0xFF381015) : const Color(0xFFFEF2F2);
+      case 'cancel':
+        return isDark ? const Color(0xFF33373D) : const Color(0xFFF2F4F6);
+      default:
+        return isDark ? const Color(0xFF361B06) : const Color(0xFFFFFAEB);
     }
-    return isDark ? const Color(0xFF361B06) : const Color(0xFFFFFAEB);
   }
 
   String _formatCardNumber(String? input) {
@@ -142,6 +168,8 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
 
   @override
   Widget build(BuildContext context) {
+    // 显式建立对 Localizations 的依赖，确保运行期切换系统或应用语言时 PageView 子项同步重建并刷新多语言状态文案
+    context.l10n();
     return Obx(() {
       final cards = widget.controller.cardList;
       if (cards.isEmpty) return const SizedBox();
@@ -178,10 +206,8 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
     final int? isValidActivation = card['isValidActivation'];
     final bool isSilver = _isSilverLevel(level);
     final Color textColor = isSilver ? const Color(0xFF3F3F3F) : Colors.white;
-    final Color statusTextColor =
-        _getStatusTextColor(status, isValidActivation);
-    final Color statusBgColor =
-        _getStatusBgColor(context, status, isValidActivation);
+    final Color statusTextColor = _getStatusTextColor(status);
+    final Color statusBgColor = _getStatusBgColor(context, status);
 
     // Use Transform.scale for unselected cards to mimic Swiper effect
     return AnimatedBuilder(
@@ -299,45 +325,51 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
                               );
                             }
                           },
-                          itemBuilder: (BuildContext context) => [
-                            if (status == 'normal')
+                          // 卡片右上角更多操作菜单：normal 态展示充值、冻结、交易详情与支付设置，其它非绑定中状态仅展示交易详情
+                          itemBuilder: (BuildContext context) {
+                            final l10n = context.l10n();
+                            final itemTextStyle = TextStyle(
+                              color: context.cvColors().textFirst,
+                              fontSize: 14,
+                            );
+                            return [
+                              if (status == 'normal')
+                                PopupMenuItem<String>(
+                                  value: 'recharge',
+                                  height: 48,
+                                  child: Text(
+                                    l10n.xcard_balance_recharge,
+                                    style: itemTextStyle,
+                                  ),
+                                ),
+                              if (status == 'normal')
+                                PopupMenuItem<String>(
+                                  value: 'freeze',
+                                  height: 48,
+                                  child: Text(
+                                    l10n.xcard_freeze,
+                                    style: itemTextStyle,
+                                  ),
+                                ),
                               PopupMenuItem<String>(
-                                value: 'recharge',
-                                height: 48,
-                                child: Text('余额充值',
-                                    style: TextStyle(
-                                        color: context.cvColors().textFirst,
-                                        fontSize: 14)),
-                              ),
-                            if (status == 'normal')
-                              PopupMenuItem<String>(
-                                value: 'freeze',
-                                height: 48,
-                                child: Text('冻结',
-                                    style: TextStyle(
-                                        color: context.cvColors().textFirst,
-                                        fontSize: 14)),
-                              ),
-                            PopupMenuItem<String>(
-                              value: 'details',
-                              height: 48,
-                              child: Text('交易详情',
-                                  style: TextStyle(
-                                      color: context.cvColors().textFirst,
-                                      fontSize: 14)),
-                            ),
-                            if (status == 'normal')
-                              PopupMenuItem<String>(
-                                value: 'pay_setting',
+                                value: 'details',
                                 height: 48,
                                 child: Text(
-                                    MSXGlobalTransferStrings.tr(
-                                        context, 'stonks_payment_settings'),
-                                    style: TextStyle(
-                                        color: context.cvColors().textFirst,
-                                        fontSize: 14)),
+                                  l10n.xcard_transaction_details,
+                                  style: itemTextStyle,
+                                ),
                               ),
-                          ],
+                              if (status == 'normal')
+                                PopupMenuItem<String>(
+                                  value: 'pay_setting',
+                                  height: 48,
+                                  child: Text(
+                                    l10n.xcard_payment_settings,
+                                    style: itemTextStyle,
+                                  ),
+                                ),
+                            ];
+                          },
                           child: SvgPicture.asset(
                             MsximageAsset.assetSvgMsxWeb3IcWeb3More,
                             width: 18,
@@ -366,84 +398,109 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
                             ? widget.controller.cardPrivacyInfo.value
                             : null;
                     final isVisible = privacyInfo != null;
+                    final privacyCvv =
+                        privacyInfo?['cvv']?.toString().trim() ?? '';
                     final cvv =
-                        isVisible ? (privacyInfo['cvv'] ?? '***') : '***';
-                    final exp = isVisible
-                        ? (privacyInfo['expireDate'] ?? '**/**')
+                        (isVisible && privacyCvv.isNotEmpty) ? privacyCvv : '***';
+                    final privacyExp =
+                        privacyInfo?['expireDate']?.toString().trim() ?? '';
+                    final exp = (isVisible && privacyExp.isNotEmpty)
+                        ? privacyExp
                         : '**/**';
+                    final privacyCardNumber =
+                        privacyInfo?['cardNumber']?.toString().trim() ?? '';
+                    final displayCardNumber =
+                        (isVisible && privacyCardNumber.isNotEmpty)
+                            ? privacyCardNumber
+                            : (card['cardNumber'] ?? card['card_no'])?.toString();
 
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    // 卡片底部隐私信息区域：将 CVV、EXP 与卡号置于同一 Obx 内响应 cardPrivacyInfo 更新，
+                    // 确保谷歌 2FA 验证通过后三项信息同步切换为明文，点击眼睛关闭后同步恢复掩码。
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        // 卡片底部 CVV 与 EXP 信息区域：标签与数值统一使用卡片默认黑白色文字
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('CVV ',
-                                style:
-                                    TextStyle(color: textColor, fontSize: 12)),
-                            Text(cvv,
-                                style:
-                                    TextStyle(color: textColor, fontSize: 12)),
-                            const SizedBox(width: 16),
-                            Text('EXP ',
-                                style:
-                                    TextStyle(color: textColor, fontSize: 12)),
-                            Text(exp,
-                                style:
-                                    TextStyle(color: textColor, fontSize: 12)),
+                            // 卡片底部 CVV 与 EXP 信息区域：标签与数值统一使用卡片默认黑白色文字
+                            Row(
+                              children: [
+                                Text('CVV ',
+                                    style: TextStyle(
+                                        color: textColor, fontSize: 12)),
+                                Text(cvv,
+                                    style: TextStyle(
+                                        color: textColor, fontSize: 12)),
+                                const SizedBox(width: 16),
+                                Text('EXP ',
+                                    style: TextStyle(
+                                        color: textColor, fontSize: 12)),
+                                Text(exp,
+                                    style: TextStyle(
+                                        color: textColor, fontSize: 12)),
+                              ],
+                            ),
+                            GestureDetector(
+                              key: Key('xcard_show_card_eye_btn_$index'),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                if (isVisible) {
+                                  widget.controller.togglePrivacyInfo();
+                                } else {
+                                  final dialogKey =
+                                      GlobalKey<MSXXCardVerifyDialogState>();
+                                  showXCardVerifyDialog(
+                                    context,
+                                    dialogKey: dialogKey,
+                                    title: context
+                                        .l10n()
+                                        .xcard_view_sensitive_info_title,
+                                    subtitle: context
+                                        .l10n()
+                                        .xcard_view_sensitive_info_google_desc,
+                                    repository: widget.controller.repository,
+                                    onConfirm: (code) async {
+                                      final errorMsg = await widget.controller
+                                          .verifyCardPrivacy(
+                                        cardNo: card['card_no'] ?? '',
+                                        cardNumber: card['cardNumber'],
+                                        twoFACode: code,
+                                      );
+                                      if (errorMsg == null) {
+                                        dialogKey.currentState?.closeDialog();
+                                      } else {
+                                        dialogKey.currentState
+                                            ?.showErrorMsg(errorMsg);
+                                      }
+                                    },
+                                  );
+                                }
+                              },
+                              child: SvgPicture.asset(
+                                isVisible
+                                    ? MsximageAsset.assetSvgMsxSecurityEyeOpen
+                                    : MsximageAsset.assetSvgMsxSecurityEyeClose,
+                                width: 16,
+                                height: 16,
+                                colorFilter: ColorFilter.mode(
+                                    textColor, BlendMode.srcIn),
+                              ),
+                            ),
                           ],
                         ),
-                        GestureDetector(
-                          onTap: () {
-                            if (isVisible) {
-                              widget.controller.togglePrivacyInfo();
-                            } else {
-                              final dialogKey =
-                                  GlobalKey<MSXXCardVerifyDialogState>();
-                              showXCardVerifyDialog(
-                                context,
-                                dialogKey: dialogKey,
-                                title: "查看敏感信息",
-                                subtitle: "请输入谷歌验证码以查看卡号和CVV。",
-                                onConfirm: (code) async {
-                                  final errorMsg =
-                                      await widget.controller.verifyCardPrivacy(
-                                    cardNo: card['card_no'] ?? '',
-                                    cardNumber: card['cardNumber'],
-                                    twoFACode: code,
-                                  );
-                                  if (errorMsg == null) {
-                                    dialogKey.currentState?.closeDialog();
-                                  } else {
-                                    dialogKey.currentState
-                                        ?.showErrorMsg(errorMsg);
-                                  }
-                                },
-                              );
-                            }
-                          },
-                          child: SvgPicture.asset(
-                            isVisible
-                                ? MsximageAsset.assetSvgMsxSecurityEyeOpen
-                                : MsximageAsset.assetSvgMsxSecurityEyeClose,
-                            width: 16,
-                            height: 16,
-                            colorFilter:
-                                ColorFilter.mode(textColor, BlendMode.srcIn),
+                        const SizedBox(height: 12),
+                        Text(
+                          _formatCardNumber(displayCardNumber),
+                          style: TextStyle(
+                            color: textColor,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
                     );
                   }),
-                  const SizedBox(height: 12),
-                  Text(
-                    _formatCardNumber(card['cardNumber'] ?? card['card_no']),
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
                 ],
               ),
             ),

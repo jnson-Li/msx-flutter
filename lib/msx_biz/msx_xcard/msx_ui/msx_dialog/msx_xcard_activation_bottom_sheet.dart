@@ -165,7 +165,9 @@ class _MSXXCardActivationBottomSheetState
     }
   }
 
-  /// 点击第三步“完成”按钮提交激活请求
+  /// 点击第三步“完成”按钮提交激活请求：
+  /// 通过 submitCardActivation 兼容 MSXRequest 解包 {"code": 0, "data": null} 返回 null 的成功态，
+  /// 成功后触发外部刷新卡片列表并关闭弹窗；业务失败时展示脱敏错误文案并保留弹窗供用户重试。
   Future<void> _complete() async {
     final activationCode = _activationCodeController.text.trim();
     if (activationCode.length != 8 || _isLoading) return;
@@ -175,20 +177,29 @@ class _MSXXCardActivationBottomSheetState
 
     setState(() => _isLoading = true);
     try {
-      final res = await _repository.cardActive({
-        'cardNo': widget.cardNo,
-        'pin': _pinCode,
-        'activeCode': activationCode,
-      });
-      if (res != null && res['code'] == 0) {
+      final result = await _repository.submitCardActivation(
+        cardNo: widget.cardNo,
+        pin: _pinCode,
+        activeCode: activationCode,
+      );
+      if (!mounted) return;
+      if (result.isSuccess) {
         XCMToast.success(successMsg);
         widget.onSuccess();
-        if (mounted) _close();
+        _close();
       } else {
-        XCMToast.error(res?['msg'] ?? failedMsg);
+        final errMsg = result.errorMessage?.trim();
+        XCMToast.error(
+          (errMsg != null && errMsg.isNotEmpty) ? errMsg : failedMsg,
+        );
       }
     } catch (e) {
-      XCMToast.error(failedMsg);
+      debugPrint(
+        '[MSXXCardActivationBottomSheet] _complete failed: ${e.runtimeType}',
+      );
+      if (mounted) {
+        XCMToast.error(failedMsg);
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);

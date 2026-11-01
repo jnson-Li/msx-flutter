@@ -28,6 +28,46 @@ class MSXLanguageUtils {
     }
   }
 
+  /// 获取 XCard / 全球速汇等 MyStonks 服务识别的 `my-stonks-lang` 请求头语言标识
+  /// 对齐 Web 端 `msx_xcard_frontend/src/api/request.js` 与 RN 端 `src/api/request.js`：
+  /// 简中统一映射为 `zh`，繁中统一映射为 `zh_TW`，其余受支持语种归一化为基础语言码，未知语种回退为 `en`。
+  static String getMyStonksLanguageCode(String language) {
+    final normalized = language.trim().toLowerCase().replaceAll('-', '_');
+    if (normalized.isEmpty) {
+      return 'en';
+    }
+    if (normalized == 'zh_tw' ||
+        normalized == 'hk' ||
+        normalized == 'zh_hk' ||
+        normalized == 'zh_mo' ||
+        normalized.contains('hant')) {
+      return 'zh_TW';
+    }
+    if (normalized == 'zh' ||
+        normalized == 'zh_cn' ||
+        normalized == 'zh_sg' ||
+        normalized == 'cn' ||
+        normalized.startsWith('cn_') ||
+        normalized.startsWith('zh_')) {
+      return 'zh';
+    }
+    final baseCode = normalized.split('_').first;
+    const supported = <String>{
+      'en',
+      'ja',
+      'ko',
+      'ru',
+      'es',
+      'pt',
+      'th',
+      'vi',
+    };
+    if (supported.contains(baseCode)) {
+      return baseCode;
+    }
+    return 'en';
+  }
+
   static String getApiLanuageToLocalLanguage(String apiLanguageCode) {
     if (apiLanguageCode.isEmpty) {
       return "en";

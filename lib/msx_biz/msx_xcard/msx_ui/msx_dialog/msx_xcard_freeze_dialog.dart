@@ -66,6 +66,7 @@ Future<void> showXCardFreezeDialog(
     dialogKey: verifyKey,
     title: verifyTitle,
     subtitle: verifySubtitle,
+    repository: resolvedRepo,
     onConfirm: (code) async {
       final result = await resolvedRepo.submitCardFreeze(
         cardNo: trimmedCardNo,

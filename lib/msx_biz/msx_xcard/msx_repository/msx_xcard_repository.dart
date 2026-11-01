@@ -1,6 +1,13 @@
 import 'package:flutter/foundation.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+
+/// XCard 接口 GET 执行器签名，支持在单元测试中注入无网络桩函数校验 2FA 预检与换票链路
+typedef MSXXCardGetHandler = Future<dynamic> Function({
+  required String path,
+  Map<String, dynamic>? queryParameters,
+});
 
 /// XCard 接口 POST 执行器签名，支持在单元测试中注入无网络桩函数校验路径与入参契约
 typedef MSXXCardPostHandler = Future<dynamic> Function({
@@ -28,16 +35,38 @@ class MSXXCardActionResult {
 }
 
 class MSXXCardRepository {
+  final MSXXCardGetHandler _getHandler;
   final MSXXCardPostHandler _postHandler;
 
   MSXXCardRepository({
     MSXRequest? request,
+    MSXXCardGetHandler? getHandler,
     MSXXCardPostHandler? postHandler,
-  }) : _postHandler = postHandler ??
+  })  : _getHandler = getHandler ??
+            (({required String path, Map<String, dynamic>? queryParameters}) async {
+              // 若测试仅注入了无网络 postHandler 且未显式提供 request/getHandler，则拦截真实网络调用返回 null
+              if (postHandler != null && request == null) {
+                return null;
+              }
+              final client = request ?? MSXRequest();
+              return client.get(path: path, queryParameters: queryParameters);
+            }),
+        _postHandler = postHandler ??
             (({required String path, Map<String, dynamic>? data}) {
               final client = request ?? MSXRequest();
               return client.post(path: path, data: data);
             });
+
+  /// 通过统一安全中心 `faBizType=21` 校验 6 位谷歌验证码并换取 32 位一次性 `faResultId`
+  Future<MSXXCard2FaExchangeResult> exchangeGoogle2FaCode(
+    String googleCode, {
+    String? faBizType,
+  }) {
+    return MSXXCard2FaService(getHandler: _getHandler).exchangeGoogleCode(
+      googleCode,
+      faBizType: faBizType,
+    );
+  }
 
   Future<dynamic> _post(String path, Map<String, dynamic> data) =>
       _postHandler(path: path, data: data);
@@ -183,12 +212,12 @@ class MSXXCardRepository {
 
   /// 卡列表
   Future<dynamic> getCardList(Map<String, dynamic> data) async {
-    return await MSXRequest().post(path: "/api/xcard/card/list", data: data);
+    return await _post("/api/xcard/card/list", data);
   }
 
   /// 卡列表V2
   Future<dynamic> getCardListV2(Map<String, dynamic> data) async {
-    return await MSXRequest().post(path: "/api/xcard/card/v2/list", data: data);
+    return await _post("/api/xcard/card/v2/list", data);
   }
 
   /// 获取划转信息
@@ -280,7 +309,7 @@ class MSXXCardRepository {
 
   /// 物理卡激活
   Future<dynamic> cardActive(Map<String, dynamic> data) async {
-    return await MSXRequest().post(path: "/api/xcard/card/active", data: data);
+    return await _postMutation("/api/xcard/card/active", data);
   }
 
   /// 获取持卡人详情
@@ -303,8 +332,7 @@ class MSXXCardRepository {
 
   /// 卡交易记录
   Future<dynamic> cardOperationTransaction(Map<String, dynamic> data) async {
-    return await MSXRequest()
-        .post(path: "/api/xcard/card/operation/transaction", data: data);
+    return await _post("/api/xcard/card/operation/transaction", data);
   }
 
   /// 购卡记录
@@ -315,7 +343,7 @@ class MSXXCardRepository {
 
   /// 卡隐私信息
   Future<dynamic> xcardCardPrivacy(Map<String, dynamic> data) async {
-    return await MSXRequest().post(path: "/api/xcard/card/privacy", data: data);
+    return await _post("/api/xcard/card/privacy", data);
   }
 
   /// 卡置顶
@@ -325,8 +353,7 @@ class MSXXCardRepository {
 
   /// 卡消费授权记录
   Future<dynamic> xcardCardAuthTransaction(Map<String, dynamic> data) async {
-    return await MSXRequest()
-        .post(path: "/api/xcard/card/auth/transaction", data: data);
+    return await _post("/api/xcard/card/auth/transaction", data);
   }
 
   /// 卡冻结
@@ -341,7 +368,7 @@ class MSXXCardRepository {
 
   ///卡详情信息V2
   Future<dynamic> cardDetailInfoV2(Map<String, dynamic> data) async {
-    return await MSXRequest().post(path: "/api/xcard/card/v2/info", data: data);
+    return await _post("/api/xcard/card/v2/info", data);
   }
 
   /// 充值费率
@@ -422,6 +449,24 @@ class MSXXCardRepository {
   /// 修改卡片 PIN 码
   Future<dynamic> changeCardPin(Map<String, dynamic> data) async {
     return await _postMutation("/api/xcard/card/revise/pin", data);
+  }
+
+  /// 提交物理卡激活请求并返回强类型业务结果（对齐 Web POST /api/xcard/card/active，兼容解包层返回 null 或内层数据）
+  Future<MSXXCardActionResult> submitCardActivation({
+    required String cardNo,
+    required String pin,
+    required String activeCode,
+  }) async {
+    try {
+      final res = await cardActive({
+        'cardNo': cardNo,
+        'pin': pin,
+        'activeCode': activeCode,
+      });
+      return parseActionResponse(res);
+    } catch (e) {
+      return mapActionException(e, operation: 'cardActive');
+    }
   }
 
   /// 提交卡片冻结操作并返回强类型业务结果（对齐 Web POST /api/xcard/card/freeze）

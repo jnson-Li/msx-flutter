@@ -15,6 +15,8 @@ class MSXGlobalTransferStrings {
       'payee_list': '收款人列表',
       'select_token': '选择代币',
       'search_token': '搜索币种',
+      'search_nationality': '搜索国籍',
+      'search_country_region': '搜索国家/地区',
       'payee_detail': '收款人详情',
       'payer_detail': '付款人详情',
       'basic_info': '基础信息',
@@ -100,6 +102,8 @@ class MSXGlobalTransferStrings {
       'maximum_limit_exceeded': '最大限额不能超过',
       'please_add_payee_first': '请先添加收款人',
       'please_add_sender_first': '请先添加付款人',
+      'please_add_first': '请先添加{token}币种的收款人',
+      'please_add_sender': '请先添加{token}币种的付款人',
       'please_select_payee': '请选择收款人',
       'please_select_sender': '请选择付款人',
       'payee_kyc_rejected': '该收款人审核未通过，暂不可使用',
@@ -138,9 +142,13 @@ class MSXGlobalTransferStrings {
       'step_generate_records': '生成转账记录',
       'quotation_disclaimer': '汇率、费用及到账时间以实际报价为准。',
       'purpose': '汇款目的',
+      'purpose_description': '汇款目的说明',
       'purpose_explanation': '解释金融交易或汇款的原因',
       'relationship': '与收款人的关系',
+      'relationship_description': '关系说明',
       'relationship_explanation': '付款人与收款人的关系',
+      'source_of_fund_description': '来源说明',
+      'id_issue_country_explanation': '签发有效身份证件的国家或地区',
       'remark': '附言',
       'please_enter_remark': '请输入附言',
       'remark_explanation': '付款人关于交易的任何额外评论或备注',
@@ -149,7 +157,18 @@ class MSXGlobalTransferStrings {
       'please_select': '请选择',
       'please_enter': '请输入',
       'purpose_family_support': '家庭支持',
+      'purpose_family_expenses': '家庭开支',
       'purpose_living_expenses': '生活费用',
+      'purpose_savings': '储蓄',
+      'purpose_salary_repatriation': '薪金汇回',
+      'purpose_property_purchase': '购置房产',
+      'purpose_goods_services': '购买商品/服务',
+      'purpose_medical_expenses': '医疗费用',
+      'purpose_tuition': '学费',
+      'purpose_rent': '租金',
+      'purpose_tax_payment': '税款缴纳',
+      'purpose_insurance_premium': '保险费缴纳',
+      'purpose_other_bills': '其他账单',
       'purpose_business': '商业服务',
       'purpose_travel': '旅行费用',
       'purpose_education': '教育培训',
@@ -160,6 +179,21 @@ class MSXGlobalTransferStrings {
       'relationship_business_partner': '业务伙伴',
       'relationship_employee': '雇员/雇主',
       'relationship_service_provider': '服务商',
+      'relationship_client': '客户',
+      'relationship_supplier': '供应商',
+      'relationship_colleague': '同事',
+      'relationship_spouse': '配偶',
+      'relationship_parent': '父母',
+      'relationship_child': '子女',
+      'relationship_sibling': '兄弟姐妹',
+      'source_salary': '工资收入',
+      'source_savings': '个人储蓄',
+      'source_business_income': '经营收入',
+      'source_investment': '投资收益',
+      'source_gift_inheritance': '赠与/继承',
+      'source_loan': '借款/贷款',
+      'source_property_sale': '资产/房产出售',
+      'source_pension': '退休金',
       'payee_info': '收款人信息',
       'payer_info': '付款人信息',
       'kyc_upload_photos': '上传照片',
@@ -265,6 +299,8 @@ class MSXGlobalTransferStrings {
       'sender_source_of_fund_explanation': '解释汇款人的资金来源',
       'google_verification_code': '谷歌验证码',
       'google_verification_code_tip': '请输入谷歌验证器中的6位验证码以完成安全验证。',
+      'auth_code_invalid': '验证码无效，请检查后重试',
+      'auth_request_failed': '操作未完成，请重试',
       'paste': '粘贴',
       'confirm': '确认',
       'transfer_record_generated': '转账记录已生成',
@@ -325,6 +361,8 @@ class MSXGlobalTransferStrings {
       'payee_list': '收款人列表',
       'select_token': '選擇代幣',
       'search_token': '搜尋幣種',
+      'search_nationality': '搜尋國籍',
+      'search_country_region': '搜尋國家／地區',
       'payee_detail': '收款人詳情',
       'payer_detail': '付款人詳情',
       'basic_info': '基本資訊',
@@ -410,6 +448,8 @@ class MSXGlobalTransferStrings {
       'maximum_limit_exceeded': '最大限額不能超過',
       'please_add_payee_first': '請先新增收款人',
       'please_add_sender_first': '請先新增付款人',
+      'please_add_first': '請先新增 {token} 幣種的收款人',
+      'please_add_sender': '請先新增 {token} 幣種的付款人',
       'please_select_payee': '請選擇收款人',
       'please_select_sender': '請選擇付款人',
       'payee_kyc_rejected': '該收款人審核未通過，暫不可使用',
@@ -448,9 +488,13 @@ class MSXGlobalTransferStrings {
       'step_generate_records': '生成轉帳記錄',
       'quotation_disclaimer': '匯率、費用及到帳時間以實際報價為準。',
       'purpose': '匯款目的',
+      'purpose_description': '匯款目的說明',
       'purpose_explanation': '說明金融交易或匯款原因',
       'relationship': '與收款人的關係',
+      'relationship_description': '關係說明',
       'relationship_explanation': '付款人與收款人的關係',
+      'source_of_fund_description': '來源說明',
+      'id_issue_country_explanation': '簽發有效身分證件的國家或地區',
       'remark': '附言',
       'please_enter_remark': '請輸入附言',
       'remark_explanation': '付款人對交易的任何補充說明或備註',
@@ -459,7 +503,18 @@ class MSXGlobalTransferStrings {
       'please_select': '請選擇',
       'please_enter': '請輸入',
       'purpose_family_support': '家庭支持',
+      'purpose_family_expenses': '家庭開支',
       'purpose_living_expenses': '生活費用',
+      'purpose_savings': '儲蓄',
+      'purpose_salary_repatriation': '薪金匯回',
+      'purpose_property_purchase': '購置房產',
+      'purpose_goods_services': '購買商品/服務',
+      'purpose_medical_expenses': '醫療費用',
+      'purpose_tuition': '學費',
+      'purpose_rent': '租金',
+      'purpose_tax_payment': '稅款繳納',
+      'purpose_insurance_premium': '保險費繳納',
+      'purpose_other_bills': '其他帳單',
       'purpose_business': '商業服務',
       'purpose_travel': '旅行費用',
       'purpose_education': '教育培訓',
@@ -470,6 +525,21 @@ class MSXGlobalTransferStrings {
       'relationship_business_partner': '業務夥伴',
       'relationship_employee': '僱員/雇主',
       'relationship_service_provider': '服務商',
+      'relationship_client': '客戶',
+      'relationship_supplier': '供應商',
+      'relationship_colleague': '同事',
+      'relationship_spouse': '配偶',
+      'relationship_parent': '父母',
+      'relationship_child': '子女',
+      'relationship_sibling': '兄弟姐妹',
+      'source_salary': '工資收入',
+      'source_savings': '個人儲蓄',
+      'source_business_income': '經營收入',
+      'source_investment': '投資收益',
+      'source_gift_inheritance': '贈與/繼承',
+      'source_loan': '借款/貸款',
+      'source_property_sale': '資產/房產出售',
+      'source_pension': '退休金',
       'payee_info': '收款人資訊',
       'payer_info': '付款人資訊',
       'kyc_upload_photos': '上傳照片',
@@ -575,6 +645,8 @@ class MSXGlobalTransferStrings {
       'sender_source_of_fund_explanation': '說明匯款人的資金來源',
       'google_verification_code': '谷歌驗證碼',
       'google_verification_code_tip': '請輸入谷歌驗證器中的6位驗證碼以完成安全驗證。',
+      'auth_code_invalid': '驗證碼無效，請檢查後重試',
+      'auth_request_failed': '操作未完成，請重試',
       'paste': '貼上',
       'confirm': '確認',
       'transfer_record_generated': '轉帳記錄已生成',
@@ -635,6 +707,8 @@ class MSXGlobalTransferStrings {
       'payee_list': 'Payee List',
       'select_token': 'Select Token',
       'search_token': 'Search Currency',
+      'search_nationality': 'Search Nationality',
+      'search_country_region': 'Search Country/Region',
       'payee_detail': 'Payee Detail',
       'payer_detail': 'Payer Detail',
       'basic_info': 'Basic Info',
@@ -721,6 +795,8 @@ class MSXGlobalTransferStrings {
       'maximum_limit_exceeded': 'Maximum limit is ',
       'please_add_payee_first': 'Please add a payee first',
       'please_add_sender_first': 'Please add a payer first',
+      'please_add_first': 'Please add a payee for the {token} currency first',
+      'please_add_sender': 'Please add a sender for the {token} currency first',
       'please_select_payee': 'Please select a payee',
       'please_select_sender': 'Please select a payer',
       'payee_kyc_rejected': 'This payee was rejected and cannot be used',
@@ -760,10 +836,15 @@ class MSXGlobalTransferStrings {
       'quotation_disclaimer':
           'Exchange rates, fees, and arrival times are subject to actual quotes.',
       'purpose': 'Remittance Purpose',
+      'purpose_description': 'Purpose Description',
       'purpose_explanation':
           'Explain the reason for financial transaction or remittance',
       'relationship': 'Relationship with Payee',
+      'relationship_description': 'Relationship Description',
       'relationship_explanation': 'Relationship between sender and payee',
+      'source_of_fund_description': 'Source Description',
+      'id_issue_country_explanation':
+          'Country or region where the ID document was issued',
       'remark': 'Remarks',
       'please_enter_remark': 'Please enter remarks',
       'remark_explanation':
@@ -773,7 +854,18 @@ class MSXGlobalTransferStrings {
       'please_select': 'Please select',
       'please_enter': 'Please enter',
       'purpose_family_support': 'Family Support',
+      'purpose_family_expenses': 'Family Expenses',
       'purpose_living_expenses': 'Living Expenses',
+      'purpose_savings': 'Savings',
+      'purpose_salary_repatriation': 'Salary Repatriation',
+      'purpose_property_purchase': 'Property Purchase',
+      'purpose_goods_services': 'Purchase of Goods/Services',
+      'purpose_medical_expenses': 'Medical Expenses',
+      'purpose_tuition': 'Tuition Fees',
+      'purpose_rent': 'Rent',
+      'purpose_tax_payment': 'Tax Payment',
+      'purpose_insurance_premium': 'Insurance Premium',
+      'purpose_other_bills': 'Other Bills',
       'purpose_business': 'Business Services',
       'purpose_travel': 'Travel Expenses',
       'purpose_education': 'Education & Training',
@@ -784,6 +876,21 @@ class MSXGlobalTransferStrings {
       'relationship_business_partner': 'Business Partner',
       'relationship_employee': 'Employee/Employer',
       'relationship_service_provider': 'Service Provider',
+      'relationship_client': 'Client',
+      'relationship_supplier': 'Supplier',
+      'relationship_colleague': 'Colleague',
+      'relationship_spouse': 'Spouse',
+      'relationship_parent': 'Parent',
+      'relationship_child': 'Child',
+      'relationship_sibling': 'Sibling',
+      'source_salary': 'Salary',
+      'source_savings': 'Savings',
+      'source_business_income': 'Business Income',
+      'source_investment': 'Investment Income',
+      'source_gift_inheritance': 'Gift/Inheritance',
+      'source_loan': 'Loan',
+      'source_property_sale': 'Sale of Property/Assets',
+      'source_pension': 'Pension',
       'payee_info': 'Payee Info',
       'payer_info': 'Payer Info',
       'kyc_upload_photos': 'Upload Photos',
@@ -906,6 +1013,8 @@ class MSXGlobalTransferStrings {
       'google_verification_code': 'Google Verification Code',
       'google_verification_code_tip':
           'Please enter the 6-digit verification code from Google Authenticator to complete security verification.',
+      'auth_code_invalid': 'Invalid code. Check and try again.',
+      'auth_request_failed': 'Unable to complete. Please try again.',
       'paste': 'Paste',
       'confirm': 'Confirm',
       'transfer_record_generated': 'Transfer Record Generated',
@@ -1068,5 +1177,575 @@ class MSXGlobalTransferStrings {
       }
     }
     return tr(context, 'upload_failed_retry');
+  }
+}
+
+/// 全球速汇步骤四（汇款目的信息）动态字段的标准语义分类
+enum MSXPurposeFieldCategory {
+  purpose,
+  purposeDescription,
+  relationship,
+  relationshipDescription,
+  sourceOfFund,
+  sourceOfFundDescription,
+  remark,
+  receiveAmount,
+  idIssueCountry,
+}
+
+/// 全球速汇步骤四（汇款目的信息）动态字段多语言标题、辅助说明与下拉枚举统一解析工具
+///
+/// 供步骤四页面组件与控制器校验共同复用，确保页面展示与必填/格式报错文案始终保持一致：
+/// 1. 优先采用服务端 `fieldsTranslation` 下发的当前语言动态翻译；
+/// 2. 当中文环境下服务端未收录某字段而回退返回纯 ASCII 英文，或 `fieldsTranslation` 缺失该键时，
+///    按驼峰/下划线分词语义精准匹配标准字段（覆盖 `senderRelationship`、`relationship`、`senderSourceOfFund`、
+///    `sourceDescription`、`sourceOfFundsDescription` 等变体，并严格排除 `refund*` 防止误匹配）；
+/// 3. 下拉选项优先保留服务端按 `my-stonks-lang` 下发的本地化文案，服务端返回英文枚举时按语义映射而非盲目按 `valueId` 覆盖。
+class MSXPurposeFieldL10n {
+  const MSXPurposeFieldL10n._();
+
+  static const Set<String> _descriptionTokens = <String>{
+    'description',
+    'desc',
+    'explanation',
+    'explain',
+    'detail',
+    'details',
+    'statement',
+    'note',
+    'notes',
+    'other',
+  };
+
+  /// 将字段名或英文标题按缩写与驼峰/非字母数字边界切分为小写语义词列表
+  static List<String> tokenizeIdentifier(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return const <String>[];
+    final separated = trimmed
+        .replaceAllMapped(
+          RegExp(r'([A-Z]+)([A-Z][a-z])'),
+          (m) => '${m[1]}_${m[2]}',
+        )
+        .replaceAllMapped(
+          RegExp(r'([a-z0-9])([A-Z])'),
+          (m) => '${m[1]}_${m[2]}',
+        );
+    return separated
+        .toLowerCase()
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+  }
+
+  /// 判断文本是否为包含拉丁字母的纯 ASCII 英文文本（用于识别中文环境下服务端未翻译的英文回退文案）
+  static bool isPureAsciiEnglishText(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return false;
+    bool hasAsciiLetter = false;
+    for (int i = 0; i < trimmed.length; i++) {
+      final code = trimmed.codeUnitAt(i);
+      if (code > 0x7F) {
+        return false;
+      }
+      if ((code >= 0x41 && code <= 0x5A) ||
+          (code >= 0x61 && code <= 0x7A)) {
+        hasAsciiLetter = true;
+      }
+    }
+    return hasAsciiLetter;
+  }
+
+  /// 判断是否应采纳服务端动态翻译文本：非中文环境、自定义无本地映射字段或已含非 ASCII 本地化字符时直接采纳
+  static bool _shouldAcceptServerText(
+    String serverText, {
+    required String dictLang,
+    required bool hasLocalStandardFallback,
+  }) {
+    final trimmed = serverText.trim();
+    if (trimmed.isEmpty) return false;
+    final preferLocalChinese = dictLang == 'zh' || dictLang == 'zh_TW';
+    if (preferLocalChinese &&
+        hasLocalStandardFallback &&
+        isPureAsciiEnglishText(trimmed)) {
+      return false;
+    }
+    return true;
+  }
+
+  /// 根据 `fieldName`（及兜底英文 `fieldTitle`/`fieldLabel`）识别步骤四动态字段的标准语义分类
+  static MSXPurposeFieldCategory? classifyField(
+    String fieldName, [
+    dynamic field,
+  ]) {
+    final lowerName = fieldName.trim().toLowerCase();
+    if (lowerName.isEmpty) return null;
+
+    if (lowerName == 'transferamount' || lowerName == 'transfer_amount') {
+      return MSXPurposeFieldCategory.receiveAmount;
+    }
+
+    final words = tokenizeIdentifier(fieldName);
+    if (lowerName == 'senderidissuecountry' ||
+        lowerName == 'receiveridissuecountry' ||
+        lowerName == 'idissuecountry' ||
+        (words.contains('issue') && words.contains('country'))) {
+      return MSXPurposeFieldCategory.idIssueCountry;
+    }
+
+    final byWords = _classifyFromTokens(words, lowerName: lowerName);
+    if (byWords != null) {
+      return byWords;
+    }
+
+    // 字段名本身为渠道扩展编码时，进一步根据英文 fieldTitle / fieldLabel 识别关系或来源说明语义
+    if (field is Map) {
+      final rawTitle =
+          (field['fieldTitle'] ?? field['fieldLabel'] ?? '').toString().trim();
+      if (rawTitle.isNotEmpty) {
+        final titleWords = tokenizeIdentifier(rawTitle);
+        final byTitle = _classifyFromTokens(
+          titleWords,
+          lowerName: rawTitle.toLowerCase(),
+        );
+        if (byTitle != null) {
+          return byTitle;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// 基于分词结果识别目的、关系、资金来源、来源说明与附言类别，并严格排除 `refund` 退汇类字段
+  static MSXPurposeFieldCategory? _classifyFromTokens(
+    List<String> words, {
+    required String lowerName,
+  }) {
+    if (words.isEmpty) return null;
+    final bool hasDescOrRemark = words.any(_descriptionTokens.contains) ||
+        words.contains('remark') ||
+        words.contains('remarks');
+
+    if (words.contains('purpose') || words.contains('purposes')) {
+      return hasDescOrRemark
+          ? MSXPurposeFieldCategory.purposeDescription
+          : MSXPurposeFieldCategory.purpose;
+    }
+
+    if (words.contains('relationship') ||
+        words.contains('relationships') ||
+        words.contains('relation') ||
+        words.contains('relations')) {
+      return hasDescOrRemark
+          ? MSXPurposeFieldCategory.relationshipDescription
+          : MSXPurposeFieldCategory.relationship;
+    }
+
+    if (!words.contains('refund') && !words.contains('refunds')) {
+      final bool isSofToken = words.contains('sof');
+      final bool hasSourceToken =
+          words.contains('source') || words.contains('sources');
+      final bool hasFundOrWealthToken = words.contains('fund') ||
+          words.contains('funds') ||
+          words.contains('wealth') ||
+          words.contains('income');
+
+      if ((isSofToken || hasSourceToken) && hasDescOrRemark) {
+        return MSXPurposeFieldCategory.sourceOfFundDescription;
+      }
+      if (isSofToken ||
+          (hasSourceToken &&
+              (hasFundOrWealthToken ||
+                  words.contains('sender') ||
+                  words.contains('remittance') ||
+                  words.length == 1))) {
+        return MSXPurposeFieldCategory.sourceOfFund;
+      }
+    }
+
+    if (lowerName == 'remark' ||
+        lowerName == 'remarks' ||
+        lowerName == 'postscript' ||
+        lowerName == 'remittanceremark' ||
+        lowerName == 'transferremark' ||
+        lowerName == 'paymentremark') {
+      return MSXPurposeFieldCategory.remark;
+    }
+    return null;
+  }
+
+  static const Map<MSXPurposeFieldCategory, String> _categoryTitleKeys = {
+    MSXPurposeFieldCategory.purpose: 'purpose',
+    MSXPurposeFieldCategory.purposeDescription: 'purpose_description',
+    MSXPurposeFieldCategory.relationship: 'relationship',
+    MSXPurposeFieldCategory.relationshipDescription: 'relationship_description',
+    MSXPurposeFieldCategory.sourceOfFund: 'sender_source_of_fund',
+    MSXPurposeFieldCategory.sourceOfFundDescription:
+        'source_of_fund_description',
+    MSXPurposeFieldCategory.remark: 'remark',
+    MSXPurposeFieldCategory.receiveAmount: 'receive_amount',
+    MSXPurposeFieldCategory.idIssueCountry: 'id_issue_country',
+  };
+
+  static const Map<MSXPurposeFieldCategory, String> _categoryHelperKeys = {
+    MSXPurposeFieldCategory.purpose: 'purpose_explanation',
+    MSXPurposeFieldCategory.purposeDescription: 'purpose_explanation',
+    MSXPurposeFieldCategory.relationship: 'relationship_explanation',
+    MSXPurposeFieldCategory.relationshipDescription: 'relationship_explanation',
+    MSXPurposeFieldCategory.sourceOfFund: 'sender_source_of_fund_explanation',
+    MSXPurposeFieldCategory.sourceOfFundDescription:
+        'sender_source_of_fund_explanation',
+    MSXPurposeFieldCategory.remark: 'remark_explanation',
+    MSXPurposeFieldCategory.receiveAmount: 'receive_amount_explanation',
+    MSXPurposeFieldCategory.idIssueCountry: 'id_issue_country_explanation',
+  };
+
+  static const Map<String, Set<String>> _purposeExactKeyAliases = {
+    'purpose_family_support': {'家庭支持', 'family support'},
+    'purpose_family_expenses': {'家庭开支', 'family expenses', 'household expenses'},
+    'purpose_living_expenses': {'生活费用', 'living expenses'},
+    'purpose_savings': {'储蓄', 'savings', 'saving'},
+    'purpose_salary_repatriation': {'薪金汇回'},
+    'purpose_property_purchase': {'购置房产'},
+    'purpose_goods_services': {'购买商品/服务'},
+    'purpose_medical_expenses': {'医疗费用'},
+    'purpose_tuition': {'学费'},
+    'purpose_rent': {'租金', 'rent'},
+    'purpose_tax_payment': {'税款缴纳'},
+    'purpose_insurance_premium': {'保险费缴纳'},
+    'purpose_other_bills': {'其他账单'},
+    'purpose_business': {'商业服务'},
+    'purpose_travel': {'旅行费用'},
+    'purpose_education': {'教育培训'},
+    'purpose_investment': {'投资/资产配置'},
+    'other': {'其他', 'other', 'others'},
+  };
+
+  static const Map<String, List<String>> _purposeKeywordMap = {
+    'purpose_salary_repatriation': ['salary', 'payroll'],
+    'purpose_property_purchase': ['property', 'real estate'],
+    'purpose_goods_services': ['goods'],
+    'purpose_medical_expenses': ['medical', 'health'],
+    'purpose_tuition': ['tuition'],
+    'purpose_rent': ['rental'],
+    'purpose_tax_payment': ['tax'],
+    'purpose_insurance_premium': ['insurance'],
+    'purpose_other_bills': ['bill'],
+    'purpose_business': ['business'],
+    'purpose_travel': ['travel'],
+    'purpose_education': ['education'],
+    'purpose_investment': ['investment'],
+  };
+
+  static const Map<String, String> _purposeIdFallbackKeys = {
+    '1': 'purpose_family_support',
+    '2': 'purpose_living_expenses',
+    '3': 'purpose_business',
+    '4': 'purpose_travel',
+    '5': 'purpose_education',
+    '6': 'purpose_investment',
+    '9': 'other',
+  };
+
+  static const Map<String, Set<String>> _relationshipExactKeyAliases = {
+    'relationship_self': {'本人', 'self', 'myself', 'own account'},
+    'relationship_family': {'亲属/家人'},
+    'relationship_spouse': {'配偶', 'spouse'},
+    'relationship_parent': {'父母', 'parent', 'parents'},
+    'relationship_child': {'子女', 'child', 'children'},
+    'relationship_sibling': {'兄弟姐妹', 'sibling', 'siblings'},
+    'relationship_friend': {'朋友', 'friend', 'friends'},
+    'relationship_business_partner': {'业务伙伴'},
+    'relationship_employee': {'雇员/雇主'},
+    'relationship_service_provider': {'服务商'},
+    'relationship_client': {'客户', 'client', 'clients', 'customer', 'customers'},
+    'relationship_supplier': {'供应商', 'supplier', 'suppliers', 'vendor', 'vendors'},
+    'relationship_colleague': {'同事', 'colleague', 'colleagues', 'coworker'},
+    'other': {'其他', 'other', 'others'},
+  };
+
+  static const Map<String, List<String>> _relationshipKeywordMap = {
+    'relationship_family': ['family', 'relative'],
+    'relationship_business_partner': ['partner'],
+    'relationship_employee': ['employee', 'employer'],
+    'relationship_service_provider': ['service'],
+  };
+
+  static const Map<String, String> _relationshipIdFallbackKeys = {
+    '1': 'relationship_self',
+    '2': 'relationship_family',
+    '3': 'relationship_friend',
+    '4': 'relationship_business_partner',
+    '5': 'relationship_employee',
+    '6': 'relationship_service_provider',
+    '7': 'relationship_client',
+    '8': 'relationship_supplier',
+    '9': 'other',
+  };
+
+  static const Map<String, Set<String>> _sourceExactKeyAliases = {
+    'source_salary': {'salary'},
+    'source_savings': {'savings', 'saving'},
+    'purpose_family_support': {'family support'},
+    'other': {'other', 'others'},
+  };
+
+  static const Map<String, List<String>> _sourceKeywordMap = {
+    'source_salary': ['salary', 'wage', 'employment'],
+    'source_savings': ['saving'],
+    'source_business_income': ['business', 'self-employed', 'self employed'],
+    'source_investment': ['investment', 'dividend', 'capital gain'],
+    'source_gift_inheritance': ['gift', 'inheritance'],
+    'source_loan': ['loan', 'borrow'],
+    'source_property_sale': ['property', 'sale'],
+    'source_pension': ['pension', 'retirement'],
+    'purpose_family_support': ['allowance'],
+  };
+
+  /// 返回语义分类对应的本地多语言标题 key
+  static String? titleKeyForCategory(MSXPurposeFieldCategory? category) =>
+      category == null ? null : _categoryTitleKeys[category];
+
+  /// 返回语义分类对应的本地多语言辅助说明 key
+  static String? helperKeyForCategory(MSXPurposeFieldCategory? category) =>
+      category == null ? null : _categoryHelperKeys[category];
+
+  /// 解析步骤四动态字段标题：优先服务端已本地化 `fieldsTranslation`，其次标准字段本地字典，最后兜底 `fieldTitle`
+  static String resolveFieldTitle({
+    required BuildContext? context,
+    required String name,
+    required dynamic field,
+    Map<String, dynamic> fieldsTranslation = const <String, dynamic>{},
+  }) {
+    final dictLang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
+    final category = classifyField(name, field);
+    final localKey = titleKeyForCategory(category);
+
+    final dynamic dynamicTrans = fieldsTranslation[name];
+    String? serverTitle;
+    if (dynamicTrans is String && dynamicTrans.trim().isNotEmpty) {
+      serverTitle = dynamicTrans.trim();
+    } else if (dynamicTrans is Map) {
+      final candidate =
+          (dynamicTrans['title'] ?? dynamicTrans['label'])?.toString().trim();
+      if (candidate != null && candidate.isNotEmpty) {
+        serverTitle = candidate;
+      }
+    }
+
+    if (serverTitle != null &&
+        _shouldAcceptServerText(
+          serverTitle,
+          dictLang: dictLang,
+          hasLocalStandardFallback: localKey != null,
+        )) {
+      return serverTitle;
+    }
+
+    if (localKey != null) {
+      return MSXGlobalTransferStrings.tr(context, localKey);
+    }
+
+    if (serverTitle != null && serverTitle.isNotEmpty) {
+      return serverTitle;
+    }
+
+    if (field is Map) {
+      final rawTitle = field['fieldTitle']?.toString().trim() ?? '';
+      if (rawTitle.isNotEmpty) return rawTitle;
+      final rawLabel = field['fieldLabel']?.toString().trim() ?? '';
+      if (rawLabel.isNotEmpty) return rawLabel;
+    }
+    return name;
+  }
+
+  /// 解析步骤四动态字段下方辅助说明：优先服务端已本地化描述翻译，其次标准字段说明字典，最后对齐 Web 回退策略
+  static String resolveFieldHelperText({
+    required BuildContext? context,
+    required String name,
+    required dynamic field,
+    Map<String, dynamic> fieldsTranslation = const <String, dynamic>{},
+  }) {
+    final dictLang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
+    final category = classifyField(name, field);
+    final localHelperKey = helperKeyForCategory(category);
+
+    final dynamic dynamicTrans = fieldsTranslation[name];
+    if (dynamicTrans is Map &&
+        dynamicTrans['desc']?.toString().trim().isNotEmpty == true) {
+      final mapDesc = dynamicTrans['desc'].toString().trim();
+      if (_shouldAcceptServerText(
+        mapDesc,
+        dictLang: dictLang,
+        hasLocalStandardFallback: localHelperKey != null,
+      )) {
+        return mapDesc;
+      }
+    }
+
+    final rawDescKey =
+        (field is Map ? field['fieldDescription'] : null)?.toString().trim() ??
+            '';
+    if (rawDescKey.isNotEmpty) {
+      final dynamic descTrans = fieldsTranslation[rawDescKey];
+      String? resolvedDescTrans;
+      if (descTrans is String && descTrans.trim().isNotEmpty) {
+        resolvedDescTrans = descTrans.trim();
+      } else if (descTrans is Map) {
+        final candidate =
+            (descTrans['desc'] ?? descTrans['title'])?.toString().trim();
+        if (candidate != null && candidate.isNotEmpty) {
+          resolvedDescTrans = candidate;
+        }
+      }
+      if (resolvedDescTrans != null &&
+          _shouldAcceptServerText(
+            resolvedDescTrans,
+            dictLang: dictLang,
+            hasLocalStandardFallback: localHelperKey != null,
+          )) {
+        return resolvedDescTrans;
+      }
+    }
+
+    if (localHelperKey != null) {
+      return MSXGlobalTransferStrings.tr(context, localHelperKey);
+    }
+
+    final bool preferLocalChinese = dictLang == 'zh' || dictLang == 'zh_TW';
+    if (rawDescKey.isNotEmpty &&
+        !(preferLocalChinese && isPureAsciiEnglishText(rawDescKey))) {
+      return rawDescKey;
+    }
+
+    // 对齐 Web index.jsx `helperText = error || translation || field.fieldDescription`：
+    // 当未知自定义字段的 fieldDescription 为未翻译英文而 fieldsTranslation[name] 已返回本地化字符串时，优先展示本地化翻译
+    if (dynamicTrans is String &&
+        dynamicTrans.trim().isNotEmpty &&
+        !(preferLocalChinese && isPureAsciiEnglishText(dynamicTrans))) {
+      return dynamicTrans.trim();
+    }
+
+    return rawDescKey;
+  }
+
+  /// 解析步骤四下拉选项显示文案：
+  /// 1. 优先采纳服务端 `fieldsTranslation` 中的 `fieldContent[valueId]` 或文本键翻译；
+  /// 2. 服务端已返回非 ASCII 本地化选项文案（如 `家庭开支`、`家庭`、`客户`）时原样保留，禁止按 `valueId` 错误改写；
+  /// 3. 服务端返回英文枚举或仅含 `valueId` 时，按目的、关系、资金来源语义映射至当前多语言文案。
+  static String resolveOptionLabel({
+    required BuildContext? context,
+    required String fieldName,
+    required dynamic opt,
+    dynamic field,
+    Map<String, dynamic> fieldsTranslation = const <String, dynamic>{},
+  }) {
+    if (opt is! Map) return opt?.toString() ?? '';
+    final dictLang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
+    final category = classifyField(fieldName, field);
+    final hasStandardCategory = category == MSXPurposeFieldCategory.purpose ||
+        category == MSXPurposeFieldCategory.relationship ||
+        category == MSXPurposeFieldCategory.sourceOfFund;
+
+    final valId =
+        (opt['valueId']?.toString() ?? opt['value']?.toString() ?? '').trim();
+    final valStr =
+        (opt['label']?.toString() ?? opt['value']?.toString() ?? '').trim();
+
+    final dynamic rawFieldTrans = fieldsTranslation[fieldName];
+    if (rawFieldTrans is Map &&
+        rawFieldTrans['fieldContent'] is Map &&
+        valId.isNotEmpty) {
+      final translatedOpt =
+          (rawFieldTrans['fieldContent'] as Map)[valId]?.toString().trim();
+      if (translatedOpt != null &&
+          _shouldAcceptServerText(
+            translatedOpt,
+            dictLang: dictLang,
+            hasLocalStandardFallback: hasStandardCategory,
+          )) {
+        return translatedOpt;
+      }
+    }
+
+    if (valStr.isNotEmpty) {
+      final directOptTrans = fieldsTranslation[valStr];
+      if (directOptTrans is String &&
+          _shouldAcceptServerText(
+            directOptTrans,
+            dictLang: dictLang,
+            hasLocalStandardFallback: hasStandardCategory,
+          )) {
+        return directOptTrans.trim();
+      }
+    }
+
+    final lowerVal = valStr.toLowerCase();
+    final bool isIdOnly = valStr.isEmpty || valStr == valId;
+
+    // 按目的、关系、资金来源类别执行文本语义优先匹配（仅在无有效文本标签时才按 valueId 兜底，防止把 Family 误映射为本人）
+    String? matchedKey;
+    if (category == MSXPurposeFieldCategory.purpose) {
+      matchedKey = _matchOptionKey(
+        valStr: valStr,
+        lowerVal: lowerVal,
+        valId: valId,
+        isIdOnly: isIdOnly,
+        exactAliases: _purposeExactKeyAliases,
+        keywordMap: _purposeKeywordMap,
+        idFallbackKeys: _purposeIdFallbackKeys,
+      );
+    } else if (category == MSXPurposeFieldCategory.relationship) {
+      matchedKey = _matchOptionKey(
+        valStr: valStr,
+        lowerVal: lowerVal,
+        valId: valId,
+        isIdOnly: isIdOnly,
+        exactAliases: _relationshipExactKeyAliases,
+        keywordMap: _relationshipKeywordMap,
+        idFallbackKeys: _relationshipIdFallbackKeys,
+      );
+    } else if (category == MSXPurposeFieldCategory.sourceOfFund) {
+      matchedKey = _matchOptionKey(
+        valStr: valStr,
+        lowerVal: lowerVal,
+        valId: valId,
+        isIdOnly: isIdOnly,
+        exactAliases: _sourceExactKeyAliases,
+        keywordMap: _sourceKeywordMap,
+      );
+    }
+    if (matchedKey != null) {
+      return MSXGlobalTransferStrings.tr(context, matchedKey);
+    }
+
+    return valStr.isNotEmpty ? valStr : valId;
+  }
+
+  /// 按精确词条 → 关键词子串 → 纯 ID 兜底三级优先级匹配枚举多语言 key
+  static String? _matchOptionKey({
+    required String valStr,
+    required String lowerVal,
+    required String valId,
+    required bool isIdOnly,
+    required Map<String, Set<String>> exactAliases,
+    required Map<String, List<String>> keywordMap,
+    Map<String, String> idFallbackKeys = const <String, String>{},
+  }) {
+    for (final entry in exactAliases.entries) {
+      if (entry.value.contains(valStr) || entry.value.contains(lowerVal)) {
+        return entry.key;
+      }
+    }
+    if (lowerVal.isNotEmpty) {
+      for (final entry in keywordMap.entries) {
+        if (entry.value.any(lowerVal.contains)) {
+          return entry.key;
+        }
+      }
+    }
+    if (isIdOnly) {
+      return idFallbackKeys[valId];
+    }
+    return null;
   }
 }

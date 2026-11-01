@@ -5,15 +5,19 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 
 typedef XCardVerifyCallBack = Function(String code);
 
 /// 唤起 XCard 谷歌验证码底部安全验证弹窗
 ///
-/// 严格对齐设计稿 `充卡 · 07 谷歌验证码 · APP.png` 及 Web 端 `PayPassword.jsx` 校验逻辑：
-/// 1. 若当前用户尚未绑定谷歌身份验证器（`googleAuth != 1`），优先展示“设置身份验证器App”引导底部弹窗，点击确认跳转安全中心绑定页；
-/// 2. 若已绑定谷歌身份验证器，展示 6 位数字验证码输入弹窗（标题栏 + 副标题 + 6 位输入框 + 取消/确认按钮）。
+/// 严格对齐设计稿 `充卡 · 07 谷歌验证码 · APP.png` 并接入统一安全中心 `faBizType=21` 换票协议：
+/// 1. 若当前用户尚未绑定谷歌身份验证器（`googleAuth != 1` 或预检未返回 GA 项），优先展示“设置身份验证器App”引导底部弹窗；
+/// 2. 若已绑定谷歌身份验证器，展示 6 位数字验证码输入弹窗，点击确认后先经 `getFaCheckItem?faBizType=21` →
+///    `checkSendCode` → `getFaResultV2` 换取 32 位一次性 `faResultId`，再回调给下游业务接口作为 `twoFACode`。
 Future showXCardVerifyDialog(
   BuildContext context, {
   required GlobalKey<MSXXCardVerifyDialogState> dialogKey,
@@ -22,6 +26,8 @@ Future showXCardVerifyDialog(
   required XCardVerifyCallBack onConfirm,
   bool? isGoogleBound,
   VoidCallback? onNavigateToBindGoogle,
+  MSXXCardRepository? repository,
+  String? faBizType,
 }) {
   return showModalBottomSheet(
     isScrollControlled: true,
@@ -44,6 +50,8 @@ Future showXCardVerifyDialog(
           onConfirm: onConfirm,
           isGoogleBound: isGoogleBound,
           onNavigateToBindGoogle: onNavigateToBindGoogle,
+          repository: repository,
+          faBizType: faBizType,
         ),
       );
     },
@@ -56,6 +64,8 @@ class MSXXCardVerifyDialog extends StatefulWidget {
   final XCardVerifyCallBack onConfirm;
   final bool? isGoogleBound;
   final VoidCallback? onNavigateToBindGoogle;
+  final MSXXCardRepository? repository;
+  final String? faBizType;
 
   const MSXXCardVerifyDialog({
     super.key,
@@ -64,6 +74,8 @@ class MSXXCardVerifyDialog extends StatefulWidget {
     required this.onConfirm,
     this.isGoogleBound,
     this.onNavigateToBindGoogle,
+    this.repository,
+    this.faBizType,
   });
 
   @override
@@ -76,10 +88,14 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
   String _code = '';
   String? _errorMsg;
   bool _isLoading = false;
+  bool _forceBindPrompt = false;
 
-  /// 判断当前用户是否已绑定谷歌身份验证器（对齐 Web `userInfo?.two_fa_enabled`）
-  /// 当存在显式传入 `isGoogleBound` 时优先使用；否则读取 `MSXUserInfoManager` 中的 `googleAuth == 1`
+  /// 判断当前用户是否已绑定谷歌身份验证器（对齐 Web `userInfo?.two_fa_enabled` 与安全中心实时预检状态）
+  /// 当服务端预检确认未绑定 GA 时强制进入引导绑定；否则优先使用 `isGoogleBound`，兜底读取 `MSXUserInfoManager.googleAuth == 1`
   bool get _hasBoundGoogleAuth {
+    if (_forceBindPrompt) {
+      return false;
+    }
     if (widget.isGoogleBound != null) {
       return widget.isGoogleBound!;
     }
@@ -88,6 +104,16 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
       return true;
     }
     return userInfo.googleAuth == 1;
+  }
+
+  MSXXCardRepository _resolveRepository() {
+    if (widget.repository != null) {
+      return widget.repository!;
+    }
+    if (Get.isRegistered<MSXXcardController>()) {
+      return Get.find<MSXXcardController>().repository;
+    }
+    return MSXXCardRepository();
   }
 
   @override
@@ -112,15 +138,49 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
     Navigator.pop(context);
   }
 
-  /// 点击“确认”按钮触发验证码校验回调
-  void _onConfirmTap() {
+  /// 点击“确认”按钮：先经统一安全中心 `faBizType=21` 换取 32 位 `faResultId`，通过后再触发下游业务回调
+  Future<void> _onConfirmTap() async {
     if (_code.length < 6 || _isLoading) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _isLoading = true;
       _errorMsg = null;
     });
-    widget.onConfirm(_code);
+
+    final exchangeRes = await _resolveRepository().exchangeGoogle2FaCode(
+      _code,
+      faBizType: widget.faBizType,
+    );
+    if (!mounted) return;
+
+    if (!exchangeRes.isSuccess) {
+      if (exchangeRes.requiresBindGoogle) {
+        setState(() {
+          _isLoading = false;
+          _errorMsg = null;
+          _forceBindPrompt = true;
+        });
+        return;
+      }
+      showErrorMsg(MSXXCard2FaService.resolveErrorMessage(context, exchangeRes));
+      return;
+    }
+
+    try {
+      await Future.sync(() => widget.onConfirm(exchangeRes.faResultId!));
+    } catch (error) {
+      debugPrint(
+        '[MSXXCardVerifyDialog] onConfirm failed: ${error.runtimeType}',
+      );
+      if (mounted) {
+        showErrorMsg(
+          MSXXCard2FaService.resolveErrorMessage(
+            context,
+            const MSXXCard2FaExchangeResult.failure(),
+          ),
+        );
+      }
+    }
   }
 
   /// 未绑定谷歌验证器时点击“确认”：先关闭当前底部弹窗，再跳转到安全中心谷歌验证器绑定页

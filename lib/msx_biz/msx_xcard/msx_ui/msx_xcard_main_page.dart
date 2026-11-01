@@ -20,6 +20,9 @@ class MSXXcardMainPage extends StatefulWidget {
     this.controller,
   });
 
+  /// XCard 主页骨架屏组件 Key，便于组件与保活切换状态断言
+  static const Key skeletonKey = Key('xcard_main_skeleton');
+
   /// 是否展示顶栏返回按钮（作为主页底部 Tab 嵌入时传 false，独立路由打开时默认 true）
   final bool showBackIcon;
 
@@ -30,10 +33,15 @@ class MSXXcardMainPage extends StatefulWidget {
   State<MSXXcardMainPage> createState() => _MSXXcardMainPageState();
 }
 
-class _MSXXcardMainPageState extends State<MSXXcardMainPage> {
+class _MSXXcardMainPageState extends State<MSXXcardMainPage>
+    with AutomaticKeepAliveClientMixin {
   late final MSXXcardController _controller;
   bool _ownsController = false;
   StreamSubscription<MSXAppTabSelectEvent>? _appTabSelectSubscription;
+
+  /// 作为主页底部 PageView Tab 嵌入时开启保活，避免切离 Tab 后销毁控制器导致每次切回重走骨架屏；独立路由打开时不保活
+  @override
+  bool get wantKeepAlive => !widget.showBackIcon;
 
   @override
   void initState() {
@@ -47,7 +55,11 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage> {
       }
     } else if (Get.isRegistered<MSXXcardController>()) {
       _controller = Get.find<MSXXcardController>();
-      _controller.fetchCardList(showLoading: _controller.cardList.isEmpty);
+      if (!_controller.isCardListLoading.value) {
+        _controller.fetchCardList(
+          showLoading: _controller.shouldShowLoadingSkeleton,
+        );
+      }
     } else {
       _controller = Get.put(
         MSXXcardController(
@@ -58,16 +70,19 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage> {
     }
 
     if (!widget.showBackIcon) {
-      // 作为主页底部 Tab 嵌入时，监听切回钱包（XCard）Tab 事件并刷新卡列表状态
+      // 作为主页底部 Tab 嵌入时：切回钱包（XCard）Tab 按是否完成首轮加载决定静默刷新或展示骨架屏；切离时自动隐藏卡片隐私明文
       _appTabSelectSubscription =
           eventBus.on<MSXAppTabSelectEvent>().listen((event) {
         if (!mounted) return;
-        if (event.index == 3 || event.type == 'wallet') {
+        final isXCardTab = event.index == 3 || event.type == 'wallet';
+        if (isXCardTab) {
           if (!_controller.isCardListLoading.value) {
             _controller.fetchCardList(
-              showLoading: _controller.cardList.isEmpty,
+              showLoading: _controller.shouldShowLoadingSkeleton,
             );
           }
+        } else {
+          _controller.clearPrivacyInfo();
         }
       });
     }
@@ -85,6 +100,7 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       appBar: MSXJCAppBar(
         title: context.l10n().xcard_title,
@@ -100,6 +116,12 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage> {
           return _buildErrorState(context);
         }
 
+        // 未完成当前登录态的首轮卡列表加载（如退出登录后的后台保活态）时不挂载激活组件，避免未登录触发实名与卡种请求
+        if (!_controller.hasLoadedCardList.value &&
+            _controller.cardList.isEmpty) {
+          return _buildSkeleton(context);
+        }
+
         if (_controller.cardList.isEmpty) {
           return _buildCardActivation(context);
         }
@@ -112,6 +134,7 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage> {
   // 骨架屏加载状态 (等同于 React 中的 loading ? Skeleton)
   Widget _buildSkeleton(BuildContext context) {
     return Padding(
+      key: MSXXcardMainPage.skeletonKey,
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Column(
         children: [

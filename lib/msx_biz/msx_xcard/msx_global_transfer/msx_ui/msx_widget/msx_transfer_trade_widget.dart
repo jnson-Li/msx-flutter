@@ -169,10 +169,17 @@ class MSXTransferTradeWidget extends StatelessWidget {
         ),
         const SizedBox(height: 8),
 
-        // 金额估值与账户可用余额展示行
+        // 金额估值与资金账户可用余额展示行：余额加载失败且未触发超额警告时展示 -- 并支持点击重试，不将查询失败伪装为 $0.00
         Obx(() {
           final isOver = controller.isOverBalance;
+          final hasLoadErr = controller.balanceLoadError.value;
           final sendVal = controller.sendNumber.value;
+          final balanceLabel = isOver
+              ? MSXGlobalTransferStrings.tr(
+                  context, 'insufficient_xcard_balance')
+              : hasLoadErr
+                  ? '${MSXGlobalTransferStrings.tr(context, 'xcard_account_balance')} --'
+                  : '${MSXGlobalTransferStrings.tr(context, 'xcard_account_balance')} \$${controller.accountBalance.value}';
 
           return Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -183,19 +190,20 @@ class MSXTransferTradeWidget extends StatelessWidget {
                     .font12()
                     .copyWith(color: context.cvColors().textSecond),
               ),
-              Text(
-                isOver
-                    ? MSXGlobalTransferStrings.tr(
-                        context, 'insufficient_xcard_balance')
-                    : '${MSXGlobalTransferStrings.tr(context, 'xcard_account_balance')} \$${controller.accountBalance.value}',
-                style: context.font12().copyWith(
-                      color: isOver
-                          ? context.cvColors().textError
-                          : context.cvColors().textSecond,
-                      fontWeight: isOver
-                          ? MSXFontWeightXT.medium
-                          : MSXFontWeightXT.regular,
-                    ),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: hasLoadErr ? controller.fetchAccountBalance : null,
+                child: Text(
+                  balanceLabel,
+                  style: context.font12().copyWith(
+                        color: isOver
+                            ? context.cvColors().textError
+                            : context.cvColors().textSecond,
+                        fontWeight: isOver
+                            ? MSXFontWeightXT.medium
+                            : MSXFontWeightXT.regular,
+                      ),
+                ),
               ),
             ],
           );

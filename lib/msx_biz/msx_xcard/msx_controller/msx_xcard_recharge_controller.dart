@@ -21,6 +21,8 @@ class MSXXCardRechargeController extends GetxController {
   final String cardNo;
   final String? initialCardNumber;
 
+  MSXXCardRepository get repository => _repository;
+
   var isLoading = false.obs;
   var isSubmitting = false.obs;
   var loadError = false.obs;

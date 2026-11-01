@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_auth_transactions_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_cashback_records_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_records_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
@@ -24,6 +27,14 @@ class MSXXcardController extends GetxController {
   var isCardListLoading = true.obs;
   var cardListErrorStatus = Rx<String?>(null);
   var cardList = RxList<dynamic>([]);
+
+  /// 当前登录会话是否已完成过首轮卡列表成功加载（用于区分“尚未加载”与“已加载但无卡”，避免切回 Tab 重复闪骨架屏）
+  var hasLoadedCardList = false.obs;
+
+  /// 判断刷新时是否需要展示全屏骨架屏：仅首轮未完成加载且无缓存卡片、或上次加载处于错误态时展示
+  bool get shouldShowLoadingSkeleton =>
+      (!hasLoadedCardList.value && cardList.isEmpty) ||
+      cardListErrorStatus.value != null;
 
   // Redux: selectedBin
   var selectedBin = Rx<dynamic>(null);
@@ -84,6 +95,7 @@ class MSXXcardController extends GetxController {
   void onClose() {
     _loginStatusSubscription?.cancel();
     _loginStatusSubscription = null;
+    _deleteSubTabControllers();
     super.onClose();
   }
 
@@ -95,10 +107,39 @@ class MSXXcardController extends GetxController {
     }
   }
 
+  /// 清理当前卡列表关联的授权交易、交易记录与返现子控制器，防止登出或销毁后残留旧账号分页缓存
+  void _deleteSubTabControllers() {
+    for (final item in cardList) {
+      if (item is Map) {
+        final cardNo = (item['card_no'] ?? item['cardNo'])?.toString();
+        if (cardNo != null && cardNo.isNotEmpty) {
+          if (Get.isRegistered<MSXXCardAuthTransactionsController>(
+            tag: cardNo,
+          )) {
+            Get.delete<MSXXCardAuthTransactionsController>(tag: cardNo);
+          }
+          if (Get.isRegistered<MSXXCardTransactionRecordsController>(
+            tag: cardNo,
+          )) {
+            Get.delete<MSXXCardTransactionRecordsController>(tag: cardNo);
+          }
+          if (Get.isRegistered<MSXXCardCashbackRecordsController>(
+            tag: cardNo,
+          )) {
+            Get.delete<MSXXCardCashbackRecordsController>(tag: cardNo);
+          }
+        }
+      }
+    }
+  }
+
   /// 清空用户私有卡片缓存、隐私信息与请求序列号，使在途旧请求结果自动失效
   void resetUserState() {
     _fetchRequestVersion++;
+    clearPrivacyInfo();
+    _deleteSubTabControllers();
     cardList.clear();
+    hasLoadedCardList.value = false;
     activeCardIndex.value = 0;
     cardPrivacyInfo.value = null;
     cardListErrorStatus.value = null;
@@ -148,10 +189,12 @@ class MSXXcardController extends GetxController {
         if (nextList.isEmpty || activeCardIndex.value >= nextList.length) {
           activeCardIndex.value = 0;
         }
+        hasLoadedCardList.value = true;
         cardListErrorStatus.value = null;
       } else {
         cardList.value = [];
         activeCardIndex.value = 0;
+        hasLoadedCardList.value = true;
         cardListErrorStatus.value = null;
       }
     } catch (e) {
@@ -161,7 +204,10 @@ class MSXXcardController extends GetxController {
       debugPrint(
         '[MSXXcardController] fetchCardList error: ${e.runtimeType}',
       );
-      cardListErrorStatus.value = 'timeout_or_error';
+      // 后台静默刷新（!showLoading）且已完成过首轮加载时保留现有卡片或申卡页面，避免网络抖动清空已渲染视图
+      if (showLoading || (!hasLoadedCardList.value && cardList.isEmpty)) {
+        cardListErrorStatus.value = 'timeout_or_error';
+      }
     } finally {
       if (!isClosed && requestVersion == _fetchRequestVersion && showLoading) {
         isCardListLoading.value = false;
@@ -228,18 +274,34 @@ class MSXXcardController extends GetxController {
         'twoFACode': twoFACode,
       });
 
+      // 若响应显式包含非成功业务状态码，提取业务错误文案并阻断敏感信息写入
+      if (res is Map &&
+          res.containsKey('code') &&
+          res['code'] != 0 &&
+          res['code'] != '0' &&
+          res['code'] != 200 &&
+          res['code'] != '200') {
+        final actionRes = MSXXCardRepository.parseActionResponse(res);
+        return actionRes.errorMessage ?? 'Verification failed, please try again';
+      }
+
       // res contains the privacy data (cvv, expireDate, etc.)
       if (res != null) {
+        final payload = (res is Map &&
+                res['data'] is Map &&
+                (res.containsKey('code') || res.containsKey('msg')))
+            ? res['data'] as Map
+            : (res is Map ? res : null);
         cardPrivacyInfo.value =
-            res is Map ? Map<String, dynamic>.from(res) : null;
+            payload != null ? Map<String, dynamic>.from(payload) : null;
       }
       return null; // success
     } catch (e) {
-      debugPrint('verifyCardPrivacy error: $e');
-      if (e is Map && e['msg'] != null) {
-        return e['msg'].toString();
-      }
-      return e.toString();
+      final actionRes = MSXXCardRepository.mapActionException(
+        e,
+        operation: 'verifyCardPrivacy',
+      );
+      return actionRes.errorMessage ?? 'Verification failed, please try again';
     }
   }
 
@@ -251,5 +313,20 @@ class MSXXcardController extends GetxController {
 
   void clearPrivacyInfo() {
     cardPrivacyInfo.value = null;
+    // 同步隐藏当前卡列表关联的交易记录持卡人明文状态，防止切卡或切离底部 Tab 后隐私残留
+    for (final item in cardList) {
+      if (item is Map) {
+        final cardNo = (item['card_no'] ?? item['cardNo'])?.toString();
+        if (cardNo != null &&
+            cardNo.isNotEmpty &&
+            Get.isRegistered<MSXXCardTransactionRecordsController>(
+              tag: cardNo,
+            )) {
+          Get.find<MSXXCardTransactionRecordsController>(tag: cardNo)
+              .holderVisible
+              .value = false;
+        }
+      }
+    }
   }
 }

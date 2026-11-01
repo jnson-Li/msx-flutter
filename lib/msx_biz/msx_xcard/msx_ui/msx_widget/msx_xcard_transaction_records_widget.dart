@@ -237,6 +237,7 @@ class _MSXXCardTransactionRecordsWidgetState
                       dialogKey: dialogKey,
                       title: "查看敏感信息",
                       subtitle: "请输入谷歌验证码以查看持卡人姓名。",
+                      repository: _controller.repository,
                       onConfirm: (code) async {
                         final errorMsg = await _controller.verifyHolderView(
                           cardNo: _controller.currentCardNo ?? '',

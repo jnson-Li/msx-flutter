@@ -4,7 +4,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart' hide FormData, MultipartFile, Response;
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_dynamic_field_helper.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_options_data.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_compliance_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_payee_kyc_page.dart';
@@ -764,6 +766,235 @@ void main() {
         },
       ]);
       expect(find.text('打开合规补充页'), findsOneWidget);
+    });
+
+    testWidgets(
+        '添加付款人国籍与所在国家/地区底部弹框：国籍展示「搜索国籍」，国家/地区展示「搜索国家/地区」并支持搜索过滤选择',
+        (tester) async {
+      final repo = MSXGlobalTransferRepository(
+        postHandler: ({required path, data, headers}) async {
+          if (path == '/api/xcard/gt/availableFieldParams') {
+            return <String, dynamic>{
+              'fieldParams': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'fieldName': 'senderNationality',
+                  'fieldUserType': 'sender',
+                  'fieldType': 'select',
+                  'required': true,
+                  'sorting': 1,
+                },
+                <String, dynamic>{
+                  'fieldName': 'senderCountry',
+                  'fieldUserType': 'sender',
+                  'fieldType': 'select',
+                  'required': true,
+                  'sorting': 2,
+                },
+                <String, dynamic>{
+                  'fieldName': 'senderIdIssueCountry',
+                  'fieldUserType': 'sender',
+                  'fieldType': 'select',
+                  'required': false,
+                  'sorting': 3,
+                },
+              ],
+            };
+          }
+          if (path == '/api/xcard/gt/fieldsTranslation') {
+            return <String, dynamic>{};
+          }
+          return null;
+        },
+      );
+
+      final ctrl = Get.put(MSXGlobalTransferController(repository: repo));
+      ctrl.selectedCurrency.value = <String, dynamic>{'payoutCurrency': 'AUD'};
+
+      await tester.pumpWidget(
+        _buildHostWithPushButton(
+          buttonLabel: '打开添加付款人',
+          targetBuilder: (_) => MSXGlobalTransferPayerKycPage(
+            repository: repo,
+          ),
+        ),
+      );
+      await tester.tap(find.text('打开添加付款人'));
+      await tester.pumpAndSettle();
+
+      // 1. 验证国籍（senderNationality）底部弹框
+      await tester.tap(find.text('请选择国籍'));
+      await tester.pumpAndSettle();
+
+      final payerSearchFinder = find.byKey(MSXKYCOptionsData.searchInputKey);
+      expect(payerSearchFinder, findsOneWidget);
+      final payerSearchField = tester.widget<TextField>(payerSearchFinder);
+      expect(payerSearchField.decoration?.hintText, '搜索国籍');
+      expect(find.text('搜索国籍'), findsOneWidget);
+      expect(find.text('搜索币种'), findsNothing);
+
+      // 搜索过滤并选中“中国 (CHN)”
+      await tester.enterText(payerSearchFinder, 'CHN');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('中国 (CHN)'));
+      await tester.pumpAndSettle();
+      expect(find.text('中国 (CHN)'), findsOneWidget);
+
+      // 2. 验证付款人所在/居住国家/地区（senderCountry）底部弹框展示「搜索国家/地区」
+      await tester.tap(find.text('请选择居住的国家/地区'));
+      await tester.pumpAndSettle();
+
+      final countrySearchFinder = find.byKey(MSXKYCOptionsData.searchInputKey);
+      expect(countrySearchFinder, findsOneWidget);
+      final countrySearchField = tester.widget<TextField>(countrySearchFinder);
+      expect(countrySearchField.decoration?.hintText, '搜索国家/地区');
+      expect(find.text('搜索国家/地区'), findsOneWidget);
+      expect(find.text('搜索币种'), findsNothing);
+
+      await tester.enterText(countrySearchFinder, 'AUS');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('澳大利亚 (AUS)'));
+      await tester.pumpAndSettle();
+      expect(find.text('澳大利亚 (AUS)'), findsOneWidget);
+    });
+
+    testWidgets(
+        '添加收款人国籍与国家/地区底部弹框：国籍展示「搜索国籍」，国家/地区展示「搜索国家/地区」',
+        (tester) async {
+      final repo = MSXGlobalTransferRepository(
+        postHandler: ({required path, data, headers}) async {
+          if (path == '/api/xcard/gt/availableFieldParams') {
+            return <String, dynamic>{
+              'fieldParams': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'fieldName': 'receiverNationality',
+                  'fieldUserType': 'receiver',
+                  'fieldType': 'select',
+                  'required': true,
+                  'sorting': 1,
+                },
+                <String, dynamic>{
+                  'fieldName': 'receiverCountry',
+                  'fieldUserType': 'receiver',
+                  'fieldType': 'select',
+                  'required': true,
+                  'sorting': 2,
+                },
+              ],
+            };
+          }
+          if (path == '/api/xcard/gt/fieldsTranslation') {
+            return <String, dynamic>{};
+          }
+          return null;
+        },
+      );
+
+      final ctrl = Get.put(MSXGlobalTransferController(repository: repo));
+      ctrl.selectedCurrency.value = <String, dynamic>{'payoutCurrency': 'AUD'};
+
+      await tester.pumpWidget(
+        _buildHostWithPushButton(
+          buttonLabel: '打开添加收款人',
+          targetBuilder: (_) => MSXGlobalTransferPayeeKycPage(
+            repository: repo,
+          ),
+        ),
+      );
+      await tester.tap(find.text('打开添加收款人'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('请选择国籍'));
+      await tester.pumpAndSettle();
+
+      final payeeSearchFinder = find.byKey(MSXKYCOptionsData.searchInputKey);
+      expect(payeeSearchFinder, findsOneWidget);
+      final payeeSearchField = tester.widget<TextField>(payeeSearchFinder);
+      expect(payeeSearchField.decoration?.hintText, '搜索国籍');
+      expect(find.text('搜索国籍'), findsOneWidget);
+      expect(find.text('搜索币种'), findsNothing);
+
+      await tester.enterText(payeeSearchFinder, 'SGP');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('新加坡 (SGP)'));
+      await tester.pumpAndSettle();
+      expect(find.text('新加坡 (SGP)'), findsOneWidget);
+
+      // 验证收款人国家/地区（receiverCountry）底部弹框展示「搜索国家/地区」
+      await tester.tap(find.text('请选择国家/地区'));
+      await tester.pumpAndSettle();
+
+      final payeeCountrySearchFinder =
+          find.byKey(MSXKYCOptionsData.searchInputKey);
+      expect(payeeCountrySearchFinder, findsOneWidget);
+      final payeeCountrySearchField =
+          tester.widget<TextField>(payeeCountrySearchFinder);
+      expect(payeeCountrySearchField.decoration?.hintText, '搜索国家/地区');
+      expect(find.text('搜索国家/地区'), findsOneWidget);
+      expect(find.text('搜索币种'), findsNothing);
+    });
+
+    testWidgets('国籍与国家/地区搜索框文案多语言映射（简中/繁中/英文）', (tester) async {
+      for (final entry in <MapEntry<Locale, List<String>>>[
+        const MapEntry(Locale('zh'), <String>['搜索国籍', '搜索国家/地区']),
+        const MapEntry(Locale('zh', 'TW'), <String>['搜尋國籍', '搜尋國家／地區']),
+        const MapEntry(
+          Locale('en'),
+          <String>['Search Nationality', 'Search Country/Region'],
+        ),
+      ]) {
+        await tester.pumpWidget(
+          _buildHostWithPushButton(
+            locale: entry.key,
+            buttonLabel: 'probe',
+            targetBuilder: (_) => const SizedBox.shrink(),
+          ),
+        );
+        await tester.pump();
+        final ctx = tester.element(find.text('probe'));
+        for (final nationalityKey in <String>[
+          'senderNationality',
+          'receiverNationality',
+          'nationality',
+        ]) {
+          expect(
+            MSXKycDynamicFieldHelper.resolveSelectModalSearchHint(
+              context: ctx,
+              fieldName: nationalityKey,
+            ),
+            entry.value[0],
+          );
+        }
+        for (final countryKey in <String>[
+          'senderCountry',
+          'senderIdIssueCountry',
+          'receiverCountry',
+          'receiverIdIssueCountry',
+        ]) {
+          expect(
+            MSXKycDynamicFieldHelper.resolveSelectModalSearchHint(
+              context: ctx,
+              fieldName: countryKey,
+            ),
+            entry.value[1],
+          );
+        }
+        expect(
+          MSXKycDynamicFieldHelper.resolveSelectModalSearchHint(
+            context: ctx,
+            fieldName: 'customField',
+            label: '所在国家/地区',
+          ),
+          entry.value[1],
+        );
+        expect(
+          MSXGlobalTransferStrings.tr(ctx, 'search_nationality'),
+          entry.value[0],
+        );
+        expect(
+          MSXGlobalTransferStrings.tr(ctx, 'search_country_region'),
+          entry.value[1],
+        );
+      }
     });
   });
 }

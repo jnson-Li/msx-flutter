@@ -522,3 +522,119 @@ class MSXStepBottomBar extends StatelessWidget {
     );
   }
 }
+
+/// 全球速汇 - 顶部转账摘要卡片的汇出/到账金额展示行
+///
+/// 使用 [Text.rich] 配合 [WidgetSpan] 内嵌矢量箭头 [MSXTransferSummaryArrow]，
+/// 避免 `Switzer` 字体缺少 `U+2192`（`→`）时回退至 `PingFang SC` 全角符号导致字形过细、间距过宽与基线偏移，
+/// 同时保留金额超长时的自然换行能力，确保 iOS 与 Android 双端渲染与 UI 设计稿完全一致。
+class MSXTransferSummaryAmountText extends StatelessWidget {
+  final String sendAmount;
+  final String receiveAmount;
+  final String payoutCurrency;
+
+  const MSXTransferSummaryAmountText({
+    Key? key,
+    required this.sendAmount,
+    required this.receiveAmount,
+    required this.payoutCurrency,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final textColor = context.cvColors().textFirst;
+    final textStyle = context.font18().copyWith(
+          fontWeight: MSXFontWeightXT.bold,
+          color: textColor,
+        );
+    final trimmedCcy = payoutCurrency.trim();
+    final rightText =
+        trimmedCcy.isEmpty ? receiveAmount : '$receiveAmount $trimmedCcy';
+
+    return Text.rich(
+      TextSpan(
+        style: textStyle,
+        children: [
+          TextSpan(text: '$sendAmount USD'),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: MSXTransferSummaryArrow(color: textColor),
+            ),
+          ),
+          TextSpan(text: rightText),
+        ],
+      ),
+    );
+  }
+}
+
+/// 全球速汇 - 转账摘要卡片中间的矢量右箭头（14x10，线宽 1.5，严格对齐设计稿像素比例）
+class MSXTransferSummaryArrow extends StatelessWidget {
+  final Color color;
+
+  const MSXTransferSummaryArrow({
+    Key? key = const Key('global_transfer_summary_arrow'),
+    required this.color,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(14, 10),
+      painter: _MSXTransferSummaryArrowPainter(color: color),
+    );
+  }
+}
+
+class _MSXTransferSummaryArrowPainter extends CustomPainter {
+  final Color color;
+
+  const _MSXTransferSummaryArrowPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centerY = size.height / 2;
+    final tipX = size.width - 0.6;
+    final wingStartX = size.width - 4.4;
+    const wingHalfHeight = 2.6;
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.butt
+      ..strokeJoin = StrokeJoin.miter
+      ..isAntiAlias = true;
+
+    // 水平箭杆：左端平齐起点，右端收于箭头尖端内侧避免超界毛刺
+    canvas.drawLine(
+      Offset(0, centerY),
+      Offset(tipX - 0.5, centerY),
+      paint,
+    );
+
+    // 箭头双翼：采用与设计稿一致的微内凹二次贝塞尔曲线衔接到右侧尖端
+    final headPath = Path()
+      ..moveTo(wingStartX, centerY - wingHalfHeight)
+      ..quadraticBezierTo(
+        size.width - 3.0,
+        centerY - 0.65,
+        tipX,
+        centerY,
+      )
+      ..quadraticBezierTo(
+        size.width - 3.0,
+        centerY + 0.65,
+        wingStartX,
+        centerY + wingHalfHeight,
+      );
+    canvas.drawPath(headPath, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MSXTransferSummaryArrowPainter oldDelegate) {
+    return oldDelegate.color != color;
+  }
+}

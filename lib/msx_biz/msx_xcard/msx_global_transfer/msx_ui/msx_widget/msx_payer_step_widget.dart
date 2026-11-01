@@ -2,6 +2,7 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_kyc_step_widgets.dart';
 
 /// 全球速汇 - 步骤二：付款人选择与维护组件
 ///
@@ -43,12 +44,10 @@ class MSXPayerStepWidget extends StatelessWidget {
                       .copyWith(color: context.cvColors().textSecond),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  '${controller.sendNumber.value} USD → ${controller.receiveNumber.value} $payoutCcy',
-                  style: context.font18().copyWith(
-                        fontWeight: MSXFontWeightXT.bold,
-                        color: context.cvColors().textFirst,
-                      ),
+                MSXTransferSummaryAmountText(
+                  sendAmount: controller.sendNumber.value,
+                  receiveAmount: controller.receiveNumber.value,
+                  payoutCurrency: payoutCcy.toString(),
                 ),
               ],
             ),
@@ -56,47 +55,55 @@ class MSXPayerStepWidget extends StatelessWidget {
         }),
         const SizedBox(height: 16),
 
-        // 付款人模块标题与列表提示
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              MSXGlobalTransferStrings.tr(context, 'payer'),
-              style: context.font15().copyWith(
-                    fontWeight: MSXFontWeightXT.bold,
-                    color: context.cvColors().textFirst,
-                  ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // 付款人卡片列表渲染：采用与收款人一致的结构规范
-        // 包含：复选框指示器、姓名、黑白色修改按钮、联系电话、彩色背景KYC状态标签及被拒绝原因
+        // 付款人模块区域：采用与收款人一致的结构规范
+        // - 当付款人列表为空时，对齐 `速汇当前币种收款人为空APP.png` 与 Web 端规范：
+        //   展示浅灰色“付款人”小标题 + 品牌绿提示“请先添加{token}币种的付款人” + 带“+”图标的胶囊按钮“+ 添加新付款人”；
+        // - 当付款人列表非空时，渲染付款人卡片（复选框指示器、姓名、黑白修改按钮、联系电话、KYC状态标签）与底部添加按钮。
         Obx(() {
           final list = controller.payerList;
           final selected = controller.selectedPayer.value;
           final isDark = Get.isDarkMode;
+          final payoutCcy =
+              (controller.selectedCurrency.value?['payoutCurrency'] ?? '')
+                  .toString()
+                  .trim();
+          final emptyPayerTip = payoutCcy.isNotEmpty
+              ? MSXGlobalTransferStrings.tr(context, 'please_add_sender')
+                  .replaceAll('{token}', payoutCcy)
+              : MSXGlobalTransferStrings.tr(context, 'please_add_sender_first');
 
           return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (list.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: context.cvColors().bgSecond,
-                    borderRadius: BorderRadius.circular(10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    MSXGlobalTransferStrings.tr(context, 'payer'),
+                    style: list.isEmpty
+                        ? context
+                            .font14()
+                            .copyWith(color: context.cvColors().textSecond)
+                        : context.font15().copyWith(
+                              fontWeight: MSXFontWeightXT.bold,
+                              color: context.cvColors().textFirst,
+                            ),
                   ),
-                  child: Text(
-                    MSXGlobalTransferStrings.tr(
-                        context, 'please_add_sender_first'),
-                    style: context
-                        .font14()
-                        .copyWith(color: context.cvColors().textSecond),
-                  ),
-                )
-              else
+                ],
+              ),
+              if (list.isEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  emptyPayerTip,
+                  key: const Key('global_transfer_payer_empty_tip'),
+                  style: context.font15().copyWith(
+                        fontWeight: MSXFontWeightXT.medium,
+                        color: context.cvColors().textBrand,
+                      ),
+                ),
+                const SizedBox(height: 20),
+              ] else ...[
+                const SizedBox(height: 12),
                 ...list.map((payer) {
                   final isSelected =
                       selected != null && selected['id'] == payer['id'];
@@ -285,9 +292,11 @@ class MSXPayerStepWidget extends StatelessWidget {
                     ),
                   );
                 }).toList(),
+              ],
 
-              // “添加新付款人”按钮：对齐全圆角 24 胶囊样式、浅灰背景与黑色居中文案
+              // “+ 添加新付款人”按钮：对齐全圆角 24 胶囊样式、浅灰背景与居中“+ 添加新付款人”
               GestureDetector(
+                key: const Key('global_transfer_add_new_payer_btn'),
                 onTap: () {
                   context.push('/global-transfer/payer-kyc');
                 },
@@ -302,12 +311,25 @@ class MSXPayerStepWidget extends StatelessWidget {
                         : const Color(0xFFF2F4F6),
                     borderRadius: BorderRadius.circular(24),
                   ),
-                  child: Text(
-                    MSXGlobalTransferStrings.tr(context, 'field_add_new_payee'),
-                    style: context.font16().copyWith(
-                          fontWeight: MSXFontWeightXT.medium,
-                          color: context.cvColors().textFirst,
-                        ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.add,
+                        size: 20,
+                        color: context.cvColors().textFirst,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        MSXGlobalTransferStrings.tr(
+                            context, 'field_add_new_payee'),
+                        style: context.font16().copyWith(
+                              fontWeight: MSXFontWeightXT.medium,
+                              color: context.cvColors().textFirst,
+                            ),
+                      ),
+                    ],
                   ),
                 ),
               ),

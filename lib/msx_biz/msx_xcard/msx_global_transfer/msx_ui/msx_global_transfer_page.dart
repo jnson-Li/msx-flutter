@@ -16,7 +16,17 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_
 /// 2. 步骤一：当付款人列表为空时展示两行式 KYC 提醒，提供金额双向计算与费用卡片，底部展示 Tab 列表
 /// 3. 下一步操作按钮固定在屏幕底部，确保任何滚动状态下用户均可一键触发校验与流转
 class MSXGlobalTransferPage extends StatefulWidget {
-  const MSXGlobalTransferPage({Key? key}) : super(key: key);
+  const MSXGlobalTransferPage({
+    Key? key,
+    this.controller,
+    this.controllerBuilder,
+  }) : super(key: key);
+
+  /// 可选注入控制器，便于测试或共享控制器场景复用
+  final MSXGlobalTransferController? controller;
+
+  /// 可选自定义控制器构建器，用于在独立路由挂载生命周期测试中注入带模拟仓储的控制器
+  final MSXGlobalTransferController Function()? controllerBuilder;
 
   @override
   State<MSXGlobalTransferPage> createState() => _MSXGlobalTransferPageState();
@@ -24,21 +34,41 @@ class MSXGlobalTransferPage extends StatefulWidget {
 
 class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
   late final MSXGlobalTransferController controller;
+  bool _ownsController = false;
   final TextEditingController sendController = TextEditingController();
   final TextEditingController receiveController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    controller = Get.isRegistered<MSXGlobalTransferController>()
-        ? Get.find<MSXGlobalTransferController>()
-        : Get.put(MSXGlobalTransferController());
+    // 控制器所有权管理：全球速汇页面通过 go_router 打开而非 Get.to，退出路由时 GetX 不会自动回收控制器；
+    // 当由当前页面自建并注册控制器时标记 _ownsController = true，在 dispose 时同步执行 Get.delete，
+    // 确保每次重新进入全球速汇页面均会触发新控制器初始化与 GET /ex/spot/balance/fundAccount/balances 拉取。
+    if (widget.controller != null) {
+      controller = widget.controller!;
+      if (!Get.isRegistered<MSXGlobalTransferController>()) {
+        Get.put<MSXGlobalTransferController>(controller);
+        _ownsController = true;
+      }
+    } else if (Get.isRegistered<MSXGlobalTransferController>()) {
+      controller = Get.find<MSXGlobalTransferController>();
+    } else {
+      controller = Get.put(
+        widget.controllerBuilder?.call() ?? MSXGlobalTransferController(),
+      );
+      _ownsController = true;
+    }
   }
 
   @override
   void dispose() {
     sendController.dispose();
     receiveController.dispose();
+    if (_ownsController &&
+        Get.isRegistered<MSXGlobalTransferController>() &&
+        identical(Get.find<MSXGlobalTransferController>(), controller)) {
+      Get.delete<MSXGlobalTransferController>();
+    }
     super.dispose();
   }
 

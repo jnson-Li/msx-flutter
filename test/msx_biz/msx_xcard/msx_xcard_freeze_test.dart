@@ -6,13 +6,54 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_freeze_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_verify_dialog.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 
 /// 可编程冻卡与仓储契约测试桩：隔离网络层，模拟解包响应、业务错误及列表刷新
 class FreezeTestXCardRepository extends MSXXCardRepository {
-  FreezeTestXCardRepository({super.postHandler});
+  String? last2FaVerifiedCode;
+
+  FreezeTestXCardRepository({super.postHandler})
+      : super(
+          getHandler: ({required String path, Map<String, dynamic>? queryParameters}) async => null,
+        );
+
+  @override
+  Future<MSXXCard2FaExchangeResult> exchangeGoogle2FaCode(
+    String googleCode, {
+    String? faBizType,
+  }) {
+    return MSXXCard2FaService(
+      getHandler: ({required String path, Map<String, dynamic>? queryParameters}) async {
+        if (path == MSXXCard2FaService.getFaCheckItemPath) {
+          return <String, dynamic>{
+            'faCheckId': 'fa_check_mock_000000000000000003',
+            'faType': 2,
+            'faLastEnable': false,
+            'faItems': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'validateItemType': 2,
+                'priority': 1,
+                'msgType': 'USER_2011',
+              },
+            ],
+          };
+        }
+        if (path == MSXXCard2FaService.checkSendCodePath) {
+          last2FaVerifiedCode = queryParameters?['code']?.toString();
+          return true;
+        }
+        if (path == MSXXCard2FaService.getFaResultV2Path) {
+          return <String, dynamic>{
+            'faResultId': 'fa_res_test_00000000000000$last2FaVerifiedCode',
+          };
+        }
+        return null;
+      },
+    ).exchangeGoogleCode(googleCode, faBizType: faBizType);
+  }
 
   Future<dynamic> Function(Map<String, dynamic> data)? onCardFreeze;
   Future<dynamic> Function(Map<String, dynamic> data)? onGetCardListV2;
@@ -268,9 +309,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
+      expect(repo.last2FaVerifiedCode, '654321');
       expect(repo.lastFreezeParams, <String, dynamic>{
         'cardNo': 'CARD_NO_1210',
-        'twoFACode': '654321',
+        'twoFACode': 'fa_res_test_00000000000000654321',
       });
       expect(detailRefreshCalled, isTrue);
       expect(repo.cardListFetchCount, greaterThan(initialFetchCount));

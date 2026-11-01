@@ -798,6 +798,11 @@ class _MSXGlobalTransferPayerKycPageState
       options: options,
       selectedValue: current,
       enableSearch: enableSearch,
+      searchHint: MSXKycDynamicFieldHelper.resolveSelectModalSearchHint(
+        context: context,
+        fieldName: key,
+        label: label,
+      ),
     );
     if (res != null && mounted) {
       _setFieldValue(key, res);

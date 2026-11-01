@@ -1,12 +1,17 @@
-import 'package:decimal/decimal.dart';
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 
 class MSXXCardAuthTransactionsController extends GetxController {
-  final MSXXCardRepository _repository = MSXXCardRepository();
+  MSXXCardAuthTransactionsController({
+    MSXXCardRepository? repository,
+  }) : _repository = repository ??
+            (Get.isRegistered<MSXXcardController>()
+                ? Get.find<MSXXcardController>().repository
+                : MSXXCardRepository());
+
+  final MSXXCardRepository _repository;
 
   var transactions = <Map<String, dynamic>>[].obs;
   var isLoading = false.obs;
@@ -117,8 +122,9 @@ class MSXXCardAuthTransactionsController extends GetxController {
   }
 
   String _formatCardNumber(String? cardNumber) {
-    if (cardNumber == null || cardNumber == '0' || cardNumber.isEmpty)
+    if (cardNumber == null || cardNumber == '0' || cardNumber.isEmpty) {
       return '-';
+    }
     if (cardNumber.contains('*')) return cardNumber;
     if (cardNumber.length >= 8) {
       final firstFour = cardNumber.substring(0, 4);

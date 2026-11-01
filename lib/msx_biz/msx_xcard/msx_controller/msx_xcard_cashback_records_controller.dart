@@ -1,8 +1,16 @@
 import 'package:get/get.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 
 class MSXXCardCashbackRecordsController extends GetxController {
-  final MSXXCardRepository _repository = MSXXCardRepository();
+  MSXXCardCashbackRecordsController({
+    MSXXCardRepository? repository,
+  }) : _repository = repository ??
+            (Get.isRegistered<MSXXcardController>()
+                ? Get.find<MSXXcardController>().repository
+                : MSXXCardRepository());
+
+  final MSXXCardRepository _repository;
 
   final RxList<Map<String, dynamic>> records = <Map<String, dynamic>>[].obs;
   final RxBool isLoading = false.obs;

@@ -609,6 +609,7 @@ void _onConfirm(
     title: context.l10n().google_code,
     subtitle:
         MSXGlobalTransferStrings.tr(context, 'google_verification_code_tip'),
+    repository: controller.repository,
     onConfirm: (code) async {
       controller.isSubmitting.value = true;
       try {

@@ -8,7 +8,10 @@ import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enu
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_options_data.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_result_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 
 /// 全球速汇 - 步骤四：汇款目的动态表单与最终提交
 ///
@@ -93,12 +96,16 @@ class MSXPurposeStepWidget extends StatelessWidget {
               final name = field['fieldName']?.toString() ?? '';
               final lowerName = name.toLowerCase();
               final title = _getFieldTitle(context, name, field, controller);
-              final type = field['fieldType']?.toString() ?? 'text';
+              final rawType =
+                  field['fieldType']?.toString().trim().toLowerCase() ?? '';
+              final type = rawType.isEmpty ? 'text' : rawType;
               final helperText =
                   _getFieldHelperText(context, name, field, controller);
               final selectValues = field['selectValues'] is List
                   ? List<dynamic>.from(field['selectValues'])
-                  : _getDefaultSelectValues(context, name);
+                  : ((rawType.isEmpty || rawType == 'select')
+                      ? _getDefaultSelectValues(context, name, field)
+                      : const <dynamic>[]);
               final isAmount = type == 'amount' ||
                   lowerName == 'transferamount' ||
                   lowerName == 'transfer_amount';
@@ -123,7 +130,13 @@ class MSXPurposeStepWidget extends StatelessWidget {
                       _buildAmountDisplayField(context, controller, name)
                     else if ((type == 'select' || selectValues.isNotEmpty))
                       _buildSelectField(
-                          context, controller, name, title, selectValues)
+                        context,
+                        controller,
+                        name,
+                        title,
+                        selectValues,
+                        field,
+                      )
                     else
                       _buildInputField(context, controller, name, field),
 
@@ -166,170 +179,74 @@ class MSXPurposeStepWidget extends StatelessWidget {
     );
   }
 
-  /// 获取字段标题：优先服务端动态翻译字典（支持 String 与 {title} 对象），其次精确匹配本地标准字段名，最后兜底 fieldTitle
+  /// 获取字段标题：优先服务端已本地化翻译字典，其次按分词语义匹配标准字段（覆盖关系、资金来源与来源说明变体），最后兜底 fieldTitle
   String _getFieldTitle(
     BuildContext context,
     String name,
     dynamic field,
     MSXGlobalTransferController controller,
   ) {
-    final dynamic dynamicTrans = controller.fieldsTranslation[name];
-    if (dynamicTrans is String && dynamicTrans.trim().isNotEmpty) {
-      return dynamicTrans.trim();
-    }
-    if (dynamicTrans is Map &&
-        dynamicTrans['title']?.toString().trim().isNotEmpty == true) {
-      return dynamicTrans['title'].toString().trim();
-    }
-
-    final lowerName = name.toLowerCase();
-    if (lowerName == 'purposeofremittance') {
-      return MSXGlobalTransferStrings.tr(context, 'purpose');
-    } else if (lowerName == 'relationshipwithreceiver') {
-      return MSXGlobalTransferStrings.tr(context, 'relationship');
-    } else if (lowerName == 'remark' || lowerName == 'postscript') {
-      return MSXGlobalTransferStrings.tr(context, 'remark');
-    } else if (lowerName == 'transferamount' ||
-        lowerName == 'transfer_amount') {
-      return MSXGlobalTransferStrings.tr(context, 'receive_amount');
-    } else if (lowerName == 'sendersourceoffunds' ||
-        lowerName == 'remittancesourceoffunds' ||
-        lowerName == 'sourceoffunds') {
-      return MSXGlobalTransferStrings.tr(context, 'sender_source_of_fund');
-    }
-
-    return field['fieldTitle']?.toString() ??
-        field['fieldLabel']?.toString() ??
-        name;
+    return MSXPurposeFieldL10n.resolveFieldTitle(
+      context: context,
+      name: name,
+      field: field,
+      fieldsTranslation: controller.fieldsTranslation,
+    );
   }
 
-  /// 获取字段下方的辅助解释说明文本：优先服务端翻译字典描述，其次精确匹配标准字段本地字典，最后兜底 fieldDescription
+  /// 获取字段下方的辅助解释说明文本：优先服务端已本地化描述翻译，其次按分词语义匹配标准字段说明字典，最后兜底 fieldDescription
   String _getFieldHelperText(
     BuildContext context,
     String name,
     dynamic field,
     MSXGlobalTransferController controller,
   ) {
-    final dynamic dynamicTrans = controller.fieldsTranslation[name];
-    if (dynamicTrans is Map &&
-        dynamicTrans['desc']?.toString().trim().isNotEmpty == true) {
-      return dynamicTrans['desc'].toString().trim();
-    }
-    final rawDescKey = field['fieldDescription']?.toString().trim() ?? '';
-    if (rawDescKey.isNotEmpty) {
-      final descTrans = controller.fieldsTranslation[rawDescKey];
-      if (descTrans is String && descTrans.trim().isNotEmpty) {
-        return descTrans.trim();
-      }
-      if (descTrans is Map &&
-          descTrans['desc']?.toString().trim().isNotEmpty == true) {
-        return descTrans['desc'].toString().trim();
-      }
-    }
-
-    final lowerName = name.toLowerCase();
-    if (lowerName == 'purposeofremittance') {
-      return MSXGlobalTransferStrings.tr(context, 'purpose_explanation');
-    } else if (lowerName == 'relationshipwithreceiver') {
-      return MSXGlobalTransferStrings.tr(context, 'relationship_explanation');
-    } else if (lowerName == 'remark' || lowerName == 'postscript') {
-      return MSXGlobalTransferStrings.tr(context, 'remark_explanation');
-    } else if (lowerName == 'transferamount' ||
-        lowerName == 'transfer_amount') {
-      return MSXGlobalTransferStrings.tr(context, 'receive_amount_explanation');
-    } else if (lowerName == 'sendersourceoffunds' ||
-        lowerName == 'remittancesourceoffunds' ||
-        lowerName == 'sourceoffunds') {
-      return MSXGlobalTransferStrings.tr(
-          context, 'sender_source_of_fund_explanation');
-    }
-
-    return rawDescKey;
+    return MSXPurposeFieldL10n.resolveFieldHelperText(
+      context: context,
+      name: name,
+      field: field,
+      fieldsTranslation: controller.fieldsTranslation,
+    );
   }
 
-  /// 获取下拉选项在当前语言下的国际化显示文案（优先服务端翻译映射，再匹配标准枚举选项）
+  /// 获取下拉选项在当前语言下的国际化显示文案（优先服务端本地化翻译，其次处理证件签发国及目的/关系/资金来源枚举语义映射）
   static String _getOptionDisplayLabel(
     BuildContext context,
     String fieldName,
     dynamic opt, [
     MSXGlobalTransferController? controller,
+    dynamic field,
   ]) {
     if (opt == null) return '';
-    final valId = opt['valueId']?.toString() ?? opt['value']?.toString() ?? '';
-    final valStr = opt['label']?.toString() ?? opt['value']?.toString() ?? '';
-
-    final dynamic rawFieldTrans = controller?.fieldsTranslation[fieldName];
-    if (rawFieldTrans is Map &&
-        rawFieldTrans['fieldContent'] is Map &&
-        valId.isNotEmpty) {
-      final translatedOpt = (rawFieldTrans['fieldContent'] as Map)[valId];
-      if (translatedOpt != null && translatedOpt.toString().trim().isNotEmpty) {
-        return translatedOpt.toString().trim();
+    final category = MSXPurposeFieldL10n.classifyField(fieldName, field);
+    if (category == MSXPurposeFieldCategory.idIssueCountry && opt is Map) {
+      final dictLang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
+      final valId =
+          (opt['valueId']?.toString() ?? opt['value']?.toString() ?? '').trim();
+      final valStr =
+          (opt['label']?.toString() ?? opt['value']?.toString() ?? '').trim();
+      if ((dictLang == 'zh' || dictLang == 'zh_TW') &&
+          valId.isNotEmpty &&
+          (valStr.isEmpty ||
+              MSXPurposeFieldL10n.isPureAsciiEnglishText(valStr))) {
+        final upperId = valId.toUpperCase();
+        for (final c in MSXKYCOptionsData.countryList) {
+          if (c['standardCode']?.toUpperCase() == upperId ||
+              c['code']?.toUpperCase() == upperId) {
+            final zhName = c['nameZh']?.trim() ?? '';
+            if (zhName.isNotEmpty) return zhName;
+          }
+        }
       }
     }
-
-    final lower = fieldName.toLowerCase();
-    final lowerVal = valStr.toLowerCase();
-
-    // 汇款目的预置选项多语言映射（双向支持 valueId 与中英文文本识别）
-    if (lower == 'purposeofremittance') {
-      if (valId == '1' || valStr == '家庭支持' || lowerVal == 'family support') {
-        return MSXGlobalTransferStrings.tr(context, 'purpose_family_support');
-      } else if (valId == '2' ||
-          valStr == '生活费用' ||
-          lowerVal == 'living expenses') {
-        return MSXGlobalTransferStrings.tr(context, 'purpose_living_expenses');
-      } else if (valId == '3' ||
-          valStr == '商业服务' ||
-          lowerVal.contains('business')) {
-        return MSXGlobalTransferStrings.tr(context, 'purpose_business');
-      } else if (valId == '4' ||
-          valStr == '旅行费用' ||
-          lowerVal.contains('travel')) {
-        return MSXGlobalTransferStrings.tr(context, 'purpose_travel');
-      } else if (valId == '5' ||
-          valStr == '教育培训' ||
-          lowerVal.contains('education')) {
-        return MSXGlobalTransferStrings.tr(context, 'purpose_education');
-      } else if (valId == '6' ||
-          valStr == '投资/资产配置' ||
-          lowerVal.contains('investment')) {
-        return MSXGlobalTransferStrings.tr(context, 'purpose_investment');
-      } else if (valId == '9' || valStr == '其他' || lowerVal == 'other') {
-        return MSXGlobalTransferStrings.tr(context, 'other');
-      }
-    }
-
-    // 与收款人关系预置选项多语言映射（双向支持 valueId 与中英文文本识别）
-    if (lower == 'relationshipwithreceiver') {
-      if (valId == '1' || valStr == '本人' || lowerVal == 'self') {
-        return MSXGlobalTransferStrings.tr(context, 'relationship_self');
-      } else if (valId == '2' ||
-          valStr == '亲属/家人' ||
-          lowerVal.contains('family')) {
-        return MSXGlobalTransferStrings.tr(context, 'relationship_family');
-      } else if (valId == '3' || valStr == '朋友' || lowerVal == 'friend') {
-        return MSXGlobalTransferStrings.tr(context, 'relationship_friend');
-      } else if (valId == '4' ||
-          valStr == '业务伙伴' ||
-          lowerVal.contains('partner')) {
-        return MSXGlobalTransferStrings.tr(
-            context, 'relationship_business_partner');
-      } else if (valId == '5' ||
-          valStr == '雇员/雇主' ||
-          lowerVal.contains('employee')) {
-        return MSXGlobalTransferStrings.tr(context, 'relationship_employee');
-      } else if (valId == '6' ||
-          valStr == '服务商' ||
-          lowerVal.contains('service')) {
-        return MSXGlobalTransferStrings.tr(
-            context, 'relationship_service_provider');
-      } else if (valId == '9' || valStr == '其他' || lowerVal == 'other') {
-        return MSXGlobalTransferStrings.tr(context, 'other');
-      }
-    }
-
-    return valStr;
+    return MSXPurposeFieldL10n.resolveOptionLabel(
+      context: context,
+      fieldName: fieldName,
+      opt: opt,
+      field: field,
+      fieldsTranslation:
+          controller?.fieldsTranslation ?? const <String, dynamic>{},
+    );
   }
 
   /// 构建默认的4项汇款目的表单字段模板（用于服务端字段未返回时的保底呈现）
@@ -372,12 +289,16 @@ class MSXPurposeStepWidget extends StatelessWidget {
     ];
   }
 
-  /// 获取特定字段的默认下拉选项
-  List<dynamic> _getDefaultSelectValues(BuildContext context, String name) {
-    final lower = name.toLowerCase();
-    if (lower.contains('purpose')) {
+  /// 获取特定字段的默认下拉选项（仅对非说明类的标准目的与关系下拉字段补充默认枚举，避免把说明类文本框误判为下拉框）
+  List<dynamic> _getDefaultSelectValues(
+    BuildContext context,
+    String name, [
+    dynamic field,
+  ]) {
+    final category = MSXPurposeFieldL10n.classifyField(name, field);
+    if (category == MSXPurposeFieldCategory.purpose) {
       return _getDefaultPurposeOptions(context);
-    } else if (lower.contains('relationship')) {
+    } else if (category == MSXPurposeFieldCategory.relationship) {
       return _getDefaultRelationshipOptions(context);
     }
     return [];
@@ -455,6 +376,7 @@ class MSXPurposeStepWidget extends StatelessWidget {
     String name,
     String title,
     List<dynamic> selectValues,
+    dynamic field,
   ) {
     final isDark = Get.isDarkMode;
     final containerBg =
@@ -473,7 +395,13 @@ class MSXPurposeStepWidget extends StatelessWidget {
         }
       }
       final displayLabel = selectedOption != null
-          ? _getOptionDisplayLabel(context, name, selectedOption, controller)
+          ? _getOptionDisplayLabel(
+              context,
+              name,
+              selectedOption,
+              controller,
+              field,
+            )
           : '';
 
       return GestureDetector(
@@ -523,8 +451,13 @@ class MSXPurposeStepWidget extends StatelessWidget {
                           final valId = opt['valueId']?.toString() ??
                               opt['value']?.toString() ??
                               '';
-                          final label =
-                              _getOptionDisplayLabel(c, name, opt, controller);
+                          final label = _getOptionDisplayLabel(
+                            c,
+                            name,
+                            opt,
+                            controller,
+                            field,
+                          );
                           final isItemChecked = valId == currentVal;
 
                           // 选项行：将 contentPadding 设为 zero，消除 ListTile 默认的 16px 额外水平缩进，
@@ -711,6 +644,7 @@ class MSXPurposeStepWidget extends StatelessWidget {
     showGlobalTransferGoogleVerifySheet(
       context,
       sheetKey: verifySheetKey,
+      repository: controller.repository,
       onConfirm: (code) async {
         try {
           // 对齐 Web 端提交契约：仅向转账接口传递 twoFACode（日志中严禁输出验证码明文）
@@ -790,6 +724,8 @@ Future<void> showGlobalTransferGoogleVerifySheet(
   required ValueChanged<String> onConfirm,
   bool? isGoogleBound,
   VoidCallback? onNavigateToBindGoogle,
+  MSXGlobalTransferRepository? repository,
+  String? faBizType,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -809,6 +745,8 @@ Future<void> showGlobalTransferGoogleVerifySheet(
           onConfirm: onConfirm,
           isGoogleBound: isGoogleBound,
           onNavigateToBindGoogle: onNavigateToBindGoogle,
+          repository: repository,
+          faBizType: faBizType,
         ),
       );
     },
@@ -820,12 +758,16 @@ class MSXGlobalTransferGoogleVerifySheet extends StatefulWidget {
   final ValueChanged<String> onConfirm;
   final bool? isGoogleBound;
   final VoidCallback? onNavigateToBindGoogle;
+  final MSXGlobalTransferRepository? repository;
+  final String? faBizType;
 
   const MSXGlobalTransferGoogleVerifySheet({
     Key? key,
     required this.onConfirm,
     this.isGoogleBound,
     this.onNavigateToBindGoogle,
+    this.repository,
+    this.faBizType,
   }) : super(key: key);
 
   @override
@@ -840,9 +782,13 @@ class MSXGlobalTransferGoogleVerifySheetState
   String _code = '';
   String? _errorMsg;
   bool _isLoading = false;
+  bool _forceBindPrompt = false;
 
-  /// 判断当前用户是否已绑定谷歌身份验证器（对齐 Web `userInfo?.two_fa_enabled`）
+  /// 判断当前用户是否已绑定谷歌身份验证器（对齐 Web `userInfo?.two_fa_enabled` 与安全中心实时预检结果）
   bool get _hasBoundGoogleAuth {
+    if (_forceBindPrompt) {
+      return false;
+    }
     if (widget.isGoogleBound != null) {
       return widget.isGoogleBound!;
     }
@@ -851,6 +797,16 @@ class MSXGlobalTransferGoogleVerifySheetState
       return true;
     }
     return userInfo.googleAuth == 1;
+  }
+
+  MSXGlobalTransferRepository _resolveRepository() {
+    if (widget.repository != null) {
+      return widget.repository!;
+    }
+    if (Get.isRegistered<MSXGlobalTransferController>()) {
+      return Get.find<MSXGlobalTransferController>().repository;
+    }
+    return MSXGlobalTransferRepository();
   }
 
   @override
@@ -917,15 +873,49 @@ class MSXGlobalTransferGoogleVerifySheetState
     }
   }
 
-  /// 点击“确认”按钮触发 Google 2FA 提交回调
-  void _handleConfirmTap() {
+  /// 点击“确认”按钮：先经统一安全中心 `faBizType=21` 换取 32 位 `faResultId`，通过后再触发汇款提交回调
+  Future<void> _handleConfirmTap() async {
     if (_code.length < 6 || _isLoading) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _isLoading = true;
       _errorMsg = null;
     });
-    widget.onConfirm(_code);
+
+    final exchangeRes = await _resolveRepository().exchangeGoogle2FaCode(
+      _code,
+      faBizType: widget.faBizType,
+    );
+    if (!mounted) return;
+
+    if (!exchangeRes.isSuccess) {
+      if (exchangeRes.requiresBindGoogle) {
+        setState(() {
+          _isLoading = false;
+          _errorMsg = null;
+          _forceBindPrompt = true;
+        });
+        return;
+      }
+      showErrorMsg(MSXXCard2FaService.resolveErrorMessage(context, exchangeRes));
+      return;
+    }
+
+    try {
+      await Future.sync(() => widget.onConfirm(exchangeRes.faResultId!));
+    } catch (error) {
+      debugPrint(
+        '[MSXGlobalTransferGoogleVerifySheet] onConfirm failed: ${error.runtimeType}',
+      );
+      if (mounted) {
+        showErrorMsg(
+          MSXXCard2FaService.resolveErrorMessage(
+            context,
+            const MSXXCard2FaExchangeResult.failure(),
+          ),
+        );
+      }
+    }
   }
 
   @override

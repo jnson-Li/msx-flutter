@@ -164,6 +164,9 @@ enum MSXFaBizType {
   ///保险库
   safetyWalletAsset('144'),
 
+  /// XCard 业务安全验证（查看卡隐私信息、充卡、冻卡、全球速汇）
+  xcard('21'),
+
   other('');
 
   final String value;
@@ -238,6 +241,12 @@ enum MSXFaBizType {
       case MSXFaBizType.delPasskeys:
       case MSXFaBizType.closeAccount:
       case MSXFaBizType.settingJuPayPwd:
+      case MSXFaBizType.jucardInfo:
+      case MSXFaBizType.jucardRecharge:
+      case MSXFaBizType.jucardCancel:
+      case MSXFaBizType.safetyWalletAsset:
+      case MSXFaBizType.xcard:
+      case MSXFaBizType.other:
         break;
     }
     return null;

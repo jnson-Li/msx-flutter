@@ -4,6 +4,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_verify_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_details_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_auth_transactions_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_transaction_records_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_indicator.dart';
@@ -14,11 +15,13 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_tr
 class MSXXCardTransactionDetailsPage extends StatefulWidget {
   final String cardNo;
   final String cardNumber;
+  final MSXXCardRepository? repository;
 
   const MSXXCardTransactionDetailsPage({
     super.key,
     required this.cardNo,
     required this.cardNumber,
+    this.repository,
   });
 
   @override
@@ -33,18 +36,25 @@ class _MSXXCardTransactionDetailsPageState
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(MSXXCardTransactionDetailsController());
+    _controller = Get.put(
+      MSXXCardTransactionDetailsController(repository: widget.repository),
+    );
     _controller.cardNo = widget.cardNo;
     _controller.cardNumber = widget.cardNumber;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _controller.fetchCardDetail();
+      if (mounted) {
+        _controller.fetchCardDetail();
+      }
     });
   }
 
   @override
   void dispose() {
-    Get.delete<MSXXCardTransactionDetailsController>();
+    _controller.clearPrivacyInfo();
+    if (Get.isRegistered<MSXXCardTransactionDetailsController>()) {
+      Get.delete<MSXXCardTransactionDetailsController>();
+    }
     super.dispose();
   }
 
@@ -60,7 +70,7 @@ class _MSXXCardTransactionDetailsPageState
     return Scaffold(
       backgroundColor: context.cvColors().bgFirst,
       appBar: MSXJCAppBar(
-        title: '交易详情',
+        title: context.l10n().xcard_transaction_details,
         backgroundColor: context.cvColors().bgFirst,
       ),
       body: Obx(() {
@@ -73,12 +83,16 @@ class _MSXXCardTransactionDetailsPageState
             headerSliverBuilder: (context, innerBoxIsScrolled) {
               return [
                 SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      _buildTopCard(context),
-                      _buildActionButtons(context),
-                      _buildBasicInfo(context),
-                    ],
+                  // NestedScrollView 的 headerSliverBuilder 属于延迟构建回调，不在外层 Obx 的同步依赖收集作用域内；
+                  // 此处显式包裹 Obx 订阅 cardPrivacyInfo 与 cardInfo，确保 2FA 验证通过后卡号、有效期、CVV 明文及余额刷新能即时重绘。
+                  child: Obx(
+                    () => Column(
+                      children: [
+                        _buildTopCard(context),
+                        _buildActionButtons(context),
+                        _buildBasicInfo(context),
+                      ],
+                    ),
                   ),
                 ),
                 SliverPersistentHeader(
@@ -145,14 +159,17 @@ class _MSXXCardTransactionDetailsPageState
     final privacyInfo = _controller.cardPrivacyInfo.value;
     final isVisible = privacyInfo != null;
 
-    final cardNumberRaw = isVisible
-        ? (privacyInfo['cardNumber']?.toString() ??
-            info['cardNumber']?.toString() ??
-            '')
-        : (info['cardNumber']?.toString() ?? '');
+    // 卡片敏感信息解析：当 2FA 校验通过（privacyInfo 非空）时展示接口返回的完整卡号、有效期与 CVV 明文；
+    // 关闭眼睛或未验证时回退展示掩码卡号（前 6 后 4）、**/** 与 ***，避免明文残留。
+    final privacyCardNumber = privacyInfo?['cardNumber']?.toString().trim() ?? '';
+    final infoCardNumber = info['cardNumber']?.toString().trim() ?? '';
+    final baseCardNumber =
+        infoCardNumber.isNotEmpty ? infoCardNumber : _controller.cardNumber;
+    final cardNumberRaw =
+        (isVisible && privacyCardNumber.isNotEmpty) ? privacyCardNumber : baseCardNumber;
 
     String formattedCardNumber = cardNumberRaw;
-    if (!isVisible) {
+    if (!isVisible || cardNumberRaw.contains('*')) {
       String cleanNum = cardNumberRaw.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
       if (cleanNum.length >= 10) {
         int lastLen = cleanNum.length - 6 > 4 ? 4 : cleanNum.length - 6;
@@ -163,15 +180,19 @@ class _MSXXCardTransactionDetailsPageState
       }
     } else {
       String digits = cardNumberRaw.replaceAll(RegExp(r'\D+'), '');
-      formattedCardNumber = digits
-          .replaceAllMapped(RegExp(r'.{1,4}'), (match) => '${match.group(0)} ')
-          .trim();
+      if (digits.isNotEmpty) {
+        formattedCardNumber = digits
+            .replaceAllMapped(
+                RegExp(r'.{1,4}'), (match) => '${match.group(0)} ')
+            .trim();
+      }
     }
 
-    final expireDate = isVisible
-        ? (privacyInfo['expireDate'] ?? '**/**')
-        : (info['expireDate']?.toString() ?? '**/**');
-    final cvv = isVisible ? (privacyInfo['cvv']?.toString() ?? '***') : '***';
+    final privacyExpire = privacyInfo?['expireDate']?.toString().trim() ?? '';
+    final expireDate =
+        (isVisible && privacyExpire.isNotEmpty) ? privacyExpire : '**/**';
+    final privacyCvv = privacyInfo?['cvv']?.toString().trim() ?? '';
+    final cvv = (isVisible && privacyCvv.isNotEmpty) ? privacyCvv : '***';
     final brand = info['organizationCode']?.toString() ?? 'VISA';
 
     final isMasterCard = brand.toLowerCase() == 'mastercard';
@@ -516,20 +537,33 @@ class _MSXXCardTransactionDetailsPageState
             ),
             const SizedBox(width: 8),
             GestureDetector(
+              key: const Key('xcard_detail_cvv_eye_btn'),
+              behavior: HitTestBehavior.opaque,
               onTap: () {
                 if (isVisible) {
                   _controller.togglePrivacyInfo();
                 } else {
                   final dialogKey = GlobalKey<MSXXCardVerifyDialogState>();
+                  final targetCardNo = _controller.cardNo.isNotEmpty
+                      ? _controller.cardNo
+                      : (_controller.cardInfo['card_no'] ??
+                              _controller.cardInfo['cardNo'] ??
+                              '')
+                          .toString();
+                  final targetCardNumber = _controller.cardNumber.isNotEmpty
+                      ? _controller.cardNumber
+                      : _controller.cardInfo['cardNumber']?.toString();
                   showXCardVerifyDialog(
                     context,
                     dialogKey: dialogKey,
-                    title: "查看敏感信息",
-                    subtitle: "请输入谷歌验证码以查看卡号和CVV。",
+                    title: context.l10n().xcard_view_sensitive_info_title,
+                    subtitle:
+                        context.l10n().xcard_view_sensitive_info_google_desc,
+                    repository: _controller.repository,
                     onConfirm: (code) async {
                       final errorMsg = await _controller.verifyCardPrivacy(
-                        cardNo: _controller.cardNo,
-                        cardNumber: _controller.cardNumber,
+                        cardNo: targetCardNo,
+                        cardNumber: targetCardNumber,
                         twoFACode: code,
                       );
                       if (errorMsg == null) {

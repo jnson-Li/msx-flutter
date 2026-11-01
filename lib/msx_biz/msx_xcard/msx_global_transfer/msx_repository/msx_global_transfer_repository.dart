@@ -1,7 +1,18 @@
 import 'dart:typed_data';
+import 'dart:ui' show PlatformDispatcher;
 import 'package:dio/dio.dart' show DioMediaType, FormData, MultipartFile;
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_lang_utils.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+
+/// 全球速汇接口 GET 请求执行器签名，支持在单元测试中注入无网络桩函数以验证路径与查询参数契约
+typedef MSXGlobalTransferGetHandler = Future<dynamic> Function({
+  required String path,
+  Map<String, dynamic>? queryParameters,
+  Map<String, dynamic>? headers,
+});
 
 /// 全球速汇接口 POST 请求执行器签名，支持在单元测试中注入无网络桩函数以验证路径与请求体契约
 typedef MSXGlobalTransferPostHandler = Future<dynamic> Function({
@@ -41,9 +52,13 @@ class MSXXCardFileUploadException implements Exception {
 
 /// 全球速汇 (Global Transfer) 接口层
 ///
-/// 封装所有 `/api/xcard/gt/*`、资金划转余额 `/api/xcard/transfer/data` 及网关文件上传 `/ex/user/file/upload`（`type=XCARD`），
+/// 封装所有 `/api/xcard/gt/*`、资金账户可用余额 `/ex/spot/balance/fundAccount/balances` 及网关文件上传 `/ex/user/file/upload`（`type=XCARD`），
 /// 供 Controller 与页面统一调度，遵守架构分层原则，Widget 不直接调用 Dio/MSXRequest。
 class MSXGlobalTransferRepository {
+  /// 资金账户资产余额接口路径（`GET /ex/spot/balance/fundAccount/balances`，读取 `assets[usdt].walletBalance`）
+  static const String fundAccountBalancesPath =
+      '/ex/spot/balance/fundAccount/balances';
+
   /// App 网关用户中心统一文件上传路径（服务 `biz-user` `FileController`：`POST /ex/user/file/upload`）
   static const String xcardFileUploadPath = '/ex/user/file/upload';
 
@@ -69,15 +84,33 @@ class MSXGlobalTransferRepository {
     'mov',
   };
 
+  final MSXGlobalTransferGetHandler _getHandler;
   final MSXGlobalTransferPostHandler _postHandler;
   final MSXGlobalTransferUploadHandler _uploadHandler;
 
   /// 构造全球速汇仓储实例：默认委托 [MSXRequest] 发起业务请求与 multipart 文件上传，支持注入桩函数用于隔离测试
   MSXGlobalTransferRepository({
     MSXRequest? request,
+    MSXGlobalTransferGetHandler? getHandler,
     MSXGlobalTransferPostHandler? postHandler,
     MSXGlobalTransferUploadHandler? uploadHandler,
-  })  : _postHandler = postHandler ??
+  })  : _getHandler = getHandler ??
+            ((
+                {required String path,
+                Map<String, dynamic>? queryParameters,
+                Map<String, dynamic>? headers}) async {
+              // 若测试仅注入了无网络 postHandler 且未显式提供 request/getHandler，则拦截真实网络调用返回 null
+              if (postHandler != null && request == null) {
+                return null;
+              }
+              final client = request ?? MSXRequest();
+              return client.get(
+                path: path,
+                queryParameters: queryParameters,
+                headers: headers,
+              );
+            }),
+        _postHandler = postHandler ??
             ((
                 {required String path,
                 Map<String, dynamic>? data,
@@ -98,20 +131,77 @@ class MSXGlobalTransferRepository {
               );
             });
 
+  /// 解析当前应用语言并转换为 XCard 服务识别的 `my-stonks-lang` 请求头值
+  /// 优先读取 `MSXAppInfoManager().appInfo?.lang`，未注入时回退系统 `PlatformDispatcher` 语言环境，不依赖具体状态管理方案。
+  static String resolveXCardRequestLanguage() {
+    final appLang = MSXAppInfoManager().appInfo?.lang?.trim() ?? '';
+    if (appLang.isNotEmpty) {
+      return MSXLanguageUtils.getMyStonksLanguageCode(appLang);
+    }
+    final locale = PlatformDispatcher.instance.locale;
+    final country = (locale.countryCode ?? '').toUpperCase();
+    final script = (locale.scriptCode ?? '').toLowerCase();
+    if (country == 'TW' ||
+        country == 'HK' ||
+        country == 'MO' ||
+        script == 'hant') {
+      return 'zh_TW';
+    }
+    return MSXLanguageUtils.getMyStonksLanguageCode(locale.languageCode);
+  }
+
+  /// 为 `/api/xcard/` 业务接口自动补充 `my-stonks-lang` 语言头（保留调用方显式传入的覆盖值，非 XCard 网关路径原样透传）
+  Map<String, dynamic>? _resolveHeadersForPath(
+    String path,
+    Map<String, dynamic>? headers,
+  ) {
+    if (!path.startsWith('/api/xcard/')) {
+      return headers;
+    }
+    if (headers != null && headers.containsKey('my-stonks-lang')) {
+      return headers;
+    }
+    return <String, dynamic>{
+      if (headers != null) ...headers,
+      'my-stonks-lang': resolveXCardRequestLanguage(),
+    };
+  }
+
+  Future<dynamic> _get(String path,
+          [Map<String, dynamic>? queryParameters,
+          Map<String, dynamic>? headers]) =>
+      _getHandler(
+          path: path,
+          queryParameters: queryParameters,
+          headers: _resolveHeadersForPath(path, headers));
+
   Future<dynamic> _post(String path,
           [Map<String, dynamic>? data, Map<String, dynamic>? headers]) =>
       _postHandler(
           path: path,
           data: data ?? const <String, dynamic>{},
-          headers: headers);
+          headers: _resolveHeadersForPath(path, headers));
 
-  /// 获取资金账户划转与可用余额信息 (POST /api/xcard/transfer/data，对齐 Web 端 index.jsx getTransferInfo)
-  Future<dynamic> getTransferInfo([Map<String, dynamic>? data]) =>
-      _post('/api/xcard/transfer/data', data);
+  /// 获取资金账户资产余额列表 (GET /ex/spot/balance/fundAccount/balances)
+  Future<dynamic> getFundAccountBalances([
+    Map<String, dynamic>? queryParameters,
+  ]) =>
+      _get(fundAccountBalancesPath, queryParameters);
 
-  /// 用户-获取账户余额 (POST /api/xcard/acct/balance，对齐 Web 端 global-transfer.js xcardAcctBalance)
-  Future<dynamic> getAcctBalance([Map<String, dynamic>? data]) =>
-      _post('/api/xcard/acct/balance', data);
+  /// 通过统一安全中心 `faBizType=21` 校验 6 位谷歌验证码并换取 32 位一次性 `faResultId`
+  Future<MSXXCard2FaExchangeResult> exchangeGoogle2FaCode(
+    String googleCode, {
+    String? faBizType,
+  }) {
+    return MSXXCard2FaService(
+      getHandler: (
+              {required String path, Map<String, dynamic>? queryParameters}) =>
+          _get(path, queryParameters),
+    ).exchangeGoogleCode(
+      googleCode,
+      faBizType: faBizType,
+    );
+  }
 
   /// 获取支持的币种 (POST /api/xcard/gt/availableCurrencies)
   Future<dynamic> getAvailableCurrencies([Map<String, dynamic>? data]) =>

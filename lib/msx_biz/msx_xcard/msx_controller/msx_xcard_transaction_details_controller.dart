@@ -1,8 +1,18 @@
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
 class MSXXCardTransactionDetailsController extends GetxController {
-  final _repository = MSXXCardRepository();
+  final MSXXCardRepository _repository;
+
+  MSXXCardRepository get repository => _repository;
+
+  MSXXCardTransactionDetailsController({
+    MSXXCardRepository? repository,
+  }) : _repository = repository ??
+            (Get.isRegistered<MSXXcardController>()
+                ? Get.find<MSXXcardController>().repository
+                : MSXXCardRepository());
 
   final isLoading = true.obs;
   final isRefreshing = false.obs;
@@ -26,13 +36,20 @@ class MSXXCardTransactionDetailsController extends GetxController {
         "cardNumber": cardNumber,
       });
 
-      if (res != null) {
-        cardInfo.value = res;
+      if (res is Map) {
+        cardInfo.value = Map<dynamic, dynamic>.from(res);
       } else {
         XCMToast.message('Error: Failed to load card details');
       }
     } catch (e) {
-      XCMToast.message(e.toString());
+      // 统一通过脱敏异常映射提取可读业务错误，避免直接向 Toast 输出原始异常堆栈或响应串
+      final actionRes = MSXXCardRepository.mapActionException(
+        e,
+        operation: 'fetchCardDetail',
+      );
+      XCMToast.message(
+        actionRes.errorMessage ?? 'Error: Failed to load card details',
+      );
     } finally {
       isLoading.value = false;
       isRefreshing.value = false;
@@ -62,17 +79,32 @@ class MSXXCardTransactionDetailsController extends GetxController {
         'twoFACode': twoFACode,
       });
 
+      if (res is Map &&
+          res.containsKey('code') &&
+          res['code'] != 0 &&
+          res['code'] != '0' &&
+          res['code'] != 200 &&
+          res['code'] != '200') {
+        final actionRes = MSXXCardRepository.parseActionResponse(res);
+        return actionRes.errorMessage ?? 'Verification failed, please try again';
+      }
+
       if (res != null) {
+        final payload = (res is Map &&
+                res['data'] is Map &&
+                (res.containsKey('code') || res.containsKey('msg')))
+            ? res['data'] as Map
+            : (res is Map ? res : null);
         cardPrivacyInfo.value =
-            res is Map ? Map<String, dynamic>.from(res) : null;
+            payload != null ? Map<String, dynamic>.from(payload) : null;
       }
       return null; // success
     } catch (e) {
-      debugPrint('verifyCardPrivacy error: $e');
-      if (e is Map && e['msg'] != null) {
-        return e['msg'].toString();
-      }
-      return e.toString();
+      final actionRes = MSXXCardRepository.mapActionException(
+        e,
+        operation: 'verifyCardPrivacy',
+      );
+      return actionRes.errorMessage ?? 'Verification failed, please try again';
     }
   }
 

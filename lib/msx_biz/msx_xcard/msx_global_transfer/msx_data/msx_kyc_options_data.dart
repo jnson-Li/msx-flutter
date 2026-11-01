@@ -384,13 +384,17 @@ class MSXKYCOptionsData {
     return '$name (${item['standardCode']})';
   }
 
-  /// 弹出通用 KYC 下拉选择弹窗（支持搜索与勾选反馈）
+  /// KYC 下拉选择底部弹窗搜索框组件 Key
+  static const Key searchInputKey = Key('kyc_select_modal_search_input');
+
+  /// 弹出通用 KYC 下拉选择弹窗（支持搜索、自定义搜索框占位文案与勾选反馈）
   static Future<T?> showKycSelectModal<T>({
     required BuildContext context,
     required String title,
     required List<KycSelectOption<T>> options,
     T? selectedValue,
     bool enableSearch = false,
+    String? searchHint,
   }) {
     // 弹窗构建逻辑：半圆角白底/深色弹窗，顶部为标题与关闭按钮，中间可选搜索栏，下方为可滚动列表
     return showModalBottomSheet<T>(
@@ -406,6 +410,7 @@ class MSXKYCOptionsData {
           options: options,
           selectedValue: selectedValue,
           enableSearch: enableSearch,
+          searchHint: searchHint,
         );
       },
     );
@@ -418,6 +423,7 @@ class _KycSelectModalContent<T> extends StatefulWidget {
   final List<KycSelectOption<T>> options;
   final T? selectedValue;
   final bool enableSearch;
+  final String? searchHint;
 
   const _KycSelectModalContent({
     Key? key,
@@ -425,6 +431,7 @@ class _KycSelectModalContent<T> extends StatefulWidget {
     required this.options,
     this.selectedValue,
     this.enableSearch = false,
+    this.searchHint,
   }) : super(key: key);
 
   @override
@@ -440,6 +447,22 @@ class _KycSelectModalContentState<T> extends State<_KycSelectModalContent<T>> {
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  /// 解析底部弹窗搜索框提示文案：优先使用调用方显式传入的 searchHint，标题为国籍时展示“搜索国籍”，其余国家/地区类弹窗默认展示“搜索国家/地区”
+  String _resolveSearchHint(BuildContext context) {
+    final customHint = widget.searchHint?.trim();
+    if (customHint != null && customHint.isNotEmpty) {
+      return customHint;
+    }
+    final normalizedTitle = widget.title.trim();
+    final lowerTitle = normalizedTitle.toLowerCase();
+    if (normalizedTitle.contains('国籍') ||
+        normalizedTitle.contains('國籍') ||
+        lowerTitle.contains('nationality')) {
+      return MSXGlobalTransferStrings.tr(context, 'search_nationality');
+    }
+    return MSXGlobalTransferStrings.tr(context, 'search_country_region');
   }
 
   @override
@@ -509,6 +532,7 @@ class _KycSelectModalContentState<T> extends State<_KycSelectModalContent<T>> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: TextField(
+                          key: MSXKYCOptionsData.searchInputKey,
                           controller: _searchCtrl,
                           onChanged: (val) =>
                               setState(() => _filter = val.trim()),
@@ -516,8 +540,7 @@ class _KycSelectModalContentState<T> extends State<_KycSelectModalContent<T>> {
                               .font14()
                               .copyWith(color: context.cvColors().textFirst),
                           decoration: InputDecoration(
-                            hintText: MSXGlobalTransferStrings.tr(
-                                context, 'search_token'),
+                            hintText: _resolveSearchHint(context),
                             hintStyle: context.font14().copyWith(
                                 color: context.cvColors().textDisable),
                             border: InputBorder.none,

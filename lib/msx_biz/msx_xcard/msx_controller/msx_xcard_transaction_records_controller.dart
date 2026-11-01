@@ -1,9 +1,19 @@
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 
 class MSXXCardTransactionRecordsController extends GetxController {
-  final MSXXCardRepository _repository = MSXXCardRepository();
+  final MSXXCardRepository _repository;
+
+  MSXXCardRepository get repository => _repository;
+
+  MSXXCardTransactionRecordsController({
+    MSXXCardRepository? repository,
+  }) : _repository = repository ??
+            (Get.isRegistered<MSXXcardController>()
+                ? Get.find<MSXXcardController>().repository
+                : MSXXCardRepository());
 
   var records = <Map<String, dynamic>>[].obs;
   var isLoading = false.obs;
@@ -74,20 +84,30 @@ class MSXXCardTransactionRecordsController extends GetxController {
         return 'Card number is required';
       }
 
-      await _repository.xcardCardPrivacy({
+      final res = await _repository.xcardCardPrivacy({
         'cardNo': cardNo,
         'cardNumber': cardNumber,
         'twoFACode': twoFACode,
       });
 
+      if (res is Map &&
+          res.containsKey('code') &&
+          res['code'] != 0 &&
+          res['code'] != '0' &&
+          res['code'] != 200 &&
+          res['code'] != '200') {
+        final actionRes = MSXXCardRepository.parseActionResponse(res);
+        return actionRes.errorMessage ?? 'Verification failed, please try again';
+      }
+
       holderVisible.value = true;
       return null; // success
     } catch (e) {
-      debugPrint('verifyHolderView error: $e');
-      if (e is Map && e['msg'] != null) {
-        return e['msg'].toString();
-      }
-      return e.toString();
+      final actionRes = MSXXCardRepository.mapActionException(
+        e,
+        operation: 'verifyHolderView',
+      );
+      return actionRes.errorMessage ?? 'Verification failed, please try again';
     }
   }
 

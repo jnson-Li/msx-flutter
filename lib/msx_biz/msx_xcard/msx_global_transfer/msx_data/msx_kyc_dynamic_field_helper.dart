@@ -116,6 +116,7 @@ class MSXKycDynamicFieldHelper {
 
   /// 判断是否为国家/地区下拉字段
   static bool isCountryField(String fieldName) {
+    final trimmed = fieldName.trim();
     const countryKeys = <String>{
       'senderNationality',
       'senderCountry',
@@ -123,8 +124,71 @@ class MSXKycDynamicFieldHelper {
       'receiverNationality',
       'receiverCountry',
       'receiverIdIssueCountry',
+      'nationality',
+      'country',
     };
-    return countryKeys.contains(fieldName.trim());
+    if (countryKeys.contains(trimmed)) return true;
+    final lower = trimmed.toLowerCase();
+    return lower.endsWith('nationality') || lower.endsWith('country');
+  }
+
+  /// 判断动态字段或展示标题是否为国籍字段（覆盖 senderNationality / receiverNationality / nationality 及服务端翻译为“国籍”的场景）
+  static bool isNationalityField(String fieldName, {String? label}) {
+    final lowerKey = fieldName.trim().toLowerCase();
+    if (lowerKey == 'sendernationality' ||
+        lowerKey == 'receivernationality' ||
+        lowerKey == 'nationality' ||
+        lowerKey.endsWith('nationality')) {
+      return true;
+    }
+    final normalizedLabel = (label ?? '').trim();
+    if (normalizedLabel.isNotEmpty) {
+      final lowerLabel = normalizedLabel.toLowerCase();
+      if (normalizedLabel.contains('国籍') ||
+          normalizedLabel.contains('國籍') ||
+          lowerLabel.contains('nationality')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// 判断动态字段或展示标题是否为非国籍的国家/地区选择字段（覆盖所在国家/地区、国家/地区、证件签发国等场景）
+  static bool isCountryRegionField(String fieldName, {String? label}) {
+    if (isNationalityField(fieldName, label: label)) {
+      return false;
+    }
+    if (isCountryField(fieldName)) {
+      return true;
+    }
+    final normalizedLabel = (label ?? '').trim();
+    if (normalizedLabel.isNotEmpty) {
+      final lowerLabel = normalizedLabel.toLowerCase();
+      if (normalizedLabel.contains('国家') ||
+          normalizedLabel.contains('國家') ||
+          normalizedLabel.contains('地区') ||
+          normalizedLabel.contains('地區') ||
+          lowerLabel.contains('country') ||
+          lowerLabel.contains('region')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// 解析动态下拉底部弹窗的搜索框占位文案：国籍弹框展示“搜索国籍”，所在国家/地区及其它国家地区弹框展示“搜索国家/地区”
+  static String? resolveSelectModalSearchHint({
+    required BuildContext context,
+    required String fieldName,
+    String? label,
+  }) {
+    if (isNationalityField(fieldName, label: label)) {
+      return MSXGlobalTransferStrings.tr(context, 'search_nationality');
+    }
+    if (isCountryRegionField(fieldName, label: label)) {
+      return MSXGlobalTransferStrings.tr(context, 'search_country_region');
+    }
+    return null;
   }
 
   /// 判断是否为证件类型字段

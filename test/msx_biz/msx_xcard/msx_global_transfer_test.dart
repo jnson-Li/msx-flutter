@@ -1,20 +1,28 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:dio/dio.dart' show RequestOptions;
+import 'dart:typed_data';
+import 'package:dio/dio.dart'
+    show Dio, Headers, HttpClientAdapter, RequestOptions, ResponseBody;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_global_tabs_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_transfer_trade_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_payer_kyc_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_payee_kyc_page.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_lang_utils.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_kyc_step_widgets.dart';
@@ -25,39 +33,89 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_
 import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_options_data.dart';
 
-/// 模拟全球速汇仓储层，通过注入隔离 postHandler 阻断一切真实 Dio 网络请求
+/// 模拟全球速汇仓储层，通过注入隔离 getHandler 与 postHandler 阻断一切真实 Dio 网络请求
 class MockGlobalTransferRepository extends MSXGlobalTransferRepository {
+  String? last2FaVerifiedCode;
+  String? last2FaBizType;
+
   MockGlobalTransferRepository()
-      : super(postHandler: ({required path, data, headers}) async => null);
+      : super(
+          getHandler: ({required path, queryParameters, headers}) async => null,
+          postHandler: ({required path, data, headers}) async => null,
+        );
+
+  @override
+  Future<MSXXCard2FaExchangeResult> exchangeGoogle2FaCode(
+    String googleCode, {
+    String? faBizType,
+  }) {
+    return MSXXCard2FaService(
+      getHandler: ({required String path, Map<String, dynamic>? queryParameters}) async {
+        if (path == MSXXCard2FaService.getFaCheckItemPath) {
+          last2FaBizType = queryParameters?['faBizType']?.toString();
+          return <String, dynamic>{
+            'faCheckId': 'fa_check_mock_000000000000000004',
+            'faType': 2,
+            'faLastEnable': false,
+            'faItems': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'validateItemType': 2,
+                'priority': 1,
+                'msgType': 'USER_2011',
+              },
+            ],
+          };
+        }
+        if (path == MSXXCard2FaService.checkSendCodePath) {
+          last2FaVerifiedCode = queryParameters?['code']?.toString();
+          return true;
+        }
+        if (path == MSXXCard2FaService.getFaResultV2Path) {
+          return <String, dynamic>{
+            'faResultId': 'fa_res_test_00000000000000$last2FaVerifiedCode',
+          };
+        }
+        return null;
+      },
+    ).exchangeGoogleCode(googleCode, faBizType: faBizType);
+  }
 
   Map<String, dynamic>? lastSendersParams,
       lastReceiversParams,
       lastTransferParams,
       lastFieldParamsRequest;
-  dynamic sendersResponse,
-      receiversResponse,
-      transferInfoResponse,
-      transactionDetailResponse;
-  dynamic acctBalanceResponse = {'availableBalance': '1000.00'};
+  dynamic sendersResponse, receiversResponse, transactionDetailResponse;
+  dynamic fundAccountBalancesResponse = {
+    'totalUsdtAmount': '1000.0000',
+    'assets': [
+      {'currency': 'usdt', 'walletBalance': '1000.00000000'},
+    ],
+  };
   dynamic availableCurrenciesResponse = {'currencies': []};
   dynamic transactionListResponse = {'records': []};
   dynamic transferResponse = {'merchantOrderNo': 'ORD_MOCK_001'};
+  Future<dynamic> Function([Map<String, dynamic>? queryParameters])?
+      onGetFundAccountBalances;
+  Future<dynamic> Function([Map<String, dynamic>? data])?
+      onGetAvailableCurrencies;
   Future<dynamic> Function([Map<String, dynamic>? data])? onGetFieldParams;
+  Future<dynamic> Function([Map<String, dynamic>? data])?
+      onGetFieldsTranslation;
   Future<dynamic> Function(Map<String, dynamic> data)? onGetTransactionList,
       onTransfer;
 
   @override
-  Future<dynamic> getTransferInfo([Map<String, dynamic>? data]) async =>
-      transferInfoResponse;
-
-  @override
-  Future<dynamic> getAcctBalance([Map<String, dynamic>? data]) async {
-    return acctBalanceResponse;
-  }
+  Future<dynamic> getFundAccountBalances(
+          [Map<String, dynamic>? queryParameters]) async =>
+      onGetFundAccountBalances != null
+          ? onGetFundAccountBalances!(queryParameters)
+          : fundAccountBalancesResponse;
 
   @override
   Future<dynamic> getAvailableCurrencies([Map<String, dynamic>? data]) async {
-    return availableCurrenciesResponse;
+    return onGetAvailableCurrencies != null
+        ? onGetAvailableCurrencies!(data)
+        : availableCurrenciesResponse;
   }
 
   @override
@@ -98,7 +156,9 @@ class MockGlobalTransferRepository extends MSXGlobalTransferRepository {
 
   @override
   Future<dynamic> getFieldsTranslation([Map<String, dynamic>? data]) async {
-    return fieldsTranslationResponse;
+    return onGetFieldsTranslation != null
+        ? onGetFieldsTranslation!(data)
+        : fieldsTranslationResponse;
   }
 
   @override
@@ -781,9 +841,17 @@ void main() {
       expect(find.byIcon(Icons.check), findsAtLeastNWidgets(1));
       expect(hasCheckedIcon16, isTrue);
 
-      // 2. 验证转账信息卡片
+      // 2. 验证转账信息卡片：汇出金额、矢量右箭头与到账金额组合展示，不使用回退至中文字体的 Unicode 箭头字符
       expect(find.text('转账信息'), findsOneWidget);
-      expect(find.text('32.58 USD → 50 AUD'), findsOneWidget);
+      expect(
+        find.textContaining('32.58 USD', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('50 AUD', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.byType(MSXTransferSummaryArrow), findsOneWidget);
 
       // 3. 验证收款人卡片内容：姓名、邮箱、电话、通过状态标签
       expect(find.text('收款人'), findsOneWidget);
@@ -815,6 +883,109 @@ void main() {
       await tester.tap(find.text('下一步'));
       await tester.pumpAndSettle();
       expect(testCtrl.currentStep.value, 3);
+    });
+
+    // 验证当收款人/付款人为空时，对齐 `速汇当前币种收款人为空APP.png` 展示币种专属绿色提示与带 + 号的添加按钮
+    testWidgets(
+        '汇款信息页面当收款人或付款人为空时展示「请先添加{token}币种的收款人/付款人」品牌绿提示与「+ 添加新收款人/付款人」按钮',
+        (tester) async {
+      Get.reset();
+      final mockRepo = MockGlobalTransferRepository();
+      mockRepo.sendersResponse = {'records': []};
+      mockRepo.receiversResponse = {'records': []};
+
+      final testCtrl =
+          Get.put(MSXGlobalTransferController(repository: mockRepo));
+      await testCtrl.initData();
+      testCtrl.isLoading.value = false;
+      testCtrl.sendNumber.value = '32.58';
+      testCtrl.receiveNumber.value = '50';
+      testCtrl.selectedCurrency.value = {'payoutCurrency': 'AUD'};
+      await testCtrl.fetchPayers();
+      await testCtrl.fetchPayees();
+
+      // 1. 先验证步骤三：收款人为空时的渲染（对齐 `速汇当前币种收款人为空APP.png`）
+      testCtrl.goToStep(3);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          locale: Locale('zh'),
+          supportedLocales: [Locale('zh'), Locale('en')],
+          localizationsDelegates: [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: MSXGlobalTransferPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 验证标题与绿色提示文案“请先添加AUD币种的收款人”
+      expect(find.text('收款人'), findsOneWidget);
+      final payeeTipFinder =
+          find.byKey(const Key('global_transfer_payee_empty_tip'));
+      expect(payeeTipFinder, findsOneWidget);
+      final payeeTipText = tester.widget<Text>(payeeTipFinder);
+      expect(payeeTipText.data, '请先添加AUD币种的收款人');
+      expect(payeeTipText.style?.color, const Color(0xFF95CD21));
+
+      // 验证“+ 添加新收款人”胶囊按钮包含 Icons.add 与“添加新收款人”文案
+      final addPayeeBtnFinder =
+          find.byKey(const Key('global_transfer_add_new_payee_btn'));
+      expect(addPayeeBtnFinder, findsOneWidget);
+      expect(
+        find.descendant(
+          of: addPayeeBtnFinder,
+          matching: find.byIcon(Icons.add),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: addPayeeBtnFinder,
+          matching: find.text('添加新收款人'),
+        ),
+        findsOneWidget,
+      );
+      // 汇款信息页面不包含底部 Tab 列表
+      expect(find.byType(MSXGlobalTabsWidget), findsNothing);
+
+      // 切换币种至 CAD，验证提示动态更新为“请先添加CAD币种的收款人”
+      testCtrl.selectedCurrency.value = {'payoutCurrency': 'CAD'};
+      await tester.pumpAndSettle();
+      expect(find.text('请先添加CAD币种的收款人'), findsOneWidget);
+
+      // 2. 验证步骤二：付款人为空时的渲染
+      testCtrl.selectedCurrency.value = {'payoutCurrency': 'AUD'};
+      testCtrl.goToStep(2);
+      await tester.pumpAndSettle();
+
+      expect(find.text('付款人'), findsOneWidget);
+      final payerTipFinder =
+          find.byKey(const Key('global_transfer_payer_empty_tip'));
+      expect(payerTipFinder, findsOneWidget);
+      final payerTipText = tester.widget<Text>(payerTipFinder);
+      expect(payerTipText.data, '请先添加AUD币种的付款人');
+      expect(payerTipText.style?.color, const Color(0xFF95CD21));
+
+      final addPayerBtnFinder =
+          find.byKey(const Key('global_transfer_add_new_payer_btn'));
+      expect(addPayerBtnFinder, findsOneWidget);
+      expect(
+        find.descendant(
+          of: addPayerBtnFinder,
+          matching: find.byIcon(Icons.add),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: addPayerBtnFinder,
+          matching: find.text('添加新付款人'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('MSXTwoStepProgressWidget 渲染双步骤横线与序号', (tester) async {
@@ -2208,10 +2379,15 @@ void main() {
   group('MSXGlobalTransferRepository - Web 与 App 网关接口契约对齐单测', () {
     test('所有业务接口路径与 App 网关文件上传 /ex/user/file/upload (type=XCARD) 契约一致',
         () async {
+      final getPaths = <String>[];
       final calls = <Map<String, dynamic>>[];
       String? uploadedPath;
       String? uploadedType;
       final repo = MSXGlobalTransferRepository(
+        getHandler: ({required path, queryParameters, headers}) async {
+          getPaths.add(path);
+          return {'ok': true};
+        },
         postHandler: ({required path, data, headers}) async {
           calls.add({'path': path, 'data': data, 'headers': headers});
           return {'ok': true};
@@ -2226,8 +2402,7 @@ void main() {
           ];
         },
       );
-      await repo.getTransferInfo();
-      await repo.getAcctBalance();
+      await repo.getFundAccountBalances();
       await repo.getAvailableCurrencies();
       await repo.getExchangeRate({'payoutCurrency': 'AUD'});
       await repo.getAvailableFieldParams({'payoutCurrency': 'CNY'});
@@ -2245,9 +2420,8 @@ void main() {
         fileName: 'kyc.png',
       );
 
+      expect(getPaths, ['/ex/spot/balance/fundAccount/balances']);
       expect(calls.map((c) => c['path']).toList(), [
-        '/api/xcard/transfer/data',
-        '/api/xcard/acct/balance',
         '/api/xcard/gt/availableCurrencies',
         '/api/xcard/gt/exchangeRate',
         '/api/xcard/gt/availableFieldParams',
@@ -2265,6 +2439,42 @@ void main() {
         uploadedUrl,
         'https://aws-msx-tests.s3.ap-southeast-1.amazonaws.com/1/user/xcard/kyc.png',
       );
+    });
+
+    test('通过 MSXRequest GET 请求 /ex/spot/balance/fundAccount/balances 解包提取 walletBalance',
+        () async {
+      final recordedRequests = <String>[];
+      final dio = Dio()
+        ..httpClientAdapter = _FakeSpotFundBalanceAdapter((options) {
+          recordedRequests.add('${options.method} ${options.uri.path}');
+          return {
+            'biz': 'spot', 'code': 200, 'msg': 'SUCCESS', 'msgInfo': [],
+            'data': {
+              'totalUsdtAmount': '839.8600',
+              'totalBtcAmount': '0.01051401',
+              'assets': [
+                {
+                  'currency': 'usdt', 'currencyId': 3,
+                  'totalAmount': '839.86000000',
+                  'walletBalance': '809.56000000',
+                  'frozen': '30.30000000',
+                },
+              ],
+            },
+          };
+        });
+      addTearDown(dio.close);
+      final ctrl = MSXGlobalTransferController(
+        repository: MSXGlobalTransferRepository(
+          request: MSXRequest.forTesting(dio, host: 'fixture.invalid'),
+          postHandler: ({required path, data, headers}) async => null,
+        ),
+      );
+      recordedRequests.clear();
+      await ctrl.fetchAccountBalance();
+      expect(recordedRequests, ['GET /ex/spot/balance/fundAccount/balances']);
+      expect(ctrl.accountBalance.value, '809.56');
+      expect(ctrl.balanceLoadError.value, isFalse);
     });
   });
 
@@ -2289,21 +2499,119 @@ void main() {
       }
     });
 
-    test('fetchAccountBalance 优先读取 getTransferInfo 的 fundAcctBal 并兼容回退与错误状态',
+    test('fetchAccountBalance 读取 fundAccount/balances 的 walletBalance，覆盖空资产、异常与并发防覆盖',
         () async {
       final mockRepo = MockGlobalTransferRepository()
-        ..transferInfoResponse = {
-          'data': {'fundAcctBal': '567.899'}
-        }
-        ..acctBalanceResponse = {'availableBalance': '100.00'};
+        ..fundAccountBalancesResponse = {
+          'biz': 'spot',
+          'code': 200,
+          'data': {
+            'totalUsdtAmount': '839.8600',
+            'assets': [
+              {'currency': 'btc', 'walletBalance': '0.01051401'},
+              {
+                'currency': 'USDT',
+                'totalAmount': '839.86000000',
+                'walletBalance': '809.56990000',
+                'frozen': '30.30000000',
+              },
+            ],
+          },
+        };
       final ctrl = MSXGlobalTransferController(repository: mockRepo);
       await ctrl.fetchAccountBalance();
-      expect(ctrl.accountBalance.value, '567.89');
+      // 必须取 USDT 的 walletBalance 截断两位小数 (809.56)，不误取含冻结的 totalAmount (839.86)
+      expect(ctrl.accountBalance.value, '809.56');
       expect(ctrl.balanceLoadError.value, isFalse);
 
-      mockRepo.transferInfoResponse = null;
+      // 合法空 USDT 资产列表按 0.00 可用处理且不标记错误
+      mockRepo.fundAccountBalancesResponse = {
+        'totalUsdtAmount': '0.0000',
+        'assets': [],
+      };
       await ctrl.fetchAccountBalance();
-      expect(ctrl.accountBalance.value, '100.00');
+      expect(ctrl.accountBalance.value, '0.00');
+      expect(ctrl.balanceLoadError.value, isFalse);
+
+      // 非法响应结构重置旧余额并标记 balanceLoadError，避免残留上一笔余额或伪装成功
+      ctrl.accountBalance.value = '809.56';
+      mockRepo.fundAccountBalancesResponse = {'assets': 'invalid'};
+      await ctrl.fetchAccountBalance();
+      expect(ctrl.accountBalance.value, '0.00');
+      expect(ctrl.balanceLoadError.value, isTrue);
+
+      // 并发请求竞态保护：旧慢请求晚返回时不得覆盖新请求结果
+      final firstCompleter = Completer<dynamic>();
+      final secondCompleter = Completer<dynamic>();
+      int callSeq = 0;
+      mockRepo.onGetFundAccountBalances =
+          ([_]) => (++callSeq == 1) ? firstCompleter.future : secondCompleter.future;
+
+      final firstFuture = ctrl.fetchAccountBalance();
+      final secondFuture = ctrl.fetchAccountBalance();
+      secondCompleter.complete({
+        'assets': [
+          {'currency': 'usdt', 'walletBalance': '809.56000000'}
+        ]
+      });
+      await secondFuture;
+      expect(ctrl.accountBalance.value, '809.56');
+
+      firstCompleter.complete({
+        'assets': [
+          {'currency': 'usdt', 'walletBalance': '12.34000000'}
+        ]
+      });
+      await firstFuture;
+      expect(ctrl.accountBalance.value, '809.56');
+    });
+
+    testWidgets('MSXTransferTradeWidget 在余额加载失败时展示 --，点击后重新请求恢复展示 walletBalance',
+        (tester) async {
+      Get.reset();
+      final mockRepo = MockGlobalTransferRepository()
+        ..onGetFundAccountBalances =
+            ([_]) async => throw Exception('spot_balance_timeout');
+      await Get.put(MSXGlobalTransferController(repository: mockRepo))
+          .fetchAccountBalance();
+      final sendCtrl = TextEditingController(), recCtrl = TextEditingController();
+      addTearDown(() {
+        sendCtrl.dispose();
+        recCtrl.dispose();
+      });
+
+      await tester.pumpWidget(MaterialApp(
+        locale: const Locale('zh'),
+        supportedLocales: const [Locale('zh'), Locale('en')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Scaffold(
+          body: MSXTransferTradeWidget(
+            sendController: sendCtrl,
+            receiveController: recCtrl,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('资金账户可用余额 --'), findsOneWidget);
+      expect(find.text('资金账户可用余额 \$0.00'), findsNothing);
+
+      // 恢复接口返回后点击重试，页面立即更新为 walletBalance (809.56)
+      mockRepo.onGetFundAccountBalances = ([_]) async => {
+            'assets': [
+              {
+                'currency': 'usdt',
+                'totalAmount': '839.86000000',
+                'walletBalance': '809.56000000',
+              }
+            ]
+          };
+      await tester.tap(find.text('资金账户可用余额 --'));
+      await tester.pumpAndSettle();
+      expect(find.text('资金账户可用余额 \$809.56'), findsOneWidget);
     });
 
     test('反向编辑接收金额后切换币种与无效汇率：重算或清空 sendNumber，杜绝旧金额残留', () {
@@ -2572,7 +2880,11 @@ void main() {
         (tester) async {
       Get.reset();
       final mockRepo = MockGlobalTransferRepository();
-      mockRepo.acctBalanceResponse = {'availableBalance': '200.00'};
+      mockRepo.fundAccountBalancesResponse = {
+        'assets': [
+          {'currency': 'usdt', 'walletBalance': '200.00000000'}
+        ]
+      };
       final ctrl = Get.put(MSXGlobalTransferController(repository: mockRepo));
       await ctrl.initData();
       ctrl.selectedCurrency.value = null;
@@ -2816,7 +3128,528 @@ void main() {
       await tester.tap(find.byKey(const Key('google_2fa_confirm_btn')));
       await tester.pumpAndSettle();
 
+      expect(mockRepo.last2FaBizType, '21');
+      expect(mockRepo.last2FaVerifiedCode, '222222');
+      expect(
+        mockRepo.lastTransferParams?['twoFACode'],
+        'fa_res_test_00000000000000222222',
+      );
       expect(find.byType(MSXGlobalTransferResultPage), findsOneWidget);
     });
+
+    testWidgets(
+        'MSXGlobalTransferPage 路由退出时销毁自建控制器，二次重新进入时再次触发 GET /ex/spot/balance/fundAccount/balances',
+        (tester) async {
+      Get.reset();
+      int fundBalanceRequestCount = 0;
+      String currentWalletBalance = '809.56000000';
+
+      final mockRepo = MockGlobalTransferRepository()
+        ..onGetFundAccountBalances = ([_]) async {
+          fundBalanceRequestCount++;
+          return {
+            'assets': [
+              {
+                'currency': 'usdt',
+                'walletBalance': currentWalletBalance,
+              }
+            ]
+          };
+        };
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: const [Locale('zh'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                key: const Key('push_global_transfer_btn'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MSXGlobalTransferPage(
+                        controllerBuilder: () =>
+                            MSXGlobalTransferController(repository: mockRepo),
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('打开全球速汇'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. 首次进入全球速汇页面：自动注册控制器并请求一次 fundAccount/balances
+      expect(Get.isRegistered<MSXGlobalTransferController>(), isFalse);
+      await tester.tap(find.byKey(const Key('push_global_transfer_btn')));
+      await tester.pumpAndSettle();
+
+      expect(Get.isRegistered<MSXGlobalTransferController>(), isTrue);
+      expect(fundBalanceRequestCount, 1);
+      expect(find.text('资金账户可用余额 \$809.56'), findsOneWidget);
+
+      // 2. 点击左上角返回退出页面：页面 dispose 自动回收自建的 MSXGlobalTransferController
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+      await tester.pumpAndSettle();
+      expect(find.byType(MSXGlobalTransferPage), findsNothing);
+      expect(Get.isRegistered<MSXGlobalTransferController>(), isFalse);
+
+      // 3. 模拟资金账户划转后余额更新，再次进入全球速汇页面：必须重新触发 fundAccount/balances 并展示最新余额
+      currentWalletBalance = '950.25000000';
+      await tester.tap(find.byKey(const Key('push_global_transfer_btn')));
+      await tester.pumpAndSettle();
+
+      expect(Get.isRegistered<MSXGlobalTransferController>(), isTrue);
+      expect(fundBalanceRequestCount, 2);
+      expect(find.text('资金账户可用余额 \$950.25'), findsOneWidget);
+    });
+
+    test('MSXGlobalTransferController 登出事件清空私有余额与在途请求，重新登录重新拉取 fundAccount/balances',
+        () async {
+      Get.reset();
+      int balanceCallCount = 0;
+      Completer<dynamic>? pendingLogoutRequest;
+
+      final mockRepo = MockGlobalTransferRepository()
+        ..sendersResponse = {
+          'records': [
+            {'id': 11, 'status': 'pass_audit', 'senderName': 'User A'}
+          ]
+        }
+        ..receiversResponse = {
+          'records': [
+            {'id': 22, 'status': 'pass_audit', 'receiverName': 'Payee A'}
+          ]
+        }
+        ..transactionListResponse = {
+          'records': [
+            {'merchantOrderNo': 'GT_ORDER_A1'}
+          ]
+        }
+        ..onGetFundAccountBalances = ([_]) {
+          balanceCallCount++;
+          final pending = pendingLogoutRequest;
+          if (pending != null) {
+            return pending.future;
+          }
+          return Future<dynamic>.value({
+            'assets': [
+              {'currency': 'usdt', 'walletBalance': '512.80000000'}
+            ]
+          });
+        };
+
+      final ctrl = Get.put(MSXGlobalTransferController(repository: mockRepo));
+      await ctrl.initData();
+      expect(ctrl.accountBalance.value, '512.80');
+      expect(ctrl.allPayerList, isNotEmpty);
+      expect(ctrl.allPayeeList, isNotEmpty);
+      expect(ctrl.historyList, isNotEmpty);
+
+      // 发起一笔慢速余额请求后立即触发退出登录：私有状态清空且迟到响应不得写回
+      pendingLogoutRequest = Completer<dynamic>();
+      final staleFuture = ctrl.fetchAccountBalance();
+      eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ctrl.accountBalance.value, '0.00');
+      expect(ctrl.payerList, isEmpty);
+      expect(ctrl.allPayerList, isEmpty);
+      expect(ctrl.payeeList, isEmpty);
+      expect(ctrl.allPayeeList, isEmpty);
+      expect(ctrl.historyList, isEmpty);
+
+      pendingLogoutRequest.complete({
+        'assets': [
+          {'currency': 'usdt', 'walletBalance': '999.99000000'}
+        ]
+      });
+      await staleFuture;
+      expect(ctrl.accountBalance.value, '0.00');
+
+      // 重新登录新账号：自动触发 initData 重新请求 fundAccount/balances
+      pendingLogoutRequest = null;
+      final countBeforeRelogin = balanceCallCount;
+      eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(balanceCallCount, greaterThan(countBeforeRelogin));
+      expect(ctrl.accountBalance.value, '512.80');
+    });
+
+    test(
+        'MSXLanguageUtils.getMyStonksLanguageCode、MSXGlobalTransferRepository my-stonks-lang 请求头注入及语言切换刷新校验',
+        () async {
+      Get.reset();
+      final prevAppInfo = MSXAppInfoManager().appInfo;
+      addTearDown(() {
+        MSXAppInfoManager().appInfo = prevAppInfo;
+      });
+
+      // 1. 校验语言代码归一化映射：对齐 Web 与 RN 端 my-stonks-lang 取值集合
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('zh_CN'), 'zh');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('cn'), 'zh');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('zh-SG'), 'zh');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('zh_TW'), 'zh_TW');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('hk'), 'zh_TW');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('zh-HK'), 'zh_TW');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('zh_Hant'), 'zh_TW');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('en_US'), 'en');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('ja_JP'), 'ja');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('ko'), 'ko');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('ru'), 'ru');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('es'), 'es');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('pt'), 'pt');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('th'), 'th');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('vi'), 'vi');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode(''), 'en');
+      expect(MSXLanguageUtils.getMyStonksLanguageCode('fr_FR'), 'en');
+
+      // 2. 校验仓储层仅为 /api/xcard/* 注入 my-stonks-lang，且非 XCard 现货网关不污染 headers
+      final recordedGetHeaders = <String, Map<String, dynamic>?>{};
+      final recordedPostHeaders = <String, Map<String, dynamic>?>{};
+      final repo = MSXGlobalTransferRepository(
+        getHandler: ({required path, queryParameters, headers}) async {
+          recordedGetHeaders[path] = headers;
+          return <String, dynamic>{};
+        },
+        postHandler: ({required path, data, headers}) async {
+          recordedPostHeaders[path] = headers;
+          return <String, dynamic>{};
+        },
+      );
+
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh_CN');
+      await repo.getAvailableFieldParams({'payoutCurrency': 'AUD'});
+      await repo.getFieldsTranslation({'payoutCurrency': 'AUD'});
+      await repo.getFundAccountBalances();
+
+      expect(
+        recordedPostHeaders['/api/xcard/gt/availableFieldParams']
+            ?['my-stonks-lang'],
+        'zh',
+      );
+      expect(
+        recordedPostHeaders['/api/xcard/gt/fieldsTranslation']
+            ?['my-stonks-lang'],
+        'zh',
+      );
+      expect(
+        recordedGetHeaders[MSXGlobalTransferRepository.fundAccountBalancesPath],
+        isNull,
+      );
+
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'hk');
+      await repo.getAvailableCurrencies();
+      expect(
+        recordedPostHeaders['/api/xcard/gt/availableCurrencies']
+            ?['my-stonks-lang'],
+        'zh_TW',
+      );
+
+      // 3. 校验控制器监听 MSXLanChangeNotify 刷新币种与动态字段翻译，并在 onClose 销毁后取消订阅
+      int currenciesFetchCount = 0;
+      int fieldParamsFetchCount = 0;
+      int translationFetchCount = 0;
+      final mockRepo = MockGlobalTransferRepository()
+        ..onGetAvailableCurrencies = ([_]) async {
+          currenciesFetchCount++;
+          return {
+            'currencies': [
+              {
+                'payoutCurrency': 'AUD',
+                'exchangeRate': '1.400',
+                'feeRate': '1.0',
+                'fixedFee': '1.00',
+                'minQuota': '10',
+                'maxQuota': '5000',
+              }
+            ]
+          };
+        }
+        ..onGetFieldParams = ([_]) async {
+          fieldParamsFetchCount++;
+          return {'fieldParams': []};
+        }
+        ..onGetFieldsTranslation = ([_]) async {
+          translationFetchCount++;
+          return <String, dynamic>{};
+        };
+
+      final ctrl = Get.put(MSXGlobalTransferController(repository: mockRepo));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      ctrl.onPurposeFieldChanged('sourceDescription', '工资奖金结余');
+      ctrl.purposeFormErrors['sourceDescription'] = '旧语言残留报错';
+      final prevCurrenciesCount = currenciesFetchCount;
+      final prevFieldCount = fieldParamsFetchCount;
+      final prevTransCount = translationFetchCount;
+
+      eventBus.fire(MSXLanChangeNotify());
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ctrl.purposeFormErrors, isEmpty);
+      expect(ctrl.purposeFormValues['sourceDescription'], '工资奖金结余');
+      expect(currenciesFetchCount, greaterThan(prevCurrenciesCount));
+      expect(fieldParamsFetchCount, greaterThan(prevFieldCount));
+      expect(translationFetchCount, greaterThan(prevTransCount));
+
+      await Get.delete<MSXGlobalTransferController>(force: true);
+      final countAfterClose = translationFetchCount;
+      eventBus.fire(MSXLanChangeNotify());
+      await Future<void>.delayed(Duration.zero);
+      expect(translationFetchCount, countAfterClose);
+    });
+
+    testWidgets(
+        'MSXPurposeStepWidget 汇款目的信息页：关系(senderRelationship)、资金来源(senderSourceOfFund)与来源说明(sourceDescription)在服务端英文回退及已本地化返回下均准确渲染中文标题、说明、下拉选项及必填报错',
+        (tester) async {
+      Get.reset();
+      final prevAppInfo = MSXAppInfoManager().appInfo;
+      addTearDown(() {
+        MSXAppInfoManager().appInfo = prevAppInfo;
+      });
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh_CN');
+
+      // 构造服务端真实变体字段：senderRelationship(1=Family,7=Client,8=Supplier)、senderSourceOfFund 与 sourceDescription 均返回英文回退
+      final mockRepo = MockGlobalTransferRepository()
+        ..fieldParamsResponse = {
+          'fieldParams': [
+            {
+              'fieldName': 'purposeOfRemittance',
+              'fieldUserType': 'common',
+              'fieldType': 'select',
+              'fieldTitle': 'Purpose of Remittance',
+              'fieldDescription': 'Reason for transfer',
+              'required': true,
+              'sorting': 1,
+              'selectValues': [
+                {'valueId': '1', 'value': 'Family expenses'},
+                {'valueId': '2', 'value': 'Savings'},
+              ],
+            },
+            {
+              'fieldName': 'senderRelationship',
+              'fieldUserType': 'common',
+              'fieldType': 'select',
+              'fieldTitle': 'Sender Relationship',
+              'fieldDescription': 'Relationship between sender and receiver',
+              'required': true,
+              'sorting': 2,
+              'selectValues': [
+                {'valueId': '1', 'value': 'Family'},
+                {'valueId': '3', 'value': 'Self'},
+                {'valueId': '7', 'value': 'Client'},
+                {'valueId': '8', 'value': 'Supplier'},
+              ],
+            },
+            {
+              'fieldName': 'senderSourceOfFund',
+              'fieldUserType': 'common',
+              'fieldType': 'select',
+              'fieldTitle': 'Source of Fund',
+              'fieldDescription': 'Source of funds for this remittance',
+              'required': true,
+              'sorting': 3,
+              'selectValues': [
+                {'valueId': '1', 'value': 'Salary'},
+                {'valueId': '2', 'value': 'Savings'},
+              ],
+            },
+            {
+              'fieldName': 'sourceDescription',
+              'fieldUserType': 'common',
+              'fieldType': 'text',
+              'fieldTitle': 'Source Description',
+              'fieldDescription': 'Please explain the source of funds',
+              'required': true,
+              'sorting': 4,
+            },
+          ],
+        }
+        ..fieldsTranslationResponse = {
+          'senderRelationship': 'Sender Relationship',
+          'senderSourceOfFund': {
+            'title': 'Source of Fund',
+            'desc': 'Explain sender source of funds',
+          },
+          'sourceDescription': 'Source Description',
+        };
+
+      final ctrl = Get.put(MSXGlobalTransferController(repository: mockRepo));
+      ctrl.accountBalance.value = '1000.00';
+      ctrl.selectedCurrency.value = {
+        'payoutCurrency': 'AUD',
+        'exchangeRate': '1.400',
+        'feeRate': '1.0',
+        'fixedFee': '1.00',
+        'minQuota': '10',
+        'maxQuota': '5000',
+      };
+      ctrl.onSendAmountChanged('100.00');
+      ctrl.payerList.value = [
+        {'id': 1, 'status': 'pass_audit', 'senderName': 'Alice'}
+      ];
+      ctrl.selectedPayer.value = ctrl.payerList.first;
+      ctrl.payeeList.value = [
+        {'id': 2, 'status': 'pass_audit', 'receiverName': 'Bob'}
+      ];
+      ctrl.selectedPayee.value = ctrl.payeeList.first;
+      ctrl.currentStep.value = 4;
+      await ctrl.fetchFieldParams();
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          locale: Locale('zh'),
+          supportedLocales: [Locale('zh'), Locale('en')],
+          localizationsDelegates: [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: MSXGlobalTransferPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. 校验关系、汇款人资金来源与来源说明标题及下方辅助说明均显示为中文，且来源说明保持为文本输入框
+      expect(find.text('与收款人的关系'), findsOneWidget);
+      expect(find.text('付款人与收款人的关系'), findsOneWidget);
+      expect(find.text('汇款人资金来源'), findsOneWidget);
+      expect(find.text('来源说明'), findsOneWidget);
+      expect(find.text('解释汇款人的资金来源'), findsNWidgets(2));
+      expect(
+        find.byKey(const ValueKey('purpose_input_AUD_sourceDescription')),
+        findsOneWidget,
+      );
+      expect(find.text('Sender Relationship'), findsNothing);
+      expect(find.text('Source Description'), findsNothing);
+
+      // 2. 点击下一步触发必填校验：报错文案必须与页面中文标题完全一致
+      await tester.tap(find.text('下一步'));
+      await tester.pumpAndSettle();
+      expect(find.text('与收款人的关系不能为空'), findsOneWidget);
+      expect(find.text('汇款人资金来源不能为空'), findsOneWidget);
+      expect(find.text('来源说明不能为空'), findsOneWidget);
+
+      // 3. 打开“与收款人的关系”下拉弹窗：valueId=1 & value=Family 必须显示“亲属/家人”而非“本人”，且 Client/Supplier 映射为“客户/供应商”
+      final selectPlaceholders = find.text('请选择');
+      expect(selectPlaceholders, findsNWidgets(3));
+      await tester.tap(selectPlaceholders.at(1));
+      await tester.pumpAndSettle();
+
+      expect(find.text('亲属/家人'), findsOneWidget);
+      expect(find.text('本人'), findsOneWidget);
+      expect(find.text('客户'), findsOneWidget);
+      expect(find.text('供应商'), findsOneWidget);
+      await tester.tap(find.text('客户'));
+      await tester.pumpAndSettle();
+      expect(ctrl.purposeFormValues['senderRelationship'], '7');
+      expect(find.text('客户'), findsOneWidget);
+
+      // 4. 打开“汇款人资金来源”下拉弹窗：英文 Salary / Savings 映射为“工资收入 / 个人储蓄”
+      await tester.tap(find.text('请选择').last);
+      await tester.pumpAndSettle();
+      expect(find.text('工资收入'), findsOneWidget);
+      expect(find.text('个人储蓄'), findsOneWidget);
+      await tester.tap(find.text('工资收入'));
+      await tester.pumpAndSettle();
+      expect(ctrl.purposeFormValues['senderSourceOfFund'], '1');
+      expect(find.text('工资收入'), findsOneWidget);
+
+      // 5. 当服务端携带 my-stonks-lang: zh 已下发本地化中文标题、说明与选项（如“家庭”）时，原样保留不误改写为“本人”
+      mockRepo.fieldParamsResponse = {
+        'fieldParams': [
+          {
+            'fieldName': 'senderRelationship',
+            'fieldUserType': 'common',
+            'fieldType': 'select',
+            'required': true,
+            'sorting': 1,
+            'selectValues': [
+              {'valueId': '1', 'value': '家庭'},
+              {'valueId': '2', 'value': '朋友'},
+            ],
+          },
+          {
+            'fieldName': 'sourceDescription',
+            'fieldUserType': 'common',
+            'fieldType': 'text',
+            'required': true,
+            'sorting': 2,
+          },
+        ],
+      };
+      mockRepo.fieldsTranslationResponse = {
+        'senderRelationship': {'title': '汇款人与收款人关系', 'desc': '请选择真实社会关系'},
+        'sourceDescription': {'title': '资金来源详细说明', 'desc': '请补充资金来源背景'},
+      };
+      ctrl.onPurposeFieldChanged('senderRelationship', '1');
+      ctrl.onPurposeFieldChanged('sourceDescription', '工资奖金结余');
+      await ctrl.fetchFieldParams();
+      await tester.pumpAndSettle();
+
+      expect(find.text('汇款人与收款人关系'), findsOneWidget);
+      expect(find.text('请选择真实社会关系'), findsOneWidget);
+      expect(find.text('资金来源详细说明'), findsOneWidget);
+      expect(find.text('请补充资金来源背景'), findsOneWidget);
+      expect(find.text('家庭'), findsOneWidget);
+
+      // 6. 校验繁体中文与英文环境下的语义解析结果
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh_TW');
+      expect(
+        MSXPurposeFieldL10n.resolveFieldTitle(
+          context: null,
+          name: 'senderRelationship',
+          field: const {'fieldTitle': 'Sender Relationship'},
+        ),
+        '與收款人的關係',
+      );
+      expect(
+        MSXPurposeFieldL10n.resolveFieldTitle(
+          context: null,
+          name: 'sourceOfFundsDescription',
+          field: const {'fieldTitle': 'Source Description'},
+        ),
+        '來源說明',
+      );
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'en');
+      expect(
+        MSXPurposeFieldL10n.resolveFieldTitle(
+          context: null,
+          name: 'sourceDescription',
+          field: const {'fieldTitle': 'Source Description'},
+          fieldsTranslation: const {'sourceDescription': 'Source Description'},
+        ),
+        'Source Description',
+      );
+    });
   });
+}
+
+/// 隔离真实网络的 Dio 适配器，用于校验 `/ex/spot/balance/fundAccount/balances` 请求方法、路径与 `code: 200` 解包链路
+class _FakeSpotFundBalanceAdapter implements HttpClientAdapter {
+  _FakeSpotFundBalanceAdapter(this._responder);
+  final Map<String, dynamic> Function(RequestOptions options) _responder;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+          Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async =>
+      ResponseBody.fromString(jsonEncode(_responder(options)), 200,
+          headers: {Headers.contentTypeHeader: ['application/json']});
+
+  @override
+  void close({bool force = false}) {}
 }

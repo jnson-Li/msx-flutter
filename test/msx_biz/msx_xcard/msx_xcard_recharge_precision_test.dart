@@ -8,11 +8,40 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_recharge_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_recharge_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_verify_dialog.dart';
 
 /// 可编程充卡仓储测试桩：支持模拟任意费率配置、并发慢请求、加载失败及异常提交响应
 class RechargePrecisionFakeRepository extends MSXXCardRepository {
+  RechargePrecisionFakeRepository()
+      : super(
+          getHandler: ({required String path, Map<String, dynamic>? queryParameters}) async {
+            if (path == MSXXCard2FaService.getFaCheckItemPath) {
+              return <String, dynamic>{
+                'faCheckId': 'fa_check_mock_000000000000000002',
+                'faType': 2,
+                'faLastEnable': false,
+                'faItems': <Map<String, dynamic>>[
+                  <String, dynamic>{
+                    'validateItemType': 2,
+                    'priority': 1,
+                    'msgType': 'USER_2011',
+                  },
+                ],
+              };
+            }
+            if (path == MSXXCard2FaService.checkSendCodePath) {
+              return true;
+            }
+            if (path == MSXXCard2FaService.getFaResultV2Path) {
+              return <String, dynamic>{
+                'faResultId': 'fa_res_test_00000000000000123456',
+              };
+            }
+            return null;
+          },
+        );
   Future<dynamic> Function(Map<String, dynamic> data)? onGetRechargeData;
   Future<dynamic> Function(Map<String, dynamic> data)? onRechargeSubmit;
 

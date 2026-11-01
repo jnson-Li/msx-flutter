@@ -736,6 +736,10 @@ class MSXRequest {
       // options.headers["Content-Type"] = "application/json";
       options.headers["lang"] =
           MSXLanguageUtils.getHttpApiLanguageCode(appInfo?.lang ?? "en");
+      options.headers.putIfAbsent(
+        "my-stonks-lang",
+        () => MSXLanguageUtils.getMyStonksLanguageCode(appInfo?.lang ?? "en"),
+      );
       options.headers['Accept'] = 'application/json';
       options.headers["device"] = "app";
       options.headers["client-code"] = appInfo?.deviceId ?? "";
@@ -821,6 +825,10 @@ class MSXRequest {
       }
       options.headers["lang"] =
           MSXLanguageUtils.getHttpApiLanguageCode(appInfo?.lang ?? "en");
+      options.headers.putIfAbsent(
+        "my-stonks-lang",
+        () => MSXLanguageUtils.getMyStonksLanguageCode(appInfo?.lang ?? "en"),
+      );
       options.headers['Accept'] = 'application/json';
       options.headers["device"] = "app";
       options.headers["client-code"] = appInfo?.deviceId ?? "";
