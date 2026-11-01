@@ -17,6 +17,7 @@ class MSXTradeSubmitButton extends ConsumerStatefulWidget {
       required this.state,
         this.isStock,
       this.isPause,
+      this.isSubmitting = false,
       this.currentSymbolConfig,
       required this.canOnClick,
       required this.callBack,});
@@ -26,6 +27,9 @@ class MSXTradeSubmitButton extends ConsumerStatefulWidget {
 
   //是否是暂停状态，包括升级中，暂停交易等不可点击状态
   final bool? isPause;
+
+  /// 由实际下单 Future 驱动旋转和防重复点击状态。
+  final bool isSubmitting;
 
   //是否可点击的父组件方法回调
   final ValueGetter<bool> canOnClick;
@@ -70,6 +74,7 @@ class MSXTradeSubmitButtonState extends ConsumerState<MSXTradeSubmitButton>
       maxRadius: true,
       expanded: true,
       enabled: widget.isPause != true,
+      loading: widget.isSubmitting,
       onTap: () {
         _onSubmitTap();
       },
@@ -77,12 +82,13 @@ class MSXTradeSubmitButtonState extends ConsumerState<MSXTradeSubmitButton>
   }
 
   Future<void> _onSubmitTap() async {
-    if (widget.isPause == true) {
+    if (widget.isPause == true || widget.isSubmitting) {
       return;
     }
     if (MSXUserInfoManager().isLogin()) {
       if (widget.isStock == true) {
         if (await _checkKYCController.checkKYC(context)) {
+          if (!mounted || widget.isSubmitting) return;
           if (widget.canOnClick()) {
             widget.callBack.call();
           }

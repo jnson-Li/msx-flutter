@@ -1,3 +1,4 @@
+import 'package:msx/msx_spot_trade/msx_controller/msx_spot_order_submission.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_pair_labels.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_available_balance.dart';
 import 'package:auto_size_text/auto_size_text.dart';
@@ -174,6 +175,11 @@ class MSXSpotTradeLeftWidgetState
   late MSXSpotDoOrderModel _orderType; //限价单 or 市价单，止盈止损，跟踪委托
 
   late final _spotTradeRepository = MSXSpotTradeRepository(product: widget.product);
+  // 普通现货和 RWA 共用请求状态；页面退出时释放 loading，晚到的回调不再重复关闭。
+  final _orderSubmission = MSXSpotOrderSubmission(
+    showLoading: () => MSXLoading.show(dismissOnTap: false),
+    dismissLoading: () => MSXLoading.dismiss(),
+  );
 
   final focusNodePrice = FocusNode();
   final focusNodeAmount = FocusNode();
@@ -1279,51 +1285,55 @@ class MSXSpotTradeLeftWidgetState
     return false;
   }
 
-  //登录，买入，卖出按钮
+  // 登录/买卖按钮只监听提交状态；实际请求期间旋转并禁用重复点击，不刷新盘口。
   Widget _getBtn() {
     return Container(
       margin: const EdgeInsets.only(top: MSXUIConstants.px_16),
-      child: MSXTradeSubmitButton(
-        state: state,
-        isPause: (!_sessionAllowsOrder && widget.showSessionOrderRejection?.call() != true) || widget.currentSymbolConfig?.tradingEnabled == false || _isListingUnEnbleOrder(),
-        currentSymbolConfig: widget.currentSymbolConfig,
-        canOnClick: canOnclick,
-        // coinList: widget.coinList,
-        callBack: () {
-          FirebaseAnalyticsUtil.logEvent(FireBaseEnum.APP_Begin_Checkout);
-          tradeMostTip(mostBack: () {
-            showBasicDialog(
-                context: context,
-                customContent: MSXTradeMostCbDialog(
-                    onChanged: (value) {
-                      _tradeMostTipCb = value;
-                    },
-                    state: state),
-                positiveText: context.l10n().confirm,
-                negativeText: context.l10n().cancel,
-                positiveOnPressed: () {
-                  Navigator.of(context).pop();
-                  if (_tradeMostTipCb) {
-                    MSXSpotTradePrefs.setMostTime(
-                        bizType: widget.bizType,
-                        mostTrade: state == 0 ? MSXMostTrade.most : MSXMostTrade.less,
-                        time: DateTime.now().millisecondsSinceEpoch);
-                  }
-                  doOrderPre();
-                });
-          }).then((value) {
-            if (value) {
-              doOrderPre();
-            }
-          });
-        },
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _orderSubmission,
+        builder: (context, submitting, child) => MSXTradeSubmitButton(
+          isSubmitting: submitting,
+          state: state,
+          isPause: (!_sessionAllowsOrder && widget.showSessionOrderRejection?.call() != true) || widget.currentSymbolConfig?.tradingEnabled == false || _isListingUnEnbleOrder(),
+          currentSymbolConfig: widget.currentSymbolConfig,
+          canOnClick: canOnclick,
+          // coinList: widget.coinList,
+          callBack: () {
+            FirebaseAnalyticsUtil.logEvent(FireBaseEnum.APP_Begin_Checkout);
+            tradeMostTip(mostBack: () {
+              showBasicDialog(
+                  context: context,
+                  customContent: MSXTradeMostCbDialog(
+                      onChanged: (value) {
+                        _tradeMostTipCb = value;
+                      },
+                      state: state),
+                  positiveText: context.l10n().confirm,
+                  negativeText: context.l10n().cancel,
+                  positiveOnPressed: () {
+                    Navigator.of(context).pop();
+                    if (_tradeMostTipCb) {
+                      MSXSpotTradePrefs.setMostTime(
+                          bizType: widget.bizType,
+                          mostTrade: state == 0 ? MSXMostTrade.most : MSXMostTrade.less,
+                          time: DateTime.now().millisecondsSinceEpoch);
+                    }
+                    doOrderPre();
+                  });
+            }).then((value) {
+              if (value) {
+                doOrderPre();
+              }
+            });
+          },
+        ),
       ),
     );
   }
 
   ///下单前置操作，比如显示确认弹窗
   void doOrderPre() {
-    if (!mounted || !_checkSessionOrder()) return;
+    if (!mounted || _orderSubmission.value || !_checkSessionOrder()) return;
     FocusManager.instance.primaryFocus?.unfocus();
     if (!_tickerSizeConform && _autoAdjustAmount != null) {
       _autoAdjustAmount?.let((self) {
@@ -1397,80 +1407,77 @@ class MSXSpotTradeLeftWidgetState
     return exceed;
   }
 
-  ///显示下单确认弹窗或者直接下单成功
+  /// 确认阶段不展示 loading；用户确认后由实际下单请求持有 loading。
   void showSurePopup(bool value) {
-    MSXLoading.show();
-    Future.delayed(const Duration(milliseconds: 500), () {
-      MSXLoading.dismiss();
-      if (value) {
-        var maxPrecision = MSXCurrencyConfigRepository()
-                .getCurrencyConfig(
-                    currency: widget.currentSymbolConfig?.quoteCurrency ?? '')
-                ?.maxPrecision ??
-            18;
-        showOrderConfirmationDialog(context,
-                symbol: widget.currentSymbolConfig?.symbol,
-                symbolConfig: widget.currentSymbolConfig,
-                state: state,
-                serialId: haveChooseNftId,
-                orderType: _orderType,
-                esFee: _estimatedFeeValue,
-                tradeDeductionFeeModel: widget.tradeDeductionFeeModel,
-                triggerPrice:
-                    controllerTrigger.text.doubleSubmit().toDecimalString(),
-                price: controllerPrice.text.doubleSubmit().toDecimalString(),
-                amount: controllerAmount.text.doubleSubmit().toDecimalString(),
-                volume: controllerVol.text.doubleSubmit().toDecimalString(),
-                fee: totalFee.toDecimalString(
-                    minDigits: maxPrecision,
-                    scale: maxPrecision,
-                    mode: MSXRoundingMode.ceil),
-                total: totalAddFee.toDecimalString(
-                    minDigits: maxPrecision,
-                    scale: maxPrecision,
-                    mode: MSXRoundingMode.ceil),
-                amountIndex: amountIndex,
-                trackType: _trackType,
-                activationPrice: _activationPriceCb &&
-                        _orderType == MSXSpotDoOrderModel.tracking
-                    ? controllerActivationPrice.text.toDecimalString()
-                    : null,
-                trackTypeValue: _trackType == MSXJCFuturesTrackType.ratio
-                    ? controllerAmplitude.text.toDecimalString()
-                    : controllerAmplitudeValue.text.toDecimalString())
-            .then((value) {
-          if (value != null) {
-            doOrder();
+    if (!mounted || _orderSubmission.value) return;
+    if (value) {
+      var maxPrecision = MSXCurrencyConfigRepository()
+              .getCurrencyConfig(
+                  currency: widget.currentSymbolConfig?.quoteCurrency ?? '')
+              ?.maxPrecision ??
+          18;
+      showOrderConfirmationDialog(context,
+              symbol: widget.currentSymbolConfig?.symbol,
+              symbolConfig: widget.currentSymbolConfig,
+              state: state,
+              serialId: haveChooseNftId,
+              orderType: _orderType,
+              esFee: _estimatedFeeValue,
+              tradeDeductionFeeModel: widget.tradeDeductionFeeModel,
+              triggerPrice:
+                  controllerTrigger.text.doubleSubmit().toDecimalString(),
+              price: controllerPrice.text.doubleSubmit().toDecimalString(),
+              amount: controllerAmount.text.doubleSubmit().toDecimalString(),
+              volume: controllerVol.text.doubleSubmit().toDecimalString(),
+              fee: totalFee.toDecimalString(
+                  minDigits: maxPrecision,
+                  scale: maxPrecision,
+                  mode: MSXRoundingMode.ceil),
+              total: totalAddFee.toDecimalString(
+                  minDigits: maxPrecision,
+                  scale: maxPrecision,
+                  mode: MSXRoundingMode.ceil),
+              amountIndex: amountIndex,
+              trackType: _trackType,
+              activationPrice: _activationPriceCb &&
+                      _orderType == MSXSpotDoOrderModel.tracking
+                  ? controllerActivationPrice.text.toDecimalString()
+                  : null,
+              trackTypeValue: _trackType == MSXJCFuturesTrackType.ratio
+                  ? controllerAmplitude.text.toDecimalString()
+                  : controllerAmplitudeValue.text.toDecimalString())
+          .then((value) {
+        if (mounted && value != null && !_orderSubmission.value) {
+          doOrder();
 
-            /// 现货首页下单按钮点击
-            MSXUserBehaviorTracker().trackButtonClick('jc_order_confirmation',
-                screenName: 'spotTradeMain');
-            if (value['isChecked']) {
-              if (_orderType == MSXSpotDoOrderModel.limit) {
-                MSXSpotTradePrefs.setLimitOrderPopup(false);
-              } else if (_orderType == MSXSpotDoOrderModel.market) {
-                MSXSpotTradePrefs.setMarketOrderPopup(false);
-              } else if (_orderType == MSXSpotDoOrderModel.profitLoss) {
-                MSXSpotTradePrefs.setProfitOrderPopup(false);
-              } else if (_orderType == MSXSpotDoOrderModel.tracking) {
-                MSXSpotTradePrefs.setTrackOrderPopup(false);
-              }
+          /// 现货首页下单按钮点击
+          MSXUserBehaviorTracker().trackButtonClick('jc_order_confirmation',
+              screenName: 'spotTradeMain');
+          if (value['isChecked']) {
+            if (_orderType == MSXSpotDoOrderModel.limit) {
+              MSXSpotTradePrefs.setLimitOrderPopup(false);
+            } else if (_orderType == MSXSpotDoOrderModel.market) {
+              MSXSpotTradePrefs.setMarketOrderPopup(false);
+            } else if (_orderType == MSXSpotDoOrderModel.profitLoss) {
+              MSXSpotTradePrefs.setProfitOrderPopup(false);
+            } else if (_orderType == MSXSpotDoOrderModel.tracking) {
+              MSXSpotTradePrefs.setTrackOrderPopup(false);
             }
           }
-        });
-      } else {
-        /// 现货首页下单按钮点击
-        MSXUserBehaviorTracker().trackButtonClick('jc_order_confirmation',
-            screenName: 'spotTradeMain');
-        doOrder();
-      }
-    });
+        }
+      });
+    } else {
+      /// 现货首页下单按钮点击
+      MSXUserBehaviorTracker().trackButtonClick('jc_order_confirmation',
+          screenName: 'spotTradeMain');
+      doOrder();
+    }
   }
 
   ///下单的逻辑
   void doOrder() {
     // 二次确认或风险提示期间可能跨越交易时段，发请求前重新读取最新状态。
-    if (!mounted || !_checkSessionOrder()) return;
+    if (!mounted || _orderSubmission.value || !_checkSessionOrder()) return;
     String? quantity; //数量 (市价买不需要传此字段)
     if (_orderType == MSXSpotDoOrderModel.limit ||
         _orderType == MSXSpotDoOrderModel.profitLoss) {
@@ -1518,8 +1525,8 @@ class MSXSpotTradeLeftWidgetState
     }
     //adjust 下单
     MSXAdjustManager().setAdjustEvent(MSXAdjustCode().trade, MSXAdEventType.Other);
-    _spotTradeRepository
-        .doOrder(
+    // 请求的同步求参与异步结果统一纳入 finally；完成后才更新订单反馈和表单。
+    _orderSubmission.run(() => _spotTradeRepository.doOrder(
       widget.currentSymbolConfig,
       state: state,
       orderType: _orderType,
@@ -1548,15 +1555,13 @@ class MSXSpotTradeLeftWidgetState
               ? null
               : controllerAmplitudeValue.text.doubleSubmit()
           : null,
-    )
+    ))
         .then((value) {
-      if (value !=null && mounted) {
-        XCMToast.success(context.l10n().delegated_successfully);
-      }
+      // Repository 的空结果也代表未成功，保留输入；页面退出后不再更新界面。
+      if (!mounted || value == null) return;
+      XCMToast.success(context.l10n().delegated_successfully);
       FocusManager.instance.primaryFocus?.unfocus();
-      if (value != null) {
-        widget.doOrderComplete?.call();
-      }
+      widget.doOrderComplete?.call();
       if (widget.continuouslyPlacingOrders != true) {
         controllerAmount.text = '';
         controllerVol.text = '';
@@ -1571,6 +1576,8 @@ class MSXSpotTradeLeftWidgetState
         _mathEstimatedFee();
       }
     }).onError((error, stackTrace) {
+      if (!mounted) return;
+      logger.e('现货下单失败，异常类型: ${error.runtimeType}');
       if (error is MSXJCBizError) {
         if (error.mc == 'ORDER_008') {
           showBasicDialog(
@@ -2515,6 +2522,7 @@ class MSXSpotTradeLeftWidgetState
 
   @override
   void dispose() {
+    _orderSubmission.dispose();
     _priceAnimationController.dispose();
     _amountAnimationController.dispose();
     super.dispose();

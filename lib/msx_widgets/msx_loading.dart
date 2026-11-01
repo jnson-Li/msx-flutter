@@ -6,21 +6,25 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 class MSXLoading {
   MSXLoading._internal();
+  static bool _canDismissByUser = true;
 
-  static show({String text = ""}) {
+  // 下单等请求可指定不可手动关闭，默认沿用全局配置，兼容其他入口。
+  static show({String text = "", bool? dismissOnTap}) {
+    _canDismissByUser = dismissOnTap ?? EasyLoading.instance.dismissOnTap ?? true;
     BackButtonInterceptor.add(interceptor);
-    EasyLoading.show(status: text.isEmpty ? null : text);
+    EasyLoading.show(status: text.isEmpty ? null : text, dismissOnTap: dismissOnTap);
   }
 
   static bool interceptor(bool stopEvent, RouteInfo info) {
     if (EasyLoading.isShow) {
-      EasyLoading.dismiss();
+      if (_canDismissByUser) EasyLoading.dismiss();
       return true;
     }
     return false;
   }
 
   static dismiss() {
+    _canDismissByUser = true;
     if (EasyLoading.isShow) {
       EasyLoading.dismiss();
     }
