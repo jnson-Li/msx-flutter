@@ -17,8 +17,9 @@ import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_ui/msx_rwa_spot_quota
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_spot_quota_page.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_list_skeletion.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
+import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:msx/msx_quota/msx_quota_open_target.dart';
-// import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
+import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
 import 'package:msx/msx_quota/msx_quota_text_tab_bar.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
@@ -107,9 +108,12 @@ class _MSXUsStockQuotaPageState extends State<MSXUsStockQuotaPage>
   bool get wantKeepAlive => true;
 }
 
-/// 美股总览。热门榜单仍走现有行情。三大指数、名人持仓、宏观数据先不展示。
+/// 美股总览。顶部目前是名人持仓，下面是热门榜单。三大指数和宏观数据先不展示。
 class MSXQuotaHotRankPage extends StatefulWidget {
-  const MSXQuotaHotRankPage({super.key});
+  const MSXQuotaHotRankPage({super.key, this.celebritySource});
+
+  /// 名人持仓数据源，测试时注入；为空时请求公开接口。
+  final MSXQuotaCelebritySource? celebritySource;
 
   @override
   State<MSXQuotaHotRankPage> createState() => _MSXQuotaHotRankPageState();
@@ -240,14 +244,19 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    // 三大指数、名人持仓、宏观数据先不挂上，实现留在 MSXQuotaOverviewSections。
+    // 顶部目前只接名人持仓。三大指数和宏观数据先不展示；热门榜单仍接现有行情页。
     return NestedScrollView(
       headerSliverBuilder: (context, innerBoxIsScrolled) {
         return [
-          // const SliverToBoxAdapter(child: MSXQuotaOverviewSections()),
+          SliverToBoxAdapter(
+            child: MSXQuotaOverviewSections(
+              celebritySource: widget.celebritySource,
+            ),
+          ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              // 三大板块底部已经留了 16，标题这里只补设计稿的 4。
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
               child: Text(
                 context.l10n().quota_hot_rank,
                 style: context.cvColors().textFirst.s16W600,

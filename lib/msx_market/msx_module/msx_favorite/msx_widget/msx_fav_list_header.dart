@@ -53,8 +53,7 @@ class MSX_FavListHeaderState extends State<MSXFavListHeader> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              SizedBox(
-                                  height: MSXQuotaConstants.sortTitleH),
+                              SizedBox(height: MSXQuotaConstants.sortTitleH),
                               _obtainTabItem(
                                 context,
                                 name: context.l10n().qutoa_symbol_name,
@@ -262,4 +261,23 @@ class MSX_FavListHeaderState extends State<MSXFavListHeader> {
     }
     return imgPath;
   }
+}
+
+/// 骨架或空态要占满正文剩余高度。外层头部还没滚走、剩余高度不够时不占位，避免再套一层滚动把高度撑爆。
+Widget msxFavFillSliver({required Widget child}) {
+  return SliverLayoutBuilder(
+    builder: (context, constraints) {
+      final remaining = constraints.remainingPaintExtent;
+      if (remaining <= 0) {
+        return const SliverToBoxAdapter(child: SizedBox.shrink());
+      }
+      // 内部列表不要抢走 NestedScrollView 的主滚动控制器。
+      return SliverToBoxAdapter(
+        child: SizedBox(
+          height: remaining,
+          child: PrimaryScrollController.none(child: child),
+        ),
+      );
+    },
+  );
 }

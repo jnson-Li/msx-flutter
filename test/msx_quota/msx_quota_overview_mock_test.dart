@@ -8,10 +8,9 @@ void main() {
     expect(msxQuotaSignedPercent(0), '0.00%');
   });
 
-  test('overview mock covers indices, holdings and four macro series', () {
+  test('overview mock covers indices and four macro series', () {
     expect(msxQuotaIndexMocks, hasLength(3));
     expect(msxQuotaIndexMocks.first.changePercent, isNegative);
-    expect(msxQuotaHoldingMocks, hasLength(2));
     expect(msxQuotaMacroMocks.map((item) => item.kind), [
       MSXQuotaMacroKind.retail,
       MSXQuotaMacroKind.cpi,

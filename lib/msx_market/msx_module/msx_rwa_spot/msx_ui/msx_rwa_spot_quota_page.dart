@@ -165,7 +165,7 @@ class _MSXRwaSpotQuotaPageState extends State<MSXRwaSpotQuotaPage>
       if (tabs.isEmpty || _tabController.length != tabs.length) {
         return MSXSpotQuotaShimmerWidget(isPopup: widget.isPopup);
       }
-      return Column(
+      final page = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (widget.isPopup)
@@ -223,6 +223,33 @@ class _MSXRwaSpotQuotaPageState extends State<MSXRwaSpotQuotaPage>
             ),
           ),
         ],
+      );
+      if (widget.isPopup) {
+        return page;
+      }
+      // 总览头部还占着屏幕时，板块 Tab 这 36 像素放不进剩余高度，裁掉而不是撑出黄条。
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          if (!constraints.hasBoundedHeight || constraints.maxHeight >= 36) {
+            return page;
+          }
+          return ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              SizedBox(
+                height: constraints.maxHeight,
+                child: ClipRect(
+                  child: OverflowBox(
+                    alignment: Alignment.topCenter,
+                    minHeight: 36,
+                    maxHeight: 36,
+                    child: page,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       );
     });
   }

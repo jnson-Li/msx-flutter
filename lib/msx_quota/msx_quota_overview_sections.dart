@@ -1,94 +1,142 @@
+import 'dart:async';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_home/msx_new/msx_chart/msx_sparkline_chart_view.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_home/msx_new/msx_chart/msx_sparkline_chart_view.dart';
+import 'package:msx/msx_quota/msx_quota_celebrity.dart';
+import 'package:msx/msx_quota/msx_quota_celebrity_controller.dart';
 import 'package:msx/msx_quota/msx_quota_overview_mock.dart';
+import 'package:msx/msx_quota/msx_quota_text_tab_bar.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
-/// 美股总览顶部：三大指数、名人持仓、宏观数据。数据暂用本地 mock。
-/// 总览页先不挂这个组件，恢复时把 MSXQuotaHotRankPage 里的注释打开。
+/// 三大指数和宏观数据还没有接口，先不展示。接口接入后改为 true。
+bool _msxQuotaShowIndexAndMacro() => false;
+
+/// 美股总览顶部目前只展示名人持仓。三大指数和宏观数据等接口接入后再打开。
+/// 名人持仓的头像、名称、250 日收益和收益曲线走接口。
 class MSXQuotaOverviewSections extends StatefulWidget {
-  const MSXQuotaOverviewSections({super.key});
+  const MSXQuotaOverviewSections({super.key, this.celebritySource});
+
+  /// 名人持仓数据源，测试时注入；为空时请求公开接口。
+  final MSXQuotaCelebritySource? celebritySource;
 
   @override
   State<MSXQuotaOverviewSections> createState() =>
       _MSXQuotaOverviewSectionsState();
 }
 
-class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections> {
+class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
+    with SingleTickerProviderStateMixin {
+  late final TabController _macroTabController;
+  late final MSXQuotaCelebrityController _celebrityController;
   int _macroIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _macroTabController = TabController(length: 4, vsync: this);
+    _macroTabController.addListener(_onMacroTab);
+    _celebrityController = MSXQuotaCelebrityController(
+      source: widget.celebritySource ?? MSXQuotaCelebrityRepository(),
+      onError: (message, stackTrace) =>
+          logger.e(message, stackTrace: stackTrace),
+    );
+    _celebrityController.addListener(_onCelebrity);
+    // 首帧后再请求，避免加载状态回调发生在 initState 里。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(_celebrityController.reload());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _macroTabController.removeListener(_onMacroTab);
+    _macroTabController.dispose();
+    _celebrityController.removeListener(_onCelebrity);
+    _celebrityController.dispose();
+    super.dispose();
+  }
+
+  void _onCelebrity() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _onMacroTab() {
+    final index = _macroTabController.index;
+    if (!mounted || index == _macroIndex) {
+      return;
+    }
+    // 点选当下就换图，不等 Tab 滑动动画结束。
+    setState(() => _macroIndex = index);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n();
     final macro = msxQuotaMacroMocks[_macroIndex];
+    final celebrities = _celebrityController.items;
+    // 加载中或失败时保留两张 `--` 占位卡，避免布局跳动；接口明确返回空列表才隐藏整块。
+    final showPlaceholder = celebrities.isEmpty &&
+        (_celebrityController.loading || _celebrityController.failed);
+    final showHoldings = celebrities.isNotEmpty || showPlaceholder;
+    // 三大板块：距二级 Tab 16，块与块之间 24，底部 16 再接到热门榜单。
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      padding: const EdgeInsets.only(top: 16, bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _MSXQuotaIndexRow(),
-          const SizedBox(height: 24),
-          _sectionTitle(context, l10n.quota_celebrity_holdings,
-              showArrow: true),
-          const SizedBox(height: 12),
-          const _MSXQuotaHoldingList(),
-          const SizedBox(height: 24),
-          _sectionTitle(context, l10n.quota_macro_data, showArrow: false),
-          const SizedBox(height: 12),
-          _macroTabs(context, l10n),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _MSXQuotaMacroCard(
-              data: macro,
-              valueLabel: _macroValueLabel(l10n, macro.kind),
-              changeLabel: _macroChangeLabel(l10n, macro.kind),
+          if (_msxQuotaShowIndexAndMacro()) ...[
+            const _MSXQuotaIndexRow(),
+            const SizedBox(height: 24),
+          ],
+          if (showHoldings) ...[
+            _sectionTitle(context, l10n.quota_celebrity_holdings,
+                showArrow: true),
+            const SizedBox(height: 12),
+            _MSXQuotaHoldingList(
+              items: showPlaceholder
+                  ? List<MSXQuotaCelebrity?>.filled(
+                      msxQuotaCelebrityPageSize, null)
+                  : celebrities,
+              sparks: _celebrityController.sparks,
+              // 名单还在请求时，头像、名称、收益、说明和走势图都闪骨架。
+              // 失败后没有数据可等，改回灰色圆和 `--`。
+              contentPending: showPlaceholder && _celebrityController.loading,
             ),
-          ),
+            const SizedBox(height: 24),
+          ],
+          if (_msxQuotaShowIndexAndMacro()) ...[
+            _sectionTitle(context, l10n.quota_macro_data, showArrow: false),
+            MSXQuotaTextTabBar(
+              controller: _macroTabController,
+              underlined: true,
+              labels: [
+                l10n.quota_macro_retail,
+                l10n.quota_macro_cpi,
+                l10n.quota_macro_nonfarm,
+                l10n.quota_macro_pce,
+              ],
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _MSXQuotaMacroCard(
+                data: macro,
+                valueLabel: _macroValueLabel(l10n, macro.kind),
+                changeLabel: _macroChangeLabel(l10n, macro.kind),
+              ),
+            ),
+          ],
         ],
-      ),
-    );
-  }
-
-  /// 宏观数据四个胶囊。选中项用灰色底，未选中只有灰色字。
-  Widget _macroTabs(BuildContext context, Lt l10n) {
-    final labels = [
-      l10n.quota_macro_retail,
-      l10n.quota_macro_cpi,
-      l10n.quota_macro_nonfarm,
-      l10n.quota_macro_pce,
-    ];
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        itemCount: labels.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final selected = index == _macroIndex;
-          return GestureDetector(
-            onTap: () => setState(() => _macroIndex = index),
-            child: Container(
-              height: 28,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                color: selected ? context.cvColors().container : null,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                labels[index],
-                style: (selected
-                        ? context.cvColors().textFirst
-                        : context.cvColors().textThird)
-                    .s12W400,
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -102,9 +150,7 @@ Widget _sectionTitle(BuildContext context, String title,
       height: 24,
       child: Row(
         children: [
-          Expanded(
-            child: Text(title, style: context.cvColors().textFirst.s16W600),
-          ),
+          Text(title, style: context.cvColors().textFirst.s16W600),
           if (showArrow)
             SvgPicture.asset(
               ImagesIconAsset.assetSvgChevronRight,
@@ -121,7 +167,7 @@ Widget _sectionTitle(BuildContext context, String title,
   );
 }
 
-/// 三大指数横排。卡片均分宽度，涨跌颜色跟随用户涨跌色设置。
+/// 三大指数横排。卡片均分，走势图固定 90×28，贴在涨跌幅下面，不拉到底。
 class _MSXQuotaIndexRow extends StatelessWidget {
   const _MSXQuotaIndexRow();
 
@@ -133,23 +179,21 @@ class _MSXQuotaIndexRow extends StatelessWidget {
       l10n.quota_index_nasdaq,
       l10n.quota_index_sp500,
     ];
-    return SizedBox(
-      height: 140,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            for (var i = 0; i < msxQuotaIndexMocks.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                child: _MSXQuotaIndexCard(
-                  name: names[i],
-                  data: msxQuotaIndexMocks[i],
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < msxQuotaIndexMocks.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              child: _MSXQuotaIndexCard(
+                name: names[i],
+                data: msxQuotaIndexMocks[i],
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -188,11 +232,14 @@ class _MSXQuotaIndexCard extends StatelessWidget {
             style: color.s16W600,
           ),
           Text(msxQuotaSignedPercent(data.changePercent), style: color.s12W500),
-          const Spacer(),
+          const SizedBox(height: 8),
           MSXSparklineChartView(
             data: data.spark,
             color: color,
-            size: const Size(double.infinity, 28),
+            size: const Size(90, 28),
+            strokeWidth: 1,
+            fillOpacity: 0.12,
+            showEndDot: true,
           ),
         ],
       ),
@@ -200,9 +247,20 @@ class _MSXQuotaIndexCard extends StatelessWidget {
   }
 }
 
-/// 名人持仓两张通栏卡片。头像先用名称首字，接口接入后再换图片。
+/// 名人持仓通栏卡片，最多两张。箭头只在标题旁，卡片里不再重复。
+/// `items` 中的 null 表示加载中或失败时的占位卡。
 class _MSXQuotaHoldingList extends StatelessWidget {
-  const _MSXQuotaHoldingList();
+  const _MSXQuotaHoldingList({
+    required this.items,
+    required this.sparks,
+    required this.contentPending,
+  });
+
+  final List<MSXQuotaCelebrity?> items;
+  final Map<int, List<double>> sparks;
+
+  /// 名单还没返回。整张卡的头像、名称、收益和走势图都用骨架。
+  final bool contentPending;
 
   @override
   Widget build(BuildContext context) {
@@ -210,95 +268,150 @@ class _MSXQuotaHoldingList extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
-          for (var i = 0; i < msxQuotaHoldingMocks.length; i++) ...[
+          for (var i = 0; i < items.length; i++) ...[
             if (i > 0) const SizedBox(height: 12),
-            _MSXQuotaHoldingCard(data: msxQuotaHoldingMocks[i]),
+            _MSXQuotaHoldingCard(
+              data: items[i],
+              spark: _sparkOf(items[i]),
+              contentPending: contentPending,
+              // 名单已到、这条曲线还没回到 map 里，只闪右侧走势图。
+              chartPending: !contentPending &&
+                  items[i] != null &&
+                  !sparks.containsKey(items[i]!.id),
+            ),
           ],
         ],
       ),
     );
   }
+
+  List<double> _sparkOf(MSXQuotaCelebrity? item) {
+    final id = item?.id;
+    if (id == null || !sparks.containsKey(id)) {
+      return const [];
+    }
+    return sparks[id]!;
+  }
 }
 
 class _MSXQuotaHoldingCard extends StatelessWidget {
-  const _MSXQuotaHoldingCard({required this.data});
+  const _MSXQuotaHoldingCard({
+    required this.data,
+    required this.spark,
+    required this.contentPending,
+    required this.chartPending,
+  });
 
-  final MSXQuotaHoldingMock data;
+  final MSXQuotaCelebrity? data;
+  final List<double> spark;
+
+  /// 名单请求还没结束。头像、名称、收益、说明和走势图都闪骨架。
+  final bool contentPending;
+
+  /// 名单已展示，这条 250 日曲线还没返回。
+  final bool chartPending;
 
   @override
   Widget build(BuildContext context) {
-    final color = _trendColor(context, data.changePercent);
-    final initial = data.name.isEmpty ? '' : data.name.substring(0, 1);
+    final rate = data?.rate250d;
+    final color =
+        _trendColor(context, (rate?.compareTo(Decimal.zero) ?? 0).toDouble());
     final colors = context.cvColors();
-    // 亮色用设计稿的浅描边。暗色卡片和浅描边同色，改用更深一档才能看见头像圈。
+    final rawName = data?.name ?? '';
+    final name = rawName.isEmpty ? '--' : rawName;
+    // 亮色描边 #EBEDF1，暗色描边 #33373D。
     final avatarBorder = identical(colors, MSXColors.dark())
-        ? colors.borderStrong
+        ? colors.borderDefault
         : colors.borderBorder;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.cvColors().layerCard,
+        color: colors.layerCard,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colors.bgFirst,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: avatarBorder),
+          SizedBox(
+            height: 40,
+            child: Row(
+              children: [
+                _MSXQuotaHoldingAvatar(
+                  avatar: data?.avatar ?? '',
+                  pending: contentPending,
+                  borderColor: avatarBorder,
                 ),
-                child:
-                    Text(initial, style: context.cvColors().textFirst.s16W600),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  data.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.cvColors().textFirst.s16W500,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: contentPending
+                      ? const Align(
+                          alignment: Alignment.centerLeft,
+                          child: MSXQuotaCelebrityBone(width: 140, height: 21),
+                        )
+                      : Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: colors.textFirst.s16W500.copyWith(height: 1.3),
+                        ),
                 ),
-              ),
-              SvgPicture.asset(
-                ImagesIconAsset.assetSvgChevronRight,
-                width: 16,
-                height: 16,
-                colorFilter: ColorFilter.mode(
-                  context.cvColors().textFirst,
-                  BlendMode.srcIn,
+                // 名称右侧箭头：贴在这一行最右，和标题用同一套 16 图标。
+                const SizedBox(width: 12),
+                SvgPicture.asset(
+                  ImagesIconAsset.assetSvgChevronRight,
+                  width: 16,
+                  height: 16,
+                  colorFilter: ColorFilter.mode(
+                    colors.textFirst,
+                    BlendMode.srcIn,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      msxQuotaSignedPercent(data.changePercent),
-                      style: color.s20W600,
-                    ),
-                    Text(
-                      context.l10n().quota_holding_day_return,
-                      style: context.cvColors().textThird.s14W400,
-                    ),
-                  ],
+                child: contentPending
+                    ? const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          MSXQuotaCelebrityBone(width: 96, height: 26),
+                          SizedBox(height: 4),
+                          MSXQuotaCelebrityBone(width: 72, height: 18),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            msxQuotaCelebrityRateText(rate),
+                            style: color.s20W600.copyWith(height: 1.3),
+                          ),
+                          Text(
+                            context.l10n().quota_holding_day_return,
+                            style:
+                                colors.textThird.s14W400.copyWith(height: 1.3),
+                          ),
+                        ],
+                      ),
+              ),
+              const SizedBox(width: 16),
+              // 名单或这条曲线还没到时，右侧用和行情列表一样的闪烁骨条占住 136×44。
+              if (contentPending || chartPending)
+                const MSXQuotaCelebrityBone(
+                  width: 136,
+                  height: 44,
+                )
+              else
+                MSXSparklineChartView(
+                  data: spark,
+                  color: color,
+                  size: const Size(136, 44),
+                  strokeWidth: 1,
+                  fillOpacity: 0.12,
+                  showEndDot: true,
                 ),
-              ),
-              MSXSparklineChartView(
-                data: data.spark,
-                color: color,
-                size: const Size(136, 44),
-              ),
             ],
           ),
         ],
@@ -307,7 +420,116 @@ class _MSXQuotaHoldingCard extends StatelessWidget {
   }
 }
 
-/// 宏观数据通栏图。左轴是数值，右轴是环比，两条线共用同一组时间点。
+/// 名人持仓骨架条。颜色、扫光和圆角与行情列表骨条一致。
+class MSXQuotaCelebrityBone extends StatelessWidget {
+  const MSXQuotaCelebrityBone({
+    super.key,
+    required this.width,
+    required this.height,
+    this.radius = 4,
+  });
+
+  final double width;
+  final double height;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    // 行情列表骨条是 divideSecondLine。放在 layerCard 上时暗色几乎重合，
+    // 亮色、暗色都再深一档：亮色 gray5，暗色 gray14。
+    final colors = context.cvColors();
+    final bone = colors.layerCard.computeLuminance() < 0.2
+        ? MSXJCBaseColor.gray14
+        : MSXJCBaseColor.gray5;
+    return Skeletonizer(
+      enabled: true,
+      effect: ShimmerEffect(
+        baseColor: bone.withValues(alpha: 0.3),
+        highlightColor: bone.withValues(alpha: 0.1),
+        duration: const Duration(milliseconds: 1200),
+      ),
+      child: Skeleton.leaf(
+        child: Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: bone,
+            borderRadius: BorderRadius.circular(radius),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 头像直接画在圆形容器上。图片未到时这个圆闪骨架，没有地址或加载失败时只留灰圆。
+class _MSXQuotaHoldingAvatar extends StatelessWidget {
+  const _MSXQuotaHoldingAvatar({
+    required this.avatar,
+    required this.pending,
+    required this.borderColor,
+  });
+
+  final String avatar;
+
+  /// 名单还没返回。此时还不知道有没有头像，先显示骨架。
+  final bool pending;
+  final Color borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    if (avatar.isEmpty) {
+      return _circle(context, shimmer: pending);
+    }
+    return CachedNetworkImage(
+      imageUrl: avatar,
+      width: 40,
+      height: 40,
+      fadeInDuration: const Duration(milliseconds: 200),
+      imageBuilder: (context, image) {
+        return _circle(
+          context,
+          image: DecorationImage(image: image, fit: BoxFit.cover),
+        );
+      },
+      placeholder: (_, __) => _circle(context, shimmer: true),
+      errorWidget: (_, __, ___) => _circle(context),
+    );
+  }
+
+  /// 圆形容器。头像是容器自己的背景图，不再对子组件做裁剪。
+  Widget _circle(
+    BuildContext context, {
+    DecorationImage? image,
+    bool shimmer = false,
+  }) {
+    final colors = context.cvColors();
+    final circle = Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: colors.bgThird,
+        border: Border.all(color: borderColor, width: 0.833),
+        image: image,
+      ),
+    );
+    if (!shimmer) {
+      return circle;
+    }
+    return Skeletonizer(
+      enabled: true,
+      effect: ShimmerEffect(
+        baseColor: colors.blackWhiteA8,
+        highlightColor: colors.inputBackground,
+        duration: const Duration(milliseconds: 1200),
+      ),
+      child: circle,
+    );
+  }
+}
+
+/// 宏观数据通栏图。左轴是数值，右轴是环比，数值线固定用买入绿。
 class _MSXQuotaMacroCard extends StatelessWidget {
   const _MSXQuotaMacroCard({
     required this.data,
@@ -321,37 +543,39 @@ class _MSXQuotaMacroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final valueColor = context.cvColors().positive;
-    final changeColor = context.cvColors().textSecond;
+    final colors = context.cvColors();
+    final valueColor = colors.tradeBuy;
+    final changeColor = colors.textSecond;
     return Container(
       height: 288,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.cvColors().layerCard,
+        color: colors.layerCard,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         children: [
-          Expanded(
-            child: CustomPaint(
-              painter: _MSXQuotaMacroPainter(
-                data: data,
-                axisColor: context.cvColors().textThird,
-                gridColor: context.cvColors().textThird.withValues(alpha: 0.35),
-                valueColor: valueColor,
-                changeColor: changeColor,
-              ),
-              child: const SizedBox.expand(),
+          SizedBox(
+            height: 212,
+            child: _MSXQuotaMacroChart(
+              data: data,
+              axisColor: colors.textThird,
+              gridColor: colors.borderDefault,
+              valueColor: valueColor,
+              changeColor: changeColor,
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _legend(context, valueColor, valueLabel),
-              const SizedBox(width: 12),
-              _legend(context, changeColor, changeLabel),
-            ],
+          SizedBox(
+            height: 32,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _legend(context, valueColor, valueLabel),
+                const SizedBox(width: 12),
+                _legend(context, changeColor, changeLabel),
+              ],
+            ),
           ),
         ],
       ),
@@ -374,8 +598,8 @@ class _MSXQuotaMacroCard extends StatelessWidget {
   }
 }
 
-class _MSXQuotaMacroPainter extends CustomPainter {
-  const _MSXQuotaMacroPainter({
+class _MSXQuotaMacroChart extends StatelessWidget {
+  const _MSXQuotaMacroChart({
     required this.data,
     required this.axisColor,
     required this.gridColor,
@@ -390,92 +614,151 @@ class _MSXQuotaMacroPainter extends CustomPainter {
   final Color changeColor;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    const leftWidth = 44.0;
-    const rightWidth = 40.0;
-    const bottomHeight = 28.0;
+  Widget build(BuildContext context) {
+    final style = axisColor.s12W400;
     final ticks = data.leftTicks.length;
-    if (ticks < 2 || data.leftSeries.length < 2) {
-      return;
-    }
-    final plot = Rect.fromLTWH(
-      leftWidth,
-      8,
-      size.width - leftWidth - rightWidth,
-      size.height - bottomHeight - 8,
+    return Column(
+      children: [
+        SizedBox(
+          height: 184,
+          child: Stack(
+            children: [
+              Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (var i = 0; i < ticks; i++)
+                    SizedBox(
+                      height: 16,
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 36,
+                            child: Text(
+                              data.leftTicks[i],
+                              maxLines: 1,
+                              softWrap: false,
+                              style: style,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(child: _MSXQuotaDash(color: gridColor)),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 32,
+                            child: Text(
+                              i < data.rightTicks.length
+                                  ? data.rightTicks[i]
+                                  : '',
+                              maxLines: 1,
+                              softWrap: false,
+                              style: style,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+              Positioned(
+                left: 44,
+                right: 40,
+                top: 8,
+                bottom: 8,
+                child: CustomPaint(
+                  painter: _MSXQuotaMacroSeriesPainter(
+                    data: data,
+                    valueColor: valueColor,
+                    changeColor: changeColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 44, right: 37, top: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final year in data.years) Text(year, style: style),
+            ],
+          ),
+        ),
+      ],
     );
-    final text = TextPainter(textDirection: TextDirection.ltr);
-    for (var i = 0; i < ticks; i++) {
-      final y = plot.top + plot.height * i / (ticks - 1);
-      _paintLabel(text, canvas, data.leftTicks[i], 0, y, leftWidth - 4);
-      _paintLabel(
-        text,
-        canvas,
-        i < data.rightTicks.length ? data.rightTicks[i] : '',
-        plot.right + 8,
-        y,
-        rightWidth - 8,
-      );
-      _dash(canvas, Offset(plot.left, y), Offset(plot.right, y));
-    }
-    _series(canvas, plot, data.leftSeries, valueColor);
-    _series(canvas, plot, data.rightSeries, changeColor);
-    if (data.years.isEmpty) {
-      return;
-    }
-    final yearGap =
-        data.years.length == 1 ? 0.0 : plot.width / (data.years.length - 1);
-    for (var i = 0; i < data.years.length; i++) {
-      text.text = TextSpan(
-        text: data.years[i],
-        style: TextStyle(color: axisColor, fontSize: 12, height: 1.3),
-      );
-      text.layout();
-      text.paint(
-        canvas,
-        Offset(plot.left + yearGap * i - text.width / 2, plot.bottom + 8),
-      );
-    }
   }
+}
 
-  void _paintLabel(
-    TextPainter text,
-    Canvas canvas,
-    String label,
-    double x,
-    double y,
-    double width,
-  ) {
-    text.text = TextSpan(
-      text: label,
-      style: TextStyle(color: axisColor, fontSize: 12, height: 1.3),
+class _MSXQuotaDash extends StatelessWidget {
+  const _MSXQuotaDash({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 1,
+      width: double.infinity,
+      child: CustomPaint(painter: _MSXQuotaDashPainter(color)),
     );
-    text.layout(maxWidth: width);
-    text.paint(canvas, Offset(x, y - text.height / 2));
   }
+}
 
-  void _dash(Canvas canvas, Offset start, Offset end) {
-    const dash = 3.0;
-    const gap = 3.0;
+class _MSXQuotaDashPainter extends CustomPainter {
+  const _MSXQuotaDashPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const dash = 2.0;
+    const gap = 2.0;
     final paint = Paint()
-      ..color = gridColor
+      ..color = color
       ..strokeWidth = 1;
-    var x = start.dx;
-    while (x < end.dx) {
-      final next = (x + dash).clamp(start.dx, end.dx);
-      canvas.drawLine(Offset(x, start.dy), Offset(next, start.dy), paint);
+    final y = size.height / 2;
+    var x = 0.0;
+    while (x < size.width) {
+      final next = (x + dash).clamp(0.0, size.width);
+      canvas.drawLine(Offset(x, y), Offset(next, y), paint);
       x += dash + gap;
     }
   }
 
-  void _series(Canvas canvas, Rect plot, List<double> values, Color color) {
+  @override
+  bool shouldRepaint(covariant _MSXQuotaDashPainter oldDelegate) {
+    return oldDelegate.color != color;
+  }
+}
+
+class _MSXQuotaMacroSeriesPainter extends CustomPainter {
+  const _MSXQuotaMacroSeriesPainter({
+    required this.data,
+    required this.valueColor,
+    required this.changeColor,
+  });
+
+  final MSXQuotaMacroMock data;
+  final Color valueColor;
+  final Color changeColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _series(canvas, size, data.leftSeries, valueColor);
+    _series(canvas, size, data.rightSeries, changeColor);
+  }
+
+  void _series(Canvas canvas, Size size, List<double> values, Color color) {
+    if (values.length < 2 || size.width <= 0 || size.height <= 0) {
+      return;
+    }
     final minValue = values.reduce((a, b) => a < b ? a : b);
     final maxValue = values.reduce((a, b) => a > b ? a : b);
     final span = maxValue == minValue ? 1.0 : maxValue - minValue;
     final path = Path();
     for (var i = 0; i < values.length; i++) {
-      final x = plot.left + plot.width * i / (values.length - 1);
-      final y = plot.bottom - ((values[i] - minValue) / span) * plot.height;
+      final x = size.width * i / (values.length - 1);
+      final y = size.height - ((values[i] - minValue) / span) * size.height;
       if (i == 0) {
         path.moveTo(x, y);
       } else {
@@ -487,16 +770,15 @@ class _MSXQuotaMacroPainter extends CustomPainter {
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
+        ..strokeWidth = 1.25
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _MSXQuotaMacroPainter oldDelegate) {
+  bool shouldRepaint(covariant _MSXQuotaMacroSeriesPainter oldDelegate) {
     return oldDelegate.data != data ||
-        oldDelegate.axisColor != axisColor ||
         oldDelegate.valueColor != valueColor ||
         oldDelegate.changeColor != changeColor;
   }

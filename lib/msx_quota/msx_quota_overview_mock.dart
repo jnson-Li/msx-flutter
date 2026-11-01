@@ -1,4 +1,4 @@
-/// 美股总览顶部三块的本地数据。接口接入前只给页面展示，不代表真实行情。
+/// 美股总览里三大指数和宏观数据的本地数据。名人持仓已接接口，不在这里。
 class MSXQuotaIndexMock {
   const MSXQuotaIndexMock({
     required this.price,
@@ -13,18 +13,6 @@ class MSXQuotaIndexMock {
   final double changePercent;
 
   /// 迷你走势，从左到右。
-  final List<double> spark;
-}
-
-class MSXQuotaHoldingMock {
-  const MSXQuotaHoldingMock({
-    required this.name,
-    required this.changePercent,
-    required this.spark,
-  });
-
-  final String name;
-  final double changePercent;
   final List<double> spark;
 }
 
@@ -82,19 +70,6 @@ const List<MSXQuotaIndexMock> msxQuotaIndexMocks = [
     price: '7,690.73',
     changePercent: 0.41,
     spark: [3, 3.8, 3.2, 4.4, 5.2, 4.6, 5.6, 6.2, 5.4, 6.4, 7.2, 6.8],
-  ),
-];
-
-const List<MSXQuotaHoldingMock> msxQuotaHoldingMocks = [
-  MSXQuotaHoldingMock(
-    name: 'Buffett Holdings',
-    changePercent: -2.43,
-    spark: [8, 7.4, 6.2, 6.8, 5.2, 4.4, 5.6, 4.8, 3.6, 4.2, 2.8, 2.2],
-  ),
-  MSXQuotaHoldingMock(
-    name: 'Buffett Holdings',
-    changePercent: -2.43,
-    spark: [8, 7.4, 6.2, 6.8, 5.2, 4.4, 5.6, 4.8, 3.6, 4.2, 2.8, 2.2],
   ),
 ];
 

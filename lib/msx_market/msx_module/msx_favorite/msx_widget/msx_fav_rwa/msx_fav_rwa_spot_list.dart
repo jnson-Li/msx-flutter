@@ -82,80 +82,102 @@ class _MSXFavRwaSpotListState extends State<MSXFavRwaSpotList>
             controller.isOptionalEmpty &&
             controller.listData.isNotEmpty;
         final showHeader = !controller.isWaiting && !recommend;
-        return Column(
-          children: [
-            if (showHeader)
-              const MSXFavEditEntranceWidget(
-                index: MSXEditOptionalTabIndex.rwaSpot,
-              )
-            else
-              const SizedBox(height: 40),
-            if (showHeader)
-              MSXFavListHeader(sortTypeCallback: controller.sortList),
-            Expanded(
-              child: SmartRefresher(
-                controller: _refreshController,
-                enablePullUp: false,
-                enablePullDown: true,
-                onRefresh: () async {
-                  await controller.refreshData();
-                  if (mounted) {
-                    _refreshController.refreshCompleted();
-                  }
-                },
-                child: _buildBody(controller),
+        // 美股总览头部高过一屏时，NestedScrollView 给正文的高度会小于表头。
+        // 表头和列表放进同一个滚动视图，剩余高度不够时不再把 Column 撑出底部。
+        return SmartRefresher(
+          controller: _refreshController,
+          enablePullUp: false,
+          enablePullDown: true,
+          onRefresh: () async {
+            await controller.refreshData();
+            if (mounted) {
+              _refreshController.refreshCompleted();
+            }
+          },
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: showHeader
+                    ? const MSXFavEditEntranceWidget(
+                        index: MSXEditOptionalTabIndex.rwaSpot,
+                      )
+                    : const SizedBox(height: 40),
               ),
-            ),
-          ],
+              if (showHeader)
+                SliverToBoxAdapter(
+                  child:
+                      MSXFavListHeader(sortTypeCallback: controller.sortList),
+                ),
+              ..._contentSlivers(controller),
+            ],
+          ),
         );
       },
     );
   }
 
   /// 失败显示断网空态，成功但没有收藏和推荐时显示暂无数据。
-  Widget _buildBody(MSXFavRwaSpotController controller) {
+  List<Widget> _contentSlivers(MSXFavRwaSpotController controller) {
     if (controller.isWaiting) {
-      return const MSXFavQuotaShimmerWidget();
+      return [
+        msxFavFillSliver(child: const MSXFavQuotaShimmerWidget()),
+      ];
     }
     if (controller.loadFailed && controller.listData.isEmpty) {
-      return MSXQuoteListPlaceholder(
-        failed: true,
-        onRetry: () {
-          controller.refreshData();
-        },
-      );
+      return [
+        SliverToBoxAdapter(
+          child: MSXQuoteListPlaceholder(
+            failed: true,
+            onRetry: () {
+              controller.refreshData();
+            },
+          ),
+        ),
+      ];
     }
     if (controller.isOptionalEmpty && controller.listData.isNotEmpty) {
-      return _MSXFavRwaSpotEmpty(controller: controller);
+      return [
+        SliverToBoxAdapter(
+          child: _MSXFavRwaSpotEmpty(controller: controller),
+        ),
+      ];
     }
     if (controller.listData.isEmpty) {
-      return MSXQuoteListPlaceholder(
-        failed: false,
-        onRetry: () {
-          controller.refreshData();
-        },
-      );
+      return [
+        SliverToBoxAdapter(
+          child: MSXQuoteListPlaceholder(
+            failed: false,
+            onRetry: () {
+              controller.refreshData();
+            },
+          ),
+        ),
+      ];
     }
-    return _buildList(controller);
+    return [_listSliver(controller)];
   }
 
-  Widget _buildList(MSXFavRwaSpotController controller) {
-    return ListView.builder(
+  Widget _listSliver(MSXFavRwaSpotController controller) {
+    return SliverPadding(
       padding: const EdgeInsets.only(bottom: 80),
-      itemExtent: 60,
-      itemCount: controller.listData.length,
-      itemBuilder: (context, index) {
-        final bean = controller.listData[index];
-        return MSXSpotQuotaItem(
-          bean: bean,
-          index: index,
-          convertCoinUnit: controller.convertCoinUnit,
-          highlighted: _pressedIndex == index,
-          onTap: () => _openDetail(bean),
-          onLongPress: (details) =>
-              _handleLongPress(context, index, details, bean),
-        );
-      },
+      sliver: SliverFixedExtentList(
+        itemExtent: 60,
+        delegate: SliverChildBuilderDelegate(
+          (context, index) {
+            final bean = controller.listData[index];
+            return MSXSpotQuotaItem(
+              bean: bean,
+              index: index,
+              convertCoinUnit: controller.convertCoinUnit,
+              highlighted: _pressedIndex == index,
+              onTap: () => _openDetail(bean),
+              onLongPress: (details) =>
+                  _handleLongPress(context, index, details, bean),
+            );
+          },
+          childCount: controller.listData.length,
+        ),
+      ),
     );
   }
 
@@ -250,61 +272,60 @@ class _MSXFavRwaSpotEmptyState extends State<_MSXFavRwaSpotEmpty> {
     const spacing = MSXUIConstants.px_8;
     const hPadding = MSXUIConstants.px_16;
     final itemWidth = (screenWidth - hPadding * 2 - spacing) / 2;
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(hPadding),
-            shrinkWrap: true,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: spacing,
-              mainAxisSpacing: spacing,
-              childAspectRatio: itemWidth / MSXUIConstants.px_86,
-            ),
-            itemCount: controller.listData.length,
-            itemBuilder: (context, index) {
-              final bean = controller.listData[index];
-              final symbol = bean.symbol ?? '';
-              final selected =
-                  controller.addToOptionalSymbolList.contains(symbol);
-              return MSXFavRwaEmptyCard(
-                title: bean.baseCurrencyDisplayName ?? '',
-                quote: bean.quoteCurrency?.toUpperCase(),
-                price: bean.close ?? '--',
-                change: bean.cr,
-                selected: selected,
-                logo: bean.logo,
-                baseCurrency: bean.baseCurrency,
-                onTap: () {
-                  setState(() {
-                    if (selected) {
-                      controller.addToOptionalSymbolList.remove(symbol);
-                    } else if (symbol.isNotEmpty) {
-                      controller.addToOptionalSymbolList.add(symbol);
-                    }
-                  });
-                },
-              );
-            },
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(hPadding),
+          shrinkWrap: true,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: spacing,
+            childAspectRatio: itemWidth / MSXUIConstants.px_86,
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: hPadding),
-            child: MSXCommonButton(
-              height: 40,
-              btnStyle: MSXCommonButtonStyle.black,
-              enableBackgroundColor: context.cvColors().btnPrimary,
-              enableTextColor: context.cvColors().textInverseMain,
-              borderRadius: MSXUIConstants.radius999,
-              textStyle: context.cvColors().textInverseMain.s14W500,
-              context.l10n().add_to_custom,
-              onTap: controller.addSelected,
-            ),
+          itemCount: controller.listData.length,
+          itemBuilder: (context, index) {
+            final bean = controller.listData[index];
+            final symbol = bean.symbol ?? '';
+            final selected =
+                controller.addToOptionalSymbolList.contains(symbol);
+            return MSXFavRwaEmptyCard(
+              title: bean.baseCurrencyDisplayName ?? '',
+              quote: bean.quoteCurrency?.toUpperCase(),
+              price: bean.close ?? '--',
+              change: bean.cr,
+              selected: selected,
+              logo: bean.logo,
+              baseCurrency: bean.baseCurrency,
+              onTap: () {
+                setState(() {
+                  if (selected) {
+                    controller.addToOptionalSymbolList.remove(symbol);
+                  } else if (symbol.isNotEmpty) {
+                    controller.addToOptionalSymbolList.add(symbol);
+                  }
+                });
+              },
+            );
+          },
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: hPadding),
+          child: MSXCommonButton(
+            height: 40,
+            btnStyle: MSXCommonButtonStyle.black,
+            enableBackgroundColor: context.cvColors().btnPrimary,
+            enableTextColor: context.cvColors().textInverseMain,
+            borderRadius: MSXUIConstants.radius999,
+            textStyle: context.cvColors().textInverseMain.s14W500,
+            context.l10n().add_to_custom,
+            onTap: controller.addSelected,
           ),
-          const SizedBox(height: MSXUIConstants.px_12),
-        ],
-      ),
+        ),
+        const SizedBox(height: MSXUIConstants.px_12),
+      ],
     );
   }
 }

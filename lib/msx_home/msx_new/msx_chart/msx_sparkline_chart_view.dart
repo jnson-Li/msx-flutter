@@ -6,8 +6,24 @@ class MSXSparklineChartView extends StatelessWidget {
   final Color color;
   final Size size;
 
-  const MSXSparklineChartView(
-      {super.key, required this.data, required this.color, required this.size});
+  /// 线宽。首页迷你图保持 2，美股总览设计稿是 1。
+  final double strokeWidth;
+
+  /// 线下渐变的最大不透明度。首页保持 0.4，美股总览设计稿是 0.12。
+  final double fillOpacity;
+
+  /// 末点圆点。美股总览走势图右端有一个 1px 点。
+  final bool showEndDot;
+
+  const MSXSparklineChartView({
+    super.key,
+    required this.data,
+    required this.color,
+    required this.size,
+    this.strokeWidth = 2,
+    this.fillOpacity = 0.4,
+    this.showEndDot = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +32,13 @@ class MSXSparklineChartView extends StatelessWidget {
         height: size.height,
         width: size.width,
         child: CustomPaint(
-          painter: MSXSparklineChartPainter(this.data, this.color),
+          painter: MSXSparklineChartPainter(
+            data,
+            color,
+            strokeWidth: strokeWidth,
+            fillOpacity: fillOpacity,
+            showEndDot: showEndDot,
+          ),
           size: const Size(double.infinity, double.infinity),
         ),
       ),
@@ -27,8 +49,17 @@ class MSXSparklineChartView extends StatelessWidget {
 class MSXSparklineChartPainter extends CustomPainter {
   final List<double> data;
   final Color color;
+  final double strokeWidth;
+  final double fillOpacity;
+  final bool showEndDot;
 
-  MSXSparklineChartPainter(this.data, this.color);
+  MSXSparklineChartPainter(
+    this.data,
+    this.color, {
+    this.strokeWidth = 2,
+    this.fillOpacity = 0.4,
+    this.showEndDot = false,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -36,20 +67,22 @@ class MSXSparklineChartPainter extends CustomPainter {
 
     final linePaint = Paint()
       ..color = color
-      ..strokeWidth = 2
+      ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
+    // 默认透明度阶梯对应首页的 0.4。总览传入 0.12 时按同样比例变淡。
+    final fade = fillOpacity / 0.4;
     final gradientPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          color.withValues(alpha: 0.4),
-          color.withValues(alpha: 0.3),
-          color.withValues(alpha: 0.2),
-          color.withValues(alpha: 0.1),
+          color.withValues(alpha: 0.4 * fade),
+          color.withValues(alpha: 0.3 * fade),
+          color.withValues(alpha: 0.2 * fade),
+          color.withValues(alpha: 0.1 * fade),
           color.withValues(alpha: 0.0),
         ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
@@ -94,10 +127,17 @@ class MSXSparklineChartPainter extends CustomPainter {
 
     canvas.drawPath(fillPath, gradientPaint);
     canvas.drawPath(path, linePaint);
+    if (showEndDot) {
+      canvas.drawCircle(points.last, 1, Paint()..color = color);
+    }
   }
 
   @override
   bool shouldRepaint(covariant MSXSparklineChartPainter oldDelegate) {
-    return !listEquals(oldDelegate.data, data) || oldDelegate.color != color;
+    return !listEquals(oldDelegate.data, data) ||
+        oldDelegate.color != color ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.fillOpacity != fillOpacity ||
+        oldDelegate.showEndDot != showEndDot;
   }
 }
