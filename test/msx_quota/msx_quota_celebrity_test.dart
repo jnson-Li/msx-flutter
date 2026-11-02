@@ -11,6 +11,7 @@ import 'package:msx/msx_home/msx_new/msx_chart/msx_sparkline_chart_view.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity_controller.dart';
 import 'package:msx/msx_quota/msx_quota_index.dart';
+import 'package:msx/msx_quota/msx_quota_macro.dart';
 import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
@@ -425,7 +426,9 @@ void main() {
 
       expect(find.text('名人持仓'), findsNothing);
       expect(find.text('250日收益'), findsNothing);
-      expect(find.text('宏观数据'), findsNothing);
+      // 名人名单为空只收起持仓，宏观数据仍留在总览里。
+      expect(find.text('宏观数据'), findsOneWidget);
+      expect(find.text('零售销售'), findsOneWidget);
     });
   });
 }
@@ -450,6 +453,7 @@ Future<void> _pumpOverview(
             child: MSXQuotaOverviewSections(
               celebritySource: source,
               indexSource: _QuietIndexSource(),
+              macroSource: const _EmptyMacroSource(),
             ),
           ),
         ),
@@ -539,6 +543,15 @@ final List<MSXQuotaCelebrity> _twoCelebrities = [
     rate250d: Decimal.parse('-2.4'),
   ),
 ];
+
+class _EmptyMacroSource implements MSXQuotaMacroSource {
+  const _EmptyMacroSource();
+
+  @override
+  Future<MSXQuotaMacroGroup> fetchFeatured() async {
+    return MSXQuotaMacroGroup.parse(const {});
+  }
+}
 
 class _QuietIndexSource implements MSXQuotaIndexSource {
   @override

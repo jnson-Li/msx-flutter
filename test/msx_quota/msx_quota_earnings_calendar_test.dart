@@ -10,6 +10,7 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:msx/msx_quota/msx_quota_index.dart';
+import 'package:msx/msx_quota/msx_quota_macro.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_detail_page.dart';
@@ -37,6 +38,7 @@ void main() {
         const MSXUsStockQuotaPage(
           celebritySource: _IdleCelebritySource(),
           indexSource: _IdleIndexSource(),
+          macroSource: _IdleMacroSource(),
         ),
       ),
     );
@@ -755,6 +757,15 @@ void main() {
 }
 
 /// 不发请求。页面在断言后立刻拆掉，避免总览去打公开接口。
+class _IdleMacroSource implements MSXQuotaMacroSource {
+  const _IdleMacroSource();
+
+  @override
+  Future<MSXQuotaMacroGroup> fetchFeatured() async {
+    return MSXQuotaMacroGroup.parse(const {});
+  }
+}
+
 class _IdleIndexSource implements MSXQuotaIndexSource {
   const _IdleIndexSource();
 

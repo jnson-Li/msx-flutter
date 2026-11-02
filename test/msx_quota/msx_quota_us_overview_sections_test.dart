@@ -12,6 +12,7 @@ import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:decimal/decimal.dart';
 import 'package:msx/msx_quota/msx_quota_index.dart';
+import 'package:msx/msx_quota/msx_quota_macro.dart';
 import 'package:msx/msx_quota/msx_quota_market_shell.dart';
 import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
@@ -32,6 +33,7 @@ void main() {
       _host(MSXQuotaHotRankPage(
         celebritySource: _FakeCelebritySource(),
         indexSource: _PendingIndexSource(),
+        macroSource: _PendingMacroSource(),
       )),
     );
     // 本地化下一帧才挂上页面。只刷这一帧，避免热门榜单去建自选和行情连接。
@@ -47,14 +49,16 @@ void main() {
     // 名单还没回来，名称、收益、说明和走势图都是骨架，不先写出文案。
     expect(find.text('250日收益'), findsNothing);
     expect(find.byType(MSXQuotaCelebrityBone), findsNWidgets(8));
-    expect(find.text('宏观数据'), findsNothing);
-    expect(find.text('零售销售'), findsNothing);
+    expect(find.text('宏观数据'), findsOneWidget);
+    expect(find.text('零售销售'), findsOneWidget);
+    expect(find.text('美国零售销售'), findsNothing);
+    expect(find.byType(MSXQuotaMacroSkeleton), findsOneWidget);
     expect(find.text('热门榜单'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('三大指数使用接口名称且宏观数据仍不展示', (tester) async {
+  testWidgets('三大指数使用接口名称，并默认展示零售销售宏观图', (tester) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -64,6 +68,7 @@ void main() {
         child: MSXQuotaOverviewSections(
           celebritySource: _FakeCelebritySource(),
           indexSource: _ReadyIndexSource(),
+          macroSource: _ReadyMacroSource(),
         ),
       )),
     );
@@ -79,8 +84,11 @@ void main() {
     expect(find.text('51,966.03'), findsOneWidget);
     expect(find.text('26,430.89'), findsOneWidget);
     expect(find.text('7,690.73'), findsOneWidget);
-    expect(find.text('美国零售销售'), findsNothing);
-    expect(find.text('宏观数据'), findsNothing);
+    expect(find.text('美国零售销售'), findsOneWidget);
+    expect(find.text('美国零售销售环比'), findsOneWidget);
+    expect(find.text('宏观数据'), findsOneWidget);
+    expect(find.text('7450.21亿'), findsOneWidget);
+    expect(find.text('2016'), findsOneWidget);
     expect(_textStyle(tester, '51,966.03').color, MSXColors.light().negative);
     expect(_textStyle(tester, '+1.11%').color, MSXColors.light().positive);
     expect(
@@ -125,6 +133,7 @@ void main() {
           child: MSXQuotaOverviewSections(
             celebritySource: _FakeCelebritySource(),
             indexSource: _ReadyIndexSource(),
+            macroSource: _ReadyMacroSource(),
           ),
         ),
         dark: true,
@@ -135,7 +144,11 @@ void main() {
 
     expect(find.text('Dow Jones'), findsOneWidget);
     expect(find.text('道琼斯'), findsNothing);
-    expect(find.text('宏观数据'), findsNothing);
+    expect(find.text('宏观数据'), findsOneWidget);
+    expect(
+      _textStyle(tester, '美国零售销售').color,
+      MSXColors.dark().textSecond,
+    );
     expect(_textStyle(tester, '-0.07%').color, MSXColors.dark().negative);
     expect(
       (_avatarBorder(tester).border! as Border).top.color,
@@ -155,9 +168,12 @@ void main() {
     final source = _SwitchingIndexSource();
 
     await tester.pumpWidget(
-      _host(MSXQuotaOverviewSections(
-        celebritySource: _FakeCelebritySource(),
-        indexSource: source,
+      _host(SingleChildScrollView(
+        child: MSXQuotaOverviewSections(
+          celebritySource: _FakeCelebritySource(),
+          indexSource: source,
+          macroSource: _ReadyMacroSource(),
+        ),
       )),
     );
     await tester.pump();
@@ -182,10 +198,13 @@ void main() {
     final socket = _ScriptedIndexSocket();
 
     await tester.pumpWidget(
-      _host(MSXQuotaOverviewSections(
-        celebritySource: _FakeCelebritySource(),
-        indexSource: _ReadyIndexSource(),
-        indexSocket: socket,
+      _host(SingleChildScrollView(
+        child: MSXQuotaOverviewSections(
+          celebritySource: _FakeCelebritySource(),
+          indexSource: _ReadyIndexSource(),
+          indexSocket: socket,
+          macroSource: _ReadyMacroSource(),
+        ),
       )),
     );
     await tester.pump();
@@ -227,6 +246,68 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     expect(socket.stops, 1);
+  });
+
+  testWidgets('点宏观指标后换成对应坐标和图例', (tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _host(SingleChildScrollView(
+        child: MSXQuotaOverviewSections(
+          celebritySource: _FakeCelebritySource(),
+          indexSource: _ReadyIndexSource(),
+          macroSource: _ReadyMacroSource(),
+        ),
+      )),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('零售销售'), findsOneWidget);
+    expect(find.text('7450.21亿'), findsOneWidget);
+    expect(find.text('2016'), findsOneWidget);
+    expect(find.text('美国CPI'), findsNothing);
+
+    await tester.ensureVisible(find.text('CPI'));
+    await tester.tap(find.text('CPI'));
+    await tester.pump();
+
+    expect(find.text('美国CPI'), findsOneWidget);
+    expect(find.text('美国CPI预测'), findsOneWidget);
+    expect(find.text('美国CPI环比'), findsNothing);
+    expect(find.text('美国零售销售'), findsNothing);
+    expect(find.text('7450.21亿'), findsNothing);
+    expect(find.text('3.40%'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('宏观数据请求失败时卡片显示暂无数据', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _host(SingleChildScrollView(
+        child: MSXQuotaOverviewSections(
+          celebritySource: _FakeCelebritySource(),
+          indexSource: _ReadyIndexSource(),
+          macroSource: _FailingMacroSource(),
+        ),
+      )),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('宏观数据'), findsOneWidget);
+    expect(find.text('零售销售'), findsOneWidget);
+    expect(find.text('暂无数据'), findsOneWidget);
+    expect(find.text('美国零售销售'), findsNothing);
+    expect(find.byType(MSXQuotaMacroSkeleton), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
 
@@ -284,6 +365,45 @@ class _PendingIndexSource implements MSXQuotaIndexSource {
   Future<MSXQuotaIndexOverview> fetchOverview() =>
       Completer<MSXQuotaIndexOverview>().future;
 }
+
+class _PendingMacroSource implements MSXQuotaMacroSource {
+  @override
+  Future<MSXQuotaMacroGroup> fetchFeatured() =>
+      Completer<MSXQuotaMacroGroup>().future;
+}
+
+class _ReadyMacroSource implements MSXQuotaMacroSource {
+  @override
+  Future<MSXQuotaMacroGroup> fetchFeatured() async {
+    return MSXQuotaMacroGroup.parse(_macroFixture);
+  }
+}
+
+class _FailingMacroSource implements MSXQuotaMacroSource {
+  @override
+  Future<MSXQuotaMacroGroup> fetchFeatured() async {
+    throw StateError('macro');
+  }
+}
+
+const Map<String, dynamic> _macroFixture = {
+  'us_retail_sales': [
+    {'date': '2021-01', 'retail_sales': 500000000000, 'mom': 1.11},
+    {'date': '2016-07', 'retail_sales': 449789000000, 'mom': -0.1},
+    {'date': '2026-09', 'retail_sales': 745021000000, 'mom': 0.77},
+  ],
+  'cpi': [
+    {'date': '2026-03', 'previous_amout': 3.26, 'forecast_amout': 3.4},
+    {'date': '2026-02', 'previous_amout': 2.41, 'forecast_amout': 2.4},
+  ],
+  'us_non_farm': [
+    {'date': '2024-01', 'previous_amout': 102000, 'forecast_amout': 187000},
+    {'date': '2026-02', 'previous_amout': -156000, 'forecast_amout': 58000},
+  ],
+  'pce': [
+    {'date': '2026-09', 'previous_amout': 3.65, 'forecast_amout': 2.8},
+  ],
+};
 
 class _ReadyIndexSource implements MSXQuotaIndexSource {
   @override

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
@@ -14,23 +15,23 @@ import 'package:msx/msx_quota/msx_quota_celebrity_controller.dart';
 import 'package:msx/msx_quota/msx_quota_index.dart';
 import 'package:msx/msx_quota/msx_quota_index_controller.dart';
 import 'package:msx/msx_quota/msx_quota_index_socket.dart';
-import 'package:msx/msx_quota/msx_quota_overview_mock.dart';
+import 'package:msx/msx_quota/msx_quota_macro.dart';
+import 'package:msx/msx_quota/msx_quota_macro_controller.dart';
 import 'package:msx/msx_quota/msx_quota_text_tab_bar.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-/// 宏观数据还没有接口，先不展示。接口接入后改为 true。
-bool _msxQuotaShowMacro() => false;
-
-/// 美股总览顶部展示三大指数和名人持仓。宏观数据等接口接入后再打开。
+/// 美股总览顶部展示三大指数、名人持仓和宏观数据。
 /// 三大指数走公开概览和 index_ticker。名称只用概览返回的 name。
 /// 名人持仓的头像、名称、250 日收益和收益曲线走接口。
+/// 宏观数据走精选宏观接口，放在名人持仓和热门榜单之间。
 class MSXQuotaOverviewSections extends StatefulWidget {
   const MSXQuotaOverviewSections({
     super.key,
     this.celebritySource,
     this.indexSource,
     this.indexSocket,
+    this.macroSource,
   });
 
   /// 名人持仓数据源，测试时注入；为空时请求公开接口。
@@ -42,6 +43,9 @@ class MSXQuotaOverviewSections extends StatefulWidget {
   /// 三大指数行情。测试时注入；只有没注入概览时才连接真实行情。
   final MSXQuotaIndexSocket? indexSocket;
 
+  /// 精选宏观。测试时注入；为空时请求公开接口。
+  final MSXQuotaMacroSource? macroSource;
+
   @override
   State<MSXQuotaOverviewSections> createState() =>
       _MSXQuotaOverviewSectionsState();
@@ -51,6 +55,7 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
     with SingleTickerProviderStateMixin {
   late final TabController _macroTabController;
   late final MSXQuotaCelebrityController _celebrityController;
+  late final MSXQuotaMacroController _macroController;
   int _macroIndex = 0;
 
   @override
@@ -63,12 +68,20 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
       onError: (message, stackTrace) =>
           logger.e(message, stackTrace: stackTrace),
     );
-    _celebrityController.addListener(_onCelebrity);
+    _macroController = MSXQuotaMacroController(
+      source: widget.macroSource ?? MSXQuotaMacroRepository(),
+      onError: (message, stackTrace) =>
+          logger.e(message, stackTrace: stackTrace),
+    );
+    _celebrityController.addListener(_rebuild);
+    _macroController.addListener(_rebuild);
     // 首帧后再请求，避免加载状态回调发生在 initState 里。
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        unawaited(_celebrityController.reload());
+      if (!mounted) {
+        return;
       }
+      unawaited(_celebrityController.reload());
+      unawaited(_macroController.reload());
     });
   }
 
@@ -76,12 +89,14 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
   void dispose() {
     _macroTabController.removeListener(_onMacroTab);
     _macroTabController.dispose();
-    _celebrityController.removeListener(_onCelebrity);
+    _celebrityController.removeListener(_rebuild);
     _celebrityController.dispose();
+    _macroController.removeListener(_rebuild);
+    _macroController.dispose();
     super.dispose();
   }
 
-  void _onCelebrity() {
+  void _rebuild() {
     if (mounted) {
       setState(() {});
     }
@@ -99,7 +114,9 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n();
-    final macro = msxQuotaMacroMocks[_macroIndex];
+    final kind = MSXQuotaMacroKind.values[_macroIndex];
+    final macroPoints =
+        _macroController.group?.series(kind) ?? const <MSXQuotaMacroPoint>[];
     final celebrities = _celebrityController.items;
     // 加载中或失败时保留两张 `--` 占位卡，避免布局跳动；接口明确返回空列表才隐藏整块。
     final showPlaceholder = celebrities.isEmpty &&
@@ -133,32 +150,60 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
             ),
             const SizedBox(height: 24),
           ],
-          if (_msxQuotaShowMacro()) ...[
-            _sectionTitle(context, l10n.quota_macro_data, showArrow: false),
-            MSXQuotaTextTabBar(
-              controller: _macroTabController,
-              underlined: true,
-              labels: [
-                l10n.quota_macro_retail,
-                l10n.quota_macro_cpi,
-                l10n.quota_macro_nonfarm,
-                l10n.quota_macro_pce,
-              ],
+          // 宏观数据：四个指标共用一次精选接口，点 Tab 只换当前这组的图。
+          _sectionTitle(context, l10n.quota_macro_data, showArrow: false),
+          MSXQuotaTextTabBar(
+            controller: _macroTabController,
+            underlined: true,
+            labels: [
+              l10n.quota_macro_retail,
+              l10n.quota_macro_cpi,
+              l10n.quota_macro_nonfarm,
+              l10n.quota_macro_pce,
+            ],
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _macroBody(
+              context,
+              l10n,
+              kind,
+              macroPoints,
+              waiting: _macroController.loading &&
+                  _macroController.group == null,
             ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _MSXQuotaMacroCard(
-                data: macro,
-                valueLabel: _macroValueLabel(l10n, macro.kind),
-                changeLabel: _macroChangeLabel(l10n, macro.kind),
-              ),
-            ),
-          ],
+          ),
         ],
       ),
     );
   }
+}
+
+/// 宏观图还在请求时用骨架。请求失败或这一组没有观测时，卡片里显示暂无数据。
+Widget _macroBody(
+  BuildContext context,
+  Lt l10n,
+  MSXQuotaMacroKind kind,
+  List<MSXQuotaMacroPoint> points, {
+  required bool waiting,
+}) {
+  if (waiting) {
+    return const MSXQuotaMacroSkeleton();
+  }
+  if (points.isEmpty) {
+    return const _MSXQuotaMacroEmpty();
+  }
+  final chart = msxQuotaMacroChartData(
+    points: points,
+    kind: kind,
+    style: msxQuotaMacroAmountStyle(Localizations.localeOf(context)),
+  );
+  return _MSXQuotaMacroCard(
+    data: chart,
+    valueLabel: _macroValueLabel(l10n, kind),
+    changeLabel: _macroChangeLabel(l10n, kind),
+  );
 }
 
 Widget _sectionTitle(BuildContext context, String title,
@@ -679,7 +724,7 @@ class _MSXQuotaHoldingAvatar extends StatelessWidget {
   }
 }
 
-/// 宏观数据通栏图。左轴是数值，右轴是环比，数值线固定用买入绿。
+/// 宏观数据通栏图。零售右轴是环比，CPI、PCE 和非农右轴是预测。左线固定用买入绿。
 class _MSXQuotaMacroCard extends StatelessWidget {
   const _MSXQuotaMacroCard({
     required this.data,
@@ -687,7 +732,7 @@ class _MSXQuotaMacroCard extends StatelessWidget {
     required this.changeLabel,
   });
 
-  final MSXQuotaMacroMock data;
+  final MSXQuotaMacroChartData data;
   final String valueLabel;
   final String changeLabel;
 
@@ -718,13 +763,16 @@ class _MSXQuotaMacroCard extends StatelessWidget {
           const SizedBox(height: 12),
           SizedBox(
             height: 32,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _legend(context, valueColor, valueLabel),
-                const SizedBox(width: 12),
-                _legend(context, changeColor, changeLabel),
-              ],
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _legend(context, valueColor, valueLabel),
+                  const SizedBox(width: 12),
+                  _legend(context, changeColor, changeLabel),
+                ],
+              ),
             ),
           ),
         ],
@@ -748,6 +796,10 @@ class _MSXQuotaMacroCard extends StatelessWidget {
   }
 }
 
+const double _msxQuotaMacroLeftAxis = 76;
+const double _msxQuotaMacroRightAxis = 64;
+const double _msxQuotaMacroAxisGap = 8;
+
 class _MSXQuotaMacroChart extends StatelessWidget {
   const _MSXQuotaMacroChart({
     required this.data,
@@ -757,7 +809,7 @@ class _MSXQuotaMacroChart extends StatelessWidget {
     required this.changeColor,
   });
 
-  final MSXQuotaMacroMock data;
+  final MSXQuotaMacroChartData data;
   final Color axisColor;
   final Color gridColor;
   final Color valueColor;
@@ -781,28 +833,22 @@ class _MSXQuotaMacroChart extends StatelessWidget {
                       height: 16,
                       child: Row(
                         children: [
-                          SizedBox(
-                            width: 36,
-                            child: Text(
-                              data.leftTicks[i],
-                              maxLines: 1,
-                              softWrap: false,
-                              style: style,
-                            ),
+                          _axisLabel(
+                            data.leftTicks[i],
+                            _msxQuotaMacroLeftAxis,
+                            style,
+                            Alignment.centerLeft,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: _msxQuotaMacroAxisGap),
                           Expanded(child: _MSXQuotaDash(color: gridColor)),
-                          const SizedBox(width: 8),
-                          SizedBox(
-                            width: 32,
-                            child: Text(
-                              i < data.rightTicks.length
-                                  ? data.rightTicks[i]
-                                  : '',
-                              maxLines: 1,
-                              softWrap: false,
-                              style: style,
-                            ),
+                          const SizedBox(width: _msxQuotaMacroAxisGap),
+                          _axisLabel(
+                            i < data.rightTicks.length
+                                ? data.rightTicks[i]
+                                : '',
+                            _msxQuotaMacroRightAxis,
+                            style,
+                            Alignment.centerRight,
                           ),
                         ],
                       ),
@@ -810,8 +856,8 @@ class _MSXQuotaMacroChart extends StatelessWidget {
                 ],
               ),
               Positioned(
-                left: 44,
-                right: 40,
+                left: _msxQuotaMacroLeftAxis + _msxQuotaMacroAxisGap,
+                right: _msxQuotaMacroRightAxis + _msxQuotaMacroAxisGap,
                 top: 8,
                 bottom: 8,
                 child: CustomPaint(
@@ -826,17 +872,64 @@ class _MSXQuotaMacroChart extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(left: 44, right: 37, top: 12),
+          padding: const EdgeInsets.only(
+            left: _msxQuotaMacroLeftAxis + _msxQuotaMacroAxisGap,
+            right: _msxQuotaMacroRightAxis + _msxQuotaMacroAxisGap,
+            top: 12,
+          ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              for (final year in data.years) Text(year, style: style),
+              for (var i = 0; i < data.marks.length; i++)
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: _macroMarkAlignment(i, data.marks.length),
+                    child: Text(
+                      data.marks[i],
+                      maxLines: 1,
+                      softWrap: false,
+                      style: style,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
       ],
     );
   }
+}
+
+/// 横轴首尾贴齐曲线两端，中间居中。只有一个日期时放在中间。
+Alignment _macroMarkAlignment(int index, int count) {
+  if (count <= 1) {
+    return Alignment.center;
+  }
+  if (index == 0) {
+    return Alignment.centerLeft;
+  }
+  if (index == count - 1) {
+    return Alignment.centerRight;
+  }
+  return Alignment.center;
+}
+
+/// 刻度比固定宽度长时缩小，避免金额和百分比把虚线挤出卡片。
+Widget _axisLabel(
+  String text,
+  double width,
+  TextStyle style,
+  Alignment alignment,
+) {
+  return SizedBox(
+    width: width,
+    height: 16,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: alignment,
+      child: Text(text, maxLines: 1, softWrap: false, style: style),
+    ),
+  );
 }
 
 class _MSXQuotaDash extends StatelessWidget {
@@ -888,27 +981,50 @@ class _MSXQuotaMacroSeriesPainter extends CustomPainter {
     required this.changeColor,
   });
 
-  final MSXQuotaMacroMock data;
+  final MSXQuotaMacroChartData data;
   final Color valueColor;
   final Color changeColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    _series(canvas, size, data.leftSeries, valueColor);
-    _series(canvas, size, data.rightSeries, changeColor);
+    _series(
+      canvas,
+      size,
+      data.leftSeries,
+      data.leftMin,
+      data.leftMax,
+      valueColor,
+    );
+    _series(
+      canvas,
+      size,
+      data.rightSeries,
+      data.rightMin,
+      data.rightMax,
+      changeColor,
+    );
   }
 
-  void _series(Canvas canvas, Size size, List<double> values, Color color) {
+  /// 用刻度的最小最大值定位，最大值贴在最上一条虚线，最小值贴在最下一条。
+  void _series(
+    Canvas canvas,
+    Size size,
+    List<double> values,
+    double minValue,
+    double maxValue,
+    Color color,
+  ) {
     if (values.length < 2 || size.width <= 0 || size.height <= 0) {
       return;
     }
-    final minValue = values.reduce((a, b) => a < b ? a : b);
-    final maxValue = values.reduce((a, b) => a > b ? a : b);
-    final span = maxValue == minValue ? 1.0 : maxValue - minValue;
+    final flat = maxValue == minValue;
+    final span = flat ? 1.0 : maxValue - minValue;
     final path = Path();
     for (var i = 0; i < values.length; i++) {
       final x = size.width * i / (values.length - 1);
-      final y = size.height - ((values[i] - minValue) / span) * size.height;
+      final y = flat
+          ? size.height / 2
+          : size.height - ((values[i] - minValue) / span) * size.height;
       if (i == 0) {
         path.moveTo(x, y);
       } else {
@@ -928,9 +1044,60 @@ class _MSXQuotaMacroSeriesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MSXQuotaMacroSeriesPainter oldDelegate) {
-    return oldDelegate.data != data ||
+    return !listEquals(oldDelegate.data.leftSeries, data.leftSeries) ||
+        !listEquals(oldDelegate.data.rightSeries, data.rightSeries) ||
+        oldDelegate.data.leftMin != data.leftMin ||
+        oldDelegate.data.leftMax != data.leftMax ||
+        oldDelegate.data.rightMin != data.rightMin ||
+        oldDelegate.data.rightMax != data.rightMax ||
         oldDelegate.valueColor != valueColor ||
         oldDelegate.changeColor != changeColor;
+  }
+}
+
+/// 宏观数据加载中的通栏占位，高度和正式卡片一致。
+class MSXQuotaMacroSkeleton extends StatelessWidget {
+  const MSXQuotaMacroSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    return Skeletonizer(
+      enabled: true,
+      effect: ShimmerEffect(
+        baseColor: colors.blackWhiteA8,
+        highlightColor: colors.inputBackground,
+        duration: const Duration(milliseconds: 1200),
+      ),
+      child: Container(
+        height: 288,
+        decoration: BoxDecoration(
+          color: colors.layerCard,
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
+}
+
+class _MSXQuotaMacroEmpty extends StatelessWidget {
+  const _MSXQuotaMacroEmpty();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 288,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: context.cvColors().layerCard,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        context.l10n().no_data,
+        style: context.cvColors().textSecond.s14W400,
+      ),
+    );
   }
 }
 
@@ -962,10 +1129,10 @@ String _macroChangeLabel(Lt l10n, MSXQuotaMacroKind kind) {
     case MSXQuotaMacroKind.retail:
       return l10n.quota_macro_retail_mom;
     case MSXQuotaMacroKind.cpi:
-      return l10n.quota_macro_cpi_mom;
+      return l10n.quota_macro_cpi_forecast;
     case MSXQuotaMacroKind.nonfarm:
-      return l10n.quota_macro_nonfarm_mom;
+      return l10n.quota_macro_nonfarm_forecast;
     case MSXQuotaMacroKind.pce:
-      return l10n.quota_macro_pce_mom;
+      return l10n.quota_macro_pce_forecast;
   }
 }

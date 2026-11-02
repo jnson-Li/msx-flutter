@@ -19,6 +19,7 @@ import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_l
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:msx/msx_quota/msx_quota_index.dart';
+import 'package:msx/msx_quota/msx_quota_macro.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_open_target.dart';
 import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
@@ -32,6 +33,7 @@ class MSXUsStockQuotaPage extends StatefulWidget {
     super.key,
     this.celebritySource,
     this.indexSource,
+    this.macroSource,
   });
 
   /// 总览名人持仓数据源。测试注入；为空时请求公开接口。
@@ -39,6 +41,9 @@ class MSXUsStockQuotaPage extends StatefulWidget {
 
   /// 总览三大指数概览。测试注入；为空时请求公开接口。
   final MSXQuotaIndexSource? indexSource;
+
+  /// 总览精选宏观。测试注入；为空时请求公开接口。
+  final MSXQuotaMacroSource? macroSource;
 
   @override
   State<MSXUsStockQuotaPage> createState() => _MSXUsStockQuotaPageState();
@@ -110,6 +115,7 @@ class _MSXUsStockQuotaPageState extends State<MSXUsStockQuotaPage>
               MSXQuotaHotRankPage(
                 celebritySource: widget.celebritySource,
                 indexSource: widget.indexSource,
+                macroSource: widget.macroSource,
               ),
               const MSXQuotaEarningsCalendarPage(),
               const SizedBox.expand(),
@@ -124,12 +130,13 @@ class _MSXUsStockQuotaPageState extends State<MSXUsStockQuotaPage>
   bool get wantKeepAlive => true;
 }
 
-/// 美股总览。顶部是三大指数和名人持仓，下面是热门榜单。宏观数据先不展示。
+/// 美股总览。顶部是三大指数、名人持仓和宏观数据，下面是热门榜单。
 class MSXQuotaHotRankPage extends StatefulWidget {
   const MSXQuotaHotRankPage({
     super.key,
     this.celebritySource,
     this.indexSource,
+    this.macroSource,
   });
 
   /// 名人持仓数据源，测试时注入；为空时请求公开接口。
@@ -137,6 +144,9 @@ class MSXQuotaHotRankPage extends StatefulWidget {
 
   /// 三大指数概览，测试时注入；为空时请求公开接口。
   final MSXQuotaIndexSource? indexSource;
+
+  /// 精选宏观，测试时注入；为空时请求公开接口。
+  final MSXQuotaMacroSource? macroSource;
 
   @override
   State<MSXQuotaHotRankPage> createState() => _MSXQuotaHotRankPageState();
@@ -267,7 +277,7 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    // 顶部接三大指数和名人持仓。宏观数据先不展示；热门榜单仍接现有行情页。
+    // 顶部接三大指数、名人持仓和宏观数据；热门榜单仍接现有行情页。
     return NestedScrollView(
       headerSliverBuilder: (context, innerBoxIsScrolled) {
         return [
@@ -275,6 +285,7 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
             child: MSXQuotaOverviewSections(
               celebritySource: widget.celebritySource,
               indexSource: widget.indexSource,
+              macroSource: widget.macroSource,
             ),
           ),
           SliverToBoxAdapter(
