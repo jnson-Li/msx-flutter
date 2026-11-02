@@ -1,3 +1,5 @@
+import 'package:msx/main.dart';
+import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_login_fa_model.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
@@ -11,8 +13,10 @@ import 'package:msx/msx_biz/msx_login/msx_ui/msx_set_pwd_page.dart';
 import 'package:msx/msx_biz/msx_login/msx_ui/msx_to_set_country.dart';
 import 'package:msx/msx_biz/msx_login/msx_ui/msx_welcome_join_page.dart';
 import 'package:go_router/go_router.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 
 ///登录路由
@@ -44,12 +48,125 @@ class MSXLoginRouters {
   // 注册成功欢迎页面
   static const welcomeJoinPage = "/account/welcome_join";
 
+  // 登录防重标识内部存储与存活登录页实例集合，避免 pushReplacement 期间旧实例延迟销毁清空新实例状态
+  static bool _hasInLoginPage = false;
+  static final Set<Object> _activeLoginPages = <Object>{};
+
+  // 属于未登录认证主干流程的路由集合：栈内包含任一路由时，不应再响应 401 重复压入空白登录页
+  static const Set<String> _authFlowRoutePaths = <String>{
+    loginPage,
+    registerPage,
+    registerInputVCodePage,
+    forgetPwdPage,
+    setPwdPage,
+    localAuthSetPage,
+    welcomeJoinPage,
+  };
+
+  // 属于登录/找回密码认证链路的 2FA 业务类型集合：区分于已登录态下的提现或安全中心改绑 2FA
+  static final Set<String> _authFlow2FaBizTypes = <String>{
+    MSXFaBizType.login.value,
+    MSXFaBizType.oldUserChangePassword.value,
+    MSXFaBizType.forgetPassword.value,
+  };
+
   ///只打开一次登录页面的标识位
-  static bool hasInLoginPage = false;
+  static bool get hasInLoginPage => _hasInLoginPage;
+
+  // 统一同步路由层与网络层的登录页防重标识；显式复位为 false 时同步清理残留实例引用
+  static set hasInLoginPage(bool value) {
+    _hasInLoginPage = value;
+    MSXDioWrapper.hasInLoginPage = value;
+    if (!value) {
+      _activeLoginPages.clear();
+    }
+  }
+
+  /// 登录页实例挂载时登记存活引用并收敛防重标识，覆盖路由重定向或直接入栈场景
+  static void onLoginPageCreated(Object pageIdentity) {
+    _activeLoginPages.add(pageIdentity);
+    _hasInLoginPage = true;
+    MSXDioWrapper.hasInLoginPage = true;
+  }
+
+  /// 登录页实例销毁时移除引用：仅当该实例处于追踪中且栈内已无其他存活登录页时才复位防重标识
+  static void onLoginPageDisposed(Object pageIdentity) {
+    final wasTracked = _activeLoginPages.remove(pageIdentity);
+    if (wasTracked && _activeLoginPages.isEmpty) {
+      _hasInLoginPage = false;
+      MSXDioWrapper.hasInLoginPage = false;
+    }
+  }
+
+  /// 引导页等辅助入口销毁时，若当前无存活登录页则复位防重标识
+  static void clearLoginPageFlagIfInactive() {
+    if (_activeLoginPages.isEmpty) {
+      _hasInLoginPage = false;
+      MSXDioWrapper.hasInLoginPage = false;
+    }
+  }
+
+  /// 检查指定路由路径是否已存在于当前 GoRouter 路由栈中
+  static bool isRouteInStack(String path, [BuildContext? context]) {
+    final targetContext = context ?? Global.navigatorKey.currentContext;
+    if (targetContext == null) return false;
+    try {
+      final matches =
+          GoRouter.of(targetContext).routerDelegate.currentConfiguration.matches;
+      for (final match in matches) {
+        final route = match.route;
+        if ((route is GoRoute && route.path == path) || match.subloc == path) {
+          return true;
+        }
+      }
+    } catch (_) {
+      // 上下文尚未挂载 GoRouter 时降级返回 false，交由标识位兜底判断
+    }
+    return false;
+  }
+
+  /// 判断当前是否已处于登录/注册/找回密码/登录 2FA 认证流中，防止 401 异步回调在认证中途重复压入新登录页
+  static bool isAuthFlowActive([BuildContext? context]) {
+    if (_activeLoginPages.isNotEmpty || _hasInLoginPage) {
+      return true;
+    }
+    final targetContext = context ?? Global.navigatorKey.currentContext;
+    if (targetContext == null) return false;
+    try {
+      final config =
+          GoRouter.of(targetContext).routerDelegate.currentConfiguration;
+      for (final match in config.matches) {
+        final route = match.route;
+        final path = route is GoRoute ? route.path : match.subloc;
+        if (_authFlowRoutePaths.contains(path) ||
+            _authFlowRoutePaths.contains(match.subloc)) {
+          return true;
+        }
+        if (path ==
+                MSXSecurityAuthenticationRouters.securityAuthenticationPath ||
+            path ==
+                MSXSecurityAuthenticationRouters
+                    .securityAuthenticationCodePath ||
+            match.subloc ==
+                MSXSecurityAuthenticationRouters.securityAuthenticationPath ||
+            match.subloc ==
+                MSXSecurityAuthenticationRouters
+                    .securityAuthenticationCodePath) {
+          final faBizType = config.uri.queryParameters['faBizType'];
+          if (faBizType != null && _authFlow2FaBizTypes.contains(faBizType)) {
+            return true;
+          }
+        }
+      }
+    } catch (_) {
+      // 上下文尚未挂载 GoRouter 时忽略路由栈异常，以内存标识位为准
+    }
+    return false;
+  }
 
   /// 跳转到登录页面
   static void startLoginPage(BuildContext context) {
-    if (!hasInLoginPage) {
+    if (!isAuthFlowActive(context)) {
       hasInLoginPage = true;
       context.push(loginPage);
     }
@@ -57,7 +174,8 @@ class MSXLoginRouters {
 
   /// 跳转并替换原有页面到登录页面
   static void startReplaceLoginPage(BuildContext context) {
-    if (!hasInLoginPage) {
+    // 从注册页等入口切回登录页时，即使前一个登录页退场动画尚未结束，只要当前路由栈中已无登录页即允许替换进入
+    if (!hasInLoginPage || !isRouteInStack(loginPage, context)) {
       hasInLoginPage = true;
       context.pushReplacement(loginPage);
     }
@@ -82,6 +200,7 @@ class MSXLoginRouters {
     // 销毁旧认证栈与 2FA 凭据，防止残留未消费状态
     MSXLoginFaModel().clear();
     final resume = MSXLoginResume(email: email, passwordStep: passwordStep);
+    hasInLoginPage = true;
     // 优先退回栈中已有的登录页并通知状态重置，保留最底层的首页/前置路由历史
     if (context.canPoPLocation(loginPage)) {
       eventBus.fire(resume);

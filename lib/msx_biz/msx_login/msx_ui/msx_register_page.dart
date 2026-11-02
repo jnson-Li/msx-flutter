@@ -50,6 +50,15 @@ class MSXRegisterPageState extends State<MSXRegisterPage> {
 
   bool get _canSubmit => !_busy && MSXJCRegexp.email.regexp.hasMatch(_email);
 
+  // 判断当前是否应展示邮箱后缀候选：仅在聚焦、输入非空且尚未构成完整合法邮箱时展示，使失焦后二次聚焦也能主动恢复列表。
+  bool _shouldShowEmailSuggestions(String email, {bool? focused}) {
+    final hasFocus = focused ?? _userFocus.hasFocus;
+    return hasFocus &&
+        !_busy &&
+        email.isNotEmpty &&
+        !MSXJCRegexp.email.regexp.hasMatch(email);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -177,12 +186,18 @@ class MSXRegisterPageState extends State<MSXRegisterPage> {
               hintText: context.l10n().please_enter_email_address,
               enabled: !_busy,
               onFocus: (focused) {
-                if (!focused && mounted) setState(() => _showSuggestions = false);
+                if (!mounted) return;
+                final next = _shouldShowEmailSuggestions(
+                  _email,
+                  focused: focused,
+                );
+                if (_showSuggestions != next) {
+                  setState(() => _showSuggestions = next);
+                }
               },
               onChanged: (value) => setState(() {
                 _email = value;
-                _showSuggestions = value.isNotEmpty && _userFocus.hasFocus &&
-                          !MSXJCRegexp.email.regexp.hasMatch(value);
+                _showSuggestions = _shouldShowEmailSuggestions(value);
               }),
             ),
             Stack(children: [

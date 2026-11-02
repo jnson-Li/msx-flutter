@@ -52,6 +52,7 @@ import 'package:msx/msx_biz/msx_login/msx_repository/msx_login_repository.dart';
 import 'package:msx/msx_biz/msx_login/msx_service/msx_login_challenge_service.dart';
 import 'package:msx/msx_biz/msx_login/msx_ui/msx_login_page.dart';
 import 'package:msx/msx_biz/msx_login/msx_ui/msx_register_page.dart';
+import 'package:msx/msx_biz/msx_login/msx_widget/msx_email_suggestions.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_login_fa_model.dart';
@@ -2002,6 +2003,103 @@ void main() {
     expect(find.byType(MSXLoginPage), findsNothing);
     expect(find.text('returned'), findsOneWidget);
     expect(MSXLoginRouters.hasInLoginPage, isFalse);
+  });
+
+  // 登录页邮箱后缀列表二次聚焦回归测试：覆盖空白处点击失焦、完成收起失焦后二次点击输入框主动展示候选列表，以及完整邮箱不遮挡提交按钮。
+  authTest('登录页输入未完整邮箱失焦后二次点击输入框，主动展示邮箱后缀列表', (tester) async {
+    await pump(
+      tester,
+      MSXLoginPage(
+        loginRepository: FakeLoginRepository(),
+        securityService: FakeSecurityRepository(),
+        challengeService: FakeChallenge(),
+      ),
+    );
+
+    final emailField = find.byType(TextField).first;
+
+    // 空输入聚焦时不展示后缀列表
+    await tester.tap(emailField);
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsNothing);
+
+    // 1. 输入任意未构成完整邮箱的字符，下方出现后缀列表
+    await tester.enterText(emailField, 'Phoebe1566');
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsOneWidget);
+    expect(find.text('Phoebe1566@gmail.com'), findsOneWidget);
+
+    // 2a. 点击空白区域收起输入框焦点，后缀列表隐藏
+    await tester.tap(find.text('欢迎回来'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsNothing);
+
+    // 3a. 二次点击输入框唤起输入法，无需增删字符即主动展示后缀列表
+    await tester.tap(emailField);
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsOneWidget);
+    expect(find.text('Phoebe1566@gmail.com'), findsOneWidget);
+
+    // 2b. 模拟点击键盘【完成】触发 FocusNode 失焦下放输入框，后缀列表隐藏
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsNothing);
+
+    // 3b. 再次点击输入框获取焦点，下方主动展示后缀列表
+    await tester.tap(emailField);
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsOneWidget);
+
+    // 2c. 点击输入法自带的完成键（TextInputAction.done）下放键盘后，二次点击输入框同样主动展示后缀列表
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsNothing);
+
+    await tester.tap(emailField);
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsOneWidget);
+
+    // 边界：选中完整邮箱后收起后缀列表；再次点击输入框时因邮箱已合法，不弹出候选遮挡下一步按钮
+    await tester.tap(find.text('Phoebe1566@gmail.com'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsNothing);
+
+    await tester.tap(emailField);
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsNothing);
+  });
+
+  // 注册页邮箱后缀列表二次聚焦回归测试：保持与登录页一致的失焦重聚焦候选展示逻辑。
+  authTest('注册页输入未完整邮箱失焦后二次点击输入框，主动展示邮箱后缀列表', (tester) async {
+    await pump(
+      tester,
+      MSXRegisterPage(
+        repository: FakeLoginRepository(),
+        securityService: FakeSecurityRepository(),
+        challengeService: FakeChallenge(),
+        restoreInvite: () async => '',
+      ),
+    );
+
+    final emailField = find.byType(TextField).first;
+
+    // 1. 输入任意未完整邮箱字符，出现后缀列表
+    await tester.enterText(emailField, 'Phoebe1566');
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsOneWidget);
+    expect(find.text('Phoebe1566@gmail.com'), findsOneWidget);
+
+    // 2. 点击空白标题区域收起焦点，后缀列表隐藏
+    final l10n = Lt.of(tester.element(find.byType(MSXRegisterPage)));
+    await tester.tap(find.text(l10n.tfa_welcome_jc));
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsNothing);
+
+    // 3. 二次点击输入框唤起输入法，主动展示后缀列表
+    await tester.tap(emailField);
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXEmailSuggestions), findsOneWidget);
+    expect(find.text('Phoebe1566@gmail.com'), findsOneWidget);
   });
 
   // 邮件验证码页面 UI 规范测试：

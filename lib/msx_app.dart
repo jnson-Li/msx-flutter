@@ -89,7 +89,8 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp>
     /// 用户登录状态
     eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
       if (!event.isLogin) {
-        // 用户退出登录
+        // 用户退出登录：先复位登录防重标识，确保需要跳登录页时不会被尚未完成销毁的旧路由拦截
+        MSXLoginRouters.hasInLoginPage = false;
         MSXUserCenterRepository().logoutClearData();
         MSXUserInfoManager().clearUserInfo();
         Global.navigatorKey.currentState?.context.go('/');

@@ -22,6 +22,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
+import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool.dart';
@@ -946,9 +947,9 @@ class MSXDioWrapper {
       MSXUserInfoManager().clearUserInfo();
       MSXRequest().userInfo = null;
       MSXHomeRepository().setSetCountryPopTime(0);
-      if (!hasInLoginPage) {
-        hasInLoginPage = true;
+      if (!hasInLoginPage && !MSXLoginRouters.isAuthFlowActive()) {
         pushToLogin();
+        hasInLoginPage = true;
       }
     } else {
       // RWA 与普通合约共用服务端错误码，只按请求所属市场区分未开通提示。

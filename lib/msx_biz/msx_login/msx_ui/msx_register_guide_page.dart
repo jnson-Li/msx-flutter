@@ -10,7 +10,6 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:mmkv/mmkv.dart';
 
-import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_untils/msx_gt4_utils.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 
@@ -44,8 +43,7 @@ class MSXRegisterGuidePagePageState extends State<MSXRegisterGuidePagePage> {
 
   @override
   void dispose() {
-    MSXDioWrapper.hasInLoginPage = false;
-    MSXLoginRouters.hasInLoginPage = false;
+    MSXLoginRouters.clearLoginPageFlagIfInactive();
     _registerSuccessSub?.cancel();
     MSXGt4Utils().close();
     super.dispose();

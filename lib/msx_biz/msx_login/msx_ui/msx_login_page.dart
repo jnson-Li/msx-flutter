@@ -16,7 +16,6 @@ import 'package:msx/msx_biz/msx_security_center/msx_util/msx_regexp.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_util/msx_security_center_utils.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_center_input_widget.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'dart:async';
@@ -59,9 +58,20 @@ class MSXLoginPageState extends State<MSXLoginPage> {
 
   bool get _busy => _flow.busy || _passkeyBusy;
 
+  // 判断当前是否应展示邮箱后缀候选：仅在第一步聚焦、输入非空且尚未构成完整合法邮箱时展示，使失焦后二次聚焦也能主动恢复列表。
+  bool _shouldShowEmailSuggestions(String email, {bool? focused}) {
+    final hasFocus = focused ?? _userFocus.hasFocus;
+    return hasFocus &&
+        !_busy &&
+        !_flow.passwordStep &&
+        email.isNotEmpty &&
+        !MSXJCRegexp.email.regexp.hasMatch(email);
+  }
+
   @override
   void initState() {
     super.initState();
+    MSXLoginRouters.onLoginPageCreated(this);
     _flow = MSXEmailLoginFlow(
       hasPassword: (email) => _securityService.getCheckPwd(userName: email),
       verify: () {
@@ -130,8 +140,7 @@ class MSXLoginPageState extends State<MSXLoginPage> {
     _passwordController.dispose();
     _userFocus.dispose();
     _passwordFocus.dispose();
-    MSXDioWrapper.hasInLoginPage = false;
-    MSXLoginRouters.hasInLoginPage = false;
+    MSXLoginRouters.onLoginPageDisposed(this);
     super.dispose();
   }
 
@@ -348,13 +357,20 @@ class MSXLoginPageState extends State<MSXLoginPage> {
                     enabled: !_busy && !_flow.passwordStep,
                     hintText: context.l10n().please_enter_email_address,
                     onFocus: (focused) {
-                      if (!focused && mounted) setState(() => _showSuggestions = false);
+                      if (!mounted) return;
+                      final next = _shouldShowEmailSuggestions(
+                        _flow.email,
+                        focused: focused,
+                      );
+                      if (_showSuggestions != next) {
+                        setState(() => _showSuggestions = next);
+                      }
                     },
                     onChanged: (value) {
                       _flow.updateEmail(value,
                           valid: MSXJCRegexp.email.regexp.hasMatch(value));
-                      setState(() => _showSuggestions = value.isNotEmpty && _userFocus.hasFocus &&
-                          !MSXJCRegexp.email.regexp.hasMatch(value));
+                      setState(() =>
+                          _showSuggestions = _shouldShowEmailSuggestions(value));
                     },
                   ),
                   Stack(children: [
