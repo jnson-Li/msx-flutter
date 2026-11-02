@@ -59,21 +59,26 @@ class _MSXTradeFeeDeductionState extends State<MSXTradeFeeDeduction> {
 
   Future<void> _toggle(MSXFeeDeductionController controller,
       MSXFeeDeductionOverview overview, bool value) async {
+    if (!controller.canInteract || controller.overview != overview) return;
     final key = controller.contextKey;
-    // 保存失败后再次点击仍需确认；超时重试只在用户确认后复用原幂等操作。
-    if (!controller.beginPreview(overview)) return;
-    setState(() => _previewing = true);
-    bool? confirmed;
-    try {
-      confirmed = await MSXFeeDeductionInfoSheet.show(context,
-          requestedEnabled: value, overview: overview,
-          displayName: controller.displaySymbol);
-    } finally {
-      controller.endPreview(overview);
+    // 四类交易统一：开启先预览确认，关闭直接保存；开关均在接口受理后更新。
+    // 开启失败后重试仍需确认；关闭失败后直接重试，结果未知时沿用原幂等操作。
+    if (value) {
+      if (!controller.beginPreview(overview)) return;
+      setState(() => _previewing = true);
+      bool? confirmed;
+      try {
+        confirmed = await MSXFeeDeductionInfoSheet.show(context,
+            requestedEnabled: value, overview: overview,
+            displayName: controller.displaySymbol);
+      } finally {
+        controller.endPreview(overview);
+      }
+      if (!mounted) return;
+      setState(() => _previewing = false);
+      if (confirmed == null) return;
     }
-    if (!mounted) return;
-    setState(() => _previewing = false);
-    if (confirmed == null || key != controller.contextKey) return;
+    if (!mounted || key != controller.contextKey) return;
     final issue = await controller.save(expected: overview, enabled: value);
     if (!mounted || key != controller.contextKey || !controller.currentAccount) return;
     if (issue == null) {

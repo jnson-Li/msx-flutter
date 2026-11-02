@@ -46,7 +46,7 @@ void _expectComparison(WidgetTester tester, String id, String original,
 }
 
 void _expectPreviewRates(WidgetTester tester, String product, bool enabling) {
-  // 开启和关闭弹窗均不展示状态说明与底部备注，费率比较和确认交互保持可见。
+  // 开启弹窗不展示状态说明与底部备注，费率比较和确认交互保持可见。
   expect(find.text('开启后理论费率'), findsNothing);
   expect(find.text('关闭后费率'), findsNothing);
   expect(find.text('设置异步生效，实际手续费以成交结果为准。余额不足或报价不可用时按原方式收费。'),
@@ -72,9 +72,9 @@ void _expectPreviewRates(WidgetTester tester, String product, bool enabling) {
 void main() {
   setUp(() async => Lokalise.initMock());
 
-  // 四个交易模块遵循相同服务端状态；弹窗按目标开关状态而不是旧偏好选择费率。
+  // 四个交易模块开启需确认、关闭直提，两个入口在接口受理后同步服务端状态。
   for (final product in ['CRYPTO_SPOT','RWA_SPOT','CRYPTO_FUTURES','RWA_FUTURES']) {
-    testWidgets('$product previews discounted on enable and original on disable',
+    testWidgets('$product confirms enable and saves disable without a sheet',
         (tester) async {
       final source = FakeFeeSource();
       final controller = MSXFeeDeductionController(source:source,
@@ -94,6 +94,7 @@ void main() {
       _expectPreviewRates(tester, product, true);
       expect(find.text('128.56 MSX'),findsOneWidget);
       expect(controller.overview!.enabled,false);
+      expect(source.keys,isEmpty);
       await tester.ensureVisible(find.text('确认'));
       await tester.tap(find.text('确认'));
       await tester.pumpAndSettle();
@@ -103,12 +104,16 @@ void main() {
       expect(source.keys.length,1);
       await tester.tap(find.byType(CupertinoSwitch).first);
       await tester.pumpAndSettle();
-      expect(find.text('关闭后费率'),findsNothing);
-      _expectPreviewRates(tester, product, false);
-      await tester.tapAt(const Offset(10,10));
-      await tester.pumpAndSettle();
-      expect(controller.overview!.enabled,true);
-      expect(source.keys.length,1);
+      expect(find.text('确认'),findsNothing);
+      expect(find.text('SOL/USDT费率信息'),findsNothing);
+      expect(find.text('SOLUSDT费率信息'),findsNothing);
+      expect(controller.overview!.enabled,false);
+      expect(tester.widgetList<CupertinoSwitch>(find.byType(CupertinoSwitch))
+          .every((widget)=>!widget.value),true);
+      expect(source.keys.length,2);
+      expect(source.bodies.last, {
+        'productLine': product, 'enabled': false, 'expectedVersion': '1',
+      });
       expect(tester.takeException(),isNull);
     });
   }
@@ -200,7 +205,7 @@ void main() {
   // 现货买卖行固定取各自 Maker；Taker 和顶层费率故意不同，防止错误回退。
   for (final product in ['CRYPTO_SPOT', 'RWA_SPOT']) {
     for (final initiallyEnabled in [false, true]) {
-      testWidgets('$product always uses directional Maker rates: $initiallyEnabled',
+      testWidgets('$product directional Maker preview only on enable: enabled=$initiallyEnabled',
           (tester) async {
         tester.view.physicalSize = const Size(320, 800);
         tester.view.devicePixelRatio = 1;
@@ -220,6 +225,14 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byType(CupertinoSwitch));
         await tester.pumpAndSettle();
+        if (initiallyEnabled) {
+          expect(find.text('确认'), findsNothing);
+          expect(find.byKey(const ValueKey('fee-rate-buy')), findsNothing);
+          expect(source.bodies.single['enabled'], false);
+          expect(controller.overview!.enabled, false);
+          expect(tester.takeException(), isNull);
+          return;
+        }
         _expectComparison(tester, 'buy', '0.1%', '0.075%', !initiallyEnabled);
         _expectComparison(tester, 'sell', '0.2%', '0.15%', !initiallyEnabled);
         expect(find.text('Buy Order'), findsOneWidget);
@@ -262,7 +275,7 @@ void main() {
   for (final product in ['CRYPTO_SPOT', 'RWA_SPOT',
       'CRYPTO_FUTURES', 'RWA_FUTURES']) {
     for (final initiallyEnabled in [false, true]) {
-      testWidgets('$product preserves zero and missing rates: $initiallyEnabled',
+      testWidgets('$product zero and missing rates do not block toggling: enabled=$initiallyEnabled',
           (tester) async {
         final source = FakeFeeSource();
         source.read = (_) async => MSXFeeDeductionOverview.fromJson(
@@ -284,6 +297,15 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byType(CupertinoSwitch));
         await tester.pumpAndSettle();
+        if (initiallyEnabled) {
+          expect(find.text('确认'), findsNothing);
+          expect(find.byKey(const ValueKey('fee-rate-buy')), findsNothing);
+          expect(find.byKey(const ValueKey('fee-rate-futures-taker')), findsNothing);
+          expect(source.bodies.single['enabled'], false);
+          expect(controller.overview!.enabled, false);
+          expect(tester.takeException(), isNull);
+          return;
+        }
         if (product.endsWith('SPOT')) {
           _expectComparison(tester, 'buy', '0%', '0%', !initiallyEnabled);
           _expectComparison(tester, 'sell', '--', '--', !initiallyEnabled);
@@ -302,7 +324,7 @@ void main() {
   // 合约缺失顶层费率时显示未知，即使 buy/sell 非空也不能套用方向费率。
   for (final product in ['CRYPTO_FUTURES', 'RWA_FUTURES']) {
     for (final initiallyEnabled in [false, true]) {
-      testWidgets('$product missing top-level rates remain unknown: $initiallyEnabled',
+      testWidgets('$product missing top-level rates preview only on enable: enabled=$initiallyEnabled',
           (tester) async {
         final source = FakeFeeSource();
         source.read = (_) async => MSXFeeDeductionOverview.fromJson(
@@ -318,6 +340,14 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byType(CupertinoSwitch));
         await tester.pumpAndSettle();
+        if (initiallyEnabled) {
+          expect(find.text('确认'), findsNothing);
+          expect(find.byKey(const ValueKey('fee-rate-futures-taker')), findsNothing);
+          expect(source.bodies.single['enabled'], false);
+          expect(controller.overview!.enabled, false);
+          expect(tester.takeException(), isNull);
+          return;
+        }
         _expectComparison(tester, 'futures-taker', '--', '--', !initiallyEnabled);
         _expectComparison(tester, 'futures-maker', '--', '--', !initiallyEnabled);
         expect(find.text('Taker'), findsOneWidget);
@@ -396,12 +426,12 @@ void main() {
     });
   }
 
-  // 无论是业务拒绝还是超时结果未知，再次点击都必须重新确认；取消不能发请求。
+  // 业务拒绝和超时均保留原状态；开启重试仍可确认/取消，关闭重试不再弹框。
   for (final product in ['CRYPTO_SPOT', 'RWA_SPOT',
       'CRYPTO_FUTURES', 'RWA_FUTURES']) {
     for (final initiallyEnabled in [false, true]) {
       for (final timedOut in [false, true]) {
-        testWidgets('$product reopens confirmation after failed save: '
+        testWidgets('$product retries failed saves with enable-only confirmation: '
             'enabled=$initiallyEnabled timeout=$timedOut', (tester) async {
           final source = FakeFeeSource();
           source.read = (_) async => MSXFeeDeductionOverview.fromJson(
@@ -424,9 +454,14 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.byType(CupertinoSwitch));
           await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('确认'));
-          await tester.tap(find.text('确认'));
-          await tester.pumpAndSettle();
+          if (!initiallyEnabled) {
+            expect(source.keys, isEmpty);
+            await tester.ensureVisible(find.text('确认'));
+            await tester.tap(find.text('确认'));
+            await tester.pumpAndSettle();
+          } else {
+            expect(find.text('确认'), findsNothing);
+          }
           expect(source.keys, hasLength(1));
           expect(controller.overview!.enabled, initiallyEnabled);
           expect(controller.retryPending, timedOut);
@@ -434,21 +469,25 @@ void main() {
           source.write = null;
           await tester.tap(find.byType(CupertinoSwitch));
           await tester.pumpAndSettle();
-          expect(find.text(initiallyEnabled ? '关闭后费率' : '开启后理论费率'),
-              findsNothing);
-          _expectPreviewRates(tester, product, !initiallyEnabled);
-          expect(source.keys, hasLength(1));
-          await tester.tapAt(const Offset(10, 10));
-          await tester.pumpAndSettle();
-          expect(source.keys, hasLength(1));
-          expect(controller.overview!.enabled, initiallyEnabled);
+          if (!initiallyEnabled) {
+            _expectPreviewRates(tester, product, true);
+            expect(source.keys, hasLength(1));
+            await tester.tapAt(const Offset(10, 10));
+            await tester.pumpAndSettle();
+            expect(source.keys, hasLength(1));
+            expect(controller.overview!.enabled, initiallyEnabled);
 
-          await tester.tap(find.byType(CupertinoSwitch));
-          await tester.pumpAndSettle();
-          expect(find.text('确认'), findsOneWidget);
-          await tester.ensureVisible(find.text('确认'));
-          await tester.tap(find.text('确认'));
-          await tester.pumpAndSettle();
+            await tester.tap(find.byType(CupertinoSwitch));
+            await tester.pumpAndSettle();
+            expect(find.text('确认'), findsOneWidget);
+            await tester.ensureVisible(find.text('确认'));
+            await tester.tap(find.text('确认'));
+            await tester.pumpAndSettle();
+          } else {
+            expect(find.text('确认'), findsNothing);
+            expect(find.byKey(const ValueKey('fee-rate-buy')), findsNothing);
+            expect(find.byKey(const ValueKey('fee-rate-futures-taker')), findsNothing);
+          }
           expect(source.keys, hasLength(2));
           if (timedOut) {
             expect(source.keys.last, source.keys.first);
