@@ -7,6 +7,8 @@ import 'package:msx/msx_apis/msx_global_state/msx_global_var.dart';
 import 'package:msx/msx_biz/msx_main/msx_pages/msx_main_trade_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_nav_bar_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_tab_rive_widget.dart';
+import 'package:msx/msx_biz/msx_resource_placement/msx_model/msx_resource_placement_model.dart';
+import 'package:msx/msx_biz/msx_resource_placement/msx_widget/msx_resource_tab_host.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_main_page.dart';
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
@@ -41,6 +43,15 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_main.dart';
 import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
 
+/// 主底部导航 5 个 Tab 与站内资源位展示页面标识的一一映射配置
+const List<MSXResourcePage> kMSXMainTabResourcePages = <MSXResourcePage>[
+  MSXResourcePage.home,
+  MSXResourcePage.market,
+  MSXResourcePage.trade,
+  MSXResourcePage.wallet,
+  MSXResourcePage.assets,
+];
+
 /// APP 首页TAB
 class MSXMainPage extends StatefulWidget {
   const MSXMainPage({super.key});
@@ -62,6 +73,9 @@ class MSXHomeViewState extends State<MSXMainPage>
 
   int _pageIndex = 0;
   late PageController _pageController;
+
+  // 主页面路由当前是否处于可见顶层（压入子页面时置为 false，返回主页面时恢复 true）
+  bool _isMainRouteVisible = true;
 
   // 当前打开的drawer的biz类型
   String currentDrawerBizType = '';
@@ -215,15 +229,22 @@ class MSXHomeViewState extends State<MSXMainPage>
             body: PageViewLifecycleWrapper(
               onLifecycleEvent: (event) {
                 if (event == LifecycleEvent.visible || event == LifecycleEvent.push) {
-
-
                   final value = MSXMMKVUtil.getString(MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
                       defaultValue: "")!;
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (mounted) {
                       setState(() {
+                        _isMainRouteVisible = true;
                         bool themeRedGreenUpDownColor = value.isEmpty || value.toBool();
                         context.cvColors().changeUpDownColors(themeRedGreenUpDownColor);
+                      });
+                    }
+                  });
+                } else if (event == LifecycleEvent.invisible || event == LifecycleEvent.pop) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted && _isMainRouteVisible) {
+                      setState(() {
+                        _isMainRouteVisible = false;
                       });
                     }
                   });
@@ -232,46 +253,72 @@ class MSXHomeViewState extends State<MSXMainPage>
               child: Column(
                 children: [
                   Expanded(
+                    // 底部 5 个主 Tab 统一挂载站内资源位容器（弹窗 + 右下角悬浮球），按当前选中下标与路由可见态独立驱动
                     child: PageView(
                       controller: _pageController,
                       physics: const NeverScrollableScrollPhysics(),
                       children: [
-                        const Center(child: MSXHomeView()),
-                        const Center(child: MSXQuotaMainPage()),
-                        Center(
-                          child: MSXMainTradePage(
-                            openSpotDrawer: (value) {
-                              setState(() {
-                                if (currentDrawerBizType != value.first.value) {
-                                  currentDrawerBizType = value.first.value;
-                                }
-                                if (_tabIndex != value.second) {
-                                  _tabIndex = value.second;
-                                }
-                                if (value.first == MSXBizType.onChain) {
-                                  drawerType = MSXJCDrawerType.drawerOnChainType;
-                                } else {
-                                  drawerType = MSXJCDrawerType.drawerTradeType;
-                                }
-                              });
-                            },
-                            openFuturesDrawer: (MSXKlineMarketType coinType) {
-                              setState(() {
-                                if (currentDrawerCoinType != coinType) {
-                                  currentDrawerCoinType = coinType;
-                                }
-                                drawerType = MSXJCDrawerType.drawerFuturesType;
-                              });
-                            },
-                            symbolChangeController: symbolChangeController,
-                            futureBanned: futureBanned,
-                            ip: ip,
+                        MSXResourceTabHost(
+                          page: kMSXMainTabResourcePages[0],
+                          isTabActive: _pageIndex == 0,
+                          isRouteVisible: _isMainRouteVisible,
+                          child: const Center(child: MSXHomeView()),
+                        ),
+                        MSXResourceTabHost(
+                          page: kMSXMainTabResourcePages[1],
+                          isTabActive: _pageIndex == 1,
+                          isRouteVisible: _isMainRouteVisible,
+                          child: const Center(child: MSXQuotaMainPage()),
+                        ),
+                        MSXResourceTabHost(
+                          page: kMSXMainTabResourcePages[2],
+                          isTabActive: _pageIndex == 2,
+                          isRouteVisible: _isMainRouteVisible,
+                          child: Center(
+                            child: MSXMainTradePage(
+                              openSpotDrawer: (value) {
+                                setState(() {
+                                  if (currentDrawerBizType != value.first.value) {
+                                    currentDrawerBizType = value.first.value;
+                                  }
+                                  if (_tabIndex != value.second) {
+                                    _tabIndex = value.second;
+                                  }
+                                  if (value.first == MSXBizType.onChain) {
+                                    drawerType = MSXJCDrawerType.drawerOnChainType;
+                                  } else {
+                                    drawerType = MSXJCDrawerType.drawerTradeType;
+                                  }
+                                });
+                              },
+                              openFuturesDrawer: (MSXKlineMarketType coinType) {
+                                setState(() {
+                                  if (currentDrawerCoinType != coinType) {
+                                    currentDrawerCoinType = coinType;
+                                  }
+                                  drawerType = MSXJCDrawerType.drawerFuturesType;
+                                });
+                              },
+                              symbolChangeController: symbolChangeController,
+                              futureBanned: futureBanned,
+                              ip: ip,
+                            ),
                           ),
                         ),
-                        const Center(
-                          child: MSXXcardMainPage(showBackIcon: false),
+                        MSXResourceTabHost(
+                          page: kMSXMainTabResourcePages[3],
+                          isTabActive: _pageIndex == 3,
+                          isRouteVisible: _isMainRouteVisible,
+                          child: const Center(
+                            child: MSXXcardMainPage(showBackIcon: false),
+                          ),
                         ),
-                        const Center(child: MSXWalletMainPage()),
+                        MSXResourceTabHost(
+                          page: kMSXMainTabResourcePages[4],
+                          isTabActive: _pageIndex == 4,
+                          isRouteVisible: _isMainRouteVisible,
+                          child: const Center(child: MSXWalletMainPage()),
+                        ),
                       ],
                     ),
                   ),

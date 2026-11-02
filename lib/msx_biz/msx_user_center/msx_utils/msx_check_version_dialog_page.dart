@@ -18,21 +18,38 @@ import 'package:path/path.dart' as p;
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
+int _activeCheckVersionDialogCount = 0;
+
+/// 当前是否正在展示版本更新半屏弹窗（供营销资源位弹窗做优先级互斥避让）
+bool get isCheckVersionDialogShowing => _activeCheckVersionDialogCount > 0;
+
 void showCheckVersionDialog(
     BuildContext context, MSXAppVersionModel appVersionModel) {
-  showModalBottomSheet(
-    isDismissible: appVersionModel.alertType == 0 ? false : true,
-    enableDrag: false,
-    isScrollControlled: true,
-    context: context,
-    barrierColor: context.cvColors().toastBackground,
-    backgroundColor: Colors.transparent,
-    builder: (BuildContext context) {
-      return PopScope(
-          canPop: appVersionModel.alertType == 0 ? false : true,
-          child: MSXCheckVersionDialogPage(appVersionModel));
-    },
-  );
+  _activeCheckVersionDialogCount++;
+  try {
+    showModalBottomSheet(
+      isDismissible: appVersionModel.alertType == 0 ? false : true,
+      enableDrag: false,
+      isScrollControlled: true,
+      context: context,
+      barrierColor: context.cvColors().toastBackground,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext context) {
+        return PopScope(
+            canPop: appVersionModel.alertType == 0 ? false : true,
+            child: MSXCheckVersionDialogPage(appVersionModel));
+      },
+    ).whenComplete(() {
+      if (_activeCheckVersionDialogCount > 0) {
+        _activeCheckVersionDialogCount--;
+      }
+    });
+  } catch (_) {
+    if (_activeCheckVersionDialogCount > 0) {
+      _activeCheckVersionDialogCount--;
+    }
+    rethrow;
+  }
 }
 
 class MSXCheckVersionDialogPage extends ConsumerStatefulWidget {

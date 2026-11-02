@@ -26,8 +26,8 @@ class MSXHomeAdService extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    loadFloatAd();
-    loadHomeAdList();
+    // 首页弹窗与右下角悬浮球已统一迁移至新平台站内资源位模块（MSXResourceTabHost），此处停用旧版广告自动拉取避免双弹窗冲突
+    isInit = true;
   }
 
   /// 加载浮窗广告

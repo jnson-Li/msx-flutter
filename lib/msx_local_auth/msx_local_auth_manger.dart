@@ -23,6 +23,10 @@ class MSXLocalAuthManager {
   bool hasShow = false;
   bool _isCheckingLock = false;
 
+  /// 当前是否正处于启动生物识别锁检查或锁屏遮罩展示阶段（供低优先级弹窗主动避让）
+  bool get isLockActive =>
+      _isCheckingLock || MSXLocalAuth().entry?.mounted == true;
+
   init() async {
     // 监听应用进入后台，重置验证状态，以便下次进入前台时重新验证
     MSXAppLifecycleManager().addLifecycleStateListener((state) {

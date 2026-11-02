@@ -9,7 +9,6 @@ import 'dart:async';
 
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_home_card_controller.dart';
-import 'package:msx/msx_home/msx_new/msx_service/msx_home_ad_service.dart';
 
 /// 首页事件监听服务 - 统一管理登录态和事件
 class MSXHomeEventService extends GetxService {
@@ -58,17 +57,10 @@ class MSXHomeEventService extends GetxService {
   /// 设置事件监听器
   void _setupEventListeners() {
     try {
-      // 监听用户登录状态变化
+      // 监听用户登录状态变化（首页弹窗已统一由新平台站内资源位 MSXResourceTabHost 接管响应登录事件）
       _subscriptions.add(
         eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
           _handleLoginStatusChange(event.isLogin);
-          if (event.isLogin) {
-            Future.delayed(const Duration(milliseconds: 500)).then((_) {
-              Get.find<MSXHomeAdService>().loadHomeAdList().then((_) {
-                Get.find<MSXHomeAdService>().showHomeAd();
-              });
-            });
-          }
           logger.d('MSXHomeEventService: 收到登录状态事件: ${event.isLogin ? "登录" : "登出"}');
         })
       );
@@ -100,11 +92,6 @@ class MSXHomeEventService extends GetxService {
     try {
       final isLoggedIn = _userInfoManager.isLogin();
       isUserLoggedIn.value = isLoggedIn;
-      if (isLoggedIn) {
-        Get.find<MSXHomeAdService>().loadHomeAdList().then((_) {
-          Get.find<MSXHomeAdService>().showHomeAd();
-        });
-      }
       logger.d('MSXHomeEventService: 初始登录状态检查: $isLoggedIn');
     } catch (e) {
       logger.e('MSXHomeEventService: 初始登录状态检查失败: $e');

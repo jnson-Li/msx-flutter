@@ -78,6 +78,7 @@ import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_title.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_quote.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_symbol.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_market.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_market.dart';
@@ -181,6 +182,12 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   int? _rwaSessionSymbolId;
   String? _rwaSessionSymbol;
   DateTime? _rwaSessionNextFetchAt;
+
+  /// K 线顶部休市提醒展示文案（仅当接口返回有效在线配置时展示，默认为空不展示）。
+  String _stockNoticeText = '';
+
+  /// 用户是否在当前页面手动关闭了休市提醒横幅。
+  bool _isStockNoticeDismissed = false;
 
   /// 是否显示K线图，否为深度图
   bool _isShowKChart = true;
@@ -338,6 +345,18 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     // 本地若已选标记价，首屏订阅就要用标记价 K 线，不能等用户再切一次。
     _klineDataRepository.updatePriceBasis(_priceBasis);
     _startRwaSessionTicker();
+    _loadStockNotice();
+  }
+
+  // 异步请求新平台休市提醒公开列表接口；若后台配置了生效文案则更新顶部横幅，无数据时保留预设文案。
+  Future<void> _loadStockNotice() async {
+    final text = await MSXKlineStockNoticeRepository.instance.fetchActiveNoticeText();
+    if (!mounted || text == _stockNoticeText) {
+      return;
+    }
+    setState(() {
+      _stockNoticeText = text;
+    });
   }
 
   @override
@@ -469,36 +488,6 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
       controller: _kLineScreenshotController,
       child: Scaffold(
         key: _scaffoldKey,
-        appBar: MSXJCAppBar(
-          titleLeft: true,
-          titleWidth: kJCScreenUtil.screenWidth - 140,
-          titleWidget: _buildTitleWidget(),
-          actions: [
-            MSXFavoriteButton(
-              onTap: () {
-                if (_isLoadedFavorite) {
-                  MSXEventsTrackUtil.track(
-                      _isFavorite
-                          ? futuresFavoriteSymbolAddClick
-                          : futuresFavoriteSymbolRemoveClick,
-                      properties: {
-                        'symbol': _symbol,
-                        'trade_market_type': _marketType.isSpot ? 'spot' : 'futures',
-                        'contract_type': _marketType.eventTrackType
-                      });
-                  _isFavorite ? _removeFavorite() : _addFavorite();
-                }
-              }, isFavorite: _isFavorite,
-            ),
-            InkWell(
-              onTap: _share,
-              child: SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxKShare),
-                  width: 24,
-                  height: 24,
-              ),
-            ),
-          ],
-        ),
         drawerEnableOpenDragGesture: false,
         drawer: _isRwaKline
             ? null
@@ -526,8 +515,50 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                   fromPageName: 'futures_usdt_kline_sidebar_search',
                 ),
               ),
+        // K 线详情页主干区域：状态栏安全区下方依次放置可关闭的休市提醒横幅、顶部交易对导航栏、Tab 栏与 K 线内容区
         body: Column(
           children: [
+            SizedBox(height: MediaQuery.paddingOf(context).top),
+            if (!_isStockNoticeDismissed && _stockNoticeText.isNotEmpty)
+              MSXKlineStockNoticeBanner(
+                message: _stockNoticeText,
+                onClose: () {
+                  setState(() {
+                    _isStockNoticeDismissed = true;
+                  });
+                },
+              ),
+            MSXJCAppBar(
+              spaceBar: false,
+              titleLeft: true,
+              titleWidth: kJCScreenUtil.screenWidth - 140,
+              titleWidget: _buildTitleWidget(),
+              actions: [
+                MSXFavoriteButton(
+                  onTap: () {
+                    if (_isLoadedFavorite) {
+                      MSXEventsTrackUtil.track(
+                          _isFavorite
+                              ? futuresFavoriteSymbolAddClick
+                              : futuresFavoriteSymbolRemoveClick,
+                          properties: {
+                            'symbol': _symbol,
+                            'trade_market_type': _marketType.isSpot ? 'spot' : 'futures',
+                            'contract_type': _marketType.eventTrackType
+                          });
+                      _isFavorite ? _removeFavorite() : _addFavorite();
+                    }
+                  }, isFavorite: _isFavorite,
+                ),
+                InkWell(
+                  onTap: _share,
+                  child: SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxKShare),
+                      width: 24,
+                      height: 24,
+                  ),
+                ),
+              ],
+            ),
             _buildTopTab(),
             Expanded(
               child: TabBarView(

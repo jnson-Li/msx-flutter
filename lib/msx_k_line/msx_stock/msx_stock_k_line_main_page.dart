@@ -17,6 +17,7 @@ import 'package:msx/msx_k_line/msx_widget/msx_k_chart_main_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_line_bottom_action_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_line_chart_share_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_line_tab_bar.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
 import 'package:msx/msx_kline_configuration/msx_ui/msx_dialog/msx_chart_setting_dialog.dart';
 import 'package:msx/msx_market/msx_module/msx_stocks/msx_ui/msx_stocks_drawer_page.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stock_state_controller.dart';
@@ -66,6 +67,12 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
   /// 画线控制器
   final _drawingLineController = DrawingLineController();
 
+  /// K 线顶部休市提醒展示文案（仅当接口返回有效在线配置时展示，默认为空不展示）。
+  String _stockNoticeText = '';
+
+  /// 用户是否在当前页面手动关闭了休市提醒横幅。
+  bool _isStockNoticeDismissed = false;
+
   void _initKlineConfig() {
     //更新缓存里的kline配置信息
     MSXKlineSettingsLocalRepository.initKLineConfiguration();
@@ -79,6 +86,18 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
 
     _tabController = TabController(length: 2, vsync: this);
     _topTabController = TabController(length: 1, vsync: this);
+    _loadStockNotice();
+  }
+
+  // 异步请求新平台休市提醒公开列表接口；若后台配置了生效文案则更新顶部横幅，无数据时保留预设文案。
+  Future<void> _loadStockNotice() async {
+    final text = await MSXKlineStockNoticeRepository.instance.fetchActiveNoticeText();
+    if (!mounted || text == _stockNoticeText) {
+      return;
+    }
+    setState(() {
+      _stockNoticeText = text;
+    });
   }
 
   @override
@@ -123,141 +142,133 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
           backgroundColor: context
               .cvColors()
               .bgFirst,
-          appBar: MSXJCAppBar(
-            titleLeft: true,
-            titleWidth: kJCScreenUtil.screenWidth - 135,
-            titleWidget: InkWell(
-              onTap: _onOpenSymbolDrawer,
-              child: Obx(() {
-                MSXStocksMarketModel? marketModel =
-                    controller.stocksMarketModel.value;
-                String name = marketModel?.symbol.displayName
-                    ?.split("/")[0]
-                    .toUpperCase() ??
-                    '--';
-                String code = '--';
-                if (marketModel != null) {
-                  code =
-                  '${marketModel.symbol.baseCurrency?.toUpperCase() ??
-                      ''}.${marketModel.symbol.market}';
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const SizedBox(width: 12),
-                        Flexible(
-                          child: Text(
-                            name,
-                            style: context
-                                .cvColors()
-                                .textFirst
-                                .s18W600,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        SvgPicture.asset(
-                          MsximageAsset.assetSvgMsxKLineDownArrow,
-                          width: 20,
-                          height: 20,
-                          colorFilter: ColorFilter.mode(
-                              context.cvColors().textFirst, BlendMode.srcATop),
-                        ),
-                        GetBuilder<MSXStockStateController>(
-                            tag: 'kline',
-                            id: MSXStockStateController.stockStateUpdateId,
-                            builder: (controller) {
-                              String tagName = controller.getTagName(context);
-                              return Visibility(
-                                visible: tagName.isNotEmpty,
-                                child: Container(
-                                  height: 18,
-                                  margin: const EdgeInsets.only(left: 4),
-                                  decoration: BoxDecoration(
-                                    borderRadius: const BorderRadius.all(
-                                      Radius.circular(4),
-                                    ),
-                                    border: BoxBorder.all(
-                                      color:
-                                      controller.getTagBorderColor(context),
-                                    ),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    tagName,
-                                    style:
-                                    controller
-                                        .getTagColor(context)
-                                        .s10W500,
-                                  ),
-                                ),
-                              );
-                            }),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 12),
-                      child: Text(
-                        code,
-                        style: context
-                            .cvColors()
-                            .textThird
-                            .s12W400,
-                      ),
-                    ),
-                  ],
-                );
-              }),
-            ),
-            actions: [
-              Obx(() {
-                bool isFavorite = controller.isFavorite.value;
-                return MSXFavoriteButton(
-                    onTap: () {
-                      controller.handleFavorite(context);
-                    },
-                    isFavorite: isFavorite,
-                );
-                // return InkWell(
-                //   onTap: () {
-                //     controller.handleFavorite(context);
-                //   },
-                //   child: Container(
-                //     margin: const EdgeInsets.symmetric(horizontal: 16),
-                //     child: SvgPicture.asset(MsximageAsset.assetSvgMsxKStar,
-                //         width: 20,
-                //         height: 20,
-                //         colorFilter: ColorFilter.mode(
-                //             isFavorite
-                //                 ? context
-                //                 .cvColors()
-                //                 .orange
-                //                 : context
-                //                 .cvColors()
-                //                 .iconFillColor,
-                //             BlendMode.srcATop)),
-                //   ),
-                // );
-              }),
-              InkWell(
-                onTap: _share,
-                child: SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxKShare),
-                    width: 20,
-                    height: 20,
-                    colorFilter: ColorFilter.mode(
-                        context
-                            .cvColors()
-                            .iconFillColor, BlendMode.srcATop)),
-              ),
-            ],
-          ),
+          // 股票 K 线详情页主干区域：状态栏安全区下方依次展示可关闭休市提醒横幅、交易对导航栏、Tab 栏与图表区
           body: Column(
             children: [
+              SizedBox(height: MediaQuery.paddingOf(context).top),
+              if (!_isStockNoticeDismissed && _stockNoticeText.isNotEmpty)
+                MSXKlineStockNoticeBanner(
+                  message: _stockNoticeText,
+                  onClose: () {
+                    setState(() {
+                      _isStockNoticeDismissed = true;
+                    });
+                  },
+                ),
+              MSXJCAppBar(
+                spaceBar: false,
+                titleLeft: true,
+                titleWidth: kJCScreenUtil.screenWidth - 135,
+                titleWidget: InkWell(
+                  onTap: _onOpenSymbolDrawer,
+                  child: Obx(() {
+                    MSXStocksMarketModel? marketModel =
+                        controller.stocksMarketModel.value;
+                    String name = marketModel?.symbol.displayName
+                        ?.split("/")[0]
+                        .toUpperCase() ??
+                        '--';
+                    String code = '--';
+                    if (marketModel != null) {
+                      code =
+                      '${marketModel.symbol.baseCurrency?.toUpperCase() ??
+                          ''}.${marketModel.symbol.market}';
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Text(
+                                name,
+                                style: context
+                                    .cvColors()
+                                    .textFirst
+                                    .s18W600,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            SvgPicture.asset(
+                              MsximageAsset.assetSvgMsxKLineDownArrow,
+                              width: 20,
+                              height: 20,
+                              colorFilter: ColorFilter.mode(
+                                  context.cvColors().textFirst, BlendMode.srcATop),
+                            ),
+                            GetBuilder<MSXStockStateController>(
+                                tag: 'kline',
+                                id: MSXStockStateController.stockStateUpdateId,
+                                builder: (controller) {
+                                  String tagName = controller.getTagName(context);
+                                  return Visibility(
+                                    visible: tagName.isNotEmpty,
+                                    child: Container(
+                                      height: 18,
+                                      margin: const EdgeInsets.only(left: 4),
+                                      decoration: BoxDecoration(
+                                        borderRadius: const BorderRadius.all(
+                                          Radius.circular(4),
+                                        ),
+                                        border: BoxBorder.all(
+                                          color:
+                                          controller.getTagBorderColor(context),
+                                        ),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        tagName,
+                                        style:
+                                        controller
+                                            .getTagColor(context)
+                                            .s10W500,
+                                      ),
+                                    ),
+                                  );
+                                }),
+                          ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 12),
+                          child: Text(
+                            code,
+                            style: context
+                                .cvColors()
+                                .textThird
+                                .s12W400,
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
+                ),
+                actions: [
+                  Obx(() {
+                    bool isFavorite = controller.isFavorite.value;
+                    return MSXFavoriteButton(
+                        onTap: () {
+                          controller.handleFavorite(context);
+                        },
+                        isFavorite: isFavorite,
+                    );
+                  }),
+                  InkWell(
+                    onTap: _share,
+                    child: SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxKShare),
+                        width: 20,
+                        height: 20,
+                        colorFilter: ColorFilter.mode(
+                            context
+                                .cvColors()
+                                .iconFillColor, BlendMode.srcATop)),
+                  ),
+                ],
+              ),
               _buildTopTab(),
               Expanded(
                 child: TabBarView(
