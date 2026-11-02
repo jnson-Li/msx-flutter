@@ -6069,6 +6069,9 @@
     "quota_dividend_calendar": "配当",
     "quota_earnings_calendar": "決算",
     "quota_earnings_calendar_detail": "カレンダー詳細",
+    "quota_earnings_clear": "クリア",
+    "quota_earnings_empty_desc": "日付を切り替えて確認できます",
+    "quota_earnings_empty_title": "この日の決算はありません",
     "quota_earnings_publish_time": "発表時間",
     "quota_earnings_revenue": "売上  予想 {forecast}   実績 {actual}",
     "@quota_earnings_revenue": {

@@ -42,6 +42,8 @@ class _MSXQuotaEarningsDetailPageState
   List<MSXQuotaEarningsEvent>? _remoteItems;
   int _ticket = 0;
   bool _disposed = false;
+  bool _loading = false;
+  bool _failed = false;
 
   bool get _serverFiltered => widget.source != null;
 
@@ -71,7 +73,11 @@ class _MSXQuotaEarningsDetailPageState
     final scope = _scope;
     final release = _release;
     if (mounted) {
-      setState(() => _remoteItems = const []);
+      setState(() {
+        _loading = true;
+        _failed = false;
+        _remoteItems = const [];
+      });
     }
     try {
       final items = await source.fetchDay(
@@ -82,7 +88,11 @@ class _MSXQuotaEarningsDetailPageState
       if (_disposed || ticket != _ticket) {
         return;
       }
-      setState(() => _remoteItems = items);
+      setState(() {
+        _remoteItems = items;
+        _loading = false;
+        _failed = false;
+      });
     } catch (error, stackTrace) {
       if (_disposed || ticket != _ticket) {
         return;
@@ -91,7 +101,11 @@ class _MSXQuotaEarningsDetailPageState
         '财报日历详情加载失败 type=${error.runtimeType}',
         stackTrace: stackTrace,
       );
-      setState(() => _remoteItems = const []);
+      setState(() {
+        _remoteItems = const [];
+        _loading = false;
+        _failed = true;
+      });
     }
   }
 
@@ -120,13 +134,26 @@ class _MSXQuotaEarningsDetailPageState
                         unawaited(_load());
                       },
                     ),
-                    MSXQuotaEarningsDayList(
-                      day: widget.day,
-                      events: _events,
-                      scope: _scope,
-                      release: _release,
-                      serverFiltered: _serverFiltered,
-                    ),
+                    if (_loading || _events.isNotEmpty)
+                      MSXQuotaEarningsDayHeader(day: widget.day),
+                    if (_loading)
+                      const MSXQuotaEarningsSkeleton()
+                    else if (_failed)
+                      MSXQuotaEarningsListFeedback(
+                        failed: true,
+                        onRetry: () => unawaited(_load()),
+                      )
+                    else if (_events.isEmpty)
+                      const MSXQuotaEarningsListFeedback(failed: false)
+                    else
+                      MSXQuotaEarningsDayList(
+                        day: widget.day,
+                        events: _events,
+                        scope: _scope,
+                        release: _release,
+                        serverFiltered: _serverFiltered,
+                        showDayLabel: false,
+                      ),
                   ],
                 ),
               ),

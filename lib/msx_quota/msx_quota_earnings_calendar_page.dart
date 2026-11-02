@@ -45,9 +45,6 @@ class MSXQuotaEarningsCalendarPage extends StatefulWidget {
 
 class _MSXQuotaEarningsCalendarPageState
     extends State<MSXQuotaEarningsCalendarPage> {
-  static const _arrowDown = 'assets/images/icon/arrow_down_s_line.svg';
-  static const _arrowUp = 'assets/images/icon/arrow_up_s_line.svg';
-
   MSXQuotaEarningsScope _scope = MSXQuotaEarningsScope.all;
   MSXQuotaEarningsRelease _release = MSXQuotaEarningsRelease.all;
   _EarningsFilterKind? _opening;
@@ -56,6 +53,8 @@ class _MSXQuotaEarningsCalendarPageState
   List<MSXQuotaEarningsEvent> _remoteItems = const [];
   int _ticket = 0;
   bool _disposed = false;
+  bool _loading = false;
+  bool _failed = false;
 
   bool get _usesRemote => widget.events == null;
 
@@ -67,6 +66,7 @@ class _MSXQuotaEarningsCalendarPageState
     _source = widget.source ?? MSXQuotaEarningsRepository();
     _day = MSXCalendarDates.localDate((widget.now ?? DateTime.now)());
     if (_usesRemote) {
+      _loading = true;
       // 首帧后再请求，避免加载回调发生在 initState 里。
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_disposed) {
@@ -94,7 +94,11 @@ class _MSXQuotaEarningsCalendarPageState
     final release = _release;
     // 新请求开始就清掉上一天的结果，避免旧财报留在新日期下面。
     if (mounted) {
-      setState(() => _remoteItems = const []);
+      setState(() {
+        _loading = true;
+        _failed = false;
+        _remoteItems = const [];
+      });
     }
     try {
       final items = await _source.fetchDay(
@@ -105,7 +109,11 @@ class _MSXQuotaEarningsCalendarPageState
       if (_disposed || ticket != _ticket) {
         return;
       }
-      setState(() => _remoteItems = items);
+      setState(() {
+        _remoteItems = items;
+        _loading = false;
+        _failed = false;
+      });
     } catch (error, stackTrace) {
       if (_disposed || ticket != _ticket) {
         return;
@@ -114,7 +122,11 @@ class _MSXQuotaEarningsCalendarPageState
         '财报日历加载失败 type=${error.runtimeType}',
         stackTrace: stackTrace,
       );
-      setState(() => _remoteItems = const []);
+      setState(() {
+        _remoteItems = const [];
+        _loading = false;
+        _failed = true;
+      });
     }
   }
 
@@ -174,6 +186,19 @@ class _MSXQuotaEarningsCalendarPageState
     );
   }
 
+  bool get _hasFilter =>
+      _scope != MSXQuotaEarningsScope.all ||
+      _release != MSXQuotaEarningsRelease.all;
+
+  /// 两个筛选都回到全部，并按全部重新请求当天数据。
+  void _clearFilters() {
+    setState(() {
+      _scope = MSXQuotaEarningsScope.all;
+      _release = MSXQuotaEarningsRelease.all;
+    });
+    unawaited(_load());
+  }
+
   void _apply(_EarningsFilterKind kind, String id) {
     setState(() {
       if (kind == _EarningsFilterKind.scope) {
@@ -200,64 +225,78 @@ class _MSXQuotaEarningsCalendarPageState
               unawaited(_load());
             },
           ),
-          // 筛选行：高 44、左右 16、上下 6。胶囊按文案撑开，避免长语言被中文定宽裁切。
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: MSXUIConstants.spacing16,
-              vertical: MSXUIConstants.spacing6,
-            ),
-            child: Row(
-              children: [
-                _EarningsFilterChip(
-                  key: MSXQuotaEarningsCalendarPage.scopeKey,
-                  label: _scope.label(l10n),
-                  expanded: _opening == _EarningsFilterKind.scope,
-                  arrowDown: _arrowDown,
-                  arrowUp: _arrowUp,
-                  onTap: () => _open(_EarningsFilterKind.scope),
-                ),
-                const SizedBox(width: MSXUIConstants.spacing8),
-                _EarningsFilterChip(
-                  key: MSXQuotaEarningsCalendarPage.releaseKey,
-                  label: _release.label(l10n),
-                  expanded: _opening == _EarningsFilterKind.release,
-                  arrowDown: _arrowDown,
-                  arrowUp: _arrowUp,
-                  onTap: () => _open(_EarningsFilterKind.release),
-                ),
-              ],
+          // 筛选行高 44、左右 16。胶囊按文案撑开，清除贴在最右侧。
+          SizedBox(
+            height: 44,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: MSXUIConstants.spacing16,
+              ),
+              child: Row(
+                children: [
+                  _EarningsFilterChip(
+                    key: MSXQuotaEarningsCalendarPage.scopeKey,
+                    label: _scope.label(l10n),
+                    expanded: _opening == _EarningsFilterKind.scope,
+                    onTap: () => _open(_EarningsFilterKind.scope),
+                  ),
+                  const SizedBox(width: MSXUIConstants.spacing8),
+                  _EarningsFilterChip(
+                    key: MSXQuotaEarningsCalendarPage.releaseKey,
+                    label: _release.label(l10n),
+                    expanded: _opening == _EarningsFilterKind.release,
+                    onTap: () => _open(_EarningsFilterKind.release),
+                  ),
+                  if (_hasFilter) ...[
+                    const Spacer(),
+                    MSXQuotaEarningsClearButton(onPressed: _clearFilters),
+                  ],
+                ],
+              ),
             ),
           ),
-          MSXQuotaEarningsDayList(
-            day: _day,
-            events: _shown,
-            scope: _scope,
-            release: _release,
-            limit: msxQuotaEarningsPreviewLimit,
-            serverFiltered: _usesRemote,
-            onViewMore: _openDetail,
-          ),
+          // 日期在加载和有数据时都留在筛选下，失败或无数据才收起。
+          if (_loading || _shown.isNotEmpty)
+            MSXQuotaEarningsDayHeader(day: _day),
+          if (_usesRemote && _loading)
+            const MSXQuotaEarningsSkeleton()
+          else if (_usesRemote && _failed)
+            MSXQuotaEarningsListFeedback(
+              failed: true,
+              onRetry: () => unawaited(_load()),
+            )
+          else if (_shown.isEmpty)
+            const MSXQuotaEarningsListFeedback(failed: false)
+          else
+            MSXQuotaEarningsDayList(
+              day: _day,
+              events: _shown,
+              scope: _scope,
+              release: _release,
+              limit: msxQuotaEarningsPreviewLimit,
+              serverFiltered: _usesRemote,
+              showDayLabel: false,
+              onViewMore: _openDetail,
+            ),
         ],
       ),
     );
   }
 }
 
-/// 28 高筛选胶囊：输入底、6 圆角、14 Medium，打开时箭头朝上。
+/// 28 高筛选胶囊：输入底、6 圆角、14 Medium。箭头是 16 的实心三角，展开时旋转 180 度。
 class _EarningsFilterChip extends StatelessWidget {
   const _EarningsFilterChip({
     super.key,
     required this.label,
     required this.expanded,
-    required this.arrowDown,
-    required this.arrowUp,
     required this.onTap,
   });
 
+  static const _arrow = 'assets/images/icon/dropdown_arrow_down.svg';
+
   final String label;
   final bool expanded;
-  final String arrowDown;
-  final String arrowUp;
   final VoidCallback onTap;
 
   @override
@@ -284,11 +323,17 @@ class _EarningsFilterChip extends StatelessWidget {
               style: colors.textFirst.s14W500.copyWith(height: 1.3),
             ),
             const SizedBox(width: MSXUIConstants.spacing8),
-            SvgPicture.asset(
-              expanded ? arrowUp : arrowDown,
-              width: MSXUIConstants.spacing16,
-              height: MSXUIConstants.spacing16,
-              colorFilter: ColorFilter.mode(colors.textFirst, BlendMode.srcIn),
+            RotatedBox(
+              quarterTurns: expanded ? 2 : 0,
+              child: SvgPicture.asset(
+                _arrow,
+                width: MSXUIConstants.spacing16,
+                height: MSXUIConstants.spacing16,
+                colorFilter: ColorFilter.mode(
+                  colors.textFirst,
+                  BlendMode.srcIn,
+                ),
+              ),
             ),
           ],
         ),

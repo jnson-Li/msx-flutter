@@ -3,10 +3,10 @@
   "generator": "lokalise_flutter_sdk",
   "generatorVersion": "^1.2.1",
   "arbFiles": {
-    "lib/l10n/intl_en.arb": "240c8be80e8055c30edbd7bc1e38bac715faa1dfba837760db2a4df31e83a9fd",
-    "lib/l10n/intl_ja.arb": "e6642775df9f002270dce01b0235ea42337afed8fe4ee24394b6fea15105c72c",
-    "lib/l10n/intl_ko.arb": "250b4950926d5d5359e5e477bd27bdff02470a14aabcd474845048cd68dafe90",
-    "lib/l10n/intl_zh_CN.arb": "bf7306007bbb28a1e8075554799896a1efc9628499593752f4cbc79575deed3e",
-    "lib/l10n/intl_zh_TW.arb": "9679a3a96d627cd4d04b9e67b790fc51054c0ae727dec26d6b672f46e9d83bca"
+    "lib/l10n/intl_en.arb": "418fbe3433444c5f0866a825c0433fde1b16cf13d958b81aa8be8ed0add3ca3f",
+    "lib/l10n/intl_ja.arb": "acf8ee83ecdb453d2c9b2743e04998ca65c3863959197f8c1a593e69c71709b2",
+    "lib/l10n/intl_ko.arb": "3229c2314bb4be394931c8c8690292d8ca1659973049202f71ae4fe492ccfed6",
+    "lib/l10n/intl_zh_CN.arb": "de349ea3d030d50696bf0a0b3869d142e7796393c88573d76afa447ec1b39f20",
+    "lib/l10n/intl_zh_TW.arb": "0738b6534493970e33df66a361006ecf9eacaf82c4f5e42e383d7cf9de84e90f"
   }
 }

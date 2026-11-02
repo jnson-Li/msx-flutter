@@ -6069,6 +6069,9 @@
     "quota_dividend_calendar": "배당",
     "quota_earnings_calendar": "실적",
     "quota_earnings_calendar_detail": "캘린더 상세",
+    "quota_earnings_clear": "지우기",
+    "quota_earnings_empty_desc": "날짜를 바꿔 계속 확인할 수 있습니다",
+    "quota_earnings_empty_title": "이날 발표된 실적이 없습니다",
     "quota_earnings_publish_time": "발표 시간",
     "quota_earnings_revenue": "매출  예상 {forecast}   실제 {actual}",
     "@quota_earnings_revenue": {

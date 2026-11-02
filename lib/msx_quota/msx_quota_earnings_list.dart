@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:skeletonizer/skeletonizer.dart';
+import 'package:msx/msx_widgets/msx_empty.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
@@ -40,9 +42,6 @@ class MSXQuotaEarningsFilterBar extends StatefulWidget {
 enum _EarningsFilterKind { scope, release }
 
 class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
-  static const _arrowDown = 'assets/images/icon/arrow_down_s_line.svg';
-  static const _arrowUp = 'assets/images/icon/arrow_up_s_line.svg';
-
   _EarningsFilterKind? _opening;
 
   /// 打开单选面板。当前项打勾，点选后收起并记住；点关闭则保持原选择。
@@ -80,6 +79,10 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
     }
   }
 
+  bool get _hasFilter =>
+      widget.scope != MSXQuotaEarningsScope.all ||
+      widget.release != MSXQuotaEarningsRelease.all;
+
   List<MSXPopupFilterItem> _items(_EarningsFilterKind kind, Lt l10n) {
     if (kind == _EarningsFilterKind.scope) {
       return [
@@ -97,51 +100,86 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
   Widget build(BuildContext context) {
     final l10n = context.l10n();
     // 筛选行：高 44、左右 16、上下 6。胶囊按文案撑开，避免长语言被中文定宽裁切。
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: MSXUIConstants.spacing16,
-        vertical: MSXUIConstants.spacing6,
-      ),
-      child: Row(
-        children: [
-          _EarningsFilterChip(
-            key: widget.scopeKey,
-            label: widget.scope.label(l10n),
-            expanded: _opening == _EarningsFilterKind.scope,
-            arrowDown: _arrowDown,
-            arrowUp: _arrowUp,
-            onTap: () => _open(_EarningsFilterKind.scope),
-          ),
-          const SizedBox(width: MSXUIConstants.spacing8),
-          _EarningsFilterChip(
-            key: widget.releaseKey,
-            label: widget.release.label(l10n),
-            expanded: _opening == _EarningsFilterKind.release,
-            arrowDown: _arrowDown,
-            arrowUp: _arrowUp,
-            onTap: () => _open(_EarningsFilterKind.release),
-          ),
-        ],
+    return SizedBox(
+      height: 44,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: MSXUIConstants.spacing16,
+        ),
+        child: Row(
+          children: [
+            _EarningsFilterChip(
+              key: widget.scopeKey,
+              label: widget.scope.label(l10n),
+              expanded: _opening == _EarningsFilterKind.scope,
+              onTap: () => _open(_EarningsFilterKind.scope),
+            ),
+            const SizedBox(width: MSXUIConstants.spacing8),
+            _EarningsFilterChip(
+              key: widget.releaseKey,
+              label: widget.release.label(l10n),
+              expanded: _opening == _EarningsFilterKind.release,
+              onTap: () => _open(_EarningsFilterKind.release),
+            ),
+            if (_hasFilter) ...[
+              const Spacer(),
+              MSXQuotaEarningsClearButton(
+                onPressed: () => widget.onChanged(
+                  MSXQuotaEarningsScope.all,
+                  MSXQuotaEarningsRelease.all,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// 28 高筛选胶囊：输入底、6 圆角、14 Medium，打开时箭头朝上。
+/// 筛选行右侧的清除。12 Regular，品牌色。任一筛选项不是全部时才出现。
+class MSXQuotaEarningsClearButton extends StatelessWidget {
+  const MSXQuotaEarningsClearButton({super.key, required this.onPressed});
+
+  static const buttonKey = Key('msx_quota_earnings_clear');
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: buttonKey,
+      behavior: HitTestBehavior.opaque,
+      onTap: onPressed,
+      child: Text(
+        context.l10n().quota_earnings_clear,
+        style: TextStyle(
+          color: context.cvColors().textBrand,
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+          height: 1.3,
+          letterSpacing: 0,
+          fontFamily: 'Switzer',
+          fontFamilyFallback: const ['PingFang SC', 'Roboto'],
+        ),
+      ),
+    );
+  }
+}
+
+/// 28 高筛选胶囊：输入底、6 圆角、14 Medium。箭头是 16 的实心三角，展开时旋转 180 度。
 class _EarningsFilterChip extends StatelessWidget {
   const _EarningsFilterChip({
     super.key,
     required this.label,
     required this.expanded,
-    required this.arrowDown,
-    required this.arrowUp,
     required this.onTap,
   });
 
+  static const _arrow = 'assets/images/icon/dropdown_arrow_down.svg';
+
   final String label;
   final bool expanded;
-  final String arrowDown;
-  final String arrowUp;
   final VoidCallback onTap;
 
   @override
@@ -168,14 +206,175 @@ class _EarningsFilterChip extends StatelessWidget {
               style: colors.textFirst.s14W500.copyWith(height: 1.3),
             ),
             const SizedBox(width: MSXUIConstants.spacing8),
-            SvgPicture.asset(
-              expanded ? arrowUp : arrowDown,
-              width: MSXUIConstants.spacing16,
-              height: MSXUIConstants.spacing16,
-              colorFilter: ColorFilter.mode(colors.textFirst, BlendMode.srcIn),
+            RotatedBox(
+              quarterTurns: expanded ? 2 : 0,
+              child: SvgPicture.asset(
+                _arrow,
+                width: MSXUIConstants.spacing16,
+                height: MSXUIConstants.spacing16,
+                colorFilter: ColorFilter.mode(
+                  colors.textFirst,
+                  BlendMode.srcIn,
+                ),
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 当日无数据或加载失败。容器分别高 240、260，上下 40，内容垂直居中。
+class MSXQuotaEarningsListFeedback extends StatelessWidget {
+  const MSXQuotaEarningsListFeedback({
+    super.key,
+    required this.failed,
+    this.onRetry,
+  });
+
+  static const emptyKey = Key('msx_quota_earnings_empty');
+  static const failedKey = Key('msx_quota_earnings_failed');
+
+  final bool failed;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n();
+    return Padding(
+      padding: const EdgeInsets.only(top: MSXUIConstants.spacing16),
+      child: SizedBox(
+        key: failed ? failedKey : emptyKey,
+        height: failed ? 260 : 240,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 40),
+          child: Center(
+            child: failed
+                ? MSXEmpty(
+                    type: MSXEmptyType.network,
+                    size: MSXEmptySize.small,
+                    title: l10n.quota_data_load_failed,
+                    description: l10n.quota_check_network_retry,
+                    buttonLabel: l10n.auth_retry,
+                    onButtonTap: onRetry,
+                  )
+                : MSXEmpty(
+                    type: MSXEmptyType.search,
+                    size: MSXEmptySize.small,
+                    showButton: false,
+                    title: l10n.quota_earnings_empty_title,
+                    description: l10n.quota_earnings_empty_desc,
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 筛选下方的日期。加载中和有数据时都显示，失败或当日无数据时不显示。
+class MSXQuotaEarningsDayHeader extends StatelessWidget {
+  const MSXQuotaEarningsDayHeader({super.key, required this.day});
+
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    final weekday = weekdayText(context, weekday: day.weekday) ?? '';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        MSXUIConstants.spacing16,
+        MSXUIConstants.spacing16,
+        MSXUIConstants.spacing16,
+        0,
+      ),
+      child: Text(
+        msxQuotaEarningsDayLabel(day, weekday),
+        key: MSXQuotaEarningsDayList.dayKey,
+        style: colors.textFirst.s16W500.copyWith(
+          height: 1.3,
+          letterSpacing: 0,
+        ),
+      ),
+    );
+  }
+}
+
+/// 三行财报占位。每一行单独扫光，参数与美股行情列表骨架相同。
+class MSXQuotaEarningsSkeleton extends StatelessWidget {
+  const MSXQuotaEarningsSkeleton({super.key});
+
+  static const skeletonKey = Key('msx_quota_earnings_skeleton');
+  static const _barWidths = <double>[180, 220, 80];
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    final bone = colors.divideSecondLine;
+    return Padding(
+      key: skeletonKey,
+      padding: const EdgeInsets.symmetric(
+        horizontal: MSXUIConstants.spacing16,
+      ),
+      child: Column(
+        children: [
+          // 每行单独包一层骨架，扫光按这一行的宽度走过，和行情列表逐行闪烁一致。
+          for (var index = 0; index < 3; index++)
+            Skeletonizer(
+              enabled: true,
+              effect: ShimmerEffect(
+                baseColor: bone.withValues(alpha: 0.3),
+                highlightColor: bone.withValues(alpha: 0.1),
+                duration: const Duration(milliseconds: 1200),
+              ),
+              child: SizedBox(
+                height: 94,
+                child: Row(
+                  children: [
+                    Skeleton.leaf(
+                      child: Container(
+                        width: MSXUIConstants.px_32,
+                        height: MSXUIConstants.px_32,
+                        decoration: BoxDecoration(
+                          color: bone,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: MSXUIConstants.spacing12),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var bar = 0; bar < _barWidths.length; bar++)
+                          Padding(
+                            padding: EdgeInsets.only(
+                              bottom: bar == _barWidths.length - 1
+                                  ? 0
+                                  : MSXUIConstants.spacing8,
+                            ),
+                            child: Skeleton.leaf(
+                              child: Container(
+                                height: MSXUIConstants.px_12,
+                                width: _barWidths[bar],
+                                decoration: BoxDecoration(
+                                  color: bone,
+                                  borderRadius: BorderRadius.circular(
+                                    MSXUIConstants.radius4,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -192,6 +391,7 @@ class MSXQuotaEarningsDayList extends StatelessWidget {
     this.limit,
     this.onViewMore,
     this.serverFiltered = false,
+    this.showDayLabel = true,
   });
 
   static const viewMoreKey = Key('msx_quota_earnings_view_more');
@@ -210,6 +410,9 @@ class MSXQuotaEarningsDayList extends StatelessWidget {
 
   /// 接口已经按范围和时段过滤时，页面只做条数截断。
   final bool serverFiltered;
+
+  /// 页面已经把日期放在筛选下方时，列表里不再重复。
+  final bool showDayLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -235,12 +438,14 @@ class MSXQuotaEarningsDayList extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            msxQuotaEarningsDayLabel(day, weekday),
-            key: dayKey,
-            style: colors.textFirst.s16W500.copyWith(height: 1.3),
-          ),
-          const SizedBox(height: MSXUIConstants.spacing8),
+          if (showDayLabel) ...[
+            Text(
+              msxQuotaEarningsDayLabel(day, weekday),
+              key: dayKey,
+              style: colors.textFirst.s16W500.copyWith(height: 1.3),
+            ),
+            const SizedBox(height: MSXUIConstants.spacing8),
+          ],
           // 白底描边卡片：行与行之间用细分隔，多于上限时底部是查看更多。
           DecoratedBox(
             decoration: BoxDecoration(

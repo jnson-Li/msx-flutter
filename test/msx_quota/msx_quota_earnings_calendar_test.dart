@@ -18,8 +18,10 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_calendar.dart';
+import 'package:msx/msx_widgets/msx_empty.dart';
 import 'package:msx/msx_widgets/msx_modal.dart';
 import 'package:msx/msx_widgets/msx_popup_filter.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 void main() {
   setUpAll(() async {
@@ -197,6 +199,31 @@ void main() {
 
     expect(calls.last['scope'], 'WATCH');
     expect(calls.last['startTime'], '2026-10-20');
+
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(MSXQuotaEarningsClearButton.buttonKey));
+    await tester.pump();
+
+    expect(calls.last, {
+      'startTime': '2026-10-20',
+      'scope': 'ALL',
+      'session': 'ALL',
+    });
+    expect(
+      find.descendant(
+        of: find.byKey(MSXQuotaEarningsCalendarPage.scopeKey),
+        matching: find.text('全部'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(MSXQuotaEarningsCalendarPage.releaseKey),
+        matching: find.text('全部'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(MSXQuotaEarningsClearButton.buttonKey), findsNothing);
   });
 
   testWidgets('财报日历在周历下展示范围和发布时间', (tester) async {
@@ -222,7 +249,7 @@ void main() {
         MSXColors.light().bgInput);
     expect(
       _caretAsset(tester, MSXQuotaEarningsCalendarPage.scopeKey),
-      'assets/images/icon/arrow_down_s_line.svg',
+      'assets/images/icon/dropdown_arrow_down.svg',
     );
   });
 
@@ -275,12 +302,14 @@ void main() {
     expect(find.byKey(MSXPopupFilter.checkKey('favorite')), findsNothing);
     expect(
       _caretAsset(tester, MSXQuotaEarningsCalendarPage.scopeKey),
-      'assets/images/icon/arrow_up_s_line.svg',
+      'assets/images/icon/dropdown_arrow_down.svg',
     );
+    expect(_caretTurns(tester, MSXQuotaEarningsCalendarPage.scopeKey), 2);
     expect(
       _caretAsset(tester, MSXQuotaEarningsCalendarPage.releaseKey),
-      'assets/images/icon/arrow_down_s_line.svg',
+      'assets/images/icon/dropdown_arrow_down.svg',
     );
+    expect(_caretTurns(tester, MSXQuotaEarningsCalendarPage.releaseKey), 0);
 
     await tester.tap(find.byKey(MSXModal.closeButtonKey));
     await tester.pumpAndSettle();
@@ -298,9 +327,30 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.byKey(MSXQuotaEarningsClearButton.buttonKey), findsOneWidget);
+    final clearText = tester.widget<Text>(find.descendant(
+      of: find.byKey(MSXQuotaEarningsClearButton.buttonKey),
+      matching: find.text('清除'),
+    ));
+    expect(clearText.style?.fontSize, 12);
+    expect(clearText.style?.fontWeight, FontWeight.w400);
+    expect(clearText.style?.height, 1.3);
+    expect(clearText.style?.color, const Color(0xFF95CD21));
+    expect(
+      tester.getRect(find.byKey(MSXQuotaEarningsClearButton.buttonKey)).right,
+      closeTo(390 - 16, 1),
+    );
+    expect(_caretTurns(tester, MSXQuotaEarningsCalendarPage.scopeKey), 0);
+    expect(
+      tester.getSize(find.descendant(
+        of: find.byKey(MSXQuotaEarningsCalendarPage.scopeKey),
+        matching: find.byType(SvgPicture),
+      )),
+      const Size(16, 16),
+    );
     expect(
       _caretAsset(tester, MSXQuotaEarningsCalendarPage.scopeKey),
-      'assets/images/icon/arrow_down_s_line.svg',
+      'assets/images/icon/dropdown_arrow_down.svg',
     );
 
     await tester.tap(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey));
@@ -364,6 +414,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('All'), findsNWidgets(2));
+    expect(find.text('No earnings on this day'), findsOneWidget);
+    expect(find.text('Try another date'), findsOneWidget);
+    expect(find.byKey(MSXQuotaEarningsClearButton.buttonKey), findsNothing);
     expect(_chipColor(tester, MSXQuotaEarningsCalendarPage.releaseKey),
         MSXColors.dark().bgInput);
 
@@ -496,6 +549,204 @@ void main() {
 
     expect(find.byKey(MSXQuotaEarningsDayList.dayKey), findsNothing);
     expect(find.byKey(MSXQuotaEarningsDayList.viewMoreKey), findsNothing);
+    expect(find.text('当日暂无财报发布'), findsOneWidget);
+    expect(find.text('可以切换日期继续查看'), findsOneWidget);
+    expect(find.byKey(MSXEmpty.buttonKey), findsNothing);
+    expect(_emptyIcon(tester), 'assets/images/empty/search.svg');
+    expect(
+      tester.getSize(find.byKey(MSXQuotaEarningsListFeedback.emptyKey)).height,
+      240,
+    );
+  });
+
+  testWidgets('加载中使用行情列表同款闪烁骨架', (tester) async {
+    final pending = Completer<List<MSXQuotaEarningsEvent>>();
+    final source = _ScriptedEarningsSource((day, scope, release) {
+      return pending.future;
+    });
+
+    await tester.pumpWidget(
+      _host(
+        MSXQuotaEarningsCalendarPage(
+          now: () => DateTime(2026, 10, 19, 12),
+          source: source,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(MSXQuotaEarningsSkeleton.skeletonKey), findsOneWidget);
+    expect(find.text('10/19 星期一'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byWidgetPredicate((widget) => widget is Skeletonizer),
+        matching: find.text('10/19 星期一'),
+      ),
+      findsNothing,
+    );
+    expect(find.text('当日暂无财报发布'), findsNothing);
+    expect(find.text('数据加载失败'), findsNothing);
+    final filterRow = tester.getRect(
+      find.byWidgetPredicate(
+        (widget) => widget is SizedBox && widget.height == 44,
+      ),
+    );
+    expect(
+      tester.getRect(find.text('10/19 星期一')).top - filterRow.bottom,
+      16,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(MSXQuotaEarningsSkeleton.skeletonKey),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is SizedBox && widget.height == 94,
+        ),
+      ),
+      findsNWidgets(3),
+    );
+    final barWidths = tester
+        .renderObjectList<RenderBox>(
+          find.descendant(
+            of: find.byKey(MSXQuotaEarningsSkeleton.skeletonKey),
+            matching: find.byWidgetPredicate((widget) {
+              return widget is Container &&
+                  widget.decoration is BoxDecoration &&
+                  (widget.decoration! as BoxDecoration).shape !=
+                      BoxShape.circle;
+            }),
+          ),
+        )
+        .map((box) => box.size)
+        .toList();
+    expect(barWidths, hasLength(9));
+    expect(barWidths.map((size) => size.height).toSet(), {12});
+    expect(
+      barWidths.map((size) => size.width).toList(),
+      [180, 220, 80, 180, 220, 80, 180, 220, 80],
+    );
+    final line = MSXColors.light().divideSecondLine;
+    final effects = tester
+        .widgetList<Skeletonizer>(
+          find.descendant(
+            of: find.byKey(MSXQuotaEarningsSkeleton.skeletonKey),
+            matching: find.byWidgetPredicate((widget) => widget is Skeletonizer),
+          ),
+        )
+        .map((skeleton) => skeleton.effect)
+        .toList();
+    expect(effects, hasLength(3));
+    expect(
+      effects,
+      everyElement(
+        ShimmerEffect(
+          baseColor: line.withValues(alpha: 0.3),
+          highlightColor: line.withValues(alpha: 0.1),
+          duration: const Duration(milliseconds: 1200),
+        ),
+      ),
+    );
+
+    pending.complete(const [
+      MSXQuotaEarningsEvent(displayName: 'WAL', name: '西部联盟银行'),
+    ]);
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.text('WAL'), findsOneWidget);
+    expect(find.text('10/19 星期一'), findsOneWidget);
+    expect(find.byKey(MSXQuotaEarningsSkeleton.skeletonKey), findsNothing);
+  });
+
+  testWidgets('加载失败展示断网状态，重试后空结果改为无数据', (tester) async {
+    var calls = 0;
+    final source = _ScriptedEarningsSource((day, scope, release) {
+      calls += 1;
+      if (calls == 1) {
+        return Future<List<MSXQuotaEarningsEvent>>.error(StateError('offline'));
+      }
+      return Future.value(const []);
+    });
+
+    await tester.pumpWidget(
+      _host(
+        MSXQuotaEarningsCalendarPage(
+          now: () => DateTime(2026, 10, 19, 12),
+          source: source,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('数据加载失败'), findsOneWidget);
+    expect(find.byKey(MSXQuotaEarningsDayList.dayKey), findsNothing);
+    expect(find.text('请检查网络后重试'), findsOneWidget);
+    expect(find.text('重试'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(MSXQuotaEarningsListFeedback.failedKey)).height,
+      260,
+    );
+    expect(_emptyIcon(tester), 'assets/images/empty/network.svg');
+    expect(find.byKey(MSXQuotaEarningsSkeleton.skeletonKey), findsNothing);
+
+    await tester.tap(find.byKey(MSXEmpty.buttonKey));
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 2);
+    expect(find.text('当日暂无财报发布'), findsOneWidget);
+    expect(find.text('可以切换日期继续查看'), findsOneWidget);
+    expect(find.byKey(MSXEmpty.buttonKey), findsNothing);
+    expect(_emptyIcon(tester), 'assets/images/empty/search.svg');
+  });
+
+  testWidgets('详情改筛选失败后可重试，空结果不保留旧列表', (tester) async {
+    var calls = 0;
+    final source = _ScriptedEarningsSource((day, scope, release) {
+      calls += 1;
+      if (calls == 1) {
+        return Future<List<MSXQuotaEarningsEvent>>.error(StateError('offline'));
+      }
+      return Future.value(const []);
+    });
+
+    await tester.pumpWidget(
+      _host(
+        MSXQuotaEarningsDetailPage(
+          day: DateTime(2026, 10, 19),
+          events: const [
+            MSXQuotaEarningsEvent(displayName: 'WAL', name: '西部联盟银行'),
+          ],
+          scope: MSXQuotaEarningsScope.all,
+          release: MSXQuotaEarningsRelease.all,
+          source: source,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('WAL'), findsOneWidget);
+    expect(calls, 0);
+
+    await tester.tap(find.byKey(MSXQuotaEarningsFilterBar.defaultScopeKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(MSXPopupFilter.itemKey('favorite')));
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 1);
+    expect(find.text('WAL'), findsNothing);
+    expect(find.text('数据加载失败'), findsOneWidget);
+    expect(_emptyIcon(tester), 'assets/images/empty/network.svg');
+
+    await tester.tap(find.byKey(MSXEmpty.buttonKey));
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 2);
+    expect(find.text('当日暂无财报发布'), findsOneWidget);
+    expect(find.text('WAL'), findsNothing);
+    expect(find.byKey(MSXEmpty.buttonKey), findsNothing);
   });
 }
 
@@ -563,6 +814,29 @@ class _ScriptedEarningsSource implements MSXQuotaEarningsSource {
   }) {
     return _onFetch(day, scope, release);
   }
+}
+
+String _emptyIcon(WidgetTester tester) {
+  final svg = tester.widget<SvgPicture>(
+    find.descendant(
+      of: find.byKey(MSXEmpty.iconKey),
+      matching: find.byType(SvgPicture),
+    ),
+  );
+  final loader = svg.bytesLoader;
+  expect(loader, isA<SvgAssetLoader>());
+  return (loader as SvgAssetLoader).assetName;
+}
+
+int _caretTurns(WidgetTester tester, Key key) {
+  return tester
+      .widget<RotatedBox>(
+        find.descendant(
+          of: find.byKey(key),
+          matching: find.byType(RotatedBox),
+        ),
+      )
+      .quarterTurns;
 }
 
 String _caretAsset(WidgetTester tester, Key key) {

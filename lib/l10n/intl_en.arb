@@ -6074,6 +6074,9 @@
     "quota_dividend_calendar": "Dividends",
     "quota_earnings_calendar": "Earnings",
     "quota_earnings_calendar_detail": "Calendar Details",
+    "quota_earnings_clear": "Clear",
+    "quota_earnings_empty_desc": "Try another date",
+    "quota_earnings_empty_title": "No earnings on this day",
     "quota_earnings_publish_time": "Release Time",
     "quota_earnings_revenue": "Revenue  Est. {forecast}   Actual {actual}",
     "@quota_earnings_revenue": {

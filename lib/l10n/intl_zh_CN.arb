@@ -6074,6 +6074,9 @@
     "quota_dividend_calendar": "分红日历",
     "quota_earnings_calendar": "财报日历",
     "quota_earnings_calendar_detail": "日历详情",
+    "quota_earnings_clear": "清除",
+    "quota_earnings_empty_desc": "可以切换日期继续查看",
+    "quota_earnings_empty_title": "当日暂无财报发布",
     "quota_earnings_publish_time": "发布时间",
     "quota_earnings_revenue": "营收  预测 {forecast}   实际 {actual}",
     "@quota_earnings_revenue": {
