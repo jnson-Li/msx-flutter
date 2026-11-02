@@ -42,4 +42,26 @@ void main() {
     await tester.pump();
     expect(itemColor(tester), theme.colors.bgFirst);
   });
+
+  testWidgets('列表区域比表头矮时不把骨架撑出底部', (tester) async {
+    await tester.pumpWidget(host(const SizedBox(
+      width: 402,
+      height: 8,
+      child: MSXSpotListSkeleton(itemCount: 1),
+    )));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(MSX_JuSpotTabHeaderSkeleton), findsNothing);
+
+    await tester.pumpWidget(host(const SizedBox(
+      width: 402,
+      height: 400,
+      child: MSXSpotListSkeleton(itemCount: 1),
+    )));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(MSX_JuSpotTabHeaderSkeleton), findsOneWidget);
+  });
 }

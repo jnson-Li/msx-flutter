@@ -23,24 +23,31 @@ class MSXSpotListSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget content = showTabHeader
-        ? Column(
-            children: [
-              // Tab 表头骨架
-              Skeletonizer(
-                enabled: true,
-                effect: ShimmerEffect(
-                  baseColor: context.cvColors().divideSecondLine.withValues(alpha: 0.3),
-                  highlightColor:
-                      context.cvColors().divideSecondLine.withValues(alpha: 0.1),
-                  duration: const Duration(milliseconds: 1200),
-                ),
-                child: MSX_JuSpotTabHeaderSkeleton(isPopup: isPopup),
-              ),
-              // 列表项骨架
-              Expanded(
-                child: _buildListView(context),
-              ),
-            ],
+        ? LayoutBuilder(
+            builder: (context, constraints) {
+              // 美股总览头部比一屏高时，榜单区域只剩几像素。
+              // 表头骨架大约 30 高，再放进 Column 会从底部溢出。
+              if (constraints.hasBoundedHeight && constraints.maxHeight < 32) {
+                return const SizedBox.shrink();
+              }
+              return Column(
+                children: [
+                  Skeletonizer(
+                    enabled: true,
+                    effect: ShimmerEffect(
+                      baseColor: context.cvColors().divideSecondLine.withValues(alpha: 0.3),
+                      highlightColor:
+                          context.cvColors().divideSecondLine.withValues(alpha: 0.1),
+                      duration: const Duration(milliseconds: 1200),
+                    ),
+                    child: MSX_JuSpotTabHeaderSkeleton(isPopup: isPopup),
+                  ),
+                  Expanded(
+                    child: _buildListView(context),
+                  ),
+                ],
+              );
+            },
           )
         : _buildListView(context);
     if (!isPopup) {

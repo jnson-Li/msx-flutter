@@ -10,6 +10,7 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_home/msx_new/msx_chart/msx_sparkline_chart_view.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
+import 'package:decimal/decimal.dart';
 import 'package:msx/msx_quota/msx_quota_index.dart';
 import 'package:msx/msx_quota/msx_quota_market_shell.dart';
 import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
@@ -173,6 +174,60 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('行情推送更新点位，并把更新的价格接到走势后面', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final socket = _ScriptedIndexSocket();
+
+    await tester.pumpWidget(
+      _host(MSXQuotaOverviewSections(
+        celebritySource: _FakeCelebritySource(),
+        indexSource: _ReadyIndexSource(),
+        indexSocket: socket,
+      )),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final before = tester.widget<MSXSparklineChartView>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is MSXSparklineChartView &&
+            widget.size == const Size(90, 28) &&
+            widget.data.isNotEmpty &&
+            widget.data.first == 8,
+      ),
+    );
+    socket.add(MSXQuotaIndexTick(
+      symbol: 'I:DJI',
+      name: 'Dow Live',
+      price: Decimal.parse('52000.5'),
+      changeValue: Decimal.parse('34.47'),
+      changePercent: Decimal.parse('0.07'),
+      updatedAt: 20,
+    ));
+    await tester.pump();
+
+    expect(find.text('Dow Jones'), findsOneWidget);
+    expect(find.text('Dow Live'), findsNothing);
+    expect(find.text('52,000.50'), findsOneWidget);
+    expect(find.text('+0.07%'), findsOneWidget);
+    final after = tester.widget<MSXSparklineChartView>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is MSXSparklineChartView &&
+            widget.size == const Size(90, 28) &&
+            widget.data.isNotEmpty &&
+            widget.data.first == 8,
+      ),
+    );
+    expect(after.data, [...before.data, 52000.5]);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(socket.stops, 1);
+  });
 }
 
 TextStyle _textStyle(WidgetTester tester, String text) {
@@ -196,6 +251,32 @@ BoxDecoration _avatarBorder(WidgetTester tester) {
 
 Color _avatarFill(WidgetTester tester) {
   return _avatarBorder(tester).color!;
+}
+
+class _ScriptedIndexSocket implements MSXQuotaIndexSocket {
+  final StreamController<MSXQuotaIndexTick> _ticks =
+      StreamController<MSXQuotaIndexTick>.broadcast();
+  int stops = 0;
+
+  @override
+  Stream<MSXQuotaIndexTick> get ticks => _ticks.stream;
+
+  @override
+  Future<void> start() async {}
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    if (!_ticks.isClosed) {
+      await _ticks.close();
+    }
+  }
+
+  void add(MSXQuotaIndexTick tick) {
+    if (!_ticks.isClosed) {
+      _ticks.add(tick);
+    }
+  }
 }
 
 class _PendingIndexSource implements MSXQuotaIndexSource {

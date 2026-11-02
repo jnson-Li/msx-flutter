@@ -13,6 +13,7 @@ import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity_controller.dart';
 import 'package:msx/msx_quota/msx_quota_index.dart';
 import 'package:msx/msx_quota/msx_quota_index_controller.dart';
+import 'package:msx/msx_quota/msx_quota_index_socket.dart';
 import 'package:msx/msx_quota/msx_quota_overview_mock.dart';
 import 'package:msx/msx_quota/msx_quota_text_tab_bar.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
@@ -22,13 +23,14 @@ import 'package:skeletonizer/skeletonizer.dart';
 bool _msxQuotaShowMacro() => false;
 
 /// 美股总览顶部展示三大指数和名人持仓。宏观数据等接口接入后再打开。
-/// 三大指数走公开概览，名称用返回的 name。行情推送还没接。
+/// 三大指数走公开概览和 index_ticker。名称只用概览返回的 name。
 /// 名人持仓的头像、名称、250 日收益和收益曲线走接口。
 class MSXQuotaOverviewSections extends StatefulWidget {
   const MSXQuotaOverviewSections({
     super.key,
     this.celebritySource,
     this.indexSource,
+    this.indexSocket,
   });
 
   /// 名人持仓数据源，测试时注入；为空时请求公开接口。
@@ -36,6 +38,9 @@ class MSXQuotaOverviewSections extends StatefulWidget {
 
   /// 三大指数概览。测试时注入；为空时请求公开接口。
   final MSXQuotaIndexSource? indexSource;
+
+  /// 三大指数行情。测试时注入；只有没注入概览时才连接真实行情。
+  final MSXQuotaIndexSocket? indexSocket;
 
   @override
   State<MSXQuotaOverviewSections> createState() =>
@@ -46,8 +51,6 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
     with SingleTickerProviderStateMixin {
   late final TabController _macroTabController;
   late final MSXQuotaCelebrityController _celebrityController;
-  late final MSXQuotaIndexController _indexController;
-  StreamSubscription<MSXLanChangeNotify>? _languageSubscription;
   int _macroIndex = 0;
 
   @override
@@ -61,48 +64,24 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
           logger.e(message, stackTrace: stackTrace),
     );
     _celebrityController.addListener(_onCelebrity);
-    _indexController = MSXQuotaIndexController(
-      source: widget.indexSource ?? MSXQuotaIndexRepository(),
-      onError: (message, stackTrace) =>
-          logger.e(message, stackTrace: stackTrace),
-    );
-    _indexController.addListener(_onIndex);
-    _languageSubscription = eventBus.on<MSXLanChangeNotify>().listen((_) {
-      if (!mounted) {
-        return;
-      }
-      // 指数名称随 my-stonks-lang 下发，切语言后重新要一次概览。
-      unawaited(_indexController.reload());
-    });
     // 首帧后再请求，避免加载状态回调发生在 initState 里。
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
+      if (mounted) {
+        unawaited(_celebrityController.reload());
       }
-      unawaited(_celebrityController.reload());
-      unawaited(_indexController.reload());
     });
   }
 
   @override
   void dispose() {
-    _languageSubscription?.cancel();
     _macroTabController.removeListener(_onMacroTab);
     _macroTabController.dispose();
     _celebrityController.removeListener(_onCelebrity);
     _celebrityController.dispose();
-    _indexController.removeListener(_onIndex);
-    _indexController.dispose();
     super.dispose();
   }
 
   void _onCelebrity() {
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  void _onIndex() {
     if (mounted) {
       setState(() {});
     }
@@ -132,8 +111,11 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 行情推送还没接。名称、点位、涨跌幅和走势都来自这一次概览。
-          _MSXQuotaIndexRow(controller: _indexController),
+          // 指数单独听行情，避免每条推送把名人持仓整块重绘。
+          _MSXQuotaIndexSection(
+            source: widget.indexSource,
+            socket: widget.indexSocket,
+          ),
           const SizedBox(height: 24),
           if (showHoldings) ...[
             _sectionTitle(context, l10n.quota_celebrity_holdings,
@@ -204,7 +186,74 @@ Widget _sectionTitle(BuildContext context, String title,
   );
 }
 
-/// 三大指数横排。位置固定，名称用接口返回的 name。走势图 90×28，贴在涨跌幅下面。
+/// 三大指数横排。位置固定，名称只用概览接口。走势图 90×28，贴在涨跌幅下面。
+class _MSXQuotaIndexSection extends StatefulWidget {
+  const _MSXQuotaIndexSection({this.source, this.socket});
+
+  final MSXQuotaIndexSource? source;
+  final MSXQuotaIndexSocket? socket;
+
+  @override
+  State<_MSXQuotaIndexSection> createState() => _MSXQuotaIndexSectionState();
+}
+
+class _MSXQuotaIndexSectionState extends State<_MSXQuotaIndexSection> {
+  late final MSXQuotaIndexController _controller;
+  StreamSubscription<MSXLanChangeNotify>? _languageSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    final source = widget.source ?? MSXQuotaIndexRepository();
+    // 测试注入概览时默认不握手；要验证推送时再把 socket 一并注入。
+    final socket = widget.socket ??
+        (widget.source == null
+            ? MSXQuotaIndexWsSession(onError: _report)
+            : const MSXQuotaIndexNoopSocket());
+    _controller = MSXQuotaIndexController(
+      source: source,
+      socket: socket,
+      onError: _report,
+    );
+    _controller.addListener(_onIndex);
+    _languageSubscription = eventBus.on<MSXLanChangeNotify>().listen((_) {
+      if (!mounted) {
+        return;
+      }
+      // 指数名称随 my-stonks-lang 下发，切语言后重新要一次概览。
+      unawaited(_controller.reload());
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _controller.start();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _languageSubscription?.cancel();
+    _controller.removeListener(_onIndex);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _report(String message, StackTrace stackTrace) {
+    logger.e(message, stackTrace: stackTrace);
+  }
+
+  void _onIndex() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _MSXQuotaIndexRow(controller: _controller);
+  }
+}
+
 class _MSXQuotaIndexRow extends StatelessWidget {
   const _MSXQuotaIndexRow({required this.controller});
 
