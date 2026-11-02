@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
@@ -14,6 +17,7 @@ class MSXQuotaEarningsDetailPage extends StatefulWidget {
     required this.events,
     required this.scope,
     required this.release,
+    this.source,
   });
 
   static const backKey = Key('msx_quota_earnings_detail_back');
@@ -22,6 +26,9 @@ class MSXQuotaEarningsDetailPage extends StatefulWidget {
   final List<MSXQuotaEarningsEvent> events;
   final MSXQuotaEarningsScope scope;
   final MSXQuotaEarningsRelease release;
+
+  /// 详情里改筛选时按新的范围和时段重新请求。没有数据源时只在已有列表里过滤。
+  final MSXQuotaEarningsSource? source;
 
   @override
   State<MSXQuotaEarningsDetailPage> createState() =>
@@ -32,12 +39,60 @@ class _MSXQuotaEarningsDetailPageState
     extends State<MSXQuotaEarningsDetailPage> {
   late MSXQuotaEarningsScope _scope;
   late MSXQuotaEarningsRelease _release;
+  List<MSXQuotaEarningsEvent>? _remoteItems;
+  int _ticket = 0;
+  bool _disposed = false;
+
+  bool get _serverFiltered => widget.source != null;
+
+  List<MSXQuotaEarningsEvent> get _events => _remoteItems ?? widget.events;
 
   @override
   void initState() {
     super.initState();
     _scope = widget.scope;
     _release = widget.release;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _ticket++;
+    super.dispose();
+  }
+
+  /// 详情页改筛选后按同一天重新请求。旧请求晚返回时丢弃。
+  Future<void> _load() async {
+    final source = widget.source;
+    if (source == null) {
+      return;
+    }
+    final ticket = ++_ticket;
+    final scope = _scope;
+    final release = _release;
+    if (mounted) {
+      setState(() => _remoteItems = const []);
+    }
+    try {
+      final items = await source.fetchDay(
+        day: widget.day,
+        scope: scope,
+        release: release,
+      );
+      if (_disposed || ticket != _ticket) {
+        return;
+      }
+      setState(() => _remoteItems = items);
+    } catch (error, stackTrace) {
+      if (_disposed || ticket != _ticket) {
+        return;
+      }
+      logger.e(
+        '财报日历详情加载失败 type=${error.runtimeType}',
+        stackTrace: stackTrace,
+      );
+      setState(() => _remoteItems = const []);
+    }
   }
 
   @override
@@ -62,13 +117,15 @@ class _MSXQuotaEarningsDetailPageState
                           _scope = scope;
                           _release = release;
                         });
+                        unawaited(_load());
                       },
                     ),
                     MSXQuotaEarningsDayList(
                       day: widget.day,
-                      events: widget.events,
+                      events: _events,
                       scope: _scope,
                       release: _release,
+                      serverFiltered: _serverFiltered,
                     ),
                   ],
                 ),

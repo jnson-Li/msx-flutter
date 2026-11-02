@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
@@ -16,10 +19,21 @@ enum _EarningsFilterKind { scope, release }
 /// 美股财报日历。顶部是设备时区周历，下面是范围、发布时间和当日财报。
 /// 超过 5 条时只露出前 5 条，查看更多进入日历详情。
 class MSXQuotaEarningsCalendarPage extends StatefulWidget {
-  const MSXQuotaEarningsCalendarPage({super.key, this.events});
+  const MSXQuotaEarningsCalendarPage({
+    super.key,
+    this.events,
+    this.source,
+    this.now,
+  });
 
-  /// 当日财报。为空时使用设计稿示例，接口接入后改为请求结果。
+  /// 直接注入当日财报时不再请求接口，测试用。
   final List<MSXQuotaEarningsEvent>? events;
+
+  /// 为空且没有 [events] 时请求公开财报接口。
+  final MSXQuotaEarningsSource? source;
+
+  /// 注入当前时刻，用来确定初始选中日。
+  final DateTime Function()? now;
 
   static const scopeKey = Key('msx_quota_earnings_scope');
   static const releaseKey = Key('msx_quota_earnings_release');
@@ -38,11 +52,70 @@ class _MSXQuotaEarningsCalendarPageState
   MSXQuotaEarningsRelease _release = MSXQuotaEarningsRelease.all;
   _EarningsFilterKind? _opening;
   late DateTime _day;
+  late final MSXQuotaEarningsSource _source;
+  List<MSXQuotaEarningsEvent> _remoteItems = const [];
+  int _ticket = 0;
+  bool _disposed = false;
+
+  bool get _usesRemote => widget.events == null;
+
+  List<MSXQuotaEarningsEvent> get _shown => widget.events ?? _remoteItems;
 
   @override
   void initState() {
     super.initState();
-    _day = MSXCalendarDates.localDate(DateTime.now());
+    _source = widget.source ?? MSXQuotaEarningsRepository();
+    _day = MSXCalendarDates.localDate((widget.now ?? DateTime.now)());
+    if (_usesRemote) {
+      // 首帧后再请求，避免加载回调发生在 initState 里。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_disposed) {
+          unawaited(_load());
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _ticket++;
+    super.dispose();
+  }
+
+  /// 日期或筛选变化后重新请求。后返回的旧请求不能盖住新结果。
+  Future<void> _load() async {
+    if (!_usesRemote) {
+      return;
+    }
+    final ticket = ++_ticket;
+    final day = _day;
+    final scope = _scope;
+    final release = _release;
+    // 新请求开始就清掉上一天的结果，避免旧财报留在新日期下面。
+    if (mounted) {
+      setState(() => _remoteItems = const []);
+    }
+    try {
+      final items = await _source.fetchDay(
+        day: day,
+        scope: scope,
+        release: release,
+      );
+      if (_disposed || ticket != _ticket) {
+        return;
+      }
+      setState(() => _remoteItems = items);
+    } catch (error, stackTrace) {
+      if (_disposed || ticket != _ticket) {
+        return;
+      }
+      logger.e(
+        '财报日历加载失败 type=${error.runtimeType}',
+        stackTrace: stackTrace,
+      );
+      setState(() => _remoteItems = const []);
+    }
   }
 
   /// 打开单选面板。当前项打勾，点选后收起并记住；点关闭则保持原选择。
@@ -92,9 +165,10 @@ class _MSXQuotaEarningsCalendarPageState
       MaterialPageRoute<void>(
         builder: (context) => MSXQuotaEarningsDetailPage(
           day: _day,
-          events: widget.events ?? msxQuotaEarningsPreview,
+          events: _shown,
           scope: _scope,
           release: _release,
+          source: _usesRemote ? _source : null,
         ),
       ),
     );
@@ -108,6 +182,7 @@ class _MSXQuotaEarningsCalendarPageState
         _release = MSXQuotaEarningsRelease.values.byName(id);
       }
     });
+    unawaited(_load());
   }
 
   @override
@@ -119,7 +194,11 @@ class _MSXQuotaEarningsCalendarPageState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           MSXCalendar(
-            onSelectedDateChanged: (day) => setState(() => _day = day),
+            now: widget.now,
+            onSelectedDateChanged: (day) {
+              setState(() => _day = day);
+              unawaited(_load());
+            },
           ),
           // 筛选行：高 44、左右 16、上下 6。胶囊按文案撑开，避免长语言被中文定宽裁切。
           Padding(
@@ -131,7 +210,7 @@ class _MSXQuotaEarningsCalendarPageState
               children: [
                 _EarningsFilterChip(
                   key: MSXQuotaEarningsCalendarPage.scopeKey,
-                  label: l10n.quota_earnings_scope,
+                  label: _scope.label(l10n),
                   expanded: _opening == _EarningsFilterKind.scope,
                   arrowDown: _arrowDown,
                   arrowUp: _arrowUp,
@@ -140,7 +219,7 @@ class _MSXQuotaEarningsCalendarPageState
                 const SizedBox(width: MSXUIConstants.spacing8),
                 _EarningsFilterChip(
                   key: MSXQuotaEarningsCalendarPage.releaseKey,
-                  label: l10n.quota_earnings_publish_time,
+                  label: _release.label(l10n),
                   expanded: _opening == _EarningsFilterKind.release,
                   arrowDown: _arrowDown,
                   arrowUp: _arrowUp,
@@ -151,10 +230,11 @@ class _MSXQuotaEarningsCalendarPageState
           ),
           MSXQuotaEarningsDayList(
             day: _day,
-            events: widget.events ?? msxQuotaEarningsPreview,
+            events: _shown,
             scope: _scope,
             release: _release,
             limit: msxQuotaEarningsPreviewLimit,
+            serverFiltered: _usesRemote,
             onViewMore: _openDetail,
           ),
         ],

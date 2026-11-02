@@ -106,7 +106,7 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
         children: [
           _EarningsFilterChip(
             key: widget.scopeKey,
-            label: l10n.quota_earnings_scope,
+            label: widget.scope.label(l10n),
             expanded: _opening == _EarningsFilterKind.scope,
             arrowDown: _arrowDown,
             arrowUp: _arrowUp,
@@ -115,7 +115,7 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
           const SizedBox(width: MSXUIConstants.spacing8),
           _EarningsFilterChip(
             key: widget.releaseKey,
-            label: l10n.quota_earnings_publish_time,
+            label: widget.release.label(l10n),
             expanded: _opening == _EarningsFilterKind.release,
             arrowDown: _arrowDown,
             arrowUp: _arrowUp,
@@ -191,6 +191,7 @@ class MSXQuotaEarningsDayList extends StatelessWidget {
     required this.release,
     this.limit,
     this.onViewMore,
+    this.serverFiltered = false,
   });
 
   static const viewMoreKey = Key('msx_quota_earnings_view_more');
@@ -207,12 +208,15 @@ class MSXQuotaEarningsDayList extends StatelessWidget {
   final int? limit;
   final VoidCallback? onViewMore;
 
+  /// 接口已经按范围和时段过滤时，页面只做条数截断。
+  final bool serverFiltered;
+
   @override
   Widget build(BuildContext context) {
     final slice = msxQuotaEarningsSlice(
       events: events,
-      scope: scope,
-      release: release,
+      scope: serverFiltered ? MSXQuotaEarningsScope.all : scope,
+      release: serverFiltered ? MSXQuotaEarningsRelease.all : release,
       limit: limit,
     );
     if (slice.total == 0) {
@@ -317,23 +321,27 @@ class _EarningsEventRow extends StatelessWidget {
                         runSpacing: MSXUIConstants.spacing4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          _SessionTag(session: event.session),
-                          if (event.favorite)
+                          if (event.session != null)
+                            _SessionTag(session: event.session!),
+                          if (event.showWatched)
                             _MetaTag(label: l10n.futures_favorites),
-                          if (event.holding)
+                          if (event.showHolding)
                             _MetaTag(label: l10n.futures_position_name),
                         ],
                       ),
                     ),
                   ],
                 ),
+                if (event.company != null) ...[
+                  const SizedBox(height: MSXUIConstants.spacing6),
+                  Text(
+                    event.company!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: colors.textSecond.s14W400.copyWith(height: 1.3),
+                  ),
+                ],
                 const SizedBox(height: MSXUIConstants.spacing6),
-                Text(
-                  event.company,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: colors.textSecond.s14W400.copyWith(height: 1.3),
-                ),
                 Text(
                   msxQuotaEarningsRevenueText(l10n, event),
                   style: colors.textSecond.s12W400.copyWith(height: 1.3),
