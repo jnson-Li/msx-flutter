@@ -1,5 +1,7 @@
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_quote.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_symbol_key.dart';
 
 /// 财报范围。默认全部，不按自选或持仓收窄。
 enum MSXQuotaEarningsScope {
@@ -108,10 +110,10 @@ class MSXQuotaEarningsEvent {
   /// 为空时不展示时段标签。
   final MSXQuotaEarningsSession? session;
 
-  /// 预测营收。为空时营收行用破折号。
+  /// 预测营收原始数值。展示时按概况金额缩写，为空时用 `--`。
   final String? predictedRevenue;
 
-  /// 实际营收。为空时营收行用破折号。
+  /// 实际营收原始数值。展示时按概况金额缩写，为空时用 `--`。
   final String? actualRevenue;
 
   /// 为空或 false 时不展示自选标签。
@@ -193,7 +195,7 @@ class MSXQuotaEarningsSlice {
 /// 日历页默认只露出 5 条。
 const int msxQuotaEarningsPreviewLimit = 5;
 
-const String msxQuotaEarningsMissing = '—';
+const String msxQuotaEarningsMissing = '--';
 
 /// 设计稿示例。接口接入后替换，不再把这 8 条当作真实财报。
 const List<MSXQuotaEarningsEvent> msxQuotaEarningsPreview = [
@@ -305,11 +307,166 @@ String msxQuotaEarningsDayLabel(DateTime day, String weekday) {
   return '${day.month}/${day.day} $weekday';
 }
 
-String msxQuotaEarningsRevenueText(Lt l10n, MSXQuotaEarningsEvent event) {
+String msxQuotaEarningsRevenueText(
+  Lt l10n,
+  MSXQuotaEarningsEvent event, {
+  required bool chinese,
+}) {
   return l10n.quota_earnings_revenue(
-    event.predictedRevenue ?? msxQuotaEarningsMissing,
-    event.actualRevenue ?? msxQuotaEarningsMissing,
+    msxQuotaEarningsAmountText(event.predictedRevenue, chinese: chinese),
+    msxQuotaEarningsAmountText(event.actualRevenue, chinese: chinese),
   );
+}
+
+/// 营收和概况里的总市值、总股本同一套缩写：中文用万亿/亿/万，其它语言用 T/B/M/K。
+/// 空值、0 显示 `--`。设计稿里已经带单位的文案不再按数字重算。
+String msxQuotaEarningsAmountText(String? raw, {required bool chinese}) {
+  final text = raw?.trim() ?? '';
+  if (text.isEmpty) {
+    return msxQuotaEarningsMissing;
+  }
+  final value = num.tryParse(text);
+  if (value == null) {
+    return text;
+  }
+  return msxRwaFormatAmount(value, chinese: chinese) ?? msxQuotaEarningsMissing;
+}
+
+final RegExp _earningsTicker = RegExp(r'^[a-z0-9][a-z0-9.\-/_]*$');
+
+/// 财报代码换成 RWA 现货交易对。裸代码补 `_usdt`，展示名末尾的 `.M` 不属于交易对。
+/// 公司名这类非代码不生成交易对，避免点进不存在的 K 线。
+String? msxQuotaEarningsRwaSpotSymbol(String displaySymbol) {
+  var text = displaySymbol.trim().toLowerCase();
+  if (text.isEmpty || !_earningsTicker.hasMatch(text)) {
+    return null;
+  }
+  final bare =
+      !text.contains('_') && !text.contains('/') && !text.contains('-');
+  if (bare && text.endsWith('.m')) {
+    text = text.substring(0, text.length - 2);
+    if (text.isEmpty) {
+      return null;
+    }
+  }
+  if (text.contains('/')) {
+    final slash = text.lastIndexOf('/');
+    if (slash <= 0 || slash >= text.length - 1) {
+      return null;
+    }
+    text = '${text.substring(0, slash)}_${text.substring(slash + 1)}';
+  }
+  final key = msxRwaSpotSymbolKey(text);
+  if (key.isEmpty) {
+    return null;
+  }
+  if (key.contains('_')) {
+    return key;
+  }
+  return '${key}_usdt';
+}
+
+/// 写入手机日历的一条财报。时间是绝对时刻，全天事项用财报日期的本地零点。
+class MSXQuotaEarningsCalendarDraft {
+  const MSXQuotaEarningsCalendarDraft({
+    required this.title,
+    this.description,
+    required this.start,
+    required this.end,
+    required this.allDay,
+  });
+
+  final String title;
+
+  /// 日历备注。不写公司、时段和营收。
+  final String? description;
+  final DateTime start;
+  final DateTime end;
+  final bool allDay;
+}
+
+typedef MSXQuotaEarningsCalendarAdd = Future<bool> Function(
+  MSXQuotaEarningsCalendarDraft draft,
+);
+
+/// 盘前、盘中、盘后按北京时间（UTC+8）写成绝对时刻，手机日历再按设备时区显示。
+/// 时间待定或没有时段时做成当天全天事项。
+MSXQuotaEarningsCalendarDraft msxQuotaEarningsCalendarDraft({
+  required Lt l10n,
+  required DateTime day,
+  required MSXQuotaEarningsEvent event,
+}) {
+  final window = _earningsSessionWindow(event.session);
+  final DateTime start;
+  final DateTime end;
+  final bool allDay;
+  if (window == null) {
+    start = DateTime(day.year, day.month, day.day);
+    end = start.add(const Duration(days: 1));
+    allDay = true;
+  } else {
+    start = _utc8Instant(day, window.startHour, window.startMinute);
+    end = _utc8Instant(
+      day,
+      window.endHour,
+      window.endMinute,
+      dayOffset: window.endDayOffset,
+    );
+    allDay = false;
+  }
+  return MSXQuotaEarningsCalendarDraft(
+    title: l10n.quota_earnings_calendar_event_title(event.symbol),
+    start: start,
+    end: end,
+    allDay: allDay,
+  );
+}
+
+/// 财报日上的北京时间钟面。小时减去 8 后由 UTC 构造归一化，跨日和凌晨都会落到正确瞬间。
+DateTime _utc8Instant(
+  DateTime day,
+  int hour,
+  int minute, {
+  int dayOffset = 0,
+}) {
+  return DateTime.utc(
+    day.year,
+    day.month,
+    day.day + dayOffset,
+    hour - 8,
+    minute,
+  );
+}
+
+/// 盘前 17:00-18:00，盘后 05:00-06:00，盘中 23:00-次日 05:00，都是北京时间。
+_EarningsWindow? _earningsSessionWindow(MSXQuotaEarningsSession? session) {
+  switch (session) {
+    case MSXQuotaEarningsSession.preMarket:
+      return const _EarningsWindow(17, 0, 18, 0);
+    case MSXQuotaEarningsSession.regular:
+      return const _EarningsWindow(23, 0, 5, 0, endDayOffset: 1);
+    case MSXQuotaEarningsSession.afterHours:
+      return const _EarningsWindow(5, 0, 6, 0);
+    case MSXQuotaEarningsSession.pending:
+    case null:
+      return null;
+  }
+}
+
+class _EarningsWindow {
+  const _EarningsWindow(
+    this.startHour,
+    this.startMinute,
+    this.endHour,
+    this.endMinute, {
+    this.endDayOffset = 0,
+  });
+
+  final int startHour;
+  final int startMinute;
+  final int endHour;
+  final int endMinute;
+  final int endDayOffset;
 }
 
 /// 日历日写成接口要求的 yyyy-MM-dd，使用日期自身的年月日。

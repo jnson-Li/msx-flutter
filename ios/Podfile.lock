@@ -1,4 +1,6 @@
 PODS:
+  - add_2_calendar (0.0.1):
+    - Flutter
   - Adjust (5.0.1):
     - Adjust/Adjust (= 5.0.1)
   - Adjust/Adjust (5.0.1):
@@ -388,6 +390,7 @@ PODS:
   - ZIPFoundation (0.9.19)
 
 DEPENDENCIES:
+  - add_2_calendar (from `.symlinks/plugins/add_2_calendar/ios`)
   - adjust_sdk (from `.symlinks/plugins/adjust_sdk/ios`)
   - app_installer (from `.symlinks/plugins/app_installer/ios`)
   - app_settings (from `.symlinks/plugins/app_settings/ios`)
@@ -508,6 +511,8 @@ SPEC REPOS:
     - IdensicMobileSDK
 
 EXTERNAL SOURCES:
+  add_2_calendar:
+    :path: ".symlinks/plugins/add_2_calendar/ios"
   adjust_sdk:
     :path: ".symlinks/plugins/adjust_sdk/ios"
   app_installer:
@@ -610,6 +615,7 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/zendesk_messaging/ios"
 
 SPEC CHECKSUMS:
+  add_2_calendar: e626377f607d055070093cbd56abd1fafa1a02a5
   Adjust: f27daaa40d0df5550b89dd428cd8545d812e1f6d
   adjust_sdk: efbd8639c8d7d8b4755aa56a2ea07b59e3b77745
   AdjustSignature: 9498705a4ac67b719e31828be4d74fbb8656950c
@@ -717,6 +723,6 @@ SPEC CHECKSUMS:
   ZendeskSDKUIComponents: d21d5d74344c6cd84ae4d0dff8d901f4b8e5a6ea
   ZIPFoundation: b8c29ea7ae353b309bc810586181fd073cb3312c
 
-PODFILE CHECKSUM: 9897cb9c1fd6b41dfd53343703370e0312262d31
+PODFILE CHECKSUM: 539eb9ebacd0fa8bc23744b0aca4b28f8ba79c29
 
 COCOAPODS: 1.17.0

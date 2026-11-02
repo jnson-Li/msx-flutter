@@ -1,13 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_widgets/msx_empty.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_date_ext.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_common/msx_toast.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
+import 'package:msx/msx_quota/msx_quota_earnings_phone_calendar.dart';
 import 'package:msx/msx_widgets/msx_market_session_tag.dart';
 import 'package:msx/msx_widgets/msx_popup_filter.dart';
 
@@ -390,6 +397,7 @@ class MSXQuotaEarningsDayList extends StatelessWidget {
     required this.release,
     this.limit,
     this.onViewMore,
+    this.addToCalendar,
     this.serverFiltered = false,
     this.showDayLabel = true,
   });
@@ -399,6 +407,9 @@ class MSXQuotaEarningsDayList extends StatelessWidget {
 
   static Key eventKey(String symbol) => Key('msx_quota_earnings_event_$symbol');
 
+  static Key calendarAddKey(String symbol) =>
+      Key('msx_quota_earnings_calendar_$symbol');
+
   final DateTime day;
   final List<MSXQuotaEarningsEvent> events;
   final MSXQuotaEarningsScope scope;
@@ -407,6 +418,9 @@ class MSXQuotaEarningsDayList extends StatelessWidget {
   /// 为空时展示筛选后的全部。日历页传 5。
   final int? limit;
   final VoidCallback? onViewMore;
+
+  /// 为空时打开系统日历编辑页。测试可换成记录草稿的实现。
+  final MSXQuotaEarningsCalendarAdd? addToCalendar;
 
   /// 接口已经按范围和时段过滤时，页面只做条数截断。
   final bool serverFiltered;
@@ -461,9 +475,11 @@ class MSXQuotaEarningsDayList extends StatelessWidget {
                 children: [
                   for (var index = 0; index < slice.visible.length; index++)
                     _EarningsEventRow(
+                      day: day,
                       event: slice.visible[index],
                       showDivider:
                           index < slice.visible.length - 1 || slice.hasMore,
+                      addToCalendar: addToCalendar,
                     ),
                   if (slice.hasMore)
                     _ViewMore(
@@ -480,30 +496,61 @@ class MSXQuotaEarningsDayList extends StatelessWidget {
   }
 }
 
+/// 系统日历没打开时提示失败。打开编辑页后由用户自己确认保存。
+Future<void> _saveEarningsCalendar(
+  BuildContext context,
+  MSXQuotaEarningsCalendarDraft draft,
+  MSXQuotaEarningsCalendarAdd add,
+) async {
+  final opened = await add(draft);
+  if (!opened && context.mounted) {
+    XCMToast.error(context.l10n().quota_earnings_calendar_add_failed);
+  }
+}
+
 class _EarningsEventRow extends StatelessWidget {
   const _EarningsEventRow({
+    required this.day,
     required this.event,
     required this.showDivider,
+    required this.addToCalendar,
   });
 
   static const _calendarAdd = 'assets/images/icon/calendar_add.svg';
 
+  final DateTime day;
   final MSXQuotaEarningsEvent event;
   final bool showDivider;
+  final MSXQuotaEarningsCalendarAdd? addToCalendar;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.cvColors();
     final l10n = context.l10n();
-    return Container(
+    final spotSymbol = msxQuotaEarningsRwaSpotSymbol(event.symbol);
+    return GestureDetector(
       key: MSXQuotaEarningsDayList.eventKey(event.symbol),
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: showDivider
-          ? BoxDecoration(
-              border: Border(bottom: BorderSide(color: colors.borderSubtle)),
-            )
-          : null,
-      child: Row(
+      behavior: HitTestBehavior.opaque,
+      // 整行进入对应 RWA 现货 K 线。没有可识别的交易对时不跳转。
+      onTap: spotSymbol == null
+          ? null
+          : () {
+              context.push(
+                MSXRouterManifest.kLineMainPage(
+                  type: MSXKlineMarketType.stock,
+                  symbol: spotSymbol,
+                  initPrice: '--',
+                ),
+              );
+            },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: showDivider
+            ? BoxDecoration(
+                border: Border(bottom: BorderSide(color: colors.borderSubtle)),
+              )
+            : null,
+        child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           _Logo(symbol: event.symbol),
@@ -512,29 +559,29 @@ class _EarningsEventRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 代码、时段和自选/持仓同一行，公司名和营收各占一行。
+                // 代码可收缩。时段、自选、持仓按内容宽度紧跟其后，固定同一行。
                 Row(
                   children: [
-                    Text(
-                      event.symbol,
-                      style: colors.textFirst.s16W500.copyWith(height: 1.3),
-                    ),
-                    const SizedBox(width: MSXUIConstants.spacing6),
                     Flexible(
-                      child: Wrap(
-                        spacing: MSXUIConstants.spacing6,
-                        runSpacing: MSXUIConstants.spacing4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if (event.session != null)
-                            _SessionTag(session: event.session!),
-                          if (event.showWatched)
-                            _MetaTag(label: l10n.futures_favorites),
-                          if (event.showHolding)
-                            _MetaTag(label: l10n.futures_position_name),
-                        ],
+                      child: Text(
+                        event.symbol,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: colors.textFirst.s16W500.copyWith(height: 1.3),
                       ),
                     ),
+                    if (event.session != null) ...[
+                      const SizedBox(width: MSXUIConstants.spacing6),
+                      _SessionTag(session: event.session!),
+                    ],
+                    if (event.showWatched) ...[
+                      const SizedBox(width: MSXUIConstants.spacing6),
+                      _MetaTag(label: l10n.futures_favorites),
+                    ],
+                    if (event.showHolding) ...[
+                      const SizedBox(width: MSXUIConstants.spacing6),
+                      _MetaTag(label: l10n.futures_position_name),
+                    ],
                   ],
                 ),
                 if (event.company != null) ...[
@@ -548,25 +595,50 @@ class _EarningsEventRow extends StatelessWidget {
                 ],
                 const SizedBox(height: MSXUIConstants.spacing6),
                 Text(
-                  msxQuotaEarningsRevenueText(l10n, event),
+                  msxQuotaEarningsRevenueText(
+                    l10n,
+                    event,
+                    chinese:
+                        Localizations.localeOf(context).languageCode == 'zh',
+                  ),
                   style: colors.textSecond.s12W400.copyWith(height: 1.3),
                 ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(MSXUIConstants.spacing6),
-            child: SvgPicture.asset(
-              _calendarAdd,
-              width: MSXUIConstants.px_24,
-              height: MSXUIConstants.px_24,
-              colorFilter: ColorFilter.mode(
-                colors.textFirst,
-                BlendMode.srcIn,
+          GestureDetector(
+            key: MSXQuotaEarningsDayList.calendarAddKey(event.symbol),
+            behavior: HitTestBehavior.opaque,
+            // 只写手机日历，不把点击交给整行的 K 线跳转。
+            onTap: () {
+              final draft = msxQuotaEarningsCalendarDraft(
+                l10n: l10n,
+                day: day,
+                event: event,
+              );
+              unawaited(
+                _saveEarningsCalendar(
+                  context,
+                  draft,
+                  addToCalendar ?? msxQuotaEarningsAddToPhoneCalendar,
+                ),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(MSXUIConstants.spacing6),
+              child: SvgPicture.asset(
+                _calendarAdd,
+                width: MSXUIConstants.px_24,
+                height: MSXUIConstants.px_24,
+                colorFilter: ColorFilter.mode(
+                  colors.textFirst,
+                  BlendMode.srcIn,
+                ),
               ),
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -668,14 +740,19 @@ class _MetaTag extends StatelessWidget {
     return Container(
       height: MSXUIConstants.px_16,
       padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.spacing4),
-      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: colors.bgInput,
         borderRadius: BorderRadius.circular(MSXUIConstants.radius2),
       ),
-      child: Text(
-        label,
-        style: colors.textSecond.s10W400.copyWith(height: 1.3),
+      // 按文字宽度收缩。居中对齐会把标签拉成整行，从而掉到下一行。
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: colors.textSecond.s10W400.copyWith(height: 1.3),
+          ),
+        ],
       ),
     );
   }

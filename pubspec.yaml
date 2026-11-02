@@ -222,6 +222,7 @@ dependencies:
   container_tab_indicator: ^0.3.0
   # 与 iOS Podfile.lock 的 Intercom 19.8.4 配套，避免 CI 解析到要求更高原生版本的插件。
   intercom_flutter: 9.6.31
+  add_2_calendar: ^3.0.1
 
 dev_dependencies:
   # 交易时段边界与后台恢复使用假时钟验证，避免真实等待。

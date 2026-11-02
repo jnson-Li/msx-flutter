@@ -6073,7 +6073,14 @@
     "quota_crypto_spot": "币币现货",
     "quota_dividend_calendar": "分红日历",
     "quota_earnings_calendar": "财报日历",
+    "quota_earnings_calendar_add_failed": "无法打开手机日历",
     "quota_earnings_calendar_detail": "日历详情",
+    "quota_earnings_calendar_event_title": "{symbol} 财报",
+    "@quota_earnings_calendar_event_title": {
+        "placeholders": {
+            "symbol": {"type": "String"}
+        }
+    },
     "quota_earnings_clear": "清除",
     "quota_earnings_empty_desc": "可以切换日期继续查看",
     "quota_earnings_empty_title": "当日暂无财报发布",

@@ -6068,7 +6068,14 @@
     "quota_crypto_spot": "幣幣現貨",
     "quota_dividend_calendar": "分紅日曆",
     "quota_earnings_calendar": "財報日曆",
+    "quota_earnings_calendar_add_failed": "無法開啟手機行事曆",
     "quota_earnings_calendar_detail": "日曆詳情",
+    "quota_earnings_calendar_event_title": "{symbol} 財報",
+    "@quota_earnings_calendar_event_title": {
+        "placeholders": {
+            "symbol": {"type": "String"}
+        }
+    },
     "quota_earnings_clear": "清除",
     "quota_earnings_empty_desc": "可以切換日期繼續查看",
     "quota_earnings_empty_title": "當日暫無財報發布",

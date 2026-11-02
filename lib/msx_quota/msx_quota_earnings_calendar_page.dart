@@ -24,6 +24,7 @@ class MSXQuotaEarningsCalendarPage extends StatefulWidget {
     this.events,
     this.source,
     this.now,
+    this.addToCalendar,
   });
 
   /// 直接注入当日财报时不再请求接口，测试用。
@@ -34,6 +35,9 @@ class MSXQuotaEarningsCalendarPage extends StatefulWidget {
 
   /// 注入当前时刻，用来确定初始选中日。
   final DateTime Function()? now;
+
+  /// 为空时把财报交给系统日历。测试可替换成不打开系统界面的实现。
+  final MSXQuotaEarningsCalendarAdd? addToCalendar;
 
   static const scopeKey = Key('msx_quota_earnings_scope');
   static const releaseKey = Key('msx_quota_earnings_release');
@@ -181,6 +185,7 @@ class _MSXQuotaEarningsCalendarPageState
           scope: _scope,
           release: _release,
           source: _usesRemote ? _source : null,
+          addToCalendar: widget.addToCalendar,
         ),
       ),
     );
@@ -277,6 +282,7 @@ class _MSXQuotaEarningsCalendarPageState
               serverFiltered: _usesRemote,
               showDayLabel: false,
               onViewMore: _openDetail,
+              addToCalendar: widget.addToCalendar,
             ),
         ],
       ),

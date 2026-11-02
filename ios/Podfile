@@ -102,6 +102,12 @@ post_install do |installer|
       
       # dart: PermissionGroup.notification
       'PERMISSION_NOTIFICATIONS=1',
+
+      # dart: PermissionGroup.calendar / calendarWriteOnly
+      'PERMISSION_EVENTS=1',
+
+      # dart: PermissionGroup.calendarFullAccess，iOS 17 及以上才会弹出日历权限
+      'PERMISSION_EVENTS_FULL_ACCESS=1',
       ]
     end
   end

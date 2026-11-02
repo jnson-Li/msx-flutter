@@ -18,6 +18,7 @@ class MSXQuotaEarningsDetailPage extends StatefulWidget {
     required this.scope,
     required this.release,
     this.source,
+    this.addToCalendar,
   });
 
   static const backKey = Key('msx_quota_earnings_detail_back');
@@ -29,6 +30,9 @@ class MSXQuotaEarningsDetailPage extends StatefulWidget {
 
   /// 详情里改筛选时按新的范围和时段重新请求。没有数据源时只在已有列表里过滤。
   final MSXQuotaEarningsSource? source;
+
+  /// 和日历页共用的写入手机日历实现。
+  final MSXQuotaEarningsCalendarAdd? addToCalendar;
 
   @override
   State<MSXQuotaEarningsDetailPage> createState() =>
@@ -122,6 +126,8 @@ class _MSXQuotaEarningsDetailPageState
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
+                  // 日期和列表跟财报日历一样靠左。这里用默认居中时，日期星期会被挤到中间。
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     MSXQuotaEarningsFilterBar(
                       scope: _scope,
@@ -153,6 +159,7 @@ class _MSXQuotaEarningsDetailPageState
                         release: _release,
                         serverFiltered: _serverFiltered,
                         showDayLabel: false,
+                        addToCalendar: widget.addToCalendar,
                       ),
                   ],
                 ),
