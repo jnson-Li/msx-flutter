@@ -21,6 +21,7 @@ enum MSXQuotaEarningsScope {
   }
 
   /// 接口 scope。全部 ALL，自选 WATCH，持仓 POSITION。
+  /// 未登录没有自选和持仓，请求固定用 ALL。
   String get requestValue {
     switch (this) {
       case MSXQuotaEarningsScope.all:
@@ -31,6 +32,17 @@ enum MSXQuotaEarningsScope {
         return 'POSITION';
     }
   }
+}
+
+/// 未登录不按自选或持仓收窄，接口 scope 固定为 ALL。
+MSXQuotaEarningsScope msxQuotaEarningsRequestScope({
+  required bool loggedIn,
+  required MSXQuotaEarningsScope scope,
+}) {
+  if (!loggedIn) {
+    return MSXQuotaEarningsScope.all;
+  }
+  return scope;
 }
 
 /// 发布时间筛选。时间待定不属于这三项，只在「全部」里出现。

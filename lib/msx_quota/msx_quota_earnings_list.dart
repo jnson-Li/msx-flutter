@@ -25,6 +25,7 @@ class MSXQuotaEarningsFilterBar extends StatefulWidget {
     required this.scope,
     required this.release,
     required this.onChanged,
+    this.showScope = true,
     this.scopeKey = MSXQuotaEarningsFilterBar.defaultScopeKey,
     this.releaseKey = MSXQuotaEarningsFilterBar.defaultReleaseKey,
   });
@@ -34,6 +35,9 @@ class MSXQuotaEarningsFilterBar extends StatefulWidget {
 
   final MSXQuotaEarningsScope scope;
   final MSXQuotaEarningsRelease release;
+
+  /// 未登录不展示范围。自选和持仓依赖登录态。
+  final bool showScope;
   final void Function(
     MSXQuotaEarningsScope scope,
     MSXQuotaEarningsRelease release,
@@ -87,7 +91,7 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
   }
 
   bool get _hasFilter =>
-      widget.scope != MSXQuotaEarningsScope.all ||
+      (widget.showScope && widget.scope != MSXQuotaEarningsScope.all) ||
       widget.release != MSXQuotaEarningsRelease.all;
 
   List<MSXPopupFilterItem> _items(_EarningsFilterKind kind, Lt l10n) {
@@ -115,13 +119,15 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
         ),
         child: Row(
           children: [
-            _EarningsFilterChip(
-              key: widget.scopeKey,
-              label: widget.scope.label(l10n),
-              expanded: _opening == _EarningsFilterKind.scope,
-              onTap: () => _open(_EarningsFilterKind.scope),
-            ),
-            const SizedBox(width: MSXUIConstants.spacing8),
+            if (widget.showScope) ...[
+              _EarningsFilterChip(
+                key: widget.scopeKey,
+                label: widget.scope.label(l10n),
+                expanded: _opening == _EarningsFilterKind.scope,
+                onTap: () => _open(_EarningsFilterKind.scope),
+              ),
+              const SizedBox(width: MSXUIConstants.spacing8),
+            ],
             _EarningsFilterChip(
               key: widget.releaseKey,
               label: widget.release.label(l10n),

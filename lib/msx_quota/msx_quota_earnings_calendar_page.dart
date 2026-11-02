@@ -6,6 +6,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
@@ -25,6 +28,7 @@ class MSXQuotaEarningsCalendarPage extends StatefulWidget {
     this.source,
     this.now,
     this.addToCalendar,
+    this.isLoggedIn,
   });
 
   /// 直接注入当日财报时不再请求接口，测试用。
@@ -38,6 +42,9 @@ class MSXQuotaEarningsCalendarPage extends StatefulWidget {
 
   /// 为空时把财报交给系统日历。测试可替换成不打开系统界面的实现。
   final MSXQuotaEarningsCalendarAdd? addToCalendar;
+
+  /// 为空时读当前登录态。未登录不展示范围，请求 scope 固定 ALL。
+  final bool Function()? isLoggedIn;
 
   static const scopeKey = Key('msx_quota_earnings_scope');
   static const releaseKey = Key('msx_quota_earnings_release');
@@ -59,8 +66,19 @@ class _MSXQuotaEarningsCalendarPageState
   bool _disposed = false;
   bool _loading = false;
   bool _failed = false;
+  bool _loggedIn = false;
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginSub;
 
   bool get _usesRemote => widget.events == null;
+
+  bool _readLoggedIn() =>
+      (widget.isLoggedIn ?? MSXUserInfoManager().isLogin)();
+
+  /// 未登录忽略已选的自选或持仓。
+  MSXQuotaEarningsScope get _requestScope => msxQuotaEarningsRequestScope(
+        loggedIn: _loggedIn,
+        scope: _scope,
+      );
 
   List<MSXQuotaEarningsEvent> get _shown => widget.events ?? _remoteItems;
 
@@ -69,6 +87,22 @@ class _MSXQuotaEarningsCalendarPageState
     super.initState();
     _source = widget.source ?? MSXQuotaEarningsRepository();
     _day = MSXCalendarDates.localDate((widget.now ?? DateTime.now)());
+    _loggedIn = _readLoggedIn();
+    if (widget.isLoggedIn == null) {
+      // 登录或退出后刷新范围筛选。退出时丢掉自选和持仓，避免继续请求 WATCH。
+      _loginSub = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+        if (!mounted || event.isLogin == _loggedIn) {
+          return;
+        }
+        setState(() {
+          _loggedIn = event.isLogin;
+          if (!event.isLogin) {
+            _scope = MSXQuotaEarningsScope.all;
+          }
+        });
+        unawaited(_load());
+      });
+    }
     if (_usesRemote) {
       _loading = true;
       // 首帧后再请求，避免加载回调发生在 initState 里。
@@ -81,9 +115,24 @@ class _MSXQuotaEarningsCalendarPageState
   }
 
   @override
+  void didUpdateWidget(covariant MSXQuotaEarningsCalendarPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final loggedIn = _readLoggedIn();
+    if (loggedIn == _loggedIn) {
+      return;
+    }
+    _loggedIn = loggedIn;
+    if (!loggedIn) {
+      _scope = MSXQuotaEarningsScope.all;
+    }
+    unawaited(_load());
+  }
+
+  @override
   void dispose() {
     _disposed = true;
     _ticket++;
+    _loginSub?.cancel();
     super.dispose();
   }
 
@@ -94,7 +143,7 @@ class _MSXQuotaEarningsCalendarPageState
     }
     final ticket = ++_ticket;
     final day = _day;
-    final scope = _scope;
+    final scope = _requestScope;
     final release = _release;
     // 新请求开始就清掉上一天的结果，避免旧财报留在新日期下面。
     if (mounted) {
@@ -182,17 +231,18 @@ class _MSXQuotaEarningsCalendarPageState
         builder: (context) => MSXQuotaEarningsDetailPage(
           day: _day,
           events: _shown,
-          scope: _scope,
+          scope: _requestScope,
           release: _release,
           source: _usesRemote ? _source : null,
           addToCalendar: widget.addToCalendar,
+          isLoggedIn: widget.isLoggedIn,
         ),
       ),
     );
   }
 
   bool get _hasFilter =>
-      _scope != MSXQuotaEarningsScope.all ||
+      (_loggedIn && _scope != MSXQuotaEarningsScope.all) ||
       _release != MSXQuotaEarningsRelease.all;
 
   /// 两个筛选都回到全部，并按全部重新请求当天数据。
@@ -239,13 +289,15 @@ class _MSXQuotaEarningsCalendarPageState
               ),
               child: Row(
                 children: [
-                  _EarningsFilterChip(
-                    key: MSXQuotaEarningsCalendarPage.scopeKey,
-                    label: _scope.label(l10n),
-                    expanded: _opening == _EarningsFilterKind.scope,
-                    onTap: () => _open(_EarningsFilterKind.scope),
-                  ),
-                  const SizedBox(width: MSXUIConstants.spacing8),
+                  if (_loggedIn) ...[
+                    _EarningsFilterChip(
+                      key: MSXQuotaEarningsCalendarPage.scopeKey,
+                      label: _scope.label(l10n),
+                      expanded: _opening == _EarningsFilterKind.scope,
+                      onTap: () => _open(_EarningsFilterKind.scope),
+                    ),
+                    const SizedBox(width: MSXUIConstants.spacing8),
+                  ],
                   _EarningsFilterChip(
                     key: MSXQuotaEarningsCalendarPage.releaseKey,
                     label: _release.label(l10n),
@@ -276,7 +328,7 @@ class _MSXQuotaEarningsCalendarPageState
             MSXQuotaEarningsDayList(
               day: _day,
               events: _shown,
-              scope: _scope,
+              scope: _requestScope,
               release: _release,
               limit: msxQuotaEarningsPreviewLimit,
               serverFiltered: _usesRemote,

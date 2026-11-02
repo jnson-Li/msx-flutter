@@ -5,6 +5,9 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
@@ -19,6 +22,7 @@ class MSXQuotaEarningsDetailPage extends StatefulWidget {
     required this.release,
     this.source,
     this.addToCalendar,
+    this.isLoggedIn,
   });
 
   static const backKey = Key('msx_quota_earnings_detail_back');
@@ -34,6 +38,9 @@ class MSXQuotaEarningsDetailPage extends StatefulWidget {
   /// 和日历页共用的写入手机日历实现。
   final MSXQuotaEarningsCalendarAdd? addToCalendar;
 
+  /// 为空时读当前登录态。未登录不展示范围，请求 scope 固定 ALL。
+  final bool Function()? isLoggedIn;
+
   @override
   State<MSXQuotaEarningsDetailPage> createState() =>
       _MSXQuotaEarningsDetailPageState();
@@ -48,22 +55,62 @@ class _MSXQuotaEarningsDetailPageState
   bool _disposed = false;
   bool _loading = false;
   bool _failed = false;
+  bool _loggedIn = false;
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginSub;
 
   bool get _serverFiltered => widget.source != null;
+
+  bool _readLoggedIn() =>
+      (widget.isLoggedIn ?? MSXUserInfoManager().isLogin)();
+
+  MSXQuotaEarningsScope get _requestScope => msxQuotaEarningsRequestScope(
+        loggedIn: _loggedIn,
+        scope: _scope,
+      );
 
   List<MSXQuotaEarningsEvent> get _events => _remoteItems ?? widget.events;
 
   @override
   void initState() {
     super.initState();
-    _scope = widget.scope;
+    _loggedIn = _readLoggedIn();
+    _scope = _loggedIn ? widget.scope : MSXQuotaEarningsScope.all;
     _release = widget.release;
+    if (widget.isLoggedIn == null) {
+      _loginSub = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+        if (!mounted || event.isLogin == _loggedIn) {
+          return;
+        }
+        setState(() {
+          _loggedIn = event.isLogin;
+          if (!event.isLogin) {
+            _scope = MSXQuotaEarningsScope.all;
+          }
+        });
+        unawaited(_load());
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MSXQuotaEarningsDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final loggedIn = _readLoggedIn();
+    if (loggedIn == _loggedIn) {
+      return;
+    }
+    _loggedIn = loggedIn;
+    if (!loggedIn) {
+      _scope = MSXQuotaEarningsScope.all;
+    }
+    unawaited(_load());
   }
 
   @override
   void dispose() {
     _disposed = true;
     _ticket++;
+    _loginSub?.cancel();
     super.dispose();
   }
 
@@ -74,7 +121,7 @@ class _MSXQuotaEarningsDetailPageState
       return;
     }
     final ticket = ++_ticket;
-    final scope = _scope;
+    final scope = _requestScope;
     final release = _release;
     if (mounted) {
       setState(() {
@@ -130,8 +177,9 @@ class _MSXQuotaEarningsDetailPageState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     MSXQuotaEarningsFilterBar(
-                      scope: _scope,
+                      scope: _requestScope,
                       release: _release,
+                      showScope: _loggedIn,
                       onChanged: (scope, release) {
                         setState(() {
                           _scope = scope;
@@ -155,7 +203,7 @@ class _MSXQuotaEarningsDetailPageState
                       MSXQuotaEarningsDayList(
                         day: widget.day,
                         events: _events,
-                        scope: _scope,
+                        scope: _requestScope,
                         release: _release,
                         serverFiltered: _serverFiltered,
                         showDayLabel: false,

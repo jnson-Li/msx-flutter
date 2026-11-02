@@ -224,6 +224,76 @@ void main() {
     expect(holding.width, lessThan(80));
   });
 
+  test('未登录财报范围固定 ALL', () {
+    expect(
+      msxQuotaEarningsRequestScope(
+        loggedIn: false,
+        scope: MSXQuotaEarningsScope.favorite,
+      ),
+      MSXQuotaEarningsScope.all,
+    );
+    expect(
+      msxQuotaEarningsRequestScope(
+        loggedIn: false,
+        scope: MSXQuotaEarningsScope.holding,
+      ).requestValue,
+      'ALL',
+    );
+    expect(
+      msxQuotaEarningsRequestScope(
+        loggedIn: true,
+        scope: MSXQuotaEarningsScope.holding,
+      ),
+      MSXQuotaEarningsScope.holding,
+    );
+  });
+
+  testWidgets('未登录不展示范围，退出后请求改回 ALL', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    var loggedIn = false;
+    final calls = <String>[];
+    final source = _ScriptedEarningsSource((day, scope, release) {
+      calls.add(scope.requestValue);
+      return Future.value(const [
+        MSXQuotaEarningsEvent(displayName: 'AAPL', name: '苹果'),
+      ]);
+    });
+    Widget page() {
+      return MSXQuotaEarningsCalendarPage(
+        now: () => DateTime(2026, 11, 2, 12),
+        source: source,
+        isLoggedIn: () => loggedIn,
+      );
+    }
+
+    await tester.pumpWidget(_host(page()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey), findsNothing);
+    expect(find.byKey(MSXQuotaEarningsCalendarPage.releaseKey), findsOneWidget);
+    expect(calls, ['ALL']);
+
+    loggedIn = true;
+    await tester.pumpWidget(_host(page()));
+    await tester.pumpAndSettle();
+    expect(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey), findsOneWidget);
+
+    await tester.tap(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(MSXPopupFilter.itemKey('favorite')));
+    await tester.pumpAndSettle();
+    expect(calls.last, 'WATCH');
+
+    loggedIn = false;
+    await tester.pumpWidget(_host(page()));
+    await tester.pumpAndSettle();
+    expect(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey), findsNothing);
+    expect(calls.last, 'ALL');
+  });
+
   test('财报代码换成对应的 RWA 现货交易对', () {
     expect(msxQuotaEarningsRwaSpotSymbol('AAPL'), 'aapl_usdt');
     expect(msxQuotaEarningsRwaSpotSymbol('AAPL.M'), 'aapl_usdt');
@@ -479,6 +549,7 @@ void main() {
         MSXQuotaEarningsCalendarPage(
           now: () => DateTime(2026, 10, 19, 12),
           source: source,
+          isLoggedIn: _loggedIn,
         ),
       ),
     );
@@ -547,7 +618,12 @@ void main() {
 
   testWidgets('财报日历在周历下展示范围和发布时间', (tester) async {
     await tester.pumpWidget(
-      _host(const MSXQuotaEarningsCalendarPage(events: [])),
+      _host(
+        const MSXQuotaEarningsCalendarPage(
+          events: [],
+          isLoggedIn: _loggedIn,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -578,7 +654,12 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      _host(const MSXQuotaEarningsCalendarPage(events: [])),
+      _host(
+        const MSXQuotaEarningsCalendarPage(
+          events: [],
+          isLoggedIn: _loggedIn,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -725,7 +806,10 @@ void main() {
   testWidgets('英文和暗色使用对应文案和输入底色', (tester) async {
     await tester.pumpWidget(
       _host(
-        const MSXQuotaEarningsCalendarPage(events: []),
+        const MSXQuotaEarningsCalendarPage(
+          events: [],
+          isLoggedIn: _loggedIn,
+        ),
         locale: const Locale('en'),
         dark: true,
       ),
@@ -1050,6 +1134,7 @@ void main() {
           scope: MSXQuotaEarningsScope.all,
           release: MSXQuotaEarningsRelease.all,
           source: source,
+          isLoggedIn: () => true,
         ),
       ),
     );
@@ -1110,6 +1195,8 @@ class _IdleCelebritySource implements MSXQuotaCelebritySource {
     return Future.value(const MSXQuotaCelebrityChart(points: []));
   }
 }
+
+bool _loggedIn() => true;
 
 MSXQuotaEarningsCalendarDraft _calendarDraft() {
   return MSXQuotaEarningsCalendarDraft(
