@@ -1,12 +1,16 @@
 import 'package:extended_tabs/extended_tabs.dart';
 import 'package:flutter/material.dart';
+import 'package:msx/generated/jc_assets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
+import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_calendar_page.dart';
+import 'package:msx/msx_quota/msx_quota_earnings_detail_page.dart';
+import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
 import 'package:msx/msx_quota/msx_quota_market_shell.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
@@ -42,6 +46,35 @@ void main() {
     expect(section.children[2], isA<SizedBox>());
 
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  test('多于 5 条只露出前 5 条并保留总数', () {
+    final slice = msxQuotaEarningsSlice(
+      events: msxQuotaEarningsPreview,
+      scope: MSXQuotaEarningsScope.all,
+      release: MSXQuotaEarningsRelease.all,
+      limit: msxQuotaEarningsPreviewLimit,
+    );
+
+    expect(
+      slice.visible.map((event) => event.symbol),
+      ['WAL', 'CLF', 'STLD', 'FITB', 'WRB'],
+    );
+    expect(slice.total, 8);
+    expect(slice.hasMore, isTrue);
+
+    final favorites = msxQuotaEarningsSlice(
+      events: msxQuotaEarningsPreview,
+      scope: MSXQuotaEarningsScope.favorite,
+      release: MSXQuotaEarningsRelease.all,
+      limit: msxQuotaEarningsPreviewLimit,
+    );
+    expect(favorites.total, 4);
+    expect(favorites.hasMore, isFalse);
+    expect(
+      favorites.visible.map((event) => event.symbol),
+      ['WAL', 'STLD', 'WRB', 'ZION'],
+    );
   });
 
   testWidgets('财报日历在周历下展示范围和发布时间', (tester) async {
@@ -88,7 +121,8 @@ void main() {
     final option = tester.widget<Text>(find.text('全部'));
     final optionRect = tester.getRect(find.text('全部'));
     final row = tester.getRect(find.byKey(MSXPopupFilter.itemKey('all')));
-    final nextRow = tester.getRect(find.byKey(MSXPopupFilter.itemKey('favorite')));
+    final nextRow =
+        tester.getRect(find.byKey(MSXPopupFilter.itemKey('favorite')));
     final check = tester.getRect(find.byKey(MSXPopupFilter.checkKey('all')));
     final sheetRight = tester.getTopRight(find.byType(MSXModal)).dx;
 
@@ -143,9 +177,27 @@ void main() {
     await tester.tap(find.byKey(MSXQuotaEarningsCalendarPage.releaseKey));
     await tester.pumpAndSettle();
     expect(find.text('发布时间'), findsNWidgets(2));
-    expect(find.text('盘前'), findsOneWidget);
-    expect(find.text('盘中'), findsOneWidget);
-    expect(find.text('盘后'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(MSXPopupFilter.itemKey('preMarket')),
+        matching: find.text('盘前'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(MSXPopupFilter.itemKey('regular')),
+        matching: find.text('盘中'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(MSXPopupFilter.itemKey('afterHours')),
+        matching: find.text('盘后'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(MSXPopupFilter.checkKey('all')), findsOneWidget);
 
     await tester.tap(find.byKey(MSXPopupFilter.itemKey('preMarket')));
@@ -173,17 +225,129 @@ void main() {
 
     await tester.tap(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey));
     await tester.pumpAndSettle();
-    expect(find.text('All'), findsOneWidget);
-    expect(find.text('Favorites'), findsOneWidget);
-    expect(find.text('Positions'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(MSXPopupFilter.itemKey('all')),
+        matching: find.text('All'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(MSXPopupFilter.itemKey('favorite')),
+        matching: find.text('Favorites'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(MSXPopupFilter.itemKey('holding')),
+        matching: find.text('Positions'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(MSXModal.closeButtonKey));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(MSXQuotaEarningsCalendarPage.releaseKey));
     await tester.pumpAndSettle();
-    expect(find.text('Pre-Market'), findsOneWidget);
-    expect(find.text('Regular Hours'), findsOneWidget);
-    expect(find.text('After-Hours'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(MSXPopupFilter.itemKey('preMarket')),
+        matching: find.text('Pre-Market'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(MSXPopupFilter.itemKey('regular')),
+        matching: find.text('Regular Hours'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(MSXPopupFilter.itemKey('afterHours')),
+        matching: find.text('After-Hours'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('多于 5 条时查看更多进入日历详情并展示全部', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host(const MSXQuotaEarningsCalendarPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('WAL'), findsOneWidget);
+    expect(find.text('WTFC'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(MSXQuotaEarningsDayList.eventKey('WAL')),
+        matching: find.byWidgetPredicate((widget) {
+          if (widget is! SvgPicture) {
+            return false;
+          }
+          final loader = widget.bytesLoader;
+          return loader is SvgAssetLoader &&
+              loader.assetName == ImagesIconAsset.assetSvgLightMode;
+        }),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('查看更多（8）'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(MSXQuotaEarningsDayList.viewMoreKey));
+    await tester.tap(find.byKey(MSXQuotaEarningsDayList.viewMoreKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('日历详情'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(MSXQuotaEarningsDetailPage),
+        matching: find.text('WTFC'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(MSXQuotaEarningsDetailPage),
+        matching: find.text('锡安银行'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(MSXQuotaEarningsDetailPage),
+        matching: find.byKey(MSXQuotaEarningsDayList.viewMoreKey),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('不超过 5 条或没有数据时不显示查看更多', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        MSXQuotaEarningsCalendarPage(
+          events: msxQuotaEarningsPreview.take(5).toList(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('伯克利保险'), findsOneWidget);
+    expect(find.byKey(MSXQuotaEarningsDayList.viewMoreKey), findsNothing);
+
+    await tester.pumpWidget(
+      _host(const MSXQuotaEarningsCalendarPage(events: [])),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(MSXQuotaEarningsDayList.dayKey), findsNothing);
+    expect(find.byKey(MSXQuotaEarningsDayList.viewMoreKey), findsNothing);
   });
 }
 

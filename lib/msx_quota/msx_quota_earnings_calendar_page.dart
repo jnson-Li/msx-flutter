@@ -4,54 +4,22 @@ import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_quota/msx_quota_earnings.dart';
+import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
+import 'package:msx/msx_quota/msx_quota_earnings_detail_page.dart';
 import 'package:msx/msx_widgets/msx_calendar.dart';
+import 'package:msx/msx_widgets/msx_calendar_dates.dart';
 import 'package:msx/msx_widgets/msx_popup_filter.dart';
-
-/// 财报范围。默认全部，不按自选或持仓收窄。
-enum MSXQuotaEarningsScope {
-  all,
-  favorite,
-  holding;
-
-  String label(Lt l10n) {
-    switch (this) {
-      case MSXQuotaEarningsScope.all:
-        return l10n.all;
-      case MSXQuotaEarningsScope.favorite:
-        return l10n.futures_favorites;
-      case MSXQuotaEarningsScope.holding:
-        return l10n.futures_position_name;
-    }
-  }
-}
-
-/// 财报发布时间，对应美股盘前、盘中、盘后。默认全部。
-enum MSXQuotaEarningsRelease {
-  all,
-  preMarket,
-  regular,
-  afterHours;
-
-  String label(Lt l10n) {
-    switch (this) {
-      case MSXQuotaEarningsRelease.all:
-        return l10n.all;
-      case MSXQuotaEarningsRelease.preMarket:
-        return l10n.market_session_pre_market;
-      case MSXQuotaEarningsRelease.regular:
-        return l10n.market_session_regular;
-      case MSXQuotaEarningsRelease.afterHours:
-        return l10n.market_session_after_hours;
-    }
-  }
-}
 
 enum _EarningsFilterKind { scope, release }
 
-/// 美股财报日历。顶部是设备时区周历，下面是范围和发布时间筛选。
-/// 财报列表以后再接。
+/// 美股财报日历。顶部是设备时区周历，下面是范围、发布时间和当日财报。
+/// 超过 5 条时只露出前 5 条，查看更多进入日历详情。
 class MSXQuotaEarningsCalendarPage extends StatefulWidget {
-  const MSXQuotaEarningsCalendarPage({super.key});
+  const MSXQuotaEarningsCalendarPage({super.key, this.events});
+
+  /// 当日财报。为空时使用设计稿示例，接口接入后改为请求结果。
+  final List<MSXQuotaEarningsEvent>? events;
 
   static const scopeKey = Key('msx_quota_earnings_scope');
   static const releaseKey = Key('msx_quota_earnings_release');
@@ -69,6 +37,13 @@ class _MSXQuotaEarningsCalendarPageState
   MSXQuotaEarningsScope _scope = MSXQuotaEarningsScope.all;
   MSXQuotaEarningsRelease _release = MSXQuotaEarningsRelease.all;
   _EarningsFilterKind? _opening;
+  late DateTime _day;
+
+  @override
+  void initState() {
+    super.initState();
+    _day = MSXCalendarDates.localDate(DateTime.now());
+  }
 
   /// 打开单选面板。当前项打勾，点选后收起并记住；点关闭则保持原选择。
   Future<void> _open(_EarningsFilterKind kind) async {
@@ -112,6 +87,19 @@ class _MSXQuotaEarningsCalendarPageState
     ];
   }
 
+  void _openDetail() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => MSXQuotaEarningsDetailPage(
+          day: _day,
+          events: widget.events ?? msxQuotaEarningsPreview,
+          scope: _scope,
+          release: _release,
+        ),
+      ),
+    );
+  }
+
   void _apply(_EarningsFilterKind kind, String id) {
     setState(() {
       if (kind == _EarningsFilterKind.scope) {
@@ -130,7 +118,9 @@ class _MSXQuotaEarningsCalendarPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const MSXCalendar(),
+          MSXCalendar(
+            onSelectedDateChanged: (day) => setState(() => _day = day),
+          ),
           // 筛选行：高 44、左右 16、上下 6。胶囊按文案撑开，避免长语言被中文定宽裁切。
           Padding(
             padding: const EdgeInsets.symmetric(
@@ -158,6 +148,14 @@ class _MSXQuotaEarningsCalendarPageState
                 ),
               ],
             ),
+          ),
+          MSXQuotaEarningsDayList(
+            day: _day,
+            events: widget.events ?? msxQuotaEarningsPreview,
+            scope: _scope,
+            release: _release,
+            limit: msxQuotaEarningsPreviewLimit,
+            onViewMore: _openDetail,
           ),
         ],
       ),

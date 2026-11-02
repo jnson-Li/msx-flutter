@@ -6073,8 +6073,23 @@
     "quota_crypto_spot": "Crypto Spot",
     "quota_dividend_calendar": "Dividends",
     "quota_earnings_calendar": "Earnings",
+    "quota_earnings_calendar_detail": "Calendar Details",
     "quota_earnings_publish_time": "Release Time",
+    "quota_earnings_revenue": "Revenue  Est. {forecast}   Actual {actual}",
+    "@quota_earnings_revenue": {
+        "placeholders": {
+            "forecast": {"type": "String"},
+            "actual": {"type": "String"}
+        }
+    },
     "quota_earnings_scope": "Scope",
+    "quota_earnings_time_pending": "Time TBD",
+    "quota_earnings_view_more": "View more ({count})",
+    "@quota_earnings_view_more": {
+        "placeholders": {
+            "count": {"type": "String"}
+        }
+    },
     "quota_holding_day_return": "250-Day Return",
     "quota_hot_rank": "Hot Rankings",
     "quota_index_dow": "Dow Jones",

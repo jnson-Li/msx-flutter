@@ -25,7 +25,7 @@ import 'package:msx/msx_quota/msx_quota_text_tab_bar.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 /// 美股行情：总览、财报日历、分红日历。
-/// 财报日历顶部是当前设备时区的周历，下面是范围和发布时间筛选。分红日历仍先占位。
+/// 财报日历顶部是当前设备时区的周历，下面是筛选和当日财报。分红日历仍先占位。
 class MSXUsStockQuotaPage extends StatefulWidget {
   const MSXUsStockQuotaPage({super.key, this.celebritySource});
 

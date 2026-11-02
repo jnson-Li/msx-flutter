@@ -1,0 +1,505 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
+import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_common/msx_date_ext.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_quota/msx_quota_earnings.dart';
+import 'package:msx/msx_widgets/msx_market_session_tag.dart';
+import 'package:msx/msx_widgets/msx_popup_filter.dart';
+
+/// 范围和发布时间两枚胶囊。打开时箭头朝上，点选后回调新的筛选。
+class MSXQuotaEarningsFilterBar extends StatefulWidget {
+  const MSXQuotaEarningsFilterBar({
+    super.key,
+    required this.scope,
+    required this.release,
+    required this.onChanged,
+    this.scopeKey = MSXQuotaEarningsFilterBar.defaultScopeKey,
+    this.releaseKey = MSXQuotaEarningsFilterBar.defaultReleaseKey,
+  });
+
+  static const defaultScopeKey = Key('msx_quota_earnings_scope');
+  static const defaultReleaseKey = Key('msx_quota_earnings_release');
+
+  final MSXQuotaEarningsScope scope;
+  final MSXQuotaEarningsRelease release;
+  final void Function(
+    MSXQuotaEarningsScope scope,
+    MSXQuotaEarningsRelease release,
+  ) onChanged;
+  final Key scopeKey;
+  final Key releaseKey;
+
+  @override
+  State<MSXQuotaEarningsFilterBar> createState() =>
+      _MSXQuotaEarningsFilterBarState();
+}
+
+enum _EarningsFilterKind { scope, release }
+
+class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
+  static const _arrowDown = 'assets/images/icon/arrow_down_s_line.svg';
+  static const _arrowUp = 'assets/images/icon/arrow_up_s_line.svg';
+
+  _EarningsFilterKind? _opening;
+
+  /// 打开单选面板。当前项打勾，点选后收起并记住；点关闭则保持原选择。
+  Future<void> _open(_EarningsFilterKind kind) async {
+    if (_opening != null) {
+      return;
+    }
+    setState(() => _opening = kind);
+    final l10n = context.l10n();
+    try {
+      await showMSXPopupFilter(
+        context,
+        title: kind == _EarningsFilterKind.scope
+            ? l10n.quota_earnings_scope
+            : l10n.quota_earnings_publish_time,
+        selectedId: kind == _EarningsFilterKind.scope
+            ? widget.scope.name
+            : widget.release.name,
+        items: _items(kind, l10n),
+        onSelected: (id) {
+          if (kind == _EarningsFilterKind.scope) {
+            widget.onChanged(
+                MSXQuotaEarningsScope.values.byName(id), widget.release);
+          } else {
+            widget.onChanged(
+                widget.scope, MSXQuotaEarningsRelease.values.byName(id));
+          }
+          Navigator.of(context).pop();
+        },
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _opening = null);
+      }
+    }
+  }
+
+  List<MSXPopupFilterItem> _items(_EarningsFilterKind kind, Lt l10n) {
+    if (kind == _EarningsFilterKind.scope) {
+      return [
+        for (final item in MSXQuotaEarningsScope.values)
+          MSXPopupFilterItem(id: item.name, label: item.label(l10n)),
+      ];
+    }
+    return [
+      for (final item in MSXQuotaEarningsRelease.values)
+        MSXPopupFilterItem(id: item.name, label: item.label(l10n)),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n();
+    // 筛选行：高 44、左右 16、上下 6。胶囊按文案撑开，避免长语言被中文定宽裁切。
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: MSXUIConstants.spacing16,
+        vertical: MSXUIConstants.spacing6,
+      ),
+      child: Row(
+        children: [
+          _EarningsFilterChip(
+            key: widget.scopeKey,
+            label: l10n.quota_earnings_scope,
+            expanded: _opening == _EarningsFilterKind.scope,
+            arrowDown: _arrowDown,
+            arrowUp: _arrowUp,
+            onTap: () => _open(_EarningsFilterKind.scope),
+          ),
+          const SizedBox(width: MSXUIConstants.spacing8),
+          _EarningsFilterChip(
+            key: widget.releaseKey,
+            label: l10n.quota_earnings_publish_time,
+            expanded: _opening == _EarningsFilterKind.release,
+            arrowDown: _arrowDown,
+            arrowUp: _arrowUp,
+            onTap: () => _open(_EarningsFilterKind.release),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 28 高筛选胶囊：输入底、6 圆角、14 Medium，打开时箭头朝上。
+class _EarningsFilterChip extends StatelessWidget {
+  const _EarningsFilterChip({
+    super.key,
+    required this.label,
+    required this.expanded,
+    required this.arrowDown,
+    required this.arrowUp,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool expanded;
+  final String arrowDown;
+  final String arrowUp;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        height: MSXUIConstants.px_28,
+        padding: const EdgeInsets.symmetric(
+          horizontal: MSXUIConstants.spacing12,
+        ),
+        decoration: BoxDecoration(
+          color: colors.bgInput,
+          borderRadius: BorderRadius.circular(MSXUIConstants.radius6),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              style: colors.textFirst.s14W500.copyWith(height: 1.3),
+            ),
+            const SizedBox(width: MSXUIConstants.spacing8),
+            SvgPicture.asset(
+              expanded ? arrowUp : arrowDown,
+              width: MSXUIConstants.spacing16,
+              height: MSXUIConstants.spacing16,
+              colorFilter: ColorFilter.mode(colors.textFirst, BlendMode.srcIn),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 选中日的财报卡片。超过上限时底部放查看更多，总数是筛选后的全部条数。
+class MSXQuotaEarningsDayList extends StatelessWidget {
+  const MSXQuotaEarningsDayList({
+    super.key,
+    required this.day,
+    required this.events,
+    required this.scope,
+    required this.release,
+    this.limit,
+    this.onViewMore,
+  });
+
+  static const viewMoreKey = Key('msx_quota_earnings_view_more');
+  static const dayKey = Key('msx_quota_earnings_day');
+
+  static Key eventKey(String symbol) => Key('msx_quota_earnings_event_$symbol');
+
+  final DateTime day;
+  final List<MSXQuotaEarningsEvent> events;
+  final MSXQuotaEarningsScope scope;
+  final MSXQuotaEarningsRelease release;
+
+  /// 为空时展示筛选后的全部。日历页传 5。
+  final int? limit;
+  final VoidCallback? onViewMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final slice = msxQuotaEarningsSlice(
+      events: events,
+      scope: scope,
+      release: release,
+      limit: limit,
+    );
+    if (slice.total == 0) {
+      return const SizedBox.shrink();
+    }
+    final l10n = context.l10n();
+    final colors = context.cvColors();
+    final weekday = weekdayText(context, weekday: day.weekday) ?? '';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        MSXUIConstants.spacing16,
+        MSXUIConstants.spacing8,
+        MSXUIConstants.spacing16,
+        MSXUIConstants.spacing16,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            msxQuotaEarningsDayLabel(day, weekday),
+            key: dayKey,
+            style: colors.textFirst.s16W500.copyWith(height: 1.3),
+          ),
+          const SizedBox(height: MSXUIConstants.spacing8),
+          // 白底描边卡片：行与行之间用细分隔，多于上限时底部是查看更多。
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.bgFirst,
+              borderRadius: BorderRadius.circular(MSXUIConstants.radius12),
+              border: Border.all(color: colors.borderSubtle),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: MSXUIConstants.spacing16,
+              ),
+              child: Column(
+                children: [
+                  for (var index = 0; index < slice.visible.length; index++)
+                    _EarningsEventRow(
+                      event: slice.visible[index],
+                      showDivider:
+                          index < slice.visible.length - 1 || slice.hasMore,
+                    ),
+                  if (slice.hasMore)
+                    _ViewMore(
+                      label: l10n.quota_earnings_view_more('${slice.total}'),
+                      onTap: onViewMore,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EarningsEventRow extends StatelessWidget {
+  const _EarningsEventRow({
+    required this.event,
+    required this.showDivider,
+  });
+
+  static const _calendarAdd = 'assets/images/icon/calendar_add.svg';
+
+  final MSXQuotaEarningsEvent event;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    final l10n = context.l10n();
+    return Container(
+      key: MSXQuotaEarningsDayList.eventKey(event.symbol),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: showDivider
+          ? BoxDecoration(
+              border: Border(bottom: BorderSide(color: colors.borderSubtle)),
+            )
+          : null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _Logo(symbol: event.symbol),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 代码、时段和自选/持仓同一行，公司名和营收各占一行。
+                Row(
+                  children: [
+                    Text(
+                      event.symbol,
+                      style: colors.textFirst.s16W500.copyWith(height: 1.3),
+                    ),
+                    const SizedBox(width: MSXUIConstants.spacing6),
+                    Flexible(
+                      child: Wrap(
+                        spacing: MSXUIConstants.spacing6,
+                        runSpacing: MSXUIConstants.spacing4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _SessionTag(session: event.session),
+                          if (event.favorite)
+                            _MetaTag(label: l10n.futures_favorites),
+                          if (event.holding)
+                            _MetaTag(label: l10n.futures_position_name),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: MSXUIConstants.spacing6),
+                Text(
+                  event.company,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: colors.textSecond.s14W400.copyWith(height: 1.3),
+                ),
+                Text(
+                  msxQuotaEarningsRevenueText(l10n, event),
+                  style: colors.textSecond.s12W400.copyWith(height: 1.3),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(MSXUIConstants.spacing6),
+            child: SvgPicture.asset(
+              _calendarAdd,
+              width: MSXUIConstants.px_24,
+              height: MSXUIConstants.px_24,
+              colorFilter: ColorFilter.mode(
+                colors.textFirst,
+                BlendMode.srcIn,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Logo extends StatelessWidget {
+  const _Logo({required this.symbol});
+
+  final String symbol;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    final letter = symbol.isEmpty ? '' : symbol.substring(0, 1);
+    return Container(
+      width: MSXUIConstants.px_32,
+      height: MSXUIConstants.px_32,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: colors.bgInput,
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        letter,
+        style: colors.textFirst.s14W500.copyWith(height: 1.3),
+      ),
+    );
+  }
+}
+
+/// 时段标签：16 高、左右 4、4 圆角。盘前、盘中、盘后沿用行情时段图标。
+class _SessionTag extends StatelessWidget {
+  const _SessionTag({required this.session});
+
+  final MSXQuotaEarningsSession session;
+
+  MSXMarketSession? get _marketSession {
+    switch (session) {
+      case MSXQuotaEarningsSession.preMarket:
+        return MSXMarketSession.preMarket;
+      case MSXQuotaEarningsSession.regular:
+        return MSXMarketSession.regular;
+      case MSXQuotaEarningsSession.afterHours:
+        return MSXMarketSession.afterHours;
+      case MSXQuotaEarningsSession.pending:
+        return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    final l10n = context.l10n();
+    final marketSession = _marketSession;
+    final asset = marketSession == null
+        ? null
+        : MSXMarketSessionTag.iconAssetOf(marketSession);
+    final iconColor = marketSession == null
+        ? null
+        : MSXMarketSessionTag.iconColorOf(marketSession, colors);
+    return Container(
+      height: MSXUIConstants.px_16,
+      padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.spacing4),
+      decoration: BoxDecoration(
+        color: colors.bgInput,
+        borderRadius: BorderRadius.circular(MSXUIConstants.radius4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (asset != null && iconColor != null) ...[
+            SvgPicture.asset(
+              asset,
+              width: MSXMarketSessionTag.iconSize,
+              height: MSXMarketSessionTag.iconSize,
+              colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
+            ),
+            const SizedBox(width: MSXUIConstants.spacing4),
+          ],
+          Text(
+            session.label(l10n),
+            style: colors.textFirst.s10W400.copyWith(height: 1.3),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 自选、持仓：16 高、2 圆角，文字用次级色。
+class _MetaTag extends StatelessWidget {
+  const _MetaTag({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    return Container(
+      height: MSXUIConstants.px_16,
+      padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.spacing4),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: colors.bgInput,
+        borderRadius: BorderRadius.circular(MSXUIConstants.radius2),
+      ),
+      child: Text(
+        label,
+        style: colors.textSecond.s10W400.copyWith(height: 1.3),
+      ),
+    );
+  }
+}
+
+class _ViewMore extends StatelessWidget {
+  const _ViewMore({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    return GestureDetector(
+      key: MSXQuotaEarningsDayList.viewMoreKey,
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MSXUIConstants.spacing16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: colors.textFirst.s14W400.copyWith(height: 1.3),
+              ),
+            ),
+            SvgPicture.asset(
+              'assets/images/icon/chevron_right.svg',
+              width: MSXUIConstants.spacing16,
+              height: MSXUIConstants.spacing16,
+              colorFilter: ColorFilter.mode(colors.textFirst, BlendMode.srcIn),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

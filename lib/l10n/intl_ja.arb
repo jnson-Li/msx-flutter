@@ -6068,8 +6068,23 @@
     "quota_crypto_spot": "現物",
     "quota_dividend_calendar": "配当",
     "quota_earnings_calendar": "決算",
+    "quota_earnings_calendar_detail": "カレンダー詳細",
     "quota_earnings_publish_time": "発表時間",
+    "quota_earnings_revenue": "売上  予想 {forecast}   実績 {actual}",
+    "@quota_earnings_revenue": {
+        "placeholders": {
+            "forecast": {"type": "String"},
+            "actual": {"type": "String"}
+        }
+    },
     "quota_earnings_scope": "範囲",
+    "quota_earnings_time_pending": "時間未定",
+    "quota_earnings_view_more": "もっと見る（{count}）",
+    "@quota_earnings_view_more": {
+        "placeholders": {
+            "count": {"type": "String"}
+        }
+    },
     "quota_holding_day_return": "250日リターン",
     "quota_hot_rank": "人気ランキング",
     "quota_index_dow": "ダウ",
