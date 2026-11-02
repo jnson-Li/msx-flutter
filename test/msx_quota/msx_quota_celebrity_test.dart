@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
@@ -420,6 +423,68 @@ void main() {
       expect(_emptyAvatarCount(tester), 2);
     });
 
+    testWidgets('标题、箭头和列表按当前语言打开对应 H5', (tester) async {
+      final previous = MSXAppInfoManager().appInfo;
+      addTearDown(() => MSXAppInfoManager().appInfo = previous);
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh_CN');
+      final opened = <String>[];
+      await _pumpOverview(
+        tester,
+        _ListSource(_twoCelebrities),
+        onOpenCelebrityPage: opened.add,
+      );
+
+      await tester.tap(find.text('名人持仓'));
+      await tester.tap(find.byType(SvgPicture).first);
+      await tester.tap(find.text('Buffett Holdings'));
+      await tester.tap(find.byType(SvgPicture).at(1));
+      await tester.tap(find.text('Soros Holdings'));
+      await tester.tap(find.text('宏观数据'));
+
+      expect(opened, [
+        endsWith('/zh-CN/market/chance-list'),
+        endsWith('/zh-CN/market/chance-list'),
+        endsWith('/zh-CN/market/chance-details/28'),
+        endsWith('/zh-CN/market/chance-details/28'),
+        endsWith('/zh-CN/market/chance-details/31'),
+      ]);
+      expect(opened.every((url) => url.startsWith('https://')), isTrue);
+
+      opened.clear();
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'en');
+      await tester.tap(find.text('Buffett Holdings'));
+      expect(opened.single, endsWith('/en/market/chance-details/28'));
+
+      opened.clear();
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh_TW');
+      await tester.tap(find.text('名人持仓'));
+      expect(opened.single, endsWith('/zh-HK/market/chance-list'));
+    });
+
+    testWidgets('没有名人 id 的占位卡不打开详情', (tester) async {
+      final previous = MSXAppInfoManager().appInfo;
+      addTearDown(() => MSXAppInfoManager().appInfo = previous);
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh_CN');
+      final opened = <String>[];
+      await _pumpOverview(
+        tester,
+        _GateSource(),
+        onOpenCelebrityPage: opened.add,
+      );
+
+      // 骨架本身不接点击。点整张占位卡，确认没有 id 时不会打开详情。
+      await tester.tap(_holdingCardFinder.first);
+      expect(opened, isEmpty);
+
+      await tester.tap(find.text('名人持仓'));
+      expect(opened.single, endsWith('/zh-CN/market/chance-list'));
+    });
+
+    test('详情路径把名人 id 拼在语言段后面', () {
+      expect(msxQuotaCelebrityListH5Path, 'market/chance-list');
+      expect(msxQuotaCelebrityDetailH5Path(42), 'market/chance-details/42');
+    });
+
     testWidgets('hides the whole section when the api returns no rows',
         (tester) async {
       await _pumpOverview(tester, _ListSource(const []));
@@ -437,6 +502,7 @@ Future<void> _pumpOverview(
   WidgetTester tester,
   MSXQuotaCelebritySource source, {
   bool dark = false,
+  void Function(String url)? onOpenCelebrityPage,
 }) async {
   tester.view.physicalSize = const Size(390, 1400);
   tester.view.devicePixelRatio = 1;
@@ -454,6 +520,7 @@ Future<void> _pumpOverview(
               celebritySource: source,
               indexSource: _QuietIndexSource(),
               macroSource: const _EmptyMacroSource(),
+              onOpenCelebrityPage: onOpenCelebrityPage,
             ),
           ),
         ),
@@ -468,6 +535,17 @@ Future<void> _pumpOverview(
 Color? _textColor(WidgetTester tester, String text) {
   return tester.widget<Text>(find.text(text).first).style?.color;
 }
+
+/// 名人持仓卡片：16 内边距、12 圆角。三大指数卡片内边距是 12。
+final Finder _holdingCardFinder = find.byWidgetPredicate((widget) {
+  if (widget is! Container) {
+    return false;
+  }
+  final decoration = widget.decoration;
+  return widget.padding == const EdgeInsets.all(16) &&
+      decoration is BoxDecoration &&
+      decoration.borderRadius == BorderRadius.circular(12);
+});
 
 /// Skeletonizer 工厂返回私有子类，不能用 byType 精确匹配。
 final Finder _avatarSkeletons =

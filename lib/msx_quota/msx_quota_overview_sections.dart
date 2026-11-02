@@ -24,6 +24,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 /// 美股总览顶部展示三大指数、名人持仓和宏观数据。
 /// 三大指数走公开概览和 index_ticker。名称只用概览返回的 name。
 /// 名人持仓的头像、名称、250 日收益和收益曲线走接口。
+/// 点标题或标题旁箭头打开 H5 列表，点某位名人打开对应详情。
 /// 宏观数据走精选宏观接口，放在名人持仓和热门榜单之间。
 class MSXQuotaOverviewSections extends StatefulWidget {
   const MSXQuotaOverviewSections({
@@ -32,6 +33,7 @@ class MSXQuotaOverviewSections extends StatefulWidget {
     this.indexSource,
     this.indexSocket,
     this.macroSource,
+    this.onOpenCelebrityPage,
   });
 
   /// 名人持仓数据源，测试时注入；为空时请求公开接口。
@@ -45,6 +47,9 @@ class MSXQuotaOverviewSections extends StatefulWidget {
 
   /// 精选宏观。测试时注入；为空时请求公开接口。
   final MSXQuotaMacroSource? macroSource;
+
+  /// 打开名人持仓 H5 的完整地址。测试时注入；为空时走应用内 WebView。
+  final void Function(String url)? onOpenCelebrityPage;
 
   @override
   State<MSXQuotaOverviewSections> createState() =>
@@ -102,6 +107,17 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
     }
   }
 
+  /// 按当前线路和语言打开名人持仓 H5。path 不含语言段，避免把 /zh-CN 写死。
+  void _openCelebrityH5(String path) {
+    final url = MSXAppInfoManager().getBaseH5(path);
+    final open = widget.onOpenCelebrityPage;
+    if (open != null) {
+      open(url);
+      return;
+    }
+    pushToWebView(url: url);
+  }
+
   void _onMacroTab() {
     final index = _macroTabController.index;
     if (!mounted || index == _macroIndex) {
@@ -135,8 +151,12 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
           ),
           const SizedBox(height: 24),
           if (showHoldings) ...[
-            _sectionTitle(context, l10n.quota_celebrity_holdings,
-                showArrow: true),
+            _sectionTitle(
+              context,
+              l10n.quota_celebrity_holdings,
+              showArrow: true,
+              onTap: () => _openCelebrityH5(msxQuotaCelebrityListH5Path),
+            ),
             const SizedBox(height: 12),
             _MSXQuotaHoldingList(
               items: showPlaceholder
@@ -147,6 +167,8 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
               // 名单还在请求时，头像、名称、收益、说明和走势图都闪骨架。
               // 失败后没有数据可等，改回灰色圆和 `--`。
               contentPending: showPlaceholder && _celebrityController.loading,
+              onOpen: (person) =>
+                  _openCelebrityH5(msxQuotaCelebrityDetailH5Path(person.id)),
             ),
             const SizedBox(height: 24),
           ],
@@ -206,9 +228,13 @@ Widget _macroBody(
   );
 }
 
-Widget _sectionTitle(BuildContext context, String title,
-    {required bool showArrow}) {
-  return Padding(
+Widget _sectionTitle(
+  BuildContext context,
+  String title, {
+  required bool showArrow,
+  VoidCallback? onTap,
+}) {
+  final header = Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16),
     child: SizedBox(
       height: 24,
@@ -228,6 +254,15 @@ Widget _sectionTitle(BuildContext context, String title,
         ],
       ),
     ),
+  );
+  if (onTap == null) {
+    return header;
+  }
+  // 标题文字和右侧箭头共用这一行，点整行都打开同一个 H5。
+  return GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: header,
   );
 }
 
@@ -449,6 +484,7 @@ class _MSXQuotaHoldingList extends StatelessWidget {
     required this.items,
     required this.sparks,
     required this.contentPending,
+    required this.onOpen,
   });
 
   final List<MSXQuotaCelebrity?> items;
@@ -456,6 +492,9 @@ class _MSXQuotaHoldingList extends StatelessWidget {
 
   /// 名单还没返回。整张卡的头像、名称、收益和走势图都用骨架。
   final bool contentPending;
+
+  /// 点开一位已返回的名人。占位卡没有 id，不触发。
+  final ValueChanged<MSXQuotaCelebrity> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -473,6 +512,7 @@ class _MSXQuotaHoldingList extends StatelessWidget {
               chartPending: !contentPending &&
                   items[i] != null &&
                   !sparks.containsKey(items[i]!.id),
+              onOpen: onOpen,
             ),
           ],
         ],
@@ -495,10 +535,12 @@ class _MSXQuotaHoldingCard extends StatelessWidget {
     required this.spark,
     required this.contentPending,
     required this.chartPending,
+    required this.onOpen,
   });
 
   final MSXQuotaCelebrity? data;
   final List<double> spark;
+  final ValueChanged<MSXQuotaCelebrity> onOpen;
 
   /// 名单请求还没结束。头像、名称、收益、说明和走势图都闪骨架。
   final bool contentPending;
@@ -518,7 +560,8 @@ class _MSXQuotaHoldingCard extends StatelessWidget {
     final avatarBorder = identical(colors, MSXColors.dark())
         ? colors.borderDefault
         : colors.borderBorder;
-    return Container(
+    final person = data;
+    final card = Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.layerCard,
@@ -611,6 +654,15 @@ class _MSXQuotaHoldingCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+    // 占位卡没有名人 id，不能拼详情地址，整张卡不可点。
+    if (person == null) {
+      return card;
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onOpen(person),
+      child: card,
     );
   }
 }
