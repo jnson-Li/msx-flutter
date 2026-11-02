@@ -1,9 +1,16 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_home/msx_new/msx_chart/msx_sparkline_chart_view.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
+import 'package:msx/msx_quota/msx_quota_index.dart';
 import 'package:msx/msx_quota/msx_quota_market_shell.dart';
 import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
@@ -15,19 +22,23 @@ void main() {
     await Lokalise.initMock();
   });
 
-  testWidgets('美股总览目前只展示名人持仓和热门榜单', (tester) async {
+  testWidgets('美股总览先挂三大指数骨架、名人持仓和热门榜单', (tester) async {
     tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      _host(MSXQuotaHotRankPage(celebritySource: _FakeCelebritySource())),
+      _host(MSXQuotaHotRankPage(
+        celebritySource: _FakeCelebritySource(),
+        indexSource: _PendingIndexSource(),
+      )),
     );
     // 本地化下一帧才挂上页面。只刷这一帧，避免热门榜单去建自选和行情连接。
     // 名人持仓此时还是占位卡，真实数据在其它用例里断言。
     await tester.pump();
 
     expect(find.byType(MSXQuotaOverviewSections), findsOneWidget);
+    expect(find.byType(MSXQuotaIndexSkeleton), findsNWidgets(3));
     expect(find.text('道琼斯'), findsNothing);
     expect(find.text('纳斯达克'), findsNothing);
     expect(find.text('标普500'), findsNothing);
@@ -42,23 +53,43 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('未接接口的指数和宏观数据不展示，名人持仓标题仍在', (tester) async {
+  testWidgets('三大指数使用接口名称且宏观数据仍不展示', (tester) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
       _host(SingleChildScrollView(
-        child:
-            MSXQuotaOverviewSections(celebritySource: _FakeCelebritySource()),
+        child: MSXQuotaOverviewSections(
+          celebritySource: _FakeCelebritySource(),
+          indexSource: _ReadyIndexSource(),
+        ),
       )),
     );
     await tester.pump();
     await tester.pump();
 
     expect(find.text('道琼斯'), findsNothing);
+    expect(find.text('纳斯达克'), findsNothing);
+    expect(find.text('标普500'), findsNothing);
+    expect(find.text('Dow Jones'), findsOneWidget);
+    expect(find.text('Nasdaq'), findsOneWidget);
+    expect(find.text('S&P 500'), findsOneWidget);
+    expect(find.text('51,966.03'), findsOneWidget);
+    expect(find.text('26,430.89'), findsOneWidget);
+    expect(find.text('7,690.73'), findsOneWidget);
     expect(find.text('美国零售销售'), findsNothing);
     expect(find.text('宏观数据'), findsNothing);
+    expect(_textStyle(tester, '51,966.03').color, MSXColors.light().negative);
+    expect(_textStyle(tester, '+1.11%').color, MSXColors.light().positive);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is MSXSparklineChartView &&
+            widget.size == const Size(90, 28),
+      ),
+      findsNWidgets(3),
+    );
 
     final title = tester.getRect(find.text('名人持仓'));
     // 标题旁一个箭头，两张卡片名称右侧各一个。
@@ -90,8 +121,10 @@ void main() {
     await tester.pumpWidget(
       _host(
         SingleChildScrollView(
-          child:
-              MSXQuotaOverviewSections(celebritySource: _FakeCelebritySource()),
+          child: MSXQuotaOverviewSections(
+            celebritySource: _FakeCelebritySource(),
+            indexSource: _ReadyIndexSource(),
+          ),
         ),
         dark: true,
       ),
@@ -99,8 +132,10 @@ void main() {
     await tester.pump();
     await tester.pump();
 
+    expect(find.text('Dow Jones'), findsOneWidget);
     expect(find.text('道琼斯'), findsNothing);
     expect(find.text('宏观数据'), findsNothing);
+    expect(_textStyle(tester, '-0.07%').color, MSXColors.dark().negative);
     expect(
       (_avatarBorder(tester).border! as Border).top.color,
       MSXColors.dark().borderDefault,
@@ -110,6 +145,33 @@ void main() {
     expect(_textStyle(tester, 'Buffett Holdings').color,
         MSXColors.dark().textFirst);
     expect(_textStyle(tester, '250日收益').color, MSXColors.dark().textThird);
+  });
+
+  testWidgets('切换语言后指数名称改用新的接口 name', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final source = _SwitchingIndexSource();
+
+    await tester.pumpWidget(
+      _host(MSXQuotaOverviewSections(
+        celebritySource: _FakeCelebritySource(),
+        indexSource: source,
+      )),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Dow Jones'), findsOneWidget);
+
+    eventBus.fire(MSXLanChangeNotify());
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('道指'), findsOneWidget);
+    expect(find.text('Dow Jones'), findsNothing);
+    expect(source.calls, 2);
+
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
 
@@ -134,6 +196,77 @@ BoxDecoration _avatarBorder(WidgetTester tester) {
 
 Color _avatarFill(WidgetTester tester) {
   return _avatarBorder(tester).color!;
+}
+
+class _PendingIndexSource implements MSXQuotaIndexSource {
+  @override
+  Future<MSXQuotaIndexOverview> fetchOverview() =>
+      Completer<MSXQuotaIndexOverview>().future;
+}
+
+class _ReadyIndexSource implements MSXQuotaIndexSource {
+  @override
+  Future<MSXQuotaIndexOverview> fetchOverview() async {
+    return MSXQuotaIndexOverview.parse(jsonDecode(_indexJson('Dow Jones')));
+  }
+}
+
+class _SwitchingIndexSource implements MSXQuotaIndexSource {
+  int calls = 0;
+
+  @override
+  Future<MSXQuotaIndexOverview> fetchOverview() async {
+    calls++;
+    final name = calls == 1 ? 'Dow Jones' : '道指';
+    return MSXQuotaIndexOverview.parse(jsonDecode(_indexJson(name)));
+  }
+}
+
+String _indexJson(String dowName) {
+  return jsonEncode({
+    'range': '1d',
+    'list': [
+      {
+        'symbol': 'I:DJI',
+        'name': dowName,
+        'price': 51966.03,
+        'openPrice': 0,
+        'changeValue': -36.4,
+        'changePercent': -0.07,
+        'updatedAt': 10,
+        'trend': [
+          {'timestamp': 1, 'value': 8},
+          {'timestamp': 2, 'value': 7},
+        ],
+      },
+      {
+        'symbol': 'I:COMP',
+        'name': 'Nasdaq',
+        'price': 26430.89,
+        'openPrice': 0,
+        'changeValue': 290.2,
+        'changePercent': 1.11,
+        'updatedAt': 10,
+        'trend': [
+          {'timestamp': 1, 'value': 2},
+          {'timestamp': 2, 'value': 3},
+        ],
+      },
+      {
+        'symbol': 'I:SPX',
+        'name': 'S&P 500',
+        'price': 7690.73,
+        'openPrice': 0,
+        'changeValue': 31.4,
+        'changePercent': 0.41,
+        'updatedAt': 10,
+        'trend': [
+          {'timestamp': 1, 'value': 3},
+          {'timestamp': 2, 'value': 4},
+        ],
+      },
+    ],
+  });
 }
 
 /// 头像地址留空，避免测试里加载网络图片。

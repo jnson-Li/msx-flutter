@@ -5,25 +5,37 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home/msx_new/msx_chart/msx_sparkline_chart_view.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity_controller.dart';
+import 'package:msx/msx_quota/msx_quota_index.dart';
+import 'package:msx/msx_quota/msx_quota_index_controller.dart';
 import 'package:msx/msx_quota/msx_quota_overview_mock.dart';
 import 'package:msx/msx_quota/msx_quota_text_tab_bar.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-/// 三大指数和宏观数据还没有接口，先不展示。接口接入后改为 true。
-bool _msxQuotaShowIndexAndMacro() => false;
+/// 宏观数据还没有接口，先不展示。接口接入后改为 true。
+bool _msxQuotaShowMacro() => false;
 
-/// 美股总览顶部目前只展示名人持仓。三大指数和宏观数据等接口接入后再打开。
+/// 美股总览顶部展示三大指数和名人持仓。宏观数据等接口接入后再打开。
+/// 三大指数走公开概览，名称用返回的 name。行情推送还没接。
 /// 名人持仓的头像、名称、250 日收益和收益曲线走接口。
 class MSXQuotaOverviewSections extends StatefulWidget {
-  const MSXQuotaOverviewSections({super.key, this.celebritySource});
+  const MSXQuotaOverviewSections({
+    super.key,
+    this.celebritySource,
+    this.indexSource,
+  });
 
   /// 名人持仓数据源，测试时注入；为空时请求公开接口。
   final MSXQuotaCelebritySource? celebritySource;
+
+  /// 三大指数概览。测试时注入；为空时请求公开接口。
+  final MSXQuotaIndexSource? indexSource;
 
   @override
   State<MSXQuotaOverviewSections> createState() =>
@@ -34,6 +46,8 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
     with SingleTickerProviderStateMixin {
   late final TabController _macroTabController;
   late final MSXQuotaCelebrityController _celebrityController;
+  late final MSXQuotaIndexController _indexController;
+  StreamSubscription<MSXLanChangeNotify>? _languageSubscription;
   int _macroIndex = 0;
 
   @override
@@ -47,24 +61,48 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
           logger.e(message, stackTrace: stackTrace),
     );
     _celebrityController.addListener(_onCelebrity);
+    _indexController = MSXQuotaIndexController(
+      source: widget.indexSource ?? MSXQuotaIndexRepository(),
+      onError: (message, stackTrace) =>
+          logger.e(message, stackTrace: stackTrace),
+    );
+    _indexController.addListener(_onIndex);
+    _languageSubscription = eventBus.on<MSXLanChangeNotify>().listen((_) {
+      if (!mounted) {
+        return;
+      }
+      // 指数名称随 my-stonks-lang 下发，切语言后重新要一次概览。
+      unawaited(_indexController.reload());
+    });
     // 首帧后再请求，避免加载状态回调发生在 initState 里。
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        unawaited(_celebrityController.reload());
+      if (!mounted) {
+        return;
       }
+      unawaited(_celebrityController.reload());
+      unawaited(_indexController.reload());
     });
   }
 
   @override
   void dispose() {
+    _languageSubscription?.cancel();
     _macroTabController.removeListener(_onMacroTab);
     _macroTabController.dispose();
     _celebrityController.removeListener(_onCelebrity);
     _celebrityController.dispose();
+    _indexController.removeListener(_onIndex);
+    _indexController.dispose();
     super.dispose();
   }
 
   void _onCelebrity() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _onIndex() {
     if (mounted) {
       setState(() {});
     }
@@ -94,10 +132,9 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_msxQuotaShowIndexAndMacro()) ...[
-            const _MSXQuotaIndexRow(),
-            const SizedBox(height: 24),
-          ],
+          // 行情推送还没接。名称、点位、涨跌幅和走势都来自这一次概览。
+          _MSXQuotaIndexRow(controller: _indexController),
+          const SizedBox(height: 24),
           if (showHoldings) ...[
             _sectionTitle(context, l10n.quota_celebrity_holdings,
                 showArrow: true),
@@ -114,7 +151,7 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
             ),
             const SizedBox(height: 24),
           ],
-          if (_msxQuotaShowIndexAndMacro()) ...[
+          if (_msxQuotaShowMacro()) ...[
             _sectionTitle(context, l10n.quota_macro_data, showArrow: false),
             MSXQuotaTextTabBar(
               controller: _macroTabController,
@@ -167,30 +204,30 @@ Widget _sectionTitle(BuildContext context, String title,
   );
 }
 
-/// 三大指数横排。卡片均分，走势图固定 90×28，贴在涨跌幅下面，不拉到底。
+/// 三大指数横排。位置固定，名称用接口返回的 name。走势图 90×28，贴在涨跌幅下面。
 class _MSXQuotaIndexRow extends StatelessWidget {
-  const _MSXQuotaIndexRow();
+  const _MSXQuotaIndexRow({required this.controller});
+
+  final MSXQuotaIndexController controller;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n();
-    final names = [
-      l10n.quota_index_dow,
-      l10n.quota_index_nasdaq,
-      l10n.quota_index_sp500,
-    ];
+    final quotes = controller.quotes;
+    // 第一条报价还没到时用骨架。失败或缺少某个代码时改成 `--`。
+    final pending = controller.loading && quotes.every((quote) => quote == null);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < msxQuotaIndexMocks.length; i++) ...[
+          for (var i = 0; i < msxQuotaIndexSymbols.length; i++) ...[
             if (i > 0) const SizedBox(width: 8),
             Expanded(
-              child: _MSXQuotaIndexCard(
-                name: names[i],
-                data: msxQuotaIndexMocks[i],
-              ),
+              child: pending
+                  ? const MSXQuotaIndexSkeleton()
+                  : _MSXQuotaIndexCard(
+                      quote: i < quotes.length ? quotes[i] : null,
+                    ),
             ),
           ],
         ],
@@ -200,14 +237,16 @@ class _MSXQuotaIndexRow extends StatelessWidget {
 }
 
 class _MSXQuotaIndexCard extends StatelessWidget {
-  const _MSXQuotaIndexCard({required this.name, required this.data});
+  const _MSXQuotaIndexCard({required this.quote});
 
-  final String name;
-  final MSXQuotaIndexMock data;
+  final MSXQuotaIndexQuote? quote;
 
   @override
   Widget build(BuildContext context) {
-    final color = _trendColor(context, data.changePercent);
+    final rawName = quote?.name.trim() ?? '';
+    final name = rawName.isEmpty ? '--' : rawName;
+    final percent = quote?.changePercent;
+    final color = _trendColor(context, percent?.toDouble() ?? 0);
     return Container(
       height: 136,
       padding: const EdgeInsets.all(12),
@@ -226,15 +265,15 @@ class _MSXQuotaIndexCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            data.price,
+            msxQuotaIndexPriceText(quote?.price),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: color.s16W600,
           ),
-          Text(msxQuotaSignedPercent(data.changePercent), style: color.s12W500),
+          Text(msxQuotaCelebrityRateText(percent), style: color.s12W500),
           const SizedBox(height: 8),
           MSXSparklineChartView(
-            data: data.spark,
+            data: quote?.spark ?? const [],
             color: color,
             size: const Size(90, 28),
             strokeWidth: 1,
@@ -242,6 +281,68 @@ class _MSXQuotaIndexCard extends StatelessWidget {
             showEndDot: true,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 三大指数加载骨架。和名人持仓骨条分开，避免两边的数量断言缠在一起。
+class MSXQuotaIndexSkeleton extends StatelessWidget {
+  const MSXQuotaIndexSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 136,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: context.cvColors().layerCard,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _MSXQuotaIndexBone(width: 48, height: 12),
+          SizedBox(height: 8),
+          _MSXQuotaIndexBone(width: 72, height: 16),
+          SizedBox(height: 4),
+          _MSXQuotaIndexBone(width: 48, height: 12),
+          SizedBox(height: 8),
+          _MSXQuotaIndexBone(width: 90, height: 28),
+        ],
+      ),
+    );
+  }
+}
+
+class _MSXQuotaIndexBone extends StatelessWidget {
+  const _MSXQuotaIndexBone({required this.width, required this.height});
+
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    final bone = colors.layerCard.computeLuminance() < 0.2
+        ? MSXJCBaseColor.gray14
+        : MSXJCBaseColor.gray5;
+    return Skeletonizer(
+      enabled: true,
+      effect: ShimmerEffect(
+        baseColor: bone.withValues(alpha: 0.3),
+        highlightColor: bone.withValues(alpha: 0.1),
+        duration: const Duration(milliseconds: 1200),
+      ),
+      child: Skeleton.leaf(
+        child: Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: bone,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
       ),
     );
   }

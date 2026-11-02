@@ -1,21 +1,4 @@
-/// 美股总览里三大指数和宏观数据的本地数据。名人持仓已接接口，不在这里。
-class MSXQuotaIndexMock {
-  const MSXQuotaIndexMock({
-    required this.price,
-    required this.changePercent,
-    required this.spark,
-  });
-
-  /// 指数点位，已经带千分位。
-  final String price;
-
-  /// 涨跌幅，单位是百分点。负数表示下跌。
-  final double changePercent;
-
-  /// 迷你走势，从左到右。
-  final List<double> spark;
-}
-
+/// 美股总览宏观数据的本地数据。三大指数和名人持仓已接接口，不在这里。
 enum MSXQuotaMacroKind { retail, cpi, nonfarm, pce }
 
 class MSXQuotaMacroMock {
@@ -54,24 +37,6 @@ String msxQuotaSignedPercent(double percent) {
   }
   return '0.00%';
 }
-
-const List<MSXQuotaIndexMock> msxQuotaIndexMocks = [
-  MSXQuotaIndexMock(
-    price: '51,966.03',
-    changePercent: -0.07,
-    spark: [8, 7.2, 7.6, 6.4, 6.8, 5.2, 4.4, 4.8, 3.6, 2.4, 2.8, 1.6],
-  ),
-  MSXQuotaIndexMock(
-    price: '26,430.89',
-    changePercent: 1.11,
-    spark: [2, 2.6, 2.2, 3.4, 4.2, 3.6, 4.8, 5.4, 4.6, 5.8, 6.6, 7.4],
-  ),
-  MSXQuotaIndexMock(
-    price: '7,690.73',
-    changePercent: 0.41,
-    spark: [3, 3.8, 3.2, 4.4, 5.2, 4.6, 5.6, 6.2, 5.4, 6.4, 7.2, 6.8],
-  ),
-];
 
 const List<MSXQuotaMacroMock> msxQuotaMacroMocks = [
   MSXQuotaMacroMock(

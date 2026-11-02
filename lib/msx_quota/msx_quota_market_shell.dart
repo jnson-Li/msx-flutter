@@ -18,6 +18,7 @@ import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_spot_quota_page.da
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_list_skeletion.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
+import 'package:msx/msx_quota/msx_quota_index.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_open_target.dart';
 import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
@@ -27,10 +28,17 @@ import 'package:visibility_detector/visibility_detector.dart';
 /// 美股行情：总览、财报日历、分红日历。
 /// 财报日历顶部是当前设备时区的周历，下面是筛选和当日财报。分红日历仍先占位。
 class MSXUsStockQuotaPage extends StatefulWidget {
-  const MSXUsStockQuotaPage({super.key, this.celebritySource});
+  const MSXUsStockQuotaPage({
+    super.key,
+    this.celebritySource,
+    this.indexSource,
+  });
 
   /// 总览名人持仓数据源。测试注入；为空时请求公开接口。
   final MSXQuotaCelebritySource? celebritySource;
+
+  /// 总览三大指数概览。测试注入；为空时请求公开接口。
+  final MSXQuotaIndexSource? indexSource;
 
   @override
   State<MSXUsStockQuotaPage> createState() => _MSXUsStockQuotaPageState();
@@ -99,7 +107,10 @@ class _MSXUsStockQuotaPageState extends State<MSXUsStockQuotaPage>
           child: ExtendedTabBarView(
             controller: _tabController,
             children: [
-              MSXQuotaHotRankPage(celebritySource: widget.celebritySource),
+              MSXQuotaHotRankPage(
+                celebritySource: widget.celebritySource,
+                indexSource: widget.indexSource,
+              ),
               const MSXQuotaEarningsCalendarPage(),
               const SizedBox.expand(),
             ],
@@ -113,12 +124,19 @@ class _MSXUsStockQuotaPageState extends State<MSXUsStockQuotaPage>
   bool get wantKeepAlive => true;
 }
 
-/// 美股总览。顶部目前是名人持仓，下面是热门榜单。三大指数和宏观数据先不展示。
+/// 美股总览。顶部是三大指数和名人持仓，下面是热门榜单。宏观数据先不展示。
 class MSXQuotaHotRankPage extends StatefulWidget {
-  const MSXQuotaHotRankPage({super.key, this.celebritySource});
+  const MSXQuotaHotRankPage({
+    super.key,
+    this.celebritySource,
+    this.indexSource,
+  });
 
   /// 名人持仓数据源，测试时注入；为空时请求公开接口。
   final MSXQuotaCelebritySource? celebritySource;
+
+  /// 三大指数概览，测试时注入；为空时请求公开接口。
+  final MSXQuotaIndexSource? indexSource;
 
   @override
   State<MSXQuotaHotRankPage> createState() => _MSXQuotaHotRankPageState();
@@ -249,13 +267,14 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    // 顶部目前只接名人持仓。三大指数和宏观数据先不展示；热门榜单仍接现有行情页。
+    // 顶部接三大指数和名人持仓。宏观数据先不展示；热门榜单仍接现有行情页。
     return NestedScrollView(
       headerSliverBuilder: (context, innerBoxIsScrolled) {
         return [
           SliverToBoxAdapter(
             child: MSXQuotaOverviewSections(
               celebritySource: widget.celebritySource,
+              indexSource: widget.indexSource,
             ),
           ),
           SliverToBoxAdapter(

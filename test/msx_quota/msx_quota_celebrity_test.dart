@@ -10,6 +10,7 @@ import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_home/msx_new/msx_chart/msx_sparkline_chart_view.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity_controller.dart';
+import 'package:msx/msx_quota/msx_quota_index.dart';
 import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
@@ -446,7 +447,10 @@ Future<void> _pumpOverview(
         supportedLocales: Lt.supportedLocales,
         home: Scaffold(
           body: SingleChildScrollView(
-            child: MSXQuotaOverviewSections(celebritySource: source),
+            child: MSXQuotaOverviewSections(
+              celebritySource: source,
+              indexSource: _QuietIndexSource(),
+            ),
           ),
         ),
       ),
@@ -535,6 +539,56 @@ final List<MSXQuotaCelebrity> _twoCelebrities = [
     rate250d: Decimal.parse('-2.4'),
   ),
 ];
+
+class _QuietIndexSource implements MSXQuotaIndexSource {
+  @override
+  Future<MSXQuotaIndexOverview> fetchOverview() async {
+    return MSXQuotaIndexOverview.parse({
+      'range': '1d',
+      'list': [
+        {
+          'symbol': 'I:DJI',
+          'name': 'Index Dow',
+          'price': 1,
+          'openPrice': 0,
+          'changeValue': 0,
+          'changePercent': 1,
+          'updatedAt': 1,
+          'trend': [
+            {'timestamp': 1, 'value': 1},
+            {'timestamp': 2, 'value': 2},
+          ],
+        },
+        {
+          'symbol': 'I:COMP',
+          'name': 'Index Nasdaq',
+          'price': 2,
+          'openPrice': 0,
+          'changeValue': 0,
+          'changePercent': 2,
+          'updatedAt': 1,
+          'trend': [
+            {'timestamp': 1, 'value': 1},
+            {'timestamp': 2, 'value': 2},
+          ],
+        },
+        {
+          'symbol': 'I:SPX',
+          'name': 'Index SPX',
+          'price': 3,
+          'openPrice': 0,
+          'changeValue': 0,
+          'changePercent': 3,
+          'updatedAt': 1,
+          'trend': [
+            {'timestamp': 1, 'value': 1},
+            {'timestamp': 2, 'value': 2},
+          ],
+        },
+      ],
+    });
+  }
+}
 
 class _ListSource implements MSXQuotaCelebritySource {
   _ListSource(this.items);

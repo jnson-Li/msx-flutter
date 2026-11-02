@@ -9,6 +9,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
+import 'package:msx/msx_quota/msx_quota_index.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_detail_page.dart';
@@ -33,7 +34,10 @@ void main() {
   testWidgets('美股财报日历 Tab 挂上设备时区日历，分红日历仍为空', (tester) async {
     await tester.pumpWidget(
       _host(
-        const MSXUsStockQuotaPage(celebritySource: _IdleCelebritySource()),
+        const MSXUsStockQuotaPage(
+          celebritySource: _IdleCelebritySource(),
+          indexSource: _IdleIndexSource(),
+        ),
       ),
     );
     // 只刷一帧。总览的自选和名人持仓请求都留在下一帧，这里只看 Tab 挂载关系。
@@ -751,6 +755,15 @@ void main() {
 }
 
 /// 不发请求。页面在断言后立刻拆掉，避免总览去打公开接口。
+class _IdleIndexSource implements MSXQuotaIndexSource {
+  const _IdleIndexSource();
+
+  @override
+  Future<MSXQuotaIndexOverview> fetchOverview() async {
+    return const MSXQuotaIndexOverview(range: '1d', quotes: []);
+  }
+}
+
 class _IdleCelebritySource implements MSXQuotaCelebritySource {
   const _IdleCelebritySource();
 
