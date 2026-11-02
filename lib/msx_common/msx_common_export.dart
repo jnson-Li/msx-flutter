@@ -48,6 +48,7 @@ export 'package:msx/msx_widgets/msx_badge.dart';
 export 'package:msx/msx_widgets/msx_carousel.dart';
 export 'package:msx/msx_widgets/msx_cell.dart';
 export 'package:msx/msx_widgets/msx_collapse.dart';
+export 'package:msx/msx_widgets/msx_calendar.dart';
 export 'package:msx/msx_widgets/msx_countdown.dart';
 export 'package:msx/msx_widgets/msx_crypto_cell.dart';
 export 'package:msx/msx_widgets/msx_description.dart';
