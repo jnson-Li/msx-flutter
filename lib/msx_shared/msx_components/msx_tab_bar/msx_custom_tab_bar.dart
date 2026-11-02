@@ -146,6 +146,21 @@ class MSXCustomTabBarState extends State<MSXCustomTabBar>
     });
   }
 
+  /// 外部改变 defaultSelectedIndex（如选择地址后切换账号类型）时同步选中 Tab；
+  /// 切换完成后同样会回调 tabValueChanged，调用方需忽略与当前选中一致的回调
+  @override
+  void didUpdateWidget(covariant MSXCustomTabBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final index = widget.defaultSelectedIndex;
+    if (widget.tabController == null &&
+        index != oldWidget.defaultSelectedIndex &&
+        index != _tabController.index &&
+        index >= 0 &&
+        index < _tabController.length) {
+      setTabBarPosition(index);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     _configData();

@@ -9,6 +9,7 @@ import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.da
 import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_withdraw_model.dart';
 import 'package:msx/msx_wallets/msx_wallets_const.dart';
@@ -22,11 +23,15 @@ import 'package:msx/msx_widgets/msx_checkbox.dart';
 class MSXWalletsAddAddressInnerPage extends ConsumerStatefulWidget {
   const MSXWalletsAddAddressInnerPage(
       this.accountType, this.userAreaCode, this.address,
-      {super.key});
+      {super.key, this.accountChecker});
 
   final String? accountType;
   final String? userAreaCode;
   final String? address;
+
+  /// 收款账号校验接口，默认走 [MSXWithdrawRepository.checkUserInfo]
+  final Future<MSXUserInfoModel?> Function(
+      String? countryCode, String name, ApiErrorHandler handle)? accountChecker;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -36,6 +41,7 @@ class MSXWalletsAddAddressInnerPage extends ConsumerStatefulWidget {
 
 class MSX_WalletsAddAddressInnerPage
     extends ConsumerState<MSXWalletsAddAddressInnerPage> {
+  static const String _accountDebounceTag = 'innerTextOnChange';
 
   // 临时隐藏手机号提现入口，恢复时改回 MSXWalletsWithdrawAccountType.values
   final List<MSXWalletsWithdrawAccountType> accountTypeList = [
@@ -58,6 +64,9 @@ class MSX_WalletsAddAddressInnerPage
   String? userAreaCode;
 
   String? userID;
+
+  ///已通过后端校验的账号，与输入框内容一致时才允许提交
+  String? verifiedAccount;
 
   bool addWhiteList = false;
 
@@ -140,6 +149,7 @@ class MSX_WalletsAddAddressInnerPage
 
   @override
   void dispose() {
+    EasyDebounce.cancel(_accountDebounceTag);
     super.dispose();
   }
 
@@ -179,7 +189,9 @@ class MSX_WalletsAddAddressInnerPage
           enableBackgroundColor: context.cvColors().btnPrimary,
           enableTextColor: context.cvColors().btnTextPrimary,
           borderRadius: 9999,
+          enable: checkValueEnable(),
           onTap: () {
+            if (!checkValueEnable()) return;
             if (addWhiteList) {
               getFaCheckItem(
                       faBizType: MSXFaBizType.innerSaveWhiteListAddress.value,
@@ -220,7 +232,9 @@ class MSX_WalletsAddAddressInnerPage
 
   bool checkValueEnable() {
     bool can = true;
-    if (inputAccountC.text.isEmpty || accountErrorText != null) {
+    if (inputAccountC.text.isEmpty ||
+        accountErrorText != null ||
+        verifiedAccount != inputAccountC.text) {
       can = false;
     }
 
@@ -335,8 +349,12 @@ class MSX_WalletsAddAddressInnerPage
       },
       onChanged: (value) {
         // FocusManager.instance.primaryFocus?.unfocus();
+        // 输入变化后旧的校验结果立即失效，等待新一轮校验期间按钮不可点
+        setState(() {
+          verifiedAccount = null;
+        });
         EasyDebounce.debounce(
-            "innerTextOnChange", const Duration(milliseconds: 500), () {
+            _accountDebounceTag, const Duration(milliseconds: 500), () {
           checkUserInfo(value);
         });
       },
@@ -359,14 +377,20 @@ class MSX_WalletsAddAddressInnerPage
       // 手机号类型已移除，内部转账不再传国家区号
       String? countryCode;
 
-      MSXUserInfoModel? userInfoModel =
-          await MSXWithdrawRepository().checkUserInfo(countryCode, name, (e) {
-        handleAccountError(e);
+      final checker =
+          widget.accountChecker ?? MSXWithdrawRepository().checkUserInfo;
+      // 校验期间用户可能已修改输入，过期的结果不能覆盖当前输入的状态
+      MSXUserInfoModel? userInfoModel = await checker(countryCode, name, (e) {
+        if (mounted && name == inputAccountC.text) {
+          handleAccountError(e);
+        }
         return true;
       });
+      if (!mounted || name != inputAccountC.text) return;
 
       userID = userInfoModel?.userId.toString();
       setState(() {
+        verifiedAccount = name;
         accountErrorText = null;
       });
     }
@@ -396,10 +420,12 @@ class MSX_WalletsAddAddressInnerPage
             defaultSelectedIndex: accountTypeList.indexOf(selectAccountType),
             titleList: accountTypeList.map((e) => e.name(context)).toList(),
             tabValueChanged: (index) {
+              EasyDebounce.cancel(_accountDebounceTag);
               setState(() {
                 selectAccountType =  accountTypeList[index];;
                 inputAccountC.text = '';
                 accountErrorText = null;
+                verifiedAccount = null;
               });
             },
           ),

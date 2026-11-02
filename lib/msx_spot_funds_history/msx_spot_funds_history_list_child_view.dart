@@ -3,7 +3,6 @@ import 'package:msx/msx_biz/msx_launchpad/msx_enum/msx_launchpad_enum.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_spot_funds_history/msx_weight/msx_side_and_time_sheet.dart';
 import 'package:msx/msx_spot_funds_history/msx_weight/msx_spot_funds_history_normal_view.dart';
 import 'package:msx/msx_spot_funds_history/msx_weight/msx_spot_funds_history_transfer_view.dart';
@@ -655,7 +654,7 @@ class MSX_SpotFundsHistoryListChildViewState
             statusName.isNullOrBlank
         ? context.l10n().all
         : statusName;
-    // 类型筛选展示层：拖拽条、左对齐标题、无分割线选项。筛选状态仍由点击后的原分支写入。
+    // 类型筛选展示层：与日期筛选共用通用弹窗头部（拖拽条 + 左对齐标题）和 8 圆角，无分割线选项。筛选状态仍由点击后的原分支写入。
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -664,44 +663,25 @@ class MSX_SpotFundsHistoryListChildViewState
       backgroundColor: context.cvColors().bgFirst,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(MSXUIConstants.radius12),
+          top: Radius.circular(MSXUIConstants.px_8),
         ),
       ),
       builder: (sheetContext) {
-        final colors = sheetContext.cvColors();
         return SafeArea(
           top: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                height: MSXUIConstants.spacing12,
-                width: double.infinity,
-                child: Center(
-                  child: Container(
-                    width: MSXUIConstants.px_31,
-                    height: MSXUIConstants.px_3,
-                    decoration: BoxDecoration(
-                      color: colors.borderDefault,
-                      borderRadius:
-                          BorderRadius.circular(MSXUIConstants.radius999),
-                    ),
-                  ),
-                ),
-              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MSXUIConstants.spacing16,
-                  MSXUIConstants.spacing12,
-                  MSXUIConstants.spacing16,
-                  MSXUIConstants.spacing8,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MSXUIConstants.spacing16,
                 ),
-                child: Text(
-                  sheetContext.l10n().type,
-                  style: colors.textFirst.s18W500,
+                child: MSXCommonDialogHeaderWidget(
+                  title: sheetContext.l10n().type,
                 ),
               ),
+              const SizedBox(height: MSXUIConstants.spacing8),
               for (var i = 0; i < strList.length; i++)
                 InkWell(
                   onTap: () {
@@ -813,44 +793,25 @@ class MSX_SpotFundsHistoryListChildViewState
       backgroundColor: context.cvColors().bgFirst,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(MSXUIConstants.radius12),
+          top: Radius.circular(MSXUIConstants.px_8),
         ),
       ),
       builder: (sheetContext) {
-        final colors = sheetContext.cvColors();
         return SafeArea(
           top: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                height: MSXUIConstants.spacing12,
-                width: double.infinity,
-                child: Center(
-                  child: Container(
-                    width: MSXUIConstants.px_31,
-                    height: MSXUIConstants.px_3,
-                    decoration: BoxDecoration(
-                      color: colors.borderDefault,
-                      borderRadius:
-                          BorderRadius.circular(MSXUIConstants.radius999),
-                    ),
-                  ),
-                ),
-              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MSXUIConstants.spacing16,
-                  MSXUIConstants.spacing12,
-                  MSXUIConstants.spacing16,
-                  MSXUIConstants.spacing8,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MSXUIConstants.spacing16,
                 ),
-                child: Text(
-                  sheetContext.l10n().type,
-                  style: colors.textFirst.s18W500,
+                child: MSXCommonDialogHeaderWidget(
+                  title: sheetContext.l10n().type,
                 ),
               ),
+              const SizedBox(height: MSXUIConstants.spacing8),
               for (var i = 0; i < typeList.length; i++)
                 InkWell(
                   onTap: () {

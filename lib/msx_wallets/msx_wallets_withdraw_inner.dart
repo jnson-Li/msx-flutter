@@ -968,6 +968,8 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
           unselectedLabelStyle: context.cvColors().textThird.s14W500,
           tabValueChanged: (index ){
             logger.i("选择Item = $index");
+            // 地址簿选中地址后 Tab 会被同步到对应类型，此时不能清空已选地址
+            if (accountTypeList[index] == selectAccountType) return;
             setState(() {
               selectAddress = null;
               accountErrorText = null;

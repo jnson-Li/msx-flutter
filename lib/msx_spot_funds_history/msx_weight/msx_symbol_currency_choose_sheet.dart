@@ -2,6 +2,7 @@ import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_spot_funds_history/msx_weight/msx_symbol_currency_choose_search.dart';
+import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 
 import 'package:msx/msx_common/msx_typedef.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -45,21 +46,8 @@ class MSX_SymbolCurrencyChooseSheetState extends State<MSXSymbolCurrencyChooseSh
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // 顶部短拖拽条，与类型筛选弹层一致，不用邀请页那条浅色长横线
-        SizedBox(
-          height: MSXUIConstants.spacing12,
-          width: double.infinity,
-          child: Center(
-            child: Container(
-              width: MSXUIConstants.px_31,
-              height: MSXUIConstants.px_3,
-              decoration: BoxDecoration(
-                color: context.cvColors().borderDefault,
-                borderRadius: BorderRadius.circular(MSXUIConstants.radius999),
-              ),
-            ),
-          ),
-        ),
+        // 顶部拖拽条，与日期筛选弹层共用通用弹窗头部
+        const MSXCommonDialogHeaderWidget(),
         const SizedBox(height: MSXUIConstants.commonPageMarginPro,),
         SizedBox(
           height: 40,
