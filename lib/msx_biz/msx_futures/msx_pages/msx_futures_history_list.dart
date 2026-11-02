@@ -1291,28 +1291,28 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       case MSXFuturesEntrustTabType.limit:
         // 限价|市价
         _apiServer.cancelAllEntrust(symbol).then((value) {
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_all_order_cancel);
           _refreshData();
         });
         break;
       case MSXFuturesEntrustTabType.stopPL:
         // 止盈止损
         _apiServer.cancelAllStopPL(symbol).then((value) {
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_all_order_cancel);
           _refreshData();
         });
         break;
       case MSXFuturesEntrustTabType.plan:
         // 计划委托
         _apiServer.cancelAllPlanEntrust(symbol).then((value) {
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_all_order_cancel);
           _refreshData();
         });
         break;
       case MSXFuturesEntrustTabType.tracking:
         // 跟踪委托
         _apiServer.cancelAllTrack(symbol: symbol).then((value) {
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_all_order_cancel);
           _refreshData();
         });
         break;

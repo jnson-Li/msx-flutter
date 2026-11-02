@@ -658,7 +658,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
             .cancelEntrust(id: "${_orderModel.id}", type: _orderModel.type)
             .then((value) {
           MSXLoading.dismiss();
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_order_canceled);
           widget.reloadDataBlcok?.call();
         });
         break;
@@ -667,7 +667,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
         MSXLoading.show();
         _apiServer.cancelStopPL(profitId: _orderModel.profitId).then((value) {
           MSXLoading.dismiss();
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_order_canceled);
           // 止盈止损撤销后没有收到ws消息，手动刷新
           ref.invalidate(refreshPositionDataProvoider);
           ref
@@ -681,7 +681,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
         MSXLoading.show();
         _apiServer.cancelTrack(trackId: _orderModel.trackId).then((value) {
           MSXLoading.dismiss();
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_order_canceled);
           ref.invalidate(refreshPositionDataProvoider);
           ref
               .read(refreshPositionDataProvoider.notifier)

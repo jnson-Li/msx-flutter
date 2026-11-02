@@ -672,7 +672,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
             positionSide: _positionModel.positionSide,
             closeType: 'FIXED')
         .then((value) {
-      XCMToast.success(context.l10n().jc_operation_successful);
+      XCMToast.success(context.l10n().spot_all_order_cancel);
       // _refreshData();
     });
   }
@@ -683,7 +683,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
     MSXLoading.show();
     _apiServer.cancelStopPL(profitId: orderM.profitId).then((value) {
       MSXLoading.dismiss();
-      XCMToast.success(context.l10n().jc_operation_successful);
+      XCMToast.success(context.l10n().spot_order_canceled);
       // 止盈止损撤销后没有收到ws消息，手动刷新
       ref.invalidate(refreshPositionDataProvoider);
       ref.read(refreshPositionDataProvoider.notifier).update((state) => true);

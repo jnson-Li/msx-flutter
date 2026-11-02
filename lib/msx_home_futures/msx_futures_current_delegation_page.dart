@@ -329,7 +329,7 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
         MSXLoading.show();
         _apiServer!.cancelEntrust(id: "${orderM.id}", type: orderM.type).then((value) {
           MSXLoading.dismiss();
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_order_canceled);
           _requestEntrustRefresh();
         }).onError((error, stackTrace) {
           MSXLoading.dismiss();
@@ -340,7 +340,7 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
         MSXLoading.show();
         _apiServer!.cancelStopPL(profitId: orderM.profitId).then((value) {
           MSXLoading.dismiss();
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_order_canceled);
           // 止盈止损撤销后没有收到ws消息，手动刷新
           _requestEntrustRefresh();
         }).onError((error, stackTrace) {
@@ -352,7 +352,7 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
         MSXLoading.show();
         _apiServer!.cancelTrack(trackId: orderM.trackId).then((value) {
           MSXLoading.dismiss();
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_order_canceled);
           _requestEntrustRefresh();
         }).onError((error, stackTrace) {
           MSXLoading.dismiss();
@@ -374,14 +374,14 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
       case MSXFuturesEntrustTabType.limit:
         // 限价|市价
         _apiServer!.cancelAllEntrust(symbol).then((value) {
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_all_order_cancel);
           _requestEntrustRefresh();
         });
         break;
       case MSXFuturesEntrustTabType.stopPL:
         // 止盈止损
         _apiServer!.cancelAllStopPL(symbol).then((value) {
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_all_order_cancel);
           // 止盈止损撤销后没有收到ws消息，手动刷新
           _requestEntrustRefresh();
         });
@@ -389,14 +389,14 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
       case MSXFuturesEntrustTabType.plan:
         // 计划委托
         _apiServer!.cancelAllPlanEntrust(symbol).then((value) {
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_all_order_cancel);
           _requestEntrustRefresh();
         });
         break;
       case MSXFuturesEntrustTabType.tracking:
         // 跟踪委托
         _apiServer!.cancelAllTrack(symbol: symbol).then((value) {
-          XCMToast.success(context.l10n().jc_operation_successful);
+          XCMToast.success(context.l10n().spot_all_order_cancel);
           ref.invalidate(refreshPositionDataProvoider);
           ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
         });

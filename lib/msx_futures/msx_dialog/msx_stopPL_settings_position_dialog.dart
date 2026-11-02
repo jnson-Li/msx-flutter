@@ -192,7 +192,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
 
   void _onTapDelete() {
     MSXFuturesRepository(type: _coinType).cancelStopPL(profitId: _currentProfitId).then((value) {
-      XCMToast.success(context.l10n().jc_operation_successful);
+      XCMToast.success(context.l10n().spot_order_canceled);
       // 刷新持仓数据
       ref.invalidate(refreshPositionDataProvoider);
       ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
