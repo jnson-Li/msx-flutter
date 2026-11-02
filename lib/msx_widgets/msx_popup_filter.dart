@@ -819,17 +819,38 @@ class _PopupFilterRowState extends State<_PopupFilterRow> {
     );
   }
 
-  /// 默认列表行：左右 16，左侧文案，右侧勾 / 圆 / 箭头 / 开关
+  /// 默认列表行。单行选项固定 56，左右 16，文案和右侧控件间距 12，内容垂直居中。
+  /// 带说明或前缀图标时仍用四周 16 的内边距，避免把说明裁掉。
   Widget _plain(MSXPopupFilterItemVisual visual) {
+    final compact = (widget.item.description == null ||
+            widget.item.description!.isEmpty) &&
+        widget.item.leading == null &&
+        (widget.item.prefixIcon == null || widget.item.prefixIcon!.isEmpty);
+    final row = Row(
+      children: [
+        Expanded(child: _prefix(visual)),
+        const SizedBox(width: MSXUIConstants.spacing12),
+        _trailing(visual),
+      ],
+    );
+    if (!compact) {
+      return ColoredBox(
+        color: visual.background,
+        child: Padding(
+          padding: const EdgeInsets.all(MSXUIConstants.spacing16),
+          child: row,
+        ),
+      );
+    }
     return ColoredBox(
       color: visual.background,
-      child: Padding(
-        padding: const EdgeInsets.all(MSXUIConstants.spacing16),
-        child: Row(
-          children: [
-            Expanded(child: _prefix(visual)),
-            _trailing(visual),
-          ],
+      child: SizedBox(
+        height: MSXUIConstants.px_56,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: MSXUIConstants.spacing16,
+          ),
+          child: row,
         ),
       ),
     );
@@ -1265,6 +1286,8 @@ Future<void> showMSXPopupFilter(
     title: title,
     showFooter: showFooter,
     showClose: showClose,
+    // 单选列表自己有上下 8。再套弹层默认的上 16，标题和第一项会空出一截。
+    bodyPadding: type == MSXPopupFilterType.selected ? EdgeInsets.zero : null,
     confirmText: confirmText,
     onConfirm: onConfirm,
     onClose: onClose,

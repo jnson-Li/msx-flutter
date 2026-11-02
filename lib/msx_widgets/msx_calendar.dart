@@ -8,16 +8,16 @@ import 'package:msx/msx_widgets/msx_calendar_dates.dart';
 
 /// 日历展示形态。
 enum MSXCalendarView {
-  /// 月历，默认形态。
+  /// 月历。
   month,
 
-  /// 周历，只保留选中日所在的一周；选中日不在当前月时保留该月第一周。
+  /// 周历，默认形态。只保留选中日所在的一周；选中日不在当前月时保留该月第一周。
   week,
 }
 
-/// 美东市场日历。
+/// 按当前设备时区展示的日历。
 ///
-/// 默认月历，底部箭头收成周历后再点一次展开。默认选中美东今日。
+/// 默认周历，底部箭头展开成月历后再点一次收成周历。默认选中设备当地今日。
 /// 相邻月、相邻周的日期保持置灰，点击后跳到该月或该周并选中。点击标题可切换年月。
 class MSXCalendar extends StatefulWidget {
   const MSXCalendar({
@@ -46,13 +46,13 @@ class MSXCalendar extends StatefulWidget {
   static Key monthKey(int year, int month) =>
       ValueKey<String>('msx_calendar_month_${year}_$month');
 
-  /// 选中的日历日。只使用年月日；为空时内部选中美东今日。
+  /// 选中的日历日。只使用年月日；为空时内部选中设备当地今日。
   final DateTime? selectedDate;
 
   /// 点选本月日期后的回调。
   final ValueChanged<DateTime>? onSelectedDateChanged;
 
-  /// 月历或周历。为空时内部管理，默认月历。
+  /// 月历或周历。为空时内部管理，默认周历。
   final MSXCalendarView? view;
 
   final ValueChanged<MSXCalendarView>? onViewChanged;
@@ -62,7 +62,7 @@ class MSXCalendar extends StatefulWidget {
 
   final ValueChanged<DateTime>? onDisplayedMonthChanged;
 
-  /// 注入当前时刻，用来确定美东今日。为空时使用 [DateTime.now]。
+  /// 注入当前时刻，用来确定设备当地今日。为空时使用 [DateTime.now]。
   final DateTime Function()? now;
 
   @override
@@ -72,7 +72,7 @@ class MSXCalendar extends StatefulWidget {
 class _MSXCalendarState extends State<MSXCalendar> {
   late DateTime _internalSelected;
   late DateTime _internalDisplayedMonth;
-  MSXCalendarView _internalView = MSXCalendarView.month;
+  MSXCalendarView _internalView = MSXCalendarView.week;
 
   DateTime get _selectedDate =>
       MSXCalendarDates.dateOnly(widget.selectedDate ?? _internalSelected);
@@ -87,13 +87,13 @@ class _MSXCalendarState extends State<MSXCalendar> {
   @override
   void initState() {
     super.initState();
-    final today = MSXCalendarDates.easternDate(
+    final today = MSXCalendarDates.localDate(
       (widget.now ?? DateTime.now)(),
     );
     _internalSelected = MSXCalendarDates.dateOnly(widget.selectedDate ?? today);
     final month = widget.displayedMonth ?? _internalSelected;
     _internalDisplayedMonth = DateTime(month.year, month.month);
-    _internalView = widget.view ?? MSXCalendarView.month;
+    _internalView = widget.view ?? MSXCalendarView.week;
   }
 
   @override

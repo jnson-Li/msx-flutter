@@ -18,14 +18,19 @@ import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_spot_quota_page.da
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_list_skeletion.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
+import 'package:msx/msx_quota/msx_quota_earnings_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_open_target.dart';
 import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
 import 'package:msx/msx_quota/msx_quota_text_tab_bar.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
-/// 美股行情：总览、财报日历、分红日历。后两项先只占住 Tab，内容以后再接。
+/// 美股行情：总览、财报日历、分红日历。
+/// 财报日历顶部是当前设备时区的周历，下面是范围和发布时间筛选。分红日历仍先占位。
 class MSXUsStockQuotaPage extends StatefulWidget {
-  const MSXUsStockQuotaPage({super.key});
+  const MSXUsStockQuotaPage({super.key, this.celebritySource});
+
+  /// 总览名人持仓数据源。测试注入；为空时请求公开接口。
+  final MSXQuotaCelebritySource? celebritySource;
 
   @override
   State<MSXUsStockQuotaPage> createState() => _MSXUsStockQuotaPageState();
@@ -93,10 +98,10 @@ class _MSXUsStockQuotaPageState extends State<MSXUsStockQuotaPage>
         Expanded(
           child: ExtendedTabBarView(
             controller: _tabController,
-            children: const [
-              MSXQuotaHotRankPage(),
-              SizedBox.expand(),
-              SizedBox.expand(),
+            children: [
+              MSXQuotaHotRankPage(celebritySource: widget.celebritySource),
+              const MSXQuotaEarningsCalendarPage(),
+              const SizedBox.expand(),
             ],
           ),
         ),

@@ -1,23 +1,18 @@
 import 'package:intl/intl.dart';
-import 'package:msx/msx_widgets/msx_market_session_tag.dart';
 
-/// 美东市场日历的日期计算。
+/// 当前设备时区日历的日期计算。
 ///
 /// 周从周日开始，和设计稿一致。返回的 [DateTime] 只表示年月日，
 /// 时分秒为本地零点，不能当作某一瞬间使用。
 class MSXCalendarDates {
   const MSXCalendarDates._();
 
-  /// 任意时刻对应的美东日历日。
+  /// 任意时刻在当前设备时区下的日历日。
   ///
-  /// 夏令时按 UTC-4、冬令时按 UTC-5，切换规则与行情美东时钟相同。
-  /// 这样北京时间已经进入下一天时，日历仍停在美东当日。
-  static DateTime easternDate(DateTime time) {
-    final utc = time.toUtc();
-    final offsetHours =
-        MSXMarketSessionSchedule.isUsDaylightSaving(utc) ? 4 : 5;
-    final eastern = utc.subtract(Duration(hours: offsetHours));
-    return DateTime(eastern.year, eastern.month, eastern.day);
+  /// UTC 时刻先转到设备本地时间，再取年月日，和设备时钟的日期一致。
+  static DateTime localDate(DateTime time) {
+    final local = time.toLocal();
+    return DateTime(local.year, local.month, local.day);
   }
 
   /// 丢掉时分秒，只保留日历日。

@@ -6068,6 +6068,8 @@
     "quota_crypto_spot": "현물",
     "quota_dividend_calendar": "배당",
     "quota_earnings_calendar": "실적",
+    "quota_earnings_publish_time": "발표 시간",
+    "quota_earnings_scope": "범위",
     "quota_holding_day_return": "250일 수익률",
     "quota_hot_rank": "인기 순위",
     "quota_index_dow": "다우존스",

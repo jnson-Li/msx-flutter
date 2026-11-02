@@ -9,8 +9,8 @@ import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_calendar.dart';
 import 'package:msx/msx_widgets/msx_calendar_dates.dart';
 
-/// 2026-10-19 16:00 UTC = 美东 12:00，北京时间已经是 10 月 20 日 00:00。
-final _easternOctober19 = DateTime.utc(2026, 10, 19, 16);
+/// 本地 2026-10-19 12:00。日历日固定，不随运行机器的时区改变。
+final _october19Local = DateTime(2026, 10, 19, 12);
 
 void main() {
   setUpAll(() async {
@@ -22,19 +22,25 @@ void main() {
   });
 
   group('MSXCalendarDates', () {
-    test('uses the US Eastern calendar day across the UTC date boundary', () {
-      // 夏令时尚未结束：UTC 11 月 1 日 00:30 仍是美东 10 月 31 日。
+    test('uses the device timezone calendar day', () {
+      // 2026-10-19 16:00 UTC 在东八区已经是 10 月 20 日，美东仍是 10 月 19 日。
+      // 断言跟设备本地日期走，运行在不同时区时期望值也跟着变。
+      final utcInstant = DateTime.utc(2026, 10, 19, 16);
       expect(
-        MSXCalendarDates.easternDate(DateTime.utc(2026, 11, 1, 0, 30)),
-        DateTime(2026, 10, 31),
+        MSXCalendarDates.localDate(utcInstant),
+        MSXCalendarDates.dateOnly(utcInstant.toLocal()),
       );
-      // 冬令时：UTC 1 月 15 日 04:30 是美东 1 月 14 日。
+      // 本地构造的时刻直接使用它自己的年月日。
       expect(
-        MSXCalendarDates.easternDate(DateTime.utc(2026, 1, 15, 4, 30)),
-        DateTime(2026, 1, 14),
+        MSXCalendarDates.localDate(DateTime(2026, 11, 1, 0, 30)),
+        DateTime(2026, 11, 1),
       );
       expect(
-        MSXCalendarDates.easternDate(_easternOctober19),
+        MSXCalendarDates.localDate(DateTime(2026, 1, 15, 4, 30)),
+        DateTime(2026, 1, 15),
+      );
+      expect(
+        MSXCalendarDates.localDate(_october19Local),
         DateTime(2026, 10, 19),
       );
     });
@@ -108,14 +114,18 @@ void main() {
     });
   });
 
-  testWidgets('selects the Eastern today in month view by default',
+  testWidgets('selects the device-local today in week view by default',
       (tester) async {
-    await _pumpCalendar(tester, now: () => _easternOctober19);
+    await _pumpCalendar(tester, now: () => _october19Local);
 
     expect(find.text('2026年'), findsOneWidget);
     expect(find.text('10月'), findsOneWidget);
     expect(find.text('日'), findsOneWidget);
-    expect(find.text('27'), findsNWidgets(2));
+    expect(find.text('18'), findsOneWidget);
+    expect(find.text('24'), findsOneWidget);
+    expect(find.text('17'), findsNothing);
+    expect(find.text('25'), findsNothing);
+    expect(find.text('27'), findsNothing);
     expect(
       _dayColor(tester, DateTime(2026, 10, 19)),
       MSXColors.light().btnPrimary,
@@ -125,20 +135,12 @@ void main() {
       MSXColors.light().textInverseMain,
     );
     expect(
-      _dayColor(tester, DateTime(2026, 9, 27)),
-      MSXColors.light().containerDisable,
-    );
-    expect(
-      _dayText(tester, DateTime(2026, 9, 27)).style?.color,
-      MSXColors.light().textDisable,
-    );
-    expect(
       _dayText(tester, DateTime(2026, 10, 18)).style?.color,
       MSXColors.light().textFirst,
     );
     expect(
       _caretAsset(tester, MSXCalendar.toggleKey),
-      'assets/images/icon/arrow_up_s_line.svg',
+      'assets/images/icon/arrow_down_s_line.svg',
     );
   });
 
@@ -148,10 +150,12 @@ void main() {
     final months = <DateTime>[];
     await _pumpCalendar(
       tester,
-      now: () => _easternOctober19,
+      now: () => _october19Local,
       onSelectedDateChanged: selected.add,
       onDisplayedMonthChanged: months.add,
     );
+    await tester.tap(find.byKey(MSXCalendar.toggleKey));
+    await tester.pumpAndSettle();
 
     expect(
       _dayColor(tester, DateTime(2026, 9, 27)),
@@ -188,8 +192,10 @@ void main() {
 
   testWidgets('gray dates in a spanning week jump to that week and month',
       (tester) async {
-    await _pumpCalendar(tester, now: () => _easternOctober19);
+    await _pumpCalendar(tester, now: () => _october19Local);
 
+    await tester.tap(find.byKey(MSXCalendar.toggleKey));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(MSXCalendar.dayKey(DateTime(2026, 10, 1))));
     await tester.pump();
     await tester.tap(find.byKey(MSXCalendar.toggleKey));
@@ -219,9 +225,34 @@ void main() {
     );
   });
 
-  testWidgets('collapses to the selected week and expands back to the month',
+  testWidgets('expands the default week into the month and collapses back',
       (tester) async {
-    await _pumpCalendar(tester, now: () => _easternOctober19);
+    await _pumpCalendar(tester, now: () => _october19Local);
+
+    expect(find.text('18'), findsOneWidget);
+    expect(find.text('24'), findsOneWidget);
+    expect(find.text('27'), findsNothing);
+    expect(
+      _caretAsset(tester, MSXCalendar.toggleKey),
+      'assets/images/icon/arrow_down_s_line.svg',
+    );
+
+    await tester.tap(find.byKey(MSXCalendar.toggleKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('27'), findsNWidgets(2));
+    expect(
+      _dayColor(tester, DateTime(2026, 9, 27)),
+      MSXColors.light().containerDisable,
+    );
+    expect(
+      _caretAsset(tester, MSXCalendar.toggleKey),
+      'assets/images/icon/arrow_up_s_line.svg',
+    );
+    expect(
+      _caretAsset(tester, MSXCalendar.titleKey),
+      'assets/images/icon/arrow_down_s_line.svg',
+    );
 
     await tester.tap(find.byKey(MSXCalendar.toggleKey));
     await tester.pumpAndSettle();
@@ -235,19 +266,6 @@ void main() {
       _caretAsset(tester, MSXCalendar.toggleKey),
       'assets/images/icon/arrow_down_s_line.svg',
     );
-    expect(
-      _caretAsset(tester, MSXCalendar.titleKey),
-      'assets/images/icon/arrow_down_s_line.svg',
-    );
-
-    await tester.tap(find.byKey(MSXCalendar.toggleKey));
-    await tester.pumpAndSettle();
-
-    expect(find.text('27'), findsNWidgets(2));
-    expect(
-      _caretAsset(tester, MSXCalendar.toggleKey),
-      'assets/images/icon/arrow_up_s_line.svg',
-    );
   });
 
   testWidgets('uses English month order and dark theme colors', (tester) async {
@@ -255,12 +273,14 @@ void main() {
       tester,
       locale: const Locale('en'),
       dark: true,
-      now: () => _easternOctober19,
+      now: () => _october19Local,
     );
 
     expect(find.text('October 2026'), findsOneWidget);
     expect(find.text('日'), findsNothing);
     expect(find.text('10月'), findsNothing);
+    await tester.tap(find.byKey(MSXCalendar.toggleKey));
+    await tester.pumpAndSettle();
     expect(
       _dayColor(tester, DateTime(2026, 10, 19)),
       MSXColors.dark().btnPrimary,
@@ -291,7 +311,7 @@ void main() {
                 return Column(
                   children: [
                     MSXCalendar(
-                      now: () => _easternOctober19,
+                      now: () => _october19Local,
                       selectedDate: selected,
                     ),
                     TextButton(
@@ -331,7 +351,7 @@ void main() {
     final months = <DateTime>[];
     await _pumpCalendar(
       tester,
-      now: () => _easternOctober19,
+      now: () => _october19Local,
       onDisplayedMonthChanged: months.add,
     );
 

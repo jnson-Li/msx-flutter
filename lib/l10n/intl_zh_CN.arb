@@ -6073,6 +6073,8 @@
     "quota_crypto_spot": "币币现货",
     "quota_dividend_calendar": "分红日历",
     "quota_earnings_calendar": "财报日历",
+    "quota_earnings_publish_time": "发布时间",
+    "quota_earnings_scope": "范围",
     "quota_holding_day_return": "250日收益",
     "quota_hot_rank": "热门榜单",
     "quota_index_dow": "道琼斯",

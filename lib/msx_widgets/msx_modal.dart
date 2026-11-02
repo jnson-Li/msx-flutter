@@ -50,6 +50,7 @@ class MSXModal extends StatefulWidget {
     this.onClose,
     this.maxHeight,
     this.showScrollBar = false,
+    this.bodyPadding,
   });
 
   /// Hug 随内容；Fixed 使用 [maxHeight]
@@ -127,6 +128,9 @@ class MSXModal extends StatefulWidget {
 
   /// Fixed + Max 时长内容右侧 3×28 滑块
   final bool showScrollBar;
+
+  /// 内容区外边距。为空时上 16、下 8。筛选列自己带上下 8 时传零，避免和标题之间再空一截。
+  final EdgeInsetsGeometry? bodyPadding;
 
   static const closeButtonKey = Key('msx_modal_close');
   static const confirmButtonKey = Key('msx_modal_confirm');
@@ -572,14 +576,15 @@ class _MSXModalState extends State<MSXModal> {
     );
   }
 
-  /// 内容插槽：上 16 下 8；Fixed+Max 时撑满并可选滚动条
+  /// 内容插槽。默认上 16 下 8；[bodyPadding] 可改成零，让子组件自己留白。
   Widget _body(MSXColors colors) {
     final content = widget.child ?? _slotPlaceholder(colors);
     final padded = Padding(
-      padding: const EdgeInsets.only(
-        top: MSXUIConstants.spacing16,
-        bottom: MSXUIConstants.spacing8,
-      ),
+      padding: widget.bodyPadding ??
+          const EdgeInsets.only(
+            top: MSXUIConstants.spacing16,
+            bottom: MSXUIConstants.spacing8,
+          ),
       child: content,
     );
 
@@ -681,6 +686,7 @@ Future<void> showMSXModal(
   VoidCallback? onClose,
   bool showScrollBar = false,
   bool barrierDismissible = true,
+  EdgeInsetsGeometry? bodyPadding,
 }) {
   final media = MediaQuery.of(context);
   final maxHeight =
@@ -725,6 +731,7 @@ Future<void> showMSXModal(
           currentStep: currentStep,
           maxHeight: maxHeight,
           showScrollBar: showScrollBar,
+          bodyPadding: bodyPadding,
           confirmText: confirmText ?? context.l10n().confirm,
           child: child,
           onConfirm: () {

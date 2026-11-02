@@ -6068,6 +6068,8 @@
     "quota_crypto_spot": "幣幣現貨",
     "quota_dividend_calendar": "分紅日曆",
     "quota_earnings_calendar": "財報日曆",
+    "quota_earnings_publish_time": "發佈時間",
+    "quota_earnings_scope": "範圍",
     "quota_holding_day_return": "250日收益",
     "quota_hot_rank": "熱門榜單",
     "quota_index_dow": "道瓊斯",

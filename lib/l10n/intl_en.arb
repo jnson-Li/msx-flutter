@@ -6073,6 +6073,8 @@
     "quota_crypto_spot": "Crypto Spot",
     "quota_dividend_calendar": "Dividends",
     "quota_earnings_calendar": "Earnings",
+    "quota_earnings_publish_time": "Release Time",
+    "quota_earnings_scope": "Scope",
     "quota_holding_day_return": "250-Day Return",
     "quota_hot_rank": "Hot Rankings",
     "quota_index_dow": "Dow Jones",
