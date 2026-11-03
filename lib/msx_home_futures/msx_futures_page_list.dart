@@ -730,9 +730,10 @@ class MSX_JCHomeFuturesPageListState
     }
   }
 
-  /// 用户明确进入当前合约 Tab 时重新尝试开户；关闭表单只抑制本次停留期间的自动提示。
+  /// 显式选中保活合约 Tab 时补刷抵扣概览，避免嵌套生命周期漏发；同时重新尝试开户。
   void validateAccountOnTradeTabSelected() {
     if (!mounted) return;
+    _fetchTradeDeductionFee();
     widget.coinType.setIsRefuseOpenFuture(false);
     _validOpenFutures();
   }

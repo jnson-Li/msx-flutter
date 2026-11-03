@@ -55,7 +55,7 @@ class MSXFeeDeductionInfoSheet {
                         overview.sell.maker(true),
                         requestedEnabled, colors, 'sell'),
                   ] else
-                    ..._rates(overview.futuresRates, requestedEnabled, colors),
+                    ..._rates(sheetContext, overview.futuresRates, requestedEnabled, colors),
                   const SizedBox(height: 20),
                   SizedBox(height: 40, child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
@@ -74,12 +74,13 @@ class MSXFeeDeductionInfoSheet {
     );
   }
 
-  static List<Widget> _rates(MSXFeeDirectionRates rates, bool discounted,
+  // 合约方向名称同样跟随弹框语言，保留 Maker/Taker 的业务含义。
+  static List<Widget> _rates(BuildContext context, MSXFeeDirectionRates rates, bool discounted,
       MSXColors colors) => [
-    _rateRow('Taker', rates.taker(false), rates.taker(true),
+    _rateRow(context.l10n().fee_deduction_taker, rates.taker(false), rates.taker(true),
         discounted, colors, 'futures-taker'),
     const SizedBox(height: 12),
-    _rateRow('Maker', rates.maker(false), rates.maker(true),
+    _rateRow(context.l10n().fee_deduction_maker, rates.maker(false), rates.maker(true),
         discounted, colors, 'futures-maker'),
   ];
 

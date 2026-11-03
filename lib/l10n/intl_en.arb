@@ -11290,6 +11290,8 @@
     "xcard_payment_settings": "Payment Settings",
     "xcard_view_sensitive_info_title": "View Sensitive Information",
     "xcard_view_sensitive_info_google_desc": "Please enter Google verification code to view card number and CVV.",
+    "fee_deduction_maker": "Maker",
+    "fee_deduction_taker": "Taker",
     "fee_deduction_buy_order": "Buy Order",
     "fee_deduction_sell_order": "Sell Order",
     "fee_deduction_original_rates": "Rates after disabling",
