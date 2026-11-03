@@ -292,9 +292,11 @@ class MSXHistoryDealItem extends StatelessWidget {
         symbol: itemModel?.symbol, displayName: itemModel?.displayName);
     final feeCurrency = _feeCurrencyUnit(labels);
 
+    // 成交明细与上方订单信息对齐：左右留白20，标签及数值统一14号中等字重，行间净距18。
+    // 普通现货和RWA现货共用此布局，保留各产品原有币种标签及角色说明交互。
     return Container(
       margin: const EdgeInsetsDirectional.only(start: 16, top: 12, end: 16),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
       decoration: BoxDecoration(
         color: context.cvColors().bgFirst,
         borderRadius: BorderRadius.circular(8),
@@ -306,108 +308,108 @@ class MSXHistoryDealItem extends StatelessWidget {
             children: [
               Text(
                 context.l10n().copytrade_date_time,
-                style: context.cvColors().textSecond.s12W400,
+                style: context.cvColors().textSecond.s14W500,
               ),
               Text(
                 DateFormat('yyyy-MM-dd HH:mm:ss').format(
                     DateTime.fromMillisecondsSinceEpoch(itemModel?.time ?? 0)),
-                style: context.cvColors().textFirst.s12W500,
+                style: context.cvColors().textFirst.s14W500,
               ),
             ],
           ),
           const SizedBox(
-            height: 8,
+            height: 18,
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 context.l10n().price,
-                style: context.cvColors().textSecond.s12W400,
+                style: context.cvColors().textSecond.s14W500,
               ),
               Text(
                 itemModel?.price?.toDecimalString() ?? '',
-                style: context.cvColors().textFirst.s12W500,
+                style: context.cvColors().textFirst.s14W500,
               ),
             ],
           ),
           const SizedBox(
-            height: 8,
+            height: 18,
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 context.l10n().wallet_fiat_deposit_amount,
-                style: context.cvColors().textSecond.s12W400,
+                style: context.cvColors().textSecond.s14W500,
               ),
               Text(
                 itemModel?.quantity?.toDecimalString() ?? '',
-                style: context.cvColors().textFirst.s12W500,
+                style: context.cvColors().textFirst.s14W500,
               ),
             ],
           ),
           const SizedBox(
-            height: 8,
+            height: 18,
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 context.l10n().spot_entrust_amount_title,
-                style: context.cvColors().textSecond.s12W400,
+                style: context.cvColors().textSecond.s14W500,
               ),
               Text(
                 itemModel?.quoteQty?.toDecimalString() ?? '',
-                style: context.cvColors().textFirst.s12W500,
+                style: context.cvColors().textFirst.s14W500,
               ),
             ],
           ),
           const SizedBox(
-            height: 8,
+            height: 18,
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 context.l10n().fee_softnote,
-                style: context.cvColors().textSecond.s12W400,
+                style: context.cvColors().textSecond.s14W500,
               ),
               Text(
                 '${itemModel?.fee} $feeCurrency',
-                style: context.cvColors().textFirst.s12W500,
+                style: context.cvColors().textFirst.s14W500,
               ),
             ],
           ),
           Offstage(
             offstage: itemModel?.symbolType != 'nft',
             child: Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 18),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     context.l10n().softnote_serial,
-                    style: context.cvColors().textSecond.s12W400,
+                    style: context.cvColors().textSecond.s14W500,
                   ),
                   Text(
                     itemModel?.nftId ?? '',
-                    style: context.cvColors().textFirst.s12W500,
+                    style: context.cvColors().textFirst.s14W500,
                   ),
                 ],
               ),
             ),
           ),
           const SizedBox(
-            height: 8,
+            height: 18,
           ),
           rowTwoTitleWidget(
             context: context,
             leftTitle: context.l10n().spot_role,
             rightTitle:
                 itemModel?.takerMaker == MSXTakerMaker.taker ? 'Taker' : 'Maker',
-            leftTitleStyle: context.cvColors().textSecond.s12W400,
-            rightTitleStyle: context.cvColors().textFirst.s12W500,
+            leftTitleStyle: context.cvColors().textSecond.s14W500,
+            rightTitleStyle: context.cvColors().textFirst.s14W500,
             onTapTitle: () {
               _showRoleDialog(context);
             },
