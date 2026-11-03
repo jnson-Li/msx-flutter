@@ -45,6 +45,17 @@ MSXQuotaEarningsScope msxQuotaEarningsRequestScope({
   return scope;
 }
 
+/// 未登录不展示发布时间筛选，接口 session 固定为 ALL。
+MSXQuotaEarningsRelease msxQuotaEarningsRequestRelease({
+  required bool loggedIn,
+  required MSXQuotaEarningsRelease release,
+}) {
+  if (!loggedIn) {
+    return MSXQuotaEarningsRelease.all;
+  }
+  return release;
+}
+
 /// 发布时间筛选。时间待定不属于这三项，只在「全部」里出现。
 enum MSXQuotaEarningsRelease {
   all,

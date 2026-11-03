@@ -183,6 +183,10 @@ class MSXRwaSpotQuotaRepository {
       MSXRwaSpotHttpMarketSource();
   static final _RwaSpotMarketCache _sharedCache = _RwaSpotMarketCache();
 
+  /// 行情页已加载的 RWA 币种内存表。未加载时为 null，供财报、派息日历复用。
+  static Map<String, MSXCurrencyConfig>? get sharedCurrencies =>
+      _sharedCache.snapshot?.currencies;
+
   final MSXRwaSpotMarketSource _source;
   final _RwaSpotMarketCache _cache;
   final String? Function(String quote, String amount)? _convertQuote;

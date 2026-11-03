@@ -71,13 +71,18 @@ class _MSXQuotaEarningsCalendarPageState
 
   bool get _usesRemote => widget.events == null;
 
-  bool _readLoggedIn() =>
-      (widget.isLoggedIn ?? MSXUserInfoManager().isLogin)();
+  bool _readLoggedIn() => (widget.isLoggedIn ?? MSXUserInfoManager().isLogin)();
 
   /// 未登录忽略已选的自选或持仓。
   MSXQuotaEarningsScope get _requestScope => msxQuotaEarningsRequestScope(
         loggedIn: _loggedIn,
         scope: _scope,
+      );
+
+  /// 未登录不展示发布时间筛选，请求 session 固定 ALL。
+  MSXQuotaEarningsRelease get _requestRelease => msxQuotaEarningsRequestRelease(
+        loggedIn: _loggedIn,
+        release: _release,
       );
 
   List<MSXQuotaEarningsEvent> get _shown => widget.events ?? _remoteItems;
@@ -98,6 +103,7 @@ class _MSXQuotaEarningsCalendarPageState
           _loggedIn = event.isLogin;
           if (!event.isLogin) {
             _scope = MSXQuotaEarningsScope.all;
+            _release = MSXQuotaEarningsRelease.all;
           }
         });
         unawaited(_load());
@@ -124,6 +130,7 @@ class _MSXQuotaEarningsCalendarPageState
     _loggedIn = loggedIn;
     if (!loggedIn) {
       _scope = MSXQuotaEarningsScope.all;
+      _release = MSXQuotaEarningsRelease.all;
     }
     unawaited(_load());
   }
@@ -144,7 +151,7 @@ class _MSXQuotaEarningsCalendarPageState
     final ticket = ++_ticket;
     final day = _day;
     final scope = _requestScope;
-    final release = _release;
+    final release = _requestRelease;
     // 新请求开始就清掉上一天的结果，避免旧财报留在新日期下面。
     if (mounted) {
       setState(() {
@@ -232,7 +239,7 @@ class _MSXQuotaEarningsCalendarPageState
           day: _day,
           events: _shown,
           scope: _requestScope,
-          release: _release,
+          release: _requestRelease,
           source: _usesRemote ? _source : null,
           addToCalendar: widget.addToCalendar,
           isLoggedIn: widget.isLoggedIn,
@@ -242,8 +249,9 @@ class _MSXQuotaEarningsCalendarPageState
   }
 
   bool get _hasFilter =>
-      (_loggedIn && _scope != MSXQuotaEarningsScope.all) ||
-      _release != MSXQuotaEarningsRelease.all;
+      _loggedIn &&
+      (_scope != MSXQuotaEarningsScope.all ||
+          _release != MSXQuotaEarningsRelease.all);
 
   /// 两个筛选都回到全部，并按全部重新请求当天数据。
   void _clearFilters() {
@@ -281,37 +289,40 @@ class _MSXQuotaEarningsCalendarPageState
             },
           ),
           // 筛选行高 44、左右 16。胶囊按文案撑开，清除贴在最右侧。
-          SizedBox(
-            height: 44,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: MSXUIConstants.spacing16,
-              ),
-              child: Row(
-                children: [
-                  if (_loggedIn) ...[
-                    _EarningsFilterChip(
-                      key: MSXQuotaEarningsCalendarPage.scopeKey,
-                      label: _scope.label(l10n),
-                      expanded: _opening == _EarningsFilterKind.scope,
-                      onTap: () => _open(_EarningsFilterKind.scope),
-                    ),
-                    const SizedBox(width: MSXUIConstants.spacing8),
+          // 未登录没有范围和发布时间两枚筛选，整行不占位。
+          if (_loggedIn)
+            SizedBox(
+              height: 44,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MSXUIConstants.spacing16,
+                ),
+                child: Row(
+                  children: [
+                    if (_loggedIn) ...[
+                      _EarningsFilterChip(
+                        key: MSXQuotaEarningsCalendarPage.scopeKey,
+                        label: _scope.label(l10n),
+                        expanded: _opening == _EarningsFilterKind.scope,
+                        onTap: () => _open(_EarningsFilterKind.scope),
+                      ),
+                      const SizedBox(width: MSXUIConstants.spacing8),
+                    ],
+                    if (_loggedIn)
+                      _EarningsFilterChip(
+                        key: MSXQuotaEarningsCalendarPage.releaseKey,
+                        label: _release.label(l10n),
+                        expanded: _opening == _EarningsFilterKind.release,
+                        onTap: () => _open(_EarningsFilterKind.release),
+                      ),
+                    if (_hasFilter) ...[
+                      const Spacer(),
+                      MSXQuotaEarningsClearButton(onPressed: _clearFilters),
+                    ],
                   ],
-                  _EarningsFilterChip(
-                    key: MSXQuotaEarningsCalendarPage.releaseKey,
-                    label: _release.label(l10n),
-                    expanded: _opening == _EarningsFilterKind.release,
-                    onTap: () => _open(_EarningsFilterKind.release),
-                  ),
-                  if (_hasFilter) ...[
-                    const Spacer(),
-                    MSXQuotaEarningsClearButton(onPressed: _clearFilters),
-                  ],
-                ],
+                ),
               ),
             ),
-          ),
           // 日期在加载和有数据时都留在筛选下，失败或无数据才收起。
           if (_loading || _shown.isNotEmpty)
             MSXQuotaEarningsDayHeader(day: _day),
@@ -329,7 +340,7 @@ class _MSXQuotaEarningsCalendarPageState
               day: _day,
               events: _shown,
               scope: _requestScope,
-              release: _release,
+              release: _requestRelease,
               limit: msxQuotaEarningsPreviewLimit,
               serverFiltered: _usesRemote,
               showDayLabel: false,

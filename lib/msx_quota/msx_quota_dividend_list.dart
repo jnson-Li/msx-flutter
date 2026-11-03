@@ -13,6 +13,8 @@ import 'package:msx/msx_quota/msx_quota_dividend.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_phone_calendar.dart';
+import 'package:msx/msx_quota/msx_quota_rwa_currency.dart';
+import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 import 'package:msx/msx_widgets/msx_empty.dart';
 import 'package:msx/msx_widgets/msx_popup_filter.dart';
 
@@ -352,10 +354,22 @@ class _DividendEventRow extends StatelessWidget {
                 border: Border(bottom: BorderSide(color: colors.borderSubtle)),
               )
             : null,
-        child: Row(
+        // 币种信息来自 RWA 币种内存表：logo 取接口 logo，公司名取 fullName。
+        // 表未加载或没有该币种时，回退到首字母占位和派息接口自带的公司名。
+        child: MSXQuotaRwaCurrencyBuilder(
+          symbol: event.pair.trim().isNotEmpty ? event.pair : event.symbol,
+          builder: (context, currency) {
+            final fullName = currency?.fullName?.trim() ?? '';
+            final companyLabel =
+                fullName.isNotEmpty ? fullName : event.nameLabel;
+            return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _Logo(symbol: event.symbol),
+            MSXQuotaCoinIcon(
+              logo: currency?.logo,
+              symbol: event.symbol,
+              size: MSXUIConstants.px_32,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -385,7 +399,7 @@ class _DividendEventRow extends StatelessWidget {
                   // 公司名始终占一行。接口没返回 name 时用 --，避免副标题直接消失。
                   const SizedBox(height: MSXUIConstants.spacing4),
                   Text(
-                    event.nameLabel,
+                    companyLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: colors.textSecond.s14W400.copyWith(height: 1.3),
@@ -442,32 +456,9 @@ class _DividendEventRow extends StatelessWidget {
               ),
             ),
           ],
+        );
+          },
         ),
-      ),
-    );
-  }
-}
-
-class _Logo extends StatelessWidget {
-  const _Logo({required this.symbol});
-
-  final String symbol;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.cvColors();
-    final letter = symbol.isEmpty ? '' : symbol.substring(0, 1);
-    return Container(
-      width: MSXUIConstants.px_32,
-      height: MSXUIConstants.px_32,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: colors.bgInput,
-        shape: BoxShape.circle,
-      ),
-      child: Text(
-        letter,
-        style: colors.textFirst.s14W500.copyWith(height: 1.3),
       ),
     );
   }

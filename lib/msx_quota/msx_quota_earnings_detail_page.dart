@@ -68,6 +68,12 @@ class _MSXQuotaEarningsDetailPageState
         scope: _scope,
       );
 
+  /// 未登录不展示发布时间筛选，请求 session 固定 ALL。
+  MSXQuotaEarningsRelease get _requestRelease => msxQuotaEarningsRequestRelease(
+        loggedIn: _loggedIn,
+        release: _release,
+      );
+
   List<MSXQuotaEarningsEvent> get _events => _remoteItems ?? widget.events;
 
   @override
@@ -75,7 +81,7 @@ class _MSXQuotaEarningsDetailPageState
     super.initState();
     _loggedIn = _readLoggedIn();
     _scope = _loggedIn ? widget.scope : MSXQuotaEarningsScope.all;
-    _release = widget.release;
+    _release = _loggedIn ? widget.release : MSXQuotaEarningsRelease.all;
     if (widget.isLoggedIn == null) {
       _loginSub = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
         if (!mounted || event.isLogin == _loggedIn) {
@@ -85,6 +91,7 @@ class _MSXQuotaEarningsDetailPageState
           _loggedIn = event.isLogin;
           if (!event.isLogin) {
             _scope = MSXQuotaEarningsScope.all;
+            _release = MSXQuotaEarningsRelease.all;
           }
         });
         unawaited(_load());
@@ -102,6 +109,7 @@ class _MSXQuotaEarningsDetailPageState
     _loggedIn = loggedIn;
     if (!loggedIn) {
       _scope = MSXQuotaEarningsScope.all;
+      _release = MSXQuotaEarningsRelease.all;
     }
     unawaited(_load());
   }
@@ -122,7 +130,7 @@ class _MSXQuotaEarningsDetailPageState
     }
     final ticket = ++_ticket;
     final scope = _requestScope;
-    final release = _release;
+    final release = _requestRelease;
     if (mounted) {
       setState(() {
         _loading = true;
@@ -178,8 +186,9 @@ class _MSXQuotaEarningsDetailPageState
                   children: [
                     MSXQuotaEarningsFilterBar(
                       scope: _requestScope,
-                      release: _release,
+                      release: _requestRelease,
                       showScope: _loggedIn,
+                      showRelease: _loggedIn,
                       onChanged: (scope, release) {
                         setState(() {
                           _scope = scope;
@@ -204,7 +213,7 @@ class _MSXQuotaEarningsDetailPageState
                         day: widget.day,
                         events: _events,
                         scope: _requestScope,
-                        release: _release,
+                        release: _requestRelease,
                         serverFiltered: _serverFiltered,
                         showDayLabel: false,
                         addToCalendar: widget.addToCalendar,

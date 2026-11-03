@@ -15,6 +15,8 @@ import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_phone_calendar.dart';
+import 'package:msx/msx_quota/msx_quota_rwa_currency.dart';
+import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 import 'package:msx/msx_widgets/msx_market_session_tag.dart';
 import 'package:msx/msx_widgets/msx_popup_filter.dart';
 
@@ -26,6 +28,7 @@ class MSXQuotaEarningsFilterBar extends StatefulWidget {
     required this.release,
     required this.onChanged,
     this.showScope = true,
+    this.showRelease = true,
     this.scopeKey = MSXQuotaEarningsFilterBar.defaultScopeKey,
     this.releaseKey = MSXQuotaEarningsFilterBar.defaultReleaseKey,
   });
@@ -38,6 +41,9 @@ class MSXQuotaEarningsFilterBar extends StatefulWidget {
 
   /// 未登录不展示范围。自选和持仓依赖登录态。
   final bool showScope;
+
+  /// 未登录不展示发布时间，请求 session 固定 ALL。
+  final bool showRelease;
   final void Function(
     MSXQuotaEarningsScope scope,
     MSXQuotaEarningsRelease release,
@@ -92,7 +98,7 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
 
   bool get _hasFilter =>
       (widget.showScope && widget.scope != MSXQuotaEarningsScope.all) ||
-      widget.release != MSXQuotaEarningsRelease.all;
+      (widget.showRelease && widget.release != MSXQuotaEarningsRelease.all);
 
   List<MSXPopupFilterItem> _items(_EarningsFilterKind kind, Lt l10n) {
     if (kind == _EarningsFilterKind.scope) {
@@ -109,6 +115,9 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.showScope && !widget.showRelease) {
+      return const SizedBox.shrink();
+    }
     final l10n = context.l10n();
     // 筛选行：高 44、左右 16、上下 6。胶囊按文案撑开，避免长语言被中文定宽裁切。
     return SizedBox(
@@ -128,12 +137,13 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
               ),
               const SizedBox(width: MSXUIConstants.spacing8),
             ],
-            _EarningsFilterChip(
-              key: widget.releaseKey,
-              label: widget.release.label(l10n),
-              expanded: _opening == _EarningsFilterKind.release,
-              onTap: () => _open(_EarningsFilterKind.release),
-            ),
+            if (widget.showRelease)
+              _EarningsFilterChip(
+                key: widget.releaseKey,
+                label: widget.release.label(l10n),
+                expanded: _opening == _EarningsFilterKind.release,
+                onTap: () => _open(_EarningsFilterKind.release),
+              ),
             if (_hasFilter) ...[
               const Spacer(),
               MSXQuotaEarningsClearButton(
@@ -556,10 +566,21 @@ class _EarningsEventRow extends StatelessWidget {
                 border: Border(bottom: BorderSide(color: colors.borderSubtle)),
               )
             : null,
-        child: Row(
+        // 币种信息来自 RWA 币种内存表：logo 取接口 logo，公司名取 fullName。
+        // 表未加载或没有该币种时，回退到首字母占位和财报接口自带的公司名。
+        child: MSXQuotaRwaCurrencyBuilder(
+          symbol: event.symbol,
+          builder: (context, currency) {
+            final fullName = currency?.fullName?.trim() ?? '';
+            final company = fullName.isNotEmpty ? fullName : event.company;
+            return Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _Logo(symbol: event.symbol),
+          MSXQuotaCoinIcon(
+            logo: currency?.logo,
+            symbol: event.symbol,
+            size: MSXUIConstants.px_32,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -590,10 +611,10 @@ class _EarningsEventRow extends StatelessWidget {
                     ],
                   ],
                 ),
-                if (event.company != null) ...[
+                if (company != null) ...[
                   const SizedBox(height: MSXUIConstants.spacing6),
                   Text(
-                    event.company!,
+                    company,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: colors.textSecond.s14W400.copyWith(height: 1.3),
@@ -644,32 +665,9 @@ class _EarningsEventRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-      ),
-    );
-  }
-}
-
-class _Logo extends StatelessWidget {
-  const _Logo({required this.symbol});
-
-  final String symbol;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.cvColors();
-    final letter = symbol.isEmpty ? '' : symbol.substring(0, 1);
-    return Container(
-      width: MSXUIConstants.px_32,
-      height: MSXUIConstants.px_32,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: colors.bgInput,
-        shape: BoxShape.circle,
-      ),
-      child: Text(
-        letter,
-        style: colors.textFirst.s14W500.copyWith(height: 1.3),
+      );
+          },
+        ),
       ),
     );
   }

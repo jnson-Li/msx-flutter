@@ -15,6 +15,7 @@ import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:msx/msx_quota/msx_quota_index.dart';
 import 'package:msx/msx_quota/msx_quota_macro.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
+import 'package:msx/msx_quota/msx_quota_rwa_currency.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_phone_calendar.dart';
 import 'package:msx/msx_quota/msx_quota_dividend_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_calendar_page.dart';
@@ -35,6 +36,11 @@ void main() {
     await Lokalise.initMock();
     await initializeDateFormatting('zh_CN');
     await initializeDateFormatting('en');
+    // 日历行会加载 RWA 币种表，默认测试不走真实网络。
+    MSXQuotaRwaCurrencyDirectory.instance = MSXQuotaRwaCurrencyDirectory(
+      fetch: () async => const {},
+      sharedCurrencies: () => null,
+    );
   });
 
   testWidgets('美股行情挂上财报日历和分红日历', (tester) async {
@@ -249,7 +255,7 @@ void main() {
     );
   });
 
-  testWidgets('未登录不展示范围，退出后请求改回 ALL', (tester) async {
+  testWidgets('未登录不展示范围和发布时间，退出后两个请求参数都改回 ALL', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -257,7 +263,7 @@ void main() {
     var loggedIn = false;
     final calls = <String>[];
     final source = _ScriptedEarningsSource((day, scope, release) {
-      calls.add(scope.requestValue);
+      calls.add('${scope.requestValue}/${release.requestValue}');
       return Future.value(const [
         MSXQuotaEarningsEvent(displayName: 'AAPL', name: '苹果'),
       ]);
@@ -274,25 +280,35 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey), findsNothing);
-    expect(find.byKey(MSXQuotaEarningsCalendarPage.releaseKey), findsOneWidget);
-    expect(calls, ['ALL']);
+    expect(find.byKey(MSXQuotaEarningsCalendarPage.releaseKey), findsNothing);
+    expect(calls, ['ALL/ALL']);
 
     loggedIn = true;
     await tester.pumpWidget(_host(page()));
     await tester.pumpAndSettle();
     expect(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey), findsOneWidget);
+    expect(find.byKey(MSXQuotaEarningsCalendarPage.releaseKey), findsOneWidget);
 
     await tester.tap(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(MSXPopupFilter.itemKey('favorite')));
     await tester.pumpAndSettle();
-    expect(calls.last, 'WATCH');
+    expect(calls.last, 'WATCH/ALL');
+
+    // 登录后选了盘前，再退出登录：筛选框消失，请求回到 ALL/ALL。
+    await tester.tap(find.byKey(MSXQuotaEarningsCalendarPage.releaseKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(MSXPopupFilter.itemKey('preMarket')));
+    await tester.pumpAndSettle();
+    expect(calls.last, 'WATCH/PRE_MARKET');
 
     loggedIn = false;
     await tester.pumpWidget(_host(page()));
     await tester.pumpAndSettle();
     expect(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey), findsNothing);
-    expect(calls.last, 'ALL');
+    expect(find.byKey(MSXQuotaEarningsCalendarPage.releaseKey), findsNothing);
+    expect(find.byKey(MSXQuotaEarningsClearButton.buttonKey), findsNothing);
+    expect(calls.last, 'ALL/ALL');
   });
 
   test('财报代码换成对应的 RWA 现货交易对', () {
@@ -985,6 +1001,7 @@ void main() {
         MSXQuotaEarningsCalendarPage(
           now: () => DateTime(2026, 10, 19, 12),
           source: source,
+          isLoggedIn: () => true,
         ),
       ),
     );

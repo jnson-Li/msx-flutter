@@ -11,6 +11,7 @@ import 'package:msx/msx_quota/msx_quota_dividend_detail_page.dart';
 import 'package:msx/msx_quota/msx_quota_dividend_list.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
+import 'package:msx/msx_quota/msx_quota_rwa_currency.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_calendar.dart';
@@ -22,6 +23,11 @@ void main() {
     await Lokalise.initMock();
     await initializeDateFormatting('zh_CN');
     await initializeDateFormatting('en');
+    // 日历行会加载 RWA 币种表，默认测试不走真实网络。
+    MSXQuotaRwaCurrencyDirectory.instance = MSXQuotaRwaCurrencyDirectory(
+      fetch: () async => const {},
+      sharedCurrencies: () => null,
+    );
   });
 
   test('多于 5 条只露出前 5 条，范围不含发布时间', () {
