@@ -6066,8 +6066,15 @@
     "quit": "그만두다",
     "quota_celebrity_holdings": "유명인 보유",
     "quota_crypto_spot": "현물",
-    "quota_dividend_calendar": "배당",
-    "quota_earnings_calendar": "실적",
+    "quota_dividend_calendar": "배당 캘린더",
+    "quota_dividend_calendar_event_title": "{symbol} 배당",
+    "@quota_dividend_calendar_event_title": {
+        "placeholders": {
+            "symbol": {"type": "String"}
+        }
+    },
+    "quota_dividend_empty_title": "이날 배당 지급 일정이 없습니다",
+    "quota_earnings_calendar": "실적 캘린더",
     "quota_earnings_calendar_add_failed": "휴대폰 캘린더를 열 수 없습니다",
     "quota_earnings_calendar_detail": "캘린더 상세",
     "quota_earnings_calendar_event_title": "{symbol} 실적",

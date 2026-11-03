@@ -20,6 +20,7 @@ import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:msx/msx_quota/msx_quota_index.dart';
 import 'package:msx/msx_quota/msx_quota_macro.dart';
+import 'package:msx/msx_quota/msx_quota_dividend_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_open_target.dart';
 import 'package:msx/msx_quota/msx_quota_hot_rank_scroll.dart';
@@ -28,7 +29,7 @@ import 'package:msx/msx_quota/msx_quota_text_tab_bar.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 /// 美股行情：总览、财报日历、分红日历。
-/// 财报日历顶部是当前设备时区的周历，下面是筛选和当日财报。分红日历仍先占位。
+/// 两个日历顶部都是当前设备时区的周历。财报下面有范围和发布时间，分红只有范围。
 class MSXUsStockQuotaPage extends StatefulWidget {
   const MSXUsStockQuotaPage({
     super.key,
@@ -119,7 +120,7 @@ class _MSXUsStockQuotaPageState extends State<MSXUsStockQuotaPage>
                 macroSource: widget.macroSource,
               ),
               const MSXQuotaEarningsCalendarPage(),
-              const SizedBox.expand(),
+              const MSXQuotaDividendCalendarPage(),
             ],
           ),
         ),

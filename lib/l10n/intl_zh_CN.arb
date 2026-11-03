@@ -6071,7 +6071,14 @@
     "quit": "退出",
     "quota_celebrity_holdings": "名人持仓",
     "quota_crypto_spot": "币币现货",
-    "quota_dividend_calendar": "分红日历",
+    "quota_dividend_calendar": "派息日历",
+    "quota_dividend_calendar_event_title": "{symbol} 分红",
+    "@quota_dividend_calendar_event_title": {
+        "placeholders": {
+            "symbol": {"type": "String"}
+        }
+    },
+    "quota_dividend_empty_title": "当日暂无派息安排",
     "quota_earnings_calendar": "财报日历",
     "quota_earnings_calendar_add_failed": "无法打开手机日历",
     "quota_earnings_calendar_detail": "日历详情",

@@ -16,6 +16,7 @@ import 'package:msx/msx_quota/msx_quota_index.dart';
 import 'package:msx/msx_quota/msx_quota_macro.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_phone_calendar.dart';
+import 'package:msx/msx_quota/msx_quota_dividend_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_detail_page.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
@@ -36,7 +37,7 @@ void main() {
     await initializeDateFormatting('en');
   });
 
-  testWidgets('美股财报日历 Tab 挂上设备时区日历，分红日历仍为空', (tester) async {
+  testWidgets('美股行情挂上财报日历和分红日历', (tester) async {
     await tester.pumpWidget(
       _host(
         const MSXUsStockQuotaPage(
@@ -57,7 +58,7 @@ void main() {
       }),
     );
     expect(section.children[1], isA<MSXQuotaEarningsCalendarPage>());
-    expect(section.children[2], isA<SizedBox>());
+    expect(section.children[2], isA<MSXQuotaDividendCalendarPage>());
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

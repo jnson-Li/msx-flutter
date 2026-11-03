@@ -6066,8 +6066,15 @@
     "quit": "やめる",
     "quota_celebrity_holdings": "著名人の保有",
     "quota_crypto_spot": "現物",
-    "quota_dividend_calendar": "配当",
-    "quota_earnings_calendar": "決算",
+    "quota_dividend_calendar": "配当カレンダー",
+    "quota_dividend_calendar_event_title": "{symbol} 配当",
+    "@quota_dividend_calendar_event_title": {
+        "placeholders": {
+            "symbol": {"type": "String"}
+        }
+    },
+    "quota_dividend_empty_title": "この日の配当予定はありません",
+    "quota_earnings_calendar": "決算カレンダー",
     "quota_earnings_calendar_add_failed": "カレンダーを開けませんでした",
     "quota_earnings_calendar_detail": "カレンダー詳細",
     "quota_earnings_calendar_event_title": "{symbol} 決算",

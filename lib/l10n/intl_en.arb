@@ -6071,8 +6071,15 @@
     "quit": "quit",
     "quota_celebrity_holdings": "Celebrity Holdings",
     "quota_crypto_spot": "Crypto Spot",
-    "quota_dividend_calendar": "Dividends",
-    "quota_earnings_calendar": "Earnings",
+    "quota_dividend_calendar": "Dividends Calendar",
+    "quota_dividend_calendar_event_title": "{symbol} Dividend",
+    "@quota_dividend_calendar_event_title": {
+        "placeholders": {
+            "symbol": {"type": "String"}
+        }
+    },
+    "quota_dividend_empty_title": "No dividend payout scheduled for this day",
+    "quota_earnings_calendar": "Earnings Calendar",
     "quota_earnings_calendar_add_failed": "Couldn't open the calendar",
     "quota_earnings_calendar_detail": "Calendar Details",
     "quota_earnings_calendar_event_title": "{symbol} Earnings",
