@@ -149,7 +149,7 @@ class _MSXRwaKlineFinancialPageState extends State<MSXRwaKlineFinancialPage>
                   const SizedBox(width: 16),
                   Text(
                     row.valueText,
-                    style: context.cvColors().textFirst.s14W500,
+                    style: context.cvColors().textFirst.s14W400,
                   ),
                 ],
               ),
