@@ -85,6 +85,10 @@ class MSXTransferTradeWidget extends StatelessWidget {
         const SizedBox(height: 8),
 
         Obx(() {
+          final sendVal = controller.sendNumber.value;
+          if (sendVal.isEmpty && sendController.text.isNotEmpty) {
+            syncControllerText(sendController, '');
+          }
           final isOver = controller.isOverBalance;
           final borderColor =
               isOver ? context.cvColors().textError : Colors.transparent;
@@ -221,6 +225,10 @@ class MSXTransferTradeWidget extends StatelessWidget {
         const SizedBox(height: 8),
 
         Obx(() {
+          final recVal = controller.receiveNumber.value;
+          if (recVal.isEmpty && receiveController.text.isNotEmpty) {
+            syncControllerText(receiveController, '');
+          }
           final currency = controller.selectedCurrency.value;
           final payoutCurrency =
               currency?['payoutCurrency']?.toString().trim() ?? '';

@@ -2,7 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
@@ -100,8 +104,11 @@ class MSXGlobalTransferController extends GetxController {
   int _fieldParamsRequestSeq = 0;
   int _historyRequestSeq = 0;
 
-  /// 登录态事件订阅：在页面挂载期间监听账号切换或登出，清理上一账号缓存并释放订阅
+  /// 登录态与用户信息更新事件订阅：在页面挂载期间监听账号切换、被挤下线或重新登录，清理上一账号缓存并释放订阅
   StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
+  StreamSubscription<MSXUserInfoUpdateEvent>? _userInfoUpdateSubscription;
+  String _ownerUserId = '';
+  String _ownerToken = '';
 
   /// 语言切换事件订阅：在应用语言变化时刷新按 `my-stonks-lang` 下发的币种与动态表单翻译字典
   StreamSubscription<MSXLanChangeNotify>? _lanChangeSubscription;
@@ -180,13 +187,36 @@ class MSXGlobalTransferController extends GetxController {
     }).toList();
   }
 
+  static String _currentSessionUserId() {
+    return MSXUserInfoCase().getUserInfoCase?.userId?.toString().trim() ?? '';
+  }
+
+  static String _currentSessionToken() {
+    final userToken = MSXUserInfoCase().getUserInfoCase?.token?.trim() ?? '';
+    if (userToken.isNotEmpty) return userToken;
+    return MSXRequest().userInfo?.token?.trim() ?? '';
+  }
+
+  static bool _isUnauthorizedError(Object error) {
+    if (MSXGlobalTransferRepository.isUnauthorizedUploadError(error)) {
+      return true;
+    }
+    return error is MSXJCBizError &&
+        error.type == MSXJCErrorType.unauthorized;
+  }
+
   @override
   void onInit() {
     super.onInit();
-    // 监听全局登录态变更：退出登录时立即清空资金账户余额与收付款人私有数据，重新登录时自动刷新
+    _ownerUserId = _currentSessionUserId();
+    _ownerToken = _currentSessionToken();
+    // 监听全局登录态变更与用户信息更新：退出登录或切换账号时立即清空资金账户余额与收付款人私有数据，重新登录时自动刷新
     _loginStatusSubscription = eventBus
         .on<MSXUserLoginStatusEvent>()
         .listen(_handleLoginStatusChanged);
+    _userInfoUpdateSubscription = eventBus
+        .on<MSXUserInfoUpdateEvent>()
+        .listen(_handleUserInfoUpdated);
     _lanChangeSubscription =
         eventBus.on<MSXLanChangeNotify>().listen(_handleLanguageChanged);
     initData();
@@ -196,6 +226,8 @@ class MSXGlobalTransferController extends GetxController {
   void onClose() {
     _loginStatusSubscription?.cancel();
     _loginStatusSubscription = null;
+    _userInfoUpdateSubscription?.cancel();
+    _userInfoUpdateSubscription = null;
     _lanChangeSubscription?.cancel();
     _lanChangeSubscription = null;
     _invalidateInFlightRequests();
@@ -225,8 +257,28 @@ class MSXGlobalTransferController extends GetxController {
 
   /// 响应登录与退出登录事件：隔离不同用户资金账户余额、收付款人列表及历史记录
   void _handleLoginStatusChanged(MSXUserLoginStatusEvent event) {
+    _ownerUserId = _currentSessionUserId();
+    _ownerToken = _currentSessionToken();
     resetUserState();
     if (event.isLogin) {
+      initData();
+    }
+  }
+
+  /// 响应用户信息更新事件：当检测到 userId 或 accessToken 发生切换且尚未通过登录事件重置时，立即隔离并刷新新账号数据
+  void _handleUserInfoUpdated(MSXUserInfoUpdateEvent event) {
+    final nextUserId = _currentSessionUserId();
+    final nextToken = (event.accessToken != null && event.accessToken!.trim().isNotEmpty)
+        ? event.accessToken!.trim()
+        : _currentSessionToken();
+    final bool userChanged =
+        nextUserId.isNotEmpty && nextUserId != _ownerUserId;
+    final bool tokenChanged =
+        nextToken.isNotEmpty && nextToken != _ownerToken;
+    if (userChanged || tokenChanged) {
+      _ownerUserId = nextUserId;
+      _ownerToken = nextToken;
+      resetUserState();
       initData();
     }
   }
@@ -475,6 +527,12 @@ class MSXGlobalTransferController extends GetxController {
         _recalculateAmountsForCurrentMode();
       }
     } catch (e) {
+      if (_isUnauthorizedError(e)) {
+        _ownerUserId = '';
+        _ownerToken = '';
+        resetUserState();
+        return;
+      }
       if (reqSeq == _balanceRequestSeq) {
         accountBalance.value = '0.00';
         balanceLoadError.value = true;
@@ -532,6 +590,12 @@ class MSXGlobalTransferController extends GetxController {
       payerList.value = list;
       _syncPartySelection(selectedPayer, list);
     } catch (e) {
+      if (_isUnauthorizedError(e)) {
+        _ownerUserId = '';
+        _ownerToken = '';
+        resetUserState();
+        return;
+      }
       debugPrint(
         '[MSXGlobalTransferController] fetchPayers error: ${e.runtimeType}',
       );
@@ -597,6 +661,12 @@ class MSXGlobalTransferController extends GetxController {
       payeeList.value = list;
       _syncPartySelection(selectedPayee, list);
     } catch (e) {
+      if (_isUnauthorizedError(e)) {
+        _ownerUserId = '';
+        _ownerToken = '';
+        resetUserState();
+        return;
+      }
       debugPrint(
         '[MSXGlobalTransferController] fetchPayees error: ${e.runtimeType}',
       );
@@ -725,6 +795,12 @@ class MSXGlobalTransferController extends GetxController {
         fieldsTranslation.value = transData;
       }
     } catch (e) {
+      if (_isUnauthorizedError(e)) {
+        _ownerUserId = '';
+        _ownerToken = '';
+        resetUserState();
+        return;
+      }
       if (reqSeq == _fieldParamsRequestSeq) {
         fieldParamsLoadError.value = true;
       }
@@ -767,6 +843,12 @@ class MSXGlobalTransferController extends GetxController {
       hasMoreHistory.value =
           targetPage < totalPages || list.length >= tabPageSize;
     } catch (e) {
+      if (_isUnauthorizedError(e)) {
+        _ownerUserId = '';
+        _ownerToken = '';
+        resetUserState();
+        return;
+      }
       if (reqSeq == _historyRequestSeq) {
         historyLoadError.value = true;
       }
@@ -1418,6 +1500,13 @@ class MSXGlobalTransferController extends GetxController {
 
       final res = await _repository.transfer(params);
       return res;
+    } catch (e) {
+      if (_isUnauthorizedError(e)) {
+        _ownerUserId = '';
+        _ownerToken = '';
+        resetUserState();
+      }
+      rethrow;
     } finally {
       isSubmitting.value = false;
     }

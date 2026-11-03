@@ -1,7 +1,14 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
@@ -66,6 +73,15 @@ class _MSXGlobalTransferPayeeKycPageState
   final Map<String, String> _photoPaths = {};
   final Map<String, bool> _uploadingPhotos = {};
   final Map<String, int> _uploadSeq = {};
+
+  // 页面创建时绑定的登录会话标识与事件订阅：防止账号被顶下线(401)或切换新账号后沿用/提交上一账号录入的收款人信息
+  String _ownerUserId = '';
+  String _ownerToken = '';
+  bool _pendingExitOnSessionChange = false;
+  bool _hasPoppedOnSessionChange = false;
+  Animation<double>? _secondaryRouteAnimation;
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
+  StreamSubscription<MSXUserInfoUpdateEvent>? _userInfoUpdateSubscription;
 
   // 离线/未注入动态字段配置时的兜底字段定义
   static const List<Map<String, dynamic>> _fallbackFieldConfigs = [
@@ -205,9 +221,41 @@ class _MSXGlobalTransferPayeeKycPageState
     return '';
   }
 
+  /// 读取当前内存态登录用户的 userId，用于校验页面所属会话是否发生变化
+  static String _currentSessionUserId() {
+    return MSXUserInfoCase().getUserInfoCase?.userId?.toString().trim() ?? '';
+  }
+
+  /// 读取当前内存态登录用户的访问 Token（兼容 `MSXUserInfoCase` 与 `MSXRequest().userInfo`）
+  static String _currentSessionToken() {
+    final userToken = MSXUserInfoCase().getUserInfoCase?.token?.trim() ?? '';
+    if (userToken.isNotEmpty) return userToken;
+    return MSXRequest().userInfo?.token?.trim() ?? '';
+  }
+
+  /// 判断异常是否为登录态失效 (`401` / `MSXJCErrorType.unauthorized`)
+  static bool _isUnauthorizedError(Object error) {
+    if (MSXGlobalTransferRepository.isUnauthorizedUploadError(error)) {
+      return true;
+    }
+    return error is MSXJCBizError &&
+        error.type == MSXJCErrorType.unauthorized;
+  }
+
   @override
   void initState() {
     super.initState();
+    _ownerUserId = _currentSessionUserId();
+    _ownerToken = _currentSessionToken();
+
+    // 监听登录态切换与用户信息刷新事件：账号被挤下线或切换为其他账号登录时，立即清空上一账号残留表单并关闭历史 KYC 页
+    _loginStatusSubscription = eventBus
+        .on<MSXUserLoginStatusEvent>()
+        .listen(_handleLoginStatusChanged);
+    _userInfoUpdateSubscription = eventBus
+        .on<MSXUserInfoUpdateEvent>()
+        .listen(_handleUserInfoUpdated);
+
     final hasController = Get.isRegistered<MSXGlobalTransferController>();
     final ctrl = hasController ? Get.find<MSXGlobalTransferController>() : null;
     _repository =
@@ -259,6 +307,179 @@ class _MSXGlobalTransferPayeeKycPageState
 
     if (_shouldLoadRemoteFields) {
       _loadDynamicFieldParams();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindSecondaryRouteAnimation(ModalRoute.of(context));
+  }
+
+  /// 绑定当前路由的次级动画监听：当顶层压入的 `/login` 登录页被 `loginPop` 弹出且本页存在跨账号待退出标记时自动关闭本页
+  void _bindSecondaryRouteAnimation(ModalRoute<dynamic>? route) {
+    final nextAnim = route?.secondaryAnimation;
+    if (identical(_secondaryRouteAnimation, nextAnim)) return;
+    _secondaryRouteAnimation?.removeStatusListener(_onSecondaryRouteStatus);
+    _secondaryRouteAnimation = nextAnim;
+    _secondaryRouteAnimation?.addStatusListener(_onSecondaryRouteStatus);
+  }
+
+  void _onSecondaryRouteStatus(AnimationStatus status) {
+    if (!mounted || !_pendingExitOnSessionChange) return;
+    if (status == AnimationStatus.dismissed ||
+        (ModalRoute.of(context)?.isCurrent ?? false)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pendingExitOnSessionChange) {
+          _tryPopAfterSessionChange();
+        }
+      });
+    }
+  }
+
+  /// 校验当前全局会话是否仍属于打开该 KYC 页面时的同一账号与同一有效登录会话
+  bool _isSessionStillOwned({String? incomingToken}) {
+    if (_pendingExitOnSessionChange) return false;
+    final currentUserId = _currentSessionUserId();
+    final currentToken = (incomingToken != null && incomingToken.trim().isNotEmpty)
+        ? incomingToken.trim()
+        : _currentSessionToken();
+
+    if (_ownerUserId.isNotEmpty || _ownerToken.isNotEmpty) {
+      if (currentUserId.isEmpty && currentToken.isEmpty) {
+        return false;
+      }
+      if (_ownerUserId.isNotEmpty &&
+          currentUserId.isNotEmpty &&
+          currentUserId != _ownerUserId) {
+        return false;
+      }
+      if (_ownerToken.isNotEmpty &&
+          currentToken.isNotEmpty &&
+          currentToken != _ownerToken) {
+        return false;
+      }
+      return true;
+    }
+
+    // 页面初始未记录到非空身份（例如离线测试桩或已登出态），一旦后续写入了新账号身份则视为会话变更
+    if (currentUserId.isNotEmpty || currentToken.isNotEmpty) {
+      return false;
+    }
+    return true;
+  }
+
+  void _handleLoginStatusChanged(MSXUserLoginStatusEvent event) {
+    _handleAccountSessionChanged(
+      shouldReloadRemoteFields: event.isLogin,
+    );
+  }
+
+  void _handleUserInfoUpdated(MSXUserInfoUpdateEvent event) {
+    if (!_isSessionStillOwned(incomingToken: event.accessToken)) {
+      _handleAccountSessionChanged(
+        incomingToken: event.accessToken,
+        shouldReloadRemoteFields: true,
+      );
+    }
+  }
+
+  /// 账号被挤下线 (`401`)、退出登录或切换新账号时：
+  /// 1. 立即使所有在途字段拉取、城市级联与图片上传序号失效；
+  /// 2. 清空上一账号填写的全部文本控制器、已上传证件 URL、本地照片缓存及编辑态 `_payeeArg`；
+  /// 3. 若页面处于路由栈中，在当前路由可见或顶层 `/login` 关闭后自动退回上级页面，杜绝跨账号残留与串号提交。
+  void _handleAccountSessionChanged({
+    String? incomingToken,
+    bool shouldPopPage = true,
+    bool shouldReloadRemoteFields = false,
+  }) {
+    _fieldParamsSeq++;
+    _bankCitySeq++;
+    for (final key in _uploadSeq.keys.toList()) {
+      _uploadSeq[key] = (_uploadSeq[key] ?? 0) + 1;
+    }
+
+    final nextUserId = _currentSessionUserId();
+    final nextToken = (incomingToken != null && incomingToken.trim().isNotEmpty)
+        ? incomingToken.trim()
+        : _currentSessionToken();
+    _ownerUserId = nextUserId;
+    _ownerToken = nextToken;
+
+    if (nextUserId.isEmpty &&
+        nextToken.isEmpty &&
+        Get.isRegistered<MSXGlobalTransferController>()) {
+      Get.find<MSXGlobalTransferController>().resetUserState();
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _payeeArg = null;
+      _extData = <String, dynamic>{};
+      _currentStep = 1;
+      isSubmitting = false;
+      _isLoadingFields = false;
+      _fieldParamsLoadError = false;
+      _fieldErrors.clear();
+      _bankCityOptions = <dynamic>[];
+      _localPhotos.clear();
+      _uploadingPhotos.updateAll((_, __) => false);
+      _photoPaths.updateAll((_, __) => '');
+      _photoPaths['frontPhotoPath'] = '';
+      _photoPaths['backPhotoPath'] = '';
+      _photoPaths['personPhotoPath'] = '';
+
+      final dynamicFieldMap = <String, Map<String, dynamic>>{
+        for (final f in _dynamicFields)
+          if ((f['fieldName']?.toString() ?? '').isNotEmpty)
+            f['fieldName']!.toString(): f,
+      };
+      for (final entry in _controllers.entries) {
+        final field = dynamicFieldMap[entry.key];
+        if (field != null && MSXKycDynamicFieldHelper.hasFixedValue(field)) {
+          entry.value.text = field['fixedValue'].toString();
+        } else if (MSXKycDynamicFieldHelper.isAutoCurrencyField(entry.key)) {
+          entry.value.text = _payoutCurrency;
+        } else {
+          entry.value.text = '';
+        }
+      }
+    });
+
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+
+    if (shouldPopPage) {
+      _tryPopAfterSessionChange();
+    }
+
+    // 若当前作为独立根组件挂载（无上级路由可 pop）且新账号已登录，重新拉取新账号的动态字段配置
+    if (!_hasPoppedOnSessionChange &&
+        !_pendingExitOnSessionChange &&
+        shouldReloadRemoteFields &&
+        _shouldLoadRemoteFields) {
+      _loadDynamicFieldParams();
+    }
+  }
+
+  /// 安全关闭发生过账号切换的历史 KYC 页面（仅在当前路由位于栈顶时执行 `pop`，避免误关顶层 `/login` 页）
+  void _tryPopAfterSessionChange() {
+    if (_hasPoppedOnSessionChange || !mounted) return;
+    final route = ModalRoute.of(context);
+    final isCurrent = route?.isCurrent ?? true;
+    if (isCurrent) {
+      if (Navigator.of(context).canPop()) {
+        _hasPoppedOnSessionChange = true;
+        _pendingExitOnSessionChange = false;
+        Navigator.of(context).pop();
+      } else {
+        _pendingExitOnSessionChange = false;
+      }
+    } else if (Navigator.of(context).canPop()) {
+      _pendingExitOnSessionChange = true;
+      _bindSecondaryRouteAnimation(route);
     }
   }
 
@@ -425,6 +646,10 @@ class _MSXGlobalTransferPayeeKycPageState
       debugPrint(
         '[MSXGlobalTransferPayeeKycPage] _loadDynamicFieldParams error: ${e.runtimeType}',
       );
+      if (_isUnauthorizedError(e)) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
       if (mounted && seq == _fieldParamsSeq) {
         setState(() {
           _fieldParamsLoadError = true;
@@ -470,11 +695,20 @@ class _MSXGlobalTransferPayeeKycPageState
       debugPrint(
         '[MSXGlobalTransferPayeeKycPage] _loadBankCities error: ${e.runtimeType}',
       );
+      if (_isUnauthorizedError(e)) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+      }
     }
   }
 
   @override
   void dispose() {
+    _loginStatusSubscription?.cancel();
+    _loginStatusSubscription = null;
+    _userInfoUpdateSubscription?.cancel();
+    _userInfoUpdateSubscription = null;
+    _secondaryRouteAnimation?.removeStatusListener(_onSecondaryRouteStatus);
+    _secondaryRouteAnimation = null;
     for (final c in _controllers.values) {
       c.dispose();
     }
@@ -553,6 +787,10 @@ class _MSXGlobalTransferPayeeKycPageState
 
   /// 步骤 1 全量动态字段校验并流转至步骤 2（对齐 Web 端 `validateAllFields`）
   void _handleNext() {
+    if (!_isSessionStillOwned()) {
+      _handleAccountSessionChanged(shouldPopPage: true);
+      return;
+    }
     if (_isLoadingFields) return;
     if (_fieldParamsLoadError && _dynamicFields.isEmpty) {
       XCMToast.message(
@@ -631,6 +869,10 @@ class _MSXGlobalTransferPayeeKycPageState
 
   /// 选取并上传照片
   Future<void> _pickAndUploadPhoto(String type) async {
+    if (!_isSessionStillOwned()) {
+      _handleAccountSessionChanged(shouldPopPage: true);
+      return;
+    }
     // 弹出底部操作表供用户选择拍照或从相册选择
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -665,7 +907,11 @@ class _MSXGlobalTransferPayeeKycPageState
       },
     );
 
-    if (source == null) return;
+    if (source == null || !mounted) return;
+    if (!_isSessionStillOwned()) {
+      _handleAccountSessionChanged(shouldPopPage: true);
+      return;
+    }
 
     final seq = (_uploadSeq[type] ?? 0) + 1;
     _uploadSeq[type] = seq;
@@ -675,6 +921,10 @@ class _MSXGlobalTransferPayeeKycPageState
         imageQuality: 70,
       );
       if (picked == null || !mounted || _uploadSeq[type] != seq) return;
+      if (!_isSessionStillOwned()) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
 
       // 调用 App 网关统一文件上传接口 POST /ex/user/file/upload（type=XCARD），
       // 先更新本地预览图，上传成功写入远程 S3 URL，失败或过期请求安全清理状态
@@ -691,6 +941,10 @@ class _MSXGlobalTransferPayeeKycPageState
         mimeType: picked.mimeType,
       );
       if (!mounted || _uploadSeq[type] != seq) return;
+      if (!_isSessionStillOwned()) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
       if (fileUrl.isNotEmpty) {
         setState(() {
           _photoPaths['${type}Path'] = fileUrl;
@@ -708,6 +962,10 @@ class _MSXGlobalTransferPayeeKycPageState
       debugPrint(
         '[MSXGlobalTransferPayeeKycPage] upload photo ($type) error: ${e.runtimeType}',
       );
+      if (_isUnauthorizedError(e)) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
       if (mounted && _uploadSeq[type] == seq) {
         setState(() {
           _localPhotos.remove(type);
@@ -738,6 +996,10 @@ class _MSXGlobalTransferPayeeKycPageState
 
   /// 步骤 2 最终提交保存收款人 KYC（严格对齐 Web 端 `payee-kyc.jsx` `handleSubmit` 参数契约）
   Future<void> _handleSubmit() async {
+    if (!_isSessionStillOwned()) {
+      _handleAccountSessionChanged(shouldPopPage: true);
+      return;
+    }
     final front = _photoPaths['frontPhotoPath'] ?? '';
     final back = _photoPaths['backPhotoPath'] ?? '';
     final person = _photoPaths['personPhotoPath'] ?? '';
@@ -819,6 +1081,11 @@ class _MSXGlobalTransferPayeeKycPageState
           ? await _repository.upsertClientReceiver(data)
           : await _repository.addClientReceiver(data);
 
+      if (!_isSessionStillOwned()) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
+
       if (MSXKycDynamicFieldHelper.isBizWriteResponseSuccess(res)) {
         if (mounted) {
           XCMToast.message(
@@ -846,6 +1113,10 @@ class _MSXGlobalTransferPayeeKycPageState
       debugPrint(
         '[MSXGlobalTransferPayeeKycPage] _handleSubmit error: ${e.runtimeType}',
       );
+      if (_isUnauthorizedError(e)) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
       if (mounted) {
         final toastMsg =
             MSXKycDynamicFieldHelper.resolveSubmitErrorToast(context, e);
@@ -970,7 +1241,15 @@ class _MSXGlobalTransferPayeeKycPageState
 
   @override
   Widget build(BuildContext context) {
-    final isEdit = widget.arguments?['payee'] != null;
+    if (_pendingExitOnSessionChange &&
+        (ModalRoute.of(context)?.isCurrent ?? false)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pendingExitOnSessionChange) {
+          _tryPopAfterSessionChange();
+        }
+      });
+    }
+    final isEdit = _payeeArg != null;
 
     // 收款人页面脚手架结构：顶部导航栏、双步骤指示器、可滚动表单/证件区域以及底部常驻胶囊按钮栏
     return Scaffold(

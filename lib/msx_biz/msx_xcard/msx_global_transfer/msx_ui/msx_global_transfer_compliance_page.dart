@@ -1,6 +1,13 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
@@ -52,31 +59,208 @@ class _MSXGlobalTransferCompliancePageState
   // 国际化动态字典翻译（对齐 Web 端 allFieldsTranslation）
   Map<String, dynamic> _allFieldsTranslation = {};
 
-  List<dynamic> get rfiList {
-    final list = widget.arguments?['rfiInfos'];
-    if (list is List) return list;
-    return [];
-  }
+  // 当前合规订单号与补充项列表（账号切换或被顶下线时立即清空，防止将 A 账号订单补充材料提交到 B 账号会话下）
+  List<dynamic> _rfiList = <dynamic>[];
+  String _orderNo = '';
 
-  String get orderNo {
-    return widget.arguments?['orderNo']?.toString() ??
-        widget.arguments?['merchantOrderNo']?.toString() ??
-        '';
-  }
+  // 页面创建时绑定的登录会话标识与事件订阅
+  String _ownerUserId = '';
+  String _ownerToken = '';
+  bool _pendingExitOnSessionChange = false;
+  bool _hasPoppedOnSessionChange = false;
+  Animation<double>? _secondaryRouteAnimation;
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
+  StreamSubscription<MSXUserInfoUpdateEvent>? _userInfoUpdateSubscription;
+
+  List<dynamic> get rfiList => _rfiList;
+
+  String get orderNo => _orderNo;
 
   /// 是否存在任意图片正在上传中
   bool get isAnyUploading => _uploadingMap.values.any((v) => v == true);
 
+  /// 读取当前内存态登录用户的 userId，用于校验页面所属会话是否发生变化
+  static String _currentSessionUserId() {
+    return MSXUserInfoCase().getUserInfoCase?.userId?.toString().trim() ?? '';
+  }
+
+  /// 读取当前内存态登录用户的访问 Token（兼容 `MSXUserInfoCase` 与 `MSXRequest().userInfo`）
+  static String _currentSessionToken() {
+    final userToken = MSXUserInfoCase().getUserInfoCase?.token?.trim() ?? '';
+    if (userToken.isNotEmpty) return userToken;
+    return MSXRequest().userInfo?.token?.trim() ?? '';
+  }
+
+  /// 判断异常是否为登录态失效 (`401` / `MSXJCErrorType.unauthorized`)
+  static bool _isUnauthorizedError(Object error) {
+    if (MSXGlobalTransferRepository.isUnauthorizedUploadError(error)) {
+      return true;
+    }
+    return error is MSXJCBizError &&
+        error.type == MSXJCErrorType.unauthorized;
+  }
+
   @override
   void initState() {
     super.initState();
+    _ownerUserId = _currentSessionUserId();
+    _ownerToken = _currentSessionToken();
+
+    final rawList = widget.arguments?['rfiInfos'];
+    _rfiList = rawList is List ? List<dynamic>.from(rawList) : <dynamic>[];
+    _orderNo = widget.arguments?['orderNo']?.toString() ??
+        widget.arguments?['merchantOrderNo']?.toString() ??
+        '';
+
+    _loginStatusSubscription = eventBus
+        .on<MSXUserLoginStatusEvent>()
+        .listen(_handleLoginStatusChanged);
+    _userInfoUpdateSubscription = eventBus
+        .on<MSXUserInfoUpdateEvent>()
+        .listen(_handleUserInfoUpdated);
+
     _repository = widget.repository ?? MSXGlobalTransferRepository();
     _picker = widget.imagePicker ?? ImagePicker();
     _loadTranslations();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindSecondaryRouteAnimation(ModalRoute.of(context));
+  }
+
+  /// 绑定当前路由的次级动画监听：当顶层压入的 `/login` 登录页被 `loginPop` 弹出且本页存在跨账号待退出标记时自动关闭本页
+  void _bindSecondaryRouteAnimation(ModalRoute<dynamic>? route) {
+    final nextAnim = route?.secondaryAnimation;
+    if (identical(_secondaryRouteAnimation, nextAnim)) return;
+    _secondaryRouteAnimation?.removeStatusListener(_onSecondaryRouteStatus);
+    _secondaryRouteAnimation = nextAnim;
+    _secondaryRouteAnimation?.addStatusListener(_onSecondaryRouteStatus);
+  }
+
+  void _onSecondaryRouteStatus(AnimationStatus status) {
+    if (!mounted || !_pendingExitOnSessionChange) return;
+    if (status == AnimationStatus.dismissed ||
+        (ModalRoute.of(context)?.isCurrent ?? false)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pendingExitOnSessionChange) {
+          _tryPopAfterSessionChange();
+        }
+      });
+    }
+  }
+
+  /// 校验当前全局会话是否仍属于打开该合规页面时的同一账号与同一有效登录会话
+  bool _isSessionStillOwned({String? incomingToken}) {
+    if (_pendingExitOnSessionChange) return false;
+    final currentUserId = _currentSessionUserId();
+    final currentToken = (incomingToken != null && incomingToken.trim().isNotEmpty)
+        ? incomingToken.trim()
+        : _currentSessionToken();
+
+    if (_ownerUserId.isNotEmpty || _ownerToken.isNotEmpty) {
+      if (currentUserId.isEmpty && currentToken.isEmpty) {
+        return false;
+      }
+      if (_ownerUserId.isNotEmpty &&
+          currentUserId.isNotEmpty &&
+          currentUserId != _ownerUserId) {
+        return false;
+      }
+      if (_ownerToken.isNotEmpty &&
+          currentToken.isNotEmpty &&
+          currentToken != _ownerToken) {
+        return false;
+      }
+      return true;
+    }
+
+    if (currentUserId.isNotEmpty || currentToken.isNotEmpty) {
+      return false;
+    }
+    return true;
+  }
+
+  void _handleLoginStatusChanged(MSXUserLoginStatusEvent event) {
+    _handleAccountSessionChanged();
+  }
+
+  void _handleUserInfoUpdated(MSXUserInfoUpdateEvent event) {
+    if (!_isSessionStillOwned(incomingToken: event.accessToken)) {
+      _handleAccountSessionChanged(incomingToken: event.accessToken);
+    }
+  }
+
+  /// 账号被挤下线 (`401`)、退出登录或切换新账号时，立即清空上一账号的订单号、RFI 补充材料与照片，并自动关闭当前合规页
+  void _handleAccountSessionChanged({
+    String? incomingToken,
+    bool shouldPopPage = true,
+  }) {
+    for (final key in _uploadSeq.keys.toList()) {
+      _uploadSeq[key] = (_uploadSeq[key] ?? 0) + 1;
+    }
+
+    final nextUserId = _currentSessionUserId();
+    final nextToken = (incomingToken != null && incomingToken.trim().isNotEmpty)
+        ? incomingToken.trim()
+        : _currentSessionToken();
+    _ownerUserId = nextUserId;
+    _ownerToken = nextToken;
+
+    if (nextUserId.isEmpty &&
+        nextToken.isEmpty &&
+        Get.isRegistered<MSXGlobalTransferController>()) {
+      Get.find<MSXGlobalTransferController>().resetUserState();
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _rfiList = <dynamic>[];
+      _orderNo = '';
+      isSubmitting = false;
+      _uploadingMap.clear();
+      _photos.clear();
+      _photoPaths.clear();
+      _fieldValues.clear();
+      for (final ctrl in _controllers.values) {
+        ctrl.text = '';
+      }
+    });
+
+    if (shouldPopPage) {
+      _tryPopAfterSessionChange();
+    }
+  }
+
+  /// 安全关闭发生过账号切换的历史合规页面
+  void _tryPopAfterSessionChange() {
+    if (_hasPoppedOnSessionChange || !mounted) return;
+    final route = ModalRoute.of(context);
+    final isCurrent = route?.isCurrent ?? true;
+    if (isCurrent) {
+      if (Navigator.of(context).canPop()) {
+        _hasPoppedOnSessionChange = true;
+        _pendingExitOnSessionChange = false;
+        Navigator.of(context).pop();
+      } else {
+        _pendingExitOnSessionChange = false;
+      }
+    } else if (Navigator.of(context).canPop()) {
+      _pendingExitOnSessionChange = true;
+      _bindSecondaryRouteAnimation(route);
+    }
+  }
+
+  @override
   void dispose() {
+    _loginStatusSubscription?.cancel();
+    _loginStatusSubscription = null;
+    _userInfoUpdateSubscription?.cancel();
+    _userInfoUpdateSubscription = null;
+    _secondaryRouteAnimation?.removeStatusListener(_onSecondaryRouteStatus);
+    _secondaryRouteAnimation = null;
     for (var c in _controllers.values) {
       c.dispose();
     }
@@ -104,11 +288,18 @@ class _MSXGlobalTransferCompliancePageState
       debugPrint(
         '[MSXGlobalTransferCompliancePage] _loadTranslations error: ${e.runtimeType}',
       );
+      if (_isUnauthorizedError(e)) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+      }
     }
   }
 
   /// 唤起拍照/相册选择操作表并上传图片材料（对齐收款人/付款人 KYC 上传交互）
   Future<void> _pickAndUploadImage(String rfiId) async {
+    if (!_isSessionStillOwned()) {
+      _handleAccountSessionChanged(shouldPopPage: true);
+      return;
+    }
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: context.cvColors().bgFirst,
@@ -142,7 +333,11 @@ class _MSXGlobalTransferCompliancePageState
       },
     );
 
-    if (source == null) return;
+    if (source == null || !mounted) return;
+    if (!_isSessionStillOwned()) {
+      _handleAccountSessionChanged(shouldPopPage: true);
+      return;
+    }
 
     final seq = (_uploadSeq[rfiId] ?? 0) + 1;
     _uploadSeq[rfiId] = seq;
@@ -152,6 +347,10 @@ class _MSXGlobalTransferCompliancePageState
         imageQuality: 70,
       );
       if (image == null || !mounted || _uploadSeq[rfiId] != seq) return;
+      if (!_isSessionStillOwned()) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
 
       // 调用 App 网关统一文件上传接口 POST /ex/user/file/upload（type=XCARD），
       // 上传成功后保存返回的 S3 URL，失败或过期请求安全清理状态
@@ -167,6 +366,10 @@ class _MSXGlobalTransferCompliancePageState
         mimeType: image.mimeType,
       );
       if (!mounted || _uploadSeq[rfiId] != seq) return;
+      if (!_isSessionStillOwned()) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
       if (fileUrl.isNotEmpty) {
         setState(() {
           _photoPaths[rfiId] = fileUrl;
@@ -185,6 +388,10 @@ class _MSXGlobalTransferCompliancePageState
       debugPrint(
         '[MSXGlobalTransferCompliancePage] _pickAndUploadImage error: ${e.runtimeType}',
       );
+      if (_isUnauthorizedError(e)) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
       if (mounted && _uploadSeq[rfiId] == seq) {
         setState(() {
           _photos.remove(rfiId);
@@ -216,7 +423,9 @@ class _MSXGlobalTransferCompliancePageState
 
   /// 校验提交按钮是否处于禁用态（对齐 Web 端 handleSubmitDisabled：存在未填必填项或正在上传/提交时禁用）
   bool _isSubmitDisabled() {
-    if (isAnyUploading || isSubmitting || rfiList.isEmpty) return true;
+    if (isAnyUploading || isSubmitting || rfiList.isEmpty || orderNo.isEmpty) {
+      return true;
+    }
     for (final item in rfiList) {
       if (item is! Map) continue;
       final info = item['rfiFieldInfo'] is Map ? item['rfiFieldInfo'] : {};
@@ -240,6 +449,10 @@ class _MSXGlobalTransferCompliancePageState
 
   /// 提交合规材料（对齐 Web 端 handleSubmit：按 rfiId 组装非空 rfiValue 列表并调用 submitRfi）
   Future<void> _submit() async {
+    if (!_isSessionStillOwned()) {
+      _handleAccountSessionChanged(shouldPopPage: true);
+      return;
+    }
     if (_isSubmitDisabled()) return;
 
     FocusManager.instance.primaryFocus?.unfocus();
@@ -276,6 +489,10 @@ class _MSXGlobalTransferCompliancePageState
       setState(() => isSubmitting = true);
       final res = await _repository.submitRfi(payload);
       if (!mounted) return;
+      if (!_isSessionStillOwned()) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
       if (MSXKycDynamicFieldHelper.isBizWriteResponseSuccess(res)) {
         XCMToast.message(
             MSXGlobalTransferStrings.tr(context, 'submit_success'));
@@ -292,6 +509,10 @@ class _MSXGlobalTransferCompliancePageState
       debugPrint(
         '[MSXGlobalTransferCompliancePage] _submit error: ${e.runtimeType}',
       );
+      if (_isUnauthorizedError(e)) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
       if (mounted) {
         final toastMsg = MSXKycDynamicFieldHelper.resolveSubmitErrorToast(
           context,
@@ -328,6 +549,14 @@ class _MSXGlobalTransferCompliancePageState
 
   @override
   Widget build(BuildContext context) {
+    if (_pendingExitOnSessionChange &&
+        (ModalRoute.of(context)?.isCurrent ?? false)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pendingExitOnSessionChange) {
+          _tryPopAfterSessionChange();
+        }
+      });
+    }
     final colors = context.cvColors();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
