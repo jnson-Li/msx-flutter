@@ -417,13 +417,21 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. 未登录时：人群定向弹窗不弹，悬浮球 #51 默认处于展开态，且关闭按钮为无背景 #87909F 图标
+      // 1. 未登录时：人群定向弹窗不弹，悬浮球 #51 默认处于展开态（无圆角裁切），且关闭按钮为无背景 #87909F 图标
       expect(popupCoordinator.isShowingPopup, isFalse);
       final expandedBall =
           find.byKey(const ValueKey<String>('msx_floating_expanded_ball'));
       final collapsedHandle =
           find.byKey(const ValueKey<String>('msx_floating_collapsed_handle'));
       expect(expandedBall, findsOneWidget);
+      expect(
+        find.descendant(of: expandedBall, matching: find.byType(ClipOval)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: expandedBall, matching: find.byType(ClipRRect)),
+        findsNothing,
+      );
       final closeBtnFinder =
           find.byKey(const ValueKey<String>('msx_floating_close_button'));
       final closeIcon = tester.widget<Icon>(

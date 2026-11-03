@@ -4,8 +4,8 @@ import 'package:msx/msx_biz/msx_resource_placement/msx_model/msx_resource_placem
 import 'package:msx/msx_biz/msx_resource_placement/msx_utils/msx_resource_selector.dart';
 import 'package:msx/msx_biz/msx_resource_placement/msx_widget/msx_resource_popup_dialog.dart';
 
-/// 右下角资源位悬浮球组件：
-/// 支持「展开态」（58x58 圆形图标 + 右上角 18x18 关闭角标，距屏右 16pt）与
+/// 右下角资源位浮窗组件：
+/// 支持「展开态」（58x58 无圆角裁切图标 + 右上角关闭按钮，距屏右 12pt）与
 /// 「贴边收起态」（8x58 深色圆角半胶囊，紧贴屏右边缘）之间的 220ms 平滑过渡；
 /// 收起态点击仅触发原地展开，绝不误触发跳转链接。
 class MSXFloatingResourceWindow extends StatelessWidget {
@@ -45,13 +45,14 @@ class MSXFloatingResourceWindow extends StatelessWidget {
 
     // 悬浮球双态叠加容器：通过 IgnorePointer 严格隔离隐藏态点击事件，配合位移动画实现贴边吸合与弹出
     return SizedBox(
-      width: 82,
-      height: 66,
+      width: 80,
+      height: 80,
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.bottomRight,
         children: <Widget>[
-          // 展开态：58x58 圆形悬浮球 + 右上角独立关闭按钮，距右侧屏幕边缘 16pt
+          // 展开态：58x58 无圆角裁切浮窗图标 + 右上角独立关闭按钮，距右侧屏幕边缘 12pt；
+          // 外层 SizedBox(68x80) 完整包含右上角 28x28 关闭按钮热区，避免 Stack 越界区域点击失效
           IgnorePointer(
             ignoring: collapsed,
             child: AnimatedSlide(
@@ -63,10 +64,10 @@ class MSXFloatingResourceWindow extends StatelessWidget {
                 duration: animationDuration,
                 curve: Curves.easeOutQuad,
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 16),
+                  padding: const EdgeInsets.only(right: 12),
                   child: SizedBox(
-                    width: 64,
-                    height: 64,
+                    width: 68,
+                    height: 80,
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: <Widget>[
@@ -83,28 +84,16 @@ class MSXFloatingResourceWindow extends StatelessWidget {
                                 onOpenUrl(floating.appUrl);
                               }
                             },
-                            child: Container(
+                            child: SizedBox(
                               width: 58,
                               height: 58,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                boxShadow: <BoxShadow>[
-                                  BoxShadow(
-                                    color: Color(0x2E000000),
-                                    blurRadius: 8,
-                                    offset: Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: ClipOval(
-                                child: _buildFloatingImage(iconUrl),
-                              ),
+                              child: _buildFloatingImage(iconUrl),
                             ),
                           ),
                         ),
                         Positioned(
-                          right: -2,
-                          top: -2,
+                          right: 0,
+                          top: 0,
                           child: GestureDetector(
                             key: const ValueKey<String>(
                               'msx_floating_close_button',
