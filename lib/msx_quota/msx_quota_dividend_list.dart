@@ -164,11 +164,19 @@ class _DividendFilterChip extends StatelessWidget {
   }
 }
 
-/// 当日无分红。容器高 240、上下 40，内容垂直居中。
+/// 当日无派息或加载失败。容器分别高 240、260，上下 40，内容垂直居中。
 class MSXQuotaDividendListFeedback extends StatelessWidget {
-  const MSXQuotaDividendListFeedback({super.key});
+  const MSXQuotaDividendListFeedback({
+    super.key,
+    this.failed = false,
+    this.onRetry,
+  });
 
   static const emptyKey = Key('msx_quota_dividend_empty');
+  static const failedKey = Key('msx_quota_dividend_failed');
+
+  final bool failed;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -176,18 +184,27 @@ class MSXQuotaDividendListFeedback extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: MSXUIConstants.spacing16),
       child: SizedBox(
-        key: emptyKey,
-        height: 240,
+        key: failed ? failedKey : emptyKey,
+        height: failed ? 260 : 240,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 40),
           child: Center(
-            child: MSXEmpty(
-              type: MSXEmptyType.search,
-              size: MSXEmptySize.small,
-              showButton: false,
-              title: l10n.quota_dividend_empty_title,
-              description: l10n.quota_earnings_empty_desc,
-            ),
+            child: failed
+                ? MSXEmpty(
+                    type: MSXEmptyType.network,
+                    size: MSXEmptySize.small,
+                    title: l10n.quota_data_load_failed,
+                    description: l10n.quota_check_network_retry,
+                    buttonLabel: l10n.auth_retry,
+                    onButtonTap: onRetry,
+                  )
+                : MSXEmpty(
+                    type: MSXEmptyType.search,
+                    size: MSXEmptySize.small,
+                    showButton: false,
+                    title: l10n.quota_dividend_empty_title,
+                    description: l10n.quota_earnings_empty_desc,
+                  ),
           ),
         ),
       ),
@@ -205,6 +222,7 @@ class MSXQuotaDividendDayList extends StatelessWidget {
     this.limit,
     this.onViewMore,
     this.addToCalendar,
+    this.serverFiltered = false,
   });
 
   static const viewMoreKey = Key('msx_quota_dividend_view_more');
@@ -225,11 +243,14 @@ class MSXQuotaDividendDayList extends StatelessWidget {
   /// 为空时打开系统日历编辑页。测试可换成记录草稿的实现。
   final MSXQuotaEarningsCalendarAdd? addToCalendar;
 
+  /// 接口已经按范围过滤时，页面只做条数截断。watched 尚未返回时不能再本地筛掉。
+  final bool serverFiltered;
+
   @override
   Widget build(BuildContext context) {
     final slice = msxQuotaDividendSlice(
       events: events,
-      scope: scope,
+      scope: serverFiltered ? MSXQuotaEarningsScope.all : scope,
       limit: limit,
     );
     if (slice.total == 0) {
@@ -308,7 +329,7 @@ class _DividendEventRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.cvColors();
     final l10n = context.l10n();
-    final spotSymbol = msxQuotaEarningsRwaSpotSymbol(event.symbol);
+    final spotSymbol = event.spotSymbol;
     return GestureDetector(
       key: MSXQuotaDividendDayList.eventKey(event.symbol),
       behavior: HitTestBehavior.opaque,
@@ -361,24 +382,30 @@ class _DividendEventRow extends StatelessWidget {
                       ],
                     ],
                   ),
-                  if (event.company != null) ...[
-                    const SizedBox(height: MSXUIConstants.spacing6),
-                    Text(
-                      event.company!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: colors.textSecond.s14W400.copyWith(height: 1.3),
-                    ),
-                  ],
-                  const SizedBox(height: MSXUIConstants.spacing6),
+                  // 公司名始终占一行。接口没返回 name 时用 --，避免副标题直接消失。
+                  const SizedBox(height: MSXUIConstants.spacing4),
                   Text(
-                    msxQuotaDividendRevenueText(
-                      l10n,
-                      event,
-                      chinese:
-                          Localizations.localeOf(context).languageCode == 'zh',
+                    event.nameLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: colors.textSecond.s14W400.copyWith(height: 1.3),
+                  ),
+                  // 派息说明：有普通现金就写普通分红，有特别现金就再写一行。没返回的类型不占位。
+                  ...event.dividendLines(l10n).map(
+                    (line) => Padding(
+                      padding: const EdgeInsets.only(
+                        top: MSXUIConstants.spacing4,
+                      ),
+                      child: Text(
+                        line,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: colors.textSecond.s12W400.copyWith(
+                          height: 1.3,
+                          letterSpacing: 0,
+                        ),
+                      ),
                     ),
-                    style: colors.textSecond.s12W400.copyWith(height: 1.3),
                   ),
                 ],
               ),

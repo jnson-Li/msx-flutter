@@ -6067,13 +6067,23 @@
     "quota_celebrity_holdings": "名人持倉",
     "quota_crypto_spot": "幣幣現貨",
     "quota_dividend_calendar": "派息日曆",
-    "quota_dividend_calendar_event_title": "{symbol} 分紅",
+    "quota_dividend_calendar_event_title": "{symbol} 派息",
     "@quota_dividend_calendar_event_title": {
         "placeholders": {
             "symbol": {"type": "String"}
         }
     },
     "quota_dividend_empty_title": "當日暫無派息安排",
+    "quota_dividend_ordinary": "普通分紅",
+    "quota_dividend_per_share": "{kind}  每股 {amount} {currency}",
+    "@quota_dividend_per_share": {
+        "placeholders": {
+            "kind": {"type": "String"},
+            "amount": {"type": "String"},
+            "currency": {"type": "String"}
+        }
+    },
+    "quota_dividend_special": "特別分紅",
     "quota_earnings_calendar": "財報日曆",
     "quota_earnings_calendar_add_failed": "無法開啟手機行事曆",
     "quota_earnings_calendar_detail": "日曆詳情",

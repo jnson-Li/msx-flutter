@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -11,6 +13,7 @@ import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_widgets/msx_calendar.dart';
 import 'package:msx/msx_widgets/msx_empty.dart';
 import 'package:msx/msx_widgets/msx_popup_filter.dart';
 
@@ -48,6 +51,98 @@ void main() {
     );
   });
 
+  test('day request sends the selected date and scope', () async {
+    final captured = <Map<String, dynamic>>[];
+    final repo = MSXQuotaDividendRepository(
+      get: ({required String path, Map<String, dynamic>? queryParameters}) {
+        captured.add({'path': path, 'query': queryParameters});
+        return Future.value({
+          'list': [
+            {
+              'symbol': 'wal_usdt',
+              'displayName': 'WAL',
+              'name': '西部联盟银行',
+              'regularDividendPerShare': 1.02,
+              'specialDividendPerShare': 0.15,
+              'currency': 'USD',
+              'watched': true,
+              'holding': null,
+            },
+            {'displayName': ' ', 'name': ' '},
+            {
+              'name': 'ONLY',
+              'watched': false,
+            },
+            {
+              'symbol': 'aapl_usdt',
+              'displayName': 'AAPL',
+              'name': '',
+              'specialDividendPerShare': 0,
+              'currency': '',
+            },
+            {
+              'regularDividendPerShare': 'not-a-number',
+            },
+          ],
+        });
+      },
+    );
+
+    final items = await repo.fetchDay(
+      day: DateTime(2026, 1, 5),
+      scope: MSXQuotaEarningsScope.favorite,
+    );
+
+    expect(captured.single['path'], msxQuotaDividendDayPath);
+    expect(captured.single['query'], {
+      'startTime': '2026-01-05',
+      'scope': 'WATCH',
+    });
+    expect(items, hasLength(3));
+    expect(items.first.symbol, 'WAL');
+    expect(items.first.pair, 'wal_usdt');
+    expect(items.first.spotSymbol, 'wal_usdt');
+    expect(items.first.company, '西部联盟银行');
+    expect(items.first.regularDividendPerShare, '1.02');
+    expect(items.first.specialDividendPerShare, '0.15');
+    expect(items.first.currencyLabel, 'USD');
+    expect(items.first.showWatched, isTrue);
+    expect(items.first.showHolding, isFalse);
+    expect(items[1].symbol, 'ONLY');
+    expect(items[1].company, isNull);
+    expect(items[1].regularDividendPerShare, isNull);
+    expect(items[1].specialDividendPerShare, isNull);
+    expect(items[1].showWatched, isFalse);
+    expect(items[1].showHolding, isFalse);
+    expect(items.last.symbol, 'AAPL');
+    expect(items.last.pair, 'aapl_usdt');
+    expect(items.last.nameLabel, '--');
+    expect(items.last.regularDividendPerShare, isNull);
+    expect(items.last.specialDividendPerShare, '0');
+    expect(items.last.currencyLabel, '--');
+  });
+
+  test('没有现金金额时不生成派息说明，交易对优先用于跳转', () {
+    const missing = MSXQuotaDividendEvent(displayName: 'EOG', name: 'EOG');
+    const blank = MSXQuotaDividendEvent(
+      displayName: 'EOG',
+      name: 'EOG',
+      regularDividendPerShare: '  ',
+      currency: ' ',
+    );
+    const paired = MSXQuotaDividendEvent(
+      displayName: 'AAPL',
+      name: '苹果',
+      pair: 'aapl_usdt',
+    );
+
+    expect(missing.regularDividendPerShare, isNull);
+    expect(missing.spotSymbol, 'eog_usdt');
+    expect(blank.currencyLabel, '--');
+    expect(paired.spotSymbol, 'aapl_usdt');
+    expect(paired.symbol, 'AAPL');
+  });
+
   testWidgets('分红日历只有范围筛选，列表不展示盘前盘后盘中', (tester) async {
     tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1;
@@ -72,8 +167,11 @@ void main() {
     expect(find.text('时间待定'), findsNothing);
     expect(find.text('WAL'), findsOneWidget);
     expect(find.text('西部联盟银行'), findsOneWidget);
+    expect(find.text('普通分红  每股 1.02 USD'), findsOneWidget);
+    expect(find.text('特别分红  每股 0.5 USD'), findsOneWidget);
+    expect(find.text('普通分红  每股 -- USD'), findsNothing);
     expect(find.text('自选'), findsWidgets);
-    expect(find.text('营收  预测 9.87亿   实际 --'), findsOneWidget);
+    expect(find.textContaining('营收'), findsNothing);
     expect(find.text('WTFC'), findsNothing);
     expect(find.text('查看更多（8）'), findsOneWidget);
 
@@ -100,7 +198,10 @@ void main() {
   testWidgets('未登录不展示范围，空列表显示分红空态', (tester) async {
     await tester.pumpWidget(
       _host(
-        const MSXQuotaDividendCalendarPage(isLoggedIn: _loggedOut),
+        const MSXQuotaDividendCalendarPage(
+          events: [],
+          isLoggedIn: _loggedOut,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -191,10 +292,131 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(drafts, hasLength(1));
-    expect(drafts.single.title, 'AAPL 分红');
+    expect(drafts.single.title, 'AAPL 派息');
     expect(drafts.single.allDay, isTrue);
     expect(drafts.single.start, DateTime(2026, 11, 2));
     expect(find.text('AAPL'), findsOneWidget);
+  });
+
+  testWidgets('按选中日期和范围请求派息，缺省标签不展示', (tester) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final calls = <Map<String, String>>[];
+    final first = Completer<List<MSXQuotaDividendEvent>>();
+    final later = Completer<List<MSXQuotaDividendEvent>>();
+    var count = 0;
+    final source = _ScriptedDividendSource((day, scope) {
+      calls.add({
+        'startTime': msxQuotaEarningsStartTime(day),
+        'scope': scope.requestValue,
+      });
+      count += 1;
+      return count == 1 ? first.future : later.future;
+    });
+
+    await tester.pumpWidget(
+      _host(
+        MSXQuotaDividendCalendarPage(
+          now: () => DateTime(2026, 10, 19, 12),
+          source: source,
+          isLoggedIn: _loggedIn,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(calls, [
+      {'startTime': '2026-10-19', 'scope': 'ALL'},
+    ]);
+    expect(find.byKey(const Key('msx_quota_earnings_release')), findsNothing);
+
+    await tester.tap(find.byKey(MSXCalendar.dayKey(DateTime(2026, 10, 20))));
+    await tester.pump();
+    expect(calls.last['startTime'], '2026-10-20');
+
+    first.complete([
+      const MSXQuotaDividendEvent(displayName: 'OLD', name: '旧数据'),
+    ]);
+    later.complete(const [
+      MSXQuotaDividendEvent(
+        displayName: 'WAL',
+        name: '西部联盟银行',
+        regularDividendPerShare: '1.02',
+        specialDividendPerShare: '0.15',
+        currency: 'USD',
+      ),
+      MSXQuotaDividendEvent(
+        displayName: 'AAPL',
+        name: '',
+        specialDividendPerShare: '0.25',
+        currency: 'HKD',
+      ),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('OLD'), findsNothing);
+    expect(find.text('WAL'), findsOneWidget);
+    expect(find.text('西部联盟银行'), findsOneWidget);
+    expect(find.text('--'), findsOneWidget);
+    expect(find.text('普通分红  每股 1.02 USD'), findsOneWidget);
+    expect(find.text('特别分红  每股 0.15 USD'), findsOneWidget);
+    expect(find.text('特别分红  每股 0.25 HKD'), findsOneWidget);
+    expect(find.text('自选'), findsNothing);
+    expect(find.text('持仓'), findsNothing);
+    expect(find.textContaining('营收'), findsNothing);
+
+    await tester.tap(find.byKey(MSXQuotaDividendCalendarPage.scopeKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(MSXPopupFilter.itemKey('favorite')));
+    await tester.pump();
+
+    expect(calls.last['scope'], 'WATCH');
+    expect(calls.last['startTime'], '2026-10-20');
+    expect(calls.last.containsKey('session'), isFalse);
+  });
+
+  testWidgets('加载失败后可重试，空结果展示派息空态', (tester) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    var calls = 0;
+    final source = _ScriptedDividendSource((day, scope) {
+      calls += 1;
+      if (calls == 1) {
+        return Future<List<MSXQuotaDividendEvent>>.error(StateError('offline'));
+      }
+      return Future.value(const []);
+    });
+
+    await tester.pumpWidget(
+      _host(
+        MSXQuotaDividendCalendarPage(
+          now: () => DateTime(2026, 11, 2, 12),
+          source: source,
+          isLoggedIn: _loggedOut,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('数据加载失败'), findsOneWidget);
+    expect(find.byKey(MSXQuotaDividendCalendarPage.scopeKey), findsNothing);
+    expect(
+      tester.getSize(find.byKey(MSXQuotaDividendListFeedback.failedKey)).height,
+      260,
+    );
+
+    await tester.tap(find.byKey(MSXEmpty.buttonKey));
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 2);
+    expect(find.text('当日暂无派息安排'), findsOneWidget);
+    expect(find.byKey(MSXEmpty.buttonKey), findsNothing);
   });
 }
 
@@ -202,28 +424,25 @@ const List<MSXQuotaDividendEvent> _sampleEvents = [
   MSXQuotaDividendEvent(
     displayName: 'WAL',
     name: '西部联盟银行',
-    predictedRevenue: '9.87亿',
+    pair: 'wal_usdt',
     watched: true,
+    regularDividendPerShare: '1.02',
+    currency: 'USD',
   ),
   MSXQuotaDividendEvent(
     displayName: 'CLF',
     name: '克利夫兰克里夫斯',
-    predictedRevenue: '48.20亿',
     holding: true,
+    specialDividendPerShare: '0.5',
+    currency: 'USD',
   ),
   MSXQuotaDividendEvent(
     displayName: 'STLD',
     name: '钢铁动力',
-    predictedRevenue: '42.36亿',
     watched: true,
     holding: true,
   ),
-  MSXQuotaDividendEvent(
-    displayName: 'FITB',
-    name: '五三银行',
-    predictedRevenue: '22.15亿',
-    actualRevenue: '22.48亿',
-  ),
+  MSXQuotaDividendEvent(displayName: 'FITB', name: '五三银行'),
   MSXQuotaDividendEvent(
     displayName: 'WRB',
     name: '伯克利保险',
@@ -232,24 +451,35 @@ const List<MSXQuotaDividendEvent> _sampleEvents = [
   MSXQuotaDividendEvent(
     displayName: 'CCK',
     name: '皇冠控股',
-    predictedRevenue: '31.24亿',
     holding: true,
   ),
   MSXQuotaDividendEvent(
     displayName: 'ZION',
     name: '锡安银行',
-    predictedRevenue: '8.12亿',
     watched: true,
     holding: true,
   ),
-  MSXQuotaDividendEvent(
-    displayName: 'WTFC',
-    name: '赢信金融',
-    predictedRevenue: '7.36亿',
-  ),
+  MSXQuotaDividendEvent(displayName: 'WTFC', name: '赢信金融'),
 ];
 
 bool _loggedOut() => false;
+
+class _ScriptedDividendSource implements MSXQuotaDividendSource {
+  _ScriptedDividendSource(this._onFetch);
+
+  final Future<List<MSXQuotaDividendEvent>> Function(
+    DateTime day,
+    MSXQuotaEarningsScope scope,
+  ) _onFetch;
+
+  @override
+  Future<List<MSXQuotaDividendEvent>> fetchDay({
+    required DateTime day,
+    required MSXQuotaEarningsScope scope,
+  }) {
+    return _onFetch(day, scope);
+  }
+}
 
 bool _loggedIn() => true;
 

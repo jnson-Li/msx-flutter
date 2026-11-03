@@ -6079,6 +6079,16 @@
         }
     },
     "quota_dividend_empty_title": "No dividend payout scheduled for this day",
+    "quota_dividend_ordinary": "Ordinary dividend",
+    "quota_dividend_per_share": "{kind}  {amount} {currency} per share",
+    "@quota_dividend_per_share": {
+        "placeholders": {
+            "kind": {"type": "String"},
+            "amount": {"type": "String"},
+            "currency": {"type": "String"}
+        }
+    },
+    "quota_dividend_special": "Special dividend",
     "quota_earnings_calendar": "Earnings Calendar",
     "quota_earnings_calendar_add_failed": "Couldn't open the calendar",
     "quota_earnings_calendar_detail": "Calendar Details",

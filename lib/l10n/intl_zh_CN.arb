@@ -6072,13 +6072,23 @@
     "quota_celebrity_holdings": "名人持仓",
     "quota_crypto_spot": "币币现货",
     "quota_dividend_calendar": "派息日历",
-    "quota_dividend_calendar_event_title": "{symbol} 分红",
+    "quota_dividend_calendar_event_title": "{symbol} 派息",
     "@quota_dividend_calendar_event_title": {
         "placeholders": {
             "symbol": {"type": "String"}
         }
     },
     "quota_dividend_empty_title": "当日暂无派息安排",
+    "quota_dividend_ordinary": "普通分红",
+    "quota_dividend_per_share": "{kind}  每股 {amount} {currency}",
+    "@quota_dividend_per_share": {
+        "placeholders": {
+            "kind": {"type": "String"},
+            "amount": {"type": "String"},
+            "currency": {"type": "String"}
+        }
+    },
+    "quota_dividend_special": "特别分红",
     "quota_earnings_calendar": "财报日历",
     "quota_earnings_calendar_add_failed": "无法打开手机日历",
     "quota_earnings_calendar_detail": "日历详情",

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -13,13 +14,14 @@ import 'package:msx/msx_quota/msx_quota_dividend_list.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
 
-/// 分红日历详情。筛选和日期与入口一致，列表不再截断。没有发布时间。
+/// 派息日历详情。筛选和日期与入口一致，列表不再截断。没有发布时间。
 class MSXQuotaDividendDetailPage extends StatefulWidget {
   const MSXQuotaDividendDetailPage({
     super.key,
     required this.day,
     required this.events,
     required this.scope,
+    this.source,
     this.addToCalendar,
     this.isLoggedIn,
   });
@@ -29,6 +31,9 @@ class MSXQuotaDividendDetailPage extends StatefulWidget {
   final DateTime day;
   final List<MSXQuotaDividendEvent> events;
   final MSXQuotaEarningsScope scope;
+
+  /// 详情里改范围时按新的范围重新请求。没有数据源时只在已有列表里过滤。
+  final MSXQuotaDividendSource? source;
 
   /// 和日历页共用的写入手机日历实现。
   final MSXQuotaEarningsCalendarAdd? addToCalendar;
@@ -44,8 +49,15 @@ class MSXQuotaDividendDetailPage extends StatefulWidget {
 class _MSXQuotaDividendDetailPageState
     extends State<MSXQuotaDividendDetailPage> {
   late MSXQuotaEarningsScope _scope;
+  List<MSXQuotaDividendEvent>? _remoteItems;
+  int _ticket = 0;
+  bool _disposed = false;
+  bool _loading = false;
+  bool _failed = false;
   bool _loggedIn = false;
   StreamSubscription<MSXUserLoginStatusEvent>? _loginSub;
+
+  bool get _serverFiltered => widget.source != null;
 
   bool _readLoggedIn() => (widget.isLoggedIn ?? MSXUserInfoManager().isLogin)();
 
@@ -53,6 +65,8 @@ class _MSXQuotaDividendDetailPageState
         loggedIn: _loggedIn,
         scope: _scope,
       );
+
+  List<MSXQuotaDividendEvent> get _events => _remoteItems ?? widget.events;
 
   @override
   void initState() {
@@ -70,6 +84,7 @@ class _MSXQuotaDividendDetailPageState
             _scope = MSXQuotaEarningsScope.all;
           }
         });
+        unawaited(_load());
       });
     }
   }
@@ -81,25 +96,68 @@ class _MSXQuotaDividendDetailPageState
     if (loggedIn == _loggedIn) {
       return;
     }
-    // 这次重建会读到新的登录态，不必再 setState。
     _loggedIn = loggedIn;
     if (!loggedIn) {
       _scope = MSXQuotaEarningsScope.all;
     }
+    unawaited(_load());
   }
 
   @override
   void dispose() {
+    _disposed = true;
+    _ticket++;
     _loginSub?.cancel();
     super.dispose();
+  }
+
+  /// 详情页改范围后按同一天重新请求。旧请求晚返回时丢弃。
+  Future<void> _load() async {
+    final source = widget.source;
+    if (source == null) {
+      return;
+    }
+    final ticket = ++_ticket;
+    final scope = _requestScope;
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _failed = false;
+        _remoteItems = const [];
+      });
+    }
+    try {
+      final items = await source.fetchDay(day: widget.day, scope: scope);
+      if (_disposed || ticket != _ticket) {
+        return;
+      }
+      setState(() {
+        _remoteItems = items;
+        _loading = false;
+        _failed = false;
+      });
+    } catch (error, stackTrace) {
+      if (_disposed || ticket != _ticket) {
+        return;
+      }
+      logger.e(
+        '派息日历详情加载失败 type=${error.runtimeType}',
+        stackTrace: stackTrace,
+      );
+      setState(() {
+        _remoteItems = const [];
+        _loading = false;
+        _failed = true;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.cvColors();
     final shown = msxQuotaDividendSlice(
-      events: widget.events,
-      scope: _requestScope,
+      events: _events,
+      scope: _serverFiltered ? MSXQuotaEarningsScope.all : _requestScope,
     );
     return Scaffold(
       backgroundColor: colors.bgFirst,
@@ -117,17 +175,28 @@ class _MSXQuotaDividendDetailPageState
                     MSXQuotaDividendFilterBar(
                       scope: _requestScope,
                       showScope: _loggedIn,
-                      onChanged: (scope) => setState(() => _scope = scope),
+                      onChanged: (scope) {
+                        setState(() => _scope = scope);
+                        unawaited(_load());
+                      },
                     ),
-                    if (shown.total > 0)
+                    if (_loading || shown.total > 0)
                       MSXQuotaEarningsDayHeader(day: widget.day),
-                    if (shown.total == 0)
+                    if (_loading)
+                      const MSXQuotaEarningsSkeleton()
+                    else if (_failed)
+                      MSXQuotaDividendListFeedback(
+                        failed: true,
+                        onRetry: () => unawaited(_load()),
+                      )
+                    else if (shown.total == 0)
                       const MSXQuotaDividendListFeedback()
                     else
                       MSXQuotaDividendDayList(
                         day: widget.day,
-                        events: widget.events,
+                        events: _events,
                         scope: _requestScope,
+                        serverFiltered: _serverFiltered,
                         addToCalendar: widget.addToCalendar,
                       ),
                   ],

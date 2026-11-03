@@ -6074,6 +6074,16 @@
         }
     },
     "quota_dividend_empty_title": "이날 배당 지급 일정이 없습니다",
+    "quota_dividend_ordinary": "일반 배당",
+    "quota_dividend_per_share": "{kind}  주당 {amount} {currency}",
+    "@quota_dividend_per_share": {
+        "placeholders": {
+            "kind": {"type": "String"},
+            "amount": {"type": "String"},
+            "currency": {"type": "String"}
+        }
+    },
+    "quota_dividend_special": "특별 배당",
     "quota_earnings_calendar": "실적 캘린더",
     "quota_earnings_calendar_add_failed": "휴대폰 캘린더를 열 수 없습니다",
     "quota_earnings_calendar_detail": "캘린더 상세",

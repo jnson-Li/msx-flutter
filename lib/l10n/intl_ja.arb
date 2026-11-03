@@ -6074,6 +6074,16 @@
         }
     },
     "quota_dividend_empty_title": "この日の配当予定はありません",
+    "quota_dividend_ordinary": "普通配当",
+    "quota_dividend_per_share": "{kind}  1株あたり {amount} {currency}",
+    "@quota_dividend_per_share": {
+        "placeholders": {
+            "kind": {"type": "String"},
+            "amount": {"type": "String"},
+            "currency": {"type": "String"}
+        }
+    },
+    "quota_dividend_special": "特別配当",
     "quota_earnings_calendar": "決算カレンダー",
     "quota_earnings_calendar_add_failed": "カレンダーを開けませんでした",
     "quota_earnings_calendar_detail": "カレンダー詳細",
