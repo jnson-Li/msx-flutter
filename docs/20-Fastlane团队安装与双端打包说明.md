@@ -22,9 +22,17 @@ bundle exec fastlane ios_store netenv:prd
 bundle exec fastlane android_store netenv:prd
 ```
 
-使用 `JuProGp` flavor 和 Release 构建 AAB，强制开启 R8、资源压缩和 Dart 混淆。也可继续执行 `bundle exec fastlane android netenv:prd`，两种命令进入同一 Store 构建分支。本地成功后打开成套产物目录，不自动上传 Google Play、FIR 或发送 Lark 通知。
+使用 `JuProGp` flavor 和 Release 构建**无签名 AAB**，包名为 `com.msx.exapp`，强制开启 R8、资源压缩和 Dart 混淆。也可继续执行 `bundle exec fastlane android netenv:prd`，两种命令进入同一 Store 构建分支。本地成功后打开成套产物目录，不自动上传 Google Play、FIR 或发送 Lark 通知。
 
-产物与符号目录：`artifacts/android-store/JuProGp/<构建号及唯一后缀>/`。原始 AAB 也会保留在 `build/app/outputs/bundle/`。
+产物与符号目录：`artifacts/android-store/JuProGp/<构建号及唯一后缀>/`，包体为 `*.unsigned.aab`。原始 AAB 也会保留在 `build/app/outputs/bundle/`。
+
+生产环境的**正式签名 APK**使用独立入口：
+
+```bash
+bundle exec fastlane android_apk
+```
+
+APK 使用已接入的 Expo JKS，产物与符号位于 `artifacts/android-apk/JuProGp/<构建号及唯一后缀>/`，包体为 `*.signed.apk`。两个入口均关闭 DevTool。AAB 拒绝 `unsigned:false`，APK 拒绝 `unsigned:true`，不会因安装了签名文件而把 AAB 改成签名包。
 
 ## 快速开始：常用 6 个打包命令
 
@@ -249,8 +257,9 @@ bundle exec fastlane lanes
 |---|---|
 | `ios` | 构建 iOS IPA，默认 Profile + Ad Hoc；未指定 `upload_testflight:true` 时默认上传 FIR |
 | `ios_store` | 本地构建 iOS Store IPA；CI 构建后上传 TestFlight |
-| `android` | Store 输出混淆 AAB；内部包输出 APK，沿用 arm64-v8a 范围 |
-| `android_store` | Google Play AAB 快捷入口，强制 Release、优化和符号归档 |
+| `android` | 正式默认输出无签名 AAB，`format:apk` 输出正式签名 APK；内部包仍输出 APK |
+| `android_store` | 正式无签名 AAB 快捷入口，保留源码同步、优化和符号归档 |
+| `android_apk` | 生产 Release 正式签名 APK，优化并归档符号 |
 | `android_test_release_fir` | 构建测试/预发 arm64-v8a 包；FIR 上传需显式传 `upload_fir:true` |
 
 网络环境参数支持：`develop`、`test`、`pre`、`prd`。`ios` 和 `android` 未传入时默认使用 `test`，`ios_store` 未传入时默认使用 `prd`；团队打包时建议始终显式指定 `netenv`。
@@ -377,7 +386,26 @@ bundle exec fastlane ios netenv:test build_name:1.10.1 build_number:1791871506
 
 `netenv` 会转换为 Flutter 的 `--dart-define=MSXEnv=...`。内测 `Release` 和 Ad Hoc 包默认开启 DevTool，可用 `enable_devtool:false` 关闭；只有 `Release-Store` 正式商店包固定关闭 DevTool。iOS 最低支持版本当前为 iOS 15，若修改原生工程配置，需同步验证 TestFlight/Ad Hoc 安装。
 
-### 4.7 iOS 常见问题
+### 4.7 iOS Firebase 配置与初始化
+
+Firebase SDK 已由 Flutter 的 `firebase_core`、Analytics、Crashlytics 和 Performance 插件通过 CocoaPods 接入，无需额外重复添加另一套原生 SDK。
+
+| 安装身份 | Firebase 项目 | 配置源文件 |
+| --- | --- | --- |
+| 内测 `com.dac.msx`（Debug / Profile / Release） | `coinvex2026` | `ios/MSX/GoogleService-Info.plist` |
+| 正式 `com.msxfintech.msxex`（Release-Store） | `msxmsx`，与 Android 正式版一致 | `ios/MSX/Firebase/Store/GoogleService-Info.plist` |
+
+Xcode 的 `Copy Firebase Configuration` 阶段按最终 `PRODUCT_BUNDLE_IDENTIFIER` 选择配置，通过 `scripts/copy_ios_firebase_config.rb` 验证必填字段及 Bundle ID 后，复制为 App 包内唯一的 `GoogleService-Info.plist`。每次构建都会重新选择，避免切换内测和 Store 后残留上一份配置；缺失、损坏、身份不匹配及未知 Bundle ID 均明确失败，不回退到另一套 Firebase。
+
+`lib/main.dart` 中现有的 `await Firebase.initializeApp()` 读取各平台随包配置并创建默认实例，随后设置 Crashlytics；原生 AppDelegate 无需重复 `configure()`。Firebase 应用身份不随 `netenv` 切换：CI 的生产接口内测包仍使用 `com.dac.msx` 对应配置。
+
+下载的新正式 plist 已接入。统计和崩溃是否实际收到数据仍需真机及 Firebase 后台验证；现有 iOS dSYM 自动上传阶段处于注释状态，本次不宣称已验证崩溃符号上传，也不代表启用了 Firebase 推送或 Google 登录。
+
+本次验证：`fvm flutter test test/tool/ios_firebase_config_test.dart test/tool/android_package_config_test.dart --reporter expanded` 共 16 项通过，覆盖正式配置身份、正式/内测选择及连续切换、缺失文件不回退、身份不符不覆盖产物、损坏配置安全报错，以及 Xcode 资源阶段顺序和唯一输出。新增测试经 `fvm dart format` 和 `fvm dart analyze` 检查通过；Ruby 语法、工程 plist 及差异空白检查通过。`xcodebuild -workspace ios/MSX.xcworkspace -scheme Store -configuration Release-Store -showBuildSettings` 成功解析正式身份；在临时 App 目录执行工程中实际配置复制脚本，确认两种身份分别使用预期项目。本次未执行完整 IPA 编译或真机上报验证。
+
+参考：[Firebase 多环境配置](https://firebase.google.com/docs/projects/multiprojects)。
+
+### 4.8 iOS 常见问题
 
 - `No signing certificate "iOS Distribution" found`：本机没有有效的 Apple Distribution 证书，或证书链不完整。
 - `Provisioning profile ... doesn't match`：Bundle ID、Team ID、证书或描述文件不匹配。
@@ -394,8 +422,8 @@ bundle exec fastlane ios netenv:test build_name:1.10.1 build_number:1791871506
 | 网络环境 | 默认 flavor | 说明 |
 |---|---|---|
 | `develop` / `test` / `pre` | `JuTest` | 测试包配置，包名 `com.aiden`；环境由 `MSXEnv` 区分 |
-| `prd` Store Release | `JuProGp` | Google Play AAB；当前正式渠道临时沿用测试包名 `com.aiden` |
-| `prd` 显式 `distribution:internal` | `JuPro` | 内部分发 APK；当前包名同为 `com.aiden` |
+| `prd` Store Release | `JuProGp` | 无签名 AAB 或显式指定格式的正式签名 APK；包名 `com.msx.exapp` |
+| `prd` 显式 `distribution:internal` | `JuPro` | 正式身份的内测 APK，开启 DevTool；包名 `com.msx.exapp` |
 
 支持的 `build_type`：
 
@@ -457,12 +485,14 @@ Debug 产物位于：
 build/app/outputs/flutter-apk/*JuTest*debug*.apk
 ```
 
-### Google Play Store AAB 与符号归档
+### 正式无签名 AAB / 正式签名 APK 与符号归档
 
 ```bash
 bundle exec fastlane android_store netenv:prd
-# 等价入口
-bundle exec fastlane android netenv:prd distribution:store
+# 本地工作区无需同步源码的无签名 AAB 入口
+bundle exec fastlane android netenv:prd
+# 正式签名 APK
+bundle exec fastlane android_apk
 ```
 
 Store 只接受 `prd` 环境与 `release` 构建，默认选择 `JuProGp`，也允许显式指定 `JuPro`。`optimize:false` 不能关闭 Store 优化：Fastlane 强制设置 `CI_ANDROID_OPTIMIZE=true`，Release 在本地和 CI 都启用代码压缩与资源压缩。`split_per_abi` 不应用于 AAB；本次仍只构建 arm64-v8a，未扩展已有设备架构支持范围。
@@ -473,7 +503,7 @@ Dart 使用 Flutter 官方的 `--obfuscate --split-debug-info=...` 组合；只�
 
 ```text
 artifacts/android-store/<flavor>/<构建号及唯一后缀>/
-  *.aab
+  *.unsigned.aab
   dart/app.android-arm64.symbols
   r8/mapping.txt
   build-info.json
@@ -481,7 +511,7 @@ artifacts/android-store/<flavor>/<构建号及唯一后缀>/
 
 `build-info.json` 记录 versionCode、flavor、架构、优化设置和 AAB 的 SHA-256。缺失 AAB、Dart SYMBOLS 或 R8 mapping 时会报告失败。仅清理目标 flavor 的旧 AAB 和旧 mapping，防止失败后拿到陈旧产物。整个归档目录应备份到团队受控的发布产物存储；此目录已被 Git 忽略，不要只保存 AAB。手工加入 CI 时应将整个目录作为受控 artifact 保留，不能只依赖 Runner 本地磁盘。
 
-AAB 不能直接安装或上传 FIR；本地安装验证继续使用 `distribution:internal` 的 APK，商店分发验证通过 Play Console 的测试轨道进行。当前没有自动上传 Google Play；已有 Play 应用必须使用原包名及匹配的上传密钥。当前临时包名 `com.aiden` 是否能用于目标 Play 应用，需要在发布前确认。
+正式 AAB 固定无签名，交接后需由发布负责人使用匹配的上传密钥签名才能上传 Google Play。正式 APK 用 `android_apk` 生成，归档至 `artifacts/android-apk/`，同样保留 Dart / R8 符号和校验值。内测 APK 仍使用 `distribution:internal`，不能替代关闭 DevTool 的正式 APK。两类正式包均不自动上传。
 
 还原 Dart 栈示例：
 
@@ -497,9 +527,9 @@ Dart SYMBOLS 与 R8 mapping 作用不同，不可相互替代。Crashlytics 的 
 
 ### 5.4 Android 签名和配置注意事项
 
-项目当前使用 `android/keystore/msx.jks` 及对应 release 签名配置。签名密码不得写入文档、日志或提交记录；团队应通过安全渠道获取，并确保 CI 使用同一份 keystore。
+正式 APK 已在本机接入 Expo JKS：`android/signing/expo-production.jks`，由本机 `android/key.properties` 指向；两者均被 Git 忽略。无签名 AAB 不读取这些凭据。签名密码不得写入文档、日志或提交记录；团队应通过安全渠道获取，并确保 CI 使用同一份 keystore。
 
-本地正式签名凭据保存在被 Git 忽略的 `android/key.properties`（权限应为 `600`），可从 `android/key.properties.example` 复制后通过安全渠道填写。`JuTest` 和 `JuTestGp` 测试 flavor 使用 Android 默认 debug 证书；`JuPro` 和 `JuProGp` 正式 flavor 使用 `android/keystore/msx.jks`（别名 `MSXCoin`）。
+本地正式签名凭据保存在被 Git 忽略的 `android/key.properties`（权限应为 `600`），可从 `android/key.properties.example` 复制后通过安全渠道填写。`JuTest` 和 `JuTestGp` 测试 flavor 使用 Android 默认 debug 证书；`JuPro` 和 `JuProGp` 正式 APK 使用该本机配置；环境变量可覆盖。其他电脑或 CI 需通过安全渠道配置相同凭据，不能依赖默认的历史 JKS。
 
 CI 可通过以下环境变量覆盖本机配置，密码由 CI Secret 注入，禁止写入命令、日志和仓库：
 
@@ -510,7 +540,7 @@ CI 可通过以下环境变量覆盖本机配置，密码由 CI Secret 注入，
 | `MSX_ANDROID_STORE_PASSWORD` | 正式 flavor 使用的 keystore 密码，必须提供 |
 | `MSX_ANDROID_KEY_PASSWORD` | 正式 flavor 使用的私钥条目密码，必须提供 |
 
-CI 构建 `JuTest` / `JuTestGp` 测试包无需配置以上正式签名密码；构建 `JuPro` / `JuProGp` 正式 flavor 时，缺少配置会由 Gradle 明确报出缺失字段，不再使用源码中的明文密码。
+CI 构建 `JuTest` / `JuTestGp` 测试包无需配置以上正式签名密码；构建 `JuPro` / `JuProGp` 正式签名 APK 时，缺少配置会由 Gradle 明确报出缺失字段，不再使用源码中的明文密码。
 
 
 构建前确认 JDK：

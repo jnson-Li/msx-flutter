@@ -22,6 +22,7 @@ plugins {
 apply(from = rootProject.file("gradle/msx-release-signing.gradle.kts"))
 @Suppress("UNCHECKED_CAST")
 val msxReleaseSigning = extra["msxReleaseSigning"] as Map<String, String?>
+val msxUnsignedAab = extra["msxUnsignedAab"] as Boolean
 
 // 客户端常量只允许一个生效定义；先移除注释但保留字符串，避免读取已注释的正式配置。
 fun readPushClientConstant(source: String, name: String): String {
@@ -236,6 +237,11 @@ android {
             // 不显示Log
             buildConfigField("boolean", "LOG_DEBUG", "false")
             isDebuggable = false
+            // 非拆分 Release 覆盖 Flutter 在 buildType 预置的多架构，避免混入无 Dart 引擎的 ABI。
+            if (!splitPerAbi) {
+                ndk.abiFilters.clear()
+                ndk.abiFilters.add("arm64-v8a")
+            }
             //Zipalign优化
 //            isZipAlignEnabled = true
             // Store 在本地和 CI 都压缩资源；本地其他 Release 保留原有 R8 默认行为。
@@ -346,7 +352,8 @@ android {
             // 正式渠道使用正式包名，与测试包独立安装和分发。
             applicationId = configs["applicationId"] as String
             manifestPlaceholders["APPLICATION_ID"] = configs["applicationId"] as String
-            signingConfig = signingConfigs.getByName("release")
+            // 无签名 AAB 不绑定任何证书；APK 误用开关会被任务图校验拒绝。
+            signingConfig = if (msxUnsignedAab) null else signingConfigs.getByName("release")
             resValue("string", "app_name", configs["app_name"] as String)
             buildConfigField("boolean", "RUN_TEST", "false")
             buildConfigField("boolean", "IS_TEST", "false")
@@ -358,7 +365,7 @@ android {
             // Google Play 正式渠道与普通正式渠道使用同一正式包身份。
             applicationId = configs["applicationId"] as String
             manifestPlaceholders["APPLICATION_ID"] = configs["applicationId"] as String
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (msxUnsignedAab) null else signingConfigs.getByName("release")
             resValue("string", "app_name", configs["app_name"] as String)
             buildConfigField("boolean", "RUN_TEST", "false")
             buildConfigField("boolean", "IS_TEST", "false")
@@ -400,18 +407,6 @@ android {
 
 
 }
-// 正式任务图就绪后才将本地 key.properties 注入正式签名配置，测试任务不读取本地密钥文件。
-gradle.taskGraph.whenReady {
-    if (allTasks.any { it.name == "validateMsxReleaseSigning" }) {
-        android.signingConfigs.getByName("release").apply {
-            storeFile = rootProject.file(msxReleaseSigning.getValue("storeFile")!!)
-            storePassword = msxReleaseSigning["storePassword"]
-            keyAlias = msxReleaseSigning["keyAlias"]
-            keyPassword = msxReleaseSigning["keyPassword"]
-        }
-    }
-}
-
 dependencies {
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
 

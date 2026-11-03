@@ -6,7 +6,7 @@
     ],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.app.msx",
+      "package_name": "com.msx.exapp",
       "sha256_cert_fingerprints": [
         "69:80:DA:EC:28:6C:5A:11:ED:1B:94:B1:DE:B7:59:E6:96:96:54:36:AF:A9:86:4D:09:D7:FB:BC:66:C7:DB:3C"
       ]

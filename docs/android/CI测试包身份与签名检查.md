@@ -13,11 +13,11 @@
 | CI test | JuTestInternal | com.aiden | Android 默认 debug 证书 |
 | CI pre | JuTestRelease | com.aiden | Android 默认 debug 证书 |
 | Google Play 测试 flavor | JuTestGp | com.aiden | Android 默认 debug 证书 |
-| 正式 flavor | JuPro / JuProGp | com.app.msx | release 证书 |
+| 正式 flavor | JuPro / JuProGp | com.msx.exapp | release 证书 |
 
 - CI test 显式传入 `netenv:test flavor:JuTest build_type:internal`。
 - release/internal buildType 不指定证书，由 flavor 选择签名。
-- 仅构建测试 flavor 时，不读取正式 `key.properties`，不配置正式 keystore 和密码。
+- Android 插件在配置阶段固定签名参数，因此非无签名模式会提前解析 `key.properties`；缺失或损坏只在正式签名校验任务中失败。测试 flavor 始终使用 debug 证书，不执行正式签名校验；无签名 AAB 模式不读取本地凭据。
 - Fastlane 保留简单的参数检查：develop/test/pre 不允许选择 JuPro/JuProGp。
 - 测试 Firebase、AGConnect 配置使用测试包身份；正式 Firebase 配置匹配正式包身份。
 - 不再注册 `verify*PackageIdentity` 任务，也不在 FIR 上传前运行额外校验脚本。

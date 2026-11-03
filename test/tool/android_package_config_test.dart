@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  // 测试与正式包身份完全分离，Google Play 与普通渠道遵循同一环境规则。
+  // 正式渠道沿用老 RN 上线包身份；测试渠道保持独立，避免覆盖正式安装。
   test('all Android flavors resolve the requested application package', () {
     final config = File('android/config.gradle').readAsStringSync();
     final ids = {
@@ -25,7 +25,7 @@ void main() {
       expect(body,
           contains('applicationId = configs["${entry.value}"] as String'));
       expect(ids[entry.value],
-          entry.value == 'testAppId' ? 'com.aiden' : 'com.app.msx');
+          entry.value == 'testAppId' ? 'com.aiden' : 'com.msx.exapp');
     }
     expect(gradle, isNot(contains('applicationIdSuffix')));
   });
@@ -41,12 +41,12 @@ void main() {
         contains(r'android:authorities="${applicationId}.fileProvider"'));
   });
 
-  // Google Services 按应用包名选择客户端配置；每个 flavor 都必须能匹配到对应项。
+  // Firebase Android 客户端与正式/测试包分别匹配；此处不代表已完成后台应用注册。
   test('Firebase Android clients match every flavor application identity', () {
     for (final entry in {
-      'android/app/google-services.json': 'com.app.msx',
-      'android/app/src/JuPro/google-services.json': 'com.app.msx',
-      'android/app/src/JuProGp/google-services.json': 'com.app.msx',
+      'android/app/google-services.json': 'com.msx.exapp',
+      'android/app/src/JuPro/google-services.json': 'com.msx.exapp',
+      'android/app/src/JuProGp/google-services.json': 'com.msx.exapp',
       'android/app/src/JuTest/google-services.json': 'com.aiden',
       'android/app/src/JuTestGp/google-services.json': 'com.aiden',
     }.entries) {
@@ -55,6 +55,19 @@ void main() {
       final packages = clients.map((client) =>
           client['client_info']['android_client_info']['package_name']);
       expect(packages, contains(entry.value), reason: entry.key);
+      // 同一文件中的 Android OAuth 客户端必须使用同一包名，防止只改外层客户端。
+      for (final client in clients) {
+        final androidOauth = [
+          ...(client['oauth_client'] as List? ?? const []),
+          ...(client['services']?['appinvite_service']?['other_platform_oauth_client']
+                  as List? ??
+              const []),
+        ].where((oauth) => oauth['android_info'] != null);
+        for (final oauth in androidOauth) {
+          expect(oauth['android_info']['package_name'], entry.value,
+              reason: '${entry.key}: Android OAuth');
+        }
+      }
     }
   });
 
@@ -75,8 +88,9 @@ void main() {
     expect(bundleIds, contains(firebaseBundle));
   });
 
-  test('Passkeys association files authorize MSX and the independent test app',
-      () {
+  // 关联文件迁移正式包身份，测试包、授权范围和现有证书集合必须保持不变。
+  // 这里验证仓库配置，线上部署及 Play 实际分发证书仍需单独核对。
+  test('Passkeys associations match the formal and test package identities', () {
     for (final domain in [
       'demo.msxzcun.click',
       'pre.msxzcun.click',
@@ -87,9 +101,18 @@ void main() {
               .readAsStringSync()) as List;
       final targets = associations.map((entry) => entry['target']);
       expect(targets.map((target) => target['package_name']),
-          containsAll(['com.app.msx', 'com.aiden']));
+          unorderedEquals(['com.msx.exapp', 'com.aiden']), reason: domain);
+      for (final entry in associations) {
+        expect(entry['relation'], unorderedEquals([
+          'delegate_permission/common.handle_all_urls',
+          'delegate_permission/common.get_login_creds',
+        ]), reason: domain);
+      }
       for (final target in targets) {
-        expect(target['sha256_cert_fingerprints'], isNotEmpty);
+        expect(target['namespace'], 'android_app', reason: domain);
+        expect(target['sha256_cert_fingerprints'], [
+          '69:80:DA:EC:28:6C:5A:11:ED:1B:94:B1:DE:B7:59:E6:96:96:54:36:AF:A9:86:4D:09:D7:FB:BC:66:C7:DB:3C',
+        ], reason: '$domain: certificate trust unchanged');
       }
     }
   });

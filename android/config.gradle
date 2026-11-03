@@ -15,7 +15,8 @@ ext {
             sourceCompattibility: 17,
             targetCompattibility: 17,
             jvmTarget           : '17',
-            applicationId       : "com.app.msx",
+            // 正式包沿用 RN 已发布身份，JuPro / JuProGp 共用；测试包继续独立安装。
+            applicationId       : "com.msx.exapp",
             testAppId           : "com.aiden",
             app_name         : "MSX Pro"
     ]

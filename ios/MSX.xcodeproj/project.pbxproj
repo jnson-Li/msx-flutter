@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		2D26F8512E5C8D7B009B1B40 /* libc++.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 2D26F8502E5C8D6A009B1B40 /* libc++.tbd */; settings = {ATTRIBUTES = (Required, ); }; };
 		2D26F8532E5C8D8E009B1B40 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 2D26F8522E5C8D86009B1B40 /* libsqlite3.tbd */; };
-		2D717C622E5CBC210006CF73 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 2D717C302E5CBC210006CF73 /* GoogleService-Info.plist */; };
 		2D717C6A2E5CBC210006CF73 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2D717C2D2E5CBC210006CF73 /* Assets.xcassets */; };
 		2D717C6D2E5CBC210006CF73 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 2D717C5D2E5CBC210006CF73 /* Main.storyboard */; };
 		2D717C702E5CBC210006CF73 /* TidyReefHarborlineAuditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717C1A2E5CBC210006CF73 /* TidyReefHarborlineAuditor.swift */; };
@@ -166,6 +165,7 @@
 		2D717C2E2E5CBC210006CF73 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../Runner/GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		2D717C2F2E5CBC210006CF73 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ../Runner/GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		2D717C302E5CBC210006CF73 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		A12711000000000000000002 /* Store GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Firebase/Store/GoogleService-Info.plist"; sourceTree = "<group>"; };
 		2D717C312E5CBC210006CF73 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2D717C322E5CBC210006CF73 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		2D717C332E5CBC210006CF73 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -388,6 +388,7 @@
 				2D717C2E2E5CBC210006CF73 /* GeneratedPluginRegistrant.h */,
 				2D717C2F2E5CBC210006CF73 /* GeneratedPluginRegistrant.m */,
 				2D717C302E5CBC210006CF73 /* GoogleService-Info.plist */,
+				A12711000000000000000002 /* Store GoogleService-Info.plist */,
 				2D717C312E5CBC210006CF73 /* Info.plist */,
 				2D717C3F2E5CBC210006CF73 /* InfoPlist.strings */,
 				2D717C5D2E5CBC210006CF73 /* Main.storyboard */,
@@ -500,6 +501,7 @@
 				97C146EA1CF9000F007C117D /* Sources */,
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
+				A12711000000000000000001 /* Copy Firebase Configuration */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				2D717BA52E5CB58C0006CF73 /* ShellScript */,
 				2D717BA62E5CB7AD0006CF73 /* Upload dSYM */,
@@ -595,7 +597,6 @@
 				A12610000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
 				A12553000000000000000001 /* PushConfig.plist in Resources */,
 				2D717CD42E5CBE840006CF73 /* InfoPlist.strings in Resources */,
-				2D717C622E5CBC210006CF73 /* GoogleService-Info.plist in Resources */,
 				2D717C6A2E5CBC210006CF73 /* Assets.xcassets in Resources */,
 				53BF00B92E609A1A00030E25 /* Launch.storyboard in Resources */,
 				2D717C6D2E5CBC210006CF73 /* Main.storyboard in Resources */,
@@ -605,6 +606,26 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		A12711000000000000000001 /* Copy Firebase Configuration */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../scripts/copy_ios_firebase_config.rb",
+				"$(SRCROOT)/MSX/GoogleService-Info.plist",
+				"$(SRCROOT)/MSX/Firebase/Store/GoogleService-Info.plist",
+			);
+			name = "Copy Firebase Configuration";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "ruby \"$SRCROOT/../scripts/copy_ios_firebase_config.rb\"\n";
+			showEnvVarsInLog = 0;
+		};
 		1D4C324287D758625BD8B7DA /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;

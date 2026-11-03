@@ -602,16 +602,25 @@ lane :ios_store do |options|
 end
 
 # ---------- Android 打包 ----------
-desc "打包 Android：Store 输出混淆 AAB，internal 输出 APK"
+desc "打包 Android：正式 AAB 无签名，正式 APK 使用发布签名，internal 输出测试 APK"
 lane :android do |options|
   load_local_fastlane_env
   netenv      = resolve_netenv(options[:netenv])
   msx_env     = MSX_ENV_MAP[netenv]
   build_type  = (options[:build_type] || "release").to_s.downcase
-  # Store 用途统一输出 Google Play AAB；仅允许生产 Release，内部渠道继续使用 APK。
+  # 包用途与文件格式独立：正式 AAB 待签名交接，正式 APK 使用已有发布签名。
   push_package_purpose = options[:distribution] ||
     (netenv == "prd" && build_type == "release" ? "store" : "internal")
   store_build = push_package_purpose == "store"
+  package_format = (options[:format] || (store_build ? "aab" : "apk")).to_s
+  UI.user_error!("❌ format 仅支持 aab / apk") unless %w[aab apk].include?(package_format)
+  UI.user_error!("❌ AAB 仅支持生产 Release 正式包") if package_format == "aab" && !store_build
+  unsigned_aab = store_build && package_format == "aab"
+  unsigned_value = options[:unsigned].nil? ? unsigned_aab.to_s : options[:unsigned].to_s
+  UI.user_error!("❌ unsigned 仅支持 true / false") unless %w[true false].include?(unsigned_value)
+  if (unsigned_value == "true") != unsigned_aab
+    UI.user_error!("❌ 正式 AAB 必须无签名；APK 必须签名，不能更改 unsigned 策略")
+  end
   if store_build && (netenv != "prd" || build_type != "release")
     UI.user_error!("❌ Store 打包要求 netenv:prd build_type:release")
   end
@@ -633,7 +642,7 @@ lane :android do |options|
   split_per_abi = !store_build && (options[:split_per_abi].nil? ? true : options[:split_per_abi].to_s == "true")
   optimize = store_build || options[:optimize].to_s == "true"
   upload_fir = options[:upload_fir].to_s == "true"
-  UI.user_error!("❌ Store AAB 不能上传 FIR，请使用 distribution:internal 生成 APK") if store_build && upload_fir
+  UI.user_error!("❌ 正式包不通过此入口上传 FIR，请使用 distribution:internal 生成内测 APK") if store_build && upload_fir
 
   valid_flavors = %w[JuTest JuTestGp JuPro JuProGp]
   valid_build_types = %w[debug release internal]
@@ -647,7 +656,8 @@ lane :android do |options|
   display_build_sequence = local_display_build_sequence
 
   UI.message("▶ Android 打包参数：netenv=#{netenv} msx_env=#{msx_env} flavor=#{flavor} type=#{build_type} " \
-             "split_per_abi=#{split_per_abi} optimize=#{optimize} devtool=#{enable_devtool} upload_fir=#{upload_fir}")
+             "format=#{package_format} unsigned=#{unsigned_aab} split_per_abi=#{split_per_abi} " \
+             "optimize=#{optimize} devtool=#{enable_devtool} upload_fir=#{upload_fir}")
 
   # Store 强制开启；internal 包继续按 optimize 参数决定。
   write_build_number_file(build_number)
@@ -658,77 +668,93 @@ lane :android do |options|
   # Android 构建按需生成本地化代码。
   ensure_l10n_generated
 
-  # Store 通过 Flutter appbundle 执行 Dart 混淆，符号与 AAB 按构建独立保留。
+  # 正式 AAB / APK 均执行 Dart 混淆，符号与对应包体按构建独立保留。
   # 不传 split-per-abi 或 -Pshrink=false；当前沿用项目的 arm64 设备支持范围。
-  symbols_directory = nil
-  if store_build
-    symbols_directory = MSXAndroidStoreArtifacts.prepare(
-      root: PROJECT_ROOT, flavor: flavor, build_number: build_number
-    )
-    cmd = ["build", "appbundle", "--release", "--flavor", flavor,
-           "--target-platform=android-arm64", "--obfuscate",
-           "--split-debug-info=#{File.join(symbols_directory, 'dart')}",
-           "--dart-define=MSXEnv=#{msx_env}", "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}",
-           "--dart-define=MSX_PACKAGE_PURPOSE=store", "--build-number=#{build_number}"]
-    cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
-    cmd << "--build-name=#{build_name}" if build_name
-    fvm_flutter(cmd)
-  elsif build_type == "internal"
-    # Flutter CLI 只直接暴露 debug/profile/release 三种模式；Internal 通过 Gradle
-    # 自定义 buildType 执行，并将 dart-define 以 Flutter Gradle 插件要求的 Base64 传入。
-    dart_define_values = ["MSXEnv=#{msx_env}", "ENABLE_DEVTOOL=#{enable_devtool}", "MSX_PACKAGE_PURPOSE=#{push_package_purpose}"]
-    dart_define_values << "MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
-    dart_defines = dart_define_values.map { |value| Base64.strict_encode64(value) }.join(",")
-    gradle_args = [
-      "-p", "android", "assemble#{flavor}Internal",
-      "-Ptarget=lib/main.dart",
-      "-Pdart-defines=#{dart_defines}"
-    ]
-    # 本地和 CI 统一只产出 arm64-v8a，避免生成不需要的 armv7/x86_64 包。
-    if split_per_abi
-      gradle_args << "-Ptarget-platform=android-arm64"
-      gradle_args << "-Psplit-per-abi=true"
-      gradle_args << "-Pshrink=false"
-    else
-      gradle_args << "-Ptarget-platform=android-arm64"
-    end
-    gradle_args << "-Pbuild-name=#{build_name}" if build_name
-    gradle_args << "-Pbuild-number=#{build_number}" if build_number
-    Dir.chdir(PROJECT_ROOT) { sh "android/gradlew", *gradle_args }
-  else
-    if split_per_abi
-      # CI 拆分包使用 Gradle 直接 assemble，并关闭 Flutter 插件对依赖库的二次混淆；
-      # 应用模块仍由 android/app 的 R8 配置负责压缩，避免多个库混淆后产生同名类。
+  # 为每一次构建显式设置签名开关，避免外部残留变量让 APK 沿用无签名模式。
+  previous_unsigned_aab = ENV["MSX_ANDROID_UNSIGNED_AAB"]
+  # Flutter CLI 将版本写入 local.properties；应用的自定义版本策略读取 Gradle 属性。
+  # 同步传递并限定作用域，确保包内版本与归档记录一致，且不继承外部残留版本覆盖。
+  previous_build_number = ENV["ORG_GRADLE_PROJECT_build-number"]
+  previous_build_name = ENV["ORG_GRADLE_PROJECT_build-name"]
+  begin
+    ENV["MSX_ANDROID_UNSIGNED_AAB"] = unsigned_aab.to_s
+    ENV["ORG_GRADLE_PROJECT_build-number"] = build_number.to_s
+    ENV["ORG_GRADLE_PROJECT_build-name"] = build_name&.to_s
+    symbols_directory = nil
+    if store_build
+      symbols_directory = MSXAndroidStoreArtifacts.prepare(
+        root: PROJECT_ROOT, flavor: flavor, build_number: build_number, format: package_format
+      )
+      cmd = ["build", package_format == "aab" ? "appbundle" : "apk", "--release", "--flavor", flavor,
+             "--target-platform=android-arm64", "--obfuscate",
+             "--split-debug-info=#{File.join(symbols_directory, 'dart')}",
+             "--dart-define=MSXEnv=#{msx_env}", "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}",
+             "--dart-define=MSX_PACKAGE_PURPOSE=store", "--build-number=#{build_number}"]
+      cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
+      cmd << "--build-name=#{build_name}" if build_name
+      fvm_flutter(cmd)
+    elsif build_type == "internal"
+      # Flutter CLI 只直接暴露 debug/profile/release 三种模式；Internal 通过 Gradle
+      # 自定义 buildType 执行，并将 dart-define 以 Flutter Gradle 插件要求的 Base64 传入。
       dart_define_values = ["MSXEnv=#{msx_env}", "ENABLE_DEVTOOL=#{enable_devtool}", "MSX_PACKAGE_PURPOSE=#{push_package_purpose}"]
       dart_define_values << "MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
       dart_defines = dart_define_values.map { |value| Base64.strict_encode64(value) }.join(",")
       gradle_args = [
-        "-p", "android", "assemble#{flavor}#{build_type.capitalize}",
+        "-p", "android", "assemble#{flavor}Internal",
         "-Ptarget=lib/main.dart",
-        "-Pdart-defines=#{dart_defines}",
-        "-Ptarget-platform=android-arm64",
-        "-Psplit-per-abi=true",
-        "-Pshrink=false"
+        "-Pdart-defines=#{dart_defines}"
       ]
+      # 本地和 CI 统一只产出 arm64-v8a，避免生成不需要的 armv7/x86_64 包。
+      if split_per_abi
+        gradle_args << "-Ptarget-platform=android-arm64"
+        gradle_args << "-Psplit-per-abi=true"
+        gradle_args << "-Pshrink=false"
+      else
+        gradle_args << "-Ptarget-platform=android-arm64"
+      end
       gradle_args << "-Pbuild-name=#{build_name}" if build_name
       gradle_args << "-Pbuild-number=#{build_number}" if build_number
       Dir.chdir(PROJECT_ROOT) { sh "android/gradlew", *gradle_args }
     else
-      cmd = ["build", "apk", "--flavor", flavor, "--dart-define=MSXEnv=#{msx_env}", "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}", "--dart-define=MSX_PACKAGE_PURPOSE=#{push_package_purpose}"]
-      cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
-      cmd << (build_type == "debug" ? "--debug" : "--release")
-      cmd << "--build-name=#{build_name}" if build_name
-      cmd << "--build-number=#{build_number}" if build_number
-      fvm_flutter(cmd)
+      if split_per_abi
+        # CI 拆分包使用 Gradle 直接 assemble，并关闭 Flutter 插件对依赖库的二次混淆；
+        # 应用模块仍由 android/app 的 R8 配置负责压缩，避免多个库混淆后产生同名类。
+        dart_define_values = ["MSXEnv=#{msx_env}", "ENABLE_DEVTOOL=#{enable_devtool}", "MSX_PACKAGE_PURPOSE=#{push_package_purpose}"]
+        dart_define_values << "MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
+        dart_defines = dart_define_values.map { |value| Base64.strict_encode64(value) }.join(",")
+        gradle_args = [
+          "-p", "android", "assemble#{flavor}#{build_type.capitalize}",
+          "-Ptarget=lib/main.dart",
+          "-Pdart-defines=#{dart_defines}",
+          "-Ptarget-platform=android-arm64",
+          "-Psplit-per-abi=true",
+          "-Pshrink=false"
+        ]
+        gradle_args << "-Pbuild-name=#{build_name}" if build_name
+        gradle_args << "-Pbuild-number=#{build_number}" if build_number
+        Dir.chdir(PROJECT_ROOT) { sh "android/gradlew", *gradle_args }
+      else
+        cmd = ["build", "apk", "--flavor", flavor, "--dart-define=MSXEnv=#{msx_env}", "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}", "--dart-define=MSX_PACKAGE_PURPOSE=#{push_package_purpose}"]
+        cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
+        cmd << (build_type == "debug" ? "--debug" : "--release")
+        cmd << "--build-name=#{build_name}" if build_name
+        cmd << "--build-number=#{build_number}" if build_number
+        fvm_flutter(cmd)
+      end
     end
+  ensure
+    ENV["MSX_ANDROID_UNSIGNED_AAB"] = previous_unsigned_aab
+    ENV["ORG_GRADLE_PROJECT_build-number"] = previous_build_number
+    ENV["ORG_GRADLE_PROJECT_build-name"] = previous_build_name
   end
 
-  # Store 同时校验 AAB、Dart 符号和 R8 mapping，内部包沿用原 APK 查找规则。
+  # 正式包同时校验包体、Dart 符号和 R8 mapping，内部包沿用原 APK 查找规则。
   if store_build
     artifact = MSXAndroidStoreArtifacts.finish(
-      root: PROJECT_ROOT, flavor: flavor, build_number: build_number, directory: symbols_directory
+      root: PROJECT_ROOT, flavor: flavor, build_number: build_number, directory: symbols_directory,
+      unsigned: unsigned_aab, format: package_format
     )
-    UI.success("✅ Android Store AAB 与符号已归档：#{artifact}")
+    UI.success("✅ Android #{unsigned_aab ? '无签名 AAB（待签名）' : '正式签名 APK'} 与符号已归档：#{artifact}")
   else
     apk_pattern = if build_type == "internal"
       File.join(PROJECT_ROOT, "build/app/outputs/apk/#{flavor}/internal/*.apk")
@@ -755,10 +781,23 @@ lane :android do |options|
   end
 end
 
-desc "构建 Google Play Store AAB，强制优化并保留 Dart/R8 符号"
+desc "构建正式无签名 AAB，强制优化并保留 Dart/R8 符号"
 lane :android_store do |options|
+  # 在源码同步之前拒绝矛盾参数，固定该入口为生产 Release 无签名 AAB。
+  invalid = { netenv: "prd", build_type: "release", distribution: "store", format: "aab", unsigned: "true" }
+    .any? { |key, expected| options[key] && options[key].to_s != expected }
+  UI.user_error!("❌ android_store 固定生成生产 Release 无签名 AAB") if invalid
   sync_store_source!
-  android(options.merge(netenv: options[:netenv] || "prd", build_type: "release", distribution: "store"))
+  android(options.merge(netenv: options[:netenv] || "prd", build_type: "release", distribution: "store", format: "aab"))
+end
+
+desc "构建生产环境正式签名 APK，使用本机发布凭据并保留 Dart/R8 符号"
+lane :android_apk do |options|
+  # 独立入口固定生产 Release 正式用途，禁止悄悄变成内测包或另一种格式。
+  invalid = { netenv: "prd", build_type: "release", distribution: "store", format: "apk", unsigned: "false" }
+    .any? { |key, expected| options[key] && options[key].to_s != expected }
+  UI.user_error!("❌ android_apk 固定为 prd / release / store / apk") if invalid
+  android(options.merge(netenv: "prd", build_type: "release", distribution: "store", format: "apk"))
 end
 
 desc "构建 Android 测试/预发 arm64-v8a 包；FIR 上传必须显式传 upload_fir:true"

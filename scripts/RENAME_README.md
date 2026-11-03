@@ -63,7 +63,7 @@ open MSX.xcworkspace
 
 1. **备份项目**：执行前请提交更改或创建备份
 2. **关闭 Xcode**：执行脚本前请关闭 Xcode
-3. **Bundle Identifier**：脚本不修改 iOS `com.dac.msx` / Android `com.app.msx`
+3. **Bundle Identifier**：脚本不修改 iOS `com.dac.msx` / Android 正式包 `com.msx.exapp`（测试包 `com.aiden`）
 4. **Code Signing**：重命名后可能需要重新选择签名
 5. **Flutter**：建议随后执行 `flutter clean` 与 `flutter pub get`
 

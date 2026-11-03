@@ -36,7 +36,9 @@ void main() {
         .writeAsStringSync('rootProject.name = "signing-fixture"\n');
     File('${fixture.path}/build.gradle.kts').writeAsStringSync('''
 apply(from = "$policy")
-val names = listOf("assembleDebug", "assembleJuProDebug", "assembleJuTestRelease",
+@Suppress("UNCHECKED_CAST")
+val configuredSigning = (project.extra["msxReleaseSigning"] as Map<String, String?>).toMap()
+val names = listOf("assembleDebug", "assembleJuProDebug", "assembleJuTestRelease", "bundleJuProRelease",
     "assembleJuTestGpRelease", "printNdkVersion", "assembleJuProRelease", "bundleJuProGpRelease")
 names.forEach { tasks.register(it) }
 tasks.register("publishStable") { dependsOn("bundleJuProGpRelease") }
@@ -46,6 +48,14 @@ tasks.register("assertCredentialSources") {
         val signing = project.extra["msxReleaseSigning"] as Map<String, String?>
         check(signing["storePassword"] == System.getenv("EXPECTED_STORE")) { "Store source mismatch" }
         check(signing["keyPassword"] == System.getenv("EXPECTED_KEY")) { "Key source mismatch" }
+    }
+}
+// 模拟 Android 插件在配置阶段固定签名参数，不能等任务图就绪后再注入本地文件。
+tasks.register("assertConfiguredCredentialSources") {
+    doLast {
+        check(configuredSigning["storeFile"] == "fixture.jks") { "Configured store path mismatch" }
+        check(configuredSigning["storePassword"] == System.getenv("EXPECTED_STORE")) { "Configured store source mismatch" }
+        check(configuredSigning["keyPassword"] == System.getenv("EXPECTED_KEY")) { "Configured key source mismatch" }
     }
 }
 defaultTasks("assembleDebug", "assembleJuProDebug", "assembleJuTestRelease", "assembleJuTestGpRelease", "printNdkVersion")
@@ -71,6 +81,7 @@ defaultTasks("assembleDebug", "assembleJuProDebug", "assembleJuTestRelease", "as
       'MSX_ANDROID_STORE_PASSWORD': '',
       'MSX_ANDROID_KEY_ALIAS': '',
       'MSX_ANDROID_KEY_PASSWORD': '',
+      'MSX_ANDROID_UNSIGNED_AAB': '',
       if (Platform.environment['JAVA_HOME'] == null && studioJava.existsSync())
         'JAVA_HOME': studioJava.path,
       ...environment,
@@ -85,12 +96,113 @@ defaultTasks("assembleDebug", "assembleJuProDebug", "assembleJuTestRelease", "as
     );
   }
 
+  // 执行应用中实际的 Release ABI 覆盖块，以 Flutter 的三架构默认值模拟插件行为。
+  // 非拆分包只能保留 arm64；拆分包继续让 Flutter 按目标平台决定各输出。
+  for (final split in [false, true]) {
+    test('Release ABI overrides Flutter defaults only without splits: $split',
+        () async {
+      final source = File('android/app/build.gradle.kts').readAsStringSync();
+      final releaseStart = source.indexOf('getByName("release")',
+          source.indexOf('    buildTypes {'));
+      final release = source.substring(releaseStart,
+          source.indexOf('getByName("debug")', releaseStart));
+      final block = RegExp(r'if \(!splitPerAbi\) \{[^}]+\}')
+          .firstMatch(release)?.group(0);
+      expect(block, isNotNull,
+          reason: 'Release must override the buildType ABI defaults');
+      File('${fixture.path}/build.gradle.kts').writeAsStringSync('''
+class FixtureNdk {
+    val abiFilters = mutableSetOf("armeabi-v7a", "arm64-v8a", "x86_64")
+}
+val ndk = FixtureNdk()
+val splitPerAbi = $split
+$block
+tasks.register("assertReleaseAbi") {
+    doLast {
+        val expected = ${split ? 'setOf("armeabi-v7a", "arm64-v8a", "x86_64")' : 'setOf("arm64-v8a")'}
+        check(ndk.abiFilters == expected) { "Release ABI mismatch" }
+    }
+}
+''');
+      final result = await run(['assertReleaseAbi']);
+      expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+    }, skip: skipReason);
+  }
+
   group('Android 正式签名生命周期', () {
-    test('默认 Debug 测试任务不读取正式 key.properties', () async {
+    // 无签名模式必须不读取本机凭据，并且不能扩散到 APK 或测试渠道。
+    for (final task in ['bundleJuProRelease', 'bundleJuProGpRelease']) {
+      test('$task 显式无签名时忽略损坏的本地凭据', () async {
+        final result = await run([task, 'assertCredentialSources'], environment: {
+          'MSX_ANDROID_UNSIGNED_AAB': 'true',
+          'MSX_ANDROID_STORE_PASSWORD': 'fixture-env-store',
+          'MSX_ANDROID_KEY_PASSWORD': 'fixture-env-key',
+        });
+        expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+        expect(result.stdout.toString(),
+            isNot(contains(':validateMsxReleaseSigning')));
+      });
+    }
+
+    for (final tasks in [
+      ['assembleJuProRelease'],
+      ['bundleJuProGpRelease', 'assembleJuProRelease'],
+      ['assembleJuTestRelease'],
+    ]) {
+      test('无签名配置拒绝非纯正式 AAB 任务 $tasks', () async {
+        final result = await run(tasks, environment: {
+          'MSX_ANDROID_UNSIGNED_AAB': 'true',
+        });
+        expect(result.exitCode, isNot(0));
+        expect('${result.stdout}\n${result.stderr}',
+            contains('Unsigned mode only supports formal Release AAB'));
+      });
+    }
+
+    test('无签名参数非法值直接失败', () async {
+      final result = await run(['bundleJuProGpRelease'], environment: {
+        'MSX_ANDROID_UNSIGNED_AAB': 'tru',
+      });
+      expect(result.exitCode, isNot(0));
+      expect('${result.stdout}\n${result.stderr}',
+          contains('MSX_ANDROID_UNSIGNED_AAB must be true or false'));
+    });
+
+    test('显式关闭无签名模式仍要求正式凭据', () async {
+      File('${fixture.path}/key.properties').deleteSync();
+      final result = await run(['bundleJuProGpRelease'], environment: {
+        'MSX_ANDROID_UNSIGNED_AAB': 'false',
+      });
+      expect(result.exitCode, isNot(0));
+      expect('${result.stdout}\n${result.stderr}',
+          contains('Missing Android release signing configuration'));
+    });
+
+    test('默认 Debug 测试任务不因损坏的正式配置而失败', () async {
       final result = await run([]);
       expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
       expect(result.stdout.toString(),
           isNot(contains(':validateMsxReleaseSigning')));
+    });
+
+    test('正式签名在配置阶段就绪，支持自定义本地证书路径', () async {
+      writeCredentials();
+      final result = await run([
+        'bundleJuProGpRelease',
+        'assertConfiguredCredentialSources',
+      ], environment: {
+        'EXPECTED_STORE': 'fixture-store',
+        'EXPECTED_KEY': 'fixture-key',
+      });
+      expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+    });
+
+    test('损坏的本地配置在正式校验时明确失败且不输出凭据', () async {
+      final result = await run(['bundleJuProGpRelease']);
+      expect(result.exitCode, isNot(0));
+      final output = '${result.stdout}\n${result.stderr}';
+      expect(output, contains('Invalid Android release signing configuration'));
+      expect(output, isNot(contains(r'\uZZZZ')));
     });
 
     test('混合测试 Release 与诊断任务不索要正式签名', () async {
