@@ -3,6 +3,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_pagination_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_indicator.dart';
 
 /// 全球速汇 - 首页底部 Tab 视图组件
@@ -164,11 +165,24 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         );
       }
 
+      // 转账历史列表与底部分页器区域：将 MSXPaginationWidget 作为 ListView 末尾项渲染，
+      // 既保持 NestedScrollView 内外滚动联动，又避免初始未吸顶时剩余可视高度小于 80px 导致 Column 底部溢出
+      final currentPage = controller.historyCurrentPage.value;
+      final totalPages = controller.historyTotalPages.value;
       return ListView.builder(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        itemCount: list.length,
+        itemCount: list.length + 1,
         itemBuilder: (ctx, idx) {
+          if (idx == list.length) {
+            return MSXPaginationWidget(
+              currentPage: currentPage,
+              totalPages: totalPages,
+              onPageChanged: (page) {
+                controller.loadHistoryPage(page);
+              },
+            );
+          }
           final item = list[idx];
           return _buildHistoryItem(context, item);
         },
@@ -524,6 +538,13 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
   ) {
     return Obx(() {
       final list = controller.allPayerList;
+      if (controller.isPayerTabLoading.value && list.isEmpty) {
+        return Container(
+          height: 150,
+          alignment: Alignment.center,
+          child: const CircularProgressIndicator(),
+        );
+      }
       if (list.isEmpty) {
         return SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -553,11 +574,24 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         );
       }
 
+      // 付款人列表与底部分页器区域：将 MSXPaginationWidget 作为 ListView 末尾项渲染，
+      // 避免 NestedScrollView 未吸顶时剩余高度不足 80px 导致 Column 溢出及列表高度被挤压为 0
+      final currentPage = controller.payerCurrentPage.value;
+      final totalPages = controller.payerTotalPages.value;
       return ListView.builder(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        itemCount: list.length,
+        itemCount: list.length + 1,
         itemBuilder: (ctx, idx) {
+          if (idx == list.length) {
+            return MSXPaginationWidget(
+              currentPage: currentPage,
+              totalPages: totalPages,
+              onPageChanged: (page) {
+                controller.loadPayerPage(page);
+              },
+            );
+          }
           final payer = list[idx];
           // 兼容解析动态表单 KYC 嵌套 extData 字典中的姓名、币种和手机号等字段
           final extData =
@@ -759,6 +793,13 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
   ) {
     return Obx(() {
       final list = controller.allPayeeList;
+      if (controller.isPayeeTabLoading.value && list.isEmpty) {
+        return Container(
+          height: 150,
+          alignment: Alignment.center,
+          child: const CircularProgressIndicator(),
+        );
+      }
       if (list.isEmpty) {
         return SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -788,11 +829,24 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         );
       }
 
+      // 收款人列表与底部分页器区域：将 MSXPaginationWidget 作为 ListView 末尾项渲染，
+      // 避免 NestedScrollView 未吸顶时剩余高度不足 80px 导致 Column 溢出及列表高度被挤压为 0
+      final currentPage = controller.payeeCurrentPage.value;
+      final totalPages = controller.payeeTotalPages.value;
       return ListView.builder(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        itemCount: list.length,
+        itemCount: list.length + 1,
         itemBuilder: (ctx, idx) {
+          if (idx == list.length) {
+            return MSXPaginationWidget(
+              currentPage: currentPage,
+              totalPages: totalPages,
+              onPageChanged: (page) {
+                controller.loadPayeePage(page);
+              },
+            );
+          }
           final payee = list[idx];
           // 兼容解析动态表单 KYC 嵌套 extData 字典中的收款人英文名/母语名、银行与币种等信息
           final extData =

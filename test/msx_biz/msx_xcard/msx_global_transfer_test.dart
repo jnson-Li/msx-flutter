@@ -32,6 +32,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_tran
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_global_token_select_sheet.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_options_data.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_pagination_widget.dart';
 
 /// 模拟全球速汇仓储层，通过注入隔离 getHandler 与 postHandler 阻断一切真实 Dio 网络请求
 class MockGlobalTransferRepository extends MSXGlobalTransferRepository {
@@ -82,6 +83,7 @@ class MockGlobalTransferRepository extends MSXGlobalTransferRepository {
 
   Map<String, dynamic>? lastSendersParams,
       lastReceiversParams,
+      lastTransactionListParams,
       lastTransferParams,
       lastFieldParamsRequest;
   dynamic sendersResponse, receiversResponse, transactionDetailResponse;
@@ -101,6 +103,8 @@ class MockGlobalTransferRepository extends MSXGlobalTransferRepository {
   Future<dynamic> Function([Map<String, dynamic>? data])? onGetFieldParams;
   Future<dynamic> Function([Map<String, dynamic>? data])?
       onGetFieldsTranslation;
+  Future<dynamic> Function(Map<String, dynamic>? data)? onGetSenders,
+      onGetReceivers;
   Future<dynamic> Function(Map<String, dynamic> data)? onGetTransactionList,
       onTransfer;
 
@@ -119,10 +123,12 @@ class MockGlobalTransferRepository extends MSXGlobalTransferRepository {
   }
 
   @override
-  Future<dynamic> getTransactionList(Map<String, dynamic> data) async =>
-      onGetTransactionList != null
-          ? onGetTransactionList!(data)
-          : transactionListResponse;
+  Future<dynamic> getTransactionList(Map<String, dynamic> data) async {
+    lastTransactionListParams = data;
+    return onGetTransactionList != null
+        ? onGetTransactionList!(data)
+        : transactionListResponse;
+  }
 
   @override
   Future<dynamic> getTransactionDetail(Map<String, dynamic> data) async {
@@ -132,13 +138,13 @@ class MockGlobalTransferRepository extends MSXGlobalTransferRepository {
   @override
   Future<dynamic> getClientSenders([Map<String, dynamic>? data]) async {
     lastSendersParams = data;
-    return sendersResponse;
+    return onGetSenders != null ? onGetSenders!(data) : sendersResponse;
   }
 
   @override
   Future<dynamic> getClientReceivers([Map<String, dynamic>? data]) async {
     lastReceiversParams = data;
-    return receiversResponse;
+    return onGetReceivers != null ? onGetReceivers!(data) : receiversResponse;
   }
 
   dynamic fieldParamsResponse = {'fieldParams': []};
@@ -3636,6 +3642,321 @@ void main() {
         ),
         'Source Description',
       );
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh');
+    });
+  });
+
+  group('全球速汇底部三栏 Tab 列表分页参数对齐 Web 端与 MSXPaginationWidget 交互测试', () {
+    late MockGlobalTransferRepository mockRepo;
+    late MSXGlobalTransferController testCtrl;
+
+    setUp(() {
+      Get.reset();
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh');
+      mockRepo = MockGlobalTransferRepository();
+      testCtrl = Get.put(MSXGlobalTransferController(repository: mockRepo));
+    });
+
+    // 验证转账记录 Tab 分页参数对齐 Web TransferHistory.jsx（pageNum + pageSize: 5），支持按 total 计算总页数与翻页替换
+    test('转账记录列表默认按 pageNum=1, pageSize=5 请求，解析 total 并支持 loadHistoryPage 翻页与边界拦截',
+        () async {
+      mockRepo.onGetTransactionList = (params) async {
+        final page = params['pageNum'] as int? ?? 1;
+        return {
+          'total': 12,
+          'records': [
+            {
+              'merchantOrderNo': 'ORD_P${page}_1',
+              'transactionNumber': 'TX_P${page}_1',
+              'sendAmount': '100.00',
+              'sendCurrency': 'USD',
+              'payoutAmount': '720.00',
+              'payoutCurrency': 'CNY',
+              'status': 'completed',
+            },
+          ],
+        };
+      };
+
+      await testCtrl.fetchHistory(refresh: true);
+
+      expect(
+        mockRepo.lastTransactionListParams,
+        equals({'pageNum': 1, 'pageSize': 5}),
+      );
+      expect(testCtrl.historyCurrentPage.value, 1);
+      expect(testCtrl.historyTotalCount.value, 12);
+      // ceil(12 / 5) = 3 页
+      expect(testCtrl.historyTotalPages.value, 3);
+      expect(testCtrl.historyList.length, 1);
+      expect(testCtrl.historyList.first['merchantOrderNo'], 'ORD_P1_1');
+
+      // 翻到第 2 页：请求 pageNum=2, pageSize=5，并替换当前页列表数据
+      await testCtrl.loadHistoryPage(2);
+      expect(
+        mockRepo.lastTransactionListParams,
+        equals({'pageNum': 2, 'pageSize': 5}),
+      );
+      expect(testCtrl.historyCurrentPage.value, 2);
+      expect(testCtrl.historyList.first['merchantOrderNo'], 'ORD_P2_1');
+
+      // 边界与重复页码拦截：越界页码（0、4）或重复当前页（2）不发起请求
+      mockRepo.lastTransactionListParams = null;
+      await testCtrl.loadHistoryPage(0);
+      await testCtrl.loadHistoryPage(4);
+      await testCtrl.loadHistoryPage(2);
+      expect(mockRepo.lastTransactionListParams, isNull);
+    });
+
+    // 验证付款人/收款人底部 Tab 全量分页（pageSize: 5）与步骤内按币种过滤请求（pageSize: 100）互不干扰
+    test(
+        '付款人与收款人底部 Tab 使用 pageNum + pageSize=5 分页，且不与步骤内 filterByCurrency=true (pageSize=100) 互相污染',
+        () async {
+      testCtrl.selectedCurrency.value = {'payoutCurrency': 'AUD'};
+      mockRepo.onGetSenders = (params) async {
+        final page = params?['pageNum'] as int? ?? 1;
+        if (params?['payoutCurrency'] != null) {
+          return {
+            'total': 1,
+            'records': [
+              {'id': 901, 'status': 'pass_audit', 'senderName': 'StepPayer'}
+            ],
+          };
+        }
+        return {
+          'total': 7,
+          'records': [
+            {'id': page * 10 + 1, 'status': 'pass_audit', 'senderName': 'PayerP$page'}
+          ],
+        };
+      };
+      mockRepo.onGetReceivers = (params) async {
+        final page = params?['pageNum'] as int? ?? 1;
+        if (params?['payoutCurrency'] != null) {
+          return {
+            'total': 1,
+            'records': [
+              {'id': 902, 'status': 'pass_audit', 'receiverName': 'StepPayee'}
+            ],
+          };
+        }
+        return {
+          'total': 11,
+          'records': [
+            {
+              'id': page * 100 + 1,
+              'status': 'pass_audit',
+              'receiverName': 'PayeeP$page',
+            }
+          ],
+        };
+      };
+
+      // 1. 底部 Tab 全量拉取第 1 页（filterByCurrency: false）
+      await testCtrl.fetchPayers(refresh: true, filterByCurrency: false);
+      expect(
+        mockRepo.lastSendersParams,
+        equals({'pageNum': 1, 'pageSize': 5}),
+      );
+      expect(testCtrl.payerCurrentPage.value, 1);
+      expect(testCtrl.payerTotalCount.value, 7);
+      expect(testCtrl.payerTotalPages.value, 2);
+      expect(testCtrl.allPayerList.first['senderName'], 'PayerP1');
+
+      await testCtrl.fetchPayees(refresh: true, filterByCurrency: false);
+      expect(
+        mockRepo.lastReceiversParams,
+        equals({'pageNum': 1, 'pageSize': 5}),
+      );
+      expect(testCtrl.payeeCurrentPage.value, 1);
+      expect(testCtrl.payeeTotalCount.value, 11);
+      expect(testCtrl.payeeTotalPages.value, 3);
+      expect(testCtrl.allPayeeList.first['receiverName'], 'PayeeP1');
+
+      // 2. 翻页至第 2 页
+      await testCtrl.loadPayerPage(2);
+      expect(
+        mockRepo.lastSendersParams,
+        equals({'pageNum': 2, 'pageSize': 5}),
+      );
+      expect(testCtrl.payerCurrentPage.value, 2);
+      expect(testCtrl.allPayerList.first['senderName'], 'PayerP2');
+
+      await testCtrl.loadPayeePage(2);
+      expect(
+        mockRepo.lastReceiversParams,
+        equals({'pageNum': 2, 'pageSize': 5}),
+      );
+      expect(testCtrl.payeeCurrentPage.value, 2);
+      expect(testCtrl.allPayeeList.first['receiverName'], 'PayeeP2');
+
+      // 3. 步骤内按币种拉取（filterByCurrency: true）仍传 pageSize: 100 + payoutCurrency，且不重置底部 Tab 页码
+      await testCtrl.fetchPayers(filterByCurrency: true);
+      expect(
+        mockRepo.lastSendersParams,
+        equals({'pageNum': 1, 'pageSize': 100, 'payoutCurrency': 'AUD'}),
+      );
+      expect(testCtrl.payerCurrentPage.value, 2);
+      expect(testCtrl.payerTotalPages.value, 2);
+      expect(testCtrl.allPayerList.first['senderName'], 'PayerP2');
+
+      await testCtrl.fetchPayees(filterByCurrency: true);
+      expect(
+        mockRepo.lastReceiversParams,
+        equals({'pageNum': 1, 'pageSize': 100, 'payoutCurrency': 'AUD'}),
+      );
+      expect(testCtrl.payeeCurrentPage.value, 2);
+      expect(testCtrl.payeeTotalPages.value, 3);
+      expect(testCtrl.allPayeeList.first['receiverName'], 'PayeeP2');
+
+      // 4. 退出登录 resetUserState 重置全部分页状态
+      testCtrl.resetUserState();
+      expect(testCtrl.historyCurrentPage.value, 1);
+      expect(testCtrl.historyTotalPages.value, 1);
+      expect(testCtrl.payerCurrentPage.value, 1);
+      expect(testCtrl.payerTotalPages.value, 1);
+      expect(testCtrl.payeeCurrentPage.value, 1);
+      expect(testCtrl.payeeTotalPages.value, 1);
+    });
+
+    // 验证底部三个 Tab 均渲染与 XCard 相同的 MSXPaginationWidget，且点击页码可切换各 Tab 列表内容
+    testWidgets(
+        'MSXGlobalTabsViewWidget 三个 Tab 底部均展示 MSXPaginationWidget 并支持点击页码切换数据',
+        (tester) async {
+      mockRepo.onGetTransactionList = (params) async {
+        final page = params['pageNum'] as int? ?? 1;
+        return {
+          'total': 6,
+          'records': [
+            {
+              'merchantOrderNo': 'ORD_TAB_P$page',
+              'transactionNumber': 'TX_TAB_P$page',
+              'sendAmount': page == 1 ? '100.00' : '200.00',
+              'sendCurrency': 'USD',
+              'payoutAmount': page == 1 ? '720.00' : '1440.00',
+              'payoutCurrency': 'CNY',
+              'status': 'completed',
+              'createTime': '2026-04-08 12:00:00',
+            },
+          ],
+        };
+      };
+      mockRepo.onGetSenders = (params) async {
+        final page = params?['pageNum'] as int? ?? 1;
+        return {
+          'total': 6,
+          'records': [
+            {
+              'id': 100 + page,
+              'status': 'pass_audit',
+              'extData': {
+                'senderFirstName': page == 1 ? 'Alice' : 'Charlie',
+                'senderLastName': 'Payer',
+                'senderCurrency': 'USD',
+              },
+            },
+          ],
+        };
+      };
+      mockRepo.onGetReceivers = (params) async {
+        final page = params?['pageNum'] as int? ?? 1;
+        return {
+          'total': 6,
+          'records': [
+            {
+              'id': 200 + page,
+              'status': 'pass_audit',
+              'extData': {
+                'receiverFirstName': page == 1 ? 'Bob' : 'David',
+                'receiverLastName': 'Payee',
+                'receiverCurrency': 'CNY',
+              },
+            },
+          ],
+        };
+      };
+
+      await testCtrl.fetchHistory(refresh: true);
+      await testCtrl.fetchPayers(refresh: true, filterByCurrency: false);
+      await testCtrl.fetchPayees(refresh: true, filterByCurrency: false);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          locale: Locale('zh'),
+          home: Scaffold(
+            body: DefaultTabController(
+              length: 3,
+              child: Column(
+                children: [
+                  MSXGlobalTabsWidget(),
+                  Expanded(child: MSXGlobalTabsViewWidget()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Tab 0（转账记录）：渲染 MSXPaginationWidget，点击页码 "2" 切换至第 2 页数据
+      expect(find.byType(MSXPaginationWidget), findsOneWidget);
+      expect(find.text('100.00 USD'), findsOneWidget);
+      await tester.tap(find.text('2'));
+      await tester.pumpAndSettle();
+      expect(testCtrl.historyCurrentPage.value, 2);
+      expect(find.text('200.00 USD'), findsOneWidget);
+
+      // 2. 切换至 Tab 1（付款人列表）：渲染 MSXPaginationWidget，点击页码 "2" 切换至第 2 页付款人
+      await tester.tap(find.text('付款人列表'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MSXPaginationWidget), findsOneWidget);
+      expect(find.text('Alice Payer'), findsOneWidget);
+      await tester.tap(find.text('2'));
+      await tester.pumpAndSettle();
+      expect(testCtrl.payerCurrentPage.value, 2);
+      expect(find.text('Charlie Payer'), findsOneWidget);
+
+      // 3. 切换至 Tab 2（收款人列表）：渲染 MSXPaginationWidget，点击页码 "2" 切换至第 2 页收款人
+      await tester.tap(find.text('收款人列表'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MSXPaginationWidget), findsOneWidget);
+      expect(find.text('Bob Payee'), findsOneWidget);
+      await tester.tap(find.text('2'));
+      await tester.pumpAndSettle();
+      expect(testCtrl.payeeCurrentPage.value, 2);
+      expect(find.text('David Payee'), findsOneWidget);
+
+      // 4. 回归验证：当 NestedScrollView 未吸顶时剩余可视高度小于 80px（如 h=76.8）时，三个 Tab 均不会发生 RenderFlex 底部溢出
+      await tester.pumpWidget(
+        const MaterialApp(
+          locale: Locale('zh'),
+          home: Scaffold(
+            body: DefaultTabController(
+              length: 3,
+              child: Column(
+                children: [
+                  MSXGlobalTabsWidget(),
+                  SizedBox(
+                    width: 402.0,
+                    height: 76.8,
+                    child: MSXGlobalTabsViewWidget(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('付款人列表'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('收款人列表'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
 
     // 验证全球速汇转账记录列表项对齐 Web TransferHistory.jsx：

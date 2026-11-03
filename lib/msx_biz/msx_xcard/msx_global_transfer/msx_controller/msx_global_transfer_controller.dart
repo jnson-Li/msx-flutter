@@ -121,13 +121,30 @@ class MSXGlobalTransferController extends GetxController {
   /// 字段多语言字典
   final fieldsTranslation = <String, dynamic>{}.obs;
 
+  /// 首页底部 Tab（汇款记录、付款人列表、收款人列表）每页条数，严格对齐 Web 端 `TransferHistory.jsx` / `PayerList.jsx` / `PayeeListView.jsx` 的 `pageSize: 5`
+  static const int tabPageSize = 5;
+
   /// 转账历史记录列表
   final historyList = <dynamic>[].obs;
 
-  /// 历史记录分页加载状态
+  /// 历史记录分页加载状态与页码信息（对齐 XCard 底部分页器状态契约）
   final isHistoryLoading = false.obs;
   final hasMoreHistory = true.obs;
-  int _historyPage = 1;
+  final historyCurrentPage = 1.obs;
+  final historyTotalPages = 1.obs;
+  final historyTotalCount = 0.obs;
+
+  /// 底部 Tab 付款人列表分页加载状态与页码信息
+  final isPayerTabLoading = false.obs;
+  final payerCurrentPage = 1.obs;
+  final payerTotalPages = 1.obs;
+  final payerTotalCount = 0.obs;
+
+  /// 底部 Tab 收款人列表分页加载状态与页码信息
+  final isPayeeTabLoading = false.obs;
+  final payeeCurrentPage = 1.obs;
+  final payeeTotalPages = 1.obs;
+  final payeeTotalCount = 0.obs;
 
   /// 各子模块加载与异常状态标识，供页面展示错误提示与重试入口
   final isLoading = false.obs;
@@ -229,15 +246,25 @@ class MSXGlobalTransferController extends GetxController {
     _internalBaseAmount = '';
     payerList.clear();
     allPayerList.clear();
+    isPayerTabLoading.value = false;
+    payerCurrentPage.value = 1;
+    payerTotalPages.value = 1;
+    payerTotalCount.value = 0;
     selectedPayer.value = null;
     payeeList.clear();
     allPayeeList.clear();
+    isPayeeTabLoading.value = false;
+    payeeCurrentPage.value = 1;
+    payeeTotalPages.value = 1;
+    payeeTotalCount.value = 0;
     selectedPayee.value = null;
     historyList.clear();
     isHistoryLoading.value = false;
     hasMoreHistory.value = true;
     historyLoadError.value = false;
-    _historyPage = 1;
+    historyCurrentPage.value = 1;
+    historyTotalPages.value = 1;
+    historyTotalCount.value = 0;
     purposeFormValues.clear();
     purposeFormErrors.clear();
     isLoading.value = false;
@@ -293,6 +320,36 @@ class MSXGlobalTransferController extends GetxController {
       }
     }
     return const <dynamic>[];
+  }
+
+  /// 从分页接口返回体中提取总条数（优先读取 Web 端对齐的 `total`，兼容 `count`、`pages` 与外层 `data` 包装）
+  int _extractTotalCount(dynamic res, int currentListLength) {
+    if (res is Map) {
+      final dynamic inner = res['data'] is Map ? res['data'] : res;
+      if (inner is Map) {
+        final rawTotal = inner['total'] ?? inner['count'];
+        if (rawTotal != null) {
+          final parsed = int.tryParse(rawTotal.toString());
+          if (parsed != null && parsed >= 0) {
+            return parsed;
+          }
+        }
+        final rawPages = inner['pages'];
+        if (rawPages != null) {
+          final parsedPages = int.tryParse(rawPages.toString());
+          if (parsedPages != null && parsedPages > 0) {
+            return parsedPages * tabPageSize;
+          }
+        }
+      }
+    }
+    return currentListLength;
+  }
+
+  /// 根据总条数与首页底部 Tab 每页大小计算总页数（对齐 XCard 分页器计算规则，至少为 1 页）
+  int _computeTotalPages(int totalCount) {
+    final int computed = (totalCount / tabPageSize).ceil();
+    return computed > 0 ? computed : 1;
   }
 
   /// 同步更新付款人或收款人列表的当前选中项：剔除已拒绝项，保留原有效选中项或回退至首个有效项
@@ -429,17 +486,25 @@ class MSXGlobalTransferController extends GetxController {
   }
 
   /// 3. 获取付款人 (Sender) 列表
-  /// 对齐 Web 端双列表逻辑：
-  /// - [filterByCurrency] 默认为 true（用于转账步骤 1/2）：携带当前选中币种 `payoutCurrency` 过滤，结果写入 [payerList] 并同步 [selectedPayer]；
-  /// - [filterByCurrency] 为 false（用于首页底部 Tab 资料库）：不传 `payoutCurrency` 拉取全量历史付款人，结果写入 [allPayerList]，互不覆盖。
+  /// 对齐 Web 端双列表逻辑与分页参数契约：
+  /// - [filterByCurrency] 默认为 true（用于转账步骤 1/2）：携带当前选中币种 `payoutCurrency` 与 `pageSize: 100` 过滤（对齐 Web `index.jsx`），结果写入 [payerList] 并同步 [selectedPayer]；
+  /// - [filterByCurrency] 为 false（用于首页底部 Tab 资料库）：不传 `payoutCurrency`，携带 `pageNum` 与 `pageSize: 5`（对齐 Web `PayerList.jsx`），结果写入 [allPayerList] 并同步分页器状态。
   Future<void> fetchPayers({
     bool refresh = false,
     bool filterByCurrency = true,
+    int? page,
   }) async {
+    final int targetPage = page ?? (refresh ? 1 : payerCurrentPage.value);
+    final int reqSeq =
+        filterByCurrency ? ++_payerRequestSeq : ++_allPayerRequestSeq;
+    if (!filterByCurrency) {
+      isPayerTabLoading.value = true;
+    }
+
     try {
       final Map<String, dynamic> params = {
-        'pageNum': 1,
-        'pageSize': 100,
+        'pageNum': filterByCurrency ? 1 : targetPage,
+        'pageSize': filterByCurrency ? 100 : tabPageSize,
       };
       if (filterByCurrency) {
         final payoutCcy = selectedCurrency.value?['payoutCurrency']?.toString();
@@ -449,8 +514,6 @@ class MSXGlobalTransferController extends GetxController {
         params['payoutCurrency'] = payoutCcy;
       }
 
-      final int reqSeq =
-          filterByCurrency ? ++_payerRequestSeq : ++_allPayerRequestSeq;
       final res = await _repository.getClientSenders(params);
       if (res == null) return;
       if (filterByCurrency && reqSeq != _payerRequestSeq) return;
@@ -458,7 +521,11 @@ class MSXGlobalTransferController extends GetxController {
 
       final list = _extractRecordsList(res);
       if (!filterByCurrency) {
+        final int totalCount = _extractTotalCount(res, list.length);
         allPayerList.value = list;
+        payerCurrentPage.value = targetPage;
+        payerTotalCount.value = totalCount;
+        payerTotalPages.value = _computeTotalPages(totalCount);
         return;
       }
 
@@ -468,21 +535,41 @@ class MSXGlobalTransferController extends GetxController {
       debugPrint(
         '[MSXGlobalTransferController] fetchPayers error: ${e.runtimeType}',
       );
+    } finally {
+      if (!filterByCurrency && reqSeq == _allPayerRequestSeq) {
+        isPayerTabLoading.value = false;
+      }
     }
   }
 
+  /// 底部 Tab 付款人列表分页器切页（对齐 XCard 分页器交互契约）
+  Future<void> loadPayerPage(int page) async {
+    if (isPayerTabLoading.value) return;
+    if (page < 1 || page > payerTotalPages.value) return;
+    if (page == payerCurrentPage.value) return;
+    await fetchPayers(filterByCurrency: false, page: page);
+  }
+
   /// 4. 获取收款人 (Receiver) 列表
-  /// 对齐 Web 端双列表逻辑：
-  /// - [filterByCurrency] 默认为 true（用于转账步骤 3）：携带当前选中币种 `payoutCurrency` 过滤，结果写入 [payeeList] 并同步 [selectedPayee]；
-  /// - [filterByCurrency] 为 false（用于首页底部 Tab 资料库）：不传 `payoutCurrency` 拉取全量历史收款人，结果写入 [allPayeeList]，互不覆盖。
+  /// 对齐 Web 端双列表逻辑与分页参数契约：
+  /// - [filterByCurrency] 默认为 true（用于转账步骤 3）：携带当前选中币种 `payoutCurrency` 与 `pageSize: 100` 过滤（对齐 Web `index.jsx`），结果写入 [payeeList] 并同步 [selectedPayee]；
+  /// - [filterByCurrency] 为 false（用于首页底部 Tab 资料库）：不传 `payoutCurrency`，携带 `pageNum` 与 `pageSize: 5`（对齐 Web `PayeeListView.jsx`），结果写入 [allPayeeList] 并同步分页器状态。
   Future<void> fetchPayees({
     bool refresh = false,
     bool filterByCurrency = true,
+    int? page,
   }) async {
+    final int targetPage = page ?? (refresh ? 1 : payeeCurrentPage.value);
+    final int reqSeq =
+        filterByCurrency ? ++_payeeRequestSeq : ++_allPayeeRequestSeq;
+    if (!filterByCurrency) {
+      isPayeeTabLoading.value = true;
+    }
+
     try {
       final Map<String, dynamic> params = {
-        'pageNum': 1,
-        'pageSize': 100,
+        'pageNum': filterByCurrency ? 1 : targetPage,
+        'pageSize': filterByCurrency ? 100 : tabPageSize,
       };
       if (filterByCurrency) {
         final payoutCcy = selectedCurrency.value?['payoutCurrency']?.toString();
@@ -492,8 +579,6 @@ class MSXGlobalTransferController extends GetxController {
         params['payoutCurrency'] = payoutCcy;
       }
 
-      final int reqSeq =
-          filterByCurrency ? ++_payeeRequestSeq : ++_allPayeeRequestSeq;
       final res = await _repository.getClientReceivers(params);
       if (res == null) return;
       if (filterByCurrency && reqSeq != _payeeRequestSeq) return;
@@ -501,7 +586,11 @@ class MSXGlobalTransferController extends GetxController {
 
       final list = _extractRecordsList(res);
       if (!filterByCurrency) {
+        final int totalCount = _extractTotalCount(res, list.length);
         allPayeeList.value = list;
+        payeeCurrentPage.value = targetPage;
+        payeeTotalCount.value = totalCount;
+        payeeTotalPages.value = _computeTotalPages(totalCount);
         return;
       }
 
@@ -511,7 +600,19 @@ class MSXGlobalTransferController extends GetxController {
       debugPrint(
         '[MSXGlobalTransferController] fetchPayees error: ${e.runtimeType}',
       );
+    } finally {
+      if (!filterByCurrency && reqSeq == _allPayeeRequestSeq) {
+        isPayeeTabLoading.value = false;
+      }
     }
+  }
+
+  /// 底部 Tab 收款人列表分页器切页（对齐 XCard 分页器交互契约）
+  Future<void> loadPayeePage(int page) async {
+    if (isPayeeTabLoading.value) return;
+    if (page < 1 || page > payeeTotalPages.value) return;
+    if (page == payeeCurrentPage.value) return;
+    await fetchPayees(filterByCurrency: false, page: page);
   }
 
   /// 判断字段是否为自动填充的转账金额字段（对齐 Web 端 isAutoTransferAmountField）
@@ -637,10 +738,13 @@ class MSXGlobalTransferController extends GetxController {
     }
   }
 
-  /// 6. 获取转账历史记录列表（失败时记录 historyLoadError 且保留分页游标支持重试）
-  Future<void> fetchHistory({bool refresh = false}) async {
-    final int targetPage = refresh ? 1 : _historyPage;
-    if (!refresh && !hasMoreHistory.value) return;
+  /// 6. 获取转账历史记录列表（对齐 Web 端 `TransferHistory.jsx` 的 `pageNum` / `pageSize: 5` 与 `total` 总数契约，失败时记录 historyLoadError 支持重试）
+  Future<void> fetchHistory({
+    bool refresh = false,
+    int? page,
+  }) async {
+    final int targetPage = page ?? (refresh ? 1 : historyCurrentPage.value);
+    if (!refresh && page == null && !hasMoreHistory.value) return;
 
     final int reqSeq = ++_historyRequestSeq;
     isHistoryLoading.value = true;
@@ -648,18 +752,20 @@ class MSXGlobalTransferController extends GetxController {
     try {
       final res = await _repository.getTransactionList({
         'pageNum': targetPage,
-        'pageSize': 10,
+        'pageSize': tabPageSize,
       });
       if (reqSeq != _historyRequestSeq) return;
 
       final list = _extractRecordsList(res);
-      if (refresh) {
-        historyList.value = list;
-      } else {
-        historyList.addAll(list);
-      }
-      hasMoreHistory.value = list.length >= 10;
-      _historyPage = hasMoreHistory.value ? targetPage + 1 : targetPage;
+      final int totalCount = _extractTotalCount(res, list.length);
+      final int totalPages = _computeTotalPages(totalCount);
+
+      historyList.value = list;
+      historyCurrentPage.value = targetPage;
+      historyTotalCount.value = totalCount;
+      historyTotalPages.value = totalPages;
+      hasMoreHistory.value =
+          targetPage < totalPages || list.length >= tabPageSize;
     } catch (e) {
       if (reqSeq == _historyRequestSeq) {
         historyLoadError.value = true;
@@ -672,6 +778,14 @@ class MSXGlobalTransferController extends GetxController {
         isHistoryLoading.value = false;
       }
     }
+  }
+
+  /// 底部 Tab 转账记录列表分页器切页（对齐 XCard 分页器交互契约）
+  Future<void> loadHistoryPage(int page) async {
+    if (isHistoryLoading.value) return;
+    if (page < 1 || page > historyTotalPages.value) return;
+    if (page == historyCurrentPage.value) return;
+    await fetchHistory(page: page);
   }
 
   /// 根据当前输入驱动模式（send / receive / 100%内扣）在汇率或费率变化后联动重算金额
