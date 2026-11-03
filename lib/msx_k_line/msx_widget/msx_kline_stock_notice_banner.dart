@@ -6,6 +6,7 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 
 /// K 线详情页休市提醒（Stock Notice）数据仓库。
 /// 请求新平台公开接口 `/ex/app/public/resource-placement/stock-notice/list`
@@ -34,14 +35,26 @@ class MSXKlineStockNoticeRepository {
   final MSXRequest? _request;
   final Future<dynamic> Function()? _fetcher;
 
+  /// 判断当前 K 线市场类型是否允许请求与展示休市提醒横幅：
+  /// 仅在 RWA 现货（stock）与 RWA 合约（rwaFutures）的 K 线详情页请求和展示，加密货币现货与合约不请求不展示。
+  static bool supportsMarketType(MSXKlineMarketType marketType) {
+    return marketType == MSXKlineMarketType.stock ||
+        marketType == MSXKlineMarketType.rwaFutures;
+  }
+
   // 拉取并解析当前生效的休市提醒文案：
-  // 1. 静默调用公开列表接口（MSXRequest.get 已由 MSXDioWrapper.responseWrapper 解包返回 data/result）；
-  // 2. 过滤在线状态与时间窗口，按当前语言提取多语言通知正文；
-  // 3. 当后台返回空列表或接口异常时，返回空字符串表示不展示横幅。
+  // 1. 校验市场类型，非 RWA 现货（stock）/ RWA 合约（rwaFutures）直接返回空字符串不发起请求；
+  // 2. 静默调用公开列表接口（MSXRequest.get 已由 MSXDioWrapper.responseWrapper 解包返回 data/result）；
+  // 3. 过滤在线状态与时间窗口，按当前语言提取多语言通知正文；
+  // 4. 当后台返回空列表或接口异常时，返回空字符串表示不展示横幅。
   Future<String> fetchActiveNoticeText({
+    MSXKlineMarketType? marketType,
     String? languageCode,
     int? nowMs,
   }) async {
+    if (marketType != null && !supportsMarketType(marketType)) {
+      return '';
+    }
     final langKey = _normalizeLangKey(
       languageCode ?? MSXAppInfoManager().appInfo?.lang,
     );

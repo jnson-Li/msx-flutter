@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
 
 class _FakeStockNoticeHttpAdapter implements HttpClientAdapter {
@@ -261,6 +262,72 @@ void main() {
         'https://demo.msxzcun.click/ex/app/public/resource-placement/stock-notice/list',
       );
       expect(text, '通过 MSXRequest 解包后的休市提醒文案');
+    });
+
+    test('仅在 RWA 现货（stock）与 RWA 合约（rwaFutures）请求并展示休市提醒，加密货币市场不触发请求',
+        () async {
+      int fetchCallCount = 0;
+      final repo = MSXKlineStockNoticeRepository(
+        fetcher: () async {
+          fetchCallCount++;
+          return <Map<String, dynamic>>[
+            <String, dynamic>{
+              'status': 1,
+              'i18nContent': <String, dynamic>{
+                'cn': <String, dynamic>{'content': sampleNoticeText},
+              },
+            },
+          ];
+        },
+      );
+
+      // 1. 加密货币现货（spot）、U 本位合约（uType）、币本位合约（cType）、杠杆（margin）、链上（onChainType）均不触发请求且返回空字符串
+      for (final nonRwaType in const <MSXKlineMarketType>[
+        MSXKlineMarketType.spot,
+        MSXKlineMarketType.uType,
+        MSXKlineMarketType.cType,
+        MSXKlineMarketType.margin,
+        MSXKlineMarketType.onChainType,
+      ]) {
+        expect(
+          MSXKlineStockNoticeRepository.supportsMarketType(nonRwaType),
+          isFalse,
+        );
+        final res = await repo.fetchActiveNoticeText(
+          marketType: nonRwaType,
+          languageCode: 'zh-Hans',
+        );
+        expect(res, isEmpty);
+      }
+      expect(fetchCallCount, 0);
+
+      // 2. RWA 现货（stock）正常请求并返回休市提醒文案
+      expect(
+        MSXKlineStockNoticeRepository.supportsMarketType(
+          MSXKlineMarketType.stock,
+        ),
+        isTrue,
+      );
+      final stockRes = await repo.fetchActiveNoticeText(
+        marketType: MSXKlineMarketType.stock,
+        languageCode: 'zh-Hans',
+      );
+      expect(stockRes, sampleNoticeText);
+      expect(fetchCallCount, 1);
+
+      // 3. RWA 合约（rwaFutures）正常请求并返回休市提醒文案
+      expect(
+        MSXKlineStockNoticeRepository.supportsMarketType(
+          MSXKlineMarketType.rwaFutures,
+        ),
+        isTrue,
+      );
+      final rwaFuturesRes = await repo.fetchActiveNoticeText(
+        marketType: MSXKlineMarketType.rwaFutures,
+        languageCode: 'zh-Hans',
+      );
+      expect(rwaFuturesRes, sampleNoticeText);
+      expect(fetchCallCount, 2);
     });
   });
 }

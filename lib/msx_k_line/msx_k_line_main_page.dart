@@ -348,10 +348,15 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     _loadStockNotice();
   }
 
-  // 异步请求新平台休市提醒公开列表接口；若后台配置了生效文案则更新顶部横幅，无数据时保留预设文案。
+  // 异步请求新平台休市提醒公开列表接口；仅在 RWA 现货（stock）和 RWA 合约（rwaFutures）的 K 线页请求和展示。
   Future<void> _loadStockNotice() async {
-    final text = await MSXKlineStockNoticeRepository.instance.fetchActiveNoticeText();
-    if (!mounted || text == _stockNoticeText) {
+    if (!_isRwaKline) {
+      return;
+    }
+    final text = await MSXKlineStockNoticeRepository.instance.fetchActiveNoticeText(
+      marketType: _marketType,
+    );
+    if (!mounted || !_isRwaKline || text == _stockNoticeText) {
       return;
     }
     setState(() {
@@ -519,7 +524,9 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         body: Column(
           children: [
             SizedBox(height: MediaQuery.paddingOf(context).top),
-            if (!_isStockNoticeDismissed && _stockNoticeText.isNotEmpty)
+            if (_isRwaKline &&
+                !_isStockNoticeDismissed &&
+                _stockNoticeText.isNotEmpty)
               MSXKlineStockNoticeBanner(
                 message: _stockNoticeText,
                 onClose: () {

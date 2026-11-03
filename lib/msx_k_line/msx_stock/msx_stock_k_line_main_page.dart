@@ -89,9 +89,11 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
     _loadStockNotice();
   }
 
-  // 异步请求新平台休市提醒公开列表接口；若后台配置了生效文案则更新顶部横幅，无数据时保留预设文案。
+  // 异步请求新平台休市提醒公开列表接口；仅在 RWA 现货（stock）K 线页请求并更新顶部横幅。
   Future<void> _loadStockNotice() async {
-    final text = await MSXKlineStockNoticeRepository.instance.fetchActiveNoticeText();
+    final text = await MSXKlineStockNoticeRepository.instance.fetchActiveNoticeText(
+      marketType: _marketType,
+    );
     if (!mounted || text == _stockNoticeText) {
       return;
     }
