@@ -12,7 +12,6 @@
 		2D717C622E5CBC210006CF73 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 2D717C302E5CBC210006CF73 /* GoogleService-Info.plist */; };
 		2D717C6A2E5CBC210006CF73 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2D717C2D2E5CBC210006CF73 /* Assets.xcassets */; };
 		2D717C6D2E5CBC210006CF73 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 2D717C5D2E5CBC210006CF73 /* Main.storyboard */; };
-		2D717C6F2E5CBC210006CF73 /* GTCaptcha4.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2D717C152E5CBC210006CF73 /* GTCaptcha4.framework */; };
 		2D717C702E5CBC210006CF73 /* TidyReefHarborlineAuditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717C1A2E5CBC210006CF73 /* TidyReefHarborlineAuditor.swift */; };
 		2D717C712E5CBC210006CF73 /* UIControl+extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BE02E5CBC210006CF73 /* UIControl+extension.swift */; };
 		2D717C722E5CBC210006CF73 /* CVUINavigationBar+extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BF52E5CBC210006CF73 /* CVUINavigationBar+extension.swift */; };
@@ -155,8 +154,6 @@
 		2D717BF42E5CBC210006CF73 /* CVSafeAreaUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CVSafeAreaUtils.swift; sourceTree = "<group>"; };
 		2D717BF52E5CBC210006CF73 /* CVUINavigationBar+extension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CVUINavigationBar+extension.swift"; sourceTree = "<group>"; };
 		2D717C122E5CBC210006CF73 /* MSXUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MSXUI.swift; sourceTree = "<group>"; };
-		2D717C142E5CBC210006CF73 /* GTCaptcha4.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; path = GTCaptcha4.bundle; sourceTree = "<group>"; };
-		2D717C152E5CBC210006CF73 /* GTCaptcha4.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = GTCaptcha4.framework; sourceTree = "<group>"; };
 		2D717C1A2E5CBC210006CF73 /* TidyReefHarborlineAuditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TidyReefHarborlineAuditor.swift; sourceTree = "<group>"; };
 		2D717C1B2E5CBC210006CF73 /* AuroraStraitHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraStraitHandler.swift; sourceTree = "<group>"; };
 		2D717C1D2E5CBC210006CF73 /* AppInternalLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppInternalLink.swift; sourceTree = "<group>"; };
@@ -231,7 +228,6 @@
 				891CEF892E77BD1200A9C90B /* AdServices.framework in Frameworks */,
 				2D26F8512E5C8D7B009B1B40 /* libc++.tbd in Frameworks */,
 				2D26F8532E5C8D8E009B1B40 /* libsqlite3.tbd in Frameworks */,
-				2D717C6F2E5CBC210006CF73 /* GTCaptcha4.framework in Frameworks */,
 				C6D461533382CB702134FC80 /* Pods_MSX.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -348,23 +344,6 @@
 			path = XCXCXCMUI;
 			sourceTree = "<group>";
 		};
-		2D717C162E5CBC210006CF73 /* GTCaptcha4 */ = {
-			isa = PBXGroup;
-			children = (
-				2D717C142E5CBC210006CF73 /* GTCaptcha4.bundle */,
-				2D717C152E5CBC210006CF73 /* GTCaptcha4.framework */,
-			);
-			path = GTCaptcha4;
-			sourceTree = "<group>";
-		};
-		2D717C172E5CBC210006CF73 /* Lib */ = {
-			isa = PBXGroup;
-			children = (
-				2D717C162E5CBC210006CF73 /* GTCaptcha4 */,
-			);
-			path = Lib;
-			sourceTree = "<group>";
-		};
 		2D717C222E5CBC210006CF73 /* XCXCXCMMain */ = {
 			isa = PBXGroup;
 			children = (
@@ -390,7 +369,6 @@
 				2D717BD62E5CBC210006CF73 /* XCXCXCMFlutter */,
 				2D717BEF2E5CBC210006CF73 /* XCXCXCMCom */,
 				2D717C132E5CBC210006CF73 /* XCXCXCMUI */,
-				2D717C172E5CBC210006CF73 /* Lib */,
 				2D717C222E5CBC210006CF73 /* XCXCXCMMain */,
 				2D717CD52E5CBEB60006CF73 /* Config */,
 				2D717C292E5CBC210006CF73 /* App+FirebaseSDK.swift */,
@@ -982,7 +960,6 @@
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PODS_CONFIGURATION_BUILD_DIR)",
-					"$(PROJECT_DIR)/MSX/Lib/GTCaptcha4",
 				);
 				INFOPLIST_FILE = MSX/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "MSX Pro";
@@ -1093,7 +1070,6 @@
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PODS_CONFIGURATION_BUILD_DIR)",
-					"$(PROJECT_DIR)/MSX/Lib/GTCaptcha4",
 				);
 				INFOPLIST_FILE = MSX/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "MSX Pro";
@@ -1249,7 +1225,6 @@
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PODS_CONFIGURATION_BUILD_DIR)",
-					"$(PROJECT_DIR)/MSX/Lib/GTCaptcha4",
 				);
 				INFOPLIST_FILE = MSX/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "MSX Pro";
@@ -1296,7 +1271,6 @@
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PODS_CONFIGURATION_BUILD_DIR)",
-					"$(PROJECT_DIR)/MSX/Lib/GTCaptcha4",
 				);
 				INFOPLIST_FILE = MSX/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "MSX Pro";

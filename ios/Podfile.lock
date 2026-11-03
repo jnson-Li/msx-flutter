@@ -217,11 +217,6 @@ PODS:
   - GoogleUtilities/UserDefaults (7.13.3):
     - GoogleUtilities/Logger
     - GoogleUtilities/Privacy
-  - gt4_flutter_plugin (0.0.2):
-    - Flutter
-    - gt4_flutter_plugin/Vendor (= 0.0.2)
-  - gt4_flutter_plugin/Vendor (0.0.2):
-    - Flutter
   - GTMAppAuth (4.1.1):
     - AppAuth/Core (~> 1.7)
     - GTMSessionFetcher/Core (< 4.0, >= 3.3)
@@ -413,7 +408,6 @@ DEPENDENCIES:
   - flutter_secure_storage (from `.symlinks/plugins/flutter_secure_storage/ios`)
   - fvp (from `.symlinks/plugins/fvp/darwin`)
   - google_sign_in_ios (from `.symlinks/plugins/google_sign_in_ios/darwin`)
-  - gt4_flutter_plugin (from `.symlinks/plugins/gt4_flutter_plugin/ios`)
   - http_proxy (from `.symlinks/plugins/http_proxy/ios`)
   - image_cropper (from `.symlinks/plugins/image_cropper/ios`)
   - image_picker_ios (from `.symlinks/plugins/image_picker_ios/ios`)
@@ -555,8 +549,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/fvp/darwin"
   google_sign_in_ios:
     :path: ".symlinks/plugins/google_sign_in_ios/darwin"
-  gt4_flutter_plugin:
-    :path: ".symlinks/plugins/gt4_flutter_plugin/ios"
   http_proxy:
     :path: ".symlinks/plugins/http_proxy/ios"
   image_cropper:
@@ -659,7 +651,6 @@ SPEC CHECKSUMS:
   GoogleDataTransport: 6c09b596d841063d76d4288cc2d2f42cc36e1e2a
   GoogleSignIn: d4281ab6cf21542b1cfaff85c191f230b399d2db
   GoogleUtilities: ea963c370a38a8069cc5f7ba4ca849a60b6d7d15
-  gt4_flutter_plugin: 836677ce6a6176e33ec0f89594f34fc3c5fa71ae
   GTMAppAuth: f69bd07d68cd3b766125f7e072c45d7340dea0de
   GTMSessionFetcher: 5aea5ba6bd522a239e236100971f10cb71b96ab6
   http_proxy: 6e9876b8b0d8bd9378a526bf49c51d8df64e891e

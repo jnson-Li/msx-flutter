@@ -37,7 +37,7 @@ IGNORE_FOLDERS = {
     'DXRisk', 'Lib', 'Assets.xcassets', 'Base.lproj', 'ar.lproj', 'en.lproj',
     'es.lproj', 'hi.lproj', 'id.lproj', 'ja.lproj', 'ko.lproj', 'ru.lproj',
     'th.lproj', 'tr.lproj', 'vi.lproj', 'zh-Hans.lproj', 'zh-Hant.lproj',
-    '.git', 'Pods', 'Frameworks', 'Products', 'DerivedData','GTCaptcha4','Support'
+    '.git', 'Pods', 'Frameworks', 'Products', 'DerivedData', 'Support'
 }
 
 # 需要忽略的文件（不进行混淆）

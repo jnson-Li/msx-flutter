@@ -31,9 +31,6 @@
 #huawei
 -keep class com.google.**{*;}
 -dontwarn com.google.**
-# gt4
--dontwarn com.geetest.captcha.**
--keep class com.geetest.captcha.**{*;}
 
 
 -keep class com.github.aachartmodel.aainfographics.** { *; }
@@ -424,10 +421,6 @@
 -dontwarn okio.**
 -keep public class org.codehaus.* { *; }
 -keep public class java.nio.* { *; }
-
-# 极验 SDK 已做混淆处理，集成时请带上混淆规则，勿再次混淆 SDK
--dontwarn com.geetest.sdk.**
--keep class com.geetest.sdk.**{*;}
 
 # FireBase 的Crashlytics
 -keepattributes SourceFile,LineNumberTable        # Keep file names and line numbers.
