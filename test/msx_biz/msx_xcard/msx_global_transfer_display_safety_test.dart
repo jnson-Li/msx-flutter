@@ -90,7 +90,7 @@ void main() {
               'sendCurrency': 'USD',
               'transferAmount': '277.78',
               'payoutCurrency': 'CAD',
-              'exchangeRate': '0.72',
+              'exchangeRate': '1.3889',
               'status': 'completed',
             },
           ],
@@ -101,7 +101,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('null'), findsNothing);
-      expect(find.text('1 CAD = USD 0.72'), findsOneWidget);
+      expect(find.text('1 USD = 1.388 CAD'), findsOneWidget);
     });
 
     testWidgets('付款人与收款人详情弹窗对银行账号与证件号码执行脱敏展示，不暴露完整明文', (tester) async {

@@ -1965,7 +1965,7 @@ void main() {
             'sendCurrency': 'USD',
             'transferAmount': '1800',
             'payoutCurrency': 'CAD',
-            'status': 'failed',
+            'status': 'processing',
             'complianceStatus': 'pending',
             'rfiInfos': [
               {'rfiId': 1, 'status': 'pending_check'}
@@ -1977,7 +1977,7 @@ void main() {
             'sendCurrency': 'USD',
             'transferAmount': '1100',
             'payoutCurrency': 'CAD',
-            'status': 'failed',
+            'status': 'partner_processing',
             'complianceStatus': 'submit',
             'rfiInfos': [
               {'rfiId': 2, 'status': 'pending_check'}
@@ -2031,6 +2031,7 @@ void main() {
       final reviewingBanner =
           find.byKey(const Key('history_rfi_banner_ORD_REVIEWING'));
       expect(reviewingBanner, findsOneWidget);
+      expect(find.text('正在审核合规资料'), findsOneWidget);
       expect(find.text('审核中'), findsOneWidget);
 
       final reviewRfiTop = tester.getTopLeft(reviewingBanner).dy;
@@ -3635,6 +3636,121 @@ void main() {
         ),
         'Source Description',
       );
+    });
+
+    // 验证全球速汇转账记录列表项对齐 Web TransferHistory.jsx：
+    // 1. 状态胶囊区分交易失败/已拒绝/银行支付中/交易成功/处理中；
+    // 2. 转账失败或已拒绝且 error 非空时在交易日期下方展示红色“错误信息”及原因，空白时不展示；
+    // 3. 失败/拒绝/成功状态即使携带 rfiInfos 也不展示顶部合规资料补充提示条；
+    // 4. 补齐手续费行、汇率正向 3 位小数截断、参考号复制按钮及用途缺失兜底 '--'。
+    testWidgets(
+        'MSXGlobalTabsViewWidget 转账记录列表项对齐 Web 状态文案、失败错误信息行、合规横幅过滤及手续费汇率要素',
+        (tester) async {
+      Get.reset();
+      final mockRepo = MockGlobalTransferRepository();
+      mockRepo.transactionListResponse = {
+        'records': [
+          {
+            'merchantOrderNo': 'ORD_FAILED_001',
+            'sendAmount': '1200',
+            'sendCurrency': 'USD',
+            'transferAmount': '1650',
+            'payoutCurrency': 'CAD',
+            'exchangeRate': '1.37589',
+            'fee': '12.5',
+            'status': 'failed',
+            'createTime': 1751616532000,
+            'error': 'Bank account name mismatch with beneficiary record',
+            'rfiInfos': [
+              {'rfiId': 10, 'status': 'pending_check'}
+            ],
+          },
+          {
+            'merchantOrderNo': 'ORD_REJECTED_002',
+            'sendAmount': '800',
+            'sendCurrency': 'USD',
+            'transferAmount': '1100',
+            'payoutCurrency': 'AUD',
+            'exchangeRate': '1.375',
+            'status': 'rejected',
+            'error': 'Compliance audit rejected',
+            'rfiInfos': [
+              {'rfiId': 11, 'status': 'rejected'}
+            ],
+          },
+          {
+            'merchantOrderNo': 'ORD_SUCCESS_003',
+            'sendAmount': '500',
+            'sendCurrency': 'USD',
+            'transferAmount': '680',
+            'payoutCurrency': 'CAD',
+            'status': 'success',
+            'error': '   ',
+          },
+        ],
+      };
+      final testCtrl =
+          Get.put(MSXGlobalTransferController(repository: mockRepo));
+      await testCtrl.fetchHistory(refresh: true);
+
+      // 构造带中英文国际化委托的三页签测试宿主以验证转账记录卡片渲染
+      await tester.pumpWidget(
+        const MaterialApp(
+          locale: Locale('zh'),
+          supportedLocales: [Locale('zh'), Locale('en')],
+          localizationsDelegates: [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Scaffold(
+            body: DefaultTabController(
+              length: 3,
+              child: Column(
+                children: [
+                  MSXGlobalTabsWidget(),
+                  Expanded(child: MSXGlobalTabsViewWidget()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. 验证第一条 failed 记录：状态为“交易失败”，不展示 RFI 横幅，展示手续费、3 位截断汇率、复制按钮与红色错误信息
+      expect(find.text('交易失败'), findsOneWidget);
+      expect(
+        find.byKey(const Key('history_rfi_banner_ORD_FAILED_001')),
+        findsNothing,
+      );
+      expect(find.text('1 USD = 1.375 CAD'), findsOneWidget);
+      expect(find.text('手续费'), findsAtLeastNWidgets(1));
+      expect(find.text('12.5 USD'), findsOneWidget);
+      expect(
+        find.byKey(const Key('history_copy_ref_ORD_FAILED_001')),
+        findsOneWidget,
+      );
+      expect(find.text('生活费用'), findsNothing);
+      expect(find.text('错误信息'), findsAtLeastNWidgets(1));
+      final errorValueFinder = find.text(
+        'Bank account name mismatch with beneficiary record',
+      );
+      expect(errorValueFinder, findsOneWidget);
+      final errorValueWidget = tester.widget<Text>(errorValueFinder);
+      expect(errorValueWidget.style?.color, const Color(0xFFEF4444));
+
+      // 2. 向下滚动列表验证第二条 rejected 记录与第三条 success 记录
+      await tester.drag(find.byType(ListView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+
+      expect(find.text('已拒绝'), findsOneWidget);
+      expect(
+        find.byKey(const Key('history_rfi_banner_ORD_REJECTED_002')),
+        findsNothing,
+      );
+      expect(find.text('Compliance audit rejected'), findsOneWidget);
+      expect(find.text('交易成功'), findsOneWidget);
     });
   });
 }

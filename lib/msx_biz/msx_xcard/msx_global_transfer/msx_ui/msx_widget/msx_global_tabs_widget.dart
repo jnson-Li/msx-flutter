@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
@@ -175,7 +176,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     });
   }
 
-  /// 构建单条转账历史卡片，100% 对齐设计稿结构
+  /// 构建单条转账历史卡片，严格对齐 Web 端 `TransferHistory.jsx` 状态映射、合规横幅展示条件与明细字段（含底部失败错误信息行）
   Widget _buildHistoryItem(BuildContext context, dynamic item) {
     final isDark = Get.isDarkMode;
 
@@ -186,7 +187,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
 
     final status = (item['status']?.toString() ?? 'processing').toLowerCase();
 
-    // 状态文案与彩色背景胶囊映射
+    // 状态文案与彩色背景胶囊映射（对齐 Web TransferHistory.statusPresets：区分处理中、银行支付中、交易失败、已拒绝、交易成功）
     String statusText;
     Color statusBgColor;
     Color statusTextColor;
@@ -195,31 +196,29 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         status == 'success' ||
         status == 'paid' ||
         status == 'transaction_success') {
-      statusText = '已到账';
+      statusText = MSXGlobalTransferStrings.tr(context, 'transaction_success');
       statusBgColor =
           isDark ? const Color(0xFF022B1B) : const Color(0xFFF0FDF4);
       statusTextColor = const Color(0xFF22C55E);
     } else if (status == 'fail' ||
         status == 'failed' ||
-        status == 'rejected' ||
-        status == 'transaction_failed' ||
-        status == 'transaction_rejected') {
-      statusText = '转账失败';
+        status == 'transaction_failed') {
+      statusText = MSXGlobalTransferStrings.tr(context, 'transaction_failed');
       statusBgColor =
           isDark ? const Color(0xFF381015) : const Color(0xFFFEF2F2);
       statusTextColor = const Color(0xFFEF4444);
-    } else if (status == 'cancelled' || status == 'canceled') {
-      statusText = '已撤销';
+    } else if (status == 'rejected' || status == 'transaction_rejected') {
+      statusText = MSXGlobalTransferStrings.tr(context, 'transaction_rejected');
       statusBgColor =
-          isDark ? const Color(0xFF2B2E33) : const Color(0xFFF2F4F6);
-      statusTextColor = const Color(0xFF87909F);
-    } else if (status == 'refund' || status == 'refunding') {
-      statusText = '退款中';
+          isDark ? const Color(0xFF381015) : const Color(0xFFFEF2F2);
+      statusTextColor = const Color(0xFFEF4444);
+    } else if (status == 'partner_processing') {
+      statusText = MSXGlobalTransferStrings.tr(context, 'bank_paying');
       statusBgColor =
           isDark ? const Color(0xFF332900) : const Color(0xFFFFFBEB);
       statusTextColor = const Color(0xFFF59E0B);
     } else {
-      statusText = '处理中';
+      statusText = MSXGlobalTransferStrings.tr(context, 'processing');
       statusBgColor =
           isDark ? const Color(0xFF332900) : const Color(0xFFFFFBEB);
       statusTextColor = const Color(0xFFF59E0B);
@@ -255,25 +254,58 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     final receiveAmount = '$receiveAmountVal $payoutCurrency';
 
     final rateVal = item['exchangeRate']?.toString().trim() ?? '';
-    // 汇率缺失或为空时安全展示占位符，避免拼接出 "null" 或反转币种方向
+    // 对齐 Web TransferHistory：1 {sendCurrency} = {truncateDecimals(exchangeRate, 3)} {payoutCurrency}，汇率缺失时展示 '--'
     final exchangeRate = rateVal.isNotEmpty
-        ? '1 $payoutCurrency = $sendCurrency $rateVal'
+        ? '1 $sendCurrency = ${MSXGlobalTransferController.truncateDecimals(rateVal, 3)} $payoutCurrency'
         : '--';
+
+    final rawFee = item['fee']?.toString().trim() ?? '';
+    final fee =
+        rawFee.isNotEmpty ? '${_toThousands(rawFee)} $sendCurrency' : '--';
 
     final referenceNo = item['merchantOrderNo']?.toString() ??
         item['orderNo']?.toString() ??
         '--';
 
-    final purpose = item['purposeOfRemittance'] is Map
-        ? item['purposeOfRemittance']['value']?.toString() ?? '--'
-        : (item['purpose']?.toString() ?? '生活费用');
+    final rawPurposeMap = item['purposeOfRemittance'] is Map
+        ? item['purposeOfRemittance'] as Map
+        : null;
+    final rawPurpose = rawPurposeMap != null
+        ? rawPurposeMap['value']?.toString().trim()
+        : item['purpose']?.toString().trim();
+    final purpose = (rawPurpose != null && rawPurpose.isNotEmpty)
+        ? MSXPurposeFieldL10n.resolveOptionLabel(
+            context: context,
+            fieldName: 'purposeOfRemittance',
+            opt: rawPurposeMap ?? <String, dynamic>{'value': rawPurpose},
+          )
+        : '--';
 
     final tradeDate = _formatDateTime(item['createTime'] ?? item['tradeTime']);
 
-    // 合规材料 RFI 处理：当存在 RFI 记录时展示顶部补充合规资料横幅（已提交展示浅绿底“审核中”，未提交展示浅橙底“去提交 >”）
+    // 提取后端下发的交易失败原因（对齐 Web：typeof item?.error === 'string' && item.error.trim() !== ''）
+    final errorMsg =
+        item['error'] is String ? (item['error'] as String).trim() : '';
+
+    // 合规材料 RFI 处理（严格对齐 Web TransferHistory.renderComplianceContent）：
+    // 仅当订单状态为 processing 或 partner_processing 且 rfiInfos 非空时才判断：
+    // 1. complianceStatus == 'submit' 时优先展示浅绿底“正在审核合规资料 / 审核中”
+    // 2. 否则当 rfiInfos 任一子项 status 为 pending_check 或 rejected 时展示浅橙底“补充合规资料 / 去提交 >”
+    // 转账失败/拒绝/成功状态均不展示顶部补充合规资料横幅
     final rfiInfos = item['rfiInfos'];
-    final bool hasRfi = rfiInfos is List && rfiInfos.isNotEmpty;
+    final bool isProcessingStatus =
+        status == 'processing' || status == 'partner_processing';
     final bool isRfiReviewing = item['complianceStatus'] == 'submit';
+    final bool hasActionableRfiItem = rfiInfos is List &&
+        rfiInfos.any((i) {
+          if (i is! Map) return false;
+          final s = i['status']?.toString().trim();
+          return s == 'pending_check' || s == 'rejected';
+        });
+    final bool showRfiBanner = isProcessingStatus &&
+        rfiInfos is List &&
+        rfiInfos.isNotEmpty &&
+        (isRfiReviewing || hasActionableRfiItem);
     final colors = context.cvColors();
 
     return Container(
@@ -290,8 +322,8 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 顶部补充合规资料提示条（对齐设计稿 `速汇02付款人未认证APP.png`：位于金额上方，未提交为浅橙底+去提交>，审核中为浅绿底+审核中）
-          if (hasRfi) ...[
+          // 顶部补充合规资料提示条（位于金额上方，未提交为浅橙底+补充合规资料+去提交>，已提交为浅绿底+正在审核合规资料+审核中）
+          if (showRfiBanner) ...[
             GestureDetector(
               key: Key('history_rfi_banner_$referenceNo'),
               onTap: isRfiReviewing
@@ -336,7 +368,11 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                         const SizedBox(width: 6),
                         Text(
                           MSXGlobalTransferStrings.tr(
-                              context, 'supplement_compliance_info'),
+                            context,
+                            isRfiReviewing
+                                ? 'under_review_compliance_info'
+                                : 'supplement_compliance_info',
+                          ),
                           style: context.font14().copyWith(
                                 color: colors.textFirst,
                                 fontWeight: MSXFontWeightXT.medium,
@@ -408,16 +444,74 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
           ),
           const SizedBox(height: 12),
 
-          // 详细要素展示行 (收款人、账号、银行、汇款金额、到账金额、汇率、参考号、用途、日期)
-          _buildDetailRow(context, '收款人', recipient),
-          _buildDetailRow(context, '收款人账号', accountNumber),
-          _buildDetailRow(context, '收款银行', bankName),
-          _buildDetailRow(context, '汇款金额', remittanceAmount),
-          _buildDetailRow(context, '到账金额', receiveAmount),
-          _buildDetailRow(context, '交易汇率', exchangeRate),
-          _buildDetailRow(context, '交易参考号', referenceNo),
-          _buildDetailRow(context, '汇款用途', purpose),
-          _buildDetailRow(context, '交易日期', tradeDate),
+          // 详细要素展示行（对齐 Web 顺序：收款人、账号、银行、汇款金额、到账金额、交易汇率、手续费、交易参考号、汇款用途、交易日期、错误信息）
+          _buildDetailRow(
+            context,
+            MSXGlobalTransferStrings.tr(context, 'payee'),
+            recipient,
+          ),
+          _buildDetailRow(
+            context,
+            MSXGlobalTransferStrings.tr(context, 'payee_account'),
+            accountNumber,
+          ),
+          _buildDetailRow(
+            context,
+            MSXGlobalTransferStrings.tr(context, 'payee_bank'),
+            bankName,
+          ),
+          _buildDetailRow(
+            context,
+            MSXGlobalTransferStrings.tr(context, 'remittance_amount'),
+            remittanceAmount,
+          ),
+          _buildDetailRow(
+            context,
+            MSXGlobalTransferStrings.tr(context, 'received_amount'),
+            receiveAmount,
+          ),
+          _buildDetailRow(
+            context,
+            MSXGlobalTransferStrings.tr(context, 'transaction_exchange_rate'),
+            exchangeRate,
+          ),
+          _buildDetailRow(
+            context,
+            MSXGlobalTransferStrings.tr(context, 'fee'),
+            fee,
+          ),
+          _buildDetailRow(
+            context,
+            MSXGlobalTransferStrings.tr(context, 'transaction_reference'),
+            referenceNo,
+            showCopy: referenceNo.isNotEmpty && referenceNo != '--',
+            copyButtonKey: Key('history_copy_ref_$referenceNo'),
+            onCopy: () {
+              Clipboard.setData(ClipboardData(text: referenceNo));
+              XCMToast.message(
+                MSXGlobalTransferStrings.tr(context, 'copy_success'),
+              );
+            },
+          ),
+          _buildDetailRow(
+            context,
+            MSXGlobalTransferStrings.tr(context, 'remittance_purpose'),
+            purpose,
+          ),
+          _buildDetailRow(
+            context,
+            MSXGlobalTransferStrings.tr(context, 'transaction_date'),
+            tradeDate,
+          ),
+          // 底部转账失败/拒绝错误信息行：当 item.error 为非空字符串时以红色高亮展示标题与可折行错误原因
+          if (errorMsg.isNotEmpty)
+            _buildDetailRow(
+              context,
+              MSXGlobalTransferStrings.tr(context, 'error_message'),
+              errorMsg,
+              labelColor: const Color(0xFFEF4444),
+              valueColor: const Color(0xFFEF4444),
+            ),
         ],
       ),
     );
@@ -903,29 +997,68 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     });
   }
 
-  /// 构建单行键值明细
-  Widget _buildDetailRow(BuildContext context, String label, String value) {
+  /// 构建单行键值明细（支持可选复制按钮、多行折行与自定义标签/数值颜色）
+  Widget _buildDetailRow(
+    BuildContext context,
+    String label,
+    String value, {
+    bool showCopy = false,
+    VoidCallback? onCopy,
+    Key? copyButtonKey,
+    Color? labelColor,
+    Color? valueColor,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(top: 8.0),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
             style: context.font13().copyWith(
-                  color: context.cvColors().textSecond,
+                  color: labelColor ?? context.cvColors().textSecond,
                   fontWeight: MSXFontWeightXT.regular,
                 ),
           ),
           const SizedBox(width: 16),
+          // 右侧数值与可选复制图标区域：支持长文本折行与右对齐展示
           Expanded(
-            child: Text(
-              value.isNotEmpty ? value : '--',
-              textAlign: TextAlign.right,
-              style: context.font13().copyWith(
-                    color: context.cvColors().textFirst,
-                    fontWeight: MSXFontWeightXT.medium,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    value.isNotEmpty ? value : '--',
+                    textAlign: TextAlign.right,
+                    style: context.font13().copyWith(
+                          color: valueColor ?? context.cvColors().textFirst,
+                          fontWeight: MSXFontWeightXT.medium,
+                        ),
                   ),
+                ),
+                if (showCopy && value.isNotEmpty && value != '--') ...[
+                  const SizedBox(width: 4),
+                  GestureDetector(
+                    key: copyButtonKey,
+                    onTap: onCopy,
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: SvgPicture.asset(
+                        'assets/msxImage/msx_xcard_copy.svg',
+                        width: 14,
+                        height: 14,
+                        colorFilter: ColorFilter.mode(
+                          context.cvColors().textFirst,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],

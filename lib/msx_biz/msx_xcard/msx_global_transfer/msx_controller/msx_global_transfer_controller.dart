@@ -185,10 +185,11 @@ class MSXGlobalTransferController extends GetxController {
     super.onClose();
   }
 
-  /// 响应全局语言切换事件：清理旧语言的校验提示并携带最新 `my-stonks-lang` 重新拉取动态字段翻译
+  /// 响应全局语言切换事件：清理旧语言的校验提示并携带最新 `my-stonks-lang` 重新拉取币种、转账记录及动态字段翻译
   void _handleLanguageChanged(MSXLanChangeNotify _) {
     purposeFormErrors.clear();
     fetchCurrencies();
+    fetchHistory(refresh: true);
     if (selectedCurrency.value != null) {
       fetchFieldParams();
     }
