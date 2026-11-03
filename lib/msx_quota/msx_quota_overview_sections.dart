@@ -776,7 +776,7 @@ class _MSXQuotaHoldingAvatar extends StatelessWidget {
   }
 }
 
-/// 宏观数据通栏图。零售右轴是环比，CPI、PCE 和非农右轴是预测。左线固定用买入绿。
+/// 宏观数据通栏图。零售保留金额和环比两根轴。CPI、PCE 和非农只画左轴。左线固定用买入绿。
 class _MSXQuotaMacroCard extends StatelessWidget {
   const _MSXQuotaMacroCard({
     required this.data,
@@ -810,6 +810,8 @@ class _MSXQuotaMacroCard extends StatelessWidget {
               gridColor: colors.borderDefault,
               valueColor: valueColor,
               changeColor: changeColor,
+              valueLabel: valueLabel,
+              changeLabel: changeLabel,
             ),
           ),
           const SizedBox(height: 12),
@@ -848,17 +850,17 @@ class _MSXQuotaMacroCard extends StatelessWidget {
   }
 }
 
-const double _msxQuotaMacroLeftAxis = 76;
-const double _msxQuotaMacroRightAxis = 64;
 const double _msxQuotaMacroAxisGap = 8;
 
-class _MSXQuotaMacroChart extends StatelessWidget {
+class _MSXQuotaMacroChart extends StatefulWidget {
   const _MSXQuotaMacroChart({
     required this.data,
     required this.axisColor,
     required this.gridColor,
     required this.valueColor,
     required this.changeColor,
+    required this.valueLabel,
+    required this.changeLabel,
   });
 
   final MSXQuotaMacroChartData data;
@@ -866,90 +868,262 @@ class _MSXQuotaMacroChart extends StatelessWidget {
   final Color gridColor;
   final Color valueColor;
   final Color changeColor;
+  final String valueLabel;
+  final String changeLabel;
+
+  @override
+  State<_MSXQuotaMacroChart> createState() => _MSXQuotaMacroChartState();
+}
+
+class _MSXQuotaMacroChartState extends State<_MSXQuotaMacroChart> {
+  /// 手指按住的数据点下标，为空表示没有按住。只刷新曲线浮层，不重建整张图。
+  final ValueNotifier<int?> _selected = ValueNotifier<int?>(null);
+
+  @override
+  void dispose() {
+    _selected.dispose();
+    super.dispose();
+  }
+
+  /// 把手指的横坐标换算成最近的数据点下标。
+  /// 数据点在曲线区内等距分布，首尾贴齐左右边缘，和绘制规则一致。
+  void _select(double dx, double width) {
+    final count = widget.data.leftSeries.length;
+    if (count == 0 || width <= 0) {
+      return;
+    }
+    final index =
+        count == 1 ? 0 : (dx / width * (count - 1)).round().clamp(0, count - 1);
+    if (_selected.value != index) {
+      _selected.value = index;
+    }
+  }
+
+  void _clear() {
+    _selected.value = null;
+  }
+
+  /// 按住时的弹窗：日期加每条有数据的线的数值。
+  Widget _tooltip(int index) {
+    final data = widget.data;
+    if (index >= data.tips.length) {
+      return const SizedBox.shrink();
+    }
+    final tip = data.tips[index];
+    const textColor = Color(0xFF6B7078);
+    const textStyle = TextStyle(
+      color: textColor,
+      fontSize: 14,
+      height: 1.3,
+      fontWeight: FontWeight.w400,
+    );
+    Widget row(Color color, String label, String value) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 8),
+            Text('$label: $value', style: textStyle),
+          ],
+        ),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFFFF),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tip.date, style: textStyle),
+            if (tip.left != null)
+              row(widget.valueColor, widget.valueLabel, tip.left!),
+            if (tip.right != null)
+              row(widget.changeColor, widget.changeLabel, tip.right!),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final data = widget.data;
+    final axisColor = widget.axisColor;
+    final gridColor = widget.gridColor;
+    final valueColor = widget.valueColor;
+    final changeColor = widget.changeColor;
+    final lineColor = context.cvColors().textFirst;
     final style = axisColor.s12W400;
-    final ticks = data.leftTicks.length;
-    return Column(
+    final showRightAxis = data.rightTicks.isNotEmpty;
+    // 刻度按文字宽度贴着折线：左轴靠右，右轴靠左，中间只留 8。
+    final chart = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          height: 184,
-          child: Stack(
+        _tickColumn(
+          data.leftTicks,
+          style,
+          CrossAxisAlignment.end,
+        ),
+        const SizedBox(width: _msxQuotaMacroAxisGap),
+        Expanded(
+          child: Column(
             children: [
-              Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (var i = 0; i < ticks; i++)
-                    SizedBox(
-                      height: 16,
-                      child: Row(
+              SizedBox(
+                height: 184,
+                // 曲线区：手指按下、左右滑动时选中最近的数据点并显示弹窗，
+                // 抬起或取消时隐藏。Listener 不参与手势竞技，不影响页面纵向滚动。
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth;
+                    return Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: (e) => _select(e.localPosition.dx, width),
+                      onPointerMove: (e) => _select(e.localPosition.dx, width),
+                      onPointerUp: (_) => _clear(),
+                      onPointerCancel: (_) => _clear(),
+                      child: Stack(
                         children: [
-                          _axisLabel(
-                            data.leftTicks[i],
-                            _msxQuotaMacroLeftAxis,
-                            style,
-                            Alignment.centerLeft,
+                          Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              for (final _ in data.leftTicks)
+                                SizedBox(
+                                  height: 16,
+                                  child: Align(
+                                    alignment: Alignment.center,
+                                    child: _MSXQuotaDash(color: gridColor),
+                                  ),
+                                ),
+                            ],
                           ),
-                          const SizedBox(width: _msxQuotaMacroAxisGap),
-                          Expanded(child: _MSXQuotaDash(color: gridColor)),
-                          const SizedBox(width: _msxQuotaMacroAxisGap),
-                          _axisLabel(
-                            i < data.rightTicks.length
-                                ? data.rightTicks[i]
-                                : '',
-                            _msxQuotaMacroRightAxis,
-                            style,
-                            Alignment.centerRight,
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 8,
+                            bottom: 8,
+                            child: ValueListenableBuilder<int?>(
+                              valueListenable: _selected,
+                              builder: (context, selected, _) {
+                                return CustomPaint(
+                                  painter: _MSXQuotaMacroSeriesPainter(
+                                    data: data,
+                                    valueColor: valueColor,
+                                    changeColor: changeColor,
+                                    lineColor: lineColor,
+                                    selected: selected,
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                ],
+                    );
+                  },
+                ),
               ),
-              Positioned(
-                left: _msxQuotaMacroLeftAxis + _msxQuotaMacroAxisGap,
-                right: _msxQuotaMacroRightAxis + _msxQuotaMacroAxisGap,
-                top: 8,
-                bottom: 8,
-                child: CustomPaint(
-                  painter: _MSXQuotaMacroSeriesPainter(
-                    data: data,
-                    valueColor: valueColor,
-                    changeColor: changeColor,
-                  ),
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < data.marks.length; i++)
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: _macroMarkAlignment(i, data.marks.length),
+                          child: Text(
+                            data.marks[i],
+                            maxLines: 1,
+                            softWrap: false,
+                            style: style,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(
-            left: _msxQuotaMacroLeftAxis + _msxQuotaMacroAxisGap,
-            right: _msxQuotaMacroRightAxis + _msxQuotaMacroAxisGap,
-            top: 12,
+        if (showRightAxis) ...[
+          const SizedBox(width: _msxQuotaMacroAxisGap),
+          _tickColumn(
+            data.rightTicks,
+            style,
+            CrossAxisAlignment.start,
           ),
-          child: Row(
-            children: [
-              for (var i = 0; i < data.marks.length; i++)
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: _macroMarkAlignment(i, data.marks.length),
-                    child: Text(
-                      data.marks[i],
-                      maxLines: 1,
-                      softWrap: false,
-                      style: style,
-                    ),
-                  ),
-                ),
-            ],
+        ],
+      ],
+    );
+    // 弹窗铺在整张图（含左右纵轴）之上，宽度不受曲线区限制；
+    // 放在与手指相反的一侧，避免挡住正在查看的点。
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        chart,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ValueListenableBuilder<int?>(
+              valueListenable: _selected,
+              builder: (context, selected, _) {
+                if (selected == null) {
+                  return const SizedBox.shrink();
+                }
+                final half = data.leftSeries.length / 2;
+                return Align(
+                  alignment: selected >= half
+                      ? Alignment.topLeft
+                      : Alignment.topRight,
+                  child: _tooltip(selected),
+                );
+              },
+            ),
           ),
         ),
       ],
     );
   }
+}
+
+/// 纵轴文字列。高度和折线区一致，短标签靠着图，不预留固定空列。
+Widget _tickColumn(
+  List<String> ticks,
+  TextStyle style,
+  CrossAxisAlignment alignment,
+) {
+  return SizedBox(
+    height: 184,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: alignment,
+      children: [
+        for (final tick in ticks)
+          SizedBox(
+            height: 16,
+            child: Text(tick, maxLines: 1, softWrap: false, style: style),
+          ),
+      ],
+    ),
+  );
 }
 
 /// 横轴首尾贴齐曲线两端，中间居中。只有一个日期时放在中间。
@@ -964,24 +1138,6 @@ Alignment _macroMarkAlignment(int index, int count) {
     return Alignment.centerRight;
   }
   return Alignment.center;
-}
-
-/// 刻度比固定宽度长时缩小，避免金额和百分比把虚线挤出卡片。
-Widget _axisLabel(
-  String text,
-  double width,
-  TextStyle style,
-  Alignment alignment,
-) {
-  return SizedBox(
-    width: width,
-    height: 16,
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: alignment,
-      child: Text(text, maxLines: 1, softWrap: false, style: style),
-    ),
-  );
 }
 
 class _MSXQuotaDash extends StatelessWidget {
@@ -1031,11 +1187,19 @@ class _MSXQuotaMacroSeriesPainter extends CustomPainter {
     required this.data,
     required this.valueColor,
     required this.changeColor,
+    required this.lineColor,
+    this.selected,
   });
 
   final MSXQuotaMacroChartData data;
   final Color valueColor;
   final Color changeColor;
+
+  /// 选中点的竖向虚线颜色。
+  final Color lineColor;
+
+  /// 按住的数据点下标，为空不画指示线。
+  final int? selected;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1055,9 +1219,57 @@ class _MSXQuotaMacroSeriesPainter extends CustomPainter {
       data.rightMax,
       changeColor,
     );
+    _selection(canvas, size);
   }
 
-  /// 用刻度的最小最大值定位，最大值贴在最上一条虚线，最小值贴在最下一条。
+  /// 按住时的指示：贯穿曲线区的竖向虚线，加每条线在该点的圆点。
+  void _selection(Canvas canvas, Size size) {
+    final index = selected;
+    final count = data.leftSeries.length;
+    if (index == null || index < 0 || index >= count || size.width <= 0) {
+      return;
+    }
+    final x = count == 1 ? size.width / 2 : size.width * index / (count - 1);
+    // 虚线上下各延伸 8，与外层网格的留白对齐。
+    final linePaint = Paint()
+      ..color = lineColor
+      ..strokeWidth = 1;
+    var y = -8.0;
+    while (y < size.height + 8) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x, (y + 3).clamp(-8.0, size.height + 8)),
+        linePaint,
+      );
+      y += 6;
+    }
+    _dot(canvas, size, x, data.leftSeries[index], data.leftMin, data.leftMax,
+        valueColor);
+    _dot(canvas, size, x, data.rightSeries[index], data.rightMin,
+        data.rightMax, changeColor);
+  }
+
+  void _dot(
+    Canvas canvas,
+    Size size,
+    double x,
+    double value,
+    double minValue,
+    double maxValue,
+    Color color,
+  ) {
+    // 无数据的点（NaN）不画圆点。
+    if (value.isNaN) {
+      return;
+    }
+    final flat = maxValue == minValue;
+    final y = flat
+        ? size.height / 2
+        : size.height - ((value - minValue) / (maxValue - minValue)) * size.height;
+    canvas.drawCircle(Offset(x, y), 3.5, Paint()..color = color);
+  }
+
+  /// 用均匀刻度的上下界定位。最上一条虚线是最大刻度，最下一条是最小刻度。
   void _series(
     Canvas canvas,
     Size size,
@@ -1072,17 +1284,22 @@ class _MSXQuotaMacroSeriesPainter extends CustomPainter {
     final flat = maxValue == minValue;
     final span = flat ? 1.0 : maxValue - minValue;
     final path = Path();
+    // NaN 表示该点无数据（如 PCE 为 0），按它把折线切成多段，
+    // 每段单独画平滑曲线，避免曲线被拉到缺失位置。
+    var segment = <Offset>[];
     for (var i = 0; i < values.length; i++) {
+      if (values[i].isNaN) {
+        _smoothSegment(path, segment);
+        segment = <Offset>[];
+        continue;
+      }
       final x = size.width * i / (values.length - 1);
       final y = flat
           ? size.height / 2
           : size.height - ((values[i] - minValue) / span) * size.height;
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
+      segment.add(Offset(x, y));
     }
+    _smoothSegment(path, segment);
     canvas.drawPath(
       path,
       Paint()
@@ -1094,6 +1311,49 @@ class _MSXQuotaMacroSeriesPainter extends CustomPainter {
     );
   }
 
+  /// 把一段连续的点连成平滑曲线（单调三次插值）。
+  /// 斜率按相邻割线计算并限幅，曲线不会冲出相邻点的高低范围，
+  /// 因此不会越过最上、最下的刻度线。
+  void _smoothSegment(Path path, List<Offset> points) {
+    if (points.isEmpty) {
+      return;
+    }
+    path.moveTo(points.first.dx, points.first.dy);
+    if (points.length == 1) {
+      return;
+    }
+    final count = points.length;
+    final secants = <double>[
+      for (var i = 0; i < count - 1; i++)
+        (points[i + 1].dy - points[i].dy) /
+            (points[i + 1].dx - points[i].dx),
+    ];
+    // 每个点的切线斜率：两侧割线同号取调和平均，异号（极值点）取 0。
+    final tangents = List<double>.filled(count, 0);
+    tangents[0] = secants.first;
+    tangents[count - 1] = secants.last;
+    for (var i = 1; i < count - 1; i++) {
+      final a = secants[i - 1];
+      final b = secants[i];
+      if (a * b <= 0) {
+        tangents[i] = 0;
+      } else {
+        tangents[i] = 2 * a * b / (a + b);
+      }
+    }
+    for (var i = 0; i < count - 1; i++) {
+      final dx = points[i + 1].dx - points[i].dx;
+      path.cubicTo(
+        points[i].dx + dx / 3,
+        points[i].dy + tangents[i] * dx / 3,
+        points[i + 1].dx - dx / 3,
+        points[i + 1].dy - tangents[i + 1] * dx / 3,
+        points[i + 1].dx,
+        points[i + 1].dy,
+      );
+    }
+  }
+
   @override
   bool shouldRepaint(covariant _MSXQuotaMacroSeriesPainter oldDelegate) {
     return !listEquals(oldDelegate.data.leftSeries, data.leftSeries) ||
@@ -1103,7 +1363,9 @@ class _MSXQuotaMacroSeriesPainter extends CustomPainter {
         oldDelegate.data.rightMin != data.rightMin ||
         oldDelegate.data.rightMax != data.rightMax ||
         oldDelegate.valueColor != valueColor ||
-        oldDelegate.changeColor != changeColor;
+        oldDelegate.changeColor != changeColor ||
+        oldDelegate.lineColor != lineColor ||
+        oldDelegate.selected != selected;
   }
 }
 

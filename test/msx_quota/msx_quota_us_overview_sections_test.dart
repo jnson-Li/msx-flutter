@@ -51,7 +51,7 @@ void main() {
     expect(find.byType(MSXQuotaCelebrityBone), findsNWidgets(8));
     expect(find.text('宏观数据'), findsOneWidget);
     expect(find.text('零售销售'), findsOneWidget);
-    expect(find.text('美国零售销售'), findsNothing);
+    expect(find.text('零售销售环比'), findsNothing);
     expect(find.byType(MSXQuotaMacroSkeleton), findsOneWidget);
     expect(find.text('热门榜单'), findsOneWidget);
 
@@ -84,11 +84,18 @@ void main() {
     expect(find.text('51,966.03'), findsOneWidget);
     expect(find.text('26,430.89'), findsOneWidget);
     expect(find.text('7,690.73'), findsOneWidget);
-    expect(find.text('美国零售销售'), findsOneWidget);
-    expect(find.text('美国零售销售环比'), findsOneWidget);
+    expect(find.text('零售销售'), findsNWidgets(2));
+    expect(find.text('零售销售环比'), findsOneWidget);
     expect(find.text('宏观数据'), findsOneWidget);
-    expect(find.text('7450.21亿'), findsOneWidget);
+    expect(find.text('8000亿'), findsOneWidget);
     expect(find.text('2016'), findsOneWidget);
+    // 左轴贴着折线，只留 8 的缝，不再空出固定列宽。
+    final axisLabel = tester.getRect(find.text('8000亿'));
+    final firstYear = tester.getRect(find.text('2016'));
+    final lastYear = tester.getRect(find.text('2026'));
+    final rightLabel = tester.getRect(find.text('3%'));
+    expect(firstYear.left - axisLabel.right, closeTo(8, 2));
+    expect(rightLabel.left - lastYear.right, closeTo(8, 2));
     expect(_textStyle(tester, '51,966.03').color, MSXColors.light().negative);
     expect(_textStyle(tester, '+1.11%').color, MSXColors.light().positive);
     expect(
@@ -146,7 +153,7 @@ void main() {
     expect(find.text('道琼斯'), findsNothing);
     expect(find.text('宏观数据'), findsOneWidget);
     expect(
-      _textStyle(tester, '美国零售销售').color,
+      _textStyle(tester, '零售销售环比').color,
       MSXColors.dark().textSecond,
     );
     expect(_textStyle(tester, '-0.07%').color, MSXColors.dark().negative);
@@ -265,21 +272,68 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('零售销售'), findsOneWidget);
-    expect(find.text('7450.21亿'), findsOneWidget);
+    expect(find.text('零售销售'), findsNWidgets(2));
+    expect(find.text('8000亿'), findsOneWidget);
     expect(find.text('2016'), findsOneWidget);
-    expect(find.text('美国CPI'), findsNothing);
+    expect(find.text('CPI同比'), findsNothing);
 
     await tester.ensureVisible(find.text('CPI'));
     await tester.tap(find.text('CPI'));
     await tester.pump();
 
-    expect(find.text('美国CPI'), findsOneWidget);
-    expect(find.text('美国CPI预测'), findsOneWidget);
-    expect(find.text('美国CPI环比'), findsNothing);
-    expect(find.text('美国零售销售'), findsNothing);
-    expect(find.text('7450.21亿'), findsNothing);
-    expect(find.text('3.40%'), findsOneWidget);
+    expect(find.text('CPI同比'), findsOneWidget);
+    expect(find.text('CPI同比预测值'), findsOneWidget);
+    expect(find.text('CPI环比'), findsNothing);
+    expect(find.text('零售销售环比'), findsNothing);
+    expect(find.text('零售销售'), findsOneWidget);
+    expect(find.text('8000亿'), findsNothing);
+    expect(find.text('+5%'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('按住宏观曲线显示弹窗，左右滑动切换数据点，抬起后消失', (tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _host(SingleChildScrollView(
+        child: MSXQuotaOverviewSections(
+          celebritySource: _FakeCelebritySource(),
+          indexSource: _ReadyIndexSource(),
+          macroSource: _ReadyMacroSource(),
+        ),
+      )),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.textContaining('4497.89亿'), findsNothing);
+
+    // 曲线区横向范围取横轴首尾年份文字的位置，纵向取横轴文字上方。
+    final first = tester.getTopLeft(find.text('2016'));
+    final last = tester.getTopRight(find.text('2026'));
+    final y = first.dy - 60;
+
+    final gesture = await tester.startGesture(Offset(first.dx + 1, y));
+    await tester.pump();
+    expect(find.text('2016-07'), findsOneWidget);
+    expect(find.textContaining('4497.89亿'), findsOneWidget);
+    expect(find.textContaining('-0.10%'), findsOneWidget);
+
+    // 滑到最右侧，弹窗换成最后一个数据点。
+    await gesture.moveTo(Offset(last.dx - 1, y));
+    await tester.pump();
+    expect(find.text('2026-09'), findsOneWidget);
+    expect(find.textContaining('7450.21亿'), findsOneWidget);
+    expect(find.textContaining('0.77%'), findsOneWidget);
+    expect(find.text('2016-07'), findsNothing);
+
+    await gesture.up();
+    await tester.pump();
+    expect(find.text('2026-09'), findsNothing);
+    expect(find.textContaining('7450.21亿'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -304,7 +358,7 @@ void main() {
     expect(find.text('宏观数据'), findsOneWidget);
     expect(find.text('零售销售'), findsOneWidget);
     expect(find.text('暂无数据'), findsOneWidget);
-    expect(find.text('美国零售销售'), findsNothing);
+    expect(find.text('零售销售环比'), findsNothing);
     expect(find.byType(MSXQuotaMacroSkeleton), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());

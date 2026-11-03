@@ -6,9 +6,6 @@ import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 const String msxQuotaMacroFeaturedPath =
     '/ex/spot/market/public/macro/featured';
 
-/// 坐标从上到下五档，和通栏图的五条虚线对齐。
-const int msxQuotaMacroTickCount = 5;
-
 /// 总览 Tab 的顺序。接口字段名和这个顺序不同。
 enum MSXQuotaMacroKind { retail, cpi, nonfarm, pce }
 
@@ -103,9 +100,20 @@ class MSXQuotaMacroGroup {
   }
 }
 
-/// 画图用的坐标。刻度由数据的最小最大值均分，线和文字用同一套边界。
+/// 按住曲线时弹窗里的一行数据。文字已按展示单位换算，保留两位小数。
+/// [left]、[right] 为空表示该点这条线没有数据（如 PCE 为 0），弹窗不显示该行。
+class MSXQuotaMacroTip {
+  const MSXQuotaMacroTip({required this.date, this.left, this.right});
+
+  final String date;
+  final String? left;
+  final String? right;
+}
+
+/// 画图用的坐标。纵轴是包住数据的均匀刻度，线和文字用同一套边界。
 class MSXQuotaMacroChartData {
   const MSXQuotaMacroChartData({
+    this.tips = const [],
     required this.leftSeries,
     required this.rightSeries,
     required this.leftMin,
@@ -119,6 +127,11 @@ class MSXQuotaMacroChartData {
 
   final List<double> leftSeries;
   final List<double> rightSeries;
+
+  /// 与 [leftSeries] 下标一一对应的弹窗文案。
+  final List<MSXQuotaMacroTip> tips;
+
+  /// 纵轴边界，已经扩到均匀刻度的上下两端，只给折线定位。
   final double leftMin;
   final double leftMax;
   final double rightMin;
@@ -143,7 +156,8 @@ MSXQuotaMacroAmountStyle msxQuotaMacroAmountStyle(Locale locale) {
   return MSXQuotaMacroAmountStyle.compact;
 }
 
-/// 把一组月度观测换成通栏图。零售左轴是金额、右轴是环比；其余左右都是实际和预测。
+/// 把一组月度观测换成通栏图。零售左轴是金额、右轴是环比。
+/// CPI、非农、PCE 的实际和预测单位相同，两条线共用左轴，不画右轴。
 MSXQuotaMacroChartData msxQuotaMacroChartData({
   required List<MSXQuotaMacroPoint> points,
   required MSXQuotaMacroKind kind,
@@ -159,15 +173,60 @@ MSXQuotaMacroChartData msxQuotaMacroChartData({
       : leftKind;
   final left = [for (final point in points) point.left];
   final right = [for (final point in points) point.right];
+  final shareLeftAxis = kind != MSXQuotaMacroKind.retail;
+  final axisValues = shareLeftAxis ? [...left, ...right] : left;
+  final axisUnit = _unit(axisValues, leftKind, style);
+  final axisScale = _integerScale(axisValues, axisUnit);
+  final rightUnit = _unit(right, rightKind, style);
+  final rightScale =
+      shareLeftAxis ? axisScale : _integerScale(right, rightUnit);
+  // 弹窗文案：用与纵轴相同的单位换算，保留原始精度后再舍入到两位小数。
+  // CPI、PCE 的弹窗数值带正负号；零售、非农保持原样。
+  final signedTip =
+      kind == MSXQuotaMacroKind.cpi || kind == MSXQuotaMacroKind.pce;
+  final tips = [
+    for (final point in points)
+      MSXQuotaMacroTip(
+        date: point.date,
+        left: kind == MSXQuotaMacroKind.pce && point.left == Decimal.zero
+            ? null
+            : _tipText(point.left, axisUnit, plusSign: signedTip),
+        right: kind == MSXQuotaMacroKind.pce && point.right == Decimal.zero
+            ? null
+            : _tipText(
+                point.right,
+                shareLeftAxis ? axisUnit : rightUnit,
+                plusSign: signedTip,
+              ),
+      ),
+  ];
   return MSXQuotaMacroChartData(
-    leftSeries: [for (final value in left) value.toDouble()],
-    rightSeries: [for (final value in right) value.toDouble()],
-    leftMin: _bound(left, highest: false),
-    leftMax: _bound(left, highest: true),
-    rightMin: _bound(right, highest: false),
-    rightMax: _bound(right, highest: true),
-    leftTicks: _tickLabels(left, leftKind, style),
-    rightTicks: _tickLabels(right, rightKind, style),
+    tips: tips,
+    // PCE 为 0 的观测视为无数据，用 NaN 占位，折线在该点不绘制。
+    leftSeries: [
+      for (final value in left)
+        kind == MSXQuotaMacroKind.pce && value == Decimal.zero
+            ? double.nan
+            : value.toDouble(),
+    ],
+    rightSeries: [
+      for (final value in right)
+        kind == MSXQuotaMacroKind.pce && value == Decimal.zero
+            ? double.nan
+            : value.toDouble(),
+    ],
+    leftMin: axisScale.min.toDouble(),
+    leftMax: axisScale.max.toDouble(),
+    rightMin: rightScale.min.toDouble(),
+    rightMax: rightScale.max.toDouble(),
+    // CPI、PCE 的百分比刻度正数带 `+`；零售右轴的环比不带。
+    leftTicks: _tickLabels(
+      axisScale,
+      axisUnit.suffix,
+      plusSign: leftKind == _MSXQuotaMacroValueKind.percent && shareLeftAxis,
+    ),
+    rightTicks:
+        shareLeftAxis ? const [] : _tickLabels(rightScale, rightUnit.suffix),
     marks: _marks([for (final point in points) point.date]),
   );
 }
@@ -226,105 +285,238 @@ List<MSXQuotaMacroPoint> _points(
   return [for (final date in dates) byDate[date]!];
 }
 
+/// 一组纵轴。刻度是展示单位上的整数，最小最大值是换回原始单位后的首尾两档。
+class _MSXQuotaMacroScale {
+  const _MSXQuotaMacroScale({
+    required this.min,
+    required this.max,
+    required this.ticks,
+  });
+
+  final Decimal min;
+  final Decimal max;
+
+  /// 从上到下的展示整数，还没拼单位。
+  final List<Decimal> ticks;
+}
+
+/// 纵轴展示单位。原始值除以 [divisor] 后得到轴上的整数。
+class _MSXQuotaMacroUnit {
+  const _MSXQuotaMacroUnit(this.divisor, this.suffix);
+
+  final Decimal divisor;
+  final String suffix;
+}
+
+/// 刻度文字。[plusSign] 为真时正数前面带 `+`，0 和负数不带。
 List<String> _tickLabels(
+  _MSXQuotaMacroScale scale,
+  String suffix, {
+  bool plusSign = false,
+}) {
+  return [
+    for (final tick in scale.ticks)
+      '${plusSign && tick > Decimal.zero ? '+' : ''}'
+          '${_integerText(tick)}$suffix',
+  ];
+}
+
+_MSXQuotaMacroUnit _unit(
   List<Decimal> values,
   _MSXQuotaMacroValueKind kind,
   MSXQuotaMacroAmountStyle style,
 ) {
-  if (values.isEmpty) {
-    return const [];
-  }
-  final min = values.reduce((a, b) => a < b ? a : b);
-  final max = values.reduce((a, b) => a > b ? a : b);
-  final peak = min.abs() > max.abs() ? min.abs() : max.abs();
-  return [
-    for (var i = 0; i < msxQuotaMacroTickCount; i++)
-      _format(_tickAt(min, max, i), kind, style, peak),
-  ];
-}
-
-/// 第 0 档是最大值，最后一档是最小值，中间按档数均分。
-Decimal _tickAt(Decimal min, Decimal max, int index) {
-  if (min == max || msxQuotaMacroTickCount <= 1) {
-    return max;
-  }
-  final steps = Decimal.fromInt(msxQuotaMacroTickCount - 1);
-  final span = max - min;
-  final offset = (span * Decimal.fromInt(index) / steps)
-      .toDecimal(scaleOnInfinitePrecision: 16);
-  return max - offset;
-}
-
-String _format(
-  Decimal value,
-  _MSXQuotaMacroValueKind kind,
-  MSXQuotaMacroAmountStyle style,
-  Decimal peak,
-) {
   switch (kind) {
     case _MSXQuotaMacroValueKind.money:
-      return _money(value, style, peak);
+      return _moneyUnit(values, style);
     case _MSXQuotaMacroValueKind.headcount:
-      return _headcount(value, style);
+      return _headcountUnit(style);
     case _MSXQuotaMacroValueKind.percent:
-      return '${_fixed(value)}%';
+      return _MSXQuotaMacroUnit(Decimal.one, '%');
   }
 }
 
-/// 中文金额固定折成亿。其它语言按这一组的最大绝对值选 B/M/K，避免同一根轴混用单位。
-String _money(Decimal value, MSXQuotaMacroAmountStyle style, Decimal peak) {
+/// 中文金额固定用亿。其它语言按这一组的最大绝对值选 B/M/K，避免同一根轴混用单位。
+_MSXQuotaMacroUnit _moneyUnit(
+  List<Decimal> values,
+  MSXQuotaMacroAmountStyle style,
+) {
   switch (style) {
     case MSXQuotaMacroAmountStyle.simplifiedChinese:
-      return '${_divided(value, 100000000)}亿';
+      return _MSXQuotaMacroUnit(Decimal.fromInt(100000000), '亿');
     case MSXQuotaMacroAmountStyle.traditionalChinese:
-      return '${_divided(value, 100000000)}億';
+      return _MSXQuotaMacroUnit(Decimal.fromInt(100000000), '億');
     case MSXQuotaMacroAmountStyle.compact:
+      final peak = _peak(values);
       if (peak >= Decimal.fromInt(1000000000)) {
-        return '${_divided(value, 1000000000)}B';
+        return _MSXQuotaMacroUnit(Decimal.fromInt(1000000000), 'B');
       }
       if (peak >= Decimal.fromInt(1000000)) {
-        return '${_divided(value, 1000000)}M';
+        return _MSXQuotaMacroUnit(Decimal.fromInt(1000000), 'M');
       }
       if (peak >= Decimal.fromInt(1000)) {
-        return '${_divided(value, 1000)}K';
+        return _MSXQuotaMacroUnit(Decimal.fromInt(1000), 'K');
       }
-      return _fixed(value);
+      return _MSXQuotaMacroUnit(Decimal.one, '');
   }
 }
 
-/// 非农实际和预测都是人数。中文用万，其它语言用 K。
-String _headcount(Decimal value, MSXQuotaMacroAmountStyle style) {
-  switch (style) {
-    case MSXQuotaMacroAmountStyle.simplifiedChinese:
-      return '${_divided(value, 10000)}万';
-    case MSXQuotaMacroAmountStyle.traditionalChinese:
-      return '${_divided(value, 10000)}萬';
-    case MSXQuotaMacroAmountStyle.compact:
-      return '${_divided(value, 1000)}K';
-  }
+/// 非农实际和预测都是人数。所有语言统一用缩写 K（千）。
+_MSXQuotaMacroUnit _headcountUnit(MSXQuotaMacroAmountStyle style) {
+  return _MSXQuotaMacroUnit(Decimal.fromInt(1000), 'K');
 }
 
-String _divided(Decimal value, int unit) {
-  final scaled =
-      (value / Decimal.fromInt(unit)).toDecimal(scaleOnInfinitePrecision: 12);
-  return _fixed(scaled);
-}
-
-String _fixed(Decimal value) {
-  return value.round(scale: 2).toStringAsFixed(2);
-}
-
-double _bound(List<Decimal> values, {required bool highest}) {
-  if (values.isEmpty) {
-    return 0;
-  }
-  final bound = values.reduce((a, b) {
-    if (highest) {
-      return a > b ? a : b;
+Decimal _peak(List<Decimal> values) {
+  var peak = Decimal.zero;
+  for (final value in values) {
+    final absValue = value.abs();
+    if (absValue > peak) {
+      peak = absValue;
     }
-    return a < b ? a : b;
-  });
-  return bound.toDouble();
+  }
+  return peak;
+}
+
+/// 纵轴刻度，参照设计稿动态分配：先换成展示单位，步长取整数的 1/2/5×10^n，
+/// 刻度一般 4~6 段；数据贴着上下沿时多留一档，折线不会压在最上、最下的虚线上。
+/// 左右两根轴各自分档，刻度个数可以不同。
+_MSXQuotaMacroScale _integerScale(
+  List<Decimal> values,
+  _MSXQuotaMacroUnit unit,
+) {
+  if (values.isEmpty || unit.divisor <= Decimal.zero) {
+    return _MSXQuotaMacroScale(
+      min: Decimal.zero,
+      max: Decimal.zero,
+      ticks: const [],
+    );
+  }
+  var min = _display(values.first, unit.divisor);
+  var max = min;
+  for (final value in values.skip(1)) {
+    final display = _display(value, unit.divisor);
+    if (display < min) {
+      min = display;
+    }
+    if (display > max) {
+      max = display;
+    }
+  }
+  final bounds = _axisBounds(min, max);
+  return _MSXQuotaMacroScale(
+    min: bounds.min * unit.divisor,
+    max: bounds.max * unit.divisor,
+    ticks: [
+      for (var index = 0; index <= bounds.intervals; index++)
+        bounds.max - bounds.step * Decimal.fromInt(index),
+    ],
+  );
+}
+
+/// 展示单位上的轴范围：[min, max] 是首尾刻度，步长是相邻刻度的差。
+class _MSXQuotaMacroBounds {
+  const _MSXQuotaMacroBounds(this.min, this.max, this.step, this.intervals);
+
+  final Decimal min;
+  final Decimal max;
+  final Decimal step;
+  final int intervals;
+}
+
+/// 纵轴最少、最多的刻度段数。
+const int _msxQuotaMacroMinIntervals = 4;
+const int _msxQuotaMacroMaxIntervals = 6;
+
+/// 弹窗数值：换算到展示单位，四舍五入保留两位小数，如 `5092.82亿`、`-0.64%`。
+/// [plusSign] 为真时正数前面带 `+`（CPI、PCE 用），负数自带 `-`，0 不带符号。
+String _tipText(
+  Decimal value,
+  _MSXQuotaMacroUnit unit, {
+  bool plusSign = false,
+}) {
+  final rounded = _display(value, unit.divisor).round(scale: 2);
+  final text = rounded.toStringAsFixed(2);
+  final sign = plusSign && rounded > Decimal.zero ? '+' : '';
+  return '$sign$text${unit.suffix}';
+}
+
+Decimal _display(Decimal value, Decimal divisor) {
+  return (value / divisor).toDecimal(scaleOnInfinitePrecision: 16);
+}
+
+/// 从小到大试 1/2/5×10^n 的整数步长，取第一个能把数据放进 6 段以内的。
+/// - 最小值离下沿不到 1/4 档、最大值离上沿不到 1/10 档时，各多留一档。
+/// - 段数不足 4 时交替向上、向下补档；非负数据不往 0 以下补。
+_MSXQuotaMacroBounds _axisBounds(Decimal min, Decimal max) {
+  final quarter = Decimal.parse('0.25');
+  final tenth = Decimal.parse('0.1');
+  _MSXQuotaMacroBounds? widest;
+  for (var exponent = 0; exponent <= 24; exponent++) {
+    for (final fraction in const [1, 2, 5]) {
+      final step = Decimal.fromInt(fraction) * _pow10(exponent);
+      var lower = (min / step).toDecimal(scaleOnInfinitePrecision: 28).floor();
+      var upper = (max / step).toDecimal(scaleOnInfinitePrecision: 28).ceil();
+      if (min - lower * step < step * quarter) {
+        lower -= Decimal.one;
+      }
+      if (upper * step - max < step * tenth) {
+        upper += Decimal.one;
+      }
+      var intervals = (upper - lower).toBigInt().toInt();
+      widest = _MSXQuotaMacroBounds(
+        lower * step,
+        upper * step,
+        step,
+        intervals,
+      );
+      if (intervals > _msxQuotaMacroMaxIntervals) {
+        continue;
+      }
+      var growTop = true;
+      while (intervals < _msxQuotaMacroMinIntervals) {
+        final canGrowBottom = lower > Decimal.zero || min < Decimal.zero;
+        if (growTop || !canGrowBottom) {
+          upper += Decimal.one;
+        } else {
+          lower -= Decimal.one;
+        }
+        growTop = !growTop;
+        intervals++;
+      }
+      return _MSXQuotaMacroBounds(
+        lower * step,
+        upper * step,
+        step,
+        intervals,
+      );
+    }
+  }
+  return widest ?? _MSXQuotaMacroBounds(min, max, Decimal.one, 1);
+}
+
+Decimal _pow10(int exponent) {
+  final ten = Decimal.fromInt(10);
+  var value = Decimal.one;
+  if (exponent >= 0) {
+    for (var i = 0; i < exponent; i++) {
+      value *= ten;
+    }
+    return value;
+  }
+  final tenth = Decimal.parse('0.1');
+  for (var i = 0; i > exponent; i--) {
+    value *= tenth;
+  }
+  return value;
+}
+
+String _integerText(Decimal value) {
+  final text = value.round(scale: 0).toString();
+  final dot = text.indexOf('.');
+  if (dot < 0) {
+    return text;
+  }
+  return text.substring(0, dot);
 }
 
 List<String> _marks(List<String> dates) {

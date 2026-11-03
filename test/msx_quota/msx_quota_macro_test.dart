@@ -69,7 +69,7 @@ void main() {
     expect(group.cpi, isEmpty);
   });
 
-  test('chart ticks use the same bounds as the series', () {
+  test('chart ticks use uniform steps and the same bounds as the series', () {
     final group = MSXQuotaMacroGroup.parse({
       'us_retail_sales': [
         {'date': '2016-07', 'retail_sales': 449789000000, 'mom': -0.1},
@@ -87,32 +87,42 @@ void main() {
       kind: MSXQuotaMacroKind.retail,
       style: MSXQuotaMacroAmountStyle.simplifiedChinese,
     );
-    expect(retail.leftTicks, hasLength(5));
-    expect(retail.leftTicks.first, '7450.21亿');
-    expect(retail.leftTicks.last, '4497.89亿');
-    expect(retail.rightTicks.first, '1.11%');
-    expect(retail.rightTicks.last, '-0.10%');
+    expect(retail.leftTicks, [
+      '8000亿',
+      '7000亿',
+      '6000亿',
+      '5000亿',
+      '4000亿',
+    ]);
+    expect(retail.rightTicks, ['3%', '2%', '1%', '0%', '-1%']);
     expect(retail.marks, ['2016', '2021', '2026']);
-    expect(retail.leftMax, 745021000000);
-    expect(retail.leftMin, 449789000000);
+    expect(retail.leftSeries, [
+      449789000000,
+      500000000000,
+      745021000000,
+    ]);
+    expect(retail.leftMax, 800000000000);
+    expect(retail.leftMin, 400000000000);
+    expect(retail.rightMax, 3);
+    expect(retail.rightMin, -1);
 
     final english = msxQuotaMacroChartData(
       points: group.retail,
       kind: MSXQuotaMacroKind.retail,
       style: MSXQuotaMacroAmountStyle.compact,
     );
-    expect(english.leftTicks.first, '745.02B');
-    expect(english.leftTicks.last, '449.79B');
+    expect(english.leftTicks.first, '800B');
+    expect(english.leftTicks.last, '400B');
 
     final traditional = msxQuotaMacroChartData(
       points: group.nonfarm,
       kind: MSXQuotaMacroKind.nonfarm,
       style: MSXQuotaMacroAmountStyle.traditionalChinese,
     );
-    expect(traditional.leftTicks.first, '10.20萬');
-    expect(traditional.leftTicks.last, '-15.60萬');
-    expect(traditional.rightTicks.first, '18.70萬');
-    expect(traditional.rightTicks.last, '5.80萬');
+    expect(traditional.leftTicks, ['200K', '100K', '0K', '-100K', '-200K']);
+    expect(traditional.rightTicks, isEmpty);
+    expect(traditional.rightMin, traditional.leftMin);
+    expect(traditional.rightMax, traditional.leftMax);
     expect(traditional.marks, ['2024', '2026']);
 
     final compact = msxQuotaMacroChartData(
@@ -120,8 +130,8 @@ void main() {
       kind: MSXQuotaMacroKind.nonfarm,
       style: MSXQuotaMacroAmountStyle.compact,
     );
-    expect(compact.leftTicks.first, '102.00K');
-    expect(compact.rightTicks.first, '187.00K');
+    expect(compact.leftTicks.first, '200K');
+    expect(compact.rightTicks, isEmpty);
   });
 
   test('same-year months keep the full date on the axis', () {
@@ -137,8 +147,241 @@ void main() {
     );
 
     expect(chart.marks, ['2026-02', '2026-03']);
-    expect(chart.leftTicks.first, '3.26%');
-    expect(chart.rightTicks.first, '3.40%');
+    expect(chart.leftTicks, ['+5%', '+4%', '+3%', '+2%', '+1%']);
+    expect(chart.rightTicks, isEmpty);
+    expect(chart.leftMax, 5);
+    expect(chart.leftMin, 1);
+    expect(chart.rightMin, chart.leftMin);
+    expect(chart.rightMax, chart.leftMax);
+  });
+
+  test('axis stays near the data instead of jumping to the next 1/2/5 step',
+      () {
+    final cpi = msxQuotaMacroChartData(
+      points: [
+        MSXQuotaMacroPoint(
+          date: '2020-01',
+          left: Decimal.parse('0.2'),
+          right: Decimal.parse('0.2'),
+        ),
+        MSXQuotaMacroPoint(
+          date: '2024-06',
+          left: Decimal.parse('9.4'),
+          right: Decimal.parse('9.4'),
+        ),
+      ],
+      kind: MSXQuotaMacroKind.cpi,
+      style: MSXQuotaMacroAmountStyle.simplifiedChinese,
+    );
+    // 对照设计稿：步长 2，最高值不到 10% 时顶部是 +10%，数据贴着 0% 时下沿多留一档到 -2%。
+    expect(
+      cpi.leftTicks,
+      ['+10%', '+8%', '+6%', '+4%', '+2%', '0%', '-2%'],
+    );
+    expect(cpi.leftTicks, isNot(contains('+20%')));
+    expect(cpi.leftMax, 10);
+    expect(cpi.leftMin, -2);
+
+    final nonfarm = msxQuotaMacroChartData(
+      points: [
+        MSXQuotaMacroPoint(
+          date: '2024-01',
+          left: Decimal.parse('380000'),
+          right: Decimal.parse('100000'),
+        ),
+        MSXQuotaMacroPoint(
+          date: '2025-06',
+          left: Decimal.parse('-150000'),
+          right: Decimal.parse('50000'),
+        ),
+      ],
+      kind: MSXQuotaMacroKind.nonfarm,
+      style: MSXQuotaMacroAmountStyle.simplifiedChinese,
+    );
+    expect(
+      nonfarm.leftTicks,
+      ['400K', '300K', '200K', '100K', '0K', '-100K', '-200K'],
+    );
+    expect(nonfarm.leftTicks, isNot(contains('600K')));
+    expect(nonfarm.leftMax, 400000);
+    expect(nonfarm.leftMin, -200000);
+    expect(nonfarm.rightTicks, isEmpty);
+  });
+
+  test('retail axes pick their own steps and tick counts', () {
+    final retail = msxQuotaMacroChartData(
+      points: [
+        MSXQuotaMacroPoint(
+          date: '2016-01',
+          left: Decimal.parse('449789000000'),
+          right: Decimal.parse('-16.4'),
+        ),
+        MSXQuotaMacroPoint(
+          date: '2020-04',
+          left: Decimal.parse('401028000000'),
+          right: Decimal.parse('19.7'),
+        ),
+        MSXQuotaMacroPoint(
+          date: '2026-09',
+          left: Decimal.parse('778000000000'),
+          right: Decimal.parse('0.4'),
+        ),
+      ],
+      kind: MSXQuotaMacroKind.retail,
+      style: MSXQuotaMacroAmountStyle.simplifiedChinese,
+    );
+    // 左轴步长 1000 亿，最低值 4010 亿贴着 4000 亿，下沿多留一档到 3000 亿。
+    // 右轴步长 10，两侧刻度个数不用一致，右轴正数不带 +。
+    expect(
+      retail.leftTicks,
+      ['8000亿', '7000亿', '6000亿', '5000亿', '4000亿', '3000亿'],
+    );
+    expect(retail.rightTicks, ['30%', '20%', '10%', '0%', '-10%', '-20%']);
+    expect(retail.leftMax, 800000000000);
+    expect(retail.leftMin, 300000000000);
+    expect(retail.rightMax, 30);
+    expect(retail.rightMin, -20);
+  });
+
+  test('percent axis uses integers and keeps 0.58 inside the scale', () {
+    final flat = msxQuotaMacroChartData(
+      points: [
+        MSXQuotaMacroPoint(
+          date: '2024-01',
+          left: Decimal.parse('0.58'),
+          right: Decimal.parse('0.58'),
+        ),
+      ],
+      kind: MSXQuotaMacroKind.pce,
+      style: MSXQuotaMacroAmountStyle.simplifiedChinese,
+    );
+    expect(flat.leftTicks, ['+4%', '+3%', '+2%', '+1%', '0%']);
+    expect(flat.rightTicks, isEmpty);
+    expect(flat.leftMin, 0);
+    expect(flat.leftMax, 4);
+    expect(flat.marks, ['2024']);
+
+    final ranged = msxQuotaMacroChartData(
+      points: [
+        MSXQuotaMacroPoint(
+          date: '2024-01',
+          left: Decimal.parse('0.58'),
+          right: Decimal.parse('0.58'),
+        ),
+        MSXQuotaMacroPoint(
+          date: '2025-01',
+          left: Decimal.zero,
+          right: Decimal.parse('1.16'),
+        ),
+      ],
+      kind: MSXQuotaMacroKind.cpi,
+      style: MSXQuotaMacroAmountStyle.compact,
+    );
+    expect(ranged.leftTicks, ['+3%', '+2%', '+1%', '0%', '-1%']);
+    expect(ranged.rightTicks, isEmpty);
+    expect(ranged.leftMin, -1);
+    expect(ranged.leftMax, 3);
+    expect(ranged.marks, ['2024', '2025']);
+  });
+
+  test('pce hides zero observations while cpi keeps them', () {
+    final points = [
+      MSXQuotaMacroPoint(
+        date: '2024-01',
+        left: Decimal.zero,
+        right: Decimal.zero,
+      ),
+      MSXQuotaMacroPoint(
+        date: '2024-02',
+        left: Decimal.parse('2.5'),
+        right: Decimal.parse('2.4'),
+      ),
+    ];
+    final pce = msxQuotaMacroChartData(
+      points: points,
+      kind: MSXQuotaMacroKind.pce,
+      style: MSXQuotaMacroAmountStyle.compact,
+    );
+    expect(pce.leftSeries[0].isNaN, isTrue);
+    expect(pce.rightSeries[0].isNaN, isTrue);
+    expect(pce.leftSeries[1], 2.5);
+    expect(pce.rightSeries[1], 2.4);
+
+    final cpi = msxQuotaMacroChartData(
+      points: points,
+      kind: MSXQuotaMacroKind.cpi,
+      style: MSXQuotaMacroAmountStyle.compact,
+    );
+    expect(cpi.leftSeries[0], 0);
+    expect(cpi.rightSeries[0], 0);
+  });
+
+  test('tooltip texts use axis units with two decimals', () {
+    final retail = msxQuotaMacroChartData(
+      points: [
+        MSXQuotaMacroPoint(
+          date: '2019-09',
+          left: Decimal.parse('509282000000'),
+          right: Decimal.parse('-0.64'),
+        ),
+      ],
+      kind: MSXQuotaMacroKind.retail,
+      style: MSXQuotaMacroAmountStyle.simplifiedChinese,
+    );
+    expect(retail.tips.single.date, '2019-09');
+    expect(retail.tips.single.left, '5092.82亿');
+    expect(retail.tips.single.right, '-0.64%');
+
+    final nonfarm = msxQuotaMacroChartData(
+      points: [
+        MSXQuotaMacroPoint(
+          date: '2025-06',
+          left: Decimal.parse('-150000'),
+          right: Decimal.parse('50500'),
+        ),
+      ],
+      kind: MSXQuotaMacroKind.nonfarm,
+      style: MSXQuotaMacroAmountStyle.simplifiedChinese,
+    );
+    expect(nonfarm.tips.single.left, '-150.00K');
+    expect(nonfarm.tips.single.right, '50.50K');
+
+    // PCE 为 0 的线没有弹窗数据，其余线保留。
+    final pce = msxQuotaMacroChartData(
+      points: [
+        MSXQuotaMacroPoint(
+          date: '2024-01',
+          left: Decimal.zero,
+          right: Decimal.parse('2.456'),
+        ),
+      ],
+      kind: MSXQuotaMacroKind.pce,
+      style: MSXQuotaMacroAmountStyle.compact,
+    );
+    expect(pce.tips.single.left, isNull);
+    expect(pce.tips.single.right, '+2.46%');
+
+    // CPI 带正负号：正数 `+`、负数 `-`，舍入后为 0 不带符号。
+    final cpi = msxQuotaMacroChartData(
+      points: [
+        MSXQuotaMacroPoint(
+          date: '2024-01',
+          left: Decimal.parse('3.26'),
+          right: Decimal.parse('-0.64'),
+        ),
+        MSXQuotaMacroPoint(
+          date: '2024-02',
+          left: Decimal.zero,
+          right: Decimal.parse('0.004'),
+        ),
+      ],
+      kind: MSXQuotaMacroKind.cpi,
+      style: MSXQuotaMacroAmountStyle.compact,
+    );
+    expect(cpi.tips[0].left, '+3.26%');
+    expect(cpi.tips[0].right, '-0.64%');
+    expect(cpi.tips[1].left, '0.00%');
+    expect(cpi.tips[1].right, '0.00%');
   });
 
   test('amount style follows the page locale', () {
