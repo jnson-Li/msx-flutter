@@ -7752,6 +7752,7 @@
     "wallet_spot": "現物",
     "wallet_spot_account": "現物",
     "wallet_spot_account_f": "現物",
+    "wallet_spot_hide_zero_asset_tips": "オンにすると、残高が0の資産は表示されません",
     "wallet_system_add": "システムの増加",
     "wallet_system_reduction": "システムの減少",
     "wallet_title_funding_history": "過去の取引",

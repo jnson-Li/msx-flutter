@@ -7752,6 +7752,7 @@
     "wallet_spot": "現貨",
     "wallet_spot_account": "現貨",
     "wallet_spot_account_f": "現貨",
+    "wallet_spot_hide_zero_asset_tips": "勾選後，餘額為0的資產不再顯示",
     "wallet_system_add": "系統增加",
     "wallet_system_reduction": "系統減少",
     "wallet_title_funding_history": "資金歷史記錄",

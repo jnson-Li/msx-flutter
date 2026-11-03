@@ -7,6 +7,7 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_s
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_functions_widget_v2.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_head_widget.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_hide_zero_asset_toggle.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -202,40 +203,15 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        InkWell(
-            onTap: () {
-              setState(() {
-                mController.setVisibleSpotNoAsset(!mController.isShowZeroAsset.value);
-              });
-            },
-            child: Row(
-              children: [
-                SvgPicture.asset(
-                  context.asset(
-                    mController.isShowZeroAsset.value
-                        ? MsximageAsset.assetSvgMsxIconsCommonSquareUncheckedIcon
-                        : MsximageAsset.assetSvgMsxIconsCommonSquareCheckedIcon,
-                  ),
-                  width: MSXUIConstants.px_12,
-                  height: MSXUIConstants.px_12,
-                ),
-                const SizedBox(
-                  width: MSXUIConstants.px_4,
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 1.0),
-                  child: Text(
-                    context.l10n().wallet_hide_zero_asset,
-                    style: context.cvColors().textFirst.s12W400,
-                    strutStyle: const StrutStyle(
-                      forceStrutHeight: true,
-                      fontWeight: MSXFontWeightXT.w400,
-                      fontSize: MSXUIConstants.px_12,
-                    ),
-                  ),
-                ),
-              ],
-            )),
+        MSXWalletHideZeroAssetToggle(
+          hideZeroAsset: !mController.isShowZeroAsset.value,
+          tips: context.l10n().wallet_spot_hide_zero_asset_tips,
+          onToggle: () {
+            setState(() {
+              mController.setVisibleSpotNoAsset(!mController.isShowZeroAsset.value);
+            });
+          },
+        ),
         Center(
           child: MSXWalletSearchBoxWidget(
             hintText: context.l10n().jc_search,

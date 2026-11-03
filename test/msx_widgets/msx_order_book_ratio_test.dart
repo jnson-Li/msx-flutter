@@ -44,11 +44,11 @@ void main() {
     });
 
     test('百分比直接按原始十进制比例缩放，兼容两位小数截断', () {
-      expect(
-          orderBookPercentText(r('0.58'), fractionDigits: 2, truncate: true),
+      expect(orderBookPercentText(r('0.58'), fractionDigits: 2, truncate: true),
           '58.00%');
       expect(
-          orderBookPercentText(r('0.589999'), fractionDigits: 2, truncate: true),
+          orderBookPercentText(r('0.589999'),
+              fractionDigits: 2, truncate: true),
           '58.99%');
       expect(orderBookPercentText(r('0.145')), '15%');
       expect(
@@ -156,8 +156,8 @@ void main() {
       expect(tester.takeException(), isNull);
     }
     await tester.pumpWidget(MaterialApp(
-      home:
-          Center(child: SizedBox(width: 125, child: ratio(r('0.64'), reverse: true))),
+      home: Center(
+          child: SizedBox(width: 125, child: ratio(r('0.64'), reverse: true))),
     ));
     expect(tester.widget<Text>(find.text('64%')).style!.color, Colors.red);
     expect(tester.widget<Text>(find.text('36%')).style!.color, Colors.green);
@@ -167,7 +167,11 @@ void main() {
     // 模拟加载、数据到达及切换交易对；空占位与真实占比等高，避免盘口和底栏跳动。
     Rect? footerRect;
     for (final rate in <Rational?>[
-      null, r('0.64'), null, Rational.zero, Rational.one,
+      null,
+      r('0.64'),
+      null,
+      Rational.zero,
+      Rational.one,
     ]) {
       await tester.pumpWidget(MaterialApp(
         home: Center(
@@ -214,7 +218,12 @@ void main() {
     for (final input in [
       ['145', '855', '15%', '85%'],
       ['0.58', '0.42', '58%', '42%'],
-      ['0.004999999999999999999999', '0.995000000000000000000001', '<1%', '>99%'],
+      [
+        '0.004999999999999999999999',
+        '0.995000000000000000000001',
+        '<1%',
+        '>99%'
+      ],
       ['0.994999999999999999999999', '0.005000000000000000000001', '99%', '1%'],
     ]) {
       await tester.pumpWidget(MaterialApp(

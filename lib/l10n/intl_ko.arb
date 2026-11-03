@@ -7752,6 +7752,7 @@
     "wallet_spot": "현물",
     "wallet_spot_account": "현물",
     "wallet_spot_account_f": "현물",
+    "wallet_spot_hide_zero_asset_tips": "선택하면 잔액이 0인 자산이 숨겨집니다",
     "wallet_system_add": "시스템 증가",
     "wallet_system_reduction": "시스템 감소",
     "wallet_title_funding_history": "자금 기록",

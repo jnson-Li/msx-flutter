@@ -267,7 +267,7 @@ class MSXWalletSpotController extends MSXBaseGetxController {
     }
   }
 
-  List<MSXWalletSpotCoinModel> spotAssetSortList(
+  static List<MSXWalletSpotCoinModel> spotAssetSortList(
       List<MSXWalletSpotCoinModel>? amount,
       List<MSXWalletSpotCoinModel> noAmount) {
     //返回排序好的集合
@@ -284,25 +284,20 @@ class MSXWalletSpotController extends MSXBaseGetxController {
       });
       list.addAll(amount);
     }
-    //无资产排序
-    late List<MSXWalletSpotCoinModel> listTotal = [];
-    listTotal.addAll(noAmount);
-    //按照权重排序
-    noAmount.sort((a, b) => (a.coinWeight ?? 0).compareTo((b.coinWeight ?? 0)));
+    //无资产按权重从大到小，权重相同按币种名，保证顺序稳定
+    final listByWeight = [...noAmount]..sort((a, b) {
+        final byWeight = (b.coinWeight ?? 0).compareTo(a.coinWeight ?? 0);
+        if (byWeight != 0) {
+          return byWeight;
+        }
+        return (a.coinName ?? "1").compareTo(b.coinName ?? "1");
+      });
 
-    //如果无资产列表大于10个，10个以后按照ASC 码顺序
-    late List<MSXWalletSpotCoinModel> listByWeight = [];
-    if (listTotal.length > 10) {
-      listByWeight = listTotal.sublist(0, 10);
-    } else {
-      listByWeight = listTotal;
-    }
-    list.addAll(listByWeight);
-    if (noAmount.length > 10) {
-      late List<MSXWalletSpotCoinModel> listByName =
-          listTotal.sublist(10, noAmount.length - 1);
-      listByName
-          .sort((a, b) => (a.coinName ?? "1").compareTo((b.coinName ?? "1")));
+    //前 10 个保持权重顺序，10 个以后按照 ASC 码顺序
+    list.addAll(listByWeight.take(10));
+    if (listByWeight.length > 10) {
+      final listByName = listByWeight.sublist(10)
+        ..sort((a, b) => (a.coinName ?? "1").compareTo(b.coinName ?? "1"));
       list.addAll(listByName);
     }
     return list;

@@ -61,31 +61,26 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
     update();
   }
 
+  /// 选中资产折合 JU 的合计，用 Decimal 避免浮点误差在截断后少 1
+  Decimal _selectedJuTotal() => selectedAssets.fold(
+      Decimal.zero, (sum, item) => sum + item.convertJUAmount.decimal);
+
+  Decimal get _feeRate =>
+      smallAssetToJuListModel?.feeRate.decimal ?? Decimal.zero;
+
   /// delFee 扣除手续费
   String selectedAssetsAmount({bool delFee = true}) {
-    double all = 0;
-    double feeRateNum = smallAssetToJuListModel?.feeRate.decimal.toDouble() ?? 0.0;
-    for (var value in selectedAssets) {
-      String juAmount = value.convertJUAmount;
-      all += juAmount.decimal.toDouble() ?? 0.0;
-    }
+    var all = _selectedJuTotal();
     if (delFee) {
-      all *= (1 - feeRateNum);
+      all *= Decimal.one - _feeRate;
     }
-    return all.toDecimalString(scale: 8) ?? '';
+    return all.toString().toDecimalString(scale: 8) ?? '';
   }
 
   /// 计算手续费
   String calculateFee() {
-    double all = 0;
-    double fee = 0;
-    double feeRateStr = smallAssetToJuListModel?.feeRate.decimal.toDouble() ?? 0.0;
-    for (var value in selectedAssets) {
-      String juAmount = value.convertJUAmount;
-      all += juAmount.decimal.toDouble() ?? 0.0;
-    }
-    fee = all * feeRateStr;
-    return fee.toDecimalString(scale: 8) ?? '';
+    final fee = _selectedJuTotal() * _feeRate;
+    return fee.toString().toDecimalString(scale: 8) ?? '';
   }
 
   // 兑换逻辑
