@@ -83,13 +83,15 @@ class MSXJCFuturesHeadMarketWidgetState
   Color? _lastBgColor;
   // 记录上一次的文字颜色
   Color? _lastCrColor;
-  Timer? _rwaSessionTimer;
+  Timer? _rwaSessionTicker;
+  DateTime? _rwaSessionNextFetchAt;
   int _rwaSessionRequest = 0;
   int? _rwaSessionSymbolId;
   int? _rwaSessionFlightSymbolId;
   bool _rwaSessionRefreshPending = false;
   bool _rwaSessionLoading = true;
   MSXRwaSpotSession? _rwaSession;
+  MSXMarketSession? _rwaDisplayedSession;
   MSXJCMiniKlinePosition get _jcMiniKlinePosition => widget.jcMiniKlinePosition;
   bool get _miniKlineExpand => widget.miniKlineExpand;
 
@@ -114,6 +116,7 @@ class MSXJCFuturesHeadMarketWidgetState
   void initState() {
     super.initState();
     _initData();
+    _startRwaSessionTicker();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _loadRwaSession();
     });
@@ -125,27 +128,90 @@ class MSXJCFuturesHeadMarketWidgetState
     if (oldWidget.coinType != widget.coinType) {
       _rwaSessionSymbolId = null;
       _rwaSession = null;
+      _rwaDisplayedSession = null;
+      _rwaSessionNextFetchAt = null;
       _rwaSessionLoading = true;
-      _rwaSessionTimer?.cancel();
+      if (widget.coinType == MSXKlineMarketType.rwaFutures) {
+        _startRwaSessionTicker();
+      } else {
+        _stopRwaSessionTicker();
+      }
       _loadRwaSession();
     }
   }
 
   @override
   void dispose() {
-    _rwaSessionTimer?.cancel();
+    _stopRwaSessionTicker();
     _rwaSessionRequest++;
     super.dispose();
+  }
+
+  /// 弹窗倒计时用的是服务器校正时钟。这里每秒用同一时钟检查，
+  /// 到点就切已在时间表里的下一段，并重新请求；不能等手机墙钟走到结束时间。
+  void _startRwaSessionTicker() {
+    if (_coinType != MSXKlineMarketType.rwaFutures || _rwaSessionTicker != null) {
+      return;
+    }
+    _rwaSessionTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      _onRwaSessionTick();
+    });
+  }
+
+  void _stopRwaSessionTicker() {
+    _rwaSessionTicker?.cancel();
+    _rwaSessionTicker = null;
+  }
+
+  DateTime _rwaSessionClock() => _rwaSession?.now() ?? DateTime.now().toUtc();
+
+  void _onRwaSessionTick() {
+    if (!mounted || _coinType != MSXKlineMarketType.rwaFutures) return;
+    final session = _rwaSession;
+    final now = _rwaSessionClock();
+    final symbolId = _rwaSessionSymbolId;
+    if (session != null && symbolId != null && symbolId > 0) {
+      final tick = rwaFuturesSessionTick(
+        data: session,
+        now: now,
+        nextFetchAt: _rwaSessionNextFetchAt,
+      );
+      final closed = rwaFuturesSessionClosedProvider(symbolId);
+      if (ref.read(closed) != tick.closed) {
+        ref.read(closed.notifier).state = tick.closed;
+      }
+      // 时间表内的下一段先改顶部文案和下单限制，不必等接口返回。
+      if (tick.session != _rwaDisplayedSession) {
+        setState(() => _rwaDisplayedSession = tick.session);
+      }
+      if (tick.fetchDue) _loadRwaSession();
+      return;
+    }
+    if (rwaSessionRefreshDue(serverNow: now, nextFetchAt: _rwaSessionNextFetchAt)) {
+      _loadRwaSession();
+    }
+  }
+
+  /// 飞行中的请求不要覆盖尚未到达的时段边界，到点后的重试才延后。
+  void _deferRwaSessionFetchWhileInFlight() {
+    _rwaSessionNextFetchAt = rwaSessionDeadlineWhileLoading(
+      serverNow: _rwaSessionClock(),
+      nextFetchAt: _rwaSessionNextFetchAt,
+    );
   }
 
   /// RWA 顶部标签按币对 id 读取 session；切换交易对时丢弃旧响应并重启刷新。
   Future<void> _loadRwaSession() async {
     if (_coinType != MSXKlineMarketType.rwaFutures) {
+      _stopRwaSessionTicker();
+      _rwaSessionNextFetchAt = null;
+      _rwaDisplayedSession = null;
       if (_rwaSession != null && mounted) {
         setState(() => _rwaSession = null);
       }
       return;
     }
+    _startRwaSessionTicker();
     final symbol = ref.read(futuresStateProvider(type: _coinType)).symbolM;
     final symbolId = symbol.id;
     if (symbolId <= 0) return;
@@ -154,18 +220,20 @@ class MSXJCFuturesHeadMarketWidgetState
       _rwaSessionFlightSymbolId = null;
       ref.read(rwaFuturesSessionClosedProvider(symbolId).notifier).state = false;
       // 新币对首个响应完成前整行显示骨架；同币对后台刷新保留现有内容。
+      _rwaSessionNextFetchAt = null;
       if (mounted) {
         setState(() {
           _rwaSession = null;
+          _rwaDisplayedSession = null;
           _rwaSessionLoading = true;
         });
       }
     }
     if (_rwaSessionFlightSymbolId == symbolId) return;
     _rwaSessionRefreshPending = false;
-    _rwaSessionTimer?.cancel();
     final requestId = ++_rwaSessionRequest;
     _rwaSessionFlightSymbolId = symbolId;
+    _deferRwaSessionFetchWhileInFlight();
     try {
       final session = await MSXFuturesRepository(type: _coinType)
           .rwaContractSession(symbolId: symbolId);
@@ -186,16 +254,17 @@ class MSXJCFuturesHeadMarketWidgetState
       // 每次响应都刷新标签，覆盖盘前/盘中/盘后互切，不能只比较休市布尔值。
       setState(() {
         _rwaSession = activeSession;
+        _rwaDisplayedSession = activeSession == null
+            ? null
+            : resolveRwaSpotSession(activeSession, now);
         _rwaSessionLoading = false;
       });
-      final nextFetch = session == null
-          ? DateTime.now().add(const Duration(seconds: 15))
-          : nextRwaSpotSessionFetchAt(session, now).toLocal();
-      final delay = nextFetch.difference(DateTime.now());
-      _rwaSessionTimer = Timer(
-        delay.isNegative ? const Duration(seconds: 15) : delay,
-        _loadRwaSession,
-      );
+      // 下一次拉取跟倒计时用同一个服务器时钟。最后一段结束后由 tick 立刻再请求。
+      _rwaSessionNextFetchAt = session == null
+          ? (activeSession == null
+              ? now.add(rwaSpotSessionRetryDelay)
+              : nextRwaSpotSessionFetchAt(activeSession, now))
+          : nextRwaSpotSessionFetchAt(session, now);
     } catch (error) {
       logger.e(
         'RWA futures session failed: symbolId=$symbolId ${error.runtimeType}',
@@ -203,7 +272,7 @@ class MSXJCFuturesHeadMarketWidgetState
       if (!mounted || requestId != _rwaSessionRequest) return;
       // 首次失败也结束占位并显示涨跌幅，后台重试不重复闪骨架。
       setState(() => _rwaSessionLoading = false);
-      _rwaSessionTimer = Timer(const Duration(seconds: 15), _loadRwaSession);
+      _rwaSessionNextFetchAt = _rwaSessionClock().add(rwaSpotSessionRetryDelay);
     } finally {
       if (_rwaSessionFlightSymbolId == symbolId) {
         _rwaSessionFlightSymbolId = null;

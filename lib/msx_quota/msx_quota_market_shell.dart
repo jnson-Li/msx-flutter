@@ -22,6 +22,7 @@ import 'package:msx/msx_quota/msx_quota_index.dart';
 import 'package:msx/msx_quota/msx_quota_macro.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_open_target.dart';
+import 'package:msx/msx_quota/msx_quota_hot_rank_scroll.dart';
 import 'package:msx/msx_quota/msx_quota_overview_sections.dart';
 import 'package:msx/msx_quota/msx_quota_text_tab_bar.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -277,8 +278,9 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    // 顶部接三大指数、名人持仓和宏观数据；热门榜单仍接现有行情页。
-    return NestedScrollView(
+    // 顶部接三大指数、名人持仓和宏观数据；列表在顶部时下拉刷新，不先把总览拉回来。
+    return MSXQuotaHotRankScroll(
+      pinnedHeaderHeight: 40.5,
       headerSliverBuilder: (context, innerBoxIsScrolled) {
         return [
           SliverToBoxAdapter(
@@ -299,15 +301,21 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
             ),
           ),
           // 热门榜单二级 Tab：文字样式，选中项不画短横线，不再用灰色胶囊。
-          SliverToBoxAdapter(
-            child: MSXQuotaTextTabBar(
-              controller: _tabController,
-              underlined: true,
-              labels: [
-                context.l10n().futures_favorites,
-                context.l10n().home_rwa_spot,
-                context.l10n().home_rwa_futures,
-              ],
+          // 总览滚出后吸顶固定；高度 = Tab 40 + 分割线 0.5。
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: MSXQuotaPinnedHeaderDelegate(
+              height: 40.5,
+              color: context.cvColors().bgFirst,
+              child: MSXQuotaTextTabBar(
+                controller: _tabController,
+                underlined: true,
+                labels: [
+                  context.l10n().futures_favorites,
+                  context.l10n().home_rwa_spot,
+                  context.l10n().home_rwa_futures,
+                ],
+              ),
             ),
           ),
         ];
