@@ -392,21 +392,21 @@ class _DividendEventRow extends StatelessWidget {
                   ),
                   // 派息说明：有普通现金就写普通分红，有特别现金就再写一行。没返回的类型不占位。
                   ...event.dividendLines(l10n).map(
-                    (line) => Padding(
-                      padding: const EdgeInsets.only(
-                        top: MSXUIConstants.spacing4,
-                      ),
-                      child: Text(
-                        line,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: colors.textSecond.s12W400.copyWith(
-                          height: 1.3,
-                          letterSpacing: 0,
+                        (line) => Padding(
+                          padding: const EdgeInsets.only(
+                            top: MSXUIConstants.spacing4,
+                          ),
+                          child: Text(
+                            line,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: colors.textSecond.s12W400.copyWith(
+                              height: 1.3,
+                              letterSpacing: 0,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
                 ],
               ),
             ),

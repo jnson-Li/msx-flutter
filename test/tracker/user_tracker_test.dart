@@ -116,10 +116,8 @@ void main() {
     test('记录单条页面浏览日志', () async {
       await _initializeTrackerFor('记录单条页面浏览日志');
 
-      tracker.trackPageView('HomePage', extraData: {'source': 'test'});
-
-      // 等待缓冲区刷新
-      await Future.delayed(const Duration(milliseconds: 100));
+      // 等待事件写入完成；后续检查方法会显式刷盘，不依赖定时器。
+      await tracker.trackPageView('HomePage', extraData: {'source': 'test'});
 
       final inspection = await tracker.debugInspectLogStorage();
       expect(inspection['files']!.length, greaterThan(0));
@@ -147,15 +145,14 @@ void main() {
     test('批量写入日志', () async {
       await _initializeTrackerFor('批量写入日志');
 
-      // 写入 50 条日志
-      for (int i = 0; i < 50; i++) {
-        tracker.trackPageView('Page_$i', extraData: {'index': i});
-        tracker.trackButtonClick('Button_$i', screenName: 'Screen_$i');
-        tracker.trackCustomEvent('CustomEvent_$i', eventData: {'data': i});
-      }
-
-      // 等待缓冲区刷新
-      await Future.delayed(const Duration(seconds: 2));
+      // 保留 50 组事件的批量入队，等待全部写入结果后再检查归档。
+      await Future.wait([
+        for (int i = 0; i < 50; i++) ...[
+          tracker.trackPageView('Page_$i', extraData: {'index': i}),
+          tracker.trackButtonClick('Button_$i', screenName: 'Screen_$i'),
+          tracker.trackCustomEvent('CustomEvent_$i', eventData: {'data': i}),
+        ],
+      ]);
 
       final inspection = await tracker.debugInspectLogStorage();
       final files = inspection['files']!;
@@ -178,17 +175,16 @@ void main() {
     test('按小时分片存储日志', () async {
       await _initializeTrackerFor('按小时分片存储日志');
 
-      // 写入足够多的日志触发分片
-      for (int i = 0; i < 30; i++) {
-        tracker.trackApiRequest(
-          '/api/test/$i',
-          method: Request_Api_Post,
-          statusCode: 200,
-          requestData: {'param': i},
-        );
-      }
-
-      await Future.delayed(const Duration(seconds: 2));
+      // 批量写入触发分片，等待请求日志入队后由检查方法完成刷盘。
+      await Future.wait([
+        for (int i = 0; i < 30; i++)
+          tracker.trackApiRequest(
+            '/api/test/$i',
+            method: Request_Api_Post,
+            statusCode: 200,
+            requestData: {'param': i},
+          ),
+      ]);
 
       final inspection = await tracker.debugInspectLogStorage();
       final directories = inspection['directories']!;
@@ -206,12 +202,10 @@ void main() {
     test('压缩并加密日志', () async {
       await _initializeTrackerFor('压缩并加密日志');
 
-      // 写入一些测试日志
-      for (int i = 0; i < 20; i++) {
-        tracker.trackPageView('TestPage_$i');
-      }
-
-      await Future.delayed(const Duration(seconds: 1));
+      // 等待批量事件写入，再通过归档入口刷盘和加密。
+      await Future.wait([
+        for (int i = 0; i < 20; i++) tracker.trackPageView('TestPage_$i'),
+      ]);
 
       // 创建加密压缩包
       final encryptedFile = await tracker.debugCreateLogArchive();
@@ -230,11 +224,9 @@ void main() {
     test('加密文件格式正确', () async {
       await _initializeTrackerFor('加密文件格式正确');
 
-      for (int i = 0; i < 10; i++) {
-        tracker.trackButtonClick('Button_$i');
-      }
-
-      await Future.delayed(const Duration(seconds: 1));
+      await Future.wait([
+        for (int i = 0; i < 10; i++) tracker.trackButtonClick('Button_$i'),
+      ]);
 
       final encryptedFile = await tracker.debugCreateLogArchive();
       expect(encryptedFile, isNotNull);
@@ -251,9 +243,7 @@ void main() {
 
       // 写入测试数据
       const testData = {'test': 'data', 'value': 123};
-      tracker.trackCustomEvent('TestEvent', eventData: testData);
-
-      await Future.delayed(const Duration(seconds: 1));
+      await tracker.trackCustomEvent('TestEvent', eventData: testData);
 
       // 生成加密文件
       final encryptedFile = await tracker.debugCreateLogArchive();
@@ -314,8 +304,7 @@ void main() {
       print('清理前目录数: ${inspection1["directories"]!.length}');
 
       // 写入一条日志触发压缩（会自动清理）
-      tracker.trackPageView('TriggerCleanup');
-      await Future.delayed(const Duration(milliseconds: 500));
+      await tracker.trackPageView('TriggerCleanup');
 
       await tracker.debugCreateLogArchive();
 
@@ -336,18 +325,17 @@ void main() {
       // 设置较小的日志大小限制（1MB）
       tracker.maxLogSize = 1;
 
-      // 写入大量日志
-      for (int i = 0; i < 1000; i++) {
-        tracker.trackCustomEvent(
-          'LargeEvent_$i',
-          eventData: {
-            'data': 'x' * 1000, // 每条日志约 1KB
-            'index': i,
-          },
-        );
-      }
-
-      await Future.delayed(const Duration(seconds: 3));
+      // 保留大量事件同时入队的压力，等待全部写入结果后检查大小。
+      await Future.wait([
+        for (int i = 0; i < 1000; i++)
+          tracker.trackCustomEvent(
+            'LargeEvent_$i',
+            eventData: {
+              'data': 'x' * 1000, // 每条日志约 1KB
+              'index': i,
+            },
+          ),
+      ]);
 
       // 验证文件大小是否受限
       final inspection = await tracker.debugInspectLogStorage();
@@ -421,22 +409,20 @@ void main() {
     test('多线程并发写入日志', () async {
       await _initializeTrackerFor('多线程并发写入日志');
 
-      // 模拟多线程并发写入
+      // 五个异步任务交错写入，等待实际写入完成而非真实时间流逝。
       final futures = <Future>[];
       for (int thread = 0; thread < 5; thread++) {
         futures.add(Future(() async {
           for (int i = 0; i < 20; i++) {
-            tracker.trackCustomEvent(
+            await tracker.trackCustomEvent(
               'Thread_${thread}_Event_$i',
               eventData: {'thread': thread, 'index': i},
             );
-            await Future.delayed(const Duration(milliseconds: 10));
           }
         }));
       }
 
       await Future.wait(futures);
-      await Future.delayed(const Duration(seconds: 2));
 
       final inspection = await tracker.debugInspectLogStorage();
       expect(inspection['files']!.length, greaterThan(0));
@@ -447,12 +433,10 @@ void main() {
     test('清空所有日志', () async {
       await _initializeTrackerFor('清空所有日志');
 
-      // 写入一些日志
-      for (int i = 0; i < 20; i++) {
-        tracker.trackPageView('Page_$i');
-      }
-
-      await Future.delayed(const Duration(seconds: 1));
+      // 等待写入和检查入口刷盘，确保清空前确实存在日志。
+      await Future.wait([
+        for (int i = 0; i < 20; i++) tracker.trackPageView('Page_$i'),
+      ]);
 
       var inspection = await tracker.debugInspectLogStorage();
       expect(inspection['files']!.length, greaterThan(0));

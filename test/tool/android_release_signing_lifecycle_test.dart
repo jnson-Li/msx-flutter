@@ -23,10 +23,14 @@ void main() {
       ? '需要本地 Gradle 8.14 缓存；准备 android/gradlew 运行环境后执行本测试文件'
       : false;
   late Directory fixture;
+  final studioJava = Directory(
+      '/Applications/Android Studio.app/Contents/jbr/Contents/Home');
+  final javaHome = Platform.environment['JAVA_HOME'] ??
+      (studioJava.existsSync() ? studioJava.path : null);
 
-  // 加载真实签名脚本，只用本地 Gradle 注册轻量任务，不解析 Android 依赖或连接外部服务。
-  // 凭据均为临时测试值，运行环境屏蔽本机正式变量，断言不输出任何凭据内容。
-  setUp(() {
+  // 共享轻量 Gradle 工程及其缓存，只加载真实签名脚本，不解析 Android 依赖或联网。
+  // 每例重置凭据文件并隔离环境变量，保留独立任务图校验，避免复用工程导致串扰。
+  setUpAll(() {
     fixture = Directory.systemTemp.createTempSync('msx-signing-lifecycle-');
     final policy = File('android/gradle/msx-release-signing.gradle.kts')
         .absolute
@@ -60,21 +64,25 @@ tasks.register("assertConfiguredCredentialSources") {
 }
 defaultTasks("assembleDebug", "assembleJuProDebug", "assembleJuTestRelease", "assembleJuTestGpRelease", "printNdkVersion")
 ''');
+  });
+  tearDownAll(() => fixture.deleteSync(recursive: true));
+
+  setUp(() {
+    final keyFile = File('${fixture.path}/fixture.jks');
+    if (keyFile.existsSync()) keyFile.deleteSync();
     File('${fixture.path}/key.properties')
         .writeAsStringSync(r'storePassword=\uZZZZ' '\n');
   });
-  tearDown(() => fixture.deleteSync(recursive: true));
 
   Future<ProcessResult> run(List<String> tasks,
-      {Map<String, String> environment = const {}}) {
-    final studioJava = Directory(
-        '/Applications/Android Studio.app/Contents/jbr/Contents/Home');
+      {Map<String, String> environment = const {}, Directory? project}) {
     return Process.run(executables.first.absolute.path, [
       '--offline',
+      '--daemon',
       '--console=plain',
       '--no-configuration-cache',
       '-p',
-      fixture.path,
+      (project ?? fixture).path,
       ...tasks,
     ], environment: {
       'MSX_ANDROID_KEYSTORE_PATH': '',
@@ -82,8 +90,7 @@ defaultTasks("assembleDebug", "assembleJuProDebug", "assembleJuTestRelease", "as
       'MSX_ANDROID_KEY_ALIAS': '',
       'MSX_ANDROID_KEY_PASSWORD': '',
       'MSX_ANDROID_UNSIGNED_AAB': '',
-      if (Platform.environment['JAVA_HOME'] == null && studioJava.existsSync())
-        'JAVA_HOME': studioJava.path,
+      if (javaHome != null) 'JAVA_HOME': javaHome,
       ...environment,
     });
   }
@@ -98,9 +105,15 @@ defaultTasks("assembleDebug", "assembleJuProDebug", "assembleJuTestRelease", "as
 
   // 执行应用中实际的 Release ABI 覆盖块，以 Flutter 的三架构默认值模拟插件行为。
   // 非拆分包只能保留 arm64；拆分包继续让 Flutter 按目标平台决定各输出。
+  // ABI 场景使用独立工程，避免覆盖共享签名工程的任务定义，破坏后续用例或产生顺序依赖。
   for (final split in [false, true]) {
     test('Release ABI overrides Flutter defaults only without splits: $split',
         () async {
+      final abiFixture =
+          Directory.systemTemp.createTempSync('msx-release-abi-');
+      addTearDown(() => abiFixture.deleteSync(recursive: true));
+      File('${fixture.path}/settings.gradle.kts')
+          .copySync('${abiFixture.path}/settings.gradle.kts');
       final source = File('android/app/build.gradle.kts').readAsStringSync();
       final releaseStart = source.indexOf('getByName("release")',
           source.indexOf('    buildTypes {'));
@@ -110,7 +123,7 @@ defaultTasks("assembleDebug", "assembleJuProDebug", "assembleJuTestRelease", "as
           .firstMatch(release)?.group(0);
       expect(block, isNotNull,
           reason: 'Release must override the buildType ABI defaults');
-      File('${fixture.path}/build.gradle.kts').writeAsStringSync('''
+      File('${abiFixture.path}/build.gradle.kts').writeAsStringSync('''
 class FixtureNdk {
     val abiFilters = mutableSetOf("armeabi-v7a", "arm64-v8a", "x86_64")
 }
@@ -124,7 +137,7 @@ tasks.register("assertReleaseAbi") {
     }
 }
 ''');
-      final result = await run(['assertReleaseAbi']);
+      final result = await run(['assertReleaseAbi'], project: abiFixture);
       expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
     }, skip: skipReason);
   }

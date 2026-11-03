@@ -171,3 +171,6 @@ artifacts
 # Store AAB and matching deobfuscation symbols are build artifacts.
 /artifacts/android-store/
 .msx_debug_build_sequence
+
+# 测试覆盖率产物；已跟踪的汇总文档继续保留在版本管理中。
+/coverage/

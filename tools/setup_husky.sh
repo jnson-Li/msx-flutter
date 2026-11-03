@@ -91,61 +91,13 @@ ensure_pre_commit() {
 
   if [[ ! -f "$hook_file" ]] || grep -q '^npm test$' "$hook_file"; then
     log '生成 .husky/pre-commit'
+    # 只生成薄入口，避免安装模板与仓库的实际检查规则分别演进。
+    [[ -f "$ROOT_DIR/tools/hooks/pre-commit.sh" ]] || fail '缺少 pre-commit 检查脚本'
     cat > "$hook_file" <<'HOOK'
 #!/usr/bin/env sh
 
-set -e
-
-# 只检查暂存区的 pubspec.lock，禁止其中出现 pub.dev 地址。
-if git cat-file -e :pubspec.lock 2>/dev/null && git show :pubspec.lock | grep -Fq 'https://pub.dev'; then
-  echo "[Husky] pubspec.lock 中不能出现 https://pub.dev，必须使用 https://pub.flutter-io.cn，阻止提交"
-  exit 1
-fi
-
-# 将暂存 ARB 文件中的重复 JSON 对象键视为错误，避免带问题的本地化资源进入仓库。
-echo "[Husky] 检查暂存 ARB 文件中的重复对象键"
-python3 tool/check_arb_duplicate_keys.py
-
-# 分析前校验本机多语言凭据，仅在输入或产物变化时重新生成；失败即阻止提交。
-echo "[Husky] 检查多语言生成文件"
-fvm dart run tool/ensure_l10n_generated.dart
-
-files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.dart' || true)
-if [ -n "$files" ]; then
-  echo "[Husky] 仅格式化本次新增的 Dart 文件"
-  while IFS= read -r file; do
-    case "$file" in
-      *.g.dart|*.freezed.dart) continue ;;
-    esac
-    if ! git cat-file -e "HEAD:$file" 2>/dev/null; then
-      fvm dart format "$file"
-      git add -- "$file"
-    fi
-  done <<EOF
-$files
-EOF
-
-  echo "[Husky] 仅分析本次暂存的 Dart 文件"
-  analysis_log="$(mktemp)"
-  analysis_status=0
-  fvm dart analyze $files >"$analysis_log" 2>&1 || analysis_status=$?
-  cat "$analysis_log"
-
-  if grep -Eq '(^|[[:space:]])error[[:space:]]•' "$analysis_log"; then
-    rm -f "$analysis_log"
-    echo "[Husky] 暂存文件存在 Dart error，阻止提交"
-    exit 1
-  fi
-
-  if [ "$analysis_status" -ne 0 ] && ! grep -Eq '(^|[[:space:]])(warning|info)[[:space:]]•' "$analysis_log"; then
-    rm -f "$analysis_log"
-    echo "[Husky] Dart analyze 执行异常，阻止提交"
-    exit "$analysis_status"
-  fi
-
-  rm -f "$analysis_log"
-  echo "[Husky] warning/info 放行"
-fi
+# 检查逻辑统一维护在 tools/hooks，安装入口与仓库 hook 共用同一实现。
+exec sh tools/hooks/pre-commit.sh
 HOOK
   fi
 

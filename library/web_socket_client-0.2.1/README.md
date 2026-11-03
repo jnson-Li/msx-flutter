@@ -1,5 +1,11 @@
 # WebSocket Client
 
+## 本地维护说明
+
+2026-11-03：经项目维护者确认，`example/` 已废弃、无业务引用且无维护用途，
+已删除该目录下的演示代码。库源码、库自身测试和许可证保持不变；
+需要追溯旧示例时可查阅 Git 历史。本次清理不改变主应用业务行为，因此不新增业务单测。
+
 [![build][build_badge]][build_link] [![coverage][coverage_badge]][build_link]
 [![pub package][pub_badge]][pub_link]
 [![style: very good analysis][very_good_analysis_badge]][very_good_analysis_link]
