@@ -1,4 +1,3 @@
-import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
@@ -6,9 +5,7 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:visibility_detector/visibility_detector.dart';
-import 'package:msx/msx_invitation/msx_invitation_provider.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_setting/msx_change_recommend_dialog.dart';
@@ -265,24 +262,12 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
   }
 
   String _commissionValue(double? value) {
-    if (value != null) {
-      final invitationCommissionRate = ref.watch(invitationCommissionRateTextProvider);
-      final rate = invitationCommissionRate.toDouble() * value * 100;
-      return "${rate.toString().toPercentsString(scale: 2, mode: MSXRoundingMode.truncate) ?? "--"}%";
-    } else {
-      return "--";
-    }
+    return MSXInvitationUtils.formatCommissionRate(value);
   }
 
   /// 计算合伙人模式的返佣比例
   String _calculatePartnerCommissionRate(double? baseRate) {
-    if (baseRate == null) {
-      return "--";
-    }
-
-    double rate = baseRate * 100;
-    
-    return "${rate.toString().toPercentsString(scale: 2, mode: MSXRoundingMode.truncate) ?? "--"}%";
+    return MSXInvitationUtils.formatCommissionRate(baseRate);
   }
 
   Text _invitationUrlText(bool isMajor) {

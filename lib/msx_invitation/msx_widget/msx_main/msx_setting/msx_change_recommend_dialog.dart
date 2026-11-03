@@ -4,6 +4,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_setting/msx_add_recommend_dialog.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_setting/msx_all_recommend_list.dart';
@@ -79,10 +80,7 @@ class MSX_ChangeRecommendDialogState extends State<MSXChangeRecommendDialog> {
               children: [
                 Text(
                   context.l10n().all_commend,
-                  style: context.h10().copyWith(
-                    color: context.cvColors().textFirst,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: context.cvColors().textFirst.s18W700,
                 ),
                 InkWell(
                   onTap: () {
@@ -102,23 +100,20 @@ class MSX_ChangeRecommendDialogState extends State<MSXChangeRecommendDialog> {
               child: Stack(
                 children: [
                   Text(context.l10n().referrer_id,
-                      style: context.font14().copyWith(
-                        color: context.cvColors().textSecond,
-                        fontWeight: FontWeight.w400,
-                      )
+                      style: context.cvColors().textSecond.s14W400,
                   ),
                   Positioned(
                     right: 0,
                     child: Text(
                       context.l10n().conversion_scale,
-                      style: context.font14().copyWith(
-                        color: context.cvColors().textSecond,
-                        fontWeight: FontWeight.w400,
-                      ),
+                      style: context.cvColors().textSecond.s14W400,
                     ),
                   )
                 ],
               ),
+            ),
+            const SizedBox(
+              height: 8,
             ),
             Expanded(child: MSXAllRecommendList(list: _list)),
             Align(
@@ -130,10 +125,7 @@ class MSX_ChangeRecommendDialogState extends State<MSXChangeRecommendDialog> {
                       .l10n()
                       .created_num_and_remaining_num
                       .format([listSize, size]),
-                  style: context.h8().copyWith(
-                    color: context.cvColors().textThird,
-                    fontWeight: FontWeight.w400,
-                  ),
+                  style: context.cvColors().textThird.s14W400,
                 ),
               ),
             ),
@@ -165,9 +157,7 @@ class MSX_ChangeRecommendDialogState extends State<MSXChangeRecommendDialog> {
                         context.l10n().jc_edit,
                         textAlign: TextAlign.center,
                         maxLines: 1,
-                        style: context.h7().copyWith(
-                            color: context.cvColors().textFirst
-                        ),
+                        style: context.cvColors().textFirst.s16W500,
                       ),
                     ),
                   ),
@@ -198,12 +188,9 @@ class MSX_ChangeRecommendDialogState extends State<MSXChangeRecommendDialog> {
                           context.l10n().otc_add_pay_method_add_text,
                           textAlign: TextAlign.center,
                           maxLines: 1,
-                          style: TextStyle(
-                              fontSize: 16,
-                              color: _list.length == 20
-                                  ? context.cvColors().textFirst
-                                  : context.cvColors().textInverseMain,
-                              fontWeight: MSXFontWeightXT.medium),
+                          style: _list.length == 20
+                                  ? context.cvColors().textFirst.s16W500
+                                  : context.cvColors().textInverseMain.s16W500,
                         ),
                       ),
                     ))

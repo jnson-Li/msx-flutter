@@ -190,6 +190,7 @@ class ImagesIconAsset {
   static const String assetSvgSecurityDisabled = 'assets/images/icon/security_disabled.svg';
   static const String assetSvgVipCrownSimple = 'assets/images/icon/vip_crown_simple.svg';
   static const String assetSvgSwap2 = 'assets/images/icon/swap_2.svg';
+  static const String assetSvgArrowUpSLine = 'assets/images/icon/arrow_up_s_line.svg';
   static const String assetSvgLogout = 'assets/images/icon/logout.svg';
   static const String assetSvgNotificationSimpleOff = 'assets/images/icon/notification_simple_off.svg';
   static const String assetSvgMicrophoneOff = 'assets/images/icon/microphone_off.svg';
@@ -219,6 +220,7 @@ class ImagesIconAsset {
   static const String assetSvgGreenUpRedDown = 'assets/images/icon/green_up_red_down.svg';
   static const String assetSvgAddList = 'assets/images/icon/add_list.svg';
   static const String assetSvgDislike = 'assets/images/icon/dislike.svg';
+  static const String assetSvgCalendarAdd = 'assets/images/icon/calendar_add.svg';
   static const String assetSvgArrowLeft = 'assets/images/icon/arrow_left.svg';
   static const String assetSvgLink = 'assets/images/icon/link.svg';
   static const String assetSvgGroup = 'assets/images/icon/group.svg';
@@ -229,6 +231,7 @@ class ImagesIconAsset {
   static const String assetSvgSortToggle = 'assets/images/icon/sort_toggle.svg';
   static const String assetSvgOba1 = 'assets/images/icon/oba_1.svg';
   static const String assetSvgStocks = 'assets/images/icon/stocks.svg';
+  static const String assetSvgDropdownArrowDown = 'assets/images/icon/dropdown_arrow_down.svg';
   static const String assetSvgExpandFullscreen = 'assets/images/icon/expand_fullscreen.svg';
   static const String assetSvgEmailSimple = 'assets/images/icon/email_simple.svg';
   static const String assetSvgCircleInactive = 'assets/images/icon/circle_inactive.svg';
@@ -254,6 +257,7 @@ class ImagesIconAsset {
   static const String assetSvgCheck = 'assets/images/icon/check.svg';
   static const String assetSvgCircleFilledWarning = 'assets/images/icon/circle_filled_warning.svg';
   static const String assetSvgAirdrop = 'assets/images/icon/airdrop.svg';
+  static const String assetSvgArrowDownSLine = 'assets/images/icon/arrow_down_s_line.svg';
   static const String assetSvgCircleFilledAdd = 'assets/images/icon/circle_filled_add.svg';
   static const String assetSvgTrendDown = 'assets/images/icon/trend_down.svg';
   static const String assetSvgAccountSettings = 'assets/images/icon/account_settings.svg';

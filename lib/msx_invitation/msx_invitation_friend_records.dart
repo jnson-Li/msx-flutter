@@ -1,4 +1,3 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -7,7 +6,6 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
-import 'package:msx/msx_invitation/msx_invitation_provider.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 
 class MSXInvitationFriendRecord extends ConsumerStatefulWidget{
@@ -128,12 +126,12 @@ class MSXInvitationFriendsRecordState extends ConsumerState<MSXInvitationFriendR
           // 根据 isPartner 状态显示不同的返佣比例
           if (_profileInfo?.isPartner == true) ...[
             // 合伙人模式：显示现货和合约返佣比例
-            getFirendItem(context.l10n().invitation_partner_list_spot, '${_partnerValue(_invitationFriend[index]?.selfSpotCommissionRate)}/${_partnerValue(_invitationFriend[index]?.inviteeSpotCommissionRate)}'),
+            getFirendItem(context.l10n().invitation_partner_list_spot, _invitationFriend[index]?.getSpotRateText() ?? '--'),
             const SizedBox(height: 8,),
-            getFirendItem(context.l10n().invitation_partner_list_future, '${_partnerValue(_invitationFriend[index]?.selfFuturesCommissionRate)}/${_partnerValue(_invitationFriend[index]?.inviteeFuturesCommissionRate)}'),
+            getFirendItem(context.l10n().invitation_partner_list_future, _invitationFriend[index]?.getFuturesRateText() ?? '--'),
           ] else ...[
             // 普通用户模式：显示原有的返佣比例
-            getFirendItem(context.l10n().invitation_firend_item_rebate_ratio, '${_transValue(_invitationFriend[index]?.selfCommissionRate)}/${_transValue(_invitationFriend[index]?.inviteeCommissionRate)}'),
+            getFirendItem(context.l10n().invitation_firend_item_rebate_ratio, _invitationFriend[index]?.getRebateRateText() ?? '--'),
           ],
           const SizedBox(height: 8,),
           getFirendItem(context.l10n().invitation_firend_item_trade, _invitationFriend[index]!.isTrade! ? context.l10n().yes:context.l10n().no),
@@ -145,18 +143,6 @@ class MSXInvitationFriendsRecordState extends ConsumerState<MSXInvitationFriendR
       ).intoPadding(padding:const EdgeInsets.only(left: 20, right: 20,top: 16,bottom: 16));
   }
 
-  //接口返回的数据转换成ui展示的数据
-  String _transValue(double? value) {
-    final invitationCommissionRate = ref.watch(invitationCommissionRateTextProvider);
-    final rate = invitationCommissionRate.toDouble() * (value ?? 0) * 100;
-    return "${rate.toString().toPercentsString(scale: 2, mode: MSXRoundingMode.truncate) ?? "--"}%";
-  }
-
-  //接口返回的数据转换成ui展示的数据
-  String _partnerValue(double? value) {
-    final rate = (value ?? 0) * 100;
-    return "${rate.toString().toPercentsString(scale: 2, mode: MSXRoundingMode.truncate) ?? "--"}%";
-  }
   
   Widget getFirendItem(String title,String content){
     return  SizedBox(

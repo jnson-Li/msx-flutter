@@ -1,8 +1,5 @@
-import 'package:msx/main.dart';
-import 'package:msx/msx_invitation/msx_invitation_provider.dart';
-import 'package:dartx/dartx.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
 //用户返佣信息的数据类
 class MSXProfileInfo {
   double? highCommissionRate; // 最高佣金比例
@@ -212,15 +209,13 @@ class MSXInviteCodeListItemModel {
   }
 
   String getSelfRate() {
-    final invitationCommissionRate = kGlobalRef.read(invitationCommissionRateTextProvider);
-    final rate = invitationCommissionRate.toDouble() * (selfCommissionRate ?? 0) * 100;
-    return "${rate.toString().toPercentsString(scale: 2, mode: MSXRoundingMode.truncate) ?? "--"}%";
+    // final invitationCommissionRate = kGlobalRef.read(invitationCommissionRateTextProvider);
+    return MSXInvitationUtils.formatCommissionRate(selfCommissionRate ?? 0);
   }
 
   String getFriendRate() {
-    final invitationCommissionRate = kGlobalRef.read(invitationCommissionRateTextProvider);
-    final rate = invitationCommissionRate.toDouble() * (inviteeCommissionRate ?? 0) * 100;
-    return "${rate.toString().toPercentsString(scale: 2, mode: MSXRoundingMode.truncate) ?? "--"}%";
+    // final invitationCommissionRate = kGlobalRef.read(invitationCommissionRateTextProvider);
+    return MSXInvitationUtils.formatCommissionRate(inviteeCommissionRate ?? 0);
   }
 }
 
@@ -375,6 +370,18 @@ class MSXInvitationFriendItem{
       this.isTrade, this.id, this.inviteeCommissionRate, this.userId,
       this.selfSpotCommissionRate, this.selfFuturesCommissionRate,
       this.inviteeSpotCommissionRate, this.inviteeFuturesCommissionRate});
+
+  /// 返佣比例展示文案「我的/好友」：比例 × 100，不乘全局返佣系数，接口未返回时按 0% 展示
+  String getRebateRateText() =>
+      "${MSXInvitationUtils.formatCommissionRate(selfCommissionRate ?? 0)}/${MSXInvitationUtils.formatCommissionRate(inviteeCommissionRate ?? 0)}";
+
+  /// 合伙人现货返佣比例展示文案「我的/好友」，规则同 [getRebateRateText]
+  String getSpotRateText() =>
+      "${MSXInvitationUtils.formatCommissionRate(selfSpotCommissionRate ?? 0)}/${MSXInvitationUtils.formatCommissionRate(inviteeSpotCommissionRate ?? 0)}";
+
+  /// 合伙人合约返佣比例展示文案「我的/好友」，规则同 [getRebateRateText]
+  String getFuturesRateText() =>
+      "${MSXInvitationUtils.formatCommissionRate(selfFuturesCommissionRate ?? 0)}/${MSXInvitationUtils.formatCommissionRate(inviteeFuturesCommissionRate ?? 0)}";
 
   MSXInvitationFriendItem.fromJson(Map<String, dynamic> json) {
     regTime = json['regTime'];

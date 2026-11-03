@@ -1,13 +1,14 @@
 import 'dart:io';
 
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_diamond_node_slisder_invitation.dart';
 
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_invitation/msx_invitation_provider.dart';
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
+import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
 
 //新建邀请方案
 Future showAddDialog(BuildContext context, double value) {
@@ -65,10 +66,7 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                       children: [
                         Text(
                           context.l10n().update_recommend_setting,
-                          style: context.h10().copyWith(
-                            color: context.cvColors().textFirst,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: context.cvColors().textFirst.s18W700,
                         ),
                         InkWell(
                           onTap: () {
@@ -88,10 +86,7 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                             context.l10n().update_recommend_setting_fee_tips.format([_getStringRate()]),
-                            style: context.font12().copyWith(
-                              color: context.cvColors().textSecond,
-                              height: 1.4,
-                            ),
+                            style: context.cvColors().textSecond.s14W400,
                           ),
                 ),
                 const SizedBox(height: 20),
@@ -100,8 +95,7 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                     child: Container(
                       alignment: Alignment.centerLeft,
                       child: Text(context.l10n().setting_commission_ratio,
-                          style: context.font16().copyWith(
-                              color: context.cvColors().textFirst, fontWeight: MSXUIConstants.fontWeight500)),
+                          style: context.cvColors().textFirst.s16W500),
                     )),
                 const SizedBox(height: 12),
                 Padding(
@@ -158,9 +152,7 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                             const SizedBox(width: 4),
                             Text(
                                 getSelfRate((1 - _sliderValue)),
-                              style: context.font14().copyWith(
-                                  color: context.cvColors().textBrand,
-                                  fontWeight: MSXUIConstants.fontWeight700),
+                              style: context.cvColors().textBrand.s14W700,
                             )
                           ],
                         ))
@@ -185,10 +177,7 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                             child: Text(
                               context.l10n().cancel,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  color: context.cvColors().textFirst,
-                                  fontWeight: MSXFontWeightXT.medium),
+                              style: context.cvColors().textFirst.s16W500,
                             ),
                           ),
                         )),
@@ -207,8 +196,7 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                             child: Text(
                               context.l10n().save,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontSize: 16, color: context.cvColors().textInverseMain, fontWeight: MSXFontWeightXT.medium),
+                              style: context.cvColors().textInverseMain.s16W500,
                             ),
                           ),
                         ))
@@ -224,9 +212,10 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
 
 
   String getSelfRate(double value) {
-    final invitationCommissionRate = kGlobalRef.read(invitationCommissionRateTextProvider);
-    final rate = invitationCommissionRate.toDouble() * value * 100;
-    return "${rate.toString().toPercentsString(scale: 2, mode: MSXRoundingMode.truncate) ?? "--"}%";
+    return MSXInvitationUtils.formatCommissionRate(value);
+    // final invitationCommissionRate = kGlobalRef.read(invitationCommissionRateTextProvider);
+    // final rate = invitationCommissionRate.toDouble() * value * 100;
+    // return "${rate.toString().toPercentsString(scale: 2, mode: MSXRoundingMode.truncate) ?? "--"}%";
   }
 
   ///添加新的推荐的接口请求
