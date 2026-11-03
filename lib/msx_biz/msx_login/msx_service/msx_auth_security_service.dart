@@ -1,5 +1,7 @@
+import 'package:msx/msx_biz/msx_login/msx_controller/msx_email_login_flow.dart';
 import 'package:msx/msx_biz/msx_login/msx_service/msx_login_challenge_service.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_untils/msx_aliyun_captcha_config.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
@@ -45,20 +47,56 @@ class MSXAuthSecurityService {
   Future<bool> sendAuthenticationCode(
       {required MSXSendCodeDTO data,
       required MSXLoginChallengeService challenge,
+      MSXLoginChallenge? preVerifiedChallenge,
+      bool forceCaptcha = false,
       bool Function()? isActive}) async {
     if (isActive?.call() == false) return false;
-    if (hasValidCheckId(data.faCheckId)) {
+    // 连续跳转首发优先复用有效 faCheckId 免二次滑动；
+    // 当用户在 2FA 页手动点击“重新发送”（forceCaptcha=true）时，按安全用例要求强制拉起阿里云滑块验证。
+    if (hasValidCheckId(data.faCheckId) && !forceCaptcha) {
       data.faCheckId = data.faCheckId!.trim();
       data.receiveAddress = null;
       data.countryCode = null;
       data.puzzleValidateString = null;
+    } else if (hasValidCheckId(data.faCheckId) && forceCaptcha) {
+      data.faCheckId = data.faCheckId!.trim();
+      data.receiveAddress = null;
+      data.countryCode = null;
+      final result = preVerifiedChallenge ?? await challenge.verify();
+      if (result == null || isActive?.call() == false) return false;
+      MSXCaptchaCertificateTracker.instance.recordIssued(result.certificate);
+      MSXCaptchaCertificateTracker.instance
+          .consumeOnSubmit(result.certificate);
+      data.puzzleValidateString = result.certificate;
+    } else if (preVerifiedChallenge != null) {
+      data.faCheckId = null;
+      MSXCaptchaCertificateTracker.instance
+          .recordIssued(preVerifiedChallenge.certificate);
+      MSXCaptchaCertificateTracker.instance
+          .consumeOnSubmit(preVerifiedChallenge.certificate);
+      data.puzzleValidateString = preVerifiedChallenge.certificate;
+    } else if (!forceCaptcha &&
+        MSXCaptchaCertificateTracker.instance
+            .consumeIfReusable(data.puzzleValidateString)) {
+      data.faCheckId = null;
     } else {
       data.faCheckId = null;
       final result = await challenge.verify();
       if (result == null || isActive?.call() == false) return false;
+      MSXCaptchaCertificateTracker.instance.recordIssued(result.certificate);
+      MSXCaptchaCertificateTracker.instance
+          .consumeOnSubmit(result.certificate);
       data.puzzleValidateString = result.certificate;
     }
-    await doSendCode(data: data);
+    try {
+      await doSendCode(data: data);
+    } catch (error) {
+      if (MSXCaptchaCertificateTracker.isCaptchaInvalidError(error)) {
+        MSXCaptchaCertificateTracker.instance
+            .invalidate(data.puzzleValidateString);
+      }
+      rethrow;
+    }
     return isActive?.call() != false;
   }
 

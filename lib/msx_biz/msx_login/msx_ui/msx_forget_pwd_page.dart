@@ -7,6 +7,7 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_login/msx_service/msx_auth_security_service.dart';
 import 'package:msx/msx_biz/msx_login/msx_service/msx_login_challenge_service.dart';
+import 'package:msx/msx_untils/msx_aliyun_captcha_config.dart';
 import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_style.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
@@ -40,7 +41,21 @@ class _MSXForgetPwdPageState extends State<MSXForgetPwdPage> {
     try {
       final challenge = await _challenge.verify();
       if (!mounted || challenge == null) return;
-      final factors = await _service.getResetFactors(email: _email, certificate: challenge.certificate);
+      MSXCaptchaCertificateTracker.instance
+          .recordIssued(challenge.certificate);
+      MSXCaptchaCertificateTracker.instance
+          .consumeOnSubmit(challenge.certificate);
+      late final dynamic factors;
+      try {
+        factors = await _service.getResetFactors(
+            email: _email, certificate: challenge.certificate);
+      } catch (error) {
+        if (MSXCaptchaCertificateTracker.isCaptchaInvalidError(error)) {
+          MSXCaptchaCertificateTracker.instance
+              .invalidate(challenge.certificate);
+        }
+        rethrow;
+      }
       if (!mounted) return;
       if (factors == null || factors.faCheckId?.isNotEmpty != true || factors.faAuthItems().isEmpty) {
         setState(() => _error = context.l10n().auth_request_failed);

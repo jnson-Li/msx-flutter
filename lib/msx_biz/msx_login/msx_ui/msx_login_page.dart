@@ -22,6 +22,7 @@ import 'dart:async';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_untils/msx_aliyun_captcha_config.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 /// Figma 邮箱登录：下一步、密码登录、通行密钥共用原有认证与会话链路。
@@ -186,9 +187,19 @@ class MSXLoginPageState extends State<MSXLoginPage> {
   Future<void> _authenticate(
       String email, String? password, String? certificate) async {
     MSXLoading.show();
-    final result = await _loginRepository.loginByFaBeforeCheck(
-        isSubAccountLogin: false, userName: email,
-        loginPwd: password, puzzleValidateString: certificate);
+    MSXCaptchaCertificateTracker.instance.recordIssued(certificate);
+    MSXCaptchaCertificateTracker.instance.consumeOnSubmit(certificate);
+    late final MSXFaAuthItemsModel? result;
+    try {
+      result = await _loginRepository.loginByFaBeforeCheck(
+          isSubAccountLogin: false, userName: email,
+          loginPwd: password, puzzleValidateString: certificate);
+    } catch (error) {
+      if (MSXCaptchaCertificateTracker.isCaptchaInvalidError(error)) {
+        MSXCaptchaCertificateTracker.instance.invalidate(certificate);
+      }
+      rethrow;
+    }
     if (!mounted || result == null) return;
     MSXLoginFaModel().setLoginFaModel(
         mLoginType: MSXLoginType.email, mLoginUser: email);
@@ -217,10 +228,12 @@ class MSXLoginPageState extends State<MSXLoginPage> {
         positiveText: context.l10n().jc_sure,
         positiveOnPressed: () async {
           context.popHybrid();
-          result.faType = 2;
+          result!.faType = 2;
           final credential = await MSXSecurityAuthenticationRouters()
               .flutterPushToAuth(context,
-                  faBizType: MSXFaBizType.oldUserChangePassword, model: result);
+                  faBizType: MSXFaBizType.oldUserChangePassword,
+                  model: result,
+                  puzzleValidateString: certificate);
           if (!mounted || credential == null) return;
           MSXLoginRouters.startSetPwdPage(context, faResultId: credential);
         },

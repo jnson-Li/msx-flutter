@@ -133,23 +133,24 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
   }
 
   ///发送验证码
-  void _sendPhoneCode(String phone, String areaCode, Function callBack) {
+  Future<void> _sendPhoneCode(String phone, String areaCode, Function callBack) async {
+    final challenge = await MSXGt4Utils().verifyChallenge();
+    if (!mounted || challenge == null) return;
     MSXLoading.show();
-    MSXGt4Utils().verify((value) {
-      MSXSecurityCenterRepository()
-          .doSendCode(
-              data: MSXSendCodeDTO(
-                  puzzleValidateString: value,
-                  codeType: JUCARD_SEND_PHONE_CODE,
-                  receiveAddress: phone,
-                  countryCode: areaCode))
-          .then((data) {
-        MSXLoading.dismiss();
-        XCMToast.success(context.l10n().tfa_sms_code_send);
-        callBack();
-      }).onError((error, stackTrace) {
-        MSXLoading.dismiss();
-      });
+    MSXSecurityCenterRepository()
+        .doSendCode(
+            data: MSXSendCodeDTO(
+                puzzleValidateString: challenge.certificate,
+                codeType: JUCARD_SEND_PHONE_CODE,
+                receiveAddress: phone,
+                countryCode: areaCode))
+        .then((data) {
+      MSXLoading.dismiss();
+      if (!mounted) return;
+      XCMToast.success(context.l10n().tfa_sms_code_send);
+      callBack();
+    }).onError((error, stackTrace) {
+      MSXLoading.dismiss();
     });
   }
 

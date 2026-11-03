@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:msx/msx_biz/msx_login/msx_service/msx_auth_security_service.dart';
 import 'package:msx/msx_biz/msx_login/msx_service/msx_login_challenge_service.dart';
 import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_terms.dart';
+import 'package:msx/msx_untils/msx_aliyun_captcha_config.dart';
 
 import 'package:adjust_sdk/adjust.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
@@ -98,6 +99,7 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
   bool _sending = false;
 
   String? _puzzleValidateString;
+  bool _captchaRefreshRequired = false;
 
   String adjustOrgin = '';
 
@@ -207,6 +209,8 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
     super.initState();
     _loadAttribution();
     _puzzleValidateString = widget.puzzleValidateString;
+    MSXCaptchaCertificateTracker.instance
+        .ensureTracked(_puzzleValidateString, remainingUses: 1);
     if (widget.registerType == MSXLoginType.email) {
       msgType = MSXSecurityMsgType.emil.value;
     } else {
@@ -232,6 +236,18 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
     FocusScope.of(context).unfocus();
     setState(() { _submitting = true; _codeError = null; });
     try {
+      // 连续跳转场景避免“连滑两次”：注册第一步已滑动发码时，300 秒内首次提交验证码直接复用第 2 次凭证额度；
+      // 仅当凭证已满 300 秒过期、2 次额度已用完（如前次验证码错误已消耗第 2 次）或曾返回 104 时先补验换新。
+      if (_captchaRefreshRequired ||
+          MSXCaptchaCertificateTracker.instance
+              .needsRefresh(_puzzleValidateString)) {
+        final refreshed = await _challenge.verify();
+        if (!mounted || refreshed == null) return;
+        MSXCaptchaCertificateTracker.instance
+            .recordIssued(refreshed.certificate);
+        _puzzleValidateString = refreshed.certificate;
+        _captchaRefreshRequired = false;
+      }
       await _reg(userName: widget.registerName, dynamicCode: value,
           countryCode: widget.countryCode, recommendCode: widget.recommendCode,
           loginPwd: widget.loginPwd, mPuzzleValidateString: _puzzleValidateString,
@@ -241,17 +257,29 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
     }
   }
 
-  // 重发验证码继续复用极验；更新服务端返回凭证，取消或失败时保留可重试状态。
+  // 手动重发验证码重新触发人机验证；重发发码消耗第 1 次额度，剩余 1 次留给后续验证码提交免滑复用。
   Future<void> _beforeCaptcha(MSXSendCodeDTO data) async {
     if (_sending || _submitting || _registrationAccepted) return;
     setState(() => _sending = true);
     try {
       final challenge = await _challenge.verify();
       if (!mounted || challenge == null) return;
+      MSXCaptchaCertificateTracker.instance
+          .recordIssued(challenge.certificate);
       data.puzzleValidateString = challenge.certificate;
-      await _securityService.doSendCode(data: data);
+      try {
+        await _securityService.doSendCode(data: data);
+      } catch (error) {
+        if (MSXCaptchaCertificateTracker.isCaptchaInvalidError(error)) {
+          MSXCaptchaCertificateTracker.instance.invalidate(challenge.certificate);
+        }
+        rethrow;
+      }
+      MSXCaptchaCertificateTracker.instance
+          .consumeOnSubmit(challenge.certificate);
       if (!mounted) return;
       _puzzleValidateString = challenge.certificate;
+      _captchaRefreshRequired = false;
       setState(() {
         _status = MSXSendCodeStatus.countdown;
         showNotReception = widget.registerType == MSXLoginType.email;
@@ -326,20 +354,22 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
       String? recommendCode,
       String? loginPwd,
       String? mPuzzleValidateString,
-      String? countryId}) {
+      String? countryId,
+      bool allowCaptchaRetry = true}) async {
+    MSXCaptchaCertificateTracker.instance
+        .consumeOnSubmit(mPuzzleValidateString);
     MSXLoading.show();
-    return _loginRepository
-        .reg(
-            userName: userName,
-            dynamicCode: dynamicCode,
-            countryCode: countryCode,
-            recommendCode: recommendCode,
-            loginPwd: loginPwd,
-            mPuzzleValidateString: mPuzzleValidateString,
-            countryId: countryId,
-            channelTag: adjustOrgin,
-    )
-        .then<void>((value) async {
+    try {
+      final value = await _loginRepository.reg(
+        userName: userName,
+        dynamicCode: dynamicCode,
+        countryCode: countryCode,
+        recommendCode: recommendCode,
+        loginPwd: loginPwd,
+        mPuzzleValidateString: mPuzzleValidateString,
+        countryId: countryId,
+        channelTag: adjustOrgin,
+      );
       if (!mounted || value == null) {
         MSXLoading.dismiss();
         if (mounted) setState(() => _codeError = context.l10n().auth_request_failed);
@@ -348,14 +378,43 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
       _registrationAccepted = true;
       _registrationResult = value;
       await _getUserInfoFromApi(model: value, userName: userName);
-    }).onError((error, stackTrace) {
+    } catch (error) {
+      MSXLoading.dismiss();
+      Object displayError = error;
+      // 后端返回 104（人机凭证过期、用尽或失效）时，立即作废本地凭证并自动拉起一次阿里云验证换新后重试注册提交。
+      if (allowCaptchaRetry &&
+          MSXCaptchaCertificateTracker.isCaptchaInvalidError(error)) {
+        MSXCaptchaCertificateTracker.instance.invalidate(mPuzzleValidateString);
+        _captchaRefreshRequired = true;
+        if (!mounted) return;
+        try {
+          final refreshed = await _challenge.verify();
+          if (!mounted || refreshed == null) return;
+          MSXCaptchaCertificateTracker.instance
+              .recordIssued(refreshed.certificate);
+          _puzzleValidateString = refreshed.certificate;
+          _captchaRefreshRequired = false;
+          await _reg(
+            userName: userName,
+            dynamicCode: dynamicCode,
+            countryCode: countryCode,
+            recommendCode: recommendCode,
+            loginPwd: loginPwd,
+            mPuzzleValidateString: _puzzleValidateString,
+            countryId: countryId,
+            allowCaptchaRetry: false,
+          );
+          return;
+        } catch (retryError) {
+          displayError = retryError;
+        }
+      }
       logger.w('Registration code submission failed');
       if (mounted) {
-        setState(() => _codeError = error is MSXJCBizError
-          ? MSXLocalizationUtils.getString(context, error.message) : context.l10n().auth_request_failed);
+        setState(() => _codeError = displayError is MSXJCBizError
+          ? MSXLocalizationUtils.getString(context, displayError.message) : context.l10n().auth_request_failed);
       }
-      MSXLoading.dismiss();
-    });
+    }
   }
 
   /// 开始倒计时

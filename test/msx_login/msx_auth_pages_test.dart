@@ -58,6 +58,10 @@ import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_mo
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_login_fa_model.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_untils/msx_aliyun_captcha_config.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_fa_item_check_page.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_reset/msx_reset_fa_item_set_page.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_center_input_widget.dart';
 import 'package:msx/msx_widgets/msx_common_button_widget.dart';
 
 class FakeLoginRepository extends MSXLoginRepository {
@@ -81,6 +85,8 @@ class FakeLoginRepository extends MSXLoginRepository {
   int regionChecks = 0;
   MSXLoginBy2FaModel? registrationResult;
   int registrations = 0;
+  final regCertificates = <String?>[];
+  Object? Function(int attempt, String? certificate)? onRegError;
   int resets = 0;
   dynamic resetResult = true;
   @override
@@ -106,7 +112,10 @@ class FakeLoginRepository extends MSXLoginRepository {
       MSXThirdAuthDTO? thirdAuthDTO,
       String? channelTag}) async {
     registrations++;
+    regCertificates.add(mPuzzleValidateString);
     expect(dynamicCode?.length, 6);
+    final error = onRegError?.call(registrations, mPuzzleValidateString);
+    if (error != null) throw error;
     return registrationResult;
   }
 
@@ -292,6 +301,7 @@ void main() {
             (_) async => <String, dynamic>{});
     MSXLoginRouters.hasInLoginPage = false;
     MSXLoginFaModel().clear();
+    MSXCaptchaCertificateTracker.instance.clear();
   });
 
   // 即使依赖注入回归，也禁止测试向外部主机发送数据；请求尝试本身就令测试失败。
@@ -862,9 +872,9 @@ void main() {
     expect(router.routeInformationProvider.value.uri.path, '/');
   });
 
-  authTest('谷歌页不发码，展示安全验证不可用；切换邮箱极验取消不切换，通过只发一次', (tester) async {
+  authTest('谷歌页不发码，展示安全验证不可用；有效 faCheckId 切换邮箱免二次滑动并只发一次', (tester) async {
     final service = FakeSecurityRepository();
-    final challenge = FakeChallenge()..result = null;
+    final challenge = FakeChallenge();
     final data = MSXFaAuthItemsModel(
         faCheckId: 'fixture',
         faType: 1,
@@ -902,20 +912,109 @@ void main() {
     }
 
     await chooseEmail();
-    expect(challenge.calls, 1);
-    expect(service.sends, 0);
-    expect(find.text('邮件验证码'), findsNothing);
-    challenge.result = const MSXLoginChallenge(certificate: 'fixture');
-    await chooseEmail();
-    expect(challenge.calls, 2);
+    expect(challenge.calls, 0);
     expect(service.sends, 1);
     expect(service.lastCertificate, isNull);
     expect(find.text('邮件验证码'), findsOneWidget);
     await tester.pump(const Duration(seconds: 61));
+    // 倒计时结束后手动点击“重新发送”：取消滑块时不发码，通过滑块后携带新凭证发码（覆盖用例 3 与用例 8）
+    challenge.result = null;
     await tester.tap(find.text('重新发送'));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(service.sends, 2);
+    expect(challenge.calls, 1);
+    expect(service.sends, 1);
+
+    challenge.result = const MSXLoginChallenge(certificate: 'resend-2fa|3');
+    await tester.tap(find.text('重新发送'));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(challenge.calls, 2);
+    expect(service.sends, 2);
+    expect(service.lastCertificate, 'resend-2fa|3');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  // 验证无有效 faCheckId（如路由透传 'null' 占位）时切换邮箱的人机验证边界：无可用凭证时取消不切换、通过只滑动一次；有前序剩余凭证时免滑复用。
+  authTest('无有效 faCheckId 切换邮箱：无凭证时取消不切换且通过只滑一次，有剩余凭证时免滑复用', (tester) async {
+    final service = FakeSecurityRepository();
+    final challenge = FakeChallenge()..result = null;
+    final data = MSXFaAuthItemsModel(
+        faCheckId: 'null',
+        faType: 1,
+        email: 'fixture@example.com',
+        faItems: [
+          MSXFaItemModel(
+              validateItemType: MSXValidateItemType.ga, codeType: 'USER_2001'),
+          MSXFaItemModel(
+              validateItemType: MSXValidateItemType.email,
+              codeType: 'USER_2001')
+        ]);
+    await pump(
+        tester,
+        MSXSecurityAuthenticationCodeMainPage(
+            type: MSXValidateItemType.ga,
+            securityResp: jsonEncode(data.toJson()),
+            faBizType: MSXFaBizType.login,
+            securityService: service,
+            challengeService: challenge,
+            passkeySupported: () async => false),
+        animatedCursor: true);
+
+    Future<void> chooseEmail() async {
+      await tester.tap(find.byKey(const ValueKey('auth-switch-method')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const ValueKey('auth-method-1')));
+      await tester.tap(find.byKey(const ValueKey('auth-method-confirm')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    // 1. 无 faCheckId 且无前序凭证：取消滑块时不切换验证方式、不发码
+    await chooseEmail();
+    expect(challenge.calls, 1);
+    expect(service.sends, 0);
+    expect(find.text('邮件验证码'), findsNothing);
+
+    // 2. 滑块通过后切换并直接消费本次预验结果，只触发 1 次滑块而非连滑两次
+    challenge.result = const MSXLoginChallenge(certificate: 'switch-cert|3');
+    await chooseEmail();
+    expect(challenge.calls, 2);
+    expect(service.sends, 1);
+    expect(service.lastCertificate, 'switch-cert|3');
+    expect(find.text('邮件验证码'), findsOneWidget);
+
+    // 3. 无 faCheckId 但携带前序步骤剩余 1 次额度的凭证：首次切换直接免滑复用，倒计时结束后手动重发才触发滑块
+    await tester.pumpWidget(const SizedBox());
+    final reuseService = FakeSecurityRepository();
+    final reuseChallenge = FakeChallenge()
+      ..result = const MSXLoginChallenge(certificate: 'resend-cert|3');
+    MSXCaptchaCertificateTracker.instance.recordIssued('tracked-cert|3');
+    MSXCaptchaCertificateTracker.instance.consumeOnSubmit('tracked-cert|3');
+    await pump(
+        tester,
+        MSXSecurityAuthenticationCodeMainPage(
+            type: MSXValidateItemType.ga,
+            securityResp: jsonEncode(data.toJson()),
+            puzzleValidateString: 'tracked-cert|3',
+            faBizType: MSXFaBizType.login,
+            securityService: reuseService,
+            challengeService: reuseChallenge,
+            passkeySupported: () async => false),
+        animatedCursor: true);
+    await chooseEmail();
+    expect(reuseChallenge.calls, 0);
+    expect(reuseService.sends, 1);
+    expect(reuseService.lastCertificate, 'tracked-cert|3');
+    await tester.pump(const Duration(seconds: 61));
+    await tester.tap(find.text('重新发送'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(reuseChallenge.calls, 1);
+    expect(reuseService.sends, 2);
+    expect(reuseService.lastCertificate, 'resend-cert|3');
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -2253,5 +2352,259 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('local-auth-password-login-btn')));
     expect(passwordLoginTapped, isTrue);
+  });
+
+  // 注册连续跳转链路测试：注册页滑块发码消耗第 1 次额度，带管道符 certificate 跨路由跳转至验证码页后首次提交免滑复用第 2 次额度。
+  authTest('注册连续跳转免二次滑动：发码消耗第1次凭证，验证码页首次提交直接复用第2次额度', (tester) async {
+    final repo = FakeLoginRepository()
+      ..registrationResult = MSXLoginBy2FaModel.fromMap(
+          {'accessToken': 'fixture', 'setPwdId': 'pwd-fixture'});
+    final security = FakeSecurityRepository();
+    final captcha = FakeChallenge()
+      ..result = const MSXLoginChallenge(certificate: 'reg-cert-001|3');
+
+    final router = await pump(
+      tester,
+      MSXRegisterPage(
+        repository: repo,
+        securityService: security,
+        challengeService: captcha,
+        restoreInvite: () async => '',
+      ),
+      routeBuilders: {
+        MSXLoginRouters.registerInputVCodePage: (state) {
+          final rawCert = state.queryParams['puzzleValidateString'];
+          return MSXRegisterInputVCodePage(
+            loginRepository: repo,
+            securityService: security,
+            challengeService: captcha,
+            registerType: MSXLoginType.email,
+            registerName: state.queryParams['registerName'],
+            puzzleValidateString:
+                (rawCert == null || rawCert.isEmpty) ? null : rawCert,
+          );
+        },
+      },
+    );
+
+    await tester.enterText(find.byType(TextField).first, 'fixture@example.com');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('register-submit')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(captcha.calls, 1);
+    expect(security.sends, 1);
+    expect(security.lastCertificate, 'reg-cert-001|3');
+    expect(router.routeInformationProvider.value.uri.path,
+        MSXLoginRouters.registerInputVCodePage);
+
+    // 进入输入验证码页后首次输入 6 位验证码并提交，直接复用剩余 1 次额度，不再弹出第二次滑块
+    await tester.enterText(find.byType(EditableText), '123456');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('register-code-submit')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(captcha.calls, 1);
+    expect(repo.registrations, 1);
+    expect(repo.regCertificates, ['reg-cert-001|3']);
+    expect(router.routeInformationProvider.value.uri.path,
+        MSXSecurityCenterRouters.createPasswordPage);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  // 注册验证码页凭证生命周期测试：2 次额度用尽后再次提交前自动补滑换新；服务端返回 104 时自动作废旧凭证并补滑重试。
+  authTest('注册验证码页凭证额度耗尽或服务端返回 104 时自动补滑一次换新并完成提交', (tester) async {
+    // 场景 1：前次验证码错误（非 104）耗尽第 2 次额度后，修改验证码再次提交时自动触发一次滑块换新
+    final exhaustedRepo = FakeLoginRepository()
+      ..registrationResult = MSXLoginBy2FaModel.fromMap(
+          {'accessToken': 'fixture', 'setPwdId': 'pwd-1'})
+      ..onRegError = (attempt, _) => attempt == 1
+          ? MSXJCBizError.jc3(
+              requestOptions: RequestOptions(path: '/reg'),
+              code: '1200',
+              ma: const [],
+              reason: '验证码错误')
+          : null;
+    final exhaustedSecurity = FakeSecurityRepository();
+    final exhaustedCaptcha = FakeChallenge()
+      ..result = const MSXLoginChallenge(certificate: 'refreshed-cert|3');
+    MSXCaptchaCertificateTracker.instance.recordIssued('init-cert|3');
+    MSXCaptchaCertificateTracker.instance.consumeOnSubmit('init-cert|3');
+
+    await pump(
+      tester,
+      MSXRegisterInputVCodePage(
+        loginRepository: exhaustedRepo,
+        securityService: exhaustedSecurity,
+        challengeService: exhaustedCaptcha,
+        registerType: MSXLoginType.email,
+        registerName: 'fixture@example.com',
+        puzzleValidateString: 'init-cert|3',
+      ),
+      animatedCursor: true,
+    );
+
+    await tester.enterText(find.byType(EditableText), '111111');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('register-code-submit')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(exhaustedCaptcha.calls, 0);
+    expect(exhaustedRepo.regCertificates, ['init-cert|3']);
+
+    await tester.enterText(find.byType(EditableText), '222222');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('register-code-submit')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(exhaustedCaptcha.calls, 1);
+    expect(
+        exhaustedRepo.regCertificates, ['init-cert|3', 'refreshed-cert|3']);
+
+    // 场景 2：提交时服务端返回 104（凭证过期/失效），自动作废旧凭证、拉起一次滑块换新并自动完成重试
+    await tester.pumpWidget(const SizedBox());
+    MSXCaptchaCertificateTracker.instance.clear();
+    final retryRepo = FakeLoginRepository()
+      ..registrationResult = MSXLoginBy2FaModel.fromMap(
+          {'accessToken': 'fixture', 'setPwdId': 'pwd-2'})
+      ..onRegError = (attempt, _) => attempt == 1
+          ? MSXJCBizError.jc3(
+              requestOptions: RequestOptions(path: '/reg'),
+              code: '104',
+              ma: const [],
+              reason: '人机验证失效')
+          : null;
+    final retrySecurity = FakeSecurityRepository();
+    final retryCaptcha = FakeChallenge()
+      ..result = const MSXLoginChallenge(certificate: 'retry-104-cert|3');
+
+    final router = await pump(
+      tester,
+      MSXRegisterInputVCodePage(
+        loginRepository: retryRepo,
+        securityService: retrySecurity,
+        challengeService: retryCaptcha,
+        registerType: MSXLoginType.email,
+        registerName: 'fixture@example.com',
+        puzzleValidateString: 'stale-cert|3',
+      ),
+      animatedCursor: true,
+    );
+
+    await tester.enterText(find.byType(EditableText), '654321');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('register-code-submit')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(retryCaptcha.calls, 1);
+    expect(retryRepo.registrations, 2);
+    expect(retryRepo.regCertificates, ['stale-cert|3', 'retry-104-cert|3']);
+    expect(router.routeInformationProvider.value.uri.path,
+        MSXSecurityCenterRouters.createPasswordPage);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  // 安全设置与重置安全项邮箱发码滑块拦截测试（覆盖用例 6、用例 7、用例 8）：
+  // 验证绑定/更换邮箱及重置安全项给新邮箱发送验证码前均触发阿里云滑块验证，取消或失败阻断发码，通过后携带 certificate。
+  authTest('绑定/更换邮箱及重置安全项给新邮箱发送验证码前触发阿里云滑块验证，取消时阻断发码',
+      (tester) async {
+    for (final bizType in [MSXFaBizType.bindEmail, MSXFaBizType.changeEmail]) {
+      int captchaCalls = 0;
+      MSXLoginChallenge? captchaResult;
+      await tester.pumpWidget(const SizedBox());
+      await pump(
+        tester,
+        MSXSecurityFaItemCheckPage(
+          faBizType: bizType,
+          faCheckId: 'check-email-01',
+          faAuthItems: const [],
+          verifyChallenge: () async {
+            captchaCalls++;
+            return captchaResult;
+          },
+        ),
+      );
+
+      // 输入新邮箱地址
+      await tester.enterText(
+          find.byType(TextField).first, 'new_mail@example.com');
+      await tester.pump();
+
+      final emailCodeInput = tester
+          .widgetList<MSXSecurityCenterInputWidget>(
+              find.byType(MSXSecurityCenterInputWidget))
+          .firstWhere(
+              (w) => w.inputType == MSXSecurityCenterInputType.emailCode);
+
+      // 1. 滑块验证取消/失败（返回 null）时，阻断验证码下发（返回 null）
+      captchaResult = null;
+      final blockedDto = await emailCodeInput.onSendCode!();
+      expect(captchaCalls, 1);
+      expect(blockedDto, isNull);
+
+      // 2. 滑块验证通过时，返回携带 puzzleValidateString 的发码请求 DTO
+      captchaResult =
+          const MSXLoginChallenge(certificate: 'bind-email-cert|3');
+      final passedDto = await emailCodeInput.onSendCode!();
+      expect(captchaCalls, 2);
+      expect(passedDto, isNotNull);
+      expect(passedDto!.receiveAddress, 'new_mail@example.com');
+      expect(passedDto.msgType, 2);
+      expect(passedDto.faCheckId, 'check-email-01');
+      expect(passedDto.puzzleValidateString, 'bind-email-cert|3');
+    }
+
+    // 3. 重置安全项（MSXResetFaItemSetPage）给新邮箱发送验证码前触发阿里云滑块验证
+    int resetCaptchaCalls = 0;
+    MSXLoginChallenge? resetCaptchaResult;
+    await tester.pumpWidget(const SizedBox());
+    await pump(
+      tester,
+      MSXResetFaItemSetPage(
+        faBizType: MSXFaBizType.resetEmail,
+        faCheckId: 'reset-check-02',
+        faResultId: 'reset-result-02',
+        verifyChallenge: () async {
+          resetCaptchaCalls++;
+          return resetCaptchaResult;
+        },
+      ),
+    );
+
+    await tester.enterText(
+        find.byType(TextField).first, 'reset_new@example.com');
+    await tester.pump();
+
+    final resetEmailCodeInput = tester
+        .widgetList<MSXSecurityCenterInputWidget>(
+            find.byType(MSXSecurityCenterInputWidget))
+        .firstWhere(
+            (w) => w.inputType == MSXSecurityCenterInputType.emailCode);
+
+    resetCaptchaResult = null;
+    final resetBlockedDto = await resetEmailCodeInput.onSendCode!();
+    expect(resetCaptchaCalls, 1);
+    expect(resetBlockedDto, isNull);
+
+    resetCaptchaResult =
+        const MSXLoginChallenge(certificate: 'reset-email-cert|3');
+    final resetPassedDto = await resetEmailCodeInput.onSendCode!();
+    expect(resetCaptchaCalls, 2);
+    expect(resetPassedDto, isNotNull);
+    expect(resetPassedDto!.receiveAddress, 'reset_new@example.com');
+    expect(resetPassedDto.msgType, 2);
+    expect(resetPassedDto.faCheckId, 'reset-check-02');
+    expect(resetPassedDto.puzzleValidateString, 'reset-email-cert|3');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 500));
   });
 }

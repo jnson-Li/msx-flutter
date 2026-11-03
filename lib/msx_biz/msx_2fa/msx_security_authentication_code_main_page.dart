@@ -1,6 +1,8 @@
 import 'package:msx/msx_biz/msx_security_center/msx_passkeys/msx_passkey_operation.dart';
 import 'package:msx/msx_common/msx_request/msx_error_feedback.dart';
+import 'package:msx/msx_biz/msx_login/msx_controller/msx_email_login_flow.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
+import 'package:msx/msx_untils/msx_aliyun_captcha_config.dart';
 import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_text_link.dart';
 import 'package:msx/msx_biz/msx_login/msx_service/msx_auth_security_service.dart';
 import 'package:msx/msx_biz/msx_login/msx_service/msx_login_challenge_service.dart';
@@ -327,13 +329,21 @@ class MSX_SecurityAuthenticationCodeMainPage
   ///选择了其他验证方式
   Future<void> chooseOther(MSXFaItemModel item) async {
     if (!mounted || _verifying || _sendingCode || identical(item, currentVerify)) return;
-    // 用户主动切换到邮箱时按产品要求先极验；取消后保留原验证项和输入。
-    // 这是切换动作的验证，后续有 faCheckId 的首发/重发不重复极验。
-    if (_authFlow && item.validateItemType == MSXValidateItemType.email) {
+    // 连续跳转场景避免“连滑两次”：前序登录/找回步骤已持有有效 faCheckId 或未过期的可用人机凭证时，切换到邮箱直接复用发码；
+    // 仅在无有效 faCheckId 且无可用凭证时先拉起阿里云人机验证，并将本次预验结果透传给发码流程避免二次弹窗。
+    MSXLoginChallenge? preVerifiedChallenge;
+    final canSkipSlideOnSwitch =
+        MSXAuthSecurityService.hasValidCheckId(data.faCheckId) ||
+            MSXCaptchaCertificateTracker.instance
+                .canReuse(widget.puzzleValidateString);
+    if (_authFlow &&
+        item.validateItemType == MSXValidateItemType.email &&
+        !canSkipSlideOnSwitch) {
       setState(() => _sendingCode = true);
       try {
         final result = await _challenge.verify();
         if (!mounted || result == null) return;
+        preVerifiedChallenge = result;
       } catch (_) {
         logger.w('Switch to email verification failed');
         if (mounted) setState(() { errorShow = true; errorContent = context.l10n().auth_request_failed; });
@@ -368,7 +378,7 @@ class MSX_SecurityAuthenticationCodeMainPage
       useFidoPasskey();
     } else if (_authFlow && (item.validateItemType == MSXValidateItemType.email || item.validateItemType == MSXValidateItemType.mobile)) {
       msgType = item.validateItemType == MSXValidateItemType.email ? MSXSecurityMsgType.emil.value : MSXSecurityMsgType.sms.value;
-      _onSendCode();
+      await _sendAuthCode(preVerifiedChallenge: preVerifiedChallenge);
     }
   }
 
@@ -385,8 +395,11 @@ class MSX_SecurityAuthenticationCodeMainPage
 
   /// 发送验证码
   void _onSendCode({bool ifNeedCaptcha = false}) async {
-    if (_authFlow) { await _sendAuthCode(); return; }
-    /// 未登录的验证业务需要极验验证，其他的不需要
+    if (_authFlow) {
+      await _sendAuthCode(forceCaptcha: ifNeedCaptcha);
+      return;
+    }
+    /// 未登录的验证业务需要人机验证，其他的不需要
     if (ifNeedCaptcha == true &&
         (MSXUserInfoManager().getUserInfo()?.token == null ||
             MSXUserInfoManager().getUserInfo()!.token.isNullOrBlank)) {
@@ -395,16 +408,19 @@ class MSX_SecurityAuthenticationCodeMainPage
       ifNeedCaptcha = false;
     }
     if (ifNeedCaptcha) {
-      MSXGt4Utils().verify((value) {
-        doSendCode(value);
-      });
+      final challenge = await _challenge.verify();
+      if (!mounted || challenge == null) return;
+      doSendCode(challenge.certificate);
     } else {
       doSendCode(widget.puzzleValidateString);
     }
   }
 
-  // 首发/重发统一按有效 faCheckId 判断；旧流程的极验取消和发码失败均不启动倒计时。
-  Future<void> _sendAuthCode() async {
+  // 首发复用有效 faCheckId 或前序剩余凭证避免连滑两次；手动点击“重新发送”（forceCaptcha=true）时强制拉起滑块，取消或失败均不启动倒计时。
+  Future<void> _sendAuthCode({
+    MSXLoginChallenge? preVerifiedChallenge,
+    bool forceCaptcha = false,
+  }) async {
     if (_sendingCode || _verifying || _status == MSXSendCodeStatus.countdown) return;
     setState(() => _sendingCode = true);
     try {
@@ -412,8 +428,12 @@ class MSX_SecurityAuthenticationCodeMainPage
         data: MSXSendCodeDTO(
           codeType: widget.faBizType == MSXFaBizType.oldUserChangePassword ? '102' : currentVerify?.codeType ?? '',
           msgType: msgType, faCheckId: data.faCheckId,
+          puzzleValidateString: widget.puzzleValidateString,
           receiveAddress: widget.userName, countryCode: data.countryCode),
-        challenge: _challenge, isActive: () => mounted);
+        challenge: _challenge,
+        preVerifiedChallenge: preVerifiedChallenge,
+        forceCaptcha: forceCaptcha,
+        isActive: () => mounted);
       if (!mounted || !sent) return;
       setState(() { _status = MSXSendCodeStatus.countdown; errorShow = false; });
       _startTimer();
@@ -996,7 +1016,9 @@ class MSX_SecurityAuthenticationCodeMainPage
             onChanged: (_) { if (errorShow) setState(() => errorShow = false); },
             resendText: email || mobile ? (_status == MSXSendCodeStatus.countdown
               ? context.l10n().auth_code_remaining.format(['$_countdown']) : context.l10n().resend) : null,
-            onResend: (email || mobile) && _status != MSXSendCodeStatus.countdown ? () => _onSendCode() : null),
+            onResend: (email || mobile) && _status != MSXSendCodeStatus.countdown
+                ? () => _onSendCode(ifNeedCaptcha: true)
+                : null),
           const SizedBox(height: 12),
           // 帮助和更换邮箱操作区域：按上下文左侧对齐
           if (email && !recovering)

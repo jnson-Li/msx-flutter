@@ -11,6 +11,7 @@ import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_r
 import 'package:msx/msx_common/msx_manager/msx_third_login_manager.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
+import 'package:msx/msx_untils/msx_aliyun_captcha_config.dart';
 import 'package:msx/msx_untils/msx_gt4_utils.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -165,7 +166,7 @@ class MSXThirdPartyLoginService {
     }
   }
 
-  /// 执行快速注册（带极验验证）
+  /// 执行快速注册（带阿里云人机验证）
   static Future<void> _performQuickRegister(
     dynamic context,
     MSXThirdAuthDTO thirdAuthDTO,
@@ -173,10 +174,20 @@ class MSXThirdPartyLoginService {
     Function(String message) onError,
   ) async {
     try {
-      // 调起极验验证
-      MSXGt4Utils().verify((puzzleValidateString) {
-        _doQuickRegisterWithValidation(context, thirdAuthDTO, puzzleValidateString, onSuccess, onError);
-      });
+      final challenge = await MSXGt4Utils().verifyChallenge();
+      if (challenge == null) {
+        MSXLoading.dismiss();
+        return;
+      }
+      MSXCaptchaCertificateTracker.instance
+          .consumeOnSubmit(challenge.certificate);
+      await _doQuickRegisterWithValidation(
+        context,
+        thirdAuthDTO,
+        challenge.certificate,
+        onSuccess,
+        onError,
+      );
     } catch (e) {
       MSXLoading.dismiss();
       onError('注册失败');
@@ -246,7 +257,7 @@ class MSXThirdPartyLoginService {
     }
   }
 
-  /// 执行三方登录（带极验验证）
+  /// 执行三方登录（带阿里云人机验证）
   static Future<void> _performThirdPartyLogin(
     dynamic context,
     MSXThirdAuthDTO thirdAuthDTO,
@@ -254,10 +265,20 @@ class MSXThirdPartyLoginService {
     Function(String message) onError,
   ) async {
     try {
-      // 调起极验验证
-      MSXGt4Utils().verify((puzzleValidateString) {
-        _doThirdPartyLoginWithValidation(context, thirdAuthDTO, puzzleValidateString, onSuccess, onError);
-      });
+      final challenge = await MSXGt4Utils().verifyChallenge();
+      if (challenge == null) {
+        MSXLoading.dismiss();
+        return;
+      }
+      MSXCaptchaCertificateTracker.instance
+          .consumeOnSubmit(challenge.certificate);
+      await _doThirdPartyLoginWithValidation(
+        context,
+        thirdAuthDTO,
+        challenge.certificate,
+        onSuccess,
+        onError,
+      );
     } catch (e) {
       MSXLoading.dismiss();
       onError('登录失败');

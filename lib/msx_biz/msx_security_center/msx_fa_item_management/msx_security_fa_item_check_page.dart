@@ -21,6 +21,7 @@ import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.da
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
+import 'package:msx/msx_biz/msx_login/msx_controller/msx_email_login_flow.dart';
 import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_password_form.dart';
 import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_style.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_center_input_widget.dart';
@@ -96,6 +97,7 @@ class MSXSecurityFaItemCheckPage extends StatefulWidget {
     this.isAnswer,
     this.useLargeTitle,
     this.googleSecret,
+    this.verifyChallenge,
   });
 
   /// 业务类型
@@ -118,6 +120,9 @@ class MSXSecurityFaItemCheckPage extends StatefulWidget {
 
   /// google密钥 绑定谷歌验证专用
   final String? googleSecret;
+
+  /// 可选注入人机验证执行器（用于单元测试隔离 WebView）
+  final Future<MSXLoginChallenge?> Function()? verifyChallenge;
 
   @override
   State<MSXSecurityFaItemCheckPage> createState() =>
@@ -290,8 +295,6 @@ class MSX_SecurityFaItemCheckPageState
     );
   }
 
-  Completer<String?>? _completer;
-
   /// 输入框
   Widget _inputWidget(BuildContext context) {
     if (widget.faBizType == MSXFaBizType.changeEmail) {
@@ -334,14 +337,12 @@ class MSX_SecurityFaItemCheckPageState
               XCMToast.warning(context.l10n().toast_input_phone);
               return null;
             } else {
-              MSXGt4Utils().verify((value) {
-                _completer?.complete(value);
-                _completer = null;
-              });
-              var value = await (_completer ??= Completer()).future;
+              final challenge = await (widget.verifyChallenge ??
+                  () => MSXGt4Utils().verifyChallenge())();
+              if (!mounted || challenge == null) return null;
               return MSXSendCodeDTO(
                 codeType: widget.faBizType.codeType ?? '',
-                puzzleValidateString: value,
+                puzzleValidateString: challenge.certificate,
                 countryCode: _inputCountry?.code,
                 receiveAddress: receiveAddress,
                 faCheckId: widget.faCheckId,
@@ -379,9 +380,14 @@ class MSX_SecurityFaItemCheckPageState
               XCMToast.warning(context.l10n().toast_input_email);
               return null;
             } else {
+              // 绑定或更换邮箱向新邮箱发送验证码前触发阿里云滑块验证，未通过则阻断发码
+              final challenge = await (widget.verifyChallenge ??
+                  () => MSXGt4Utils().verifyChallenge())();
+              if (!mounted || challenge == null) return null;
               return MSXSendCodeDTO(
                 codeType: widget.faBizType.codeType ?? '',
                 msgType: 2,
+                puzzleValidateString: challenge.certificate,
                 receiveAddress: receiveAddress,
                 faCheckId: widget.faCheckId,
               );
@@ -472,9 +478,14 @@ class MSX_SecurityFaItemCheckPageState
               XCMToast.warning(context.l10n().toast_input_email);
               return null;
             }
+            // 更换邮箱向新邮箱发送验证码前触发阿里云滑块验证，未通过则阻断发码
+            final challenge = await (widget.verifyChallenge ??
+                () => MSXGt4Utils().verifyChallenge())();
+            if (!mounted || challenge == null) return null;
             return MSXSendCodeDTO(
               codeType: widget.faBizType.codeType ?? '',
               msgType: 2,
+              puzzleValidateString: challenge.certificate,
               receiveAddress: receiveAddress,
               faCheckId: widget.faCheckId,
             );

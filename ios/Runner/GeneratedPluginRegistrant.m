@@ -126,12 +126,6 @@
 @import google_sign_in_ios;
 #endif
 
-#if __has_include(<gt4_flutter_plugin/Gt4FlutterPlugin.h>)
-#import <gt4_flutter_plugin/Gt4FlutterPlugin.h>
-#else
-@import gt4_flutter_plugin;
-#endif
-
 #if __has_include(<http_proxy/HttpProxyPlugin.h>)
 #import <http_proxy/HttpProxyPlugin.h>
 #else
@@ -323,7 +317,6 @@
   [FlutterSecureStoragePlugin registerWithRegistrar:[registry registrarForPlugin:@"FlutterSecureStoragePlugin"]];
   [FvpPlugin registerWithRegistrar:[registry registrarForPlugin:@"FvpPlugin"]];
   [FLTGoogleSignInPlugin registerWithRegistrar:[registry registrarForPlugin:@"FLTGoogleSignInPlugin"]];
-  [Gt4FlutterPlugin registerWithRegistrar:[registry registrarForPlugin:@"Gt4FlutterPlugin"]];
   [HttpProxyPlugin registerWithRegistrar:[registry registrarForPlugin:@"HttpProxyPlugin"]];
   [FLTImageCropperPlugin registerWithRegistrar:[registry registrarForPlugin:@"FLTImageCropperPlugin"]];
   [FLTImagePickerPlugin registerWithRegistrar:[registry registrarForPlugin:@"FLTImagePickerPlugin"]];

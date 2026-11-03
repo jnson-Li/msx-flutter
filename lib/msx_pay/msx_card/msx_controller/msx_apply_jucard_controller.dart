@@ -273,27 +273,34 @@ class MSXApplyJuCardController extends GetxController {
   }
 
   ///发送验证码
-  void sendPhoneCode(BuildContext context) {
+  Future<void> sendPhoneCode(BuildContext context) async {
     var matchPhoneNum =
         MSXJCRegexp.phone.regexp.hasMatch(applyJucardRequest.value.phone ?? '');
     if (!matchPhoneNum) {
       XCMToast.error(MSXJCRegexp.phone.regexpWarning(context));
       return;
     }
+    final challenge = await MSXGt4Utils().verifyChallenge();
+    if (challenge == null || !context.mounted) return;
     MSXLoading.show();
-    MSXGt4Utils().verify((value) {
-      MSXSecurityCenterRepository().doSendCode(data: MSXSendCodeDTO(puzzleValidateString:value,codeType:JUCARD_SEND_PHONE_CODE,receiveAddress:applyJucardRequest.value.phone ?? '',countryCode: applyJucardRequest.value.areaCode ?? '')).then((data) {
-        MSXLoading.dismiss();
-        XCMToast.success(context.l10n().tfa_sms_code_send);
-        _startTimer(context);
-        Future.delayed(const Duration(milliseconds: 1500),(){
-          checkCanApply();
-        });
-      }).onError((error, stackTrace) {
-        MSXLoading.dismiss();
+    MSXSecurityCenterRepository()
+        .doSendCode(
+            data: MSXSendCodeDTO(
+                puzzleValidateString: challenge.certificate,
+                codeType: JUCARD_SEND_PHONE_CODE,
+                receiveAddress: applyJucardRequest.value.phone ?? '',
+                countryCode: applyJucardRequest.value.areaCode ?? ''))
+        .then((data) {
+      MSXLoading.dismiss();
+      if (!context.mounted) return;
+      XCMToast.success(context.l10n().tfa_sms_code_send);
+      _startTimer(context);
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        checkCanApply();
       });
+    }).onError((error, stackTrace) {
+      MSXLoading.dismiss();
     });
-
   }
 
   ///校验是否可以提交申请

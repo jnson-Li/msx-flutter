@@ -50,6 +50,18 @@ class MSXSecurityAuthenticationRouters {
             loginType:loginType?.value));
   }
 
+  static String _encodePuzzle(String? value) {
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty || trimmed == 'null') return '';
+    return Uri.encodeQueryComponent(trimmed);
+  }
+
+  static String? _decodePuzzle(String? value) {
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty || trimmed == 'null') return null;
+    return trimmed;
+  }
+
   /// 2fa验证页面
   static String securityAuthenticationMain(
       {required String faBizType,
@@ -58,9 +70,10 @@ class MSXSecurityAuthenticationRouters {
       bool? ifCloseLastPage = false,
       String? withdrawData,
       String? loginType}) {
+    final encodedPuzzle = _encodePuzzle(puzzleValidateString);
     String path = '${MSXSecurityAuthenticationRouters.securityAuthenticationPath}?'
         'faBizType=$faBizType&securityResp=$securityResp'
-        '&puzzleValidateString=$puzzleValidateString'
+        '&puzzleValidateString=$encodedPuzzle'
         '&ifCloseLastPage=$ifCloseLastPage'
         '&withdrawData=$withdrawData'
         '&loginType=$loginType';
@@ -71,10 +84,11 @@ class MSXSecurityAuthenticationRouters {
   static String securityAuthenticationCodePage(String securityResp, int type,
       String faBizType, String? puzzleValidateString,String? withdrawData,
       String? loginType) {
+    final encodedPuzzle = _encodePuzzle(puzzleValidateString);
     String path =
         '${MSXSecurityAuthenticationRouters.securityAuthenticationCodePath}?securityResp=$securityResp'
         '&type=$type&faBizType=$faBizType'
-        '&puzzleValidateString=$puzzleValidateString'
+        '&puzzleValidateString=$encodedPuzzle'
         '&withdrawData=$withdrawData'
         '&loginType=$loginType';
     return path;
@@ -90,10 +104,11 @@ class MSXSecurityAuthenticationRouters {
       required MSXValidateItemType type,
       required MSXFaBizType faBizType,
       bool? ifCloseLastPage = false}) {
+    final encodedPuzzle = _encodePuzzle(puzzleValidateString);
     String path =
         '${MSXSecurityAuthenticationRouters.securityAuthenticationCodePath}?securityResp=$securityResp'
         '&type=${type.value}&faBizType=${faBizType.value}'
-        '&puzzleValidateString=$puzzleValidateString'
+        '&puzzleValidateString=$encodedPuzzle'
         '&faCheckId=$faCheckId&userName=$userName'
         '&ifCloseLastPage=$ifCloseLastPage';
     return context.push(path, extra: item);
@@ -108,7 +123,7 @@ class MSXSecurityAuthenticationRouters {
                   MSXFaBizType.bindGa;
           var securityResp = state.queryParams['securityResp'] ?? '';
           var puzzleValidateString =
-              state.queryParams['puzzleValidateString'] ?? '';
+              _decodePuzzle(state.queryParams['puzzleValidateString']);
           var ifCloseLastPage = state.queryParams['ifCloseLastPage'] ?? "false";
           var withdrawData = state.queryParams['withdrawData'] ?? '';
           var loginType =
@@ -133,7 +148,7 @@ class MSXSecurityAuthenticationRouters {
               MSXFaBizType.fromString(state.queryParams['faBizType']) ??
                   MSXFaBizType.bindGa;
           var puzzleValidateString =
-              state.queryParams['puzzleValidateString'] ?? '';
+              _decodePuzzle(state.queryParams['puzzleValidateString']);
           MSXFaItemModel? securityItem;
           final extra = state.extra;
           if (extra is MSXFaItemModel) {

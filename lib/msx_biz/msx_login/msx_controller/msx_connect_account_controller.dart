@@ -4,6 +4,7 @@ import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.da
 import 'package:get/get.dart';
 import 'package:msx/msx_biz/msx_login/msx_repository/msx_login_repository.dart';
 import 'package:msx/msx_biz/msx_login/msx_model/msx_login_model.dart';
+import 'package:msx/msx_untils/msx_aliyun_captcha_config.dart';
 import 'package:msx/msx_untils/msx_gt4_utils.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_common/msx_toast.dart';
@@ -101,16 +102,15 @@ class MSXConnectAccountController extends GetxController {
   }
 
   // 提交回调
-  void onSubmit() {
+  Future<void> onSubmit() async {
     if (!canSubmit || _email == null) return;
-    // 启动极验验证
-    MSXGt4Utils().verify((puzzleValidateString) {
-      // 如果极验验证失败（返回 null），直接返回
-      if (puzzleValidateString == null) {
-        return;
-      }
-      _performConnectAccount(puzzleValidateString);
-    });
+    // 启动阿里云人机验证：用户取消或校验失败时直接终止，后端关闭开关时允许空凭证继续。
+    final challenge = await MSXGt4Utils().verifyChallenge();
+    if (challenge == null) {
+      return;
+    }
+    MSXCaptchaCertificateTracker.instance.consumeOnSubmit(challenge.certificate);
+    await _performConnectAccount(challenge.certificate);
   }
   
   /// 执行绑定账户逻辑

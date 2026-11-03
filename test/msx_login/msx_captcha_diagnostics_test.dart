@@ -29,4 +29,23 @@ void main() {
     expect(((logged['response'] as Map)['sdkKey'] as Map)['length'], 0);
     expect(jsonEncode(logged), isNot(contains('fixture-secret')));
   });
+
+  test('阿里云人机验证响应日志仅保留 enabled，脱敏 sceneId 与 certificate', () {
+    final applyLogged = msxCaptchaResponseForLog({
+      'enabled': true,
+      'code': '',
+      'sceneId': 'aorlbwu10',
+    });
+    expect((applyLogged['response'] as Map)['enabled'], isTrue);
+    expect(jsonEncode(applyLogged), isNot(contains('aorlbwu10')));
+
+    final validateLogged = msxCaptchaResponseForLog({
+      'passed': true,
+      'certificate': '8155a301-81a9-4560-85f0-8284a9128aa5|3',
+    });
+    expect(
+      jsonEncode(validateLogged),
+      isNot(contains('8155a301-81a9-4560-85f0-8284a9128aa5|3')),
+    );
+  });
 }

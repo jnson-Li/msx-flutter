@@ -1363,14 +1363,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "5.1.2"
-  gt4_flutter_plugin:
-    dependency: "direct main"
-    description:
-      name: gt4_flutter_plugin
-      sha256: e7fb28a484f410621a8ab564ba7e09b002be50426d4ebb64d932609b66f1c620
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "0.1.6"
   hex:
     dependency: transitive
     description:

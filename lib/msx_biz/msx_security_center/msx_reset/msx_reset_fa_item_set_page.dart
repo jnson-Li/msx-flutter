@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_reset_warning_banner.dart';
@@ -10,6 +8,7 @@ import 'package:msx/msx_untils/msx_gt4_utils.dart';
 import 'package:msx/msx_widgets/msx_futures_input_view.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
+import 'package:msx/msx_biz/msx_login/msx_controller/msx_email_login_flow.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
@@ -23,12 +22,16 @@ class MSXResetFaItemSetPage extends StatefulWidget {
     required this.faCheckId,
     required this.faResultId,
     this.isAnswer,
+    this.verifyChallenge,
   });
 
   final MSXFaBizType faBizType;
   final String faCheckId;
   final String faResultId;
   final int? isAnswer;
+
+  /// 可选注入人机验证执行器（用于单元测试隔离 WebView）
+  final Future<MSXLoginChallenge?> Function()? verifyChallenge;
 
   @override
   State<MSXResetFaItemSetPage> createState() => MSX_ResetFaItemSetPageState();
@@ -169,8 +172,6 @@ class MSX_ResetFaItemSetPageState extends State<MSXResetFaItemSetPage> {
     }
   }
 
-  Completer<String?>? _completer;
-
   /// 手机设置 widget
   List<Widget> _mobileWidget(BuildContext context) {
     return [
@@ -201,14 +202,12 @@ class MSX_ResetFaItemSetPageState extends State<MSXResetFaItemSetPage> {
             XCMToast.warning(context.l10n().toast_input_phone);
             return null;
           } else {
-            MSXGt4Utils().verify((value) {
-              _completer?.complete(value);
-              _completer = null;
-            });
-            var value = await (_completer ??= Completer()).future;
+            final challenge = await (widget.verifyChallenge ??
+                () => MSXGt4Utils().verifyChallenge())();
+            if (!mounted || challenge == null) return null;
             return MSXSendCodeDTO(
               codeType: widget.faBizType.codeType ?? '',
-              puzzleValidateString: value,
+              puzzleValidateString: challenge.certificate,
               countryCode: _inputCountry?.code,
               receiveAddress: receiveAddress,
               faCheckId: widget.faCheckId,
@@ -262,9 +261,14 @@ class MSX_ResetFaItemSetPageState extends State<MSXResetFaItemSetPage> {
             XCMToast.warning(context.l10n().toast_input_email);
             return null;
           } else {
+            // 重置安全项向新邮箱发送验证码前触发阿里云滑块验证，未通过则阻断发码
+            final challenge = await (widget.verifyChallenge ??
+                () => MSXGt4Utils().verifyChallenge())();
+            if (!mounted || challenge == null) return null;
             return MSXSendCodeDTO(
               codeType: widget.faBizType.codeType ?? '',
               msgType: 2,
+              puzzleValidateString: challenge.certificate,
               receiveAddress: receiveAddress,
               faCheckId: widget.faCheckId,
             );

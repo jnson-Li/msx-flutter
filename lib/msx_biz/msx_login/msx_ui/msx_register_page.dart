@@ -17,6 +17,7 @@ import 'package:msx/msx_common/msx_cache/msx_local_data_store_strategy.dart';
 import 'package:msx/msx_common/msx_events/msx_native_events.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_untils/msx_aliyun_captcha_config.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 class MSXRegisterPage extends StatefulWidget {
@@ -132,11 +133,24 @@ class MSXRegisterPageState extends State<MSXRegisterPage> {
       MSXLoading.dismiss();
       final challenge = await _challenge.verify();
       if (!mounted || challenge == null) return;
+      MSXCaptchaCertificateTracker.instance
+          .recordIssued(challenge.certificate);
       MSXLoading.show();
-      await (widget.securityService ?? MSXAuthSecurityService()).doSendCode(
-          data: MSXSendCodeDTO(codeType: MSXSecurityCodeType.register.value,
-              receiveAddress: email, puzzleValidateString: challenge.certificate,
-              msgType: MSXSecurityMsgType.emil.value));
+      try {
+        await (widget.securityService ?? MSXAuthSecurityService()).doSendCode(
+            data: MSXSendCodeDTO(codeType: MSXSecurityCodeType.register.value,
+                receiveAddress: email, puzzleValidateString: challenge.certificate,
+                msgType: MSXSecurityMsgType.emil.value));
+      } catch (error) {
+        if (MSXCaptchaCertificateTracker.isCaptchaInvalidError(error)) {
+          MSXCaptchaCertificateTracker.instance
+              .invalidate(challenge.certificate);
+        }
+        rethrow;
+      }
+      // 注册发码已消费第 1 次凭证核实额度，剩余 1 次留给下一步输入验证码页面在 300 秒内免滑提交。
+      MSXCaptchaCertificateTracker.instance
+          .consumeOnSubmit(challenge.certificate);
       if (!mounted) return;
       MSXEventsTrackUtil.track(MSXLoginRegisterEvent.registerSubmit.name,
           properties: {'register_type': 'email'});

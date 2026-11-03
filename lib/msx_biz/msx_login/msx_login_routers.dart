@@ -251,11 +251,12 @@ class MSXLoginRouters {
     String? recommendCode,
   }) {
     String mCountryCode = countryCode ?? '';
-    String mRegisterName = registerName ?? '';
-    String mPuzzleValidateString = puzzleValidateString ?? '';
+    String mRegisterName = Uri.encodeQueryComponent(registerName ?? '');
+    String mPuzzleValidateString =
+        Uri.encodeQueryComponent(puzzleValidateString ?? '');
     String mCountryId = countryId ?? '';
     String mLoginPwd = Uri.encodeComponent(loginPwd ?? '');
-    String mRecommendCode = recommendCode ?? '';
+    String mRecommendCode = Uri.encodeQueryComponent(recommendCode ?? '');
     context.push(
         '$registerInputVCodePage?countryCode=$mCountryCode&registerName=$mRegisterName&registerType=${registerType.value}&puzzleValidateString=$mPuzzleValidateString&countryId=$mCountryId&loginPwd=$mLoginPwd&recommendCode=$mRecommendCode');
   }
@@ -300,8 +301,11 @@ class MSXLoginRouters {
         builder: (context, state) {
           String? countryCode = state.queryParams['countryCode'];
           String? registerName = state.queryParams['registerName'];
+          String? rawPuzzle = state.queryParams['puzzleValidateString'];
           String? puzzleValidateString =
-              state.queryParams['puzzleValidateString'];
+              (rawPuzzle == null || rawPuzzle.isEmpty || rawPuzzle == 'null')
+                  ? null
+                  : rawPuzzle;
           MSXLoginType? registerType = MSXLoginType.fromString(
               state.queryParams['registerType'] ?? MSXLoginType.email.value);
           String? countryId = state.queryParams['countryId'];

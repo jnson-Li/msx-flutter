@@ -136,7 +136,6 @@ dependencies:
   firebase_core: 2.13.0
   firebase_crashlytics: ^3.3.1
   firebase_performance: ^0.9.2+1
-  gt4_flutter_plugin: ^0.1.1
   path: ^1.9.0
   # grid view
   flutter_cached_pdfview: ^0.4.2
