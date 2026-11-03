@@ -277,16 +277,23 @@ class MSXEmpty extends StatelessWidget {
   }
 
   Widget _singleButton() {
-    return Center(
-      child: KeyedSubtree(
-        key: buttonKey,
-        child: MSXGeneralButton(
-          label: buttonLabel,
-          style: buttonStyle,
-          size: MSXGeneralButtonSize.s32,
-          onTap: onButtonTap,
+    // 设计稿按钮宽度随文案自适应（左右内边距 12）。MSXGeneralButton 内部
+    // Container 设置了 alignment，在有界宽度下会撑满父级，所以放进主轴无界的
+    // Row 中，让按钮按内容收缩并居中。
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        KeyedSubtree(
+          key: buttonKey,
+          child: MSXGeneralButton(
+            label: buttonLabel,
+            style: buttonStyle,
+            size: MSXGeneralButtonSize.s32,
+            onTap: onButtonTap,
+          ),
         ),
-      ),
+      ],
     );
   }
 

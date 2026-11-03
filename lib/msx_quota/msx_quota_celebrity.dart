@@ -7,11 +7,13 @@ const String msxQuotaCelebrityChartPath =
     '/ex/spot/market/public/celebrity/holdingChart';
 
 /// 名人持仓 H5 列表页，不含语言段。
-/// 调用方按当前 App 语言拼前缀，例如简体中文得到 /zh-CN/market/chance-list。
-const String msxQuotaCelebrityListH5Path = 'market/chance-list';
+/// 调用方按当前 App 语言拼前缀，例如简体中文得到 /zh-CN/market/chance-list?hidNav=true。
+/// hidNav=true 让 App 隐藏原生导航栏，由 H5 自绘头部。
+const String msxQuotaCelebrityListH5Path = 'market/chance-list?hidNav=true';
 
-/// 名人持仓 H5 详情页。id 是列表接口的名人 id，例如 42 → market/chance-details/42。
-String msxQuotaCelebrityDetailH5Path(int id) => 'market/chance-details/$id';
+/// 名人持仓 H5 详情页。id 是列表接口的名人 id，例如 42 → market/chance-details/42?hidNav=true。
+String msxQuotaCelebrityDetailH5Path(int id) =>
+    'market/chance-details/$id?hidNav=true';
 
 /// 美股总览只展示前两位名人。
 const int msxQuotaCelebrityPageSize = 2;

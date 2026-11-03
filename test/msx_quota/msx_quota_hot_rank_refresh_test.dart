@@ -43,19 +43,32 @@ void main() {
     expect(physics.applyBoundaryConditions(metrics, 200), 0);
   });
 
-  test('列表还没滚到顶时，下拉仍然交给外层总览', () {
-    final gate = MSXQuotaHotRankRefreshGate();
+  test('手指按在列表上，即使列表偏离顶部几像素，下拉仍让给刷新', () {
+    final gate = MSXQuotaHotRankRefreshGate()..pointerInBody = true;
     gate.onScrollStart(
       FixedScrollMetrics(
         minScrollExtent: 0,
         maxScrollExtent: 900,
-        pixels: 40,
+        pixels: 8,
         viewportDimension: 700,
         axisDirection: AxisDirection.down,
         devicePixelRatio: 1,
       ),
     );
+    expect(gate.preferListRefresh, isTrue);
 
+    // 手指没按在列表上（如总览、吸顶 Tab、表头）时不让给刷新。
+    gate.pointerInBody = false;
+    gate.onScrollStart(
+      FixedScrollMetrics(
+        minScrollExtent: 0,
+        maxScrollExtent: 900,
+        pixels: 0,
+        viewportDimension: 700,
+        axisDirection: AxisDirection.down,
+        devicePixelRatio: 1,
+      ),
+    );
     expect(gate.preferListRefresh, isFalse);
   });
 
@@ -411,5 +424,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('overview')), findsOneWidget);
     expect(refreshCount, 0);
+  });
+
+  testWidgets('吸顶后列表偏离顶部几像素时下拉，滚回顶部后越界部分触发刷新', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final refreshController = RefreshController();
+    addTearDown(refreshController.dispose);
+    var refreshCount = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MSXQuotaHotRankScroll(
+            pinnedHeaderHeight: 40,
+            headerSliverBuilder: (context, innerBoxIsScrolled) => [
+              const SliverToBoxAdapter(
+                child: SizedBox(
+                  key: Key('overview'),
+                  height: 420,
+                  child: Text('总览'),
+                ),
+              ),
+              const SliverPersistentHeader(
+                pinned: true,
+                delegate: MSXQuotaPinnedHeaderDelegate(
+                  height: 40,
+                  color: Colors.black,
+                  child: SizedBox(height: 40, width: double.infinity),
+                ),
+              ),
+            ],
+            body: SmartRefresher(
+              controller: refreshController,
+              onRefresh: () async {
+                refreshCount++;
+                refreshController.refreshCompleted();
+              },
+              child: ListView.builder(
+                itemExtent: 60,
+                itemCount: 30,
+                itemBuilder: (context, index) => Text('row-$index'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // 总览收起后，再把列表往上滚一小段（约 30 像素），列表不在顶部。
+    await tester.drag(find.text('row-0'), const Offset(0, -440));
+    await tester.pump();
+    await tester.drag(find.text('row-0'), const Offset(0, -50));
+    await tester.pump();
+
+    await tester.drag(find.text('row-0'), const Offset(0, 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(refreshCount, 1);
+    expect(find.byKey(const Key('overview')), findsNothing);
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
   });
 }

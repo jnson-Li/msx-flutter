@@ -84,33 +84,48 @@ class _MSXFavRwaSpotListState extends State<MSXFavRwaSpotList>
         final showHeader = !controller.isWaiting && !recommend;
         // 美股总览头部高过一屏时，NestedScrollView 给正文的高度会小于表头。
         // 表头和列表放进同一个滚动视图，剩余高度不够时不再把 Column 撑出底部。
-        return SmartRefresher(
-          controller: _refreshController,
-          enablePullUp: false,
-          enablePullDown: true,
-          onRefresh: () async {
-            await controller.refreshData();
-            if (mounted) {
-              _refreshController.refreshCompleted();
-            }
-          },
-          child: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: showHeader
-                    ? const MSXFavEditEntranceWidget(
-                        index: MSXEditOptionalTabIndex.rwaSpot,
-                      )
-                    : const SizedBox(height: 40),
-              ),
-              if (showHeader)
-                SliverToBoxAdapter(
-                  child:
-                      MSXFavListHeader(sortTypeCallback: controller.sortList),
+        // 二级 Tab（现货/合约）盖在这一行上，下拉刷新必须从它下方开始，
+        // 与加密货币自选一致：顶部固定行（编辑入口或 40 空位）放在刷新区之外，
+        // 用 Padding 而不是 Column，避免正文高度不足时 RenderFlex 溢出。
+        const fixedTop = 36.0;
+        const emptyTop = 40.0;
+        return Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: showHeader ? fixedTop : emptyTop),
+              child: SmartRefresher(
+                controller: _refreshController,
+                enablePullUp: false,
+                enablePullDown: true,
+                onRefresh: () async {
+                  await controller.refreshData();
+                  if (mounted) {
+                    _refreshController.refreshCompleted();
+                  }
+                },
+                child: CustomScrollView(
+                  slivers: [
+                    if (showHeader)
+                      SliverToBoxAdapter(
+                        child: MSXFavListHeader(
+                          sortTypeCallback: controller.sortList,
+                        ),
+                      ),
+                    ..._contentSlivers(controller),
+                  ],
                 ),
-              ..._contentSlivers(controller),
-            ],
-          ),
+              ),
+            ),
+            if (showHeader)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: MSXFavEditEntranceWidget(
+                  index: MSXEditOptionalTabIndex.rwaSpot,
+                ),
+              ),
+          ],
         );
       },
     );

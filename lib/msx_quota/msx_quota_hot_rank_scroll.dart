@@ -16,11 +16,12 @@ class MSXQuotaHotRankRefreshGate {
   /// 手指是否按在真正的列表（滚动区域）内。只有这时下拉才让给刷新。
   bool pointerInBody = false;
 
-  /// 手势开始时记下列表位置。手指按在列表上、列表已在顶部时，下拉刷新交易对。
-  /// 不要求列表内容超出一屏：条数很少、列表本身滚不动时同样要能下拉刷新。
+  /// 手势开始时记下手指是否按在列表上。
+  /// 不看列表此刻是否正好在顶部：列表常常停在偏移几像素处（刚滑动完、惯性刚停），
+  /// 此时往下拉会先把列表滚回顶部，剩余的下拉量才会越界，仍应交给刷新而不是展开总览。
+  /// 外层是否已吸顶由 physics 判断，不在这里处理。
   void onScrollStart(ScrollMetrics metrics) {
-    preferListRefresh =
-        pointerInBody && metrics.pixels <= metrics.minScrollExtent;
+    preferListRefresh = pointerInBody;
   }
 
   /// 手指抬起或手势取消后清掉状态，避免漏掉 ScrollEnd 时残留，误拦后续下拉。

@@ -442,23 +442,23 @@ void main() {
       await tester.tap(find.text('宏观数据'));
 
       expect(opened, [
-        endsWith('/zh-CN/market/chance-list'),
-        endsWith('/zh-CN/market/chance-list'),
-        endsWith('/zh-CN/market/chance-details/28'),
-        endsWith('/zh-CN/market/chance-details/28'),
-        endsWith('/zh-CN/market/chance-details/31'),
+        endsWith('/zh-CN/market/chance-list?hidNav=true'),
+        endsWith('/zh-CN/market/chance-list?hidNav=true'),
+        endsWith('/zh-CN/market/chance-details/28?hidNav=true'),
+        endsWith('/zh-CN/market/chance-details/28?hidNav=true'),
+        endsWith('/zh-CN/market/chance-details/31?hidNav=true'),
       ]);
       expect(opened.every((url) => url.startsWith('https://')), isTrue);
 
       opened.clear();
       MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'en');
       await tester.tap(find.text('Buffett Holdings'));
-      expect(opened.single, endsWith('/en/market/chance-details/28'));
+      expect(opened.single, endsWith('/en/market/chance-details/28?hidNav=true'));
 
       opened.clear();
       MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh_TW');
       await tester.tap(find.text('名人持仓'));
-      expect(opened.single, endsWith('/zh-HK/market/chance-list'));
+      expect(opened.single, endsWith('/zh-HK/market/chance-list?hidNav=true'));
     });
 
     testWidgets('没有名人 id 的占位卡不打开详情', (tester) async {
@@ -477,12 +477,12 @@ void main() {
       expect(opened, isEmpty);
 
       await tester.tap(find.text('名人持仓'));
-      expect(opened.single, endsWith('/zh-CN/market/chance-list'));
+      expect(opened.single, endsWith('/zh-CN/market/chance-list?hidNav=true'));
     });
 
     test('详情路径把名人 id 拼在语言段后面', () {
-      expect(msxQuotaCelebrityListH5Path, 'market/chance-list');
-      expect(msxQuotaCelebrityDetailH5Path(42), 'market/chance-details/42');
+      expect(msxQuotaCelebrityListH5Path, 'market/chance-list?hidNav=true');
+      expect(msxQuotaCelebrityDetailH5Path(42), 'market/chance-details/42?hidNav=true');
     });
 
     testWidgets('hides the whole section when the api returns no rows',
