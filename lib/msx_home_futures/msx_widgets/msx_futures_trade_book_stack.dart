@@ -1,6 +1,8 @@
 import 'package:msx/msx_widgets/msx_order_book_depth_area.dart';
+import 'package:msx/msx_widgets/msx_order_book_ratio.dart';
 import 'dart:async';
 import 'dart:math';
+import 'package:rational/rational.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
 
@@ -88,6 +90,8 @@ class MSXJCFuturesTradeBookStackWidgetState
   // 保留原始盘口，单位或杠杆变化时从原数量重算，避免对已换算金额重复计算。
   List<MSXDepthItemModel> _rawBids = [];
   List<MSXDepthItemModel> _rawAsks = [];
+  // 占比独立订阅原始张数，避免成本单位的多空杠杆差异改变买卖盘占比。
+  final _bidRatioProvider = StateProvider<Rational?>((ref) => null);
   int _depthRevision = 0;
   bool _isDepthVisible = true;
   bool _appWasBackground = false;
@@ -261,6 +265,12 @@ class MSXJCFuturesTradeBookStackWidgetState
     }
     _rawBids = List.of(listBuy);
     _rawAsks = List.of(listSell);
+    ref.read(_bidRatioProvider.notifier).state = orderBookBidRatio(
+      _rawBids.map((item) =>
+          item.rawAmountDecimal ?? item.amountDecimal ?? item.amount),
+      _rawAsks.map((item) =>
+          item.rawAmountDecimal ?? item.amountDecimal ?? item.amount),
+    );
     final amountsType =
         ref.read(futuresStateProvider(type: _coinType)).unitType;
     _recalcDepth(listBuy: listBuy, listSell: listSell, unitType: amountsType);
@@ -622,6 +632,18 @@ class MSXJCFuturesTradeBookStackWidgetState
               showBids: _currentDepthChoose != MSXJCDepthChooseType.onlySeeSellOrder,
             ),
           ),
+          // 普通合约与 RWA 合约共用占比条；仅该区域监听高频盘口占比。
+          Consumer(builder: (context, ref, child) {
+            return MSXOrderBookRatio(
+              bidRatio: ref.watch(_bidRatioProvider),
+              buyColor: _isGreenUpRedDown
+                  ? context.cvColors().tradeBuy : context.cvColors().tradeSell,
+              sellColor: _isGreenUpRedDown
+                  ? context.cvColors().tradeSell : context.cvColors().tradeBuy,
+              buyLabel: context.l10n().k_line_depth_buy,
+              sellLabel: context.l10n().k_line_depth_sell,
+            );
+          }),
           // 表尾
           _tbfooterView(),
           const SizedBox(
@@ -742,6 +764,7 @@ class MSXJCFuturesTradeBookStackWidgetState
         if (_lastSymbol != next.symbol && _lastSymbol.isNotNullOrEmpty) {
           _rawBids = [];
           _rawAsks = [];
+          ref.read(_bidRatioProvider.notifier).state = null;
           _depthRevision++;
           ref.read(_listBuyProvider.notifier).update((state) => []);
           ref.read(_listSellProvider.notifier).update((state) => []);

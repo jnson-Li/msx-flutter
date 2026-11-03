@@ -65,6 +65,9 @@ class MSXDepthItemModel {
   /// 是否有委托单
   bool? hasOrder;
 
+  /// 当前档位由接口原始数量精确合并得到；占比计算使用此值，不能使用金额展示值。
+  String? rawAmountDecimal;
+
   /// amount.toDecimalString
   String? amountDecimal;
 
@@ -80,7 +83,8 @@ class MSXDepthItemModel {
       this.showAmountInQuote,
       this.totalAmountInQuote,
       this.showTotalAmountInQuote,
-      this.amountDecimal});
+      this.amountDecimal,
+      this.rawAmountDecimal});
 }
 
 class MSXDepthPage extends StatefulWidget {

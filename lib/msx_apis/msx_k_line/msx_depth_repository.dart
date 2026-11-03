@@ -39,6 +39,9 @@ class MSXDepthItem {
   /// 数量
   double amount;
 
+  /// 按原始字符串精确合并的数量，仅供原始数量统计使用。
+  String? rawAmountDecimal;
+
   /// 累计数量
   double depthAmount;
 
@@ -61,7 +64,8 @@ class MSXDepthItem {
       required this.type,
       required this.amountInQuote,
       required this.depthAmountInQuote,
-      this.hasOrder});
+      this.hasOrder,
+      this.rawAmountDecimal});
 }
 
 abstract class MSXDepthListener {
@@ -142,10 +146,10 @@ class MSX_DepthModel {
     keys.take(1000).forEach(bids.remove);
   }
 
-  /// 合并数据
+  /// WS 合并按精确数量判零，极小非零挂单不能因 double 下溢而被当作撤单。
   MSX_DepthModel combine(MSX_DepthModel model) {
     model.asks.forEach((key, value) {
-      if (value.toDouble() == 0) {
+      if (Decimal.parse(value) == Decimal.zero) {
         asks.remove(key);
       } else {
         asks[key] = value;
@@ -153,7 +157,7 @@ class MSX_DepthModel {
     });
 
     model.bids.forEach((key, value) {
-      if (value.toDouble() == 0) {
+      if (Decimal.parse(value) == Decimal.zero) {
         bids.remove(key);
       } else {
         bids[key] = value;
@@ -726,7 +730,7 @@ class MSXDepthProducer {
 
   // 使用静态入口，worker 闭包只捕获本次 message，不携带 producer 和监听器。
   static Future<MSXDepthComputeResp?> _executeDepthComputation(MSXDepthComputeMessage message) {
-    return workerManager.execute(() => _computerDepthData(message));
+    return workerManager.execute(() => computeDepthData(message));
   }
 
   Future<void> _computeDepthOnce() async {
@@ -832,7 +836,8 @@ class MSXDepthProducer {
   /// 第三步 继续遍历数据把第一个盘口价格的价格和成交量累加起来
   /// 第四步 以此类推归结档位到最后一个档位（如果档位多填充完成了就停止遍历）
   /// 第五步 遍历档位价格把订单展示到档位上
-  static Future<MSXDepthComputeResp?> _computerDepthData(MSXDepthComputeMessage message) async {
+  @visibleForTesting
+  static Future<MSXDepthComputeResp?> computeDepthData(MSXDepthComputeMessage message) async {
     try {
       final data = message.data;
       final depthStp = message.depthStep;
@@ -870,6 +875,8 @@ class MSXDepthProducer {
       double askVolumeTotalInQuota = 0;
       // 用来计算每个档位的成交量
       double tempAskLevelVolumeTotal = 0;
+      // 原始数量独立按 Decimal 合并，避免占比在进入格式化层前丢失小数精度。
+      Decimal exactAskLevelAmount = Decimal.zero;
       //用来计算每个档位的成交量（计价币种）
       double tempAskLevelVolumeTotalInQuota = 0;
       // 缓存所有档位最大的成交量 用来计算Progress的值
@@ -882,8 +889,9 @@ class MSXDepthProducer {
         }
         final price = askPrices[i];
         final amount = data.asks[price]?.toDouble() ?? 0;
+        final exactAmount = Decimal.tryParse(data.asks[price] ?? '') ?? Decimal.zero;
         // 过滤成交量为 0 的
-        if (amount == 0 && !message.allowAmountZero) {
+        if (exactAmount == Decimal.zero && !message.allowAmountZero) {
           continue;
         }
         if (i != 0) {
@@ -903,15 +911,18 @@ class MSXDepthProducer {
             mDecimalSeparator: message.mDecimalSeparator);
         if (i == 0) {
           tempAskLevelVolumeTotal = amount;
+          exactAskLevelAmount = exactAmount;
           tempAskLevelVolumeTotalInQuota = amount * price.toDouble();
         } else if (lastAskLevelPrice == currentLevelPrice) {
           tempAskLevelVolumeTotal += amount;
+          exactAskLevelAmount += exactAmount;
           tempAskLevelVolumeTotalInQuota += amount * price.toDouble();
         }
         if (currentLevelPrice != null) {
           if (lastAskLevelPrice != -1 && lastAskLevelPrice != currentLevelPrice) {
             precisionAsksList.add(MSXDepthItem(
                 amount: tempAskLevelVolumeTotal,
+                rawAmountDecimal: exactAskLevelAmount.toString(),
                 price: lastAskLevelPrice,
                 depthAmount: askVolumeTotal,
                 amountInQuote: tempAskLevelVolumeTotalInQuota,
@@ -922,6 +933,7 @@ class MSXDepthProducer {
           }
           if (lastAskLevelPrice != currentLevelPrice) {
             tempAskLevelVolumeTotal = amount;
+            exactAskLevelAmount = exactAmount;
             tempAskLevelVolumeTotalInQuota = amount * price.toDouble();
           }
           lastAskLevelPrice = currentLevelPrice;
@@ -929,6 +941,7 @@ class MSXDepthProducer {
           if (i == askPrices.length - 1) {
             precisionAsksList.add(MSXDepthItem(
                 amount: tempAskLevelVolumeTotal,
+                rawAmountDecimal: exactAskLevelAmount.toString(),
                 price: lastAskLevelPrice,
                 amountInQuote: tempAskLevelVolumeTotalInQuota,
                 depthAmount: askVolumeTotal + (data.asks[askPrices[i]]?.toDouble() ?? 0),
@@ -952,6 +965,8 @@ class MSXDepthProducer {
       double bidVolumeTotalInQuota = 0;
       // 当前档位的成交量和
       double tempBidLevelVolumeTotal = 0;
+      // 原始数量独立按 Decimal 合并，避免占比在进入格式化层前丢失小数精度。
+      Decimal exactBidLevelAmount = Decimal.zero;
       //用来计算每个档位的成交量（计价币种）
       double tempBidLevelVolumeTotalInQuota = 0;
       // 缓存所有档位最大的成交量 用来计算Progress的值
@@ -963,8 +978,9 @@ class MSXDepthProducer {
         }
         final price = bidPrices[j];
         final amount = data.bids[price]?.toDouble() ?? 0;
+        final exactAmount = Decimal.tryParse(data.bids[price] ?? '') ?? Decimal.zero;
         // 过滤成交量为 0 的
-        if (amount == 0 && !message.allowAmountZero) {
+        if (exactAmount == Decimal.zero && !message.allowAmountZero) {
           continue;
         }
         if (j != 0) {
@@ -984,15 +1000,18 @@ class MSXDepthProducer {
             mDecimalSeparator: message.mDecimalSeparator);
         if (j == 0) {
           tempBidLevelVolumeTotal = amount;
+          exactBidLevelAmount = exactAmount;
           tempBidLevelVolumeTotalInQuota = amount * price.toDouble();
         } else if (lastBidLevelPrice == currentLevelPrice) {
           tempBidLevelVolumeTotal += amount;
+          exactBidLevelAmount += exactAmount;
           tempBidLevelVolumeTotalInQuota += amount * price.toDouble();
         }
         if (currentLevelPrice != null) {
           if (lastBidLevelPrice != -1 && lastBidLevelPrice != currentLevelPrice) {
             precisionBidsList.add(MSXDepthItem(
                 amount: tempBidLevelVolumeTotal,
+                rawAmountDecimal: exactBidLevelAmount.toString(),
                 price: lastBidLevelPrice,
                 depthAmount: bidVolumeTotal,
                 amountInQuote: tempBidLevelVolumeTotalInQuota,
@@ -1003,6 +1022,7 @@ class MSXDepthProducer {
           }
           if (lastBidLevelPrice != currentLevelPrice) {
             tempBidLevelVolumeTotal = amount;
+            exactBidLevelAmount = exactAmount;
             tempBidLevelVolumeTotalInQuota = amount * price.toDouble();
           }
           lastBidLevelPrice = currentLevelPrice;
@@ -1010,6 +1030,7 @@ class MSXDepthProducer {
           if (j == bidPrices.length - 1) {
             precisionBidsList.add(MSXDepthItem(
                 amount: tempBidLevelVolumeTotal,
+                rawAmountDecimal: exactBidLevelAmount.toString(),
                 price: lastBidLevelPrice,
                 depthAmount: bidVolumeTotal + (data.bids[bidPrices[j]]?.toDouble() ?? 0),
                 amountInQuote: tempBidLevelVolumeTotalInQuota,
@@ -1099,6 +1120,7 @@ class MSXDepthProducer {
                 minDigits: pricePrecision,
                 scale: pricePrecision),
             amountDecimal: element.amount.toString(),
+            rawAmountDecimal: element.rawAmountDecimal,
             progress: element.depthAmount / maxVolume,
             hasOrder: element.hasOrder);
       }).toList();
@@ -1167,6 +1189,7 @@ class MSXDepthProducer {
                 minDigits: pricePrecision,
                 scale: pricePrecision),
             amountDecimal: element.amount.toString(),
+            rawAmountDecimal: element.rawAmountDecimal,
             progress: element.depthAmount / maxVolume,
             hasOrder: element.hasOrder);
       }).toList();

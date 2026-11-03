@@ -1,4 +1,5 @@
 import 'package:msx/msx_widgets/msx_order_book_depth_area.dart';
+import 'package:msx/msx_widgets/msx_order_book_ratio.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
@@ -283,6 +284,24 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
                       bidBuilder: _getBuyDepth,
                       showAsks: currentDepthChoose != 2,
                       showBids: currentDepthChoose != 1,
+                    ),
+                  ),
+                  // 现货与 RWA 现货共用双侧原始数量，单边显示不改变统计口径。
+                  Padding(
+                    padding: const EdgeInsets.only(left: MSXUIConstants.px_6),
+                    child: MSXOrderBookRatio(
+                      bidRatio: orderBookBidRatio(
+                        (widget.bidLists ?? <MSXDepthItemModel>[])
+                            .map((item) => item.rawAmountDecimal ??
+                                item.amountDecimal ?? item.amount),
+                        (widget.askLists ?? <MSXDepthItemModel>[])
+                            .map((item) => item.rawAmountDecimal ??
+                                item.amountDecimal ?? item.amount),
+                      ),
+                      buyColor: _upColor,
+                      sellColor: _downColor,
+                      buyLabel: context.l10n().k_line_depth_buy,
+                      sellLabel: context.l10n().k_line_depth_sell,
                     ),
                   ),
                   _getPrecisionMerge()
