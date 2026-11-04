@@ -133,10 +133,10 @@ class MSXQuotaEarningsEvent {
   /// 为空时不展示时段标签。
   final MSXQuotaEarningsSession? session;
 
-  /// 预测营收原始数值。展示时按概况金额缩写，为空时用 `--`。
+  /// 预测营收原始数值。展示时按概况金额缩写，为空时用 `-`。
   final String? predictedRevenue;
 
-  /// 实际营收原始数值。展示时按概况金额缩写，为空时用 `--`。
+  /// 实际营收原始数值。展示时按概况金额缩写，为空时用 `-`。
   final String? actualRevenue;
 
   /// 为空或 false 时不展示自选标签。
@@ -218,7 +218,7 @@ class MSXQuotaEarningsSlice {
 /// 日历页默认只露出 5 条。
 const int msxQuotaEarningsPreviewLimit = 5;
 
-const String msxQuotaEarningsMissing = '--';
+const String msxQuotaEarningsMissing = '-';
 
 /// 设计稿示例。接口接入后替换，不再把这 8 条当作真实财报。
 const List<MSXQuotaEarningsEvent> msxQuotaEarningsPreview = [
@@ -342,7 +342,7 @@ String msxQuotaEarningsRevenueText(
 }
 
 /// 营收和概况里的总市值、总股本同一套缩写：中文用万亿/亿/万，其它语言用 T/B/M/K。
-/// 空值、0 显示 `--`。设计稿里已经带单位的文案不再按数字重算。
+/// 空值、0 显示 `-`。设计稿里已经带单位的文案不再按数字重算。
 String msxQuotaEarningsAmountText(String? raw, {required bool chinese}) {
   final text = raw?.trim() ?? '';
   if (text.isEmpty) {

@@ -296,7 +296,7 @@ class MSXQuotaEarningsListFeedback extends StatelessWidget {
   }
 }
 
-/// 筛选下方的日期。加载中和有数据时都显示，失败或当日无数据时不显示。
+/// 筛选下方的日期星期。当日无数据也显示，加载失败时由页面收起。
 class MSXQuotaEarningsDayHeader extends StatelessWidget {
   const MSXQuotaEarningsDayHeader({super.key, required this.day});
 

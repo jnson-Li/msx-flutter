@@ -190,7 +190,7 @@ class _MSXQuotaDividendCalendarPageState
       events: _shown,
       scope: _usesRemote ? MSXQuotaEarningsScope.all : _requestScope,
     );
-    // 日历和筛选一起滚动。日期在加载和有数据时留在筛选下。
+    // 日历和筛选一起滚动。日期星期在加载中、有数据和当日无数据时留在筛选下。
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -210,7 +210,7 @@ class _MSXQuotaDividendCalendarPageState
               unawaited(_load());
             },
           ),
-          if (_loading || shown.total > 0) MSXQuotaEarningsDayHeader(day: _day),
+          if (_loading || !_failed) MSXQuotaEarningsDayHeader(day: _day),
           if (_usesRemote && _loading)
             const MSXQuotaEarningsSkeleton()
           else if (_usesRemote && _failed)

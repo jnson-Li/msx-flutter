@@ -6106,7 +6106,7 @@
     },
     "quota_earnings_scope": "범위",
     "quota_earnings_time_pending": "시간 미정",
-    "quota_earnings_view_more": "더 보기 ({count})",
+    "quota_earnings_view_more": "전체 보기 ({count})",
     "@quota_earnings_view_more": {
         "placeholders": {
             "count": {"type": "String"}

@@ -153,7 +153,7 @@ void main() {
     expect(items.last.showHolding, isFalse);
   });
 
-  test('营收按概况金额缩写，没有数值时显示 --', () async {
+  test('营收按概况金额缩写，没有数值时显示 -', () async {
     final zh = await Lt.load(const Locale('zh', 'CN'));
     final en = await Lt.load(const Locale('en'));
     const apple = MSXQuotaEarningsEvent(
@@ -171,10 +171,10 @@ void main() {
       msxQuotaEarningsAmountText('113350453600.0', chinese: true),
       '1,133.5亿',
     );
-    expect(msxQuotaEarningsAmountText(null, chinese: true), '--');
-    expect(msxQuotaEarningsAmountText('', chinese: true), '--');
-    expect(msxQuotaEarningsAmountText('0', chinese: true), '--');
-    expect(msxQuotaEarningsAmountText('0.0', chinese: true), '--');
+    expect(msxQuotaEarningsAmountText(null, chinese: true), '-');
+    expect(msxQuotaEarningsAmountText('', chinese: true), '-');
+    expect(msxQuotaEarningsAmountText('0', chinese: true), '-');
+    expect(msxQuotaEarningsAmountText('0.0', chinese: true), '-');
     expect(msxQuotaEarningsAmountText('9.87亿', chinese: true), '9.87亿');
     expect(
       msxQuotaEarningsAmountText('113350453600.0', chinese: false),
@@ -186,11 +186,11 @@ void main() {
     );
     expect(
       msxQuotaEarningsRevenueText(zh, apple, chinese: true),
-      zh.quota_earnings_revenue('1,133.5亿', '--'),
+      zh.quota_earnings_revenue('1,133.5亿', '-'),
     );
     expect(
       msxQuotaEarningsRevenueText(en, apple, chinese: false),
-      en.quota_earnings_revenue('113.3B', '--'),
+      en.quota_earnings_revenue('113.3B', '-'),
     );
   });
 
@@ -537,7 +537,7 @@ void main() {
 
     final l10n = Lt.of(tester.element(find.text('AAPL')));
     expect(
-      find.text(l10n.quota_earnings_revenue('1,133.5亿', '--')),
+      find.text(l10n.quota_earnings_revenue('1,133.5亿', '-')),
       findsOneWidget,
     );
   });
@@ -919,7 +919,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('查看更多（8）'), findsOneWidget);
+    expect(find.text('查看全部（8）'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(MSXQuotaEarningsDayList.viewMoreKey));
     await tester.tap(find.byKey(MSXQuotaEarningsDayList.viewMoreKey));
@@ -974,11 +974,22 @@ void main() {
     expect(find.byKey(MSXQuotaEarningsDayList.viewMoreKey), findsNothing);
 
     await tester.pumpWidget(
-      _host(const MSXQuotaEarningsCalendarPage(events: [])),
+      _host(
+        MSXQuotaEarningsCalendarPage(
+          events: const [],
+          now: () => DateTime(2026, 11, 4, 12),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(MSXQuotaEarningsDayList.dayKey), findsNothing);
+    expect(find.text('11/4 星期三'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(MSXQuotaEarningsDayList.dayKey)).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(MSXQuotaEarningsListFeedback.emptyKey)).dy,
+      ),
+    );
     expect(find.byKey(MSXQuotaEarningsDayList.viewMoreKey), findsNothing);
     expect(find.text('当日暂无财报发布'), findsOneWidget);
     expect(find.text('可以切换日期继续查看'), findsOneWidget);
@@ -1126,6 +1137,7 @@ void main() {
     await tester.pump();
 
     expect(calls, 2);
+    expect(find.text('10/19 星期一'), findsOneWidget);
     expect(find.text('当日暂无财报发布'), findsOneWidget);
     expect(find.text('可以切换日期继续查看'), findsOneWidget);
     expect(find.byKey(MSXEmpty.buttonKey), findsNothing);
@@ -1177,6 +1189,7 @@ void main() {
     await tester.pump();
 
     expect(calls, 2);
+    expect(find.text('10/19 星期一'), findsOneWidget);
     expect(find.text('当日暂无财报发布'), findsOneWidget);
     expect(find.text('WAL'), findsNothing);
     expect(find.byKey(MSXEmpty.buttonKey), findsNothing);

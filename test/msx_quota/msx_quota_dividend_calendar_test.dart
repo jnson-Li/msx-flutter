@@ -122,10 +122,10 @@ void main() {
     expect(items[1].showHolding, isFalse);
     expect(items.last.symbol, 'AAPL');
     expect(items.last.pair, 'aapl_usdt');
-    expect(items.last.nameLabel, '--');
+    expect(items.last.nameLabel, '-');
     expect(items.last.regularDividendPerShare, isNull);
     expect(items.last.specialDividendPerShare, '0');
-    expect(items.last.currencyLabel, '--');
+    expect(items.last.currencyLabel, '-');
   });
 
   test('没有现金金额时不生成派息说明，交易对优先用于跳转', () {
@@ -144,7 +144,7 @@ void main() {
 
     expect(missing.regularDividendPerShare, isNull);
     expect(missing.spotSymbol, 'eog_usdt');
-    expect(blank.currencyLabel, '--');
+    expect(blank.currencyLabel, '-');
     expect(paired.spotSymbol, 'aapl_usdt');
     expect(paired.symbol, 'AAPL');
   });
@@ -179,7 +179,7 @@ void main() {
     expect(find.text('自选'), findsWidgets);
     expect(find.textContaining('营收'), findsNothing);
     expect(find.text('WTFC'), findsNothing);
-    expect(find.text('查看更多（8）'), findsOneWidget);
+    expect(find.text('查看全部（8）'), findsOneWidget);
 
     await tester
         .ensureVisible(find.byKey(MSXQuotaDividendCalendarPage.scopeKey));
@@ -192,7 +192,7 @@ void main() {
 
     expect(find.text('WAL'), findsOneWidget);
     expect(find.text('CLF'), findsNothing);
-    expect(find.text('查看更多（8）'), findsNothing);
+    expect(find.text('查看全部（8）'), findsNothing);
     expect(find.byKey(MSXQuotaEarningsClearButton.buttonKey), findsOneWidget);
 
     await tester.tap(find.byKey(MSXQuotaEarningsClearButton.buttonKey));
@@ -204,8 +204,9 @@ void main() {
   testWidgets('未登录不展示范围，空列表显示分红空态', (tester) async {
     await tester.pumpWidget(
       _host(
-        const MSXQuotaDividendCalendarPage(
-          events: [],
+        MSXQuotaDividendCalendarPage(
+          events: const [],
+          now: () => DateTime(2026, 11, 4, 12),
           isLoggedIn: _loggedOut,
         ),
       ),
@@ -214,6 +215,13 @@ void main() {
 
     expect(find.byKey(MSXQuotaDividendCalendarPage.scopeKey), findsNothing);
     expect(find.text('发布时间'), findsNothing);
+    expect(find.text('11/4 星期三'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(MSXQuotaEarningsDayList.dayKey)).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(MSXQuotaDividendListFeedback.emptyKey)).dy,
+      ),
+    );
     expect(find.text('当日暂无派息安排'), findsOneWidget);
     expect(find.text('可以切换日期继续查看'), findsOneWidget);
     expect(find.byKey(MSXEmpty.buttonKey), findsNothing);
@@ -365,7 +373,7 @@ void main() {
     expect(find.text('OLD'), findsNothing);
     expect(find.text('WAL'), findsOneWidget);
     expect(find.text('西部联盟银行'), findsOneWidget);
-    expect(find.text('--'), findsOneWidget);
+    expect(find.text('-'), findsOneWidget);
     expect(find.text('普通分红  每股 1.02 USD'), findsOneWidget);
     expect(find.text('特别分红  每股 0.15 USD'), findsOneWidget);
     expect(find.text('特别分红  每股 0.25 HKD'), findsOneWidget);
@@ -410,6 +418,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('数据加载失败'), findsOneWidget);
+    expect(find.byKey(MSXQuotaEarningsDayList.dayKey), findsNothing);
     expect(find.byKey(MSXQuotaDividendCalendarPage.scopeKey), findsNothing);
     expect(
       tester.getSize(find.byKey(MSXQuotaDividendListFeedback.failedKey)).height,
@@ -421,6 +430,7 @@ void main() {
     await tester.pump();
 
     expect(calls, 2);
+    expect(find.text('11/2 星期一'), findsOneWidget);
     expect(find.text('当日暂无派息安排'), findsOneWidget);
     expect(find.byKey(MSXEmpty.buttonKey), findsNothing);
   });

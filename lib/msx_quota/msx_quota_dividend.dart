@@ -72,7 +72,7 @@ class MSXQuotaDividendEvent {
     return value;
   }
 
-  /// 副标题。name 没有数据时用 `--`，列表始终保留这一行。
+  /// 副标题。name 没有数据时用 `-`，列表始终保留这一行。
   String get nameLabel {
     final value = name.trim();
     if (value.isEmpty) {
@@ -85,7 +85,7 @@ class MSXQuotaDividendEvent {
 
   bool get showHolding => holding == true;
 
-  /// 有金额时使用的币种。币种没返回时用 `--`，不默认写成 USD。
+  /// 有金额时使用的币种。币种没返回时用 `-`，不默认写成 USD。
   String get currencyLabel {
     final value = currency?.trim() ?? '';
     if (value.isEmpty) {

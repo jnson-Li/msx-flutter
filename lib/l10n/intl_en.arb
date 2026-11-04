@@ -6111,7 +6111,7 @@
     },
     "quota_earnings_scope": "Scope",
     "quota_earnings_time_pending": "Time TBD",
-    "quota_earnings_view_more": "View more ({count})",
+    "quota_earnings_view_more": "View all ({count})",
     "@quota_earnings_view_more": {
         "placeholders": {
             "count": {"type": "String"}

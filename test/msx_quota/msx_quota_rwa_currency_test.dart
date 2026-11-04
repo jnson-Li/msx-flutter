@@ -198,7 +198,7 @@ void main() {
     expect(find.text('苹果'), findsNothing);
   });
 
-  testWidgets('派息行按交易对取 fullName，缺失时保留接口名称和 -- 占位', (tester) async {
+  testWidgets('派息行按交易对取 fullName，缺失时保留接口名称和 - 占位', (tester) async {
     MSXQuotaRwaCurrencyDirectory.instance = MSXQuotaRwaCurrencyDirectory(
       fetch: () async => {
         'aapl': _config('AAPL', fullName: 'Apple Inc.'),
@@ -228,7 +228,7 @@ void main() {
     expect(find.text('Apple Inc.'), findsOneWidget);
     expect(find.text('苹果'), findsNothing);
     expect(find.text('特斯拉'), findsOneWidget);
-    expect(find.text('--'), findsOneWidget);
+    expect(find.text('-'), findsOneWidget);
   });
 }
 

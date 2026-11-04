@@ -323,8 +323,8 @@ class _MSXQuotaEarningsCalendarPageState
                 ),
               ),
             ),
-          // 日期在加载和有数据时都留在筛选下，失败或无数据才收起。
-          if (_loading || _shown.isNotEmpty)
+          // 选中日的日期星期：加载中、有数据和当日无数据都留在筛选下，加载失败才收起。
+          if (_loading || !_failed)
             MSXQuotaEarningsDayHeader(day: _day),
           if (_usesRemote && _loading)
             const MSXQuotaEarningsSkeleton()

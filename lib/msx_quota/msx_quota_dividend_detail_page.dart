@@ -180,7 +180,8 @@ class _MSXQuotaDividendDetailPageState
                         unawaited(_load());
                       },
                     ),
-                    if (_loading || shown.total > 0)
+                    // 当日无数据仍保留日期星期，加载失败才收起。
+                    if (_loading || !_failed)
                       MSXQuotaEarningsDayHeader(day: widget.day),
                     if (_loading)
                       const MSXQuotaEarningsSkeleton()

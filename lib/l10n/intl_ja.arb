@@ -6106,7 +6106,7 @@
     },
     "quota_earnings_scope": "範囲",
     "quota_earnings_time_pending": "時間未定",
-    "quota_earnings_view_more": "もっと見る（{count}）",
+    "quota_earnings_view_more": "すべて見る（{count}）",
     "@quota_earnings_view_more": {
         "placeholders": {
             "count": {"type": "String"}

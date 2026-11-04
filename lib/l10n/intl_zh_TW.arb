@@ -6106,7 +6106,7 @@
     },
     "quota_earnings_scope": "範圍",
     "quota_earnings_time_pending": "時間待定",
-    "quota_earnings_view_more": "查看更多（{count}）",
+    "quota_earnings_view_more": "查看全部（{count}）",
     "@quota_earnings_view_more": {
         "placeholders": {
             "count": {"type": "String"}
