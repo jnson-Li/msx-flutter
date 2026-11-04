@@ -698,8 +698,8 @@ void main() {
       expect(find.text('USD'), findsOneWidget);
       expect(find.text('+1 123456789'), findsOneWidget);
       expect(find.text('JPMorgan Chase'), findsOneWidget);
-      // 验证脱敏银行账号: 123456...1234
-      expect(find.text('123456...1234'), findsOneWidget);
+      // 验证脱敏银行账号: ****1234
+      expect(find.text('****1234'), findsOneWidget);
       // 验证“更多”普通按钮存在
       expect(find.text('更多'), findsOneWidget);
 
@@ -766,8 +766,8 @@ void main() {
 
       // 验证收款人姓名与信息
       expect(find.text('Bob Lee'), findsOneWidget);
-      // 验证脱敏银行账号: 622202...7890
-      expect(find.text('622202...7890'), findsOneWidget);
+      // 验证脱敏银行账号: ****7890
+      expect(find.text('****7890'), findsOneWidget);
       expect(find.text('Bank of China'), findsOneWidget);
       expect(find.text('CNY'), findsOneWidget);
       expect(find.text('+86 13800000000'), findsOneWidget);
@@ -1843,7 +1843,7 @@ void main() {
       expect(find.text('5392-1876-4523-9017'), findsOneWidget);
       expect(find.text('收款银行'), findsOneWidget);
       expect(find.text('JPMorgan Chase Bank'), findsOneWidget);
-      expect(find.text('1 AUD = USD 0.7143'), findsOneWidget);
+      expect(find.text('1 USD = 1.4 AUD'), findsOneWidget);
       expect(find.text('交易参考号'), findsOneWidget);
       expect(find.text('TXN202507040001'), findsOneWidget);
       expect(find.byKey(const Key('copy_reference_no_btn')), findsOneWidget);

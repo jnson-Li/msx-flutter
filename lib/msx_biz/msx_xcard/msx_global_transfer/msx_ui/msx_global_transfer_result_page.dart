@@ -350,10 +350,10 @@ class _MSXGlobalTransferResultPageState
         _formatAmountWithCurrency(detail['sendAmount'], sendCurrency);
     final receivedAmountText =
         _formatAmountWithCurrency(detail['transferAmount'], payoutCurrency);
-    final exchangeRateText = _formatSummaryExchangeRate(
-      detail['exchangeRate'],
-      sendCurrency,
-      payoutCurrency,
+    final exchangeRateText = MSXGlobalTransferController.formatExchangeRate(
+      rawRate: detail['exchangeRate'],
+      sendCurrency: sendCurrency,
+      payoutCurrency: payoutCurrency,
     );
     final feeText = _formatAmountWithCurrency(detail['fee'], sendCurrency);
     final statusLabel = _resolveStatusText(context, detail['status']);
@@ -583,8 +583,11 @@ class _MSXGlobalTransferDetailPageState
     final payeeName = _extractPayeeName(detail);
     final payeeAccount = _formatAccountWithHyphen(_extractPayeeAccount(detail));
     final bankName = _extractBankName(detail);
-    final inverseRateText =
-        _formatDetailExchangeRate(detail, sendCurrency, payoutCurrency);
+    final exchangeRateText = MSXGlobalTransferController.formatExchangeRate(
+      rawRate: detail['exchangeRate'],
+      sendCurrency: sendCurrency,
+      payoutCurrency: payoutCurrency,
+    );
     final referenceNo = _nonEmpty(
       detail['merchantOrderNo'] ?? detail['orderNo'] ?? widget.merchantOrderNo,
       fallback: '--',
@@ -655,7 +658,7 @@ class _MSXGlobalTransferDetailPageState
             _buildDetailRow(
               context,
               MSXGlobalTransferStrings.tr(context, 'transaction_exchange_rate'),
-              inverseRateText,
+              exchangeRateText,
             ),
             _buildDetailRow(
               context,
@@ -1044,46 +1047,6 @@ String _formatAmountWithCurrency(dynamic rawAmount, String currency) {
   final amt = _nonEmpty(rawAmount, fallback: '');
   if (amt.isEmpty) return '--';
   return currency.isNotEmpty ? '$amt $currency' : amt;
-}
-
-/// 格式化摘要卡片交易汇率，汇率或任一币种缺失时返回 '--'
-String _formatSummaryExchangeRate(
-  dynamic rawRate,
-  String sendCurrency,
-  String payoutCurrency,
-) {
-  final rate = _nonEmpty(rawRate, fallback: '');
-  if (rate.isEmpty || sendCurrency.isEmpty || payoutCurrency.isEmpty) {
-    return '--';
-  }
-  return '1 $sendCurrency = $rate $payoutCurrency';
-}
-
-/// 格式化详情页交易汇率（对齐设计图 `1 AUD = USD 0.7143`，缺失或非法时安全返回 `--`）
-String _formatDetailExchangeRate(
-  Map<String, dynamic> detail,
-  String sendCurrency,
-  String payoutCurrency,
-) {
-  if (sendCurrency.isEmpty || payoutCurrency.isEmpty) {
-    return '--';
-  }
-  final inverseRaw = detail['inverseExchangeRate']?.toString().trim() ?? '';
-  if (inverseRaw.isNotEmpty) {
-    return '1 $payoutCurrency = $sendCurrency $inverseRaw';
-  }
-  final rateStr = _nonEmpty(detail['exchangeRate'], fallback: '');
-  if (rateStr.isEmpty) {
-    return '--';
-  }
-  final rateVal = double.tryParse(rateStr);
-  if (rateVal != null && rateVal > 0) {
-    final inv = (1.0 / rateVal).toStringAsFixed(4);
-    final trimmed =
-        inv.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
-    return '1 $payoutCurrency = $sendCurrency $trimmed';
-  }
-  return '--';
 }
 
 /// 提取并国际化映射汇款用途文案

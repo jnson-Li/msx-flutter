@@ -70,8 +70,81 @@ void main() {
   tearDown(Get.reset);
 
   group('全球速汇展示兜底安全与脱敏回归测试', () {
-    testWidgets('汇款记录在 exchangeRate 缺失时展示 -- 且不拼接 null，存在时正常格式化',
+    test('公共汇率格式化与敏感信息按长度比例脱敏工具覆盖各长度区间及异常边界', () {
+      // 1. 汇率统一按 1 sendCurrency = rate payoutCurrency 格式化，非法或缺失返回 --
+      expect(
+        MSXGlobalTransferController.formatExchangeRate(
+          rawRate: '1.36',
+          sendCurrency: 'USD',
+          payoutCurrency: 'CAD',
+        ),
+        '1 USD = 1.36 CAD',
+      );
+      expect(
+        MSXGlobalTransferController.formatExchangeRate(
+          rawRate: '1.3889',
+          sendCurrency: 'USD',
+          payoutCurrency: 'CAD',
+        ),
+        '1 USD = 1.388 CAD',
+      );
+      expect(
+        MSXGlobalTransferController.formatExchangeRate(
+          rawRate: null,
+          sendCurrency: 'USD',
+          payoutCurrency: 'CAD',
+        ),
+        '--',
+      );
+      expect(
+        MSXGlobalTransferController.formatExchangeRate(
+          rawRate: '0',
+          sendCurrency: 'USD',
+          payoutCurrency: 'CAD',
+        ),
+        '--',
+      );
+      expect(
+        MSXGlobalTransferController.formatExchangeRate(
+          rawRate: '-1.36',
+          sendCurrency: 'USD',
+          payoutCurrency: 'CAD',
+        ),
+        '--',
+      );
+
+      // 2. 银行账号脱敏：≤10 位短账号、11~12 位账号及长卡号均只暴露末尾必要位，绝不明文返回
+      expect(MSXGlobalTransferController.maskBankAccount(''), '--');
+      expect(MSXGlobalTransferController.maskBankAccount('--'), '--');
+      expect(MSXGlobalTransferController.maskBankAccount('9'), '****');
+      expect(MSXGlobalTransferController.maskBankAccount('1234'), '****4');
+      expect(MSXGlobalTransferController.maskBankAccount('123456'), '****56');
+      expect(
+          MSXGlobalTransferController.maskBankAccount('87654321'), '****4321');
+      expect(MSXGlobalTransferController.maskBankAccount('6222029999'),
+          '****9999');
+      expect(MSXGlobalTransferController.maskBankAccount('123456789012'),
+          '****9012');
+      expect(MSXGlobalTransferController.maskBankAccount('1234-5678-9012-34'),
+          '****1234');
+      expect(MSXGlobalTransferController.maskBankAccount('6222021234567890'),
+          '****7890');
+
+      // 3. 证件号码脱敏：5~8 位短证件号仅保留首尾各 1 位，9~12 位保留首尾各 2 位，>12 位保留首尾各 3 位
+      expect(MSXGlobalTransferController.maskIdNumber(''), '--');
+      expect(MSXGlobalTransferController.maskIdNumber('AB'), '****');
+      expect(MSXGlobalTransferController.maskIdNumber('A123'), '****3');
+      expect(MSXGlobalTransferController.maskIdNumber('HK1234'), 'H****4');
+      expect(MSXGlobalTransferController.maskIdNumber('P1234567'), 'P****7');
+      expect(MSXGlobalTransferController.maskIdNumber('E12345678'), 'E1****78');
+      expect(MSXGlobalTransferController.maskIdNumber('110101199001011234'),
+          '110****234');
+    });
+
+    testWidgets(
+        '汇款记录列表、结果页摘要卡片与转账详情页三处共用同一汇率方向（1 send = rate payout），数值互相印证',
         (tester) async {
+      // 500 USD * 1.36 = 680 CAD，验证列表、结果页与详情页三处均展示 '1 USD = 1.36 CAD'
       final fakeRepo = _FakeGlobalTransferRepository()
         ..transactionListResponse = {
           'records': [
@@ -85,6 +158,15 @@ void main() {
               'status': 'processing',
             },
             {
+              'merchantOrderNo': 'ORD_USD_CAD_500',
+              'sendAmount': '500',
+              'sendCurrency': 'USD',
+              'transferAmount': '680',
+              'payoutCurrency': 'CAD',
+              'exchangeRate': '1.36',
+              'status': 'completed',
+            },
+            {
               'merchantOrderNo': 'ORD_WITH_RATE',
               'sendAmount': '200',
               'sendCurrency': 'USD',
@@ -94,17 +176,56 @@ void main() {
               'status': 'completed',
             },
           ],
+        }
+        ..transactionDetailResponse = {
+          'merchantOrderNo': 'ORD_USD_CAD_500',
+          'sendAmount': '500',
+          'sendCurrency': 'USD',
+          'transferAmount': '680',
+          'payoutCurrency': 'CAD',
+          'exchangeRate': '1.36',
+          'fee': '5.00',
+          'status': 'completed',
         };
       await Get.put(MSXGlobalTransferController(repository: fakeRepo))
           .fetchHistory(refresh: true);
       await tester.pumpWidget(_buildTabsHost());
       await tester.pumpAndSettle();
 
+      // 1. 汇款历史列表校验（滚动列表覆盖全部卡片）
       expect(find.textContaining('null'), findsNothing);
+      expect(find.text('1 USD = 1.36 CAD'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
       expect(find.text('1 USD = 1.388 CAD'), findsOneWidget);
+      expect(find.textContaining('1 CAD = USD'), findsNothing);
+
+      // 2. 汇款结果页摘要卡片校验
+      await tester.pumpWidget(_buildTestApp(MSXGlobalTransferResultPage(
+        merchantOrderNo: 'ORD_USD_CAD_500',
+        repository: fakeRepo,
+      )));
+      await tester.pumpAndSettle();
+
+      expect(find.text('500 USD'), findsOneWidget);
+      expect(find.text('680 CAD'), findsOneWidget);
+      expect(find.text('1 USD = 1.36 CAD'), findsOneWidget);
+
+      // 3. 跳转转账详情页校验：方向与结果页及列表完全一致，不取倒数
+      final detailBtn = find.byKey(const Key('view_this_transfer_detail_btn'));
+      await tester.ensureVisible(detailBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(detailBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MSXGlobalTransferDetailPage), findsOneWidget);
+      expect(find.text('1 USD = 1.36 CAD'), findsOneWidget);
+      expect(find.textContaining('1 CAD = USD'), findsNothing);
     });
 
-    testWidgets('付款人与收款人详情弹窗对银行账号与证件号码执行脱敏展示，不暴露完整明文', (tester) async {
+    testWidgets(
+        '付款人与收款人列表及详情弹窗对 ≤10 位短银行账号、长账号与短/长证件号码均执行脱敏展示，不暴露完整明文',
+        (tester) async {
       final fakeRepo = _FakeGlobalTransferRepository()
         ..sendersResponse = {
           'records': [
@@ -116,9 +237,10 @@ void main() {
                 'senderLastName': 'Wang',
                 'senderCurrency': 'USD',
                 'senderBankName': 'Citibank',
-                'senderBankAccountNumber': '12345678901234',
+                // 8 位短银行账号（≤10 位）与 7 位短证件号（5~8 位）
+                'senderBankAccountNumber': '87654321',
                 'senderIdType': '1',
-                'senderIdNumber': '110101199001011234',
+                'senderIdNumber': 'P123456',
               },
             },
           ],
@@ -133,7 +255,8 @@ void main() {
                 'receiverLastName': 'Chen',
                 'receiverCurrency': 'CAD',
                 'receiverBankName': 'RBC',
-                'receiverBankAccountNumber': '6222021234567890',
+                // 10 位短银行账号（≤10 位）与 9 位护照号
+                'receiverBankAccountNumber': '6222029999',
                 'receiverIdType': '2',
                 'receiverIdNumber': 'E12345678',
               },
@@ -144,35 +267,41 @@ void main() {
       await ctrl.fetchPayers(filterByCurrency: false);
       await ctrl.fetchPayees(filterByCurrency: false);
 
-      // 唤起付款人详情弹窗，滚动至身份信息区校验卡号与身份证号脱敏
+      // 唤起付款人详情弹窗，校验列表卡片与弹窗内 8 位短账号及 7 位短证件号均已脱敏
       await tester.pumpWidget(_buildTabsHost(initialIndex: 1));
       await tester.pumpAndSettle();
+      expect(find.text('87654321'), findsNothing);
+      expect(find.text('****4321'), findsOneWidget);
+
       await tester.tap(find.text('更多'));
       await tester.pumpAndSettle();
       await tester.drag(
           find.byType(SingleChildScrollView).last, const Offset(0, -350));
       await tester.pumpAndSettle();
 
-      expect(find.text('1234-5678-9012-34'), findsNothing);
-      expect(find.text('12345678901234'), findsNothing);
-      expect(find.text('110101199001011234'), findsNothing);
-      expect(find.text('110****234'), findsOneWidget);
+      expect(find.text('8765-4321'), findsNothing);
+      expect(find.text('87654321'), findsNothing);
+      expect(find.text('P123456'), findsNothing);
+      expect(find.text('P****6'), findsOneWidget);
 
-      // 关闭付款人弹窗，切换至收款人页签校验银行账号与护照号脱敏
+      // 关闭付款人弹窗，切换至收款人页签校验 10 位短账号与 9 位护照号脱敏
       Navigator.of(tester.element(find.text('付款人详情'))).pop();
       await tester.pumpAndSettle();
       await tester.tap(find.byType(Tab).at(2));
       await tester.pumpAndSettle();
+      expect(find.text('6222029999'), findsNothing);
+      expect(find.text('****9999'), findsOneWidget);
+
       await tester.tap(find.text('更多'));
       await tester.pumpAndSettle();
       await tester.drag(
           find.byType(SingleChildScrollView).last, const Offset(0, -350));
       await tester.pumpAndSettle();
 
-      expect(find.text('6222-0212-3456-7890'), findsNothing);
-      expect(find.text('6222021234567890'), findsNothing);
+      expect(find.text('6222-0299-99'), findsNothing);
+      expect(find.text('6222029999'), findsNothing);
       expect(find.text('E12345678'), findsNothing);
-      expect(find.text('E12****678'), findsOneWidget);
+      expect(find.text('E1****78'), findsOneWidget);
     });
 
     testWidgets('汇款结果页与详情页在无快照且接口异常时展示 --，不回退到演示金额与汇率', (tester) async {

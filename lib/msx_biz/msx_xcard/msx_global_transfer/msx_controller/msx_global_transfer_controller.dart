@@ -1529,4 +1529,86 @@ class MSXGlobalTransferController extends GetxController {
       return '0';
     }
   }
+
+  /// 统一格式化全球速汇交易汇率（契约定义：1 sendCurrency = exchangeRate payoutCurrency）
+  ///
+  /// 供汇款记录列表、汇款结果页摘要卡片与转账详情页三处共用，确保汇率方向与展示格式一致；
+  /// 全程使用 Decimal 校验汇率有效性（必须 > 0），当汇率或任一币种缺失/非法时安全返回 '--'。
+  static String formatExchangeRate({
+    required dynamic rawRate,
+    required String? sendCurrency,
+    required String? payoutCurrency,
+    int maxDecimals = 3,
+  }) {
+    final sendCcy = (sendCurrency ?? '').trim();
+    final payoutCcy = (payoutCurrency ?? '').trim();
+    final rateStr = rawRate?.toString().trim() ?? '';
+    if (sendCcy.isEmpty ||
+        sendCcy == '--' ||
+        payoutCcy.isEmpty ||
+        payoutCcy == '--' ||
+        rateStr.isEmpty ||
+        rateStr == '--' ||
+        rateStr.toLowerCase() == 'null') {
+      return '--';
+    }
+    final rateDec = Decimal.tryParse(rateStr);
+    if (rateDec == null || rateDec <= Decimal.zero) {
+      return '--';
+    }
+    final formattedRate =
+        maxDecimals > 0 ? truncateDecimals(rateStr, maxDecimals) : rateStr;
+    final truncatedDec = Decimal.tryParse(formattedRate);
+    if (truncatedDec == null || truncatedDec <= Decimal.zero) {
+      return '--';
+    }
+    return '1 $sendCcy = $formattedRate $payoutCcy';
+  }
+
+  /// 按长度比例对银行账号执行脱敏，仅保留末尾必要识别位，杜绝 ≤10 位短账号明文暴露或 11~12 位账号掩码过弱
+  ///
+  /// 规则：
+  /// - 空值或占位符返回 `'--'`
+  /// - 长度 1 位返回 `'****'`
+  /// - 长度 2~4 位仅保留末 1 位（如 `'1234'` -> `'****4'`）
+  /// - 长度 5~7 位仅保留末 2 位（如 `'123456'` -> `'****56'`）
+  /// - 长度 ≥8 位统一仅保留末 4 位（如 `'6222029999'` -> `'****9999'`）
+  static String maskBankAccount(String? rawAccount) {
+    final cleaned =
+        (rawAccount ?? '').replaceAll('-', '').replaceAll(' ', '').trim();
+    if (cleaned.isEmpty || cleaned == '--') return '--';
+    if (cleaned.length == 1) return '****';
+    if (cleaned.length <= 4) {
+      return '****${cleaned.substring(cleaned.length - 1)}';
+    }
+    if (cleaned.length <= 7) {
+      return '****${cleaned.substring(cleaned.length - 2)}';
+    }
+    return '****${cleaned.substring(cleaned.length - 4)}';
+  }
+
+  /// 按长度比例对证件号码执行脱敏，确保各长度区间均隐藏超过半数字符
+  ///
+  /// 规则：
+  /// - 空值或占位符返回 `'--'`
+  /// - 长度 ≤2 位返回 `'****'`
+  /// - 长度 3~4 位仅保留末 1 位（如 `'A123'` -> `'****3'`）
+  /// - 长度 5~8 位仅保留首 1 位与末 1 位（如 `'P1234567'` -> `'P****7'`）
+  /// - 长度 9~12 位仅保留首 2 位与末 2 位（如 `'E12345678'` -> `'E1****78'`）
+  /// - 长度 >12 位仅保留首 3 位与末 3 位（如 `'110101199001011234'` -> `'110****234'`）
+  static String maskIdNumber(String? rawId) {
+    final cleaned = (rawId ?? '').replaceAll(' ', '').trim();
+    if (cleaned.isEmpty || cleaned == '--') return '--';
+    if (cleaned.length <= 2) return '****';
+    if (cleaned.length <= 4) {
+      return '****${cleaned.substring(cleaned.length - 1)}';
+    }
+    if (cleaned.length <= 8) {
+      return '${cleaned[0]}****${cleaned.substring(cleaned.length - 1)}';
+    }
+    if (cleaned.length <= 12) {
+      return '${cleaned.substring(0, 2)}****${cleaned.substring(cleaned.length - 2)}';
+    }
+    return '${cleaned.substring(0, 3)}****${cleaned.substring(cleaned.length - 3)}';
+  }
 }

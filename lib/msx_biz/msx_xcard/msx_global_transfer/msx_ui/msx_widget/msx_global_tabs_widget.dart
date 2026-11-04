@@ -267,11 +267,12 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     final remittanceAmount = '$sendAmountVal $sendCurrency';
     final receiveAmount = '$receiveAmountVal $payoutCurrency';
 
-    final rateVal = item['exchangeRate']?.toString().trim() ?? '';
-    // 对齐 Web TransferHistory：1 {sendCurrency} = {truncateDecimals(exchangeRate, 3)} {payoutCurrency}，汇率缺失时展示 '--'
-    final exchangeRate = rateVal.isNotEmpty
-        ? '1 $sendCurrency = ${MSXGlobalTransferController.truncateDecimals(rateVal, 3)} $payoutCurrency'
-        : '--';
+    // 复用公共汇率格式化函数（契约定义：1 sendCurrency = exchangeRate payoutCurrency），与结果页及详情页保持一致
+    final exchangeRate = MSXGlobalTransferController.formatExchangeRate(
+      rawRate: item['exchangeRate'],
+      sendCurrency: sendCurrency,
+      payoutCurrency: payoutCurrency,
+    );
 
     final rawFee = item['fee']?.toString().trim() ?? '';
     final fee =
@@ -1148,26 +1149,13 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     );
   }
 
-  /// 银行账号脱敏：保留前6位与后4位，中间省略（对齐 Web addressAbbreviationOthersHtml 规范）
-  String _maskBankAccount(String rawAccount) {
-    if (rawAccount.isEmpty || rawAccount == '--') return '--';
-    final cleaned = rawAccount.replaceAll('-', '').replaceAll(' ', '');
-    if (cleaned.length <= 10) return cleaned;
-    return '${cleaned.substring(0, 6)}...${cleaned.substring(cleaned.length - 4)}';
-  }
+  /// 银行账号脱敏：复用控制器按长度比例脱敏工具，仅暴露末尾必要位数，短账号亦执行掩码
+  String _maskBankAccount(String rawAccount) =>
+      MSXGlobalTransferController.maskBankAccount(rawAccount);
 
-  /// 证件号码脱敏：保留首尾必要识别位并隐藏中间字符，避免详情弹窗明文暴露完整身份号码
-  String _maskIdNumber(String rawId) {
-    final cleaned = rawId.trim();
-    if (cleaned.isEmpty || cleaned == '--') return '--';
-    if (cleaned.length <= 4) {
-      return '${cleaned[0]}***';
-    }
-    if (cleaned.length <= 8) {
-      return '${cleaned.substring(0, 2)}****${cleaned.substring(cleaned.length - 2)}';
-    }
-    return '${cleaned.substring(0, 3)}****${cleaned.substring(cleaned.length - 3)}';
-  }
+  /// 证件号码脱敏：复用控制器按长度比例脱敏工具，避免详情弹窗暴露过多身份号码字符
+  String _maskIdNumber(String rawId) =>
+      MSXGlobalTransferController.maskIdNumber(rawId);
 
   /// 提取拒绝原因列表（兼容数组 reasons 与单字符串 reason）
   List<String> _extractReasons(dynamic item) {
