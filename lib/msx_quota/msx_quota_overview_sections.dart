@@ -62,6 +62,7 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
   late final MSXQuotaCelebrityController _celebrityController;
   late final MSXQuotaMacroController _macroController;
   int _macroIndex = 0;
+  StreamSubscription<MSXLanChangeNotify>? _languageSubscription;
 
   @override
   void initState() {
@@ -80,6 +81,14 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
     );
     _celebrityController.addListener(_rebuild);
     _macroController.addListener(_rebuild);
+    // 名人姓名等文案由服务端按请求语言返回，切换 App 语言后需重新请求，
+    // 否则列表仍显示旧语言。订阅在 dispose 中取消。
+    _languageSubscription = eventBus.on<MSXLanChangeNotify>().listen((_) {
+      if (!mounted) {
+        return;
+      }
+      unawaited(_celebrityController.reload());
+    });
     // 首帧后再请求，避免加载状态回调发生在 initState 里。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
@@ -92,6 +101,7 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
 
   @override
   void dispose() {
+    _languageSubscription?.cancel();
     _macroTabController.removeListener(_onMacroTab);
     _macroTabController.dispose();
     _celebrityController.removeListener(_rebuild);

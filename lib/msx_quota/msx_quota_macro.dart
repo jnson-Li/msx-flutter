@@ -184,6 +184,9 @@ MSXQuotaMacroChartData msxQuotaMacroChartData({
   // CPI、PCE 的弹窗数值带正负号；零售、非农保持原样。
   final signedTip =
       kind == MSXQuotaMacroKind.cpi || kind == MSXQuotaMacroKind.pce;
+  // CPI、非农、PCE 的右侧数据是预测值：预测为 0 视为暂无预测，
+  // 曲线该点不绘制、弹窗不显示该行。零售的右侧是环比，0 是有效值，不隐藏。
+  final hideZeroForecast = kind != MSXQuotaMacroKind.retail;
   final tips = [
     for (final point in points)
       MSXQuotaMacroTip(
@@ -191,7 +194,7 @@ MSXQuotaMacroChartData msxQuotaMacroChartData({
         left: kind == MSXQuotaMacroKind.pce && point.left == Decimal.zero
             ? null
             : _tipText(point.left, axisUnit, plusSign: signedTip),
-        right: kind == MSXQuotaMacroKind.pce && point.right == Decimal.zero
+        right: hideZeroForecast && point.right == Decimal.zero
             ? null
             : _tipText(
                 point.right,
@@ -211,7 +214,7 @@ MSXQuotaMacroChartData msxQuotaMacroChartData({
     ],
     rightSeries: [
       for (final value in right)
-        kind == MSXQuotaMacroKind.pce && value == Decimal.zero
+        hideZeroForecast && value == Decimal.zero
             ? double.nan
             : value.toDouble(),
     ],

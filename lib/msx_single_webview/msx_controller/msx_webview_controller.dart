@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/cex_copy_trade/msx_utils/msx_image_picker_util.dart';
 import 'package:msx/main.dart';
@@ -112,8 +114,28 @@ bool isSupportedInternalWebViewUri(String url) {
   return uri != null && MSXRouteScheme.isInternalUri(uri);
 }
 
+/// 登录事件到达时 WebView 需要重新加载的地址。
+///
+/// 仅“登录成功”需要刷新：H5 的 token 只在 loadUrl 时写入 Cookie，
+/// 未登录进入 H5 后再去 App 登录页登录，H5 不重载就一直是未登录态。
+/// 优先重载当前页面（保留用户所在位置），没有当前地址时回退到入口地址；
+/// 退出登录或无可用地址返回 null，不触发重载。
+String? resolveWebViewReloadUrlOnLogin({
+  required bool isLogin,
+  String? currentUrl,
+  String? sourceUrl,
+}) {
+  if (!isLogin) return null;
+  if (currentUrl != null && currentUrl.isNotEmpty) return currentUrl;
+  if (sourceUrl != null && sourceUrl.isNotEmpty) return sourceUrl;
+  return null;
+}
+
 class MSXWebViewController extends MSXBaseController {
   late DWebViewController webViewController;
+
+  /// 登录态订阅：登录成功后把最新 token 写入 Cookie 并重载 H5，onClose 时取消。
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
   final MSXImagePickerUtil _imagePickerUtil = MSXImagePickerUtil();
 
   Rx<int> loadProgress = 0.obs;
@@ -279,6 +301,50 @@ class MSXWebViewController extends MSXBaseController {
                 [DeviceOrientation.portraitUp]));
       }
     });
+  }
+
+  @override
+  void onInit() {
+    super.onInit();
+    // H5 点击需要登录的功能时会跳转 App 登录页，登录成功后返回当前 WebView，
+    // 这里监听登录事件，刷新 Cookie 中的 token 并重载，使 H5 进入已登录态。
+    // 登录事件发出时登录页还在栈顶、正在退栈，此时立即重载会与退栈抢占导航，
+    // 因此只记录“待重载”，等 WebView 页重新可见后再执行（见 reloadIfLoginPending）。
+    _loginSubscription =
+        eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+      final url = resolveWebViewReloadUrlOnLogin(
+        isLogin: event.isLogin,
+        currentUrl: currentProcessUri.value,
+        sourceUrl: sourceUrl,
+      );
+      if (url != null) {
+        _pendingLoginReload = true;
+      }
+    });
+  }
+
+  /// 登录期间 WebView 被登录页覆盖，登录成功后等页面重新可见再重载。
+  bool _pendingLoginReload = false;
+
+  /// 页面重新可见时调用：若期间发生过登录，则刷新 Cookie 中的 token 并重载。
+  void reloadIfLoginPending() {
+    if (!_pendingLoginReload) return;
+    _pendingLoginReload = false;
+    final url = resolveWebViewReloadUrlOnLogin(
+      isLogin: true,
+      currentUrl: currentProcessUri.value,
+      sourceUrl: sourceUrl,
+    );
+    if (url != null) {
+      loadUrl(url);
+    }
+  }
+
+  @override
+  void onClose() {
+    _loginSubscription?.cancel();
+    _loginSubscription = null;
+    super.onClose();
   }
 
   bool _isShowingLaunchDialog = false;

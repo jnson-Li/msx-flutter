@@ -251,6 +251,31 @@ void gestureOrLocalAuthSetPage(BuildContext context) {
   }
 }
 
+/// 最近一次 loginPop 清掉登录/注册页后，栈顶页面的路由 path（即“登录发起页”）。
+String? _lastLoginPopLandingPath;
+
+/// 当前路由栈顶页面的 path；取不到时返回 null。
+String? _currentTopRoutePath(BuildContext context) {
+  final matches =
+      GoRouter.of(context).routerDelegate.currentConfiguration.matches;
+  if (matches.isEmpty) return null;
+  final route = matches.last.route;
+  return route is GoRoute ? route.path : null;
+}
+
+/// 是否应跳过重复的 loginPop。
+///
+/// 登录成功后 loginPop 会被调用多次（登录页监听登录事件一次，登录流程自身再一次）。
+/// 第一次已把登录页退栈并回到登录发起页（如 H5 WebView）；若第二次发现栈里已没有
+/// 登录/注册页、且栈顶仍是那个发起页，说明它是重复调用，再 pop 会把发起页一并关掉。
+/// 栈顶是别的页面（如本地认证设置页）时属于正常的收尾 pop，不能跳过。
+bool shouldSkipDuplicateLoginPop({
+  required String? lastLandingPath,
+  required String? currentTopPath,
+}) {
+  return lastLandingPath != null && lastLandingPath == currentTopPath;
+}
+
 /// 登录成功后安全清理登录/注册相关历史路由，返回主界面或上级页面
 void loginPop(BuildContext context) {
   // 登录成功时，标记当前生命周期已展示过解锁，避免回到主页时又弹面容解锁
@@ -269,6 +294,7 @@ void loginPop(BuildContext context) {
     } else {
       freshContext.go(MSXRouterManifest.mainPage);
     }
+    _recordLoginPopLanding();
   } else if (targetContext.canPoPLocation(MSXLoginRouters.registerPage)) {
     targetContext.popUntil(MSXLoginRouters.registerPage);
     final freshContext = Global.navigatorKey.currentContext ?? targetContext;
@@ -279,6 +305,13 @@ void loginPop(BuildContext context) {
     } else {
       freshContext.go(MSXRouterManifest.mainPage);
     }
+    _recordLoginPopLanding();
+  } else if (shouldSkipDuplicateLoginPop(
+    lastLandingPath: _lastLoginPopLandingPath,
+    currentTopPath: _currentTopRoutePath(targetContext),
+  )) {
+    // 重复调用：登录页已退栈，栈顶是登录发起页，不再 pop。
+    _lastLoginPopLandingPath = null;
   } else if (targetContext.canPop()) {
     targetContext.pop();
   } else if (Navigator.of(targetContext).canPop()) {
@@ -286,4 +319,10 @@ void loginPop(BuildContext context) {
   } else {
     targetContext.go(MSXRouterManifest.mainPage);
   }
+}
+
+/// 记录登录页退栈后的栈顶页面，供后续重复的 loginPop 识别。
+void _recordLoginPopLanding() {
+  final ctx = Global.navigatorKey.currentContext;
+  _lastLoginPopLandingPath = ctx == null ? null : _currentTopRoutePath(ctx);
 }

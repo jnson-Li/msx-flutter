@@ -312,8 +312,53 @@ void main() {
       kind: MSXQuotaMacroKind.cpi,
       style: MSXQuotaMacroAmountStyle.compact,
     );
+    // CPI 实际值为 0 仍然绘制；预测值为 0 不绘制。
     expect(cpi.leftSeries[0], 0);
-    expect(cpi.rightSeries[0], 0);
+    expect(cpi.rightSeries[0].isNaN, isTrue);
+    expect(cpi.rightSeries[1], 2.4);
+  });
+
+  test('预测值为 0 时 CPI、非农曲线不绘制该点且弹窗不显示该项', () {
+    final points = [
+      MSXQuotaMacroPoint(
+        date: '2024-01',
+        left: Decimal.parse('3'),
+        right: Decimal.zero,
+      ),
+      MSXQuotaMacroPoint(
+        date: '2024-02',
+        left: Decimal.parse('3.1'),
+        right: Decimal.parse('3.2'),
+      ),
+    ];
+    for (final kind in [MSXQuotaMacroKind.cpi, MSXQuotaMacroKind.nonfarm]) {
+      final data = msxQuotaMacroChartData(
+        points: points,
+        kind: kind,
+        style: MSXQuotaMacroAmountStyle.compact,
+      );
+      expect(data.rightSeries[0].isNaN, isTrue, reason: '$kind');
+      expect(data.leftSeries[0], 3, reason: '$kind');
+      expect(data.tips[0].right, isNull, reason: '$kind');
+      expect(data.tips[0].left, isNotNull, reason: '$kind');
+      expect(data.rightSeries[1], 3.2, reason: '$kind');
+      expect(data.tips[1].right, isNotNull, reason: '$kind');
+    }
+
+    // 零售右侧是环比，0 是有效值，保持显示。
+    final retail = msxQuotaMacroChartData(
+      points: [
+        MSXQuotaMacroPoint(
+          date: '2024-01',
+          left: Decimal.parse('100000000'),
+          right: Decimal.zero,
+        ),
+      ],
+      kind: MSXQuotaMacroKind.retail,
+      style: MSXQuotaMacroAmountStyle.compact,
+    );
+    expect(retail.rightSeries.single, 0);
+    expect(retail.tips.single.right, '0.00%');
   });
 
   test('tooltip texts use axis units with two decimals', () {

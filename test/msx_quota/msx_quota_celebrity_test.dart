@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
@@ -485,6 +487,18 @@ void main() {
       expect(msxQuotaCelebrityDetailH5Path(42), 'market/chance-details/42?hidNav=true');
     });
 
+    testWidgets('切换 App 语言后重新请求名人持仓', (tester) async {
+      final source = _CountingSource();
+      await _pumpOverview(tester, source);
+      expect(source.topCalls, 1);
+
+      eventBus.fire(MSXLanChangeNotify());
+      await tester.pump();
+      await tester.pump();
+
+      expect(source.topCalls, 2);
+    });
+
     testWidgets('hides the whole section when the api returns no rows',
         (tester) async {
       await _pumpOverview(tester, _ListSource(const []));
@@ -678,6 +692,22 @@ class _QuietIndexSource implements MSXQuotaIndexSource {
         },
       ],
     });
+  }
+}
+
+/// 统计名单请求次数，用于验证语言切换后是否重新请求。
+class _CountingSource implements MSXQuotaCelebritySource {
+  int topCalls = 0;
+
+  @override
+  Future<List<MSXQuotaCelebrity>> fetchTop() async {
+    topCalls++;
+    return const [];
+  }
+
+  @override
+  Future<MSXQuotaCelebrityChart> fetchChart({required int id}) async {
+    return const MSXQuotaCelebrityChart(points: []);
   }
 }
 
