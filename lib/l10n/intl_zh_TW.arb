@@ -11267,14 +11267,23 @@
     "xcard_payment_settings": "支付設定",
     "xcard_view_sensitive_info_title": "查看敏感資訊",
     "xcard_view_sensitive_info_google_desc": "請輸入谷歌驗證碼以查看卡號和CVV。",
-    "fee_deduction_maker": "掛單（Maker）",
-    "fee_deduction_taker": "吃單（Taker）",
+    "fee_deduction_maker": "Maker（掛單）",
+    "fee_deduction_taker": "Taker（吃單）",
     "fee_deduction_buy_order": "買單",
     "fee_deduction_sell_order": "賣單",
     "fee_deduction_original_rates": "關閉後費率",
     "fee_deduction_discounted_rates": "開啟後理論費率",
     "fee_deduction_enabled": "MSX手續費抵扣已開啟",
     "fee_deduction_disabled": "MSX手續費抵扣已關閉",
+    "fee_deduction_discount_label": "手續費抵扣{percent}%",
+    "@fee_deduction_discount_label": {
+        "description": "Fee deduction discount percentage shown in the rate information sheet",
+        "placeholders": {
+            "percent": {
+                "type": "String"
+            }
+        }
+    },
     "fee_deduction_saved": "已儲存，稍後生效",
     "fee_deduction_engine_note": "設定非同步生效，實際手續費以成交結果為準。餘額不足或報價不可用時按原方式收費。",
     "fee_deduction_balance_unavailable": "暫時無法確認 MSX 餘額，請稍後重試",

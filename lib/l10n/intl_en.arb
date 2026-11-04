@@ -11303,6 +11303,15 @@
     "fee_deduction_discounted_rates": "Estimated rates after enabling",
     "fee_deduction_enabled": "MSX fee deduction enabled",
     "fee_deduction_disabled": "MSX fee deduction disabled",
+    "fee_deduction_discount_label": "Fee discount {percent}%",
+    "@fee_deduction_discount_label": {
+        "description": "Fee deduction discount percentage shown in the rate information sheet",
+        "placeholders": {
+            "percent": {
+                "type": "String"
+            }
+        }
+    },
     "fee_deduction_saved": "Saved. Takes effect shortly.",
     "fee_deduction_engine_note": "Settings take effect asynchronously. Actual fees depend on execution. Standard fees apply if the MSX balance or quote is unavailable.",
     "fee_deduction_balance_unavailable": "MSX balance is unavailable. Please try again later.",

@@ -17,18 +17,20 @@ void main() {
       '卖单',
       '可用MSX',
       'SOL/USDT费率信息',
-      '挂单（Maker）',
-      '吃单（Taker）',
-      '确认'
+      'Maker（挂单）',
+      'Taker（吃单）',
+      '确认',
+      '手续费抵扣25%'
     ],
     const Locale('zh', 'TW'): [
       '買單',
       '賣單',
       '可用MSX',
       'SOL/USDT費率資訊',
-      '掛單（Maker）',
-      '吃單（Taker）',
-      '確認'
+      'Maker（掛單）',
+      'Taker（吃單）',
+      '確認',
+      '手續費抵扣25%'
     ],
     const Locale('en'): [
       'Buy Order',
@@ -37,7 +39,8 @@ void main() {
       'SOL/USDT Rate Information',
       'Maker',
       'Taker',
-      'Confirm'
+      'Confirm',
+      'Fee discount 25%'
     ],
     const Locale('ja'): [
       '買い注文',
@@ -46,7 +49,8 @@ void main() {
       'SOL/USDTの手数料率情報',
       'メイカー',
       'テイカー',
-      '選択完了'
+      '選択完了',
+      '手数料25%割引'
     ],
     const Locale('ko'): [
       '매수 주문',
@@ -55,7 +59,8 @@ void main() {
       'SOL/USDT 수수료율 정보',
       '메이커',
       '테이커',
-      '확인하다'
+      '확인하다',
+      '수수료 25% 할인'
     ],
   };
 
@@ -96,6 +101,9 @@ void main() {
         expect(find.text(words[2]), findsOneWidget);
         expect(find.text(words[3]), findsOneWidget);
         expect(find.text(words[6]), findsOneWidget);
+        expect(find.text(words[7]), findsOneWidget);
+        expect(tester.getTopLeft(find.text(words[7])).dy,
+            lessThan(tester.getTopLeft(find.text(words[2])).dy));
         expect(find.text('128.56 MSX'), findsOneWidget);
         final futures = product.endsWith('FUTURES');
         for (final index in futures ? [4, 5] : [0, 1]) {

@@ -134,8 +134,6 @@ class MSX_JCFuturesHistoryLimitDetailState
     return _tradeInfors.length + 4;
   }
 
-  // // 手续费
-  late String _totalFee = "--";
   // 订单状态
   MSXJCOrderState? _orderState;
 
@@ -181,9 +179,6 @@ class MSX_JCFuturesHistoryLimitDetailState
 
 
 
-    setState(() {
-      _totalFee = _orderModel.totalFee;
-    });
   }
 
   @override
@@ -476,40 +471,12 @@ class MSX_JCFuturesHistoryLimitDetailState
     final updatedTime = _defaultDft
         .format(DateTime.fromMillisecondsSinceEpoch(_orderModel.updatedTime));
 
-    bool showUnderLine = ((_orderModel.couponAmount?.decimal ?? Decimal.zero) +
-            (_orderModel.bonusAmount?.decimal ?? Decimal.zero)) >
-        Decimal.zero;
-    var alertContent = '';
-    if ((_orderModel.couponAmount?.decimal ?? Decimal.zero) > Decimal.zero) {
-      alertContent =
-          '${context.l10n().flutter_wallet_deductions}: ${_orderModel.couponAmount ?? '--'}${_symbolModel?.quoteCoin.toUpperCase()}';
-    }
-    if ((_orderModel.bonusAmount?.decimal ?? Decimal.zero) > Decimal.zero) {
-      final bonusStr =
-          '${context.l10n().welfare_center_coupon_name}: ${_orderModel.bonusAmount ?? '--'}${_symbolModel?.quoteCoin.toUpperCase()}';
-      if (alertContent.isNotNullOrBlank) {
-        alertContent = '$alertContent\n';
-      }
-      alertContent = alertContent + bonusStr;
-    }
-
     return Container(
       color: context.cvColors().bgFirst,
       padding: const EdgeInsets.only(top: 16, bottom: 16, left: 16, right: 16),
       child: Column(
         children: [
-          cellWithBorder(
-              context: context,
-              title: context.l10n().fee, // "手续费",
-              values: [
-                formatFuturesOrderFee(
-                  order: _orderModel,
-                  fallbackText: "$_totalFee ${_symbolModel!.coinUnit}",
-                ),
-              ],
-              showUnderLine: showUnderLine,
-              alertContent: alertContent),
-          cellSpace(),
+          // 普通合约和RWA合约共用：订单汇总不展示手续费，逐笔成交手续费仍保留。
           cellWithBorder(
             context: context,
             title: context.l10n().realized_pnl, // "平仓盈亏",

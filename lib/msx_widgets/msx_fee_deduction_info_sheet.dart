@@ -40,6 +40,11 @@ class MSXFeeDeductionInfoSheet {
                   Text(sheetContext.l10n().fee_deduction_info_title(displayName),
                       style: colors.textFirst.s18W500),
                   const SizedBox(height: 24),
+                  // 四类交易共用服务端折扣比例，以精确十进制百分比展示，不从费率反推。
+                  Text(sheetContext.l10n().fee_deduction_discount_label(
+                          overview.discountPercent),
+                      style: colors.textSecond.s14W400),
+                  const SizedBox(height: 12),
                   _row(sheetContext.l10n().fee_deduction_available_msx,
                       '${overview.availableDisplay} ${overview.currency}', colors),
                   const SizedBox(height: 16),

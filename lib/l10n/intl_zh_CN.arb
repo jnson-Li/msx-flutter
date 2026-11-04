@@ -11282,14 +11282,23 @@
     "xcard_payment_settings": "支付设置",
     "xcard_view_sensitive_info_title": "查看敏感信息",
     "xcard_view_sensitive_info_google_desc": "请输入谷歌验证码以查看卡号和CVV。",
-    "fee_deduction_maker": "挂单（Maker）",
-    "fee_deduction_taker": "吃单（Taker）",
+    "fee_deduction_maker": "Maker（挂单）",
+    "fee_deduction_taker": "Taker（吃单）",
     "fee_deduction_buy_order": "买单",
     "fee_deduction_sell_order": "卖单",
     "fee_deduction_original_rates": "关闭后费率",
     "fee_deduction_discounted_rates": "开启后理论费率",
     "fee_deduction_enabled": "MSX手续费抵扣已开启",
     "fee_deduction_disabled": "MSX手续费抵扣已关闭",
+    "fee_deduction_discount_label": "手续费抵扣{percent}%",
+    "@fee_deduction_discount_label": {
+        "description": "Fee deduction discount percentage shown in the rate information sheet",
+        "placeholders": {
+            "percent": {
+                "type": "String"
+            }
+        }
+    },
     "fee_deduction_saved": "已保存，稍后生效",
     "fee_deduction_engine_note": "设置异步生效，实际手续费以成交结果为准。余额不足或报价不可用时按原方式收费。",
     "fee_deduction_balance_unavailable": "暂时无法确认 MSX 余额，请稍后重试",

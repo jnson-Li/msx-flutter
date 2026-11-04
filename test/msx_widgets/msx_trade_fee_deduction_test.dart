@@ -55,13 +55,13 @@ void _expectPreviewRates(WidgetTester tester, String product, bool enabling) {
   if (product.endsWith('SPOT')) {
     expect(find.text('买单'), findsOneWidget);
     expect(find.text('卖单'), findsOneWidget);
-    expect(find.text('吃单（Taker）'), findsNothing);
-    expect(find.text('挂单（Maker）'), findsNothing);
+    expect(find.text('Taker（吃单）'), findsNothing);
+    expect(find.text('Maker（挂单）'), findsNothing);
     _expectComparison(tester, 'buy', '0.3%', '0.225%', enabling);
     _expectComparison(tester, 'sell', '0.2%', '0.15%', enabling);
   } else {
-    expect(find.text('吃单（Taker）'), findsOneWidget);
-    expect(find.text('挂单（Maker）'), findsOneWidget);
+    expect(find.text('Taker（吃单）'), findsOneWidget);
+    expect(find.text('Maker（挂单）'), findsOneWidget);
     expect(find.text('买单'), findsNothing);
     expect(find.text('卖单'), findsNothing);
     _expectComparison(tester, 'futures-taker', '0.4%', '0.3%', enabling);
@@ -350,8 +350,8 @@ void main() {
         }
         _expectComparison(tester, 'futures-taker', '--', '--', !initiallyEnabled);
         _expectComparison(tester, 'futures-maker', '--', '--', !initiallyEnabled);
-        expect(find.text('吃单（Taker）'), findsOneWidget);
-        expect(find.text('挂单（Maker）'), findsOneWidget);
+        expect(find.text('Taker（吃单）'), findsOneWidget);
+        expect(find.text('Maker（挂单）'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();

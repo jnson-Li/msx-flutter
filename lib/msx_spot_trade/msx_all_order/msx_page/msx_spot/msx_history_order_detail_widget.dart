@@ -193,38 +193,6 @@ class MSXHistoryOrderDetailWidgetState
         break;
     }
 
-    String feeContent = '';
-
-    /// 平台手续费抵扣可能存在多笔手续费
-    if (widget.spotOrderInfo?.deductServices == null ||
-        widget.spotOrderInfo?.deductServices?.isEmpty == true) {
-      String feeCurrency = MSXCurrencyConfigRepository()
-              .getCurrencyConfig(
-                  currency: widget.spotOrderInfo?.feeCurrency ?? '')
-              ?.displayName ??
-          '';
-      feeContent = widget.spotOrderInfo?.fee == null
-          ? '--'
-          : '${widget.spotOrderInfo?.fee} $feeCurrency';
-    } else {
-      StringBuffer buffer = StringBuffer();
-      widget.spotOrderInfo?.deductServices?.forEach((element) {
-        if (element.fee.isNotNullOrBlank &&
-            element.fee != "null" &&
-            (element.fee?.toDouble() ?? 0) > 0) {
-          String feeCurrency = MSXCurrencyConfigRepository()
-                  .getCurrencyConfig(currency: element.feeCurrency ?? '')
-                  ?.displayName ??
-              '';
-          buffer.write(
-              element.fee == null ? '--' : '${element.fee} $feeCurrency');
-          buffer.write(" + ");
-        }
-      });
-      feeContent = buffer.toString().trim();
-      feeContent = feeContent.substring(0, feeContent.length - 1);
-    }
-
     return Column(
       children: [
         // Align(
@@ -456,25 +424,7 @@ class MSXHistoryOrderDetailWidgetState
           margin: const EdgeInsetsDirectional.all(20),
           color: context.cvColors().bgStrokeTertiaryLine,
         ),
-        Visibility(
-            visible: _isMarketOrLimit(),
-            child: Column(
-              children: [
-                getLineBgWidget(context,
-                    leftTitle: context.l10n().fee_softnote,
-                    rightWidget: Row(
-                      children: [
-                        Text(
-                          feeContent,
-                          style: context.cvColors().textFirst.s14W500,
-                        )
-                      ],
-                    )),
-                const SizedBox(
-                  height: 10,
-                ),
-              ],
-            )),
+        // 汇总区域仅保留订单时间，手续费统一在下方逐笔成交详情展示。
         getLineBgWidget(context,
             leftTitle: _isMarketOrLimit()
                 ? context.l10n().spot_create_order_time
