@@ -335,7 +335,12 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       _publishSpotFavorites();
     } catch (error, stackTrace) {
       logger.e('RWA现货首页自选加载失败', error: error, stackTrace: stackTrace);
-      if (!_spotFavoritesReady && !_spotFavoritesPublished) {
+      if (epoch != _spotFavoriteEpoch || !_started) {
+        return;
+      }
+      // 收藏名单已拿到但目录失败（首次安装网络未就绪时常见）也要通知失败，
+      // 否则界面没有失败态和重试入口，会一直停在骨架屏。已展示过的列表保持不动。
+      if (!_spotFavoritesPublished) {
         listener.didFailRwaSpotFavorites();
       }
     }
@@ -364,7 +369,11 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       _publishFuturesFavorites();
     } catch (error, stackTrace) {
       logger.e('RWA合约首页自选加载失败', error: error, stackTrace: stackTrace);
-      if (!_futuresFavoritesReady && !_futuresFavoritesPublished) {
+      if (epoch != _futuresFavoriteEpoch || !_started) {
+        return;
+      }
+      // 与现货相同：名单就绪但目录失败时也要结束骨架，交给界面展示重试。
+      if (!_futuresFavoritesPublished) {
         listener.didFailRwaFuturesFavorites();
       }
     }

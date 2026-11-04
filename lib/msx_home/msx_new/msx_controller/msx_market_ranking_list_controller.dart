@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
+
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_common/logger.dart';
@@ -9,6 +11,7 @@ import 'package:msx/msx_common/msx_events/msx_currency_event.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_home/msx_model/msx_top_market_repository_new.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_home_ranking_follow_gate.dart';
+import 'package:msx/msx_home/msx_new/msx_controller/msx_home_silent_retry.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_rwa_home_market_follow.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_rwa_home_ranking_data.dart';
 import 'package:msx/msx_quota/msx_widgets/msx_edit_optional_page.dart';
@@ -150,9 +153,40 @@ class MSXMarketRankingListController extends GetxController
   /// 重装后榜单卡片会重建。旧卡片的停止不能取消新卡片已经发出的加载。
   final MSXHomeRankingFollowGate _followGate = MSXHomeRankingFollowGate();
 
+  /// 首次安装时联网授权、线路配置可能还没就绪，首批请求会立刻失败。
+  /// 失败先静默退避重试，保持骨架屏；次数用完才展示失败态和重试按钮。
+  final MSXHomeSilentRetry _silentRetry = MSXHomeSilentRetry();
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+
+  static const _spotRankKey = 'spotRank';
+  static const _futuresRankKey = 'futuresRank';
+  static const _spotFavoriteKey = 'spotFavorite';
+  static const _futuresFavoriteKey = 'futuresFavorite';
+  static const _rwaSpotRankKey = 'rwaSpotRank';
+  static const _rwaFuturesRankKey = 'rwaFuturesRank';
+  static const _rwaSpotFavoriteKey = 'rwaSpotFavorite';
+  static const _rwaFuturesFavoriteKey = 'rwaFuturesFavorite';
+
+  /// 登记失败并安排静默重试。返回 true 时界面继续显示骨架屏。
+  /// 重试只在首页仍可见时执行，离开首页后由重新进入时的整体加载接管。
+  bool _retrySilently(String key, void Function() retry) {
+    return _silentRetry.onFailure(key, () {
+      if (_followGate.isRunning) {
+        retry();
+      }
+    });
+  }
+
   @override
   void onInit() {
     super.onInit();
+    // 网络从不可用变为可用（例如用户刚允许联网）时，立刻重试等待中的请求。
+    _connectivitySubscription =
+        Connectivity().onConnectivityChanged.listen((results) {
+      if (results.any((result) => result != ConnectivityResult.none)) {
+        _silentRetry.retryPendingNow();
+      }
+    });
     fiatStreamSubscription = eventBus.on<MSXCurrencyEvent>().listen((dynamic) {
       fiatUnit = MSXConvertRepository().getLegalTenderUnit();
       update([
@@ -176,6 +210,8 @@ class MSXMarketRankingListController extends GetxController
   @override
   void onClose() {
     _rwaFollow.stop();
+    _silentRetry.dispose();
+    _connectivitySubscription?.cancel();
     super.onClose();
     fiatStreamSubscription?.cancel();
   }
@@ -193,9 +229,11 @@ class MSXMarketRankingListController extends GetxController
   }) {
     if (hot != null) {
       spotRankFailed = false;
+      _silentRetry.onSuccess(_spotRankKey);
     }
     if (hotFutures != null) {
       futuresRankFailed = false;
+      _silentRetry.onSuccess(_futuresRankKey);
     }
     hotSymbols = hot;
     newSymbols = newest;
@@ -214,6 +252,9 @@ class MSXMarketRankingListController extends GetxController
     if (hotSymbols != null) {
       return;
     }
+    if (_retrySilently(_spotRankKey, _topMarketRepository.retrySpotRanks)) {
+      return;
+    }
     spotRankFailed = true;
     update([rankingListDataUpdate]);
   }
@@ -221,6 +262,10 @@ class MSXMarketRankingListController extends GetxController
   @override
   void didFailHomeFuturesRanks() {
     if (hotContractSymbols != null) {
+      return;
+    }
+    if (_retrySilently(
+        _futuresRankKey, _topMarketRepository.retryFuturesRanks)) {
       return;
     }
     futuresRankFailed = true;
@@ -232,6 +277,10 @@ class MSXMarketRankingListController extends GetxController
     if (spotFavoriteSettled && spotOptionListData.isNotEmpty) {
       return;
     }
+    if (_retrySilently(
+        _spotFavoriteKey, _topMarketRepository.getSpotOptionSymbolList)) {
+      return;
+    }
     spotFavoriteFailed = true;
     update([rankingListOptionalDataUpdate]);
   }
@@ -241,6 +290,10 @@ class MSXMarketRankingListController extends GetxController
     if (futureFavoriteSettled && futureOptionListData.isNotEmpty) {
       return;
     }
+    if (_retrySilently(
+        _futuresFavoriteKey, _topMarketRepository.getFutureOptionSymbolList)) {
+      return;
+    }
     futureFavoriteFailed = true;
     update([rankingListOptionalDataUpdate]);
   }
@@ -248,6 +301,7 @@ class MSXMarketRankingListController extends GetxController
   @override
   void didReceiveRwaSpotRankings(MSXRwaHomeSpotRanks ranks) {
     rwaSpotRankFailed = false;
+    _silentRetry.onSuccess(_rwaSpotRankKey);
     hotRwaSpotSymbols = ranks.hot;
     increaseRwaSpotSymbols = ranks.up;
     decreaseRwaSpotSymbols = ranks.down;
@@ -260,6 +314,9 @@ class MSXMarketRankingListController extends GetxController
     if (hotRwaSpotSymbols != null) {
       return;
     }
+    if (_retrySilently(_rwaSpotRankKey, _rwaFollow.reloadSpotQuotes)) {
+      return;
+    }
     rwaSpotRankFailed = true;
     update([rankingListDataUpdate]);
   }
@@ -267,6 +324,7 @@ class MSXMarketRankingListController extends GetxController
   @override
   void didReceiveRwaFuturesRankings(MSXRwaHomeFuturesRanks ranks) {
     rwaFuturesRankFailed = false;
+    _silentRetry.onSuccess(_rwaFuturesRankKey);
     hotRwaFuturesSymbols = ranks.hot;
     increaseRwaFuturesSymbols = ranks.up;
     decreaseRwaFuturesSymbols = ranks.down;
@@ -277,6 +335,9 @@ class MSXMarketRankingListController extends GetxController
   @override
   void didFailRwaFuturesRanks() {
     if (hotRwaFuturesSymbols != null) {
+      return;
+    }
+    if (_retrySilently(_rwaFuturesRankKey, _rwaFollow.reloadFuturesQuotes)) {
       return;
     }
     rwaFuturesRankFailed = true;
@@ -298,12 +359,16 @@ class MSXMarketRankingListController extends GetxController
     isRwaSpotOptionalEmpty = isOptionalEmpty;
     rwaSpotFavoriteReady = true;
     rwaSpotFavoriteFailed = false;
+    _silentRetry.onSuccess(_rwaSpotFavoriteKey);
     update([rankingListOptionalDataUpdate]);
   }
 
   @override
   void didFailRwaSpotFavorites() {
     if (rwaSpotFavoriteReady) {
+      return;
+    }
+    if (_retrySilently(_rwaSpotFavoriteKey, _rwaFollow.reloadSpotFavorites)) {
       return;
     }
     rwaSpotFavoriteFailed = true;
@@ -325,12 +390,17 @@ class MSXMarketRankingListController extends GetxController
     isRwaFutureOptionalEmpty = isOptionalEmpty;
     rwaFutureFavoriteReady = true;
     rwaFutureFavoriteFailed = false;
+    _silentRetry.onSuccess(_rwaFuturesFavoriteKey);
     update([rankingListOptionalDataUpdate]);
   }
 
   @override
   void didFailRwaFuturesFavorites() {
     if (rwaFutureFavoriteReady) {
+      return;
+    }
+    if (_retrySilently(
+        _rwaFuturesFavoriteKey, _rwaFollow.reloadFuturesFavorites)) {
       return;
     }
     rwaFutureFavoriteFailed = true;
@@ -414,6 +484,8 @@ class MSXMarketRankingListController extends GetxController
       return ticket.generation;
     }
     hasStartTicker = true;
+    // 新一轮加载重新享有完整的静默重试次数。
+    _silentRetry.reset();
     // loadOnChainHotList();
     // loadOnChainFavoritesData();
     // loadStockFavoritesData();
@@ -428,6 +500,7 @@ class MSXMarketRankingListController extends GetxController
       return;
     }
     hasStartTicker = false;
+    _silentRetry.reset();
     _topMarketRepository.stopTopMarketFollow();
     _rwaFollow.stop();
   }
@@ -483,6 +556,7 @@ class MSXMarketRankingListController extends GetxController
     isSpotOptionalEmpty = isSpotEmpty;
     spotFavoriteSettled = true;
     spotFavoriteFailed = false;
+    _silentRetry.onSuccess(_spotFavoriteKey);
     if (isSpotEmpty == true) {
       var addToOptionalList = spotList.map((e) => e.symbol ?? '');
       addToOptionalSymbolList.clear();
@@ -498,6 +572,7 @@ class MSXMarketRankingListController extends GetxController
     isFutureOptionalEmpty = isFuturesEmpty;
     futureFavoriteSettled = true;
     futureFavoriteFailed = false;
+    _silentRetry.onSuccess(_futuresFavoriteKey);
 
     if (isFuturesEmpty == true) {
       var addToOptionalList = futureList.map((e) => e.symbol ?? '');

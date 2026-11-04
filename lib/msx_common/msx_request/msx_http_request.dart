@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:dartx/dartx.dart';
 import 'package:dio/dio.dart';
 import 'package:msx/msx_common/msx_request/msx_debug_proxy.dart';
+import 'package:msx/msx_common/msx_request/msx_gzip_json.dart';
 // import 'package:dio_opentelemetry/dio_opentelemetry.dart';
 import 'package:flutter/foundation.dart';
 import 'package:msx/msx_common/msx_app_network_util.dart';
@@ -409,6 +410,79 @@ class MSXRequest {
           requestData: queryParameters ?? data,
           headers: headers);
       rethrow;
+    }
+  }
+
+  /// GET 并显式请求 gzip，只给体积很大的公开配置接口使用。
+  ///
+  /// HTTP/2 适配器不会协商也不会解压 gzip，默认拿到的是未压缩原文
+  /// （RWA 现货交易对配置约 1.8MB，gzip 后约 0.3MB）。这里按字节接收，
+  /// 由 [msxDecodeJsonBytes] 解压和解析；HTTP/1.1 回退时 dart:io 可能已自动解压，
+  /// 按 gzip 魔数判断，不会二次解压。业务码解包和错误处理与 [get] 一致。
+  Future getGzipJson({
+    required String path,
+    Map<String, dynamic>? queryParameters,
+    ApiErrorHandler? apiErrorHandler,
+  }) async {
+    final url = _buildUrl(path);
+    try {
+      final response = await _dio.get<List<int>>(url,
+          queryParameters: queryParameters,
+          options: Options(
+            headers: {'accept-encoding': 'gzip'},
+            responseType: ResponseType.bytes,
+          ));
+      final body = await compute(msxDecodeJsonBytes, response.data ?? const <int>[]);
+      return MSXDioWrapper.responseWrapper(Response(
+        requestOptions: response.requestOptions,
+        data: body,
+        statusCode: response.statusCode,
+        statusMessage: response.statusMessage,
+        headers: response.headers,
+      ));
+    } catch (error) {
+      if (error is DioException) {
+        _decodeGzipErrorBody(error);
+      }
+      if (error is MSXJCBizError) {
+        logger.e(
+            "==========> ⛔ get url = ${Uri.tryParse(url)?.path} ,error_code = ${msxAuthLogValue(error.code, response: true, key: "code")}, error_type = ${error.runtimeType}, reason = ${error.message}");
+      } else if (error is DioException) {
+        logger.e(
+            "==========> ⛔ get url = ${Uri.tryParse(url)?.path} ,statusCode = ${error.response?.statusCode}, error = ${error.message}");
+      } else {
+        logger.e(
+            "==========> ⛔ get url = ${Uri.tryParse(url)?.path} ,error = $error");
+      }
+      if (queryParameters != null) {
+        logger.e(
+            "==========> ⛔ get queryParameters = ${msxAuthLogValue(queryParameters)}");
+      }
+      _resolveResponseError(
+          url: url,
+          e: error,
+          apiErrorHandler: apiErrorHandler,
+          isBehaviorTracker: false,
+          method: Request_Api_Get,
+          requestData: queryParameters,
+          headers: null);
+      rethrow;
+    }
+  }
+
+  /// 4xx/5xx 同样按字节接收，解压解析后再交给调用方，和 [get] 一样能读到错误体。
+  /// 错误体解不开时保留原始字节，不覆盖原来的 HTTP 错误。
+  void _decodeGzipErrorBody(DioException error) {
+    final response = error.response;
+    final data = response?.data;
+    if (response == null || data is! List<int> || data.isEmpty) {
+      return;
+    }
+    try {
+      response.data = msxDecodeJsonBytes(data);
+    } catch (decodeError) {
+      logger.e(
+          "==========> ⛔ gzip 错误响应解析失败 url = ${error.requestOptions.uri.path}, statusCode = ${response.statusCode}, type = ${decodeError.runtimeType}");
     }
   }
 

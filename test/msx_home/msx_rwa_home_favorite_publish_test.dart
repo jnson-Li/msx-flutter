@@ -436,6 +436,198 @@ void main() {
     expect(listener.futuresFavorites.last.symbols, ['jpm_usdt']);
     expect(listener.futuresFavorites.last.isOptionalEmpty, isFalse);
   });
+
+  test('现货收藏名单已返回但目录失败时通知自选失败，重试后展示自选', () async {
+    // 回归：首次安装网络未就绪，收藏名单（未登录走本地）先成功、目录接口失败，
+    // 旧逻辑因名单已就绪不通知失败，自选一直停在骨架屏且没有重试入口。
+    final quotes = Completer<List<MSXSpotQuotaListModel>>();
+    final spotRepository = _FailNextSpotQuotes(quotes)..fail = true;
+    final first = Completer<List<String>>();
+    final second = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      spotRepository: spotRepository,
+      spotStarSteps: [first, second],
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    first.complete(['jpm_usdt']);
+    await _pump();
+
+    expect(listener.spotFavorites, isEmpty);
+    expect(listener.spotFavoriteFailures, 1);
+    expect(listener.spotRankFailures, 1);
+
+    // 用户点重试：网络恢复后重新拉收藏和目录，自选正常展示。
+    spotRepository.fail = false;
+    quotes.complete([_spot('aapl_usdt'), _spot('jpm_usdt')]);
+    follow.reloadSpotFavorites();
+    second.complete(['jpm_usdt']);
+    await _pump();
+
+    expect(listener.spotFavorites, isNotEmpty);
+    expect(listener.spotFavorites.last.symbols, ['jpm_usdt']);
+    expect(listener.spotFavorites.last.isOptionalEmpty, isFalse);
+  });
+
+  test('合约收藏名单已返回但目录失败时通知自选失败，重试后展示自选', () async {
+    final quotes = Completer<List<MSXFuturesQuotaListBean>>();
+    final futuresRepository = _FailNextFuturesQuotes(quotes)..fail = true;
+    final first = Completer<List<String>>();
+    final second = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      futuresRepository: futuresRepository,
+      futuresStarSteps: [first, second],
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    first.complete(['jpm_usdt']);
+    await _pump();
+
+    expect(listener.futuresFavorites, isEmpty);
+    expect(listener.futuresFavoriteFailures, 1);
+    expect(listener.futuresRankFailures, 1);
+
+    futuresRepository.fail = false;
+    quotes.complete([_future('aapl_usdt'), _future('jpm_usdt')]);
+    follow.reloadFuturesFavorites();
+    second.complete(['jpm_usdt']);
+    await _pump();
+
+    expect(listener.futuresFavorites, isNotEmpty);
+    expect(listener.futuresFavorites.last.symbols, ['jpm_usdt']);
+  });
+
+  test('被顶掉的现货自选目录失败时不通知失败，由最新一次请求决定状态', () async {
+    final quotes = Completer<List<MSXSpotQuotaListModel>>();
+    final first = Completer<List<String>>();
+    final second = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      spotQuotes: quotes,
+      spotStarSteps: [first, second],
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    first.complete(['jpm_usdt']);
+    await _pump();
+    // 第一次请求正在等目录时被新请求顶掉。
+    follow.reloadSpotFavorites();
+    quotes.completeError(StateError('catalog failed'));
+    await _pump();
+
+    expect(listener.spotFavoriteFailures, 0);
+  });
+
+  test('被顶掉的合约自选目录失败时不通知失败', () async {
+    final quotes = Completer<List<MSXFuturesQuotaListBean>>();
+    final first = Completer<List<String>>();
+    final second = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      futuresQuotes: quotes,
+      futuresStarSteps: [first, second],
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    first.complete(['jpm_usdt']);
+    await _pump();
+    follow.reloadFuturesFavorites();
+    quotes.completeError(StateError('catalog failed'));
+    await _pump();
+
+    expect(listener.futuresFavoriteFailures, 0);
+  });
+
+  test('现货自选重试后目录仍失败时再次通知失败，不发布空列表', () async {
+    // 用户点重试但网络仍不可用：界面要继续停在失败态并保留重试入口，不能回到骨架屏。
+    final spotRepository = _FailNextSpotQuotes(Completer())..fail = true;
+    final first = Completer<List<String>>();
+    final second = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      spotRepository: spotRepository,
+      spotStarSteps: [first, second],
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    first.complete(['jpm_usdt']);
+    await _pump();
+    expect(listener.spotFavoriteFailures, 1);
+
+    follow.reloadSpotFavorites();
+    second.complete(['jpm_usdt']);
+    await _pump();
+
+    expect(listener.spotFavoriteFailures, 2);
+    expect(listener.spotFavorites, isEmpty);
+  });
+
+  test('合约自选重试后目录仍失败时再次通知失败，不发布空列表', () async {
+    final futuresRepository = _FailNextFuturesQuotes(Completer())..fail = true;
+    final first = Completer<List<String>>();
+    final second = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      futuresRepository: futuresRepository,
+      futuresStarSteps: [first, second],
+    );
+    addTearDown(follow.stop);
+
+    follow.start();
+    first.complete(['jpm_usdt']);
+    await _pump();
+    expect(listener.futuresFavoriteFailures, 1);
+
+    follow.reloadFuturesFavorites();
+    second.complete(['jpm_usdt']);
+    await _pump();
+
+    expect(listener.futuresFavoriteFailures, 2);
+    expect(listener.futuresFavorites, isEmpty);
+  });
+
+  test('首页停止跟随后才到达的目录失败不通知界面', () async {
+    // 离开首页后旧请求失败，不能把已经销毁或不可见的界面切到失败态。
+    final spotQuotes = Completer<List<MSXSpotQuotaListModel>>();
+    final futuresQuotes = Completer<List<MSXFuturesQuotaListBean>>();
+    final spotStars = Completer<List<String>>();
+    final futuresStars = Completer<List<String>>();
+    final listener = _FavoriteListener();
+    final follow = _follow(
+      listener: listener,
+      spotQuotes: spotQuotes,
+      futuresQuotes: futuresQuotes,
+      spotStars: spotStars,
+      futuresStars: futuresStars,
+    );
+
+    follow.start();
+    spotStars.complete(['jpm_usdt']);
+    futuresStars.complete(['jpm_usdt']);
+    await _pump();
+    follow.stop();
+    spotQuotes.completeError(StateError('catalog failed'));
+    futuresQuotes.completeError(StateError('catalog failed'));
+    await _pump();
+
+    expect(listener.spotFavoriteFailures, 0);
+    expect(listener.futuresFavoriteFailures, 0);
+    expect(listener.spotFavorites, isEmpty);
+    expect(listener.futuresFavorites, isEmpty);
+  });
 }
 
 MSXRwaHomeMarketFollow _follow({

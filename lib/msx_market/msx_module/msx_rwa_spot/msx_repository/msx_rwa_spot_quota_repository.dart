@@ -33,8 +33,12 @@ abstract class MSXRwaSpotMarketSource {
 class MSXRwaSpotHttpMarketSource implements MSXRwaSpotMarketSource {
   @override
   Future<List<MSXSpotMarketConfig>> fetchSymbols() async {
-    final result = await MSXHomeRepository().symbol(
-      assetType: msxRwaSpotAssetType,
+    // 交易对配置未压缩约 1.8MB，首次启动与其他请求并发时要十几秒，单独走 gzip。
+    final result = await MSXRequest().getGzipJson(
+      path: MSXHomeRepository.symbolPath,
+      queryParameters: MSXHomeRepository.symbolQuery(
+        assetType: msxRwaSpotAssetType,
+      ),
     );
     if (result is! Map) {
       return [];
