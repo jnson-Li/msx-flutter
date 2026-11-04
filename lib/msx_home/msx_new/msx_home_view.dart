@@ -32,10 +32,6 @@ import 'package:msx/msx_home/msx_new/msx_widget/msx_home_container_list_widget.d
 import '../../msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/main.dart';
 
-import '../../msx_common/msx_events/msx_flutter_event_bus.dart';
-import '../../msx_common/msx_events/msx_user_login_event_bus.dart';
-import '../../msx_manager/msx_user_info_manager.dart';
-
 class MSXHomeView extends ConsumerStatefulWidget {
   const MSXHomeView({super.key});
 
@@ -55,9 +51,6 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
 
   /// 是否正在刷新
   bool _isRefreshing = false;
-
-  /// 是否登录
-  bool _isLogin = false;
 
   /// 为当前页面创建独立的 RefreshController
   late final RefreshController _refreshController;
@@ -94,18 +87,12 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
       try {
         final versionService = Get.find<MSXHomeVersionService>();
         versionService.checkAppVersion(context);
-      } catch (e, stackTrace) {}
+      } catch (e) {}
     });
 
     // 记录初始可见时间
     _visibleTimestamp = DateTime.now().millisecondsSinceEpoch;
-    _isLogin = MSXUserInfoManager().isLogin();
     MSXHomeEventsTracker.trackHomeLoadTime(visibleTime: _visibleTimestamp);
-    eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
-      setState(() {
-        _isLogin = event.isLogin;
-      });
-    });
 
     _scrollController.addListener(() {
       final opacity = (_scrollController.offset / 260).clamp(0.0, 1.0);
@@ -263,7 +250,7 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
           return Scaffold(
             // 设置 Scaffold 背景色，与列表背景色保持一致
             backgroundColor: context.cvColors().whiteBlack,
-            extendBodyBehindAppBar: !_isLogin,
+            extendBodyBehindAppBar: false,
             appBar: PreferredSize(
                 preferredSize: const Size.fromHeight(kToolbarHeight),
                 child: MSXHomeNavigationBar(

@@ -109,6 +109,14 @@ class MSX_DappPageState
         : context.cvColors().bgFirst;
   }
 
+  /// 加载进度指示器颜色：白天模式黑色，暗夜模式白色；仅暗黑主题 H5 固定为白色。
+  Color _progressColor(BuildContext context) {
+    return resolveWebViewProgressColor(
+      context: context,
+      isDarkOnlyPage: controller.isDarkOnlyPage,
+    );
+  }
+
   @override
   PreferredSizeWidget? buildAppBar(BuildContext context) {
     return MSXWebViewAppBar(
@@ -164,7 +172,7 @@ class MSX_DappPageState
                       color: _pageBackgroundColor(context),
                       child: Center(
                         child: CircularProgressIndicator(
-                          color: context.cvColors().main,
+                          color: _progressColor(context),
                         ),
                       ),
                     ),
@@ -186,7 +194,7 @@ class MSX_DappPageState
         opacity: progress == 100 ? 0 : 1.0,
         duration: progress == 100 ? 400.milliseconds : 0.milliseconds,
         child: Container(
-          color: context.cvColors().main,
+          color: _progressColor(context),
           height: 2,
           width: MediaQuery.of(context).size.width * (progress / 100.0),
         ),
@@ -197,4 +205,15 @@ class MSX_DappPageState
   _onClose() async {
     context.pop();
   }
+}
+
+/// 计算 WebView 加载进度指示器颜色：白天模式为黑色，暗夜模式为白色。
+/// 仅暗黑主题 H5 固定使用白色。
+Color resolveWebViewProgressColor({
+  required BuildContext context,
+  required bool isDarkOnlyPage,
+}) {
+  return isDarkOnlyPage
+      ? MSXColors.dark().blackWhite
+      : context.cvColors().blackWhite;
 }

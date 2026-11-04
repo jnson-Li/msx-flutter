@@ -364,10 +364,10 @@ class SplashAnimeWidget extends StatefulWidget {
 
 class _SplashAnimeWidgetState extends State<SplashAnimeWidget>
     with SingleTickerProviderStateMixin {
-  static const double _animationSpeedMultiplier = 1.3;
+  // static const double _animationSpeedMultiplier = 1.3;
   // late final AnimationController _controller;
   Timer? _loadTimeoutTimer;
-  Timer? _playbackTimeoutTimer;
+  // Timer? _playbackTimeoutTimer;
   bool _finished = false;
 
   void _cancelTimers() {
@@ -412,32 +412,8 @@ class _SplashAnimeWidgetState extends State<SplashAnimeWidget>
       home: Container(
           alignment: Alignment.center,
           child:
-              // RepaintBoundary(
-              //   child: Lottie.asset(
-              //     MsximageAsset.assetJsonMsxLoginAppLaunchLottie,
-              //     fit: BoxFit.fitWidth,
-              //     repeat: false,
-              //     controller: _controller,
-              //     onLoaded: (composition) {
-              //       // 取消加载超时，并为播放增加兜底超时
-              //       _loadTimeoutTimer?.cancel();
-              //       final adjustedDuration = Duration(
-              //           milliseconds: (_animationSpeedMultiplier == 0
-              //               ? composition.duration.inMilliseconds
-              //               : (composition.duration.inMilliseconds / _animationSpeedMultiplier).round()));
-              //       _controller
-              //         ..duration = adjustedDuration
-              //         ..forward(from: 0);
-              //       _playbackTimeoutTimer =
-              //           Timer(adjustedDuration + const Duration(seconds: 2), _finishOnce);
-              //     },
-              //     errorBuilder: (context, error, stackTrace) {
-              //       _finishOnce();
-              //       return const SizedBox.shrink();
-              //     },
-              //   ),
-              // ),
-              const MSXAppLogoName(darkBackground: true)),
+              const MSXAppLogoName(darkBackground: true),
+      ),
     );
   }
 }

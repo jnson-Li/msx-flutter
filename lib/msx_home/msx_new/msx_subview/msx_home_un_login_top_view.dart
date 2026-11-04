@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -47,14 +45,14 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
   Widget build(BuildContext context) {
     final Color pageBg = context.cvColors().whiteBlack;
     return Stack(children: [
-      SizedBox(width: kJCScreenUtil.screenWidth, height: 432),
+      SizedBox(width: kJCScreenUtil.screenWidth, height: 336),
       Positioned(
         top: 0,
         left: 0,
         right: 0,
         child: Container(
           width: kJCScreenUtil.screenWidth,
-          height: 192,
+          height: 120,
           decoration: BoxDecoration(
               gradient: LinearGradient(
                   begin: Alignment.topCenter,
@@ -66,11 +64,8 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
               ])),
         ),
       ),
-      // Keep the artwork below the transparent navigation bar and above its fading background.
       Positioned(
-        top: MediaQuery.paddingOf(context).top +
-            (Platform.isAndroid ? 50.0 : 44.0) +
-            8,
+        top: 8,
         left: 0,
         right: 0,
         child: Center(
