@@ -532,47 +532,53 @@ class MSXCoinListItemWidget extends StatelessWidget {
               // mainAxisSize: MainAxisSize.max,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    //币种名称
-                    Row(
-                      children: [
-                        SizedBox(
-                          child: Text(name.toUpperCase(),
-                              style: context
-                                  .h3()
-                                  .copyWith(fontWeight: MSXFontWeightXT.medium)),
-                        ),
-                        suspend
-                            ? Padding(
-                                padding: const EdgeInsets.only(left: 4),
-                                child: MSXWalletsTag(
-                                  bgColor: context.cvColors().mainA10,
-                                  textColor: context.cvColors().main,
-                                  text: context.l10n().wallet_pause,
-                                ),
-                              )
-                            : const SizedBox()
-                      ],
-                    ),
-                    const SizedBox(
-                      height: 5,
-                    ),
-                    //币种全称
-                    SizedBox(
-                      child: Text(detailName, style: context.h5()),
-                    ),
-                    offline
-                        ? const SizedBox(
-                            height: 0,
-                          )
-                        : const SizedBox(
-                            height: 16,
-                          )
-                  ],
+                // 左侧名称列占据剩余宽度，超长名称截断，保证右侧金额完整显示
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    children: [
+                      //币种名称
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(name.toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.h3().copyWith(
+                                    fontWeight: MSXFontWeightXT.medium)),
+                          ),
+                          suspend
+                              ? Padding(
+                                  padding: const EdgeInsets.only(left: 4),
+                                  child: MSXWalletsTag(
+                                    bgColor: context.cvColors().mainA10,
+                                    textColor: context.cvColors().main,
+                                    text: context.l10n().wallet_pause,
+                                  ),
+                                )
+                              : const SizedBox()
+                        ],
+                      ),
+                      const SizedBox(
+                        height: 5,
+                      ),
+                      //币种全称
+                      Text(detailName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.h5()),
+                      offline
+                          ? const SizedBox(
+                              height: 0,
+                            )
+                          : const SizedBox(
+                              height: 16,
+                            )
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 12),
                 offline
                     ? Text(amount.toDecimalString() ?? zeroFormatted(),
                         style: context

@@ -341,69 +341,14 @@ class MSX_WalletsRechargeCurrencyListPage
     } else if (widget.type == 3) {
       isPause = false;
     }
-    String urlImage = item?.logo ?? "";
-
-    return Stack(
-      children: [
-        InkWell(
-          onTap: () {
-            jumpRecharge(item);
-          },
-          child: SizedBox(
-            height: 56,
-            width: double.infinity,
-            child: Row(
-              children: [
-                const SizedBox(
-                  width: 20,
-                ),
-                SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: urlImage.isNotEmpty
-                      ? MSXJCNetWorkImage(
-                          item?.logo ?? "",
-                          placeholderWidget: Container(
-                            color: context.cvColors().inputBackground,
-                          ),
-                          isCircle: true,
-                        )
-                      : Container(
-                          color: context.cvColors().inputBackground,
-                        ),
-                ),
-                const SizedBox(
-                  width: 8,
-                ),
-                Text(
-                  item?.displayName ?? "",
-                  style: context.h7().copyWith(fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(
-                  width: 5,
-                ),
-                Text(
-                  item?.fullName ?? "",
-                  style: context.h5(),
-                ),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          top: 0,
-          bottom: 0,
-          right: 25,
-          child: isPause
-              ? Center(
-                  child: Text(
-                    context.l10n().wallet_pause,
-                    style: context.h4(),
-                  ),
-                )
-              : const SizedBox(),
-        )
-      ],
+    return MSXRechargeCurrencyListItem(
+      logo: item?.logo ?? "",
+      displayName: item?.displayName ?? "",
+      fullName: item?.fullName ?? "",
+      isPause: isPause,
+      onTap: () {
+        jumpRecharge(item);
+      },
     );
   }
 
@@ -557,5 +502,95 @@ class MSX_WalletsRechargeCurrencyListPage
     setState(() {
       searchCoinList = tempList;
     });
+  }
+}
+
+/// 选币列表单行：图标、简称 + 全称、暂停标签。
+class MSXRechargeCurrencyListItem extends StatelessWidget {
+  const MSXRechargeCurrencyListItem({
+    super.key,
+    required this.logo,
+    required this.displayName,
+    required this.fullName,
+    required this.isPause,
+    this.onTap,
+  });
+
+  final String logo;
+  final String displayName;
+  final String fullName;
+  final bool isPause;
+  final VoidCallback? onTap;
+
+  /// 右侧为字母索引栏预留的宽度。
+  static const double indexBarReservedWidth = 25;
+
+  @override
+  Widget build(BuildContext context) {
+    // 单行布局：图标 | 简称 + 全称（超长截断全称） | 暂停标签 | 索引栏留白
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 56,
+        width: double.infinity,
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 20,
+            ),
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: logo.isNotEmpty
+                  ? MSXJCNetWorkImage(
+                      logo,
+                      placeholderWidget: Container(
+                        color: context.cvColors().inputBackground,
+                      ),
+                      isCircle: true,
+                    )
+                  : Container(
+                      color: context.cvColors().inputBackground,
+                    ),
+            ),
+            const SizedBox(
+              width: 8,
+            ),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: displayName,
+                      style:
+                          context.h7().copyWith(fontWeight: FontWeight.w500),
+                    ),
+                    const WidgetSpan(child: SizedBox(width: 5)),
+                    TextSpan(
+                      text: fullName,
+                      style: context.h5(),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (isPause) ...[
+              const SizedBox(
+                width: 8,
+              ),
+              Text(
+                context.l10n().wallet_pause,
+                style: context.h4(),
+              ),
+            ],
+            const SizedBox(
+              width: indexBarReservedWidth,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
