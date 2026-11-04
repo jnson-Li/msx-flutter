@@ -10784,7 +10784,7 @@
     "trigger_stop_price_less_than_mark_price": "止損觸發價格需大於標記價格",
     "trigger_stop_price_more": "止損觸發價需小於最新成交價",
     "trigger_stop_price_more_than_entry_price": "停損觸發價需小於最新成交價",
-    "trigger_stop_price_more_than_index_price": "\n",
+    "trigger_stop_price_more_than_index_price": "止損觸發價格必須小於指數價格",
     "trigger_stop_price_more_than_mark_price": "止損觸發價格需小於標記價格",
     "trigger_stop_price_more_than_sell_one_price": "停損觸發價需小於賣一價",
     "unauthorized_operation": "沒有操作權限",
@@ -11124,7 +11124,7 @@
     "xcard_usage_notice_5": "5. 卡片有效期一般2-3年。",
     "xcard_accept_terms": "我理解并接受卡片申请及激活的",
     "xcard_terms_conditions": "条款与条件",
-    "xcard_terms_conditions_full": "",
+    "xcard_terms_conditions_full": "of card application and activation",
     "xcard_select_bin_button": "选择 BIN",
     "xcard_kyc_not_complete": "KYC 未完成",
     "xcard_kyc_rejected": "KYC 身份認證被拒絕，請上傳真實證件照片；請上傳真實人臉自拍照片。",
@@ -11292,5 +11292,57 @@
     "fee_deduction_invalid_asset": "目前 MSX 資產不支援手續費抵扣，請聯絡客服",
     "fee_deduction_conflict": "抵扣設定已更新，請確認最新狀態後重新操作",
     "fee_deduction_unavailable": "目前抵扣設定不可用，請重新整理後重試",
-    "fee_deduction_unknown": "儲存結果暫未確認，請再次點擊開關重試原操作"
+    "fee_deduction_unknown": "儲存結果暫未確認，請再次點擊開關重試原操作",
+  "home_rwa_spot": "RWA 現貨",
+  "home_rwa_futures": "RWA 期貨",
+  "home_rwa_spot_pending": "RWA 現貨即將到貨",
+  "futures_crypto_contract": "加密貨幣期貨",
+  "futures_rwa_contract": "RWA 期貨",
+  "trial_bonus_rules1": "合約試用資金券可以為您的交易帳戶添加試用資金，且必須在有效期限內使用。",
+  "trial_bonus_rules2": "試用資金無法提取。它們可用於開倉並抵銷負現金流（費用、融資利率和已實現損失）。",
+  "trial_bonus_rules3": "當您的帳戶同時持有USDT和試用資金時，優先使用USDT作為開倉保證金，以降低試用資金減少所帶來的爆倉風險。",
+  "trial_bonus_rules4": "任何資金轉出（包括從交易帳戶轉帳或提現）都將導致試用資金失效。",
+  "trial_bonus_rules5": "在全倉和逐倉模式下，試用資金用完後，您的自有資金可能會出現損失。",
+  "trial_bonus_agent_rules1": "當通道試用資金用於逐倉開倉時，可作為{ratio}保證金，抵銷{ratio}該部位的損失。",
+  "@trial_bonus_agent_rules1": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules2": "通路試用資金不抵銷交易費用或資金費用。",
+  "@trial_bonus_agent_rules2": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules3": "通道試用資金使用後，從交易帳戶轉出的資金將失效。這不會影響本金，如果保證金餘額充足，部位也不會受到影響。",
+  "@trial_bonus_agent_rules3": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules4": "通道試用資金使用過程中的資金劃轉可能導致其失效並影響減倉或爆倉。在轉帳之前驗證狀態。",
+  "@trial_bonus_agent_rules4": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "auth_security_verification": "安全驗證",
+  "stonks_unable_to_recharge_card": "目前狀態無法儲值",
+  "commonall_column_tab_all": "全部",
+  "commonall_column_tab_receive": "訂金",
+  "commonall_modal_title_fee": "費用",
+  "account_asset_fee_rate": "費用率",
+  "stonks_total_fee": "總費用",
+  "stonks_xcard_balance_not_enough": "資金帳戶餘額不足。請從您的錢包轉帳。",
+  "stonks_recharge_amount_too_small": "儲值金額不能低於最低金額${value} USD。",
+  "stonks_go_transfer": "轉移"
 }

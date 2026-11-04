@@ -4,9 +4,15 @@
   "generatorVersion": "^1.2.1",
   "arbFiles": {
     "lib/l10n/intl_en.arb": "72963237f892ee8c203cc5b2b6ce756073646e078e7903dbb960845a23767d79",
-    "lib/l10n/intl_ja.arb": "9982593e0fa01a20b2b8dbe1aaf76ac2c84a38182d4e110de9a917c8c720a7cd",
-    "lib/l10n/intl_ko.arb": "d25982a70d5c488be90d1639157dfd2825e6ca662387115dd4ded7950429f747",
-    "lib/l10n/intl_zh_CN.arb": "650bae28ab2bb2a84c9618c692a4205fb0807a70a398b3d75d3a2398571a2065",
-    "lib/l10n/intl_zh_TW.arb": "772ed7c34a1e8e714645b988ba358686361d34833e8f4a6e7ea54f273681671e"
+    "lib/l10n/intl_es.arb": "f3c2c71cf3177294ee8dd045d7843a27f226839f41adfd9b3bcd4eaa697b1590",
+    "lib/l10n/intl_id.arb": "a3a520a5ebe592a1b754a43d6fcafdabe6cfb3939dd0d5aa8a090c2bbc35d6bf",
+    "lib/l10n/intl_ja.arb": "5bc9aba9a7242381d95ddbd77c6d78d0ee3a0c615a57e51e73704e1c9a8ee568",
+    "lib/l10n/intl_ko.arb": "9d3f3bcff8a75485b19487b4592e7b340f0879f7b68348cff196f0f41ec914c6",
+    "lib/l10n/intl_ms.arb": "0aaedf4f70d2d97ac8e414be2ddb0851f86700cae05756bdd98c94502701f115",
+    "lib/l10n/intl_th.arb": "4856a718a5a253e000112a930de73c228eb4502a2d8ff348d379bb9050f07f3a",
+    "lib/l10n/intl_tr.arb": "909cf2247ceea2895a65aa0c5958a40429629765dfa301dbf6ab47d746e95838",
+    "lib/l10n/intl_vi.arb": "f6d5cc16b3826b8086b752f388421ce1af2bd77d0b509a094196e1aadb7330dc",
+    "lib/l10n/intl_zh_CN.arb": "f970cb3eefcc998aeba9bc30b3e9b85119bdffae1f98e1d27385ecf00645922a",
+    "lib/l10n/intl_zh_TW.arb": "a020bbd3be27e0e1bc45c22115b85c412689dcd18e972636b023bb0067424b6c"
   }
 }

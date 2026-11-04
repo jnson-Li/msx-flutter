@@ -54,7 +54,7 @@ class MSXLanChangePageState extends State<MSXLanChangePage> {
       // 读取期间可能已退出页面或开始切换，旧读取结果不得更新已销毁页面或覆盖选择。
       if (!mounted || selectionVersion != _selectionVersion) return;
       setState(() {
-        currentLanKeyValue = value == 'cn' ? 'zh_CN' : value;
+        currentLanKeyValue = MSXLanguageUtils.getApiLanuageToLocalLanguage(value);
       });
     } catch (error) {
       logger.e('读取当前语言失败：${error.runtimeType}');
@@ -239,34 +239,13 @@ class MSXLanModel {
       MSXLanModel(key: 'ja', keyValue: 'ja', content: '日本語'),
       // 韩语
       MSXLanModel(key: 'ko', keyValue: 'ko', content: '한국어'),
-      // 越南语
-      // MSXLanModel(key: 'vi', keyValue: 'vi', content: 'Tiếng Việt'),
-      // 泰语
-      // MSXLanModel(key: 'th', keyValue: 'th', content: 'ภาษาไทย'),
-      // 西班牙语
-      // MSXLanModel(key: 'es', keyValue: 'es', content: 'Español'),
-      // 土耳其语
-      // MSXLanModel(key: 'tr', keyValue: 'tr', content: 'Türkçe'),
-      // 印地语
-      // MSXLanModel(key: 'hi', keyValue: 'hi', content: 'हिन्दी'),
-      // 印尼语
-      // MSXLanModel(key: 'in', keyValue: 'in', content: 'Bahasa Indonesia'),
-      // 马来西亚 马来语
-      // MSXLanModel(key: 'ms', keyValue: 'ms', content: 'Bahasa Malaysia'),
-      // 菲律宾语
-      // MSXLanModel(key: 'fil', keyValue: 'fil', content: 'Filipino'),
-      // 柬埔寨 高棉语
-      // MSXLanModel(key: 'km', keyValue: 'km', content: 'ភាសាខ្មែរ'),
-      // 意大利语
-      // MSXLanModel(key: 'it', keyValue: 'it', content: 'Italiano'),
-      // 法语
-      // MSXLanModel(key: 'fr', keyValue: 'fr', content: 'Français'),
-      // 德语
-      // MSXLanModel(key: 'de', keyValue: 'de', content: 'Deutsch'),
-      // 葡萄牙语
-      // MSXLanModel(key: 'pt', keyValue: 'pt', content: 'Portuguese'),
-      // 阿拉伯语
-      // MSXLanModel(key: 'ar', keyValue: 'ar', content: 'Arabic'),
+      // 新增语言沿用服务端代码；印尼语本地使用标准 id，接口使用 in。
+      MSXLanModel(key: 'es', keyValue: 'es', content: 'Español'),
+      MSXLanModel(key: 'tr', keyValue: 'tr', content: 'Türkçe'),
+      MSXLanModel(key: 'in', keyValue: 'id', content: 'Bahasa Indonesia'),
+      MSXLanModel(key: 'vi', keyValue: 'vi', content: 'Tiếng Việt'),
+      MSXLanModel(key: 'ms', keyValue: 'ms', content: 'Bahasa Malaysia'),
+      MSXLanModel(key: 'th', keyValue: 'th', content: 'ภาษาไทย'),
     ];
   }
 }

@@ -11249,5 +11249,100 @@
     "fee_deduction_invalid_asset": "현재 MSX 자산은 수수료 공제를 지원하지 않습니다. 고객 지원에 문의하세요.",
     "fee_deduction_conflict": "수수료 설정이 변경되었습니다. 최신 상태를 확인한 후 다시 시도하세요.",
     "fee_deduction_unavailable": "현재 수수료 설정을 이용할 수 없습니다. 새로고침 후 다시 시도하세요.",
-    "fee_deduction_unknown": "저장 결과를 확인할 수 없습니다. 스위치를 눌러 동일한 작업을 다시 시도하세요."
+    "fee_deduction_unknown": "저장 결과를 확인할 수 없습니다. 스위치를 눌러 동일한 작업을 다시 시도하세요.",
+  "home_rwa_spot": "RWA 스팟",
+  "home_rwa_futures": "RWA 선물",
+  "home_rwa_spot_pending": "RWA 스팟이 곧 출시됩니다",
+  "futures_crypto_contract": "암호화폐 선물",
+  "futures_rwa_contract": "RWA 선물",
+  "coupon_center_title": "쿠폰센터",
+  "coupon_center_type_all": "모든 유형",
+  "coupon_center_type_spot_fee": "스팟 수수료 쿠폰",
+  "coupon_center_type_contract_fee": "선물 수수료 쿠폰",
+  "coupon_center_type_contract_trial": "계약시범기금",
+  "coupon_center_type_contract_trial_agent": "계약시범자금(대리점전용)",
+  "coupon_center_status_all": "모든 상태",
+  "coupon_center_filter_status_to_activate": "활성화하려면",
+  "coupon_center_status_activated": "활성화됨",
+  "coupon_center_status_expired": "만료됨",
+  "coupon_center_status_pending": "청구하려면",
+  "coupon_center_status_claimed": "청구됨",
+  "coupon_center_activate_btn": "활성화",
+  "coupon_center_to_use": "지금 사용",
+  "coupon_center_expired_btn": "만료됨",
+  "coupon_center_distribute_failed_btn": "실패한",
+  "coupon_center_validity_label": "유효기간:",
+  "coupon_center_source_activity": "활동 보상",
+  "coupon_center_source_airdrop": "에어드랍 보상",
+  "coupon_center_filter_type_title": "유형별로 필터링",
+  "coupon_center_filter_status_title": "상태로 필터링",
+  "coupon_center_detail_title": "쿠폰 세부정보",
+  "coupon_center_detail_claim_time": "청구 시간",
+  "coupon_center_detail_expire_time": "만료 시간",
+  "coupon_center_detail_applicable_scenes": "적용 가능한 시나리오",
+  "coupon_center_detail_applicable_scenes_1": "계약거래",
+  "coupon_center_detail_applicable_scenes_2": "계약손실",
+  "coupon_center_detail_close": "닫다",
+  "coupon_center_record_title": "쿠폰 기록",
+  "coupon_center_record_date_to": "에게",
+  "coupon_center_record_col_name_time": "이름 / 청구 시간",
+  "coupon_center_record_col_amount_benefit": "수량 / 적용 가능한 시나리오",
+  "coupon_center_record_no_data": "데이터 없음",
+  "coupon_center_guide_title": "쿠폰 안내",
+  "coupon_center_guide_tab_trial_fund": "시범 기금",
+  "coupon_center_guide_trial_fund_rule_1": "1. 시험 자금은 거래 수수료, 자금 조달 수수료 및 손실을 상쇄하는 데 사용될 수 있습니다. 이는 또한 포지션 개시를 위한 마진 역할을 할 수도 있습니다. * 에이전트 체험 자금을 사용하는 경우 플랫폼 고객 서비스에 문의하십시오.",
+  "coupon_center_guide_trial_fund_rule_3": "2. 인출하면 시험 자금이 무효화됩니다. 청구 후 자금이 인출되거나(무효화 발생) 만료된 경우에만 상태가 업데이트됩니다.",
+  "coupon_center_guide_trial_fund_rule_4": "3. 출금으로 인해 시험 자금이 무효화되는 경우 포지션 감소(청산)가 발생하거나 공개 주문이 유지되지 않을 수 있습니다. 계속하기 전에 이 문제를 해결하세요.",
+  "trial_bonus_rules1": "계약 시험 자금 바우처는 귀하의 거래 계좌에 시험 자금을 추가할 수 있으며 유효 기간 내에 사용해야 합니다.",
+  "trial_bonus_rules2": "시험 자금은 인출할 수 없습니다. 이는 포지션을 개설하고 마이너스 현금 흐름(수수료, 자금 요율 및 실현 손실)을 상쇄하는 데 사용될 수 있습니다.",
+  "trial_bonus_rules3": "귀하의 계좌가 USDT와 평가판 자금을 모두 보유하고 있는 경우, 평가판 자금 감소로 인한 청산 위험을 줄이기 위해 USDT를 개설 마진으로 우선적으로 처리합니다.",
+  "trial_bonus_rules4": "모든 자금 이체(거래 계좌에서의 이체 또는 인출 포함)는 시험 자금을 무효화합니다.",
+  "trial_bonus_rules5": "교차 마진 및 격리 마진 모드에서는 시험 자금이 모두 소진된 후 귀하의 자금이 손실을 입을 수 있습니다.",
+  "trial_bonus_agent_rules1": "채널 시험 자금이 격리 마진 개설에 사용될 경우 {ratio} 마진 역할을 할 수 있으며 해당 포지션에 대한 {ratio} 손실을 상쇄할 수 있습니다.",
+  "@trial_bonus_agent_rules1": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules2": "채널 시험 자금은 거래 수수료나 펀딩 수수료를 상쇄하지 않습니다.",
+  "@trial_bonus_agent_rules2": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules3": "채널 시험 자금을 사용한 후 거래 계좌에서 자금을 이체하면 해당 자금이 무효화됩니다. 이는 원금에는 영향을 미치지 않으며 증거금 잔고가 충분할 경우 포지션에는 영향을 미치지 않습니다.",
+  "@trial_bonus_agent_rules3": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules4": "채널 시험 자금 사용 중 자금 이체는 해당 자금을 무효화하고 포지션 축소 또는 청산에 영향을 미칠 수 있습니다. 자금을 이체하기 전에 상태를 확인하세요.",
+  "@trial_bonus_agent_rules4": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "personal_center_coupon_center": "쿠폰센터",
+  "common_no_coupon_data": "사용 가능한 쿠폰 데이터가 없습니다.",
+  "coupon_activation_success": "활성화 성공",
+  "coupon_activation_failed": "활성화에 실패했습니다. 다시 시도해 주세요.",
+  "coupon_center_use_coming_soon": "출시 예정",
+  "auth_security_verification": "보안 검증",
+  "stonks_unable_to_recharge_card": "현 상태에서는 카드를 충전할 수 없습니다.",
+  "commonall_column_tab_all": "모두",
+  "commonall_column_tab_receive": "보증금",
+  "commonall_modal_title_fee": "요금",
+  "account_asset_fee_rate": "수수료율",
+  "stonks_total_fee": "총 수수료",
+  "stonks_xcard_balance_not_enough": "펀드 계좌 잔고가 부족합니다. 지갑에서 자금을 이체해 주세요.",
+  "stonks_recharge_amount_too_small": "재충전 금액은 최소 금액인 ${value} USD보다 작을 수 없습니다.",
+  "stonks_go_transfer": "옮기다"
 }

@@ -19,6 +19,8 @@ class MSXLanguageUtils {
     }
 
     switch (language) {
+      case "id":
+        return "in";
       case "zh_CN":
         return "cn";
       case "zh_TW":
@@ -74,6 +76,8 @@ class MSXLanguageUtils {
     }
 
     switch (apiLanguageCode) {
+      case "in":
+        return "id";
       case "cn":
         return "zh_CN";
       case "hk":
@@ -89,8 +93,6 @@ class MSXLanguageUtils {
       return 'en-001';
     }
     switch (language) {
-      // case 'id':
-      //   return 'id-id';
       case 'ko':
         return 'ko-kr';
       case 'ja':
@@ -99,8 +101,6 @@ class MSXLanguageUtils {
         return 'es-001';
       case 'th':
         return 'th';
-      case 'ja':
-        return 'ja';
       case 'vi':
         return 'vi-vn';
       case 'zh_TW':
@@ -111,8 +111,9 @@ class MSXLanguageUtils {
         return 'tr';
       case 'hi':
         return 'hi';
+      case 'id':
       case 'in':
-        return 'in';
+        return 'id';
       case 'fil':
         return 'fil';
       case 'km':
@@ -135,7 +136,6 @@ class MSXLanguageUtils {
       // 获取当前后端设置的语言
       String? apiLanguageCode = await MSXUserSettingRepository().userGetPushLang();
       final apiLanguage = getApiLanuageToLocalLanguage(apiLanguageCode ?? "");
-      final language = getHttpApiLanguageCode(apiLanguage);
 
       String? localLanguageCode = MSXAppInfoManager().appInfo?.lang;
 
@@ -161,7 +161,6 @@ class MSXLanguageUtils {
       // 本地语言更新
       await MSXHostAppRepository().languageChanged(apiLanguageCode);
       MSXLocalizationUtils().saveLanguageToLocal(apiLanguageCode);
-      String? localLanguageCode = MSXAppInfoManager().appInfo?.lang;
       eventBus.fire(MSXLanChangeNotify());
 
       return true;
@@ -187,8 +186,11 @@ class MSXApiParamsLangUtils {
         return "日本語";
       case "hi":
         return "हिन्दी";
-      // case "in":
-      //   return "Bahasa Indonesia";
+      case "in":
+      case "id":
+        return "Bahasa Indonesia";
+      case "ms":
+        return "Bahasa Malaysia";
       case "ru":
         return "Русский";
       case "es":
@@ -222,8 +224,10 @@ class MSXApiParamsLangUtils {
         return "ja";
       case "हिन्दी":
         return "hi";
-      // case "Bahasa Indonesia":
-      //   return "in";
+      case "Bahasa Indonesia":
+        return "in";
+      case "Bahasa Malaysia":
+        return "ms";
       case "Русский":
         return "ru";
       case "Español":

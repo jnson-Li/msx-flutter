@@ -18,10 +18,15 @@ class MSXLocalizations {
   static Locale getLocale(String locale) {
     ///
     switch (locale) {
+      // 接口及历史缓存使用 cn/hk/in，统一匹配本地 ARB 的标准语言代码。
+      case "cn":
       case "zh_CN":
         return const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN');
+      case "hk":
       case "zh_TW":
         return const Locale.fromSubtags(languageCode: 'zh', countryCode: 'TW');
+      case 'in':
+        return const Locale('id');
       default:
         return Locale.fromSubtags(languageCode: locale);
     }

@@ -256,4 +256,27 @@ void main() {
     expect(EasyLoading.isShow, isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  // 历史接口代码和标准 Locale 必须指向同一选择，重复点击不得再次刷新配置。
+  for (final entry in {'hk': 'zh_TW', 'in': 'id', 'id': 'id'}.entries) {
+    lifecycleTest('${entry.key} 缓存匹配标准语言，重复选择不刷新', (tester) async {
+      var refreshes = 0;
+      final key = GlobalKey<MSXLanChangePageState>();
+      await showPage(tester, MSXLanChangePage(
+        key: key,
+        loadCurrentLanguage: () async => entry.key,
+        refreshCurrencyConfig: () async => refreshes++,
+      ));
+      expect(key.currentState!.currentLanKeyValue, entry.value);
+      final language = MSXLanModel.getAllLan()
+          .firstWhere((item) => item.keyValue == entry.value);
+      await tester.ensureVisible(find.text(language.content));
+      await tester.tap(find.text(language.content));
+      await tester.pumpAndSettle();
+      expect(refreshes, 0);
+      expect(EasyLoading.isShow, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
 }

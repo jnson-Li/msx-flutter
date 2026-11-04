@@ -12,7 +12,8 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 
 void main() {
-  const locales = ['en', 'ja', 'ko', 'zh_CN', 'zh_TW'];
+  const englishLegalLocales = ['es', 'tr', 'id', 'vi', 'ms', 'th'];
+  const locales = ['en', 'ja', 'ko', 'zh_CN', 'zh_TW', ...englishLegalLocales];
   Map<String, dynamic> resource(String locale) =>
       jsonDecode(File('lib/l10n/intl_$locale.arb').readAsStringSync())
           as Map<String, dynamic>;
@@ -21,8 +22,8 @@ void main() {
 
   setUpAll(() async => Lokalise.initMock());
 
-  // 语言资源和实际设置入口必须一致，防止删除 ARB 后仍把已移除语言打进 App。
-  test('ARB、生成的 App 语言和个人中心仅支持相同的五种语言', () {
+  // 十一语资源、生成配置和设置入口必须一致，防止语言入口与实际资源脱节。
+  test('ARB、生成的 App 语言和个人中心支持相同的十一种语言', () {
     final files = Directory('lib/l10n')
         .listSync()
         .whereType<File>()
@@ -42,6 +43,20 @@ void main() {
     expect(strings['auth_privacy_body'],
         [original[1], ...original.skip(3)].join('\n\n'));
   });
+
+  // 新增六语按约定保留英语法律文本，标题、日期和章节也不能混入其他语言。
+  for (final locale in englishLegalLocales) {
+    test('$locale 隐私政策和服务条款完整保留英语', () {
+      final strings = resource(locale);
+      final english = resource('en');
+      for (final kind in ['privacy', 'terms']) {
+        for (final field in ['title', 'updated', 'headings', 'body']) {
+          final key = 'auth_${kind}_$field';
+          expect(strings[key], english[key], reason: '$locale/$key');
+        }
+      }
+    });
+  }
 
   for (final locale in locales) {
     test('$locale 两个协议入口保留相同的完整文本和章节', () {
@@ -87,15 +102,15 @@ void main() {
     });
   }
 
-  // 用真实弹窗验证五种长文本能显示日期并滚动到底；已删除语言由 Flutter 回退英文。
-  for (final locale in [...locales, 'vi']) {
+  // 十一语均用真实弹窗验证日期和政策结尾；未开放的法语仍应回退英语。
+  for (final locale in [...locales, 'fr']) {
     testWidgets('$locale 隐私弹窗可读到最新政策结尾且无布局异常', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final pieces = locale.split('_');
-      final expected = resource(locale == 'vi' ? 'en' : locale);
+      final expected = resource(locale == 'fr' ? 'en' : locale);
       await tester.pumpWidget(MSXAppTheme(
         theme: MSXAppThemeData.light(),
         child: MaterialApp(

@@ -11292,5 +11292,57 @@
     "fee_deduction_invalid_asset": "このMSX資産は手数料控除に対応していません。サポートへお問い合わせください",
     "fee_deduction_conflict": "設定が更新されました。最新の状態を確認してから再操作してください",
     "fee_deduction_unavailable": "手数料設定を取得できません。更新して再試行してください",
-    "fee_deduction_unknown": "保存結果を確認できません。スイッチを押して同じ操作を再試行してください"
+    "fee_deduction_unknown": "保存結果を確認できません。スイッチを押して同じ操作を再試行してください",
+  "home_rwa_spot": "RWA スポット",
+  "home_rwa_futures": "RWA 先物",
+  "home_rwa_spot_pending": "RWA スポットはまもなく登場します",
+  "futures_crypto_contract": "仮想通貨先物",
+  "futures_rwa_contract": "RWA 先物",
+  "trial_bonus_rules1": "契約トライアルファンドバウチャーは、トライアルファンドを取引口座に追加することができ、有効期間内に使用する必要があります。",
+  "trial_bonus_rules2": "トライアル資金は引き出すことができません。これらは、ポジションをオープンし、マイナスのキャッシュ フロー (手数料、資金調達率、実現損失) を相殺するために使用できます。",
+  "trial_bonus_rules3": "口座が USDT とトライアル資金の両方を保有している場合、トライアル資金の減少による清算リスクを軽減するために、USDT が開始証拠金として優先されます。",
+  "trial_bonus_rules4": "資金の送金（取引口座からの送金または引き出しを含む）は、トライアル資金を無効にします。",
+  "trial_bonus_rules5": "クロスマージンモードおよび個別証拠金モードでは、トライアル資金を完全に使い果たした後、ご自身の資金に損失が発生する可能性があります。",
+  "trial_bonus_agent_rules1": "チャネルトライアルファンドが個別マージンオープンに使用される場合、それらは {ratio} マージンとして機能し、そのポジションの損失の {ratio} を相殺することができます。",
+  "@trial_bonus_agent_rules1": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules2": "チャネルトライアルファンドは、取引手数料や資金調達手数料を相殺するものではありません。",
+  "@trial_bonus_agent_rules2": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules3": "チャネルトライアル資金を使用した後、取引口座から資金を送金すると無効になります。これは元本には影響せず、証拠金残高が十分であればポジションは影響を受けません。",
+  "@trial_bonus_agent_rules3": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules4": "チャネルトライアルファンド使用中の資金移動は、それらを無効にし、ポジションの削減または清算に影響を与える可能性があります。資金を送金する前にステータスを確認してください。",
+  "@trial_bonus_agent_rules4": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "auth_security_verification": "セキュリティの検証",
+  "stonks_unable_to_recharge_card": "現在の状態ではカードにチャージできません",
+  "commonall_column_tab_all": "全て",
+  "commonall_column_tab_receive": "デポジット",
+  "commonall_modal_title_fee": "手数料",
+  "account_asset_fee_rate": "手数料率",
+  "stonks_total_fee": "合計手数料",
+  "stonks_xcard_balance_not_enough": "資金口座の残高が不足しています。ウォレットから送金してください。",
+  "stonks_recharge_amount_too_small": "リチャージ金額は最低額 ${value} USD 未満にすることはできません。",
+  "stonks_go_transfer": "移行"
 }

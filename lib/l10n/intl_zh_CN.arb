@@ -11185,7 +11185,7 @@
     "xcard_supported_merchants": "支持的商户",
     "xcard_supported_merchants_for": "支持的商户 ·",
     "xcard_terms_conditions": "条款与条件",
-    "xcard_terms_conditions_full": "",
+    "xcard_terms_conditions_full": "of card application and activation",
     "xcard_terms_fees_li_1": "支持万事达卡。",
     "xcard_terms_fees_li_2": "所需KYC信息取决于卡片类型。",
     "xcard_terms_fees_li_3": "申请费取决于卡片类型。",
@@ -11307,5 +11307,42 @@
     "fee_deduction_invalid_asset": "当前 MSX 资产不支持手续费抵扣，请联系客服",
     "fee_deduction_conflict": "抵扣设置已更新，请确认最新状态后重新操作",
     "fee_deduction_unavailable": "当前抵扣设置不可用，请刷新后重试",
-    "fee_deduction_unknown": "保存结果暂未确认，请再次点击开关重试原操作"
+    "fee_deduction_unknown": "保存结果暂未确认，请再次点击开关重试原操作",
+  "trial_bonus_rules1": "合约试用资金券可以为您的交易账户添加试用资金，且必须在有效期内使用。",
+  "trial_bonus_rules2": "试用资金无法提取。它们可用于开仓并抵消负现金流（费用、融资利率和已实现损失）。",
+  "trial_bonus_rules3": "当您的账户同时持有USDT和试用资金时，优先使用USDT作为开仓保证金，以降低因试用资金减少而带来的爆仓风险。",
+  "trial_bonus_rules4": "任何资金转出（包括从交易账户转账或提现）都将导致试用资金失效。",
+  "trial_bonus_rules5": "在全仓和逐仓模式下，试用资金用完后，您的自有资金可能会出现损失。",
+  "trial_bonus_agent_rules1": "当通道试用资金用于逐仓开仓时，可以作为{ratio}保证金，抵销{ratio}该仓位的损失。",
+  "@trial_bonus_agent_rules1": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules2": "渠道试用资金不抵消交易费用或资金费用。",
+  "@trial_bonus_agent_rules2": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules3": "通道试用资金使用后，从交易账户转出的资金将失效。这不会影响本金，如果保证金余额充足，头寸也不会受到影响。",
+  "@trial_bonus_agent_rules3": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "trial_bonus_agent_rules4": "通道试用资金使用过程中的资金划转可能导致其失效并影响减仓或爆仓。在转账之前验证状态。",
+  "@trial_bonus_agent_rules4": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  }
 }
