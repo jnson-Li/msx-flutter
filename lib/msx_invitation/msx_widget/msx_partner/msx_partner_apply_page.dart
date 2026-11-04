@@ -511,18 +511,9 @@ class _MSXPartnerApplyPageState extends State<MSXPartnerApplyPage> {
 
   /// 组装提交请求体：渠道字段为扁平结构，未勾选传空字符串
   MSXPartnerApplyRequest _buildRequest() {
-    // 渠道行与渠道类型按固定顺序一一对应：推广渠道 3 项、个人信息 5 项
-    String channelValue(_ChannelRowState row) {
-      if (!row.checked) {
-        return '';
-      }
-      // Others 渠道格式为「用户填写的渠道名,账户」逗号拼接
-      if (row.requiresChannel) {
-        return '${row.channelController?.text.trim() ?? ''},'
-            '${row.accountController.text.trim()}';
-      }
-      return row.accountController.text.trim();
-    }
+    // 渠道行与渠道类型按固定顺序一一对应：推广渠道 3 项、个人信息 5 项；
+    // 字段值规则（未勾选传空、Others 拼接「渠道名,账户」）见 MSXPartnerApplyChannelInput.submitValue
+    String channelValue(_ChannelRowState row) => row.toInput().submitValue;
 
     final userInfo = MSXUserInfoManager().getUserInfo();
     return MSXPartnerApplyRequest(

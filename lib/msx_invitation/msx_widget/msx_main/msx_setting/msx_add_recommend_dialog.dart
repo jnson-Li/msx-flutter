@@ -5,13 +5,13 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_diamond_node_slisder_invitation.dart';
 
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
-import 'package:msx/main.dart';
-import 'package:msx/msx_invitation/msx_invitation_provider.dart';
-import 'package:dartx/dartx.dart';
+import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
 
 //新建邀请方案
-Future showAddDialog(BuildContext context, double value) {
+/// [profileInfo] 用于展示现货/合约手续费返佣基数，缺失时对应数值显示 "--"
+Future showAddDialog(BuildContext context, double value,
+    {MSXProfileInfo? profileInfo}) {
   return showModalBottomSheet(
       isScrollControlled: true,
       isDismissible: true,
@@ -19,14 +19,29 @@ Future showAddDialog(BuildContext context, double value) {
       backgroundColor: context.cvColors().bgFirst,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (context) {
-        return MSXAddRecommendCodeDialog(currentSliderValue: value);
+        return MSXAddRecommendCodeDialog(
+          currentSliderValue: value,
+          spotCommissionRate: profileInfo?.spotCommissionRate,
+          futureCommissionRate: profileInfo?.futureCommissionRate,
+        );
       });
 }
 
 class MSXAddRecommendCodeDialog extends StatefulWidget {
   final double currentSliderValue;
 
-  const MSXAddRecommendCodeDialog({super.key, required this.currentSliderValue});
+  /// 现货手续费返佣基数，来自 /ex/invite/profile/info 的 spotCommissionRate
+  final double? spotCommissionRate;
+
+  /// 合约手续费返佣基数，来自 /ex/invite/profile/info 的 futureCommissionRate
+  final double? futureCommissionRate;
+
+  const MSXAddRecommendCodeDialog({
+    super.key,
+    required this.currentSliderValue,
+    this.spotCommissionRate,
+    this.futureCommissionRate,
+  });
 
   @override
   State<StatefulWidget> createState() => MSX_AddRecommendCodeDialogState();
@@ -43,10 +58,16 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
     _sliderValue = widget.currentSliderValue;
   }
 
-  //计算返佣基数
-  String _getStringRate() {
-    final invitationCommissionRate = kGlobalRef.read(invitationCommissionRateTextProvider);
-    return "${(invitationCommissionRate.toDouble() * 100).toString()}%";
+  /// 带圆点的说明文案：圆点固定在首行左侧，文案换行后与首行文字左对齐
+  Widget _buildTipItem(String text) {
+    final style = context.cvColors().textSecond.s14W400;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text("· ", style: style),
+        Expanded(child: Text(text, style: style)),
+      ],
+    );
   }
 
   @override
@@ -81,13 +102,27 @@ class MSX_AddRecommendCodeDialogState extends State<MSXAddRecommendCodeDialog> {
                       ],
                     )),
                 const SizedBox(height: 5),
-                Container(
+                // 标题下方的返佣说明：返佣基数与实际返佣计算方式，每条文案超长时自动换行
+                Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                            context.l10n().update_recommend_setting_fee_tips.format([_getStringRate()]),
-                            style: context.cvColors().textSecond.s14W400,
-                          ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildTipItem(context
+                          .l10n()
+                          .update_recommend_setting_base_rate_tips
+                          .format([
+                        MSXInvitationUtils.formatCommissionRate(
+                            widget.spotCommissionRate),
+                        MSXInvitationUtils.formatCommissionRate(
+                            widget.futureCommissionRate),
+                      ])),
+                      const SizedBox(height: 4),
+                      _buildTipItem(context
+                          .l10n()
+                          .update_recommend_setting_actual_rebate_tips),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Padding(

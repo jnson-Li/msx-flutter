@@ -28,6 +28,14 @@ class MSXPartnerApplyChannelInput {
     if (requiresChannel && channel.trim().isEmpty) return false;
     return true;
   }
+
+  /// 提交接口所需的渠道字段值：未勾选传空字符串；
+  /// Others 渠道为「渠道名,账户」逗号拼接，其余渠道仅传账号，均去除首尾空格
+  String get submitValue {
+    if (!enabled) return '';
+    if (requiresChannel) return '${channel.trim()},${account.trim()}';
+    return account.trim();
+  }
 }
 
 /// 合伙人申请表单校验错误类型

@@ -55,10 +55,10 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
               //     widget.callback();
               //   });
               // }
-              // 普通用户走原来的逻辑
+              // 普通用户走原来的逻辑；传入返佣信息，供新建方案弹窗展示现货/合约返佣基数
               showSettingDialog(context, () {
                 widget.callback();
-              });
+              }, profileInfo: widget.profileInfo);
             },
             child: Container(
               height: 26,

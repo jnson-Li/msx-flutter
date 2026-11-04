@@ -7417,6 +7417,11 @@
     "up_hollow": "アップホロウ",
     "update_order_confirm": "注文確認の変更",
     "update_recommend_setting": "新しい招待プランを作成する",
+    "update_recommend_setting_actual_rebate_tips": "実際のリベート=リベート基数*リベート比率",
+    "update_recommend_setting_base_rate_tips": "手数料リベート基数（現物%1$s、先物%2$s）",
+    "@update_recommend_setting_base_rate_tips": {
+        "description": "%1$s 为现货返佣基数，%2$s 为合约返佣基数"
+    },
     "update_recommend_setting_fee_tips": "コミッションリベートベース%1$s",
     "@update_recommend_setting_fee_tips": {
         "description": "当前返佣总额为净交易手续费的 30%"

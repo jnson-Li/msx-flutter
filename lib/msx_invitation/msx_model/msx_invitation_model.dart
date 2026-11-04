@@ -14,6 +14,8 @@ class MSXProfileInfo {
   double? partnerFutureSelfCommissionRate; //合伙人时-我的合约返佣比例
   double? partnerFutureInviteeCommissionRate; //合伙人时-好友合约返佣比例
   bool? bindBD; // 是否绑定BD
+  double? spotCommissionRate; // 现货手续费返佣基数
+  double? futureCommissionRate; // 合约手续费返佣基数
 
   MSXProfileInfo(
       {this.highCommissionRate,
@@ -37,6 +39,9 @@ class MSXProfileInfo {
     isLoginLimit = json['isLoginLimit'];
     isDirector=json['isDirector'];
     bindBD=json['bindBD'];
+    // 返佣基数可能以整数下发（如 0），统一按 num 转为 double，避免类型转换异常
+    spotCommissionRate = (json['spotCommissionRate'] as num?)?.toDouble();
+    futureCommissionRate = (json['futureCommissionRate'] as num?)?.toDouble();
   }
 
   Map<String, dynamic> toJson() {
@@ -53,6 +58,8 @@ class MSXProfileInfo {
     data['isLoginLimit'] = isLoginLimit;
     data['isDirector']=isDirector;
     data['bindBD']=bindBD;
+    data['spotCommissionRate'] = spotCommissionRate;
+    data['futureCommissionRate'] = futureCommissionRate;
     return data;
   }
 }
@@ -73,8 +80,9 @@ class MSXCommissionLevelHigh {
     return data;
   }
 
+  /// 未登录时展示的最高返佣比例文案，规则同 [MSXInvitationUtils.formatCommissionRate]，未返回时按 0% 展示
   String getStringRate() {
-    return "${((highCommissionRate ?? 0) * 100).toString()}%";
+    return MSXInvitationUtils.formatCommissionRate(highCommissionRate ?? 0);
   }
 }
 

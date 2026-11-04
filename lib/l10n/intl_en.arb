@@ -7422,6 +7422,11 @@
     "up_hollow": "Up Hollow",
     "update_order_confirm": "Modify order confirmation",
     "update_recommend_setting": "Create a new invitation plan",
+    "update_recommend_setting_actual_rebate_tips": "Actual rebate = Rebate base * Rebate ratio",
+    "update_recommend_setting_base_rate_tips": "Trading fee rebate base (Spot %1$s, Futures %2$s)",
+    "@update_recommend_setting_base_rate_tips": {
+        "description": "%1$s 为现货返佣基数，%2$s 为合约返佣基数"
+    },
     "update_recommend_setting_fee_tips": "Commission rebate base %1$s",
     "@update_recommend_setting_fee_tips": {
         "description": "当前返佣总额为净交易手续费的 30%"

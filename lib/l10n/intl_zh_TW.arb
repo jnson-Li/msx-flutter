@@ -7417,6 +7417,11 @@
     "up_hollow": "漲空心",
     "update_order_confirm": "修改訂單確認",
     "update_recommend_setting": "新邀請方案",
+    "update_recommend_setting_actual_rebate_tips": "實際返佣=返佣基數*返佣比例",
+    "update_recommend_setting_base_rate_tips": "手續費返佣基數 (現貨%1$s，合約%2$s)",
+    "@update_recommend_setting_base_rate_tips": {
+        "description": "%1$s 为现货返佣基数，%2$s 为合约返佣基数"
+    },
     "update_recommend_setting_fee_tips": "手續費返傭基數%1$s",
     "@update_recommend_setting_fee_tips": {
         "description": "当前返佣总额为净交易手续费的 30%"

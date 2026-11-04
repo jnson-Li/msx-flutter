@@ -251,6 +251,8 @@ Future pushThirdParty(BuildContext context, {String index = 'buy'}) async {
 
 /// 原生路由uri
 void pushTo(BuildContext context, {String? uri}) async {
+  // 兼容旧版链接：jcappinternal://jcapp.com 开头的统一转为 msxpro://app.com 后再走下方分发逻辑
+  uri = MSXRouteScheme.normalizeLegacyUri(uri);
   const baseUrl = MSXRouteScheme.baseUri;
   if (uri == "$baseUrl/finance/overview" || uri == "$baseUrl/saving") {
     context.push(MSXFinanceRouters.financeOverviewPageNew);

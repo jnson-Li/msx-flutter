@@ -17,6 +17,7 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_deep_link_util.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
+import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 // 邀请返佣主页
@@ -44,8 +45,9 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
   bool isShowTitle = false;
   bool isShowFloatingActionButton = false;
 
+  // 登录后展示的最高返佣比例文案，与未登录时的 MSXCommissionLevelHigh.getStringRate 规则一致
   String _getStringRate(double? value) {
-    return "${((value ?? 0) * 100).toString()}%";
+    return MSXInvitationUtils.formatCommissionRate(value ?? 0);
   }
 
   @override

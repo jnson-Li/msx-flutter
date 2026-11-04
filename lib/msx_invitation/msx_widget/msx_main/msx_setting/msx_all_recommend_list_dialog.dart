@@ -16,7 +16,8 @@ import 'package:msx/msx_invitation/msx_widget/msx_main/msx_setting/msx_all_recom
 import 'package:msx/generated/jc_assets.dart';
 
 ///全部推荐的列表，可以修改的
-Future showAllRecommendDialog(BuildContext context, VoidCallback callback) {
+Future showAllRecommendDialog(BuildContext context, VoidCallback callback,
+    {MSXProfileInfo? profileInfo}) {
   return showModalBottomSheet(
       isScrollControlled: true,
       isDismissible: true,
@@ -25,14 +26,19 @@ Future showAllRecommendDialog(BuildContext context, VoidCallback callback) {
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (context) {
-        return MSXRecommendListEditDialog(callback: callback);
+        return MSXRecommendListEditDialog(
+            callback: callback, profileInfo: profileInfo);
       });
 }
 
 class MSXRecommendListEditDialog extends StatefulWidget {
   final VoidCallback callback;
 
-  const MSXRecommendListEditDialog({super.key, required this.callback});
+  /// 用户返佣信息，透传给新建方案弹窗展示返佣基数
+  final MSXProfileInfo? profileInfo;
+
+  const MSXRecommendListEditDialog(
+      {super.key, required this.callback, this.profileInfo});
 
   @override
   State<StatefulWidget> createState() => MSX_RecommendListEditState();
@@ -131,7 +137,8 @@ class MSX_RecommendListEditState extends State<MSXRecommendListEditDialog> {
                   ? null
                   : () {
                 showAddDialog(
-                    context, _list.last?.selfCommissionRate ?? 0)
+                    context, _list.last?.selfCommissionRate ?? 0,
+                    profileInfo: widget.profileInfo)
                     .then((value) {
                   if (value["needRefresh"] == true) {
                     widget.callback();

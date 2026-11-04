@@ -7417,6 +7417,11 @@
     "up_hollow": "속이 빈",
     "update_order_confirm": "주문 확인 수정",
     "update_recommend_setting": "새로운 초대 계획을 만드세요",
+    "update_recommend_setting_actual_rebate_tips": "실제 리베이트=리베이트 기준*리베이트 비율",
+    "update_recommend_setting_base_rate_tips": "수수료 리베이트 기준 (현물 %1$s, 선물 %2$s)",
+    "@update_recommend_setting_base_rate_tips": {
+        "description": "%1$s 为现货返佣基数，%2$s 为合约返佣基数"
+    },
     "update_recommend_setting_fee_tips": "수수료 리베이트 기준 %1$s",
     "@update_recommend_setting_fee_tips": {
         "description": "当前返佣总额为净交易手续费的 30%"

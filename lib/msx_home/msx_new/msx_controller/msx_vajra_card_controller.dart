@@ -12,6 +12,18 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 
+/// 金刚区点击后的处理方式
+enum MSXVajraTapAction {
+  /// 进入金刚区编辑页（“更多”按钮）
+  openEdit,
+
+  /// 需要登录但当前未登录，跳转登录
+  requireLogin,
+
+  /// 按金刚区链接跳转
+  openLink,
+}
+
 /// 资产卡片控制器
 class MSXVajraCardController extends GetxController
     with MSXAppInfoEventObserver {
@@ -19,7 +31,6 @@ class MSXVajraCardController extends GetxController
       <MSXHomeVajraViewItem>[].obs;
   final RxBool isLoaded = false.obs;
   final _repository = MSXHomeRepository();
-  bool? _isLogin;
   List<MSXHomeVajraModel>? _cacheDatas;
 
   List<MSXHomeVajraViewItem>? items = [];
@@ -121,20 +132,33 @@ class MSXVajraCardController extends GetxController
   }
 
   void handleItemTap(BuildContext context, item, state) {
-    _isLogin ??= MSXUserInfoManager().isLogin();
-
     // 金刚区点击埋点
     _trackVajraClick(item);
 
-    if (item.link == 'vajra/more') {
-      context.push(MSXRouterManifest.vajraEditPath);
-    } else {
-      if (item.isNeedLogin == 1 && !_isLogin!) {
+    switch (resolveTapAction(item)) {
+      case MSXVajraTapAction.openEdit:
+        context.push(MSXRouterManifest.vajraEditPath);
+        break;
+      case MSXVajraTapAction.requireLogin:
         pushToLogin();
-      } else {
+        break;
+      case MSXVajraTapAction.openLink:
         pushTo(context, uri: item.link);
-      }
+        break;
     }
+  }
+
+  /// 计算金刚区点击的处理方式。
+  /// 控制器为永久注册，登录态必须在每次点击时实时读取，不能缓存：
+  /// 否则未登录点击后再登录仍会被拦截去登录，退出登录后又会绕过登录拦截。
+  MSXVajraTapAction resolveTapAction(MSXHomeVajraViewItem item) {
+    if (item.link == 'vajra/more') {
+      return MSXVajraTapAction.openEdit;
+    }
+    if (item.isNeedLogin == 1 && !MSXUserInfoManager().isLogin()) {
+      return MSXVajraTapAction.requireLogin;
+    }
+    return MSXVajraTapAction.openLink;
   }
 
   /// 金刚区点击埋点

@@ -11,7 +11,8 @@ import 'package:msx/msx_invitation/msx_widget/msx_main/msx_setting/msx_all_recom
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_setting/msx_all_recommend_list_dialog.dart';
 
 
-void showSettingDialog(BuildContext context, VoidCallback callback) {
+void showSettingDialog(BuildContext context, VoidCallback callback,
+    {MSXProfileInfo? profileInfo}) {
   showModalBottomSheet(
       isScrollControlled: true,
       isDismissible: true,
@@ -20,14 +21,19 @@ void showSettingDialog(BuildContext context, VoidCallback callback) {
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (context) {
-        return MSXChangeRecommendDialog(callback: callback);
+        return MSXChangeRecommendDialog(
+            callback: callback, profileInfo: profileInfo);
       });
 }
 
 class MSXChangeRecommendDialog extends StatefulWidget {
   final VoidCallback callback;
 
-  const MSXChangeRecommendDialog({super.key, required this.callback});
+  /// 用户返佣信息，透传给新建方案弹窗展示返佣基数
+  final MSXProfileInfo? profileInfo;
+
+  const MSXChangeRecommendDialog(
+      {super.key, required this.callback, this.profileInfo});
 
   @override
   State<StatefulWidget> createState() => MSX_ChangeRecommendDialogState();
@@ -141,7 +147,7 @@ class MSX_ChangeRecommendDialogState extends State<MSXChangeRecommendDialog> {
                       showAllRecommendDialog(context, () {
                         _getInviteCodeList();
                         widget.callback();
-                      }).then((value) {
+                      }, profileInfo: widget.profileInfo).then((value) {
                         if (value["needRefresh"] == true) {
                           _getInviteCodeList();
                         }
@@ -169,7 +175,8 @@ class MSX_ChangeRecommendDialogState extends State<MSXChangeRecommendDialog> {
                           ? null
                           : () {
                         showAddDialog(
-                            context, _list.last?.selfCommissionRate ?? 0)
+                            context, _list.last?.selfCommissionRate ?? 0,
+                            profileInfo: widget.profileInfo)
                             .then((value) {
                           if (value["needRefresh"] == true) {
                             _getInviteCodeList();
