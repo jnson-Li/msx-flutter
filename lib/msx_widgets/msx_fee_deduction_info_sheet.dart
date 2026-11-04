@@ -41,7 +41,7 @@ class MSXFeeDeductionInfoSheet {
                       style: colors.textFirst.s18W500),
                   const SizedBox(height: 24),
                   _row(sheetContext.l10n().fee_deduction_available_msx,
-                      '${overview.available ?? '--'} ${overview.currency}', colors),
+                      '${overview.availableDisplay} ${overview.currency}', colors),
                   const SizedBox(height: 16),
                   // 现货固定取 buy/sell 的 Maker 原值和折后值；合约仅使用顶层四个费率字段。
                   if (!overview.productLine.endsWith('FUTURES')) ...[

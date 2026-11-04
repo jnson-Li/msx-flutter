@@ -82,7 +82,9 @@ class _MSXTradeFeeDeductionState extends State<MSXTradeFeeDeduction> {
     final issue = await controller.save(expected: overview, enabled: value);
     if (!mounted || key != controller.contextKey || !controller.currentAccount) return;
     if (issue == null) {
-      XCMToast.success(context.l10n().fee_deduction_saved);
+      XCMToast.success(value
+          ? context.l10n().fee_deduction_enabled
+          : context.l10n().fee_deduction_disabled);
     } else {
       _showIssue(issue);
     }

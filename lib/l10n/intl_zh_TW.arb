@@ -11268,6 +11268,8 @@
     "fee_deduction_sell_order": "賣單",
     "fee_deduction_original_rates": "關閉後費率",
     "fee_deduction_discounted_rates": "開啟後理論費率",
+    "fee_deduction_enabled": "MSX手續費抵扣已開啟",
+    "fee_deduction_disabled": "MSX手續費抵扣已關閉",
     "fee_deduction_saved": "已儲存，稍後生效",
     "fee_deduction_engine_note": "設定非同步生效，實際手續費以成交結果為準。餘額不足或報價不可用時按原方式收費。",
     "fee_deduction_balance_unavailable": "暫時無法確認 MSX 餘額，請稍後重試",

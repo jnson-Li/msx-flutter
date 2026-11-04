@@ -11296,6 +11296,8 @@
     "fee_deduction_sell_order": "Sell Order",
     "fee_deduction_original_rates": "Rates after disabling",
     "fee_deduction_discounted_rates": "Estimated rates after enabling",
+    "fee_deduction_enabled": "MSX fee deduction enabled",
+    "fee_deduction_disabled": "MSX fee deduction disabled",
     "fee_deduction_saved": "Saved. Takes effect shortly.",
     "fee_deduction_engine_note": "Settings take effect asynchronously. Actual fees depend on execution. Standard fees apply if the MSX balance or quote is unavailable.",
     "fee_deduction_balance_unavailable": "MSX balance is unavailable. Please try again later.",

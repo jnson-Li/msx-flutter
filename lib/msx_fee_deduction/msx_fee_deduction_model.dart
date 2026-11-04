@@ -154,6 +154,9 @@ class MSXFeeDeductionOverview {
   /// 合约弹窗只读顶层费率，缺失时保持未知，不套用 buy/sell 方向对象。
   final MSXFeeDirectionRates futuresRates;
   final String? available;
+  /// 只在展示边界去除无效尾零，原始余额继续保留接口精度；缺失或非法值显示未知。
+  String get availableDisplay =>
+      Decimal.tryParse(available ?? '')?.toString() ?? '--';
   final String currency;
   final String? assetUsage;
   final String? underlyingType;

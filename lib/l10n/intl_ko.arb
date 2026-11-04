@@ -11225,6 +11225,8 @@
     "fee_deduction_sell_order": "매도 주문",
     "fee_deduction_original_rates": "비활성화 후 수수료율",
     "fee_deduction_discounted_rates": "활성화 후 예상 수수료율",
+    "fee_deduction_enabled": "MSX 수수료 공제가 활성화되었습니다",
+    "fee_deduction_disabled": "MSX 수수료 공제가 비활성화되었습니다",
     "fee_deduction_saved": "저장되었습니다. 잠시 후 적용됩니다.",
     "fee_deduction_engine_note": "설정은 비동기로 적용됩니다. 실제 수수료는 체결 결과를 확인하세요. MSX 잔액이 부족하거나 시세를 이용할 수 없으면 일반 수수료가 부과됩니다.",
     "fee_deduction_balance_unavailable": "MSX 잔액을 확인할 수 없습니다. 나중에 다시 시도하세요.",
