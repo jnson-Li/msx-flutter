@@ -300,7 +300,7 @@ class MSXNewFundingRecordDisplay {
     return '$transferLabel（$fromLabel>$toLabel）';
   }
 
-  /// 按后端备注规则的优先级判断：划转先于 bizScene；XCARD、IPO 还要看 type。
+  /// 按后端备注规则的优先级判断：划转先于 bizScene；XCARD、旧值 IPO 还要看 type。
   /// 都不匹配（含 bizScene 为空的历史数据、已删除的数字类型）归为「其他」。
   static MSXNewFundingRecordRemarkKind remarkKindOf({
     required String? type,
@@ -333,6 +333,14 @@ class MSXNewFundingRecordDisplay {
             return MSXNewFundingRecordRemarkKind.cardTopUp;
         }
         return MSXNewFundingRecordRemarkKind.other;
+      // IPO.SUBSCRIBE / IPO.REDEEM / IPO.REFUND 直接区分子业务；
+      // 旧数据只有 IPO，仍按 type 区分。
+      case 'IPO.SUBSCRIBE':
+        return MSXNewFundingRecordRemarkKind.ipoSubscribe;
+      case 'IPO.REDEEM':
+        return MSXNewFundingRecordRemarkKind.ipoRedeem;
+      case 'IPO.REFUND':
+        return MSXNewFundingRecordRemarkKind.ipoRefund;
       case 'IPO':
         switch (billType) {
           case 'FUND_STD_ADD':

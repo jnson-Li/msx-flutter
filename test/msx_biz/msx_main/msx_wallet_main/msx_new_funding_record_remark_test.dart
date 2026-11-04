@@ -247,6 +247,33 @@ void main() {
       }
     });
 
+    test('ipo sub-business bizScene maps without relying on type', () {
+      expect(
+        _zh(_record(
+            type: 'FUND_STD_SUB', bizScene: 'IPO.SUBSCRIBE', remark: 'spax')),
+        'IPO申购-spax',
+      );
+      expect(
+        _zh(_record(
+            type: 'FUND_STD_ADD', bizScene: 'IPO.REDEEM', remark: 'spax')),
+        'IPO赎回-spax',
+      );
+      expect(
+        _zh(_record(
+            type: 'FUND_STD_REFUND', bizScene: 'IPO.REFUND', remark: 'spax')),
+        'IPO退款-spax',
+      );
+      expect(
+        _zh(_record(type: null, bizScene: 'IPO.REFUND', remark: '2026-1027')),
+        'IPO退款-2026-1027',
+      );
+      expect(
+        _en(_record(
+            type: 'FUND_STD_SUB', bizScene: ' ipo.refund ', remark: '退款')),
+        'IPO Refund',
+      );
+    });
+
     test('chain deposit and withdraw never show remark', () {
       expect(
         _zh(_record(type: 'DEPOSIT', bizScene: 'CHAIN_DEPOSIT', remark: '')),

@@ -155,6 +155,18 @@ void main() {
     expect(controller.hasLoaded.value, isTrue);
   });
 
+  test('余额返回 null 时标记失败，不用配置币冒充 0 余额', () async {
+    final future = controller.loadBalance();
+    repository.balanceCalls.single.complete(null);
+    repository.currencyCalls.single.complete(_listedConfigs());
+    await future;
+    expect(controller.balanceKind.value, MSXNewFundingBalanceKind.failed);
+    expect(controller.totalUsdtAmount.value, isNull);
+    expect(controller.currencies, isEmpty);
+    expect(controller.visibleAssets, isEmpty);
+    expect(controller.hasLoaded.value, isTrue);
+  });
+
   test('退出登录清空数据，作废中的请求不再写回', () async {
     await loadOnce();
     final refresh = controller.loadBalance();
