@@ -67,6 +67,47 @@ void main() {
     expect(dialogs, 0);
   });
 
+  // 使用真实响应解包器验证 HTTP 与业务码，避免将业务失败当作缺失 open 的成功数据。
+  for (final code in <int?>[0, 200, 401, 500, null]) {
+    test('missing open only prompts after successful envelope code=$code',
+        () async {
+      var dialogs = 0;
+      final updates = <bool>[];
+      final errors = <Object>[];
+      final repository = MSXFuturesAccountRepository(
+        MSXKlineMarketType.rwaFutures,
+        account: () => 'fixture-session',
+        request: (method, path, domain, params) async =>
+            MSXDioWrapper.responseWrapper(Response(
+          requestOptions: RequestOptions(path: path),
+          statusCode: 200,
+          data: {
+            if (code != null) 'code': code,
+            'msg': 'fixture response',
+            'data': <String, dynamic>{},
+          },
+        )),
+      );
+      final access = MSXRwaFuturesAccountAccess(
+        currentAccount: () => 'fixture-session',
+        isActive: () => true,
+        requestLogin: () => fail('already logged in'),
+        loadIsOpen: repository.isOpen,
+        showOpening: () async {
+          dialogs++;
+          return false;
+        },
+        updateOpenState: updates.add,
+        onError: errors.add,
+      );
+      expect(await access.ensure(), isFalse);
+      final success = code == 0 || code == 200;
+      expect(dialogs, success ? 1 : 0);
+      expect(updates, success ? [false] : isEmpty);
+      expect(errors, success ? isEmpty : hasLength(1));
+    });
+  }
+
   test('only RWA contract-not-open errors select the market-specific message',
       () {
     for (final path in [

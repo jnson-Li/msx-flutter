@@ -125,7 +125,7 @@ void main() {
     expect(calls, 2);
   });
 
-  test('empty account data is unopened and empty region needs no invitation',
+  test('empty account data stays unopened for RWA and ordinary markets',
       () async {
     for (final data in <dynamic>[null, {}, {'accountId': 'rwa-account'}]) {
       final repo = MSXFuturesAccountRepository(rwa,
@@ -147,7 +147,7 @@ void main() {
   });
 
   test(
-      'non-boolean open flags preserve the unopened account fallback',
+      'invalid open flags use the unopened account fallback',
       () async {
     for (final data in <dynamic>[
       {'open': null},
@@ -214,13 +214,14 @@ void main() {
     });
   }
 
-  test('RWA account status request errors are treated as unopened', () async {
+  test('RWA account status errors propagate instead of reporting unopened',
+      () async {
     final repo = MSXFuturesAccountRepository(rwa,
         account: () => 'session-a',
         request: (method, path, domain, params) async {
           throw TimeoutException('status unavailable');
         });
-    expect(await repo.isOpen(), isFalse);
+    await expectLater(repo.isOpen(), throwsA(isA<TimeoutException>()));
   });
 
   test(

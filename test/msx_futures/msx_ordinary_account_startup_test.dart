@@ -40,7 +40,7 @@ void main() {
     final gate = MSXFuturesAccountValidationGate();
     var selected = rwa;
     final prompts = <MSXKlineMarketType>[];
-    // 模拟先关闭 RWA 开户、再切普通合约；空账户记录与有效地区响应应走到开户展示。
+    // 模拟先关闭 RWA 开户、再切普通合约；RWA 明确未开户，普通合约兼容空记录。
     // 使用生产仓库和去重器，既覆盖返回值兼容，也覆盖两个市场的校验释放。
     Future<void> enter(MSXKlineMarketType market) => gate.run(
           market: market,
@@ -50,7 +50,9 @@ void main() {
             final account = MSXFuturesAccountRepository(market,
                 account: () => 'fixture-session',
                 request: (method, path, domain, params) async =>
-                    path.endsWith('/region') ? false : null);
+                    path.endsWith('/region')
+                        ? false
+                        : market == rwa ? {'open': false} : null);
             if (await account.isOpen()) return;
             expect(await account.checkRegion(), isFalse);
             prompts.add(market);

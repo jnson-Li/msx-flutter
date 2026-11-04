@@ -24,19 +24,13 @@ void main() {
     expect(h.updates, [true]);
   });
 
-  for (final response in <dynamic>[
-    null,
-    {'open': false}
-  ]) {
-    test(
-        'unopened response $response opens the dialog and continues on success',
-        () async {
-      final h = _Harness()..response = response;
-      expect(await h.guard().ensure(), isTrue);
-      expect(h.dialogs, 1);
-      expect(h.updates, [false, true]);
-    });
-  }
+  test('explicit unopened status opens the dialog and continues on success',
+      () async {
+    final h = _Harness();
+    expect(await h.guard().ensure(), isTrue);
+    expect(h.dialogs, 1);
+    expect(h.updates, [false, true]);
+  });
 
   test('cancelled or unsuccessful opening does not allow the business action',
       () async {
@@ -91,14 +85,40 @@ void main() {
     expect(h.updates, [false]);
   });
 
-  test('invalid open value is treated as unopened and prompts to open account',
-      () async {
-    final h = _Harness()..response = {'open': 'invalid'};
+  // 请求异常保留已开通状态，且不弹开户；恢复网络后仍可重新确认状态。
+  test('status timeout preserves opened state without prompting', () async {
+    final h = _Harness()..response = {'open': true};
     expect(await h.guard().ensure(), isTrue);
-    expect(h.errors, isEmpty);
-    expect(h.dialogs, 1);
-    expect(h.updates, [false, true]);
+    h.response = Future<dynamic>.error(TimeoutException('status unavailable'));
+    expect(await h.guard().ensure(), isFalse);
+    expect(h.opened, isTrue);
+    expect(h.errors, hasLength(1));
+    expect(h.dialogs, 0);
+    expect(h.updates, [true]);
+    h.response = {'open': true};
+    expect(await h.guard().ensure(), isTrue);
+    expect(h.dialogs, 0);
+    expect(h.updates, [true, true]);
   });
+
+  // 成功响应中缺失、为空或非布尔的 open 按未开户处理；取消表单不放行业务。
+  for (final response in <dynamic>[
+    null, {}, {'open': null}, {'open': 'true'}, {'open': 1},
+  ]) {
+    test('successful response $response prompts when open is not boolean',
+        () async {
+      final h = _Harness()..response = response;
+      h.completed = false;
+      expect(await h.guard().ensure(), isFalse);
+      expect(h.opened, isFalse);
+      expect(h.updates, [false]);
+      expect(h.dialogs, 1);
+      expect(h.errors, isEmpty);
+      h.completed = true;
+      expect(await h.guard().ensure(), isTrue);
+      expect(h.updates, [false, false, true]);
+    });
+  }
 
   test('disposed entry makes no login, account or dialog calls', () async {
     final h = _Harness()..active = false;
@@ -115,6 +135,7 @@ class _Harness {
   bool active = true;
   dynamic response = <String, dynamic>{'open': false};
   bool completed = true;
+  bool? opened;
   void Function()? beforeOpeningCompletes;
   int requests = 0;
   int logins = 0;
@@ -142,7 +163,10 @@ class _Harness {
         beforeOpeningCompletes?.call();
         return completed;
       },
-      updateOpenState: updates.add,
+      updateOpenState: (value) {
+        opened = value;
+        updates.add(value);
+      },
       onError: errors.add,
     );
   }

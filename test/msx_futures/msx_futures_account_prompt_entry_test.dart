@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart' show kGlobalRef;
 import 'package:msx/msx_apis/msx_futures/msx_futures_account_repository.dart';
 import 'package:msx/msx_common/msx_provider/msx_app_provider.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_open_provider.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_open_futures_account_dialog.dart';
@@ -113,6 +115,71 @@ void main() {
       expect(market.isRefuseOpenFuture, isTrue);
       expect((market == rwa ? ordinary : rwa).isRefuseOpenFuture, isFalse);
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  // 两类市场走真实页面校验和响应解包：成功缺省值弹开户，业务/网络失败保留原状态。
+  for (final market in [ordinary, rwa]) {
+    for (final code in [0, 200]) {
+      testWidgets('${market.name} successful code=$code handles absent open',
+          (tester) async {
+        final context = await mount(tester);
+        select(market);
+        for (final data in <dynamic>[
+          null, <String, dynamic>{}, {'open': null}, {'open': 'true'},
+        ]) {
+          final pending = validIsOpenFutures(context, readyConfig(),
+              coinType: market,
+              accountRepository: MSXFuturesAccountRepository(market,
+                  request: (method, path, domain, params) async {
+                if (path.endsWith('/region')) return false;
+                return MSXDioWrapper.responseWrapper(Response(
+                  requestOptions: RequestOptions(path: path),
+                  statusCode: 200,
+                  data: {'code': code, 'data': data},
+                ));
+              }));
+          await tester.pumpAndSettle();
+          expect(market.isOpenFuture, isFalse);
+          final form = tester.widget<MSXOpenFuturesAccountDialog>(
+              find.byType(MSXOpenFuturesAccountDialog));
+          expect(form.coinType, market);
+          Navigator.of(context).pop();
+          await tester.pumpAndSettle();
+          await pending;
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+
+    testWidgets('${market.name} failed status never overwrites opened state',
+        (tester) async {
+      final context = await mount(tester);
+      select(market);
+      market.setIsOpenFuture(true);
+      for (final failure in ['timeout', 'business', 'unauthorized']) {
+        var requests = 0;
+        await validIsOpenFutures(context, readyConfig(),
+            coinType: market,
+            accountRepository: MSXFuturesAccountRepository(market,
+                request: (method, path, domain, params) async {
+              requests++;
+              expect(path, endsWith('/info'));
+              if (failure == 'timeout') throw TimeoutException('fixture timeout');
+              return MSXDioWrapper.responseWrapper(Response(
+                requestOptions: RequestOptions(path: path),
+                statusCode: 200,
+                data: {'code': failure == 'business' ? 500 : 401,
+                  'msg': 'fixture failure', 'data': <String, dynamic>{}},
+              ));
+            }));
+        await tester.pumpAndSettle();
+        expect(requests, 1);
+        expect(market.isOpenFuture, isTrue);
+        expect(market.isRefuseOpenFuture, isFalse);
+        expect(find.byType(MSXOpenFuturesAccountDialog), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
     });
   }
 

@@ -53,22 +53,14 @@ class MSXFuturesAccountRepository {
   }
 
   Future<bool> isOpen() async {
-    try {
-      final result = await _call('GET', 'account/info');
-      // 沿用普通合约原 isOpenFutures 的返回值约定：尚无账户记录或 open 非布尔值
-      // 均视为未开通，让交易页继续展示开户表单；请求异常和会话失效仍由下方处理。
-      if (result is! Map || result['open'] is! bool) {
-        return false;
-      }
-      return result['open'] as bool;
-    } catch (error) {
-      // RWA 状态查询失败也按未开通继续开户；会话变化必须中止，不能沿用旧账号结果。
-      if (market == MSXKlineMarketType.rwaFutures && isCurrentSession) {
-        logger.w('RWA account status unavailable: error=${error.runtimeType}');
-        return false;
-      }
-      rethrow;
+    final result = await _call('GET', 'account/info');
+    // 网络层已校验业务 code 并解包 data；成功数据中 open 缺失、为空或非布尔值
+    // 统一按未开户继续开通流程，不能将业务错误码作为此处的缺省状态。
+    // 请求异常仍向入口抛出，保留已有状态；会话失效由 _call 拦截。
+    if (result is! Map || result['open'] is! bool) {
+      return false;
     }
+    return result['open'] as bool;
   }
 
   Future<bool?> checkRegion() async {
