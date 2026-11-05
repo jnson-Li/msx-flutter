@@ -5,6 +5,7 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_dividend.dart';
 import 'package:msx/msx_quota/msx_quota_dividend_detail_page.dart';
 import 'package:msx/msx_quota/msx_quota_dividend_list.dart';
@@ -59,6 +60,7 @@ class _MSXQuotaDividendCalendarPageState
   bool _failed = false;
   bool _loggedIn = false;
   StreamSubscription<MSXUserLoginStatusEvent>? _loginSub;
+  StreamSubscription<MSXLanChangeNotify>? _languageSub;
 
   bool get _usesRemote => widget.events == null;
 
@@ -93,6 +95,13 @@ class _MSXQuotaDividendCalendarPageState
         unawaited(_load());
       });
     }
+    // 公司名由接口按请求语言返回。页面被 Tab 保住时，切语言不会重建，需主动重拉。
+    _languageSub = eventBus.on<MSXLanChangeNotify>().listen((_) {
+      if (!mounted) {
+        return;
+      }
+      unawaited(_load());
+    });
     if (_usesRemote) {
       _loading = true;
       // 首帧后再请求，避免加载回调发生在 initState 里。
@@ -123,6 +132,7 @@ class _MSXQuotaDividendCalendarPageState
     _disposed = true;
     _ticket++;
     _loginSub?.cancel();
+    _languageSub?.cancel();
     super.dispose();
   }
 

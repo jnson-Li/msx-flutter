@@ -20,6 +20,14 @@ enum MSXQuotaEarningsScope {
     }
   }
 
+  /// 收起后的胶囊文案。默认全部时显示筛选项名称「范围」，具体范围仍显示自选或持仓。
+  String chipLabel(Lt l10n) {
+    if (this == MSXQuotaEarningsScope.all) {
+      return l10n.quota_earnings_scope;
+    }
+    return label(l10n);
+  }
+
   /// 接口 scope。全部 ALL，自选 WATCH，持仓 POSITION。
   /// 未登录没有自选和持仓，请求固定用 ALL。
   String get requestValue {
@@ -74,6 +82,14 @@ enum MSXQuotaEarningsRelease {
       case MSXQuotaEarningsRelease.afterHours:
         return l10n.market_session_after_hours;
     }
+  }
+
+  /// 收起后的胶囊文案。默认全部时显示筛选项名称「发布时间」，具体时段仍显示盘前、盘中或盘后。
+  String chipLabel(Lt l10n) {
+    if (this == MSXQuotaEarningsRelease.all) {
+      return l10n.quota_earnings_publish_time;
+    }
+    return label(l10n);
   }
 
   /// 接口 session。全部 ALL，盘前 PRE_MARKET，盘中 REGULAR，盘后 AFTER_HOURS。

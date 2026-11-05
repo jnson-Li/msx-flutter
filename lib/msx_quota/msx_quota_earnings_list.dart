@@ -131,7 +131,7 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
             if (widget.showScope) ...[
               _EarningsFilterChip(
                 key: widget.scopeKey,
-                label: widget.scope.label(l10n),
+                label: widget.scope.chipLabel(l10n),
                 expanded: _opening == _EarningsFilterKind.scope,
                 onTap: () => _open(_EarningsFilterKind.scope),
               ),
@@ -140,7 +140,7 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
             if (widget.showRelease)
               _EarningsFilterChip(
                 key: widget.releaseKey,
-                label: widget.release.label(l10n),
+                label: widget.release.chipLabel(l10n),
                 expanded: _opening == _EarningsFilterKind.release,
                 onTap: () => _open(_EarningsFilterKind.release),
               ),
@@ -573,17 +573,22 @@ class _EarningsEventRow extends StatelessWidget {
           builder: (context, currency) {
             final fullName = currency?.fullName?.trim() ?? '';
             final company = fullName.isNotEmpty ? fullName : event.company;
+            // 左侧信息顶对齐：32 logo 贴着代码行，间距 10。右侧日历按钮在整行里垂直居中。
             return Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          MSXQuotaCoinIcon(
-            logo: currency?.logo,
-            symbol: event.symbol,
-            size: MSXUIConstants.px_32,
-          ),
-          const SizedBox(width: 10),
           Expanded(
-            child: Column(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                MSXQuotaCoinIcon(
+                  logo: currency?.logo,
+                  symbol: event.symbol,
+                  size: MSXUIConstants.px_32,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 代码可收缩。时段、自选、持仓按内容宽度紧跟其后，固定同一行。
@@ -603,11 +608,14 @@ class _EarningsEventRow extends StatelessWidget {
                     ],
                     if (event.showWatched) ...[
                       const SizedBox(width: MSXUIConstants.spacing6),
-                      _MetaTag(label: l10n.futures_favorites),
+                      MSXQuotaCalendarMetaTag(label: l10n.futures_favorites),
                     ],
                     if (event.showHolding) ...[
                       const SizedBox(width: MSXUIConstants.spacing6),
-                      _MetaTag(label: l10n.futures_position_name),
+                      MSXQuotaCalendarMetaTag(
+                        label: l10n.futures_position_name,
+                        brand: true,
+                      ),
                     ],
                   ],
                 ),
@@ -630,6 +638,9 @@ class _EarningsEventRow extends StatelessWidget {
                   ),
                   style: colors.textSecond.s12W400.copyWith(height: 1.3),
                 ),
+              ],
+            ),
+          ),
               ],
             ),
           ),
@@ -673,7 +684,7 @@ class _EarningsEventRow extends StatelessWidget {
   }
 }
 
-/// 时段标签：16 高、左右 4、4 圆角。盘前、盘中、盘后沿用行情时段图标。
+/// 时段标签：灰底、16 高、左右 4、4 圆角，文字用主色。盘前、盘中、盘后沿用行情时段图标，时间待定不放图标。
 class _SessionTag extends StatelessWidget {
   const _SessionTag({required this.session});
 
@@ -707,7 +718,7 @@ class _SessionTag extends StatelessWidget {
       height: MSXUIConstants.px_16,
       padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.spacing4),
       decoration: BoxDecoration(
-        color: colors.bgInput,
+        color: colors.bgGray,
         borderRadius: BorderRadius.circular(MSXUIConstants.radius4),
       ),
       child: Row(
@@ -732,20 +743,28 @@ class _SessionTag extends StatelessWidget {
   }
 }
 
-/// 自选、持仓：16 高、2 圆角，文字用次级色。
-class _MetaTag extends StatelessWidget {
-  const _MetaTag({required this.label});
+/// 自选、持仓标签。自选是灰底主色字；持仓是品牌浅底和品牌字。都是 16 高、2 圆角、10 Regular。
+class MSXQuotaCalendarMetaTag extends StatelessWidget {
+  const MSXQuotaCalendarMetaTag({
+    super.key,
+    required this.label,
+    this.brand = false,
+  });
 
   final String label;
+
+  /// 持仓用品牌色，自选保持灰底。
+  final bool brand;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.cvColors();
+    final foreground = brand ? colors.textBrand : colors.textFirst;
     return Container(
       height: MSXUIConstants.px_16,
       padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.spacing4),
       decoration: BoxDecoration(
-        color: colors.bgInput,
+        color: brand ? colors.bgBrand : colors.bgGray,
         borderRadius: BorderRadius.circular(MSXUIConstants.radius2),
       ),
       // 按文字宽度收缩。居中对齐会把标签拉成整行，从而掉到下一行。
@@ -754,7 +773,7 @@ class _MetaTag extends StatelessWidget {
         children: [
           Text(
             label,
-            style: colors.textSecond.s10W400.copyWith(height: 1.3),
+            style: foreground.s10W400.copyWith(height: 1.3),
           ),
         ],
       ),

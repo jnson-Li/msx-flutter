@@ -9,6 +9,7 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_dividend.dart';
 import 'package:msx/msx_quota/msx_quota_dividend_list.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
@@ -56,6 +57,7 @@ class _MSXQuotaDividendDetailPageState
   bool _failed = false;
   bool _loggedIn = false;
   StreamSubscription<MSXUserLoginStatusEvent>? _loginSub;
+  StreamSubscription<MSXLanChangeNotify>? _languageSub;
 
   bool get _serverFiltered => widget.source != null;
 
@@ -87,6 +89,13 @@ class _MSXQuotaDividendDetailPageState
         unawaited(_load());
       });
     }
+    // 详情沿用入口列表。切语言后公司名仍是旧语言，需按同一天重新请求。
+    _languageSub = eventBus.on<MSXLanChangeNotify>().listen((_) {
+      if (!mounted) {
+        return;
+      }
+      unawaited(_load());
+    });
   }
 
   @override
@@ -108,6 +117,7 @@ class _MSXQuotaDividendDetailPageState
     _disposed = true;
     _ticket++;
     _loginSub?.cancel();
+    _languageSub?.cancel();
     super.dispose();
   }
 

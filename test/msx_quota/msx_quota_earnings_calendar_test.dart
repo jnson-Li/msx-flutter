@@ -5,14 +5,20 @@ import 'package:flutter/material.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_dividend_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_detail_page.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
 import 'package:msx/msx_quota/msx_quota_market_shell.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_calendar.dart';
+import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 import 'package:msx/msx_widgets/msx_empty.dart';
 import 'package:msx/msx_widgets/msx_modal.dart';
 import 'package:msx/msx_widgets/msx_popup_filter.dart';
@@ -82,6 +88,46 @@ void main() {
     expect(holding.left, greaterThan(favorite.right));
     expect(favorite.width, lessThan(80));
     expect(holding.width, lessThan(80));
+
+    final logo = tester.getRect(find.byType(MSXQuotaCoinIcon));
+    final row =
+        tester.getRect(find.byKey(MSXQuotaEarningsDayList.eventKey('AAPL')));
+    final calendar = tester
+        .getRect(find.byKey(MSXQuotaEarningsDayList.calendarAddKey('AAPL')));
+    expect(logo.top, closeTo(symbol.top, 1));
+    expect(symbol.left - logo.right, closeTo(10, 0.5));
+    expect(logo.size, const Size(32, 32));
+    expect(calendar.center.dy, closeTo(row.center.dy, 1));
+
+    final colors = MSXColors.light();
+    _expectCalendarTag(
+      tester,
+      '盘后',
+      background: colors.bgGray,
+      foreground: colors.textFirst,
+      radius: 4,
+    );
+    _expectCalendarTag(
+      tester,
+      '自选',
+      background: colors.bgGray,
+      foreground: colors.textFirst,
+      radius: 2,
+    );
+    _expectCalendarTag(
+      tester,
+      '持仓',
+      background: colors.bgBrand,
+      foreground: colors.textBrand,
+      radius: 2,
+    );
+    expect(
+      tester.getSize(find.descendant(
+        of: _tagBox('盘后'),
+        matching: find.byType(SvgPicture),
+      )),
+      const Size(12, 12),
+    );
   });
 
   test('未登录财报范围固定 ALL', () {
@@ -185,14 +231,14 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(MSXQuotaEarningsCalendarPage.scopeKey),
-        matching: find.text('全部'),
+        matching: find.text('范围'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.byKey(MSXQuotaEarningsCalendarPage.releaseKey),
-        matching: find.text('全部'),
+        matching: find.text('发布时间'),
       ),
       findsOneWidget,
     );
@@ -211,7 +257,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(MSXCalendar), findsOneWidget);
-    expect(find.text('全部'), findsNWidgets(2));
+    expect(find.text('范围'), findsOneWidget);
+    expect(find.text('发布时间'), findsOneWidget);
+    expect(find.text('全部'), findsNothing);
     expect(
         tester
             .getSize(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey))
@@ -249,7 +297,7 @@ void main() {
     await tester.tap(find.byKey(MSXQuotaEarningsCalendarPage.scopeKey));
     await tester.pumpAndSettle();
 
-    expect(find.text('范围'), findsOneWidget);
+    expect(find.text('范围'), findsNWidgets(2));
     final sheetTop = tester.getTopLeft(find.byType(MSXModal)).dy;
     final title = tester.getRect(earningsSheetTitle('范围'));
     final titleStyle = tester.widget<Text>(earningsSheetTitle('范围')).style!;
@@ -345,7 +393,7 @@ void main() {
 
     await tester.tap(find.byKey(MSXQuotaEarningsCalendarPage.releaseKey));
     await tester.pumpAndSettle();
-    expect(find.text('发布时间'), findsOneWidget);
+    expect(find.text('发布时间'), findsNWidgets(2));
     expect(
       find.descendant(
         of: find.byKey(MSXPopupFilter.itemKey('preMarket')),
@@ -399,7 +447,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('All'), findsNWidgets(2));
+    expect(find.text('Scope'), findsOneWidget);
+    expect(find.text('Release Time'), findsOneWidget);
+    expect(find.text('All'), findsNothing);
     expect(find.text('No earnings on this day'), findsOneWidget);
     expect(find.text('Try another date'), findsOneWidget);
     expect(find.byKey(MSXQuotaEarningsClearButton.buttonKey), findsNothing);
@@ -741,6 +791,20 @@ void main() {
 
     expect(find.text('WAL'), findsOneWidget);
     expect(calls, 0);
+    expect(
+      find.descendant(
+        of: find.byKey(MSXQuotaEarningsFilterBar.defaultScopeKey),
+        matching: find.text('范围'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(MSXQuotaEarningsFilterBar.defaultReleaseKey),
+        matching: find.text('发布时间'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(MSXQuotaEarningsFilterBar.defaultScopeKey));
     await tester.pumpAndSettle();
@@ -762,4 +826,119 @@ void main() {
     expect(find.text('当日暂无财报发布'), findsOneWidget);
     expect(find.text('WAL'), findsNothing);
     expect(find.byKey(MSXEmpty.buttonKey), findsNothing);
-  });}
+  });
+
+  testWidgets('切换语言后财报日历和详情都换成新语言的公司名', (tester) async {
+    var calls = 0;
+    final source = ScriptedEarningsSource((day, scope, release) {
+      calls += 1;
+      return Future.value([
+        MSXQuotaEarningsEvent(
+          displayName: 'WAL',
+          name: calls == 1 ? '西部联盟银行' : 'Western Alliance',
+        ),
+      ]);
+    });
+
+    await tester.pumpWidget(
+      _host(
+        MSXQuotaEarningsCalendarPage(
+          now: () => DateTime(2026, 10, 19, 12),
+          source: source,
+          isLoggedIn: _loggedIn,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 1);
+    expect(find.text('西部联盟银行'), findsOneWidget);
+
+    eventBus.fire(MSXLanChangeNotify());
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 2);
+    expect(find.text('Western Alliance'), findsOneWidget);
+    expect(find.text('西部联盟银行'), findsNothing);
+
+    await tester.pumpWidget(
+      _host(
+        MSXQuotaEarningsDetailPage(
+          day: DateTime(2026, 10, 19),
+          events: const [
+            MSXQuotaEarningsEvent(displayName: 'WAL', name: '西部联盟银行'),
+          ],
+          scope: MSXQuotaEarningsScope.all,
+          release: MSXQuotaEarningsRelease.all,
+          source: source,
+          isLoggedIn: _loggedIn,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(calls, 2);
+    expect(find.text('西部联盟银行'), findsOneWidget);
+
+    eventBus.fire(MSXLanChangeNotify());
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 3);
+    expect(find.text('Western Alliance'), findsOneWidget);
+    expect(find.text('西部联盟银行'), findsNothing);
+  });
+}
+
+/// 标签盒：文案外最近的带底色容器。用来核对自选、持仓和时段的底色与圆角。
+Finder _tagBox(String label) {
+  return find
+      .ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate((widget) {
+          final decoration = widget is Container ? widget.decoration : null;
+          return decoration is BoxDecoration && decoration.color != null;
+        }),
+      )
+      .first;
+}
+
+void _expectCalendarTag(
+  WidgetTester tester,
+  String label, {
+  required Color background,
+  required Color foreground,
+  required double radius,
+}) {
+  final box = _tagBox(label);
+  final container = tester.widget<Container>(box);
+  final decoration = container.decoration! as BoxDecoration;
+  final text = tester.widget<Text>(find.text(label));
+  expect(tester.getSize(box).height, 16);
+  expect(decoration.color, background);
+  expect(decoration.borderRadius, BorderRadius.circular(radius));
+  expect(text.style?.color, foreground);
+  expect(text.style?.fontSize, 10);
+  expect(text.style?.fontWeight, FontWeight.w400);
+  expect(text.style?.height, 1.3);
+}
+
+bool _loggedIn() => true;
+
+Widget _host(
+  Widget child, {
+  Locale locale = const Locale('zh', 'CN'),
+  bool dark = false,
+}) {
+  return MSXAppTheme(
+    theme: dark ? MSXAppThemeData.dark() : MSXAppThemeData.light(),
+    child: MaterialApp(
+      locale: locale,
+      localizationsDelegates: Lt.localizationsDelegates,
+      supportedLocales: Lt.supportedLocales,
+      home: Scaffold(body: child),
+    ),
+  );
+}

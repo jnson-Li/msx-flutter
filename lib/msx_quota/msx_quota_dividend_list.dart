@@ -91,7 +91,7 @@ class _MSXQuotaDividendFilterBarState extends State<MSXQuotaDividendFilterBar> {
           children: [
             _DividendFilterChip(
               key: widget.scopeKey,
-              label: widget.scope.label(l10n),
+              label: widget.scope.chipLabel(l10n),
               expanded: _opening,
               onTap: _open,
             ),
@@ -362,17 +362,22 @@ class _DividendEventRow extends StatelessWidget {
             final fullName = currency?.fullName?.trim() ?? '';
             final companyLabel =
                 fullName.isNotEmpty ? fullName : event.nameLabel;
+            // 左侧信息顶对齐：32 logo 贴着代码行，间距 10。右侧日历按钮在整行里垂直居中。
             return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            MSXQuotaCoinIcon(
-              logo: currency?.logo,
-              symbol: event.symbol,
-              size: MSXUIConstants.px_32,
-            ),
-            const SizedBox(width: 10),
             Expanded(
-              child: Column(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MSXQuotaCoinIcon(
+                    logo: currency?.logo,
+                    symbol: event.symbol,
+                    size: MSXUIConstants.px_32,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // 代码可收缩。自选、持仓按内容宽度紧跟其后，不放盘前盘后。
@@ -388,11 +393,14 @@ class _DividendEventRow extends StatelessWidget {
                       ),
                       if (event.showWatched) ...[
                         const SizedBox(width: MSXUIConstants.spacing6),
-                        _MetaTag(label: l10n.futures_favorites),
+                        MSXQuotaCalendarMetaTag(label: l10n.futures_favorites),
                       ],
                       if (event.showHolding) ...[
                         const SizedBox(width: MSXUIConstants.spacing6),
-                        _MetaTag(label: l10n.futures_position_name),
+                        MSXQuotaCalendarMetaTag(
+                          label: l10n.futures_position_name,
+                          brand: true,
+                        ),
                       ],
                     ],
                   ),
@@ -421,6 +429,9 @@ class _DividendEventRow extends StatelessWidget {
                           ),
                         ),
                       ),
+                ],
+              ),
+            ),
                 ],
               ),
             ),
@@ -459,36 +470,6 @@ class _DividendEventRow extends StatelessWidget {
         );
           },
         ),
-      ),
-    );
-  }
-}
-
-/// 自选、持仓：16 高、2 圆角，文字用次级色。
-class _MetaTag extends StatelessWidget {
-  const _MetaTag({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.cvColors();
-    return Container(
-      height: MSXUIConstants.px_16,
-      padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.spacing4),
-      decoration: BoxDecoration(
-        color: colors.bgInput,
-        borderRadius: BorderRadius.circular(MSXUIConstants.radius2),
-      ),
-      // 按文字宽度收缩。居中对齐会把标签拉成整行，从而掉到下一行。
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: colors.textSecond.s10W400.copyWith(height: 1.3),
-          ),
-        ],
       ),
     );
   }

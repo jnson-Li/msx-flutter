@@ -9,6 +9,7 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
@@ -68,6 +69,7 @@ class _MSXQuotaEarningsCalendarPageState
   bool _failed = false;
   bool _loggedIn = false;
   StreamSubscription<MSXUserLoginStatusEvent>? _loginSub;
+  StreamSubscription<MSXLanChangeNotify>? _languageSub;
 
   bool get _usesRemote => widget.events == null;
 
@@ -109,6 +111,13 @@ class _MSXQuotaEarningsCalendarPageState
         unawaited(_load());
       });
     }
+    // 公司名由接口按请求语言返回。页面被 Tab 保住时，切语言不会重建，需主动重拉。
+    _languageSub = eventBus.on<MSXLanChangeNotify>().listen((_) {
+      if (!mounted) {
+        return;
+      }
+      unawaited(_load());
+    });
     if (_usesRemote) {
       _loading = true;
       // 首帧后再请求，避免加载回调发生在 initState 里。
@@ -140,6 +149,7 @@ class _MSXQuotaEarningsCalendarPageState
     _disposed = true;
     _ticket++;
     _loginSub?.cancel();
+    _languageSub?.cancel();
     super.dispose();
   }
 
@@ -302,7 +312,7 @@ class _MSXQuotaEarningsCalendarPageState
                     if (_loggedIn) ...[
                       _EarningsFilterChip(
                         key: MSXQuotaEarningsCalendarPage.scopeKey,
-                        label: _scope.label(l10n),
+                        label: _scope.chipLabel(l10n),
                         expanded: _opening == _EarningsFilterKind.scope,
                         onTap: () => _open(_EarningsFilterKind.scope),
                       ),
@@ -311,7 +321,7 @@ class _MSXQuotaEarningsCalendarPageState
                     if (_loggedIn)
                       _EarningsFilterChip(
                         key: MSXQuotaEarningsCalendarPage.releaseKey,
-                        label: _release.label(l10n),
+                        label: _release.chipLabel(l10n),
                         expanded: _opening == _EarningsFilterKind.release,
                         onTap: () => _open(_EarningsFilterKind.release),
                       ),

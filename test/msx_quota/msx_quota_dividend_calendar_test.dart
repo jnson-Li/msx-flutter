@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_quota/msx_quota_dividend.dart';
 import 'package:msx/msx_quota/msx_quota_dividend_calendar_page.dart';
 import 'package:msx/msx_quota/msx_quota_dividend_detail_page.dart';
@@ -13,8 +15,10 @@ import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
 import 'package:msx/msx_quota/msx_quota_rwa_currency.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_calendar.dart';
+import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 import 'package:msx/msx_widgets/msx_empty.dart';
 import 'package:msx/msx_widgets/msx_popup_filter.dart';
 
@@ -165,6 +169,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(MSXQuotaDividendCalendarPage.scopeKey), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(MSXQuotaDividendCalendarPage.scopeKey),
+        matching: find.text('范围'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('msx_quota_earnings_release')), findsNothing);
     expect(find.text('发布时间'), findsNothing);
     expect(find.text('盘前'), findsNothing);
@@ -173,10 +184,41 @@ void main() {
     expect(find.text('时间待定'), findsNothing);
     expect(find.text('WAL'), findsOneWidget);
     expect(find.text('西部联盟银行'), findsOneWidget);
+    final wal = find.byKey(MSXQuotaDividendDayList.eventKey('WAL'));
+    final walLogo = tester.getRect(
+      find.descendant(of: wal, matching: find.byType(MSXQuotaCoinIcon)),
+    );
+    final walSymbol = tester.getRect(
+      find.descendant(of: wal, matching: find.text('WAL')),
+    );
+    final walRow = tester.getRect(wal);
+    final walCalendar = tester.getRect(
+      find.descendant(
+        of: wal,
+        matching: find.byKey(MSXQuotaDividendDayList.calendarAddKey('WAL')),
+      ),
+    );
+    expect(walLogo.top, closeTo(walSymbol.top, 1));
+    expect(walSymbol.left - walLogo.right, closeTo(10, 0.5));
+    expect(walLogo.size, const Size(32, 32));
+    expect(walCalendar.center.dy, closeTo(walRow.center.dy, 1));
     expect(find.text('普通分红  每股 1.02 USD'), findsOneWidget);
     expect(find.text('特别分红  每股 0.5 USD'), findsOneWidget);
     expect(find.text('普通分红  每股 -- USD'), findsNothing);
     expect(find.text('自选'), findsWidgets);
+    final colors = MSXColors.light();
+    _expectDividendTag(
+      tester,
+      '自选',
+      background: colors.bgGray,
+      foreground: colors.textFirst,
+    );
+    _expectDividendTag(
+      tester,
+      '持仓',
+      background: colors.bgBrand,
+      foreground: colors.textBrand,
+    );
     expect(find.textContaining('营收'), findsNothing);
     expect(find.text('WTFC'), findsNothing);
     expect(find.text('查看全部（8）'), findsOneWidget);
@@ -185,7 +227,7 @@ void main() {
         .ensureVisible(find.byKey(MSXQuotaDividendCalendarPage.scopeKey));
     await tester.tap(find.byKey(MSXQuotaDividendCalendarPage.scopeKey));
     await tester.pumpAndSettle();
-    expect(find.text('范围'), findsOneWidget);
+    expect(find.text('范围'), findsNWidgets(2));
     expect(find.byKey(MSXPopupFilter.itemKey('preMarket')), findsNothing);
     await tester.tap(find.byKey(MSXPopupFilter.itemKey('favorite')));
     await tester.pumpAndSettle();
@@ -434,6 +476,68 @@ void main() {
     expect(find.text('当日暂无派息安排'), findsOneWidget);
     expect(find.byKey(MSXEmpty.buttonKey), findsNothing);
   });
+
+  testWidgets('切换语言后派息日历和详情都换成新语言的公司名', (tester) async {
+    var calls = 0;
+    final source = _ScriptedDividendSource((day, scope) {
+      calls += 1;
+      return Future.value([
+        MSXQuotaDividendEvent(
+          displayName: 'WAL',
+          name: calls == 1 ? '西部联盟银行' : 'Western Alliance',
+        ),
+      ]);
+    });
+
+    await tester.pumpWidget(
+      _host(
+        MSXQuotaDividendCalendarPage(
+          now: () => DateTime(2026, 10, 19, 12),
+          source: source,
+          isLoggedIn: _loggedIn,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 1);
+    expect(find.text('西部联盟银行'), findsOneWidget);
+
+    eventBus.fire(MSXLanChangeNotify());
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 2);
+    expect(find.text('Western Alliance'), findsOneWidget);
+    expect(find.text('西部联盟银行'), findsNothing);
+
+    await tester.pumpWidget(
+      _host(
+        MSXQuotaDividendDetailPage(
+          day: DateTime(2026, 10, 19),
+          events: const [
+            MSXQuotaDividendEvent(displayName: 'WAL', name: '西部联盟银行'),
+          ],
+          scope: MSXQuotaEarningsScope.all,
+          source: source,
+          isLoggedIn: _loggedIn,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(calls, 2);
+    expect(find.text('西部联盟银行'), findsOneWidget);
+
+    eventBus.fire(MSXLanChangeNotify());
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 3);
+    expect(find.text('Western Alliance'), findsOneWidget);
+    expect(find.text('西部联盟银行'), findsNothing);
+  });
 }
 
 const List<MSXQuotaDividendEvent> _sampleEvents = [
@@ -498,6 +602,33 @@ class _ScriptedDividendSource implements MSXQuotaDividendSource {
 }
 
 bool _loggedIn() => true;
+
+void _expectDividendTag(
+  WidgetTester tester,
+  String label, {
+  required Color background,
+  required Color foreground,
+}) {
+  final textFinder = find.text(label).first;
+  final box = find
+      .ancestor(
+        of: textFinder,
+        matching: find.byWidgetPredicate((widget) {
+          final decoration = widget is Container ? widget.decoration : null;
+          return decoration is BoxDecoration && decoration.color != null;
+        }),
+      )
+      .first;
+  final decoration =
+      tester.widget<Container>(box).decoration! as BoxDecoration;
+  final text = tester.widget<Text>(textFinder);
+  expect(tester.getSize(box).height, 16);
+  expect(decoration.color, background);
+  expect(decoration.borderRadius, BorderRadius.circular(2));
+  expect(text.style?.color, foreground);
+  expect(text.style?.fontSize, 10);
+  expect(text.style?.fontWeight, FontWeight.w400);
+}
 
 Widget _host(Widget child) {
   return MSXAppTheme(
