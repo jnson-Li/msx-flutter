@@ -204,19 +204,21 @@ void main() {
     expect(preserved.readAsStringSync(), 'keep');
   });
 
-  test('CI 先清理再运行一次全部测试，成功后生成摘要，无覆盖率门槛和 XML', () {
+  test('CI 先清理再运行一次全部测试，成功后生成摘要并上传独立 JUnit，无覆盖率门槛', () {
     final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
     final job = ci['flutter-coverage'] as YamlMap;
     expect(job['extends'], 'flutter-test');
     final commands = (job['script'] as YamlList).cast<String>();
     expect(commands.first, 'python3 tool/coverage_report.py --clean');
-    expect(commands[1],
-        r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded');
+    expect(commands[1], contains(
+        r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json'));
     expect(commands.join('\n'), isNot(contains('check_new_file_coverage')));
     expect(commands.last, 'python3 tool/coverage_report.py --print-only --exclusions=tool/coverage_exclusions.txt');
     expect(commands.where((value) => value.contains('fvm flutter test')), hasLength(1));
     expect(job['coverage'], contains('FILTERED_LINE_COVERAGE='));
-    expect(job['artifacts'], isNull);
+    expect(job['artifacts']['when'], 'always');
+    expect(job['artifacts']['reports']['junit'], 'coverage/junit.xml');
+    expect(job['artifacts']['paths'], isNull);
     expect(job['cache']['paths'], ['.ci-test-cache/']);
     expect(job['cache']['when'], 'on_success');
     expect(job['cache']['key']['files'], ['pubspec.lock', '.fvmrc']);

@@ -743,9 +743,23 @@ flutter-coverage:
     - python3 tool/coverage_report.py --clean
     # 默认 12 并发，打包机可通过 MSX_TEST_CONCURRENCY 调整；依赖不重复解析。
     # 关闭 IDE 调试代理 DDS，保留 VM Service 采集覆盖率；逐条日志便于定位停滞。
-    - bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded
+    # 同一次测试额外写 JSON 事件，成功或失败都转换 JUnit；不让报告生成掩盖测试退出码。
+    - |
+      mkdir -p coverage
+      rm -f coverage/flutter-tests.json coverage/junit.xml
+      test_status=0
+      bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json || test_status=$?
+      report_status=0
+      python3 tool/flutter_test_junit.py coverage/flutter-tests.json coverage/junit.xml || report_status=$?
+      if [ "$test_status" -ne 0 ]; then exit "$test_status"; fi
+      if [ "$report_status" -ne 0 ]; then exit "$report_status"; fi
     # 仅成功运行才更新内核缓存；覆盖率每次重新采集，不读取旧报告。
     - python3 tool/ci_test_cache.py save
     # CI 和本地共用七条排除规则；本地化生成目录 lib/l10n/generated/ 纳入统计。
     - python3 tool/coverage_report.py --print-only --exclusions=tool/coverage_exclusions.txt
   coverage: '/FILTERED_LINE_COVERAGE=([0-9]+\.[0-9]+)%/'
+  artifacts:
+    when: always
+    expire_in: 14 days
+    reports:
+      junit: coverage/junit.xml

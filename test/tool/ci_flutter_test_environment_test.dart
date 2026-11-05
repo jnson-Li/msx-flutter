@@ -236,10 +236,10 @@ fi
         final result = await Process.run('bash', [
           '-euc',
           commands
-        ], environment: {
+        ], workingDirectory: fixture.path, environment: {
           ...environment(),
           'FIXTURE_EXPECTED_TEST_COMMAND': jobName == 'flutter-coverage'
-              ? 'flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency=12 --no-dds --reporter expanded'
+              ? 'flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency=12 --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json'
               : 'flutter test --no-pub --concurrency=12 --no-dds --reporter expanded',
           'FIXTURE_RUBY_EXIT': dependencyFailure ? '37' : '0',
           'FIXTURE_TEST_EXIT': testFailure ? '42' : '0',
@@ -264,7 +264,7 @@ fi
                 'exec ruby -e require "xcodeproj"; require "cfpropertylist"'));
         if (!dependencyFailure) {
           expect(calls.last, endsWith(jobName == 'flutter-coverage'
-              ? 'exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency=12 --no-dds --reporter expanded'
+              ? 'exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency=12 --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json'
               : 'exec fvm flutter test --no-pub --concurrency=12 --no-dds --reporter expanded'));
         }
         final reports = File('${fixture.path}/report-calls');
@@ -274,6 +274,7 @@ fi
           expect(reports.readAsLinesSync(), [
             'tool/ci_test_cache.py restore',
             'tool/coverage_report.py --clean',
+            'tool/flutter_test_junit.py coverage/flutter-tests.json coverage/junit.xml',
             if (!testFailure) 'tool/ci_test_cache.py save',
             if (!testFailure && jobName == 'flutter-coverage') 'tool/coverage_report.py --print-only --exclusions=tool/coverage_exclusions.txt',
           ]);

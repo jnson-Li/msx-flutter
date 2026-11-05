@@ -60,7 +60,7 @@
 - 按用户要求暂停 Git 提交时自动跑单测、源码分类及 15% 覆盖率拦截，CI 也不执行该门禁。保留脚本和已注释的 hook 调用，未经用户要求不自动恢复。
 - 对应的 `test/tool/new_file_coverage_gate_test.dart` 和 `test/tool/coverage_source_classifier_test.dart` 默认跳过，原因标注为门禁暂停；需要手工验证时显式使用 `RUN_COVERAGE_GATE_TESTS=1 fvm flutter test <对应测试文件>`。
 - 既有 ARB 检查、本地化校验、格式化和静态分析继续执行；业务行为变更配套测试要求仍有效，不能以门禁暂停为由省略必要测试。
-- CI 的 `flutter-test` 只在 MR 执行全量单测，不带 `--coverage`、不展示覆盖率；独立 `flutter-coverage` 仅在 schedule 流水线执行全量覆盖率测试，普通分析、单测和打包入口不参与 schedule。每日触发时间需另外在 GitLab 创建定时计划。覆盖率任务成功后以 `--print-only` 在日志末尾输出最新百分比、覆盖行数和文件数；不写 Markdown/JSON 报告、不上传报告制品。单测准备独立于打包，Git 检出仍正常清理。MR 的 `flutter-test` 不恢复或保存测试内核缓存；仅定时 `flutter-coverage` 通过 `.ci-test-cache/` 复用校验过的测试编译内核；SDK、架构、工作目录、依赖、源码及编译配置不同即失效，不缓存 `.dart_tool/`、资产、签名或上次测试结果。缓存失败退回冷编译，测试仍完整执行；打包清理逻辑不变。沿用统一的七条排除规则，按用户要求纳入 `lib/l10n/generated/`，其余生成文件和指定开发展示页继续排除；该比例包含本地化生成代码，不能称为纯手写代码覆盖率，当前不设置比例门槛。测试失败仍使任务失败，本地文件报告模式继续可用。
+- CI 的 `flutter-test` 只在 MR 执行全量单测，不带 `--coverage`、不展示覆盖率；独立 `flutter-coverage` 仅在 schedule 流水线执行全量覆盖率测试，普通分析、单测和打包入口不参与 schedule。每日触发时间需另外在 GitLab 创建定时计划。覆盖率任务成功后以 `--print-only` 在日志末尾输出最新百分比、覆盖行数和文件数；不写覆盖率 Markdown/JSON 汇总报告、不上传覆盖率报告制品。定时覆盖率测试额外生成并上传 JUnit 用例报告，供 GitLab 和看板统计用例数量及通过情况；JSON 测试事件仅作为本次转换的临时输入，不上传。单测准备独立于打包，Git 检出仍正常清理。MR 的 `flutter-test` 不恢复或保存测试内核缓存；仅定时 `flutter-coverage` 通过 `.ci-test-cache/` 复用校验过的测试编译内核；SDK、架构、工作目录、依赖、源码及编译配置不同即失效，不缓存 `.dart_tool/`、资产、签名或上次测试结果。缓存失败退回冷编译，测试仍完整执行；打包清理逻辑不变。沿用统一的七条排除规则，按用户要求纳入 `lib/l10n/generated/`，其余生成文件和指定开发展示页继续排除；该比例包含本地化生成代码，不能称为纯手写代码覆盖率，当前不设置比例门槛。测试失败仍使任务失败，本地文件报告模式继续可用。
 
 ## AI 交付质量自检（参考 Code Hero）
 
