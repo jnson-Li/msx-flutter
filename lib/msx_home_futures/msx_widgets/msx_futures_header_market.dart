@@ -248,8 +248,8 @@ class MSXJCFuturesHeadMarketWidgetState
         incoming: session,
       );
       final now = activeSession?.now() ?? DateTime.now().toUtc();
-      final closed = isRwaFuturesSessionClosed(activeSession, now);
-      // 校验请求版本和币对后才发布，让操作入口与顶部休市标签保持一致。
+      final closed = isRwaFuturesMarketOrderBlocked(activeSession, now);
+      // 校验请求版本和币对后发布市价限制；顶部标签仍独立按实际时段展示。
       ref.read(rwaFuturesSessionClosedProvider(symbolId).notifier).state = closed;
       // 每次响应都刷新标签，覆盖盘前/盘中/盘后互切，不能只比较休市布尔值。
       setState(() {

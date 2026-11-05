@@ -30,6 +30,7 @@ void main() {
         return MSXRwaSpotSession(
           symbolId: id,
           state: sessionState,
+          canPlaceOrder: sessionState != 'CLOSED' && sessionState != 'HALTED',
           serverTime: DateTime.utc(2026, 10, 21),
           receivedAtMillis: DateTime.now().millisecondsSinceEpoch,
           sessions: const [],
@@ -50,6 +51,38 @@ void main() {
       expect(submissions, closed ? 0 : 1);
       expect(tips, closed ? 1 : 0);
     });
+  }
+
+  // 即使仍在盘前/盘中/盘后，接口拒绝也须拦截；下一次明确允许才放开市价。
+  for (final state in ['PRE_MARKET', 'REGULAR', 'POST_MARKET']) {
+    test(
+      '$state respects denied and restored canPlaceOrder permission',
+      () async {
+        var tips = 0;
+        var permission = false;
+        final policy = MSXRwaFuturesClosePolicy(
+          loader: (id) async => MSXRwaSpotSession.parse({
+            'symbolId': id,
+            'state': state,
+            'canPlaceOrder': permission,
+          }, receivedAtMillis: DateTime.now().millisecondsSinceEpoch),
+        );
+        Future<bool> submit() => canSubmitFuturesMarketOrder(
+          market: rwa,
+          orderType: marketOrder,
+          loadLimitOnly: () => policy.requiresLimitPrice(rwa, [
+            MSXFuturesSymbolModel.fromMap({'id': 104, 'symbol': 'aapl_usdt'}),
+          ]),
+          isCurrent: () => true,
+          onClosed: () => tips++,
+        );
+        expect(await submit(), isFalse);
+        expect(tips, 1);
+        permission = true;
+        expect(await submit(), isTrue);
+        expect(tips, 1);
+      },
+    );
   }
 
   test('normal futures and non-market RWA orders bypass session lookup',

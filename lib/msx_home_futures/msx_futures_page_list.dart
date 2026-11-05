@@ -1698,7 +1698,7 @@ class MSX_JCHomeFuturesPageListState
       }
     }
     if (widget.coinType == MSXKlineMarketType.rwaFutures) {
-      // 隐藏的历史币对不再恢复；默认按接口顺序选择首个可展示币对。
+      // 可展示的历史选择优先；无有效缓存时优先 AAPL/USDT，缺失则按接口顺序兜底。
       infoItem = selectDefaultRwaFuturesSymbol(list, cachedSymbol: cacheSymbol);
     } else {
       // 默认取永续btc, 否则取第一个永续合约

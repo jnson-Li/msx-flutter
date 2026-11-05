@@ -13,10 +13,12 @@ void main() {
     required String state,
     required DateTime serverTime,
     required List<MSXRwaSpotSessionWindow> windows,
+    bool canPlaceOrder = true,
   }) {
     return MSXRwaSpotSession(
       symbolId: 103,
       state: state,
+      canPlaceOrder: canPlaceOrder,
       serverTime: serverTime,
       receivedAtMillis: serverTime.millisecondsSinceEpoch,
       sessions: windows,
@@ -84,6 +86,45 @@ void main() {
     expect(tick.closed, isFalse);
     expect(tick.fetchDue, isTrue);
   });
+
+  // 时段可进入盘中，但服务端的拒绝必须持续到后续允许响应。
+  test(
+    'server denial stays blocked across local transition to an open session',
+    () {
+      final data = session(
+        state: 'CLOSED',
+        canPlaceOrder: false,
+        serverTime: closedEnd.subtract(const Duration(minutes: 30)),
+        windows: [
+          window(
+            MSXMarketSession.closed,
+            closedEnd.subtract(closedStart),
+            closedEnd,
+          ),
+          window(
+            MSXMarketSession.regular,
+            closedEnd,
+            closedEnd.add(const Duration(hours: 5)),
+          ),
+        ],
+      );
+      final tick = rwaFuturesSessionTick(
+        data: data,
+        now: closedEnd,
+        nextFetchAt: closedEnd,
+      );
+      expect(tick.session, MSXMarketSession.regular);
+      expect(tick.closed, isTrue);
+      expect(tick.fetchDue, isTrue);
+      final allowed = session(
+        state: 'REGULAR',
+        canPlaceOrder: true,
+        serverTime: closedEnd,
+        windows: const [],
+      );
+      expect(isRwaFuturesMarketOrderBlocked(allowed, closedEnd), isFalse);
+    },
+  );
 
   test('停牌保持非交易时段，未到重试点不刷新', () {
     final data = session(

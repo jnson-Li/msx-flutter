@@ -418,7 +418,7 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
     final showCount = state.getFinalOrderCount(longshortType);
     final counUnit = _coinType.amountsUnit(ref: ref);
     // 配色与现货共用规则；只让按钮局部响应按压，保留双行数量提示和原下单校验。
-    // 复用顶部按币对发布的休市状态，仅禁用即时市价单；开/平仓与买/卖保持一致。
+    // 复用按币对发布的市价限制（休市或 canPlaceOrder=false），开/平仓与买/卖一致。
     // 未登录保留登录入口，已登录时按钮颜色和点击资格使用同一条件。
     final symbolId = ref.watch(futuresStateProvider(type: _coinType)
         .select((value) => value.symbolM.id));
@@ -471,7 +471,10 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
                 children: [
                   Text(
                     MSXUserInfoManager().isLogin()
-                        ? buttonTitle : context.l10n().login,
+                        ? (marketClosed
+                            ? context.l10n().market_session_status_closed
+                            : buttonTitle)
+                        : context.l10n().login,
                     style: visual.foreground.s14W500.copyWith(height: 1.3),
                   ),
                   Visibility(

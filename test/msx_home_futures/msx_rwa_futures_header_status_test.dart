@@ -110,6 +110,19 @@ void main() {
     expect(isRwaFuturesSessionClosed(updated, updated!.now()), isFalse);
   });
 
+  // 顶部行情时段与下单权限独立：禁止市价不应把盘中标签改成休市。
+  testWidgets(
+    'REGULAR label remains visible while market permission is denied',
+    (tester) async {
+      final denied = session('REGULAR');
+      await pump(tester, denied);
+      expect(find.text('盘中'), findsOneWidget);
+      expect(find.text('休市'), findsNothing);
+      expect(isRwaFuturesSessionClosed(denied, denied.now()), isFalse);
+      expect(isRwaFuturesMarketOrderBlocked(denied, denied.now()), isTrue);
+    },
+  );
+
   testWidgets('切换币对时隐藏旧内容，加载完成后展示新时段', (tester) async {
     await pump(tester, session('CLOSED'));
     await pump(tester, null, loading: true);

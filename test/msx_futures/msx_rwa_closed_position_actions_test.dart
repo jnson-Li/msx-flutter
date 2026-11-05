@@ -31,6 +31,7 @@ MSXFuturesSymbolModel symbol(int id) => MSXFuturesSymbolModel.fromMap({
 MSXRwaSpotSession session(int id, String state) => MSXRwaSpotSession(
       symbolId: id,
       state: state,
+      canPlaceOrder: state != 'CLOSED' && state != 'HALTED',
       serverTime: DateTime.utc(2026, 10, 21),
       receivedAtMillis: DateTime.now().millisecondsSinceEpoch,
       sessions: const [],

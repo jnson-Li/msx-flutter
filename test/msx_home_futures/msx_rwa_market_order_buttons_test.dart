@@ -8,6 +8,8 @@ import 'package:msx/main.dart' show kGlobalRef;
 import 'package:msx/msx_widgets/msx_button.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_session_state.dart';
+import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_buy_sell_button.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
@@ -75,10 +77,16 @@ void main() {
   }
 
   Finder button(WidgetTester tester, bool buy,
-      {MSXPositionDirection side = MSXPositionDirection.OPEN}) {
+      {MSXPositionDirection side = MSXPositionDirection.OPEN, bool closed = false}) {
     final context =
         tester.element(find.byType(MSXJCFuturesBuySellButtonWidget));
     final strings = Lt.of(context);
+    if (closed) {
+      return find.ancestor(
+        of: find.text(strings.market_session_status_closed),
+        matching: find.byType(InkWell),
+      ).at(buy ? 0 : 1);
+    }
     final title = side == MSXPositionDirection.OPEN
         ? (buy
             ? strings.futures_buy_open_long
@@ -98,8 +106,10 @@ void main() {
       container.read(rwaFuturesSessionClosedProvider(104).notifier).state =
           true;
       await tester.pumpAndSettle();
+      final context = tester.element(find.byType(MSXJCFuturesBuySellButtonWidget));
+      expect(find.text(Lt.of(context).market_session_status_closed), findsNWidgets(2));
       for (final buy in [true, false]) {
-        final target = button(tester, buy, side: side);
+        final target = button(tester, buy, side: side, closed: true);
         expect(tester.widget<InkWell>(target).onTap, isNull);
         final context = tester.element(target);
         final expected = MSXGeneralButtonVisual.resolve(
@@ -140,12 +150,82 @@ void main() {
           .updateOrderType(type);
       await tester.pumpAndSettle();
       for (final buy in [true, false]) {
-        expect(tester.widget<InkWell>(button(tester, buy)).onTap != null,
+        expect(tester.widget<InkWell>(button(tester, buy,
+                closed: type == MSXFuturesOrderType.MARKET)).onTap != null,
             type != MSXFuturesOrderType.MARKET);
       }
     }
     expect(tester.takeException(), isNull);
   });
+
+  // 通过真实 session 解析与发布规则驱动按钮，不把“盘中”误当成接口允许下单。
+  for (final side in MSXPositionDirection.values) {
+    testWidgets(
+      'REGULAR permission denial only disables market buttons: ${side.name}',
+      (tester) async {
+        final container = await mount(tester, side: side);
+        final listener = container.listen(
+          rwaFuturesSessionClosedProvider(104),
+          (_, __) {},
+        );
+        addTearDown(listener.close);
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final data = MSXRwaSpotSession.parse({
+          'symbolId': 104,
+          'state': 'REGULAR',
+          'canPlaceOrder': false,
+        }, receivedAtMillis: now)!;
+        container
+            .read(rwaFuturesSessionClosedProvider(104).notifier)
+            .state = rwaFuturesSessionTick(
+          data: data,
+          now: data.now(),
+          nextFetchAt: null,
+        ).closed;
+        for (final type in MSXFuturesOrderType.values) {
+          container
+              .read(futuresStateProvider(type: rwa).notifier)
+              .updateOrderType(type);
+          await tester.pumpAndSettle();
+          final blocked = type == MSXFuturesOrderType.MARKET;
+          final context = tester.element(
+            find.byType(MSXJCFuturesBuySellButtonWidget),
+          );
+          expect(
+            find.text(Lt.of(context).market_session_status_closed),
+            blocked ? findsNWidgets(2) : findsNothing,
+          );
+          for (final buy in [true, false]) {
+            final target = button(tester, buy, side: side, closed: blocked);
+            expect(tester.widget<InkWell>(target).onTap != null, !blocked);
+            final expected = MSXGeneralButtonVisual.resolve(
+              colors: tester.element(target).cvColors(),
+              style: buy
+                  ? MSXGeneralButtonStyle.green
+                  : MSXGeneralButtonStyle.red,
+              enabled: !blocked,
+              pressed: false,
+            );
+            final background = tester.widget<AnimatedContainer>(
+              find.descendant(
+                of: target,
+                matching: find.byType(AnimatedContainer),
+              ),
+            );
+            expect(
+              (background.decoration as BoxDecoration).color,
+              expected.background,
+            );
+            final label = tester.widget<Text>(
+              find.descendant(of: target, matching: find.byType(Text)).first,
+            );
+            expect(label.style?.color, expected.foreground);
+          }
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('reopening enables market buttons without changing order type',
       (tester) async {
@@ -156,7 +236,7 @@ void main() {
       await tester.pumpAndSettle();
       for (final buy in [true, false]) {
         expect(
-            tester.widget<InkWell>(button(tester, buy)).onTap != null, !closed);
+            tester.widget<InkWell>(button(tester, buy, closed: closed)).onTap != null, !closed);
       }
     }
     await tester.tap(button(tester, true));
@@ -238,6 +318,6 @@ void main() {
     expect(publish,
         greaterThan(source.indexOf('requestId != _rwaSessionRequest')));
     expect(source, contains('rwaFuturesSessionClosedProvider(symbolId)'));
-    expect(source, contains('isRwaFuturesSessionClosed(activeSession, now)'));
+    expect(source, contains('isRwaFuturesMarketOrderBlocked(activeSession, now)'));
   });
 }

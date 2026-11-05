@@ -35,8 +35,8 @@ class MSXRwaFuturesClosePolicy {
               .contains(state)) {
         throw StateError('Invalid RWA contract session');
       }
-      // 与顶部标签使用同一服务器时钟和时段表，覆盖原始 state 尚未切换的边界。
-      return isRwaFuturesSessionClosed(session, session.now());
+      // 与交易页使用同一时钟和权限判断，不能因盘中标签而绕过 canPlaceOrder=false。
+      return isRwaFuturesMarketOrderBlocked(session, session.now());
     }));
     return states.any((closed) => closed);
   }

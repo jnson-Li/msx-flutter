@@ -39,6 +39,12 @@ bool isRwaFuturesSessionClosed(MSXRwaSpotSession? session, DateTime now) {
       status == MSXMarketSession.nonTrading;
 }
 
+/// 即时市价单同时遵守接口下单权限和时段限制，不改变顶部盘前/盘中/盘后标签。
+/// canPlaceOrder=false 的响应不能被本地时间到点推算为可交易，必须等待最新接口允许。
+bool isRwaFuturesMarketOrderBlocked(MSXRwaSpotSession? session, DateTime now) =>
+    session != null &&
+    (!session.canPlaceOrder || isRwaFuturesSessionClosed(session, now));
+
 /// 倒计时和到点刷新必须共用服务器校正时间。
 /// 手机墙钟慢于服务器时，若等到墙钟走到 endAt 才刷新，倒计时已经是 00:00:00，页面仍停在旧时段。
 bool rwaSessionRefreshDue({
@@ -71,6 +77,7 @@ class MSXRwaFuturesSessionTick {
   });
 
   final MSXMarketSession? session;
+  /// 市价不可交易，包括休市与接口显式拒绝，不代表顶部标签必须是休市。
   final bool closed;
   final bool fetchDue;
 }
@@ -84,7 +91,7 @@ MSXRwaFuturesSessionTick rwaFuturesSessionTick({
 }) {
   return MSXRwaFuturesSessionTick(
     session: resolveRwaSpotSession(data, now),
-    closed: isRwaFuturesSessionClosed(data, now),
+    closed: isRwaFuturesMarketOrderBlocked(data, now),
     fetchDue: rwaSessionRefreshDue(serverNow: now, nextFetchAt: nextFetchAt),
   );
 }
