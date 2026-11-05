@@ -66,7 +66,9 @@ fi
     expect(rubySetup, contains(r'bundle _${MSX_BUNDLER_VERSION}_ install'));
     expect(setup[1], 'source scripts/prepare_ci_test_ruby.sh');
     expect(setup[2], 'source scripts/prepare_ci_test_java.sh');
-    expect(setup[3], 'python3 tool/ci_test_cache.py restore');
+    expect(setup, hasLength(3));
+    expect(setup.join('\n'), isNot(contains('ci_test_cache.py')));
+    expect(job['cache'], isNull);
     expect(rubySetup, contains('require "xcodeproj"; require "cfpropertylist"'));
     expect(rubySetup, isNot(contains('CI_PROJECT_DIR/build')));
     // 打包任务仍保持原来的清理流程，单测只复用 Flutter 准备。
@@ -79,6 +81,48 @@ fi
     expect(ci['flutter-analyze']['before_script'], isNull);
     expect(ci['.flutter_check']['before_script'].toString(),
         isNot(contains('bundle')));
+  });
+
+  test('仅定时覆盖率使用跨分支内核缓存，MR 不恢复或保存内核', () {
+    final coverage = ci['flutter-coverage'] as YamlMap;
+    final cache = coverage['cache'] as YamlMap;
+    final key = cache['key'] as YamlMap;
+    final prefix = key['prefix'] as String;
+    // 分支仅用于验证键相同；项目、Runner、工作槽和 SDK 仍各自隔离。
+    final identity = {
+      'CI_PROJECT_ID': '445',
+      'CI_RUNNER_ID': '6',
+      'CI_CONCURRENT_PROJECT_ID': '0',
+      'FLUTTER_VERSION': '3.38.10',
+      'CI_COMMIT_REF_SLUG': 'branch-a',
+    };
+    String render(Map<String, String> values) => prefix.replaceAllMapped(
+        RegExp(r'\$\{([^}]+)\}'), (match) => values[match[1]]!);
+
+    final first = render(identity);
+    expect(render({...identity, 'CI_COMMIT_REF_SLUG': 'branch-b'}), first);
+    expect(prefix, isNot(contains('CI_COMMIT_REF')));
+    for (final name
+        in identity.keys.where((name) => name != 'CI_COMMIT_REF_SLUG')) {
+      expect(render({...identity, name: 'different'}), isNot(first),
+          reason: '$name 必须保持缓存隔离');
+    }
+    expect(key['files'], ['pubspec.lock', '.fvmrc']);
+    expect(cache['paths'], ['.ci-test-cache/']);
+    expect(cache['policy'], 'pull-push');
+    expect(cache['when'], 'on_success');
+    expect(cache['unprotect'], isNot(true));
+    expect(coverage['extends'], 'flutter-test');
+    expect(coverage['before_script'], [
+      ['flutter-test', 'before_script'],
+      'python3 tool/ci_test_cache.py restore',
+    ]);
+    // MR 可继承依赖缓存，但不能恢复内核或保存测试编译结果。
+    expect(job['cache'], isNull);
+    expect(ci['default']['cache']['paths'],
+        isNot(contains('.ci-test-cache/')));
+    expect((job['script'] as YamlList), hasLength(1));
+    expect(job['script'].toString(), isNot(contains('ci_test_cache.py')));
   });
 
   for (final explicit in [true, false]) {
@@ -183,7 +227,12 @@ fi
   echo "$*" >> "$FIXTURE_REPORT_CALLS"
   ''');
         final commands =
-            ['source "$rubySetupPath"', ...(currentJob['script'] as YamlList)].cast<String>().join('\n');
+            [
+              'source "$rubySetupPath"',
+              if (jobName == 'flutter-coverage')
+                (currentJob['before_script'] as YamlList)[1],
+              ...(currentJob['script'] as YamlList),
+            ].cast<String>().join('\n');
         final result = await Process.run('bash', [
           '-euc',
           commands
@@ -219,10 +268,12 @@ fi
               : 'exec fvm flutter test --no-pub --concurrency=12 --no-dds --reporter expanded'));
         }
         final reports = File('${fixture.path}/report-calls');
-        expect(reports.existsSync(), !dependencyFailure && (!testFailure || jobName == 'flutter-coverage'));
-        if (!dependencyFailure && (!testFailure || jobName == 'flutter-coverage')) {
+        expect(reports.existsSync(),
+            !dependencyFailure && jobName == 'flutter-coverage');
+        if (!dependencyFailure && jobName == 'flutter-coverage') {
           expect(reports.readAsLinesSync(), [
-            if (jobName == 'flutter-coverage') 'tool/coverage_report.py --clean',
+            'tool/ci_test_cache.py restore',
+            'tool/coverage_report.py --clean',
             if (!testFailure) 'tool/ci_test_cache.py save',
             if (!testFailure && jobName == 'flutter-coverage') 'tool/coverage_report.py --print-only --exclusions=tool/coverage_exclusions.txt',
           ]);

@@ -207,7 +207,6 @@ void main() {
   test('CI 先清理再运行一次全部测试，成功后生成摘要，无覆盖率门槛和 XML', () {
     final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
     final job = ci['flutter-coverage'] as YamlMap;
-    final cacheJob = ci['flutter-test'] as YamlMap;
     expect(job['extends'], 'flutter-test');
     final commands = (job['script'] as YamlList).cast<String>();
     expect(commands.first, 'python3 tool/coverage_report.py --clean');
@@ -218,23 +217,26 @@ void main() {
     expect(commands.where((value) => value.contains('fvm flutter test')), hasLength(1));
     expect(job['coverage'], contains('FILTERED_LINE_COVERAGE='));
     expect(job['artifacts'], isNull);
-    expect(cacheJob['cache']['paths'], ['.ci-test-cache/']);
-    expect(cacheJob['cache']['when'], 'on_success');
-    expect(cacheJob['cache']['key']['files'], ['pubspec.lock', '.fvmrc']);
+    expect(job['cache']['paths'], ['.ci-test-cache/']);
+    expect(job['cache']['when'], 'on_success');
+    expect(job['cache']['key']['files'], ['pubspec.lock', '.fvmrc']);
     expect(commands[2], 'python3 tool/ci_test_cache.py save');
     expect(job['allow_failure'], isNot(true));
   });
 
-  test('普通 MR 单测不采集或展示覆盖率，成功后仍保存编译缓存', () {
+  test('普通 MR 执行全量单测，不采集覆盖率或复用测试内核', () {
     final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
     final job = ci['flutter-test'] as YamlMap;
     final commands = (job['script'] as YamlList).cast<String>();
     expect(commands, [
       r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded',
-      'python3 tool/ci_test_cache.py save',
     ]);
     expect(commands.join('\n'), isNot(contains('--coverage')));
     expect(commands.join('\n'), isNot(contains('coverage_report.py')));
+    expect(commands.join('\n'), isNot(contains('ci_test_cache.py')));
+    expect(job['cache'], isNull);
+    expect(job['before_script'].toString(),
+        isNot(contains('ci_test_cache.py')));
     expect(job['coverage'], isNull);
   });
 

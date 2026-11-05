@@ -504,10 +504,10 @@
 				A12711000000000000000001 /* Copy Firebase Configuration */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				2D717BA52E5CB58C0006CF73 /* ShellScript */,
-				2D717BA62E5CB7AD0006CF73 /* Upload dSYM */,
 				68F43E02F53F79826EB9FB0E /* [CP] Embed Pods Frameworks */,
 				A1B2C3D42E7A966000AB5D33 /* Strip Framework Bitcode */,
 				1D4C324287D758625BD8B7DA /* [CP] Copy Pods Resources */,
+				2D717BA62E5CB7AD0006CF73 /* Upload dSYM */,
 			);
 			buildRules = (
 			);
@@ -664,14 +664,18 @@
 		};
 		2D717BA62E5CB7AD0006CF73 /* Upload dSYM */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			inputFileListPaths = (
 			);
 			inputPaths = (
-				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${TARGET_NAME}",
-				"$(SRCROOT)/$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
 			);
 			name = "Upload dSYM";
 			outputFileListPaths = (
@@ -680,7 +684,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Type a script or drag a script file from your workspace to insert its path.\n#\"${PODS_ROOT}/FirebaseCrashlytics/run\"\n";
+			shellScript = "# 在资源复制和 Flutter framework 处理完成后，用最终 App 配置上传原生符号。\n/bin/sh \"$SRCROOT/../scripts/upload_ios_crashlytics_symbols.sh\"\n";
 		};
 		68F43E02F53F79826EB9FB0E /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;

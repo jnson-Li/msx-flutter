@@ -3,6 +3,9 @@ source 'https://github.com/CocoaPods/Specs.git'
 source 'https://github.com/SumSubstance/Specs.git'
 platform :ios, '15.0'
 
+# FlutterFire 统一使用此原生 SDK 入口版本，其他间接依赖由 Podfile.lock 锁定。
+$FirebaseSDKVersion = '10.9.0'
+
 # 使用包含广告标识支持的 Firebase Analytics 变体；是否实际读取 IDFA 仍受 ATT 授权状态限制。
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
