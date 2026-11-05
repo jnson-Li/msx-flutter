@@ -697,9 +697,10 @@ class MSXPurposeStepWidget extends StatelessWidget {
           );
           String resolvedMsg = errMsg;
           if (e is MSXGlobalTransferValidationException) {
-            resolvedMsg = context.mounted
-                ? MSXGlobalTransferStrings.tr(context, e.errorKeyOrMessage)
-                : e.errorKeyOrMessage;
+            resolvedMsg = controller.resolveValidationErrorMessage(
+              context.mounted ? context : null,
+              e.errorKeyOrMessage,
+            );
           } else if (e is MSXJCBizError && e.message.trim().isNotEmpty) {
             resolvedMsg = e.message.trim();
           }

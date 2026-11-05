@@ -159,7 +159,11 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
                       final errKey = controller.validateStepOne();
                       if (errKey != null) {
                         XCMToast.message(
-                            MSXGlobalTransferStrings.tr(context, errKey));
+                          controller.resolveValidationErrorMessage(
+                            context,
+                            errKey,
+                          ),
+                        );
                         return;
                       }
                       controller.nextStep();
@@ -222,16 +226,24 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
                             if (currentStep == 2) {
                               final errKey = controller.validateStepTwo();
                               if (errKey != null) {
-                                XCMToast.message(MSXGlobalTransferStrings.tr(
-                                    context, errKey));
+                                XCMToast.message(
+                                  controller.resolveValidationErrorMessage(
+                                    context,
+                                    errKey,
+                                  ),
+                                );
                                 return;
                               }
                               controller.nextStep();
                             } else if (currentStep == 3) {
                               final errKey = controller.validateStepThree();
                               if (errKey != null) {
-                                XCMToast.message(MSXGlobalTransferStrings.tr(
-                                    context, errKey));
+                                XCMToast.message(
+                                  controller.resolveValidationErrorMessage(
+                                    context,
+                                    errKey,
+                                  ),
+                                );
                                 return;
                               }
                               controller.nextStep();

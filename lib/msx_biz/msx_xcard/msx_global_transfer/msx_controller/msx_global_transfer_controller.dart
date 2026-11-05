@@ -1193,6 +1193,43 @@ class MSXGlobalTransferController extends GetxController {
     return null;
   }
 
+  /// 将步骤校验返回的错误 key 或文案解析为用户可见的多语言完整提示文案
+  ///
+  /// 对齐 Web `index.jsx` (898-908)：当命中 `minimum_limit_not_met` 或 `maximum_limit_exceeded` 时，
+  /// 使用 Decimal 规范化当前选中币种的 `minQuota` / `maxQuota` 数值并拼接目标币种单位，
+  /// 生成如 `最小限额不能低于：500 CAD`、`最大限额不能超过：50000 CAD` 的完整提示，避免仅显示不带金额的前缀。
+  String resolveValidationErrorMessage(
+    BuildContext? context,
+    String errorKeyOrMessage,
+  ) {
+    final baseText =
+        MSXGlobalTransferStrings.tr(context, errorKeyOrMessage).trimRight();
+    if (errorKeyOrMessage != 'minimum_limit_not_met' &&
+        errorKeyOrMessage != 'maximum_limit_exceeded') {
+      return baseText;
+    }
+
+    final currency = selectedCurrency.value;
+    if (currency is! Map) {
+      return baseText;
+    }
+
+    final quotaField =
+        errorKeyOrMessage == 'minimum_limit_not_met' ? 'minQuota' : 'maxQuota';
+    final rawQuota = currency[quotaField]?.toString().trim() ?? '';
+    final quotaDec = Decimal.tryParse(rawQuota);
+    final quotaText = (quotaDec != null && quotaDec > Decimal.zero)
+        ? quotaDec.toString()
+        : rawQuota;
+    if (quotaText.isEmpty) {
+      return baseText;
+    }
+
+    final unit = currency['payoutCurrency']?.toString().trim() ?? '';
+    final suffix = unit.isNotEmpty ? '$quotaText $unit' : quotaText;
+    return '$baseText：$suffix';
+  }
+
   /// 解析付款人记录中的证件类型，判断在 CNY 收款币种场景下是否命中中国身份证限制（对齐 Web index.jsx 941-977）
   bool _isPayerUsingChineseIdCard(dynamic selected) {
     if (selected is! Map) return false;
