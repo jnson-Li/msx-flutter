@@ -54,7 +54,7 @@ class MSXAdjustCode {
   String contractSubmission = "89mrtx"; //提交合约交易
 }
 
-class MSXAdjustCodePackJuCoin {
+class MSXAdjustCodePack {
   //JuCoin的项目的事件
   String customerSupport = "t6d7tm";
   String deposit = "z5bwcv";
@@ -116,23 +116,23 @@ class MSXAdjustName {
       };
     } else {
       return {
-        customerSupportName: MSXAdjustCodePackJuCoin().customerSupport,
-        depositName: MSXAdjustCodePackJuCoin().deposit,
-        initialDepositName: MSXAdjustCodePackJuCoin().initialDeposit,
-        kycSubmissionName: MSXAdjustCodePackJuCoin().kycSubmission,
-        loginFailureName: MSXAdjustCodePackJuCoin().loginFailure,
-        loginSuccessName: MSXAdjustCodePackJuCoin().loginSuccess,
-        registrationCompletedName: MSXAdjustCodePackJuCoin().registrationCompleted,
-        registrationInitiatedName: MSXAdjustCodePackJuCoin().registrationInitiated,
-        tradeName: MSXAdjustCodePackJuCoin().trade,
-        withdrawalName: MSXAdjustCodePackJuCoin().withdrawal,
+        customerSupportName: MSXAdjustCodePack().customerSupport,
+        depositName: MSXAdjustCodePack().deposit,
+        initialDepositName: MSXAdjustCodePack().initialDeposit,
+        kycSubmissionName: MSXAdjustCodePack().kycSubmission,
+        loginFailureName: MSXAdjustCodePack().loginFailure,
+        loginSuccessName: MSXAdjustCodePack().loginSuccess,
+        registrationCompletedName: MSXAdjustCodePack().registrationCompleted,
+        registrationInitiatedName: MSXAdjustCodePack().registrationInitiated,
+        tradeName: MSXAdjustCodePack().trade,
+        withdrawalName: MSXAdjustCodePack().withdrawal,
         accountVerificationInitiatedName:
-            MSXAdjustCodePackJuCoin().accountVerificationInitiated,
-        eventContestName: MSXAdjustCodePackJuCoin().eventContest,
-        eventLessonName: MSXAdjustCodePackJuCoin().eventLesson,
-        inmailMessageName: MSXAdjustCodePackJuCoin().inmailMessage,
-        contractName: MSXAdjustCodePackJuCoin().contract,
-        contractSubmissionName: MSXAdjustCodePackJuCoin().contractSubmission,
+            MSXAdjustCodePack().accountVerificationInitiated,
+        eventContestName: MSXAdjustCodePack().eventContest,
+        eventLessonName: MSXAdjustCodePack().eventLesson,
+        inmailMessageName: MSXAdjustCodePack().inmailMessage,
+        contractName: MSXAdjustCodePack().contract,
+        contractSubmissionName: MSXAdjustCodePack().contractSubmission,
       };
     }
   }
@@ -192,7 +192,7 @@ class MSXAdjustManager {
 
   String jcAdjustToken = "";
 
-  String juCoinAdjustToken = "";
+  String msxAdjustToken = "";
 
   late AdjustConfig? adjustConfig;
 
@@ -291,7 +291,7 @@ class MSXAdjustManager {
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
 
     if (packageInfo.packageName == MSXStringConstants.newPackagesName) {
-      appToken = juCoinAdjustToken;
+      appToken = msxAdjustToken;
     }
 
     setAdjustMap(MSXAdjustName().setAdjustMap(appToken));
@@ -447,7 +447,7 @@ class MSXAdjustManager {
     try {
       String sendEventCode = eventCode;
       late AdjustEvent ae;
-      if (appToken == juCoinAdjustToken) {
+      if (appToken == msxAdjustToken) {
         bool found = false;
         for (var entry in oldEventMap.entries) {
           if (eventCode == entry.value) {

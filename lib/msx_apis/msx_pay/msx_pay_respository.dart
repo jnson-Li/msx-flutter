@@ -17,96 +17,96 @@ import 'package:msx/msx_pay/msx_savo/msx_model/msx_cexpay_savo_model.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 
 class MSXPayRepository {
-  final _juPay = '/ex/otc/api/app/1_0_0';
+  final _MSXPay = '/ex/otc/api/app/1_0_0';
 
   final _fund = '/mock/146/ex/spot/fund/juPay';
 
   /// 查询支付限额
-  String get _getPaymentSettings => '${_juPay}/getPaymentSettings';
+  String get _getPaymentSettings => '${_MSXPay}/getPaymentSettings';
 
   /// 获取用户资金账户余额
-  String get _balance => '${_juPay}/balance';
+  String get _balance => '${_MSXPay}/balance';
 
   /// 创建收款码
-  String get _createReceive => '${_juPay}/create/receive';
+  String get _createReceive => '${_MSXPay}/create/receive';
 
   ///设置支付密码
-  String get _settingPayPassword => '${_juPay}/pin';
+  String get _settingPayPassword => '${_MSXPay}/pin';
 
   ///check if the user has set a password
-  String get _CheckUserHasPassword => '${_juPay}/isPin';
+  String get _CheckUserHasPassword => '${_MSXPay}/isPin';
 
   ///
-  String get _userFrozenStatus => '${_juPay}/frozen/status';
+  String get _userFrozenStatus => '${_MSXPay}/frozen/status';
 
   ///
-  String get _transferRecord => '${_juPay}/history';
+  String get _transferRecord => '${_MSXPay}/history';
 
-  String get _historyDetail => '${_juPay}/history/detail';
+  String get _historyDetail => '${_MSXPay}/history/detail';
 
-  String get _transfer => '${_juPay}/transfer';
+  String get _transfer => '${_MSXPay}/transfer';
 
-  String get _scanQrPayment => '${_juPay}/create';
+  String get _scanQrPayment => '${_MSXPay}/create';
 
-  String get _parseQR => '${_juPay}/parse';
+  String get _parseQR => '${_MSXPay}/parse';
 
-  String get _setPaymentPriority => '${_juPay}/setPaymentPriority';
+  String get _setPaymentPriority => '${_MSXPay}/setPaymentPriority';
 
   /// 获取用户资金账户余额
-  String get _getAccountBalance => '$_juPay}/balance';
+  String get _getAccountBalance => '$_MSXPay}/balance';
 
   ///jupay支持的币种
-  String get _getJuPayCoins => '${_fund}/compat/coins';
+  String get _getMSXPayCoins => '${_fund}/compat/coins';
 
   ///fiat 获取卡片列表
-  String get _getFiatCards => '${_juPay}/fiat/card/list';
+  String get _getFiatCards => '${_MSXPay}/fiat/card/list';
 
   ///fiat 删除卡片
-  String get _delFiatCard => '${_juPay}/fiat/card/delete';
+  String get _delFiatCard => '${_MSXPay}/fiat/card/delete';
 
   //入金订单列表
-  String get _getFiatOrderLists => '${_juPay}/fiat/order/list';
+  String get _getFiatOrderLists => '${_MSXPay}/fiat/order/list';
 
   //入金订单详情
-  String get _getFiatOrderInfo => '${_juPay}/fiat/order/info';
+  String get _getFiatOrderInfo => '${_MSXPay}/fiat/order/info';
 
   //通过交易id 查询入金订单信息
-  String get _getFiatOrderByTxId => '${_juPay}/fiat/order/info/txId';
+  String get _getFiatOrderByTxId => '${_MSXPay}/fiat/order/info/txId';
 
   ///获取支持的数币与法币
-  String get _currency => '${_juPay}/fiat/config/currency';
+  String get _currency => '${_MSXPay}/fiat/config/currency';
 
   ///根据法币及数币获取渠道列表
-  String get _channels => '${_juPay}/fiat/config/channels';
+  String get _channels => '${_MSXPay}/fiat/config/channels';
 
   ///获取卡片列表
-  String get _bankCardList => '${_juPay}/fiat/card/list';
+  String get _bankCardList => '${_MSXPay}/fiat/card/list';
 
   ///删除卡片
-  String get _deletebankCard => '${_juPay}/fiat/card/delete';
+  String get _deletebankCard => '${_MSXPay}/fiat/card/delete';
 
   ///获取添加卡片页面地址
-  String get _getBindBankCardUrl => '${_juPay}/fiat/card/get-add-url';
+  String get _getBindBankCardUrl => '${_MSXPay}/fiat/card/get-add-url';
 
   ///获取法币入金订单预估报价
-  String get _quoteBuy => '${_juPay}/fiat/order/quote-buy';
+  String get _quoteBuy => '${_MSXPay}/fiat/order/quote-buy';
 
   ///创建订单
-  String get _createOrderSavo => '${_juPay}/fiat/order/create-buy';
+  String get _createOrderSavo => '${_MSXPay}/fiat/order/create-buy';
 
   ///payment order list
-  String get _paymentOrderList => '${_juPay}/jupay-order/list';
+  String get _paymentOrderList => '${_MSXPay}/jupay-order/list';
 
   ///payment order detail by orderNo
-  String get _paymentOrderDetail => '${_juPay}/jupay-order/detail';
+  String get _paymentOrderDetail => '${_MSXPay}/jupay-order/detail';
 
   ///payment order detail by TxId
-  String get _paymentOrderDetailByTxId => '${_juPay}/jupay-order/detailByTxId';
+  String get _paymentOrderDetailByTxId => '${_MSXPay}/jupay-order/detailByTxId';
 
   ///资金流水新接口
-  String get _accountFundHistory => '${_juPay}/accountFundHistory';
+  String get _accountFundHistory => '${_MSXPay}/accountFundHistory';
 
-  String get _accountFundDetail => '${_juPay}/accountFundHistory/detail';
+  String get _accountFundDetail => '${_MSXPay}/accountFundHistory/detail';
 }
 
 extension MSXPayRequest on MSXPayRepository {

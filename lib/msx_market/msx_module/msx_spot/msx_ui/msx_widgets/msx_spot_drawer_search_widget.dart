@@ -29,10 +29,10 @@ class MSXSpotDrawerSeachWidget extends StatefulWidget {
 
   @override
   State<MSXSpotDrawerSeachWidget> createState() =>
-      MSX_JuSpotDrawerSeachWidgetState();
+      MSX_SpotDrawerSeachWidgetState();
 }
 
-class MSX_JuSpotDrawerSeachWidgetState extends State<MSXSpotDrawerSeachWidget> {
+class MSX_SpotDrawerSeachWidgetState extends State<MSXSpotDrawerSeachWidget> {
   late final MSXSpotDrawerSeachController controller;
   VoidCallback? _controllerListener;
 

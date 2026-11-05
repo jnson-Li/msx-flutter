@@ -29,10 +29,10 @@ class MSXCardThreedsAuthorization extends StatefulWidget {
   }) : super(key: key);
   @override
   State<MSXCardThreedsAuthorization> createState() =>
-      MSX_JuCardThreedsAuthorizationState();
+      MSX_CardThreedsAuthorizationState();
 }
 
-class MSX_JuCardThreedsAuthorizationState
+class MSX_CardThreedsAuthorizationState
     extends State<MSXCardThreedsAuthorization> {
 
 

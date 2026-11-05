@@ -26,10 +26,10 @@ class MSXPayGatewayConfirmPayPage extends StatefulWidget {
   const MSXPayGatewayConfirmPayPage({Key? key, required this.enterAmountPageArgs}) : super(key: key);
 
   @override
-  State<MSXPayGatewayConfirmPayPage> createState() => MSX_JuPayGatewayConfirmPayPageState();
+  State<MSXPayGatewayConfirmPayPage> createState() => MSX_PayGatewayConfirmPayPageState();
 }
 
-class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayPage> {
+class MSX_PayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayPage> {
   final payHomeController = Get.find<MSXPayHomeController>();
   final networkRepository = MSXPayRepository();
   bool _enableNextStep = false;
@@ -75,7 +75,7 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
         title: context.l10n().jupay_account_frozen,
         content: context.l10n().jupay_account_frozen_24h,
         positiveText: context.l10n().jc_i_know,
-        positiveOnPressed: () => context.popUntil(MSXPayRouterManifest.juPayHome),
+        positiveOnPressed: () => context.popUntil(MSXPayRouterManifest.msxPayHome),
         context: context,
       );
       return true;

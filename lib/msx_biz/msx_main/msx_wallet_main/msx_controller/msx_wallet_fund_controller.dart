@@ -27,7 +27,7 @@ class MSXWalletFundController extends GetxController {
   ///头布局对应的实体类
   Rx<MSXWalletBalanceModel> balanceModel =MSXWalletBalanceModel().obs;
   ///jucard详情
-  Rx<MSXCardDetail?> mJuCardDetail=Rx<MSXCardDetail?>(null);
+  Rx<MSXCardDetail?> mMSXCardDetail=Rx<MSXCardDetail?>(null);
   RxList<MSXCurrencyConfig?> coinConfigList =RxList<MSXCurrencyConfig>([]);
   final RefreshController refreshController =
       RefreshController(initialRefresh: false);
@@ -114,19 +114,19 @@ class MSXWalletFundController extends GetxController {
   }
 
   ///jucard信息
-  void requestJuCards() async {
+  void requestMSXCards() async {
     var state = await MSXCardRepository()
-        .requestIsApplyJucard(MSXUserInfoManager().userId ?? '');
+        .requestIsApplyMSXCard(MSXUserInfoManager().userId ?? '');
     applyState.value = state;
 
     ///state 3 卡片申请成功
-    if (applyState.value == JUCARD_CARD_APPLY_SUCCESS) {
+    if (applyState.value == MSX_CARD_CARD_APPLY_SUCCESS) {
       MSXCardDetail? cardDetail = await MSXCardRepository()
-          .requestJuCardDetail(MSXUserInfoManager().userId ?? '');
-      mJuCardDetail.value = cardDetail;
+          .requestMSXCardDetail(MSXUserInfoManager().userId ?? '');
+      mMSXCardDetail.value = cardDetail;
       update();
     } else {
-      mJuCardDetail.value = null;
+      mMSXCardDetail.value = null;
       update();
     }
   }
@@ -154,7 +154,7 @@ class MSXWalletFundController extends GetxController {
 
   void onRefresh() {
     requestFounds();
-    requestJuCards();
+    requestMSXCards();
     getCoinConvertRateList();
   }
 }

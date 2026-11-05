@@ -38,7 +38,7 @@ class MSXPayCustomNumericKeyword extends StatelessWidget {
         _buildRow([
           keyboardType == JYPAY_KEYBOARD_NUMBER ? '.' : '',
           '0',
-          JUPAY_KEYWORD_DEL
+          MSX_PAY_KEYWORD_DEL
         ]),
       ],
     );
@@ -55,9 +55,9 @@ class MSXPayCustomNumericKeyword extends StatelessWidget {
   }
 
   Widget _buildKey(String key) {
-    if (key == JUPAY_KEYWORD_DEL) {
+    if (key == MSX_PAY_KEYWORD_DEL) {
       return MSX_KeyButton(
-        label: JUPAY_KEYWORD_DEL,
+        label: MSX_PAY_KEYWORD_DEL,
         icon: MsximageAsset.assetSvgMsxJupaySoftwareDel,
         onPressed: () => _handlerDelText(key),
         buttonColor: buttonColor,

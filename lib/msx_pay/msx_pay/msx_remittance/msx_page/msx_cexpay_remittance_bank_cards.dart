@@ -107,7 +107,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                   InkWell(
                       onTap: () {
                         context.push(
-                            '${MSXPayRouterManifest.JuPayRemittanceBandCardsPage}?type=${widget.type}&isManagerCard=1');
+                            '${MSXPayRouterManifest.MSXPayRemittanceBandCardsPage}?type=${widget.type}&isManagerCard=1');
                       },
                       child: SvgPicture.asset(
                         context.assetNoDark(
@@ -175,7 +175,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
             onTap: () {
               context
                   .push(
-                '${MSXPayRouterManifest.JuPayRemittanceAddBankCard}?type=${widget.type}',
+                '${MSXPayRouterManifest.MSXPayRemittanceAddBankCard}?type=${widget.type}',
               )
                   .then((value) {
                 if (value == true) {
@@ -248,7 +248,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
               InkWell(
                 onTap: (){
                   context.push('${MSXPayRouterManifest
-                      .JuPayRemittanceAddBankCard}?type=${widget.type}',
+                      .MSXPayRemittanceAddBankCard}?type=${widget.type}',
                       extra: bankCard);
 
                 },

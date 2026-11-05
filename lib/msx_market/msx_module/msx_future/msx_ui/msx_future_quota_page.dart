@@ -32,10 +32,10 @@ class MSXFutureQuotaPage extends StatefulWidget {
   final String? inputKey;
 
   @override
-  State<MSXFutureQuotaPage> createState() => MSX_JuFutureQuotaPageState();
+  State<MSXFutureQuotaPage> createState() => MSX_FutureQuotaPageState();
 }
 
-class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
+class MSX_FutureQuotaPageState extends State<MSXFutureQuotaPage>
     with
         TickerProviderStateMixin,
         AutomaticKeepAliveClientMixin,
@@ -391,7 +391,7 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
   bool get wantKeepAlive => true;
 }
 
-extension MSXTabControllerListener on MSX_JuFutureQuotaPageState {
+extension MSXTabControllerListener on MSX_FutureQuotaPageState {
   void _attachTabControllerListener() {
     _tabController.addListener(_onTabControllerTick);
   }

@@ -13,7 +13,7 @@ enum MSXWalletContractApiType {
   CE_DEFI('ce-defi'),
 
   ///资金账户
-  JU_PAY('ju-pay');
+  MSX_PAY('ju-pay');
 
   const MSXWalletContractApiType(this.value);
 

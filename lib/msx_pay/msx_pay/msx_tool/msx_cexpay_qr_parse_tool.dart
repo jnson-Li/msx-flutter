@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:dartx/dartx.dart';
 
 class MSXPayQRParseTool {
-  static const String JU_PAY_QR_FLAG = 'jupay';
-  static const String JU_PAY_QR_GATEWAY_FLAG = 'gateway';
+  static const String MSX_PAY_QR_FLAG = 'jupay';
+  static const String MSX_PAY_QR_GATEWAY_FLAG = 'gateway';
 
   /// 货币映射表（正则表达式 -> 货币名）
   static final Map<RegExp, String> _currencyPatterns = {
@@ -23,9 +23,9 @@ class MSXPayQRParseTool {
     return null; // 未匹配到
   }
 
-  static bool isJuPayBusiness(String? qrCode) {
+  static bool isMSXPayBusiness(String? qrCode) {
     if (qrCode == null) return false;
-    if (qrCode.toLowerCase().contains(JU_PAY_QR_FLAG) && !qrCode.toLowerCase().contains('http')) {
+    if (qrCode.toLowerCase().contains(MSX_PAY_QR_FLAG) && !qrCode.toLowerCase().contains('http')) {
       return true;
     }
     return false;
@@ -39,12 +39,12 @@ class MSXPayQRParseTool {
   static Map? isGatewayBusiness(String? qrCodeBase64) {
     if (qrCodeBase64 == null) return null;
     var qrCode = decodeIfBase64(qrCodeBase64);
-    if (qrCodeBase64.contains(JU_PAY_QR_FLAG) && qrCodeBase64.contains(JU_PAY_QR_GATEWAY_FLAG)) {
+    if (qrCodeBase64.contains(MSX_PAY_QR_FLAG) && qrCodeBase64.contains(MSX_PAY_QR_GATEWAY_FLAG)) {
       qrCode = qrCodeBase64;
     }
     final uri = Uri.parse(qrCode ?? '');
     final queryParams = uri.queryParameters; // 获取 query 参数 map
-    if (queryParams.containsKey(JU_PAY_QR_FLAG)) {
+    if (queryParams.containsKey(MSX_PAY_QR_FLAG)) {
       return queryParams;
     }
     return null;
@@ -52,7 +52,7 @@ class MSXPayQRParseTool {
 
   static bool isPayQR(String? qrCode) {
     if (qrCode == null) return false;
-    return isJuPayBusiness(qrCode) ||
+    return isMSXPayBusiness(qrCode) ||
         isAEONBusiness(qrCode).isNotNullOrEmpty ||
         isGatewayBusiness(qrCode) != null;
   }

@@ -34,10 +34,10 @@ class MSXStocksQuotaPage extends StatefulWidget {
   final ValueChanged<MSXStocksMarketModel>? clickSymbolCallback;
 
   @override
-  State<MSXStocksQuotaPage> createState() => MSX_JuStocksQuotaPageState();
+  State<MSXStocksQuotaPage> createState() => MSX_StocksQuotaPageState();
 }
 
-class MSX_JuStocksQuotaPageState extends State<MSXStocksQuotaPage>
+class MSX_StocksQuotaPageState extends State<MSXStocksQuotaPage>
     with TickerProviderStateMixin,
         AutomaticKeepAliveClientMixin,
         LifecycleAware,
@@ -296,7 +296,7 @@ class MSX_JuStocksQuotaPageState extends State<MSXStocksQuotaPage>
 
 }
 
-extension MSXTabControllerListener on MSX_JuStocksQuotaPageState {
+extension MSXTabControllerListener on MSX_StocksQuotaPageState {
   void _attachTabControllerListener() {
     _tabController.addListener(_onTabControllerTick);
   }

@@ -7,10 +7,10 @@ class MSXPaySetPwdPage extends StatefulWidget{
   const MSXPaySetPwdPage({super.key});
 
   @override
-  State<MSXPaySetPwdPage> createState() => MSXJuPaySetPwdPageState();
+  State<MSXPaySetPwdPage> createState() => MSXPaySetPwdPageState();
 }
 
-class MSXJuPaySetPwdPageState extends State<MSXPaySetPwdPage> {
+class MSXPaySetPwdPageState extends State<MSXPaySetPwdPage> {
   TextEditingController?  controller;
   @override
   void initState() {

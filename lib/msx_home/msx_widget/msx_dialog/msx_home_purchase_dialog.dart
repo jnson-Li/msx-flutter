@@ -4,7 +4,7 @@ import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_pay/msx_p2p/msx_p2p_routers.dart';
 
-Future showJuBitPurchaseDialog(BuildContext context,
+Future showMSXPurchaseDialog(BuildContext context,
     {bool enableThirdParty = true}) {
   return showModalBottomSheet(
       isScrollControlled: true,

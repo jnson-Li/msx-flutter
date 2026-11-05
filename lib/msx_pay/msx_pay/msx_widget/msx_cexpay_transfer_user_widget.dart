@@ -136,10 +136,10 @@ class MSXpayTransferUserWidget extends StatefulWidget {
 
   @override
   State<MSXpayTransferUserWidget> createState() =>
-      MSXJupayTransferUserWidgetState();
+      MSXPayTransferUserWidgetState();
 }
 
-class MSXJupayTransferUserWidgetState extends State<MSXpayTransferUserWidget> {
+class MSXPayTransferUserWidgetState extends State<MSXpayTransferUserWidget> {
   final TextEditingController _controller = TextEditingController();
   late FocusNode _focusNode;
 

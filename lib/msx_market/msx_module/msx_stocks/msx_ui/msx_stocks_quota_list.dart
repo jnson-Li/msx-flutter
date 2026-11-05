@@ -34,10 +34,10 @@ class MSXStocksQuotaList extends StatefulWidget {
 
 
   @override
-  State<MSXStocksQuotaList> createState() => MSX_JuStocksQuotaListState();
+  State<MSXStocksQuotaList> createState() => MSX_StocksQuotaListState();
 }
 
-class MSX_JuStocksQuotaListState extends State<MSXStocksQuotaList> {
+class MSX_StocksQuotaListState extends State<MSXStocksQuotaList> {
   /// Controller Tag，确保每个列表有独立的controller（包含输入Key区分不同页面实例）
   String get controllerTag =>
       'stocks_quota_${widget.inputKey ?? 'default'}_${widget.index}_${widget.tabBean.id}';

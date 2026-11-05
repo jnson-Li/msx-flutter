@@ -17,10 +17,10 @@ enum MSXHomeCardType {
   hotCoins,
 
   /// 未登录探索JU
-  exploreJuNoLogin,
+  exploreMSXNoLogin,
 
   /// 探索JU
-  exploreJu,
+  exploreMSX,
 
   /// 恐慌情绪指数
   fearGreedIndex,

@@ -6,7 +6,7 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_pay/msx_card/msx_controller/msx_cexcard_main_contreoller.dart';
 import 'package:msx/msx_pay/msx_card/msx_dialog/msx_cexcard_update_phone.dart';
 
-Future showJuCardDescribeDialog(
+Future showMSXCardDescribeDialog(
   BuildContext context,
 ) {
   return showModalBottomSheet(
@@ -68,9 +68,9 @@ class MSXCardMenuMore extends StatelessWidget {
                   onTap: () {
                     showUpdatePhone(
                         context,
-                        _mController.mJuCardDetail.value?.phone ?? '',
-                        _mController.mJuCardDetail.value?.cardId ?? '',
-                        _mController.mJuCardDetail.value?.areaCode ?? '');
+                        _mController.mMSXCardDetail.value?.phone ?? '',
+                        _mController.mMSXCardDetail.value?.cardId ?? '',
+                        _mController.mMSXCardDetail.value?.areaCode ?? '');
                   },
                   child: buildItemCard(
                       context,
@@ -80,7 +80,7 @@ class MSXCardMenuMore extends StatelessWidget {
                 // 注销卡片
                 InkWell(
                   onTap: () {
-                    _mController.cacelJuCard(context);
+                    _mController.cacelMSXCard(context);
                   },
                   child: buildItemCard(
                       context,

@@ -29,10 +29,10 @@ class MSXPayOrderBuySellPage extends StatefulWidget {
 
   @override
   State<MSXPayOrderBuySellPage> createState() =>
-      MSXJuPayOrderBuySellPageState();
+      MSXPayOrderBuySellPageState();
 }
 
-class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
+class MSXPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
   /// about buy or sell order list param
   final List<MSXPayOrderModel> bsDataArray = [];
   late int bsCurrentPage = 1;
@@ -290,7 +290,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
         if (orderModel.tradeType?.toLowerCase() == 'sell')
           {
             context.push(
-                '${MSXPayRouterManifest.JuPayRemittanceOrderDetail}?orderId=${orderModel.orderId}')
+                '${MSXPayRouterManifest.MSXPayRemittanceOrderDetail}?orderId=${orderModel.orderId}')
           }
         else
 
@@ -316,17 +316,17 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
       //check order statue ,if it is pending then go to payment page
       if (orderModel.status == MSXPayOrderRecordStatus.pending) {
         context.push(
-            '${MSXPayRouterManifest.JuPayOrderlPage}?txId=${orderModel.txId}&channelCode=${MSXPayKrwRepository.CHANNEL_CODE}',
+            '${MSXPayRouterManifest.MSXPayOrderlPage}?txId=${orderModel.txId}&channelCode=${MSXPayKrwRepository.CHANNEL_CODE}',
             extra: MSXPayOrderRecordInfoArgs(orderModel: orderModel));
       } else {
-        context.push(MSXPayRouterManifest.JuPayKrwOrderInfoPage,
+        context.push(MSXPayRouterManifest.MSXPayKrwOrderInfoPage,
             extra: MSXPayOrderRecordInfoArgs(orderModel: orderModel));
       }
     } else if (orderModel.channelCode == MSXPayKrwRepository.CHANNEL_CODE_CV) {
       if (orderModel.status == MSXPayOrderRecordStatus.pending) {
         context
             .push(
-                '${MSXPayRouterManifest.JuPayVndOrderPage}?channelCode=${orderModel.channelCode}',
+                '${MSXPayRouterManifest.MSXPayVndOrderPage}?channelCode=${orderModel.channelCode}',
                 extra: json.encode(orderModel.toJson()))
             .then((value) {
           if (value == true) {

@@ -107,7 +107,7 @@ class MSX_TransferCurrencySelectPageState
         break;
       case "JU_PAY":
         fromCurrencyList =
-        await MSXTransferRepository().getJuPayCoinSupportCoinList();
+        await MSXTransferRepository().getMSXPayCoinSupportCoinList();
         break;
     }
   }
@@ -140,7 +140,7 @@ class MSX_TransferCurrencySelectPageState
         break;
       case "JU_PAY":
         toCurrencyList =
-        await MSXTransferRepository().getJuPayCoinSupportCoinList();
+        await MSXTransferRepository().getMSXPayCoinSupportCoinList();
         break;
     }
   }

@@ -44,7 +44,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
         content: context.l10n().jupay_aeon_order_expired,
         positiveText: context.l10n().jc_i_know,
         positiveOnPressed: () {
-          context.popUntil(MSXPayRouterManifest.juPayHome);
+          context.popUntil(MSXPayRouterManifest.msxPayHome);
         },
         context: context,
       );

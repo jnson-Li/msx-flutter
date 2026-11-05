@@ -16,8 +16,8 @@ import 'package:msx/msx_pay/msx_krw/msx_bank/msx_model/msx_pay_krw_bank_card_mod
 import 'package:msx/msx_pay/msx_krw/msx_model/msx_pay_krw_model.dart';
 
 class MSXPayKrwController extends MSXPayDepositController {
-  late MSXPayKrwRepository _juPayKrwRepository;
-  Rx<MSXPayKrwModel?> jupayKrwModel = Rx<MSXPayKrwModel?>(null);
+  late MSXPayKrwRepository _MSXPayKrwRepository;
+  Rx<MSXPayKrwModel?> msxPayKrwModel = Rx<MSXPayKrwModel?>(null);
   Rx<MSXPayKrwBankCardModel?> defaultBankCardForPay =
       Rx<MSXPayKrwBankCardModel?>(null);
   Rx<MSXPayOrderModel?> krwOrderDetail = Rx<MSXPayOrderModel?>(null);
@@ -41,15 +41,15 @@ class MSXPayKrwController extends MSXPayDepositController {
   ///是否关闭页面
   bool isFinishPage = false;
 
-  MSXPayOrderStatus? juPayOrderStatus;
+  MSXPayOrderStatus? msxPayOrderStatus;
 
-  MSXPayKrwRepository get juPayKrwRepository => _juPayKrwRepository;
+  MSXPayKrwRepository get msxPayKrwRepository => _MSXPayKrwRepository;
 
   @override
   void onInit() {
     super.onInit();
     initKrcInfo();
-    _juPayKrwRepository = MSXPayKrwRepository();
+    _MSXPayKrwRepository = MSXPayKrwRepository();
   }
 
   void setArgs(MSXPayOrderRecordInfoArgs? args) {
@@ -63,7 +63,7 @@ class MSXPayKrwController extends MSXPayDepositController {
 
   ///判断韩国确认订单是否可以下一步
   void canNextByConfirmOrder() {
-    if (jupayKrwModel.value != null && defaultBankCardForPay.value != null) {
+    if (msxPayKrwModel.value != null && defaultBankCardForPay.value != null) {
       isCanNextConirmOrder.value = true;
       update();
     }
@@ -79,12 +79,12 @@ class MSXPayKrwController extends MSXPayDepositController {
    */
   Future<void> queto(String? channelCode, String? fiat, String? fiatAmount,
       String? crypto) async {
-    await _juPayKrwRepository
+    await _MSXPayKrwRepository
         .quote(channelCode, fiat, fiatAmount, crypto)
         .then((value) {
       isLoadConfirmOrder.value = false;
       if (value != null) {
-        jupayKrwModel.value = value;
+        msxPayKrwModel.value = value;
       }
       canNextByConfirmOrder();
       update();
@@ -97,7 +97,7 @@ class MSXPayKrwController extends MSXPayDepositController {
   Future<void> createOrder(BuildContext context, String? channelCode, String? fiat,
       String? fiatAmount, String? crypto, int? cardId) async {
     MSXLoading.show();
-    await _juPayKrwRepository
+    await _MSXPayKrwRepository
         .createOrder(channelCode, fiat, fiatAmount, crypto, cardId)
         .then((value) {
       MSXLoading.dismiss();
@@ -107,7 +107,7 @@ class MSXPayKrwController extends MSXPayDepositController {
           pushToWebView(url: value.paymentUrl);
         } else {
           context.push(
-              '${MSXPayRouterManifest.JuPayOrderlPage}?txId=${value.txId}&channelCode=${channelCode}');
+              '${MSXPayRouterManifest.MSXPayOrderlPage}?txId=${value.txId}&channelCode=${channelCode}');
         }
       }
     });
@@ -124,7 +124,7 @@ class MSXPayKrwController extends MSXPayDepositController {
    */
   Future<void> orderDetail(BuildContext context, String? txId,
       String channelCode, MSXPayOrderRecordInfoArgs? args) async {
-    await _juPayKrwRepository.orderDetail(txId, channelCode).then((value) {
+    await _MSXPayKrwRepository.orderDetail(txId, channelCode).then((value) {
       krwOrderDetail.value = value;
       isLoadOrderDetail.value = false;
       if (value != null) {
@@ -148,7 +148,7 @@ class MSXPayKrwController extends MSXPayDepositController {
           //更改状态
           args?.orderModel?.status = value.status;
         }
-        juPayOrderStatus = MSXPayOrderStatus.fromString(value.status);
+        msxPayOrderStatus = MSXPayOrderStatus.fromString(value.status);
       }
       update();
     });
@@ -159,7 +159,7 @@ class MSXPayKrwController extends MSXPayDepositController {
    */
   void confirmPay(BuildContext context, String? txId, String? channelCode,
       MSXPayOrderRecordInfoArgs? args) async {
-    showBasicDialogJuPay(
+    showBasicDialogMSXPay(
         context: context,
         title: context.l10n().jupay_deposit_confirm_payment_complete,
 
@@ -172,14 +172,14 @@ class MSXPayKrwController extends MSXPayDepositController {
         checkBoxText: context.l10n().jupay_deposit_krw_payment_dialog_checkbox,
         positiveOnPressed: () {
           MSXLoading.show();
-          _juPayKrwRepository.confirmOrder(txId, channelCode).then((value) {
+          _MSXPayKrwRepository.confirmOrder(txId, channelCode).then((value) {
             MSXLoading.dismiss();
             if (value ?? false) {
               if (args?.orderModel != null)
                 args?.orderModel?.status = 'TRANSFER';
               context.popHybrid();
               context.popHybrid();
-              context.push(MSXPayRouterManifest.JuPayKrwOrderInfoPage,
+              context.push(MSXPayRouterManifest.MSXPayKrwOrderInfoPage,
                   extra: MSXPayOrderRecordInfoArgs(
                       orderModel: krwOrderDetail.value));
             }
@@ -192,7 +192,7 @@ class MSXPayKrwController extends MSXPayDepositController {
    */
   void canelOrder(BuildContext context, String? txId, String? channelCode,
       MSXPayOrderRecordInfoArgs? args) async {
-    showBasicDialogJuPay(
+    showBasicDialogMSXPay(
         context: context,
         title: context.l10n().jupay_deposit_confirm_cancle_order,
         content: context.l10n().jupay_deposit_krw_cancle_order_content,
@@ -201,7 +201,7 @@ class MSXPayKrwController extends MSXPayDepositController {
         checkBoxText: context.l10n().jupay_deposit_krw_cancle_order_checkbox,
         positiveOnPressed: () {
           MSXLoading.show();
-          _juPayKrwRepository.canelOrder(txId, channelCode).then((value) {
+          _MSXPayKrwRepository.canelOrder(txId, channelCode).then((value) {
             MSXLoading.dismiss();
             if (value ?? false) {
               handlerCancle(context, args);
@@ -214,7 +214,7 @@ class MSXPayKrwController extends MSXPayDepositController {
     if (args?.orderModel != null) args?.orderModel?.status = 'EXPIRE';
     context.popHybrid();
     context.popHybrid();
-    context.push(MSXPayRouterManifest.JuPayKrwOrderInfoPage,
+    context.push(MSXPayRouterManifest.MSXPayKrwOrderInfoPage,
         extra: MSXPayOrderRecordInfoArgs(orderModel: krwOrderDetail.value));
   }
 

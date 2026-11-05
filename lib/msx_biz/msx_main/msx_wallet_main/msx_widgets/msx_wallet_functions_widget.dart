@@ -84,14 +84,14 @@ class MSXWalletFunctionsWidgetState
               widget.type == WALLET_FOUNDS ||
               widget.type == WALLET_CONTRACT ||
               widget.type == WALLET_STOCK ||
-              widget.type == JUPAY_ASSETS_DETAIL)
+              widget.type == MSX_PAY_ASSETS_DETAIL)
             // 充值
             Expanded(
                 child: InkWell(
                     onTap: () {
-                      if (widget.type == JUPAY_ASSETS_DETAIL &&
+                      if (widget.type == MSX_PAY_ASSETS_DETAIL &&
                           Global.channelConfigModel?.appConfig?.showTransfer == true) {
-                        _openTransfer(juPayDetail: true);
+                        _openTransfer(msxPayDetail: true);
                       } else {
                         pushDepositDialog(context,
                             type: widget.type == WALLET_FOUNDS ? '1' : '');
@@ -171,7 +171,7 @@ class MSXWalletFunctionsWidgetState
                     MsximageAsset.assetSvgMsxWalletsWalletConvert),
               ),
             ),
-          if (widget.type == JUPAY_ASSETS_DETAIL)
+          if (widget.type == MSX_PAY_ASSETS_DETAIL)
             Expanded(
               child: InkWell(
                 onTap: () async {
@@ -181,11 +181,11 @@ class MSXWalletFunctionsWidgetState
                     MsximageAsset.assetSvgMsxJupayTransfer),
               ),
             ),
-          if (widget.type == JUPAY_ASSETS_DETAIL)
+          if (widget.type == MSX_PAY_ASSETS_DETAIL)
             Expanded(
               child: InkWell(
                 onTap: () async {
-                  context.push(MSXPayRouterManifest.juPayQrPage);
+                  context.push(MSXPayRouterManifest.msxPayQrPage);
                 },
                 child: _walletFunction(
                     context.l10n().receive, MsximageAsset.assetSvgMsxJupayPaymentQr),
@@ -200,13 +200,13 @@ class MSXWalletFunctionsWidgetState
 
   /// 打开划转。当前账户在「从」，总览和现货仍从现货转到 U 本位。
   void pushTrasfer() {
-    _openTransfer(juPayDetail: widget.type == JUPAY_ASSETS_DETAIL);
+    _openTransfer(msxPayDetail: widget.type == MSX_PAY_ASSETS_DETAIL);
   }
 
-  void _openTransfer({bool juPayDetail = false}) {
+  void _openTransfer({bool msxPayDetail = false}) {
     final entry = MSXWalletTransferEntry.forWalletType(
       widget.type,
-      juPayDetail: juPayDetail,
+      msxPayDetail: msxPayDetail,
     );
     if (entry == null) {
       return;
@@ -227,7 +227,7 @@ class MSXWalletFunctionsWidgetState
   //买币弹框
   void _bugCoinPopup(BuildContext context, bool ifShowThird) {
     // showPurchaseDialog(context, enableThirdParty: ifShowThird);
-    showJuBitPurchaseDialog(context, enableThirdParty: false);
+    showMSXPurchaseDialog(context, enableThirdParty: false);
   }
 
   ///钱包方法

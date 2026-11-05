@@ -43,10 +43,10 @@ class MSXSpotTimeCountdownWidget extends StatefulWidget {
 
   @override
   State<MSXSpotTimeCountdownWidget> createState() =>
-      MSX_JuSpotTimeCountdownWidgetState();
+      MSX_SpotTimeCountdownWidgetState();
 }
 
-class MSX_JuSpotTimeCountdownWidgetState extends State<MSXSpotTimeCountdownWidget> {
+class MSX_SpotTimeCountdownWidgetState extends State<MSXSpotTimeCountdownWidget> {
   Timer? _timer;
   int _remainingSeconds = 0;
   StreamSubscription<MSXSystemTimeNotification>? _timeSubscription;

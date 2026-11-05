@@ -1,14 +1,14 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'swap_jucoin_token_pair_model.dart';
+part of 'msx_swap_token_pair_model.dart';
 
 // **************************************************************************
 // JsonSerializableGenerator
 // **************************************************************************
 
-SwapJucoinTokenPairModel _$SwapJucoinTokenPairModelFromJson(
+MSXSwapTokenPairModel _$MSXSwapTokenPairModelFromJson(
         Map<String, dynamic> json) =>
-    SwapJucoinTokenPairModel(
+    MSXSwapTokenPairModel(
       address: json['address'] as String?,
       token0: json['token0'] as String?,
       token0Name: json['token0Name'] as String?,
@@ -20,8 +20,8 @@ SwapJucoinTokenPairModel _$SwapJucoinTokenPairModelFromJson(
       token1Decimal: json['token1Decimal'] as String?,
     );
 
-Map<String, dynamic> _$SwapJucoinTokenPairModelToJson(
-        SwapJucoinTokenPairModel instance) =>
+Map<String, dynamic> _$MSXSwapTokenPairModelToJson(
+        MSXSwapTokenPairModel instance) =>
     <String, dynamic>{
       'address': instance.address,
       'token0': instance.token0,

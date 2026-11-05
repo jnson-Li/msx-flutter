@@ -11,7 +11,7 @@ import 'package:msx/msx_widgets/msx_checkbox.dart';
 /// title
 /// content
 /// negativeButton  positiveButton
-Future<String?> showBasicDialogJuPay(
+Future<String?> showBasicDialogMSXPay(
     {required BuildContext context,
     String? title,
     String? content,

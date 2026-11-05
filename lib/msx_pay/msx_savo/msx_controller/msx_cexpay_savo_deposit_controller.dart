@@ -33,7 +33,7 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
   TextEditingController fiatController = TextEditingController();
   TextEditingController cryptoController = TextEditingController();
   late MSXPayRepository _repositry;
-  late MSXPayKrwRepository _juPayKrwRepository;
+  late MSXPayKrwRepository _MSXPayKrwRepository;
 
   String? fiatAmount;
   String? cryptoAmount;
@@ -60,7 +60,7 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
   void onInit() {
     super.onInit();
     _repositry = MSXPayRepository();
-    _juPayKrwRepository = MSXPayKrwRepository();
+    _MSXPayKrwRepository = MSXPayKrwRepository();
     fiatController.addListener(() {
       fiatAmount = fiatController.text;
       checkLimit(fiatController.text);
@@ -319,7 +319,7 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
             .getBindCardUrl(
                 this.channel.value.channelId ?? 0,
                 handleWebViewUrl(
-                    MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.jupayBindCard)))
+                    MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.msxPayBindCard)))
             .then((url) {
           MSXLoading.dismiss();
           if (url != null) {
@@ -463,7 +463,7 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
             channel.value.channelId,
             savoBankCard.value?.id,
             handleWebViewUrl(
-                MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.jupayOrder)),onSuccess: onSuccess);
+                MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.msxPayOrder)),onSuccess: onSuccess);
       }
     });
   }
@@ -476,7 +476,7 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
             channel.value.channelCode?.toUpperCase() == ALCHEMY_INDIA) {
           _handleKrwOrder(context);
         } else {
-          context.push(MSXPayRouterManifest.JuPayDepositConfirmOrder);
+          context.push(MSXPayRouterManifest.MSXPayDepositConfirmOrder);
         }
       }
     });
@@ -489,7 +489,7 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
     isBindingEmail(context).then((value) {
       if (value ?? false) {
         ///韩国/越南入金预下单
-        _juPayKrwRepository
+        _MSXPayKrwRepository
             .preCheck(channel.value.channelCode ?? '')
             .then((value) {
           if (value?.toUpperCase() == 'OK') {
@@ -499,14 +499,14 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
               final krwPaymentModel = MSXKrwPaymentModel(channel.value.channelCode,
                   fiat.value.currency, crypto.value.currency, fiatAmount,channelInfo: json.encode(channel.value.toJson()));
               context.push(
-                "${MSXPayRouterManifest.JuPayDepositConfirmOrder}?channelCode=${channel.value.channelCode}",
+                "${MSXPayRouterManifest.MSXPayDepositConfirmOrder}?channelCode=${channel.value.channelCode}",
                 extra: krwPaymentModel,
               );
             } else {
               ///韩国入金
               final krwPaymentModel = MSXKrwPaymentModel(channel.value.channelCode,
                   fiat.value.currency, crypto.value.currency, fiatAmount);
-              context.push("${MSXPayRouterManifest.JuPayDepositConfirmOrder}?channelCode=${channel.value.channelCode}",
+              context.push("${MSXPayRouterManifest.MSXPayDepositConfirmOrder}?channelCode=${channel.value.channelCode}",
                   extra: krwPaymentModel);
             }
           } else if (value?.toUpperCase() == 'FIAT_KYC_1004') {

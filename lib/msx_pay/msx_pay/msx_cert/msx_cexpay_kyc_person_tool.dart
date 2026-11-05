@@ -18,20 +18,20 @@ enum MSXPayKycPersonErrorType {
   noUserAuthInfoVo, // 没有用户认证信息
 }
 
-typedef JuPayKycPersonCallback = void Function(
+typedef MSXPayKycPersonCallback = void Function(
     bool success, MSXPayKycPersonErrorType? type, String? error);
 
 class MSXPayKycPersonTool {
   final _repository = MSXIdentityVerificationRepository();
   MSXCountry? _userCountry;
-  JuPayKycPersonCallback? _callback;
+  MSXPayKycPersonCallback? _callback;
   late BuildContext _context;
 
   /// 认证方式
   MSXIdentityVerificationAuthType? _authType;
 
   Future<bool> isKycCert(
-      BuildContext context, JuPayKycPersonCallback callback) async {
+      BuildContext context, MSXPayKycPersonCallback callback) async {
     _context = context;
     _callback = callback;
     int authLevel = MSXUserInfoManager().getUserInfo()?.authLevel ?? 0;

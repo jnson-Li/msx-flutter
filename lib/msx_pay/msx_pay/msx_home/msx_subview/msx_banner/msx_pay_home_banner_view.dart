@@ -18,10 +18,10 @@ class MSXPayHomeBannerView extends StatefulWidget {
   });
 
   @override
-  State<MSXPayHomeBannerView> createState() => MSX_JuPayHomeBannerViewState();
+  State<MSXPayHomeBannerView> createState() => MSX_PayHomeBannerViewState();
 }
 
-class MSX_JuPayHomeBannerViewState extends State<MSXPayHomeBannerView> {
+class MSX_PayHomeBannerViewState extends State<MSXPayHomeBannerView> {
   late MSXPayHomeBannerController controller;
   final CarouselSliderController _carouselController = CarouselSliderController();
   bool _isAutoPlaying = true;

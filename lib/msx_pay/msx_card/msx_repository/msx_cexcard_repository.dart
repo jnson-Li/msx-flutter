@@ -10,15 +10,15 @@ import 'package:msx/msx_pay/msx_card/msx_model/msx_cexcard_apply_request.dart';
 import 'package:msx/msx_pay/msx_card/msx_model/msx_cexcard_model.dart';
 
 class MSXCardRepository {
-  final String jucardQuery = '/ex/spot/payment';
+  final String msxCardQuery = '/ex/spot/payment';
 
   ///卡片申请接口
-  String get _queryApplications => '$jucardQuery/applications';
+  String get _queryApplications => '$msxCardQuery/applications';
 
-  String get _cardPath => '$jucardQuery/cards';
+  String get _cardPath => '$msxCardQuery/cards';
 
   ///卡片申请接口
-  Future<MSXApplyJuCardStateModel?> requestJuCard(
+  Future<MSXApplyCardStateModel?> requestMSXCard(
       MSXCardApplyReeqeust request) async {
     final parameters = {
       "cardType": request.cardType,
@@ -45,12 +45,12 @@ class MSXCardRepository {
     final resultJson =
         await MSXRequest().post(path: _queryApplications, data: parameters);
     return resultJson != null
-        ? MSXApplyJuCardStateModel.fromJson(resultJson)
+        ? MSXApplyCardStateModel.fromJson(resultJson)
         : null;
   }
 
   ///查询卡片状态
-  Future<List<MSXCardState>?> requestJuCardState(final String userId) async {
+  Future<List<MSXCardState>?> requestMSXCardState(final String userId) async {
     final resultJson =
         await MSXRequest().get(path: '$_queryApplications/applications/$userId');
     if (resultJson is List) {
@@ -60,13 +60,13 @@ class MSXCardRepository {
   }
 
   ///查询卡片详情
-  Future<MSXCardDetail?> requestJuCardDetail(final String userId) async {
+  Future<MSXCardDetail?> requestMSXCardDetail(final String userId) async {
     final resultJson = await MSXRequest().get(path: '$_cardPath/by-user/$userId');
     return resultJson != null ? MSXCardDetail.fromJson(resultJson) : null;
   }
 
   ///查询卡片余额
-  Future<MSXCardBalance?> requestJuCardBalance(final String cardId) async {
+  Future<MSXCardBalance?> requestMSXCardBalance(final String cardId) async {
     final resultJson = await MSXRequest().get(path: '$_cardPath/$cardId/balance');
     return resultJson != null ? MSXCardBalance.fromJson(resultJson) : null;
   }
@@ -93,7 +93,7 @@ class MSXCardRepository {
   }
 
   ///注销手机号
-  Future<MSXCancelJuCard?> requestCancelJuCard(
+  Future<MSXCardCancellationModel?> requestCancelMSXCard(
       final String? cardId, String faResultId, String reason) async {
     final parameters = {
       "userId": MSXUserInfoManager().userId,
@@ -102,11 +102,11 @@ class MSXCardRepository {
     };
     final resultJson = await MSXRequest()
         .post(path: '$_cardPath/$cardId/close', data: parameters);
-    return resultJson != null ? MSXCancelJuCard.fromJson(resultJson) : null;
+    return resultJson != null ? MSXCardCancellationModel.fromJson(resultJson) : null;
   }
 
   ///卡片资金记录
-  Future<MSXCardRecrods?> requestJuCardRecords(final String? cardId,
+  Future<MSXCardRecrods?> requestMSXCardRecords(final String? cardId,
       final int? page, final int pageSize, final String? type,final String? status,final String? startDate,final String? endDate) async {
     final parameters = {
       "page": page,
@@ -147,7 +147,7 @@ class MSXCardRepository {
   }
 
   ///开卡发送手机验证码
-  Future<bool?> requestSendApplyJuCardPhoneCode(
+  Future<bool?> requestSendApplyMSXCardPhoneCode(
       final String userId, final String phone, String areaCode) async {
     final parameters = {
       "areaCode": areaCode,
@@ -159,26 +159,26 @@ class MSXCardRepository {
   }
 
   ///卡片申请状态
-  Future<int> requestIsApplyJucard(final String userId) async {
+  Future<int> requestIsApplyMSXCard(final String userId) async {
     final resultJson = await MSXRequest()
         .post(path: '$_queryApplications/$userId/query-apply-status');
     return resultJson != null ? resultJson : 0;
   }
 
   ///jucard详情
-  Future<MSXCardDes?> requestJuCardDes_dialog(
-      final String jucardId, String faResultId) async {
+  Future<MSXCardDes?> requestMSXCardDes_dialog(
+      final String msxCardId, String faResultId) async {
     final parameters = {
       "faResultId": faResultId,
       "userId": MSXUserInfoManager().userId
     };
     final resultJson = await MSXRequest()
-        .post(path: '$_cardPath/$jucardId/card-number', data: parameters);
+        .post(path: '$_cardPath/$msxCardId/card-number', data: parameters);
     return resultJson != null ? MSXCardDes.fromJson(resultJson) : null;
   }
 
   ///jucard表单
-  Future<MSXCardApplyReeqeust?> requestJucardTable(String? applicationId) async {
+  Future<MSXCardApplyReeqeust?> requestMSXCardTable(String? applicationId) async {
     final parameters = {
       "applicationId": applicationId,
     };
@@ -188,7 +188,7 @@ class MSXCardRepository {
   }
 
   ///jucard加密手机号
-  Future<MSXEncryptPhoneData?> requestJucardEncryptPhone(String? cardId) async {
+  Future<MSXEncryptPhoneData?> requestMSXCardEncryptPhone(String? cardId) async {
     final resultJson =
         await MSXRequest().post(path: '$_cardPath/$cardId/encrypt-phone');
     return resultJson != null ? MSXEncryptPhoneData.fromJson(resultJson) : null;
@@ -217,7 +217,7 @@ class MSXCardRepository {
   }
 
   ///判断资金账号是否充足开卡
-  Future<bool> requestStartJuCard(BuildContext context) async {
+  Future<bool> requestStartMSXCard(BuildContext context) async {
     final resultJson = await MSXRequest().get(
         path: '$_queryApplications/amount/enough',
         apiErrorHandler: (e) {
@@ -231,7 +231,7 @@ class MSXCardRepository {
                 Navigator.of(context).pop();
                 String path = MSXRouterManifest.transferMain(
                     MSXTransferAccountTag.Spot.value,
-                    MSXTransferAccountTag.JuPay.value,
+                    MSXTransferAccountTag.MSXPay.value,
                     "usdt",
                     "");
                 context.push(path);
@@ -266,7 +266,7 @@ class MSXCardRepository {
     map['file'] = await dio.MultipartFile.fromFile(filePath, filename: filename);
 
     final result = await MSXRequest().upload(
-      path: '$jucardQuery/upload/s3',
+      path: '$msxCardQuery/upload/s3',
       formData: dio.FormData.fromMap(map),
     );
     if (result is List) {

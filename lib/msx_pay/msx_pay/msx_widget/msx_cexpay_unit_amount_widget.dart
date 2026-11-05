@@ -30,10 +30,10 @@ class MSXPayUnitAmountWidget extends StatefulWidget {
       this.cursorColor});
 
   @override
-  State<MSXPayUnitAmountWidget> createState() => MSX_JuPayUnitAmountWidgetState();
+  State<MSXPayUnitAmountWidget> createState() => MSX_PayUnitAmountWidgetState();
 }
 
-class MSX_JuPayUnitAmountWidgetState extends State<MSXPayUnitAmountWidget>
+class MSX_PayUnitAmountWidgetState extends State<MSXPayUnitAmountWidget>
     with SingleTickerProviderStateMixin {
   String _displayText = '';
   late AnimationController _cursorController;

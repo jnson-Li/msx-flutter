@@ -13,10 +13,10 @@ class MSXPaySettingPayPwdPage extends StatefulWidget {
   const MSXPaySettingPayPwdPage({Key? key, required this.faResultId})
       : super(key: key);
   @override
-  State<MSXPaySettingPayPwdPage> createState() => MSX_JuPaySettingPayPwdPageState();
+  State<MSXPaySettingPayPwdPage> createState() => MSX_PaySettingPayPwdPageState();
 }
 
-class MSX_JuPaySettingPayPwdPageState extends State<MSXPaySettingPayPwdPage>
+class MSX_PaySettingPayPwdPageState extends State<MSXPaySettingPayPwdPage>
     with TickerProviderStateMixin {
   // final _securityCenterRepository = MSXSecurityCenterRepository();
   // final _loginRepository = MSXLoginRepository();

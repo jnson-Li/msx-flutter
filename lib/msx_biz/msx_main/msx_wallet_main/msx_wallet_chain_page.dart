@@ -174,7 +174,7 @@ class MSXWalletChainPageState extends ConsumerState<MSXWalletChainPage>
                                       children: <Widget>[
                                         MSXWalletHeadWidget(
                                           type: WALLET_ONCHAIN,
-                                          jubitWalletBalanceModel:
+                                          msxWalletBalanceModel:
                                               _mController.blanceModel.value,
                                           changeAssetStatus: () {
                                             _mController.changeAssetStatus(

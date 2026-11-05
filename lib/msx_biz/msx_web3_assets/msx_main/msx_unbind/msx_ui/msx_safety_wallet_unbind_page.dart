@@ -22,10 +22,10 @@ class MSXSafetyWalletUnbindPage extends StatefulWidget {
   const MSXSafetyWalletUnbindPage({Key? key}) : super(key: key);
 
   @override
-  State<MSXSafetyWalletUnbindPage> createState() => MSX_JuStrongBoxUnbindPageState();
+  State<MSXSafetyWalletUnbindPage> createState() => MSX_StrongBoxUnbindPageState();
 }
 
-class MSX_JuStrongBoxUnbindPageState
+class MSX_StrongBoxUnbindPageState
     extends MSXWalletBaseState<MSXSafetyWalletUnbindPage, MSXWeb3ContainerController> {
   // FAQ展开状态
   final Map<int, bool> _expandedFAQ = {};

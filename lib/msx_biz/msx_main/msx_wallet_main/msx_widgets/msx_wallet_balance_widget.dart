@@ -10,11 +10,11 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_balanc
 
 /// 资产-合约-钱包余额widget
 class MSXWalletBalanceWidget extends StatefulWidget {
-  final MSXWalletBalanceModel jubitWalletBalanceModel;
+  final MSXWalletBalanceModel msxWalletBalanceModel;
 
   const MSXWalletBalanceWidget({
     super.key,
-    required this.jubitWalletBalanceModel,
+    required this.msxWalletBalanceModel,
   });
 
   @override
@@ -34,7 +34,7 @@ class MSXWalletBalanceWidgetState extends State<MSXWalletBalanceWidget> {
   @override
   Widget build(BuildContext context) {
     final model = _mController.list.isNotEmpty ? _mController.list[0] : null;
-    String futuresName = widget.jubitWalletBalanceModel.coinCovert.value.toUpperCase();
+    String futuresName = widget.msxWalletBalanceModel.coinCovert.value.toUpperCase();
     bool isNotUSDT = futuresName != "USDT";
     int precision = model?.precision ?? 8;
     String balanceAmount = '';

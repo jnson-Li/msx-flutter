@@ -23,10 +23,10 @@ import 'package:msx/msx_pay/msx_pay/msx_home/msx_order/msx_pay_order_record_cont
 class MSXPayOrderRecordPaymentWidget extends StatefulWidget {
   @override
   State<MSXPayOrderRecordPaymentWidget> createState() =>
-      MSX_JuPayOrderRecordPaymentWidgetState();
+      MSX_PayOrderRecordPaymentWidgetState();
 }
 
-class MSX_JuPayOrderRecordPaymentWidgetState
+class MSX_PayOrderRecordPaymentWidgetState
     extends State<MSXPayOrderRecordPaymentWidget> {
   final MSXPayOrderRecordController controller =
       Get.find<MSXPayOrderRecordController>();
@@ -50,7 +50,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
     final orderModel = controller.paymentDataArray[index];
 
     return InkWell(
-      onTap: () => context.push(MSXPayRouterManifest.JuPayOrderPaymentInfoPage,
+      onTap: () => context.push(MSXPayRouterManifest.MSXPayOrderPaymentInfoPage,
           extra: MSXPayPaymentOrderInfoArgs(orderModel: orderModel)),
       child: MSXPayPaymentOrderCellWidget(
         userID: payHomeController.userInfoModel?.userId ?? -1,

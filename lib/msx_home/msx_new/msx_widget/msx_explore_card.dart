@@ -4,10 +4,10 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 /// Explore JU 卡片组件
-class MSXExploreJuCard extends StatelessWidget {
+class MSXExploreCard extends StatelessWidget {
   final VoidCallback? onTap;
 
-  const MSXExploreJuCard({
+  const MSXExploreCard({
     Key? key,
     this.onTap,
   }) : super(key: key);
@@ -28,7 +28,8 @@ class MSXExploreJuCard extends StatelessWidget {
         GestureDetector(
           onTap: onTap,
           child: SvgPicture.asset(
-            context.asset(MsximageAsset.assetSvgMsxHomeHomeMenuBurger, noDark: true),
+            context.asset(MsximageAsset.assetSvgMsxHomeHomeMenuBurger,
+                noDark: true),
             height: 24,
             colorFilter: ColorFilter.mode(
               context.cvColors().textFirst,

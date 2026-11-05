@@ -22,10 +22,10 @@ class MSXStocksDrawerSeachWidget extends StatefulWidget {
 
   @override
   State<MSXStocksDrawerSeachWidget> createState() =>
-      MSX_JuStocksDrawerSeachWidgetState();
+      MSX_StocksDrawerSeachWidgetState();
 }
 
-class MSX_JuStocksDrawerSeachWidgetState extends State<MSXStocksDrawerSeachWidget> {
+class MSX_StocksDrawerSeachWidgetState extends State<MSXStocksDrawerSeachWidget> {
   late MSXStocksDrawerSeachController controller;
 
   @override

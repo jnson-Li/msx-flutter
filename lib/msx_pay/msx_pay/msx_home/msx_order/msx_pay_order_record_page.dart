@@ -33,10 +33,10 @@ class MSXPayOrderRecordPage extends StatefulWidget {
       : super(key: key);
 
   @override
-  State<MSXPayOrderRecordPage> createState() => MSX_JuPayOrderRecordPageState();
+  State<MSXPayOrderRecordPage> createState() => MSX_PayOrderRecordPageState();
 }
 
-class MSX_JuPayOrderRecordPageState extends State<MSXPayOrderRecordPage>
+class MSX_PayOrderRecordPageState extends State<MSXPayOrderRecordPage>
     with SingleTickerProviderStateMixin {
   final networkRepository = MSXPayRepository();
   late MSXPayHomeController payHomeController;
@@ -97,10 +97,10 @@ class MSX_JuPayOrderRecordPageState extends State<MSXPayOrderRecordPage>
       //check order statue ,if it is pending then go to payment page
       if (orderModel.status == MSXPayOrderRecordStatus.pending) {
         context.push(
-            '${MSXPayRouterManifest.JuPayOrderlPage}?txId=${orderModel.txId}&channelCode=${MSXPayKrwRepository.CHANNEL_CODE}',
+            '${MSXPayRouterManifest.MSXPayOrderlPage}?txId=${orderModel.txId}&channelCode=${MSXPayKrwRepository.CHANNEL_CODE}',
             extra: MSXPayOrderRecordInfoArgs(orderModel: orderModel));
       } else {
-        context.push(MSXPayRouterManifest.JuPayKrwOrderInfoPage,
+        context.push(MSXPayRouterManifest.MSXPayKrwOrderInfoPage,
             extra: MSXPayOrderRecordInfoArgs(orderModel: orderModel));
       }
     } else {
@@ -330,7 +330,7 @@ class MSX_JuPayOrderRecordPageState extends State<MSXPayOrderRecordPage>
         title: context.l10n().jupay_order_record,
         onWillPop: () {
           if (widget.backPath == 'home') {
-            context.popUntil(MSXPayRouterManifest.JuPaySavoBuy);
+            context.popUntil(MSXPayRouterManifest.MSXPaySavoBuy);
             return false;
           }
           return true;

@@ -15,7 +15,7 @@ enum MSXWalletAddType {
 }
 
 /// 显示选择钱包类型弹窗
-Future<MSXWalletType?> showJuSelectCreateWalletTypeDialog(BuildContext context, MSXWalletAddType type) {
+Future<MSXWalletType?> showMSXSelectCreateWalletTypeDialog(BuildContext context, MSXWalletAddType type) {
   return showModalBottomSheet<MSXWalletType>(
     context: context,
     barrierColor: context.cvColors().toastBackground,
@@ -35,10 +35,10 @@ class MSXSelectCreateWalletTypeDialog extends StatefulWidget {
 
   @override
   State<MSXSelectCreateWalletTypeDialog> createState() =>
-      MSX_JuSelectCreateWalletTypeDialogState();
+      MSX_SelectCreateWalletTypeDialogState();
 }
 
-class MSX_JuSelectCreateWalletTypeDialogState
+class MSX_SelectCreateWalletTypeDialogState
     extends State<MSXSelectCreateWalletTypeDialog> {
   MSXWalletType? _selectedType;
 

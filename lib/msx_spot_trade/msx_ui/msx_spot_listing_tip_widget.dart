@@ -309,10 +309,10 @@ class MSXTradeTimeCountdownWidget extends StatefulWidget {
 
   @override
   State<MSXTradeTimeCountdownWidget> createState() =>
-      MSX_JuTradeTimeCountdownWidgetState();
+      MSX_TradeTimeCountdownWidgetState();
 }
 
-class MSX_JuTradeTimeCountdownWidgetState extends State<MSXTradeTimeCountdownWidget> {
+class MSX_TradeTimeCountdownWidgetState extends State<MSXTradeTimeCountdownWidget> {
   Timer? _timer;
   int _remainingSeconds = 0;
   StreamSubscription<MSXSystemTimeNotification>? _timeSubscription;

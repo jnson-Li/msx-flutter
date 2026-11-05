@@ -28,10 +28,10 @@ class MSXSpotDrawer extends StatefulWidget {
       msxFilterRwaDrawerSymbols(symbols, keyword);
 
   @override
-  State<MSXSpotDrawer> createState() => MSX_JuSpotDrawerState();
+  State<MSXSpotDrawer> createState() => MSX_SpotDrawerState();
 }
 
-class MSX_JuSpotDrawerState extends State<MSXSpotDrawer> {
+class MSX_SpotDrawerState extends State<MSXSpotDrawer> {
   /// 和行情页、K 线弹层分开，关掉交易页抽屉时不会清掉另外两处的 controller。
   static const _rwaDrawerTag = 'rwa_trade_drawer';
 

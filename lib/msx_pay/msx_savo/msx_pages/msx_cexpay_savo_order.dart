@@ -14,10 +14,10 @@ class MSXPaySavoOrder extends StatefulWidget {
   const MSXPaySavoOrder({super.key});
 
   @override
-  State<MSXPaySavoOrder> createState() => MSXJuPaySavoOrderState();
+  State<MSXPaySavoOrder> createState() => MSXPaySavoOrderState();
 }
 
-class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
+class MSXPaySavoOrderState extends State<MSXPaySavoOrder> {
   final MSXPaySavoDepositController _mController =
       Get.find<MSXPaySavoDepositController>();
 

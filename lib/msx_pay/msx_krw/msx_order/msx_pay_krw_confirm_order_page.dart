@@ -18,18 +18,18 @@ class MSXPayKrwConfirmOrderPage extends StatefulWidget {
 
   @override
   State<MSXPayKrwConfirmOrderPage> createState() =>
-      MSXJuPayKrwConfirmOrderPageState();
+      MSXPayKrwConfirmOrderPageState();
 }
 
-class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> {
-  final MSXPayKrwController _juPayKrwController = Get.put(MSXPayKrwController());
+class MSXPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> {
+  final MSXPayKrwController _MSXPayKrwController = Get.put(MSXPayKrwController());
 
   @override
   void initState() {
     super.initState();
-    _juPayKrwController.defaultBankCardForPay.value =
+    _MSXPayKrwController.defaultBankCardForPay.value =
         MSXPayService.krwController?.defaultBankCardForPay;
-    _juPayKrwController.queto(
+    _MSXPayKrwController.queto(
         widget.krwPaymentModel.channel,
         widget.krwPaymentModel.fiat,
         widget.krwPaymentModel.fiatAmount,
@@ -40,7 +40,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
   void dispose() {
     super.dispose();
     if (mounted) {
-      _juPayKrwController.isLoadConfirmOrder.value = true;
+      _MSXPayKrwController.isLoadConfirmOrder.value = true;
     }
     Get.delete<MSXPayKrwController>();
   }
@@ -68,9 +68,9 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                 height: MSXUIConstants.px_8,
               ),
               Skeletonizer(
-                enabled: _juPayKrwController.isLoadConfirmOrder.value,
+                enabled: _MSXPayKrwController.isLoadConfirmOrder.value,
                 child: AutoSizeText(
-                  '${_juPayKrwController.jupayKrwModel.value?.paymentAmount ?? ''} ${_juPayKrwController.jupayKrwModel.value?.paymentCurrency}',
+                  '${_MSXPayKrwController.msxPayKrwModel.value?.paymentAmount ?? ''} ${_MSXPayKrwController.msxPayKrwModel.value?.paymentCurrency}',
                   style: context
                       .cvColors()
                       .textFirst
@@ -96,18 +96,18 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
               Padding(
                 padding: const EdgeInsets.only(bottom: MSXUIConstants.px_12),
                 child: SliderButton(
-                  enabled: _juPayKrwController.defaultBankCardForPay.value != null,
+                  enabled: _MSXPayKrwController.defaultBankCardForPay.value != null,
                   text: context.l10n().ju_pay_slide_to_confirm_payment,
                   onSlideCompleteAdvanced: (controller) async {
                     controller.success(expanded: true, highlighted: false);
-                    await _juPayKrwController.createOrder(
+                    await _MSXPayKrwController.createOrder(
                         context,
                         widget.krwPaymentModel.channel,
-                        _juPayKrwController
-                            .jupayKrwModel.value?.paymentCurrency,
-                        _juPayKrwController.jupayKrwModel.value?.paymentAmount,
+                        _MSXPayKrwController
+                            .msxPayKrwModel.value?.paymentCurrency,
+                        _MSXPayKrwController.msxPayKrwModel.value?.paymentAmount,
                         widget.krwPaymentModel.crypto,
-                        _juPayKrwController.defaultBankCardForPay.value?.id);
+                        _MSXPayKrwController.defaultBankCardForPay.value?.id);
                     controller.reset();
                   },
                 ),
@@ -131,13 +131,13 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
       onTap: () {
         showKrwSelectedBankCardDialog(context, (card) {
           context.popHybrid();
-          _juPayKrwController.defaultBankCardForPay.value = card;
-          _juPayKrwController.defaultBankCardForPay.refresh();
-          _juPayKrwController.canNextByConfirmOrder();
+          _MSXPayKrwController.defaultBankCardForPay.value = card;
+          _MSXPayKrwController.defaultBankCardForPay.refresh();
+          _MSXPayKrwController.canNextByConfirmOrder();
         });
       },
       child: Skeletonizer(
-        enabled: _juPayKrwController.isLoadConfirmOrder.value,
+        enabled: _MSXPayKrwController.isLoadConfirmOrder.value,
         child: Container(
           height: MSXUIConstants.px_62,
           padding:
@@ -147,7 +147,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
             border:
                 BoxBorder.all(width: 1, color: context.cvColors().borderSubtle),
           ),
-          child: _juPayKrwController.defaultBankCardForPay.value == null
+          child: _MSXPayKrwController.defaultBankCardForPay.value == null
               ? Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -173,7 +173,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            _juPayKrwController
+                            _MSXPayKrwController
                                     .defaultBankCardForPay.value?.bankName ??
                                 '',
                             style: context.cvColors().textFirst.s14W500,
@@ -184,7 +184,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                           AutoSizeText(
                               minFontSize: 8,
                               maxLines: 1,
-                              '${_juPayKrwController.defaultBankCardForPay.value?.cardNumber}')
+                              '${_MSXPayKrwController.defaultBankCardForPay.value?.cardNumber}')
                         ],
                       ),
                     ),
@@ -217,7 +217,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
    */
   Widget _builbOrderInfo() {
     return Skeletonizer(
-      enabled: _juPayKrwController.isLoadConfirmOrder.value,
+      enabled: _MSXPayKrwController.isLoadConfirmOrder.value,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -246,7 +246,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
               Row(
                 children: [
                   Text(
-                    '1 ${widget.krwPaymentModel.crypto} ≈ ${_juPayKrwController.jupayKrwModel.value?.exchangeRate} ${_juPayKrwController.jupayKrwModel.value?.paymentCurrency}',
+                    '1 ${widget.krwPaymentModel.crypto} ≈ ${_MSXPayKrwController.msxPayKrwModel.value?.exchangeRate} ${_MSXPayKrwController.msxPayKrwModel.value?.paymentCurrency}',
                     style: context.cvColors().textFirst.s14W500,
                   ),
                 ],
@@ -255,7 +255,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                 height: MSXUIConstants.px_12,
               ),
               Text(
-                '${_juPayKrwController.jupayKrwModel.value?.cryptoAmount} ${widget.krwPaymentModel.crypto}',
+                '${_MSXPayKrwController.msxPayKrwModel.value?.cryptoAmount} ${widget.krwPaymentModel.crypto}',
                 style: context.cvColors().textFirst.s14W500,
               ),
             ],
@@ -293,7 +293,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
             context
                 .l10n()
                 .jupay_deposit_kint_reminde_value_two
-                .format([_juPayKrwController.userAuth.value?.realName ?? '--']),
+                .format([_MSXPayKrwController.userAuth.value?.realName ?? '--']),
             style: context.cvColors().textSecond.s12W400,
           ),
         ],

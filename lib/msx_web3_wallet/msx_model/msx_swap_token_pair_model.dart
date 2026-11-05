@@ -1,8 +1,8 @@
 import 'package:json_annotation/json_annotation.dart';
-part 'msx_swap_jucoin_token_pair_model.g.dart';
+part 'msx_swap_token_pair_model.g.dart';
 
 @JsonSerializable()
-class SwapJucoinTokenPairModel {
+class MSXSwapTokenPairModel {
   final String? address;
   final String? token0;
   final String? token0Name;
@@ -13,7 +13,7 @@ class SwapJucoinTokenPairModel {
   final String? token1Symbol;
   final String? token1Decimal;
 
-  SwapJucoinTokenPairModel({
+  MSXSwapTokenPairModel({
     this.address,
     this.token0,
     this.token0Name,
@@ -25,8 +25,8 @@ class SwapJucoinTokenPairModel {
     this.token1Decimal,
   });
 
-  factory SwapJucoinTokenPairModel.fromJson(Map<String, dynamic> json) =>
-      _$SwapJucoinTokenPairModelFromJson(json);
+  factory MSXSwapTokenPairModel.fromJson(Map<String, dynamic> json) =>
+      _$MSXSwapTokenPairModelFromJson(json);
 
-  Map<String, dynamic> toJson() => _$SwapJucoinTokenPairModelToJson(this);
+  Map<String, dynamic> toJson() => _$MSXSwapTokenPairModelToJson(this);
 }

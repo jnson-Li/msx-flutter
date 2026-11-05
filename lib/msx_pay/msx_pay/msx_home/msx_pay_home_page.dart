@@ -23,17 +23,17 @@ import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_feature_item.dart
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_navigation/msx_pay_home_navigation_bar.dart';
 
 class MSXPayHomePage extends ConsumerStatefulWidget {
-  static const String JU_PAY_HOME_VD_KEY = 'JuPayHomeVDKey';
+  static const String MSX_PAY_HOME_VD_KEY = 'JuPayHomeVDKey';
   final String? qrcode;
   final Function(MSXPayFeatureId)? callBack;
 
   const MSXPayHomePage({Key? key, this.qrcode, this.callBack}) : super(key: key);
 
   @override
-  ConsumerState<MSXPayHomePage> createState() => MSX_JuPayHomePageState();
+  ConsumerState<MSXPayHomePage> createState() => MSX_PayHomePageState();
 }
 
-class MSX_JuPayHomePageState extends ConsumerState<MSXPayHomePage>
+class MSX_PayHomePageState extends ConsumerState<MSXPayHomePage>
     with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   late final MSXPayHomeController controller;
   final ScrollController _scrollController = ScrollController();
@@ -126,7 +126,7 @@ class MSX_JuPayHomePageState extends ConsumerState<MSXPayHomePage>
         currentModeType: MSXHomeModeSelectionType.pay,
         onUser: () async {
           // 跳转到 JuPay 个人中心
-          final result = await context.push(MSXPayRouterManifest.juPayUserCenterPage);
+          final result = await context.push(MSXPayRouterManifest.msxPayUserCenterPage);
           // 如果返回了功能 ID，则调用回调
           if (result is MSXPayFeatureId) {
             widget.callBack?.call(result);
@@ -139,7 +139,7 @@ class MSX_JuPayHomePageState extends ConsumerState<MSXPayHomePage>
         },
       ),
       body: VisibilityDetector(
-          key: const Key(MSXPayHomePage.JU_PAY_HOME_VD_KEY),
+          key: const Key(MSXPayHomePage.MSX_PAY_HOME_VD_KEY),
           onVisibilityChanged: (info) {
             if (info.visibleFraction > 0.5) {
               ///刷新数据
@@ -176,7 +176,7 @@ class MSX_JuPayHomePageState extends ConsumerState<MSXPayHomePage>
                     )
                   ],
                 )
-              : const MSX_JuPayHomeShimmerWidget())),
+              : const MSX_PayHomeShimmerWidget())),
     );
   }
 
@@ -197,11 +197,11 @@ class MSX_JuPayHomePageState extends ConsumerState<MSXPayHomePage>
                 rechargeOnTap: () {
                   // showHomeAddFoundsBottomSheet(context);
                   String path = MSXRouterManifest.transferMain(
-                      MSXTransferAccountTag.Spot.value, MSXTransferAccountTag.JuPay.value, "usdt", "");
+                      MSXTransferAccountTag.Spot.value, MSXTransferAccountTag.MSXPay.value, "usdt", "");
                   context.push(path);
                 },
                 totalAssetsOnTap: () async {
-                  final result = await context.push(MSXPayRouterManifest.JuPayAssetsDetail);
+                  final result = await context.push(MSXPayRouterManifest.MSXPayAssetsDetail);
                   // 如果返回了功能 ID，则调用回调
                   if (result is MSXPayFeatureId) {
                     widget.callBack?.call(result);
@@ -230,8 +230,8 @@ class MSX_JuPayHomePageState extends ConsumerState<MSXPayHomePage>
   }
 }
 
-class MSX_JuPayHomeShimmerWidget extends StatelessWidget {
-  const MSX_JuPayHomeShimmerWidget({super.key});
+class MSX_PayHomeShimmerWidget extends StatelessWidget {
+  const MSX_PayHomeShimmerWidget({super.key});
 
   @override
   Widget build(BuildContext context) {

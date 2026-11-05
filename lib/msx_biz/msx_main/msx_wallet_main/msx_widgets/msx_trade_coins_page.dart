@@ -67,7 +67,7 @@ class MSXTradeCoinsPage extends StatelessWidget {
           if (type == "1") {
             String path = MSXRouterManifest.transferMain(
               MSXTransferAccountTag.Spot.value,
-              MSXTransferAccountTag.JuPay.value,
+              MSXTransferAccountTag.MSXPay.value,
               "usdt",
               ""
             );

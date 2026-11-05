@@ -32,19 +32,19 @@ extension MSXPayKycEmailErrorTypeExtension on MSXPayKycEmailType {
   }
 }
 
-typedef JuPayKycEmailCallback = void Function(
+typedef MSXPayKycEmailCallback = void Function(
     String? userEmail, MSXPayKycEmailType? type, String? error);
 
 class MSXPayUserBindEmailTool {
   final _repository = MSXSecurityCenterRepository();
   MSXUserFaConfigs? _configs;
   MSXUserInfoModel? _userInfo;
-  JuPayKycEmailCallback? _callback;
+  MSXPayKycEmailCallback? _callback;
   late BuildContext _context;
 
   Future<bool> isBindEmailCert(BuildContext context,
       {String? tipContent = null,
-      JuPayKycEmailCallback? callback = null}) async {
+      MSXPayKycEmailCallback? callback = null}) async {
     _context = context;
     _callback = callback;
     try {

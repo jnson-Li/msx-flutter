@@ -14,10 +14,10 @@ class MSXSearchAllHeader extends StatefulWidget {
   final TextEditingController controller;
 
   @override
-  State<MSXSearchAllHeader> createState() => MSX_JuSearchAllHeaderState();
+  State<MSXSearchAllHeader> createState() => MSX_SearchAllHeaderState();
 }
 
-class MSX_JuSearchAllHeaderState extends State<MSXSearchAllHeader> {
+class MSX_SearchAllHeaderState extends State<MSXSearchAllHeader> {
   /// 精准匹配的币种，不为空则显示入金按钮
   String matchToken = '';
 

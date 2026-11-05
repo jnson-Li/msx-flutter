@@ -35,9 +35,9 @@ class MSXPayTransferMainPageState extends State<MSXPayTransferMainPage>
       });
     });
     eventBus.on<MSXpayMoveEvent>().listen((event) {
-        if(event.type==JUPAY_HOME_TRANSFER){
+        if(event.type==MSX_PAY_HOME_TRANSFER){
           _tabController?.index=0;
-        }else if(event.type==JUPAY_HOME_REMITTANCE){
+        }else if(event.type==MSX_PAY_HOME_REMITTANCE){
           _tabController?.index=1;
         }
     });

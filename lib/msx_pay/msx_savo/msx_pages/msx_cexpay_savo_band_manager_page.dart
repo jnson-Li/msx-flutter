@@ -15,10 +15,10 @@ class MSXPaySavoBankManager extends StatefulWidget {
   const MSXPaySavoBankManager({super.key, this.channelId, this.currency, this.isSheet});
 
   @override
-  State<MSXPaySavoBankManager> createState() => MSXJuPaySavoBankManagerState();
+  State<MSXPaySavoBankManager> createState() => MSXPaySavoBankManagerState();
 }
 
-class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
+class MSXPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
 
   final MSXPaySavoDepositController _controller =
       Get.find<MSXPaySavoDepositController>();
@@ -73,7 +73,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
             InkWell(
                 onTap: () {
                   context.push(
-                      '${MSXPayRouterManifest.JuPaySavoBankCard}?channelId=${widget.channelId}&currency=${widget.currency}').then((_){
+                      '${MSXPayRouterManifest.MSXPaySavoBankCard}?channelId=${widget.channelId}&currency=${widget.currency}').then((_){
                     _controller.setEdit(false);
                   });
                 },

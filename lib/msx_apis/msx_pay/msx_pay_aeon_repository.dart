@@ -4,13 +4,13 @@ import 'package:msx/msx_pay/msx_aeon/msx_model/msx_pay_aeon_qr_model.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 
 class MSXPayAeonRepository {
-  final _juPay = '/ex/otc/api/app/1_0_0';
+  final _MSXPay = '/ex/otc/api/app/1_0_0';
 
-  String get _parseAeonCode => '${_juPay}/qr/parseCode/aeon';
+  String get _parseAeonCode => '${_MSXPay}/qr/parseCode/aeon';
 
-  String get _createQrCodeOrder => '${_juPay}/qr/createQrCodeOrder';
+  String get _createQrCodeOrder => '${_MSXPay}/qr/createQrCodeOrder';
 
-  String get _aeonPay => '${_juPay}/qr/pay';
+  String get _aeonPay => '${_MSXPay}/qr/pay';
 }
 
 extension MSXPayAeonRequest on MSXPayAeonRepository {

@@ -1,26 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_small_assets_to_ju_controller.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_to_ju_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_small_assets_exchange_controller.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_exchange_model.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 
-MSXSmallAssetToJuItemModel _asset(int id, String juAmount) =>
-    MSXSmallAssetToJuItemModel(
+MSXSmallAssetExchangeItemModel _asset(int id, String msxAmount) =>
+    MSXSmallAssetExchangeItemModel(
       currencyId: id,
       currency: 'C$id',
       availableAmount: '1',
-      convertJUAmount: juAmount,
+      convertMSXAmount: msxAmount,
     );
 
-MSXWalletSmallAssetsToJuController _controller(
+MSXWalletSmallAssetsExchangeController _controller(
   String feeRate,
-  List<String> juAmounts,
+  List<String> msxAmounts,
 ) {
   final assets = [
-    for (var i = 0; i < juAmounts.length; i++) _asset(i + 1, juAmounts[i]),
+    for (var i = 0; i < msxAmounts.length; i++) _asset(i + 1, msxAmounts[i]),
   ];
-  return MSXWalletSmallAssetsToJuController()
-    ..smallAssetToJuListModel = MSXSmallAssetToJuListModel(
+  return MSXWalletSmallAssetsExchangeController()
+    ..smallAssetExchangeListModel = MSXSmallAssetExchangeListModel(
       maxSwapLimit: 10,
       feeRate: feeRate,
       balances: assets,

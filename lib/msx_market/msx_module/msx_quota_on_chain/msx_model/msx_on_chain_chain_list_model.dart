@@ -48,7 +48,7 @@ class MSXChainListModel {
   }
 
 
-  bool get isJuChain => chainName == 'juchain';
+  bool get isMSXChain => chainName == 'juchain';
 
   /// 与链同级Tab的选项，币对选择弹窗中包含该Tab选项
   bool get isOptional => chainName == 'optional';

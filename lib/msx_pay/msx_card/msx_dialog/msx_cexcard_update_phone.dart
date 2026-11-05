@@ -12,7 +12,7 @@ import 'package:msx/msx_pay/msx_card/msx_repository/msx_cexcard_repository.dart'
 import 'package:msx/msx_pay/msx_card/msx_widget/msx_cexcard_phone_widget.dart';
 
 Future showUpdatePhone(
-    BuildContext context, String? phone, String juCardId, String areaCode) {
+    BuildContext context, String? phone, String msxCardId, String areaCode) {
   return showModalBottomSheet(
       isScrollControlled: true,
       isDismissible: true,
@@ -29,7 +29,7 @@ Future showUpdatePhone(
               title: context.l10n().jucard_update_phone_num,
               phone: phone,
               areaCode: areaCode,
-              jucardId: juCardId),
+              msxCardId: msxCardId),
         );
       });
 }
@@ -37,14 +37,14 @@ Future showUpdatePhone(
 class MSXUpdatePhone extends StatefulWidget {
   dynamic selectModel;
   String areaCode;
-  String jucardId;
+  String msxCardId;
   String? phone;
   String title;
 
   MSXUpdatePhone(
       {super.key,
       required this.title,
-      required this.jucardId,
+      required this.msxCardId,
       required this.phone,
       required this.areaCode});
 
@@ -100,7 +100,7 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
   void initState() {
     super.initState();
     _phoneCountryCode = widget.areaCode;
-    MSXCardRepository().requestJucardEncryptPhone(widget.jucardId).then((value) {
+    MSXCardRepository().requestMSXCardEncryptPhone(widget.msxCardId).then((value) {
       setState(() {
         _oldPhoneNum = value?.encryptPhone ?? '';
       });
@@ -141,7 +141,7 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
         .doSendCode(
             data: MSXSendCodeDTO(
                 puzzleValidateString: challenge.certificate,
-                codeType: JUCARD_SEND_PHONE_CODE,
+                codeType: MSX_CARD_SEND_PHONE_CODE,
                 receiveAddress: phone,
                 countryCode: areaCode))
         .then((data) {
@@ -263,7 +263,7 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
                 const SizedBox(
                   height: 4,
                 ),
-                JuCardPhoneWidget(
+                MSXCardPhoneWidget(
                     context,
                     _newSendPhoneCodeButton,
                     _phoneCountryCode,
@@ -369,7 +369,7 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
     MSXLoading.show();
     MSXCardRepository()
         .requestUpdatePhone(
-      widget.jucardId,
+      widget.msxCardId,
       widget.phone ?? '',
       _oldValidateCode ?? '',
       _newPhoneNum ?? '',

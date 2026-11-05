@@ -924,7 +924,7 @@ extension on MSXPersonalCenterPageState {
             return;
           }
           String encoded = base64Encode(utf8.encode(value));
-          context.push('${MSXRouterManifest.juPayHome}?qrcode=$encoded');
+          context.push('${MSXRouterManifest.msxPayHome}?qrcode=$encoded');
         } else {
           /// 一般路由
           pushTo(context, uri: value);
@@ -1063,7 +1063,7 @@ extension on MSXPersonalCenterPageState {
             final amountString = takeAmount.toDecimalString(
                 scale: value?.maxPrecision ??
                     MSXSpotApiRepository().defaultCoinPrecision);
-            showJuBitRedPacketTakeResultDialog(
+            showMSXRedPacketTakeResultDialog(
               context,
               state: MSXRedPacketTakeResultState.success,
               amount: '$amountString $currency',
@@ -1077,27 +1077,27 @@ extension on MSXPersonalCenterPageState {
         if (error is MSXJCBizError) {
           switch (error.mc) {
             case 'RED_PACKET_TAKE_LIMIT': // 该红包仅限新用户领取
-              showJuBitRedPacketTakeResultDialog(context,
+              showMSXRedPacketTakeResultDialog(context,
                   state: MSXRedPacketTakeResultState.limit,
                   failureReason: value);
               break;
             case 'RED_PACKET_QTY_LIMIT': // 很遗憾！红包已领完
-              showJuBitRedPacketTakeResultDialog(context,
+              showMSXRedPacketTakeResultDialog(context,
                   state: MSXRedPacketTakeResultState.empty,
                   failureReason: value);
               break;
             case 'RED_PACKET_TIME_OUT': // 该红包已过期
-              showJuBitRedPacketTakeResultDialog(context,
+              showMSXRedPacketTakeResultDialog(context,
                   state: MSXRedPacketTakeResultState.expire,
                   failureReason: value);
               break;
             case 'RED_PACKET_TOKEN': // 您已领取过该红包
-              showJuBitRedPacketTakeResultDialog(context,
+              showMSXRedPacketTakeResultDialog(context,
                   state: MSXRedPacketTakeResultState.repeat,
                   failureReason: value);
               break;
             default:
-              showJuBitRedPacketTakeResultDialog(context,
+              showMSXRedPacketTakeResultDialog(context,
                   state: MSXRedPacketTakeResultState.unknow,
                   failureReason: value);
               break;

@@ -180,7 +180,7 @@ class MSX_SwapChoseCryptoPageState
                                         SwapTokenModel? toToken;
                                         SwapTokenModel? fromToken;
                                         final tuple = controller
-                                            .juchainChoseFromOrToTokenGetPariToOrFromToken(
+                                            .msxChainChoseFromOrToTokenGetPariToOrFromToken(
                                                 widget.param, e);
                                         bool isSupportSwap = tuple.item1;
                                         if (!isSupportSwap) {
@@ -347,7 +347,7 @@ class MSX_SwapChoseCryptoPageState
               selected: e.chainId == controller.selectedChainId.value,
               onClick: () async {
                 controller.selectedChainId.value = e.chainId;
-                if (e.isJuChain) {
+                if (e.isMSXChain) {
                   final param = widget.param.copyWith(chainId: e.chainId);
                   controller.requestBatch(param);
                 } else {

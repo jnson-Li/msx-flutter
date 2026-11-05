@@ -8,12 +8,12 @@ import 'package:msx/msx_pay/msx_card/msx_cexcard_routers.dart';
 class MSXCardApplyComplete extends StatefulWidget{
   @override
   State<StatefulWidget> createState() {
-    return MSX_JuCardApplyCompleteState();
+    return MSX_CardApplyCompleteState();
   }
 }
 
 
-class MSX_JuCardApplyCompleteState extends State<MSXCardApplyComplete>{
+class MSX_CardApplyCompleteState extends State<MSXCardApplyComplete>{
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -52,7 +52,7 @@ class MSX_JuCardApplyCompleteState extends State<MSXCardApplyComplete>{
         ),
         child: InkWell(
           onTap: (){
-            MSXCardRouters.startJuCardApplyRecords(context);
+            MSXCardRouters.startMSXCardApplyRecords(context);
           },
           child: Center(
              child: Text(context.l10n().jucard_apply_mine,style: context.font16().copyWith(

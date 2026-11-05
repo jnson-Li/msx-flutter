@@ -35,7 +35,7 @@ void main() {
       expectEntry(MSXWalletTransferEntry.forWalletType(WALLET_NEW_FUNDING),
           from: MSXTransferAccountTag.Fund, to: MSXTransferAccountTag.Spot);
       expectEntry(MSXWalletTransferEntry.forWalletType(WALLET_FOUNDS),
-          from: MSXTransferAccountTag.JuPay, to: MSXTransferAccountTag.Spot);
+          from: MSXTransferAccountTag.MSXPay, to: MSXTransferAccountTag.Spot);
       expectEntry(MSXWalletTransferEntry.forWalletType(WALLET_STOCK),
           from: MSXTransferAccountTag.Stock, to: MSXTransferAccountTag.Spot);
     });
@@ -65,10 +65,10 @@ void main() {
       expect(MSXWalletTransferEntry.forWalletType(WALLET_RWA_CONTRACT), isNull);
       expectEntry(
           MSXWalletTransferEntry.forWalletType(WALLET_RWA_CONTRACT,
-              juPayDetail: true),
-          from: MSXTransferAccountTag.JuPay,
+              msxPayDetail: true),
+          from: MSXTransferAccountTag.MSXPay,
           to: MSXTransferAccountTag.Spot);
-      expect(MSXWalletTransferEntry.juPayDetail,
+      expect(MSXWalletTransferEntry.msxPayDetail,
           same(MSXWalletTransferEntry.forWalletType(WALLET_FOUNDS)));
     });
   });

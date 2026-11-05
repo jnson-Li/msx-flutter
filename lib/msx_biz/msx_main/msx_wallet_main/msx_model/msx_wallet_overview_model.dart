@@ -30,7 +30,7 @@ class MSXAssets {
   MSXCeDefi? cedefi;
   MSXSpot? spot;
   MSXLever? lever;
-  MSXJUPAY? jupay;
+  MSXPayAccount? msxPay;
 
   /// 总览里的 RWA 合约估值。字段缺失时为 null，页面按 0 展示，不并入头部总额。
   MSXFutureSu? futuresRwaU;
@@ -42,7 +42,7 @@ class MSXAssets {
     this.cedefi,
     this.spot,
     this.lever,
-    this.jupay,
+    this.msxPay,
     this.futuresRwaU,
   });
 
@@ -54,7 +54,7 @@ class MSXAssets {
       cedefi: MSXCeDefi.fromJson(json['CE_DEFI']),
       spot: MSXSpot.fromJson(json['SPOT']),
       lever: MSXLever.fromJson(json['LEVER']),
-      jupay: json['JU_PAY'] != null ? MSXJUPAY.fromJson(json['JU_PAY']) : null,
+      msxPay: json['JU_PAY'] != null ? MSXPayAccount.fromJson(json['JU_PAY']) : null,
       futuresRwaU: parseFuturesRwaU(json['FUTURES_RWA_U']),
     );
   }
@@ -206,19 +206,19 @@ class MSXLever {
   }
 }
 
-class MSXJUPAY {
+class MSXPayAccount {
   String? totalUsdtAmount;
   String? totalBtcAmount;
   String? netBtcAmount;
 
-  MSXJUPAY({
+  MSXPayAccount({
     this.totalUsdtAmount,
     this.totalBtcAmount,
     this.netBtcAmount,
   });
 
-  factory MSXJUPAY.fromJson(Map<String, dynamic> json) {
-    return MSXJUPAY(
+  factory MSXPayAccount.fromJson(Map<String, dynamic> json) {
+    return MSXPayAccount(
       totalUsdtAmount: json['totalUsdtAmount'],
       totalBtcAmount: json['totalBtcAmount'],
       netBtcAmount: json['netBtcAmount'],

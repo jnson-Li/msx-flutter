@@ -1,7 +1,7 @@
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 
-Future<dynamic> showJuBitRedPacketTakeResultDialog(BuildContext context,
+Future<dynamic> showMSXRedPacketTakeResultDialog(BuildContext context,
     {required MSXRedPacketTakeResultState state,
     String? amount,
     String? failureReason,

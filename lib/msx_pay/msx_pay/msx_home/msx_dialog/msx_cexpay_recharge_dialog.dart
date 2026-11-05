@@ -88,7 +88,7 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
                   onTap: () {
                     String path = MSXRouterManifest.transferMain(
                         MSXTransferAccountTag.Spot.value,
-                        MSXTransferAccountTag.JuPay.value,
+                        MSXTransferAccountTag.MSXPay.value,
                         "usdt",
                         "");
                    context.push(path);
@@ -131,7 +131,7 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
             Expanded(
                 child: InkWell(
                     onTap: ()  {
-                       context.push(MSXPayRouterManifest.JuPaySavoBuy);
+                       context.push(MSXPayRouterManifest.MSXPaySavoBuy);
                     },
                     child: getTradeWidget(
                         context,
