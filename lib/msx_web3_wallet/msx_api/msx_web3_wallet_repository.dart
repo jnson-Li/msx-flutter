@@ -6,7 +6,7 @@ import 'package:msx/msx_web3_wallet/msx_model/swap_approve_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_dex_routes_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_exchange_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_gas_price_model.dart';
-import 'package:msx/msx_web3_wallet/msx_model/swap_jucoin_token_pair_model.dart';
+import 'package:msx/msx_web3_wallet/msx_model/msx_swap_token_pair_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_token_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_new_home_hide_asset_entity.dart';

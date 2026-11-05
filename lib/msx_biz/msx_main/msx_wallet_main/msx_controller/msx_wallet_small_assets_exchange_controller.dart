@@ -1,8 +1,8 @@
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_to_ju_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_exchange_model.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_small_assets_ju_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_small_assets_repository.dart';
 
 class MSXWalletSmallAssetsToJuController extends GetxController {
   MSXSmallAssetToJuListModel? smallAssetToJuListModel;

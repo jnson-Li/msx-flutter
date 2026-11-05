@@ -2,7 +2,7 @@
 
 
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_to_ju_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_exchange_model.dart';
 
 class MSXWalletSmallAssetsJuRepository {
   String baseUrl = "/ex/spot/balance";

@@ -13,7 +13,7 @@ import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 import 'package:msx/msx_pay/msx_pay/msx_tool/msx_time_extension.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
-import 'package:msx/msx_pay/msx_pay/msx_home/msx_order/msx_info/msx_widget/msx_JuPayOrderRecordInfoRow.dart';
+import 'package:msx/msx_pay/msx_pay/msx_home/msx_order/msx_info/msx_widget/msx_pay_order_record_info_row.dart';
 
 class MSXPayOrderRecordKrwInfoPage extends StatefulWidget {
   final MSXPayOrderRecordInfoArgs? args;

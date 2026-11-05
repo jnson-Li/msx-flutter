@@ -1,5 +1,5 @@
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_small_assets_to_ju_page.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_small_assets_tu_ju_history_page.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_small_assets_exchange_page.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_small_assets_exchange_history_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_bill.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_rwa_spot_detail.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';

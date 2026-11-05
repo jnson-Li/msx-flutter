@@ -8,7 +8,7 @@ import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart
 
 import 'package:msx/msx_events_track/msx_events_constant.dart';
 import 'package:msx/msx_events_track/msx_events_track_util.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_small_assets_to_ju_controller.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_small_assets_exchange_controller.dart';
 
 /// 显示兑换确认对话框
 Future showSmallAssetsToJuDialog(

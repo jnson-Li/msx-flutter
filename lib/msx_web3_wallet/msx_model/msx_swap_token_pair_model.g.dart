@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'swap_jucoin_token_pair_model.dart';
+part of 'msx_swap_token_pair_model.dart';
 
 // **************************************************************************
 // JsonSerializableGenerator

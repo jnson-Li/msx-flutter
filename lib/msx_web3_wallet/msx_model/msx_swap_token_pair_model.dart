@@ -1,5 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
-part 'msx_swap_jucoin_token_pair_model.g.dart';
+part 'msx_swap_token_pair_model.g.dart';
 
 @JsonSerializable()
 class SwapJucoinTokenPairModel {

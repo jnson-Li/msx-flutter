@@ -18,7 +18,7 @@ import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_home/msx_new/msx_view/msx_home_card_edit_page.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_deferred_build.dart';
-import 'package:msx/msx_home/msx_new/msx_widget/msx_explore_ju_card.dart';
+import 'package:msx/msx_home/msx_new/msx_widget/msx_explore_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_community_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_spotlight_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_upcoming_card.dart';

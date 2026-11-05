@@ -17,7 +17,7 @@ import 'package:msx/msx_pay/msx_card/msx_widget/msx_cexcard_date_picker.dart';
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_pay/msx_card/msx_common/msx_commons_params.dart';
-import 'package:msx/msx_pay/msx_card/msx_decorate/msx_apply_jucard_ext.dart';
+import 'package:msx/msx_pay/msx_card/msx_decorate/msx_apply_card_ext.dart';
 import 'package:msx/msx_pay/msx_card/msx_cexcard_routers.dart';
 import 'package:msx/msx_pay/msx_card/msx_model/msx_cexcard_apply_request.dart';
 import 'package:msx/msx_pay/msx_card/msx_repository/msx_cexcard_repository.dart';

@@ -16,7 +16,7 @@ import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_pay/msx_p2p/msx_utils/msx_p2p_utils.dart';
 import 'package:msx/msx_pay/msx_card/msx_common/msx_commons_params.dart';
-import 'package:msx/msx_pay/msx_card/msx_controller/msx_apply_jucard_controller.dart';
+import 'package:msx/msx_pay/msx_card/msx_controller/msx_apply_card_controller.dart';
 import 'package:msx/msx_pay/msx_card/msx_repository/msx_cexcard_repository.dart';
 import 'package:msx/msx_pay/msx_card/msx_utils/msx_cexcard_prefs.dart';
 import 'package:msx/msx_pay/msx_card/msx_widget/msx_cexcard_phone_widget.dart';
