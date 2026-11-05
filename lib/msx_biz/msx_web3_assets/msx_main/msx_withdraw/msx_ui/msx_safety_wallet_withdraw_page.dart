@@ -46,7 +46,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
   String? inputAmountErrorText;
   late String mainCoinAmount = '0.0';
   final ValueNotifier<String> _gasEstimate = ValueNotifier(" ");
-  var msxChainInfo = isTestEnv ? gMSXTestNetChainInfo : gMSXChainInfo;
+  var juChainInfo = isTestEnv ? gJuTestNetChainInfo : gJuChainInfo;
   var isShowGasTips = false.obs;
 
 
@@ -645,7 +645,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
       return;
     }
     try {
-      final testnetRpcUrl = msxChainInfo.rpcList.first;
+      final testnetRpcUrl = juChainInfo.rpcList.first;
       final senderAddress = widget.vaultAddress!;
       final recipientAddress = widget.spotAddress!;
       final contractAddress = widget.balance?.value?.contract;
@@ -693,22 +693,22 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
       MSXLoading.show();
       // 主币
       if (widget.balance?.value?.isMain == true) {
-        txHash = await sendMSXTransaction(
+        txHash = await sendJuTransaction(
           privateKey: privateKey,
           recipient: recipientAddress,
           amountWei: weiAmount,
           rpcUrl: testnetRpcUrl,
-          chainId: msxChainInfo.chainId,
+          chainId: juChainInfo.chainId,
         );
       } else {
         // 发起交易
-        txHash = await sendMSXUsdtTransaction(
+        txHash = await sendJuUsdtTransaction(
           privateKey: privateKey,
           recipient: recipientAddress,
           amount: weiAmount,
           rpcUrl: testnetRpcUrl,
           usdtContract: contractAddress!,
-          chainId: msxChainInfo.chainId,
+          chainId: juChainInfo.chainId,
           decimals: widget.balance!.value!.decimal!, // JuChain Testnet
         );
       }
@@ -763,11 +763,11 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
       //BigInt gas = await MSXOnChainEvm.ins.estimateGas(chain, txParams);
       //_gasEstimate.value = gas.toString();
 
-      BigInt gas = await MSXOnChainEvm.ins.estimateGas(msxChainInfo.chain, txParams);
-      BigInt gasPrice = await MSXOnChainEvm.ins.getGasPrice(msxChainInfo.chain);
+      BigInt gas = await MSXOnChainEvm.ins.estimateGas(juChainInfo.chain, txParams);
+      BigInt gasPrice = await MSXOnChainEvm.ins.getGasPrice(juChainInfo.chain);
       if (!mounted) return;
       _gasEstimate.value = msxGasFeeDecimal(
-        gasLimit: gas, gasPrice: gasPrice, decimals: msxChainInfo.decimal);
+        gasLimit: gas, gasPrice: gasPrice, decimals: juChainInfo.decimal);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -777,7 +777,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
   }
 
   /// 转 JU链上的 USDT (ERC20 Token
-  Future<String> sendMSXUsdtTransaction({
+  Future<String> sendJuUsdtTransaction({
     required String privateKey,      // 转出方私钥
     required String recipient,       // 收款方地址
     required BigInt amount,          // 转账数量
@@ -843,7 +843,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
       msxMoneyToBaseUnits(amount, decimals);
 
   // 转JU 主币
-  Future<String> sendMSXTransaction({
+  Future<String> sendJuTransaction({
     required String privateKey,   // 转出方私钥
     required String recipient,    // 收款方地址
     required BigInt amountWei,    // 转账数量（wei）
@@ -947,7 +947,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
     throw Exception("Failed to calculate gas for ${chainInfo.name}");
   }
 
-  BigInt msxToWei(String msx, {int decimals = 18}) =>
-      msxMoneyToBaseUnits(msx, decimals);
+  BigInt juToWei(String ju, {int decimals = 18}) =>
+      msxMoneyToBaseUnits(ju, decimals);
 
 }

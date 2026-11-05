@@ -17,16 +17,16 @@ import 'package:msx/msx_pay/msx_pay/msx_home/msx_transfer/msx_pay_transfer_contr
 
 class MSXPayTransferPage extends StatefulWidget {
   final String type;
-  final MSXPayTransferByModel msxPayTransferByModel;
+  final MSXPayTransferByModel juPayTransferByModel;
 
-  const MSXPayTransferPage(this.msxPayTransferByModel, this.type, {Key? key})
+  const MSXPayTransferPage(this.juPayTransferByModel, this.type, {Key? key})
       : super(key: key);
 
   @override
-  State<MSXPayTransferPage> createState() => MSX_PayTransferPageState();
+  State<MSXPayTransferPage> createState() => MSX_JuPayTransferPageState();
 }
 
-class MSX_PayTransferPageState extends State<MSXPayTransferPage>
+class MSX_JuPayTransferPageState extends State<MSXPayTransferPage>
     with TickerProviderStateMixin {
   late final MSXPayTransferController controller;
   late TabController _tabController;
@@ -272,19 +272,19 @@ class MSX_PayTransferPageState extends State<MSXPayTransferPage>
       final tmp = (_tabIndex + 1).clamp(1, 3);
       MSXPayEnterAmountPageArgs? arg;
 
-      if (widget.type == MSX_PAY_TRANSFER_TYPE_HOME) {
-        widget.msxPayTransferByModel.setRecipientType(tmp);
+      if (widget.type == JUPAY_TRANSFER_TYPE_HOME) {
+        widget.juPayTransferByModel.setRecipientType(tmp);
         arg = MSXPayEnterAmountPageArgs(
-            transferBy: widget.msxPayTransferByModel,
+            transferBy: widget.juPayTransferByModel,
             fromType: MSXPayEnterAmountFromType.home,
             userInfo: userInfo);
       } else {
         arg = MSXPayEnterAmountPageArgs(
-            transferBy: widget.msxPayTransferByModel,
+            transferBy: widget.juPayTransferByModel,
             fromType: MSXPayEnterAmountFromType.transfer,
             userInfo: userInfo);
       }
-      context.push(MSXPayRouterManifest.MSXPayConfirmPayment, extra: arg);
+      context.push(MSXPayRouterManifest.JuPayConfirmPayment, extra: arg);
     }
   }
 

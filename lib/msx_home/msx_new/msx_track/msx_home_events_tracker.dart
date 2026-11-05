@@ -217,7 +217,7 @@ class MSXHomeEventsTracker {
     MSXEventsTrackUtil.track(eventHomeShow, properties: {
       MSXHomeEventProperties.pageId: MSXHomeEventProperties.pageName,
       MSXHomeEventProperties.subTab: subTab,
-      MSXHomeEventProperties.objId: MSXHomeElementIds.exploreWithMSX,
+      MSXHomeEventProperties.objId: MSXHomeElementIds.exploreWithJuCoin,
     });
   }
 
@@ -229,7 +229,7 @@ class MSXHomeEventsTracker {
     MSXEventsTrackUtil.track(eventHomeClick, properties: {
       MSXHomeEventProperties.pageId: MSXHomeEventProperties.pageName,
       MSXHomeEventProperties.subTab: subTab,
-      MSXHomeEventProperties.objId: MSXHomeElementIds.exploreWithMSX,
+      MSXHomeEventProperties.objId: MSXHomeElementIds.exploreWithJuCoin,
       MSXHomeEventProperties.objText: objText,
     });
   }

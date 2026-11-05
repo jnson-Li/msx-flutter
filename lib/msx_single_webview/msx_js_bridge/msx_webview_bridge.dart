@@ -41,7 +41,7 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
     registerFunction(appLang);
     registerFunction(appTheme);
     registerFunction(deniedRestrictedAlert);
-    registerFunction(msxPayFunction);
+    registerFunction(juPayFunction);
 
     registerFunction(requestOuterH5ScanResult);
     registerFunction(OuterH5DownloadImg);
@@ -218,8 +218,8 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
 
   /// jupay h5 function
   @pragma('vm:entry-point')
-  void msxPayFunction(dynamic arg, CompletionHandler handler) {
-    MSXPayHandlerH5Js(context, arg).then((value) {
+  void juPayFunction(dynamic arg, CompletionHandler handler) {
+    JuPayHandlerH5Js(context, arg).then((value) {
       handler.complete(value);
     });
   }

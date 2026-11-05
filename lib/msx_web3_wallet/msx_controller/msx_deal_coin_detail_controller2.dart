@@ -147,7 +147,7 @@ class MSXDealCoinDetailController2 extends MSXBaseController {
       isSupportSwap.value = false;
       return;
     }
-    if (!chainInfo.isMSXChain) {
+    if (!chainInfo.isJuChain) {
       swapFromToken.value = SwapTokenModel(
         decimals: model.tokenModel.tokenDecimal?.toString() ?? '18',
         contractAddress: model.tokenModel.contractAddress,
@@ -161,8 +161,8 @@ class MSXDealCoinDetailController2 extends MSXBaseController {
       return;
     }
 
-    swapChoseTokenVc.requestMSXTokenPairs(chainInfo.chainId).then((_) {
-      final toTokenArr = swapChoseTokenVc.findTokenArrayFromMSXTokenPairMap(
+    swapChoseTokenVc.requestJucoinTokenPairs(chainInfo.chainId).then((_) {
+      final toTokenArr = swapChoseTokenVc.findTokenArrayFromJuCoinTokenPairMap(
           chainInfo.chainId,
           SwapTokenModel(
             contractAddress: model.tokenModel.contractAddress,

@@ -13,7 +13,7 @@ import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 import 'package:msx/msx_pay/msx_pay/msx_tool/msx_time_extension.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
-import 'package:msx/msx_pay/msx_pay/msx_home/msx_order/msx_info/msx_widget/msx_pay_order_record_info_row.dart';
+import 'package:msx/msx_pay/msx_pay/msx_home/msx_order/msx_info/msx_widget/msx_JuPayOrderRecordInfoRow.dart';
 
 class MSXPayOrderRecordKrwInfoPage extends StatefulWidget {
   final MSXPayOrderRecordInfoArgs? args;
@@ -21,10 +21,10 @@ class MSXPayOrderRecordKrwInfoPage extends StatefulWidget {
   const MSXPayOrderRecordKrwInfoPage({Key? key, this.args}) : super(key: key);
 
   @override
-  State<MSXPayOrderRecordKrwInfoPage> createState() => MSX_PayOrderRecordInfoPage();
+  State<MSXPayOrderRecordKrwInfoPage> createState() => MSX_JuPayOrderRecordInfoPage();
 }
 
-class MSX_PayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
+class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
   late MSXPayHomeController payHomeController;
   final networkRepository = MSXPayKrwRepository();
   late MSXPayOrderModel? _orderModel;
@@ -100,7 +100,7 @@ class MSX_PayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
         title: context.l10n().jupay_order_record_info,
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
-            context.popUntil(MSXPayRouterManifest.msxPayHome);
+            context.popUntil(MSXPayRouterManifest.juPayHome);
             return false;
           }
           return true;
@@ -142,7 +142,7 @@ class MSX_PayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
                           extra: MSXPayOrderRecordInfoArgs(orderModel: _orderModel));
                     } else if (_isEnableAgainBuy) {
                       context.replace(
-                          '${MSXPayRouterManifest.MSXPaySavoBuy}?cryptoCurrency=${_orderModel?.crypto ?? 'USDT'}&fiatAmount=${_orderModel?.fiatAmount ?? '0'}&fiatCurrency=${_orderModel?.fiat ?? ''}&channel=${_orderModel?.channel??''}');
+                          '${MSXPayRouterManifest.JuPaySavoBuy}?cryptoCurrency=${_orderModel?.crypto ?? 'USDT'}&fiatAmount=${_orderModel?.fiatAmount ?? '0'}&fiatCurrency=${_orderModel?.fiat ?? ''}&channel=${_orderModel?.channel??''}');
                     }
                   },
                   child: Container(

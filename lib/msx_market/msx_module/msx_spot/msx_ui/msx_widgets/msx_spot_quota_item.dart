@@ -42,10 +42,10 @@ class MSXSpotQuotaItem extends StatefulWidget {
   static bool isShowStateTime = false;
 
   @override
-  State<MSXSpotQuotaItem> createState() => MSX_SpotQuotaItemState();
+  State<MSXSpotQuotaItem> createState() => MSX_JuSpotQuotaItemState();
 }
 
-class MSX_SpotQuotaItemState extends State<MSXSpotQuotaItem> {
+class MSX_JuSpotQuotaItemState extends State<MSXSpotQuotaItem> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(

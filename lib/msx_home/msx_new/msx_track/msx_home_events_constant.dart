@@ -132,7 +132,7 @@ class MSXHomeElementIds {
   static const String exploreFearGreed = 'explore_fear_greed';
   
   /// 探索模块
-  static const String exploreWithMSX = 'ExploreWithJuCoin';
+  static const String exploreWithJuCoin = 'ExploreWithJuCoin';
   
   /// 安全模块
   static const String secureAndTrustworthy = 'SecureAndTrustworthy';

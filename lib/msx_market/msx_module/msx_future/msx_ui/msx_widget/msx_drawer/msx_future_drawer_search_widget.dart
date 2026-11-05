@@ -24,10 +24,10 @@ class MSXFutureDrawerSearchWidget extends StatefulWidget {
   final MSXKlineMarketType coinType;
 
   @override
-  State<MSXFutureDrawerSearchWidget> createState() => MSX_FutureDrawerSearchWidgetState();
+  State<MSXFutureDrawerSearchWidget> createState() => MSX_JuFutureDrawerSearchWidgetState();
 }
 
-class MSX_FutureDrawerSearchWidgetState extends State<MSXFutureDrawerSearchWidget> {
+class MSX_JuFutureDrawerSearchWidgetState extends State<MSXFutureDrawerSearchWidget> {
   late MSXFutureDrawerSearchController controller;
   VoidCallback? _controllerListener;
 

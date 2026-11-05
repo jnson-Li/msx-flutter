@@ -27,22 +27,22 @@ class MSXCardMainController extends GetxController {
   RxBool isShowAsset = true.obs;
 
   ///资金详情
-  Rx<MSXCardDetail?> mMSXCardDetail = Rx<MSXCardDetail?>(null);
+  Rx<MSXCardDetail?> mJuCardDetail = Rx<MSXCardDetail?>(null);
 
   ///资金记录
-  Rx<MSXCardRecrods?> mMSXCardRecrods = Rx<MSXCardRecrods?>(null);
+  Rx<MSXCardRecrods?> mJuCardRecrods = Rx<MSXCardRecrods?>(null);
   Rx<bool> isEnable3DS=false.obs;
 
 
   /**
    * jucard详情
    */
-  void requestMSXCardDetail() {
+  void requestJuCardDetail() {
     MSXCardRepository()
-        .requestMSXCardDetail(MSXUserInfoManager().userId ?? '')
+        .requestJuCardDetail(MSXUserInfoManager().userId ?? '')
         .then((value) {
-      mMSXCardDetail.value = value;
-      requestMSXCardRecords(mMSXCardDetail.value?.cardId);
+      mJuCardDetail.value = value;
+      requestJuCardRecords(mJuCardDetail.value?.cardId);
       isEnable3DS.value=value?.enable3ds??false;
       update();
     }).onError((error, stackTrace) {
@@ -55,11 +55,11 @@ class MSXCardMainController extends GetxController {
   /**
    * jucard交易记录
    */
-  void requestMSXCardRecords(String? msxCard) {
-    MSXCardRepository().requestMSXCardRecords(msxCard, 1, 10, '','','','').then((value) {
+  void requestJuCardRecords(String? jucard) {
+    MSXCardRepository().requestJuCardRecords(jucard, 1, 10, '','','','').then((value) {
       refreshController.value.refreshCompleted();
       isWaitingLoad.value = false;
-      mMSXCardRecrods.value = value;
+      mJuCardRecrods.value = value;
       update();
     }).onError((error, stackTree) {
       refreshController.value.refreshCompleted();
@@ -69,8 +69,8 @@ class MSXCardMainController extends GetxController {
   }
   ///刷新
   void onRefresh() {
-    requestMSXCardDetail();
-    requestMSXCardRecords(mMSXCardDetail.value?.cardId);
+    requestJuCardDetail();
+    requestJuCardRecords(mJuCardDetail.value?.cardId);
   }
 
   int getItemCount() {
@@ -80,11 +80,11 @@ class MSXCardMainController extends GetxController {
     }
 
     /// 显示1占位图
-    int count = mMSXCardRecrods.value?.items?.length ?? 0;
+    int count = mJuCardRecrods.value?.items?.length ?? 0;
 
     ///显示占位图
-    if (mMSXCardRecrods.value == null ||
-        mMSXCardRecrods.value!.items.isEmptyOrNull) return 1;
+    if (mJuCardRecrods.value == null ||
+        mJuCardRecrods.value!.items.isEmptyOrNull) return 1;
     if (count >= 10) {
       return 10;
     }
@@ -93,13 +93,13 @@ class MSXCardMainController extends GetxController {
 
   ///type类型
   String getFoundType(BuildContext context, String type) {
-    if (type == MSX_CARD_CAPITAL_TOPUP) {
+    if (type == JUCARD_CAPITAL_TOPUP) {
       return context.l10n().jupay_deposit;
-    } else if (type == MSX_CARD_CAPITAL_PAYMENT) {
+    } else if (type == JUCARD_CAPITAL_PAYMENT) {
       return context.l10n().jucard_landing_consume;
-    } else if (type == MSX_CARD_CAPITAL_REFUND) {
+    } else if (type == JUCARD_CAPITAL_REFUND) {
       return context.l10n().jucard_transaction_refund;
-    } else if (type == MSX_CARD_CAPITAL_FEE) {
+    } else if (type == JUCARD_CAPITAL_FEE) {
       return context.l10n().pre_licensing_fee;
     }
     return context.l10n().jupay_recharge;
@@ -107,13 +107,13 @@ class MSXCardMainController extends GetxController {
 
   ///type类型对应图标
   String getFoundTypeIcon(BuildContext context, String type) {
-    if (type == MSX_CARD_CAPITAL_TOPUP) {
+    if (type == JUCARD_CAPITAL_TOPUP) {
       return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon, noDark: true);
-    } else if (type == MSX_CARD_CAPITAL_PAYMENT) {
+    } else if (type == JUCARD_CAPITAL_PAYMENT) {
       return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordReceiptIcon, noDark: true);
-    } else if (type == MSX_CARD_CAPITAL_REFUND) {
+    } else if (type == JUCARD_CAPITAL_REFUND) {
       return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRemittanceIcon, noDark: true);
-    } else if (type == MSX_CARD_CAPITAL_FEE) {
+    } else if (type == JUCARD_CAPITAL_FEE) {
       return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon, noDark: true);
     }
     return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordDepositIcon, noDark: true);
@@ -139,36 +139,36 @@ class MSXCardMainController extends GetxController {
     });
   }
   ///充值
-  void msxCardRecharge(BuildContext context) {
-    MSXCardRouters.startMSXCardRecharge(
+  void jucardRecharge(BuildContext context) {
+    MSXCardRouters.startJuCardRecharge(
         context,
-        mMSXCardDetail.value?.lastLour ?? '',
+        mJuCardDetail.value?.lastLour ?? '',
         'USDT',
-        mMSXCardDetail.value?.cardId ?? '');
+        mJuCardDetail.value?.cardId ?? '');
   }
 
   ///卡片详情
-  void queryMSXCardDes(BuildContext context) {
+  void queryJuCardDes(BuildContext context) {
     MSXSecurityCheckFaManager().checkSecurity(context, () {
       MSXLoading.show();
       getFaCheckItem(
-          faBizType: MSXFaBizType.msxCardInfo.value,
+          faBizType: MSXFaBizType.jucardInfo.value,
           faCheckId: null,
           userName: null)
           .then((value) {
         MSXLoading.dismiss();
         MSXSecurityAuthenticationRouters()
             .flutterPushToAuth(context,
-            faBizType: MSXFaBizType.msxCardInfo,
+            faBizType: MSXFaBizType.jucardInfo,
             model: value,
             puzzleValidateString: "")
             .then((faResultId) {
           if (faResultId != null) {
             MSXCardRepository()
-                .requestMSXCardDes_dialog(
-                mMSXCardDetail.value?.cardId ?? '', faResultId ?? '')
+                .requestJuCardDes_dialog(
+                mJuCardDetail.value?.cardId ?? '', faResultId ?? '')
                 .then((value) {
-              showMSXCardDescribe(context, value, (model) {});
+              showJuCardDescribe(context, value, (model) {});
             });
           }
         });
@@ -180,23 +180,23 @@ class MSXCardMainController extends GetxController {
 
 
   ///注销卡片
-  void cacelMSXCard(BuildContext context) {
+  void cacelJuCard(BuildContext context) {
     MSXSecurityCheckFaManager().checkSecurity(context, () {
       MSXLoading.show();
       getFaCheckItem(
-          faBizType: MSXFaBizType.msxCardCancel.value,
+          faBizType: MSXFaBizType.jucardCancel.value,
           faCheckId: null,
           userName: null)
           .then((value) {
         MSXLoading.dismiss();
         MSXSecurityAuthenticationRouters()
             .flutterPushToAuth(context,
-            faBizType: MSXFaBizType.msxCardCancel,
+            faBizType: MSXFaBizType.jucardCancel,
             model: value,
             puzzleValidateString: "")
             .then((faResultId) {
           if (faResultId != null) {
-            showCancelCard(context, mMSXCardDetail.value?.cardId, faResultId, (value) {
+            showCancelCard(context, mJuCardDetail.value?.cardId, faResultId, (value) {
               if (value) {
                 Navigator.of(context).pop();
               }
@@ -214,14 +214,14 @@ class MSXCardMainController extends GetxController {
     MSXSecurityCheckFaManager().checkSecurity(context, () {
       MSXLoading.show();
       getFaCheckItem(
-          faBizType: MSXFaBizType.msxCardRecharge.value,
+          faBizType: MSXFaBizType.jucardRecharge.value,
           faCheckId: null,
           userName: null)
           .then((value) {
         MSXLoading.dismiss();
         MSXSecurityAuthenticationRouters()
             .flutterPushToAuth(context,
-            faBizType: MSXFaBizType.msxCardRecharge,
+            faBizType: MSXFaBizType.jucardRecharge,
             model: value,
             puzzleValidateString: "")
             .then((faResultId) {
@@ -238,7 +238,7 @@ class MSXCardMainController extends GetxController {
                   }
                   MSXLoading.show();
                   if(isEnable3DS.value){
-                    MSXCardRepository().cloase3DS(mMSXCardDetail.value?.cardId??'', faResultId).then((value){
+                    MSXCardRepository().cloase3DS(mJuCardDetail.value?.cardId??'', faResultId).then((value){
                       MSXLoading.dismiss();
                       XCMToast.success(context.l10n().jc_operation_successful);
                       if(value??false) {
@@ -251,7 +251,7 @@ class MSXCardMainController extends GetxController {
                     });
 
                   }else{
-                    MSXCardRepository().start3DS(mMSXCardDetail.value?.cardId??'', faResultId).then((value){
+                    MSXCardRepository().start3DS(mJuCardDetail.value?.cardId??'', faResultId).then((value){
                       MSXLoading.dismiss();
                       if(value??false) {
                         XCMToast.success(context

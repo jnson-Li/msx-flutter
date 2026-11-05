@@ -32,8 +32,8 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
   MSXWeb3WalletRepository _repository = MSXWeb3WalletRepository();
   RxList<SwapTokenModel> searchTokenList = RxList();
   RxList<SwapTokenModel> tokenList = RxList();
-  RxList<SwapTokenModel> msxChaintokenList = RxList();
-  RxMap msxTokenPairsMap = RxMap();
+  RxList<SwapTokenModel> juChaintokenList = RxList();
+  RxMap juCoinTokenPairsMap = RxMap();
   RxInt page = 1.obs;
   RxInt pageSize = 15.obs;
   Rx<MSXSwapChoseCryptoParam> choseType = MSXSwapChoseCryptoParam().obs;
@@ -68,16 +68,16 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
           //是从juchain链路过来的 就根据fromToken 来匹配toToken
           SwapTokenModel? token = choseType.value.fromToken;
           List<SwapTokenModel> tempList = [];
-          final arr = findTokenArrayFromMSXTokenPairMap(
+          final arr = findTokenArrayFromJuCoinTokenPairMap(
               selectedChainId.value, token);
           if (arr.isEmpty) {
             searchTokenList.value = [];
           } else {
-            for (var msxChainToken in list) {
+            for (var juChainToken in list) {
               final model = arr.firstWhereOrNull((e) =>
                   (e.contractAddress?.toLowerCase() ==
-                          msxChainToken.contractAddress?.toLowerCase() &&
-                      msxChainToken.contractAddress != null));
+                          juChainToken.contractAddress?.toLowerCase() &&
+                      juChainToken.contractAddress != null));
               if (model != null) {
                 tempList.add(model);
               }
@@ -86,11 +86,11 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
           searchTokenList.value = tempList;
         } else {
           List<SwapTokenModel> tempList = [];
-          for (var msxChainToken in list) {
-            final arr = findTokenArrayFromMSXTokenPairMap(
-                selectedChainId.value, msxChainToken);
+          for (var juChainToken in list) {
+            final arr = findTokenArrayFromJuCoinTokenPairMap(
+                selectedChainId.value, juChainToken);
             if (arr.isNotEmpty) {
-              tempList.add(msxChainToken);
+              tempList.add(juChainToken);
             }
           }
           searchTokenList.value = [...tempList];
@@ -110,7 +110,7 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
   requestBatch(MSXSwapChoseCryptoParam param, {bool isRefresh = false}) async {
     int chainId = param.chainId!;
     await requestOkDexAllTokens(true, showLoading: !isRefresh);
-    await requestMSXTokenPairs(chainId);
+    await requestJucoinTokenPairs(chainId);
     isRequesting.value = false;
     if (keyword.value.isNotEmpty) {
       await searchToken(keyword.value);
@@ -119,15 +119,15 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
         MSXChainService.ins.findChainInfoById(chainId: selectedChainId.value);
     if (param.type == MSXSwapChoseCryptoType.to) {
       SwapTokenModel? token = param.fromToken;
-      if (chainInfo?.isMSXChain ?? false) {
+      if (chainInfo?.isJuChain ?? false) {
         final arr =
-            findTokenArrayFromMSXTokenPairMap(selectedChainId.value, token);
+            findTokenArrayFromJuCoinTokenPairMap(selectedChainId.value, token);
         tokenList.value = arr;
       }
     }
   }
 
-  List<SwapTokenModel> findTokenArrayFromMSXTokenPairMap(
+  List<SwapTokenModel> findTokenArrayFromJuCoinTokenPairMap(
       int chainId, SwapTokenModel? token) {
     var key = '${chainId}-${token?.contractAddress?.toLowerCase()}';
     // if (token?.contractAddress?.toLowerCase() == mainToken) {
@@ -137,10 +137,10 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
     //     key = '${chainId}-${'0xb8cdb16bc2b64d42638e285a691973ff10078d8e'}';
     //   }
     // }
-    var pairsKey = msxTokenPairsMap.value.keys
+    var pairsKey = juCoinTokenPairsMap.value.keys
         .firstWhere((e) => e == key, orElse: () => '');
     if (pairsKey.isNotEmpty) {
-      final arr = msxTokenPairsMap[pairsKey];
+      final arr = juCoinTokenPairsMap[pairsKey];
       if (arr != null && arr.isNotEmpty) {
         return arr;
       }
@@ -149,7 +149,7 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
   }
 
   //juchain 选择fromToken, toToken 需要匹配toToken, fromToken 不是juchain就返回null 元祖第一个返回是否支持swap
-  Tuple2<bool, SwapTokenModel?> msxChainChoseFromOrToTokenGetPariToOrFromToken(
+  Tuple2<bool, SwapTokenModel?> juchainChoseFromOrToTokenGetPariToOrFromToken(
       MSXSwapChoseCryptoParam param, SwapTokenModel choseToken) {
     if (selectedChainId.value == 202599 || selectedChainId.value == 210000) {
       if (param.chainId == selectedChainId.value) {
@@ -161,7 +161,7 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
         if (fromOrToToken.contractAddress == choseToken.contractAddress) {
           return const Tuple2(true, null);
         }
-        final arr = findTokenArrayFromMSXTokenPairMap(
+        final arr = findTokenArrayFromJuCoinTokenPairMap(
             selectedChainId.value, choseToken);
         if (arr.isNotEmpty) {
           SwapTokenModel toOrFromToken =
@@ -187,7 +187,7 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
         }
       } else {
         // 过来的时候链路不是juchain  选择fromToken, toToken 要匹配对应的toToken, fromToken
-        final arr = findTokenArrayFromMSXTokenPairMap(
+        final arr = findTokenArrayFromJuCoinTokenPairMap(
             selectedChainId.value, choseToken);
         if (arr.isNotEmpty) {
           SwapTokenModel? toOrFromtoken = arr.firstWhereOrNull((element) =>
@@ -208,10 +208,10 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
   }
 
   //获取jucoin 币种对
-  Future<void> requestMSXTokenPairs(int chainId) async {
+  Future<void> requestJucoinTokenPairs(int chainId) async {
     try {
       MSXLoading.show();
-      final list = await _repository.getMSXChainTokenAllPairs(
+      final list = await _repository.getJuchainTokenAllPairs(
           chainId: chainId, page: page.value, pageSize: 100);
       MSXLoading.dismiss();
 
@@ -221,8 +221,8 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
       ChainInfo? chainInfo =
           MSXChainService.ins.findChainInfoById(chainId: selectedChainId.value);
       if (choseType.value.type == MSXSwapChoseCryptoType.to &&
-          chainInfo?.isMSXChain == true) {
-        allTokens.addAll(msxChaintokenList);
+          chainInfo?.isJuChain == true) {
+        allTokens.addAll(juChaintokenList);
       } else {
         allTokens.addAll(tokenList);
       }
@@ -275,7 +275,7 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
         }
       }
 
-      msxTokenPairsMap.value = map;
+      juCoinTokenPairsMap.value = map;
     } catch (e) {
       MSXLoading.dismiss();
       XCMToast.error(e.toString());
@@ -310,8 +310,8 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
           MSXChainService.ins.findChainInfoById(chainId: selectedChainId.value);
       if (page.value == 1) {
         if (choseType.value.type == MSXSwapChoseCryptoType.to &&
-            chainInfo?.isMSXChain == true) {
-          msxChaintokenList.clear();
+            chainInfo?.isJuChain == true) {
+          juChaintokenList.clear();
         } else {
           tokenList.clear();
         }
@@ -331,8 +331,8 @@ class MSXWeb3SwapChoseTokenController extends MSXBaseController {
       }
 
       if (choseType.value.type == MSXSwapChoseCryptoType.to &&
-          chainInfo?.isMSXChain == true) {
-        msxChaintokenList.value = [...tokenList, ...allTokens];
+          chainInfo?.isJuChain == true) {
+        juChaintokenList.value = [...tokenList, ...allTokens];
       } else {
         tokenList.value = [...tokenList, ...allTokens];
         isRequesting.value = false;

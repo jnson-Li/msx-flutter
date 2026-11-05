@@ -4,7 +4,7 @@ import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 
-void showMSXCustomDialogs({
+void showJuBitCustomDialogs({
   required BuildContext context,
   required String title,
   required Widget customWidget,

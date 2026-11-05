@@ -19,10 +19,10 @@ class MSXPayConfirmPayPwdPage extends StatefulWidget {
       : super(key: key);
 
   @override
-  State<MSXPayConfirmPayPwdPage> createState() => MSX_PayConfirmPayPwdPageState();
+  State<MSXPayConfirmPayPwdPage> createState() => MSX_JuPayConfirmPayPwdPageState();
 }
 
-class MSX_PayConfirmPayPwdPageState extends State<MSXPayConfirmPayPwdPage>
+class MSX_JuPayConfirmPayPwdPageState extends State<MSXPayConfirmPayPwdPage>
     with TickerProviderStateMixin {
   // final _securityCenterRepository = MSXSecurityCenterRepository();
   // final _loginRepository = MSXLoginRepository();

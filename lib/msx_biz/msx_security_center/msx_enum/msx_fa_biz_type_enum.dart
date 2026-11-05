@@ -144,16 +144,16 @@ enum MSXFaBizType {
   changeSubAccountGa('68'),
 
   ///jupay
-  settingMSXPayPwd('140'),
+  settingJuPayPwd('140'),
 
   ///jucard卡信息
-  msxCardInfo('142'),
+  jucardInfo('142'),
 
   ///jucard充值
-  msxCardRecharge('141'),
+  jucardRecharge('141'),
 
   ///卡注销
-  msxCardCancel('143'),
+  jucardCancel('143'),
 
   /// 绑定三方登录账户
   bindThirdAccount('66'),
@@ -240,10 +240,10 @@ enum MSXFaBizType {
       case MSXFaBizType.createPasskeys:
       case MSXFaBizType.delPasskeys:
       case MSXFaBizType.closeAccount:
-      case MSXFaBizType.settingMSXPayPwd:
-      case MSXFaBizType.msxCardInfo:
-      case MSXFaBizType.msxCardRecharge:
-      case MSXFaBizType.msxCardCancel:
+      case MSXFaBizType.settingJuPayPwd:
+      case MSXFaBizType.jucardInfo:
+      case MSXFaBizType.jucardRecharge:
+      case MSXFaBizType.jucardCancel:
       case MSXFaBizType.safetyWalletAsset:
       case MSXFaBizType.xcard:
       case MSXFaBizType.other:

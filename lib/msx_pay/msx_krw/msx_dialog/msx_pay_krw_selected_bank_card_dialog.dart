@@ -128,7 +128,7 @@ class MSX_BankCardsContentState extends State<MSX_BankCardsContent> {
               child: Obx(
                 () {
                   if (controller.isLoadingAddBankCard.value == true) {
-                    return const MSX_PayKrwLoadingBankCardsShimmerWidget();
+                    return const MSX_JuPayKrwLoadingBankCardsShimmerWidget();
                   } else {
                     return controller.cards.isEmpty
                         ? const MSXEmptyDataWidget()
@@ -148,7 +148,7 @@ class MSX_BankCardsContentState extends State<MSX_BankCardsContent> {
                 onTap: () {
                   Navigator.of(context).pop();
                   // context.push(MSXPayRouterManifest.MSXPayKrwAppealPage);
-                  context.push(MSXPayRouterManifest.MSXPayKrwAddBankCardPage);
+                  context.push(MSXPayRouterManifest.JuPayKrwAddBankCardPage);
                 },
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
@@ -210,8 +210,8 @@ class MSX_BankCardsContentState extends State<MSX_BankCardsContent> {
   }
 }
 
-class MSX_PayKrwLoadingBankCardsShimmerWidget extends StatelessWidget {
-  const MSX_PayKrwLoadingBankCardsShimmerWidget({super.key});
+class MSX_JuPayKrwLoadingBankCardsShimmerWidget extends StatelessWidget {
+  const MSX_JuPayKrwLoadingBankCardsShimmerWidget({super.key});
 
   @override
   Widget build(BuildContext context) {

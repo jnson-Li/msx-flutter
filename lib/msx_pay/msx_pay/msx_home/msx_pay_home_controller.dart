@@ -113,9 +113,9 @@ class MSXPayHomeController extends GetxController {
     value = result ?? value;
     String? qrAEON = null;
     Map? queryParameters = null;
-    if (MSXPayQRParseTool.isMSXPayBusiness(value)) {
+    if (MSXPayQRParseTool.isJuPayBusiness(value)) {
       if (!_checkUserBeAllowPaymentOrTransfer(context, MSXPayFeatureId.scan)) return;
-      _handleMSXPayQRBusiness(context, value);
+      _handleJuPayQRBusiness(context, value);
     } else if ((qrAEON = MSXPayQRParseTool.isAEONBusiness(value)).isNotNullOrEmpty) {
       _handleAEONQRBusiness(context, value, qrAEON!);
     } else if ((queryParameters = MSXPayQRParseTool.isGatewayBusiness(value)) != null) {
@@ -175,7 +175,7 @@ class MSXPayHomeController extends GetxController {
   //   }
   // }
 
-  void _handleMSXPayQRBusiness(BuildContext context, String value) async {
+  void _handleJuPayQRBusiness(BuildContext context, String value) async {
     MSXLoading.show();
     final result = await networkRepository.parseQR(qrCodeId: value.toString());
     MSXLoading.dismiss();
@@ -187,23 +187,23 @@ class MSXPayHomeController extends GetxController {
             result.amountStr?? '',
             coin: result.currency ?? '');
         // final tmpConverAmount = priceInfo == null ? '' : '${priceInfo.unit}${priceInfo.eqPrice}';
-        final msxPayTransferByModel = MSXPayTransferByModel(
+        final juPayTransferByModel = MSXPayTransferByModel(
             3,
             _qrResultModel?.currency?.toUpperCase() ?? '',
             _qrResultModel?.amountStr ?? '',
             priceInfo?.eqPrice ?? '');
         var arg = MSXPayEnterAmountPageArgs(
-            transferBy: msxPayTransferByModel,
+            transferBy: juPayTransferByModel,
             fromType: MSXPayEnterAmountFromType.transfer,
             userInfo: MSXUserInfoModel(
                 userId: _qrResultModel?.userInfo?.userId,
                 nickName: _qrResultModel?.userInfo?.nickname));
-        context.push(MSXPayRouterManifest.MSXPayConfirmPayment, extra: arg);
+        context.push(MSXPayRouterManifest.JuPayConfirmPayment, extra: arg);
 
       } else {
         final arg = MSXPayEnterAmountPageArgs(
             fromType: MSXPayEnterAmountFromType.scanPay, userInfo: null, qrCodeResult: result);
-        context.push(MSXPayRouterManifest.msxPayEnterAmount, extra: arg);
+        context.push(MSXPayRouterManifest.juPayEnterAmount, extra: arg);
       }
     }
   }
@@ -297,7 +297,7 @@ class MSXPayHomeController extends GetxController {
       // Handle pay action
         break;
       case MSXPayFeatureId.receive:
-        context.push(MSXPayRouterManifest.msxPayQrPage);
+        context.push(MSXPayRouterManifest.juPayQrPage);
         // Handle receive action
         break;
       case MSXPayFeatureId.transfer:
@@ -313,7 +313,7 @@ class MSXPayHomeController extends GetxController {
         // Handle topup action
         break;
       case MSXPayFeatureId.savo:
-        context.push(MSXPayRouterManifest.MSXPaySavoBuy);
+        context.push(MSXPayRouterManifest.JuPaySavoBuy);
         break;
       case MSXPayFeatureId.remittance:
         if (callBack != null) {
@@ -717,12 +717,12 @@ class MSXPayHomeController extends GetxController {
   void _setPayPwd(BuildContext context) {
     MSXSecurityCheckFaManager().checkSecurity(context, () {
       MSXLoading.show();
-      getFaCheckItem(faBizType: MSXFaBizType.settingMSXPayPwd.value, faCheckId: null, userName: null)
+      getFaCheckItem(faBizType: MSXFaBizType.settingJuPayPwd.value, faCheckId: null, userName: null)
           .then((value) {
         MSXLoading.dismiss();
         MSXSecurityAuthenticationRouters()
             .flutterPushToAuth(context,
-            faBizType: MSXFaBizType.settingMSXPayPwd, model: value, puzzleValidateString: "")
+            faBizType: MSXFaBizType.settingJuPayPwd, model: value, puzzleValidateString: "")
             .then((faResultId) {
           if (faResultId != null) {
             context.push('${MSXPayRouterManifest.MSXPaySettingPayPwdPage}?=&faResultId=$faResultId');

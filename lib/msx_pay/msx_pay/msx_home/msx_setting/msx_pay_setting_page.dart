@@ -36,14 +36,14 @@ class MSXPaySettingPage extends StatelessWidget {
     MSXSecurityCheckFaManager().checkSecurity(context, () {
       MSXLoading.show();
       getFaCheckItem(
-              faBizType: MSXFaBizType.settingMSXPayPwd.value,
+              faBizType: MSXFaBizType.settingJuPayPwd.value,
               faCheckId: null,
               userName: null)
           .then((value) {
         MSXLoading.dismiss();
         MSXSecurityAuthenticationRouters()
             .flutterPushToAuth(context,
-                faBizType: MSXFaBizType.settingMSXPayPwd,
+                faBizType: MSXFaBizType.settingJuPayPwd,
                 model: value,
                 puzzleValidateString: "")
             .then((faResultId) {

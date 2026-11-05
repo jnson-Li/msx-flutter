@@ -18,7 +18,7 @@ void main() {
     final container = tester.widget<Container>(
       find
           .descendant(
-            of: find.byType(MSX_SpotListSkeletonItem).first,
+            of: find.byType(MSX_JuSpotListSkeletonItem).first,
             matching: find.byType(Container),
           )
           .first,
@@ -52,7 +52,7 @@ void main() {
     await tester.pump();
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(MSX_SpotTabHeaderSkeleton), findsNothing);
+    expect(find.byType(MSX_JuSpotTabHeaderSkeleton), findsNothing);
 
     await tester.pumpWidget(host(const SizedBox(
       width: 402,
@@ -62,6 +62,6 @@ void main() {
     await tester.pump();
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(MSX_SpotTabHeaderSkeleton), findsOneWidget);
+    expect(find.byType(MSX_JuSpotTabHeaderSkeleton), findsOneWidget);
   });
 }

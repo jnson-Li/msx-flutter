@@ -39,13 +39,13 @@ class MSXWalletHeadWidget extends StatefulWidget {
   const MSXWalletHeadWidget(
       {super.key,
       required this.type,
-      required this.msxWalletBalanceModel,
+      required this.jubitWalletBalanceModel,
       required this.changeAssetStatus,
       this.overViewCall,
       this.isWaitingLoad = false});
 
   final int type;
-  final MSXWalletBalanceModel msxWalletBalanceModel;
+  final MSXWalletBalanceModel jubitWalletBalanceModel;
   final Function changeAssetStatus;
   final Function? overViewCall;
   final bool isWaitingLoad;
@@ -74,7 +74,7 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
 
   /// 检查是否已经有有效数据
   void _checkIfHasData() {
-    final model = widget.msxWalletBalanceModel;
+    final model = widget.jubitWalletBalanceModel;
 
     bool hasValidData = false;
 
@@ -131,7 +131,7 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
                                 padding: const EdgeInsets.all(4.0),
                                 child: SvgPicture.asset(
                                   context.asset(
-                                      widget.msxWalletBalanceModel.isShowAsset.value
+                                      widget.jubitWalletBalanceModel.isShowAsset.value
                                           ? MsximageAsset.assetSvgMsxIconsWalletIconSeeEyes
                                           : MsximageAsset.assetSvgMsxIconsWalletIconHideEyes,
                                       noDark: true),
@@ -152,8 +152,8 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
                       children: [
                         Flexible(
                           child: AutoSizeText(
-                            widget.msxWalletBalanceModel.isShowAsset.value == true
-                                ? (widget.msxWalletBalanceModel.totalAssetsAmount.value)
+                            widget.jubitWalletBalanceModel.isShowAsset.value == true
+                                ? (widget.jubitWalletBalanceModel.totalAssetsAmount.value)
                                 : getHideAssetText(),
                             style: context.cvColors().textFirst.s32W600,
                             softWrap: false,
@@ -178,7 +178,7 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
                           child: Row(
                             children: [
                               Text(
-                                widget.msxWalletBalanceModel.coinCovert.value.toUpperCase(),
+                                widget.jubitWalletBalanceModel.coinCovert.value.toUpperCase(),
                                 style: context.cvColors().textFirst.s14W500,
                                 strutStyle: const StrutStyle(
                                   forceStrutHeight: true,
@@ -199,9 +199,9 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
                       height: MSXUIConstants.px_8,
                     ),
                     Text(
-                        widget.msxWalletBalanceModel.isShowAsset.value == true
-                            ? "≈${getFiatSymbol(widget.msxWalletBalanceModel.fiatConvert.value)}${widget.msxWalletBalanceModel.totalAssetsConvertAmount.value}"
-                            : "≈${getFiatSymbol(widget.msxWalletBalanceModel.fiatConvert.value)}${getHideAssetText()}",
+                        widget.jubitWalletBalanceModel.isShowAsset.value == true
+                            ? "≈${getFiatSymbol(widget.jubitWalletBalanceModel.fiatConvert.value)}${widget.jubitWalletBalanceModel.totalAssetsConvertAmount.value}"
+                            : "≈${getFiatSymbol(widget.jubitWalletBalanceModel.fiatConvert.value)}${getHideAssetText()}",
                         style: context.cvColors().textThird.s12W400),
                   ],
               ),
@@ -245,7 +245,7 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
   }
 
   Widget getChartPic() {
-    if (widget.msxWalletBalanceModel.kCartType.value == 0) {
+    if (widget.jubitWalletBalanceModel.kCartType.value == 0) {
       return InkWell(
           onTap: () {
             if (!widget.isWaitingLoad && widget.overViewCall != null) {
@@ -314,10 +314,10 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
   void gettingStatus() async {
     MSXWalletPrefs.getAssetIsEyes().then((value) {
       if (value == null) {
-        widget.msxWalletBalanceModel.isShowAsset.value = true;
-        changeAssetStatus(widget.msxWalletBalanceModel.isShowAsset.value);
+        widget.jubitWalletBalanceModel.isShowAsset.value = true;
+        changeAssetStatus(widget.jubitWalletBalanceModel.isShowAsset.value);
       } else {
-        widget.msxWalletBalanceModel.isShowAsset.value = value;
+        widget.jubitWalletBalanceModel.isShowAsset.value = value;
       }
     });
   }

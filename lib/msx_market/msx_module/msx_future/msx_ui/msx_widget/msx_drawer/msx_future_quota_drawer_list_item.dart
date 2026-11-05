@@ -25,10 +25,10 @@ class MSXFutureQuotaDrawerItem extends StatefulWidget {
   final MSXFutureQuotaListController controller;
 
   @override
-  State<MSXFutureQuotaDrawerItem> createState() => MSX_FutureQuotaDrawerItemState();
+  State<MSXFutureQuotaDrawerItem> createState() => MSX_JuFutureQuotaDrawerItemState();
 }
 
-class MSX_FutureQuotaDrawerItemState extends State<MSXFutureQuotaDrawerItem> {
+class MSX_JuFutureQuotaDrawerItemState extends State<MSXFutureQuotaDrawerItem> {
   late MSXFutureQuotaListController controller;
 
   @override

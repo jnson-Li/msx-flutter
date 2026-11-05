@@ -549,7 +549,7 @@ class _MSXXCardRechargeSheetContentState
     final router = GoRouter.maybeOf(context);
     final path = MSXRouterManifest.transferMain(
       MSXTransferAccountTag.Spot.value,
-      MSXTransferAccountTag.MSXPay.value,
+      MSXTransferAccountTag.JuPay.value,
       'usdt',
       '',
     );

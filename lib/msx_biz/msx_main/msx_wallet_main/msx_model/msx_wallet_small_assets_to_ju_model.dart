@@ -1,36 +1,33 @@
 /// 小额资产兑换JU 的Model
 
-class MSXSmallAssetExchangeListModel {
+class MSXSmallAssetToJuListModel {
   final int maxSwapLimit;
   final String feeRate; // 手续费率
 
-  final List<MSXSmallAssetExchangeItemModel>? balances;
+  final List<MSXSmallAssetToJuItemModel>? balances;
 
-  MSXSmallAssetExchangeListModel({
+  MSXSmallAssetToJuListModel({
     required this.maxSwapLimit,
     required this.feeRate,
     required this.balances,
   });
 
-  factory MSXSmallAssetExchangeListModel.fromJson(Map<String, dynamic> json) =>
-      MSXSmallAssetExchangeListModel(
+  factory MSXSmallAssetToJuListModel.fromJson(Map<String, dynamic> json) => MSXSmallAssetToJuListModel(
         maxSwapLimit: json["maxSwapLimit"] ?? 0,
         feeRate: json["feeRate"] ?? "",
         balances: json["balances"] == null
             ? null
-            : List<MSXSmallAssetExchangeItemModel>.from(json["balances"]
-                .map((x) => MSXSmallAssetExchangeItemModel.fromJson(x))),
+            : List<MSXSmallAssetToJuItemModel>.from(
+                json["balances"].map((x) => MSXSmallAssetToJuItemModel.fromJson(x))),
       );
 
   toJson() => {
         "maxSwapLimit": maxSwapLimit,
-        "balances": balances == null
-            ? null
-            : List<dynamic>.from(balances!.map((x) => x.toJson())),
+        "balances": balances == null ? null : List<dynamic>.from(balances!.map((x) => x.toJson())),
       };
 }
 
-class MSXSmallAssetExchangeItemModel {
+class MSXSmallAssetToJuItemModel {
   int currencyId;
 
   // 币种
@@ -40,34 +37,33 @@ class MSXSmallAssetExchangeItemModel {
   String availableAmount;
 
   // 折JU数量
-  String convertMSXAmount;
+  String convertJUAmount;
 
-  MSXSmallAssetExchangeItemModel({
+  MSXSmallAssetToJuItemModel({
     required this.currencyId,
     required this.currency,
     required this.availableAmount,
-    required this.convertMSXAmount,
+    required this.convertJUAmount,
   });
 
-  factory MSXSmallAssetExchangeItemModel.fromJson(Map<String, dynamic> json) =>
-      MSXSmallAssetExchangeItemModel(
+  factory MSXSmallAssetToJuItemModel.fromJson(Map<String, dynamic> json) => MSXSmallAssetToJuItemModel(
         currencyId: json["currencyId"],
         currency: json["currency"]?.toUpperCase() ?? '',
         availableAmount: json["availableAmount"] ?? '0',
-        convertMSXAmount: json["convertJUAmount"] ?? '0',
+        convertJUAmount: json["convertJUAmount"] ?? '0',
       );
 
   toJson() => {
         "currencyId": currencyId,
         "currency": currency,
         "availableAmount": availableAmount,
-        "convertJUAmount": convertMSXAmount,
+        "convertJUAmount": convertJUAmount,
       };
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is MSXSmallAssetExchangeItemModel &&
+      other is MSXSmallAssetToJuItemModel &&
           runtimeType == other.runtimeType &&
           currencyId == other.currencyId;
 
@@ -76,7 +72,7 @@ class MSXSmallAssetExchangeItemModel {
 }
 
 /// 小额资产兑换记录数据模型
-class MSXSmallAssetExchangeRecord {
+class MSXSmallAssetToJuExchangeRecord {
   final String currency;
   final String amount;
   // 兑换币种
@@ -88,7 +84,7 @@ class MSXSmallAssetExchangeRecord {
   // 3兑换成功 （目前只展示成功的）
   final int orderStatus;
 
-  MSXSmallAssetExchangeRecord({
+  MSXSmallAssetToJuExchangeRecord({
     required this.currency,
     required this.amount,
     required this.swapCurrency,
@@ -98,8 +94,8 @@ class MSXSmallAssetExchangeRecord {
     required this.orderStatus,
   });
 
-  factory MSXSmallAssetExchangeRecord.fromJson(Map<String, dynamic> json) =>
-      MSXSmallAssetExchangeRecord(
+  factory MSXSmallAssetToJuExchangeRecord.fromJson(Map<String, dynamic> json) =>
+      MSXSmallAssetToJuExchangeRecord(
         currency: json["currency"]?.toUpperCase() ?? '',
         amount: json["amount"],
         swapCurrency: json["swapCurrency"]?.toUpperCase() ?? 'JU',

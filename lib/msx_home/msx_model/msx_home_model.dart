@@ -21,7 +21,7 @@ class MSXAssets {
   MSXAssetBalance? futuresU;
   MSXAssetBalance? futuresC;
   MSXAssetBalance? finance;
-  MSXAssetBalance? msxPay;
+  MSXAssetBalance? jupay;
 
   MSXAssets(
       {this.spot, this.lever, this.futuresU, this.futuresC, this.finance});
@@ -41,7 +41,7 @@ class MSXAssets {
     finance = json['FINANCE'] != null
         ? MSXAssetBalance?.fromJson(json['FINANCE'])
         : null;
-    msxPay = json['JU_PAY'] != null
+    jupay = json['JU_PAY'] != null
         ? MSXAssetBalance?.fromJson(json['JU_PAY'])
         : null;
   }

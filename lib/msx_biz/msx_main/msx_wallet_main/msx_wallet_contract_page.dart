@@ -187,12 +187,12 @@ class MSXWalletContractPageState extends ConsumerState<MSXWalletContractPage> {
       children: [
         MSXWalletHeadWidget(
           type: WALLET_CONTRACT,
-          msxWalletBalanceModel: _mController.balanceModel.value,
+          jubitWalletBalanceModel: _mController.balanceModel.value,
           changeAssetStatus: () {
             _mController.changeAssetStatus(!_mController.balanceModel.value.isShowAsset.value);
           },
         ),
-        MSXWalletBalanceWidget(msxWalletBalanceModel: _mController.balanceModel.value),
+        MSXWalletBalanceWidget(jubitWalletBalanceModel: _mController.balanceModel.value),
         const MSXWalletFunctionsWidgetV2(type: WALLET_CONTRACT),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

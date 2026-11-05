@@ -9371,7 +9371,7 @@ class _TimePickerPageState extends State<_TimePickerPage> {
                   _label(context, '底部弹窗 · JuCard 定制'),
                   _sheetButton(
                     'JuCard 生日选择器',
-                    () => showMSXCardDatePickerWithCustomButtons(
+                    () => showJuCardDatePickerWithCustomButtons(
                       context,
                       initialDateTime: _selected,
                       maxDateTime: DateTime.now(),

@@ -140,7 +140,7 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
                 Expanded(
                   child: InkWell(
                     onTap: () {
-                      if (iAgree) toCancelMSXCard();
+                      if (iAgree) toCancelJuCard();
                     },
                     child: Container(
                       height: 48,
@@ -168,10 +168,10 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
     );
   }
 
-  void toCancelMSXCard() {
+  void toCancelJuCard() {
     MSXLoading.show();
     MSXCardRepository()
-        .requestCancelMSXCard(widget.cardId, widget.faResultId,
+        .requestCancelJuCard(widget.cardId, widget.faResultId,
             context.l10n().jucard_cancel_card_reason)
         .then((value) {
       MSXLoading.dismiss();

@@ -179,14 +179,14 @@ class MSXHomeCardEditController extends GetxController {
     _allCards.removeWhere((card) => coreCardIds.contains(card.id));
     
     // 找到探索JU卡片的位置
-    final exploreMSXIndex = _allCards.indexWhere((card) => card.id == 'explore_ju');
+    final exploreJuIndex = _allCards.indexWhere((card) => card.id == 'explore_ju');
 
     //不可见卡排序
     visibleSortedCards();
     
-    if (exploreMSXIndex != -1) {
+    if (exploreJuIndex != -1) {
       // 在探索JU卡片后插入五个核心卡片（按编辑后的顺序）
-      _allCards.insertAll(exploreMSXIndex + 1, cards);
+      _allCards.insertAll(exploreJuIndex + 1, cards);
     } else {
       // 如果找不到探索JU卡片，直接添加到末尾
       _allCards.addAll(cards);

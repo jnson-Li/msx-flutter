@@ -39,10 +39,10 @@ class MSXPayPaymentOrderInfoPage extends StatefulWidget {
 
   @override
   State<MSXPayPaymentOrderInfoPage> createState() =>
-      MSX_PayPaymentOrderInfoPageState();
+      MSX_JuPayPaymentOrderInfoPageState();
 }
 
-class MSX_PayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPage> {
+class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPage> {
   late MSXPayHomeController payHomeController;
   final networkRepository = MSXPayRepository();
   late MSXPayPaymentOrderModel? _orderModel;
@@ -135,7 +135,7 @@ class MSX_PayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPage>
         title: context.l10n().jupay_order_record_info,
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
-            context.popUntil(MSXPayRouterManifest.msxPayHome);
+            context.popUntil(MSXPayRouterManifest.juPayHome);
             return false;
           }
           return true;

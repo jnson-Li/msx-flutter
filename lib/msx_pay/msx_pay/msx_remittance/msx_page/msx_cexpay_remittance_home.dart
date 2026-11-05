@@ -38,7 +38,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
     super.initState();
     _mController.getDatas(context);
     _cleanSub=eventBus.on<MSXPayCleanEvent>().listen((event) {
-      if(event.isClean&&event.type==MSX_PAY_HOME_REMITTANCE){
+      if(event.isClean&&event.type==JUPAY_HOME_REMITTANCE){
         _mController.fiatController.clear();
         _mController.requestFiatLimit(true, '0');
       }

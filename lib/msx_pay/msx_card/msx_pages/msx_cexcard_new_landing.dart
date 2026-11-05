@@ -17,10 +17,10 @@ class MSXCardNewLandingPage extends StatefulWidget {
   final int applyState;
 
   @override
-  State<MSXCardNewLandingPage> createState() => MSX_CardNewLandingPageState();
+  State<MSXCardNewLandingPage> createState() => MSX_JuCardNewLandingPageState();
 }
 
-class MSX_CardNewLandingPageState extends State<MSXCardNewLandingPage> {
+class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
   int applyState=0;
   @override
   void initState() {
@@ -28,7 +28,7 @@ class MSX_CardNewLandingPageState extends State<MSXCardNewLandingPage> {
     ///从jucard进来
     if(widget.applyState==-1){
       MSXCardRepository()
-          .requestIsApplyMSXCard(MSXUserInfoManager().userId ?? '').then((value){
+          .requestIsApplyJucard(MSXUserInfoManager().userId ?? '').then((value){
             setState(() {
               applyState=value;
             });
@@ -89,7 +89,7 @@ class MSX_CardNewLandingPageState extends State<MSXCardNewLandingPage> {
             isBack: widget.applyState==-1?true:false,
             rightTitle: InkWell(
               onTap: (){
-                MSXCardRouters.startMSXCardQuestion(context);
+                MSXCardRouters.startJuCardQuestion(context);
               },
               child: SvgPicture.asset(
                 width: 24,
@@ -228,7 +228,7 @@ class MSX_CardNewLandingPageState extends State<MSXCardNewLandingPage> {
 
               InkWell(
                 onTap: (){
-                  showLandingMSXCardDetailsDialog(context);
+                  showLandingJuCardDetailsDialog(context);
                 },
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -363,9 +363,9 @@ class MSX_CardNewLandingPageState extends State<MSXCardNewLandingPage> {
 
   /// 按钮文案
   String getButtonText(BuildContext context) {
-    if (applyState == MSX_CARD_CARD_NON_APPLIED) {
+    if (applyState == JUCARD_CARD_NON_APPLIED) {
       return context.l10n().partner_jc_apply_now;
-    } else if (applyState == MSX_CARD_CARD_APPLY_SUCCESS) {
+    } else if (applyState == JUCARD_CARD_APPLY_SUCCESS) {
       return context.l10n().jucard_mine_card;
     } else {
       return context.l10n().jucard_seach_apply_text;
@@ -375,24 +375,24 @@ class MSX_CardNewLandingPageState extends State<MSXCardNewLandingPage> {
   /// 按钮点击
   void clickButton(BuildContext context) {
     if (MSXUserInfoManager().isLogin()) {
-      if (applyState == MSX_CARD_CARD_NON_APPLIED) {
-        _isStartMSXCard(context);
-      } else if (applyState == MSX_CARD_CARD_APPLY_SUCCESS) {
-        MSXCardRouters.startMSXCardMainPage(context);
+      if (applyState == JUCARD_CARD_NON_APPLIED) {
+        _isStartJuCard(context);
+      } else if (applyState == JUCARD_CARD_APPLY_SUCCESS) {
+        MSXCardRouters.startJuCardMainPage(context);
       } else {
-        MSXCardRouters.startMSXCardApplyRecords(context);
+        MSXCardRouters.startJuCardApplyRecords(context);
       }
     } else {
       pushToLogin();
     }
   }
 
-  void _isStartMSXCard(BuildContext context) {
+  void _isStartJuCard(BuildContext context) {
     MSXLoading.show();
-    MSXCardRepository().requestStartMSXCard(context).then((isStartMSXCard) {
+    MSXCardRepository().requestStartJuCard(context).then((isStartJuCard) {
       MSXLoading.dismiss();
-      if (isStartMSXCard) {
-        MSXCardRouters.startMSXCardApply(context);
+      if (isStartJuCard) {
+        MSXCardRouters.startJuCardApply(context);
       } else {
         showBasicDialog(
             context: context,
@@ -403,7 +403,7 @@ class MSX_CardNewLandingPageState extends State<MSXCardNewLandingPage> {
             negativeOnPressed: () {
               String path = MSXRouterManifest.transferMain(
                   MSXTransferAccountTag.Spot.value,
-                  MSXTransferAccountTag.MSXPay.value,
+                  MSXTransferAccountTag.JuPay.value,
                   "usdt",
                   "");
               context.push(path);

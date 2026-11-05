@@ -29,10 +29,10 @@ class MSXPayTransferRecordPage extends StatefulWidget {
 
   @override
   State<MSXPayTransferRecordPage> createState() =>
-      MSX_PayTransferRecordPageState();
+      MSX_JuPayTransferRecordPageState();
 }
 
-class MSX_PayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
+class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
   final networkRepository = MSXPayRepository();
   late MSXPayHomeController payHomeController;
 
@@ -428,7 +428,7 @@ class MSX_PayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
       //跳转到入金的订单详情
       if (tx.channelCode == MSXPayKrwRepository.CHANNEL_CODE) {
         //check order statue ,if it is pending then go to payment page
-        context.push(MSXPayRouterManifest.MSXPayKrwOrderInfoPage,
+        context.push(MSXPayRouterManifest.JuPayKrwOrderInfoPage,
             extra: MSXPayOrderRecordInfoArgs(transactionModel: tx));
       } else {
         context.push(MSXPayRouterManifest.MSXPayOrderRecordInfoPage,
@@ -436,7 +436,7 @@ class MSX_PayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
       }
     } else if (tx.txType == 8) {
       context.push(
-          '${MSXPayRouterManifest.MSXPayRemittanceOrderDetail}?txId=${tx.txId}');
+          '${MSXPayRouterManifest.JuPayRemittanceOrderDetail}?txId=${tx.txId}');
     } else if (tx.txType == 9) {
       context.push(MSXPayRouterManifest.MSXPayGatewayTransferInfoPage,
           extra: MSXPayTransactionRecordInfoArgs(transaction: tx));

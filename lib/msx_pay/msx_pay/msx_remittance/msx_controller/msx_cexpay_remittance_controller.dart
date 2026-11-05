@@ -204,7 +204,7 @@ class MSXJpRemittanceController extends MSXBaseController {
         _remittanceRespository.checkOrder(tradeType,channel.value.channelId).then((value){
             if(value?.toUpperCase()=='OK'){
               // context.push(MSXPayRouterManifest.JuPayRemittancePaymentType);
-              context.push(MSXPayRouterManifest.MSXPayRemittanceConfirmOrder);
+              context.push(MSXPayRouterManifest.JuPayRemittanceConfirmOrder);
             }else if(value?.toUpperCase()=='FIAT_ORDER_1000'){
               showBasicDialog(
                 title: context.l10n().jupay_savo_hint,
@@ -486,14 +486,14 @@ class MSXJpRemittanceController extends MSXBaseController {
     MSXSecurityCheckFaManager().checkSecurity(context, () {
       MSXLoading.show();
       getFaCheckItem(
-              faBizType: MSXFaBizType.settingMSXPayPwd.value,
+              faBizType: MSXFaBizType.settingJuPayPwd.value,
               faCheckId: null,
               userName: null)
           .then((value) {
         MSXLoading.dismiss();
         MSXSecurityAuthenticationRouters()
             .flutterPushToAuth(context,
-                faBizType: MSXFaBizType.settingMSXPayPwd,
+                faBizType: MSXFaBizType.settingJuPayPwd,
                 model: value,
                 puzzleValidateString: "")
             .then((faResultId) {
@@ -506,11 +506,11 @@ class MSXJpRemittanceController extends MSXBaseController {
               MSXLoading.dismiss();
               if (value?.createStatus != 0) {
                 Navigator.popUntil(context, (route) {
-                  return route.settings.name == MSXPayRouterManifest.msxPayHome;
+                  return route.settings.name == MSXPayRouterManifest.juPayHome;
                 });
-                eventBus.fire(MSXPayCleanEvent(true, MSX_PAY_HOME_REMITTANCE));
+                eventBus.fire(MSXPayCleanEvent(true, JUPAY_HOME_REMITTANCE));
                 context.push(
-                    '${MSXPayRouterManifest.MSXPayRemittanceOrderDetail}?orderId=${value?.orderNo ?? ''}');
+                    '${MSXPayRouterManifest.JuPayRemittanceOrderDetail}?orderId=${value?.orderNo ?? ''}');
                 onSuccess?.call(true);
               } else {
                 XCMToast.message(context.l10n().jupay_remittance_order_pendding);

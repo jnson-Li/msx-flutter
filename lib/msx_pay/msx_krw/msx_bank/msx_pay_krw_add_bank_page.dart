@@ -14,10 +14,10 @@ class MSXPayKrwAddBankPage extends StatefulWidget {
   const MSXPayKrwAddBankPage({Key? key}) : super(key: key);
 
   @override
-  State<MSXPayKrwAddBankPage> createState() => MSX_PayKrwAddBankPageState();
+  State<MSXPayKrwAddBankPage> createState() => MSX_JuPayKrwAddBankPageState();
 }
 
-class MSX_PayKrwAddBankPageState extends State<MSXPayKrwAddBankPage> {
+class MSX_JuPayKrwAddBankPageState extends State<MSXPayKrwAddBankPage> {
   final controller = Get.find<MSXPayKrwBankController>();
 
   // String selectedBank = '韩国001银行';

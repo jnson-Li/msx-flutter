@@ -19,10 +19,10 @@ class MSXPayCardManagementPage extends StatefulWidget {
 
   @override
   State<MSXPayCardManagementPage> createState() =>
-      MSX_PayCardManagementPageState();
+      MSX_JuPayCardManagementPageState();
 }
 
-class MSX_PayCardManagementPageState extends State<MSXPayCardManagementPage> {
+class MSX_JuPayCardManagementPageState extends State<MSXPayCardManagementPage> {
   final MSXPayHomeController homeControllercontroller =
       Get.find<MSXPayHomeController>();
   late MSXPayCardManagementController controller;

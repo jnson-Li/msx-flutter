@@ -24,19 +24,19 @@ enum MSXPayKycSumsubErrorType {
   noUserAuthInfoVo, // 没有用户认证信息
 }
 
-typedef MSXPayKycSumsubCallback = void Function(
+typedef JuPayKycSumsubCallback = void Function(
     bool success, MSXPayKycSumsubErrorType? type, String? error);
 
 class MSXPayKycSumsubTool {
   final _repository = MSXIdentityVerificationRepository();
   MSXCountry? _userCountry;
-  MSXPayKycSumsubCallback? _callback;
+  JuPayKycSumsubCallback? _callback;
   late BuildContext _context;
 
   /// 认证方式
   MSXIdentityVerificationAuthType? _authType;
 
-  Future<void> isSumsubCert(BuildContext context, MSXPayKycSumsubCallback callback) async {
+  Future<void> isSumsubCert(BuildContext context, JuPayKycSumsubCallback callback) async {
     _context = context;
     _callback = callback;
     int authLevel = MSXUserInfoManager().getUserInfo()?.authLevel ?? 0;

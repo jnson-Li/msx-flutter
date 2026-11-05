@@ -6,34 +6,33 @@ import 'package:intl/intl.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_small_assets_exchange_history_controller.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_exchange_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_small_assets_to_ju_history_controller.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_to_ju_model.dart';
 
 /// 小币种兑换ju历史记录
-class MSXWalletSmallAssetsExchangeHistoryPage extends StatefulWidget {
-  const MSXWalletSmallAssetsExchangeHistoryPage({super.key});
+class MSXWalletSmallAssetsToJuHistoryPage extends StatefulWidget {
+  const MSXWalletSmallAssetsToJuHistoryPage({super.key});
 
   @override
-  State<MSXWalletSmallAssetsExchangeHistoryPage> createState() =>
-      MSXWalletSmallAssetsExchangeHistoryPageState();
+  State<MSXWalletSmallAssetsToJuHistoryPage> createState() =>
+      MSXWalletSmallAssetsToJuHistoryPageState();
 }
 
-class MSXWalletSmallAssetsExchangeHistoryPageState
-    extends State<MSXWalletSmallAssetsExchangeHistoryPage> {
-  final RefreshController _refreshController =
-      RefreshController(initialRefresh: false);
-  late MSXWalletSmallAssetsExchangeHistoryController _controller;
+class MSXWalletSmallAssetsToJuHistoryPageState
+    extends State<MSXWalletSmallAssetsToJuHistoryPage> {
+  final RefreshController _refreshController = RefreshController(initialRefresh: false);
+  late MSXWalletSmallAssetsToJuHistoryController _controller;
 
   @override
   void initState() {
-    _controller = Get.put(MSXWalletSmallAssetsExchangeHistoryController());
-    _controller.getSmallAssetExchangeList(isRefresh: true, showLoading: true);
+    _controller = Get.put(MSXWalletSmallAssetsToJuHistoryController());
+    _controller.getSmallAssetToJuList(isRefresh: true, showLoading: true);
     super.initState();
   }
 
   @override
   void dispose() {
-    Get.delete<MSXWalletSmallAssetsExchangeHistoryController>();
+    Get.delete<MSXWalletSmallAssetsToJuHistoryController>();
     _refreshController.dispose();
     super.dispose();
   }
@@ -55,20 +54,18 @@ class MSXWalletSmallAssetsExchangeHistoryPageState
       builder: (controller) => SmartRefresher(
         controller: _refreshController,
         onRefresh: () async {
-          await _controller.getSmallAssetExchangeList(isRefresh: true);
+          await _controller.getSmallAssetToJuList(isRefresh: true);
           _refreshController.refreshCompleted();
-          if (controller.smallAssetExchangeList.length % controller.pageSize ==
-              0) {
+          if(controller.smallAssetToJuList.length % controller.pageSize ==0) {
             _refreshController.resetNoData();
           } else {
             _refreshController.loadNoData();
           }
         },
         onLoading: () async {
-          await _controller.getSmallAssetExchangeList();
+          await _controller.getSmallAssetToJuList();
           _refreshController.loadComplete();
-          if (controller.smallAssetExchangeList.length % controller.pageSize ==
-              0) {
+          if(controller.smallAssetToJuList.length % controller.pageSize ==0) {
             _refreshController.resetNoData();
           } else {
             _refreshController.loadNoData();
@@ -76,13 +73,12 @@ class MSXWalletSmallAssetsExchangeHistoryPageState
         },
         enablePullUp: true,
         enablePullDown: true,
-        child: _controller.smallAssetExchangeList.isEmpty
+        child: _controller.smallAssetToJuList.isEmpty
             ? const MSXEmptyDataWidget()
             : ListView.builder(
-                itemCount: _controller.smallAssetExchangeList.length,
+                itemCount: _controller.smallAssetToJuList.length,
                 itemBuilder: (context, index) {
-                  return _buildRecordItem(
-                      context, _controller.smallAssetExchangeList[index]);
+                  return _buildRecordItem(context, _controller.smallAssetToJuList[index]);
                 },
               ),
       ),
@@ -90,8 +86,7 @@ class MSXWalletSmallAssetsExchangeHistoryPageState
   }
 
   /// 构建记录项
-  Widget _buildRecordItem(
-      BuildContext context, MSXSmallAssetExchangeRecord record) {
+  Widget _buildRecordItem(BuildContext context, MSXSmallAssetToJuExchangeRecord record) {
     return Padding(
       padding: const EdgeInsets.all(MSXUIConstants.px_16),
       child: Column(
@@ -161,7 +156,6 @@ class MSXWalletSmallAssetsExchangeHistoryPageState
   }
 
   String _formatDateTime(int longTime) {
-    return DateFormat('yyyy-MM-dd HH:mm:ss')
-        .format(DateTime.fromMillisecondsSinceEpoch(longTime));
+    return DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.fromMillisecondsSinceEpoch(longTime));
   }
 }

@@ -19,14 +19,14 @@ class MSXPayVndController extends MSXPayKrwController {
   Future<void> createOrder(BuildContext context, String? channelCode, String? fiat,
       String? fiatAmount, String? crypto, int? cardId) async {
     MSXLoading.show();
-    await msxPayKrwRepository
+    await juPayKrwRepository
         .createOrder(channelCode, fiat, fiatAmount, crypto, null)
         .then((value) {
       MSXLoading.dismiss();
       if (value != null) {
         context.popHybrid();
         context.push(
-            '${MSXPayRouterManifest.MSXPayVndOrderPage}?channelCode=${channelCode}',
+            '${MSXPayRouterManifest.JuPayVndOrderPage}?channelCode=${channelCode}',
             extra: json.encode(value.toJson()));
       }
     });
@@ -34,7 +34,7 @@ class MSXPayVndController extends MSXPayKrwController {
 
   @override
   void canNextByConfirmOrder() {
-    if (msxPayKrwModel.value != null) {
+    if (jupayKrwModel.value != null) {
       isCanNextConirmOrder.value = true;
       update();
     }
@@ -63,7 +63,7 @@ class MSXPayVndController extends MSXPayKrwController {
     this.txId = txId;
     this.channelCode = channelCode;
     this.args = args;
-    await msxPayKrwRepository.orderDetail(txId, channelCode).then((value) {
+    await juPayKrwRepository.orderDetail(txId, channelCode).then((value) {
       krwOrderDetail.value = value;
       isLoadOrderDetail.value = false;
       if (value != null) {
@@ -87,8 +87,8 @@ class MSXPayVndController extends MSXPayKrwController {
           //更改状态
           args?.orderModel?.status = value.status;
         }
-        msxPayOrderStatus = MSXPayOrderStatus.fromString(value.status);
-        if (msxPayOrderStatus == MSXPayOrderStatus.completed) {
+        juPayOrderStatus = MSXPayOrderStatus.fromString(value.status);
+        if (juPayOrderStatus == MSXPayOrderStatus.completed) {
           context.popHybrid();
 
           ///订单完成
@@ -121,7 +121,7 @@ class MSXPayVndController extends MSXPayKrwController {
       if (countDown <= 0) {
         if (!isFinishPage) {
           canceTimer();
-          msxPayOrderStatus = MSXPayOrderStatus.expire;
+          juPayOrderStatus = MSXPayOrderStatus.expire;
           isFinishPage = true;
           countDown.value = 0;
           handlerCancle(context, args);
@@ -158,7 +158,7 @@ class MSXPayVndController extends MSXPayKrwController {
   Future<void> queto(String? channelCode, String? fiat, String? fiatAmount,
       String? crypto) async {
     await super.queto(channelCode, fiat, fiatAmount, crypto);
-    int expireTime = msxPayKrwModel.value?.expireTime ?? 0;
+    int expireTime = jupayKrwModel.value?.expireTime ?? 0;
     if (isMilliseconds(expireTime) != true) {
       expireTime *= 1000;
     }

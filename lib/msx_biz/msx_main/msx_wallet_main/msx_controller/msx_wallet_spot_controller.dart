@@ -381,6 +381,6 @@ class MSXWalletSpotController extends MSXBaseGetxController {
 
   //买币弹框
   void _bugCoinPopup(BuildContext context, bool ifShowThird) {
-    showMSXPurchaseDialog(context, enableThirdParty: false);
+    showJuBitPurchaseDialog(context, enableThirdParty: false);
   }
 }

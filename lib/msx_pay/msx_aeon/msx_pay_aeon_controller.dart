@@ -37,13 +37,13 @@ class MSXJpAeonController extends GetxController {
       qrModel.value = result;
       if (result.amount == null) {
         MSXLoading.dismiss();
-        context.push(MSXPayRouterManifest.MSXPayAEONEnterAmountPage);
+        context.push(MSXPayRouterManifest.JuPayAEONEnterAmountPage);
       } else if (result.codeId != null) {
         await createdOrder(context, result.amount!, result.codeId!,
             isShowLoading: true);
       } else {
         MSXLoading.dismiss();
-        context.push(MSXPayRouterManifest.MSXPayAEONEnterAmountPage);
+        context.push(MSXPayRouterManifest.JuPayAEONEnterAmountPage);
       }
     } else {
       MSXLoading.dismiss();
@@ -65,7 +65,7 @@ class MSXJpAeonController extends GetxController {
     if (result != null) {
       orderModel.value = result;
       refreshUSDTAsset();
-      context.push(MSXPayRouterManifest.MSXPayAEONPayConfirmPage);
+      context.push(MSXPayRouterManifest.JuPayAEONPayConfirmPage);
     }
   }
 
@@ -78,7 +78,7 @@ class MSXJpAeonController extends GetxController {
     // MSXLoading.dismiss();
     if (result != null) {
       Navigator.of(context).pop();
-      context.push(MSXPayRouterManifest.MSXPayOrderPaymentInfoPage,
+      context.push(MSXPayRouterManifest.JuPayOrderPaymentInfoPage,
           extra: MSXPayPaymentOrderInfoArgs(
               orderModel: MSXPayPaymentOrderModel(orderNo: orderNo),
               isBackHome: true));

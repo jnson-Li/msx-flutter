@@ -56,7 +56,7 @@ class MSXCardHomeController extends GetxController {
 
       // 请求服务器获取卡片申请状态
       final state = await MSXCardRepository()
-          .requestIsApplyMSXCard(MSXUserInfoManager().userId ?? '');
+          .requestIsApplyJucard(MSXUserInfoManager().userId ?? '');
 
       applyState.value = state;
       isInitialized.value = true;

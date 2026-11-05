@@ -10,13 +10,13 @@ import 'package:msx/msx_widgets/flutter_cupertino_datetime_picker/src/date_picke
 /// - 自定义标题文本
 /// - 灰色背景选中横条
 /// - Reset 和 Confirm 自定义按钮样式
-typedef MSXCardDateValueBlock = Function(
+typedef JuCardDateValueBlock = Function(
     DateTime dateTime, List<int> selectedIndex);
 
 /// 显示带有自定义底部按钮的 JuCard 日期选择器
-void showMSXCardDatePickerWithCustomButtons(
+void showJuCardDatePickerWithCustomButtons(
   BuildContext context, {
-  required MSXCardDateValueBlock onConfirmBlock,
+  required JuCardDateValueBlock onConfirmBlock,
   VoidCallback? onResetBlock,
   DateTime? initialDateTime,
   DateTime? minDateTime,
@@ -31,7 +31,7 @@ void showMSXCardDatePickerWithCustomButtons(
     backgroundColor: Colors.transparent,
     barrierColor: context.cvColors().toastBackground,
     builder: (BuildContext modalContext) {
-      return MSX_CardDatePickerModal(
+      return MSX_JuCardDatePickerModal(
         initialDateTime: selectedDateTime,
         minDateTime: minDateTime ?? DateTime.parse(DATE_PICKER_MIN_DATETIME),
         maxDateTime: maxDateTime ?? DateTime.now(),
@@ -52,15 +52,15 @@ void showMSXCardDatePickerWithCustomButtons(
 }
 
 /// JuCard 日期选择器的模态窗口组件
-class MSX_CardDatePickerModal extends StatefulWidget {
+class MSX_JuCardDatePickerModal extends StatefulWidget {
   final DateTime initialDateTime;
   final DateTime minDateTime;
   final DateTime maxDateTime;
   final String dateFormat;
-  final MSXCardDateValueBlock onConfirm;
+  final JuCardDateValueBlock onConfirm;
   final VoidCallback onReset;
 
-  const MSX_CardDatePickerModal({
+  const MSX_JuCardDatePickerModal({
     Key? key,
     required this.initialDateTime,
     required this.minDateTime,
@@ -71,11 +71,11 @@ class MSX_CardDatePickerModal extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  MSX_CardDatePickerModalState createState() =>
-      MSX_CardDatePickerModalState();
+  MSX_JuCardDatePickerModalState createState() =>
+      MSX_JuCardDatePickerModalState();
 }
 
-class MSX_CardDatePickerModalState extends State<MSX_CardDatePickerModal> {
+class MSX_JuCardDatePickerModalState extends State<MSX_JuCardDatePickerModal> {
   late DateTime _currentDateTime;
   late List<int> _currentIndexes;
 

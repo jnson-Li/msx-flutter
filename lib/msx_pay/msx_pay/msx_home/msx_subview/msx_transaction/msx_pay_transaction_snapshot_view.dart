@@ -19,10 +19,10 @@ class MSXPayTransactionSnapshotView extends StatefulWidget {
   const MSXPayTransactionSnapshotView({super.key, this.onInitComplete});
 
   @override
-  State<MSXPayTransactionSnapshotView> createState() => MSX_PayTransactionSnapshotViewState();
+  State<MSXPayTransactionSnapshotView> createState() => MSX_JuPayTransactionSnapshotViewState();
 }
 
-class MSX_PayTransactionSnapshotViewState extends State<MSXPayTransactionSnapshotView> {
+class MSX_JuPayTransactionSnapshotViewState extends State<MSXPayTransactionSnapshotView> {
   late MSXPayTransactionSnapshotController controller;
 
   @override
@@ -147,14 +147,14 @@ class MSX_PayTransactionSnapshotViewState extends State<MSXPayTransactionSnapsho
       //跳转到入金的订单详情
       if (tx.channelCode == MSXPayKrwRepository.CHANNEL_CODE) {
         //check order statue ,if it is pending then go to payment page
-        context.push(MSXPayRouterManifest.MSXPayKrwOrderInfoPage,
+        context.push(MSXPayRouterManifest.JuPayKrwOrderInfoPage,
             extra: MSXPayOrderRecordInfoArgs(transactionModel: tx));
       } else {
         context.push(MSXPayRouterManifest.MSXPayOrderRecordInfoPage,
             extra: MSXPayOrderRecordInfoArgs(transactionModel: tx));
       }
     } else if (tx.txType == 8) {
-      context.push('${MSXPayRouterManifest.MSXPayRemittanceOrderDetail}?txId=${tx.txId}');
+      context.push('${MSXPayRouterManifest.JuPayRemittanceOrderDetail}?txId=${tx.txId}');
     } else if (tx.txType == 9) {
       context.push(MSXPayRouterManifest.MSXPayGatewayTransferInfoPage,
           extra: MSXPayTransactionRecordInfoArgs(transaction: tx));

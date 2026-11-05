@@ -43,11 +43,11 @@ class MSXAppInfoManager {
   }
 
   //获取h5前面公共的url
-  String getBaseH5MSXPayGateway(String path) {
+  String getBaseH5JuPayGateway(String path) {
     final appInfoManager = MSXAppInfoManager();
     return "${appInfoManager.getScheme()}://$h5Host/$path";
   }
-  String getBaseH5MSXPayGatewayUtils(String path) {
+  String getBaseH5JuPayGatewayUtils(String path) {
     final appInfoManager = MSXAppInfoManager();
     return "${appInfoManager.getScheme()}://$h5Host/${MSXAppInfoManager().getWebLang()}/$path";
   }

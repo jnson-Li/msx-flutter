@@ -32,10 +32,10 @@ class MSXCardRechargePage extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  State<MSXCardRechargePage> createState() => MSX_CardRechargePagePageState();
+  State<MSXCardRechargePage> createState() => MSX_JuCardRechargePagePageState();
 }
 
-class MSX_CardRechargePagePageState extends State<MSXCardRechargePage> {
+class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
   /// 划转传入数据
   late String? currency = "usdt";
   late String? toAccount = "";
@@ -427,14 +427,14 @@ class MSX_CardRechargePagePageState extends State<MSXCardRechargePage> {
     MSXSecurityCheckFaManager().checkSecurity(context, () {
       MSXLoading.show();
       getFaCheckItem(
-          faBizType: MSXFaBizType.msxCardRecharge.value,
+          faBizType: MSXFaBizType.jucardRecharge.value,
           faCheckId: null,
           userName: null)
           .then((value) {
         MSXLoading.dismiss();
         MSXSecurityAuthenticationRouters()
             .flutterPushToAuth(context,
-            faBizType: MSXFaBizType.msxCardRecharge,
+            faBizType: MSXFaBizType.jucardRecharge,
             model: value,
             puzzleValidateString: "")
             .then((faResultId) {

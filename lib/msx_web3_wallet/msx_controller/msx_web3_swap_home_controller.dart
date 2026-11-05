@@ -1259,7 +1259,7 @@ class MSXWeb3SwapHomeController extends MSXBaseController {
       if (chainInfo == null) {
         return null;
       }
-      if (chainInfo.isMSXChain ?? false) {
+      if (chainInfo.isJuChain ?? false) {
         fee = fromToken.value.fee ?? '50';
       }
       return await _repository.swapExchange(

@@ -14,10 +14,10 @@ class MSXPayThreeDotsLoader extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  MSX_PayThreeDotsLoaderState createState() => MSX_PayThreeDotsLoaderState();
+  MSX_JuPayThreeDotsLoaderState createState() => MSX_JuPayThreeDotsLoaderState();
 }
 
-class MSX_PayThreeDotsLoaderState extends State<MSXPayThreeDotsLoader>
+class MSX_JuPayThreeDotsLoaderState extends State<MSXPayThreeDotsLoader>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final List<Animation<double>> _scales;

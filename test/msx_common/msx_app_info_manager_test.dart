@@ -49,7 +49,7 @@ void main() {
     });
 
     test('getBaseH5JuPayGateway 同样跟随线路 h5 host', () {
-      final url = MSXAppInfoManager().getBaseH5MSXPayGateway('scanPayOrder');
+      final url = MSXAppInfoManager().getBaseH5JuPayGateway('scanPayOrder');
       expect(url, 'https://h5.example.com/scanPayOrder');
     });
 

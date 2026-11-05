@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-MSXWalletStockModel msxWalletStockModelFromJson(String str) =>
+MSXWalletStockModel jubitWalletStockModelFromJson(String str) =>
     MSXWalletStockModel.fromJson(json.decode(str));
 
-String msxWalletStockModelToJson(MSXWalletStockModel data) =>
+String jubitWalletStockModelToJson(MSXWalletStockModel data) =>
     json.encode(data.toJson());
 
 /// 资产页股票资产数据

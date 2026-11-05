@@ -397,7 +397,7 @@ class MSXRouterManifest {
   static const futuresCalculatorPath = '/futures-caculator-page';
 
   /// jupay main entry
-  static const msxPayHome = '/ju_pay_home';
+  static const juPayHome = '/ju_pay_home';
 
   /// 通知
   static const notifications = '/notifications';
@@ -786,7 +786,7 @@ final GoRouter routers = GoRouter(
     ...MSXCardRouters.routersList,
     ...MSXCouponCenterRouters.routersList,
     ...MSXInvitationRouters.routersList,
-    ...MSXPayRouters.msxPayRoutes,
+    ...MSXPayRouters.juPayRoutes,
     ...MSXRouteGenerator.generateRoutes(),
     GoRoute(
       path: MSXRouterManifest.mainPage,
@@ -1231,7 +1231,7 @@ final GoRouter routers = GoRouter(
       },
     ),
     GoRoute(
-      path: MSXRouterManifest.msxPayHome,
+      path: MSXRouterManifest.juPayHome,
       builder: (context, state) {
         return const MSXPayHomePage();
       },

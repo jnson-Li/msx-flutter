@@ -300,7 +300,7 @@ class MSXOnChainQuotaApi {
     Map<String, dynamic> map = {};
     map['pageNum'] = 1;
     map['pageSize'] = 10;
-    map['chain'] = MSXListChainType.msxChain.chainName;
+    map['chain'] = MSXListChainType.juChain.chainName;
     map['type'] = MSXListType.hot.name;
     map['interval'] = MSXOnChainInterval.minute5.key;
     MSXOnChainQuotaList? result = await MSXOnChainQuotaApi.getQuotaLists(map);

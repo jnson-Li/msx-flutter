@@ -174,7 +174,7 @@ enum MSXTransferDirectionAccount {
   usdtFutures,
   coinFutures,
   chain,
-  msxPay,
+  juPay,
   stock,
   fund,
   rwaSpot,
@@ -192,7 +192,7 @@ MSXTransferDirectionAccount transferDirectionAccount(String? type) {
     case 'CE_DEFI':
       return MSXTransferDirectionAccount.chain;
     case 'JU_PAY':
-      return MSXTransferDirectionAccount.msxPay;
+      return MSXTransferDirectionAccount.juPay;
     case 'EQUITY':
       return MSXTransferDirectionAccount.stock;
     case 'FUND':
@@ -217,7 +217,7 @@ String getTransferAccount(BuildContext context, String? type) {
       return context.l10n().wallet_b_contract_account_f;
     case MSXTransferDirectionAccount.chain:
       return context.l10n().wallet_b_chain_account_f;
-    case MSXTransferDirectionAccount.msxPay:
+    case MSXTransferDirectionAccount.juPay:
       return context.l10n().wallet_b_jupay_account_f;
     case MSXTransferDirectionAccount.stock:
       return context.l10n().home_stocks;

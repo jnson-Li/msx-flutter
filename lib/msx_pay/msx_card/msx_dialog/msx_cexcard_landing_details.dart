@@ -3,7 +3,7 @@ import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 
-Future showLandingMSXCardDetailsDialog(
+Future showLandingJuCardDetailsDialog(
   BuildContext context,
 ) {
   return showModalBottomSheet(

@@ -319,7 +319,7 @@ class MSX_Web3DappSearchPageState extends MSXWalletBaseState<MSXWeb3DappSearchPa
           )
         ],
       ).onTap(() async {
-        var chain = MSXChainService.ins.findChainInfoById(chainId: tmpModel.chainId ?? gMSXChainInfo.chainId);
+        var chain = MSXChainService.ins.findChainInfoById(chainId: tmpModel.chainId ?? gJuChainInfo.chainId);
         controller.dapp.openDapp(context, dAppModel: model, chainInfo: chain, pushReplacement: true,connectType: MSXOpenDappType.manual_input.value);
         await controller.dapp.saveDappDBNew(context, model: tmpModel, needResetView: widget.tabIndex == 0);
         controller.dapp.getRecentModel(context);
@@ -349,7 +349,7 @@ class MSX_Web3DappSearchPageState extends MSXWalletBaseState<MSXWeb3DappSearchPa
             name: entity.name ?? "",
             icon: entity.logo ?? "",
           );
-          var chain = MSXChainService.ins.findChainInfoById(chainId: entity.chainId ?? gMSXChainInfo.chainId);
+          var chain = MSXChainService.ins.findChainInfoById(chainId: entity.chainId ?? gJuChainInfo.chainId);
           controller.dapp.openUrl(context, model.url, chain: chain?.chain, pushReplacement: true);
           controller.saveSearchHistory(entity);
         } else {

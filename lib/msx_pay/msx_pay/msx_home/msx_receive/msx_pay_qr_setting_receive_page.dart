@@ -21,10 +21,10 @@ class MSXPayQrSettingReceivePage extends StatefulWidget {
   const MSXPayQrSettingReceivePage({Key? key, this.userInfo}) : super(key: key);
 
   @override
-  State<MSXPayQrSettingReceivePage> createState() => MSX_PayQrSettingReceivePageState();
+  State<MSXPayQrSettingReceivePage> createState() => MSX_JuPayQrSettingReceivePageState();
 }
 
-class MSX_PayQrSettingReceivePageState extends State<MSXPayQrSettingReceivePage> {
+class MSX_JuPayQrSettingReceivePageState extends State<MSXPayQrSettingReceivePage> {
   bool _enableNextStep = false;
   String _amount = '';
   String _convertCoin = '';
@@ -105,7 +105,7 @@ class MSX_PayQrSettingReceivePageState extends State<MSXPayQrSettingReceivePage>
               // const Spacer(),
               InkWell(
                 onTap: () {
-                  msxPayShowSelectedCurrency(
+                  juPayShowSelectedCurrency(
                       context,
                       payHomeController.assetOverviewModel?.assets ?? [],
                       controller.defaultQrReceviedAsset, (item) {

@@ -17,10 +17,10 @@ class MSXFutureDrawerSearchHistory extends StatefulWidget {
 
   @override
   State<MSXFutureDrawerSearchHistory> createState() =>
-      MSX_FutureDrawerSearchHistoryState();
+      MSX_JuFutureDrawerSearchHistoryState();
 }
 
-class MSX_FutureDrawerSearchHistoryState
+class MSX_JuFutureDrawerSearchHistoryState
     extends State<MSXFutureDrawerSearchHistory> {
   @override
   Widget build(BuildContext context) {

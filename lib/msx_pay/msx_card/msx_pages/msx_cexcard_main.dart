@@ -25,11 +25,11 @@ class MSXCardMain extends StatefulWidget {
 
   @override
   State<StatefulWidget> createState() {
-    return MSX_CardMainState();
+    return MSX_JuCardMainState();
   }
 }
 
-class MSX_CardMainState extends State<MSXCardMain> {
+class MSX_JuCardMainState extends State<MSXCardMain> {
   final _scrollController = ScrollController(keepScrollOffset: false);
 
   MSXCardMainController _mController = Get.put(MSXCardMainController());
@@ -72,12 +72,12 @@ class MSX_CardMainState extends State<MSXCardMain> {
                             child: CustomScrollView(
                               controller: _scrollController,
                               slivers: <Widget>[
-                                SliverToBoxAdapter(child: _MSXCardWidget()),
+                                SliverToBoxAdapter(child: _juCardWidget()),
                                 SliverToBoxAdapter(
-                                  child: _MSXCardFunction(),
+                                  child: _juCardFunction(),
                                 ),
                                 SliverToBoxAdapter(
-                                  child: _MSXCardRecord(),
+                                  child: _juCardRecord(),
                                 ),
                                 SliverList(
                                     delegate: SliverChildBuilderDelegate(_recordItem,
@@ -104,7 +104,7 @@ class MSX_CardMainState extends State<MSXCardMain> {
   }
 
   ///jucard 模块
-  Widget _MSXCardWidget() {
+  Widget _juCardWidget() {
     var jcScreenUtil = MSXJCScreenUtil.get();
     const paddingHorizontal = 16.0;
     // 1062 * 603
@@ -137,7 +137,7 @@ class MSX_CardMainState extends State<MSXCardMain> {
                       children: [
                         Text(
                             _mController.isShowAsset.value == true
-                                ? _mController.mMSXCardDetail.value?.balance
+                                ? _mController.mJuCardDetail.value?.balance
                                         .toString() ??
                                     '0.00'
                                 : getHideAssetText(),
@@ -160,7 +160,7 @@ class MSX_CardMainState extends State<MSXCardMain> {
               const Spacer(),
               InkWell(
                 onTap: () {
-                  _mController.msxCardRecharge(context);
+                  _mController.jucardRecharge(context);
                 },
                 child: Container(
                   decoration: BoxDecoration(
@@ -194,7 +194,7 @@ class MSX_CardMainState extends State<MSXCardMain> {
   }
 
   ///jucard 功能
-  Widget _MSXCardFunction() {
+  Widget _juCardFunction() {
     return Row(
       children: [
         const SizedBox(width: 8,),
@@ -202,7 +202,7 @@ class MSX_CardMainState extends State<MSXCardMain> {
         Expanded(
             child: InkWell(
                 onTap: () {
-                  _mController.msxCardRecharge(context);
+                  _mController.jucardRecharge(context);
                 },
                 child: _getFuncationButton(context.l10n().jupay_deposit,
                     MsximageAsset.assetSvgMsxJucardJcRecharge))),
@@ -224,7 +224,7 @@ class MSX_CardMainState extends State<MSXCardMain> {
         Expanded(
             child: InkWell(
           onTap: () {
-            _mController.queryMSXCardDes(context);
+            _mController.queryJuCardDes(context);
           },
           child: _getFuncationButton(context.l10n().jucard_card_info,
               MsximageAsset.assetSvgMsxJucardJcJucardInfo),
@@ -234,7 +234,7 @@ class MSX_CardMainState extends State<MSXCardMain> {
         Expanded(
             child: InkWell(
           onTap: () {
-            showMSXCardDescribeDialog(context);
+            showJuCardDescribeDialog(context);
             // _mController.queryJuCardDes(context);
           },
           child: _getFuncationButton(
@@ -246,13 +246,13 @@ class MSX_CardMainState extends State<MSXCardMain> {
   }
 
   ///jucard 充值记录
-  Widget _MSXCardRecord() {
+  Widget _juCardRecord() {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: InkWell(
         onTap: () {
-          MSXCardRouters.startMSXCardCapitalRecords(
-              context, _mController.mMSXCardDetail.value?.cardId);
+          MSXCardRouters.startJuCardCapitalRecords(
+              context, _mController.mJuCardDetail.value?.cardId);
         },
         child: Container(
           height: 48 + 12,
@@ -309,12 +309,12 @@ class MSX_CardMainState extends State<MSXCardMain> {
 
   ///jucard 记录子项
   Widget _recordItem(BuildContext context, int index) {
-    if (_mController.mMSXCardRecrods.value == null ||
-        _mController.mMSXCardRecrods.value!.items.isEmptyOrNull) {
+    if (_mController.mJuCardRecrods.value == null ||
+        _mController.mJuCardRecrods.value!.items.isEmptyOrNull) {
       return  MSXEmptyDataWidget(bgColor: context.cvColors().bgFirst,top: 45,bottom: 120,);
     }
     MSXTransactionRecord? record =
-        _mController.mMSXCardRecrods.value?.items![index];
+        _mController.mJuCardRecrods.value?.items![index];
     return Container(
       color: context.cvColors().bgFirst,
       // color: Colors.yellow,
@@ -366,7 +366,7 @@ class MSX_CardMainState extends State<MSXCardMain> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      '${(MSX_CARD_CAPITAL_PAYMENT == record?.type || MSX_CARD_CAPITAL_FEE == record?.type) ? '-' : '+'} ${getAmount(record)} ${record?.currency?.toUpperCase()}',
+                      '${(JUCARD_CAPITAL_PAYMENT == record?.type || JUCARD_CAPITAL_FEE == record?.type) ? '-' : '+'} ${getAmount(record)} ${record?.currency?.toUpperCase()}',
                       style: context.cvColors().textFirst.s14W500,
                     ),
                     const SizedBox(
@@ -385,8 +385,8 @@ class MSX_CardMainState extends State<MSXCardMain> {
               visible: index == 9,
               child: InkWell(
                 onTap: () {
-                  MSXCardRouters.startMSXCardCapitalRecords(
-                      context, _mController.mMSXCardDetail.value?.cardId);
+                  MSXCardRouters.startJuCardCapitalRecords(
+                      context, _mController.mJuCardDetail.value?.cardId);
                 },
                 child: SizedBox(
                   height: 40,
@@ -419,9 +419,9 @@ class MSX_CardMainState extends State<MSXCardMain> {
   }
 
   String getFoundState(String status) {
-    if (status == MSX_CARD_CAPITAL_PENDING) {
+    if (status == JUCARD_CAPITAL_PENDING) {
       return context.l10n().jupay_in_progress;
-    } else if (status == MSXCard_CAPITAL_completed) {
+    } else if (status == JUCARD_CAPITAL_completed) {
       return context.l10n().success;
     } else if (status == FAILURE) {
       return context.l10n().jupay_fail;
@@ -464,7 +464,7 @@ class MSX_CardMainState extends State<MSXCardMain> {
       case LifecycleEvent.visible:
         break;
       case LifecycleEvent.active:
-        _mController.requestMSXCardDetail();
+        _mController.requestJuCardDetail();
         break;
       case LifecycleEvent.inactive:
         break;

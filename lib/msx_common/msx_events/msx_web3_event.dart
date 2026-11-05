@@ -1,8 +1,8 @@
 class MSXWeb3SwitchEvent {
   final bool fromWeb3;
-  final bool goMSXPay;
+  final bool goJuPay;
 
-  MSXWeb3SwitchEvent({required this.fromWeb3, this.goMSXPay = false});
+  MSXWeb3SwitchEvent({required this.fromWeb3, this.goJuPay = false});
 }
 
 class MSXWeb3SendReloadEvent {

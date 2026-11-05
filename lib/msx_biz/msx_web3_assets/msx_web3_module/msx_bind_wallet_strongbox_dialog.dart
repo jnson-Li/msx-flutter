@@ -45,10 +45,10 @@ class MSXBindWalletStrongBoxDialog extends StatefulWidget {
 
   @override
   State<MSXBindWalletStrongBoxDialog> createState() =>
-      MSX_BindWalletStrongBoxDialogState();
+      MSX_JuBindWalletStrongBoxDialogState();
 }
 
-class MSX_BindWalletStrongBoxDialogState
+class MSX_JuBindWalletStrongBoxDialogState
     extends State<MSXBindWalletStrongBoxDialog> {
   MSXWallet? _selectedWallet;
   List<MSXWallet> _wallets = [];

@@ -21,7 +21,7 @@ enum MSXUserBehavior {
   kycAuth('KYC_AUTH'),
 
   /// jucard页面
-  msxCard('JUCARD');
+  juCard('JUCARD');
 
   final String value;
 

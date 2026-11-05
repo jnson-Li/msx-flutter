@@ -219,11 +219,11 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
         setState(() {
           _setToAccountData(MSXTransferAccountTag.CeDefi.value);
         });
-      } else if (toAccount == MSXTransferAccountTag.MSXPay.value) {
+      } else if (toAccount == MSXTransferAccountTag.JuPay.value) {
         //jupay账户
-        var existUSDTResult = await _ifExistUSDTList_MSXPay();
+        var existUSDTResult = await _ifExistUSDTList_JuPay();
         if (existUSDTResult == true) {
-          _setToAccountData(MSXTransferAccountTag.MSXPay.value);
+          _setToAccountData(MSXTransferAccountTag.JuPay.value);
         }
       } else if (toAccount == MSXTransferAccountTag.Stock.value) {
         setState(() {
@@ -294,7 +294,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
       }
       currencyName = MSXFundingTransferRule.currency;
       _getAmount();
-    } else if (fromAccount == MSXTransferAccountTag.MSXPay.value ||
+    } else if (fromAccount == MSXTransferAccountTag.JuPay.value ||
         fromAccount == MSXTransferAccountTag.Stock.value) {
       // JuPay、股票只和现货对向。转入不是现货时改回现货，避免掉进币本位回退把转出账户改掉。
       if (toAccount != MSXTransferAccountTag.Spot.value) {
@@ -319,10 +319,10 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
   }
 
   //判断币种是否存在jupay的币种
-  Future<bool> _ifExistUSDTList_MSXPay() async {
+  Future<bool> _ifExistUSDTList_JuPay() async {
     if (usdtCurrencyList == null || usdtCurrencyList?.isEmpty == true) {
       usdtCurrencyList =
-      await MSXTransferRepository().getMSXPayCoinSupportCoinList();
+      await MSXTransferRepository().getJuPayCoinSupportCoinList();
     }
     return usdtCurrencyList?.contains(currencyName) ?? false;
   }
@@ -636,9 +636,9 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
       setState(() {
         fromTransferAccountTag = MSXTransferAccountTag.CeDefi;
       });
-    } else if (fromAccount == MSXTransferAccountTag.MSXPay.value) {
+    } else if (fromAccount == MSXTransferAccountTag.JuPay.value) {
       setState(() {
-        fromTransferAccountTag = MSXTransferAccountTag.MSXPay;
+        fromTransferAccountTag = MSXTransferAccountTag.JuPay;
       });
     } else if (fromAccount == MSXTransferAccountTag.Stock.value) {
       setState(() {
@@ -683,9 +683,9 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
       setState(() {
         toTransferAccountTag = MSXTransferAccountTag.CeDefi;
       });
-    } else if (toAccount == MSXTransferAccountTag.MSXPay.value) {
+    } else if (toAccount == MSXTransferAccountTag.JuPay.value) {
       setState(() {
-        toTransferAccountTag = MSXTransferAccountTag.MSXPay;
+        toTransferAccountTag = MSXTransferAccountTag.JuPay;
       });
     } else if (toAccount == MSXTransferAccountTag.Stock.value) {
       setState(() {
@@ -816,7 +816,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
           transferBonus = "0";
         });
       });
-    } else if (fromAccount == MSXTransferAccountTag.MSXPay.value) {
+    } else if (fromAccount == MSXTransferAccountTag.JuPay.value) {
       MSXPayRepository().requestAccountBalance().then((value) {
         if (value != null &&
             value.assets != null &&
@@ -1303,13 +1303,13 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
                 toAccount != MSXTransferAccountTag.CoinFutures.value &&
                 toAccount != MSXTransferAccountTag.CeDefi.value &&
                 toAccount != MSXTransferAccountTag.Stock.value &&
-                toAccount != MSXTransferAccountTag.MSXPay.value) ||
+                toAccount != MSXTransferAccountTag.JuPay.value) ||
                 ((type == 2 &&
                     fromAccount != MSXTransferAccountTag.USDTFutures.value &&
                     fromAccount != MSXTransferAccountTag.CoinFutures.value &&
                     fromAccount != MSXTransferAccountTag.CeDefi.value &&
                     fromAccount != MSXTransferAccountTag.Stock.value &&
-                    fromAccount != MSXTransferAccountTag.MSXPay.value))))
+                    fromAccount != MSXTransferAccountTag.JuPay.value))))
               InkWell(
                   onTap: () {
                     _manualChangeAccount(
@@ -1445,7 +1445,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
                 (type == 2 && fromAccount == MSXTransferAccountTag.Spot.value)) && showFunds)
               InkWell(
                 onTap: () {
-                  _manualChangeAccount(type, MSXTransferAccountTag.MSXPay.value);
+                  _manualChangeAccount(type, MSXTransferAccountTag.JuPay.value);
                   Navigator.pop(context, 'closed');
                 },
                 child: SizedBox(
@@ -1458,10 +1458,10 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
                       style: context.font16().copyWith(
                           color: ((type == 1 &&
                               fromAccount ==
-                                  MSXTransferAccountTag.MSXPay.value) ||
+                                  MSXTransferAccountTag.JuPay.value) ||
                               (type == 2 &&
                                   toAccount ==
-                                      MSXTransferAccountTag.MSXPay.value))
+                                      MSXTransferAccountTag.JuPay.value))
                               ? context
                               .cvColors()
                               .main

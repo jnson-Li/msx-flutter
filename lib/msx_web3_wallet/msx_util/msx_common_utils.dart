@@ -88,7 +88,7 @@ class MSXCommonUtils {
   static String getDealTitle(
       {required BuildContext context,
       required String txType,
-      bool isMSXChain = false}) {
+      bool isJuChain = false}) {
     // if (isJuChain) {
     //   if (txType == "1") {
     //     return context.l10n().transfer;

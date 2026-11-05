@@ -9,10 +9,10 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_pay/msx_event/msx_pay_qrcode_update_event.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 
-const String MSXPayJSError = 'error';
-const String MSXPayJSSuccess = 'success';
+const String JuPayJSError = 'error';
+const String JuPayJSSuccess = 'success';
 
-Future<String> MSXPayHandlerH5Js(BuildContext context, dynamic arg) async {
+Future<String> JuPayHandlerH5Js(BuildContext context, dynamic arg) async {
   try {
     late Map<String, dynamic> json;
     if (arg is String) {
@@ -20,39 +20,39 @@ Future<String> MSXPayHandlerH5Js(BuildContext context, dynamic arg) async {
     } else if (arg is Map) {
       json = Map<String, dynamic>.from(arg);
     } else {
-      return MSXPayJSError;
+      return JuPayJSError;
     }
     final action = json["action"] as String?;
     if (action == 'home') {
-      context.popUntil(MSXPayRouterManifest.MSXPaySavoBuy);
-      return MSXPayJSSuccess;
+      context.popUntil(MSXPayRouterManifest.JuPaySavoBuy);
+      return JuPayJSSuccess;
     } else if (action == 'order_records') {
       context.push(
           '${MSXPayRouterManifest.MSXPayOrderRecordPage}?backPath=${Uri.encodeComponent('home')}');
-      return MSXPayJSSuccess;
+      return JuPayJSSuccess;
       // context.push(MSXPayRouterManifest.MSXPayOrderRecordPage);
     } else if (action == 'pay') {
       final value = json["qr"] as String?;
       if (!MSXUserInfoManager().isLogin()) {
         pushToLogin();
-        return MSXPayJSError;
+        return JuPayJSError;
       }
       if (value != null) {
         String encoded = base64Encode(utf8.encode(value));
-        final route = '${MSXRouterManifest.msxPayHome}?qrcode=$encoded';
+        final route = '${MSXRouterManifest.juPayHome}?qrcode=$encoded';
         if (MSXPayService.hasPushHomePage == false) {
           context.pushReplacement(route);
         } else {
-          context.popUntil(MSXPayRouterManifest.msxPayHome);
+          context.popUntil(MSXPayRouterManifest.juPayHome);
           eventBus.fire(MSXPayQrcodeUpdateEvent(encoded));
         }
       }
       // 支付付款业务
     } else {
-      return MSXPayJSError;
+      return JuPayJSError;
     }
-    return MSXPayJSSuccess;
+    return JuPayJSSuccess;
   } catch (e) {
-    return MSXPayJSError;
+    return JuPayJSError;
   }
 }

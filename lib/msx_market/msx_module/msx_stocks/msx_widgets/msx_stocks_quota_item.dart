@@ -32,10 +32,10 @@ class MSXStocksQuotaItem extends StatefulWidget {
   final ValueChanged<MSXStocksMarketModel>? clickSymbolCallback;
 
   @override
-  State<MSXStocksQuotaItem> createState() => MSX_StocksQuotaItemState();
+  State<MSXStocksQuotaItem> createState() => MSX_JuStocksQuotaItemState();
 }
 
-class MSX_StocksQuotaItemState extends State<MSXStocksQuotaItem> {
+class MSX_JuStocksQuotaItemState extends State<MSXStocksQuotaItem> {
   bool onLongPress = false;
   GlobalKey key = GlobalKey();
 

@@ -671,8 +671,8 @@ class MSXHomeCardController extends GetxController {
           pushToLogin();
           return;
         }
-        eventBus.fire(MSXWeb3SwitchEvent(fromWeb3: false, goMSXPay: true));
-        context.go(MSXRouterManifest.msxPayHome);
+        eventBus.fire(MSXWeb3SwitchEvent(fromWeb3: false, goJuPay: true));
+        context.go(MSXRouterManifest.juPayHome);
         currentModeType.value = MSXHomeModeSelectionType.exchange;
         break;
     }

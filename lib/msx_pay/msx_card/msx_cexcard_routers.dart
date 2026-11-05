@@ -12,118 +12,118 @@ import 'package:msx/msx_pay/msx_card/msx_pages/msx_cexcard_threeds_authorization
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 
 class MSXCardRouters {
-  static const MSX_CARD_MAIN = '/jucard/main';
-  static const MSX_CARD_APPLY = '/jucard/apply';
-  static const MSX_CARD_RECORDS = '/jucard/records';
-  static const MSX_CARD_CAPITAL_RECORDS = '/jucard/capital_records';
-  static const MSX_CARD_APPLY_SUCCESS = '/jucard/apply_success';
-  static const MSX_CARD_LANDING = '/jucard/landing';
-  static const MSX_CARD_APPLY_COMPLETE = '/jucard/apply_compelte';
-  static const MSX_CARD_RECHARGE = '/jucard/recharge';
-  static const MSX_CARD_TRADE_AUTHORIZATION = '/jucard/authorization';
+  static const JUCARD_MAIN = '/jucard/main';
+  static const JUCARD_APPLY = '/jucard/apply';
+  static const JUCARD_RECORDS = '/jucard/records';
+  static const JUCARD_CAPITAL_RECORDS = '/jucard/capital_records';
+  static const JUCARD_APPLY_SUCCESS = '/jucard/apply_success';
+  static const JUCARD_LANDING = '/jucard/landing';
+  static const JUCARD_APPLY_COMPLETE = '/jucard/apply_compelte';
+  static const JUCARD_RECHARGE = '/jucard/recharge';
+  static const JUCARD_TRADE_AUTHORIZATION = '/jucard/authorization';
 
-  static const MSX_CARD_QUESTION = '/jucard/question';
+  static const JUCARD_QUESTION = '/jucard/question';
 
   /// 跳转到 JuPay 主页并选中 JuCard Tab（第二个 Tab，index=1）
-  static startMSXCardMainPage(
+  static startJuCardMainPage(
     BuildContext context,
   ) {
     // 跳转到 MSXPayMainPage 并选中第二个 Tab（MSXCardHomePage）
-    context.push('${MSXPayRouterManifest.msxPayHome}?defaultPageIndex=1');
+    context.push('${MSXPayRouterManifest.juPayHome}?defaultPageIndex=1');
   }
 
   ///JuCard申请页面
-  static startMSXCardApply(BuildContext context,
+  static startJuCardApply(BuildContext context,
       {String? status, String? hint,String? applicationId}) {
-    context.push('$MSX_CARD_APPLY?status=${status??''}&hint=${hint??''}&applicationId=${applicationId??''}');
+    context.push('$JUCARD_APPLY?status=${status??''}&hint=${hint??''}&applicationId=${applicationId??''}');
   }
 
   ///JuCard申请记录页面
-  static startMSXCardApplyRecords(BuildContext context) {
-    context.push(MSX_CARD_RECORDS);
+  static startJuCardApplyRecords(BuildContext context) {
+    context.push(JUCARD_RECORDS);
   }
 
   /// JuCard资金记录
-  static startMSXCardCapitalRecords(BuildContext context,String? cardId) {
-    context.push('$MSX_CARD_CAPITAL_RECORDS?cardId=$cardId');
+  static startJuCardCapitalRecords(BuildContext context,String? cardId) {
+    context.push('$JUCARD_CAPITAL_RECORDS?cardId=$cardId');
   }
 
   ///申请失败
-  static startMSXCardApplySuccess(BuildContext context,String applicationId) {
-    context.push('$MSX_CARD_APPLY_SUCCESS?applicationId=$applicationId');
+  static startJuCardApplySuccess(BuildContext context,String applicationId) {
+    context.push('$JUCARD_APPLY_SUCCESS?applicationId=$applicationId');
   }
 
   /// JuCard 落地页 - 跳转到 JuPay 主页并选中 JuCard Tab（第二个 Tab，index=1）
-  static startMSXCardLanding(BuildContext context) {
+  static startJuCardLanding(BuildContext context) {
     // 跳转到 MSXPayMainPage 并选中第二个 Tab（MSXCardHomePage）
-    context.push('${MSXPayRouterManifest.msxPayHome}?defaultPageIndex=1');
+    context.push('${MSXPayRouterManifest.juPayHome}?defaultPageIndex=1');
   }
 
   ///申请完成
-  static startMSXCardApplyComplete(BuildContext context) {
-    context.pushReplacement(MSX_CARD_APPLY_COMPLETE);
+  static startJuCardApplyComplete(BuildContext context) {
+    context.pushReplacement(JUCARD_APPLY_COMPLETE);
   }
   ///充值
-  static startMSXCardRecharge(BuildContext context,String toAccount, String currency,
+  static startJuCardRecharge(BuildContext context,String toAccount, String currency,
       String cardId) {
     String path =
-        '${MSX_CARD_RECHARGE}?toAccount=$toAccount&currency=$currency&cardId=$cardId';
+        '${JUCARD_RECHARGE}?toAccount=$toAccount&currency=$currency&cardId=$cardId';
     context.push(path);
   }
 
-  static startMSXCardAuthorization(BuildContext context,String cardId,String actionNo){
-    context.push('${MSX_CARD_TRADE_AUTHORIZATION}?cardId=$cardId&actionNo=$actionNo');
+  static startJuCardAuthorization(BuildContext context,String cardId,String actionNo){
+    context.push('${JUCARD_TRADE_AUTHORIZATION}?cardId=$cardId&actionNo=$actionNo');
   }
-  static startMSXCardQuestion(BuildContext context){
-    context.push(MSX_CARD_QUESTION);
+  static startJuCardQuestion(BuildContext context){
+    context.push(JUCARD_QUESTION);
   }
   static final routersList = [
     GoRoute(
-        path: MSX_CARD_MAIN,
+        path: JUCARD_MAIN,
         builder: (context, state) {
           return const MSXCardMain();
         }),
     GoRoute(
-        path: MSX_CARD_APPLY,
+        path: JUCARD_APPLY,
         builder: (context, state) {
           String? status = state.queryParams['status'];
           String? hint = state.queryParams['hint'] ;
           String? applicationId=state.queryParams['applicationId'];
-          return MSXApplyCard(
+          return MSXApplyJuCard(
             status: status,
             errorHint: hint,
             applicationId: applicationId
           );
         }),
     GoRoute(
-        path: MSX_CARD_RECORDS,
+        path: JUCARD_RECORDS,
         builder: (context, state) {
           return const MSXCardApplyRecords();
         }),
     GoRoute(
-        path: MSX_CARD_CAPITAL_RECORDS,
+        path: JUCARD_CAPITAL_RECORDS,
         builder: (context, state) {
           String cardId = state.queryParams['cardId'] ??'';
           return MSXCardCapitalRecords(cardId: cardId,);
         }),
     GoRoute(
-        path: MSX_CARD_APPLY_SUCCESS,
+        path: JUCARD_APPLY_SUCCESS,
         builder: (context, state) {
           String? applicationId= state.queryParams['applicationId'];
           return MSXCardApplySuccess(applicationId:applicationId);
         }),
     GoRoute(
-        path: MSX_CARD_LANDING,
+        path: JUCARD_LANDING,
         builder: (context, state) {
           return const MSXCardNewLandingPage(applyState: -1,);
         }),
     GoRoute(
-        path: MSX_CARD_APPLY_COMPLETE,
+        path: JUCARD_APPLY_COMPLETE,
         builder: (context, state) {
           return MSXCardApplyComplete();
         }),
     GoRoute(
-        path: MSX_CARD_RECHARGE,
+        path: JUCARD_RECHARGE,
         builder: (context, state) {
 
           String toAccount = state.queryParams['toAccount'] ??'';
@@ -136,7 +136,7 @@ class MSXCardRouters {
           );
         }),
     GoRoute(
-        path: MSX_CARD_TRADE_AUTHORIZATION,
+        path: JUCARD_TRADE_AUTHORIZATION,
         builder: (context, state) {
           String cardId = state.queryParams['cardId'] ??'';
           String actionNo=state.queryParams['actionNo']??'';
@@ -151,7 +151,7 @@ class MSXCardRouters {
         }),
 
     GoRoute(
-        path: MSX_CARD_QUESTION,
+        path: JUCARD_QUESTION,
         builder: (context, state) {
           return const MSXCardQaPage();
         }),

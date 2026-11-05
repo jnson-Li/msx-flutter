@@ -18,13 +18,13 @@ class MSXCardApplyRecords extends StatefulWidget {
 
   @override
   State<StatefulWidget> createState() {
-    return MSX_CardApplyRecordsState();
+    return MSX_JuCardApplyRecordsState();
   }
 
 }
 
-class MSX_CardApplyRecordsState extends State<MSXCardApplyRecords> {
-  List<MSXCardState>? _mMSXCardState;
+class MSX_JuCardApplyRecordsState extends State<MSXCardApplyRecords> {
+  List<MSXCardState>? _mJuCardState;
   @override
   void initState() {
     super.initState();
@@ -33,10 +33,10 @@ class MSX_CardApplyRecordsState extends State<MSXCardApplyRecords> {
 
   void reqeustApplyStatus(){
     MSXLoading.show();
-    MSXCardRepository().requestMSXCardState(MSXUserInfoManager().userId??'').then((value){
+    MSXCardRepository().requestJuCardState(MSXUserInfoManager().userId??'').then((value){
       MSXLoading.dismiss();
       setState(() {
-        _mMSXCardState=value;
+        _mJuCardState=value;
       });
     }).onError((error,stackTree){
       MSXLoading.dismiss();
@@ -59,7 +59,7 @@ class MSX_CardApplyRecordsState extends State<MSXCardApplyRecords> {
     return Padding(
       padding: EdgeInsets.only(top: 16.0,left: 16,right: 16,bottom: Platform.isIOS ? 36 : 20),
       child: ListView.builder(
-          itemCount: _mMSXCardState?.length??0,
+          itemCount: _mJuCardState?.length??0,
           itemBuilder: (BuildContext context,int index){
             return Padding(
               padding: const EdgeInsets.only(bottom: 12.0),
@@ -72,18 +72,18 @@ class MSX_CardApplyRecordsState extends State<MSXCardApplyRecords> {
   Widget _recordItem(int index) {
     return InkWell(
       onTap: (){
-        MSXCardState? mMSXCardState = _mMSXCardState?[index];
+        MSXCardState? mJuCardState = _mJuCardState?[index];
         //申请通过
-        if(mMSXCardState?.status==MSX_CARD_STATUS_ACTIVE){
-          MSXCardRouters.startMSXCardApplySuccess(context,mMSXCardState?.applicationId??'');
+        if(mJuCardState?.status==JUCARD_STATUS_ACTIVE){
+          MSXCardRouters.startJuCardApplySuccess(context,mJuCardState?.applicationId??'');
           return;
         }
-        if(mMSXCardState?.status==MSX_CARD_STATUS_REJECTED||mMSXCardState?.status==MSX_CARD_STATUS_PLATFORM_REJECTED){
-          String rejectReason = mMSXCardState?.rejectReason?? context.l10n().jucard_apply_failed_hint;
+        if(mJuCardState?.status==JUCARD_STATUS_REJECTED||mJuCardState?.status==JUCARD_STATUS_JCOINREJECTED){
+          String rejectReason = mJuCardState?.rejectReason?? context.l10n().jucard_apply_failed_hint;
           var value = MSXLocalizationUtils.getString(context, rejectReason);
-          MSXCardRouters.startMSXCardApply(context,status: mMSXCardState?.status,applicationId: mMSXCardState?.applicationId,hint: value);
+          MSXCardRouters.startJuCardApply(context,status: mJuCardState?.status,applicationId: mJuCardState?.applicationId,hint: value);
         }else{
-          MSXCardRouters.startMSXCardApply(context,status: mMSXCardState?.status,applicationId: mMSXCardState?.applicationId,hint: '');
+          MSXCardRouters.startJuCardApply(context,status: mJuCardState?.status,applicationId: mJuCardState?.applicationId,hint: '');
 
         }
       },
@@ -117,18 +117,18 @@ class MSX_CardApplyRecordsState extends State<MSXCardApplyRecords> {
                             right: MSXUIConstants.px_4),
                         decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(4),
-                            color:_getMSXCardStatusColorBg(index) ),
+                            color:_getJuCardStatusColorBg(index) ),
                         child: Padding(
                           padding: const EdgeInsets.only(left: 2.0,right: 2.0,top: 2.0,bottom: 1.0),
-                          child: Text(_getMSXCardStatusText(index), style: context.font10().copyWith(
-                              color: _getMSXCardStatusColorText(index)
+                          child: Text(_getJuCardStatusText(index), style: context.font10().copyWith(
+                              color: _getJuCardStatusColorText(index)
                           ),),
                         ),
                       )
                     ],
                   ),
                   const SizedBox(height: 4,),
-                  Text(_mMSXCardState?[index].updatedAt??'', style: context.font12().copyWith(
+                  Text(_mJuCardState?[index].updatedAt??'', style: context.font12().copyWith(
                       color: context
                           .cvColors()
                           .textThird
@@ -143,34 +143,34 @@ class MSX_CardApplyRecordsState extends State<MSXCardApplyRecords> {
     );
   }
 
-  String _getMSXCardStatusText(int index){
-    if(_mMSXCardState?[index].status==MSX_CARD_STATUS_INIT||_mMSXCardState?[index].status==MSX_CARD_STATUS_APPROVED){
+  String _getJuCardStatusText(int index){
+    if(_mJuCardState?[index].status==JUCARD_STATUS_INIT||_mJuCardState?[index].status==JUCARD_STATUS_APPROVED){
       return context.l10n().jucard_appling;
-    }else if(_mMSXCardState?[index].status==MSX_CARD_STATUS_REJECTED||_mMSXCardState?[index].status==MSX_CARD_STATUS_PLATFORM_REJECTED){
+    }else if(_mJuCardState?[index].status==JUCARD_STATUS_REJECTED||_mJuCardState?[index].status==JUCARD_STATUS_JCOINREJECTED){
       return context.l10n().jucard_apply_fail;
-    }else if(_mMSXCardState?[index].status==MSX_CARD_STATUS_ACTIVE){
+    }else if(_mJuCardState?[index].status==JUCARD_STATUS_ACTIVE){
       return context.l10n().otc_application_passed;
     }
     return context.l10n().jucard_appling;
   }
 
 
-  Color _getMSXCardStatusColorBg(int index){
-    if(_mMSXCardState?[index].status==MSX_CARD_STATUS_INIT||_mMSXCardState?[index].status==MSX_CARD_STATUS_APPROVED){
+  Color _getJuCardStatusColorBg(int index){
+    if(_mJuCardState?[index].status==JUCARD_STATUS_INIT||_mJuCardState?[index].status==JUCARD_STATUS_APPROVED){
       return context.cvColors().orangeA10;
-    }else if(_mMSXCardState?[index].status==MSX_CARD_STATUS_REJECTED||_mMSXCardState?[index].status==MSX_CARD_STATUS_PLATFORM_REJECTED){
+    }else if(_mJuCardState?[index].status==JUCARD_STATUS_REJECTED||_mJuCardState?[index].status==JUCARD_STATUS_JCOINREJECTED){
       return context.cvColors().redA10;
-    }else if(_mMSXCardState?[index].status==MSX_CARD_STATUS_ACTIVE){
+    }else if(_mJuCardState?[index].status==JUCARD_STATUS_ACTIVE){
       return context.cvColors().greenA10;
     }
     return context.cvColors().orangeA10;
   }
-  Color _getMSXCardStatusColorText(int index){
-    if(_mMSXCardState?[index].status==MSX_CARD_STATUS_INIT||_mMSXCardState?[index].status==MSX_CARD_STATUS_APPROVED){
+  Color _getJuCardStatusColorText(int index){
+    if(_mJuCardState?[index].status==JUCARD_STATUS_INIT||_mJuCardState?[index].status==JUCARD_STATUS_APPROVED){
       return context.cvColors().orange;
-    }else if(_mMSXCardState?[index].status==MSX_CARD_STATUS_REJECTED||_mMSXCardState?[index].status==MSX_CARD_STATUS_PLATFORM_REJECTED){
+    }else if(_mJuCardState?[index].status==JUCARD_STATUS_REJECTED||_mJuCardState?[index].status==JUCARD_STATUS_JCOINREJECTED){
       return context.cvColors().red;
-    }else if(_mMSXCardState?[index].status==MSX_CARD_STATUS_ACTIVE){
+    }else if(_mJuCardState?[index].status==JUCARD_STATUS_ACTIVE){
       return context.cvColors().green;
     }
     return context.cvColors().orange;

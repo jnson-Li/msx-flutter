@@ -78,7 +78,7 @@ class MSX_SafetyDealDetailPageState
             hasImg: true,
             showUnderLine: true,
             contentOnTap: () {
-              var mChainInfo = isTestEnv ? gMSXTestNetChainInfo : gMSXChainInfo;
+              var mChainInfo = isTestEnv ? gJuTestNetChainInfo : gJuChainInfo;
               var url = '${mChainInfo.browser}${widget.recordModel.tx_hash}';
               pushToWebView(url: url, title: widget.recordModel.token_symbol);
             }),
@@ -86,7 +86,7 @@ class MSX_SafetyDealDetailPageState
             visible: false,
             child: InkWell(
               onTap: () async {
-                var mChainInfo = isTestEnv ? gMSXTestNetChainInfo : gMSXChainInfo;
+                var mChainInfo = isTestEnv ? gJuTestNetChainInfo : gJuChainInfo;
                 var url = '${mChainInfo.browser}${widget.recordModel.tx_hash}';
                 pushToWebView(url:url,title: widget.recordModel.token_symbol);
               },

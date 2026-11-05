@@ -15,10 +15,10 @@ class MSXSearchAllList extends StatefulWidget {
   final TextEditingController controller;
 
   @override
-  State<MSXSearchAllList> createState() => MSX_SearchAllListState();
+  State<MSXSearchAllList> createState() => MSX_JuSearchAllListState();
 }
 
-class MSX_SearchAllListState extends State<MSXSearchAllList> with AutomaticKeepAliveClientMixin {
+class MSX_JuSearchAllListState extends State<MSXSearchAllList> with AutomaticKeepAliveClientMixin {
   @override
   Widget build(BuildContext context) {
     super.build(context);

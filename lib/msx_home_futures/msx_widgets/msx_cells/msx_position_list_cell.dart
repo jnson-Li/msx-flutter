@@ -622,7 +622,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
               titleStyle: context.cvColors().textSecond.s10W400,
               valueStyle: context.cvColors().textFirst.s14W400,
               titleCallBack: () {
-                showMSXCustomDialogs(
+                showJuBitCustomDialogs(
                   context: context,
                   title: context.l10n().futures_entry_price,
                   customWidget: MSXEntryPriceDialogWidget(
@@ -957,7 +957,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
     MSXJCCoinSelectedPrice priceType =
         MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW;
-    showMSXCustomDialogs(
+    showJuBitCustomDialogs(
         context: context,
         title: context.l10n().select_price_benchmark,
         customWidget: MSXSelectPriceBenchmarkWidget(

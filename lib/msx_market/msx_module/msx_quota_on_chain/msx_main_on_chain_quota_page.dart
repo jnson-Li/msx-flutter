@@ -112,7 +112,7 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
               int initialIndex = 0;
               if (chainList.isNotEmpty) {
                 for (int i = 0; i < chainList.length; i++) {
-                  if (chainList[i].isMSXChain) {
+                  if (chainList[i].isJuChain) {
                     initialIndex = i;
                     break;
                   }
@@ -386,9 +386,9 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: () async {
-        int msxChainIndex = logic.chainList.indexWhere((e) => e.isMSXChain);
+        int juChainIndex = logic.chainList.indexWhere((e) => e.isJuChain);
         int defaultIndex = logic.chainSelectedIndex.value ??
-            (msxChainIndex >= 0 ? msxChainIndex : 0);
+            (juChainIndex >= 0 ? juChainIndex : 0);
         int? index = await showItemChooseDialogV3(
           context,
           title: context.l10n().on_chain_select_chain,
@@ -423,9 +423,9 @@ class MSX_MainOnChainQuotaPageState extends State<MSXMainOnChainQuotaPage>
               if (logic.chainList.isEmpty) {
                 return const SizedBox();
               }
-              int msxChainIndex = logic.chainList.indexWhere((e) => e.isMSXChain);
+              int juChainIndex = logic.chainList.indexWhere((e) => e.isJuChain);
               int index = logic.chainSelectedIndex.value ??
-                  (msxChainIndex >= 0 ? msxChainIndex : 0);
+                  (juChainIndex >= 0 ? juChainIndex : 0);
               var chain = logic.chainList[index];
               return Row(
                 mainAxisAlignment: MainAxisAlignment.center,

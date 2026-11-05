@@ -8,7 +8,7 @@ enum MSXTransferAccountTag {
   USDTFutures("FUTURES_U"),
   CoinFutures("FUTURES_C"),
   CeDefi("CE_DEFI"),
-  MSXPay("JU_PAY"),
+  JuPay("JU_PAY"),
   Stock("EQUITY"),
   Fund("FUND"),
   /// RWA 现货。可与资金账户、RWA 合约互转，币种锁定 USDT。
@@ -38,7 +38,7 @@ enum MSXTransferAccountTag {
         return context.l10n().wallet_b_contract_account_f;
       case MSXTransferAccountTag.CeDefi:
         return context.l10n().wallet_b_chain_account_f;
-      case MSXTransferAccountTag.MSXPay:
+      case MSXTransferAccountTag.JuPay:
         return context.l10n().wallet_b_jupay_account_f;
       case MSXTransferAccountTag.Stock:
         return context.l10n().wallet_b_stock_account_f;

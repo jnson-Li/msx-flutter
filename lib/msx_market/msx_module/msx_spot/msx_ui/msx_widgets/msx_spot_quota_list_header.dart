@@ -15,10 +15,10 @@ class MSXSpotQuotaListHeader extends StatefulWidget {
   final bool isPopup;
 
   @override
-  State<MSXSpotQuotaListHeader> createState() => MSX_SpotQuotaListHeaderState();
+  State<MSXSpotQuotaListHeader> createState() => MSX_JuSpotQuotaListHeaderState();
 }
 
-class MSX_SpotQuotaListHeaderState extends State<MSXSpotQuotaListHeader> {
+class MSX_JuSpotQuotaListHeaderState extends State<MSXSpotQuotaListHeader> {
   var quotaST = MSXQuotaSortTypeEnum.none;
 
   @override

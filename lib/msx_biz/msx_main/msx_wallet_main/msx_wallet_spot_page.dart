@@ -153,7 +153,7 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
                                     children: <Widget>[
                                       ///头部区域
                                       MSXWalletHeadWidget(
-                                          msxWalletBalanceModel: mController.balanceModel.value,
+                                          jubitWalletBalanceModel: mController.balanceModel.value,
                                           type: WALLET_SPOT,
                                           changeAssetStatus: () {
                                             mController.changeAssetStatus(!mController

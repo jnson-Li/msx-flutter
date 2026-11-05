@@ -27,10 +27,10 @@ class MSXSpotQuotaUpcomingItem extends StatefulWidget {
 
   @override
   State<MSXSpotQuotaUpcomingItem> createState() =>
-      MSX_SpotQuotaUpcomingItemState();
+      MSX_JuSpotQuotaUpcomingItemState();
 }
 
-class MSX_SpotQuotaUpcomingItemState extends State<MSXSpotQuotaUpcomingItem> {
+class MSX_JuSpotQuotaUpcomingItemState extends State<MSXSpotQuotaUpcomingItem> {
 
   @override
   Widget build(BuildContext context) {

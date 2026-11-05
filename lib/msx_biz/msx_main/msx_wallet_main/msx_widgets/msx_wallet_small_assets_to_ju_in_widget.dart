@@ -5,18 +5,18 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
 /// 小币种兑换ju入口
-class MSXWalletSmallAssetsExchangeInWidget extends StatelessWidget {
-  const MSXWalletSmallAssetsExchangeInWidget({super.key});
+class MSXWalletSmallAssetsToJuInWidget extends StatelessWidget {
+  const MSXWalletSmallAssetsToJuInWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
-        MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name, properties: {
-          MSXCommonEvent.pageId.name: 'asset_spot',
-          MSXCommonEvent.objId.name: 'convert_small_asset_entrance',
+        MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,properties: {
+          MSXCommonEvent.pageId.name : 'asset_spot',
+          MSXCommonEvent.objId.name : 'convert_small_asset_entrance',
         });
-        context.push(MSXWalletMainRouters.walletSmallAssetsExchangePagePath);
+        context.push(MSXWalletMainRouters.walletSmallAssetsToJuPagePath);
       },
       child: Container(
         margin: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
@@ -25,14 +25,12 @@ class MSXWalletSmallAssetsExchangeInWidget extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border:
-              Border.all(color: context.cvColors().borderSubtle, width: 0.5),
+          border: Border.all(color: context.cvColors().borderSubtle, width: 0.5),
         ),
         child: Row(
           children: [
             SvgPicture.asset(
-                context
-                    .assetNoDark(MsximageAsset.assetSvgMsxHomeVajraPlaceholder),
+                context.assetNoDark(MsximageAsset.assetSvgMsxHomeVajraPlaceholder),
                 width: 24,
                 height: 24,
                 fit: BoxFit.fill),
@@ -40,9 +38,7 @@ class MSXWalletSmallAssetsExchangeInWidget extends StatelessWidget {
             Expanded(
                 child: Text(context.l10n().wallet_small_assets_to_ju,
                     style: context.cvColors().textFirst.s12W500)),
-            SvgPicture.asset(
-                context.assetNoDark(
-                    MsximageAsset.assetSvgMsxWalletsIconArrowRight),
+            SvgPicture.asset(context.assetNoDark(MsximageAsset.assetSvgMsxWalletsIconArrowRight),
                 colorFilter: ColorFilter.mode(
                     context.cvColors().textThird, BlendMode.srcATop)),
           ],

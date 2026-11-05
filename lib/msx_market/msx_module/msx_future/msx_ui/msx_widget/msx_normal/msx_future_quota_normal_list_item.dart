@@ -26,10 +26,10 @@ class MSXFutureQuotaNormalItem extends StatefulWidget {
   final MSXFutureQuotaListController controller;
 
   @override
-  State<MSXFutureQuotaNormalItem> createState() => MSX_FutureQuotaNormalItemState();
+  State<MSXFutureQuotaNormalItem> createState() => MSX_JuFutureQuotaNormalItemState();
 }
 
-class MSX_FutureQuotaNormalItemState extends State<MSXFutureQuotaNormalItem> {
+class MSX_JuFutureQuotaNormalItemState extends State<MSXFutureQuotaNormalItem> {
   int? _onLongPressedIndex;
 
   late MSXFutureQuotaListController controller;

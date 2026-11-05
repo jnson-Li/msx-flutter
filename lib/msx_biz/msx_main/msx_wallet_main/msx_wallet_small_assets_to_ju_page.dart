@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_small_assets_exchange_dialog.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_small_assets_to_ju_dialog.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -10,32 +10,29 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_small_assets_exchange_controller.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_exchange_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_small_assets_to_ju_controller.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_to_ju_model.dart';
 
-class MSXWalletSmallAssetsExchangePage extends StatefulWidget {
-  const MSXWalletSmallAssetsExchangePage({Key? key}) : super(key: key);
+class MSXWalletSmallAssetsToJuPage extends StatefulWidget {
+  const MSXWalletSmallAssetsToJuPage({Key? key}) : super(key: key);
 
   @override
-  State<MSXWalletSmallAssetsExchangePage> createState() =>
-      MSXWalletSmallAssetsExchangePageState();
+  State<MSXWalletSmallAssetsToJuPage> createState() => MSXWalletSmallAssetsToJuPageState();
 }
 
-class MSXWalletSmallAssetsExchangePageState
-    extends State<MSXWalletSmallAssetsExchangePage> {
-  late MSXWalletSmallAssetsExchangeController controller;
-  final RefreshController _refreshController =
-      RefreshController(initialRefresh: false);
+class MSXWalletSmallAssetsToJuPageState extends State<MSXWalletSmallAssetsToJuPage> {
+  late MSXWalletSmallAssetsToJuController controller;
+  final RefreshController _refreshController = RefreshController(initialRefresh: false);
 
   late Timer _timer;
 
   @override
   void initState() {
     super.initState();
-    controller = Get.put(MSXWalletSmallAssetsExchangeController());
+    controller = Get.put(MSXWalletSmallAssetsToJuController());
     controller.updateAssetList(showLoading: true);
-    MSXEventsTrackUtil.track(MSXCommonEvent.pageEnter.name, properties: {
-      MSXCommonEvent.pageId.name: 'convert_small_asset_page',
+    MSXEventsTrackUtil.track(MSXCommonEvent.pageEnter.name,properties: {
+      MSXCommonEvent.pageId.name : 'convert_small_asset_page',
     });
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -52,7 +49,7 @@ class MSXWalletSmallAssetsExchangePageState
   @override
   void dispose() {
     _timer.cancel();
-    Get.delete<MSXWalletSmallAssetsExchangeController>();
+    Get.delete<MSXWalletSmallAssetsToJuController>();
     _refreshController.dispose();
     super.dispose();
   }
@@ -65,16 +62,13 @@ class MSXWalletSmallAssetsExchangePageState
         actions: [
           InkWell(
             onTap: () {
-              context.push(MSXWalletMainRouters
-                  .walletSmallAssetsExchangeHistoryPagePath);
+              context.push(MSXWalletMainRouters.walletSmallAssetsToJuHistoryPagePath);
             },
             child: SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxWalletsOrderHistory,
-                  noDark: true),
+              context.asset(MsximageAsset.assetSvgMsxWalletsOrderHistory, noDark: true),
               width: 24,
               height: 24,
-              colorFilter: ColorFilter.mode(
-                  context.cvColors().textFirst, BlendMode.srcIn),
+              colorFilter: ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcIn),
             ),
           )
         ],
@@ -110,14 +104,12 @@ class MSXWalletSmallAssetsExchangePageState
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-          color: context.cvColors().bgOrange,
-          borderRadius: BorderRadius.circular(6)),
+      decoration:
+          BoxDecoration(color: context.cvColors().bgOrange, borderRadius: BorderRadius.circular(6)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SvgPicture.asset(context.assetNoDark(
-              MsximageAsset.assetSvgMsxWalletsWalletSmallAssetsTip)),
+          SvgPicture.asset(context.assetNoDark(MsximageAsset.assetSvgMsxWalletsWalletSmallAssetsTip)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -175,20 +167,18 @@ class MSXWalletSmallAssetsExchangePageState
       enablePullUp: false,
       enablePullDown: true,
       onRefresh: () {
-        controller.updateAssetList().whenComplete(() {
+        controller.updateAssetList().whenComplete((){
           _refreshController.refreshCompleted();
         });
+
       },
-      child: controller.smallAssetExchangeListModel?.balances?.isNotEmpty ==
-              true
+      child: controller.smallAssetToJuListModel?.balances?.isNotEmpty == true
           ? ListView.builder(
               shrinkWrap: true,
               physics: const ClampingScrollPhysics(),
-              itemCount:
-                  controller.smallAssetExchangeListModel!.balances!.length,
+              itemCount: controller.smallAssetToJuListModel!.balances!.length,
               itemBuilder: (context, index) {
-                final asset =
-                    controller.smallAssetExchangeListModel!.balances![index];
+                final asset = controller.smallAssetToJuListModel!.balances![index];
                 return _buildAssetItem(asset, index);
               },
             )
@@ -198,9 +188,9 @@ class MSXWalletSmallAssetsExchangePageState
     );
   }
 
-  Widget _buildAssetItem(MSXSmallAssetExchangeItemModel asset, int index) {
-    final isSelected = controller.selectedAssets
-        .any((element) => element.currencyId == asset.currencyId);
+  Widget _buildAssetItem(MSXSmallAssetToJuItemModel asset, int index) {
+    final isSelected =
+        controller.selectedAssets.any((element) => element.currencyId == asset.currencyId);
     return InkWell(
       onTap: () {
         setState(() {
@@ -228,14 +218,12 @@ class MSXWalletSmallAssetsExchangePageState
                       ? SvgPicture.asset(
                           width: 20,
                           height: 20,
-                          context.asset(MsximageAsset
-                              .assetSvgMsxIconsCommonCheckedIconV2),
+                          context.asset(MsximageAsset.assetSvgMsxIconsCommonCheckedIconV2),
                         )
                       : SvgPicture.asset(
                           width: 20,
                           height: 20,
-                          context.assetNoDark(MsximageAsset
-                              .assetSvgMsxIconsCommonCircleUnselected),
+                          context.assetNoDark(MsximageAsset.assetSvgMsxIconsCommonCircleUnselected),
                           colorFilter: ColorFilter.mode(
                             context.cvColors().borderStrong,
                             BlendMode.srcATop,
@@ -253,9 +241,7 @@ class MSXWalletSmallAssetsExchangePageState
             SizedBox(
               width: 102,
               child: Text(
-                _limitToNineDigits(asset.availableAmount
-                        .toDecimalString(scale: 8, minDigits: 2) ??
-                    ''),
+                _limitToNineDigits(asset.availableAmount.toDecimalString(scale: 8, minDigits: 2) ?? ''),
                 style: context.cvColors().textFirst.s16W500,
                 textAlign: TextAlign.right,
               ),
@@ -264,7 +250,7 @@ class MSXWalletSmallAssetsExchangePageState
             SizedBox(
               width: 102,
               child: Text(
-                '≈${_limitToNineDigits(asset.convertMSXAmount.toDecimalString(scale: 8, minDigits: 2) ?? '')}',
+                '≈${_limitToNineDigits(asset.convertJUAmount.toDecimalString(scale: 8, minDigits: 2) ?? '')}',
                 style: context.cvColors().textFirst.s16W500,
                 textAlign: TextAlign.right,
               ),
@@ -312,22 +298,18 @@ class MSXWalletSmallAssetsExchangePageState
                     context.l10n().exchange,
                     enable: controller.selectedAssets.isNotEmpty,
                     onTap: () {
-                      if (controller.selectedAssets.length >
-                          controller.maxLimit) {
+                      if (controller.selectedAssets.length > controller.maxLimit) {
                         XCMToast.error(context
                             .l10n()
                             .wallet_small_assets_max_limit_to_ju
                             .format([controller.maxLimit.toString()]));
                         return;
                       }
-                      MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,
-                          properties: {
-                            MSXCommonEvent.pageId.name:
-                                'convert_small_asset_page',
-                            MSXCommonEvent.objId.name:
-                                'submit_convert_small_asset',
-                          });
-                      showSmallAssetsExchangeDialog(context, controller);
+                      MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,properties: {
+                        MSXCommonEvent.pageId.name : 'convert_small_asset_page',
+                        MSXCommonEvent.objId.name : 'submit_convert_small_asset',
+                      });
+                      showSmallAssetsToJuDialog(context, controller);
                     },
                   ),
                 ),

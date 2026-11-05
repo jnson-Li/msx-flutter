@@ -25,17 +25,17 @@ class MSXCardCapitalRecords extends StatefulWidget {
 
   @override
   State<StatefulWidget> createState() {
-    return MSX_CardCapitalRecordsState();
+    return MSX_JuCardCapitalRecordsState();
   }
 }
 
-class MSX_CardCapitalRecordsState extends State<MSXCardCapitalRecords> {
+class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
   int pageNo = 1;
   final RefreshController _refreshController =
       RefreshController(initialRefresh: false);
 
   ///资金记录
-  List<MSXTransactionRecord>? _mMSXCardRecrods = [];
+  List<MSXTransactionRecord>? _mJuCardRecrods = [];
   int pageCount = 1;
   bool _isWaitting = true;
   String? _currentTypeDisplayName;
@@ -51,7 +51,7 @@ class MSX_CardCapitalRecordsState extends State<MSXCardCapitalRecords> {
     var last90 = getSubtractDay(90);
     _startTime = last90.first;
     _endTime = last90.second.add(const Duration(days: 1));
-    requestMSXCardRecords();
+    requestJuCardRecords();
   }
 
   @override
@@ -85,13 +85,13 @@ class MSX_CardCapitalRecordsState extends State<MSXCardCapitalRecords> {
                 },
                 child: _isWaitting
                     ? const MSXQuotaShimmerWidget()
-                    : (_mMSXCardRecrods.isEmptyOrNull)
+                    : (_mJuCardRecrods.isEmptyOrNull)
                         ? const MSXEmptyDataWidget()
                         : ListView.separated(
-                            itemCount: _mMSXCardRecrods?.length ?? 0,
+                            itemCount: _mJuCardRecrods?.length ?? 0,
                             physics: const AlwaysScrollableScrollPhysics(),
                             itemBuilder: (BuildContext context, int index) {
-                              return ((index + 1) == _mMSXCardRecrods?.length)
+                              return ((index + 1) == _mJuCardRecrods?.length)
                                   ? Padding(
                                       padding:
                                           const EdgeInsets.only(bottom: 12.0),
@@ -110,18 +110,18 @@ class MSX_CardCapitalRecordsState extends State<MSXCardCapitalRecords> {
   }
 
   void _onRefresh() {
-    requestMSXCardRecords();
+    requestJuCardRecords();
   }
 
   void _onLoad() {
-    requestMSXCardRecords(isRefrehs: false);
+    requestJuCardRecords(isRefrehs: false);
   }
 
-  void requestMSXCardRecords({bool isRefrehs = true}) {
+  void requestJuCardRecords({bool isRefrehs = true}) {
     final format = DateFormat('yyyy-MM-dd');
 
     MSXCardRepository()
-        .requestMSXCardRecords(widget.cardId, pageNo, 10, _type, _status,
+        .requestJuCardRecords(widget.cardId, pageNo, 10, _type, _status,
             format.format(_startTime), format.format(_endTime))
         .then((value) {
       _finishLoad();
@@ -129,9 +129,9 @@ class MSX_CardCapitalRecordsState extends State<MSXCardCapitalRecords> {
         _isWaitting = false;
         pageCount = value?.pageCount ?? 1;
         if (isRefrehs) {
-          _mMSXCardRecrods = value?.items;
+          _mJuCardRecrods = value?.items;
         } else {
-          _mMSXCardRecrods?.addAll(value?.items ?? []);
+          _mJuCardRecrods?.addAll(value?.items ?? []);
         }
       });
     }).onError((error, stackTree) {
@@ -226,10 +226,10 @@ class MSX_CardCapitalRecordsState extends State<MSXCardCapitalRecords> {
 
   ///jucard 记录子项
   Widget _recordItem(int index) {
-    if (_mMSXCardRecrods == null || _mMSXCardRecrods!.isEmpty) {
+    if (_mJuCardRecrods == null || _mJuCardRecrods!.isEmpty) {
       return const MSXEmptyDataWidget();
     }
-    MSXTransactionRecord? record = _mMSXCardRecrods?[index];
+    MSXTransactionRecord? record = _mJuCardRecrods?[index];
     return SizedBox(
       height: 72,
       child: Row(
@@ -274,7 +274,7 @@ class MSX_CardCapitalRecordsState extends State<MSXCardCapitalRecords> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  '${MSX_CARD_CAPITAL_PAYMENT == record?.type || MSX_CARD_CAPITAL_FEE == record?.type ? '-' : '+'} ${getAmount(record)} ${record?.currency?.toUpperCase()}',
+                  '${JUCARD_CAPITAL_PAYMENT == record?.type || JUCARD_CAPITAL_FEE == record?.type ? '-' : '+'} ${getAmount(record)} ${record?.currency?.toUpperCase()}',
                   style: context.cvColors().textFirst.s14W500,
                 ),
                 const SizedBox(
@@ -424,13 +424,13 @@ class MSX_CardCapitalRecordsState extends State<MSXCardCapitalRecords> {
 
   ///type类型
   String getFoundType(String type) {
-    if (type == MSX_CARD_CAPITAL_TOPUP) {
+    if (type == JUCARD_CAPITAL_TOPUP) {
       return context.l10n().jupay_deposit;
-    } else if (type == MSX_CARD_CAPITAL_PAYMENT) {
+    } else if (type == JUCARD_CAPITAL_PAYMENT) {
       return context.l10n().jucard_landing_consume;
-    } else if (type == MSX_CARD_CAPITAL_REFUND) {
+    } else if (type == JUCARD_CAPITAL_REFUND) {
       return context.l10n().jucard_transaction_refund;
-    } else if (type == MSX_CARD_CAPITAL_FEE) {
+    } else if (type == JUCARD_CAPITAL_FEE) {
       return context.l10n().pre_licensing_fee;
     }
     return context.l10n().jupay_recharge;
@@ -438,16 +438,16 @@ class MSX_CardCapitalRecordsState extends State<MSXCardCapitalRecords> {
 
   ///type类型对应图标
   String getFoundTypeIcon(BuildContext context, String type) {
-    if (type == MSX_CARD_CAPITAL_TOPUP) {
+    if (type == JUCARD_CAPITAL_TOPUP) {
       return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
           noDark: true);
-    } else if (type == MSX_CARD_CAPITAL_PAYMENT) {
+    } else if (type == JUCARD_CAPITAL_PAYMENT) {
       return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
           noDark: true);
-    } else if (type == MSX_CARD_CAPITAL_REFUND) {
+    } else if (type == JUCARD_CAPITAL_REFUND) {
       return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
           noDark: true);
-    } else if (type == MSX_CARD_CAPITAL_FEE) {
+    } else if (type == JUCARD_CAPITAL_FEE) {
       return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
           noDark: true);
     }
@@ -456,9 +456,9 @@ class MSX_CardCapitalRecordsState extends State<MSXCardCapitalRecords> {
   }
 
   String getFoundState(String status) {
-    if (status == MSX_CARD_CAPITAL_PENDING) {
+    if (status == JUCARD_CAPITAL_PENDING) {
       return context.l10n().jupay_in_progress;
-    } else if (status == MSXCard_CAPITAL_completed) {
+    } else if (status == JUCARD_CAPITAL_completed) {
       return context.l10n().success;
     } else if (status == FAILURE) {
       return context.l10n().jupay_fail;

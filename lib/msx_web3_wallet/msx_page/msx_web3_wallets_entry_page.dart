@@ -80,7 +80,7 @@ class MSX_Web3WalletsEntryPageState
   Future<void> _handleCreateWallet() async {
 
     // 无Web3 钱包，弹窗选择
-    final type = await showMSXSelectCreateWalletTypeDialog(context, controller.isImport.value ? MSXWalletAddType.import : MSXWalletAddType.create);
+    final type = await showJuSelectCreateWalletTypeDialog(context, controller.isImport.value ? MSXWalletAddType.import : MSXWalletAddType.create);
     if (type != null) {
       // 确保 MSXWeb3AllAccountController 已经注册
       if (!Get.isRegistered<MSXWeb3AllAccountController>()) {

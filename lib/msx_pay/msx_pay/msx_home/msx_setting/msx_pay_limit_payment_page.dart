@@ -13,10 +13,10 @@ class MSXPayLimitPaymentPage extends StatefulWidget {
   const MSXPayLimitPaymentPage({Key? key, this.userInfo}) : super(key: key);
 
   @override
-  State<MSXPayLimitPaymentPage> createState() => MSX_PayLimitPaymentPageState();
+  State<MSXPayLimitPaymentPage> createState() => MSX_JuPayLimitPaymentPageState();
 }
 
-class MSX_PayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
+class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
   @override
   bool _isLoading = true;
   final _networkRepository = MSXPayRepository();

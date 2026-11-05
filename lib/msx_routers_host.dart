@@ -313,10 +313,10 @@ void pushTo(BuildContext context, {String? uri}) async {
     pushToStrategyTrading(context);
   } else if (uri == '$baseUrl/jucard/landing') {
     //jucard落地页
-    context.push(MSXCardRouters.MSX_CARD_LANDING);
+    context.push(MSXCardRouters.JUCARD_LANDING);
   } else if (uri == '$baseUrl/ju_pay_home') {
     //jupay
-    context.push(MSXRouterManifest.msxPayHome);
+    context.push(MSXRouterManifest.juPayHome);
   } else {
     // 跟单网格校验
     final isTradeGrid = uri?.contains('/strategy-trading/grid/futures') == true;

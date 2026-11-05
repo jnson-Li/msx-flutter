@@ -2,13 +2,13 @@
 /// status : "pending"
 /// createdAt : "2023-08-01T10:00:00Z"
 
-class MSXApplyCardStateModel {
-  MSXApplyCardStateModel({
+class MSXApplyJuCardStateModel {
+  MSXApplyJuCardStateModel({
       this.applicationId, 
       this.status, 
       this.createdAt,});
 
-  MSXApplyCardStateModel.fromJson(dynamic json) {
+  MSXApplyJuCardStateModel.fromJson(dynamic json) {
     applicationId = json['applicationId'];
     status = json['status'];
     createdAt = json['createdAt'];
@@ -16,10 +16,10 @@ class MSXApplyCardStateModel {
   String? applicationId;
   String? status;
   String? createdAt;
-MSXApplyCardStateModel copyWith({  String? applicationId,
+MSXApplyJuCardStateModel copyWith({  String? applicationId,
   String? status,
   String? createdAt,
-}) => MSXApplyCardStateModel(  applicationId: applicationId ?? this.applicationId,
+}) => MSXApplyJuCardStateModel(  applicationId: applicationId ?? this.applicationId,
   status: status ?? this.status,
   createdAt: createdAt ?? this.createdAt,
 );
@@ -234,15 +234,15 @@ class MSXUpdatePhone {
 
 
 
-class MSXCardCancellationModel {
-  MSXCardCancellationModel({
+class MSXCancelJuCard {
+  MSXCancelJuCard({
     this.cardId,
     this.status,
     this.closedAt,
     this.remainingBalance,
     this.refundAccount,});
 
-  MSXCardCancellationModel.fromJson(dynamic json) {
+  MSXCancelJuCard.fromJson(dynamic json) {
     cardId = json['cardId'];
     status = json['status'];
     closedAt = json['closedAt'];
@@ -254,12 +254,12 @@ class MSXCardCancellationModel {
   String? closedAt;
   int? remainingBalance;
   String? refundAccount;
-  MSXCardCancellationModel copyWith({  String? cardId,
+  MSXCancelJuCard copyWith({  String? cardId,
     String? status,
     String? closedAt,
     int? remainingBalance,
     String? refundAccount,
-  }) => MSXCardCancellationModel(  cardId: cardId ?? this.cardId,
+  }) => MSXCancelJuCard(  cardId: cardId ?? this.cardId,
     status: status ?? this.status,
     closedAt: closedAt ?? this.closedAt,
     remainingBalance: remainingBalance ?? this.remainingBalance,

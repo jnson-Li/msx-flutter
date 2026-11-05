@@ -20,10 +20,10 @@ class MSXPayKrwAppealPage extends StatefulWidget {
   const MSXPayKrwAppealPage({Key? key, required this.args}) : super(key: key);
 
   @override
-  State<MSXPayKrwAppealPage> createState() => MSX_PayKrwAppealPageState();
+  State<MSXPayKrwAppealPage> createState() => MSX_JuPayKrwAppealPageState();
 }
 
-class MSX_PayKrwAppealPageState extends State<MSXPayKrwAppealPage> {
+class MSX_JuPayKrwAppealPageState extends State<MSXPayKrwAppealPage> {
   late MSXPayAppealController controller;
   late BuildContext pageContext;
   final MSXPayKrwRepository networkRepository = MSXPayKrwRepository();

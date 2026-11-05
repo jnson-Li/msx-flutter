@@ -22,10 +22,10 @@ class MSXFutureDrawer extends StatefulWidget {
   final MSXKlineMarketType initialMarketType;
 
   @override
-  State<MSXFutureDrawer> createState() => MSX_FutureDrawerState();
+  State<MSXFutureDrawer> createState() => MSX_JuFutureDrawerState();
 }
 
-class MSX_FutureDrawerState extends State<MSXFutureDrawer> {
+class MSX_JuFutureDrawerState extends State<MSXFutureDrawer> {
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
   bool _showSearchLayer = false;

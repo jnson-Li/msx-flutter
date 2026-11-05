@@ -15,10 +15,10 @@ class MSXPayQrPage extends StatefulWidget {
   const MSXPayQrPage({Key? key}) : super(key: key);
 
   @override
-  State<MSXPayQrPage> createState() => MSX_PayQrPageState();
+  State<MSXPayQrPage> createState() => MSX_JuPayQrPageState();
 }
 
-class MSX_PayQrPageState extends State<MSXPayQrPage> {
+class MSX_JuPayQrPageState extends State<MSXPayQrPage> {
   final controller = Get.put(MSXPayQrController());
   double? _oldBrightness;
 

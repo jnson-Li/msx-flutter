@@ -7,8 +7,8 @@ class MSXOnChainEvm extends OnChainEvmBase {
   MSXOnChainEvm._() {
     createEvmWeb3(chain: gEthChainInfo.chain, rpcList: gEthChainInfo.rpcList);
     createEvmWeb3(chain: gBnbChainInfo.chain, rpcList: gBnbChainInfo.rpcList);
-    createEvmWeb3(chain: gMSXChainInfo.chain, rpcList: gMSXChainInfo.rpcList);
-    createEvmWeb3(chain: gMSXTestNetChainInfo.chain, rpcList: gMSXTestNetChainInfo.rpcList);
+    createEvmWeb3(chain: gJuChainInfo.chain, rpcList: gJuChainInfo.rpcList);
+    createEvmWeb3(chain: gJuTestNetChainInfo.chain, rpcList: gJuTestNetChainInfo.rpcList);
   }
 
   static MSXOnChainEvm ins = MSXOnChainEvm._();

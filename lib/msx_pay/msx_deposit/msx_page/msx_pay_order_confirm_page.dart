@@ -19,7 +19,7 @@ class MSXPayOrderConfirmPage extends StatefulWidget {
 
 class MSXPayOrderConfirmPageState extends State<MSXPayOrderConfirmPage> {
 
-  MSXPayDepositController? msxPayDepositController;
+  MSXPayDepositController? juPayDepositController;
 
   @override
   void initState() {

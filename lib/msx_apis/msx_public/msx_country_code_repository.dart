@@ -16,19 +16,19 @@ extension MSXCountryCodeRequest on MSXCountryCodeRepository {
   /// [userBehaviorEnum] available values: All, JUMIO_KYC, MOBILE, REG, JC_KYC
   Future<MSXCountryInfoModel?> getCountryInfos(
       {required MSXUserBehavior userBehaviorEnum}) async {
-    var parameters = {'userBehaviorEnum': userBehaviorEnum.value==MSXUserBehavior.msxCard.value?MSXUserBehavior.all.value:userBehaviorEnum.value};
+    var parameters = {'userBehaviorEnum': userBehaviorEnum.value==MSXUserBehavior.juCard.value?MSXUserBehavior.all.value:userBehaviorEnum.value};
     final result =
         await MSXRequest().get(path: _countryInfos, queryParameters: parameters);
     MSXCountryInfoModel? countryInfoModel;
     countryInfoModel=result != null ? MSXCountryInfoModel.fromMap(result) : null;
     ///todo 临时处理jucard国籍，后期建议新增枚举后端去筛选
-    if(userBehaviorEnum.value==MSXUserBehavior.msxCard.value)
-    await getMSXCardCountryLimitList(countryInfoModel);
+    if(userBehaviorEnum.value==MSXUserBehavior.juCard.value)
+    await getJuCardCountryLimitList(countryInfoModel);
     return countryInfoModel;
   }
 
   ///临时处理jucard居住国籍数据
-  Future<MSXCountryInfoModel?> getMSXCardCountryLimitList(
+  Future<MSXCountryInfoModel?> getJuCardCountryLimitList(
       MSXCountryInfoModel? countryInfoModel) async {
     List<String>? limitCountry =
     await MSXCardRepository().requestCountryLimitList();

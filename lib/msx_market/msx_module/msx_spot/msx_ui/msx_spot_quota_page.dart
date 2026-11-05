@@ -34,10 +34,10 @@ class MSXSpotQuotaPage extends StatefulWidget {
   final ValueChanged<Map<String, dynamic>>? clickSymbolCallback;
 
   @override
-  State<MSXSpotQuotaPage> createState() => MSX_SpotQuotaPageState();
+  State<MSXSpotQuotaPage> createState() => MSX_JuSpotQuotaPageState();
 }
 
-class MSX_SpotQuotaPageState extends State<MSXSpotQuotaPage>
+class MSX_JuSpotQuotaPageState extends State<MSXSpotQuotaPage>
     with
         TickerProviderStateMixin,
         AutomaticKeepAliveClientMixin,
@@ -387,7 +387,7 @@ class MSX_SpotQuotaPageState extends State<MSXSpotQuotaPage>
   }
 }
 
-extension MSXTabControllerListener on MSX_SpotQuotaPageState {
+extension MSXTabControllerListener on MSX_JuSpotQuotaPageState {
   void _attachTabControllerListener() {
     _tabController.addListener(_onTabControllerTick);
   }

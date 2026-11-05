@@ -3,7 +3,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 
-Future showMSXCardDocumentTypeDialog(
+Future showJucardDocumentTypeDialog(
   BuildContext context, {
   String? title,
   int? defaultSelect,

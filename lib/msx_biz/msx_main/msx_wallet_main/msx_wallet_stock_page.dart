@@ -207,7 +207,7 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
         children: [
           MSXWalletHeadWidget(
             type: WALLET_STOCK,
-            msxWalletBalanceModel: _mController.blanceModel.value,
+            jubitWalletBalanceModel: _mController.blanceModel.value,
             changeAssetStatus: () {
               _mController.settingStatus();
             },

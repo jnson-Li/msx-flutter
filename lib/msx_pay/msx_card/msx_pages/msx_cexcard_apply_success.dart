@@ -19,28 +19,28 @@ class MSXCardApplySuccess extends StatefulWidget {
 
   @override
   State<StatefulWidget> createState() {
-    return MSX_CardApplySuccessState();
+    return MSX_JuCardApplySuccessState();
   }
 }
 
-class MSX_CardApplySuccessState extends State<MSXCardApplySuccess> {
+class MSX_JuCardApplySuccessState extends State<MSXCardApplySuccess> {
   bool _isWaitting = true;
-  MSXCardApplyReeqeust? _mMSXCardApplyReeqeust;
+  MSXCardApplyReeqeust? _mJuCardApplyReeqeust;
   String? nation;
   String? liveCountryName;
   @override
   void initState() {
     super.initState();
-    requestMSXCardDetail(widget.applicationId ?? '');
+    requestJuCardDetail(widget.applicationId ?? '');
   }
 
   ///请求jucard详情
-  void requestMSXCardDetail(String applicationId) {
-    MSXCardRepository().requestMSXCardTable(applicationId).then((value) {
+  void requestJuCardDetail(String applicationId) {
+    MSXCardRepository().requestJucardTable(applicationId).then((value) {
       setState(() {
-        _mMSXCardApplyReeqeust = value;
-        _setCountryName(_mMSXCardApplyReeqeust?.countryAlpha3 ?? '',
-            _mMSXCardApplyReeqeust?.liveCountryAlpha3 ?? '');
+        _mJuCardApplyReeqeust = value;
+        _setCountryName(_mJuCardApplyReeqeust?.countryAlpha3 ?? '',
+            _mJuCardApplyReeqeust?.liveCountryAlpha3 ?? '');
         _isWaitting = false;
       });
     }).onError((error, stackTree) {
@@ -75,34 +75,34 @@ class MSX_CardApplySuccessState extends State<MSXCardApplySuccess> {
           : Column(
               children: [
                 _applyDesWidget(context.l10n().jucard_country,
-                    nation ?? _mMSXCardApplyReeqeust?.countryAlpha3 ?? ''),
+                    nation ?? _mJuCardApplyReeqeust?.countryAlpha3 ?? ''),
                 _applyDesWidget(context.l10n().jucard_city,
-                    _mMSXCardApplyReeqeust?.city ?? ''),
+                    _mJuCardApplyReeqeust?.city ?? ''),
                 _applyDesWidget(context.l10n().jucard_street_address,
-                    _mMSXCardApplyReeqeust?.line1 ?? ''),
+                    _mJuCardApplyReeqeust?.line1 ?? ''),
                 _applyDesWidget(context.l10n().jucard_address_des,
-                    _mMSXCardApplyReeqeust?.line2 ?? ''),
+                    _mJuCardApplyReeqeust?.line2 ?? ''),
                 _applyDesWidget(
                     context.l10n().jucard_citizenship, liveCountryName ?? ''),
                 _applyDesWidget(context.l10n().jucard_apply_birthday,
-                    _mMSXCardApplyReeqeust?.birthDate ?? ''),
+                    _mJuCardApplyReeqeust?.birthDate ?? ''),
                 _applyDesWidget(
                     context.l10n().primary_card_name,
-                    _mMSXCardApplyReeqeust?.idType == MSX_CARD_TYPE_NATIONALID
+                    _mJuCardApplyReeqeust?.idType == JUCARD_TYPE_NATIONALID
                         ? context.l10n().kyc_id_card
                         : context.l10n().kyc_passport_name),
                 _applyDesWidget(context.l10n().tfa_card_no,
-                    _mMSXCardApplyReeqeust?.idNumber ?? ''),
+                    _mJuCardApplyReeqeust?.idNumber ?? ''),
                 _applyDesWidget(context.l10n().jucard_last_name_cn,
-                    _mMSXCardApplyReeqeust?.firstNameCn ?? ''),
+                    _mJuCardApplyReeqeust?.firstNameCn ?? ''),
                 _applyDesWidget(context.l10n().jucard_first_name_cn,
-                    _mMSXCardApplyReeqeust?.lastNameCn ?? ''),
+                    _mJuCardApplyReeqeust?.lastNameCn ?? ''),
                 _applyDesWidget(context.l10n().jucard_nick_en_last,
-                    _mMSXCardApplyReeqeust?.firstName ?? ''),
+                    _mJuCardApplyReeqeust?.firstName ?? ''),
                 _applyDesWidget(context.l10n().jucard_nick_en_first,
-                    _mMSXCardApplyReeqeust?.lastName ?? ''),
+                    _mJuCardApplyReeqeust?.lastName ?? ''),
                 _applyDesWidget(context.l10n().c2c_contact_way,
-                    _mMSXCardApplyReeqeust?.phone ?? ''),
+                    _mJuCardApplyReeqeust?.phone ?? ''),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 20.0),
                   child: Row(
@@ -121,7 +121,7 @@ class MSX_CardApplySuccessState extends State<MSXCardApplySuccess> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: MSXJCNetWorkImage(
-                            _mMSXCardApplyReeqeust?.documentFront ?? '',
+                            _mJuCardApplyReeqeust?.documentFront ?? '',
                             fit: BoxFit.fill,
                             placeholderWidget: Container(
                               width: 120,
@@ -138,8 +138,8 @@ class MSX_CardApplySuccessState extends State<MSXCardApplySuccess> {
                             )),
                       ),
                       Visibility(
-                        visible: _mMSXCardApplyReeqeust?.idType ==
-                            MSX_CARD_TYPE_NATIONALID,
+                        visible: _mJuCardApplyReeqeust?.idType ==
+                            JUCARD_TYPE_NATIONALID,
                         child: Padding(
                           padding: const EdgeInsets.only(left: 20.0),
                           child: Container(
@@ -150,7 +150,7 @@ class MSX_CardApplySuccessState extends State<MSXCardApplySuccess> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: MSXJCNetWorkImage(
-                                _mMSXCardApplyReeqeust?.documentBack ?? '',
+                                _mJuCardApplyReeqeust?.documentBack ?? '',
                                 fit: BoxFit.fill,
                                 placeholderWidget: Container(
                                   width: 120,

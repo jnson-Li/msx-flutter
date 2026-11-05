@@ -17,10 +17,10 @@ class MSXStocksDrawer extends StatefulWidget {
   final ValueChanged<MSXStocksMarketModel>? clickSymbolCallback;
 
   @override
-  State<MSXStocksDrawer> createState() => MSX_StocksDrawerState();
+  State<MSXStocksDrawer> createState() => MSX_JuStocksDrawerState();
 }
 
-class MSX_StocksDrawerState extends State<MSXStocksDrawer> {
+class MSX_JuStocksDrawerState extends State<MSXStocksDrawer> {
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
   bool _showSearchLayer = false;

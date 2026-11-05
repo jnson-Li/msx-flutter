@@ -5,7 +5,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 enum MSXListChainType {
   all('all'),
   solana('solana'),
-  msxChain('juchain');
+  juChain('juchain');
 
   const MSXListChainType(this.chainName);
 

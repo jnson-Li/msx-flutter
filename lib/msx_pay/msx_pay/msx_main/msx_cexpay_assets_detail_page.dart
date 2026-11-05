@@ -28,10 +28,10 @@ class MSXPayAssetsDetailPage extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<MSXPayAssetsDetailPage> createState() =>
-      MSXPayAssetsDetailPageState();
+      MSXJuPayAssetsDetailPageState();
 }
 
-class MSXPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage> {
+class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage> {
   final _ScrollController = ScrollController(keepScrollOffset: false);
   late final MSXpayMainAssetsDetailController _mController;
   late final MSXPayHomeController controller;
@@ -221,10 +221,10 @@ class MSXPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage> 
 
   void clickButton() {
     ///卡片申请成功跳转卡片主页起他跳转到落地页
-    if (_mController.applyState == MSX_CARD_CARD_APPLY_SUCCESS) {
-      MSXCardRouters.startMSXCardMainPage(context);
+    if (_mController.applyState == JUCARD_CARD_APPLY_SUCCESS) {
+      MSXCardRouters.startJuCardMainPage(context);
     } else {
-      MSXCardRouters.startMSXCardLanding(context);
+      MSXCardRouters.startJuCardLanding(context);
     }
   }
 
@@ -236,7 +236,7 @@ class MSXPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage> 
         MSXPayHomeBalanceView(
           bgColor: context.cvColors().bgFirst,
           balanceModel: _mController.balanceModel.value,
-          type: MSX_PAY_ASSETS_DETAIL,
+          type: JUPAY_ASSETS_DETAIL,
           topSize: MSXUIConstants.px_12,
           bottomSize: MSXUIConstants.px_12,
           changeAssetStatus: () {
@@ -275,7 +275,7 @@ class MSXPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage> 
           Expanded(
               child: InkWell(
                   onTap: () {
-                    final entry = MSXWalletTransferEntry.msxPayDetail;
+                    final entry = MSXWalletTransferEntry.juPayDetail;
                     pushToTransfer(
                       from: entry.from,
                       to: entry.to,
@@ -302,7 +302,7 @@ class MSXPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage> 
           Expanded(
             child: InkWell(
               onTap: () async {
-                context.push(MSXPayRouterManifest.msxPayQrPage);
+                context.push(MSXPayRouterManifest.juPayQrPage);
               },
               child: _walletFunction(
                   context.l10n().receive, MsximageAsset.assetSvgMsxJupayPaymentQr),

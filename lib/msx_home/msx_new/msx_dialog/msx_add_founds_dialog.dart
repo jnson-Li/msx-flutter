@@ -166,7 +166,7 @@ class MSX_AddFoundSelectionContentState extends State<MSX_AddFoundSelectionConte
                   context.push(
                       MSXRouterManifest.transferMain(
                         MSXTransferAccountTag.Spot.value,
-                        MSXTransferAccountTag.MSXPay.value,
+                        MSXTransferAccountTag.JuPay.value,
                       "usdt",
                       ""
                       )

@@ -126,7 +126,7 @@ class MSXWalletFoundHomePageState extends ConsumerState<MSXWalletFundHomePage> {
                                     children: [
                                       MSXWalletHeadWidget(
                                         type: WALLET_FOUNDS,
-                                        msxWalletBalanceModel: _mController.balanceModel.value,
+                                        jubitWalletBalanceModel: _mController.balanceModel.value,
                                         changeAssetStatus: () {
                                           _mController.changeAssetStatus(
                                               !_mController.balanceModel.value.isShowAsset.value);
@@ -200,10 +200,10 @@ class MSXWalletFoundHomePageState extends ConsumerState<MSXWalletFundHomePage> {
 
   void clickButton() {
     ///卡片申请成功跳转卡片主页起他跳转到落地页
-    if (_mController.applyState == MSX_CARD_CARD_APPLY_SUCCESS) {
-      MSXCardRouters.startMSXCardMainPage(context);
+    if (_mController.applyState == JUCARD_CARD_APPLY_SUCCESS) {
+      MSXCardRouters.startJuCardMainPage(context);
     } else {
-      MSXCardRouters.startMSXCardLanding(context);
+      MSXCardRouters.startJuCardLanding(context);
     }
   }
 

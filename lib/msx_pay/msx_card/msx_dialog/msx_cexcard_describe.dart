@@ -8,8 +8,8 @@ import 'package:msx/msx_pay/msx_card/msx_model/msx_cexcard_model.dart';
 
 typedef CancelCardCalBack = Function(dynamic model);
 
-Future showMSXCardDescribe(
-    BuildContext context, MSXCardDes? msxCardDes, CancelCardCalBack callBack) {
+Future showJuCardDescribe(
+    BuildContext context, MSXCardDes? juCardDes, CancelCardCalBack callBack) {
   return showModalBottomSheet(
       isScrollControlled: true,
       isDismissible: true,
@@ -21,28 +21,28 @@ Future showMSXCardDescribe(
       builder: (context) {
         return MSXCarrdDescribe(
             title: context.l10n().jucard_card_info,
-            mMSXCardDes: msxCardDes,
+            mJuCardDes: juCardDes,
             callBack: callBack);
       });
 }
 
 class MSXCarrdDescribe extends StatefulWidget {
-  MSXCardDes? mMSXCardDes;
+  MSXCardDes? mJuCardDes;
   CancelCardCalBack callBack;
   String title;
   MSXCarrdDescribe(
       {super.key,
       required this.title,
-      required this.mMSXCardDes,
+      required this.mJuCardDes,
       required this.callBack});
 
   @override
   State<StatefulWidget> createState() {
-    return MSX_CarrdDescribeState();
+    return MSX_JuCarrdDescribeState();
   }
 }
 
-class MSX_CarrdDescribeState extends State<MSXCarrdDescribe> {
+class MSX_JuCarrdDescribeState extends State<MSXCarrdDescribe> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -65,18 +65,18 @@ class MSX_CarrdDescribeState extends State<MSXCarrdDescribe> {
             ),
             _cardDesItem(
               context.l10n().jucard_card,
-              widget.mMSXCardDes?.cardNumber ?? '',
+              widget.mJuCardDes?.cardNumber ?? '',
             ),
             const SizedBox(
               height: 16,
             ),
             _cardDesItem(
-                context.l10n().jucard_cvv, widget.mMSXCardDes?.cvv ?? ''),
+                context.l10n().jucard_cvv, widget.mJuCardDes?.cvv ?? ''),
             const SizedBox(
               height: 16,
             ),
             _cardDesItem(context.l10n().jucard_card_deadline,
-                widget.mMSXCardDes?.expiryDate ?? ''),
+                widget.mJuCardDes?.expiryDate ?? ''),
             const SizedBox(
               height: 32,
             ),
@@ -108,7 +108,7 @@ class MSX_CarrdDescribeState extends State<MSXCarrdDescribe> {
                   child: InkWell(
                     onTap: () {
                       Clipboard.setData(ClipboardData(
-                          text: widget.mMSXCardDes?.cardNumber ?? ''));
+                          text: widget.mJuCardDes?.cardNumber ?? ''));
                       XCMToast.success(context.l10n().copy_success);
                     },
                     child: Container(

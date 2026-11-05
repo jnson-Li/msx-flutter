@@ -16,10 +16,10 @@ class MSXPayPaymentOrderPage extends StatefulWidget {
   const MSXPayPaymentOrderPage({Key? key}) : super(key: key);
 
   @override
-  State<MSXPayPaymentOrderPage> createState() => MSX_PayPaymentOrderPageState();
+  State<MSXPayPaymentOrderPage> createState() => MSX_JuPayPaymentOrderPageState();
 }
 
-class MSX_PayPaymentOrderPageState extends State<MSXPayPaymentOrderPage> {
+class MSX_JuPayPaymentOrderPageState extends State<MSXPayPaymentOrderPage> {
   final MSXPayHomeController controller = Get.find<MSXPayHomeController>();
   bool _isEdit = false;
   final networkRepository = MSXPayRepository();

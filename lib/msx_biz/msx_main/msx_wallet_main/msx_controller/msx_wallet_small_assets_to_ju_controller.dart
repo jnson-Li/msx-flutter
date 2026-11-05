@@ -1,14 +1,14 @@
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_exchange_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_to_ju_model.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_small_assets_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_small_assets_ju_repository.dart';
 
-class MSXWalletSmallAssetsExchangeController extends GetxController {
-  MSXSmallAssetExchangeListModel? smallAssetExchangeListModel;
+class MSXWalletSmallAssetsToJuController extends GetxController {
+  MSXSmallAssetToJuListModel? smallAssetToJuListModel;
 
   /// 选中的资产列表
-  List<MSXSmallAssetExchangeItemModel> selectedAssets = [];
+  List<MSXSmallAssetToJuItemModel> selectedAssets = [];
 
   /// 最多限制数量
   int maxLimit = 0;
@@ -22,23 +22,21 @@ class MSXWalletSmallAssetsExchangeController extends GetxController {
     if (showLoading) {
       MSXLoading.show();
     }
-    return MSXWalletSmallAssetsRepository.smallAssetsExchangeLit()
-        .then((value) {
+    return MSXWalletSmallAssetsJuRepository.smallAssetsToJuLit().then((value) {
       if (value != null) {
-        smallAssetExchangeListModel = value;
-        final balances = smallAssetExchangeListModel!.balances ?? [];
-        if (smallAssetExchangeListModel!.maxSwapLimit > balances.length) {
+        smallAssetToJuListModel = value;
+        final balances = smallAssetToJuListModel!.balances ?? [];
+        if (smallAssetToJuListModel!.maxSwapLimit > balances.length) {
           maxLimit = balances.length;
         } else {
-          maxLimit = smallAssetExchangeListModel!.maxSwapLimit;
+          maxLimit = smallAssetToJuListModel!.maxSwapLimit;
         }
 
         if (selectedAssets.isNotEmpty) {
           final cpy = List.of(selectedAssets);
           selectedAssets.clear();
           for (var item in cpy) {
-            if (balances
-                .any((element) => element.currencyId == item.currencyId)) {
+            if (balances.any((element) => element.currencyId == item.currencyId)) {
               selectedAssets.add(item);
             }
           }
@@ -54,7 +52,7 @@ class MSXWalletSmallAssetsExchangeController extends GetxController {
   }
 
   /// 单选
-  void toSingleSeleted(MSXSmallAssetExchangeItemModel item) {
+  void toSingleSeleted(MSXSmallAssetToJuItemModel item) {
     if (selectedAssets.contains(item)) {
       selectedAssets.remove(item);
     } else {
@@ -64,15 +62,15 @@ class MSXWalletSmallAssetsExchangeController extends GetxController {
   }
 
   /// 选中资产折合 JU 的合计，用 Decimal 避免浮点误差在截断后少 1
-  Decimal _selectedMSXTotal() => selectedAssets.fold(
-      Decimal.zero, (sum, item) => sum + item.convertMSXAmount.decimal);
+  Decimal _selectedJuTotal() => selectedAssets.fold(
+      Decimal.zero, (sum, item) => sum + item.convertJUAmount.decimal);
 
   Decimal get _feeRate =>
-      smallAssetExchangeListModel?.feeRate.decimal ?? Decimal.zero;
+      smallAssetToJuListModel?.feeRate.decimal ?? Decimal.zero;
 
   /// delFee 扣除手续费
   String selectedAssetsAmount({bool delFee = true}) {
-    var all = _selectedMSXTotal();
+    var all = _selectedJuTotal();
     if (delFee) {
       all *= Decimal.one - _feeRate;
     }
@@ -81,7 +79,7 @@ class MSXWalletSmallAssetsExchangeController extends GetxController {
 
   /// 计算手续费
   String calculateFee() {
-    final fee = _selectedMSXTotal() * _feeRate;
+    final fee = _selectedJuTotal() * _feeRate;
     return fee.toString().toDecimalString(scale: 8) ?? '';
   }
 
@@ -90,10 +88,10 @@ class MSXWalletSmallAssetsExchangeController extends GetxController {
     try {
       if (selectedAssets.isNotEmpty) {
         MSXLoading.show();
-        String id = await MSXWalletSmallAssetsRepository.smallAssetsExchange(
+        String id = await MSXWalletSmallAssetsJuRepository.smallAssetsToJu(
             selectedAssets.map((e) => e.currencyId).toList());
         requestStatusNum = 0;
-        smallAssetsExchangeStatus(context, id);
+        smallAssetsToJuStatus(context, id);
       }
     } catch (err) {
       XCMToast.error(err.toString());
@@ -101,10 +99,9 @@ class MSXWalletSmallAssetsExchangeController extends GetxController {
   }
 
   /// 轮询查询状态
-  void smallAssetsExchangeStatus(BuildContext context, String id) async {
+  void smallAssetsToJuStatus(BuildContext context, String id) async {
     requestStatusNum++;
-    MSXWalletSmallAssetsRepository.smallAssetsExchangeStatus(id)
-        .then((isSucc) async {
+    MSXWalletSmallAssetsJuRepository.smallAssetsToJuStatus(id).then((isSucc) async {
       if (isSucc == true) {
         XCMToast.success(context.l10n().wallet_small_assets_to_ju_succ);
         selectedAssets.clear();
@@ -115,7 +112,7 @@ class MSXWalletSmallAssetsExchangeController extends GetxController {
         return;
       } else {
         await Future.delayed(const Duration(seconds: 1));
-        smallAssetsExchangeStatus(context, id);
+        smallAssetsToJuStatus(context, id);
       }
     }).catchError((err) async {
       if (requestStatusNum >= requestStatusMax) {
@@ -124,7 +121,7 @@ class MSXWalletSmallAssetsExchangeController extends GetxController {
         return;
       } else {
         await Future.delayed(const Duration(seconds: 1));
-        smallAssetsExchangeStatus(context, id);
+        smallAssetsToJuStatus(context, id);
       }
     });
   }

@@ -16,10 +16,10 @@ class MSXFutureDrawerSearchList extends StatefulWidget {
   final String? inputKey;
 
   @override
-  State<MSXFutureDrawerSearchList> createState() => MSX_FutureDrawerSearchListState();
+  State<MSXFutureDrawerSearchList> createState() => MSX_JuFutureDrawerSearchListState();
 }
 
-class MSX_FutureDrawerSearchListState extends State<MSXFutureDrawerSearchList> {
+class MSX_JuFutureDrawerSearchListState extends State<MSXFutureDrawerSearchList> {
   late MSXFutureDrawerSearchController _controller;
 
   @override

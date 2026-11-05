@@ -6,7 +6,7 @@ import 'package:msx/msx_web3_wallet/msx_model/swap_approve_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_dex_routes_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_exchange_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_gas_price_model.dart';
-import 'package:msx/msx_web3_wallet/msx_model/msx_swap_token_pair_model.dart';
+import 'package:msx/msx_web3_wallet/msx_model/swap_jucoin_token_pair_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/swap_token_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_model.dart';
 import 'package:msx/msx_web3_wallet/msx_model/web3_new_home_hide_asset_entity.dart';
@@ -101,7 +101,7 @@ class MSXWeb3WalletRepository {
 
   /// swap Juchain获取交易对列表
   /// web3/dex/all-pairs
-  String get _swapMSXChainAllPairs => '$publicPath/dex/all-pairs';
+  String get _swapJuchainAllPairs => '$publicPath/dex/all-pairs';
 
   ///swap搜索token代币
   String get _swapSearchToken => '$publicPath/dex/token/search';
@@ -726,7 +726,7 @@ extension MSXWeb3SwapRequest on MSXWeb3WalletRepository {
   ///swap获取Juchain获取交易对列表
   ///@param page int 页码
   ///@param size int 每页数量
-  Future<List<MSXSwapTokenPairModel>> getMSXChainTokenAllPairs({
+  Future<List<SwapJucoinTokenPairModel>> getJuchainTokenAllPairs({
     required int chainId,
     required int page,
     required int pageSize,
@@ -738,10 +738,10 @@ extension MSXWeb3SwapRequest on MSXWeb3WalletRepository {
         "size": pageSize,
       };
       final result =
-          await web3Get(path: _swapMSXChainAllPairs, queryParameters: param);
+          await web3Get(path: _swapJuchainAllPairs, queryParameters: param);
       final list = result['list'];
       if (list is List) {
-        return list.map((e) => MSXSwapTokenPairModel.fromJson(e)).toList();
+        return list.map((e) => SwapJucoinTokenPairModel.fromJson(e)).toList();
       }
       return [];
     } catch (e) {

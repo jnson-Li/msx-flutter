@@ -18,7 +18,7 @@ import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_home/msx_new/msx_view/msx_home_card_edit_page.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_deferred_build.dart';
-import 'package:msx/msx_home/msx_new/msx_widget/msx_explore_card.dart';
+import 'package:msx/msx_home/msx_new/msx_widget/msx_explore_ju_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_community_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_spotlight_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_upcoming_card.dart';
@@ -52,11 +52,11 @@ class MSXHomeCardWidget extends StatelessWidget {
         case MSXHomeCardType.hotCoins:
           cardWidget = _buildHotCoinsCard(context);
           break;
-        case MSXHomeCardType.exploreMSXNoLogin:
-          cardWidget = _buildExploreMSXNoLoginCard(context);
+        case MSXHomeCardType.exploreJuNoLogin:
+          cardWidget = _buildExploreJuNoLoginCard(context);
           break;
-        case MSXHomeCardType.exploreMSX:
-          cardWidget = _buildExploreMSXLoginCard(context);
+        case MSXHomeCardType.exploreJu:
+          cardWidget = _buildExploreJuLoginCard(context);
           break;
         case MSXHomeCardType.fearGreedIndex:
           cardWidget = _buildFearGreedCard(context);
@@ -148,21 +148,21 @@ class MSXHomeCardWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildExploreMSXNoLoginCard(BuildContext context) {
+  Widget _buildExploreJuNoLoginCard(BuildContext context) {
     return Container(
       child: const MSXHomeExploreView(),
     );
   }
 
   /// 探索JU卡片
-  Widget _buildExploreMSXLoginCard(BuildContext context) {
+  Widget _buildExploreJuLoginCard(BuildContext context) {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       MSXCommonDividerLine(
         color: context.cvColors().borderSubtle,
       ),
       Container(
           margin: const EdgeInsets.only(left: 16, top: 24, bottom: 12, right: 16),
-          child: MSXExploreCard(
+          child: MSXExploreJuCard(
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(

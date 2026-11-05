@@ -80,7 +80,7 @@ class MSXCardApplyReeqeust {
 
   ///校验身份 身份证正反面图片 护照正面突破
   bool checkIdType() {
-    return (idType == MSX_CARD_TYPE_PASSPORT)
+    return (idType == JUCARD_TYPE_PASSPORT)
         ? (documentFront.isNotNullOrEmpty)
         : (documentFront.isNotNullOrEmpty && documentBack.isNotNullOrEmpty);
   }

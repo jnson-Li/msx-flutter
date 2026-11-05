@@ -28,10 +28,10 @@ class MSXSpotSearchHistoryWidget extends StatefulWidget {
 
   @override
   State<MSXSpotSearchHistoryWidget> createState() =>
-      MSX_SpotSearchHistoryWidgetState();
+      MSX_JuSpotSearchHistoryWidgetState();
 }
 
-class MSX_SpotSearchHistoryWidgetState extends State<MSXSpotSearchHistoryWidget> {
+class MSX_JuSpotSearchHistoryWidgetState extends State<MSXSpotSearchHistoryWidget> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

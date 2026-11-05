@@ -55,10 +55,10 @@ class MSXSpotQuotaList extends StatefulWidget {
   final String? inputKey;
 
   @override
-  State<MSXSpotQuotaList> createState() => MSX_SpotQuotaListState();
+  State<MSXSpotQuotaList> createState() => MSX_JuSpotQuotaListState();
 }
 
-class MSX_SpotQuotaListState extends State<MSXSpotQuotaList> {
+class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
   /// Controller Tag，确保每个列表有独立的controller（包含输入Key区分不同页面实例）
   String get controllerTag =>
       'spot_quota_${widget.inputKey ?? 'default'}_${widget.index}_${widget.tabBean.id}';

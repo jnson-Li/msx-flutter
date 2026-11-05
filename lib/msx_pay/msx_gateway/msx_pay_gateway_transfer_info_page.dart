@@ -21,10 +21,10 @@ class MSXPayGatewayTransferInfoPage extends StatefulWidget {
   const MSXPayGatewayTransferInfoPage({Key? key, this.args}) : super(key: key);
 
   @override
-  State<MSXPayGatewayTransferInfoPage> createState() => MSX_PayGatewayTransferInfoPageState();
+  State<MSXPayGatewayTransferInfoPage> createState() => MSX_JuPayGatewayTransferInfoPageState();
 }
 
-class MSX_PayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferInfoPage> {
+class MSX_JuPayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferInfoPage> {
   late MSXPayHomeController payHomeController;
   final networkRepository = MSXPayRepository();
   late MSXPayTransactionModel? _transaction;
@@ -75,7 +75,7 @@ class MSX_PayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferInf
             '${_getTransactionDirectionText(context, _transaction ?? MSXPayTransactionModel(), payHomeController.userInfoModel?.userId ?? -1)}${context.l10n().jupay_detail}',
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
-            context.popUntil(MSXPayRouterManifest.msxPayHome);
+            context.popUntil(MSXPayRouterManifest.juPayHome);
             return false;
           }
           return true;

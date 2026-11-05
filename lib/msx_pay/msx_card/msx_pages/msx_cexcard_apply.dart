@@ -16,7 +16,7 @@ import 'package:msx/generated/jc_assets.dart';
 
 import 'package:msx/msx_pay/msx_p2p/msx_utils/msx_p2p_utils.dart';
 import 'package:msx/msx_pay/msx_card/msx_common/msx_commons_params.dart';
-import 'package:msx/msx_pay/msx_card/msx_controller/msx_apply_card_controller.dart';
+import 'package:msx/msx_pay/msx_card/msx_controller/msx_apply_jucard_controller.dart';
 import 'package:msx/msx_pay/msx_card/msx_repository/msx_cexcard_repository.dart';
 import 'package:msx/msx_pay/msx_card/msx_utils/msx_cexcard_prefs.dart';
 import 'package:msx/msx_pay/msx_card/msx_widget/msx_cexcard_phone_widget.dart';
@@ -24,32 +24,32 @@ import 'package:msx/msx_pay/msx_card/msx_widget/msx_cexcard_phone_widget.dart';
 /**
  * 申请jucard
  */
-class MSXApplyCard extends StatefulWidget {
+class MSXApplyJuCard extends StatefulWidget {
   final String? status;
   final String? errorHint;
 
   //申请单ID
   final String? applicationId;
 
-  const MSXApplyCard(
+  const MSXApplyJuCard(
       {super.key, this.status, this.errorHint, this.applicationId});
 
   @override
   State<StatefulWidget> createState() {
-    return MSX_ApplyCardState();
+    return MSX_ApplyJuCardState();
   }
 }
 
 typedef OnClickCallBack = Function();
 
-class MSX_ApplyCardState extends State<MSXApplyCard> {
-  MSXApplyCardController _mController = Get.put(MSXApplyCardController());
+class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
+  MSXApplyJuCardController _mController = Get.put(MSXApplyJuCardController());
 
   @override
   void initState() {
     ///从申请记录进来的
     if (widget.status.isNotNullOrEmpty) {
-      _mController.requestMSXCardDetail(
+      _mController.requestJuCardDetail(
           widget.status ?? '', widget.applicationId ?? '');
     } else {
       _mController.getKeyInfo();
@@ -59,7 +59,7 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
   @override
   void dispose() {
     _mController.cancelTimer();
-    Get.delete<MSXApplyCardController>();
+    Get.delete<MSXApplyJuCardController>();
   }
 
   @override
@@ -122,8 +122,8 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
   }
 
   bool isProcess(String? status) {
-    return (widget.status == MSX_CARD_STATUS_INIT ||
-        widget.status == MSX_CARD_STATUS_APPROVED);
+    return (widget.status == JUCARD_STATUS_INIT ||
+        widget.status == JUCARD_STATUS_APPROVED);
   }
 
   ///卡片信息
@@ -146,11 +146,11 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
             leftStr: _mController.liveCountry.value,
             leftHint: context.l10n().jucard_live_country,
             rightHint: context.l10n().jucard_city_hint,
-            controllerRight: _mController.applyMSXCardExt.value?.cityCler,
+            controllerRight: _mController.applyJucardExt.value?.cityCler,
             onLeftClick: () {
           _mController.onChangeCountry(context, 1);
         }, onRightChangeListener: (text) {
-          _mController.applyMSXCardRequest.value.city = text;
+          _mController.applyJucardRequest.value.city = text;
           _mController.checkCanApply();
         }),
 
@@ -162,9 +162,9 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
         _cardApplyWidget(true,
             leftHint: context.l10n().jucard_input_street_address,
             isShowRightWidget: false,
-            controllerLeft: _mController.applyMSXCardExt.value
+            controllerLeft: _mController.applyJucardExt.value
                 ?.streetAddressCler, onLeftChangeListener: (text) {
-          _mController.applyMSXCardRequest.value.line1 = text;
+          _mController.applyJucardRequest.value.line1 = text;
           _mController.checkCanApply();
         }),
 
@@ -176,9 +176,9 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
         _cardApplyWidget(true,
             leftHint: context.l10n().jucard_input_address_des,
             isShowRightWidget: false,
-            controllerLeft: _mController.applyMSXCardExt.value?.addressCler,
+            controllerLeft: _mController.applyJucardExt.value?.addressCler,
             onLeftChangeListener: (text) {
-          _mController.applyMSXCardRequest.value.line2 = text;
+          _mController.applyJucardRequest.value.line2 = text;
           _mController.checkCanApply();
         }),
 
@@ -208,7 +208,7 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
 
         ///中文名称
         Visibility(
-            visible: _mController.applyMSXCardRequest.value.countryAlpha3
+            visible: _mController.applyJucardRequest.value.countryAlpha3
                     ?.toUpperCase() ==
                 'CHN',
             child: Column(
@@ -222,12 +222,12 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
                     leftTextInputType: TextInputType.text,
                     rightTextInputType: TextInputType.text,
                     controllerLeft:
-                        _mController.applyMSXCardExt.value?.firstNickCler,
-                    controllerRight: _mController.applyMSXCardExt.value
+                        _mController.applyJucardExt.value?.firstNickCler,
+                    controllerRight: _mController.applyJucardExt.value
                         ?.lastNickCler, onLeftChangeListener: (text) {
-                  _mController.applyMSXCardRequest.value.firstNameCn = text;
+                  _mController.applyJucardRequest.value.firstNameCn = text;
                 }, onRightChangeListener: (text) {
-                  _mController.applyMSXCardRequest.value.lastNameCn = text;
+                  _mController.applyJucardRequest.value.lastNameCn = text;
                 }),
               ],
             )),
@@ -244,20 +244,20 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z]')),
             rightInputFormatter:
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z]')),
-            controllerLeft: _mController.applyMSXCardExt.value?.enNameClerFirst,
-            controllerRight: _mController.applyMSXCardExt.value?.enNameClerLast,
+            controllerLeft: _mController.applyJucardExt.value?.enNameClerFirst,
+            controllerRight: _mController.applyJucardExt.value?.enNameClerLast,
             onLeftChangeListener: (text) {
-          _mController.applyMSXCardRequest.value.firstName = text;
+          _mController.applyJucardRequest.value.firstName = text;
           _mController.checkCanApply();
         }, onRightChangeListener: (text) {
-          _mController.applyMSXCardRequest.value.lastName = text;
+          _mController.applyJucardRequest.value.lastName = text;
           _mController.checkCanApply();
         }),
 
         ///证件类型
         _getTwoTextWidget(context.l10n().primary_card_name, null),
         _cardApplyWidget(false,
-            leftStr: _mController.certificateType == MSX_CARD_TYPE_NATIONALID
+            leftStr: _mController.certificateType == JUCARD_TYPE_NATIONALID
                 ? context.l10n().kyc_id_card
                 : context.l10n().kyc_passport_name,
             isShowRightWidget: false, onLeftClick: () {
@@ -269,9 +269,9 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
         _cardApplyWidget(true,
             leftHint: context.l10n().jucard_input_card_number,
             isShowRightWidget: false,
-            controllerLeft: _mController.applyMSXCardExt.value?.IdNumberCler,
+            controllerLeft: _mController.applyJucardExt.value?.IdNumberCler,
             onLeftChangeListener: (text) {
-          _mController.applyMSXCardRequest.value.idNumber = text;
+          _mController.applyJucardRequest.value.idNumber = text;
           _mController.checkCanApply();
         }),
 
@@ -313,26 +313,26 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
 
         ///手机号
         _getTwoTextWidget(context.l10n().jucard_phone_number, null),
-        MSXCardPhoneWidget(
+        JuCardPhoneWidget(
             context,
             _mController.sendPhoneCodeButton.value,
             _mController.phoneCountryCode.value,
-            _mController.applyMSXCardExt.value?.phoneCler,
-            _mController.applyMSXCardExt.value?.phoneCodeCler, (country) {
+            _mController.applyJucardExt.value?.phoneCler,
+            _mController.applyJucardExt.value?.phoneCodeCler, (country) {
           setState(() {
             ///区域号
             _mController.phoneCountryCode.value = country.code;
-            _mController.applyMSXCardRequest.value.areaCode =
+            _mController.applyJucardRequest.value.areaCode =
                 _mController.phoneCountryCode.value;
             _mController.checkCanApply();
           });
         }, (phoneNumber) {
           ///手机号
-          _mController.applyMSXCardRequest.value.phone = phoneNumber;
+          _mController.applyJucardRequest.value.phone = phoneNumber;
           _mController.checkCanApply();
         }, (verificationCode) {
           ///验证码
-          _mController.applyMSXCardRequest.value.validateCode = verificationCode;
+          _mController.applyJucardRequest.value.validateCode = verificationCode;
           _mController.checkCanApply();
         }, () {
           ///倒计时结束才可以点击
@@ -396,7 +396,7 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
                           if (_mController.widgetEnable.value) {
                             XCMToast.success(context.l10n().share_save_success);
                             MSXCardPrefs.setApplyInfo(
-                                _mController.applyMSXCardRequest.toJson());
+                                _mController.applyJucardRequest.toJson());
                             context.popHybrid();
                           }
                         },
@@ -424,7 +424,7 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
                         onTap: () {
                           if (_mController.canApply.value &&
                               _mController.widgetEnable.value) {
-                            _mController.applyMSXCard(context);
+                            _mController.applyJuCard(context);
                           }
                         },
                         child: Container(
@@ -497,13 +497,13 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
                     if (_mController.canApply.value &&
                         _mController.widgetEnable.value) {
                       MSXLoading.show();
-                      _mController.applyMSXCard(context);
+                      _mController.applyJuCard(context);
                     }
                   },
                   child: Container(
                     height: 48,
                     decoration: BoxDecoration(
-                        color: widget.status == MSX_CARD_STATUS_INIT||widget.status==MSX_CARD_STATUS_APPROVED
+                        color: widget.status == JUCARD_STATUS_INIT||widget.status==JUCARD_STATUS_APPROVED
                             ? context.cvColors().divideFirstLine
                             : _mController.canApply.value
                                 ? context.cvColors().main
@@ -511,7 +511,7 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
                         borderRadius: BorderRadius.circular(100)),
                     child: Center(
                       child: Text(
-                        (widget.status == MSX_CARD_STATUS_INIT||widget.status==MSX_CARD_STATUS_APPROVED)
+                        (widget.status == JUCARD_STATUS_INIT||widget.status==JUCARD_STATUS_APPROVED)
                             ? context.l10n().partner_jc_apply_auding
                             : context.l10n().jucard_reapply,
                         style: context.font15().copyWith(
@@ -564,7 +564,7 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
                               ),
                               Text(
                                 _mController.certificateType.value ==
-                                        MSX_CARD_TYPE_PASSPORT
+                                        JUCARD_TYPE_PASSPORT
                                     ? context.l10n().front_of_passport
                                     : context.l10n().front_of_id_card,
                                 style: context.cvColors().textThird.s12W400,
@@ -605,7 +605,7 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
         Expanded(
           child: Visibility(
               visible:
-                  _mController.certificateType.value == MSX_CARD_TYPE_NATIONALID,
+                  _mController.certificateType.value == JUCARD_TYPE_NATIONALID,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -723,10 +723,10 @@ class MSX_ApplyCardState extends State<MSXApplyCard> {
         setState(() {
           if (type == 1) {
             _mController.documentFront.value = value;
-            _mController.applyMSXCardRequest.value.documentFront = value;
+            _mController.applyJucardRequest.value.documentFront = value;
           } else {
             _mController.documentBack.value = value;
-            _mController.applyMSXCardRequest.value.documentBack = value;
+            _mController.applyJucardRequest.value.documentBack = value;
           }
         });
         _mController.checkCanApply();

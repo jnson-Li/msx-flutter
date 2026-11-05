@@ -35,10 +35,10 @@ class MSXPayEnterAmountPage extends StatefulWidget {
   const MSXPayEnterAmountPage({Key? key, required this.enterAmoutPageArgs}) : super(key: key);
 
   @override
-  State<MSXPayEnterAmountPage> createState() => MSX_PayEnterAmountPageState();
+  State<MSXPayEnterAmountPage> createState() => MSX_JuPayEnterAmountPageState();
 }
 
-class MSX_PayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
+class MSX_JuPayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
   final payHomeController = Get.find<MSXPayHomeController>();
   final networkRepository = MSXPayRepository();
   bool _enableNextStep = false;
@@ -64,11 +64,11 @@ class MSX_PayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
         MSXPayAssetItemModel(currency: 'USDT');
     _isFirstPaymentOrder = true;
     if (widget.enterAmoutPageArgs?.fromType == MSXPayEnterAmountFromType.home) {
-      type = MSX_PAY_TRANSFER_TYPE_HOME;
+      type = JUPAY_TRANSFER_TYPE_HOME;
     } else if (widget.enterAmoutPageArgs?.fromType == MSXPayEnterAmountFromType.transfer) {
-      type = MSX_PAY_TRANSFER_TYPE_TRANSFER;
+      type = JUPAY_TRANSFER_TYPE_TRANSFER;
     } else {
-      type = MSX_PAY_TRANSFER_TYPE_SCAN;
+      type = JUPAY_TRANSFER_TYPE_SCAN;
       _qrResultModel = widget.enterAmoutPageArgs?.qrCodeResult;
       _isEnableChangedPayCurrency = false;
       _currentAsset = payHomeController.assetOverviewModel?.assets?.firstWhereOrNull(
@@ -82,7 +82,7 @@ class MSX_PayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
     }
     super.initState();
     _cleanSub = eventBus.on<MSXPayCleanEvent>().listen((event) {
-      if (event.isClean && event.type == MSX_PAY_HOME_TRANSFER) {
+      if (event.isClean && event.type == JUPAY_HOME_TRANSFER) {
         _amountController.clear();
       }
     });
@@ -298,7 +298,7 @@ class MSX_PayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
                     ),
                     onTap: () {
                       if (!_isEnableChangedPayCurrency) return;
-                      msxPayShowUseCurrencyToPay(
+                      juPayShowUseCurrencyToPay(
                           context, payHomeController.assetOverviewModel?.assets ?? [], (item) {
                         Navigator.pop(context);
                         if (_currentAsset?.currency?.toUpperCase() !=
@@ -333,7 +333,7 @@ class MSX_PayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
                         if (widget.enterAmoutPageArgs?.fromType ==
                             MSXPayEnterAmountFromType.scanPay) {
                           /// 使用QR 的currency 就需要限制用户 不选择操作
-                          final msxPayTransferByModel = MSXPayTransferByModel(
+                          final juPayTransferByModel = MSXPayTransferByModel(
                               1,
                               _currentAsset?.currencyConfig?.displayName?.toUpperCase() ??
                                   _currentAsset?.currency?.toUpperCase() ??
@@ -342,16 +342,16 @@ class MSX_PayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
                               _converCoin);
                           if (_qrResultModel?.userInfo != null) {
                             var arg = MSXPayEnterAmountPageArgs(
-                                transferBy: msxPayTransferByModel,
+                                transferBy: juPayTransferByModel,
                                 fromType: MSXPayEnterAmountFromType.transfer,
                                 userInfo: MSXUserInfoModel(
                                     userId: _qrResultModel?.userInfo?.userId,
                                     nickName: _qrResultModel?.userInfo?.nickname));
-                            context.push(MSXPayRouterManifest.MSXPayConfirmPayment, extra: arg);
+                            context.push(MSXPayRouterManifest.JuPayConfirmPayment, extra: arg);
                           } else {
                             context.push(
-                                '${MSXPayRouterManifest.msxPayTransfer}?type=${MSX_PAY_TRANSFER_TYPE_SCAN}',
-                                extra: msxPayTransferByModel);
+                                '${MSXPayRouterManifest.juPayTransfer}?type=${JUPAY_TRANSFER_TYPE_SCAN}',
+                                extra: juPayTransferByModel);
                           }
                         } else {
                           /// home页转账
@@ -363,7 +363,7 @@ class MSX_PayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
                               _amount,
                               _converCoin);
                           context.push(
-                              '${MSXPayRouterManifest.msxPayTransfer}?type=${MSX_PAY_TRANSFER_TYPE_HOME}',
+                              '${MSXPayRouterManifest.juPayTransfer}?type=${JUPAY_TRANSFER_TYPE_HOME}',
                               extra: args);
                         }
                       }

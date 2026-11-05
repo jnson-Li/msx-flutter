@@ -18,10 +18,10 @@ class MSXPayKrwBankManagePage extends StatefulWidget {
   const MSXPayKrwBankManagePage({Key? key}) : super(key: key);
 
   @override
-  State<MSXPayKrwBankManagePage> createState() => MSX_PayKrwBankManagePageState();
+  State<MSXPayKrwBankManagePage> createState() => MSX_JuPayKrwBankManagePageState();
 }
 
-class MSX_PayKrwBankManagePageState extends State<MSXPayKrwBankManagePage> {
+class MSX_JuPayKrwBankManagePageState extends State<MSXPayKrwBankManagePage> {
   final MSXPayHomeController homeController = Get.find<MSXPayHomeController>();
   late MSXPayKrwBankController controller;
   final networkRepository = MSXPayRepository();
@@ -75,7 +75,7 @@ class MSX_PayKrwBankManagePageState extends State<MSXPayKrwBankManagePage> {
           ),
           InkWell(
               onTap: () {
-                context.push(MSXPayRouterManifest.MSXPayKrwAddBankCardPage);
+                context.push(MSXPayRouterManifest.JuPayKrwAddBankCardPage);
               },
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 8),

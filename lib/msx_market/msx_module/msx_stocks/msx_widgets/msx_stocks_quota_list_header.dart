@@ -18,10 +18,10 @@ class MSXStocksQuotaListHeader extends StatefulWidget {
   final bool isStocksFavorites;
 
   @override
-  State<MSXStocksQuotaListHeader> createState() => MSX_StocksQuotaListHeaderState();
+  State<MSXStocksQuotaListHeader> createState() => MSX_JuStocksQuotaListHeaderState();
 }
 
-class MSX_StocksQuotaListHeaderState extends State<MSXStocksQuotaListHeader> {
+class MSX_JuStocksQuotaListHeaderState extends State<MSXStocksQuotaListHeader> {
   var quotaST = MSXQuotaSortTypeEnum.none;
 
   @override

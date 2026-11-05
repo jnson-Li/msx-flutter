@@ -23,11 +23,11 @@ class MSXPayVndConfirmOrderPage extends StatefulWidget {
 
   @override
   State<MSXPayVndConfirmOrderPage> createState() =>
-      MSXPayVndConfirmOrderPageState();
+      MSXJuPayVndConfirmOrderPageState();
 }
 
-class MSXPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> {
-  final MSXPayVndController _MSXPayVndController = Get.put(MSXPayVndController());
+class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> {
+  final MSXPayVndController _juPayVndController = Get.put(MSXPayVndController());
 
   MSXSavoChannels? get _channelInfo => widget
               .krwPaymentModel?.channelInfo?.isNotEmpty ==
@@ -38,15 +38,15 @@ class MSXPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> {
   @override
   void initState() {
     super.initState();
-    _MSXPayVndController.defaultBankCardForPay.value =
+    _juPayVndController.defaultBankCardForPay.value =
         MSXPayService.krwController?.defaultBankCardForPay;
-    _MSXPayVndController.queto(
+    _juPayVndController.queto(
         widget.krwPaymentModel?.channel,
         widget.krwPaymentModel?.fiat,
         widget.krwPaymentModel?.fiatAmount,
         widget.krwPaymentModel?.crypto);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ever(_MSXPayVndController.finishPage, (finishPage) {
+      ever(_juPayVndController.finishPage, (finishPage) {
         if (finishPage) {
           XCMToast.message(context.l10n().jupay_rate_changed);
           context.popHybrid();
@@ -58,7 +58,7 @@ class MSXPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> {
   @override
   void dispose() {
     super.dispose();
-    _MSXPayVndController.isLoadConfirmOrder.value = true;
+    _juPayVndController.isLoadConfirmOrder.value = true;
     Get.delete<MSXPayVndController>();
   }
 
@@ -89,9 +89,9 @@ class MSXPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> {
             height: MSXUIConstants.px_8,
           ),
           Skeletonizer(
-            enabled: _MSXPayVndController.isLoadConfirmOrder.value,
+            enabled: _juPayVndController.isLoadConfirmOrder.value,
             child: AutoSizeText(
-              '${_MSXPayVndController.msxPayKrwModel.value?.paymentAmount ?? ''} ${_MSXPayVndController.msxPayKrwModel.value?.paymentCurrency}',
+              '${_juPayVndController.jupayKrwModel.value?.paymentAmount ?? ''} ${_juPayVndController.jupayKrwModel.value?.paymentCurrency}',
               style:
                   context.cvColors().textFirst.s28W600.copyWith(fontSize: 64),
               maxLines: 1,
@@ -104,15 +104,15 @@ class MSXPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> {
           _buildOrderInfo(),
           Expanded(child: Container()),
           SliderButton(
-            enabled: _MSXPayVndController.isCanNextConirmOrder.value,
+            enabled: _juPayVndController.isCanNextConirmOrder.value,
             text: context.l10n().ju_pay_slide_to_confirm_payment,
             onSlideCompleteAdvanced: (controller) async {
               controller.success(expanded: true, highlighted: false);
-              await _MSXPayVndController.createOrder(
+              await _juPayVndController.createOrder(
                   context,
                   widget.krwPaymentModel?.channel,
-                  _MSXPayVndController.msxPayKrwModel.value?.paymentCurrency,
-                  _MSXPayVndController.msxPayKrwModel.value?.paymentAmount,
+                  _juPayVndController.jupayKrwModel.value?.paymentCurrency,
+                  _juPayVndController.jupayKrwModel.value?.paymentAmount,
                   widget.krwPaymentModel?.crypto,
                   null);;
               controller.reset();
@@ -151,7 +151,7 @@ class MSXPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> {
    */
   Widget _buildOrderInfo() {
     return Skeletonizer(
-      enabled: _MSXPayVndController.isLoadConfirmOrder.value,
+      enabled: _juPayVndController.isLoadConfirmOrder.value,
       child: Container(
         width: double.infinity,
         child: Column(
@@ -164,7 +164,7 @@ class MSXPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> {
                 ),
                 Expanded(
                     child: Text(
-                  '${_MSXPayVndController.msxPayKrwModel.value?.cryptoAmount} ${widget.krwPaymentModel?.crypto}',
+                  '${_juPayVndController.jupayKrwModel.value?.cryptoAmount} ${widget.krwPaymentModel?.crypto}',
                   style: context.cvColors().textFirst.s14W500.copyWith(height: 1),
                   textAlign: TextAlign.end,
                 )),
@@ -176,12 +176,12 @@ class MSXPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> {
             Row(
               children: [
                 Obx(() => Text(
-                  "${context.l10n().jupay_exchange_rate}(${_MSXPayVndController.displayMinForExchangeRate.value}:${_MSXPayVndController.displaySecForExchangeRate.value})",
+                  "${context.l10n().jupay_exchange_rate}(${_juPayVndController.displayMinForExchangeRate.value}:${_juPayVndController.displaySecForExchangeRate.value})",
                   style: context.cvColors().textThird.s14W400.copyWith(height: 1),
                 )),
                 Expanded(
                   child: AutoSizeText(
-                    '1 ${widget.krwPaymentModel?.crypto} ≈ ${_MSXPayVndController.msxPayKrwModel.value?.exchangeRate} ${_MSXPayVndController.msxPayKrwModel.value?.paymentCurrency}',
+                    '1 ${widget.krwPaymentModel?.crypto} ≈ ${_juPayVndController.jupayKrwModel.value?.exchangeRate} ${_juPayVndController.jupayKrwModel.value?.paymentCurrency}',
                     style: context.cvColors().textFirst.s14W500.copyWith(height: 1),
                     maxLines: 1,
                     textAlign: TextAlign.end,

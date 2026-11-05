@@ -83,7 +83,7 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp>
       }
     });
     eventBus.on<MSXWeb3SwitchEvent>().listen((event) {
-      startLottieAnim(event.fromWeb3, event.goMSXPay);
+      startLottieAnim(event.fromWeb3, event.goJuPay);
     });
 
     /// 用户登录状态
@@ -184,10 +184,10 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp>
     );
   }
 
-  void startLottieAnim(bool fromWeb3, bool goMSXPay) {
+  void startLottieAnim(bool fromWeb3, bool goJuPay) {
     bool dark = MSXAppInfoManager().isDark();
     bool cn = MSXAppInfoManager().languageIsChinese();
-    if (goMSXPay) {
+    if (goJuPay) {
       // 增加支持切换juPay动画
       _lottie = Lottie.asset(
           dark

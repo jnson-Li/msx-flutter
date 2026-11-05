@@ -50,7 +50,7 @@ class MSXPayHomeNavigationBar extends StatefulWidget implements PreferredSizeWid
   final Color? topSwitchColor;
 
   @override
-  State<MSXPayHomeNavigationBar> createState() => MSX_PayHomeNavigationBarState();
+  State<MSXPayHomeNavigationBar> createState() => MSX_JuPayHomeNavigationBarState();
 
   @override
   Size get preferredSize {
@@ -58,7 +58,7 @@ class MSXPayHomeNavigationBar extends StatefulWidget implements PreferredSizeWid
   }
 }
 
-class MSX_PayHomeNavigationBarState extends State<MSXPayHomeNavigationBar> {
+class MSX_JuPayHomeNavigationBarState extends State<MSXPayHomeNavigationBar> {
   // SharedPreferences prefs = kGlobalRef.read(sharedPreferencesProvider);
   late MSXPayHomeNavigationController controller;
 

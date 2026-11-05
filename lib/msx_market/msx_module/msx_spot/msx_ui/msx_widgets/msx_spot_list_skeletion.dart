@@ -40,7 +40,7 @@ class MSXSpotListSkeleton extends StatelessWidget {
                           context.cvColors().divideSecondLine.withValues(alpha: 0.1),
                       duration: const Duration(milliseconds: 1200),
                     ),
-                    child: MSX_SpotTabHeaderSkeleton(isPopup: isPopup),
+                    child: MSX_JuSpotTabHeaderSkeleton(isPopup: isPopup),
                   ),
                   Expanded(
                     child: _buildListView(context),
@@ -72,15 +72,15 @@ class MSXSpotListSkeleton extends StatelessWidget {
                 context.cvColors().divideSecondLine.withValues(alpha: 0.1),
             duration: const Duration(milliseconds: 1200),
           ),
-          child: MSX_SpotListSkeletonItem(isPopup: isPopup),
+          child: MSX_JuSpotListSkeletonItem(isPopup: isPopup),
         );
       },
     );
   }
 }
 
-class MSX_SpotListSkeletonItem extends StatelessWidget {
-  const MSX_SpotListSkeletonItem({super.key, this.isPopup = false});
+class MSX_JuSpotListSkeletonItem extends StatelessWidget {
+  const MSX_JuSpotListSkeletonItem({super.key, this.isPopup = false});
 
   final bool isPopup;
 
@@ -239,8 +239,8 @@ class MSX_SpotListSkeletonItem extends StatelessWidget {
 }
 
 /// Tab 表头骨架组件
-class MSX_SpotTabHeaderSkeleton extends StatelessWidget {
-  const MSX_SpotTabHeaderSkeleton({super.key, this.isPopup = false});
+class MSX_JuSpotTabHeaderSkeleton extends StatelessWidget {
+  const MSX_JuSpotTabHeaderSkeleton({super.key, this.isPopup = false});
 
   final bool isPopup;
 

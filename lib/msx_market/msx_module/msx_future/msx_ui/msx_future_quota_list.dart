@@ -32,10 +32,10 @@ class MSXFutureQuotaList extends StatefulWidget {
   final String? inputKey;
 
   @override
-  State<MSXFutureQuotaList> createState() => MSX_FutureQuotaListState();
+  State<MSXFutureQuotaList> createState() => MSX_JuFutureQuotaListState();
 }
 
-class MSX_FutureQuotaListState extends State<MSXFutureQuotaList> {
+class MSX_JuFutureQuotaListState extends State<MSXFutureQuotaList> {
   /// Controller Tag，确保每个列表有独立的controller（包含输入Key区分不同页面实例）
   String get controllerTag =>
       'future_quota_${widget.inputKey ?? 'default'}_${widget.index}_${widget.tabBean.id}';

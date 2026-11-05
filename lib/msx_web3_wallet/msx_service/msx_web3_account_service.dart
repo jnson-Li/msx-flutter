@@ -671,9 +671,9 @@ class MSXWeb3AccountService with MSXWeb3AccountBiometric {
     //-1是自己存入的一个假链
     if (chainId == "-1") {
       // return myAllChainList.isNotEmpty ? myAllChainList[0] : gJuChainInfo;
-      return MSXChainService.ins.allChainInfo.isNotEmpty ? MSXChainService.ins.allChainInfo[0] : gMSXChainInfo;
+      return MSXChainService.ins.allChainInfo.isNotEmpty ? MSXChainService.ins.allChainInfo[0] : gJuChainInfo;
     } else {
-      return MSXChainService.ins.findChainInfoById(chainId: chainId.toInt()) ?? gMSXChainInfo;
+      return MSXChainService.ins.findChainInfoById(chainId: chainId.toInt()) ?? gJuChainInfo;
     }
   }
 
