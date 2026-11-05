@@ -8,10 +8,12 @@ final _base = DateTime.utc(2026, 10, 31, 10);
 
 MSXRwaSpotSession _snapshot(String state,
         {int id = 1,
+        bool canPlaceOrder = true,
         DateTime? now,
         List<MSXRwaSpotSessionWindow> windows = const []}) =>
     MSXRwaSpotSession(
       symbolId: id,
+      canPlaceOrder: canPlaceOrder,
       state: state,
       serverTime: now ?? _base,
       receivedAtMillis: (now ?? _base).millisecondsSinceEpoch,
@@ -27,7 +29,7 @@ MSXRwaSpotSessionWindow _window(MSXMarketSession state, int start, int end) =>
     );
 
 void main() {
-  // 标签接入不得改写交易限制，也不因 canPlaceOrder 的默认值新增下单门槛。
+  // 市价单同时检查接口开关和时段，停牌仍拦截所有订单。
   for (final state in [
     'PRE_MARKET',
     'REGULAR',
@@ -35,23 +37,61 @@ void main() {
     'CLOSED',
     'HALTED'
   ]) {
-    testWidgets('$state 保留市价及非市价下单规则', (tester) async {
-      final controller = MSXRwaTradeSessionController(
-        fetch: (_) async => _snapshot(state),
-        localNowMillis: () => _base.millisecondsSinceEpoch,
-      );
-      addTearDown(controller.dispose);
-      controller.activate(1);
-      expect(controller.loading, isTrue);
-      await tester.pump();
-      expect(controller.loading, isFalse);
-      expect(controller.showClosed, state == 'CLOSED');
-      expect(controller.allowsOrder(isMarket: true),
-          state != 'CLOSED' && state != 'HALTED');
-      expect(controller.allowsOrder(isMarket: false), state != 'HALTED');
-      controller.stop();
-    });
+    for (final canPlaceOrder in [true, false]) {
+      testWidgets('$state canPlaceOrder=$canPlaceOrder 市价及非市价规则', (tester) async {
+        final controller = MSXRwaTradeSessionController(
+          fetch: (_) async => _snapshot(state, canPlaceOrder: canPlaceOrder),
+          localNowMillis: () => _base.millisecondsSinceEpoch,
+        );
+        addTearDown(controller.dispose);
+        controller.activate(1);
+        expect(controller.loading, isTrue);
+        await tester.pump();
+        expect(controller.loading, isFalse);
+        expect(controller.showClosed, state == 'CLOSED');
+        expect(controller.allowsOrder(isMarket: true),
+            canPlaceOrder && state != 'CLOSED' && state != 'HALTED');
+        expect(controller.allowsOrder(isMarket: false), state != 'HALTED');
+        controller.stop();
+      });
+    }
   }
+
+  // 接口尚未返回或未提供开关时保持市价禁用，不能把未知状态当作允许。
+  testWidgets('尚无快照和缺失下单开关时禁用市价，限价仍可用', (tester) async {
+    final response = Completer<MSXRwaSpotSession?>();
+    final controller = MSXRwaTradeSessionController(fetch: (_) => response.future);
+    addTearDown(controller.dispose);
+    controller.activate(1);
+    expect(controller.allowsOrder(isMarket: true), isFalse);
+    expect(controller.allowsOrder(isMarket: false), isTrue);
+    response.complete(MSXRwaSpotSession.parse({
+      'symbolId': 1,
+      'state': 'REGULAR',
+    }, receivedAtMillis: _base.millisecondsSinceEpoch));
+    await tester.pump();
+    expect(controller.allowsOrder(isMarket: true), isFalse);
+    expect(controller.allowsOrder(isMarket: false), isTrue);
+    controller.stop();
+  });
+
+  // 同一币对的时段未变也要应用最新开关，验证关闭后能够再次恢复。
+  testWidgets('同一时段刷新下单开关，及时关闭及恢复市价权限', (tester) async {
+    var enabled = true;
+    final controller = MSXRwaTradeSessionController(
+      fetch: (_) async => _snapshot('REGULAR', canPlaceOrder: enabled),
+      localNowMillis: () => _base.millisecondsSinceEpoch,
+    );
+    addTearDown(controller.dispose);
+    for (final next in [true, false, true]) {
+      enabled = next;
+      controller.activate(1);
+      await tester.pump();
+      expect(controller.allowsOrder(isMarket: true), next);
+      expect(controller.allowsOrder(isMarket: false), isTrue);
+    }
+    controller.stop();
+  });
 
   test('普通状态每个时段边界都重拉，停牌仍只选收盘和下次开盘边界', () {
     final windows = [

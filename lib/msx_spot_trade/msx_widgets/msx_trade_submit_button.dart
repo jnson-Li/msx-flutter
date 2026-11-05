@@ -17,6 +17,7 @@ class MSXTradeSubmitButton extends ConsumerStatefulWidget {
       required this.state,
         this.isStock,
       this.isPause,
+      this.isMarketClosed = false,
       this.isSubmitting = false,
       this.currentSymbolConfig,
       required this.canOnClick,
@@ -27,6 +28,9 @@ class MSXTradeSubmitButton extends ConsumerStatefulWidget {
 
   //是否是暂停状态，包括升级中，暂停交易等不可点击状态
   final bool? isPause;
+
+  /// RWA 市价单受时段限制时，显示本地化休市文案并禁用买卖和登录点击。
+  final bool isMarketClosed;
 
   /// 由实际下单 Future 驱动旋转和防重复点击状态。
   final bool isSubmitting;
@@ -55,25 +59,30 @@ class MSXTradeSubmitButtonState extends ConsumerState<MSXTradeSubmitButton>
 
   @override
   Widget build(BuildContext context) {
-    String baseCurrency = MSXCurrencyConfigRepository()
-            .getCurrencyConfig(
-                currency: widget.currentSymbolConfig?.baseCurrency ?? '')
-            ?.displayName ??
-        '';
+    final currency = widget.currentSymbolConfig?.baseCurrency;
+    // 交易对尚未加载时不查询空币种配置，避免占位按钮触发无意义的配置请求。
+    final baseCurrency = currency == null || currency.isEmpty
+        ? ''
+        : MSXCurrencyConfigRepository()
+                .getCurrencyConfig(currency: currency)
+                ?.displayName ??
+            '';
 
     return MSXGeneralButton(
-      label: MSXUserInfoManager().isLogin()
-          ? widget.state == 0
-              ? context.l10n().buy_with_coin.format([baseCurrency])
-              : context.l10n().sell_with_coin.format([baseCurrency])
-          : context.l10n().login,
+      label: widget.isMarketClosed
+          ? context.l10n().market_session_status_closed
+          : MSXUserInfoManager().isLogin()
+              ? widget.state == 0
+                  ? context.l10n().buy_with_coin.format([baseCurrency])
+                  : context.l10n().sell_with_coin.format([baseCurrency])
+              : context.l10n().login,
       style: widget.state == 0
           ? MSXGeneralButtonStyle.green
           : MSXGeneralButtonStyle.red,
       size: MSXGeneralButtonSize.s40,
       maxRadius: true,
       expanded: true,
-      enabled: widget.isPause != true,
+      enabled: !widget.isMarketClosed && widget.isPause != true,
       loading: widget.isSubmitting,
       onTap: () {
         _onSubmitTap();
@@ -82,7 +91,7 @@ class MSXTradeSubmitButtonState extends ConsumerState<MSXTradeSubmitButton>
   }
 
   Future<void> _onSubmitTap() async {
-    if (widget.isPause == true || widget.isSubmitting) {
+    if (widget.isMarketClosed || widget.isPause == true || widget.isSubmitting) {
       return;
     }
     if (MSXUserInfoManager().isLogin()) {

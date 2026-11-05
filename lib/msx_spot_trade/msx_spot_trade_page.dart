@@ -1193,7 +1193,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
           child: MSXSpotTradeLeftWidget(
             product: widget.product,
             showSessionOrderRejection: () =>
-                widget.product == MSXSpotProduct.rwa && _rwaSession.showClosed,
+                widget.product == MSXSpotProduct.rwa &&
+                !_rwaSession.allowsOrder(isMarket: true),
             canPlaceSessionOrder: (type) => widget.product != MSXSpotProduct.rwa ||
                 _rwaSession.allowsOrder(isMarket: type == MSXSpotDoOrderModel.market),
             tradeController: spotTradeController,

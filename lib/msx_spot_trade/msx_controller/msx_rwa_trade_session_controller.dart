@@ -4,7 +4,7 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
 import 'package:msx/msx_widgets/msx_market_session_tag.dart';
 
-/// 交易页只信接口 state，时间边界仅触发重拉，不在本地推断开市或休市。
+/// 交易页使用接口下单开关和 state，时间边界仅触发重拉，不在本地推断开市。
 class MSXRwaTradeSessionController extends ValueNotifier<MSXRwaSpotSession?> {
   MSXRwaTradeSessionController({
     required this.fetch,
@@ -34,7 +34,9 @@ class MSXRwaTradeSessionController extends ValueNotifier<MSXRwaSpotSession?> {
   bool allowsOrder({required bool isMarket}) {
     final state = value?.state.toUpperCase();
     if (state == 'HALTED') return false;
-    return state != 'CLOSED' || !isMarket;
+    if (!isMarket) return true;
+    // 停牌拦截所有订单；其他状态仅限制市价单。尚无有效快照时也不放开市价。
+    return value?.canPlaceOrder == true && state != 'CLOSED';
   }
 
   /// 首次进入、切换币对和恢复可见时刷新；清除旧币对状态并丢弃在途旧响应。

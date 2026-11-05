@@ -105,7 +105,7 @@ class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
   /// 读取页面当前时段状态；确认弹框返回后仍调用，避免使用打开时的旧状态。
   final bool Function(MSXSpotDoOrderModel type)? canPlaceSessionOrder;
 
-  /// 休市时保留点击入口以提示原因，不代表允许提交订单。
+  /// 确认弹窗期间变为休市时，最终提交校验仍应提示原因。
   final bool Function()? showSessionOrderRejection;
 
   //折合价单位，ex:CNY
@@ -1279,10 +1279,11 @@ class MSXSpotTradeLeftWidgetState
 
   bool get _sessionAllowsOrder => widget.canPlaceSessionOrder?.call(_orderType) ?? true;
 
-  // 休市市价单通过点击解释原因；确认期间状态变化也必须提示并拦截。
+  // 按钮禁点之外保留提交前校验，拦截确认弹窗打开后发生的时段变化。
   bool _checkSessionOrder() {
     if (_sessionAllowsOrder) return true;
-    if (widget.showSessionOrderRejection?.call() == true) {
+    if (_orderType == MSXSpotDoOrderModel.market &&
+        widget.showSessionOrderRejection?.call() == true) {
       XCMToast.message(context.l10n().rwa_spot_closed_market_order_tip);
     }
     return false;
@@ -1297,7 +1298,10 @@ class MSXSpotTradeLeftWidgetState
         builder: (context, submitting, child) => MSXTradeSubmitButton(
           isSubmitting: submitting,
           state: state,
-          isPause: (!_sessionAllowsOrder && widget.showSessionOrderRejection?.call() != true) || widget.currentSymbolConfig?.tradingEnabled == false || _isListingUnEnbleOrder(),
+          // RWA 市价单时段受限时统一置灰并显示休市；其他订单保留原有暂停校验。
+          isMarketClosed: widget.product == MSXSpotProduct.rwa &&
+              _orderType == MSXSpotDoOrderModel.market && !_sessionAllowsOrder,
+          isPause: !_sessionAllowsOrder || widget.currentSymbolConfig?.tradingEnabled == false || _isListingUnEnbleOrder(),
           currentSymbolConfig: widget.currentSymbolConfig,
           canOnClick: canOnclick,
           // coinList: widget.coinList,
