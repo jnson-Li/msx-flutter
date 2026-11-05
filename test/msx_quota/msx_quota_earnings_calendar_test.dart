@@ -961,16 +961,19 @@ void main() {
   });
 
   testWidgets('不超过 5 条或没有数据时不显示查看更多', (tester) async {
+    // 两次挂载会复用页面 State，首次就固定初始日期，避免依赖测试运行当天。
     await tester.pumpWidget(
       _host(
         MSXQuotaEarningsCalendarPage(
           events: msxQuotaEarningsPreview.take(5).toList(),
+          now: () => DateTime(2026, 11, 4, 12),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('伯克利保险'), findsOneWidget);
+    expect(find.text('11/4 星期三'), findsOneWidget);
     expect(find.byKey(MSXQuotaEarningsDayList.viewMoreKey), findsNothing);
 
     await tester.pumpWidget(
