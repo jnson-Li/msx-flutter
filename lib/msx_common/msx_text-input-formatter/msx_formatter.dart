@@ -212,9 +212,10 @@ class MSXMaxValueTextInputFormatter extends TextInputFormatter {
     Decimal? parse(String text) => msxMoneyInputDecimal(text,
         decimalSeparator: decimalSeparator ?? MSXAppInfoManager().decimalSeparator(),
         groupingSeparator: groupingSeparator ?? MSXAppInfoManager().groupSeparator());
+    // 即使余额尚未就绪也允许清空输入，填写金额仍必须通过有效上限校验。
+    if (newValue.text.isEmpty) return newValue;
     final max = msxMoneyDecimal(maxValue);
     if (max == null || max < Decimal.zero) return oldValue;
-    if (newValue.text.isEmpty) return newValue;
     final next = parse(newValue.text);
     if (next == null) return oldValue;
     final previous = parse(oldValue.text) ?? Decimal.zero;

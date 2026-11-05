@@ -60,4 +60,19 @@ void main() {
     expect(formatter.formatEditUpdate(previous, const TextEditingValue()).text,
         isEmpty);
   });
+
+  // 未知额度不能允许新增金额，但清空操作不会增加风险，不应锁住已有输入。
+  test('无效上限仍允许清空，继续阻止填写新金额', () {
+    const previous = TextEditingValue(text: '1.23');
+    const empty = TextEditingValue();
+    for (final limit in ['', '--', 'NaN', '-1']) {
+      final formatter = MSXMaxValueTextInputFormatter(limit);
+      expect(formatter.formatEditUpdate(previous, empty), empty);
+      expect(formatter.formatEditUpdate(empty,
+          const TextEditingValue(text: '1')), empty);
+      expect(formatter.formatEditUpdate(previous,
+          const TextEditingValue(text: '2')), previous);
+    }
+  });
+
 }
