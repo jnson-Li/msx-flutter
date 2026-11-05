@@ -56,7 +56,7 @@ class MSXTradeCoinsPage extends StatelessWidget {
         children: [
           Text(
           type == "1"
-          ? context.l10n().to_recharge_jupay
+          ? context.l10n().to_recharge_msx_pay
               : context.l10n().future_digital_assets,
           style: context
               .font18()
@@ -79,10 +79,10 @@ class MSXTradeCoinsPage extends StatelessWidget {
         child: getTradeWidget(
           context,
           type == "1"
-            ? context.l10n().jupay_recharge_from_exchange
+            ? context.l10n().msx_pay_recharge_from_exchange
                 : context.l10n().c2c_trade,
           type == "1"
-          ? context.l10n().jupay_recharge_from_exchange_des
+          ? context.l10n().msx_pay_recharge_from_exchange_des
             : context.l10n().c2c_trade_des,
           MsximageAsset.assetSvgMsxJupayRecharge)
         ), 

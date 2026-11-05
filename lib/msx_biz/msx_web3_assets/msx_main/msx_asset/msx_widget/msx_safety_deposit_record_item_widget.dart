@@ -35,7 +35,7 @@ class MSXSafetyDepositRecordItemWidget extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                        context.l10n().jucard_landing_recharge,
+                        context.l10n().msx_card_landing_recharge,
                         style: context.cvColors().textFirst.s16W500),
                     const SizedBox(
                       width: 4,

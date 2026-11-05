@@ -154,7 +154,7 @@ class MSX_SafetyHomeAssetPageState
               ),
 
               Text(
-                context.l10n().safety_wallet_ju_vault,
+                context.l10n().safety_wallet_msx_vault,
                 style: context.h1().copyWith(
                       fontSize: 18,
                       fontWeight: MSXUIConstants.fontWeight700,

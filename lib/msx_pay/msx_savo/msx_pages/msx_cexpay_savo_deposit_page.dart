@@ -58,7 +58,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: MSXJCAppBar(
-          title: context.l10n().jupay_savo_flat_deposit,
+          title: context.l10n().msx_pay_savo_flat_deposit,
           actions: [
             InkWell(
                 onTap: () {
@@ -153,7 +153,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
           ),
           MSXCommonButton(
             enable: _mController.payCanNext.value,
-            context.l10n().jupay_next,
+            context.l10n().msx_pay_next,
             enableTextColor: context.cvColors().black,
             disableTextColor: context.cvColors().textDisable,
             enableBackgroundColor: context.cvColors().main,
@@ -264,7 +264,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
                       children: [
                         Text(
                       _mController.channels.value?.isNotEmpty != true
-                          ? context.l10n().jupay_no_channel
+                          ? context.l10n().msx_pay_no_channel
                           : channel.channel ?? '',
                       style: context.cvColors().textFirst.s14W500,
                         ),
@@ -283,7 +283,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 4, vertical: 1),
                         child: Text(
-                          context.l10n().jupay_best_exchange_rate,
+                          context.l10n().msx_pay_best_exchange_rate,
                           style: context.cvColors().black.s10W500,
                         ),
                       )
@@ -291,7 +291,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
                     ),
                     Text(
                   _mController.channels.value?.isNotEmpty != true
-                      ? context.l10n().jupay_no_channel_tip
+                      ? context.l10n().msx_pay_no_channel_tip
                       : '1 ${_mController.crypto.value.currency} ≈ ${channel.cryptoFiatRate} ${_mController.fiat.value.currency}',
                   style: context.cvColors().textThird.s12W400,
                     ),
@@ -302,7 +302,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
               ),
               Text(context
                   .l10n()
-                  .jupay_other_channel, style: context
+                  .msx_pay_other_channel, style: context
                   .cvColors()
                   .textThird
                   .s12W400,),
@@ -343,7 +343,7 @@ class MSXPayChannelWidget extends StatelessWidget {
             height: MSXUIConstants.px_14,
           ),
           Text(
-            context.l10n().jupay_remittance_payment_channel,
+            context.l10n().msx_pay_remittance_payment_channel,
             style: context.cvColors().textFirst.s18W600,
           ),
           const SizedBox(
@@ -401,7 +401,7 @@ class MSXPayChannelWidget extends StatelessWidget {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 4, vertical: 1),
                                     child: Text(
-                                      context.l10n().jupay_best_exchange_rate,
+                                      context.l10n().msx_pay_best_exchange_rate,
                                       style: context
                                           .cvColors()
                                           .black

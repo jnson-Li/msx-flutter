@@ -192,24 +192,24 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
 
   void tapFilterStatus() {
     bsCurrentStatusDisplayName =
-        bsCurrentStatusDisplayName ?? context.l10n().jupay_all_status;
+        bsCurrentStatusDisplayName ?? context.l10n().msx_pay_all_status;
     final titles;
     if (widget.type.toLowerCase() == 'buy') {
       titles = [
-        context.l10n().jupay_all_status,
-        context.l10n().jupay_order_status_pending,
-        context.l10n().jupay_order_status_transfer,
-        context.l10n().jupay_order_status_expire,
-        context.l10n().jupay_order_status_completed,
-        context.l10n().jupay_order_status_failed
+        context.l10n().msx_pay_all_status,
+        context.l10n().msx_pay_order_status_pending,
+        context.l10n().msx_pay_order_status_transfer,
+        context.l10n().msx_pay_order_status_expire,
+        context.l10n().msx_pay_order_status_completed,
+        context.l10n().msx_pay_order_status_failed
       ];
     } else {
       titles = [
-        context.l10n().jupay_all_status,
-        context.l10n().jupay_order_status_pending,
-        context.l10n().jupay_remittance_review,
-        context.l10n().jupay_order_status_completed,
-        context.l10n().jupay_order_status_failed
+        context.l10n().msx_pay_all_status,
+        context.l10n().msx_pay_order_status_pending,
+        context.l10n().msx_pay_remittance_review,
+        context.l10n().msx_pay_order_status_completed,
+        context.l10n().msx_pay_order_status_failed
       ];
     }
 
@@ -228,7 +228,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
             ///入金
             if (widget.type.toLowerCase() == 'buy') {
               if (index == 0) {
-                bsCurrentStatusDisplayName = context.l10n().jupay_all_status;
+                bsCurrentStatusDisplayName = context.l10n().msx_pay_all_status;
                 bsStatus = null;
                 // _positionMode = MSXPositionType.none;
               } else if (index == 1) {
@@ -254,7 +254,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
             ///出局
             else {
               if (index == 0) {
-                bsCurrentStatusDisplayName = context.l10n().jupay_all_status;
+                bsCurrentStatusDisplayName = context.l10n().msx_pay_all_status;
                 bsStatus = null;
                 // _positionMode = MSXPositionType.none;
               } else if (index == 1) {
@@ -351,12 +351,12 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
 
   void tapFilterType() {
     bsCurrentTypeDisplayName =
-        bsCurrentTypeDisplayName ?? context.l10n().jupay_all_categories;
+        bsCurrentTypeDisplayName ?? context.l10n().msx_pay_all_categories;
     final List<String> titles = [
-      context.l10n().jupay_all_categories,
-      context.l10n().jupay_pay,
-      context.l10n().jupay_receipt,
-      context.l10n().jupay_transfer
+      context.l10n().msx_pay_all_categories,
+      context.l10n().msx_pay_pay,
+      context.l10n().msx_pay_receipt,
+      context.l10n().msx_pay_transfer
     ];
     int selectedIndex =
         titles.lastIndexWhere((element) => element == bsCurrentTypeDisplayName);
@@ -372,18 +372,18 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
           setState(() {
             if (index == 0) {
               bsTxType = null;
-              bsCurrentTypeDisplayName = context.l10n().jupay_all_categories;
+              bsCurrentTypeDisplayName = context.l10n().msx_pay_all_categories;
             } else if (index == 1) {
               // _positionMode = MSXPositionType.none;
               bsTxType = MSXPayTransactionType.scanPayment.value;
-              bsCurrentTypeDisplayName = context.l10n().jupay_pay;
+              bsCurrentTypeDisplayName = context.l10n().msx_pay_pay;
             } else if (index == 2) {
               bsTxType = MSXPayTransactionType.scanReceive.value;
-              bsCurrentTypeDisplayName = context.l10n().jupay_receipt;
+              bsCurrentTypeDisplayName = context.l10n().msx_pay_receipt;
               // _positionMode = MSXPositionType.crossed;
             } else if (index == 3) {
               bsTxType = MSXPayTransactionType.transfer.value;
-              bsCurrentTypeDisplayName = context.l10n().jupay_transfer;
+              bsCurrentTypeDisplayName = context.l10n().msx_pay_transfer;
               // _positionMode = MSXPositionType.isolated;
             }
             bsRefreshData(isRefresh: true);
@@ -441,7 +441,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
                 children: [
                   Text(
                     bsCurrentStatusDisplayName ??
-                        context.l10n().jupay_all_status,
+                        context.l10n().msx_pay_all_status,
                     style: context
                         .font12()
                         .copyWith(color: context.cvColors().textFirst),

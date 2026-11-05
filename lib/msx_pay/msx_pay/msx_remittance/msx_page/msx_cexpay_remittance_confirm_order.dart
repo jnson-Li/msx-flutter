@@ -58,7 +58,7 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_confirm_pay,
+        title: context.l10n().msx_pay_confirm_pay,
       ),
       body: SafeArea(
         child: Obx(
@@ -68,7 +68,7 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
                 height: MSXUIConstants.px_40,
               ),
               Text(
-                context.l10n().ju_pay_payment_amount,
+                context.l10n().msx_pay_form_payment_amount,
                 style: context.cvColors().textFirst.s14W400,
               ),
               const SizedBox(
@@ -107,7 +107,7 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Text(
-                            context.l10n().jupay_select_pay_method,
+                            context.l10n().msx_pay_select_pay_method,
                             style: context.cvColors().textFirst.s14W500,
                           ),
                           SvgPicture.asset(
@@ -144,7 +144,7 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
                           Row(
                             children: [
                               Text(
-                                context.l10n().jupay_deposit_update,
+                                context.l10n().msx_pay_deposit_update,
                                 style: context.cvColors().textSecond.s14W400,
                               ),
                               SvgPicture.asset(
@@ -185,7 +185,7 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
               if (_mController.bankCard.value != null) _buildOrderInfo(),
               const Expanded(child: SizedBox()),
               SliderButton(
-                text: context.l10n().ju_pay_slide_to_confirm_payment,
+                text: context.l10n().msx_pay_form_slide_to_confirm_payment,
                 enabled: _mController.bankCard.value != null,
                 controller: _actionSliderController,
                 onSlideCompleteAdvanced: (controller) async{
@@ -211,9 +211,9 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
 
   String getNick(String type){
     if(type.toUpperCase()=="alipay".toUpperCase()){
-      return  context.l10n().jupay_remittance_alipay;
+      return  context.l10n().msx_pay_remittance_alipay;
     }else {
-      return context.l10n().jupay_remittance_bank;
+      return context.l10n().msx_pay_remittance_bank;
     }
   }
 
@@ -223,23 +223,23 @@ class MSXJpRemittanceConfirmOrderState extends State<MSXJpRemittanceConfirmOrder
         enabled: _mController.isLoadConfirmOrder.value,
         child: Column(children: [
           _buildOrderItem(
-              context.l10n().jupay_remittance_estimated_amount_received,
+              context.l10n().msx_pay_remittance_estimated_amount_received,
               '${_mController.quoteSell.value.fiatAmount} ${_mController.fiat.value.currency}',
               MSXUIConstants.px_12),
           _buildOrderItem(
-              context.l10n().jupay_remittance_service_fee,
+              context.l10n().msx_pay_remittance_service_fee,
               '${_mController.quoteSell.value.fee} ${_mController.crypto.value.currency}',
               MSXUIConstants.px_12),
           _buildOrderItem(
-              context.l10n().jupay_remittance_estimated_price,
+              context.l10n().msx_pay_remittance_estimated_price,
               '1 ${_mController.crypto.value.currency} ≈ ${_mController.quoteSell.value.exchangeRate} ${_mController.fiat.value.currency}',
               MSXUIConstants.px_12),
           _buildOrderItem(
-              context.l10n().jupay_remittance_payment_method,
-              '${_mController.bankCard.value?.cardBrand == ALIPAYBRANK ? context.l10n().jupay_remittance_alipay : context.l10n().jupay_remittance_bank} ${_mController.bankCard.value?.cardNum}',
+              context.l10n().msx_pay_remittance_payment_method,
+              '${_mController.bankCard.value?.cardBrand == ALIPAYBRANK ? context.l10n().msx_pay_remittance_alipay : context.l10n().msx_pay_remittance_bank} ${_mController.bankCard.value?.cardNum}',
               MSXUIConstants.px_12),
           _buildOrderItem(
-              context.l10n().jupay_remittance_payment_channel,
+              context.l10n().msx_pay_remittance_payment_channel,
               '${_mController.channel.value.channel}',
               icon: _mController.channel.value.icon,
               MSXUIConstants.px_4),

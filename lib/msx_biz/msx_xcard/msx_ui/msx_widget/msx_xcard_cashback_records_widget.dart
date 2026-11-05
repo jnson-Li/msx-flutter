@@ -144,7 +144,7 @@ class _MSXXCardCashbackRecordsWidgetState
           ),
           const SizedBox(height: 12.0),
           _buildDetailRow(
-              context, context.l10n().jupay_order_num, record['tradeNo']),
+              context, context.l10n().msx_pay_order_num, record['tradeNo']),
           _buildDetailRow(
               context, context.l10n().xcard_card_number, record['cardNumber']),
           _buildDetailRow(context, context.l10n().xcard_transaction_type,

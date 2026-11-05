@@ -68,7 +68,7 @@ class MSX_JuPayQrSettingReceivePageState extends State<MSXPayQrSettingReceivePag
     final double screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
         appBar: MSXJCAppBar(
-          title: context.l10n().jupay_set_payment_info,
+          title: context.l10n().msx_pay_set_payment_info,
         ),
         body: MSXPayCommonSafeAreaPadding(
           isSupportIOSBottomPadding: true,

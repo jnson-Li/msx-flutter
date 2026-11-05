@@ -82,11 +82,11 @@ class MSX_JuPayTransferPageState extends State<MSXPayTransferPage>
   String getInputHint(int index) {
     switch (index) {
       case 0:
-        return context.l10n().jupay_enter_email;
+        return context.l10n().msx_pay_enter_email;
       case 1:
-        return context.l10n().jupay_enter_phone;
+        return context.l10n().msx_pay_enter_phone;
       case 2:
-        return context.l10n().jupay_enter_userid;
+        return context.l10n().msx_pay_enter_userid;
       default:
         return '';
     }
@@ -101,7 +101,7 @@ class MSX_JuPayTransferPageState extends State<MSXPayTransferPage>
 
     return Scaffold(
         appBar: MSXJCAppBar(
-          title: context.l10n().jupay_receiver_info,
+          title: context.l10n().msx_pay_receiver_info,
         ),
         body: MSXPayCommonSafeAreaPadding(
           isSupportIOSBottomPadding: true,

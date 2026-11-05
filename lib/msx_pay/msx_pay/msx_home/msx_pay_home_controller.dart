@@ -129,7 +129,7 @@ class MSXPayHomeController extends GetxController {
   void _tipNotSupportQR(BuildContext context) {
     showBasicDialog(
       title: context.l10n().tips,
-      content: context.l10n().jupay_scan_supported_qr,
+      content: context.l10n().msx_pay_scan_supported_qr,
       positiveText: context.l10n().i_know,
       context: context,
     );
@@ -271,9 +271,9 @@ class MSXPayHomeController extends GetxController {
         ?.firstWhereOrNull((t) => t.currency?.toLowerCase() == currency.toLowerCase());
     if (result == null) {
       showBasicDialog(
-        title: context.l10n().jupay_tip,
-        content: context.l10n().jupay_scan_update,
-        positiveText: context.l10n().jupay_update,
+        title: context.l10n().msx_pay_tip,
+        content: context.l10n().msx_pay_scan_update,
+        positiveText: context.l10n().msx_pay_update,
         positiveOnPressed: () {
           context.pop();
           pullDownRequestData(isInit: true);
@@ -349,14 +349,14 @@ class MSXPayHomeController extends GetxController {
   bool _checkUserBeAllowPaymentOrTransfer(BuildContext context, MSXPayFeatureId itemId) {
     if (_userHasPassword != null && _userHasPassword == false) {
       final content = itemId == MSXPayFeatureId.scan
-          ? context.l10n().jupay_need_set_pin_before_qrpay
-          : context.l10n().jupay_need_set_pin_before_transfer;
+          ? context.l10n().msx_pay_need_set_pin_before_qrpay
+          : context.l10n().msx_pay_need_set_pin_before_transfer;
 
       showBasicDialog(
-        title: context.l10n().jupay_please_set_payment_pin,
+        title: context.l10n().msx_pay_please_set_payment_pin,
         content: content,
         negativeText: context.l10n().cancel,
-        positiveText: context.l10n().jupay_set_now,
+        positiveText: context.l10n().msx_pay_set_now,
         context: context,
         positiveOnPressed: () {
           context.pop();
@@ -366,8 +366,8 @@ class MSXPayHomeController extends GetxController {
       return false;
     } else if (isFrozen == true) {
       showBasicDialog(
-        title: context.l10n().jupay_account_frozen,
-        content: context.l10n().jupay_account_frozen_24h,
+        title: context.l10n().msx_pay_account_frozen,
+        content: context.l10n().msx_pay_account_frozen_24h,
         positiveText: context.l10n().jc_i_know,
         context: context,
       );
@@ -554,7 +554,7 @@ class MSXPayHomeController extends GetxController {
         child: Column(
           children: [
             Text(
-              context.l10n().jupay_arrival_amount,
+              context.l10n().msx_pay_arrival_amount,
               style: context.font14().copyWith(
                 color: context.cvColors().textThird,
               ),
@@ -611,7 +611,7 @@ class MSXPayHomeController extends GetxController {
                 children: [
                   SizedBox(
                     width: double.infinity,
-                    child: Text(context.l10n().jupay_receiver_info,
+                    child: Text(context.l10n().msx_pay_receiver_info,
                         textAlign: TextAlign.start,
                         style: context.font12().copyWith(
                           color: context.cvColors().textFirst,
@@ -620,7 +620,7 @@ class MSXPayHomeController extends GetxController {
                   // 收款人信息
                   const SizedBox(height: 12),
                   MSXAdaptiveRowTextWidget(
-                    leftText: context.l10n().jupay_user_nickname,
+                    leftText: context.l10n().msx_pay_user_nickname,
                     rightText: nickName,
                     removedSpace: 112,
                   ),
@@ -664,7 +664,7 @@ class MSXPayHomeController extends GetxController {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        context.l10n().jupay_verify_receiver_info,
+                        context.l10n().msx_pay_verify_receiver_info,
                         softWrap: true,
                         style: context.font12().copyWith(
                           color: context.cvColors().textFirst,
@@ -709,7 +709,7 @@ class MSXPayHomeController extends GetxController {
           ],
         ));
 
-    showJCModalBottomSheet(context, context.l10n().jupay_confirm_payment, content, 379 + 60,
+    showJCModalBottomSheet(context, context.l10n().msx_pay_confirm_payment, content, 379 + 60,
         titleOnLeft: false);
   }
 
@@ -736,7 +736,7 @@ class MSXPayHomeController extends GetxController {
   bool _handleInputPwd(String code, BuildContext context) {
     //支付密码错误 closePayDialog
     if (code == MSXPayNetworkCode.psdError) {
-      _payPasswordkey.currentState?.showErrorMsg(context.l10n().jupay_input_pwd_error_hint);
+      _payPasswordkey.currentState?.showErrorMsg(context.l10n().msx_pay_input_pwd_error_hint);
       return true;
     }
     //冻结
@@ -744,8 +744,8 @@ class MSXPayHomeController extends GetxController {
       _payPasswordkey.currentState?.closePayDialog();
       isFrozen = true;
       showBasicDialog(
-        title: context.l10n().jupay_account_frozen,
-        content: context.l10n().jupay_account_frozen_24h,
+        title: context.l10n().msx_pay_account_frozen,
+        content: context.l10n().msx_pay_account_frozen_24h,
         positiveText: context.l10n().jc_i_know,
         context: context,
       );

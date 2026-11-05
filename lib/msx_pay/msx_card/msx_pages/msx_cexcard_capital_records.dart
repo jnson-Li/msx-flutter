@@ -65,7 +65,7 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
     }
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jucard_funding_records,
+        title: context.l10n().msx_card_funding_records,
       ),
       body: Column(
         children: [
@@ -182,7 +182,7 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
             child: Row(
               children: [
                 Text(
-                  _currentStatusDisplayName ?? context.l10n().jupay_all_status,
+                  _currentStatusDisplayName ?? context.l10n().msx_pay_all_status,
                   style: context
                       .font12()
                       .copyWith(color: context.cvColors().textSecond),
@@ -304,9 +304,9 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
         _currentTypeDisplayName ?? context.l10n().all_type;
     final List<String> titles = [
       context.l10n().all_type,
-      context.l10n().jupay_deposit,
-      context.l10n().jucard_transaction_consume,
-      context.l10n().jucard_transaction_refund,
+      context.l10n().msx_pay_deposit,
+      context.l10n().msx_card_transaction_consume,
+      context.l10n().msx_card_transaction_refund,
       context.l10n().pre_licensing_fee
     ];
 
@@ -327,15 +327,15 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
               _currentTypeDisplayName = context.l10n().all_type;
             } else if (index == 1) {
               _type = TOPUP;
-              _currentTypeDisplayName = context.l10n().jupay_deposit;
+              _currentTypeDisplayName = context.l10n().msx_pay_deposit;
             } else if (index == 2) {
               _type = PAYMENT;
               _currentTypeDisplayName =
-                  context.l10n().jucard_transaction_consume;
+                  context.l10n().msx_card_transaction_consume;
             } else if (index == 3) {
               _type = REFUND;
               _currentTypeDisplayName =
-                  context.l10n().jucard_transaction_refund;
+                  context.l10n().msx_card_transaction_refund;
             } else if (index == 4) {
               _type = FEE;
               _currentTypeDisplayName = context.l10n().pre_licensing_fee;
@@ -349,12 +349,12 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
 
   void tapFilterStatus() {
     _currentStatusDisplayName =
-        _currentStatusDisplayName ?? context.l10n().jupay_all_status;
+        _currentStatusDisplayName ?? context.l10n().msx_pay_all_status;
     final List<String> titles = [
-      context.l10n().jupay_all_status,
-      context.l10n().jupay_in_progress,
+      context.l10n().msx_pay_all_status,
+      context.l10n().msx_pay_in_progress,
       context.l10n().success,
-      context.l10n().jupay_fail
+      context.l10n().msx_pay_fail
     ];
 
     int selectedIndex = titles
@@ -371,16 +371,16 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
           setState(() {
             if (index == 0) {
               _status = null;
-              _currentStatusDisplayName = context.l10n().jupay_all_status;
+              _currentStatusDisplayName = context.l10n().msx_pay_all_status;
             } else if (index == 1) {
               _status = PENDING;
-              _currentStatusDisplayName = context.l10n().jupay_in_progress;
+              _currentStatusDisplayName = context.l10n().msx_pay_in_progress;
             } else if (index == 2) {
               _status = COMPLETED;
               _currentStatusDisplayName = context.l10n().success;
             } else if (index == 3) {
               _status = FAILURE;
-              _currentStatusDisplayName = context.l10n().jupay_fail;
+              _currentStatusDisplayName = context.l10n().msx_pay_fail;
             }
             _onRefresh();
           });
@@ -425,15 +425,15 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
   ///type类型
   String getFoundType(String type) {
     if (type == MSX_CARD_CAPITAL_TOPUP) {
-      return context.l10n().jupay_deposit;
+      return context.l10n().msx_pay_deposit;
     } else if (type == MSX_CARD_CAPITAL_PAYMENT) {
-      return context.l10n().jucard_landing_consume;
+      return context.l10n().msx_card_landing_consume;
     } else if (type == MSX_CARD_CAPITAL_REFUND) {
-      return context.l10n().jucard_transaction_refund;
+      return context.l10n().msx_card_transaction_refund;
     } else if (type == MSX_CARD_CAPITAL_FEE) {
       return context.l10n().pre_licensing_fee;
     }
-    return context.l10n().jupay_recharge;
+    return context.l10n().msx_pay_recharge;
   }
 
   ///type类型对应图标
@@ -457,11 +457,11 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
 
   String getFoundState(String status) {
     if (status == MSX_CARD_CAPITAL_PENDING) {
-      return context.l10n().jupay_in_progress;
+      return context.l10n().msx_pay_in_progress;
     } else if (status == MSX_CARD_CAPITAL_COMPLETED) {
       return context.l10n().success;
     } else if (status == FAILURE) {
-      return context.l10n().jupay_fail;
+      return context.l10n().msx_pay_fail;
     }
     return '';
   }

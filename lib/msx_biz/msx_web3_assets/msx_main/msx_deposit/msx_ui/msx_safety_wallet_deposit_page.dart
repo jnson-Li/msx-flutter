@@ -513,7 +513,7 @@ class MSX_SafetyWalletDepositPageState extends State<MSXSafetyWalletDepositPage>
                         ),
                         const SizedBox(width: MSXUIConstants.px_4),
                         Text(
-                          context.l10n().safety_wallet_deposit_pay_by_ju_com,
+                          context.l10n().safety_wallet_deposit_pay_by_msx_com,
                           style: context.cvColors().textFirst.s12W400,
                         ),
                         const SizedBox(width: MSXUIConstants.px_2),

@@ -96,7 +96,7 @@ class MSX_JuPayConfirmPayPwdPageState extends State<MSXPayConfirmPayPwdPage>
         .requestSettingPayPassword(_code ?? '', widget.faResultId)
         .then((value) {
       MSXLoading.dismiss();
-      XCMToast.success(context.l10n().jupay_setting_pay_password);
+      XCMToast.success(context.l10n().msx_pay_setting_pay_password);
       payHomeController.setPaymentPwdDone();
       Navigator.pop(context);
       Navigator.pop(context);
@@ -122,11 +122,11 @@ class MSX_JuPayConfirmPayPwdPageState extends State<MSXPayConfirmPayPwdPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.l10n().jupay_confirm_pay_password,
+                  context.l10n().msx_pay_confirm_pay_password,
                   style: context.font28(),
                 ),
                 const SizedBox(height: 10),
-                Text(context.l10n().jupay_setting_pay_password_rule,
+                Text(context.l10n().msx_pay_setting_pay_password_rule,
                     style: context.font13().copyWith(
                         color: context.cvColors().textSecond)),
                 const SizedBox(height: 24),
@@ -136,7 +136,7 @@ class MSX_JuPayConfirmPayPwdPageState extends State<MSXPayConfirmPayPwdPage>
                     child: Padding(
                       padding: const EdgeInsets.only(top: 12.0),
                       child: Text(
-                        context.l10n().jupay_password_inconsistency,
+                        context.l10n().msx_pay_password_inconsistency,
                         style: context.cvColors().red.s12W400,
                       ),
                     )),

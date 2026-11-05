@@ -76,33 +76,33 @@ class MSX_JuPayTransferRecordInfoPageState extends State<MSXPayTransferRecordInf
     final double leftItemWidth = totalWidth * 0.3;
 
     //payer 付款人 payee收款人
-    _oneTitle = context.l10n().jupay_receiver_info;
+    _oneTitle = context.l10n().msx_pay_receiver_info;
 
     _recipientTitle = ' UID';
     if (_transaction?.txType == 1 || _transaction?.txType == 3) {
       if (payHomeController.userInfoModel?.userId == _transaction?.payeeId) {
-        _oneTitle = context.l10n().jupay_payer_info;
+        _oneTitle = context.l10n().msx_pay_payer_info;
         _oneSubTitleNickName = _transaction?.payerName ?? '--';
         _oneSubTitleUid = '${_transaction?.payerId ?? '--'}';
       } else {
-        _oneTitle = context.l10n().jupay_receiver_info;
+        _oneTitle = context.l10n().msx_pay_receiver_info;
         _oneSubTitleNickName = _transaction?.payeeName ?? '--';
         _oneSubTitleUid = '${_transaction?.payeeId ?? '--'}';
       }
     }
 
     if (_transaction?.recipientType == 1) {
-      _recipientTitle = context.l10n().jupay_email;
+      _recipientTitle = context.l10n().msx_pay_email;
       _oneSubTitleUid = _transaction?.recipient ?? '';
     } else if (_transaction?.recipientType == 2) {
-      _recipientTitle = context.l10n().jupay_phone;
+      _recipientTitle = context.l10n().msx_pay_phone;
       _oneSubTitleUid = _transaction?.recipient ?? '';
     }
 
     return Scaffold(
       appBar: MSXJCAppBar(
         title:
-            '${_getTransactionDirectionText(context, _transaction ?? MSXPayTransactionModel(), payHomeController.userInfoModel?.userId ?? -1)}${context.l10n().jupay_detail}',
+            '${_getTransactionDirectionText(context, _transaction ?? MSXPayTransactionModel(), payHomeController.userInfoModel?.userId ?? -1)}${context.l10n().msx_pay_detail}',
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
             context.popUntil(MSXPayRouterManifest.msxPayHome);
@@ -180,7 +180,7 @@ class MSX_JuPayTransferRecordInfoPageState extends State<MSXPayTransferRecordInf
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_user_nickname,
+                              context.l10n().msx_pay_user_nickname,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -238,7 +238,7 @@ class MSX_JuPayTransferRecordInfoPageState extends State<MSXPayTransferRecordInf
                       Container(
                         height: 36,
                         alignment: Alignment.centerLeft,
-                        child: Text(context.l10n().jupay_other,
+                        child: Text(context.l10n().msx_pay_other,
                             style: context.cvColors().textFirst.s14W500),
                       ),
                       const SizedBox(height: 8),
@@ -249,7 +249,7 @@ class MSX_JuPayTransferRecordInfoPageState extends State<MSXPayTransferRecordInf
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_type,
+                              context.l10n().msx_pay_type,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -278,7 +278,7 @@ class MSX_JuPayTransferRecordInfoPageState extends State<MSXPayTransferRecordInf
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_date,
+                              context.l10n().msx_pay_date,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -307,7 +307,7 @@ class MSX_JuPayTransferRecordInfoPageState extends State<MSXPayTransferRecordInf
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().ju_pay_order_no,
+                              context.l10n().msx_pay_form_order_no,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -351,7 +351,7 @@ class MSX_JuPayTransferRecordInfoPageState extends State<MSXPayTransferRecordInf
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_crypto_payment,
+                              context.l10n().msx_pay_crypto_payment,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -393,7 +393,7 @@ class MSX_JuPayTransferRecordInfoPageState extends State<MSXPayTransferRecordInf
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text('${context.l10n().jupay_processing}...',
+            Text('${context.l10n().msx_pay_processing}...',
                 style: context.font14().copyWith(
                       color: context.cvColors().textFirst,
                     ))
@@ -409,7 +409,7 @@ class MSX_JuPayTransferRecordInfoPageState extends State<MSXPayTransferRecordInf
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_success,
+            Text(context.l10n().msx_pay_success,
                 style: context.font14().copyWith(
                       color: context.cvColors().textSuccess,
                     ))
@@ -425,7 +425,7 @@ class MSX_JuPayTransferRecordInfoPageState extends State<MSXPayTransferRecordInf
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_fail,
+            Text(context.l10n().msx_pay_fail,
                 style: context.font14().copyWith(
                       color: context.cvColors().textError,
                     ))
@@ -509,13 +509,13 @@ String _getTransactionDirectionText(
 
   switch (tx.txType) {
     case 1: // 扫码付款
-      return isCurrentUserPayer ? context.l10n().jupay_pay : context.l10n().jupay_receipt;
+      return isCurrentUserPayer ? context.l10n().msx_pay_pay : context.l10n().msx_pay_receipt;
 
     case 2: // 扫码收款
-      return isCurrentUserPayee ? context.l10n().jupay_receipt : context.l10n().jupay_pay;
+      return isCurrentUserPayee ? context.l10n().msx_pay_receipt : context.l10n().msx_pay_pay;
 
     case 3: // 转账
-      return isCurrentUserPayer ? context.l10n().jupay_transfer : context.l10n().jupay_transfer;
+      return isCurrentUserPayer ? context.l10n().msx_pay_transfer : context.l10n().msx_pay_transfer;
 
     case 4: // 充值
       return '';

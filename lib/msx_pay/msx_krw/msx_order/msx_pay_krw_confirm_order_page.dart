@@ -49,7 +49,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_confirm_pay,
+        title: context.l10n().msx_pay_confirm_pay,
       ),
       body: LifecycleWrapper(
           onLifecycleEvent: _onLifecycleEvent, child: _buildConfirmOrder()),
@@ -63,7 +63,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
     return Obx(() => SafeArea(
           child: Column(
             children: [
-              Text(context.l10n().ju_pay_payment_amount),
+              Text(context.l10n().msx_pay_form_payment_amount),
               const SizedBox(
                 height: MSXUIConstants.px_8,
               ),
@@ -97,7 +97,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                 padding: const EdgeInsets.only(bottom: MSXUIConstants.px_12),
                 child: SliderButton(
                   enabled: _msxPayKrwController.defaultBankCardForPay.value != null,
-                  text: context.l10n().ju_pay_slide_to_confirm_payment,
+                  text: context.l10n().msx_pay_form_slide_to_confirm_payment,
                   onSlideCompleteAdvanced: (controller) async {
                     controller.success(expanded: true, highlighted: false);
                     await _msxPayKrwController.createOrder(
@@ -153,7 +153,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
-                      context.l10n().jupay_krw_select_payment_bank,
+                      context.l10n().msx_pay_krw_select_payment_bank,
                       style: context.cvColors().textFirst.s14W500,
                     ),
                     SvgPicture.asset(
@@ -191,7 +191,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                     Row(
                       children: [
                         Text(
-                          context.l10n().jupay_deposit_update,
+                          context.l10n().msx_pay_deposit_update,
                           style: context.cvColors().textSecond.s14W400,
                         ),
                         SvgPicture.asset(
@@ -227,14 +227,14 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                context.l10n().jupay_savo_exchange_rate,
+                context.l10n().msx_pay_savo_exchange_rate,
                 style: context.cvColors().textThird.s14W400,
               ),
               const SizedBox(
                 height: MSXUIConstants.px_12,
               ),
               Text(
-                context.l10n().jupay_savo_expected_gain,
+                context.l10n().msx_pay_savo_expected_gain,
                 style: context.cvColors().textThird.s14W400,
               ),
             ],
@@ -279,20 +279,20 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            context.l10n().jupay_deposit_kind_reminde,
+            context.l10n().msx_pay_deposit_kind_reminde,
             style: context.cvColors().textFirst.s12W500,
           ),
           const SizedBox(
             height: MSXUIConstants.px_12,
           ),
           Text(
-            context.l10n().jupay_deposit_kint_reminde_value_one,
+            context.l10n().msx_pay_deposit_kint_reminde_value_one,
             style: context.cvColors().textSecond.s12W400,
           ),
           Text(
             context
                 .l10n()
-                .jupay_deposit_kint_reminde_value_two
+                .msx_pay_deposit_kint_reminde_value_two
                 .format([_msxPayKrwController.userAuth.value?.realName ?? '--']),
             style: context.cvColors().textSecond.s12W400,
           ),

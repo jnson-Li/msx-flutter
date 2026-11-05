@@ -83,7 +83,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                     children: [
                       Text(context
                           .l10n()
-                          .jupay_discover, style: context
+                          .msx_pay_discover, style: context
                           .cvColors()
                           .white
                           .s48W600.copyWith(height: 1.4),),
@@ -115,7 +115,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                         child: _buildItem(
                             context,
                             MsximageAsset.assetSvgMsxJupayJcDiscoverMic,
-                            context.l10n().jupay_discover_entertatement),
+                            context.l10n().msx_pay_discover_entertatement),
                       ).animate(onInit: (controller) {
                         _shakeControllerForDiscoverMic = controller;
                       })
@@ -149,7 +149,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                         child: _buildItem(
                             context,
                             MsximageAsset.assetSvgMsxJupayJcDiscoverMovie,
-                            context.l10n().jupay_discover_performance),
+                            context.l10n().msx_pay_discover_performance),
                       ).animate(onInit: (controller) {
                         _shakeControllerForDiscoverMovie = controller;
                       })
@@ -182,7 +182,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                         child: _buildItem(
                             context,
                             MsximageAsset.assetSvgMsxJupayJcDiscoverCake,
-                            context.l10n().jupay_discover_performance),
+                            context.l10n().msx_pay_discover_performance),
                       ).animate(onInit: (controller) {
                         _shakeControllerForDiscoverCake = controller;
                       })
@@ -215,14 +215,14 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
 
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 17),
-            child: Text(context.l10n().jupay_discover_coming_soon,style: context.cvColors().textFirst.s36W600.copyWith(height: 1.4),),
+            child: Text(context.l10n().msx_pay_discover_coming_soon,style: context.cvColors().textFirst.s36W600.copyWith(height: 1.4),),
           ),
           const SizedBox(height: 12,),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 17),
             child: Text(context
                 .l10n()
-                .jupay_discover_coming_soon_desc, style: context
+                .msx_pay_discover_coming_soon_desc, style: context
                 .cvColors()
                 .textSecond
                 .s16W400,),

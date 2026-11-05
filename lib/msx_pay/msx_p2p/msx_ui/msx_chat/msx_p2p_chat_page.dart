@@ -153,8 +153,8 @@ class MSXP2pChatPageState extends State<MSXP2pChatPage>
                         padding: const EdgeInsets.symmetric(
                             vertical: 10.0, horizontal: 12),
                         child: Text(followStatus == 1
-                            ? context.l10n().jupay_c2c_cancle_follow
-                            : context.l10n().jupay_c2c_follow),
+                            ? context.l10n().msx_pay_c2c_cancle_follow
+                            : context.l10n().msx_pay_c2c_follow),
                       ),
                     ),
                     InkWell(
@@ -168,8 +168,8 @@ class MSXP2pChatPageState extends State<MSXP2pChatPage>
                         }
                         showBasicDialog(
                             context: context,
-                            title: context.l10n().jupay_c2c_block_user,
-                            content: context.l10n().jupay_c2c_block_user_content,
+                            title: context.l10n().msx_pay_c2c_block_user,
+                            content: context.l10n().msx_pay_c2c_block_user_content,
                             negativeText: context.l10n().cancel,
                             positiveText: context.l10n().confirm,
                             positiveOnPressed: () {
@@ -186,8 +186,8 @@ class MSXP2pChatPageState extends State<MSXP2pChatPage>
                         padding: const EdgeInsets.symmetric(
                             vertical: 10.0, horizontal: 12),
                         child: Text(followStatus == 2
-                            ? context.l10n().jupay_c2c_cancle_block
-                            : context.l10n().jupay_c2c_block),
+                            ? context.l10n().msx_pay_c2c_cancle_block
+                            : context.l10n().msx_pay_c2c_block),
                       ),
                     ),
                   ],

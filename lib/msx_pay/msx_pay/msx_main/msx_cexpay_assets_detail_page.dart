@@ -79,7 +79,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
     }
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_assets_detail,
+        title: context.l10n().msx_pay_assets_detail,
       ),
       body: LifecycleWrapper(
         onLifecycleEvent: _onLifecycleEvent,
@@ -292,7 +292,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
               onTap: () async {
                 context.pop(MSXPayFeatureId.transfer);
               },
-              child: _walletFunction(context.l10n().jupay_transfer,
+              child: _walletFunction(context.l10n().msx_pay_transfer,
                   MsximageAsset.assetSvgMsxJupayTransfer),
             ),
           ),

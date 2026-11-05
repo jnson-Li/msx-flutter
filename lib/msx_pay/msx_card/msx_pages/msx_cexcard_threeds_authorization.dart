@@ -47,7 +47,7 @@ class MSX_JuCardThreedsAuthorizationState
     return Scaffold(
         appBar: MSXJCAppBar(
           backIconShow: false,
-          title: context.l10n().jucard_trade_authorization,
+          title: context.l10n().msx_card_trade_authorization,
         ),
         body: SafeArea(
           child: Column(
@@ -65,17 +65,17 @@ class MSX_JuCardThreedsAuthorizationState
                   children: [
                     SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxJucardTradeHintIcon,noDark: true)),
                     const SizedBox(width: MSXUIConstants.px_8,),
-                    Expanded(child: Text(context.l10n().jucard_trade_authorization_hint,style: context.cvColors().orange.s12W400,))
+                    Expanded(child: Text(context.l10n().msx_card_trade_authorization_hint,style: context.cvColors().orange.s12W400,))
                   ],
                 ),
               ),
               const SizedBox(
                 height: MSXUIConstants.px_24,
               ),
-              _buildContent(context.l10n().jucard_transaction_time,DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.fromMicrosecondsSinceEpoch(widget.transactionTime.toInt()*1000))),
-              _buildContent(context.l10n().jucard_merchant_name,widget.merchantName),
-              _buildContent(context.l10n().jucard_order_amount, '${widget.transactionAmount} ${widget.transactionCurrency}'),
-              _buildContent(context.l10n().jucard_card_number, widget.cardNumber),
+              _buildContent(context.l10n().msx_card_transaction_time,DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.fromMicrosecondsSinceEpoch(widget.transactionTime.toInt()*1000))),
+              _buildContent(context.l10n().msx_card_merchant_name,widget.merchantName),
+              _buildContent(context.l10n().msx_card_order_amount, '${widget.transactionAmount} ${widget.transactionCurrency}'),
+              _buildContent(context.l10n().msx_card_card_number, widget.cardNumber),
               const SizedBox(
                 height: MSXUIConstants.px_22,
               ),
@@ -95,7 +95,7 @@ class MSX_JuCardThreedsAuthorizationState
     return Row(children: [
       Expanded(
         child: MSXCommonButton(
-          context.l10n().jucard_deny,
+          context.l10n().msx_card_deny,
 
           textStyle:context.cvColors().textFirst.s16W700,
             enableBackgroundColor:context.cvColors().bgSecond,

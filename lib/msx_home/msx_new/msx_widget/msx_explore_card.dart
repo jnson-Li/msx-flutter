@@ -19,7 +19,7 @@ class MSXExploreJuCard extends StatelessWidget {
         // 左侧文本
         Expanded(
           child: Text(
-            context.l10n().home_explore_ju,
+            context.l10n().home_explore_msx,
             style: context.cvColors().textFirst.s18W600,
           ),
         ),

@@ -106,7 +106,7 @@ class MSX_IdentityVerificationAddressPageState
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              context.l10n().jucard_address_des,
+              context.l10n().msx_card_address_des,
               style: context.cvColors().textFirst.s14W400,
             ),
           ),
@@ -198,7 +198,7 @@ class MSX_IdentityVerificationAddressPageState
       child: TextField(
         controller: _controller,
         decoration: InputDecoration(
-            hintText: context.l10n().jucard_input_address_des,
+            hintText: context.l10n().msx_card_input_address_des,
             hintStyle: context.cvColors().textIconCommonQuaternary.s14W500,
             border: InputBorder.none,
             counterText: ""),

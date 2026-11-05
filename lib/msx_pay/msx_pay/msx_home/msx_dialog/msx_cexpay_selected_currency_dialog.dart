@@ -61,7 +61,7 @@ Widget _content(BuildContext context, List<MSXPayAssetItemModel> assets,
                   // 标题
                   Align(
                       child: Text(
-                        context.l10n().jupay_select_currency,
+                        context.l10n().msx_pay_select_currency,
                         style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
@@ -193,7 +193,7 @@ Widget _PayContent(BuildContext context, List<MSXPayAssetItemModel> assets,
             ),
             // 标题
             Text(
-              context.l10n().jupay_select_currency,
+              context.l10n().msx_pay_select_currency,
               style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
@@ -272,7 +272,7 @@ Widget _buildPayCurrencyCell(BuildContext context, MSXPayAssetItemModel asset) {
             ),
             const SizedBox(height: 4),
             Text(
-              '${context.l10n().jupay_fund}: ${asset.availableAmount ?? '0.0'} ${asset.currency ?? ''}',
+              '${context.l10n().msx_pay_fund}: ${asset.availableAmount ?? '0.0'} ${asset.currency ?? ''}',
               style: context.font12().copyWith(
                     color: context.cvColors().textThird,
                   ),

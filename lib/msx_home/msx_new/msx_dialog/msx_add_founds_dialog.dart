@@ -87,7 +87,7 @@ class MSX_AddFoundSelectionContentState extends State<MSX_AddFoundSelectionConte
                 Align(
                     child: Text(
                       widget.type == "1"
-                          ? context.l10n().to_recharge_jupay
+                          ? context.l10n().to_recharge_msx_pay
                           : context.l10n().existing_digital_assets,
                       style: TextStyle(
                           fontSize: 18,
@@ -154,10 +154,10 @@ class MSX_AddFoundSelectionContentState extends State<MSX_AddFoundSelectionConte
           child:  _buildModeItem(
             svgAsset: MsximageAsset.assetSvgMsxWalletsWalletC2c,
             title: widget.type == "1"
-            ? context.l10n().jupay_recharge_from_exchange
+            ? context.l10n().msx_pay_recharge_from_exchange
                 : context.l10n().c2c_trade,
             subtitle: widget.type == "1"
-            ? context.l10n().jupay_recharge_from_exchange_des
+            ? context.l10n().msx_pay_recharge_from_exchange_des
                 : context.l10n().c2c_trade_des,
             isSelected: false,
             objId: MSXHomeElementIds.p2pTransactions,

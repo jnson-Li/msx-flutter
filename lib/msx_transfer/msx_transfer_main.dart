@@ -1454,7 +1454,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
                     child: Text(
                       context
                           .l10n()
-                          .wallet_b_jupay_account_f,
+                          .wallet_b_msx_pay_account_f,
                       style: context.font16().copyWith(
                           color: ((type == 1 &&
                               fromAccount ==

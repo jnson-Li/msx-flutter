@@ -57,7 +57,7 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
                 height: MSXUIConstants.px_14,
               ),
               Text(
-                context.l10n().jupay_select_payment_method,
+                context.l10n().msx_pay_select_payment_method,
                 style: context.cvColors().textFirst.s18W600,
               ),
               const SizedBox(height: MSXUIConstants.px_16,),
@@ -181,7 +181,7 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
             if (_mController
                     .paymentTypes[_mController.selectIndex.value].type ==
                 BANK)
-              Text('${context.l10n().jupay_remittance_bank_instructions}',
+              Text('${context.l10n().msx_pay_remittance_bank_instructions}',
                   style: context.cvColors().textFirst.s12W500),
             if (_mController
                     .paymentTypes[_mController.selectIndex.value].type ==
@@ -192,12 +192,12 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
             if (_mController
                     .paymentTypes[_mController.selectIndex.value].type ==
                 BANK)
-              Text(context.l10n().jupay_remittance_bank_instructions_des,
+              Text(context.l10n().msx_pay_remittance_bank_instructions_des,
                   style: context.cvColors().textThird.s12W400),
             if (_mController
                     .paymentTypes[_mController.selectIndex.value].type ==
                 ALIPAY)
-              Text('${context.l10n().jupay_remittance_alipay_instructions}',
+              Text('${context.l10n().msx_pay_remittance_alipay_instructions}',
                   style: context.cvColors().textFirst.s12W500),
             if (_mController
                     .paymentTypes[_mController.selectIndex.value].type ==
@@ -221,7 +221,7 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
                       ALIPAY)
                     TextSpan(
                         text:
-                            '${context.l10n().jupay_remittance_alipay_instructions_des_one}\n',
+                            '${context.l10n().msx_pay_remittance_alipay_instructions_des_one}\n',
                         style: context.cvColors().textWarning.s12W400),
                   if (_mController
                           .paymentTypes[_mController.selectIndex.value].type ==
@@ -229,7 +229,7 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
                     TextSpan(
                         text: context
                             .l10n()
-                            .jupay_remittance_alipay_instructions_des_two,
+                            .msx_pay_remittance_alipay_instructions_des_two,
                         style: context.cvColors().textThird.s12W400)
                 ]),
               ),
@@ -275,9 +275,9 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
 
   String getNick(String type){
     if(type==ALIPAY){
-      return  context.l10n().jupay_remittance_alipay;
+      return  context.l10n().msx_pay_remittance_alipay;
     }else {
-      return context.l10n().jupay_remittance_bank;
+      return context.l10n().msx_pay_remittance_bank;
     }
   }
 

@@ -118,8 +118,8 @@ class MSXPayKycSumsubTool {
         width: 44,
         height: 44,
       ),
-      title: context.l10n().jupay_country_city_not_supported,
-      content: context.l10n().jupay_country_city_not_supported_usage,
+      title: context.l10n().msx_pay_country_city_not_supported,
+      content: context.l10n().msx_pay_country_city_not_supported_usage,
       positiveText: context.l10n().jc_i_know,
       context: context,
     );
@@ -127,8 +127,8 @@ class MSXPayKycSumsubTool {
 
   void _tipGoSumsub(BuildContext context) {
     showBasicDialog(
-      title: context.l10n().jupay_sumsub_auth,
-      content: context.l10n().jupay_go_sumsub_auth,
+      title: context.l10n().msx_pay_sumsub_auth,
+      content: context.l10n().msx_pay_go_sumsub_auth,
       positiveText: context.l10n().confirm,
       negativeText: context.l10n().cancel,
       positiveOnPressed: () {
@@ -238,7 +238,7 @@ class MSXPayKycSumsubTool {
         _callback?.call(false, null, null);
       }
     } else {
-      XCMToast.error(_context.l10n().jupay_sumsub_local_error);
+      XCMToast.error(_context.l10n().msx_pay_sumsub_local_error);
       _callback?.call(false, MSXPayKycSumsubErrorType.sumsubError, result.errorMsg);
     }
     return result.status == SNSMobileSDKStatus.Approved;
@@ -274,13 +274,13 @@ class MSXPayKycSumsubTool {
       //   XCMToast.warning(_context.l10n().jupay_sumsub_status_pending);
       //   break;
       case SNSMobileSDKStatus.Failed:
-        XCMToast.error(_context.l10n().jupay_sumsub_status_failed);
+        XCMToast.error(_context.l10n().msx_pay_sumsub_status_failed);
         break;
       case SNSMobileSDKStatus.FinallyRejected:
-        XCMToast.warning(_context.l10n().jupay_sumsub_status_finallyRejected);
+        XCMToast.warning(_context.l10n().msx_pay_sumsub_status_finallyRejected);
         break;
       case SNSMobileSDKStatus.TemporarilyDeclined:
-        XCMToast.error(_context.l10n().jupay_sumsub_status_temporarilyDeclined);
+        XCMToast.error(_context.l10n().msx_pay_sumsub_status_temporarilyDeclined);
         break;
       // case SNSMobileSDKStatus.ActionCompleted:
       //   XCMToast.warning(_context.l10n().jupay_sumsub_status_actionCompleted);

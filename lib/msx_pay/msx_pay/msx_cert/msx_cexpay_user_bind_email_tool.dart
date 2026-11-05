@@ -77,9 +77,9 @@ class MSXPayUserBindEmailTool {
   void _tipNotSupportUnBindEmail(BuildContext context, String? tipContent) {
     showBasicDialog(
       title: context.l10n().tips,
-      content: tipContent ?? context.l10n().jupay_scan_payment_need_bind_email,
+      content: tipContent ?? context.l10n().msx_pay_scan_payment_need_bind_email,
       negativeText: context.l10n().cancel,
-      positiveText: context.l10n().jupay_go_bind,
+      positiveText: context.l10n().msx_pay_go_bind,
       positiveOnPressed: () {
         context.pop();
         MSXSecurityCenterRouters.goFaItemManagementPage(context,

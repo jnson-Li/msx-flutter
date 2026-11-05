@@ -49,7 +49,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_savo_order_details,
+        title: context.l10n().msx_pay_savo_order_details,
       ),
       body: _buildOrderDetail(),
     );
@@ -66,7 +66,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                 child: ListView(
                   shrinkWrap: true,
                   children: [
-                    Center(child: Text(context.l10n().jupay_deposit_payamount)),
+                    Center(child: Text(context.l10n().msx_pay_deposit_payamount)),
                     const SizedBox(
                       height: MSXUIConstants.px_8,
                     ),
@@ -119,7 +119,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                     Center(
                       child: Skeletonizer(
                         enabled: _msxPayKrwController.isLoadOrderDetail.value,
-                        child: Text(context.l10n().jupay_deposit_krw_payment_countdown.format(['${_msxPayKrwController.getMinute(_msxPayKrwController.countDown.value)}:${ _msxPayKrwController.getSecond(_msxPayKrwController.countDown.value)}']),style: context.cvColors().textWarning.s14W400,),
+                        child: Text(context.l10n().msx_pay_deposit_krw_payment_countdown.format(['${_msxPayKrwController.getMinute(_msxPayKrwController.countDown.value)}:${ _msxPayKrwController.getSecond(_msxPayKrwController.countDown.value)}']),style: context.cvColors().textWarning.s14W400,),
                       ),
                     ),
                     const SizedBox(
@@ -162,7 +162,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            context.l10n().jupay_deposit_order_info,
+            context.l10n().msx_pay_deposit_order_info,
             style: context.cvColors().textFirst.s12W500,
           ),
           const SizedBox(
@@ -174,7 +174,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    context.l10n().jupay_deposit_quantity,
+                    context.l10n().msx_pay_deposit_quantity,
                     style: context.cvColors().textThird.s14W400,
                   ),
                   Text(
@@ -190,7 +190,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    context.l10n().jupay_deposit_payment_bank,
+                    context.l10n().msx_pay_deposit_payment_bank,
                     style: context.cvColors().textThird.s14W400,
                   ),
                   Column(
@@ -229,7 +229,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            context.l10n().jupay_deposit_payment_information,
+            context.l10n().msx_pay_deposit_payment_information,
             style: context.cvColors().textFirst.s12W500,
           ),
           const SizedBox(
@@ -241,7 +241,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    context.l10n().jupay_deposit_collection_bank,
+                    context.l10n().msx_pay_deposit_collection_bank,
                     style: context.cvColors().textThird.s14W400,
                   ),
                   Expanded(
@@ -278,7 +278,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    context.l10n().jupay_deposit_collection_account,
+                    context.l10n().msx_pay_deposit_collection_account,
                     style: context.cvColors().textThird.s14W400,
                   ),
                   Expanded(
@@ -327,26 +327,26 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            context.l10n().jupay_remittance_bank_instructions,
+            context.l10n().msx_pay_remittance_bank_instructions,
             style: context.cvColors().textFirst.s12W500,
           ),
           const SizedBox(
             height: MSXUIConstants.px_8,
           ),
           Text(
-            context.l10n().jupay_deposit_krw_instruction_one,
+            context.l10n().msx_pay_deposit_krw_instruction_one,
             style: textStyle,
           ),
           Text(
-            context.l10n().jupay_deposit_krw_instruction_two,
+            context.l10n().msx_pay_deposit_krw_instruction_two,
             style: textStyle,
           ),
           Text(
-            context.l10n().jupay_deposit_krw_instruction_three,
+            context.l10n().msx_pay_deposit_krw_instruction_three,
             style: textStyle,
           ),
           Text(
-            context.l10n().jupay_deposit_krw_instruction_four,
+            context.l10n().msx_pay_deposit_krw_instruction_four,
             style: textStyle,
           ),
         ],
@@ -370,7 +370,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                 color: context.cvColors().bgSecond,
                 borderRadius: BorderRadius.circular(999)),
             child: Text(
-              context.l10n().jupay_deposit_cancel_order,
+              context.l10n().msx_pay_deposit_cancel_order,
               style: context.cvColors().textFirst.s16W500,
             ),
           ),
@@ -391,7 +391,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                 color: context.cvColors().main,
                 borderRadius: BorderRadius.circular(999)),
             child: Text(
-              context.l10n().jupay_deposit_payment_complete,
+              context.l10n().msx_pay_deposit_payment_complete,
               style: context.cvColors().textInverseMain.s16W500,
             ),
           ),

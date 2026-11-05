@@ -58,7 +58,7 @@ class MSXWalletSmallAssetsToJuPageState extends State<MSXWalletSmallAssetsToJuPa
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().wallet_small_assets_to_ju,
+        title: context.l10n().wallet_small_assets_exchange,
         actions: [
           InkWell(
             onTap: () {
@@ -113,7 +113,7 @@ class MSXWalletSmallAssetsToJuPageState extends State<MSXWalletSmallAssetsToJuPa
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              context.l10n().wallet_small_assets_to_ju_tip,
+              context.l10n().wallet_small_assets_exchange_tip,
               style: context.cvColors().textFirst.s12W400,
               softWrap: true,
             ),
@@ -151,7 +151,7 @@ class MSXWalletSmallAssetsToJuPageState extends State<MSXWalletSmallAssetsToJuPa
           SizedBox(
             width: 102,
             child: Text(
-              context.l10n().wallet_small_assets_convertible_ju,
+              context.l10n().wallet_small_assets_convertible_msx,
               style: context.cvColors().textThird.s12W400,
               textAlign: TextAlign.right,
             ),
@@ -198,7 +198,7 @@ class MSXWalletSmallAssetsToJuPageState extends State<MSXWalletSmallAssetsToJuPa
               controller.selectedAssets.length >= controller.maxLimit) {
             XCMToast.error(context
                 .l10n()
-                .wallet_small_assets_max_limit_to_ju
+                .wallet_small_assets_max_limit_exchange
                 .format([controller.maxLimit.toString()]));
             return;
           }
@@ -301,7 +301,7 @@ class MSXWalletSmallAssetsToJuPageState extends State<MSXWalletSmallAssetsToJuPa
                       if (controller.selectedAssets.length > controller.maxLimit) {
                         XCMToast.error(context
                             .l10n()
-                            .wallet_small_assets_max_limit_to_ju
+                            .wallet_small_assets_max_limit_exchange
                             .format([controller.maxLimit.toString()]));
                         return;
                       }

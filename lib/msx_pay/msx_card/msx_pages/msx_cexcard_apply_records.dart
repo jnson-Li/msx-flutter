@@ -49,7 +49,7 @@ class MSX_JuCardApplyRecordsState extends State<MSXCardApplyRecords> {
     return Scaffold(
       backgroundColor: context
           .cvColors().bgFirst,
-      appBar: MSXJCAppBar(title: context.l10n().jucard_apply_mine,),
+      appBar: MSXJCAppBar(title: context.l10n().msx_card_apply_mine,),
       body: _applyRecords(),
     );
   }
@@ -79,7 +79,7 @@ class MSX_JuCardApplyRecordsState extends State<MSXCardApplyRecords> {
           return;
         }
         if(mMSXCardState?.status==MSX_CARD_STATUS_REJECTED||mMSXCardState?.status==MSX_CARD_STATUS_PLATFORM_REJECTED){
-          String rejectReason = mMSXCardState?.rejectReason?? context.l10n().jucard_apply_failed_hint;
+          String rejectReason = mMSXCardState?.rejectReason?? context.l10n().msx_card_apply_failed_hint;
           var value = MSXLocalizationUtils.getString(context, rejectReason);
           MSXCardRouters.startMSXCardApply(context,status: mMSXCardState?.status,applicationId: mMSXCardState?.applicationId,hint: value);
         }else{
@@ -106,7 +106,7 @@ class MSX_JuCardApplyRecordsState extends State<MSXCardApplyRecords> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(context.l10n().jucard_virtual_card, style: context.font16().copyWith(
+                      Text(context.l10n().msx_card_virtual_card, style: context.font16().copyWith(
                           fontWeight: MSXFontWeightXT.w700
                       ),),
                       const SizedBox(width: 4,),
@@ -145,13 +145,13 @@ class MSX_JuCardApplyRecordsState extends State<MSXCardApplyRecords> {
 
   String _getMSXCardStatusText(int index){
     if(_mMSXCardState?[index].status==MSX_CARD_STATUS_INIT||_mMSXCardState?[index].status==MSX_CARD_STATUS_APPROVED){
-      return context.l10n().jucard_appling;
+      return context.l10n().msx_card_appling;
     }else if(_mMSXCardState?[index].status==MSX_CARD_STATUS_REJECTED||_mMSXCardState?[index].status==MSX_CARD_STATUS_PLATFORM_REJECTED){
-      return context.l10n().jucard_apply_fail;
+      return context.l10n().msx_card_apply_fail;
     }else if(_mMSXCardState?[index].status==MSX_CARD_STATUS_ACTIVE){
       return context.l10n().otc_application_passed;
     }
-    return context.l10n().jucard_appling;
+    return context.l10n().msx_card_appling;
   }
 
 

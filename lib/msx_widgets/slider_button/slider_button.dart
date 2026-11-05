@@ -276,7 +276,7 @@ class _SliderButtonState extends State<SliderButton> {
             children: [
               Center(
                 child: Text(
-                  widget.text??context.l10n().jupay_button_slide_payment,
+                  widget.text??context.l10n().msx_pay_button_slide_payment,
                   style: context.font16().copyWith(
                     color: widget.enabledTextColor ??
                         context.cvColors().bgFirst,
@@ -402,7 +402,7 @@ class _SliderButtonState extends State<SliderButton> {
               children: [
                 Center(
                   child: Text(
-                    widget.text??context.l10n().jupay_button_slide_payment,
+                    widget.text??context.l10n().msx_pay_button_slide_payment,
                     style: context.font16().copyWith(
                       color: widget.disabledTextColor ??
                           context.cvColors().textThird,

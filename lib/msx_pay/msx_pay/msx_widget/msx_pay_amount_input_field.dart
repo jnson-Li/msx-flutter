@@ -163,7 +163,7 @@ class MSX_AmountInputFieldState extends State<MSXAmountInputField> {
           color: context.cvColors().textFirst),
       textAlign: TextAlign.center,
       decoration: InputDecoration(
-        hintText: widget.hintText ?? context.l10n().jupay_enter_amount,
+        hintText: widget.hintText ?? context.l10n().msx_pay_enter_amount,
         border: InputBorder.none,
         hintStyle: TextStyle(
           color: context.cvColors().textDisable, // 设置 hintText 的颜色
@@ -317,7 +317,7 @@ class MSX_AmountWithUnitFieldState extends State<MSXAmountWithUnitField> {
         justLayoutFontSize) {
       final painter = TextPainter(
         text: TextSpan(
-          text: widget.hintText ?? context.l10n().jupay_enter_amount,
+          text: widget.hintText ?? context.l10n().msx_pay_enter_amount,
           style: TextStyle(
             fontSize: _placeholderFontSize,
             fontWeight: MSXFontWeightXT.w700,
@@ -349,7 +349,7 @@ class MSX_AmountWithUnitFieldState extends State<MSXAmountWithUnitField> {
 
     var text = widget.controller.text;
     if (text.isEmptyOrNull) {
-      text = widget.hintText ?? context.l10n().jupay_enter_amount;
+      text = widget.hintText ?? context.l10n().msx_pay_enter_amount;
       if (widget.onChanged != null) {
         widget.onChanged?.call('');
       }
@@ -530,7 +530,7 @@ class MSX_AmountWithUnitFieldState extends State<MSXAmountWithUnitField> {
                 height: 1.2),
             textAlign: TextAlign.center,
             decoration: InputDecoration(
-              hintText: widget.hintText ?? context.l10n().jupay_enter_amount,
+              hintText: widget.hintText ?? context.l10n().msx_pay_enter_amount,
               border: InputBorder.none,
               isDense: true,
               contentPadding: EdgeInsets.zero,
@@ -568,7 +568,7 @@ class MSX_AmountWithUnitFieldState extends State<MSXAmountWithUnitField> {
               ),
               textAlign: widget.textAlign,
               decoration: InputDecoration(
-                hintText: widget.hintText ?? context.l10n().jupay_enter_amount,
+                hintText: widget.hintText ?? context.l10n().msx_pay_enter_amount,
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,

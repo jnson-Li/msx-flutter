@@ -14,17 +14,17 @@ class MSXPayQuickActionView extends StatelessWidget {
             iconPath: MsximageAsset.assetSvgMsxJupayScan,
             label: 'scan',
             id: MSXPayFeatureId.scan,
-            i18nNameBuilder: (context) => context.l10n().jupay_qr_scan),
+            i18nNameBuilder: (context) => context.l10n().msx_pay_qr_scan),
         MSXPayFeatureItem(
             iconPath: MsximageAsset.assetSvgMsxJupayTransfer,
             label: 'transfer',
             id: MSXPayFeatureId.transfer,
-            i18nNameBuilder: (context) => context.l10n().jupay_transfer),
+            i18nNameBuilder: (context) => context.l10n().msx_pay_transfer),
         MSXPayFeatureItem(
             iconPath: MsximageAsset.assetSvgMsxJupayFiatDeposit,
             label: 'fiat_deposit',
             id: MSXPayFeatureId.savo,
-            i18nNameBuilder: (context) => context.l10n().jupay_home_fiat_deposit),
+            i18nNameBuilder: (context) => context.l10n().msx_pay_home_fiat_deposit),
         MSXPayFeatureItem(
             iconPath: MsximageAsset.assetSvgMsxHomeVajraMore,
             label: 'more',

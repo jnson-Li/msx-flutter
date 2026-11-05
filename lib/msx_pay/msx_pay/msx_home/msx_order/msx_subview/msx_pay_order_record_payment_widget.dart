@@ -63,11 +63,11 @@ class MSX_JuPayOrderRecordPaymentWidgetState
   void tapFilterType() {
     controller.paymentCurrentTypeDisplayName =
         controller.paymentCurrentTypeDisplayName ??
-            context.l10n().jupay_all_categories;
+            context.l10n().msx_pay_all_categories;
     final List<String> titles = [
-      context.l10n().jupay_all_categories,
-      context.l10n().jupay_pay,
-      context.l10n().jupay_receipt,
+      context.l10n().msx_pay_all_categories,
+      context.l10n().msx_pay_pay,
+      context.l10n().msx_pay_receipt,
     ];
     int selectedIndex = titles.lastIndexWhere(
         (element) => element == controller.paymentCurrentTypeDisplayName);
@@ -84,25 +84,25 @@ class MSX_JuPayOrderRecordPaymentWidgetState
             if (index == 0) {
               controller.paymentTxType = null;
               controller.paymentCurrentTypeDisplayName =
-                  context.l10n().jupay_all_categories;
+                  context.l10n().msx_pay_all_categories;
             } else if (index == 1) {
               controller.paymentTxType = 1;
               // _positionMode = MSXPositionType.none;
               controller.paymentTxType =
                   MSXPayTransactionType.scanPayment.value;
               controller.paymentCurrentTypeDisplayName =
-                  context.l10n().jupay_pay;
+                  context.l10n().msx_pay_pay;
             } else if (index == 2) {
               controller.paymentTxType = 2;
               controller.paymentTxType =
                   MSXPayTransactionType.scanReceive.value;
               controller.paymentCurrentTypeDisplayName =
-                  context.l10n().jupay_receipt;
+                  context.l10n().msx_pay_receipt;
               // _positionMode = MSXPositionType.crossed;
             } else if (index == 3) {
               controller.paymentTxType = MSXPayTransactionType.transfer.value;
               controller.paymentCurrentTypeDisplayName =
-                  context.l10n().jupay_transfer;
+                  context.l10n().msx_pay_transfer;
               // _positionMode = MSXPositionType.isolated;
             }
             controller.paymentRefreshData(isRefresh: true);
@@ -115,13 +115,13 @@ class MSX_JuPayOrderRecordPaymentWidgetState
   void tapFilterStatus() {
     controller.paymentCurrentStatusDisplayName =
         controller.paymentCurrentStatusDisplayName ??
-            context.l10n().jupay_all_status;
+            context.l10n().msx_pay_all_status;
     final List<String> titles = [
-      context.l10n().jupay_all_status,
-      context.l10n().jupay_order_status_pending,
-      context.l10n().jupay_success,
-      context.l10n().jupay_order_status_transfer,
-      context.l10n().jupay_order_status_failed
+      context.l10n().msx_pay_all_status,
+      context.l10n().msx_pay_order_status_pending,
+      context.l10n().msx_pay_success,
+      context.l10n().msx_pay_order_status_transfer,
+      context.l10n().msx_pay_order_status_failed
     ];
     int selectedIndex = titles.lastIndexWhere(
         (element) => element == controller.paymentCurrentStatusDisplayName);
@@ -137,7 +137,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
           setState(() {
             if (index == 0) {
               controller.paymentCurrentStatusDisplayName =
-                  context.l10n().jupay_all_status;
+                  context.l10n().msx_pay_all_status;
               controller.paymentStatus = null;
               // _positionMode = MSXPositionType.none;
             } else if (index == 1) {
@@ -211,7 +211,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                 children: [
                   Text(
                       controller.paymentCurrentTypeDisplayName ??
-                          context.l10n().jupay_all_categories,
+                          context.l10n().msx_pay_all_categories,
                       style: context
                           .font12()
                           .copyWith(color: context.cvColors().textFirst)),
@@ -238,7 +238,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                 children: [
                   Text(
                     controller.paymentCurrentStatusDisplayName ??
-                        context.l10n().jupay_all_status,
+                        context.l10n().msx_pay_all_status,
                     style: context
                         .font12()
                         .copyWith(color: context.cvColors().textFirst),

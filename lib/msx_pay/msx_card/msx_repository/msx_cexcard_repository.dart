@@ -224,7 +224,7 @@ class MSXCardRepository {
           showBasicDialog(
               context: context,
               title: context.l10n().jc_notes,
-              content: context.l10n().jucard_start_jucard_limit_hint,
+              content: context.l10n().msx_card_start_msx_card_limit_hint,
               positiveText:context.l10n().copytrade_to_transfers,
               negativeText: context.l10n().i_know ,
               positiveOnPressed: (){

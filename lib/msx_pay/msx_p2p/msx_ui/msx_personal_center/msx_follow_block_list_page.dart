@@ -24,7 +24,7 @@ class MSX_FollowBlockListState extends State<MSXFollowBlockListPage>{
   Widget build(BuildContext context) {
     initDatas();
     return Scaffold(
-      appBar: MSXJCAppBar(title:context.l10n().jupay_c2c_follow_and_block,),
+      appBar: MSXJCAppBar(title:context.l10n().msx_pay_c2c_follow_and_block,),
       body: _FollowBlockBody(),
     );
   }
@@ -34,8 +34,8 @@ class MSX_FollowBlockListState extends State<MSXFollowBlockListPage>{
       const MSXFollowBlockItem(type: 2,),
     ];
     tabList = [
-      MSXQuotaItemModel(name: context.l10n().jupay_c2c_follow_list),
-      MSXQuotaItemModel(name: context.l10n().jupay_c2c_block_list),
+      MSXQuotaItemModel(name: context.l10n().msx_pay_c2c_follow_list),
+      MSXQuotaItemModel(name: context.l10n().msx_pay_c2c_block_list),
     ];
   }
   Widget _FollowBlockBody() {

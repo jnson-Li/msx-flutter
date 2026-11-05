@@ -81,7 +81,7 @@ enum MSXUserCenterRowType {
   String getTitle(BuildContext context) {
     switch (this) {
       case MSXUserCenterRowType.jc_partner:
-        return context.l10n().ju_partner;
+        return context.l10n().msx_partner;
       case MSXUserCenterRowType.safe_center:
         return context.l10n().security_center;
       case MSXUserCenterRowType.share_app:

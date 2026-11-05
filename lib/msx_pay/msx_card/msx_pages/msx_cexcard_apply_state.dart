@@ -31,11 +31,11 @@ class MSX_JuCardApplyCompleteState extends State<MSXCardApplyComplete>{
         const SizedBox(height: 40,width: double.infinity,),
         SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxJucardJcApplySuccess),height: 64,width: 64,),
         const SizedBox(height: 16,),
-        Text(context.l10n().jucard_commit_success,style: context.font16().copyWith(
+        Text(context.l10n().msx_card_commit_success,style: context.font16().copyWith(
           fontWeight: MSXFontWeightXT.w500
         ),),
         const SizedBox(height: 8,),
-        Text(context.l10n().jucard_apply_progress_des,style: context.font14().copyWith(
+        Text(context.l10n().msx_card_apply_progress_des,style: context.font14().copyWith(
             fontWeight: MSXFontWeightXT.w400,
             color: context.cvColors().textThird
         ),),
@@ -55,7 +55,7 @@ class MSX_JuCardApplyCompleteState extends State<MSXCardApplyComplete>{
             MSXCardRouters.startMSXCardApplyRecords(context);
           },
           child: Center(
-             child: Text(context.l10n().jucard_apply_mine,style: context.font16().copyWith(
+             child: Text(context.l10n().msx_card_apply_mine,style: context.font16().copyWith(
               fontWeight: MSXFontWeightXT.w500,
               color: context.cvColors().textFirst
             ),),

@@ -32,7 +32,7 @@ class MSX_MSXUserCenterUnloginWidgetState extends State<MSXUserCenterUnloginWidg
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                context.l10n().welcome_to_Ju,
+                context.l10n().welcome_exchange,
                 maxLines: 1,
                 softWrap: false,
                 style: context.cvColors().textFirst.s28W700,

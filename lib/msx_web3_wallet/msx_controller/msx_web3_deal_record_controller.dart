@@ -49,7 +49,7 @@ class MSXWeb3DealRecordController extends MSXBaseController {
     var b0 = MSXDealHistoryType(name: context.l10n().all_type, type: 0, isSelect: true);
     var b1 = MSXDealHistoryType(name: context.l10n().receive, type: 1);
     var b2 = MSXDealHistoryType(name: context.l10n().send, type: 2);
-    var b3 = MSXDealHistoryType(name: context.l10n().jupay_transaction, type: 3);
+    var b3 = MSXDealHistoryType(name: context.l10n().msx_pay_transaction, type: 3);
     var b4 = MSXDealHistoryType(name: context.l10n().contract_request, type: 4);
     var b5 = MSXDealHistoryType(name: context.l10n().deal_fail, type: 5);
     selectTypeItem.value = b0;

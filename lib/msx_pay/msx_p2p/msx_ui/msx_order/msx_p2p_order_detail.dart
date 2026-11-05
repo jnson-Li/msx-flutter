@@ -422,7 +422,7 @@ class MSXP2pOrderDetailState extends State<MSXP2pOrderDetail>
           // ),
           if(_otcOrderDetailModel!=null)
             _getOrderItem(context,
-                title:context.l10n().jupay_c2c_buy_sell_type,
+                title:context.l10n().msx_pay_c2c_buy_sell_type,
                 value:MSXUserInfoManager().getUserInfo()?.userId?.toString() ==
                     _otcOrderDetailModel?.sellUserId
                     ? context.l10n().asset_seed_sell

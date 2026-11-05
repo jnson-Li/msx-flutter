@@ -85,7 +85,7 @@ class MSX_ThirdPayInputBg extends State<MSXPayDepositInputBg> {
                     showCommonTipsBottomSheetDialog(context,
                         title: context.l10n().hint,
                         content: widget.hintContent ??
-                            context.l10n().jupay_savo_deposit_hint);
+                            context.l10n().msx_pay_savo_deposit_hint);
                   },
                   child: SizedBox(
                     width: MSXUIConstants.px_16,
@@ -236,7 +236,7 @@ class MSX_ThirdPayInputBg extends State<MSXPayDepositInputBg> {
       String minAmout = widget.model?.lowLimit.toString() ?? '';
       String maxAmout = widget.model?.upLimit.toString() ?? '';
       errorText =
-          '${context.l10n().jupay_savo_limit_pay}${minAmout} - ${maxAmout} ${this.widget.model?.currency}';
+          '${context.l10n().msx_pay_savo_limit_pay}${minAmout} - ${maxAmout} ${this.widget.model?.currency}';
     }
     return errorText;
   }

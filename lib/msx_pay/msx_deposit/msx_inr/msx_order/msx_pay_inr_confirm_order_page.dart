@@ -52,7 +52,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
     return Scaffold(
       backgroundColor: context.cvColors().bgFirst,
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_remittance_confirm_order,
+        title: context.l10n().msx_pay_remittance_confirm_order,
       ),
       body: LifecycleWrapper(
           onLifecycleEvent: _onLifecycleEvent, child: _buildConfirmOrder()),
@@ -67,7 +67,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
       () => Column(
         children: [
           Text(
-            context.l10n().ju_pay_payment_amount,
+            context.l10n().msx_pay_form_payment_amount,
             style: context.cvColors().textThird.s14W400,
           ),
           const SizedBox(
@@ -128,7 +128,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
             Row(
               children: [
                 Text(
-                  context.l10n().jupay_savo_expected_gain,
+                  context.l10n().msx_pay_savo_expected_gain,
                   style: context
                       .cvColors()
                       .textThird
@@ -153,7 +153,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
             Row(
               children: [
                 Text(
-                  "${context.l10n().jupay_exchange_rate}",
+                  "${context.l10n().msx_pay_exchange_rate}",
                   style: context
                       .cvColors()
                       .textThird
@@ -182,7 +182,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 Text(
-                  context.l10n().jupay_remittance_payment_channel,
+                  context.l10n().msx_pay_remittance_payment_channel,
                   style: context
                       .cvColors()
                       .textThird

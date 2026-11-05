@@ -107,7 +107,7 @@ class MSX_JuPayKrwAppealPageState extends State<MSXPayKrwAppealPage> {
     pageContext = context;
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_krw_uploadVoucher,
+        title: context.l10n().msx_pay_krw_uploadVoucher,
       ),
       body: SafeArea(
         child: Column(
@@ -120,12 +120,12 @@ class MSX_JuPayKrwAppealPageState extends State<MSXPayKrwAppealPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        context.l10n().jupay_krw_uploadPaymentVoucher,
+                        context.l10n().msx_pay_krw_uploadPaymentVoucher,
                         style: context.cvColors().textFirst.s16W500,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        context.l10n().jupay_krw_uploadPaymentNotice,
+                        context.l10n().msx_pay_krw_uploadPaymentNotice,
                         style: context.cvColors().textThird.s12W400,
                       ),
                       const SizedBox(height: 12),
@@ -205,7 +205,7 @@ class MSX_JuPayKrwAppealPageState extends State<MSXPayKrwAppealPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    context.l10n().jupay_upload,
+                    context.l10n().msx_pay_upload,
                     style: context.cvColors().textThird.s12W400,
                   ),
                 ],
@@ -274,15 +274,15 @@ class MSX_JuPayKrwAppealPageState extends State<MSXPayKrwAppealPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          context.l10n().jupay_krw_paymentVoucherRequirements,
+          context.l10n().msx_pay_krw_paymentVoucherRequirements,
           style: context.cvColors().textError.s12W400,
         ),
         const SizedBox(height: 8),
-        _buildRequirementItem('1、${context.l10n().jupay_krw_payerName}'),
-        _buildRequirementItem('2、${context.l10n().jupay_krw_receiverBankAccount}'),
-        _buildRequirementItem('3、${context.l10n().jupay_krw_transferAmount}'),
-        _buildRequirementItem('4、${context.l10n().jupay_krw_transferDateTime}'),
-        _buildRequirementItem('5、${context.l10n().jupay_krw_remarks}'),
+        _buildRequirementItem('1、${context.l10n().msx_pay_krw_payerName}'),
+        _buildRequirementItem('2、${context.l10n().msx_pay_krw_receiverBankAccount}'),
+        _buildRequirementItem('3、${context.l10n().msx_pay_krw_transferAmount}'),
+        _buildRequirementItem('4、${context.l10n().msx_pay_krw_transferDateTime}'),
+        _buildRequirementItem('5、${context.l10n().msx_pay_krw_remarks}'),
       ],
     );
   }
@@ -312,7 +312,7 @@ class MSX_JuPayKrwAppealPageState extends State<MSXPayKrwAppealPage> {
                       _orderModel?.orderId ?? '', controller.uploadImagePaths.join(','), '');
                   MSXLoading.dismiss();
                   if (result == true) {
-                    XCMToast.success(context.l10n().jucard_commit_success);
+                    XCMToast.success(context.l10n().msx_card_commit_success);
                     _orderModel?.receiptStatus = 1;
                     context.pop();
                   }

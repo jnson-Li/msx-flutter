@@ -272,7 +272,7 @@ class MSXCommonUtils {
       case 1:
         return context.l10n().send;
       case 3:
-        return context.l10n().jupay_transaction;
+        return context.l10n().msx_pay_transaction;
       case 4:
         return context.l10n().deal_fail;
       case 5:
@@ -280,7 +280,7 @@ class MSXCommonUtils {
       case 0:
         return context.l10n().web3_home_tab_pending;
       default:
-        return context.l10n().jupay_other;
+        return context.l10n().msx_pay_other;
     }
   }
 

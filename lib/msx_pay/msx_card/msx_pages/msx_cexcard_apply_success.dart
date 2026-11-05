@@ -68,23 +68,23 @@ class MSX_JuCardApplySuccessState extends State<MSXCardApplySuccess> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jucard_apply_mine,
+        title: context.l10n().msx_card_apply_mine,
       ),
       body: _isWaitting
           ? const MSXQuotaShimmerWidget()
           : Column(
               children: [
-                _applyDesWidget(context.l10n().jucard_country,
+                _applyDesWidget(context.l10n().msx_card_country,
                     nation ?? _mMSXCardApplyReeqeust?.countryAlpha3 ?? ''),
-                _applyDesWidget(context.l10n().jucard_city,
+                _applyDesWidget(context.l10n().msx_card_city,
                     _mMSXCardApplyReeqeust?.city ?? ''),
-                _applyDesWidget(context.l10n().jucard_street_address,
+                _applyDesWidget(context.l10n().msx_card_street_address,
                     _mMSXCardApplyReeqeust?.line1 ?? ''),
-                _applyDesWidget(context.l10n().jucard_address_des,
+                _applyDesWidget(context.l10n().msx_card_address_des,
                     _mMSXCardApplyReeqeust?.line2 ?? ''),
                 _applyDesWidget(
-                    context.l10n().jucard_citizenship, liveCountryName ?? ''),
-                _applyDesWidget(context.l10n().jucard_apply_birthday,
+                    context.l10n().msx_card_citizenship, liveCountryName ?? ''),
+                _applyDesWidget(context.l10n().msx_card_apply_birthday,
                     _mMSXCardApplyReeqeust?.birthDate ?? ''),
                 _applyDesWidget(
                     context.l10n().primary_card_name,
@@ -93,13 +93,13 @@ class MSX_JuCardApplySuccessState extends State<MSXCardApplySuccess> {
                         : context.l10n().kyc_passport_name),
                 _applyDesWidget(context.l10n().tfa_card_no,
                     _mMSXCardApplyReeqeust?.idNumber ?? ''),
-                _applyDesWidget(context.l10n().jucard_last_name_cn,
+                _applyDesWidget(context.l10n().msx_card_last_name_cn,
                     _mMSXCardApplyReeqeust?.firstNameCn ?? ''),
-                _applyDesWidget(context.l10n().jucard_first_name_cn,
+                _applyDesWidget(context.l10n().msx_card_first_name_cn,
                     _mMSXCardApplyReeqeust?.lastNameCn ?? ''),
-                _applyDesWidget(context.l10n().jucard_nick_en_last,
+                _applyDesWidget(context.l10n().msx_card_nick_en_last,
                     _mMSXCardApplyReeqeust?.firstName ?? ''),
-                _applyDesWidget(context.l10n().jucard_nick_en_first,
+                _applyDesWidget(context.l10n().msx_card_nick_en_first,
                     _mMSXCardApplyReeqeust?.lastName ?? ''),
                 _applyDesWidget(context.l10n().c2c_contact_way,
                     _mMSXCardApplyReeqeust?.phone ?? ''),
@@ -110,7 +110,7 @@ class MSX_JuCardApplySuccessState extends State<MSXCardApplySuccess> {
                     children: [
                       Expanded(
                           child: Text(
-                        context.l10n().jucard_card_img,
+                        context.l10n().msx_card_card_img,
                         style: context.font14(),
                       )),
                       Container(

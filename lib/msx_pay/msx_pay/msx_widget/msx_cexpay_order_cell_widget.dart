@@ -37,8 +37,8 @@ class MSXPayOrderCellWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final leftTitle = orderModel.tradeType?.toLowerCase() == 'sell'
-        ? context.l10n().jupay_remiitance
-        : context.l10n().jupay_remittance;
+        ? context.l10n().msx_pay_remiitance
+        : context.l10n().msx_pay_remittance;
     String rightTitle = _getRightTitle(context, orderModel);
 
     var isLeftDisplayOneLine = leftTitle.length <= transferTitle1LineStrLength;
@@ -297,23 +297,23 @@ String _handleOrderStatus(
     BuildContext context, String status, String tradeType) {
   switch (status.toUpperCase()) {
     case REVIEW:
-      return context.l10n().jupay_remittance_review;
+      return context.l10n().msx_pay_remittance_review;
     case CANCELED:
-      return context.l10n().jupay_order_status_expire;
+      return context.l10n().msx_pay_order_status_expire;
     case "PENDING":
-      return context.l10n().jupay_order_status_pending;
+      return context.l10n().msx_pay_order_status_pending;
     case "TRANSFER":
       if (tradeType.toLowerCase() == 'buy') {
-        return context.l10n().jupay_order_status_transfer;
+        return context.l10n().msx_pay_order_status_transfer;
       } else {
-        return context.l10n().jupay_order_status_pending;
+        return context.l10n().msx_pay_order_status_pending;
       }
     case "EXPIRE":
-      return context.l10n().jupay_order_status_expire;
+      return context.l10n().msx_pay_order_status_expire;
     case "COMPLETED":
-      return context.l10n().jupay_order_status_completed;
+      return context.l10n().msx_pay_order_status_completed;
     case "FAILED":
-      return context.l10n().jupay_order_status_failed;
+      return context.l10n().msx_pay_order_status_failed;
     default:
       return '';
   }

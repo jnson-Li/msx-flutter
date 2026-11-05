@@ -161,15 +161,15 @@ class MSXPayKrwController extends MSXPayDepositController {
       MSXPayOrderRecordInfoArgs? args) async {
     showBasicDialogMSXPay(
         context: context,
-        title: context.l10n().jupay_deposit_confirm_payment_complete,
+        title: context.l10n().msx_pay_deposit_confirm_payment_complete,
 
         content:
-        context.l10n().jupay_deposit_krw_payment_dialog_content.format([
+        context.l10n().msx_pay_deposit_krw_payment_dialog_content.format([
           '${krwOrderDetail.value?.fiatAmount ?? '--'} ${krwOrderDetail.value?.fiat ?? '--'}'
         ]),
         negativeText: context.l10n().cancel,
         positiveText: context.l10n().confirm,
-        checkBoxText: context.l10n().jupay_deposit_krw_payment_dialog_checkbox,
+        checkBoxText: context.l10n().msx_pay_deposit_krw_payment_dialog_checkbox,
         positiveOnPressed: () {
           MSXLoading.show();
           _msxPayKrwRepository.confirmOrder(txId, channelCode).then((value) {
@@ -194,11 +194,11 @@ class MSXPayKrwController extends MSXPayDepositController {
       MSXPayOrderRecordInfoArgs? args) async {
     showBasicDialogMSXPay(
         context: context,
-        title: context.l10n().jupay_deposit_confirm_cancle_order,
-        content: context.l10n().jupay_deposit_krw_cancle_order_content,
+        title: context.l10n().msx_pay_deposit_confirm_cancle_order,
+        content: context.l10n().msx_pay_deposit_krw_cancle_order_content,
         negativeText: context.l10n().cancel,
         positiveText: context.l10n().confirm,
-        checkBoxText: context.l10n().jupay_deposit_krw_cancle_order_checkbox,
+        checkBoxText: context.l10n().msx_pay_deposit_krw_cancle_order_checkbox,
         positiveOnPressed: () {
           MSXLoading.show();
           _msxPayKrwRepository.canelOrder(txId, channelCode).then((value) {

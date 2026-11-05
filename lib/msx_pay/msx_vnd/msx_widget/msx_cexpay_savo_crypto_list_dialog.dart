@@ -55,14 +55,14 @@ class MSXMorePayDescWidgetState extends State<MSXMorePayDescWidget> {
               height: MSXUIConstants.px_14,
             ),
             Text(
-              context.l10n().jupay_tip,
+              context.l10n().msx_pay_tip,
               style: context.cvColors().textFirst.s18W600,
             ),
             const SizedBox(
               height: MSXUIConstants.px_24,
             ),
             Text(
-              context.l10n().jupay_vnd_pay_desc,
+              context.l10n().msx_pay_vnd_pay_desc,
               style: context
                   .cvColors()
                   .textFirst

@@ -117,7 +117,7 @@ class MSX_JuCardDatePickerModalState extends State<MSX_JuCardDatePickerModal> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                context.l10n().jucard_select_birthday,
+                context.l10n().msx_card_select_birthday,
                 style: context.font18().copyWith(
                     color: context.cvColors().textFirst,
                     fontWeight: FontWeight.w600),

@@ -43,7 +43,7 @@ class MSX_JuPayKrwBankManagePageState extends State<MSXPayKrwBankManagePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_krw_manageBankCards,
+        title: context.l10n().msx_pay_krw_manageBankCards,
       ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -88,7 +88,7 @@ class MSX_JuPayKrwBankManagePageState extends State<MSXPayKrwBankManagePage> {
                 height: 48,
                 alignment: Alignment.center,
                 child: Text(
-                  context.l10n().jupay_krw_addCard,
+                  context.l10n().msx_pay_krw_addCard,
                   style: context.cvColors().white.s16W500,
                 ),
               )),
@@ -123,8 +123,8 @@ class MSX_JuPayKrwBankManagePageState extends State<MSXPayKrwBankManagePage> {
                 width: 44,
                 height: 44,
               ),
-              title: context.l10n().jupay_savo_del_bank_card,
-              content: '${context.l10n().jupay_savo_del_bank_card_content.format(['(${_last4(card.cardNumber)})'])}',
+              title: context.l10n().msx_pay_savo_del_bank_card,
+              content: '${context.l10n().msx_pay_savo_del_bank_card_content.format(['(${_last4(card.cardNumber)})'])}',
               contentIsCenter: true,
               negativeText: context.l10n().cancel,
               positiveText: context.l10n().confirm,

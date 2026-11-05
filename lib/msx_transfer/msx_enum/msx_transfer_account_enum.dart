@@ -39,7 +39,7 @@ enum MSXTransferAccountTag {
       case MSXTransferAccountTag.CeDefi:
         return context.l10n().wallet_b_chain_account_f;
       case MSXTransferAccountTag.JuPay:
-        return context.l10n().wallet_b_jupay_account_f;
+        return context.l10n().wallet_b_msx_pay_account_f;
       case MSXTransferAccountTag.Stock:
         return context.l10n().wallet_b_stock_account_f;
       case MSXTransferAccountTag.Fund:

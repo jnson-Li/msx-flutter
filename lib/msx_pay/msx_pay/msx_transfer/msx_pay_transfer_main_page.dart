@@ -69,10 +69,10 @@ class MSXPayTransferMainPageState extends State<MSXPayTransferMainPage>
                   dividerHeight: 0,
                   tabs: [
                     Tab(
-                      text: context.l10n().jupay_transfer,
+                      text: context.l10n().msx_pay_transfer,
                     ),
                     Tab(
-                      text: context.l10n().jupay_remiitance,
+                      text: context.l10n().msx_pay_remiitance,
                     ),
                   ],
                   controller: _tabController,

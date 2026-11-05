@@ -38,7 +38,7 @@ class MSX_JuPayKrwAddBankPageState extends State<MSXPayKrwAddBankPage> {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: MSXJCAppBar(
-          title: context.l10n().jupay_krw_addBankCard,
+          title: context.l10n().msx_pay_krw_addBankCard,
         ),
         body: Obx(() => controller.isLoadingAddBankCard.value
             ? _loadingShimmerWidget(context)
@@ -53,36 +53,36 @@ class MSX_JuPayKrwAddBankPageState extends State<MSXPayKrwAddBankPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildLabel(context, context.l10n().jupay_krw_name),
+                _buildLabel(context, context.l10n().msx_pay_krw_name),
                 const SizedBox(height: 4),
                 _buildReadOnlyField(context, controller.userAuth?.realName ?? '--'),
                 const SizedBox(height: 20),
-                _buildLabel(context, context.l10n().jupay_krw_bankName),
+                _buildLabel(context, context.l10n().msx_pay_krw_bankName),
                 const SizedBox(height: 4),
                 _buildBankSelector(context),
                 const SizedBox(height: 20),
-                _buildLabel(context, context.l10n().jupay_krw_bankAccountNumber),
+                _buildLabel(context, context.l10n().msx_pay_krw_bankAccountNumber),
                 const SizedBox(height: 4),
                 _buildTextField(context,
                     controller: controller.accountNumberController,
-                    hint: context.l10n().jupay_krw_enterBankAccountNumber,
+                    hint: context.l10n().msx_pay_krw_enterBankAccountNumber,
                     onlyNumberInput: true),
                 const SizedBox(height: 20),
-                _buildLabel(context, context.l10n().jupay_krw_payerCity),
+                _buildLabel(context, context.l10n().msx_pay_krw_payerCity),
                 const SizedBox(height: 4),
                 _buildTextField(
                   context,
                   controller: controller.cityController,
-                  hint: context.l10n().jupay_krw_enterPayerCity,
+                  hint: context.l10n().msx_pay_krw_enterPayerCity,
                   nonChineseInput: true
                 ),
                 const SizedBox(height: 20),
-                _buildLabel(context, context.l10n().jupay_krw_payerAddress),
+                _buildLabel(context, context.l10n().msx_pay_krw_payerAddress),
                 const SizedBox(height: 4),
                 _buildTextField(
                   context,
                   controller: controller.addressController,
-                  hint: context.l10n().jupay_krw_enterPayerAddress,
+                  hint: context.l10n().msx_pay_krw_enterPayerAddress,
                   nonChineseInput: true
                 ),
               ],
@@ -94,7 +94,7 @@ class MSX_JuPayKrwAddBankPageState extends State<MSXPayKrwAddBankPage> {
               if (!controller.isEnableAddBankCard.value) return;
               // check bank account just number text
               if (!controller.accountNumberController.text.isNum) {
-                XCMToast.error(context.l10n().jupay_enter_bank_number_tip);
+                XCMToast.error(context.l10n().msx_pay_enter_bank_number_tip);
                 return;
               }
               final result = await controller.addCard();
@@ -185,7 +185,7 @@ class MSX_JuPayKrwAddBankPageState extends State<MSXPayKrwAddBankPage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Obx(() => Text(
-                  controller.addBankInfo.value?.bankName ?? context.l10n().jupay_krw_pleaseSelect,
+                  controller.addBankInfo.value?.bankName ?? context.l10n().msx_pay_krw_pleaseSelect,
                   style: context.cvColors().textFirst.s14W500,
                 )),
             SvgPicture.asset(
@@ -251,23 +251,23 @@ class MSX_JuPayKrwAddBankPageState extends State<MSXPayKrwAddBankPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildLabel(context, context.l10n().jupay_krw_name),
+                  _buildLabel(context, context.l10n().msx_pay_krw_name),
                   const SizedBox(height: 4),
                   _placeholderWidget(context),
                   const SizedBox(height: 20),
-                  _buildLabel(context, context.l10n().jupay_krw_bankName),
+                  _buildLabel(context, context.l10n().msx_pay_krw_bankName),
                   const SizedBox(height: 4),
                   _placeholderWidget(context),
                   const SizedBox(height: 20),
-                  _buildLabel(context, context.l10n().jupay_krw_bankAccountNumber),
+                  _buildLabel(context, context.l10n().msx_pay_krw_bankAccountNumber),
                   const SizedBox(height: 4),
                   _placeholderWidget(context),
                   const SizedBox(height: 20),
-                  _buildLabel(context, context.l10n().jupay_krw_payerCity),
+                  _buildLabel(context, context.l10n().msx_pay_krw_payerCity),
                   const SizedBox(height: 4),
                   _placeholderWidget(context),
                   const SizedBox(height: 20),
-                  _buildLabel(context, context.l10n().jupay_krw_payerAddress),
+                  _buildLabel(context, context.l10n().msx_pay_krw_payerAddress),
                   const SizedBox(height: 4),
                   _placeholderWidget(context),
                 ],

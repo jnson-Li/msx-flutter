@@ -70,7 +70,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
     return widget.isTab == true
         ? child
         : Scaffold(
-            appBar: MSXJCAppBar(title: context.l10n().jupay_remiitance, actions: [
+            appBar: MSXJCAppBar(title: context.l10n().msx_pay_remiitance, actions: [
               InkWell(
                   onTap: () {
                     context.push(
@@ -139,7 +139,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                       controller: _mController.fiatController,
                       model: _mController.fiatSavoModel?.value,
                       showHideIcon: true,
-                      hintContent: context.l10n().jupay_remittance_fiat_hint,
+                      hintContent: context.l10n().msx_pay_remittance_fiat_hint,
                       focusNode: _focusNodeForFiat,
                       isIconUrl: false,
                       onChange: () {
@@ -188,7 +188,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                 disableTextColor: context.cvColors().textDisable,
                 enableBackgroundColor: context.cvColors().main,
                 disableBackgroundColor: context.cvColors().bgDisable,
-                context.l10n().jupay_next,
+                context.l10n().msx_pay_next,
                 onTap: () {
                   _mController.hanlderOrderLimit(context);
                 },
@@ -297,7 +297,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                   children: [
                     Text(
                       _mController.channels.value?.isNotEmpty != true
-                          ? context.l10n().jupay_no_channel
+                          ? context.l10n().msx_pay_no_channel
                           : channel.channel ?? '',
                       style: context.cvColors().textFirst.s14W500.copyWith(height: 1),
                     ),
@@ -316,7 +316,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                         padding: const EdgeInsets.symmetric(
                             horizontal: 4, vertical: 1),
                         child: Text(
-                          context.l10n().jupay_best_exchange_rate,
+                          context.l10n().msx_pay_best_exchange_rate,
                           style: context.cvColors().black.s10W500,
                         ),
                       )
@@ -327,7 +327,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                 ),
                 Text(
                   _mController.channels.value?.isNotEmpty != true
-                      ? context.l10n().jupay_no_channel_tip
+                      ? context.l10n().msx_pay_no_channel_tip
                       : '1 ${_mController.crypto.value.currency} ≈ ${channel.cryptoFiatRate} ${_mController.fiat.value.currency}',
                   style: context.cvColors().textThird.s12W400,
                 ),
@@ -337,7 +337,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
               width: MSXUIConstants.px_12,
             ),
               Text(
-                context.l10n().jupay_other_channel,
+                context.l10n().msx_pay_other_channel,
                 style: context.cvColors().textSecond.s12W400,
               ),
               SizedBox(
@@ -402,7 +402,7 @@ class MSXPayChannelWidget extends StatelessWidget {
             height: MSXUIConstants.px_14,
           ),
           Text(
-            context.l10n().jupay_remittance_payment_channel,
+            context.l10n().msx_pay_remittance_payment_channel,
             style: context.cvColors().textFirst.s18W600,
           ),
           const SizedBox(
@@ -464,7 +464,7 @@ class MSXPayChannelWidget extends StatelessWidget {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 4, vertical: 1),
                                     child: Text(
-                                      context.l10n().jupay_best_exchange_rate,
+                                      context.l10n().msx_pay_best_exchange_rate,
                                       style: context
                                           .cvColors()
                                           .black

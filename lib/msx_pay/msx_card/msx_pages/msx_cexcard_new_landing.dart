@@ -84,7 +84,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
 
         return PinnedHeaderSliver(
           child: MSXCardHomeNavigationBar(
-            title: context.l10n().jucard_virtual_card,
+            title: context.l10n().msx_card_virtual_card,
             bgColor: bgColor,
             isBack: widget.applyState==-1?true:false,
             rightTitle: InkWell(
@@ -131,12 +131,12 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
       child: Column(
         children: [
           Text(
-            context.l10n().jucard_virtual_card,
+            context.l10n().msx_card_virtual_card,
             style: context.cvColors().textFirst.s32W600,
           ),
           const SizedBox(height: 8),
           Text(
-            context.l10n().jucard_new_consumption,
+            context.l10n().msx_card_new_consumption,
             style: context.cvColors().textSecond.s14W400,
           ),
           const SizedBox(height: 20),
@@ -171,7 +171,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
       children: [
         const SizedBox(height: 53),
         Text(
-          context.l10n().jucard_landing_card_details,
+          context.l10n().msx_card_landing_card_details,
           style: context.cvColors().textFirst.s20W500,
         ),
         const SizedBox(height: 16),
@@ -186,42 +186,42 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
             children: [
               const SizedBox(height: 24),
               Text(
-                context.l10n().jucard_currency,
+                context.l10n().msx_card_currency,
                 style: context.cvColors().textThird.s14W400,
               ),
               const SizedBox(height: 4),
               Text(
-                context.l10n().jucard_currency_value,
+                context.l10n().msx_card_currency_value,
                 style: context.cvColors().textFirst.s14W500,
               ),
               const SizedBox(height: 24),
               Text(
-                '${context.l10n().jucard_landing_card_set} - ${context.l10n().jucard_landing_currency_type}',
+                '${context.l10n().msx_card_landing_card_set} - ${context.l10n().msx_card_landing_currency_type}',
                 style: context.cvColors().textThird.s14W400,
               ),
               const SizedBox(height: 4),
               Text(
-                context.l10n().jucard_landing_page_group_value,
+                context.l10n().msx_card_landing_page_group_value,
                 style: context.cvColors().textFirst.s14W500,
               ),
               const SizedBox(height: 24),
               Text(
-                context.l10n().jucard_landing_page_free_key,
+                context.l10n().msx_card_landing_page_free_key,
                 style: context.cvColors().textThird.s14W400,
               ),
               const SizedBox(height: 4),
               Text(
-                context.l10n().jucard_landing_application_fee_value,
+                context.l10n().msx_card_landing_application_fee_value,
                 style: context.cvColors().textFirst.s14W500,
               ),
               const SizedBox(height: 24),
               Text(
-                context.l10n().jucard_landing_support,
+                context.l10n().msx_card_landing_support,
                 style: context.cvColors().textThird.s14W400,
               ),
               const SizedBox(height: 4),
               Text(
-                context.l10n().jucard_landing_support_value,
+                context.l10n().msx_card_landing_support_value,
                 style: context.cvColors().textFirst.s14W500,
               ),
               const SizedBox(height: 44),
@@ -234,7 +234,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      context.l10n().jucard_landing_card_details,
+                      context.l10n().msx_card_landing_card_details,
                       style: context.cvColors().textFirst.s14W400,
                     ),
                     SvgPicture.asset(
@@ -264,7 +264,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
       children: [
         const SizedBox(height: 53),
         Text(
-          context.l10n().jucard_landing_application_instructions,
+          context.l10n().msx_card_landing_application_instructions,
           style: context.cvColors().textFirst.s20W500,
         ),
         const SizedBox(height: 16),
@@ -285,12 +285,12 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
               ),
               const SizedBox(height: 20),
               Text(
-                context.l10n().jucard_landing_recharge_fee_value,
+                context.l10n().msx_card_landing_recharge_fee_value,
                 style: context.cvColors().textFirst.s20W600,
               ),
               const SizedBox(height: 4),
               Text(
-                context.l10n().jucard_landing_recharge_fee,
+                context.l10n().msx_card_landing_recharge_fee,
                 style: context.cvColors().textSecond.s12W400,
               ),
               const SizedBox(height: 40),
@@ -301,12 +301,12 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
               ),
               const SizedBox(height: 20),
               Text(
-                context.l10n().jucard_landing_daily_fee_limit_value,
+                context.l10n().msx_card_landing_daily_fee_limit_value,
                 style: context.cvColors().textFirst.s20W600,
               ),
               const SizedBox(height: 4),
               Text(
-                context.l10n().jucard_landing_daily_fee_limit_key,
+                context.l10n().msx_card_landing_daily_fee_limit_key,
                 style: context.cvColors().textSecond.s12W400,
               ),
               const SizedBox(height: 40),
@@ -317,12 +317,12 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
               ),
               const SizedBox(height: 20),
               Text(
-                context.l10n().jucard_landing_per_txn_pre_auth_value,
+                context.l10n().msx_card_landing_per_txn_pre_auth_value,
                 style: context.cvColors().textFirst.s20W600,
               ),
               const SizedBox(height: 4),
               Text(
-                context.l10n().jucard_landing_per_txn_pre_auth_key,
+                context.l10n().msx_card_landing_per_txn_pre_auth_key,
                 style: context.cvColors().textSecond.s12W400,
               ),
               const SizedBox(height: 32),
@@ -366,9 +366,9 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
     if (applyState == MSX_CARD_CARD_NON_APPLIED) {
       return context.l10n().partner_jc_apply_now;
     } else if (applyState == MSX_CARD_CARD_APPLY_SUCCESS) {
-      return context.l10n().jucard_mine_card;
+      return context.l10n().msx_card_mine_card;
     } else {
-      return context.l10n().jucard_seach_apply_text;
+      return context.l10n().msx_card_seach_apply_text;
     }
   }
 
@@ -397,7 +397,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
         showBasicDialog(
             context: context,
             title: context.l10n().jc_notes,
-            content: context.l10n().jucard_start_jucard_limit_hint,
+            content: context.l10n().msx_card_start_msx_card_limit_hint,
             positiveText: context.l10n().i_know,
             negativeText: context.l10n().copytrade_to_transfers,
             negativeOnPressed: () {

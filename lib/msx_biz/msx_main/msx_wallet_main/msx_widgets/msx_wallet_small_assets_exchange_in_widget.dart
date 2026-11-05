@@ -36,7 +36,7 @@ class MSXWalletSmallAssetsToJuInWidget extends StatelessWidget {
                 fit: BoxFit.fill),
             const SizedBox(width: 12),
             Expanded(
-                child: Text(context.l10n().wallet_small_assets_to_ju,
+                child: Text(context.l10n().wallet_small_assets_exchange,
                     style: context.cvColors().textFirst.s12W500)),
             SvgPicture.asset(context.assetNoDark(MsximageAsset.assetSvgMsxWalletsIconArrowRight),
                 colorFilter: ColorFilter.mode(

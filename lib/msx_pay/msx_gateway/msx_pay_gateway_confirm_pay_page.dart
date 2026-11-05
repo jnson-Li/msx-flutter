@@ -64,7 +64,7 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
   bool _handlerInputPwd(String code) {
     //支付密码错误
     if (code == MSXPayNetworkCode.psdError) {
-      payPasswordKey.currentState?.showErrorMsg(context.l10n().jupay_input_pwd_error_hint);
+      payPasswordKey.currentState?.showErrorMsg(context.l10n().msx_pay_input_pwd_error_hint);
       return true;
     }
     //冻结
@@ -72,8 +72,8 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
       payPasswordKey.currentState?.closePayDialog();
       payHomeController.isFrozen = true;
       showBasicDialog(
-        title: context.l10n().jupay_account_frozen,
-        content: context.l10n().jupay_account_frozen_24h,
+        title: context.l10n().msx_pay_account_frozen,
+        content: context.l10n().msx_pay_account_frozen_24h,
         positiveText: context.l10n().jc_i_know,
         positiveOnPressed: () => context.popUntil(MSXPayRouterManifest.msxPayHome),
         context: context,
@@ -151,7 +151,7 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: MSXJCAppBar(
-          title: context.l10n().jupay_confirm_pay,
+          title: context.l10n().msx_pay_confirm_pay,
         ),
         body: LifecycleWrapper(
             onLifecycleEvent: _onLifecycleEvent,
@@ -166,7 +166,7 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
                     ),
                     Center(
                       child: Text(
-                        context.l10n().jupay_need_pay_currency,
+                        context.l10n().msx_pay_need_pay_currency,
                         style: context.cvColors().textThird.s14W400,
                       ),
                     ),
@@ -206,12 +206,12 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(context.l10n().jupay_balance_insufficient,
+                                Text(context.l10n().msx_pay_balance_insufficient,
                                     style:
                                         context.font12().copyWith(color: context.cvColors().red)),
                                 const SizedBox(width: 8),
                                 Text(
-                                    '${context.l10n().jupay_get} ${_currentAsset?.currencyConfig?.displayName?.toUpperCase() ?? _currentAsset?.currency?.toUpperCase() ?? ''}',
+                                    '${context.l10n().msx_pay_get} ${_currentAsset?.currencyConfig?.displayName?.toUpperCase() ?? _currentAsset?.currency?.toUpperCase() ?? ''}',
                                     style: context
                                         .font12()
                                         .copyWith(color: context.cvColors().textFirst)),
@@ -243,7 +243,7 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
                         children: [
                           Align(
                             alignment: Alignment.centerLeft,
-                            child: Text(context.l10n().jupay_order_info,
+                            child: Text(context.l10n().msx_pay_order_info,
                                 style: context.cvColors().textFirst.s14W500),
                           ),
                           // 收款人信息
@@ -253,7 +253,7 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 _buildInfoRow(context,
-                                    label: context.l10n().ju_pay_receiver,
+                                    label: context.l10n().msx_pay_form_receiver,
                                     value: '${_qrResultModel?.userInfo?.nickname ?? ''}'),
                                 const SizedBox(height: 12),
                                 _buildInfoRow(context,
@@ -261,15 +261,15 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
                                     value: '${_qrResultModel?.userInfo?.userId ?? ''}'),
                                 const SizedBox(height: 12),
                                 _buildInfoRow(context,
-                                    label: context.l10n().jupay_account,
-                                    value: context.l10n().jupay_fund_account),
+                                    label: context.l10n().msx_pay_account,
+                                    value: context.l10n().msx_pay_fund_account),
                                 const SizedBox(height: 12),
                                 _buildInfoRow(context,
-                                    label: context.l10n().jupay_pay_currency,
+                                    label: context.l10n().msx_pay_pay_currency,
                                     value: '${_qrResultModel?.currency?.toUpperCase() ?? ''}'),
                                 const SizedBox(height: 12),
                                 _buildInfoRow(context,
-                                    label: context.l10n().ju_pay_available,
+                                    label: context.l10n().msx_pay_form_available,
                                     value:
                                         '${_currentAsset?.availableAmount ?? 0.0} ${_currentAsset?.currency?.toUpperCase() ?? ''}'),
                               ],
@@ -304,7 +304,7 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
                           height: 48,
                           alignment: Alignment.center,
                           child: Text(
-                            context.l10n().jupay_confirm_pay,
+                            context.l10n().msx_pay_confirm_pay,
                             style: _enableNextStep
                                 ? context.cvColors().textInverseMain.s16W500
                                 : context.cvColors().textDisable.s16W500,

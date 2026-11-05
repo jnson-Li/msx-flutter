@@ -60,7 +60,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                   ),
                   Column(
                     children: [
-                      MSXCardHomeNavigationBar(title: context.l10n().jucard_card,),
+                      MSXCardHomeNavigationBar(title: context.l10n().msx_card_card,),
                       Expanded(
                         child: SmartRefresher(
                             controller: _mController.refreshController.value,
@@ -169,7 +169,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   child: Text(
-                    context.l10n().jupay_deposit,
+                    context.l10n().msx_pay_deposit,
                     style: MSXJCBaseColor.gray1.s14W500,
                   ),
                 ),
@@ -204,7 +204,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                 onTap: () {
                   _mController.msxCardRecharge(context);
                 },
-                child: _getFuncationButton(context.l10n().jupay_deposit,
+                child: _getFuncationButton(context.l10n().msx_pay_deposit,
                     MsximageAsset.assetSvgMsxJucardJcRecharge))),
         const SizedBox(width: 8,),
         //3ds
@@ -215,8 +215,8 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
           },
           child: _getFuncationButton(
               _mController.isEnable3DS.value
-                  ? context.l10n().jucard_close_3ds
-                  : context.l10n().jucard_start_3ds,
+                  ? context.l10n().msx_card_close_3ds
+                  : context.l10n().msx_card_start_3ds,
               MsximageAsset.assetSvgMsxJucardJcJucard3ds),
         )),
         const SizedBox(width: 8,),
@@ -226,7 +226,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
           onTap: () {
             _mController.queryMSXCardDes(context);
           },
-          child: _getFuncationButton(context.l10n().jucard_card_info,
+          child: _getFuncationButton(context.l10n().msx_card_card_info,
               MsximageAsset.assetSvgMsxJucardJcJucardInfo),
         )),
         const SizedBox(width: 8,),
@@ -269,7 +269,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
-                      context.l10n().jucard_funding_records,
+                      context.l10n().msx_card_funding_records,
                       style: context.cvColors().textFirst.s18W600,
                     ),
                     const Spacer(),
@@ -277,7 +277,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                       TextSpan(
                         style: context.cvColors().textFirst.s14W400,
                         children: [
-                          TextSpan(text: context.l10n().jucard_see_all,style: context.cvColors().textFirst.s14W400,),
+                          TextSpan(text: context.l10n().msx_card_see_all,style: context.cvColors().textFirst.s14W400,),
                           const WidgetSpan(
                             child: SizedBox(width: 6),
                           ),
@@ -420,11 +420,11 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
 
   String getFoundState(String status) {
     if (status == MSX_CARD_CAPITAL_PENDING) {
-      return context.l10n().jupay_in_progress;
+      return context.l10n().msx_pay_in_progress;
     } else if (status == MSX_CARD_CAPITAL_COMPLETED) {
       return context.l10n().success;
     } else if (status == FAILURE) {
-      return context.l10n().jupay_fail;
+      return context.l10n().msx_pay_fail;
     }
     return '';
   }

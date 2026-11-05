@@ -59,7 +59,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                     height: 14,
                   ),
                   Align(
-                      child: Text(context.l10n().jupay_order_buy_sell,
+                      child: Text(context.l10n().msx_pay_order_buy_sell,
                           style: context.cvColors().textFirst.s18W600),
                       alignment: AlignmentDirectional.centerStart),
                   const SizedBox(
@@ -72,7 +72,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                         child: _buildMenuItem(
                           context: context,
                           iconPath: MsximageAsset.assetSvgMsxJupayRecevie,
-                          label: context.l10n().jupay_receipt,
+                          label: context.l10n().msx_pay_receipt,
                           onTap: () {
                             Navigator.pop(context);
                             onFeatureTap.call(MSXPayFeatureId.receive);
@@ -84,7 +84,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                         child: _buildMenuItem(
                           context: context,
                           iconPath: MsximageAsset.assetSvgMsxJupayGlobalRedemption,
-                          label: context.l10n().jupay_remiitance,
+                          label: context.l10n().msx_pay_remiitance,
                           onTap: () {
                             Navigator.pop(context);
                             onFeatureTap.call(MSXPayFeatureId.remittance);
@@ -139,8 +139,8 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                         child: _buildMenuItem(
                           context: context,
                           iconPath: MsximageAsset.assetSvgMsxJupayRedPacket,
-                          label: context.l10n().jupay_red_packet,
-                          badge: context.l10n().jucard_coming_soon_message,
+                          label: context.l10n().msx_pay_red_packet,
+                          badge: context.l10n().msx_card_coming_soon_message,
                           onTap: () {
                             Navigator.pop(context);
                             onFeatureTap.call(MSXPayFeatureId.redPacket);
@@ -152,7 +152,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                         child: _buildMenuItem(
                           context: context,
                           iconPath: MsximageAsset.assetSvgMsxJupayFinancial,
-                          label: context.l10n().jupay_usercenter_earn,
+                          label: context.l10n().msx_pay_usercenter_earn,
                           onTap: () {
                             Navigator.pop(context);
                             onFeatureTap.call(MSXPayFeatureId.financial);

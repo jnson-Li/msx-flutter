@@ -112,8 +112,8 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
                       children: [
                         _buildIconText(context.l10n().jc_register, colorList[0]),
                         _buildIconText(context.l10n().home_limit_time_deposit, colorList[1]),
-                        _buildIconText(context.l10n().jupay_recharge, colorList[2]),
-                        _buildIconText(context.l10n().jupay_transaction, colorList[3]),
+                        _buildIconText(context.l10n().msx_pay_recharge, colorList[2]),
+                        _buildIconText(context.l10n().msx_pay_transaction, colorList[3]),
                       ],
                     ),
                   ),
@@ -346,7 +346,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
                 ),
                 _mController.currentDepositType.value == DEPOSIT_TRADE
                     ? _buildTradeBottom()
-                    : _buildDisableButton(context.l10n().jupay_transaction)
+                    : _buildDisableButton(context.l10n().msx_pay_transaction)
               ],
             ),
           ],
@@ -392,7 +392,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
               borderRadius: const BorderRadius.all(Radius.circular(6))),
           child: Center(
             child: Text(
-              context.l10n().jupay_transaction,
+              context.l10n().msx_pay_transaction,
               style: context.cvColors().textFirst.s12W500,
             ),
           ),
@@ -592,7 +592,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
                   borderRadius: const BorderRadius.all(Radius.circular(6))),
               child: Center(
                 child: Text(
-                  context.l10n().jupay_deposit,
+                  context.l10n().msx_pay_deposit,
                   style: context.cvColors().textInverseMain.s12W500,
                 ),
               ),

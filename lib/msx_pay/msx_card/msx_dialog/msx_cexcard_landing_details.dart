@@ -45,7 +45,7 @@ class MSXCardLandingDetails extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                context.l10n().jucard_landing_card_ntroduction,
+                context.l10n().msx_card_landing_card_ntroduction,
                 style: context.cvColors().textFirst.s18W700,
               ),
               Expanded(
@@ -57,7 +57,7 @@ class MSXCardLandingDetails extends StatelessWidget {
                         height: 24,
                       ),
                       Text(
-                        context.l10n().jucard_landing_intro,
+                        context.l10n().msx_card_landing_intro,
                         style: context.cvColors().textFirst.s14W400,
                       ),
 
@@ -65,7 +65,7 @@ class MSXCardLandingDetails extends StatelessWidget {
                         height: 16,
                       ),
                       Text(
-                        context.l10n().jucard_landing_id_check_limit_description,
+                        context.l10n().msx_card_landing_id_check_limit_description,
                         style: context.cvColors().textThird.s12W400,
                       ),
                       const SizedBox(
@@ -75,27 +75,27 @@ class MSXCardLandingDetails extends StatelessWidget {
                       // Card Details Section
                       _buildDetailsCard(
                         context,
-                        title: context.l10n().jucard_landing_card_details,
+                        title: context.l10n().msx_card_landing_card_details,
                         items: [
                           MSX_DetailItem(
-                              label: context.l10n().jupay_type,
+                              label: context.l10n().msx_pay_type,
                               value:
-                              context.l10n().jucard_landing_cart_type_physical),
+                              context.l10n().msx_card_landing_cart_type_physical),
                           MSX_DetailItem(
-                              label: context.l10n().jucard_currency,
-                              value: context.l10n().jucard_currency_value),
+                              label: context.l10n().msx_card_currency,
+                              value: context.l10n().msx_card_currency_value),
                           MSX_DetailItem(
-                              label: context.l10n().jucard_landing_card_set,
-                              value: context.l10n().jucard_jc_visa),
+                              label: context.l10n().msx_card_landing_card_set,
+                              value: context.l10n().msx_card_jc_visa),
                           MSX_DetailItem(
-                              label: context.l10n().jucard_landing_page_free_key,
+                              label: context.l10n().msx_card_landing_page_free_key,
                               value: '88 USDT'),
                           MSX_DetailItem(
-                              label: context.l10n().jupay_payment_method,
-                              value: context.l10n().jupay_savo_debit_card),
+                              label: context.l10n().msx_pay_payment_method,
+                              value: context.l10n().msx_pay_savo_debit_card),
                           MSX_DetailItem(
-                            label: context.l10n().jucard_landing_supported_platforms,
-                            value: context.l10n().jucard_landing_support_value,
+                            label: context.l10n().msx_card_landing_supported_platforms,
+                            value: context.l10n().msx_card_landing_support_value,
                           ),
                         ],
                       ),
@@ -104,30 +104,30 @@ class MSXCardLandingDetails extends StatelessWidget {
                       // Fee Standards Section
                       _buildDetailsCard(
                         context,
-                        title: context.l10n().jucard_landing_fee_standards,
+                        title: context.l10n().msx_card_landing_fee_standards,
                         items: [
                           MSX_DetailItem(
-                              label: context.l10n().jucard_landing_recharge_fee,
+                              label: context.l10n().msx_card_landing_recharge_fee,
                               value:
-                              context.l10n().jucard_landing_recharge_fee_value),
+                              context.l10n().msx_card_landing_recharge_fee_value),
                           MSX_DetailItem(
-                              label: context.l10n().jucard_landing_recharge_limit,
+                              label: context.l10n().msx_card_landing_recharge_limit,
                               value: context.l10n().unlimited),
                           MSX_DetailItem(
-                              label: context.l10n().jucard_landing_transaction_fee,
-                              value: context.l10n().jucard_free),
+                              label: context.l10n().msx_card_landing_transaction_fee,
+                              value: context.l10n().msx_card_free),
                           MSX_DetailItem(
-                              label: context.l10n().jucard_landing_transaction_limit,
+                              label: context.l10n().msx_card_landing_transaction_limit,
                               value: context.l10n().unlimited),
                           MSX_DetailItem(
-                              label: context.l10n().jucard_landing_transaction_quota,
+                              label: context.l10n().msx_card_landing_transaction_quota,
                               value: context
                                   .l10n()
-                                  .jucard_landing_transaction_quota_value),
+                                  .msx_card_landing_transaction_quota_value),
                           MSX_DetailItem(
-                            label: context.l10n().jucard_landing_pre_auth_status,
+                            label: context.l10n().msx_card_landing_pre_auth_status,
                             value:
-                            context.l10n().jucard_landing_pre_auth_status_value,
+                            context.l10n().msx_card_landing_pre_auth_status_value,
                           ),
                         ],
                       ),

@@ -14,25 +14,25 @@ class MSXPayOrderRecordStatus {
   static String localized(BuildContext context, String? status,String tradeType) {
     switch (status) {
       case REVIEW:
-        return context.l10n().jupay_remittance_review;
+        return context.l10n().msx_pay_remittance_review;
       case canceled:
-        return context.l10n().jupay_order_status_expire;
+        return context.l10n().msx_pay_order_status_expire;
       case "PENDING":
-        return context.l10n().jupay_order_status_pending;
+        return context.l10n().msx_pay_order_status_pending;
       case "TRANSFER":
         if(tradeType.toLowerCase()=='buy') {
           return context
               .l10n()
-              .jupay_order_status_transfer;
+              .msx_pay_order_status_transfer;
         }else{
-          return context.l10n().jupay_order_status_pending;
+          return context.l10n().msx_pay_order_status_pending;
         }
       case "EXPIRE":
-        return context.l10n().jupay_order_status_expire;
+        return context.l10n().msx_pay_order_status_expire;
       case "COMPLETED":
-        return context.l10n().jupay_order_status_completed;
+        return context.l10n().msx_pay_order_status_completed;
       case "FAILED":
-        return context.l10n().jupay_order_status_failed;
+        return context.l10n().msx_pay_order_status_failed;
       default:
         return '';
     }

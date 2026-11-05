@@ -26,7 +26,7 @@ Future showUpdatePhone(
           padding: MediaQuery.of(context).viewInsets,
           duration: const Duration(microseconds: 100),
           child: MSXUpdatePhone(
-              title: context.l10n().jucard_update_phone_num,
+              title: context.l10n().msx_card_update_phone_num,
               phone: phone,
               areaCode: areaCode,
               msxCardId: juCardId),
@@ -164,7 +164,7 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
         _oldSendPhoneCodeButton = '${_oldCountdown.toString()}s';
       });
       if (_oldCountdown <= 0) {
-        _oldSendPhoneCodeButton = context.l10n().jucard_resend_code;
+        _oldSendPhoneCodeButton = context.l10n().msx_card_resend_code;
         _cancelTimer_old();
       }
     });
@@ -189,7 +189,7 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
         _newSendPhoneCodeButton = '${_newCountdown.toString()}s';
       });
       if (_newCountdown <= 0) {
-        _newSendPhoneCodeButton = context.l10n().jucard_resend_code;
+        _newSendPhoneCodeButton = context.l10n().msx_card_resend_code;
         _cancelTimer_new();
       }
     });
@@ -246,7 +246,7 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
                   height: 12,
                 ),
                 Text(
-                  '${context.l10n().jucard_old_phone_num} （$_oldPhoneNum）',
+                  '${context.l10n().msx_card_old_phone_num} （$_oldPhoneNum）',
                   style: context.cvColors().textFirst.s14W400,
                 ),
                 const SizedBox(
@@ -257,7 +257,7 @@ class MSX_UpdatePhoneState extends State<MSXUpdatePhone> {
                   height: 24,
                 ),
                 Text(
-                  context.l10n().jucard_new_phone_num,
+                  context.l10n().msx_card_new_phone_num,
                   style: context.cvColors().textFirst.s14W400,
                 ),
                 const SizedBox(

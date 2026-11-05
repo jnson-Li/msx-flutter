@@ -54,7 +54,7 @@ class MSX_JpRemittanceOrderDettailState extends State<MSXJpRemittanceOrderDettai
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_savo_order_details,
+        title: context.l10n().msx_pay_savo_order_details,
       ),
       body: Obx(
         () => Skeletonizer(
@@ -89,24 +89,24 @@ class MSX_JpRemittanceOrderDettailState extends State<MSXJpRemittanceOrderDettai
               const SizedBox(
                 height: MSXUIConstants.px_52,
               ),
-              _buildOrderItem(context.l10n().jupay_remittance_order_id,
+              _buildOrderItem(context.l10n().msx_pay_remittance_order_id,
                   '${_mController.remittanceOrderDetail.value?.orderId}',
                   icon: MsximageAsset.assetSvgMsxJupayCopy),
-              _buildOrderItem(_mController.remittanceOrderDetail.value?.status==REVIEW?context.l10n().jupay_remittance_estimated_price:context.l10n().jupay_remittance_price,
+              _buildOrderItem(_mController.remittanceOrderDetail.value?.status==REVIEW?context.l10n().msx_pay_remittance_estimated_price:context.l10n().msx_pay_remittance_price,
                   '1 ${_mController.remittanceOrderDetail.value?.crypto} ≈ ${_mController.remittanceOrderDetail.value?.cryptoFiatRate} ${_mController.remittanceOrderDetail.value?.fiat}'),
-              _buildOrderItem(context.l10n().jupay_remittance_amount,
+              _buildOrderItem(context.l10n().msx_pay_remittance_amount,
                   '${_mController.remittanceOrderDetail.value?.cryptoAmount} ${_mController.remittanceOrderDetail.value?.crypto}'),
-              _buildOrderItem(context.l10n().jupay_remittance_fee,
+              _buildOrderItem(context.l10n().msx_pay_remittance_fee,
                   '${_mController.remittanceOrderDetail.value?.fee ?? '--'} ${_mController.remittanceOrderDetail.value?.crypto}'),
-              _buildOrderItem(context.l10n().jupay_remittance_amount_received,
+              _buildOrderItem(context.l10n().msx_pay_remittance_amount_received,
                   '${_mController.remittanceOrderDetail.value?.fiatAmount} ${_mController.remittanceOrderDetail.value?.fiat}'),
-              _buildOrderItem(context.l10n().jupay_remittance_payment_method,
+              _buildOrderItem(context.l10n().msx_pay_remittance_payment_method,
                   '${_mController.remittanceOrderDetail.value?.payMethod?.typeName} ${_mController.remittanceOrderDetail.value?.payMethod?.account}'),
               _buildOrderItem(
-                  context.l10n().jupay_remittance_channel, '${_mController.remittanceOrderDetail.value?.channel?? '--'}'),
-              _buildOrderItem(context.l10n().jupay_remittance_create_time,
+                  context.l10n().msx_pay_remittance_channel, '${_mController.remittanceOrderDetail.value?.channel?? '--'}'),
+              _buildOrderItem(context.l10n().msx_pay_remittance_create_time,
                   '${_mController.remittanceOrderDetail.value?.createTime?.formatAsDateTime() ?? '--'}'),
-              _buildOrderItem(context.l10n().jupay_remittance_complete_time,
+              _buildOrderItem(context.l10n().msx_pay_remittance_complete_time,
                   '${_mController.remittanceOrderDetail.value?.completeTime?.formatAsDateTime() ?? '--'}'),
             ],
           ).intoPadding(
@@ -119,9 +119,9 @@ class MSX_JpRemittanceOrderDettailState extends State<MSXJpRemittanceOrderDettai
 
   String getPaymentCollection(String? type) {
     if (type == ALIPAYBRANK) {
-      return context.l10n().jupay_remittance_alipay;
+      return context.l10n().msx_pay_remittance_alipay;
     } else {
-      return context.l10n().jupay_remittance_bank;
+      return context.l10n().msx_pay_remittance_bank;
     }
   }
 
@@ -187,17 +187,17 @@ class MSX_JpRemittanceOrderDettailState extends State<MSXJpRemittanceOrderDettai
   String getState(String state) {
     switch (state.toUpperCase()) {
       case REVIEW:
-        return context.l10n().jupay_remittance_review;
+        return context.l10n().msx_pay_remittance_review;
       case PROCESSING:
-        return context.l10n().jupay_order_status_pending;
+        return context.l10n().msx_pay_order_status_pending;
       case TRANSFER:
-        return context.l10n().jupay_order_status_pending;
+        return context.l10n().msx_pay_order_status_pending;
       case FAILED:
-        return context.l10n().jupay_order_status_failed;
+        return context.l10n().msx_pay_order_status_failed;
       case CANCELED:
-        return  context.l10n().jupay_order_status_expire;
+        return  context.l10n().msx_pay_order_status_expire;
       case COMPLETED:
-        return context.l10n().jupay_savo_complete;
+        return context.l10n().msx_pay_savo_complete;
       default:
         return '';
     }

@@ -56,11 +56,11 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
       appBar: MSXJCAppBar(
         title: widget.type == ALIPAY
             ? (widget.model == null
-                ? context.l10n().jupay_remiitance_add_alipay
-                : context.l10n().jupay_remittance_update_alipay)
+                ? context.l10n().msx_pay_remiitance_add_alipay
+                : context.l10n().msx_pay_remittance_update_alipay)
             : (widget.model == null
-                ? context.l10n().jupay_remittance_add_bank
-                : context.l10n().jupay_remittance_update_bank),
+                ? context.l10n().msx_pay_remittance_add_bank
+                : context.l10n().msx_pay_remittance_update_bank),
       ),
       body: SafeArea(
         child: Column(
@@ -68,8 +68,8 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
             Expanded(
               child: SingleChildScrollView(
                 child: Column(children: [
-                  _buildBankItem(context.l10n().jupay_rremittance_first_name, model?.lastName,
-                      context.l10n().jupay_remittance_english_pinyin,
+                  _buildBankItem(context.l10n().msx_pay_rremittance_first_name, model?.lastName,
+                      context.l10n().msx_pay_remittance_english_pinyin,
                       formatter: FilteringTextInputFormatter.allow(
                           getNonChineseExp(reg: _paymentType?.regexMap?[FIRSTNAME])),
                       onChangeListener: (value) {
@@ -79,8 +79,8 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                   const SizedBox(
                     height: 20,
                   ),
-                  _buildBankItem(context.l10n().jupay_remittance_last_name, model?.firstName,
-                      context.l10n().jupay_remittance_english_pinyin,
+                  _buildBankItem(context.l10n().msx_pay_remittance_last_name, model?.firstName,
+                      context.l10n().msx_pay_remittance_english_pinyin,
                       formatter: FilteringTextInputFormatter.allow(
                           getNonChineseExp(reg: _paymentType?.regexMap?[LASTNAME])),
                       onChangeListener: (value) {
@@ -92,12 +92,12 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                   ),
                   _buildBankItem(
                       widget.type == ALIPAY
-                          ? context.l10n().jupay_remittance_alipay_account
-                          : context.l10n().jupay_remittaance_bank_account,
+                          ? context.l10n().msx_pay_remittance_alipay_account
+                          : context.l10n().msx_pay_remittaance_bank_account,
                       model?.cardNum,
                       widget.type == ALIPAY
-                          ? context.l10n().jupay_remittance_alipay_payment_collection
-                          : context.l10n().jupay_remittance_bank_payment_collection,
+                          ? context.l10n().msx_pay_remittance_alipay_payment_collection
+                          : context.l10n().msx_pay_remittance_bank_payment_collection,
                       formatter: FilteringTextInputFormatter.allow(widget.type == ALIPAY
                           ? getAlipayExp(reg: _paymentType?.regexMap?[CARDNUM])
                           : getNumExp(reg: _paymentType?.regexMap?[CARDNUM])),
@@ -108,8 +108,8 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                   const SizedBox(
                     height: 20,
                   ),
-                  _buildBankItem(context.l10n().jupay_remittance_certificate_num,
-                      model?.certificateNum, context.l10n().jupay_remittance_certificate_num,
+                  _buildBankItem(context.l10n().msx_pay_remittance_certificate_num,
+                      model?.certificateNum, context.l10n().msx_pay_remittance_certificate_num,
                       formatter: FilteringTextInputFormatter.allow(
                           getNumExp(reg: _paymentType?.regexMap?[CERTIFICATENUM])),
                       onChangeListener: (value) {
@@ -119,8 +119,8 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                   const SizedBox(
                     height: 20,
                   ),
-                  _buildBirthDay(context.l10n().jupay_remittance_birthday, model?.birthDay,
-                      context.l10n().jupay_remittance_birthday, (birthDay) {
+                  _buildBirthDay(context.l10n().msx_pay_remittance_birthday, model?.birthDay,
+                      context.l10n().msx_pay_remittance_birthday, (birthDay) {
                     setState(() {
                       model?.birthDay = birthDay;
                       _mController?.isAddCardCanNext(model);
@@ -129,8 +129,8 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                   const SizedBox(
                     height: 20,
                   ),
-                  _buildBankItem(context.l10n().jupay_remittance_city, model?.city,
-                      context.l10n().jupay_remittance_english_pinyin,
+                  _buildBankItem(context.l10n().msx_pay_remittance_city, model?.city,
+                      context.l10n().msx_pay_remittance_english_pinyin,
                       formatter: FilteringTextInputFormatter.allow(
                           getNonChineseExp(reg: _paymentType?.regexMap?[CITY])),
                       onChangeListener: (value) {
@@ -140,8 +140,8 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                   const SizedBox(
                     height: 20,
                   ),
-                  _buildBankItem(context.l10n().jupay_remittance_address, model?.address,
-                      context.l10n().jupay_remittance_english_pinyin,
+                  _buildBankItem(context.l10n().msx_pay_remittance_address, model?.address,
+                      context.l10n().msx_pay_remittance_english_pinyin,
                       formatter: FilteringTextInputFormatter.allow(
                           getNonChineseExp(reg: _paymentType?.regexMap?[ADDRESS])),
                       onChangeListener: (value) {
@@ -275,7 +275,7 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
                   onTap: () {
                     showCommonTipsBottomSheetDialog(context,
                         title: context.l10n().hint,
-                        content: context.l10n().jupay_remittance_alipay_hint);
+                        content: context.l10n().msx_pay_remittance_alipay_hint);
                   },
                   child: Padding(
                     padding: const EdgeInsets.all(4.0),
@@ -332,21 +332,21 @@ class MSXJpRemiitanceAddBankState extends State<MSXJpRemiitanceAddBank> {
           TextSpan(children: [
             if (widget.type == BANK)
               TextSpan(
-                  text: '${context.l10n().jupay_remittance_bank_instructions}\n\n',
+                  text: '${context.l10n().msx_pay_remittance_bank_instructions}\n\n',
                   style: context.cvColors().textFirst.s12W500),
             if (widget.type == BANK)
               TextSpan(
-                  text: context.l10n().jupay_remittance_bank_instructions_des,
+                  text: context.l10n().msx_pay_remittance_bank_instructions_des,
                   style: context.cvColors().textThird.s12W400),
             if (widget.type == ALIPAY)
               TextSpan(
-                  text: '${context.l10n().jupay_remittance_alipay_instructions}\n\n',
+                  text: '${context.l10n().msx_pay_remittance_alipay_instructions}\n\n',
                   style: context.cvColors().textFirst.s12W500),
             if (widget.type == ALIPAY)
               TextSpan(
                   text: context
                       .l10n()
-                      .jupay_remittance_alipay_instructions_des_two
+                      .msx_pay_remittance_alipay_instructions_des_two
                       .replaceFirst('2', '1')
                       .replaceFirst('3', '2')
                       .replaceFirst('4', '3'),

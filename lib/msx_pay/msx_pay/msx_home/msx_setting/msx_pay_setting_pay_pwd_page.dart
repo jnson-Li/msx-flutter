@@ -65,11 +65,11 @@ class MSX_JuPaySettingPayPwdPageState extends State<MSXPaySettingPayPwdPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.l10n().jupay_setting_pay_password,
+                  context.l10n().msx_pay_setting_pay_password,
                   style: context.font28(),
                 ),
                 const SizedBox(height: 10),
-                Text(context.l10n().jupay_setting_pay_password_rule,
+                Text(context.l10n().msx_pay_setting_pay_password_rule,
                     style: context.font13().copyWith(
                         color: context.cvColors().textSecond)),
                 const SizedBox(height: 24),

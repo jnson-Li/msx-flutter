@@ -141,7 +141,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
     return Scaffold(
       backgroundColor: context.cvColors().bgFirst,
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_savo_order_details,
+        title: context.l10n().msx_pay_savo_order_details,
         backgroundColor: context.cvColors().bgFirst,
       ),
       body: _buildOrderDetail(),
@@ -152,7 +152,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
     return Column(
       children: [
         Text(
-          context.l10n().jupay_need_pay_currency,
+          context.l10n().msx_pay_need_pay_currency,
           style: context.cvColors().textThird.s14W400,
         ),
         const SizedBox(height: MSXUIConstants.px_8,),
@@ -179,7 +179,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  "${context.l10n().jupay_payment_countdown}：",
+                  "${context.l10n().msx_pay_payment_countdown}：",
                   style: context.cvColors().textFirst.s12W400,
                 ),
                 if (_msxPayKrwController.isLoadOrderDetail.value != true)
@@ -275,7 +275,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                           borderRadius: BorderRadius.circular(999)
                         ),
                         child: Text(
-                          context.l10n().jupay_qr_code_expire,
+                          context.l10n().msx_pay_qr_code_expire,
                           style: context.cvColors().textFirst.s14W500,
                         ),
                         padding: const EdgeInsetsDirectional.symmetric(
@@ -334,7 +334,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                           const Expanded(child: SizedBox()),
                           Obx(() {
                             return Text(
-                              context.l10n().jupay_save_qr_code,
+                              context.l10n().msx_pay_save_qr_code,
                               style: _msxPayKrwController.expire.value == true
                                   ? context.cvColors().textDisable.s14W500
                                   : context.cvColors().textFirst.s14W500,
@@ -356,13 +356,13 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                             .downloadImg(uint8ListTob64(res))
                             .then((value) {
                           if (value == true) {
-                            XCMToast.message(context.l10n().jupay_save_success);
+                            XCMToast.message(context.l10n().msx_pay_save_success);
                             return;
                           }
-                          XCMToast.message(context.l10n().jupay_save_failed);
+                          XCMToast.message(context.l10n().msx_pay_save_failed);
                         });
                       }).catchError((e) {
-                        XCMToast.message(context.l10n().jupay_save_failed);
+                        XCMToast.message(context.l10n().msx_pay_save_failed);
                         MSXLoading.dismiss();
                       });
                     },
@@ -411,7 +411,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  context.l10n().jupay_deposit_quantity,
+                  context.l10n().msx_pay_deposit_quantity,
                   style: context.cvColors().textThird.s14W400,
                 ),
                 Expanded(
@@ -429,7 +429,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  context.l10n().jupay_order_num,
+                  context.l10n().msx_pay_order_num,
                   style: context.cvColors().textThird.s14W400,
                 ),
                 Expanded(
@@ -454,7 +454,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
           color: context.cvColors().layerCard,
           borderRadius: BorderRadius.circular(MSXUIConstants.px_8)),
       child: Text(
-        context.l10n().jupay_payment_tip.format([_msxPayKrwController.userAuth.value?.realName ?? '--']),
+        context.l10n().msx_pay_payment_tip.format([_msxPayKrwController.userAuth.value?.realName ?? '--']),
         style: context.cvColors().textThird.s12W400,
       ),
     );
@@ -472,7 +472,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
             color: context.cvColors().main,
             borderRadius: BorderRadius.circular(999)),
         child: Text(
-          context.l10n().jupay_reorder,
+          context.l10n().msx_pay_reorder,
           style: context.cvColors().textInverseMain.s16W500,
         ),
       ),

@@ -103,12 +103,12 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
     requestStatusNum++;
     MSXWalletSmallAssetsJuRepository.smallAssetsExchangeStatus(id).then((isSucc) async {
       if (isSucc == true) {
-        XCMToast.success(context.l10n().wallet_small_assets_to_ju_succ);
+        XCMToast.success(context.l10n().wallet_small_assets_exchange_succ);
         selectedAssets.clear();
         updateAssetList();
       } else if (requestStatusNum >= requestStatusMax) {
         MSXLoading.dismiss();
-        XCMToast.error(context.l10n().wallet_small_assets_to_ju_pending);
+        XCMToast.error(context.l10n().wallet_small_assets_exchange_pending);
         return;
       } else {
         await Future.delayed(const Duration(seconds: 1));
@@ -117,7 +117,7 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
     }).catchError((err) async {
       if (requestStatusNum >= requestStatusMax) {
         MSXLoading.dismiss();
-        XCMToast.error(context.l10n().wallet_small_assets_to_ju_pending);
+        XCMToast.error(context.l10n().wallet_small_assets_exchange_pending);
         return;
       } else {
         await Future.delayed(const Duration(seconds: 1));

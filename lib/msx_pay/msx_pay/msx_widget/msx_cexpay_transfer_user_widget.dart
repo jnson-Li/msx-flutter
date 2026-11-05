@@ -366,7 +366,7 @@ class MSXJupayTransferUserWidgetState extends State<MSXpayTransferUserWidget> {
                       color: context.cvColors().bgSecond,
                     ),
                     child: Text(
-                      context.l10n().jupay_clear,
+                      context.l10n().msx_pay_clear,
                       style: context.cvColors().textFirst.s14W500,
                     ),
                   ),

@@ -189,7 +189,7 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
 
       var savoModel = MSXSavoModel(
         '1',
-        context.l10n().jupay_savo_you_will_pay,
+        context.l10n().msx_pay_savo_you_will_pay,
         getFiatHint(),
         fiat.value.symbol,
         fiat.value.currency ?? "",
@@ -202,7 +202,7 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
       fiatSavoModel?.value = savoModel;
       var savoModel2 = MSXSavoModel(
         '2',
-        context.l10n().jupay_savo_you_will_receive,
+        context.l10n().msx_pay_savo_you_will_receive,
         '0',
         this.crypto.value.iconUrl,
         this.crypto.value.currency ?? '',
@@ -410,8 +410,8 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
         if (savoOrder.createStatus == 0) {
           showBasicDialog(
               context: context,
-              title: context.l10n().jupay_savo_hint,
-              content: context.l10n().jupay_savo_create_order_hint,
+              title: context.l10n().msx_pay_savo_hint,
+              content: context.l10n().msx_pay_savo_create_order_hint,
               positiveText: context.l10n().i_know);
           onSuccess?.call(false);
           return;
@@ -516,15 +516,15 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
                 width: 44,
                 height: 44,
               ),
-              title: context.l10n().jupay_country_city_not_supported,
-              content: context.l10n().jupay_country_city_not_supported_usage,
+              title: context.l10n().msx_pay_country_city_not_supported,
+              content: context.l10n().msx_pay_country_city_not_supported_usage,
               positiveText: context.l10n().jc_i_know,
               context: context,
             );
           } else if (value?.toUpperCase() == 'FIAT_ORDER_1000') {
             showBasicDialog(
-              title: context.l10n().jupay_savo_hint,
-              content: context.l10n().jupay_savo_create_order_hint,
+              title: context.l10n().msx_pay_savo_hint,
+              content: context.l10n().msx_pay_savo_create_order_hint,
               positiveText: context.l10n().jc_i_know,
               context: context,
             );
@@ -547,7 +547,7 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
     if (_isEmailBind == null || _isEmailBind == false) {
       MSXLoading.show();
       bool isEmailBind =
-          await MSXPayUserBindEmailTool().isBindEmailCert(context,tipContent: context.l10n().jupay_krw_email_hint);
+          await MSXPayUserBindEmailTool().isBindEmailCert(context,tipContent: context.l10n().msx_pay_krw_email_hint);
       MSXLoading.dismiss();
       _isEmailBind = isEmailBind;
       if (isEmailBind == false) {

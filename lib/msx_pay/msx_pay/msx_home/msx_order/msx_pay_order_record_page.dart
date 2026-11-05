@@ -111,12 +111,12 @@ class MSX_JuPayOrderRecordPageState extends State<MSXPayOrderRecordPage>
 
   void tapFilterType() {
     controller.bsCurrentTypeDisplayName = controller.bsCurrentTypeDisplayName ??
-        context.l10n().jupay_all_categories;
+        context.l10n().msx_pay_all_categories;
     final List<String> titles = [
-      context.l10n().jupay_all_categories,
-      context.l10n().jupay_pay,
-      context.l10n().jupay_receipt,
-      context.l10n().jupay_transfer
+      context.l10n().msx_pay_all_categories,
+      context.l10n().msx_pay_pay,
+      context.l10n().msx_pay_receipt,
+      context.l10n().msx_pay_transfer
     ];
     int selectedIndex = titles.lastIndexWhere(
         (element) => element == controller.bsCurrentTypeDisplayName);
@@ -133,20 +133,20 @@ class MSX_JuPayOrderRecordPageState extends State<MSXPayOrderRecordPage>
             if (index == 0) {
               controller.bsTxType = null;
               controller.bsCurrentTypeDisplayName =
-                  context.l10n().jupay_all_categories;
+                  context.l10n().msx_pay_all_categories;
             } else if (index == 1) {
               // _positionMode = MSXPositionType.none;
               controller.bsTxType = MSXPayTransactionType.scanPayment.value;
-              controller.bsCurrentTypeDisplayName = context.l10n().jupay_pay;
+              controller.bsCurrentTypeDisplayName = context.l10n().msx_pay_pay;
             } else if (index == 2) {
               controller.bsTxType = MSXPayTransactionType.scanReceive.value;
               controller.bsCurrentTypeDisplayName =
-                  context.l10n().jupay_receipt;
+                  context.l10n().msx_pay_receipt;
               // _positionMode = MSXPositionType.crossed;
             } else if (index == 3) {
               controller.bsTxType = MSXPayTransactionType.transfer.value;
               controller.bsCurrentTypeDisplayName =
-                  context.l10n().jupay_transfer;
+                  context.l10n().msx_pay_transfer;
               // _positionMode = MSXPositionType.isolated;
             }
             controller.bsRefreshData(isRefresh: true);
@@ -159,14 +159,14 @@ class MSX_JuPayOrderRecordPageState extends State<MSXPayOrderRecordPage>
   void tapFilterStatus() {
     controller.bsCurrentStatusDisplayName =
         controller.bsCurrentStatusDisplayName ??
-            context.l10n().jupay_all_status;
+            context.l10n().msx_pay_all_status;
     final List<String> titles = [
-      context.l10n().jupay_all_status,
-      context.l10n().jupay_order_status_pending,
-      context.l10n().jupay_order_status_transfer,
-      context.l10n().jupay_order_status_expire,
-      context.l10n().jupay_order_status_completed,
-      context.l10n().jupay_order_status_failed
+      context.l10n().msx_pay_all_status,
+      context.l10n().msx_pay_order_status_pending,
+      context.l10n().msx_pay_order_status_transfer,
+      context.l10n().msx_pay_order_status_expire,
+      context.l10n().msx_pay_order_status_completed,
+      context.l10n().msx_pay_order_status_failed
     ];
     int selectedIndex = titles.lastIndexWhere(
         (element) => element == controller.bsCurrentStatusDisplayName);
@@ -182,7 +182,7 @@ class MSX_JuPayOrderRecordPageState extends State<MSXPayOrderRecordPage>
           setState(() {
             if (index == 0) {
               controller.bsCurrentStatusDisplayName =
-                  context.l10n().jupay_all_status;
+                  context.l10n().msx_pay_all_status;
               controller.bsStatus = null;
               // _positionMode = MSXPositionType.none;
             } else if (index == 1) {
@@ -258,7 +258,7 @@ class MSX_JuPayOrderRecordPageState extends State<MSXPayOrderRecordPage>
                 children: [
                   Text(
                     controller.bsCurrentStatusDisplayName ??
-                        context.l10n().jupay_all_status,
+                        context.l10n().msx_pay_all_status,
                     style: context
                         .font12()
                         .copyWith(color: context.cvColors().textFirst),
@@ -327,7 +327,7 @@ class MSX_JuPayOrderRecordPageState extends State<MSXPayOrderRecordPage>
 
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_order_record,
+        title: context.l10n().msx_pay_order_record,
         onWillPop: () {
           if (widget.backPath == 'home') {
             context.popUntil(MSXPayRouterManifest.MSXPaySavoBuy);
@@ -358,12 +358,12 @@ class MSX_JuPayOrderRecordPageState extends State<MSXPayOrderRecordPage>
                   Tab(
                       text: context
                           .l10n()
-                          .jupay_order_payment), //context.l10n().jupay_payment
-                  Tab(text: context.l10n().jupay_order_buy),
+                          .msx_pay_order_payment), //context.l10n().jupay_payment
+                  Tab(text: context.l10n().msx_pay_order_buy),
                   Tab(
                       text: context
                           .l10n()
-                          .jupay_order_sell), //context.l10n().jupay_buy_sell
+                          .msx_pay_order_sell), //context.l10n().jupay_buy_sell
                 ],
               ),
             ),

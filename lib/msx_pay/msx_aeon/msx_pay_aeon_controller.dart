@@ -110,11 +110,11 @@ class MSXJpAeonController extends GetxController {
     final paymentAmountLimitError = 'OTC_JU_PAY_041';
     //支付密码错误 closePayDialog
     var infoContent =
-        '${context.l10n().jupay_aeon_pay_amount_limit},${context.l10n().jupay_aeon_please_confirm_amount}';
+        '${context.l10n().msx_pay_aeon_pay_amount_limit},${context.l10n().msx_pay_aeon_please_confirm_amount}';
     if (qrModel.value?.minimumAmount != null &&
         qrModel.value?.maximumAmount != null) {
       infoContent =
-          '${context.l10n().jupay_aeon_pay_amount_limit} ${qrModel.value?.minimumAmount?.asThousandsSeparator()}~${qrModel.value?.maximumAmount?.asThousandsSeparator()}${qrModel.value?.currency ?? ''},${context.l10n().jupay_aeon_please_confirm_amount}';
+          '${context.l10n().msx_pay_aeon_pay_amount_limit} ${qrModel.value?.minimumAmount?.asThousandsSeparator()}~${qrModel.value?.maximumAmount?.asThousandsSeparator()}${qrModel.value?.currency ?? ''},${context.l10n().msx_pay_aeon_please_confirm_amount}';
     }
 
     if (code == paymentAmountLimitError) {
@@ -140,15 +140,15 @@ class MSXJpAeonController extends GetxController {
     //支付密码错误 closePayDialog
     if (code == psdError) {
       payPasswordKey.currentState
-          ?.showErrorMsg(context.l10n().jupay_input_pwd_error_hint);
+          ?.showErrorMsg(context.l10n().msx_pay_input_pwd_error_hint);
       return true;
     }
     //冻结
     else if (code == accountFreeze) {
       payPasswordKey.currentState?.closePayDialog();
       showBasicDialog(
-        title: context.l10n().jupay_account_frozen,
-        content: context.l10n().jupay_account_frozen_24h,
+        title: context.l10n().msx_pay_account_frozen,
+        content: context.l10n().msx_pay_account_frozen_24h,
         positiveText: context.l10n().jc_i_know,
         context: context,
       );

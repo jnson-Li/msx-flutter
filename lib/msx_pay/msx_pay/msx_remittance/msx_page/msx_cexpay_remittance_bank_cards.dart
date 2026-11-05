@@ -49,10 +49,10 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
     return widget.isManagerCard == true
         ? Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_remiitance_manager_cards.format([
+        title: context.l10n().msx_pay_remiitance_manager_cards.format([
           (widget.type == ALIPAY
-              ? context.l10n().jupay_remittance_alipay
-              : context.l10n().jupay_remittance_bank)
+              ? context.l10n().msx_pay_remittance_alipay
+              : context.l10n().msx_pay_remittance_bank)
         ]),
       ),
       body: Container(
@@ -96,10 +96,10 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                   ),
                   const SizedBox(width: MSXUIConstants.px_16,),
                   Text(
-                    context.l10n().ju_remittance_select_card.format([
+                    context.l10n().msx_remittance_select_card.format([
                       (widget.type == ALIPAY
-                          ? context.l10n().jupay_remittance_alipay
-                          : context.l10n().jupay_remittance_bank)
+                          ? context.l10n().msx_pay_remittance_alipay
+                          : context.l10n().msx_pay_remittance_bank)
                     ]),
                     style: context.cvColors().textFirst.s18W600,
                   ),
@@ -167,8 +167,8 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
             ),
           MSXCommonButton(
             widget.type == ALIPAY
-                ? context.l10n().jupay_remiitance_add_alipay
-                : context.l10n().jupay_remittance_add_bank,
+                ? context.l10n().msx_pay_remiitance_add_alipay
+                : context.l10n().msx_pay_remittance_add_bank,
             enableBackgroundColor: context.cvColors().main,
             enableTextColor: context.cvColors().white,
             enable: true,
@@ -254,7 +254,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                 },
                 child: Padding(
                   padding: const EdgeInsetsGeometry.only(left: MSXUIConstants.px_12,),
-                  child: Text(context.l10n().jupay_remittance_edit, style: context
+                  child: Text(context.l10n().msx_pay_remittance_edit, style: context
                       .cvColors()
                       .textFirst
                       .s14W500,),
@@ -268,7 +268,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                         width: 44,
                         height: 44,
                       ),
-                      content: context.l10n().jupay_remittance_del_card_hint .format([widget.type ==ALIPAY ? context.l10n().jupay_remittance_alipay :context.l10n().jupay_remittance_bank]),
+                      content: context.l10n().msx_pay_remittance_del_card_hint .format([widget.type ==ALIPAY ? context.l10n().msx_pay_remittance_alipay :context.l10n().msx_pay_remittance_bank]),
                       negativeText:context.l10n().cancel,
                       positiveText: context.l10n().confirm,
                       positiveOnPressed: (){
@@ -287,7 +287,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                 },
                 child: Padding(padding: const EdgeInsetsGeometry.symmetric(
                   horizontal: MSXUIConstants.px_12,),
-                  child: Text(context.l10n().jupay_remittance_del, style: context
+                  child: Text(context.l10n().msx_pay_remittance_del, style: context
                       .cvColors()
                       .textFirst
                       .s14W500,),
@@ -314,7 +314,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
         const SizedBox(
           height: 8,
         ),
-        Text(widget.type==ALIPAY?context.l10n().jupay_remittance_add_alipay_hint:context.l10n().jupay_remittance_add_bank_hint,
+        Text(widget.type==ALIPAY?context.l10n().msx_pay_remittance_add_alipay_hint:context.l10n().msx_pay_remittance_add_bank_hint,
             style: context
                 .cvColors()
                 .textSecond

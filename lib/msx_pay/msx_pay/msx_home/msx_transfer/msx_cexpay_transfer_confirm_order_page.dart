@@ -48,7 +48,7 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: MSXJCAppBar(title: context.l10n().jupay_confirm_pay),
+      appBar: MSXJCAppBar(title: context.l10n().msx_pay_confirm_pay),
       body: MSXPayCommonSafeAreaPadding(
           isSupportIOSBottomPadding: true,
         top: 0,
@@ -56,7 +56,7 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const SizedBox(height: MSXUIConstants.px_40,),
-            Text(context.l10n().ju_pay_payment_amount,style: context.cvColors().textFirst.s14W400,),
+            Text(context.l10n().msx_pay_form_payment_amount,style: context.cvColors().textFirst.s14W400,),
             const SizedBox(height: MSXUIConstants.px_8,),
             AutoSizeText(
               maxLines: 1,
@@ -66,7 +66,7 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
             Text('≈ ${widget.enterAmoutPageArgs?.transferBy?.convertAmount??'0.0'}',style: context.cvColors().textThird.s14W400,),
             const SizedBox(height: MSXUIConstants.px_32,),
             Expanded(child: _buildPaymentContent()),
-            SliderButton(height: MSXUIConstants.px_52,text: context.l10n().ju_pay_slide_to_confirm_payment,
+            SliderButton(height: MSXUIConstants.px_52,text: context.l10n().msx_pay_form_slide_to_confirm_payment,
                 onSlideCompleteAdvanced: (controller) async {
                   controller.reset();
                   _handlerPayment(controller);
@@ -163,7 +163,7 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
   bool _handlerInputPwd(String code) {
     //支付密码错误
     if (code == psdError) {
-      payPasswordkey.currentState?.showErrorMsg(context.l10n().jupay_input_pwd_error_hint);
+      payPasswordkey.currentState?.showErrorMsg(context.l10n().msx_pay_input_pwd_error_hint);
       return true;
     }
     //冻结
@@ -171,8 +171,8 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
       payPasswordkey.currentState?.closePayDialog();
       payHomeController.isFrozen = true;
       showBasicDialog(
-        title: context.l10n().jupay_account_frozen,
-        content: context.l10n().jupay_account_frozen_24h,
+        title: context.l10n().msx_pay_account_frozen,
+        content: context.l10n().msx_pay_account_frozen_24h,
         positiveText: context.l10n().jc_i_know,
         positiveOnPressed: () =>
             context.popUntil(MSXPayRouterManifest.msxPayHome),
@@ -190,7 +190,7 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
   Widget _buildPaymentContent(){
     return Column(
       children: [
-        _buildPaymentItem(context.l10n().jupay_user_nickname,'${widget.enterAmoutPageArgs?.userInfo?.nickName??''}'),
+        _buildPaymentItem(context.l10n().msx_pay_user_nickname,'${widget.enterAmoutPageArgs?.userInfo?.nickName??''}'),
         const SizedBox(height: MSXUIConstants.commonPageMarginPro,),
         _buildPaymentItem('JU UID','${widget.enterAmoutPageArgs?.userInfo?.userId??''}'),
         const SizedBox(height: MSXUIConstants.commonPageMarginPro,),
@@ -219,7 +219,7 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
               const SizedBox(width: MSXUIConstants.px_4,),
               Expanded(
                 child: Text(
-                  context.l10n().jupay_verify_receiver_info,style: context.cvColors().textFirst.s12W400,),
+                  context.l10n().msx_pay_verify_receiver_info,style: context.cvColors().textFirst.s12W400,),
               )
             ],),
         )

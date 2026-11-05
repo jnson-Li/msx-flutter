@@ -136,7 +136,7 @@ class MSXP2pPersonalCenterPageState extends State<MSXP2pPersonalCenterPage>
   void _initMineItems() {
     mineItems.clear();
     mineItems.add(MSXMineItem(0, context.l10n().payment_method));
-    mineItems.add(MSXMineItem(1, context.l10n().jupay_c2c_follow_and_block));
+    mineItems.add(MSXMineItem(1, context.l10n().msx_pay_c2c_follow_and_block));
     mineItems.add(MSXMineItem(2, context.l10n().otc_more_merchant_ca));
     if (ifCertifiedMerchant) {
       mineItems.add(MSXMineItem(5, context.l10n().otc_adv_management));

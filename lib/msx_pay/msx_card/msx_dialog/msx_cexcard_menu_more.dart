@@ -74,7 +74,7 @@ class MSXCardMenuMore extends StatelessWidget {
                   },
                   child: buildItemCard(
                       context,
-                      context.l10n().jucard_update_phone_num,
+                      context.l10n().msx_card_update_phone_num,
                       MsximageAsset.assetSvgMsxJucardJcUpdatePhone),
                 ),
                 // 注销卡片
@@ -84,7 +84,7 @@ class MSXCardMenuMore extends StatelessWidget {
                   },
                   child: buildItemCard(
                       context,
-                      context.l10n().jucard_cancel_card,
+                      context.l10n().msx_card_cancel_card,
                       MsximageAsset.assetSvgMsxJucardJcCancelPhone),
                 ),
                 // 实体卡
@@ -96,7 +96,7 @@ class MSXCardMenuMore extends StatelessWidget {
                     context,
                     context.l10n().jccard_entity_card,
                     MsximageAsset.assetSvgMsxJucardJcEntityCardMenu,
-                    tips: context.l10n().jucard_coming_soon_message,
+                    tips: context.l10n().msx_card_coming_soon_message,
                   ),
                 ),
               ],

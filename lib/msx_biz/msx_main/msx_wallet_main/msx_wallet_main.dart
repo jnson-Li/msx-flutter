@@ -100,7 +100,7 @@ class MSXWalletMainPageState extends State<MSXWalletMainPage> {
     }
     //资金
     if (Global.channelConfigModel?.appConfig?.showFunds == true){
-      tabs.add(context.l10n().wallet_b_jupay_account_f);
+      tabs.add(context.l10n().wallet_b_msx_pay_account_f);
       bodyList.add(const MSXWalletFundHomePage());
     }
     // Pre-IPO 固定在最后。总览有对应一行，但不计入头部总资产。

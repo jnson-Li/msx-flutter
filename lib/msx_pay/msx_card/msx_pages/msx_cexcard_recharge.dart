@@ -122,7 +122,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
         backgroundColor: context.cvColors().bgFirst,
         resizeToAvoidBottomInset: false,
         appBar: MSXJCAppBar(
-          title: context.l10n().jucard_recharge,
+          title: context.l10n().msx_card_recharge,
           titleWidget: null,
         ),
         body: SafeArea(child: _transferWidget()),
@@ -174,7 +174,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
                       ),
                       Expanded(
                         child: Text(
-                          context.l10n().jucard_recharge_hint,
+                          context.l10n().msx_card_recharge_hint,
                           style: context.cvColors().textSecond.s12W400,
                         ),
                       ),
@@ -249,7 +249,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
                         height: 34,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          context.l10n().wallet_b_jupay_account_f,
+                          context.l10n().wallet_b_msx_pay_account_f,
                           style:
                           context.cvColors().textFirst.s16W500,
                         ),
@@ -357,7 +357,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
                       decoration: InputDecoration(
                         border: InputBorder.none,
                         hintStyle: context.cvColors().textThird.s14W500,
-                        hintText: context.l10n().jucard_enter_count,
+                        hintText: context.l10n().msx_card_enter_count,
                       ),
                     )),
                 Row(
@@ -393,7 +393,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
   Widget _rechargeButton() {
 
     return SliderButton(
-      text:context.l10n().jupay_button_slide_recharge,
+      text:context.l10n().msx_pay_button_slide_recharge,
       enabled: (ifCanRecharge && iAgree),
       onSlideCompleteAdvanced: (controller) async {
         controller.success(expanded: true, highlighted: false);
@@ -412,7 +412,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
       if (riskModel != null && riskModel.safeBusinessType != null) {
         // 存在安全限制，Toast提示
         controller.reset();
-        XCMToast.error(context.l10n().jucard_recharge_security_limit);
+        XCMToast.error(context.l10n().msx_card_recharge_security_limit);
         return;
       }
       // 无限制，继续充值流程
@@ -474,7 +474,7 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
         const SizedBox(
           height: 16,
         ),
-        _exchangeRateItem(context.l10n().jucard_expected_receive,
+        _exchangeRateItem(context.l10n().msx_card_expected_receive,
             '${getUsd.toString().toDecimalString(scale: 4, mode: MSXRoundingMode.truncate)} USD'),
       ],
     );

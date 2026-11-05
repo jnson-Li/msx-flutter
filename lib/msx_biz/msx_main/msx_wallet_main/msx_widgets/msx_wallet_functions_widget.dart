@@ -177,7 +177,7 @@ class MSXWalletFunctionsWidgetState
                 onTap: () async {
                   context.pop(MSXPayFeatureId.transfer);
                 },
-                child: _walletFunction(context.l10n().jupay_transfer,
+                child: _walletFunction(context.l10n().msx_pay_transfer,
                     MsximageAsset.assetSvgMsxJupayTransfer),
               ),
             ),

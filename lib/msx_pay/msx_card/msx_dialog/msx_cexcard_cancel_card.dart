@@ -18,7 +18,7 @@ Future showCancelCard(BuildContext context, String? cardId, String faResultId,
           borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (context) {
         return MSXCancelCard(
-            title: context.l10n().jucard_cancel_card,
+            title: context.l10n().msx_card_cancel_card,
             cardId: cardId,
             faResultId: faResultId,
             callBack: callBack);
@@ -66,7 +66,7 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
               height: 16,
             ),
             Text(
-              context.l10n().jucard_cancel_card_des,
+              context.l10n().msx_card_cancel_card_des,
               style: context.cvColors().textFirst.s14W400,
             ),
             const SizedBox(
@@ -101,7 +101,7 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
                   ),
                   Expanded(
                     child: Text(
-                      context.l10n().jucard_cancel_card_notice,
+                      context.l10n().msx_card_cancel_card_notice,
                       style: context.cvColors().textSecond.s12W400,
                     ),
                   ),
@@ -153,7 +153,7 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
                         child: AutoSizeText(
                           minFontSize: 8,
                           maxLines: 1,
-                          context.l10n().jucard_cancel_confirm,
+                          context.l10n().msx_card_cancel_confirm,
                           style: context.cvColors().white.s16W500,
                         ),
                       ),
@@ -172,7 +172,7 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
     MSXLoading.show();
     MSXCardRepository()
         .requestCancelMSXCard(widget.cardId, widget.faResultId,
-            context.l10n().jucard_cancel_card_reason)
+            context.l10n().msx_card_cancel_card_reason)
         .then((value) {
       MSXLoading.dismiss();
       widget.callBack.call(true);

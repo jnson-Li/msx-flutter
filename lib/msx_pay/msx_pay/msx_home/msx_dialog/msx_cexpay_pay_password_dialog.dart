@@ -30,7 +30,7 @@ Future showPayPassword(BuildContext context,
           ),
           child: MSXPayPassword(
               key: payPasswordkey,
-              title: context.l10n().jupay_pelease_pay_password,
+              title: context.l10n().msx_pay_pelease_pay_password,
               callBack: callBack),
         );
       });
@@ -199,7 +199,7 @@ class MSXPayPasswordState extends State<MSXPayPassword> {
           alignment: Alignment.centerLeft,
           padding: const EdgeInsets.only(left: MSXUIConstants.commonPageMarginPro),
           child:
-          Text(context.l10n().jupay_processing_payment, style: context.cvColors().textFirst.s18W500),
+          Text(context.l10n().msx_pay_processing_payment, style: context.cvColors().textFirst.s18W500),
         ),
         const Expanded(
           child: Column(

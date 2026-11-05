@@ -20,7 +20,7 @@ Future showMSXCardDescribe(
           borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
       builder: (context) {
         return MSXCarrdDescribe(
-            title: context.l10n().jucard_card_info,
+            title: context.l10n().msx_card_card_info,
             mMSXCardDes: juCardDes,
             callBack: callBack);
       });
@@ -64,18 +64,18 @@ class MSX_JuCarrdDescribeState extends State<MSXCarrdDescribe> {
               height: 20,
             ),
             _cardDesItem(
-              context.l10n().jucard_card,
+              context.l10n().msx_card_card,
               widget.mMSXCardDes?.cardNumber ?? '',
             ),
             const SizedBox(
               height: 16,
             ),
             _cardDesItem(
-                context.l10n().jucard_cvv, widget.mMSXCardDes?.cvv ?? ''),
+                context.l10n().msx_card_cvv, widget.mMSXCardDes?.cvv ?? ''),
             const SizedBox(
               height: 16,
             ),
-            _cardDesItem(context.l10n().jucard_card_deadline,
+            _cardDesItem(context.l10n().msx_card_card_deadline,
                 widget.mMSXCardDes?.expiryDate ?? ''),
             const SizedBox(
               height: 32,

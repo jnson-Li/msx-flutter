@@ -149,13 +149,13 @@ String _getTransactionDirectionText(
     BuildContext context, MSXPayTransactionModel tx, int currentUserId) {
   switch (tx.subTxType) {
     case MSXPaySubTxType.scanPay:
-      return '${context.l10n().jupay_pay} - ${tx.payeeName}';
+      return '${context.l10n().msx_pay_pay} - ${tx.payeeName}';
     case MSXPaySubTxType.scanReceive:
-      return '${context.l10n().jupay_receipt} - ${tx.payerName}';
+      return '${context.l10n().msx_pay_receipt} - ${tx.payerName}';
     case MSXPaySubTxType.transferPay:
-      return '${context.l10n().jupay_transfer} - ${tx.payeeName}';
+      return '${context.l10n().msx_pay_transfer} - ${tx.payeeName}';
     case MSXPaySubTxType.transferReceive:
-      return '${context.l10n().jupay_transfer} - ${tx.payerName}';
+      return '${context.l10n().msx_pay_transfer} - ${tx.payerName}';
     case MSXPaySubTxType.rechargePay:
       return '';
     case MSXPaySubTxType.rechargeReceive:
@@ -169,21 +169,21 @@ String _getTransactionDirectionText(
     case MSXPaySubTxType.financeRedeemReceive:
       return '';
     case MSXPaySubTxType.depositPay:
-      return context.l10n().jupay_fiat_deposit;
+      return context.l10n().msx_pay_fiat_deposit;
     case MSXPaySubTxType.depositReceive:
-      return context.l10n().jupay_fiat_deposit;
+      return context.l10n().msx_pay_fiat_deposit;
     case MSXPaySubTxType.withdrawPay:
-      return context.l10n().jupay_remiitance;
+      return context.l10n().msx_pay_remiitance;
     case MSXPaySubTxType.withdrawReceive:
-      return context.l10n().jupay_remiitance;
+      return context.l10n().msx_pay_remiitance;
     case MSXPaySubTxType.qrPayPay:
-      return '${context.l10n().jupay_pay} - ${tx.payeeName}';
+      return '${context.l10n().msx_pay_pay} - ${tx.payeeName}';
     case MSXPaySubTxType.qrPayReceive:
-      return '${context.l10n().jupay_receipt} - ${tx.payerName}';
+      return '${context.l10n().msx_pay_receipt} - ${tx.payerName}';
     case MSXPaySubTxType.refundPay:
-      return '${context.l10n().jupay_refund} - ${tx.payeeName}';
+      return '${context.l10n().msx_pay_refund} - ${tx.payeeName}';
     case MSXPaySubTxType.refundReceive:
-      return '${context.l10n().jupay_refund} - ${tx.payerName}';
+      return '${context.l10n().msx_pay_refund} - ${tx.payerName}';
     default:
       return '-';
   }
@@ -193,13 +193,13 @@ List<String> _getTransactionDirectionTextFowTwoLine(
     BuildContext context, MSXPayTransactionModel tx, int currentUserId) {
   switch (tx.subTxType) {
     case MSXPaySubTxType.scanPay:
-      return ['${context.l10n().jupay_pay} -', '${tx.payeeName}'];
+      return ['${context.l10n().msx_pay_pay} -', '${tx.payeeName}'];
     case MSXPaySubTxType.scanReceive:
-      return ['${context.l10n().jupay_receipt} -', '${tx.payerName}'];
+      return ['${context.l10n().msx_pay_receipt} -', '${tx.payerName}'];
     case MSXPaySubTxType.transferPay:
-      return ['${context.l10n().jupay_transfer} -', '${tx.payeeName}'];
+      return ['${context.l10n().msx_pay_transfer} -', '${tx.payeeName}'];
     case MSXPaySubTxType.transferReceive:
-      return ['${context.l10n().jupay_transfer} -', '${tx.payerName}'];
+      return ['${context.l10n().msx_pay_transfer} -', '${tx.payerName}'];
     case MSXPaySubTxType.rechargePay:
       return ['', ''];
     case MSXPaySubTxType.rechargeReceive:
@@ -213,21 +213,21 @@ List<String> _getTransactionDirectionTextFowTwoLine(
     case MSXPaySubTxType.financeRedeemReceive:
       return ['', ''];
     case MSXPaySubTxType.depositPay:
-      return ['${context.l10n().jupay_deposit}', ''];
+      return ['${context.l10n().msx_pay_deposit}', ''];
     case MSXPaySubTxType.depositReceive:
-      return ['${context.l10n().jupay_deposit}', ''];
+      return ['${context.l10n().msx_pay_deposit}', ''];
     case MSXPaySubTxType.withdrawPay:
-      return [context.l10n().jupay_remiitance, ''];
+      return [context.l10n().msx_pay_remiitance, ''];
     case MSXPaySubTxType.withdrawReceive:
-      return [context.l10n().jupay_remiitance, ''];
+      return [context.l10n().msx_pay_remiitance, ''];
     case MSXPaySubTxType.qrPayPay:
-      return ['${context.l10n().jupay_pay} -', '${tx.payeeName}'];
+      return ['${context.l10n().msx_pay_pay} -', '${tx.payeeName}'];
     case MSXPaySubTxType.qrPayReceive:
-      return ['${context.l10n().jupay_receipt} -', '${tx.payerName}'];
+      return ['${context.l10n().msx_pay_receipt} -', '${tx.payerName}'];
     case MSXPaySubTxType.refundPay:
-      return ['${context.l10n().jupay_refund} -', '${tx.payeeName}'];
+      return ['${context.l10n().msx_pay_refund} -', '${tx.payeeName}'];
     case MSXPaySubTxType.refundReceive:
-      return ['${context.l10n().jupay_refund} -', '${tx.payerName}'];
+      return ['${context.l10n().msx_pay_refund} -', '${tx.payerName}'];
     default:
       return ['', ''];
   }
@@ -236,11 +236,11 @@ List<String> _getTransactionDirectionTextFowTwoLine(
 String _getTxStatusText(BuildContext context, int status) {
   switch (status) {
     case 1:
-      return '${context.l10n().jupay_processing}';
+      return '${context.l10n().msx_pay_processing}';
     case 2:
-      return '${context.l10n().jupay_success}';
+      return '${context.l10n().msx_pay_success}';
     case 3:
-      return '${context.l10n().jupay_fail}';
+      return '${context.l10n().msx_pay_fail}';
     default:
       return '';
   }

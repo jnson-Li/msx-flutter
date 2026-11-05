@@ -92,7 +92,7 @@ class MSX_BankCardsContentState extends State<MSX_BankCardsContent> {
             Row(
               children: [
                 Text(
-                  context.l10n().jupay_krw_chooseBankCard,
+                  context.l10n().msx_pay_krw_chooseBankCard,
                   style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
@@ -160,7 +160,7 @@ class MSX_BankCardsContentState extends State<MSX_BankCardsContent> {
                   height: 48,
                   alignment: Alignment.center,
                   child: Text(
-                    context.l10n().jupay_krw_addCard,
+                    context.l10n().msx_pay_krw_addCard,
                     style: context.cvColors().white.s16W500,
                   ),
                 )),

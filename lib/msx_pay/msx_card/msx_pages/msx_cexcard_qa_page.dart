@@ -26,17 +26,17 @@ class MSXCardQaPage extends StatelessWidget {
       //     title: context.l10n().jucard_landing_question_key1,
       //     content: context.l10n().jucard_landing_question_result1),
       MSXQuestionBean(
-          title: context.l10n().jucard_landing_question_key2,
-          content: context.l10n().jucard_landing_question_result2),
+          title: context.l10n().msx_card_landing_question_key2,
+          content: context.l10n().msx_card_landing_question_result2),
       MSXQuestionBean(
-          title: context.l10n().jucard_landing_question_key3,
-          content: context.l10n().jucard_landing_question_result3),
+          title: context.l10n().msx_card_landing_question_key3,
+          content: context.l10n().msx_card_landing_question_result3),
       MSXQuestionBean(
-          title: context.l10n().jucard_landing_question_key4,
-          content: context.l10n().jucard_landing_question_result4),
+          title: context.l10n().msx_card_landing_question_key4,
+          content: context.l10n().msx_card_landing_question_result4),
       MSXQuestionBean(
-          title: context.l10n().jucard_landing_question_key5,
-          content: context.l10n().jucard_landing_question_result5),
+          title: context.l10n().msx_card_landing_question_key5,
+          content: context.l10n().msx_card_landing_question_result5),
     ];
     return widgetList;
   }

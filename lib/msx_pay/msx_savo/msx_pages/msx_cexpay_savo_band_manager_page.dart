@@ -45,7 +45,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
     }
     return Obx(()=> Scaffold(
         appBar: MSXJCAppBar(
-          title: context.l10n().jupay_krw_manageBankCards,
+          title: context.l10n().msx_pay_krw_manageBankCards,
         ),
         body: LifecycleWrapper(
             onLifecycleEvent:_onLifecycleEvent,
@@ -66,7 +66,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
         Row(
           children: [
             Text(
-              context.l10n().jupay_krw_select_payment_bank,
+              context.l10n().msx_pay_krw_select_payment_bank,
               style: context.cvColors().textFirst.s18W600,
             ),
             const Expanded(child: SizedBox()),
@@ -112,7 +112,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
             children: [
               if(widget.isSheet==true)
                 _buildSheetTitle(),
-              Expanded(child: MSXEmptyDataWidget(prompt: context.l10n().jupay_empty_bank_card_tip,)),
+              Expanded(child: MSXEmptyDataWidget(prompt: context.l10n().msx_pay_empty_bank_card_tip,)),
               _buildBottomButton(),
             ],
           ));
@@ -144,7 +144,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
   }
  Widget _buildBottomButton(){
     return MSXCommonButton(
-      context.l10n().jupay_krw_addCard,
+      context.l10n().msx_pay_krw_addCard,
       enableBackgroundColor: context.cvColors().main,
       enableTextColor: context.cvColors().black,
       onTap: () {
@@ -186,7 +186,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                '${context.l10n().jupay_savo_debit_card} ${savoBankCard?.cardNum}',
+                '${context.l10n().msx_pay_savo_debit_card} ${savoBankCard?.cardNum}',
                 style:canCheck? context.cvColors().textFirst.s16W500:context.cvColors().textDisable.s16W500,
               ),
               if (widget.isSheet == true)
@@ -203,9 +203,9 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
                             width: 44,
                             height: 44,
                           ),
-                          title: context.l10n().jupay_savo_del_bank_card,
+                          title: context.l10n().msx_pay_savo_del_bank_card,
                           content:
-                              '${context.l10n().jupay_savo_del_bank_card_content.format([
+                              '${context.l10n().msx_pay_savo_del_bank_card_content.format([
                                 '(${savoBankCard?.cardNum ?? ''})'
                               ])}',
                           contentIsCenter: true,

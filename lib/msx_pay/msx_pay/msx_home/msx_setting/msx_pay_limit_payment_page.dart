@@ -40,7 +40,7 @@ class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: MSXJCAppBar(
-          title: context.l10n().jupay_payment_limit,
+          title: context.l10n().msx_pay_payment_limit,
         ),
         body: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20.0,vertical: 12),
@@ -48,14 +48,14 @@ class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                context.l10n().jupay_limit_single,
+                context.l10n().msx_pay_limit_single,
                 style: context.cvColors().textThird.s12W400,
               ),
               const SizedBox(
                 height: 15,
               ),
               Text(
-                context.l10n().jupay_limit_day,
+                context.l10n().msx_pay_limit_day,
                 style: context.font14().copyWith(
                     color: context.cvColors().textFirst,
                     fontWeight: MSXFontWeightXT.medium),
@@ -66,7 +66,7 @@ class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
               _isLoading
                   ? MSXAdaptiveRowTextShimmerWidget()
                   : MSXAdaptiveRowTextWidget(
-                      leftText: context.l10n().jupay_limit_day_tip,
+                      leftText: context.l10n().msx_pay_limit_day_tip,
                       rightText: '${_data?.dailyLimit ?? '--'} USDT',
                     ),
               const SizedBox(
@@ -75,7 +75,7 @@ class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
               _isLoading
                   ? MSXAdaptiveRowTextShimmerWidget()
                   : MSXAdaptiveRowTextWidget(
-                      leftText: context.l10n().jupay_used,
+                      leftText: context.l10n().msx_pay_used,
                       rightText: '${_data?.dailyUseLimit ?? '--'} USDT',
                     ),
               const SizedBox(
@@ -84,14 +84,14 @@ class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
               _isLoading
                   ? MSXAdaptiveRowTextShimmerWidget()
                   : MSXAdaptiveRowTextWidget(
-                      leftText: context.l10n().jupay_remaining,
+                      leftText: context.l10n().msx_pay_remaining,
                       rightText: '${_data?.remainingAmount ?? '--'} USDT',
                     ),
               const SizedBox(
                 height: 15,
               ),
               Text(
-                context.l10n().jupay_limit_month,
+                context.l10n().msx_pay_limit_month,
                 style: context.font14().copyWith(
                     color: context.cvColors().textFirst,
                     fontWeight: MSXFontWeightXT.medium),
@@ -102,7 +102,7 @@ class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
               _isLoading
                   ? MSXAdaptiveRowTextShimmerWidget()
                   : MSXAdaptiveRowTextWidget(
-                      leftText: context.l10n().jupay_limit_month_tip,
+                      leftText: context.l10n().msx_pay_limit_month_tip,
                       rightText: '${_data?.monthlyLimit ?? '--'} USDT',
                     ),
               const SizedBox(
@@ -111,7 +111,7 @@ class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
               _isLoading
                   ? MSXAdaptiveRowTextShimmerWidget()
                   : MSXAdaptiveRowTextWidget(
-                      leftText: context.l10n().jupay_used,
+                      leftText: context.l10n().msx_pay_used,
                       rightText: '${_data?.monthlyUseLimit ?? '--'} USDT',
                     ),
               const SizedBox(
@@ -120,14 +120,14 @@ class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
               _isLoading
                   ? MSXAdaptiveRowTextShimmerWidget()
                   : MSXAdaptiveRowTextWidget(
-                      leftText: context.l10n().jupay_remaining,
+                      leftText: context.l10n().msx_pay_remaining,
                       rightText: '${_data?.monthRemainingAmount ?? '--'} USDT',
                     ),
               const SizedBox(
                 height: 15,
               ),
               Text(
-                context.l10n().jupay_limit_year,
+                context.l10n().msx_pay_limit_year,
                 style: context.font14().copyWith(
                     color: context.cvColors().textFirst,
                     fontWeight: MSXFontWeightXT.medium),
@@ -138,7 +138,7 @@ class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
               _isLoading
                   ? MSXAdaptiveRowTextShimmerWidget()
                   : MSXAdaptiveRowTextWidget(
-                      leftText: context.l10n().jupay_limit_year_tip,
+                      leftText: context.l10n().msx_pay_limit_year_tip,
                       rightText: '${_data?.yearlyLimit ?? '--'} USDT',
                     ),
               const SizedBox(
@@ -147,7 +147,7 @@ class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
               _isLoading
                   ? MSXAdaptiveRowTextShimmerWidget()
                   : MSXAdaptiveRowTextWidget(
-                      leftText: context.l10n().jupay_used,
+                      leftText: context.l10n().msx_pay_used,
                       rightText: '${_data?.yearlyUseLimit ?? '--'} USDT',
                     ),
               const SizedBox(
@@ -156,7 +156,7 @@ class MSX_JuPayLimitPaymentPageState extends State<MSXPayLimitPaymentPage> {
               _isLoading
                   ? MSXAdaptiveRowTextShimmerWidget()
                   : MSXAdaptiveRowTextWidget(
-                      leftText: context.l10n().jupay_remaining,
+                      leftText: context.l10n().msx_pay_remaining,
                       rightText: '${_data?.yearRemainingAmount ?? '--'} USDT',
                     ),
               const SizedBox(

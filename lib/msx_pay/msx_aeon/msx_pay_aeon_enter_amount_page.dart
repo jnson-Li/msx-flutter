@@ -42,7 +42,7 @@ class MSX_JpAeonEnterAmountPageState extends State<MSXJpAeonEnterAmountPage> {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: MSXJCAppBar(
-          title: context.l10n().jupay_enter_amount,
+          title: context.l10n().msx_pay_enter_amount,
         ),
         body: Obx(() => controller.qrModel.value == null ? const MSX_AmountPageShimmer() : _getBody()));
   }
@@ -76,7 +76,7 @@ class MSX_JpAeonEnterAmountPageState extends State<MSXJpAeonEnterAmountPage> {
                 Align(
                   alignment: Alignment.center,
                   child: Text(
-                      '${context.l10n().jupay_savo_limit_pay}${controller.qrModel.value?.minimumAmount?.asThousandsSeparator() ?? '0'} ~ ${controller.qrModel.value?.maximumAmount?.asThousandsSeparator() ?? '0'}${controller.qrModel.value?.currency.isNotNullOrEmpty == true ? ' ${controller.qrModel.value?.currency}' : ''}', // 可以动态换算
+                      '${context.l10n().msx_pay_savo_limit_pay}${controller.qrModel.value?.minimumAmount?.asThousandsSeparator() ?? '0'} ~ ${controller.qrModel.value?.maximumAmount?.asThousandsSeparator() ?? '0'}${controller.qrModel.value?.currency.isNotNullOrEmpty == true ? ' ${controller.qrModel.value?.currency}' : ''}', // 可以动态换算
                       style: context.cvColors().textThird.s14W400),
                 ),
               ]),

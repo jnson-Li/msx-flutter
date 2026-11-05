@@ -19,7 +19,7 @@ Future showTransferConfirmationDialog(
           borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (context) {
         return MSXTransferConfirmation(
-            title: context.l10n().jupay_recharge_digital_assets,
+            title: context.l10n().msx_pay_recharge_digital_assets,
             callBack: callBack);
       });
 }
@@ -96,7 +96,7 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
                   child: getTradeWidget(
                       context,
                       context.l10n().wallet_recharge_f,
-                      context.l10n().jupay_trade_and_future,
+                      context.l10n().msx_pay_trade_and_future,
                       MsximageAsset.assetSvgMsxWalletsWalletWithdraw)),
             ),
             const SizedBox(
@@ -122,7 +122,7 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
                   onTap: ()  {
                     pushP2pTrading(context);
                   },
-                  child: getTradeWidget(context, 'C2C', context.l10n().jupay_flexible_options_no_fees,
+                  child: getTradeWidget(context, 'C2C', context.l10n().msx_pay_flexible_options_no_fees,
                       MsximageAsset.assetSvgMsxJupayC2c)),
             ),
             const SizedBox(
@@ -135,8 +135,8 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
                     },
                     child: getTradeWidget(
                         context,
-                        context.l10n().jupay_savo_flat_deposit,
-                        context.l10n().jupay_pay_fast_revice_more,
+                        context.l10n().msx_pay_savo_flat_deposit,
+                        context.l10n().msx_pay_pay_fast_revice_more,
                         MsximageAsset.assetSvgMsxWalletsWalletBuy))),
           ],
         ),

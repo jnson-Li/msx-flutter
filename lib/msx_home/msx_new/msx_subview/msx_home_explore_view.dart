@@ -79,7 +79,7 @@ class MSXHomeExploreViewState extends State<MSXHomeExploreView> {
         padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            context.l10n().home_explore_with_ju,
+            context.l10n().home_explore_with_msx,
             style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: context.cvColors().textFirst,

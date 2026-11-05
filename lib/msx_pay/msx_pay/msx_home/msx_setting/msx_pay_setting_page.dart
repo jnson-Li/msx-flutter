@@ -59,16 +59,16 @@ class MSXPaySettingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<String> items = [
-      context.l10n().jupay_payment_order,
-      context.l10n().jupay_payment_limit,
+      context.l10n().msx_pay_payment_order,
+      context.l10n().msx_pay_payment_limit,
       // context.l10n().jupay_transaction_record,
       // context.l10n().jupay_order_record,
-      context.l10n().jupay_set_or_change_payment_pin,
-      context.l10n().jupay_help_support,
+      context.l10n().msx_pay_set_or_change_payment_pin,
+      context.l10n().msx_pay_help_support,
     ];
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: '${context.l10n().jupay_setting}',
+        title: '${context.l10n().msx_pay_setting}',
       ),
       body: Padding(
         padding: const EdgeInsets.only(top: 12),

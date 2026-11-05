@@ -72,7 +72,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
     return Scaffold(
       appBar: MSXJCAppBar(
         title:
-            '${_getTransactionDirectionText(context, _transaction ?? MSXPayTransactionModel(), payHomeController.userInfoModel?.userId ?? -1)}${context.l10n().jupay_detail}',
+            '${_getTransactionDirectionText(context, _transaction ?? MSXPayTransactionModel(), payHomeController.userInfoModel?.userId ?? -1)}${context.l10n().msx_pay_detail}',
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
             context.popUntil(MSXPayRouterManifest.msxPayHome);
@@ -141,7 +141,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_date,
+                              context.l10n().msx_pay_date,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -170,7 +170,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().ju_pay_order_no,
+                              context.l10n().msx_pay_form_order_no,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -214,7 +214,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_type,
+                              context.l10n().msx_pay_type,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -243,7 +243,7 @@ class MSX_JuPayTransferPaymentInfoPageState extends State<MSXPayTransferPaymentI
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_recipient,
+                              context.l10n().msx_pay_recipient,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -281,13 +281,13 @@ String _getTransactionDirectionText(
 
   switch (tx.txType) {
     case 1: // 扫码付款
-      return isCurrentUserPayer ? context.l10n().jupay_pay : context.l10n().jupay_receipt;
+      return isCurrentUserPayer ? context.l10n().msx_pay_pay : context.l10n().msx_pay_receipt;
 
     case 2: // 扫码收款
-      return isCurrentUserPayee ? context.l10n().jupay_receipt : context.l10n().jupay_pay;
+      return isCurrentUserPayee ? context.l10n().msx_pay_receipt : context.l10n().msx_pay_pay;
 
     case 3: // 转账
-      return isCurrentUserPayer ? context.l10n().jupay_transfer : context.l10n().jupay_transfer;
+      return isCurrentUserPayer ? context.l10n().msx_pay_transfer : context.l10n().msx_pay_transfer;
 
     case 4: // 充值
       return '';
@@ -298,7 +298,7 @@ String _getTransactionDirectionText(
     case 6: // 理财赎回
       return '';
     case 9: //扫码付款
-      return context.l10n().jupay_pay;
+      return context.l10n().msx_pay_pay;
 
     default:
       return '';

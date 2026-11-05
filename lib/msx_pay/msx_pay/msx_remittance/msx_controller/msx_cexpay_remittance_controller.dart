@@ -115,7 +115,7 @@ class MSXJpRemittanceController extends MSXBaseController {
 
       var savoModel = MSXSavoModel(
         '1',
-        context.l10n().jupay_remittance_estimated_amount_received,
+        context.l10n().msx_pay_remittance_estimated_amount_received,
         getFiatHint(),
         fiat.value.symbol,
         fiat.value.currency ?? "",
@@ -128,7 +128,7 @@ class MSXJpRemittanceController extends MSXBaseController {
       fiatSavoModel?.value = savoModel;
       var savoModel2 = MSXSavoModel(
         '2',
-        context.l10n().ju_pay_payment_amount,
+        context.l10n().msx_pay_form_payment_amount,
         '0',
         this.crypto.value.iconUrl,
         this.crypto.value.currency ?? '',
@@ -207,8 +207,8 @@ class MSXJpRemittanceController extends MSXBaseController {
               context.push(MSXPayRouterManifest.MSXPayRemittanceConfirmOrder);
             }else if(value?.toUpperCase()=='FIAT_ORDER_1000'){
               showBasicDialog(
-                title: context.l10n().jupay_savo_hint,
-                content: context.l10n().jupay_savo_create_order_hint,
+                title: context.l10n().msx_pay_savo_hint,
+                content: context.l10n().msx_pay_savo_create_order_hint,
                 positiveText: context.l10n().jc_i_know,
                 context: context,
               );
@@ -391,7 +391,7 @@ class MSXJpRemittanceController extends MSXBaseController {
     final paymentAmountLimitError = 'RECEIVE_WAY_OVER_LIMIT';
     //支付密码错误 closePayDialog
     if (code.message == paymentAmountLimitError) {
-      var infoContent =context.l10n().jupay_remittance_max_add_bank.format([code.ma[0],code.ma[1]]);
+      var infoContent =context.l10n().msx_pay_remittance_max_add_bank.format([code.ma[0],code.ma[1]]);
       XCMToast.message(infoContent);
       return true;
     }
@@ -513,7 +513,7 @@ class MSXJpRemittanceController extends MSXBaseController {
                     '${MSXPayRouterManifest.MSXPayRemittanceOrderDetail}?orderId=${value?.orderNo ?? ''}');
                 onSuccess?.call(true);
               } else {
-                XCMToast.message(context.l10n().jupay_remittance_order_pendding);
+                XCMToast.message(context.l10n().msx_pay_remittance_order_pendding);
                 onSuccess?.call(false);
               }
             });

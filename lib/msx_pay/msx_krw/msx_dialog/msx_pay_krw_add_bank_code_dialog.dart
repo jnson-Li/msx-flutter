@@ -87,7 +87,7 @@ class MSX_EnterCodeContentState extends State<MSX_EnterCodeContent> {
             // 标题
             Align(
                 child: Text(
-                  context.l10n().jupay_krw_submitCode,
+                  context.l10n().msx_pay_krw_submitCode,
                   style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
@@ -102,7 +102,7 @@ class MSX_EnterCodeContentState extends State<MSX_EnterCodeContent> {
             Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(
-                  context.l10n().jupay_krw_code,
+                  context.l10n().msx_pay_krw_code,
                   style: context.cvColors().textFirst.s14W400,
                 )),
             const SizedBox(height: 4),
@@ -121,7 +121,7 @@ class MSX_EnterCodeContentState extends State<MSX_EnterCodeContent> {
                 inputFormatters: [_numbersOnlyFormatter],
                 style: context.cvColors().textFirst.s14W500,
                 decoration: InputDecoration(
-                  hintText: context.l10n().jupay_krw_enterCode,
+                  hintText: context.l10n().msx_pay_krw_enterCode,
                   hintStyle: context.cvColors().textSecond.s14W500,
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(
@@ -139,7 +139,7 @@ class MSX_EnterCodeContentState extends State<MSX_EnterCodeContent> {
 
             // 说明文字
             Text(
-              context.l10n().jupay_krw_accountVerificationNotice,
+              context.l10n().msx_pay_krw_accountVerificationNotice,
               style: context.cvColors().textThird.s12W400,
             ),
             const SizedBox(height: MSXUIConstants.px_16),

@@ -87,7 +87,7 @@ class MSX_BankInfosContentState extends State<MSX_BankInfosContent> {
             // 标题
             Align(
                 child: Text(
-                  context.l10n().jupay_krw_chooseBank,
+                  context.l10n().msx_pay_krw_chooseBank,
                   style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,

@@ -84,19 +84,19 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
             const SizedBox(height: 40),
             // 转入功能区域
             MSXUserCenterFeatureSection(
-              title: context.l10n().jupay_usercenter_transfer_in,
+              title: context.l10n().msx_pay_usercenter_transfer_in,
               features: _getTransferInFeatures(),
               onFeatureTap: (item) => _handleFeatureTap(context, item),
             ),
             // 转出功能区域
             MSXUserCenterFeatureSection(
-              title: context.l10n().jupay_usercenter_transfer_out,
+              title: context.l10n().msx_pay_usercenter_transfer_out,
               features: _getTransferOutFeatures(),
               onFeatureTap: (item) => _handleFeatureTap(context, item),
             ),
             // 其他功能区域
             MSXUserCenterFeatureSection(
-              title: context.l10n().jupay_other,
+              title: context.l10n().msx_pay_other,
               features: _getOtherFeatures(context),
               onFeatureTap: (item) => _handleFeatureTap(context, item),
             ),
@@ -248,19 +248,19 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
         iconPath: MsximageAsset.assetSvgMsxJupayRecevie,
         label: 'receive',
         id: MSXUserCenterFeatureId.receive,
-        i18nNameBuilder: (context) => context.l10n().jupay_receipt,
+        i18nNameBuilder: (context) => context.l10n().msx_pay_receipt,
       ),
       MSXUserCenterFeatureItem(
         iconPath: MsximageAsset.assetSvgMsxJupayFiatDeposit,
         label: 'fiat_deposit',
         id: MSXUserCenterFeatureId.fiatDeposit,
-        i18nNameBuilder: (context) => context.l10n().jupay_home_fiat_deposit,
+        i18nNameBuilder: (context) => context.l10n().msx_pay_home_fiat_deposit,
       ),
       MSXUserCenterFeatureItem(
         iconPath: MsximageAsset.assetSvgMsxJupayC2cBuy,
         label: 'c2c_buy',
         id: MSXUserCenterFeatureId.c2cBuy,
-        i18nNameBuilder: (context) => context.l10n().jupay_usercenter_c2c_buy,
+        i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_c2c_buy,
       ),
       MSXUserCenterFeatureItem(
         iconPath: MsximageAsset.assetSvgMsxJupayFastBuy,
@@ -278,25 +278,25 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
         iconPath: MsximageAsset.assetSvgMsxJupayUsercenterTransfer,
         label: 'transfer',
         id: MSXUserCenterFeatureId.transfer,
-        i18nNameBuilder: (context) => context.l10n().jupay_transfer,
+        i18nNameBuilder: (context) => context.l10n().msx_pay_transfer,
       ),
       MSXUserCenterFeatureItem(
         iconPath: MsximageAsset.assetSvgMsxJupayGlobalRedemption,
         label: 'global_transfer',
         id: MSXUserCenterFeatureId.globalTransfer,
-        i18nNameBuilder: (context) => context.l10n().jupay_usercenter_global_quick_transfer,
+        i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_global_quick_transfer,
       ),
       MSXUserCenterFeatureItem(
         iconPath: MsximageAsset.assetSvgMsxJupayC2cSell,
         label: 'c2c_sell',
         id: MSXUserCenterFeatureId.c2cSell,
-        i18nNameBuilder: (context) => context.l10n().jupay_usercenter_c2c_sell,
+        i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_c2c_sell,
       ),
       MSXUserCenterFeatureItem(
         iconPath: MsximageAsset.assetSvgMsxJupayFastSell,
         label: 'quick_sell',
         id: MSXUserCenterFeatureId.quickSell,
-        i18nNameBuilder: (context) => context.l10n().jupay_usercenter_quick_sell,
+        i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_quick_sell,
       ),
     ];
   }
@@ -315,25 +315,25 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
             borderRadius: BorderRadius.circular(4),
           ),
           child: Text(
-            context.l10n().jucard_coming_soon_message, //  context.l10n().jucard_coming_soon_message
+            context.l10n().msx_card_coming_soon_message, //  context.l10n().jucard_coming_soon_message
             style: context.cvColors().black.s10W500,
             overflow: TextOverflow.ellipsis,
             maxLines: 1,
           ),
         ),
-        i18nNameBuilder: (context) => context.l10n().jupay_red_packet,
+        i18nNameBuilder: (context) => context.l10n().msx_pay_red_packet,
       ),
       MSXUserCenterFeatureItem(
         iconPath: MsximageAsset.assetSvgMsxJupayFinancial,
         label: 'financial',
         id: MSXUserCenterFeatureId.financial,
-        i18nNameBuilder: (context) => context.l10n().jupay_usercenter_earn,
+        i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_earn,
       ),
       MSXUserCenterFeatureItem(
         iconPath: MsximageAsset.assetSvgMsxJupayUsercenterOrderRecord,
         label: 'order_record',
         id: MSXUserCenterFeatureId.orderRecord,
-        i18nNameBuilder: (context) => context.l10n().jupay_order_record,
+        i18nNameBuilder: (context) => context.l10n().msx_pay_order_record,
       ),
     ];
   }

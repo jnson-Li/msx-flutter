@@ -159,7 +159,7 @@ class MSXApplyJuCardController extends GetxController {
       sendPhoneCodeButton.value = '${countdown.toString()}s';
       update();
       if (countdown <= 0) {
-        sendPhoneCodeButton.value = context.l10n().jucard_resend_code;
+        sendPhoneCodeButton.value = context.l10n().msx_card_resend_code;
         cancelTimer();
       }
     });
@@ -336,7 +336,7 @@ class MSXApplyJuCardController extends GetxController {
     showBasicDialog(
         context: context,
         title: context.l10n().jc_notes,
-        content: context.l10n().jucard_start_jucard_limit_hint,
+        content: context.l10n().msx_card_start_msx_card_limit_hint,
         positiveText: context.l10n().i_know,
         negativeText: context.l10n().copytrade_to_transfers,
         negativeOnPressed: () {

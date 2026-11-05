@@ -696,7 +696,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
               width: MSXUIConstants.px_8,
             ),
             Text(
-              context.l10n().wallet_b_jupay_account_f,
+              context.l10n().wallet_b_msx_pay_account_f,
               style: context.cvColors().textFirst.s16W400,
             ),
             // Stack(

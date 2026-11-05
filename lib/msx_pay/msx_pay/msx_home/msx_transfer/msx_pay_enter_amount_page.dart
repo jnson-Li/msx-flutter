@@ -129,7 +129,7 @@ class MSX_JuPayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
         appBar: widget.enterAmoutPageArgs?.fromType == MSXPayEnterAmountFromType.home
             ? null
             : MSXJCAppBar(
-                title: context.l10n().jupay_enter_amount,
+                title: context.l10n().msx_pay_enter_amount,
               ),
         body: LifecycleWrapper(
           onLifecycleEvent: _onLifecycleEvent,
@@ -175,13 +175,13 @@ class MSX_JuPayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
                                   children: [
                                     Padding(
                                       padding: EdgeInsets.only(top: Platform.isIOS?1.0:0.0),
-                                      child: Text(context.l10n().jupay_balance_insufficient,
+                                      child: Text(context.l10n().msx_pay_balance_insufficient,
                                           // 可以动态换算
                                           style: context.cvColors().red.s12W500),
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                        '${context.l10n().jupay_get} ${_currentAsset?.currencyConfig?.displayName?.toUpperCase() ?? _currentAsset?.currency?.toUpperCase() ?? ''}',
+                                        '${context.l10n().msx_pay_get} ${_currentAsset?.currencyConfig?.displayName?.toUpperCase() ?? _currentAsset?.currency?.toUpperCase() ?? ''}',
                                         // 可以动态换算
                                         style: context.cvColors().textFirst.s12W500),
                                     SvgPicture.asset(
@@ -249,7 +249,7 @@ class MSX_JuPayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
                                         padding:
                                             const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                         child: Text(
-                                          context.l10n().jupay_priority_payment,
+                                          context.l10n().msx_pay_priority_payment,
                                           style: context.cvColors().black.s10W500,
                                         ),
                                       )),

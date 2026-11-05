@@ -72,7 +72,7 @@ class MSX_JuPayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferI
     return Scaffold(
       appBar: MSXJCAppBar(
         title:
-            '${_getTransactionDirectionText(context, _transaction ?? MSXPayTransactionModel(), payHomeController.userInfoModel?.userId ?? -1)}${context.l10n().jupay_detail}',
+            '${_getTransactionDirectionText(context, _transaction ?? MSXPayTransactionModel(), payHomeController.userInfoModel?.userId ?? -1)}${context.l10n().msx_pay_detail}',
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
             context.popUntil(MSXPayRouterManifest.msxPayHome);
@@ -109,15 +109,15 @@ class MSX_JuPayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferI
                   child: Column(
                     children: [
                       MSXPayTransferInfoRow(
-                          label: context.l10n().jupay_type,
+                          label: context.l10n().msx_pay_type,
                           value: _getTxTypeDisplay(context, _transaction),
                           leftWidth: leftItemWidth,
                           rightWidth: rightItemWidth),
                       const SizedBox(height: 16),
                       MSXPayTransferInfoRow(
                           label: _transaction?.txType == 11
-                              ? context.l10n().jupay_refund_time
-                              : context.l10n().jupay_pay_create_time,
+                              ? context.l10n().msx_pay_refund_time
+                              : context.l10n().msx_pay_pay_create_time,
                           value: _transaction?.createTime?.formatAsDateTime() ?? '--',
                           leftWidth: leftItemWidth,
                           rightWidth: rightItemWidth),
@@ -126,8 +126,8 @@ class MSX_JuPayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferI
                               margin: const EdgeInsets.only(top: 16),
                               child: MSXPayTransferInfoRow(
                                   label: _transaction?.subTxType == MSXPaySubTxType.qrPayPay
-                                      ? context.l10n().jupay_pay_time
-                                      : context.l10n().jupay_receipt_time,
+                                      ? context.l10n().msx_pay_pay_time
+                                      : context.l10n().msx_pay_receipt_time,
                                   value: _transaction?.completeTime?.formatAsDateTime() ?? '--',
                                   leftWidth: leftItemWidth,
                                   rightWidth: rightItemWidth),
@@ -135,20 +135,20 @@ class MSX_JuPayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferI
                           : Container(),
                       const SizedBox(height: 16),
                       MSXPayTransferInfoRow(
-                          label: context.l10n().jupay_order_no,
+                          label: context.l10n().msx_pay_order_no,
                           value: _transaction?.txId ?? '',
                           leftWidth: leftItemWidth,
                           rightWidth: rightItemWidth),
                       const SizedBox(height: 16),
                       MSXPayTransferInfoRow(
-                          label: context.l10n().jupay_merchant_order_no,
+                          label: context.l10n().msx_pay_merchant_order_no,
                           value: _transaction?.merchantOrderNo ?? '',
                           leftWidth: leftItemWidth,
                           rightWidth: rightItemWidth),
                       const SizedBox(height: 16),
                       (_transaction != null && _transaction!.remark.isNotNullOrEmpty)
                           ? MSXPayTransferInfoRow(
-                              label: context.l10n().jupay_remark,
+                              label: context.l10n().msx_pay_remark,
                               value: _transaction?.remark ?? '',
                               leftWidth: leftItemWidth,
                               rightWidth: rightItemWidth)
@@ -174,7 +174,7 @@ class MSX_JuPayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferI
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text('${context.l10n().jupay_processing}...',
+            Text('${context.l10n().msx_pay_processing}...',
                 style: context.cvColors().textFirst.s14W500)
           ],
         );
@@ -188,7 +188,7 @@ class MSX_JuPayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferI
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_success, style: context.cvColors().textSuccess.s14W500)
+            Text(context.l10n().msx_pay_success, style: context.cvColors().textSuccess.s14W500)
           ],
         );
       case 3:
@@ -201,7 +201,7 @@ class MSX_JuPayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferI
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_fail, style: context.cvColors().textError.s14W500)
+            Text(context.l10n().msx_pay_fail, style: context.cvColors().textError.s14W500)
           ],
         );
       default:
@@ -213,13 +213,13 @@ class MSX_JuPayGatewayTransferInfoPageState extends State<MSXPayGatewayTransferI
 String _getTxTypeDisplay(BuildContext context, MSXPayTransactionModel? tx) {
   switch (tx?.subTxType) {
     case MSXPaySubTxType.qrPayReceive:
-      return context.l10n().jupay_receipt;
+      return context.l10n().msx_pay_receipt;
     case MSXPaySubTxType.qrPayPay:
-      return context.l10n().jupay_pay;
+      return context.l10n().msx_pay_pay;
     case MSXPaySubTxType.refundPay:
-      return context.l10n().jupay_refund;
+      return context.l10n().msx_pay_refund;
     case MSXPaySubTxType.refundReceive:
-      return context.l10n().jupay_refund;
+      return context.l10n().msx_pay_refund;
     default:
       return '';
   }
@@ -229,13 +229,13 @@ String _getTransactionDirectionText(
     BuildContext context, MSXPayTransactionModel tx, int currentUserId) {
   switch (tx.subTxType) {
     case MSXPaySubTxType.qrPayPay:
-      return context.l10n().jupay_pay;
+      return context.l10n().msx_pay_pay;
     case MSXPaySubTxType.qrPayReceive:
-      return context.l10n().jupay_receipt;
+      return context.l10n().msx_pay_receipt;
     case MSXPaySubTxType.refundPay:
-      return context.l10n().jupay_refund;
+      return context.l10n().msx_pay_refund;
     case MSXPaySubTxType.refundReceive:
-      return context.l10n().jupay_refund;
+      return context.l10n().msx_pay_refund;
     default:
       return '';
   }

@@ -58,7 +58,7 @@ class MSX_WelcomeJoinPageState extends State<MSXWelcomeJoinPage> {
                   height: 80,
                 ),
                 const SizedBox(height: 24),
-                Text(context.l10n().welcome_to_join_jucoin,
+                Text(context.l10n().welcome_to_join_msx,
                     style: context.cvColors().textFirst.s26W700),
                 const SizedBox(height: 12),
                 Text(
@@ -106,7 +106,7 @@ class MSX_WelcomeJoinPageState extends State<MSXWelcomeJoinPage> {
           const SizedBox(height: 112),
           SvgPicture.asset(MsximageAsset.assetSvgMsxLoginWelcomeJoin, width: 72, height: 72),
           const SizedBox(height: 24),
-          Text(context.l10n().welcome_to_join_jucoin, style: context.cvColors().textFirst.s20W500),
+          Text(context.l10n().welcome_to_join_msx, style: context.cvColors().textFirst.s20W500),
           const SizedBox(height: 8),
           Text(context.l10n().auth_account_created, style: context.cvColors().textThird.s14W400),
         ]))),

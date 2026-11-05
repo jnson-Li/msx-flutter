@@ -142,15 +142,15 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
 
     void tapFilterType() {
       _currentTypeDisplayName =
-          _currentTypeDisplayName ?? context.l10n().jupay_all_categories;
+          _currentTypeDisplayName ?? context.l10n().msx_pay_all_categories;
       final List<String> titles = [
-        context.l10n().jupay_all_categories,
-        context.l10n().jupay_pay,
-        context.l10n().jupay_receipt,
-        context.l10n().jupay_transfer,
-        context.l10n().jupay_fiat_deposit,
-        context.l10n().jupay_order_sell,
-        context.l10n().jupay_refund,
+        context.l10n().msx_pay_all_categories,
+        context.l10n().msx_pay_pay,
+        context.l10n().msx_pay_receipt,
+        context.l10n().msx_pay_transfer,
+        context.l10n().msx_pay_fiat_deposit,
+        context.l10n().msx_pay_order_sell,
+        context.l10n().msx_pay_refund,
       ];
       int selectedIndex = titles
           .lastIndexWhere((element) => element == _currentTypeDisplayName);
@@ -166,47 +166,47 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
             setState(() {
               if (index == 0) {
                 _subTxTypes = null;
-                _currentTypeDisplayName = context.l10n().jupay_all_categories;
+                _currentTypeDisplayName = context.l10n().msx_pay_all_categories;
               } else if (index == 1) {
                 // _positionMode = MSXPositionType.none;
                 _subTxTypes = [
                   MSXPaySubTxType.scanPay,
                   MSXPaySubTxType.qrPayPay
                 ];
-                _currentTypeDisplayName = context.l10n().jupay_pay;
+                _currentTypeDisplayName = context.l10n().msx_pay_pay;
               } else if (index == 2) {
                 _subTxTypes = [
                   MSXPaySubTxType.scanReceive,
                   MSXPaySubTxType.qrPayReceive
                 ];
-                _currentTypeDisplayName = context.l10n().jupay_receipt;
+                _currentTypeDisplayName = context.l10n().msx_pay_receipt;
                 // _positionMode = MSXPositionType.crossed;
               } else if (index == 3) {
                 _subTxTypes = [
                   MSXPaySubTxType.transferPay,
                   MSXPaySubTxType.transferReceive
                 ];
-                _currentTypeDisplayName = context.l10n().jupay_transfer;
+                _currentTypeDisplayName = context.l10n().msx_pay_transfer;
                 // _positionMode = MSXPositionType.isolated;
               } else if (index == 4) {
                 _subTxTypes = [
                   MSXPaySubTxType.depositPay,
                   MSXPaySubTxType.depositReceive
                 ];
-                _currentTypeDisplayName = context.l10n().jupay_fiat_deposit;
+                _currentTypeDisplayName = context.l10n().msx_pay_fiat_deposit;
                 // _positionMode = MSXPositionType.isolated;
               } else if (index == 5) {
                 _subTxTypes = [
                   MSXPaySubTxType.withdrawPay,
                   MSXPaySubTxType.withdrawReceive
                 ];
-                _currentTypeDisplayName = context.l10n().jupay_order_sell;
+                _currentTypeDisplayName = context.l10n().msx_pay_order_sell;
               } else if (index == 6) {
                 _subTxTypes = [
                   MSXPaySubTxType.refundPay,
                   MSXPaySubTxType.refundReceive
                 ];
-                _currentTypeDisplayName = context.l10n().jupay_refund;
+                _currentTypeDisplayName = context.l10n().msx_pay_refund;
                 // _positionMode = MSXPositionType.isolated;
               }
               _refreshData(isRefresh: true);
@@ -218,12 +218,12 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
 
     void tapFilterStatus() {
       _currentStatusDisplayName =
-          _currentStatusDisplayName ?? context.l10n().jupay_all_status;
+          _currentStatusDisplayName ?? context.l10n().msx_pay_all_status;
       final List<String> titles = [
-        context.l10n().jupay_all_status,
-        context.l10n().jupay_success,
-        context.l10n().jupay_processing,
-        context.l10n().jupay_fail
+        context.l10n().msx_pay_all_status,
+        context.l10n().msx_pay_success,
+        context.l10n().msx_pay_processing,
+        context.l10n().msx_pay_fail
       ];
       int selectedIndex = titles
           .lastIndexWhere((element) => element == _currentStatusDisplayName);
@@ -238,17 +238,17 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
           if (selectedIndex != index) {
             setState(() {
               if (index == 0) {
-                _currentStatusDisplayName = context.l10n().jupay_all_status;
+                _currentStatusDisplayName = context.l10n().msx_pay_all_status;
                 _status = null;
                 // _positionMode = MSXPositionType.none;
               } else if (index == 1) {
-                _currentStatusDisplayName = context.l10n().jupay_success;
+                _currentStatusDisplayName = context.l10n().msx_pay_success;
                 _status = 2;
               } else if (index == 2) {
-                _currentStatusDisplayName = context.l10n().jupay_processing;
+                _currentStatusDisplayName = context.l10n().msx_pay_processing;
                 _status = 1;
               } else if (index == 3) {
-                _currentStatusDisplayName = context.l10n().jupay_fail;
+                _currentStatusDisplayName = context.l10n().msx_pay_fail;
                 _status = 3;
               } else {
                 // _positionMode = MSXPositionType.isolated;
@@ -308,7 +308,7 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
                       children: [
                         Text(
                             _currentTypeDisplayName ??
-                                context.l10n().jupay_all_categories,
+                                context.l10n().msx_pay_all_categories,
                             style: context.font12().copyWith(
                                 color: context.cvColors().textSecond)),
                         const SizedBox(
@@ -329,7 +329,7 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
                       children: [
                         Text(
                           _currentStatusDisplayName ??
-                              context.l10n().jupay_all_status,
+                              context.l10n().msx_pay_all_status,
                           style: context
                               .font12()
                               .copyWith(color: context.cvColors().textSecond),
@@ -376,7 +376,7 @@ class MSX_JuPayTransferRecordPageState extends State<MSXPayTransferRecordPage> {
 
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_transaction_record,
+        title: context.l10n().msx_pay_transaction_record,
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

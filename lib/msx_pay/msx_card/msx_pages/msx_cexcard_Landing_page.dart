@@ -71,7 +71,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jucard_apply,
+        title: context.l10n().msx_card_apply,
         isDark: true,
         backgroundColor: bgColor,
       ),
@@ -101,41 +101,41 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                           ),
                           _msxCardFuture(
                               MsximageAsset.assetPngMsxJucardLandingFutureVisa,
-                              context.l10n().jucard_landing_future_visa,
-                              context.l10n().jucard_landing_future_visa_value),
+                              context.l10n().msx_card_landing_future_visa,
+                              context.l10n().msx_card_landing_future_visa_value),
                           _msxCardFuture(
                               MsximageAsset.assetPngMsxJucardLandingFutureFunds,
-                              context.l10n().jucard_landing_future_funds,
-                              context.l10n().jucard_landing_future_funds_value),
+                              context.l10n().msx_card_landing_future_funds,
+                              context.l10n().msx_card_landing_future_funds_value),
                           _msxCardFuture(
                               MsximageAsset.assetPngMsxJucardLandingFutureAssure,
-                              context.l10n().jucard_landing_future_assure,
+                              context.l10n().msx_card_landing_future_assure,
                               context
                                   .l10n()
-                                  .jucard_landing_future_assure_value),
+                                  .msx_card_landing_future_assure_value),
                           const SizedBox(
                             height: 40,
                           ),
                           _msxCardInfo(),
                           _msxCardAdvantage(
                               MsximageAsset.assetSvgMsxJucardLandingAdvantageOne,
-                              context.l10n().jucard_landing_advantage_key1,
-                              context.l10n().jucard_landing_advantage_value1),
+                              context.l10n().msx_card_landing_advantage_key1,
+                              context.l10n().msx_card_landing_advantage_value1),
                           _msxCardAdvantage(
                               MsximageAsset.assetSvgMsxJucardLandingAdvantageTwo,
-                              context.l10n().jucard_landing_advantage_key2,
-                              context.l10n().jucard_landing_advantage_value2),
+                              context.l10n().msx_card_landing_advantage_key2,
+                              context.l10n().msx_card_landing_advantage_value2),
                           _msxCardAdvantage(
                               MsximageAsset.assetSvgMsxJucardLandingAdvantageThree,
-                              context.l10n().jucard_landing_advantage_key3,
-                              context.l10n().jucard_landing_advantage_value3),
+                              context.l10n().msx_card_landing_advantage_key3,
+                              context.l10n().msx_card_landing_advantage_value3),
                           const SizedBox(
                             height: 56,
                           ),
                           Text(
                             context
                                 .l10n()
-                                .jucard_without_boundaries_enjoy_freedom,
+                                .msx_card_without_boundaries_enjoy_freedom,
                             style: context.cvColors().white.s28W700,
                           ),
                           const SizedBox(
@@ -143,25 +143,25 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                           ),
                           _msxCardWithoutBoundariesEnjoyFreedom(
                               MsximageAsset.assetPngMsxJucardLandingFutureOne,
-                              context.l10n().jucard_boundaries_freedom_key1,
-                              context.l10n().jucard_boundaries_freedom_value1),
+                              context.l10n().msx_card_boundaries_freedom_key1,
+                              context.l10n().msx_card_boundaries_freedom_value1),
                           _msxCardWithoutBoundariesEnjoyFreedom(
                               MsximageAsset.assetPngMsxJucardLandingFutureTwo,
-                              context.l10n().jucard_boundaries_freedom_key2,
-                              context.l10n().jucard_boundaries_freedom_value2),
+                              context.l10n().msx_card_boundaries_freedom_key2,
+                              context.l10n().msx_card_boundaries_freedom_value2),
                           _msxCardWithoutBoundariesEnjoyFreedom(
                               MsximageAsset.assetPngMsxJucardLandingFutureThree,
-                              context.l10n().jucard_boundaries_freedom_key3,
-                              context.l10n().jucard_boundaries_freedom_value3),
+                              context.l10n().msx_card_boundaries_freedom_key3,
+                              context.l10n().msx_card_boundaries_freedom_value3),
                           _msxCardWithoutBoundariesEnjoyFreedom(
                               MsximageAsset.assetPngMsxJucardLandingFutureFour,
-                              context.l10n().jucard_boundaries_freedom_key4,
-                              context.l10n().jucard_boundaries_freedom_value4),
+                              context.l10n().msx_card_boundaries_freedom_key4,
+                              context.l10n().msx_card_boundaries_freedom_value4),
                           const SizedBox(
                             height: 40,
                           ),
                           Text(
-                            context.l10n().jucard_use_describe,
+                            context.l10n().msx_card_use_describe,
                             style: context.cvColors().white.s28W700,
                           ),
                           const SizedBox(
@@ -169,20 +169,20 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                           ),
                           _msxCardUseDescribeItem(
                               MsximageAsset.assetPngMsxJucardLandingStartCard,
-                              context.l10n().jucard_landing_start_card,
-                              context.l10n().jucard_landing_start_card_des),
+                              context.l10n().msx_card_landing_start_card,
+                              context.l10n().msx_card_landing_start_card_des),
                           _msxCardUseDescribeItem(
                               MsximageAsset.assetPngMsxJucardLandingRecharge,
-                              context.l10n().jucard_landing_recharge,
-                              context.l10n().jucard_landing_recharge_des),
+                              context.l10n().msx_card_landing_recharge,
+                              context.l10n().msx_card_landing_recharge_des),
                           _msxCardUseDescribeItem(
                               MsximageAsset.assetPngMsxJucardLandingBinding,
-                              context.l10n().jucard_landing_binding,
-                              context.l10n().jucard_landing_binding_des),
+                              context.l10n().msx_card_landing_binding,
+                              context.l10n().msx_card_landing_binding_des),
                           _msxCardUseDescribeItem(
                               MsximageAsset.assetPngMsxJucardLandingConsume,
-                              context.l10n().jucard_landing_consume,
-                              context.l10n().jucard_landing_consume_des),
+                              context.l10n().msx_card_landing_consume,
+                              context.l10n().msx_card_landing_consume_des),
                           const SizedBox(
                             height: 40,
                           ),
@@ -241,7 +241,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
         //           noDark: true, MsximageAsset.assetSvgMsxJucardJcJucardText))),
         // ),
         Text(
-          context.l10n().jucard_new_consumption,
+          context.l10n().msx_card_new_consumption,
           style: context.cvColors().white.s32W700.copyWith(height: 1.5),
           textAlign: TextAlign.center,
         ),
@@ -249,7 +249,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
           height: 16,
         ),
         Text(
-          context.l10n().jucard_consumption_free,
+          context.l10n().msx_card_consumption_free,
           style: context
               .cvColors()
               .textThird
@@ -442,7 +442,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
         showBasicDialog(
             context: context,
             title: context.l10n().jc_notes,
-            content: context.l10n().jucard_start_jucard_limit_hint,
+            content: context.l10n().msx_card_start_msx_card_limit_hint,
             positiveText: context.l10n().i_know,
             negativeText: context.l10n().copytrade_to_transfers,
             negativeOnPressed: () {
@@ -465,7 +465,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
-          context.l10n().jucard_without_boundaries_enjoy_freedom,
+          context.l10n().msx_card_without_boundaries_enjoy_freedom,
           style: context.cvColors().white.s28W700,
         ),
         const SizedBox(
@@ -493,18 +493,18 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                 //         noDark: true),
                 //     width: double.infinity,
                 //     height: 260),
-                _cardInfoItem(context.l10n().jucard_landing_page_group_key,
-                    context.l10n().jucard_landing_page_group_value),
-                _cardInfoItem(context.l10n().jucard_landing_page_free_key,
-                    context.l10n().jucard_landing_page_free_value),
-                _cardInfoItem(context.l10n().jucard_landing_pay_type_key,
-                    context.l10n().jucard_landing_pay_type_value),
-                _cardInfoItem(context.l10n().jucard_landing_consumption_limit,
-                    context.l10n().jucard_landing_consumption_limit_value),
+                _cardInfoItem(context.l10n().msx_card_landing_page_group_key,
+                    context.l10n().msx_card_landing_page_group_value),
+                _cardInfoItem(context.l10n().msx_card_landing_page_free_key,
+                    context.l10n().msx_card_landing_page_free_value),
+                _cardInfoItem(context.l10n().msx_card_landing_pay_type_key,
+                    context.l10n().msx_card_landing_pay_type_value),
+                _cardInfoItem(context.l10n().msx_card_landing_consumption_limit,
+                    context.l10n().msx_card_landing_consumption_limit_value),
                 // _cardInfoItem(context.l10n().jucard_landing_start_card_require,
                 //     context.l10n().jucard_landing_start_card_require_value),
-                _cardInfoItem(context.l10n().jucard_landing_support,
-                    context.l10n().jucard_landing_support_value),
+                _cardInfoItem(context.l10n().msx_card_landing_support,
+                    context.l10n().msx_card_landing_support_value),
                 const SizedBox(
                   height: 30,
                 ),
@@ -545,9 +545,9 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
     if (applyState == MSX_CARD_CARD_NON_APPLIED) {
       return context.l10n().partner_jc_apply_now;
     } else if (applyState == MSX_CARD_CARD_APPLY_SUCCESS) {
-      return context.l10n().jucard_mine_card;
+      return context.l10n().msx_card_mine_card;
     } else {
-      return context.l10n().jucard_seach_apply_text;
+      return context.l10n().msx_card_seach_apply_text;
     }
   }
 
@@ -604,7 +604,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                context.l10n().jucard_get_jucard,
+                context.l10n().msx_card_get_msx_card,
                 style: context.font28().copyWith(
                       fontWeight: MSXFontWeightXT.w700,
                       color: whiteColor,
@@ -614,7 +614,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                 height: 12,
               ),
               Text(
-                context.l10n().jucard_crypto_spend,
+                context.l10n().msx_card_crypto_spend,
                 style: context.font18().copyWith(
                     fontWeight: MSXFontWeightXT.w500, color: threeTextColor),
               ),
@@ -673,17 +673,17 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
       //     title: context.l10n().jucard_landing_question_key1,
       //     content: context.l10n().jucard_landing_question_result1),
       MSXQuestionBean(
-          title: context.l10n().jucard_landing_question_key2,
-          content: context.l10n().jucard_landing_question_result2),
+          title: context.l10n().msx_card_landing_question_key2,
+          content: context.l10n().msx_card_landing_question_result2),
       MSXQuestionBean(
-          title: context.l10n().jucard_landing_question_key3,
-          content: context.l10n().jucard_landing_question_result3),
+          title: context.l10n().msx_card_landing_question_key3,
+          content: context.l10n().msx_card_landing_question_result3),
       MSXQuestionBean(
-          title: context.l10n().jucard_landing_question_key4,
-          content: context.l10n().jucard_landing_question_result4),
+          title: context.l10n().msx_card_landing_question_key4,
+          content: context.l10n().msx_card_landing_question_result4),
       MSXQuestionBean(
-          title: context.l10n().jucard_landing_question_key5,
-          content: context.l10n().jucard_landing_question_result5),
+          title: context.l10n().msx_card_landing_question_key5,
+          content: context.l10n().msx_card_landing_question_result5),
     ];
     return widgetList;
   }

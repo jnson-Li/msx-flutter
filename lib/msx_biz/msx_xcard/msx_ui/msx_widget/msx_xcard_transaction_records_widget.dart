@@ -79,7 +79,7 @@ class _MSXXCardTransactionRecordsWidgetState
     final isDark = Get.isDarkMode;
 
     if (status == 'processing') {
-      statusText = context.l10n().jupay_in_progress;
+      statusText = context.l10n().msx_pay_in_progress;
       statusBgColor =
           isDark ? const Color(0xFF33373D) : const Color(0xFFF2F4F6);
       statusTextColor = const Color(0xFF87909F);

@@ -155,8 +155,8 @@ class MSX_FollowBlockState extends State<MSXFollowBlockItem> {
                       color: (model?.state == 0 )?context.cvColors().bgInversePrimary:context.cvColors().bgSecond),
                   child: AutoSizeText(
                     widget.type == 1
-                        ? ((model?.state == 1 )? context.l10n().jupay_c2c_cancle_follow: context.l10n().jupay_c2c_follow)
-                        : ((model?.state == 2) ? context.l10n().jupay_c2c_cancle_block :context.l10n().jupay_c2c_block),
+                        ? ((model?.state == 1 )? context.l10n().msx_pay_c2c_cancle_follow: context.l10n().msx_pay_c2c_follow)
+                        : ((model?.state == 2) ? context.l10n().msx_pay_c2c_cancle_block :context.l10n().msx_pay_c2c_block),
                     maxLines: 1,
                     minFontSize: 8,
                     style:(model?.state == 0 )? context.cvColors().textFirstWhiteBlack.s12W400:context.cvColors().textFirst.s12W400,
@@ -200,8 +200,8 @@ class MSX_FollowBlockState extends State<MSXFollowBlockItem> {
       }
       showBasicDialog(
           context: context,
-          title: context.l10n().jupay_c2c_block_user,
-          content: context.l10n().jupay_c2c_block_user_content,
+          title: context.l10n().msx_pay_c2c_block_user,
+          content: context.l10n().msx_pay_c2c_block_user_content,
           negativeText: context.l10n().cancel,
           positiveText: context.l10n().confirm,
           positiveOnPressed: () {

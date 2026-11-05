@@ -37,7 +37,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: MSXJCAppBar(
-          title: context.l10n().jupay_confirm_pay,
+          title: context.l10n().msx_pay_confirm_pay,
         ),
         body: LifecycleWrapper(
           onLifecycleEvent: _onLifecycleEvent,
@@ -47,7 +47,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
               child: Column(
                 children: [
                   Text(
-                    context.l10n().ju_pay_payment_amount,
+                    context.l10n().msx_pay_form_payment_amount,
                     style: context.cvColors().textThird.s14W400,
                   ),
                   const SizedBox(
@@ -71,7 +71,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
                     padding: const EdgeInsets.only(bottom: MSXUIConstants.px_12),
                     child: SliderButton(
                       enabled: _mController.canConfrimOrder(),
-                      text: context.l10n().ju_pay_slide_to_confirm_payment,
+                      text: context.l10n().msx_pay_form_slide_to_confirm_payment,
                       onSlideCompleteAdvanced: (controller) async {
                         controller.success(expanded: true, highlighted: false);
                         if (_mController.canConfrimOrder()) {
@@ -153,7 +153,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
           children: [
             Expanded(
                 child: Text(
-              context.l10n().jupay_select_bank_card_title,
+              context.l10n().msx_pay_select_bank_card_title,
               style: context.cvColors().textFirst.s14W500,
             )),
             SvgPicture.asset(
@@ -179,7 +179,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    '${context.l10n().jupay_savo_debit_card} ${_mController.savoBankCard.value?.cardNum}',
+                    '${context.l10n().msx_pay_savo_debit_card} ${_mController.savoBankCard.value?.cardNum}',
                     style: context.cvColors().textFirst.s16W500,
                   ),
                   Text(
@@ -193,7 +193,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
             ),
             const Expanded(child: SizedBox()),
             Text(
-              context.l10n().jupay_deposit_update,
+              context.l10n().msx_pay_deposit_update,
               style: context.cvColors().textSecond.s14W400,
             ),
             const SizedBox(
@@ -243,7 +243,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
     return Column(
       children: [
         _buildPaymentDesItem(
-            context.l10n().jupay_savo_exchange_rate,
+            context.l10n().msx_pay_savo_exchange_rate,
             '1 ${_mController.crypto.value.currency} ≈ ${_mController.limit.value?.exchangeRate == null ? '--' : _mController.getFiatValueFromRate(_mController.limit.value?.exchangeRate ?? '1.0')} ${_mController.fiat.value.currency}',
             0),
         const SizedBox(
@@ -257,7 +257,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
           height: MSXUIConstants.px_16,
         ),
         _buildPaymentDesItem(
-            context.l10n().jupay_savo_expected_gain,
+            context.l10n().msx_pay_savo_expected_gain,
             '${_mController.limit.value?.cryptoAmount ?? '--'} ${_mController.crypto.value.currency}',
             2),
       ],

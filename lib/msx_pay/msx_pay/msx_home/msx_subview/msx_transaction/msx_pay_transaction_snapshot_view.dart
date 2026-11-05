@@ -63,7 +63,7 @@ class MSX_JuPayTransactionSnapshotViewState extends State<MSXPayTransactionSnaps
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text(context.l10n().jupay_transaction_record,
+            Text(context.l10n().msx_pay_transaction_record,
                 style: context.cvColors().textFirst.s18W600),
             const Spacer(),
             InkWell(
@@ -74,7 +74,7 @@ class MSX_JuPayTransactionSnapshotViewState extends State<MSXPayTransactionSnaps
                   TextSpan(
                     style: context.cvColors().textFirst.s14W400,
                     children: [
-                      TextSpan(text: context.l10n().jupay_sell_all),
+                      TextSpan(text: context.l10n().msx_pay_sell_all),
                       const WidgetSpan(
                         child: SizedBox(width: 6),
                       ),

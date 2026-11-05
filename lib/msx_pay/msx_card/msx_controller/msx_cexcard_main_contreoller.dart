@@ -94,15 +94,15 @@ class MSXCardMainController extends GetxController {
   ///type类型
   String getFoundType(BuildContext context, String type) {
     if (type == MSX_CARD_CAPITAL_TOPUP) {
-      return context.l10n().jupay_deposit;
+      return context.l10n().msx_pay_deposit;
     } else if (type == MSX_CARD_CAPITAL_PAYMENT) {
-      return context.l10n().jucard_landing_consume;
+      return context.l10n().msx_card_landing_consume;
     } else if (type == MSX_CARD_CAPITAL_REFUND) {
-      return context.l10n().jucard_transaction_refund;
+      return context.l10n().msx_card_transaction_refund;
     } else if (type == MSX_CARD_CAPITAL_FEE) {
       return context.l10n().pre_licensing_fee;
     }
-    return context.l10n().jupay_recharge;
+    return context.l10n().msx_pay_recharge;
   }
 
   ///type类型对应图标
@@ -228,7 +228,7 @@ class MSXCardMainController extends GetxController {
           if (faResultId != null) {
             showBasicDialog(
                 context: context,
-                title:isEnable3DS.value?context.l10n().jucard_close_3ds_title:context.l10n().jucard_start_3ds_title,
+                title:isEnable3DS.value?context.l10n().msx_card_close_3ds_title:context.l10n().msx_card_start_3ds_title,
                 customContent: getContentWidget(context,isEnable3DS.value),
                 negativeText: context.l10n().cancel,
                 positiveText: context.l10n().confirm,
@@ -242,11 +242,11 @@ class MSXCardMainController extends GetxController {
                       MSXLoading.dismiss();
                       XCMToast.success(context.l10n().jc_operation_successful);
                       if(value??false) {
-                        XCMToast.success(context.l10n().jucard_3ds_close_success);
+                        XCMToast.success(context.l10n().msx_card_3ds_close_success);
                       }else{
                         XCMToast.success(context
                             .l10n()
-                            .jucard_3ds_close_fail);
+                            .msx_card_3ds_close_fail);
                       }
                     });
 
@@ -277,15 +277,15 @@ class MSXCardMainController extends GetxController {
 
   Widget getContentWidget(BuildContext context,bool isEnable3DS){
     if(isEnable3DS){
-      return Text(context.l10n().jucard_3ds_close_text,style: context.cvColors().textFirst.s14W400);
+      return Text(context.l10n().msx_card_3ds_close_text,style: context.cvColors().textFirst.s14W400);
     }else{
       return  RichText(text: TextSpan(children:[
         TextSpan(
-          text:  context.l10n().jucard_3ds_start_text,
+          text:  context.l10n().msx_card_3ds_start_text,
           style: context.cvColors().textFirst.s14W400,
         ),
         TextSpan(
-          text: context.l10n().jucard_deposit_permission_guide,
+          text: context.l10n().msx_card_deposit_permission_guide,
           style: context.cvColors().blue.s14W400,
           recognizer:TapGestureRecognizer()
             ..onTap = () {

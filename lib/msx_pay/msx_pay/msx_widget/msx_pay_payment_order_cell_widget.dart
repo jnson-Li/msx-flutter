@@ -91,8 +91,8 @@ class MSXPayPaymentOrderCellWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final leftTitle = orderModel.txType == 1
-        ? context.l10n().jupay_pay
-        : context.l10n().jupay_receipt;
+        ? context.l10n().msx_pay_pay
+        : context.l10n().msx_pay_receipt;
     String rightTitle = _getRightTitle(context, orderModel);
 
     var isLeftDisplayOneLine = leftTitle.length <= transferTitle1LineStrLength;
@@ -315,15 +315,15 @@ String _getRightTitle(
 String _handleOrderStatus(BuildContext context, String status) {
   switch (status.toUpperCase()) {
     case "PENDING":
-      return context.l10n().jupay_order_status_pending;
+      return context.l10n().msx_pay_order_status_pending;
     case "PROCESSING":
-      return context.l10n().jupay_order_status_transfer;
+      return context.l10n().msx_pay_order_status_transfer;
     case "EXPIRE":
-      return context.l10n().jupay_order_status_expire;
+      return context.l10n().msx_pay_order_status_expire;
     case "SUCCESS":
-      return context.l10n().jupay_success;
+      return context.l10n().msx_pay_success;
     case "FAIL":
-      return context.l10n().jupay_order_status_failed;
+      return context.l10n().msx_pay_order_status_failed;
     default:
       return '';
   }

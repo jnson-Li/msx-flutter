@@ -66,7 +66,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jucard_apply,
+        title: context.l10n().msx_card_apply,
       ),
       body: SafeArea(
         child: Obx(
@@ -110,7 +110,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
             ),
             Text(
               isProcess(widget.status)
-                  ? context.l10n().jucard_appling_hint
+                  ? context.l10n().msx_card_appling_hint
                   : widget.errorHint ?? '',
               style: context.cvColors().textFirst.s12W400,
             )
@@ -134,18 +134,18 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
         Padding(
           padding: const EdgeInsets.only(bottom: 16.0),
           child: Text(
-            context.l10n().jucard_location_info,
+            context.l10n().msx_card_location_info,
             style: context.cvColors().textFirst.s16W600,
           ),
         ),
 
         ///居住国家，城市
         _getTwoTextWidget(
-            context.l10n().jucard_live_country, context.l10n().jucard_city),
+            context.l10n().msx_card_live_country, context.l10n().msx_card_city),
         _cardApplyWidget(false,
             leftStr: _mController.liveCountry.value,
-            leftHint: context.l10n().jucard_live_country,
-            rightHint: context.l10n().jucard_city_hint,
+            leftHint: context.l10n().msx_card_live_country,
+            rightHint: context.l10n().msx_card_city_hint,
             controllerRight: _mController.applyMSXCardExt.value?.cityCler,
             onLeftClick: () {
           _mController.onChangeCountry(context, 1);
@@ -156,11 +156,11 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
 
         ///街道地址
         _getTwoTextWidget(
-          context.l10n().jucard_street_address,
+          context.l10n().msx_card_street_address,
           null,
         ),
         _cardApplyWidget(true,
-            leftHint: context.l10n().jucard_input_street_address,
+            leftHint: context.l10n().msx_card_input_street_address,
             isShowRightWidget: false,
             controllerLeft: _mController.applyMSXCardExt.value
                 ?.streetAddressCler, onLeftChangeListener: (text) {
@@ -170,11 +170,11 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
 
         ///详细地址
         _getTwoTextWidget(
-          context.l10n().jucard_address_des,
+          context.l10n().msx_card_address_des,
           null,
         ),
         _cardApplyWidget(true,
-            leftHint: context.l10n().jucard_input_address_des,
+            leftHint: context.l10n().msx_card_input_address_des,
             isShowRightWidget: false,
             controllerLeft: _mController.applyMSXCardExt.value?.addressCler,
             onLeftChangeListener: (text) {
@@ -185,7 +185,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
         Padding(
           padding: const EdgeInsets.only(bottom: 16.0, top: 16),
           child: Text(
-            context.l10n().jucard_identity_info,
+            context.l10n().msx_card_identity_info,
             style: context
                 .font16()
                 .copyWith(fontWeight: MSXFontWeightXT.w600, height: 24 / 16),
@@ -193,13 +193,13 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
         ),
 
         ///所属国籍
-        _getTwoTextWidget(context.l10n().jucard_citizenship, null),
+        _getTwoTextWidget(context.l10n().msx_card_citizenship, null),
         _cardApplyWidget(
           false,
           isRightInput: false,
           leftStr: _mController.nation.value.isNotNullOrEmpty
               ? _mController.nation.value
-              : context.l10n().jucard_citizenship,
+              : context.l10n().msx_card_citizenship,
           isShowRightWidget: false,
           onLeftClick: () {
             _mController.onChangeCountry(context, 2);
@@ -213,12 +213,12 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                 'CHN',
             child: Column(
               children: [
-                _getTwoTextWidget(context.l10n().jucard_last_name_cn,
-                    context.l10n().jucard_first_name_cn),
+                _getTwoTextWidget(context.l10n().msx_card_last_name_cn,
+                    context.l10n().msx_card_first_name_cn),
                 _cardApplyWidget(true,
                     isRightInput: true,
-                    leftHint: context.l10n().jucard_last_name_cn,
-                    rightHint: context.l10n().jucard_first_name_cn,
+                    leftHint: context.l10n().msx_card_last_name_cn,
+                    rightHint: context.l10n().msx_card_first_name_cn,
                     leftTextInputType: TextInputType.text,
                     rightTextInputType: TextInputType.text,
                     controllerLeft:
@@ -233,11 +233,11 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
             )),
 
         ///英文名称
-        _getTwoTextWidget(context.l10n().jucard_nick_en_last,
-            context.l10n().jucard_nick_en_first),
+        _getTwoTextWidget(context.l10n().msx_card_nick_en_last,
+            context.l10n().msx_card_nick_en_first),
         _cardApplyWidget(true,
-            leftHint: context.l10n().jucard_nick_en_last,
-            rightHint: context.l10n().jucard_nick_en_first,
+            leftHint: context.l10n().msx_card_nick_en_last,
+            rightHint: context.l10n().msx_card_nick_en_first,
 
             ///只输入英文
             leftInputFormatter:
@@ -267,7 +267,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
         ///证件号
         _getTwoTextWidget(context.l10n().primary_card_number, null),
         _cardApplyWidget(true,
-            leftHint: context.l10n().jucard_input_card_number,
+            leftHint: context.l10n().msx_card_input_card_number,
             isShowRightWidget: false,
             controllerLeft: _mController.applyMSXCardExt.value?.IdNumberCler,
             onLeftChangeListener: (text) {
@@ -276,13 +276,13 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
         }),
 
         ///出生日期
-        _getTwoTextWidget(context.l10n().jucard_apply_birthday, null),
+        _getTwoTextWidget(context.l10n().msx_card_apply_birthday, null),
         _cardApplyWidget(
           false,
           isRightInput: false,
           isShowRightWidget: false,
           leftStr: _mController.birthDate.value.isNullOrEmpty
-              ? context.l10n().jucard_apply_birthday
+              ? context.l10n().msx_card_apply_birthday
               : _mController.birthDate.value,
           onLeftClick: () {
             _mController.onChangeDatePicker(context);
@@ -290,13 +290,13 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
         ),
 
         ///证件图片
-        _getTwoTextWidget(context.l10n().jucard_primary_img, null),
+        _getTwoTextWidget(context.l10n().msx_card_primary_img, null),
         photoUpload(),
         const SizedBox(
           height: 8,
         ),
         Text(
-          context.l10n().jucard_upload_card_limit,
+          context.l10n().msx_card_upload_card_limit,
           style:
               context.font12().copyWith(color: context.cvColors().textThird),
         ),
@@ -312,7 +312,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
         ),
 
         ///手机号
-        _getTwoTextWidget(context.l10n().jucard_phone_number, null),
+        _getTwoTextWidget(context.l10n().msx_card_phone_number, null),
         msxCardPhoneWidget(
             context,
             _mController.sendPhoneCodeButton.value,
@@ -359,7 +359,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                 ),
                 Row(
                   children: [
-                    Text(context.l10n().jucard_card_fee,
+                    Text(context.l10n().msx_card_card_fee,
                         style: context.font14()),
                     Text('0 USDT',
                         style: context
@@ -407,7 +407,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                               borderRadius: BorderRadius.circular(100)),
                           child: Center(
                             child: Text(
-                              context.l10n().jucard_save_and_exit,
+                              context.l10n().msx_card_save_and_exit,
                               style: context
                                   .font16()
                                   .copyWith(fontWeight: MSXFontWeightXT.w500),
@@ -463,7 +463,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
               ),
               Row(
                 children: [
-                  Text(context.l10n().jucard_card_fee, style: context.font14()),
+                  Text(context.l10n().msx_card_card_fee, style: context.font14()),
                   Text('0 USDT',
                       style: context
                           .font14()
@@ -513,7 +513,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                       child: Text(
                         (widget.status == MSX_CARD_STATUS_INIT||widget.status==MSX_CARD_STATUS_APPROVED)
                             ? context.l10n().partner_jc_apply_auding
-                            : context.l10n().jucard_reapply,
+                            : context.l10n().msx_card_reapply,
                         style: context.font15().copyWith(
                             color: context.cvColors().white,
                             fontWeight: MSXFontWeightXT.w500),

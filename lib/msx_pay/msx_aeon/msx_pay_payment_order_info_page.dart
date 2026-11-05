@@ -132,7 +132,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
 
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_order_record_info,
+        title: context.l10n().msx_pay_order_record_info,
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
             context.popUntil(MSXPayRouterManifest.msxPayHome);
@@ -195,7 +195,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_order_id,
+                              context.l10n().msx_pay_order_id,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -244,7 +244,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_type,
+                              context.l10n().msx_pay_type,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -307,7 +307,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().ju_pay_trade_cost,
+                              context.l10n().msx_pay_form_trade_cost,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -336,7 +336,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_create_time,
+                              context.l10n().msx_pay_create_time,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -366,7 +366,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_complete_time,
+                              context.l10n().msx_pay_complete_time,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -399,16 +399,16 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
       BuildContext context, MSXPayPaymentOrderDetailModel? orderDetailModel) {
     if (orderDetailModel == null || orderDetailModel.txType == null) return '';
     return orderDetailModel.txType == 1
-        ? context.l10n().jupay_pay
-        : context.l10n().jupay_receipt;
+        ? context.l10n().msx_pay_pay
+        : context.l10n().msx_pay_receipt;
   }
 
   String _getOrderPaymentPayerOrPayeeLeft(
       BuildContext context, MSXPayPaymentOrderDetailModel? orderDetailModel) {
     if (orderDetailModel == null || orderDetailModel.txType == null) return '';
     return orderDetailModel.txType == 1
-        ? context.l10n().ju_pay_receiver_info
-        : context.l10n().ju_pay_payer_info;
+        ? context.l10n().msx_pay_form_receiver_info
+        : context.l10n().msx_pay_form_payer_info;
   }
 
   String _getOrderPaymentPayerOrPayeeRight(
@@ -423,7 +423,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
     if (orderModel == null) return '';
     final type = orderModel.payMethod?.type;
     if (type.equalsIgnoreCase('bank')) {
-      return '${context.l10n().jupay_savo_debit_card} (${_last4(orderModel.payMethod?.account)})';
+      return '${context.l10n().msx_pay_savo_debit_card} (${_last4(orderModel.payMethod?.account)})';
     }
     return '';
   }
@@ -453,7 +453,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
             ),
             const SizedBox(width: 8),
             Text(
-              '${context.l10n().jupay_order_status_pending}',
+              '${context.l10n().msx_pay_order_status_pending}',
               style: context.cvColors().textSecond.s14W500,
             )
           ],
@@ -469,7 +469,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_order_status_transfer,
+            Text(context.l10n().msx_pay_order_status_transfer,
                 style: context.cvColors().textSecond.s14W500)
           ],
         );
@@ -483,7 +483,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_order_status_expire,
+            Text(context.l10n().msx_pay_order_status_expire,
                 style: context.cvColors().textError.s14W500)
           ],
         );
@@ -497,7 +497,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_success,
+            Text(context.l10n().msx_pay_success,
                 style: context.cvColors().textSuccess.s14W500)
           ],
         );
@@ -511,7 +511,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
               height: 16,
             ),
             const SizedBox(height: 8),
-            Text(context.l10n().jupay_order_status_failed,
+            Text(context.l10n().msx_pay_order_status_failed,
                 style: context.cvColors().textError.s14W500)
           ],
         );

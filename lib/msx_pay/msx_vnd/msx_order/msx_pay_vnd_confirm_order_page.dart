@@ -48,7 +48,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ever(_msxPayVndController.finishPage, (finishPage) {
         if (finishPage) {
-          XCMToast.message(context.l10n().jupay_rate_changed);
+          XCMToast.message(context.l10n().msx_pay_rate_changed);
           context.popHybrid();
         }
       });
@@ -67,7 +67,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
     return Scaffold(
       backgroundColor: context.cvColors().bgFirst,
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_remittance_confirm_order,
+        title: context.l10n().msx_pay_remittance_confirm_order,
       ),
       body: LifecycleWrapper(
           onLifecycleEvent: _onLifecycleEvent, child: _buildConfirmOrder()),
@@ -82,7 +82,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
       () => Column(
         children: [
           Text(
-            context.l10n().ju_pay_payment_amount,
+            context.l10n().msx_pay_form_payment_amount,
             style: context.cvColors().textThird.s14W400,
           ),
           const SizedBox(
@@ -105,7 +105,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
           Expanded(child: Container()),
           SliderButton(
             enabled: _msxPayVndController.isCanNextConirmOrder.value,
-            text: context.l10n().ju_pay_slide_to_confirm_payment,
+            text: context.l10n().msx_pay_form_slide_to_confirm_payment,
             onSlideCompleteAdvanced: (controller) async {
               controller.success(expanded: true, highlighted: false);
               await _msxPayVndController.createOrder(
@@ -159,7 +159,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
             Row(
               children: [
                 Text(
-                  context.l10n().jupay_savo_expected_gain,
+                  context.l10n().msx_pay_savo_expected_gain,
                   style: context.cvColors().textThird.s14W400.copyWith(height: 1),
                 ),
                 Expanded(
@@ -176,7 +176,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
             Row(
               children: [
                 Obx(() => Text(
-                  "${context.l10n().jupay_exchange_rate}(${_msxPayVndController.displayMinForExchangeRate.value}:${_msxPayVndController.displaySecForExchangeRate.value})",
+                  "${context.l10n().msx_pay_exchange_rate}(${_msxPayVndController.displayMinForExchangeRate.value}:${_msxPayVndController.displaySecForExchangeRate.value})",
                   style: context.cvColors().textThird.s14W400.copyWith(height: 1),
                 )),
                 Expanded(
@@ -197,7 +197,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayVndConfirmOrderPage> 
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 Text(
-                  context.l10n().jupay_remittance_payment_channel,
+                  context.l10n().msx_pay_remittance_payment_channel,
                   style: context.cvColors().textThird.s14W400.copyWith(height: 1),
                 ),
                 const Expanded(

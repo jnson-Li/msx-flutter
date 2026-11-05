@@ -218,7 +218,7 @@ String getTransferAccount(BuildContext context, String? type) {
     case MSXTransferDirectionAccount.chain:
       return context.l10n().wallet_b_chain_account_f;
     case MSXTransferDirectionAccount.juPay:
-      return context.l10n().wallet_b_jupay_account_f;
+      return context.l10n().wallet_b_msx_pay_account_f;
     case MSXTransferDirectionAccount.stock:
       return context.l10n().home_stocks;
     case MSXTransferDirectionAccount.fund:

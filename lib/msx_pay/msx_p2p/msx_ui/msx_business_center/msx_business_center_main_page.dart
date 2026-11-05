@@ -167,7 +167,7 @@ class MSXBusinessCenterMainPageState extends State<MSXBusinessCenterMainPage>
                       child: AutoSizeText(
                         minFontSize: 8,
                         maxLines: 1,
-                        followStatus == 1 ? context.l10n().jupay_c2c_cancle_follow: context.l10n().jupay_c2c_follow,
+                        followStatus == 1 ? context.l10n().msx_pay_c2c_cancle_follow: context.l10n().msx_pay_c2c_follow,
                         style: context.cvColors().textInverseMain.s14W500,
                       ),
                     ),
@@ -405,9 +405,9 @@ class MSXBusinessCenterMainPageState extends State<MSXBusinessCenterMainPage>
                 }
                 showBasicDialog(
                     context: context,
-                    title:context.l10n().jupay_c2c_block_user,
+                    title:context.l10n().msx_pay_c2c_block_user,
                     content:
-                    context.l10n().jupay_c2c_block_user_content,
+                    context.l10n().msx_pay_c2c_block_user_content,
                     negativeText: context.l10n().cancel,
                     positiveText: context.l10n().confirm,
                     positiveOnPressed: () {
@@ -425,7 +425,7 @@ class MSXBusinessCenterMainPageState extends State<MSXBusinessCenterMainPage>
                         width: 1, color: context.cvColors().borderStrong)),
                 child: Center(
                   child: Text(
-                    followStatus == 2 ? context.l10n().jupay_c2c_cancle_block :context.l10n().jupay_c2c_block,
+                    followStatus == 2 ? context.l10n().msx_pay_c2c_cancle_block :context.l10n().msx_pay_c2c_block,
                     style: context.cvColors().textFirst.s16W500,
                   ),
                 ),

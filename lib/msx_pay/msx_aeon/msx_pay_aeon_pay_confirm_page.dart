@@ -41,7 +41,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
     _timer = Timer.periodic(const Duration(minutes: 1), (timer) {
       showBasicDialog(
         title: context.l10n().tips,
-        content: context.l10n().jupay_aeon_order_expired,
+        content: context.l10n().msx_pay_aeon_order_expired,
         positiveText: context.l10n().jc_i_know,
         positiveOnPressed: () {
           context.popUntil(MSXPayRouterManifest.msxPayHome);
@@ -68,7 +68,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: MSXJCAppBar(
-          title: context.l10n().ju_pay_scan_pay,
+          title: context.l10n().msx_pay_form_scan_pay,
         ),
         body: LifecycleWrapper(
             onLifecycleEvent: _onLifecycleEvent,
@@ -90,7 +90,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
           ),
           Align(
             alignment: Alignment.center,
-            child: Text(context.l10n().jupay_payment_amount,
+            child: Text(context.l10n().msx_pay_payment_amount,
                 // 可以动态换算
                 style: context.cvColors().textFirst.s14W400),
           ),
@@ -135,12 +135,12 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(context.l10n().jupay_balance_insufficient,
+                                Text(context.l10n().msx_pay_balance_insufficient,
                                     // 可以动态换算
                                     style: context.cvColors().red.s12W500),
                                 const SizedBox(width: 8),
                                 Text(
-                                    '${context.l10n().jupay_get} ${controller.orderModel.value?.crypto ?? ''}',
+                                    '${context.l10n().msx_pay_get} ${controller.orderModel.value?.crypto ?? ''}',
                                     // 可以动态换算
                                     style: context.cvColors().textFirst.s12W400),
                                 SvgPicture.asset(
@@ -169,7 +169,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
           //   height: 12,
           // ), // 1 USDT ≈ 101 VND (30s)
           Obx(() => MSX_AdaptiveRowText(
-              leftText: context.l10n().ju_pay_trade_cost,
+              leftText: context.l10n().msx_pay_form_trade_cost,
               rightText:
                   '${controller.orderModel.value?.exchangeRate.isNotNullOrEmpty == true ? '1USDT ≈ ${controller.orderModel.value?.exchangeRate}${controller.orderModel.value?.fiat ?? ''}' : '--'}')),
           const SizedBox(
@@ -177,7 +177,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
           ),
           Obx(
             () => MSX_AdaptiveRowText(
-              leftText: context.l10n().ju_pay_available,
+              leftText: context.l10n().msx_pay_form_available,
               rightText: '${controller.usdtAsset.value?.availableAmount ?? '0.0'} USDT',
             ),
           ),
@@ -186,7 +186,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
           ),
           Obx(
             () => MSX_AdaptiveRowText(
-              leftText: context.l10n().jupay_create_time,
+              leftText: context.l10n().msx_pay_create_time,
               rightText: '${controller.orderModel.value?.createTime?.formatAsDateTimeOrNull ?? ''}',
             ),
           ),

@@ -155,7 +155,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
 
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_order_record_info,
+        title: context.l10n().msx_pay_order_record_info,
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
             context.popUntil(MSXPayRouterManifest.msxPayHome);
@@ -202,7 +202,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_order_id,
+                              context.l10n().msx_pay_order_id,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -250,7 +250,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_payment_amount,
+                              context.l10n().msx_pay_payment_amount,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -279,7 +279,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_payment_method,
+                              context.l10n().msx_pay_payment_method,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -308,7 +308,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_exchange_rate,
+                              context.l10n().msx_pay_exchange_rate,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -341,7 +341,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                             SizedBox(
                               width: leftItemWidth,
                               child: Text(
-                                context.l10n().jupay_channel_fee,
+                                context.l10n().msx_pay_channel_fee,
                                 style: context.font14().copyWith(
                                     color: context.cvColors().textSecond,
                                     fontWeight: FontWeight.w400),
@@ -376,7 +376,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_channel,
+                              context.l10n().msx_pay_channel,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -406,7 +406,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_create_time,
+                              context.l10n().msx_pay_create_time,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -436,7 +436,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
                           SizedBox(
                             width: leftItemWidth,
                             child: Text(
-                              context.l10n().jupay_complete_time,
+                              context.l10n().msx_pay_complete_time,
                               style: context.font14().copyWith(
                                   color: context.cvColors().textSecond,
                                   fontWeight: FontWeight.w400),
@@ -492,7 +492,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
             color: context.cvColors().textFirst,
             borderRadius: BorderRadius.circular(999)),
         child: Text(
-          context.l10n().jupay_go_pay,
+          context.l10n().msx_pay_go_pay,
           style: context.cvColors().textInverseMain.s16W500,
         ),
       ),
@@ -517,7 +517,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
             color: context.cvColors().textFirst,
             borderRadius: BorderRadius.circular(999)),
         child: Text(
-          context.l10n().jupay_buy_again,
+          context.l10n().msx_pay_buy_again,
           style: context.cvColors().textInverseMain.s16W500,
         ),
       ),
@@ -552,7 +552,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
             ),
             const SizedBox(width: 8),
             Text(
-              '${context.l10n().jupay_order_status_pending}...${_expireTimeStr.isNotEmpty ? ' $_expireTimeStr' : ''}',
+              '${context.l10n().msx_pay_order_status_pending}...${_expireTimeStr.isNotEmpty ? ' $_expireTimeStr' : ''}',
               style: context.cvColors().textSecond.s14W500,
             )
           ],
@@ -568,7 +568,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_order_status_transfer,
+            Text(context.l10n().msx_pay_order_status_transfer,
                 style: context.cvColors().textSecond.s14W500)
           ],
         );
@@ -582,7 +582,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_order_status_expire,
+            Text(context.l10n().msx_pay_order_status_expire,
                 style: context.cvColors().textError.s14W500)
           ],
         );
@@ -596,7 +596,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_order_status_completed,
+            Text(context.l10n().msx_pay_order_status_completed,
                 style: context.cvColors().textSuccess.s14W500)
           ],
         );
@@ -610,7 +610,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
               height: 16,
             ),
             const SizedBox(height: 8),
-            Text(context.l10n().jupay_order_status_failed,
+            Text(context.l10n().msx_pay_order_status_failed,
                 style: context.cvColors().textError.s14W500)
           ],
         );
@@ -700,13 +700,13 @@ String _getTransactionDirectionText(
 
   switch (tx.txType) {
     case 1: // 扫码付款
-      return isCurrentUserPayer ? context.l10n().jupay_pay : context.l10n().jupay_receipt;
+      return isCurrentUserPayer ? context.l10n().msx_pay_pay : context.l10n().msx_pay_receipt;
 
     case 2: // 扫码收款
-      return isCurrentUserPayee ? context.l10n().jupay_receipt : context.l10n().jupay_pay;
+      return isCurrentUserPayee ? context.l10n().msx_pay_receipt : context.l10n().msx_pay_pay;
 
     case 3: // 转账
-      return isCurrentUserPayer ? context.l10n().jupay_transfer : context.l10n().jupay_transfer;
+      return isCurrentUserPayer ? context.l10n().msx_pay_transfer : context.l10n().msx_pay_transfer;
 
     case 4: // 充值
       return '';

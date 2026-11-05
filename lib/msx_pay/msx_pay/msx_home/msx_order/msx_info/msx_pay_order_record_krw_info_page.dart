@@ -97,7 +97,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
 
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_order_record_info,
+        title: context.l10n().msx_pay_order_record_info,
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
             context.popUntil(MSXPayRouterManifest.msxPayHome);
@@ -180,7 +180,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
       children: [
         // 订单ID（带复制按钮）
         MSXPayOrderRecordInfoRow(
-          label: context.l10n().jupay_order_id,
+          label: context.l10n().msx_pay_order_id,
           value: orderModel?.orderId ?? '',
           leftWidth: leftItemWidth,
           rightWidth: rightItemWidth,
@@ -206,7 +206,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
 
         // 支付金额
         MSXPayOrderRecordInfoRow(
-          label: context.l10n().jupay_krw_order_amount,
+          label: context.l10n().msx_pay_krw_order_amount,
           value: '${orderModel?.fiatAmount ?? '--'} ${orderModel?.fiat ?? '--'}',
           leftWidth: leftItemWidth,
           rightWidth: rightItemWidth,
@@ -216,7 +216,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
             visible: orderModel?.realFiatAmount!=null,
             child: Padding(padding: const EdgeInsets.only(bottom: 16),child:
             MSXPayOrderRecordInfoRow(
-              label: context.l10n().jupay_krw_real_order_amount,
+              label: context.l10n().msx_pay_krw_real_order_amount,
               value: '${orderModel?.realFiatAmount ?? '--'} ${orderModel?.fiat ?? '--'}',
               leftWidth: leftItemWidth,
               rightWidth: rightItemWidth,
@@ -224,7 +224,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
               ,)),
         // 支付方式
         MSXPayOrderRecordInfoRow(
-          label: context.l10n().jupay_payment_method,
+          label: context.l10n().msx_pay_payment_method,
           value: _getOrderPayMethod(context, orderModel),
           leftWidth: leftItemWidth,
           rightWidth: rightItemWidth,
@@ -233,7 +233,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
 
         // 汇率
         MSXPayOrderRecordInfoRow(
-          label: context.l10n().jupay_exchange_rate,
+          label: context.l10n().msx_pay_exchange_rate,
           value: _getCryptoFiatRateText(orderModel),
           leftWidth: leftItemWidth,
           rightWidth: rightItemWidth,
@@ -242,7 +242,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
 
         // 渠道
         MSXPayOrderRecordInfoRow(
-          label: context.l10n().jupay_channel,
+          label: context.l10n().msx_pay_channel,
           value: orderModel?.channel ?? '--',
           leftWidth: leftItemWidth,
           rightWidth: rightItemWidth,
@@ -251,7 +251,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
 
         // 创建时间
         MSXPayOrderRecordInfoRow(
-          label: context.l10n().jupay_create_time,
+          label: context.l10n().msx_pay_create_time,
           value: orderModel?.createTime?.formatAsDateTime() ?? '--',
           leftWidth: leftItemWidth,
           rightWidth: rightItemWidth,
@@ -260,7 +260,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
 
         // 完成时间
         MSXPayOrderRecordInfoRow(
-          label: context.l10n().jupay_complete_time,
+          label: context.l10n().msx_pay_complete_time,
           value: orderModel?.completeTime?.formatAsDateTime() ?? '--',
           leftWidth: leftItemWidth,
           rightWidth: rightItemWidth,
@@ -298,7 +298,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
             ),
             const SizedBox(width: 8),
             Text(
-              '${context.l10n().jupay_order_status_pending}',
+              '${context.l10n().msx_pay_order_status_pending}',
               style: context.cvColors().textSecond.s14W500,
             )
           ],
@@ -313,7 +313,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_order_status_transfer,
+            Text(context.l10n().msx_pay_order_status_transfer,
                 style: context.cvColors().textSecond.s14W500)
           ],
         );
@@ -327,7 +327,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_order_status_expire,
+            Text(context.l10n().msx_pay_order_status_expire,
                 style: context.cvColors().textError.s14W500)
           ],
         );
@@ -341,7 +341,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_order_status_expire,
+            Text(context.l10n().msx_pay_order_status_expire,
                 style: context.cvColors().textError.s14W500)
           ],
         );
@@ -355,7 +355,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
               height: 16,
             ),
             const SizedBox(width: 8),
-            Text(context.l10n().jupay_order_status_completed,
+            Text(context.l10n().msx_pay_order_status_completed,
                 style: context.cvColors().textSuccess.s14W500)
           ],
         );
@@ -369,7 +369,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
               height: 16,
             ),
             const SizedBox(height: 8),
-            Text(context.l10n().jupay_order_status_failed,
+            Text(context.l10n().msx_pay_order_status_failed,
                 style: context.cvColors().textError.s14W500)
           ],
         );
@@ -380,13 +380,13 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
 
   _setupBottomButtonNeedParam(BuildContext context, MSXPayOrderModel? orderModel) {
     // "status": 2,// 状态：1-处理中 2-成功 3-失败 4-已撤销
-    _BottomButtonTitle = context.l10n().jupay_krw_uploadVoucher;
+    _BottomButtonTitle = context.l10n().msx_pay_krw_uploadVoucher;
     _isEnableBottomTap = false;
     _isEnableAppeal = false;
     _isEnableAgainBuy = false;
 
     if (orderModel?.receiptStatus == 1) {
-      _BottomButtonTitle = context.l10n().jupay_krw_has_voucher;
+      _BottomButtonTitle = context.l10n().msx_pay_krw_has_voucher;
       _isEnableBottomTap = false;
       return;
     }
@@ -404,13 +404,13 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
       case MSXPayOrderRecordStatus.canceled:
       case MSXPayOrderRecordStatus.failed:
         _isDisplayBottomButton = true;
-        _BottomButtonTitle = context.l10n().jupay_krw_uploadVoucher;
+        _BottomButtonTitle = context.l10n().msx_pay_krw_uploadVoucher;
         _isEnableBottomTap = true;
         _isEnableAppeal = true;
         return;
       case MSXPayOrderRecordStatus.completed:
         _isDisplayBottomButton = true;
-        _BottomButtonTitle = context.l10n().jupay_krw_buy_again;
+        _BottomButtonTitle = context.l10n().msx_pay_krw_buy_again;
         _isEnableBottomTap = true;
         _isEnableAgainBuy = true;
         return;

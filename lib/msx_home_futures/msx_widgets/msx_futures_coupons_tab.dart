@@ -781,7 +781,7 @@ class MSX_CouponCard extends StatelessWidget {
                         coupon.thresholdValue != null) ...[
                       const SizedBox(height: 8),
                       Text(
-                        '${context.l10n().jupay_remaining} ${coupon.currentValue?.toDecimalString() ?? '-'}/${coupon.thresholdValue?.toDecimalString() ?? '-'}',
+                        '${context.l10n().msx_pay_remaining} ${coupon.currentValue?.toDecimalString() ?? '-'}/${coupon.thresholdValue?.toDecimalString() ?? '-'}',
                         textAlign: TextAlign.left,
                         style: TextStyle(
                           color: context.cvColors().textThird,

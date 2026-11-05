@@ -65,7 +65,7 @@ class MSX_JuPayQrPageState extends State<MSXPayQrPage> {
             backgroundColor: Colors.transparent,
             extendBody: true,
             appBar: MSXJCAppBar(
-                title: context.l10n().jupay_receipt_qrcode,
+                title: context.l10n().msx_pay_receipt_qrcode,
                 backgroundColor: Colors.transparent,
                 spaceBarBackgroupColor: Colors.transparent),
             body: LifecycleWrapper(
@@ -88,7 +88,7 @@ class MSX_JuPayQrPageState extends State<MSXPayQrPage> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        '${controller.defaultQrReceviedAsset?.currencyConfig?.currency?.toUpperCase() ?? ''} ${context.l10n().jupay_receipt}',
+                        '${controller.defaultQrReceviedAsset?.currencyConfig?.currency?.toUpperCase() ?? ''} ${context.l10n().msx_pay_receipt}',
                         style: context.cvColors().textFirst.s16W400,
                       ),
                       Obx(() => controller.receiveAmount.value.isNotEmpty
@@ -191,7 +191,7 @@ class MSX_JuPayQrPageState extends State<MSXPayQrPage> {
                                                   child: Padding(
                                                     padding: const EdgeInsets.symmetric(
                                                         horizontal: 16, vertical: 8),
-                                                    child: Text(context.l10n().jupay_retry,
+                                                    child: Text(context.l10n().msx_pay_retry,
                                                         style:
                                                             context.cvColors().textWhite.s14W500),
                                                   ),
@@ -209,7 +209,7 @@ class MSX_JuPayQrPageState extends State<MSXPayQrPage> {
                               width: 260,
                               alignment: Alignment.center,
                               child: Text(
-                                context.l10n().jupay_qr_use_tip,
+                                context.l10n().msx_pay_qr_use_tip,
                                 style: context.cvColors().textFirst.s16W500,
                               ),
                             ),
@@ -218,7 +218,7 @@ class MSX_JuPayQrPageState extends State<MSXPayQrPage> {
                               width: 260,
                               alignment: Alignment.center,
                               child: Text(
-                                context.l10n().jupay_receipt_qrcode_tip,
+                                context.l10n().msx_pay_receipt_qrcode_tip,
                                 style: context.cvColors().textThird.s14W400,
                               ),
                             ),
@@ -226,7 +226,7 @@ class MSX_JuPayQrPageState extends State<MSXPayQrPage> {
                         ),
                       ),
                       const Spacer(),
-                      MSXCommonButton(context.l10n().jupay_set_payment_info,
+                      MSXCommonButton(context.l10n().msx_pay_set_payment_info,
                           enableTextColor: context.cvColors().white,
                           height: 52,
                           enableBackgroundColor: context.cvColors().main, onTap: () async {

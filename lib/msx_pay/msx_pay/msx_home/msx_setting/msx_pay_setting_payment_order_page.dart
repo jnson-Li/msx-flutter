@@ -68,7 +68,7 @@ class MSX_JuPayPaymentOrderPageState extends State<MSXPayPaymentOrderPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context.l10n().jupay_payment_order,
+        title: context.l10n().msx_pay_payment_order,
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 4), // 控制右边距
@@ -82,8 +82,8 @@ class MSX_JuPayPaymentOrderPageState extends State<MSXPayPaymentOrderPage> {
               },
               child: Text(
                 _isEdit
-                    ? context.l10n().jupay_complete
-                    : context.l10n().jupay_adjust,
+                    ? context.l10n().msx_pay_complete
+                    : context.l10n().msx_pay_adjust,
                 style: context.h2().copyWith(fontWeight: MSXFontWeightXT.medium2),
               ),
             ),
@@ -95,7 +95,7 @@ class MSX_JuPayPaymentOrderPageState extends State<MSXPayPaymentOrderPage> {
         child: Column(
           children: [
             Text(
-              context.l10n().jupay_setting_payment_order_tip,
+              context.l10n().msx_pay_setting_payment_order_tip,
               style: context.font12().copyWith(
                     color: context.cvColors().textThird,
                   ),
@@ -196,7 +196,7 @@ class MSX_JuPayPaymentOrderPageState extends State<MSXPayPaymentOrderPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${context.l10n().jupay_funds}: ${model.availableAmount ?? '0.0'} ${model.currency ?? ''}',
+                      '${context.l10n().msx_pay_funds}: ${model.availableAmount ?? '0.0'} ${model.currency ?? ''}',
                       style: context.cvColors().textThird.s12W400,
                     ),
                   ],

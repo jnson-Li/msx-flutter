@@ -490,7 +490,7 @@ class MSX_SecurityFaItemCheckPageState
               faCheckId: widget.faCheckId,
             );
           },
-          countdownSuffix: context.l10n().jupay_retry,
+          countdownSuffix: context.l10n().msx_pay_retry,
           countdownTextColor: context.cvColors().textDisable,
         ),
       ],
