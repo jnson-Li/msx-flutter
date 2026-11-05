@@ -345,5 +345,75 @@ void main() {
       );
       expect(secondAfter1Min.popup?.id, '15');
     });
+
+    test('仅返回 coolingDown=true 但无 nextAvailableTime 或缺失 fetchedAtMs 时不臆造冷却起点或永久拦截', () {
+      const int nowMs = 1710000000000;
+      const popupNoUntil = MSXPopupResource(
+        id: 'A',
+        name: 'Popup A',
+        pages: <MSXResourcePage>[MSXResourcePage.home],
+        startTimeMs: null,
+        endTimeMs: null,
+        sort: 1,
+        requiresLogin: false,
+        targetUser: MSXResourceTargetUser.all,
+        userSubTypes: <MSXResourceUserSubType>[],
+        frequencyType: MSXPopupFrequencyType.everyNMinutes,
+        frequencyMinutes: 10,
+        globalFrequency: true,
+        coolingDown: true,
+        nextAvailableTimeMs: null,
+        contentMode: MSXPopupContentMode.image,
+        darkMode: false,
+        dayIcons: <String, String>{'en': 'https://cdn.msx.com/a.png'},
+        nightIcons: <String, String>{},
+        titles: <String, String>{},
+        contents: <String, String>{},
+        buttonTexts: <String, String>{},
+        appUrl: 'msxpro://app.com/futures/trade',
+      );
+
+      const bundleWithoutUntil = MSXResourceBundle(
+        popups: <MSXPopupResource>[popupNoUntil],
+        floatings: <MSXFloatingResource>[],
+        globalFrequencyMinutes: 1,
+        globalCoolingDown: true,
+        globalNextAvailableTimeMs: null,
+        serverTimeMs: nowMs,
+        fetchedAtMs: nowMs,
+      );
+
+      final synced = syncServerCooldownToDisplayState(
+        state: const MSXResourceDisplayState(),
+        bundle: bundleWithoutUntil,
+        clientNowMs: nowMs,
+      );
+      expect(synced.lastGlobalPopupAt, isNull);
+      expect(synced.popupLastShownAt['A'], isNull);
+
+      expect(
+        isPopupCoolingDown(
+          popupNoUntil,
+          synced,
+          nowMs,
+          serverTimeMs: null,
+          referenceClientTimeMs: null,
+        ),
+        isFalse,
+      );
+      expect(
+        passesGlobalPopupFrequency(
+          popup: popupNoUntil,
+          state: synced,
+          nowMs: nowMs,
+          globalFrequencyMinutes: 1,
+          globalCoolingDown: true,
+          globalNextAvailableTimeMs: null,
+          serverTimeMs: null,
+          referenceClientTimeMs: null,
+        ),
+        isTrue,
+      );
+    });
   });
 }

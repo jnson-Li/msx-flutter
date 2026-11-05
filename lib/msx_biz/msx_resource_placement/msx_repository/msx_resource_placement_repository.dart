@@ -199,6 +199,11 @@ class MSXResourcePlacementRepository {
     final floatings = floatingsSucceeded
         ? normalizeFloatingList(floatingsPayload, baseHost: baseHost)
         : (fallbackCache?.floatings ?? const <MSXFloatingResource>[]);
+    // 弹窗接口失败回退 fallbackCache 时，必须保留旧缓存的 fetchedAtMs，
+    // 防止 (fetchedAtMs - serverTimeMs) 时钟差被叠加缓存存活时长而导致 nextAvailableTimeMs 整体偏移
+    final fetchedAtMs = popupsSucceeded
+        ? _nowMs()
+        : (fallbackCache?.fetchedAtMs ?? _nowMs());
 
     final bundle = MSXResourceBundle(
       popups: popups,
@@ -207,7 +212,7 @@ class MSXResourcePlacementRepository {
       globalCoolingDown: globalCoolingDown,
       globalNextAvailableTimeMs: globalNextAvailableTimeMs,
       serverTimeMs: serverTimeMs,
-      fetchedAtMs: _nowMs(),
+      fetchedAtMs: fetchedAtMs,
     );
 
     // 仅当请求发起时的缓存代次未过期、且至少一路请求成功时写入缓存；若单路失败则仅在两路均成功时写入完整 TTL

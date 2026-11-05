@@ -302,14 +302,6 @@ bool isPopupCoolingDown(
     if (nowMs < calibratedUntilMs) {
       return true;
     }
-  } else if (popup.coolingDown) {
-    final anchorMs = referenceClientTimeMs;
-    if (anchorMs == null || anchorMs <= 0) {
-      return true;
-    }
-    if (nowMs >= anchorMs && (nowMs - anchorMs) < intervalMs) {
-      return true;
-    }
   }
 
   final lastShown = state.popupLastShownAt[popup.id];
@@ -321,7 +313,8 @@ bool isPopupCoolingDown(
 
 /// 判断弹窗是否通过全局频控：
 /// 1. 未勾选全局频控（globalFrequency=false）的弹窗显式豁免此限制；
-/// 2. 同时融合方案 C 服务端 `globalNextAvailableTimeMs` / `globalCoolingDown` 与本地 `lastGlobalPopupAt`。
+/// 2. 同时融合方案 C 服务端 `globalNextAvailableTimeMs` 与本地 `lastGlobalPopupAt`；
+///    未返回明确截止时间或缺少 `referenceClientTimeMs` 锚点时不臆造冷却拦截。
 bool passesGlobalPopupFrequency({
   required MSXPopupResource popup,
   required MSXResourceDisplayState state,
@@ -345,14 +338,6 @@ bool passesGlobalPopupFrequency({
     if (nowMs < calibratedUntilMs) {
       return false;
     }
-  } else if (globalCoolingDown) {
-    final anchorMs = referenceClientTimeMs;
-    if (anchorMs == null || anchorMs <= 0) {
-      return false;
-    }
-    if (nowMs >= anchorMs && (nowMs - anchorMs) < globalIntervalMs) {
-      return false;
-    }
   }
 
   final lastGlobal = state.lastGlobalPopupAt;
@@ -363,20 +348,21 @@ bool passesGlobalPopupFrequency({
 
 /// 将服务端方案 C 下发的冷却状态（含 serverTime 时钟差校准）合并同步至本地展示状态：
 /// 1. 匿名访客服务端恒返回未冷却（coolingDown=false, nextAvailableTime=null），不影响本地独立计时；
-/// 2. 已登录用户若服务端返回有效冷却截止时间（nextAvailableTimeMs），按 `anchorNowMs - serverTimeMs`
-///    校准客户端时钟偏差后，折算等效最近曝光时间并与本地记录取较晚值（max），实现跨端与跨 Tab 状态同步。
+/// 2. 已登录用户仅在服务端返回明确冷却截止时间（nextAvailableTimeMs）时，按 `anchorNowMs - serverTimeMs`
+///    校准客户端时钟偏差后，折算等效最近曝光时间并与本地记录取较晚值（max）；
+///    若仅返回 `coolingDown=true` 而无截止时间，不臆造冷却起点，避免过度延长冷却。
 MSXResourceDisplayState syncServerCooldownToDisplayState({
   required MSXResourceDisplayState state,
   required MSXResourceBundle bundle,
   int? clientNowMs,
 }) {
-  final anchorNowMs = bundle.fetchedAtMs > 0
-      ? bundle.fetchedAtMs
-      : (clientNowMs ?? DateTime.now().millisecondsSinceEpoch);
+  final anchorNowMs = bundle.fetchedAtMs > 0 ? bundle.fetchedAtMs : clientNowMs;
   final serverTimeMs = bundle.serverTimeMs;
 
   int? nextLastGlobalPopupAt = state.lastGlobalPopupAt;
-  if (bundle.globalFrequencyMinutes > 0) {
+  if (bundle.globalFrequencyMinutes > 0 &&
+      anchorNowMs != null &&
+      anchorNowMs > 0) {
     final globalIntervalMs = bundle.globalFrequencyMinutes * _kMinuteMs;
     final rawGlobalUntil = bundle.globalNextAvailableTimeMs;
     if (rawGlobalUntil != null && rawGlobalUntil > 0) {
@@ -392,11 +378,6 @@ MSXResourceDisplayState syncServerCooldownToDisplayState({
                 impliedLastGlobalAt > nextLastGlobalPopupAt)) {
           nextLastGlobalPopupAt = impliedLastGlobalAt;
         }
-      }
-    } else if (bundle.globalCoolingDown) {
-      if (nextLastGlobalPopupAt == null ||
-          (anchorNowMs - nextLastGlobalPopupAt) >= globalIntervalMs) {
-        nextLastGlobalPopupAt = anchorNowMs;
       }
     }
   }
@@ -416,6 +397,9 @@ MSXResourceDisplayState syncServerCooldownToDisplayState({
     }
 
     if (popup.frequencyType != MSXPopupFrequencyType.everyNMinutes) {
+      continue;
+    }
+    if (anchorNowMs == null || anchorNowMs <= 0) {
       continue;
     }
 
@@ -442,12 +426,6 @@ MSXResourceDisplayState syncServerCooldownToDisplayState({
               Map<String, int>.from(state.popupLastShownAt);
           mutatedLastShownAt[popup.id] = impliedLastShownAt;
         }
-      }
-    } else if (popup.coolingDown) {
-      if (currentLastShown == null ||
-          (anchorNowMs - currentLastShown) >= intervalMs) {
-        mutatedLastShownAt ??= Map<String, int>.from(state.popupLastShownAt);
-        mutatedLastShownAt[popup.id] = anchorNowMs;
       }
     }
   }

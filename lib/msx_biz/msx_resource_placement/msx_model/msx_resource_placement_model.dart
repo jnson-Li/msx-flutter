@@ -759,18 +759,22 @@ List<MSXPopupResource> normalizePopupList(
     );
     if (frequencyType == null) continue;
 
-    // 频次分钟数转换：优先读取新平台 freqMinutes / freq_minutes，兼容旧字段 freqHours（原库单位即为分钟）；
-    // 方案 C 下即使 freqMinutes 缺省或为 0 也保留条目参与轮转，避免将在线弹窗静默丢弃
-    int frequencyMinutes = _parseInt(
-          entry['freqMinutes'] ??
-              entry['freq_minutes'] ??
-              entry['frequencyMinutes'] ??
-              entry['freqHours'] ??
-              entry['freq_hours'],
-        ) ??
-        0;
-    if (frequencyMinutes < 0) {
-      frequencyMinutes = 0;
+    // 频次分钟数转换：优先读取新平台 freqMinutes / freq_minutes，兼容旧字段 freqHours（按 ×60 折算为分钟）
+    int? frequencyMinutes = _parseInt(
+      entry['freqMinutes'] ??
+          entry['freq_minutes'] ??
+          entry['frequencyMinutes'],
+    );
+    if (frequencyMinutes == null) {
+      final legacyHours = _parseInt(entry['freqHours'] ?? entry['freq_hours']);
+      if (legacyHours != null) {
+        frequencyMinutes = legacyHours * 60;
+      }
+    }
+    frequencyMinutes ??= 0;
+    if (frequencyType == MSXPopupFrequencyType.everyNMinutes &&
+        frequencyMinutes <= 0) {
+      continue;
     }
 
     final coolingDown = _parseBoolFlag(

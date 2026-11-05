@@ -4,7 +4,7 @@ import 'package:msx/msx_biz/msx_resource_placement/msx_model/msx_resource_placem
 void main() {
   group('方案 C 弹窗列表模型解析与冷却状态字段测试', () {
     test(
-        '保留 freqMinutes 缺省或为 0 的 freqType=2 弹窗，并正确解析 coolingDown 与 nextAvailableTime',
+        '解析 freqMinutes、兼容旧字段 freqHours（按 ×60 折算为分钟）、解析 coolingDown 与 nextAvailableTime 并过滤无效 freqMinutes<=0',
         () {
       final rawPayload = <String, dynamic>{
         'serverTime': 1710000000000,
@@ -30,7 +30,7 @@ void main() {
             'dayIcon': 'https://cdn.msx.com/popup_a.png',
             'link': 'msxpro://app.com/futures/trade',
           },
-          // 兼容旧配置或未返回 freqMinutes 的 freqType=2 条目，不得被静默丢弃
+          // 兼容旧字段 freqHours=2：按 ×60 折算为 120 分钟
           <String, dynamic>{
             'id': 15,
             'page': 'home',
@@ -39,7 +39,21 @@ void main() {
             'isDarkMode': 0,
             'isLogin': 2,
             'freqType': 2,
+            'freqHours': 2,
             'dayIcon': 'https://cdn.msx.com/popup_b.png',
+            'link': 'msxpro://app.com/spot/trade',
+          },
+          // freqType=2 但未提供有效间隔（freqMinutes<=0 且无 freqHours）的脏数据应被过滤
+          <String, dynamic>{
+            'id': 16,
+            'page': 'home',
+            'sort': 3,
+            'contentMode': 2,
+            'isDarkMode': 0,
+            'isLogin': 2,
+            'freqType': 2,
+            'freqMinutes': 0,
+            'dayIcon': 'https://cdn.msx.com/popup_invalid.png',
             'link': 'msxpro://app.com/spot/trade',
           },
         ],
@@ -64,7 +78,7 @@ void main() {
       final popupB = popups[1];
       expect(popupB.id, '15');
       expect(popupB.frequencyType, MSXPopupFrequencyType.everyNMinutes);
-      expect(popupB.frequencyMinutes, 0);
+      expect(popupB.frequencyMinutes, 120);
       expect(popupB.coolingDown, isFalse);
       expect(popupB.nextAvailableTimeMs, isNull);
     });

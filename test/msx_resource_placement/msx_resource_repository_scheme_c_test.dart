@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_biz/msx_resource_placement/msx_model/msx_resource_placement_model.dart';
 import 'package:msx/msx_biz/msx_resource_placement/msx_repository/msx_resource_placement_repository.dart';
+import 'package:msx/msx_biz/msx_resource_placement/msx_utils/msx_resource_selector.dart';
 
 void main() {
   group('MSXResourcePlacementRepository 方案 C 服务端时间与冷却字段透传及缓存回退测试', () {
@@ -137,12 +138,13 @@ void main() {
       );
 
       final initial = await repo.fetchPageResources(MSXResourcePage.home);
+      expect(initial.fetchedAtMs, 1776135948000);
       expect(initial.globalCoolingDown, isTrue);
       expect(initial.globalNextAvailableTimeMs, 1776136005000);
       expect(initial.serverTimeMs, 1776135945000);
 
       shouldFailPopups = true;
-      currentNow += 10000;
+      currentNow += 45000;
 
       final fallback = await repo.fetchPageResources(
         MSXResourcePage.home,
@@ -153,6 +155,33 @@ void main() {
       expect(fallback.globalCoolingDown, isTrue);
       expect(fallback.globalNextAvailableTimeMs, 1776136005000);
       expect(fallback.serverTimeMs, 1776135945000);
+      // 关键回归：弹窗接口失败降级到 fallbackCache 时，必须保留旧缓存的 fetchedAtMs（而非本次 currentNow），
+      // 确保时钟差 (fetchedAtMs - serverTimeMs = +3000ms) 不被叠加 45s 缓存存活时长，在初始拉取满 61s 时准时解封展示
+      expect(fallback.fetchedAtMs, initial.fetchedAtMs);
+      expect(
+        calibrateServerTimestampMs(
+          targetServerTimeMs: fallback.globalNextAvailableTimeMs!,
+          serverTimeMs: fallback.serverTimeMs,
+          referenceClientTimeMs: fallback.fetchedAtMs,
+        ),
+        1776136008000,
+      );
+
+      final selectionAt61s = selectPopupForPage(
+        popups: fallback.popups,
+        page: MSXResourcePage.home,
+        viewer: const MSXResourceViewer(isLoggedIn: true),
+        state: const MSXResourceDisplayState(),
+        globalFrequencyMinutes: fallback.globalFrequencyMinutes,
+        nowMs: initial.fetchedAtMs + 61000,
+        isDark: false,
+        language: 'en',
+        globalCoolingDown: fallback.globalCoolingDown,
+        globalNextAvailableTimeMs: fallback.globalNextAvailableTimeMs,
+        serverTimeMs: fallback.serverTimeMs,
+        fetchedAtMs: fallback.fetchedAtMs,
+      );
+      expect(selectionAt61s.popup?.id, '36');
     });
   });
 }
