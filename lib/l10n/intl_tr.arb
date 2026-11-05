@@ -7748,6 +7748,7 @@
   "wallet_recharge_hint": "Para Yatırma İşlemini Tamamlayın ve MSX Yolculuğunuza Başlayın!",
   "wallet_recharge_not_open": "Depozito şu anda kullanılamıyor",
   "wallet_recharge_save_data": "Tarih",
+  "wallet_record_entry_title": "Geçmiş seçin",
   "wallet_remark": "Not",
   "@wallet_remark": {
     "description": "备注"

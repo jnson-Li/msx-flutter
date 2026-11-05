@@ -7748,6 +7748,7 @@
   "wallet_recharge_hint": "เติมเงินให้เสร็จสิ้นและเริ่มการเดินทาง MSX ของคุณ!",
   "wallet_recharge_not_open": "ไม่สามารถฝากเงินได้ในขณะนี้",
   "wallet_recharge_save_data": "วันที่",
+  "wallet_record_entry_title": "เลือกประวัติ",
   "wallet_remark": "บันทึก",
   "@wallet_remark": {
     "description": "备注"

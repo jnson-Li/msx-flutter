@@ -24,7 +24,6 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
-import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -90,7 +89,7 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
         actions: [
           InkWell(
             onTap: () {
-              pushFundingRecords(context, index: MSXSpotFundsHistoryTag.Deposit);
+              pushNewFundingHistory(context);
             },
             child: SvgPicture.asset(
               height: 20,

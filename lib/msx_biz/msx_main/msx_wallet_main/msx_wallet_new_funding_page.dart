@@ -9,7 +9,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_ba
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_transfer_entry.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_history_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_search_box_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_select_fiat_currency.dart';
@@ -274,11 +273,7 @@ class _MSXWalletNewFundingPageState
           ),
           InkWell(
             onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const MSXWalletNewFundingHistoryPage(),
-                ),
-              );
+              pushNewFundingHistory(context);
             },
             child: context.walletOrderHistoryImage(),
           ),

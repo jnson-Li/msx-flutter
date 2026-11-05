@@ -7,8 +7,6 @@ import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
-
 import 'package:msx/msx_wallets/msx_wallets_deposit_provide.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_currency_chain_list.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_recharge_title.dart';
@@ -175,7 +173,7 @@ class MSX_WalletsApplyRecharge extends ConsumerState<MSXWalletsApplyRecharge> {
             negativeText: context.l10n().ok,
             //ok
             positiveOnPressed: () {
-              pushFundingRecords(context, index: MSXSpotFundsHistoryTag.Deposit);
+              pushNewFundingHistory(context);
             },
             negativeOnPressed: () {
               context.pop();

@@ -9,11 +9,19 @@ import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 
+/// 路由参数：值为 `0` 时隐藏充值、提现 Tab（币币现货入口），缺失或其他值都展示。
+const spotFundsHistoryDepositWithdrawQuery = 'depositWithdraw';
+
+bool spotFundsHistoryIncludeDepositWithdraw(String? queryValue) => queryValue != '0';
+
 /// 资金历史记录页展示的 Tab；分发暂不展示，理财由渠道配置决定是否展示。
+/// 币币现货已不承接充提，从币币现货进入时不展示充值、提现。
 @visibleForTesting
-List<MSXSpotFundsHistoryTag> spotFundsHistoryTabs({required bool showFinancial}) => [
-      MSXSpotFundsHistoryTag.Deposit,
-      MSXSpotFundsHistoryTag.Withdraw,
+List<MSXSpotFundsHistoryTag> spotFundsHistoryTabs(
+        {required bool showFinancial, bool includeDepositWithdraw = true}) =>
+    [
+      if (includeDepositWithdraw) MSXSpotFundsHistoryTag.Deposit,
+      if (includeDepositWithdraw) MSXSpotFundsHistoryTag.Withdraw,
       MSXSpotFundsHistoryTag.MSXTransfer,
       // MSXSpotFundsHistoryTag.ExchangeXT,
       // MSXSpotFundsHistoryTag.OTCBuy,
@@ -34,9 +42,12 @@ int spotFundsHistoryInitialIndex(List<MSXSpotFundsHistoryTag> tabs, MSXSpotFunds
 }
 
 class MSXSpotFundsHistoryMainPage extends StatefulWidget {
-  const MSXSpotFundsHistoryMainPage({Key? key, required this.tag}) : super(key: key);
+  const MSXSpotFundsHistoryMainPage(
+      {Key? key, required this.tag, this.includeDepositWithdraw = true})
+      : super(key: key);
 
   final MSXSpotFundsHistoryTag tag;
+  final bool includeDepositWithdraw;
 
   @override
   State<MSXSpotFundsHistoryMainPage> createState() => MSX_SpotFundsHistoryMainPageState();
@@ -46,8 +57,9 @@ class MSX_SpotFundsHistoryMainPageState extends State<MSXSpotFundsHistoryMainPag
     with TickerProviderStateMixin {
   late TabController _tabController;
 
-  final _tabItems = spotFundsHistoryTabs(
-      showFinancial: Global.channelConfigModel?.appConfig?.hideWealthManagement == false);
+  late final _tabItems = spotFundsHistoryTabs(
+      showFinancial: Global.channelConfigModel?.appConfig?.hideWealthManagement == false,
+      includeDepositWithdraw: widget.includeDepositWithdraw);
 
   @override
   void initState() {

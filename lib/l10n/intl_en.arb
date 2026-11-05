@@ -7732,6 +7732,7 @@
     "wallet_recharge_hint": "Complete the Deposit and Start Your MSX Journey!",
     "wallet_recharge_not_open": "Deposit not available now",
     "wallet_recharge_save_data": "Date",
+    "wallet_record_entry_title": "Select History",
     "wallet_remark": "Note",
     "@wallet_remark": {
         "description": "备注"

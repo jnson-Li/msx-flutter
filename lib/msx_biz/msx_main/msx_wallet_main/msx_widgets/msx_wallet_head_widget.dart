@@ -12,12 +12,28 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
+import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:msx/msx_home/msx_new/msx_chart/msx_balance_chart_view.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_overview_controller.dart';
+
+/// 币币现货记录弹窗「资产」：资金历史记录。币币现货不承接充提，隐藏充值、提现，默认停在划转。
+String msxSpotAssetHistoryRoute() {
+  return MSXRouterManifest.spotFundsHistoryMain(
+    MSXSpotFundsHistoryTag.MSXTransfer,
+    includeDepositWithdraw: false,
+  );
+}
+
+/// 币币现货记录弹窗「订单」：币币现货全部订单，与现货交易页底部入口一致。
+String msxSpotOrderRecordsRoute() {
+  return MSXRouterManifest.spotAllOrdersPage(bizType: MSXBizType.spot);
+}
 
 class MSXWalletHeadWidget extends StatefulWidget {
   const MSXWalletHeadWidget(
@@ -263,7 +279,15 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
   void _pushRecordPage() {
     ///现货
     if (widget.type == WALLET_SPOT) {
-      pushFundingRecords(context, index: MSXSpotFundsHistoryTag.Deposit);
+      if (!MSXUserInfoManager().isLogin()) {
+        pushToLogin();
+        return;
+      }
+      showWalletRecordEntrySheet(
+        context,
+        onAssets: () => context.push(msxSpotAssetHistoryRoute()),
+        onOrders: () => context.push(msxSpotOrderRecordsRoute()),
+      );
     }
 
     ///合约

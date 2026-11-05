@@ -5,6 +5,7 @@ import 'package:easy_debounce/easy_throttle.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_hold_product_list.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_history_page.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -21,6 +22,7 @@ import 'package:msx/msx_untils/msx_zendesk_check_result.dart';
 import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_untils/msx_intercom_service.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
+import 'package:msx/msx_widgets/msx_option_bottom_sheet.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_finance/msx_index.dart';
@@ -202,6 +204,42 @@ void pushFinanceFundingRecords(BuildContext context) {
 void pushFundingRecords(BuildContext context, {MSXSpotFundsHistoryTag? index}) {
   final type = index ?? MSXSpotFundsHistoryTag.Deposit;
   context.push(MSXRouterManifest.spotFundsHistoryMain(type));
+}
+
+/// 资金账户流水，USDT 与 RWA 代币的充值、提现均在此页展示
+void pushNewFundingHistory(BuildContext context) {
+  Navigator.of(context).push(
+    MaterialPageRoute(builder: (_) => const MSXWalletNewFundingHistoryPage()),
+  );
+}
+
+/// 资产页记录入口的分流弹窗：「资产」进资金历史记录，「订单」进全部订单。
+/// 弹窗在回调前已关闭，回调里可直接跳转。
+Future<void> showWalletRecordEntrySheet(
+  BuildContext context, {
+  required VoidCallback onAssets,
+  required VoidCallback onOrders,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: context.cvColors().bgFirst,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+    ),
+    builder: (sheetContext) => MSXOptionBottomSheet(
+      title: context.l10n().wallet_record_entry_title,
+      labels: [
+        context.l10n().property,
+        context.l10n().flutter_home_popup_order_title,
+      ],
+      trailing: MSXOptionSheetTrailing.arrow,
+      onSelected: (index) {
+        Navigator.of(sheetContext).pop();
+        index == 0 ? onAssets() : onOrders();
+      },
+    ),
+  );
 }
 
 ///幣本位資金記錄

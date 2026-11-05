@@ -7748,6 +7748,7 @@
   "wallet_recharge_hint": "¡Complete el depósito y comience su viaje MSX!",
   "wallet_recharge_not_open": "Depósito no disponible ahora",
   "wallet_recharge_save_data": "Fecha",
+  "wallet_record_entry_title": "Seleccionar historial",
   "wallet_remark": "Nota",
   "@wallet_remark": {
     "description": "备注"

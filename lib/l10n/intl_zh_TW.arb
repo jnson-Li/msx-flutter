@@ -7727,6 +7727,7 @@
     "wallet_recharge_hint": "完成充值，開始你的 MSX之旅！",
     "wallet_recharge_not_open": "充值暫未開放",
     "wallet_recharge_save_data": "日期",
+    "wallet_record_entry_title": "選擇歷史記錄",
     "wallet_remark": "備註",
     "@wallet_remark": {
         "description": "备注"

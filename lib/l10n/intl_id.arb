@@ -7748,6 +7748,7 @@
   "wallet_recharge_hint": "Selesaikan Deposit dan Mulai Perjalanan MSX Anda!",
   "wallet_recharge_not_open": "Setoran tidak tersedia saat ini",
   "wallet_recharge_save_data": "Tanggal",
+  "wallet_record_entry_title": "Pilih riwayat",
   "wallet_remark": "Catatan",
   "@wallet_remark": {
     "description": "备注"

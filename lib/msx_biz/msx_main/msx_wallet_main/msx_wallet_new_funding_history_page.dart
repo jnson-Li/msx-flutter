@@ -9,6 +9,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_dropdown_button.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_option_bottom_sheet.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
@@ -90,7 +91,7 @@ class _MSXWalletNewFundingHistoryPageState
         borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
       ),
       builder: (sheetContext) {
-        return _NewFundingSideSheet(
+        return MSXOptionBottomSheet(
           labels: labels,
           selectedIndex: selectedIndex,
           onSelected: (index) {
@@ -430,80 +431,5 @@ class _MSXWalletNewFundingHistoryPageState
       case MSXNewFundingSubBizKind.invite:
         return context.l10n().wallet_new_funding_remark_sub_biz_invite;
     }
-  }
-}
-
-/// 类型筛选列表：顶部拖动条，选项靠左，选中项右侧打勾。不带搜索。
-class _NewFundingSideSheet extends StatelessWidget {
-  const _NewFundingSideSheet({
-    required this.labels,
-    required this.selectedIndex,
-    required this.onSelected,
-  });
-
-  final List<String> labels;
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 8),
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: context.cvColors().borderSubtle,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(height: 8),
-          for (var index = 0; index < labels.length; index++)
-            _buildRow(context, index),
-          const SizedBox(height: 8),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRow(BuildContext context, int index) {
-    final selected = index == selectedIndex;
-    return InkWell(
-      onTap: () => onSelected(index),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                labels[index],
-                style: context.font16().copyWith(
-                      color: selected
-                          ? context.cvColors().textFirst
-                          : context.cvColors().textThird,
-                      fontWeight: FontWeight.w500,
-                    ),
-              ),
-            ),
-            if (selected)
-              SvgPicture.asset(
-                context.asset(
-                  MsximageAsset.assetSvgMsxIconsCommonCheckedIcon,
-                  noDark: true,
-                ),
-                width: 20,
-                height: 20,
-                colorFilter: ColorFilter.mode(
-                  context.cvColors().textFirst,
-                  BlendMode.srcATop,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
   }
 }

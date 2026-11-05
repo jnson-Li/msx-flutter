@@ -7727,6 +7727,7 @@
     "wallet_recharge_hint": "충전을 완료하고 MSX 여행을 시작하세요!",
     "wallet_recharge_not_open": "지금 입금 불가",
     "wallet_recharge_save_data": "날짜",
+    "wallet_record_entry_title": "내역 선택",
     "wallet_remark": "비고",
     "@wallet_remark": {
         "description": "备注"

@@ -7748,6 +7748,7 @@
   "wallet_recharge_hint": "Hoàn tất việc nạp tiền và bắt đầu hành trình MSX của bạn!",
   "wallet_recharge_not_open": "Tiền nạp không có sẵn bây giờ",
   "wallet_recharge_save_data": "Ngày",
+  "wallet_record_entry_title": "Chọn lịch sử",
   "wallet_remark": "Ghi chú",
   "@wallet_remark": {
     "description": "备注"

@@ -22,7 +22,6 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:go_router/go_router.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
-import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -68,8 +67,7 @@ class MSX_WalletsWithdrawMain extends ConsumerState<MSXWalletsWithdrawMain>
           actions: [
             InkWell(
                 onTap: () {
-                  pushFundingRecords(context,
-                      index: MSXSpotFundsHistoryTag.Withdraw);
+                  pushNewFundingHistory(context);
                 },
                 child: context.walletOrderHistoryImage()),
           ],

@@ -1,6 +1,7 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
@@ -40,7 +41,12 @@ String msxRwaContractAssetRecordsRoute() {
   );
 }
 
-/// RWA 现货资产页的记录入口。打开全部订单，产品固定为 RWA 现货。
+/// RWA 现货记录弹窗「资产」：资金历史记录，充值、提现等 Tab 全部保留，默认停在充值。
+String msxRwaSpotAssetHistoryRoute() {
+  return MSXRouterManifest.spotFundsHistoryMain(MSXSpotFundsHistoryTag.Deposit);
+}
+
+/// RWA 现货记录弹窗「订单」：全部订单，产品固定为 RWA 现货。
 String msxRwaSpotAssetRecordsRoute() {
   return MSXRouterManifest.spotAllOrdersPage(
     bizType: MSXBizType.spot,
@@ -355,14 +361,21 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
   }
 
   /// 记录入口。订单和流水都是私有数据，未登录先去登录。
+  /// 现货先弹窗选择资产或订单；合约直接进 RWA 合约资金流水。
   void _openRecords() {
     if (!MSXUserInfoManager().isLogin()) {
       pushToLogin();
       return;
     }
-    context.push(widget.type == MSXWalletRwaAccountType.spot
-        ? msxRwaSpotAssetRecordsRoute()
-        : msxRwaContractAssetRecordsRoute());
+    if (widget.type == MSXWalletRwaAccountType.spot) {
+      showWalletRecordEntrySheet(
+        context,
+        onAssets: () => context.push(msxRwaSpotAssetHistoryRoute()),
+        onOrders: () => context.push(msxRwaSpotAssetRecordsRoute()),
+      );
+      return;
+    }
+    context.push(msxRwaContractAssetRecordsRoute());
   }
 
   /// 进入交易页的 RWA 合约 Tab。不带交易对，由交易页沿用当前 RWA 合约。

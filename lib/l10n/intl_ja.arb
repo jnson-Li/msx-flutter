@@ -7727,6 +7727,7 @@
     "wallet_recharge_hint": "トップアップを完了して、MSX の旅を始めましょう!",
     "wallet_recharge_not_open": "現在、入金できません",
     "wallet_recharge_save_data": "日付",
+    "wallet_record_entry_title": "履歴を選択",
     "wallet_remark": "ヒント",
     "@wallet_remark": {
         "description": "备注"

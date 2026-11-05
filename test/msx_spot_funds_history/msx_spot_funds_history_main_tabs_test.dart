@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_main.dart';
 
@@ -47,6 +48,58 @@ void main() {
           spotFundsHistoryInitialIndex(
               withoutFinancial, MSXSpotFundsHistoryTag.Financial),
           0);
+    });
+
+    test('币币现货入口隐藏充值、提现，其余 Tab 顺序不变', () {
+      expect(
+          spotFundsHistoryTabs(
+              showFinancial: true, includeDepositWithdraw: false),
+          [
+            MSXSpotFundsHistoryTag.MSXTransfer,
+            MSXSpotFundsHistoryTag.Trade,
+            MSXSpotFundsHistoryTag.Financial,
+            MSXSpotFundsHistoryTag.launchpad,
+          ]);
+    });
+
+    test('隐藏充提后路由指定充值也回到划转', () {
+      final tabs = spotFundsHistoryTabs(
+          showFinancial: false, includeDepositWithdraw: false);
+
+      expect(tabs.first, MSXSpotFundsHistoryTag.MSXTransfer);
+      expect(
+          spotFundsHistoryInitialIndex(tabs, MSXSpotFundsHistoryTag.Deposit),
+          0);
+      expect(
+          spotFundsHistoryInitialIndex(tabs, MSXSpotFundsHistoryTag.Withdraw),
+          0);
+      expect(
+          spotFundsHistoryInitialIndex(
+              tabs, MSXSpotFundsHistoryTag.MSXTransfer),
+          0);
+    });
+  });
+
+  group('资金历史记录路由参数', () {
+    test('只有 depositWithdraw=0 才隐藏充提，缺失或非法值都展示', () {
+      expect(spotFundsHistoryIncludeDepositWithdraw('0'), isFalse);
+      expect(spotFundsHistoryIncludeDepositWithdraw(null), isTrue);
+      expect(spotFundsHistoryIncludeDepositWithdraw(''), isTrue);
+      expect(spotFundsHistoryIncludeDepositWithdraw('1'), isTrue);
+      expect(spotFundsHistoryIncludeDepositWithdraw('false'), isTrue);
+    });
+
+    test('默认链接不带隐藏参数，隐藏时追加 depositWithdraw=0', () {
+      expect(
+        MSXRouterManifest.spotFundsHistoryMain(MSXSpotFundsHistoryTag.Deposit),
+        '/spot_funds_history_main?type=Deposit',
+      );
+      expect(
+        MSXRouterManifest.spotFundsHistoryMain(
+            MSXSpotFundsHistoryTag.MSXTransfer,
+            includeDepositWithdraw: false),
+        '/spot_funds_history_main?type=MCMTransfer&depositWithdraw=0',
+      );
     });
   });
 }
