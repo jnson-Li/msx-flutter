@@ -113,7 +113,8 @@ void main() {
   setUp(() async => Lokalise.initMock());
 
   Future<ProviderContainer> mount(
-      WidgetTester tester, MSXKlineMarketType market, Widget child) async {
+      WidgetTester tester, MSXKlineMarketType market, Widget child,
+      {MSXUnitType unit = MSXUnitType.cont}) async {
     tester.view.physicalSize = const Size(430, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -146,7 +147,7 @@ void main() {
     container.read(futuresStateProvider(type: market).notifier)
       ..updateAllSymbolList([symbol(104)])
       ..updateSymbol(symbol(104))
-      ..updateUnitType(MSXUnitType.cont);
+      ..updateUnitType(unit);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MSXAppTheme(
@@ -205,6 +206,47 @@ void main() {
   }
 
   // 验证限价勾选和真实请求草稿同步，点击复选框不能恢复为 MARKET；全部仓位不受影响。
+  testWidgets('RWA 止盈止损缺少换算价格时数量留空，不把未知回填为零', (tester) async {
+    final pendingPosition = MSXFuturesPositionModel.fromMap({
+      'symbol': 'spcx_usdt', 'positionSide': 'LONG', 'positionSize': '5',
+      'origQty': '5', 'entryPrice': '0', 'leverage': 10,
+    });
+    var enabled = true;
+    await mount(tester, rwa, MSXFuturesStopPLSettingsFormWidget(
+      coinType: rwa, tabType: MSXFuturesStopPLSettingsTabType.fixed,
+      isUpdate: true, positionM: pendingPosition,
+      isEnableConfirmBlock: (value) => enabled = value,
+    ), unit: MSXUnitType.costValue);
+    final fields = tester.widgetList<TextField>(find.byType(TextField));
+    expect(fields.map((field) => field.controller!.text), everyElement(isEmpty));
+    expect(enabled, isFalse);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // 挂载真实回填表单，验证 58% 经价值单位回填后提交仍是 58 张，不能浮点截成 57。
+  for (final market in [rwa, MSXKlineMarketType.uType]) {
+    testWidgets('${market.name} 止盈止损价值回填保持精确的 58 张', (tester) async {
+      final restored = MSXFuturesPositionModel.fromMap({
+        'symbol': 'spcx_usdt', 'positionSide': 'LONG', 'positionSize': '100',
+        'origQty': '58', 'entryPrice': '100', 'leverage': 10,
+      });
+      final key = GlobalKey<MSX_FuturesStopPLSettingsFormWidgetState>();
+      final container = await mount(tester, market,
+          MSXFuturesStopPLSettingsFormWidget(
+            key: key, coinType: market,
+            tabType: MSXFuturesStopPLSettingsTabType.fixed,
+            isUpdate: true, positionM: restored,
+          ), unit: MSXUnitType.nominalValue);
+      key.currentState!.syncQuantityInputToState();
+      final provider = stopPLProvider(
+          coinType: market, stopPLType: MSXFuturesStopPLSettingsTabType.fixed);
+      expect(container.read(provider).amounts, '58');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('order TPSL is locked to limit orders when the session is closed',
       (tester) async {
     final key = GlobalKey<MSX_FuturesStopPLSettingsFormWidgetState>();

@@ -14,7 +14,6 @@ import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa
 import 'package:msx/msx_market/msx_module/msx_rwa_optional/msx_rwa_optional_list.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 import 'package:get/get.dart';
-import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 /// 单个 RWA 合约二级板块的列表。行情来自 Repository，排序在本地完成，价格由合约 WS 回写。
 class MSXRwaFuturesQuotaListController extends GetxController {
@@ -46,7 +45,7 @@ class MSXRwaFuturesQuotaListController extends GetxController {
 
   final List<MSXFuturesQuotaListBean> listData = <MSXFuturesQuotaListBean>[];
 
-  final RefreshController refreshController = RefreshController();
+  int _refreshGeneration = 0;
 
   MSXQuotaSortTypeEnum sortType = MSXQuotaSortTypeEnum.none;
 
@@ -84,22 +83,24 @@ class MSXRwaFuturesQuotaListController extends GetxController {
     _loginSubscription?.cancel();
     _tickerWorker?.dispose();
     _revisionWorker?.dispose();
-    refreshController.dispose();
+    _refreshGeneration++; // 已关闭列表的异步结果不得发布或访问刷新资源。
     super.onClose();
   }
 
-  /// 重新读取当前板块行情，并沿用表头已经选中的排序。
-  Future<void> refreshData({
+  /// 重新读取当前板块行情，只有最新且仍存活的列表请求可以发布结果。
+  /// 成功与失败返回给刷新子树，业务 Controller 不持有 Widget 的刷新资源。
+  Future<bool> refreshData({
     bool force = false,
     bool notifyPeers = false,
   }) async {
-    if (isRefreshing && !force) {
-      return;
-    }
+    if (isClosed || (isRefreshing && !force)) return false;
+    final generation = ++_refreshGeneration;
     isRefreshing = true;
     try {
       final symbols = await _loadSymbols(force: force);
+      if (isClosed || generation != _refreshGeneration) return false;
       final favorites = await _stars.symbols();
+      if (isClosed || generation != _refreshGeneration) return false;
       // 自选已经按收藏顺序或表头排序排好，再走默认序号会打乱收藏顺序。
       final sorted = tabBean.id == MSXQuotaItemIdEnum.optional.value
           ? symbols
@@ -110,24 +111,22 @@ class MSXRwaFuturesQuotaListController extends GetxController {
         ..clear()
         ..addAll(sorted);
       _applyCurrentTickers(rebuild: false);
-      if (!isClosed) {
-        refreshController.refreshCompleted();
-      }
       if (notifyPeers) {
         _notifyPeers();
       }
+      return true;
     } catch (e, s) {
+      if (isClosed || generation != _refreshGeneration) return false;
       logger.e('RWA合约行情列表刷新失败 plate=$_plateId', error: e, stackTrace: s);
       if (listData.isEmpty) {
         loadFailed = true;
       }
-      if (!isClosed) {
-        refreshController.refreshFailed();
-      }
+      return false;
     } finally {
-      isRefreshing = false;
-      isLoading = false;
-      if (!isClosed) {
+      // 新请求已接管状态或列表已关闭时，旧请求不能结束新请求的加载状态。
+      if (!isClosed && generation == _refreshGeneration) {
+        isRefreshing = false;
+        isLoading = false;
         update([listUpdate]);
       }
     }

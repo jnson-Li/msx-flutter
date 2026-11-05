@@ -1,3 +1,5 @@
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
@@ -29,18 +31,21 @@ abstract class MSXRwaFuturesMarketSource {
 
 /// 合约行情 HTTP。交易对、板块和 24 小时行情都追加 `assetType=rwa`，不写入普通合约缓存。
 class MSXRwaFuturesHttpMarketSource implements MSXRwaFuturesMarketSource {
-  static const _symbolPath = '/ex/future-u/market/public/symbol/list';
+  MSXRwaFuturesHttpMarketSource({
+    MSXFuturesMarketDataRepository? configRepository,
+  }) : _configRepository =
+            configRepository ?? MSXFuturesMarketDataRepository.instance;
+
+  final MSXFuturesMarketDataRepository _configRepository;
   static const _platePath = '/ex/future-u/market/public/plate/v2/list';
   static const _tickerPath = '/ex/future-u/market/public/q/tickers';
   static const _coinPath = '/ex/future-u/market/public/symbol/coin/detail';
 
   @override
-  Future<List<MSXFuturesSymbolModel>> fetchSymbols() async {
-    final result = await MSXRequest().get(
-      path: _symbolPath,
-      queryParameters: const {'assetType': msxRwaFuturesAssetType},
-    );
-    return msxRwaFuturesSymbolsFromResponse(result);
+  Future<List<MSXFuturesSymbolModel>> fetchSymbols() {
+    // 行情源仍在调用时刷新配置；Repository 合并跨页面并发，并将结果留给
+    // 交易页、改单和详情页共同读取，失败时保留上一份配置且继续抛出错误。
+    return _configRepository.load(MSXKlineMarketType.rwaFutures, refresh: true);
   }
 
   @override

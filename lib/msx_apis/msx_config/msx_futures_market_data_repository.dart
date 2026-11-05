@@ -1,3 +1,4 @@
+import 'package:msx/msx_apis/msx_config/msx_rwa_futures_symbol_parser.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
@@ -15,9 +16,12 @@ String futuresMarketSymbolListPath(MSXKlineMarketType market) =>
 
 Map<String, dynamic> futuresMarketSymbolListParams(MSXKlineMarketType market) =>
     {
-      'isPredict': true,
-      'isDelivery': true,
-      if (market == MSXKlineMarketType.rwaFutures) 'assetType': 'rwa',
+      if (market == MSXKlineMarketType.rwaFutures)
+        'assetType': 'rwa'
+      else ...{
+        'isPredict': true,
+        'isDelivery': true,
+      },
     };
 
 /// RWA and ordinary U contracts share the leverage endpoint, so include the
@@ -46,7 +50,16 @@ class MSXFuturesMarketDataRepository {
 
   static Future<List<MSXFuturesSymbolModel>> _fetch(
       MSXKlineMarketType market) async {
-    if (market == MSXKlineMarketType.rwaFutures || market.isDemoFutures()) {
+    // RWA 交易、行情和独立详情共用配置加载入口，保留数组/带 symbols 包装的
+    // 响应及开关兼容解析；请求参数沿用交易页的 assetType，避免混入普通合约。
+    if (market == MSXKlineMarketType.rwaFutures) {
+      final result = await MSXRequest().get(
+        path: futuresMarketSymbolListPath(market),
+        queryParameters: futuresMarketSymbolListParams(market),
+      );
+      return msxRwaFuturesSymbolsFromResponse(result);
+    }
+    if (market.isDemoFutures()) {
       final result = await MSXRequest().get(
         path: futuresMarketSymbolListPath(market),
         topDomain: market.isDemoFutures()

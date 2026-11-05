@@ -11,6 +11,7 @@ import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_sp
 import 'package:msx/msx_quota/msx_open_price/msx_open_price_manager.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 
+export 'package:msx/msx_apis/msx_config/msx_rwa_futures_symbol_parser.dart';
 export 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_symbol_key.dart';
 
 /// RWA 合约 24 小时行情。涨跌幅用 RWA 今开表重算，不读普通合约今开。
@@ -134,23 +135,6 @@ List<CexFuturesPlate> msxRwaFuturesPlatesFromResponse(dynamic result) {
     plates.add(CexFuturesPlate.fromJson(Map<String, dynamic>.from(item)));
   }
   return plates;
-}
-
-/// 解析交易对配置。`/symbol/list` 直接返回数组，带 version 的接口把数组放在 `symbols`。
-List<MSXFuturesSymbolModel> msxRwaFuturesSymbolsFromResponse(dynamic result) {
-  final raw =
-      result is List ? result : (result is Map ? result['symbols'] : null);
-  if (raw is! List) {
-    return [];
-  }
-  final symbols = <MSXFuturesSymbolModel>[];
-  for (final item in raw) {
-    if (item is! Map) {
-      continue;
-    }
-    symbols.add(MSXFuturesSymbolModel.fromMap(_sanitizeSymbol(item)));
-  }
-  return symbols;
 }
 
 List<MSXRwaFuturesTicker> msxRwaFuturesTickersFromResponse(dynamic result) {
@@ -365,41 +349,6 @@ bool _matchesPlate(MSXFuturesSymbolModel symbol, String plateId,
   }
   return symbol.plates
       .any((plate) => matchingPlateIds.contains(plate.toString()));
-}
-
-/// 配置里的开关有时是 0/1。缺省展示，只有明确关闭才从行情列表去掉。
-Map<String, dynamic> _sanitizeSymbol(Map<dynamic, dynamic> raw) {
-  final map = Map<String, dynamic>.from(raw);
-  for (final key in const [
-    'tradeSwitch',
-    'openSwitch',
-    'isCollection',
-    'isOpenApi',
-  ]) {
-    if (map.containsKey(key) && map[key] != null) {
-      map[key] = _bool(map[key], fallback: false);
-    }
-  }
-  map['isDisplay'] =
-      map['isDisplay'] == null ? true : _bool(map['isDisplay'], fallback: true);
-  return map;
-}
-
-bool _bool(dynamic value, {required bool fallback}) {
-  if (value is bool) {
-    return value;
-  }
-  if (value is num) {
-    return value != 0;
-  }
-  final text = value?.toString().toLowerCase();
-  if (text == 'true' || text == '1') {
-    return true;
-  }
-  if (text == 'false' || text == '0') {
-    return false;
-  }
-  return fallback;
 }
 
 String? _text(dynamic value) {

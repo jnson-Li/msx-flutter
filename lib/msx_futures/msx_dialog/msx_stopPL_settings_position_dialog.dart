@@ -1,3 +1,4 @@
+import 'package:msx/msx_futures/msx_dialog/msx_futures_dialog_data.dart';
 // ignore_for_file: file_names
 import 'package:msx/msx_futures/msx_core/msx_futures_stopPL_valid.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
@@ -33,6 +34,7 @@ Future<void> showPositionStopPLSettingDialog({
   bool isSelectedAll = false,
   bool isUpdate = false,
 }) async {
+  if (!await ensureFuturesDialogConfig(context, coinType, positionM.symbol) || !context.mounted) return;
   final limitOnly = await loadRwaFuturesLimitOnly(context, market: coinType,
       symbols: [MSXFuturesDataCenter.getSymbolModel(coinType: coinType, symbol: positionM.symbol)]);
   if (limitOnly == null || !context.mounted) return;
@@ -491,13 +493,14 @@ class MSX_FuturesStopPLSettingsPositionDialogState
       final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
           .select((v) => v.latestTradeOrTickerPriceFor(_symbolM.symbol)));
       final markPriceM = ref.watch(
-          futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
+          futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap));
+      final markPriceForSymbol = futuresDialogPrice(markPriceM, _symbolM.symbol);
       final lever = widget.positionM.leverage.toString();
 
       final digits = _symbolM.pricePrecision;
       final entryPrice = widget.positionM.entryPrice.decimal.formatString(digits: digits);
-      final newestPrice = latestPrice.isEmpty ? '--' : latestPrice.decimal.formatString(digits: digits);
-      final markPrice = markPriceM?.p.decimal.formatString(digits: digits);
+      final newestPrice = futuresDialogPriceText(latestPrice, digits);
+      final markPrice = futuresDialogPriceText(markPriceForSymbol?.p, digits);
       final forcePrice =
           MSXFuturesPositionMath(coinType: _coinType, position: widget.positionM).mathForcePrice();
 

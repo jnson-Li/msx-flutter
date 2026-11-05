@@ -1,3 +1,4 @@
+import 'package:msx/msx_futures/msx_math/msx_futures_exact_decimal.dart';
 import 'package:msx/msx_futures/msx_math/msx_contract_quantity_display.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
@@ -15,7 +16,7 @@ class MSXUnitConverter {
         break;
       case MSXUnitType.amount:
         minimumPrecision =
-            (symbol.contractSize.decimal * symbol.minQty.decimal).scale;
+            (symbol.contractSizeString.decimal * symbol.minQty.decimal).scale;
         break;
       case MSXUnitType.nominalValue:
       case MSXUnitType.costValue:
@@ -51,6 +52,9 @@ class MSXUnitConverter {
       }
     }
 
+    // 单位回填再提交不经过 double；除法仅在最后提交边界按协议处理张数。
+    Decimal divide(Decimal left, Decimal right) => right == Decimal.zero
+        ? Decimal.zero : (left / right).toDecimal(scaleOnInfinitePrecision: 32);
     Decimal cont = 0.decimal;
     if (isUBased) {
       switch (unitType) {
@@ -58,13 +62,13 @@ class MSXUnitConverter {
           cont = amounts.decimal;
           break;
         case MSXUnitType.amount:
-          cont = amounts.decimal | par.decimal;
+          cont = divide(amounts.decimal, par.decimal);
           break;
         case MSXUnitType.nominalValue:
-          cont = amounts.decimal | price | par.decimal;
+          cont = divide(divide(amounts.decimal, price), par.decimal);
           break;
         case MSXUnitType.costValue:
-          cont = (amounts.decimal | price | par.decimal) * leverage.decimal;
+          cont = (divide(divide(amounts.decimal, price), par.decimal)) * leverage.decimal;
           break;
       }
     } else {
@@ -73,13 +77,13 @@ class MSXUnitConverter {
           cont = amounts.decimal;
           break;
         case MSXUnitType.amount:
-          cont = amounts.decimal | par.decimal;
+          cont = divide(amounts.decimal, par.decimal);
           break;
         case MSXUnitType.nominalValue:
-          cont = amounts.decimal * price | par.decimal;
+          cont = divide(amounts.decimal * price, par.decimal);
           break;
         case MSXUnitType.costValue:
-          cont = (amounts.decimal * price | par.decimal) * leverage.decimal;
+          cont = (divide(amounts.decimal * price, par.decimal)) * leverage.decimal;
           break;
       }
     }
@@ -122,6 +126,13 @@ class MSXUnitConverter {
   }) =>
       MSXFuturesOrderQuantity.floor(value, minQty: minimum);
 
+  /// 数量占比只在滑杆绘制时转浮点；业务数量和百分比文案全程使用 Decimal。
+  static Decimal amountPercent({required Decimal amount, required Decimal maximum}) {
+    if (amount <= Decimal.zero || maximum <= Decimal.zero) return Decimal.zero;
+    if (amount >= maximum) return Decimal.fromInt(100);
+    return (amount * Decimal.fromInt(100)).divideExact(maximum);
+  }
+
   /// 根据最大可下数量和滑杆百分比计算实际合约数量。
   static Decimal getSliderZhang({
     required Decimal maximum,
@@ -132,7 +143,7 @@ class MSXUnitConverter {
       return Decimal.zero;
     }
     if (maximum < minimum) return Decimal.zero;
-    final value = maximum * Decimal.fromInt(percent) | Decimal.fromInt(100);
+    final value = (maximum * Decimal.fromInt(percent)).divideExact(Decimal.fromInt(100));
     return normalizeOrderZhang(value: value, minimum: minimum);
   }
 
@@ -174,13 +185,13 @@ class MSXUnitConverter {
     );
     if (value == null) return '--';
     // 该公共入口同时用于输入回填，保留既有除法精度以兼容反算张数。
-    // 新增盘口/成交展示直接使用 Decimal 转换器，不经过输入链路的浮点除法。
+    // 盘口/成交展示与输入回填均使用精确转换，输入边界额外处理循环小数反算。
     if (!isUBased && (unitType == MSXUnitType.nominalValue || unitType == MSXUnitType.costValue)) {
-      final nominal = zhang * par.decimal | price.decimal;
-      return (unitType == MSXUnitType.costValue ? nominal | lever.decimal : nominal).toString();
-    }
-    if (unitType == MSXUnitType.costValue) {
-      return (zhang * par.decimal * price.decimal | lever.decimal).toString();
+      // 币本位输入回填的循环小数在 32 位边界向上取整，避免原整数张反算后少一张。
+      // 这是显式输入边界舍入，全程保留 Rational，不借助 double 或 epsilon 修正。
+      final nominal = zhang * par.decimal / price.decimal;
+      final refill = unitType == MSXUnitType.costValue ? nominal / lever.decimal.toRational() : nominal;
+      return refill.toDecimal(scaleOnInfinitePrecision: 32, toBigInt: (v) => v.ceil()).toString();
     }
     return value.toString();
   }

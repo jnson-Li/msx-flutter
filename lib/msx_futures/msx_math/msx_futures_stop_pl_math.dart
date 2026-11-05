@@ -1,3 +1,4 @@
+import 'package:msx/msx_futures/msx_math/msx_futures_exact_decimal.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_type_dialog.dart';
@@ -96,7 +97,7 @@ class MSXFuturesStopPLMath {
     required Decimal triggerPrice,
     required Decimal orderPrice,
   }) {
-    final res = (triggerPrice | orderPrice) - 1.decimal;
+    final res = triggerPrice.divideExact(orderPrice) - 1.decimal;
     return res * 100.decimal;
   }
 
@@ -105,7 +106,7 @@ class MSXFuturesStopPLMath {
     required Decimal updownValue,
     required Decimal orderPrice,
   }) {
-    final updownRate = updownValue | 100.decimal;
+    final updownRate = updownValue.divideExact(Decimal.fromInt(100));
     final triggerPrice = orderPrice * (1.decimal + updownRate);
     return MSXDecimalEx.max(0.decimal, triggerPrice);
   }
@@ -135,18 +136,18 @@ class MSXFuturesStopPLMath {
       // 盈利金额
       final profit = (triggerPrice - orderPrice) * amounts;
       // 保证金
-      final cost = zhang * par * orderPrice | lever;
-      final yield = profit | cost;
+      final cost = (zhang * par * orderPrice).divideExact(lever);
+      final yield = profit.divideExact(cost);
       final res =  yield * 100.decimal * sign.decimal;
       return res;
     } else {
       // 代币数量
       final amounts = zhang * par;
       // 盈利金额
-      final profit = ((1.decimal | orderPrice) - (1.decimal | triggerPrice)) * amounts;
+      final profit = (Decimal.one.divideExact(orderPrice) - Decimal.one.divideExact(triggerPrice)) * amounts;
       // 保证金
-      final cost = zhang * par | orderPrice | lever;
-      final yield = profit | cost;
+      final cost = (zhang * par).divideExact(orderPrice).divideExact(lever);
+      final yield = profit.divideExact(cost);
       final res = yield * 100.decimal * sign.decimal;
       return res;
     }
@@ -166,28 +167,28 @@ class MSXFuturesStopPLMath {
       // 代币数量
       final amounts = zhang * par;
       // 保证金
-      final cost = zhang * par * orderPrice | lever;
+      final cost = (zhang * par * orderPrice).divideExact(lever);
       // 盈利金额
-      final profit = (yield | 100.decimal) * cost;
+      final profit = yield.divideExact(Decimal.fromInt(100)) * cost;
       var triggerPrice = 0.decimal;
       if (isLong) {
-        triggerPrice = (profit | amounts) + orderPrice;
+        triggerPrice = profit.divideExact(amounts) + orderPrice;
       } else {
-        triggerPrice = orderPrice - (profit | amounts);
+        triggerPrice = orderPrice - profit.divideExact(amounts);
       }
       return triggerPrice;
     } else {
       // 代币数量
       final amounts = zhang * par;
       // 保证金
-      final cost = zhang * par | orderPrice | lever;
+      final cost = (zhang * par).divideExact(orderPrice).divideExact(lever);
       // 盈利金额
-      final profit = (yield | 100.decimal) * cost;
+      final profit = yield.divideExact(Decimal.fromInt(100)) * cost;
       var triggerPrice = 0.decimal;
       if (isLong) {
-        triggerPrice = 1.decimal | ( (1.decimal | orderPrice) - (profit | amounts) );
+        triggerPrice = Decimal.one.divideExact(Decimal.one.divideExact(orderPrice) - profit.divideExact(amounts));
       } else {
-        triggerPrice = 1.decimal | ( (1.decimal | orderPrice) + (profit | amounts) );
+        triggerPrice = Decimal.one.divideExact(Decimal.one.divideExact(orderPrice) + profit.divideExact(amounts));
       }
       return MSXDecimalEx.max(0.decimal, triggerPrice);
     }
@@ -221,7 +222,7 @@ class MSXFuturesStopPLMath {
     if (isUBased) {
       profitLoss = (triggerPrice - orderPrice) * zhang * par;
     } else {
-      profitLoss = ((1.decimal | orderPrice) - (1.decimal | triggerPrice)) * zhang * par;
+      profitLoss = (Decimal.one.divideExact(orderPrice) - Decimal.one.divideExact(triggerPrice)) * zhang * par;
     }
     final res = profitLoss * sign.decimal;
     return res;
@@ -238,9 +239,9 @@ class MSXFuturesStopPLMath {
     final sign = isLong ? 1 : -1;
     var triggerPrice = 0.decimal;
     if (isUBased) {
-      triggerPrice = orderPrice + (profitLoss * sign.decimal | zhang | par);
+      triggerPrice = orderPrice + (profitLoss * sign.decimal).divideExact(zhang).divideExact(par);
     } else {
-      triggerPrice = zhang * par | ((zhang * par | orderPrice) - profitLoss * sign.decimal);
+      triggerPrice = (zhang * par).divideExact((zhang * par).divideExact(orderPrice) - profitLoss * sign.decimal);
     }
     return MSXDecimalEx.max(0.decimal, triggerPrice);
   }

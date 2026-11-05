@@ -40,7 +40,7 @@ void main() {
       () {
     expect(futuresMarketSymbolListPath(rwa),
         '/ex/future-u/market/public/symbol/list');
-    expect(futuresMarketSymbolListParams(rwa)['assetType'], 'rwa');
+    expect(futuresMarketSymbolListParams(rwa), {'assetType': 'rwa'});
     for (final market in [
       MSXKlineMarketType.uType,
       MSXKlineMarketType.cType,

@@ -1,3 +1,5 @@
+import 'package:msx/msx_futures/msx_math/msx_futures_exact_decimal.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_dialog_data.dart';
 // ignore_for_file: file_names, constant_identifier_names
 import 'dart:async';
 
@@ -75,6 +77,7 @@ class MSXFuturesStopPLSettingsFormWidget extends ConsumerStatefulWidget {
 class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesStopPLSettingsFormWidget>
     with LifecycleAware, LifecycleMixin {
   late Decimal _maxAmounts;
+  bool _quantityReady = true;
   late Decimal _maxZhang;
   late bool _enableStopProfit;
   late bool _enableStopLoss;
@@ -360,7 +363,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
       symbol: _symbolM,
       unitPrecision: unitPrecision,
     );
-    Decimal zhang = orderZhang ?? (_maxZhang * _leverValue | 100.decimal);
+    Decimal zhang = orderZhang ?? (_maxZhang * _leverValue / Decimal.fromInt(100)).toDecimal(scaleOnInfinitePrecision: 32);
     // modifyOrder 的 orderZhang 来自后台 origQty，回填输入框时不做取整或最小量对齐。
     if (orderZhang == null) {
       zhang = MSXUnitConverter.normalizeOrderZhang(
@@ -368,18 +371,25 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         minimum: _symbolM.minQty.decimal,
       );
     }
-    Decimal amounts = 0.decimal;
+    Decimal amounts = Decimal.zero;
     if (orderZhang != null || [MSXUnitType.cont, MSXUnitType.amount].contains(_unitType)) {
-      amounts = MSXUnitConverter.getShowDecimalAmounts(
-        unitType: _unitType,
-        isUBased: _symbolM.isUBased,
-        zhang: zhang,
-        par: _symbolM.contractSize.toString(),
-        price: _getOrderPrice().toString(),
-        lever: _getLeverage().toDouble().toInt(),
-      ).decimal;
+      // 无配置、无价或缺少杠杆时保留未知，不将 '--' 经 decimal 强制回填为 0。
+      final raw = MSXUnitConverter.getShowDecimalAmounts(
+        unitType: _unitType, isUBased: _symbolM.isUBased, zhang: zhang,
+        par: _symbolM.contractSizeString, price: _getOrderPrice().toString(),
+        lever: _getLeverage().toBigInt().toInt());
+      final converted = Decimal.tryParse(raw);
+      _quantityReady = converted != null;
+      if (converted == null) {
+        _amountsController.clear();
+        _refreshConfirmButtonState();
+        return;
+      }
+      amounts = converted;
     } else {
-      amounts = (_maxAmounts * _leverValue | 100.decimal);
+      if (!_quantityReady) { _amountsController.clear(); return; }
+      amounts = (_maxAmounts * _leverValue / Decimal.fromInt(100))
+          .toDecimal(scaleOnInfinitePrecision: 32);
     }
     if (orderZhang == null && (_leverValue >= 100.decimal || amounts > _maxAmounts)) {
       amounts = _maxAmounts;
@@ -404,26 +414,30 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     final m = widget.positionM!;
     final zhang = m.positionSize.decimal;
     final unitType = ref.read(futuresStateProvider(type: _coinType)).unitType;
-    final price = MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _symbolM.symbol);
+    final price = m.entryPrice.decimal > Decimal.zero ? m.entryPrice
+        : MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _symbolM.symbol);
 
     /// 持仓数量, 张转为对应单位的数量
-    final amounts = MSXUnitConverter.getShowDecimalAmounts(
+    final rawAmounts = MSXUnitConverter.getShowDecimalAmounts(
       unitType: unitType,
       isUBased: _symbolM.isUBased,
       zhang: zhang,
-      par: _symbolM.contractSize.toString(),
+      par: _symbolM.contractSizeString,
       price: price,
-      lever: _getLeverage().toDouble().toInt(),
-    ).decimal;
+      lever: _getLeverage().toBigInt().toInt(),
+    );
+    final amounts = Decimal.tryParse(rawAmounts);
+    _quantityReady = amounts != null;
     _maxZhang = zhang;
-    _maxAmounts = amounts;
+    _maxAmounts = amounts ?? Decimal.zero;
 
     final origZhang = widget.positionM?.origQty.decimal ?? 0.decimal;
     Decimal? orderZhang;
     if (widget.isUpdate && origZhang > 0.decimal) {
       orderZhang = origZhang;
     }
-    Future(() => _updateSliderAmountsText(orderZhang: orderZhang)).then((value) {
+    Future(() { if (mounted) _updateSliderAmountsText(orderZhang: orderZhang); }).then((value) {
+      if (!mounted) return;
       if (widget.isUpdate) {
         _inputValueChanged(MSXFuturesStopPLInputType.amounts, _amountsController.text);
 
@@ -435,20 +449,8 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
           _inputValueChanged(MSXFuturesStopPLInputType.l_trigger, _lTriggerController.text);
         }
 
-        double progress = 0;
-        final amounts = _amountsController.text.decimal;
-        if (amounts > _maxAmounts) {
-          progress = 1;
-        } else if (amounts <= 0.decimal) {
-          progress = 0;
-        } else {
-          progress = (amounts | _maxAmounts).toDouble();
-        }
-        _leverValue = MSXDecimalEx.max((progress * 100).decimal, 0.decimal);
-        // setState(() {
-        //   _leverValue = MSXDecimalEx.max((progress * 100).decimal, 0.decimal);
-        //   // _slisderStateKey.currentState?.updateValue(progress);
-        // });
+        _leverValue = MSXUnitConverter.amountPercent(
+            amount: _amountsController.text.decimal, maximum: _maxAmounts);
       }
     });
   }
@@ -593,16 +595,12 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
           return;
         }
         final amounts = _amountsController.text.decimal;
-        double progress = 0;
-        if (amounts > _maxAmounts) {
-          progress = 1;
-        } else if (amounts <= 0.decimal) {
-          progress = 0;
-        } else {
-          return;
-        }
-        _leverValue = (progress * 100).decimal;
-        _slisderStateKey.currentState?.updateValue(progress);
+        if (amounts > Decimal.zero && amounts <= _maxAmounts) return;
+        _leverValue = MSXUnitConverter.amountPercent(
+            amount: amounts, maximum: _maxAmounts);
+        // 转成 double 的值只用于绘制滑杆，不回流到数量和提交参数。
+        _slisderStateKey.currentState?.updateValue(
+            _leverValue.divideExact(Decimal.fromInt(100)).toDouble());
         _updateSliderAmountsText();
       }
     });
@@ -624,6 +622,12 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     ref.watch(
         futuresStateProvider(type: _coinType).select((v) => v.allIndexPriceMap))[_symbolM.symbol];
 
+    // 未知数量等待行情补齐后重算；已有效的用户输入不随每次 WS 报价跳动。
+    ref.listen(futuresStateProvider(type: _coinType).select((state) =>
+        '${state.latestTradeOrTickerPriceFor(_symbolM.symbol)}|${futuresDialogPrice(state.allMarkPriceMap, _symbolM.symbol)?.p}'),
+        (previous, next) {
+      if (!_quantityReady) Future(() { if (mounted) setState(_initMaxAmounts); });
+    });
     // 价格类型变更
     ref.listen(_stopPLPriceTypeProvider, (previous, next) {
       if (next == null) {
@@ -686,7 +690,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     required bool isProfit,
   }) {
     final isUBased = _coinType.isUBased;
-    final par = _symbolM.contractSize.decimal;
+    final par = _symbolM.contractSizeString.decimal;
 
     var zhang = _getZhang();
     var orderPrice = _getOrderPrice();
@@ -712,9 +716,9 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     } else if (isUBased && !isLong) {
       res = zhang * par * (orderPrice - plPrice);
     } else if (!isUBased && isLong) {
-      res = zhang * par * ((1.decimal | orderPrice) - (1.decimal | plPrice));
+      res = zhang * par * (Decimal.one.divideExact(orderPrice) - Decimal.one.divideExact(plPrice));
     } else if (!isUBased && !isLong) {
-      res = zhang * par * ((1.decimal | plPrice) - (1.decimal | orderPrice));
+      res = zhang * par * (Decimal.one.divideExact(plPrice) - Decimal.one.divideExact(orderPrice));
     }
     return res.formatString(digits: _symbolM.coinPrecision);
   }
@@ -766,17 +770,8 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         _lTriggerController.text = _getFinalStepPrice(res.toString());
         break;
       case MSXFuturesStopPLInputType.amounts:
-        double progress = 0;
-        final amounts = text.decimal;
-        if (amounts > _maxAmounts) {
-          progress = 1;
-        } else if (amounts <= 0.decimal) {
-          progress = 0;
-        } else {
-          progress = (amounts | _maxAmounts).toDouble();
-        }
-        final progressValue = MSXDecimalEx.max((progress * 100).decimal, 0.decimal);
-        // _slisderStateKey.currentState?.updateValue(progress);
+        final progressValue = MSXUnitConverter.amountPercent(
+            amount: text.decimal, maximum: _maxAmounts);
         // 滑杆百分比是系统计算量，按整数张向下取整，不能因最小张数配置而补量。
         final p = widget.positionM!;
         var inputZhang = 0.decimal;
@@ -784,7 +779,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         final state = ref.read(futuresStateProvider(type: _coinType));
         if ([MSXUnitType.nominalValue, MSXUnitType.costValue].contains(state.unitType)) {
           inputZhang = MSXUnitConverter.normalizeOrderZhang(
-            value: _maxZhang * progressValue | 100.decimal,
+            value: (_maxZhang * progressValue).divideExact(Decimal.fromInt(100)),
             minimum: _symbolM.minQty.decimal,
           );
         } else {
@@ -832,7 +827,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     // if (widget.tabType == MSXFuturesStopPLSettingsTabType.order) {
     //   return;
     // }
-    bool isEnable = true;
+    bool isEnable = _quantityReady;
     // if (_enableStopProfit) {
     //   if (_pTriggerController.text.isNullOrEmpty) {
     //     isEnable = false;
@@ -1001,7 +996,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         coinType: _coinType, symbol: widget.positionM?.symbol ?? "");
     final unit = _coinType.amountsUnit(ref: ref, symbolModel: symbolM);
     final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolM);
-    final maxAmountsText = "${_maxAmounts.formatString(digits: maxF)} $unit";
+    final maxAmountsText = "${_quantityReady ? _maxAmounts.formatString(digits: maxF) : '--'} $unit";
     final unitType = ref.read(futuresStateProvider(type: _coinType)).unitType;
     return Column(
       children: [

@@ -85,7 +85,7 @@ void main() {
       expect(await repository.symbolTicker(symbol: ''), isNull);
     });
 
-    test('trade RWA contracts reuse the market symbol config source', () {
+    test('trade and market RWA contracts reuse the configuration repository', () {
       final tradeSource =
           File('lib/msx_home_futures/msx_futures_page_list.dart')
               .readAsStringSync();
@@ -95,11 +95,16 @@ void main() {
 
       expect(
         tradeSource,
-        contains('MSXRwaFuturesHttpMarketSource().fetchSymbols()'),
+        contains('MSXFuturesMarketDataRepository.instance\n'
+            '            .load(widget.coinType, refresh: noCache)'),
       );
+      expect(marketSource,
+          contains('configRepository ?? MSXFuturesMarketDataRepository.instance'));
       expect(
-          marketSource, contains("'/ex/future-u/market/public/symbol/list'"));
-      expect(marketSource, contains("'assetType': msxRwaFuturesAssetType"));
+        marketSource,
+        contains(
+            '_configRepository.load(MSXKlineMarketType.rwaFutures, refresh: true)'),
+      );
     });
 
     test('RWA quote requests select the RWA dataset on the U market API', () {

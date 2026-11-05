@@ -1,3 +1,4 @@
+import 'package:extended_tabs/extended_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -86,6 +87,7 @@ void main() {
         refreshers.first.controller, isNot(same(refreshers.last.controller)));
     expect(controllers, hasLength(2));
 
+    final survivingRefreshController = refreshers.last.controller;
     children.value = [children.value.last];
     await tester.pumpAndSettle();
     expect(controllers.first.isClosed, isTrue);
@@ -95,10 +97,38 @@ void main() {
     expect(tester.takeException(), isNull);
     refreshers = tester.widgetList<SmartRefresher>(find.byType(SmartRefresher));
     expect(refreshers, hasLength(2));
-    expect(refreshers.first.controller, same(controllers[1].refreshController));
-    expect(refreshers.last.controller, same(controllers[2].refreshController));
+    expect(refreshers.first.controller, same(survivingRefreshController));
+    expect(refreshers.last.controller, isNot(same(survivingRefreshController)));
     await tester.pumpWidget(const SizedBox());
     expect(controllers.every((controller) => controller.isClosed), isTrue);
+  });
+
+  testWidgets('refresh controller follows the mounted body lifetime',
+      (tester) async {
+    final tab = MSXQuotaItemModel(name: 'All', id: 'all');
+    final controller = _ListController(tab);
+    await mount(tester, MSXRwaFuturesQuotaList(
+      index: 1, tabBean: tab, isPopup: true,
+      inputKey: 'trade_rwa_drawer', controllerFactory: () => controller,
+    ));
+    final first = tester.widget<SmartRefresher>(find.byType(SmartRefresher)).controller;
+    final firstHeader = first.headerMode!;
+    // 列表业务状态保留，加载占位与真实刷新列表切换时，刷新资源必须随子树销毁。
+    // 新的刷新子树应使用新控制器，不能依赖帧末旧 State 的解绑时机。
+    controller.isLoading = true;
+    controller.update([MSXRwaFuturesQuotaListController.listUpdate]);
+    await tester.pump();
+    expect(find.byType(SmartRefresher), findsNothing);
+    expect(controller.isClosed, isFalse);
+    expect(() => firstHeader.addListener(() {}), throwsFlutterError);
+    controller.isLoading = false;
+    controller.update([MSXRwaFuturesQuotaListController.listUpdate]);
+    await tester.pump();
+    final reopened = tester.widget<SmartRefresher>(find.byType(SmartRefresher)).controller;
+    expect(reopened, isNot(same(first)));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    expect(controller.isClosed, isTrue);
   });
 
   testWidgets(
@@ -115,15 +145,16 @@ void main() {
     await mount(
         tester,
         DefaultTabController(
-          length: 2,
+          length: 3,
+          initialIndex: 1,
           child: Column(children: [
             const TabBar(
                 tabAlignment: TabAlignment.fill,
-                tabs: [Tab(text: 'First'), Tab(text: 'Second')]),
-            Expanded(child: TabBarView(children: [list(), list()])),
+                tabs: [Tab(text: 'First'), Tab(text: 'Second'), Tab(text: 'Third')]),
+            Expanded(child: ExtendedTabBarView(children: [list(), list(), list()])),
           ]),
         ));
-    for (final tab in ['Second', 'First', 'Second']) {
+    for (final tab in ['Third', 'First', 'Second', 'Third', 'First']) {
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

@@ -13,7 +13,7 @@ import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures_quota_popup_item.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_list_skeletion.dart';
 import 'package:msx/msx_widgets/msx_quote_list_placeholder.dart';
-import 'package:pull_to_refresh/pull_to_refresh.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures_refresh_body.dart';
 
 /// RWA 合约单个二级板块的列表。有三级板块时在表头上方展示胶囊筛选。
 class MSXRwaFuturesQuotaList extends StatefulWidget {
@@ -51,8 +51,8 @@ class _MSXRwaFuturesQuotaListState extends State<MSXRwaFuturesQuotaList>
   /// 收藏气泡打开时高亮对应行，关掉气泡后清除。
   int? _pressedIndex;
 
-  // 每个挂载的列表独占 Controller 和 RefreshController。弹层重入或 Tab 过渡时，
-  // 即使业务标签相同也不能复用，否则两个 SmartRefresher 会绑定同一个刷新控制器。
+  // 每个列表实例独占业务 Controller；刷新资源另由刷新子树持有，
+  // 列表和刷新子树各自按挂载生命周期释放，避免弹层重入或 Tab 过渡时交叉解绑。
   static int _nextControllerId = 0;
   late final String _controllerTag =
       'rwa_futures_quota_${widget.inputKey ?? 'main'}_${_nextControllerId++}';
@@ -123,6 +123,7 @@ class _MSXRwaFuturesQuotaListState extends State<MSXRwaFuturesQuotaList>
   Widget build(BuildContext context) {
     return GetBuilder<MSXRwaFuturesQuotaListController>(
       tag: _controllerTag,
+      autoRemove: false, // 外层 State 是唯一所有者，GetBuilder 只负责监听。
       id: MSXRwaFuturesQuotaListController.listUpdate,
       builder: (controller) {
         return Column(
@@ -188,10 +189,7 @@ class _MSXRwaFuturesQuotaListState extends State<MSXRwaFuturesQuotaList>
         isPopup: widget.isPopup,
       );
     }
-    return SmartRefresher(
-      controller: controller.refreshController,
-      enablePullUp: false,
-      enablePullDown: true,
+    return MSXRwaFuturesRefreshBody(
       onRefresh: () => controller.refreshData(force: true, notifyPeers: true),
       child: controller.listData.isEmpty
           ? MSXQuoteListPlaceholder(

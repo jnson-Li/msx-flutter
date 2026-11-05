@@ -1,4 +1,4 @@
-import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_dialog_data.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
@@ -36,13 +36,14 @@ class MSXJCUpdateOrderModel {
 }
 
 /// 修改订单二次确认 下单确认
-void showUpdateOrderConfirmSheet(
+Future<void> showUpdateOrderConfirmSheet(
   BuildContext context, {
   required MSXKlineMarketType coinType,
   required MSXJCUpdateOrderModel updateOrderModel,
   required MSXFuturesOrderModel orderModel,
   required GestureTapCallback confirmTap,
-}) {
+}) async {
+  if (!await ensureFuturesDialogConfig(context, coinType, orderModel.symbol) || !context.mounted) return;
   showModalBottomSheet(
       isScrollControlled: true,
       isDismissible: true,
@@ -131,7 +132,7 @@ class MSXJCFuturesUpdateOrderConfirmDialogState
   }
 
   void _initData() {
-    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, widget.orderModel.symbol);
+    final symbolModel = futuresDialogSymbol(ref.read(futuresStateProvider(type: _coinType)), widget.orderModel.symbol);
     setState(() {
       _symbolModel = symbolModel ?? MSXFuturesSymbolModel.fromMap({});
     });
@@ -147,6 +148,9 @@ class MSXJCFuturesUpdateOrderConfirmDialogState
 
   @override
   Widget build(BuildContext context) {
+    if (_symbolModel.symbol.isEmpty) {
+      return SizedBox(height: 160, child: Center(child: Text(context.l10n().load_error)));
+    }
     //
     double marginTop = 8;
     // 订单种类
@@ -198,7 +202,7 @@ class MSXJCFuturesUpdateOrderConfirmDialogState
       /// title: "委托价格", value: "市价"
       MSXJCTitleValueRowWidget(
           title: context.l10n().jc_order_price,
-          value: "$priceValue USDT",
+          value: "$priceValue ${_symbolModel.priceUnit}",
           marginTop: marginTop),
 
       /// title: "数量", value: "4张"

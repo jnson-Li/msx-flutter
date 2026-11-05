@@ -285,7 +285,7 @@ PNL(最新价格)<PNL(标记价格),则计算时使用最新价格的未实现�
       unitType: unitType,
       sideType: longshortType ?? MSXLongShortDirection.LONG,
       isUBased: coinType.isUBased,
-      par: symbolM.contractSize.toString(),
+      par: symbolM.contractSizeString,
       amounts: count,
       inputPrice: inputPrice ?? newestPrice,
       newestPrice: inputPrice ?? newestPrice,
@@ -334,7 +334,7 @@ PNL(最新价格)<PNL(标记价格),则计算时使用最新价格的未实现�
       unitType: unitType,
       isUBased: symbolM.isUBased,
       zhang: zhang,
-      par: symbolM.contractSize.toString(),
+      par: symbolM.contractSizeString,
       price: price,
       lever: leverage,
     );

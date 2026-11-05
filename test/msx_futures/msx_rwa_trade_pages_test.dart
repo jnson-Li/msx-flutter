@@ -55,9 +55,10 @@ void main() {
     final header =
         File('lib/msx_home_futures/msx_widgets/msx_futures_header_market.dart')
             .readAsStringSync();
-    // RWA 配置已走独立行情源；普通 U/币本位仍走对应的配置接口。
+    // RWA 配置统一走共享 Repository；普通 U/币本位仍走对应的配置接口。
     expect(trade, contains('widget.coinType == MSXKlineMarketType.rwaFutures\n'
-        '        ? await MSXRwaFuturesHttpMarketSource().fetchSymbols()'));
+        '        ? await MSXFuturesMarketDataRepository.instance\n'
+        '            .load(widget.coinType, refresh: noCache)'));
     expect(trade, contains('getFuturesUMarketConfigList(noCache: noCache)'));
     expect(trade, contains('getFuturesBMarketConfigList(noCache: noCache)'));
     expect(trade, contains('getOptionalList(marketType: widget.coinType)'));

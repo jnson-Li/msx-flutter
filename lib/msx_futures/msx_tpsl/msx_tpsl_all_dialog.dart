@@ -1,3 +1,4 @@
+import 'package:msx/msx_futures/msx_dialog/msx_futures_dialog_data.dart';
 import 'package:dartx/dartx.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
@@ -16,13 +17,14 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 /// 点击的委托记录打开：isUpdate=true 表示编辑已有记录，isSelectedAll 决定处理全部
 /// 仓位还是部分仓位。它不是主持仓列表从持仓行直接新建止盈止损的路由；后者使用
 /// msx_position_tpsl_setting_dialog.dart 中的 showPositionTpslSettingDialog。
-void showTpslSettingDialog({
+Future<void> showTpslSettingDialog({
   required BuildContext context,
   required MSXKlineMarketType coinType,
   required MSXFuturesPositionModel positionM,
   bool isSelectedAll = false,
   bool isUpdate = false,
-}) {
+}) async {
+  if (!await ensureFuturesDialogConfig(context, coinType, positionM.symbol) || !context.mounted) return;
   if (isUpdate && !isSelectedAll) {
     // 更新固定仓位数据
     var s = MSXFuturesStopPLState.initPositionM(positionM);
@@ -407,13 +409,14 @@ class MSX_FuturesStopPLSettingsPositionDialogState
       final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
           .select((v) => v.latestTradeOrTickerPriceFor(_symbolM.symbol)));
       final markPriceM = ref.watch(
-          futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
+          futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap));
+      final markPriceForSymbol = futuresDialogPrice(markPriceM, _symbolM.symbol);
       final lever = widget.positionM.leverage.toString();
 
       final digits = _symbolM.pricePrecision;
       final entryPrice = widget.positionM.entryPrice.decimal.formatString(digits: digits);
-      final newestPrice = latestPrice.isEmpty ? '--' : latestPrice.decimal.formatString(digits: digits);
-      final markPrice = markPriceM?.p.decimal.formatString(digits: digits);
+      final newestPrice = futuresDialogPriceText(latestPrice, digits);
+      final markPrice = futuresDialogPriceText(markPriceForSymbol?.p, digits);
       final forcePrice =
           MSXFuturesPositionMath(coinType: _coinType, position: widget.positionM).mathForcePrice();
 

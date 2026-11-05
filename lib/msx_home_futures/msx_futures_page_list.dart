@@ -15,7 +15,7 @@ import 'package:msx/msx_apis/msx_config/msx_market_config_load_gate.dart';
 import 'package:msx/msx_home_futures/msx_futures_symbol_selector.dart';
 import 'package:msx/msx_rwa/msx_rwa_market_policy.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_unavailable_panel.dart';
-import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'dart:async';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_position_reconciler.dart';
@@ -1652,9 +1652,11 @@ class MSX_JCHomeFuturesPageListState
       return;
     }
     // 实盘数据
-    // RWA 使用专属合约 API 命名空间；其它 U/币本位继续走原配置缓存。
+    // RWA 与行情、独立详情共用 Repository；noCache 保留强制刷新语义，
+    // 成功后仍更新交易页状态，其它 U/币本位继续走原配置缓存。
     var list = widget.coinType == MSXKlineMarketType.rwaFutures
-        ? await MSXRwaFuturesHttpMarketSource().fetchSymbols()
+        ? await MSXFuturesMarketDataRepository.instance
+            .load(widget.coinType, refresh: noCache)
         : await (widget.coinType.isUBased
             ? MSXFuturesCoreRepository()
                 .getFuturesUMarketConfigList(noCache: noCache)
@@ -1669,7 +1671,7 @@ class MSX_JCHomeFuturesPageListState
       }
       return;
     }
-    // RWA 和 noCache 请求走网络接口，得到完整配置；普通合约读本地缓存时可能缺少新上线
+    // RWA Repository 保存网络完整配置；普通合约读本地缓存时可能缺少新上线
     // 交易对，标记为不完整，可用余额遇到列表外的仓位仍保持未知，不跳过。
     _stateNotifier.updateAllSymbolList(list,
         complete: noCache || widget.coinType == MSXKlineMarketType.rwaFutures);

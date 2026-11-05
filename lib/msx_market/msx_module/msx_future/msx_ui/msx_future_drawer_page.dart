@@ -29,6 +29,10 @@ class MSX_JuFutureDrawerState extends State<MSXFutureDrawer> {
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
   bool _showSearchLayer = false;
+  // 每次打开弹窗拥有独立的页面订阅范围；列表和搜索在同一弹窗内共享此标签，
+  // 两次弹窗动画重叠时，旧弹窗销毁不会删除新弹窗的页面 Controller。
+  static int _nextRwaDrawerId = 0;
+  final String _rwaPageTag = 'trade_rwa_drawer_${_nextRwaDrawerId++}';
   late final MSXKlineMarketType _searchMarketType = widget.initialMarketType;
 
   @override
@@ -52,11 +56,14 @@ class MSX_JuFutureDrawerState extends State<MSXFutureDrawer> {
   void dispose() {
     _focusNode.dispose();
     _controller.dispose();
-    if (Get.isRegistered<MSXFutureDrawerSearchController>(tag: 'drawer')) {
-      Get.delete<MSXFutureDrawerSearchController>(tag: 'drawer');
-    }
-    if (Get.isRegistered<MSXFutureQuotaPageController>(tag: 'drawer')) {
-      Get.delete<MSXFutureQuotaPageController>(tag: 'drawer');
+    // RWA 的页面资源由其子页释放，不删除其他普通合约弹窗的全局标签。
+    if (widget.initialMarketType != MSXKlineMarketType.rwaFutures) {
+      if (Get.isRegistered<MSXFutureDrawerSearchController>(tag: 'drawer')) {
+        Get.delete<MSXFutureDrawerSearchController>(tag: 'drawer');
+      }
+      if (Get.isRegistered<MSXFutureQuotaPageController>(tag: 'drawer')) {
+        Get.delete<MSXFutureQuotaPageController>(tag: 'drawer');
+      }
     }
     super.dispose();
   }
@@ -81,7 +88,7 @@ class MSX_JuFutureDrawerState extends State<MSXFutureDrawer> {
                 if (isRwa)
                   MSXRwaFuturesQuotaPage(
                     isPopup: true,
-                    inputKey: 'trade_rwa_drawer',
+                    inputKey: _rwaPageTag,
                     onSymbolSelected: (symbol) =>
                         _returnRwaSelection(context, symbol),
                   )
@@ -103,7 +110,7 @@ class MSX_JuFutureDrawerState extends State<MSXFutureDrawer> {
                           ? MSXRwaFuturesDrawerSearch(
                               key: ValueKey(_searchMarketType),
                               keyword: _controller.text,
-                              tickerTag: 'trade_rwa_drawer',
+                              tickerTag: _rwaPageTag,
                               onSelected: (symbol) =>
                                   _returnRwaSelection(context, symbol),
                             )

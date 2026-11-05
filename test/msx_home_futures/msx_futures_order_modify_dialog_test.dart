@@ -1,3 +1,11 @@
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_biz/msx_futures/msx_dialogs/msx_futures_update_order_dialog.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
+import 'dart:async';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
+import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
@@ -14,10 +22,97 @@ void main() {
   late bool previousNetworkBlocked;
   setUp(() {
     Lokalise.initMock();
+    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel(token: 'fixture-session');
     previousNetworkBlocked = MSXEnvironmentSwitchGate.blocked;
     MSXEnvironmentSwitchGate.blocked = true;
   });
-  tearDown(() => MSXEnvironmentSwitchGate.blocked = previousNetworkBlocked);
+  tearDown(() {
+    MSXEnvironmentSwitchGate.blocked = previousNetworkBlocked;
+    MSXUserInfoCase().setUserInfoCase = null;
+  });
+
+  // 真实弹窗覆盖独立配置缓存缺失、行情推送、二次确认、延迟加载及失败重试。
+  testWidgets('RWA 配置只在交易状态中也能正确回填，并响应 WS 行情', (tester) async {
+    await _pumpDialog(tester, MSXKlineMarketType.rwaFutures,
+        unit: MSXUnitType.amount, loadRepository: false);
+    expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, '1.000');
+    expect(find.text('AAPLUSDT 永续'), findsOneWidget);
+    expect(find.text('数量(AAPL)'), findsOneWidget);
+    expect(find.text('-- USDT'), findsNWidgets(2));
+    final notifier = kGlobalRef.read(futuresStateProvider(type: MSXKlineMarketType.rwaFutures).notifier);
+    notifier.updateTicker(MSXFuturesTickertModel.fromMap({'s': 'aapl_usdt', 'c': '351.25'}));
+    notifier.updateMarkPrice(MSXFuturesPriceModel.fromMap({'s': 'AAPL_USDT', 'p': '350.75'}));
+    await tester.pump();
+    expect(find.text('351.25 USDT'), findsOneWidget);
+    expect(find.text('350.75 USDT'), findsOneWidget);
+    notifier.updateTicker(MSXFuturesTickertModel.fromMap({'s': 'aapl_usdt', 'c': '352.25'}));
+    await tester.pump();
+    expect(find.text('352.25 USDT'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('RWA 二次确认沿用交易状态配置，正确显示币对永续、数量和价格单位', (tester) async {
+    await _pumpDialog(tester, MSXKlineMarketType.rwaFutures,
+        unit: MSXUnitType.amount, loadRepository: false, confirmPage: true);
+    expect(find.text('AAPLUSDT 永续'), findsOneWidget);
+    expect(find.text('1 AAPL'), findsOneWidget);
+    expect(find.text('350.00 USDT'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('配置延迟时等待加载，恢复后才回填数量；销毁后不更新页面', (tester) async {
+    final delayed = Completer<void>();
+    await _pumpDialog(tester, MSXKlineMarketType.rwaFutures,
+        unit: MSXUnitType.amount, loadRepository: false, loadProvider: false,
+        configDelay: delayed, settle: false);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    delayed.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, '1.000');
+    expect(find.text('AAPLUSDT 永续'), findsOneWidget);
+    final disposed = Completer<void>();
+    await tester.pumpWidget(const SizedBox());
+    await _pumpDialog(tester, MSXKlineMarketType.rwaFutures,
+        unit: MSXUnitType.amount, loadRepository: false, loadProvider: false,
+        configDelay: disposed, settle: false);
+    await tester.pumpWidget(const SizedBox());
+    disposed.complete();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('配置失败不展示假数量，重试成功后才允许改单', (tester) async {
+    await _pumpDialog(tester, MSXKlineMarketType.rwaFutures,
+        unit: MSXUnitType.amount, loadRepository: false, loadProvider: false,
+        failFirstLoad: true);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(TextButton), findsOneWidget);
+    await tester.tap(find.byType(TextButton));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, '1.000');
+    expect(_confirm(tester).enable, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('RWA 小数张按面值回填，不能因数量精度不足显示为零', (tester) async {
+    await _pumpDialog(tester, MSXKlineMarketType.rwaFutures,
+        unit: MSXUnitType.amount, initialQuantity: '0.1', loadRepository: false);
+    expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, '0.0001');
+    expect(find.text('数量必须大于0'), findsNothing);
+  });
+
+  testWidgets('成本单位改价后按实际杠杆重算提交张数', (tester) async {
+    await _pumpDialog(tester, MSXKlineMarketType.rwaFutures,
+        unit: MSXUnitType.costValue, loadRepository: false);
+    final quantity = tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text;
+    expect(quantity.decimal, '17.5'.decimal);
+    await tester.enterText(find.byType(TextField).at(0), '700');
+    await tester.pump();
+    expect(kGlobalRef.read(modifyOrderZhangProvider), Decimal.fromInt(500));
+    expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, quantity);
+    expect(_confirm(tester).enable, isTrue);
+  });
 
   // 真实改单弹窗覆盖普通 U 本位、币本位与 RWA；内存配置和偏好替代外部服务。
   for (final market in [
@@ -105,7 +200,8 @@ MSXCommonButton _confirm(WidgetTester tester) =>
 Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
     {required MSXUnitType unit,
     String initialPrice = '350',
-    String initialQuantity = '1000'}) async {
+    String initialQuantity = '1000', bool loadRepository = true, bool loadProvider = true,
+    Completer<void>? configDelay, bool settle = true, bool confirmPage = false, bool failFirstLoad = false}) async {
   tester.view.physicalSize = const Size(430, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -123,15 +219,29 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
     'baseCoinDisplayPrecision': 8,
     'quoteCoinDisplayPrecision': 2,
   });
+  var attempts = 0;
   final repository =
-      MSXFuturesMarketDataRepository(loader: (_) async => [symbol]);
-  await repository.load(market);
-  final container = ProviderContainer();
+      MSXFuturesMarketDataRepository(loader: (_) async {
+        if (configDelay != null) await configDelay.future;
+        if (failFirstLoad && attempts++ == 0) throw StateError('fixture config unavailable');
+        return [symbol];
+      });
+  if (loadRepository) await repository.load(market);
+  final container = ProviderContainer(overrides: [
+    stopPLProvider(coinType: market, stopPLType: MSXFuturesStopPLSettingsTabType.modifyOrder)
+      .overrideWith((ref) => MSXFuturesStopPLState(isHighSettings: true,
+        priceType: MSXJCCoinSelectedPrice.NEW, isEnableP: true, isEnableL: true,
+        isBuyLong: true, isProfitDelegateMarket: true, isLossDelegateMarket: true,
+        pTriggerNormalPrice: '', lTriggerNormalPrice: '', pTriggerPrice: '',
+        pDelegatePrice: '', lTriggerPrice: '', lDelegatePrice: '', amounts: '1000')),
+  ]);
   addTearDown(container.dispose);
-  container.read(futuresStateProvider(type: market).notifier)
-    ..updateAllSymbolList([symbol])
-    ..updateSymbol(symbol)
-    ..updateUnitType(unit);
+  final notifier = container.read(futuresStateProvider(type: market).notifier);
+  if (loadProvider) {
+    notifier.updateAllSymbolList([symbol]);
+    notifier.updateSymbol(symbol);
+  }
+  notifier.updateUnitType(unit);
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
     child: MSXAppTheme(
@@ -143,6 +253,18 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
         supportedLocales: Lt.supportedLocales,
         home: Scaffold(body: Consumer(builder: (context, ref, _) {
           kGlobalRef = ref;
+          if (confirmPage) {
+            return MSXJCFuturesUpdateOrderConfirmDialog(coinType: market,
+                orderModel: MSXFuturesOrderModel.fromMap({'id': 1, 'symbol': symbol.symbol,
+                  'positionSide': 'LONG', 'orderSide': 'BUY', 'orderType': 'LIMIT',
+                  'price': initialPrice, 'origQty': initialQuantity, 'leverage': 20}),
+                updateOrderModel: MSXJCUpdateOrderModel(price: '350'.decimal,
+                  triggerProfitPrice: null, profitDelegatePrice: null,
+                  profitDelegateOrderType: null, profitDelegateTimeInForce: null,
+                  triggerStopPrice: null, stopDelegatePrice: null,
+                  stopDelegateOrderType: null, stopDelegateTimeInForce: null,
+                  triggerPriceType: null, inputCount: '1'));
+          }
           return MSXJCFuturesOrderModifyDialog(
             coinType: market,
             orderModel: MSXFuturesOrderModel.fromMap({
@@ -163,5 +285,5 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
       ),
     ),
   ));
-  await tester.pumpAndSettle();
+  if (settle) { await tester.pumpAndSettle(); } else { await tester.pump(); }
 }

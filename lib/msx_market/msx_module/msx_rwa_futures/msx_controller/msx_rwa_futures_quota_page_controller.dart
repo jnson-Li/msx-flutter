@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/logger.dart';
@@ -38,6 +39,8 @@ class MSXRwaFuturesQuotaPageController extends GetxController
     scope: msxRwaFuturesTickersScope,
   );
 
+  int _configRequestSeq = 0;
+  Timer? _initialFollowTimer;
   int _wsRequestSeq = 0;
   Future<void> _wsOpChain = Future.value();
   bool _wsDesired = false;
@@ -45,6 +48,8 @@ class MSXRwaFuturesQuotaPageController extends GetxController
 
   @override
   void onClose() {
+    _configRequestSeq++;
+    _initialFollowTimer?.cancel();
     stopWsFollow();
     super.onClose();
   }
@@ -53,12 +58,16 @@ class MSXRwaFuturesQuotaPageController extends GetxController
     required String allTabName,
     bool force = false,
   }) async {
+    if (isClosed) return;
+    final sequence = ++_configRequestSeq;
+    _initialFollowTimer?.cancel();
     try {
       isInitialDataLoaded.value = false;
       final plates = await _repository.getPlates(
         allTabName: allTabName,
         force: force,
       );
+      if (isClosed || sequence != _configRequestSeq) return;
       // 行情页是「全部」加一级板块；弹层顺序是自选、全部、一级板块。
       tabs.assignAll(
         msxRwaFuturesQuotaTabs(
@@ -71,6 +80,7 @@ class MSXRwaFuturesQuotaPageController extends GetxController
         marketRevision.value++;
       }
     } catch (e, s) {
+      if (isClosed || sequence != _configRequestSeq) return;
       logger.e('RWA合约板块加载失败', error: e, stackTrace: s);
       if (tabs.isEmpty) {
         final fallback = [
@@ -88,9 +98,9 @@ class MSXRwaFuturesQuotaPageController extends GetxController
         );
       }
     }
-    // 板块到位后再订阅，避免首屏和生命周期抢先建立连接。
-    Future.delayed(const Duration(milliseconds: 300), () {
-      if (isClosed) {
+    // 板块到位后再订阅；仅最新请求可启动，关闭弹窗或重载时取消延迟任务。
+    _initialFollowTimer = Timer(const Duration(milliseconds: 300), () {
+      if (isClosed || sequence != _configRequestSeq) {
         return;
       }
       startWsFollow();

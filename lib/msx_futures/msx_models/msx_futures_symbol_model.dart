@@ -539,7 +539,9 @@ class MSXFuturesSymbolModel {
       basicMaintMarginRate: double.tryParse('${map['basicMaintMarginRate']}') ?? 0.0,
       basicStartMarginRate: double.tryParse('${map['basicStartMarginRate']}') ?? 0.0,
       contractSize: double.tryParse('${map['contractSize']}') ?? 0.0,
-      contractSizeString: map['contractSizeString'] ?? '',
+      contractSizeString: map['contractSizeString']?.toString().isNotEmpty == true
+          ? map['contractSizeString'].toString()
+          : map['contractSize']?.toString() ?? '',
       deliveryDate: int.tryParse('${map['deliveryDate']}') ?? 0,
       contractType: map['contractType'] ?? '',
       productType: map['productType'] ?? '',
