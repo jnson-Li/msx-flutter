@@ -100,9 +100,9 @@ If you have run out of energy or time for your project, put a note at the top of
 
 ## Android本地打包上传fir
 1.打包
-fvm flutter build apk --release --flavor JuTest --dart-define=MSXEnv=develop --dart-define=ENABLE_DEVTOOL=false --target-platform=android-arm64
+fvm flutter build apk --release --flavor MSXTest --dart-define=MSXEnv=develop --dart-define=ENABLE_DEVTOOL=false --target-platform=android-arm64
 2.上传
-bash scripts/upload_fir.sh build/app/outputs/flutter-apk/app-jutest-release.apk
+bash scripts/upload_fir.sh build/app/outputs/flutter-apk/app-msxtest-release.apk
 
 ## IOS本地打包上传tf
 bundle exec fastlane beta netenv:develop

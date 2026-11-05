@@ -153,10 +153,10 @@ android_test_fir:
   script:
     - 'test -n "$FIR_API_TOKEN" || { echo "Missing CI variable: FIR_API_TOKEN"; exit 1; }'
     # Android versionCode 使用 Unix 秒级时间戳；统一由 Fastlane 生成，不使用 CI_PIPELINE_IID。
-    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane android netenv:test flavor:JuTest build_type:internal distribution:internal split_per_abi:true enable_devtool:true
+    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane android netenv:test flavor:MSXTest build_type:internal distribution:internal split_per_abi:true enable_devtool:true
     - |
       shopt -s nullglob
-      apk_files=(build/app/outputs/apk/JuTest/internal/*arm64-v8a*.apk)
+      apk_files=(build/app/outputs/apk/MSXTest/internal/*arm64-v8a*.apk)
       test "${#apk_files[@]}" -gt 0 || { echo "未找到 Android 测试 APK"; exit 1; }
       for apk in "${apk_files[@]}"; do
         bash scripts/upload_fir.sh "$apk" test
@@ -206,10 +206,10 @@ android_pre_fir:
     UPLOAD_GITLAB_ARTIFACTS: "false"
   script:
     - 'test -n "$FIR_API_TOKEN" || { echo "Missing CI variable: FIR_API_TOKEN"; exit 1; }'
-    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane android netenv:pre flavor:JuTest build_type:release distribution:internal split_per_abi:true enable_devtool:true
+    - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane android netenv:pre flavor:MSXTest build_type:release distribution:internal split_per_abi:true enable_devtool:true
     - |
       shopt -s nullglob
-      apk_files=(build/app/outputs/flutter-apk/*arm64-v8a*jutest*release*.apk)
+      apk_files=(build/app/outputs/flutter-apk/*arm64-v8a*msxtest*release*.apk)
       test "${#apk_files[@]}" -gt 0 || { echo "未找到 Android 预发 APK"; exit 1; }
       for apk in "${apk_files[@]}"; do
         bash scripts/upload_fir.sh "$apk" pre

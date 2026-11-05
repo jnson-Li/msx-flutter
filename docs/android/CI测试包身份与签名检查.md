@@ -10,20 +10,20 @@
 
 | 入口 | Gradle 变体 | App ID | 签名 |
 | --- | --- | --- | --- |
-| CI test | JuTestInternal | com.aiden | Android 默认 debug 证书 |
-| CI pre | JuTestRelease | com.aiden | Android 默认 debug 证书 |
-| Google Play 测试 flavor | JuTestGp | com.aiden | Android 默认 debug 证书 |
-| 正式 flavor | JuPro / JuProGp | com.msx.exapp | release 证书 |
+| CI test | MSXTestInternal | com.aiden | Android 默认 debug 证书 |
+| CI pre | MSXTestRelease | com.aiden | Android 默认 debug 证书 |
+| Google Play 测试 flavor | MSXTestPlay | com.aiden | Android 默认 debug 证书 |
+| 正式 flavor | MSXPro / MSXProPlay | com.msx.exapp | release 证书 |
 
-- CI test 显式传入 `netenv:test flavor:JuTest build_type:internal`。
+- CI test 显式传入 `netenv:test flavor:MSXTest build_type:internal`。
 - release/internal buildType 不指定证书，由 flavor 选择签名。
 - Android 插件在配置阶段固定签名参数，因此非无签名模式会提前解析 `key.properties`；缺失或损坏只在正式签名校验任务中失败。测试 flavor 始终使用 debug 证书，不执行正式签名校验；无签名 AAB 模式不读取本地凭据。
-- Fastlane 保留简单的参数检查：develop/test/pre 不允许选择 JuPro/JuProGp。
+- Fastlane 保留简单的参数检查：develop/test/pre 不允许选择 MSXPro/MSXProPlay。
 - 测试 Firebase、AGConnect 配置使用测试包身份；正式 Firebase 配置匹配正式包身份。
 - 不再注册 `verify*PackageIdentity` 任务，也不在 FIR 上传前运行额外校验脚本。
 
 ## CI 流程
 
-准备 Flutter 和 Ruby 依赖 → Fastlane 传入测试环境参数 → Gradle 生成 JuTestInternal arm64 APK → 上传 FIR → 发送通知。
+准备 Flutter 和 Ruby 依赖 → Fastlane 传入测试环境参数 → Gradle 生成 MSXTestInternal arm64 APK → 上传 FIR → 发送通知。
 
 失败时完整日志保存在 `ci-failure-logs/fastlane.log`。定位原因应查看最先出现的 `FAILURE` / `What went wrong`；Fastlane 的更新提示和外层 exit status 不是具体失败原因。

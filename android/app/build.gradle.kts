@@ -18,7 +18,7 @@ plugins {
 }
 
 
-// 正式签名读取允许缺失，真正的 JuPro/JuProGp Release 任务在执行前验证。
+// 正式签名读取允许缺失，真正的 MSXPro/MSXProPlay Release 任务在执行前验证。
 apply(from = rootProject.file("gradle/msx-release-signing.gradle.kts"))
 @Suppress("UNCHECKED_CAST")
 val msxReleaseSigning = extra["msxReleaseSigning"] as Map<String, String?>
@@ -302,7 +302,7 @@ android {
     flavorDimensions += listOf("diffPackage")
 
     productFlavors {
-        create("JuTest") {
+        create("MSXTest") {
             dimension = "diffPackage"
             manifestPlaceholders.apply {
                 put("APPLICATION_ID", configs["testAppId"] as String)
@@ -329,7 +329,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
 
-        create("JuTestGp") {
+        create("MSXTestPlay") {
             dimension = "diffPackage"
             manifestPlaceholders.apply {
                 put("APPLICATION_ID", configs["testAppId"] as String)
@@ -347,7 +347,7 @@ android {
         }
 
 
-        create("JuPro") {
+        create("MSXPro") {
             dimension = "diffPackage"
             // 正式渠道使用正式包名，与测试包独立安装和分发。
             applicationId = configs["applicationId"] as String
@@ -360,7 +360,7 @@ android {
             buildConfigField("boolean", "IS_GOOGLE_PLAY", "false")
         }
 
-        create("JuProGp") {
+        create("MSXProPlay") {
             dimension = "diffPackage"
             // Google Play 正式渠道与普通正式渠道使用同一正式包身份。
             applicationId = configs["applicationId"] as String
@@ -374,7 +374,7 @@ android {
     }
 
      applicationVariants.all {
-        // Debug/profile keep default names (app-jutest-debug.apk) so Flutter/Android Studio
+        // Debug/profile keep default names (app-msxtest-debug.apk) so Flutter/Android Studio
         // can find them. Timestamped names are only for release artifacts.
         if (buildType.name != "release") {
             return@all
@@ -507,7 +507,7 @@ fun pushChannelValue(name: String): String =
     readPushClientConstant(pushClientSource, name)
 androidComponents.onVariants { variant ->
     val formalPackage = variant.buildType == "release" &&
-        variant.productFlavors.any { it.second == "JuPro" || it.second == "JuProGp" } &&
+        variant.productFlavors.any { it.second == "MSXPro" || it.second == "MSXProPlay" } &&
         pushEnvironment == "prd" && pushDefines["ENABLE_DEVTOOL"] != "true" &&
         pushDefines["MSX_PACKAGE_PURPOSE"].let { it == null || it.isEmpty() || it == "store" }
     requireNotNull(variant.buildConfigFields).put("MSX_ALLOW_ENV_SWITCH",

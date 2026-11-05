@@ -63,7 +63,7 @@ bundle exec fastlane android netenv:prd
 bundle exec fastlane android_apk
 ```
 
-默认使用 `JuProGp`，也支持 `flavor:JuPro`。两者都开启 Dart 混淆、R8 和资源压缩，并成套归档包体、Dart 符号和 R8 mapping。
+默认使用 `MSXProPlay`，也支持 `flavor:MSXPro`。两者都开启 Dart 混淆、R8 和资源压缩，并成套归档包体、Dart 符号和 R8 mapping。
 
 | 产物 | 目录 | 文件名 | 凭据 |
 | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ bundle exec fastlane android_apk
 
 ```bash
 MSX_ANDROID_UNSIGNED_AAB=true CI_ANDROID_OPTIMIZE=true fvm flutter build appbundle \
-  --release --flavor JuProGp --target-platform android-arm64 --obfuscate \
+  --release --flavor MSXProPlay --target-platform android-arm64 --obfuscate \
   --split-debug-info=artifacts/android-unsigned-symbols \
   --dart-define=MSXEnv=prd --dart-define=ENABLE_DEVTOOL=false \
   --dart-define=MSX_PACKAGE_PURPOSE=store

@@ -17,7 +17,7 @@ require_relative "../scripts/testflight_changelog_formatter"
 # 用法示例：
 #   bundle exec fastlane ios       netenv:test build_name:1.10.1 build_number:1792731839
 #   bundle exec fastlane ios       netenv:test upload_testflight:true
-#   bundle exec fastlane android   netenv:test flavor:JuTest build_type:release
+#   bundle exec fastlane android   netenv:test flavor:MSXTest build_type:release
 #
 # 与现有命令行打包对齐：多环境通过 --dart-define=MSXEnv 传入 Dart 层（如 MSXEnv=test）。
 # Flutter 统一走 fvm（项目锁定 3.38.10），不依赖全局 flutter。
@@ -33,12 +33,12 @@ MSX_ENV_MAP = {
 }.freeze
 
 # ---------- 网络环境 -> Android flavor 默认映射（可在命令行用 flavor: 覆盖） ----------
-# Android 默认包名：develop/test/pre 使用 JuTest 测试包配置；prd 使用 JuPro 正式包配置。
+# Android 默认包名：develop/test/pre 使用 MSXTest 测试包配置；prd 使用 MSXPro 正式包配置。
 NETENV_FLAVOR_MAP = {
-  "develop" => "JuTest",
-  "test"    => "JuTest",
-  "pre"     => "JuTest",
-  "prd"     => "JuPro"
+  "develop" => "MSXTest",
+  "test"    => "MSXTest",
+  "pre"     => "MSXTest",
+  "prd"     => "MSXPro"
 }.freeze
 
 # ---------- iOS 导出配置：CI TestFlight 与本地 Store 使用独立团队和应用身份 ----------
@@ -624,9 +624,9 @@ lane :android do |options|
   if store_build && (netenv != "prd" || build_type != "release")
     UI.user_error!("❌ Store 打包要求 netenv:prd build_type:release")
   end
-  flavor = options[:flavor] || (store_build ? "JuProGp" : NETENV_FLAVOR_MAP[netenv])
-  if store_build && !%w[JuPro JuProGp].include?(flavor)
-    UI.user_error!("❌ Store 打包只支持 JuPro / JuProGp 正式渠道")
+  flavor = options[:flavor] || (store_build ? "MSXProPlay" : NETENV_FLAVOR_MAP[netenv])
+  if store_build && !%w[MSXPro MSXProPlay].include?(flavor)
+    UI.user_error!("❌ Store 打包只支持 MSXPro / MSXProPlay 正式渠道")
   end
   # 测试/预发 Release 仍是内部分发；prd Release 默认正式发布，可显式指定用途。
   enable_devtool = MSXDevtoolConfig.android(
@@ -644,14 +644,14 @@ lane :android do |options|
   upload_fir = options[:upload_fir].to_s == "true"
   UI.user_error!("❌ 正式包不通过此入口上传 FIR，请使用 distribution:internal 生成内测 APK") if store_build && upload_fir
 
-  valid_flavors = %w[JuTest JuTestGp JuPro JuProGp]
+  valid_flavors = %w[MSXTest MSXTestPlay MSXPro MSXProPlay]
   valid_build_types = %w[debug release internal]
   UI.user_error!("非法 flavor: #{flavor}，可选值：#{valid_flavors.join(' / ')}") unless valid_flavors.include?(flavor)
   UI.user_error!("非法 build_type: #{build_type}，可选值：#{valid_build_types.join(' / ')}") unless valid_build_types.include?(build_type)
 
   # 网络环境与原生包身份一起校验，禁止显式 flavor 参数把测试环境切到正式证书和包名。
-  if %w[develop test pre].include?(netenv) && !%w[JuTest JuTestGp].include?(flavor)
-    UI.user_error!("❌ #{netenv} 环境只能使用 JuTest / JuTestGp 测试包，禁止使用正式 flavor")
+  if %w[develop test pre].include?(netenv) && !%w[MSXTest MSXTestPlay].include?(flavor)
+    UI.user_error!("❌ #{netenv} 环境只能使用 MSXTest / MSXTestPlay 测试包，禁止使用正式 flavor")
   end
   display_build_sequence = local_display_build_sequence
 

@@ -34,7 +34,7 @@
     },
     {
       "toolArgs" : [
-        "--flavor=JuTest",
+        "--flavor=MSXTest",
         "--dart-define=MSXEnv=test",
         "--dart-define=ENABLE_DEVTOOL=true",
         "--dart-define-from-file=.dart_tool/msx_local_build_sequence.json"

@@ -66,7 +66,7 @@ val validateReleaseSigning = tasks.register("validateMsxReleaseSigning") {
 gradle.taskGraph.whenReady {
     // 按实际任务图约束无签名开关，兼容聚合入口，同时拒绝混入 APK 或测试构建。
     if (unsignedAab) {
-        val formalBundle = Regex("bundleJuPro(?:Gp)?Release", RegexOption.IGNORE_CASE)
+        val formalBundle = Regex("bundleMSXPro(?:Play)?Release", RegexOption.IGNORE_CASE)
         val otherPackage = Regex("(?:assemble|install|package|bundle).*(?:Debug|Profile|Release|Internal)", RegexOption.IGNORE_CASE)
         check(allTasks.any { formalBundle.matches(it.name) } &&
             allTasks.none { it.project == project && otherPackage.matches(it.name) && !formalBundle.matches(it.name) }) {
@@ -75,7 +75,7 @@ gradle.taskGraph.whenReady {
     }
 }
 tasks.configureEach {
-    if (!unsignedAab && Regex("JuPro(?:Gp)?Release", RegexOption.IGNORE_CASE).containsMatchIn(name)) {
+    if (!unsignedAab && Regex("MSXPro(?:Play)?Release", RegexOption.IGNORE_CASE).containsMatchIn(name)) {
         dependsOn(validateReleaseSigning)
     }
 }

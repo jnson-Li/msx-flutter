@@ -96,7 +96,7 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
           build,
           containsAll([
             '--release',
-            'JuProGp',
+            'MSXProPlay',
             '--obfuscate',
             '--split-debug-info=/fixture/symbols/dart',
             '--target-platform=android-arm64',
@@ -107,7 +107,7 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
             '--build-name=2.0.0',
           ]));
       expect(data['gradle'], isEmpty);
-      expect(data['archived']['flavor'], 'JuProGp');
+      expect(data['archived']['flavor'], 'MSXProPlay');
       expect(data['notifications'], 0);
       expect(data['build_signing'], 'true');
       expect(data['archived']['unsigned'], true);
@@ -122,7 +122,7 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
     final data = await runLane({}, lane: 'android_store');
     expect(data['error'], isNull);
     expect(data['optimize'], 'true');
-    expect(data['archived']['flavor'], 'JuProGp');
+    expect(data['archived']['flavor'], 'MSXProPlay');
     expect(data['build_signing'], 'true');
   });
 
@@ -141,7 +141,7 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
       expect(build.take(2), ['build', 'apk']);
       expect(build, containsAll([
         '--release',
-        'JuProGp',
+        'MSXProPlay',
         '--dart-define=MSXEnv=prd',
         '--dart-define=ENABLE_DEVTOOL=false',
         '--dart-define=MSX_PACKAGE_PURPOSE=store',
@@ -255,7 +255,7 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
     final data = await runLane({'netenv': 'test', 'build_type': 'internal'});
     expect(data['error'], isNull);
     expect(data['optimize'], 'false');
-    expect((data['gradle'] as List).single, contains('assembleJuTestInternal'));
+    expect((data['gradle'] as List).single, contains('assembleMSXTestInternal'));
     expect(data['archived'], isNull);
     expect(data['sync_calls'], 0);
   });
@@ -270,7 +270,7 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
   for (final options in [
     {'netenv': 'test', 'distribution': 'store'},
     {'netenv': 'prd', 'distribution': 'store', 'build_type': 'debug'},
-    {'netenv': 'prd', 'flavor': 'JuTest'},
+    {'netenv': 'prd', 'flavor': 'MSXTest'},
     {'netenv': 'prd', 'upload_fir': 'true'},
   ]) {
     test('Store 拒绝不适用的参数 $options', () async {
@@ -284,7 +284,7 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
 
   // 执行实际 lane 的参数校验，错误环境组合必须在任何 Flutter/Gradle 命令之前被拒绝。
   for (final netenv in ['develop', 'test', 'pre']) {
-    for (final flavor in ['JuPro', 'JuProGp']) {
+    for (final flavor in ['MSXPro', 'MSXProPlay']) {
       test('$netenv 环境禁止使用 $flavor 正式包身份', () async {
         final data = await runLane({
           'netenv': netenv,
@@ -299,7 +299,7 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
     }
   }
 
-  for (final flavor in ['JuTest', 'JuTestGp']) {
+  for (final flavor in ['MSXTest', 'MSXTestPlay']) {
     test('测试环境显式选择 $flavor 时仍构建测试 Internal APK', () async {
       final data = await runLane({
         'netenv': 'test',
@@ -312,22 +312,37 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
     });
   }
 
+  // 正式渠道改名后仍使用原有发布策略；旧 flavor 参数在任何构建前被拒绝。
+  for (final flavor in ['MSXPro', 'MSXProPlay']) {
+    test('正式 MSX flavor $flavor 保留无签名 AAB 流程', () async {
+      final data = await runLane({'netenv': 'prd', 'flavor': flavor});
+      expect(data['error'], isNull);
+      final build = (data['flutter'] as List)
+          .cast<List<dynamic>>()
+          .singleWhere((args) => args.first == 'build');
+      expect(build.take(2), ['build', 'appbundle']);
+      expect(build, containsAll(['--flavor', flavor]));
+      expect(data['build_signing'], 'true');
+      expect(data['archived']['unsigned'], isTrue);
+    });
+  }
+
   // 产物与符号归档使用临时目录中的假文件；验证陈旧产物隔离和缺失文件的失败路径。
   const artifactsHarness = r'''
 require File.join(ARGV[0], 'fastlane/android_store_artifacts')
 scenario = ARGV[1]
 Dir.mktmpdir('android-store-fixture-') do |root|
-  flavor = 'JuProGp'
+  flavor = 'MSXProPlay'
   format = scenario.include?('apk') ? 'apk' : 'aab'
-  bundle_dir = File.join(root, 'build/app/outputs/bundle/juProGpRelease')
+  bundle_dir = File.join(root, 'build/app/outputs/bundle/msxProPlayRelease')
   apk_dir = File.join(root, 'build/app/outputs/flutter-apk')
-  mapping_dir = File.join(root, 'build/app/outputs/mapping/JuProGpRelease')
-  unrelated = File.join(root, 'build/app/outputs/mapping/JuTestRelease')
+  mapping_dir = File.join(root, 'build/app/outputs/mapping/MSXProPlayRelease')
+  unrelated = File.join(root, 'build/app/outputs/mapping/MSXTestRelease')
   [bundle_dir, apk_dir, mapping_dir, unrelated].each { |path| FileUtils.mkdir_p(path) }
-  bundle = format == 'aab' ? File.join(bundle_dir, 'app.aab') : File.join(apk_dir, 'app-juprogp-release.apk')
-  other_package = format == 'aab' ? File.join(apk_dir, 'app-juprogp-release.apk') : File.join(bundle_dir, 'app.aab')
+  bundle = format == 'aab' ? File.join(bundle_dir, 'app.aab') : File.join(apk_dir, 'app-msxproplay-release.apk')
+  other_package = format == 'aab' ? File.join(apk_dir, 'app-msxproplay-release.apk') : File.join(bundle_dir, 'app.aab')
   File.write(other_package, 'other format')
-  File.write(File.join(apk_dir, 'app-jutest-release.apk'), 'test apk')
+  File.write(File.join(apk_dir, 'app-msxtest-release.apk'), 'test apk')
   File.write(bundle, 'stale')
   File.write(File.join(mapping_dir, 'mapping.txt'), 'stale')
   File.write(File.join(unrelated, 'mapping.txt'), 'preserved')
@@ -338,7 +353,7 @@ Dir.mktmpdir('android-store-fixture-') do |root|
   raise 'Stale mapping retained' if File.exist?(mapping_dir)
   raise 'Other flavor touched' unless File.read(File.join(unrelated, 'mapping.txt')) == 'preserved'
   raise 'Other format touched' unless File.read(other_package) == 'other format'
-  raise 'Test APK touched' unless File.read(File.join(apk_dir, 'app-jutest-release.apk')) == 'test apk'
+  raise 'Test APK touched' unless File.read(File.join(apk_dir, 'app-msxtest-release.apk')) == 'test apk'
   File.write(bundle, 'fresh') unless ['missing aab', 'missing apk'].include?(scenario)
   File.write(File.join(directory, 'dart/app.android-arm64.symbols'), 'symbols') unless scenario == 'missing dart'
   unless scenario == 'missing r8'

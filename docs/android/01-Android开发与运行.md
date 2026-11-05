@@ -1,5 +1,8 @@
 # Android 开发与运行
 
+Android flavor 统一使用 `MSXTest`、`MSXTestPlay`、`MSXPro`、`MSXProPlay`（分别替代旧 `JuTest`、`JuTestGp`、`JuPro`、`JuProGp`）。构建参数和源集目录同步改名；测试包仍为 `com.aiden`，正式包仍为 `com.msx.exapp`，证书、签名策略及 Firebase/Huawei 客户端配置内容保持不变。旧 flavor 参数不再作为构建入口，历史文档中的旧命令执行时需替换名称。
+
+
 ## 1. 环境要求
 
 团队成员首次配置 Android 环境，请先阅读[团队 Android 环境同步与调试](04-团队Android环境同步与调试.md)。本文主要说明日常运行入口。
@@ -51,14 +54,14 @@ adb devices
 ```bash
 fvm flutter run \
   -d emulator-5554 \
-  --flavor JuTest \
+  --flavor MSXTest \
   --dart-define=MSXEnv=test
 ```
 
 如果只有一个 Flutter 设备在线，可以省略 `-d`：
 
 ```bash
-fvm flutter run --flavor JuTest --dart-define=MSXEnv=test
+fvm flutter run --flavor MSXTest --dart-define=MSXEnv=test
 ```
 
 ## 4. 命令行运行真机
@@ -75,7 +78,7 @@ fvm flutter devices
 ```bash
 fvm flutter run \
   -d <真机-device-id> \
-  --flavor JuTest \
+  --flavor MSXTest \
   --dart-define=MSXEnv=test
 ```
 
@@ -87,18 +90,18 @@ adb connect <手机IP>:<调试端口>
 adb devices
 fvm flutter run \
   -d <手机IP>:<调试端口> \
-  --flavor JuTest \
+  --flavor MSXTest \
   --dart-define=MSXEnv=test
 ```
 
-项目定义了多个 Android flavor。直接执行 `fvm flutter run` 时，Gradle 会生成带 flavor 名称的 APK，但 Flutter 会寻找不存在的 `app-debug.apk`，并报告 `Gradle build failed to produce an .apk file`。日常 Debug 必须使用 `JuTest`，同时显式指定测试环境。
+项目定义了多个 Android flavor。直接执行 `fvm flutter run` 时，Gradle 会生成带 flavor 名称的 APK，但 Flutter 会寻找不存在的 `app-debug.apk`，并报告 `Gradle build failed to produce an .apk file`。日常 Debug 必须使用 `MSXTest`，同时显式指定测试环境。
 
 只构建 Debug APK：
 
 ```bash
 fvm flutter build apk \
   --debug \
-  --flavor JuTest \
+  --flavor MSXTest \
   --dart-define=MSXEnv=test
 ```
 

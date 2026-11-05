@@ -64,7 +64,7 @@ puts JSON.generate($commands)
           encoded.split(',').map((s) => utf8.decode(base64Decode(s)));
       expect(defines, contains('MSXEnv=${config[0]}'));
       // develop/test/pre 当前均使用测试 flavor，网络环境独立通过 Dart define 传递。
-      const flavor = 'JuTest';
+      const flavor = 'MSXTest';
       final buildType = config[1] == 'release' ? 'Release' : 'Internal';
       expect(args, contains('assemble$flavor$buildType'));
     });
@@ -110,10 +110,10 @@ puts JSON.generate($commands)
           .whereType<String>()
           .join('\n');
       expect(script, contains('fastlane android netenv:$environment'));
-      expect(script, contains('flavor:JuTest'));
+      expect(script, contains('flavor:MSXTest'));
       if (environment == 'pre') {
-        expect(script, contains('*arm64-v8a*jutest*release*.apk'));
-        expect(script, isNot(contains('*arm64-v8a*jupro*release*.apk')));
+        expect(script, contains('*arm64-v8a*msxtest*release*.apk'));
+        expect(script, isNot(contains('*arm64-v8a*msxpro*release*.apk')));
       }
       expect(script, contains('--platform android --netenv $environment ||'));
       expect(script, isNot(contains('--fir-upload-info')));

@@ -42,10 +42,10 @@ void main() {
 apply(from = "$policy")
 @Suppress("UNCHECKED_CAST")
 val configuredSigning = (project.extra["msxReleaseSigning"] as Map<String, String?>).toMap()
-val names = listOf("assembleDebug", "assembleJuProDebug", "assembleJuTestRelease", "bundleJuProRelease",
-    "assembleJuTestGpRelease", "printNdkVersion", "assembleJuProRelease", "bundleJuProGpRelease")
+val names = listOf("assembleDebug", "assembleMSXProDebug", "assembleMSXTestRelease", "bundleMSXProRelease",
+    "assembleMSXTestPlayRelease", "printNdkVersion", "assembleMSXProRelease", "bundleMSXProPlayRelease")
 names.forEach { tasks.register(it) }
-tasks.register("publishStable") { dependsOn("bundleJuProGpRelease") }
+tasks.register("publishStable") { dependsOn("bundleMSXProPlayRelease") }
 tasks.register("assertCredentialSources") {
     doLast {
         @Suppress("UNCHECKED_CAST")
@@ -62,7 +62,7 @@ tasks.register("assertConfiguredCredentialSources") {
         check(configuredSigning["keyPassword"] == System.getenv("EXPECTED_KEY")) { "Configured key source mismatch" }
     }
 }
-defaultTasks("assembleDebug", "assembleJuProDebug", "assembleJuTestRelease", "assembleJuTestGpRelease", "printNdkVersion")
+defaultTasks("assembleDebug", "assembleMSXProDebug", "assembleMSXTestRelease", "assembleMSXTestPlayRelease", "printNdkVersion")
 ''');
   });
   tearDownAll(() => fixture.deleteSync(recursive: true));
@@ -144,7 +144,7 @@ tasks.register("assertReleaseAbi") {
 
   group('Android 正式签名生命周期', () {
     // 无签名模式必须不读取本机凭据，并且不能扩散到 APK 或测试渠道。
-    for (final task in ['bundleJuProRelease', 'bundleJuProGpRelease']) {
+    for (final task in ['bundleMSXProRelease', 'bundleMSXProPlayRelease']) {
       test('$task 显式无签名时忽略损坏的本地凭据', () async {
         final result = await run([task, 'assertCredentialSources'], environment: {
           'MSX_ANDROID_UNSIGNED_AAB': 'true',
@@ -158,9 +158,9 @@ tasks.register("assertReleaseAbi") {
     }
 
     for (final tasks in [
-      ['assembleJuProRelease'],
-      ['bundleJuProGpRelease', 'assembleJuProRelease'],
-      ['assembleJuTestRelease'],
+      ['assembleMSXProRelease'],
+      ['bundleMSXProPlayRelease', 'assembleMSXProRelease'],
+      ['assembleMSXTestRelease'],
     ]) {
       test('无签名配置拒绝非纯正式 AAB 任务 $tasks', () async {
         final result = await run(tasks, environment: {
@@ -173,7 +173,7 @@ tasks.register("assertReleaseAbi") {
     }
 
     test('无签名参数非法值直接失败', () async {
-      final result = await run(['bundleJuProGpRelease'], environment: {
+      final result = await run(['bundleMSXProPlayRelease'], environment: {
         'MSX_ANDROID_UNSIGNED_AAB': 'tru',
       });
       expect(result.exitCode, isNot(0));
@@ -183,7 +183,7 @@ tasks.register("assertReleaseAbi") {
 
     test('显式关闭无签名模式仍要求正式凭据', () async {
       File('${fixture.path}/key.properties').deleteSync();
-      final result = await run(['bundleJuProGpRelease'], environment: {
+      final result = await run(['bundleMSXProPlayRelease'], environment: {
         'MSX_ANDROID_UNSIGNED_AAB': 'false',
       });
       expect(result.exitCode, isNot(0));
@@ -201,7 +201,7 @@ tasks.register("assertReleaseAbi") {
     test('正式签名在配置阶段就绪，支持自定义本地证书路径', () async {
       writeCredentials();
       final result = await run([
-        'bundleJuProGpRelease',
+        'bundleMSXProPlayRelease',
         'assertConfiguredCredentialSources',
       ], environment: {
         'EXPECTED_STORE': 'fixture-store',
@@ -211,7 +211,7 @@ tasks.register("assertReleaseAbi") {
     });
 
     test('损坏的本地配置在正式校验时明确失败且不输出凭据', () async {
-      final result = await run(['bundleJuProGpRelease']);
+      final result = await run(['bundleMSXProPlayRelease']);
       expect(result.exitCode, isNot(0));
       final output = '${result.stdout}\n${result.stderr}';
       expect(output, contains('Invalid Android release signing configuration'));
@@ -219,15 +219,15 @@ tasks.register("assertReleaseAbi") {
     });
 
     test('混合测试 Release 与诊断任务不索要正式签名', () async {
-      final result = await run(['assembleJuTestRelease', 'printNdkVersion']);
+      final result = await run(['assembleMSXTestRelease', 'printNdkVersion']);
       expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
       expect(result.stdout.toString(),
           isNot(contains(':validateMsxReleaseSigning')));
     });
 
     for (final task in [
-      'assembleJuProRelease',
-      'bundleJuProGpRelease',
+      'assembleMSXProRelease',
+      'bundleMSXProPlayRelease',
       'publishStable'
     ]) {
       test('$task 缺少凭据时在正式任务执行前失败', () async {
@@ -242,8 +242,8 @@ tasks.register("assertReleaseAbi") {
     test('完整 properties 支持两个正式 Release 渠道', () async {
       writeCredentials();
       final result = await run([
-        'assembleJuProRelease',
-        'bundleJuProGpRelease',
+        'assembleMSXProRelease',
+        'bundleMSXProPlayRelease',
         'assertCredentialSources'
       ], environment: {
         'EXPECTED_STORE': 'fixture-store',
@@ -271,7 +271,7 @@ tasks.register("assertReleaseAbi") {
       final keyFile = File('${fixture.path}/fixture.jks')
         ..writeAsStringSync('fixture-only');
       final result = await run([
-        'assembleJuProRelease'
+        'assembleMSXProRelease'
       ], environment: {
         'MSX_ANDROID_KEYSTORE_PATH': keyFile.path,
         'MSX_ANDROID_STORE_PASSWORD': 'fixture-env-store',
@@ -283,7 +283,7 @@ tasks.register("assertReleaseAbi") {
     test('部分凭据及缺失证书不能通过正式校验', () async {
       writeCredentials(includeKeyPassword: false);
       File('${fixture.path}/fixture.jks').deleteSync();
-      final result = await run(['assembleJuProRelease']);
+      final result = await run(['assembleMSXProRelease']);
       expect(result.exitCode, isNot(0));
       final output = '${result.stdout}\n${result.stderr}';
       expect(output, contains('keyPassword (MSX_ANDROID_KEY_PASSWORD)'));

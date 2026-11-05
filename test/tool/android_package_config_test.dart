@@ -13,10 +13,10 @@ void main() {
     };
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
     for (final entry in {
-      'JuTest': 'testAppId',
-      'JuTestGp': 'testAppId',
-      'JuPro': 'applicationId',
-      'JuProGp': 'applicationId',
+      'MSXTest': 'testAppId',
+      'MSXTestPlay': 'testAppId',
+      'MSXPro': 'applicationId',
+      'MSXProPlay': 'applicationId',
     }.entries) {
       final start = gradle.indexOf('create("${entry.key}")');
       expect(start, greaterThanOrEqualTo(0));
@@ -41,14 +41,35 @@ void main() {
         contains(r'android:authorities="${applicationId}.fileProvider"'));
   });
 
+  test('Android flavor 源集和启动参数统一为 MSX 前缀', () {
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    final launch = File('.vscode/launch.json').readAsStringSync();
+    // flavor 名称必须与源集和调试入口一致，避免迁移后读取错误的服务配置。
+    for (final suffix in ['Test', 'TestPlay', 'Pro', 'ProPlay']) {
+      final flavor = 'MSX$suffix';
+      expect(gradle.contains('create("$flavor")'), isTrue, reason: flavor);
+      expect(Directory('android/app/src/$flavor').existsSync(), isTrue);
+      expect(File('android/app/src/$flavor/google-services.json').existsSync(),
+          isTrue);
+      expect(Directory('android/app/src/Ju$suffix').existsSync(), isFalse);
+    }
+    expect(launch, contains('--flavor=MSXTest'));
+    expect(RegExp(r'--flavor=Ju(?:Test|Pro)').hasMatch(launch), isFalse);
+    // Play 改名后不能遗留旧源集，否则可能误加载旧渠道的服务配置。
+    for (final flavor in ['MSXTestGp', 'MSXProGp']) {
+      expect(gradle, isNot(contains('create("$flavor")')));
+      expect(Directory('android/app/src/$flavor').existsSync(), isFalse);
+    }
+  });
+
   // Firebase Android 客户端与正式/测试包分别匹配；此处不代表已完成后台应用注册。
   test('Firebase Android clients match every flavor application identity', () {
     for (final entry in {
       'android/app/google-services.json': 'com.msx.exapp',
-      'android/app/src/JuPro/google-services.json': 'com.msx.exapp',
-      'android/app/src/JuProGp/google-services.json': 'com.msx.exapp',
-      'android/app/src/JuTest/google-services.json': 'com.aiden',
-      'android/app/src/JuTestGp/google-services.json': 'com.aiden',
+      'android/app/src/MSXPro/google-services.json': 'com.msx.exapp',
+      'android/app/src/MSXProPlay/google-services.json': 'com.msx.exapp',
+      'android/app/src/MSXTest/google-services.json': 'com.aiden',
+      'android/app/src/MSXTestPlay/google-services.json': 'com.aiden',
     }.entries) {
       final config = jsonDecode(File(entry.key).readAsStringSync()) as Map;
       final clients = config['client'] as List;
@@ -130,14 +151,14 @@ void main() {
     expect(gradle, contains('gradle/msx-release-signing.gradle.kts'));
     expect(signingPolicy.contains('MSX_ANDROID_STORE_PASSWORD'), isTrue);
     expect(signingPolicy.contains('MSX_ANDROID_KEY_PASSWORD'), isTrue);
-    for (final flavor in ['JuTest', 'JuTestGp']) {
+    for (final flavor in ['MSXTest', 'MSXTestPlay']) {
       final start = gradle.indexOf('create("$flavor")');
       expect(start, greaterThanOrEqualTo(0));
       final next = gradle.indexOf('\n        create(', start + 1);
       final body = gradle.substring(start, next < 0 ? gradle.length : next);
       expect(body, contains('signingConfigs.getByName("debug")'));
     }
-    for (final flavor in ['JuPro', 'JuProGp']) {
+    for (final flavor in ['MSXPro', 'MSXProPlay']) {
       final start = gradle.indexOf('create("$flavor")');
       expect(start, greaterThanOrEqualTo(0));
       final next = gradle.indexOf('\n        create(', start + 1);

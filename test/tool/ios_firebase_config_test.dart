@@ -56,7 +56,7 @@ void main() {
     final config = jsonDecode(result.stdout as String) as Map;
     expect(config['BUNDLE_ID'], 'com.msxfintech.msxex');
     final android = jsonDecode(
-        File('android/app/src/JuProGp/google-services.json')
+        File('android/app/src/MSXProPlay/google-services.json')
             .readAsStringSync());
     expect(config['PROJECT_ID'], android['project_info']['project_id']);
     for (final key in ['GOOGLE_APP_ID', 'GCM_SENDER_ID', 'API_KEY']) {

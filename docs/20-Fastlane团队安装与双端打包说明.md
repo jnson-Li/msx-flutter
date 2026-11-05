@@ -22,9 +22,9 @@ bundle exec fastlane ios_store netenv:prd
 bundle exec fastlane android_store netenv:prd
 ```
 
-使用 `JuProGp` flavor 和 Release 构建**无签名 AAB**，包名为 `com.msx.exapp`，强制开启 R8、资源压缩和 Dart 混淆。也可继续执行 `bundle exec fastlane android netenv:prd`，两种命令进入同一 Store 构建分支。本地成功后打开成套产物目录，不自动上传 Google Play、FIR 或发送 Lark 通知。
+使用 `MSXProPlay` flavor 和 Release 构建**无签名 AAB**，包名为 `com.msx.exapp`，强制开启 R8、资源压缩和 Dart 混淆。也可继续执行 `bundle exec fastlane android netenv:prd`，两种命令进入同一 Store 构建分支。本地成功后打开成套产物目录，不自动上传 Google Play、FIR 或发送 Lark 通知。
 
-产物与符号目录：`artifacts/android-store/JuProGp/<构建号及唯一后缀>/`，包体为 `*.unsigned.aab`。原始 AAB 也会保留在 `build/app/outputs/bundle/`。
+产物与符号目录：`artifacts/android-store/MSXProPlay/<构建号及唯一后缀>/`，包体为 `*.unsigned.aab`。原始 AAB 也会保留在 `build/app/outputs/bundle/`。
 
 生产环境的**正式签名 APK**使用独立入口：
 
@@ -32,7 +32,7 @@ bundle exec fastlane android_store netenv:prd
 bundle exec fastlane android_apk
 ```
 
-APK 使用已接入的 Expo JKS，产物与符号位于 `artifacts/android-apk/JuProGp/<构建号及唯一后缀>/`，包体为 `*.signed.apk`。两个入口均关闭 DevTool。AAB 拒绝 `unsigned:false`，APK 拒绝 `unsigned:true`，不会因安装了签名文件而把 AAB 改成签名包。
+APK 使用已接入的 Expo JKS，产物与符号位于 `artifacts/android-apk/MSXProPlay/<构建号及唯一后缀>/`，包体为 `*.signed.apk`。两个入口均关闭 DevTool。AAB 拒绝 `unsigned:false`，APK 拒绝 `unsigned:true`，不会因安装了签名文件而把 AAB 改成签名包。
 
 ## 快速开始：常用 6 个打包命令
 
@@ -41,10 +41,10 @@ APK 使用已接入的 Expo JKS，产物与符号位于 `artifacts/android-apk/J
 ### Android：构建并上传 FIR
 
 ```bash
-# 测试环境：JuTest internal，arm64-v8a，上传 FIR
+# 测试环境：MSXTest internal，arm64-v8a，上传 FIR
 bundle exec fastlane android_test_release_fir netenv:test upload_fir:true
 
-# 预发环境：JuTest release，arm64-v8a，上传 FIR
+# 预发环境：MSXTest release，arm64-v8a，上传 FIR
 bundle exec fastlane android_test_release_fir netenv:pre upload_fir:true
 ```
 
@@ -74,7 +74,7 @@ bundle exec fastlane ios netenv:pre upload_testflight:true
 - iOS `ios` lane 未指定 `upload_testflight:true` 时，默认上传 FIR；指定 `upload_testflight:true` 后上传 TestFlight，不上传 FIR。
 - 六个本地命令在 macOS 上完成后会自动打开安装包目录。
 - Android 只生成/上传 `arm64-v8a` 架构产物；iOS 真机包使用 `arm64` 架构。
-- Android 产物目录通常为 `build/app/outputs/apk/JuTest/internal/` 或 `build/app/outputs/flutter-apk/`；iOS 产物目录为 `build/ios/ipa/`。
+- Android 产物目录通常为 `build/app/outputs/apk/MSXTest/internal/` 或 `build/app/outputs/flutter-apk/`；iOS 产物目录为 `build/ios/ipa/`。
 - 测试环境和预发环境由 `netenv:test`、`netenv:pre` 控制，不要省略环境参数。
 
 ### FIR Token 配置
@@ -421,9 +421,9 @@ Xcode 的 `Copy Firebase Configuration` 阶段按最终 `PRODUCT_BUNDLE_IDENTIFI
 
 | 网络环境 | 默认 flavor | 说明 |
 |---|---|---|
-| `develop` / `test` / `pre` | `JuTest` | 测试包配置，包名 `com.aiden`；环境由 `MSXEnv` 区分 |
-| `prd` Store Release | `JuProGp` | 无签名 AAB 或显式指定格式的正式签名 APK；包名 `com.msx.exapp` |
-| `prd` 显式 `distribution:internal` | `JuPro` | 正式身份的内测 APK，开启 DevTool；包名 `com.msx.exapp` |
+| `develop` / `test` / `pre` | `MSXTest` | 测试包配置，包名 `com.aiden`；环境由 `MSXEnv` 区分 |
+| `prd` Store Release | `MSXProPlay` | 无签名 AAB 或显式指定格式的正式签名 APK；包名 `com.msx.exapp` |
+| `prd` 显式 `distribution:internal` | `MSXPro` | 正式身份的内测 APK，开启 DevTool；包名 `com.msx.exapp` |
 
 支持的 `build_type`：
 
@@ -444,7 +444,7 @@ Android 非正式商店包启用 DevTool 网络代理并信任用户安装的 CA
 产物通常位于：
 
 ```text
-build/app/outputs/apk/JuTest/internal/*.apk
+build/app/outputs/apk/MSXTest/internal/*.apk
 ```
 
 该类型用于内部测试，启动和运行行为接近 Release，但关闭代码混淆，可明显减少构建等待时间。它不等同于正式发布包，不能替代 `release` 包进行上线前最终验证。
@@ -467,7 +467,7 @@ bundle exec fastlane android netenv:prd build_type:release distribution:internal
 ```bash
 bundle exec fastlane android \
   netenv:test \
-  flavor:JuTest \
+  flavor:MSXTest \
   build_type:internal \
   build_name:1.10.1 \
   build_number:1791871506
@@ -476,13 +476,13 @@ bundle exec fastlane android \
 Release 产物位于：
 
 ```text
-build/app/outputs/flutter-apk/*JuTest*release*.apk
+build/app/outputs/flutter-apk/*msxtest*release*.apk
 ```
 
 Debug 产物位于：
 
 ```text
-build/app/outputs/flutter-apk/*JuTest*debug*.apk
+build/app/outputs/flutter-apk/*msxtest*debug*.apk
 ```
 
 ### 正式无签名 AAB / 正式签名 APK 与符号归档
@@ -495,7 +495,7 @@ bundle exec fastlane android netenv:prd
 bundle exec fastlane android_apk
 ```
 
-Store 只接受 `prd` 环境与 `release` 构建，默认选择 `JuProGp`，也允许显式指定 `JuPro`。`optimize:false` 不能关闭 Store 优化：Fastlane 强制设置 `CI_ANDROID_OPTIMIZE=true`，Release 在本地和 CI 都启用代码压缩与资源压缩。`split_per_abi` 不应用于 AAB；本次仍只构建 arm64-v8a，未扩展已有设备架构支持范围。
+Store 只接受 `prd` 环境与 `release` 构建，默认选择 `MSXProPlay`，也允许显式指定 `MSXPro`。`optimize:false` 不能关闭 Store 优化：Fastlane 强制设置 `CI_ANDROID_OPTIMIZE=true`，Release 在本地和 CI 都启用代码压缩与资源压缩。`split_per_abi` 不应用于 AAB；本次仍只构建 arm64-v8a，未扩展已有设备架构支持范围。
 
 Dart 使用 Flutter 官方的 `--obfuscate --split-debug-info=...` 组合；只对 Store 开启。Java/Kotlin 使用 R8，原生符号配置为 `SYMBOL_TABLE`，可提取的原生符号由 Android Gradle Plugin 放入 AAB；已经剥离的第三方预编译库无法补回符号。Dart 混淆只重命名符号，不能保护客户端中的秘密或加密资源。
 
@@ -529,7 +529,7 @@ Dart SYMBOLS 与 R8 mapping 作用不同，不可相互替代。Crashlytics 的 
 
 正式 APK 已在本机接入 Expo JKS：`android/signing/expo-production.jks`，由本机 `android/key.properties` 指向；两者均被 Git 忽略。无签名 AAB 不读取这些凭据。签名密码不得写入文档、日志或提交记录；团队应通过安全渠道获取，并确保 CI 使用同一份 keystore。
 
-本地正式签名凭据保存在被 Git 忽略的 `android/key.properties`（权限应为 `600`），可从 `android/key.properties.example` 复制后通过安全渠道填写。`JuTest` 和 `JuTestGp` 测试 flavor 使用 Android 默认 debug 证书；`JuPro` 和 `JuProGp` 正式 APK 使用该本机配置；环境变量可覆盖。其他电脑或 CI 需通过安全渠道配置相同凭据，不能依赖默认的历史 JKS。
+本地正式签名凭据保存在被 Git 忽略的 `android/key.properties`（权限应为 `600`），可从 `android/key.properties.example` 复制后通过安全渠道填写。`MSXTest` 和 `MSXTestPlay` 测试 flavor 使用 Android 默认 debug 证书；`MSXPro` 和 `MSXProPlay` 正式 APK 使用该本机配置；环境变量可覆盖。其他电脑或 CI 需通过安全渠道配置相同凭据，不能依赖默认的历史 JKS。
 
 CI 可通过以下环境变量覆盖本机配置，密码由 CI Secret 注入，禁止写入命令、日志和仓库：
 
@@ -540,7 +540,7 @@ CI 可通过以下环境变量覆盖本机配置，密码由 CI Secret 注入，
 | `MSX_ANDROID_STORE_PASSWORD` | 正式 flavor 使用的 keystore 密码，必须提供 |
 | `MSX_ANDROID_KEY_PASSWORD` | 正式 flavor 使用的私钥条目密码，必须提供 |
 
-CI 构建 `JuTest` / `JuTestGp` 测试包无需配置以上正式签名密码；构建 `JuPro` / `JuProGp` 正式签名 APK 时，缺少配置会由 Gradle 明确报出缺失字段，不再使用源码中的明文密码。
+CI 构建 `MSXTest` / `MSXTestPlay` 测试包无需配置以上正式签名密码；构建 `MSXPro` / `MSXProPlay` 正式签名 APK 时，缺少配置会由 Gradle 明确报出缺失字段，不再使用源码中的明文密码。
 
 
 构建前确认 JDK：

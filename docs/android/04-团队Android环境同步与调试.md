@@ -17,7 +17,7 @@
 | Android Build Tools | 36.1.0 |
 | Android NDK | 28.2.13676358 |
 | 模拟器 ABI | `google_apis/arm64-v8a` |
-| Debug flavor | `JuTest` |
+| Debug flavor | `MSXTest` |
 | 测试环境 | `MSXEnv=test` |
 
 不要因为 Flutter 提示 Gradle/AGP 将来需要升级，就直接升级当前工程版本。当前 AGP 8.11.1 与 Gradle 8.14 可以正常构建。
@@ -201,17 +201,17 @@ adb devices
 ```bash
 fvm flutter run \
   -d emulator-5554 \
-  --flavor JuTest \
+  --flavor MSXTest \
   --dart-define=MSXEnv=test
 ```
 
 如果只有一个 Flutter 设备在线，可以省略 `-d emulator-5554`，但必须保留 flavor 和环境参数：
 
 ```bash
-fvm flutter run --flavor JuTest --dart-define=MSXEnv=test
+fvm flutter run --flavor MSXTest --dart-define=MSXEnv=test
 ```
 
-项目包含 `JuTest`、`JuTestGp`、`JuPro` 和 `JuProGp` 等多个 flavor。直接执行 `fvm flutter run` 会生成多个带 flavor 名称的 APK，而 Flutter 会寻找不存在的 `app-debug.apk`，最终报告 `Gradle build failed to produce an .apk file`。
+项目包含 `MSXTest`、`MSXTestPlay`、`MSXPro` 和 `MSXProPlay` 等多个 flavor。直接执行 `fvm flutter run` 会生成多个带 flavor 名称的 APK，而 Flutter 会寻找不存在的 `app-debug.apk`，最终报告 `Gradle build failed to produce an .apk file`。
 
 ## 9. 命令行启动真机 Debug
 
@@ -227,7 +227,7 @@ fvm flutter devices
 ```bash
 fvm flutter run \
   -d <真机-device-id> \
-  --flavor JuTest \
+  --flavor MSXTest \
   --dart-define=MSXEnv=test
 ```
 
@@ -239,7 +239,7 @@ adb connect <手机IP>:<调试端口>
 adb devices
 fvm flutter run \
   -d <手机IP>:<调试端口> \
-  --flavor JuTest \
+  --flavor MSXTest \
   --dart-define=MSXEnv=test
 ```
 
@@ -248,7 +248,7 @@ fvm flutter run \
 ```bash
 fvm flutter build apk \
   --debug \
-  --flavor JuTest \
+  --flavor MSXTest \
   --dart-define=MSXEnv=test
 ```
 
@@ -270,7 +270,7 @@ code /你的路径/flutter_jc
 
 ## 11. 常见问题
 
-### 11.1 一直显示 `Running Gradle task 'assembleJuTestDebug'`
+### 11.1 一直显示 `Running Gradle task 'assembleMSXTestDebug'`
 
 先看 VS Code 的终端输出。最常见原因是 GitHub Packages 返回：
 
@@ -320,10 +320,10 @@ SDKMANAGER="$HOME/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager"
 adb devices
 ```
 
-确认运行的是 `JuTest` flavor，而不是没有 flavor 的普通 Debug：
+确认运行的是 `MSXTest` flavor，而不是没有 flavor 的普通 Debug：
 
 ```bash
-fvm flutter run -d emulator-5554 --flavor JuTest --dart-define=MSXEnv=test
+fvm flutter run -d emulator-5554 --flavor MSXTest --dart-define=MSXEnv=test
 ```
 
 ## 12. 日常拉取代码后的最小操作
@@ -337,7 +337,7 @@ export GITHUB_USER="你的GitHub用户名"
 export GITHUB_TOKEN="你的GitHub Token"
 
 fvm flutter pub get
-fvm flutter run -d emulator-5554 --flavor JuTest --dart-define=MSXEnv=test
+fvm flutter run -d emulator-5554 --flavor MSXTest --dart-define=MSXEnv=test
 ```
 
 只有在 Flutter SDK 版本变化、Android SDK/NDK 版本变化或依赖缓存异常时，才需要重新执行完整初始化。
