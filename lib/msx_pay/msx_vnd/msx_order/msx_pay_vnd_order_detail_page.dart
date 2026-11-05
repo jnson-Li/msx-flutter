@@ -30,15 +30,15 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
   MSXCreateOrder? get orderInfo => widget.orderInfo?.isNotEmpty == true
       ? MSXCreateOrder.fromJson(json.decode(widget.orderInfo!))
       : null;
-  late MSXPayVndController _juPayKrwController;
+  late MSXPayVndController _msxPayKrwController;
   bool isFinishControler = false;
 
   @override
   void initState() {
     if (Get.isRegistered<MSXPayVndController>()) {
-      _juPayKrwController = Get.find<MSXPayVndController>();
+      _msxPayKrwController = Get.find<MSXPayVndController>();
     } else {
-      _juPayKrwController = Get.put(MSXPayVndController());
+      _msxPayKrwController = Get.put(MSXPayVndController());
       isFinishControler = true;
     }
 
@@ -47,7 +47,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
 
   @override
   void dispose() {
-    _juPayKrwController.isLoadOrderDetail.value = true;
+    _msxPayKrwController.isLoadOrderDetail.value = true;
     if (isFinishControler) {
       Get.delete<MSXPayVndController>();
     }
@@ -157,9 +157,9 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
         ),
         const SizedBox(height: MSXUIConstants.px_8,),
         Skeletonizer(
-          enabled: _juPayKrwController.isLoadOrderDetail.value,
+          enabled: _msxPayKrwController.isLoadOrderDetail.value,
           child: AutoSizeText(
-            '${_juPayKrwController.krwOrderDetail.value?.fiatAmount} ${_juPayKrwController.krwOrderDetail.value?.fiat}',
+            '${_msxPayKrwController.krwOrderDetail.value?.fiatAmount} ${_msxPayKrwController.krwOrderDetail.value?.fiat}',
             style: context
                 .cvColors()
                 .textFirst
@@ -174,7 +174,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
         ///倒计时
         if (includeCountdown == true)
           Skeletonizer(
-            enabled: _juPayKrwController.isLoadOrderDetail.value,
+            enabled: _msxPayKrwController.isLoadOrderDetail.value,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -182,7 +182,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                   "${context.l10n().jupay_payment_countdown}：",
                   style: context.cvColors().textFirst.s12W400,
                 ),
-                if (_juPayKrwController.isLoadOrderDetail.value != true)
+                if (_msxPayKrwController.isLoadOrderDetail.value != true)
                   Container(
                     width: MSXUIConstants.px_20,
                     height: MSXUIConstants.px_20,
@@ -191,24 +191,24 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                         color: context.cvColors().textFirst,
                         borderRadius: BorderRadius.circular(MSXUIConstants.px_2)),
                     child: Text(
-                      "${_juPayKrwController.getMinute(_juPayKrwController.countDown.value)}",
+                      "${_msxPayKrwController.getMinute(_msxPayKrwController.countDown.value)}",
                       style: context.cvColors().textInverseMain.s12W400,
                     ),
                   ),
-                if (_juPayKrwController.isLoadOrderDetail.value != true)
+                if (_msxPayKrwController.isLoadOrderDetail.value != true)
                   const SizedBox(
                     width: MSXUIConstants.px_4,
                   ),
-                if (_juPayKrwController.isLoadOrderDetail.value != true)
+                if (_msxPayKrwController.isLoadOrderDetail.value != true)
                   Text(
                     ":",
                     style: context.cvColors().textDisable.s12W500,
                   ),
-                if (_juPayKrwController.isLoadOrderDetail.value != true)
+                if (_msxPayKrwController.isLoadOrderDetail.value != true)
                   const SizedBox(
                     width: MSXUIConstants.px_4,
                   ),
-                if (_juPayKrwController.isLoadOrderDetail.value != true)
+                if (_msxPayKrwController.isLoadOrderDetail.value != true)
                   Container(
                     width: MSXUIConstants.px_20,
                     height: MSXUIConstants.px_20,
@@ -217,7 +217,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                         color: context.cvColors().textFirst,
                         borderRadius: BorderRadius.circular(MSXUIConstants.px_2)),
                     child: Text(
-                      "${_juPayKrwController.getSecond(_juPayKrwController.countDown.value)}",
+                      "${_msxPayKrwController.getSecond(_msxPayKrwController.countDown.value)}",
                       style: context.cvColors().textInverseMain.s12W400,
                     ),
                   ),
@@ -245,10 +245,10 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                   return AspectRatio(
                     aspectRatio: 1,
                     child: MSXJCNetWorkImage(
-                      _juPayKrwController.krwOrderDetail.value?.paymentUrl
+                      _msxPayKrwController.krwOrderDetail.value?.paymentUrl
                           ?.isNotEmpty ==
                           true
-                          ? _juPayKrwController
+                          ? _msxPayKrwController
                           .krwOrderDetail.value!.paymentUrl!
                           : orderInfo?.paymentUrl ?? "",
                       placeholderWidget: Container(
@@ -258,7 +258,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                   );
                 }),
                 Positioned.fill(child: Obx(() {
-                  bool isExpire = _juPayKrwController.expire.value;
+                  bool isExpire = _msxPayKrwController.expire.value;
                   if (isExpire != true) {
                     return const SizedBox.shrink();
                   }
@@ -335,7 +335,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                           Obx(() {
                             return Text(
                               context.l10n().jupay_save_qr_code,
-                              style: _juPayKrwController.expire.value == true
+                              style: _msxPayKrwController.expire.value == true
                                   ? context.cvColors().textDisable.s14W500
                                   : context.cvColors().textFirst.s14W500,
                             );
@@ -345,7 +345,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                       ),
                     ),
                     onTap: () {
-                      if (_juPayKrwController.expire.value == true) {
+                      if (_msxPayKrwController.expire.value == true) {
                         return;
                       }
                       MSXLoading.show();
@@ -377,7 +377,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
               ),
             )),
             Obx(() {
-              bool isExpire = _juPayKrwController.expire.value;
+              bool isExpire = _msxPayKrwController.expire.value;
               if (isExpire == true) {
                 return _buildBottomButton();
               }
@@ -401,7 +401,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
    */
   Widget _buildPaymentCollectInfo() {
     return Skeletonizer(
-      enabled: _juPayKrwController.isLoadOrderDetail.value,
+      enabled: _msxPayKrwController.isLoadOrderDetail.value,
       child: Container(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -416,7 +416,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                 ),
                 Expanded(
                     child: Text(
-                  '${_juPayKrwController.krwOrderDetail.value?.cryptoAmount ?? '--'} ${_juPayKrwController.krwOrderDetail.value?.crypto ?? '--'}',
+                  '${_msxPayKrwController.krwOrderDetail.value?.cryptoAmount ?? '--'} ${_msxPayKrwController.krwOrderDetail.value?.crypto ?? '--'}',
                   textAlign: TextAlign.right,
                   style: context.cvColors().textFirst.s14W500,
                 )),
@@ -434,7 +434,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
                 ),
                 Expanded(
                     child: Text(
-                  '${_juPayKrwController.krwOrderDetail.value?.orderId ?? '--'}',
+                  '${_msxPayKrwController.krwOrderDetail.value?.orderId ?? '--'}',
                   textAlign: TextAlign.right,
                   style: context.cvColors().textFirst.s14W500,
                 )),
@@ -454,7 +454,7 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
           color: context.cvColors().layerCard,
           borderRadius: BorderRadius.circular(MSXUIConstants.px_8)),
       child: Text(
-        context.l10n().jupay_payment_tip.format([_juPayKrwController.userAuth.value?.realName ?? '--']),
+        context.l10n().jupay_payment_tip.format([_msxPayKrwController.userAuth.value?.realName ?? '--']),
         style: context.cvColors().textThird.s12W400,
       ),
     );
@@ -484,16 +484,16 @@ class MSX_JuPayVndOrderDetailPageState extends State<MSXPayVndOrderDetailPage> {
       case LifecycleEvent.push:
         break;
       case LifecycleEvent.visible:
-        _juPayKrwController.orderDetail(
+        _msxPayKrwController.orderDetail(
             context, orderInfo?.txId, widget.channelCode ?? "", null);
-        _juPayKrwController.startTimer(context);
+        _msxPayKrwController.startTimer(context);
         break;
       case LifecycleEvent.active:
         break;
       case LifecycleEvent.inactive:
         break;
       case LifecycleEvent.invisible:
-        _juPayKrwController.canceTimer();
+        _msxPayKrwController.canceTimer();
         break;
       case LifecycleEvent.pop:
         break;

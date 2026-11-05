@@ -52,7 +52,7 @@ class MSX_JuCardApplyCompleteState extends State<MSXCardApplyComplete>{
         ),
         child: InkWell(
           onTap: (){
-            MSXCardRouters.startJuCardApplyRecords(context);
+            MSXCardRouters.startMSXCardApplyRecords(context);
           },
           child: Center(
              child: Text(context.l10n().jucard_apply_mine,style: context.font16().copyWith(

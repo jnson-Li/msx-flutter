@@ -75,7 +75,7 @@ class MSX_JuPayKrwBankManagePageState extends State<MSXPayKrwBankManagePage> {
           ),
           InkWell(
               onTap: () {
-                context.push(MSXPayRouterManifest.JuPayKrwAddBankCardPage);
+                context.push(MSXPayRouterManifest.MSXPayKrwAddBankCardPage);
               },
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 8),

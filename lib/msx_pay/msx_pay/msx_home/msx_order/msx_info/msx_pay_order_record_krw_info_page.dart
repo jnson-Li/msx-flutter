@@ -100,7 +100,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
         title: context.l10n().jupay_order_record_info,
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
-            context.popUntil(MSXPayRouterManifest.juPayHome);
+            context.popUntil(MSXPayRouterManifest.msxPayHome);
             return false;
           }
           return true;
@@ -142,7 +142,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordKrwInfoPage> {
                           extra: MSXPayOrderRecordInfoArgs(orderModel: _orderModel));
                     } else if (_isEnableAgainBuy) {
                       context.replace(
-                          '${MSXPayRouterManifest.JuPaySavoBuy}?cryptoCurrency=${_orderModel?.crypto ?? 'USDT'}&fiatAmount=${_orderModel?.fiatAmount ?? '0'}&fiatCurrency=${_orderModel?.fiat ?? ''}&channel=${_orderModel?.channel??''}');
+                          '${MSXPayRouterManifest.MSXPaySavoBuy}?cryptoCurrency=${_orderModel?.crypto ?? 'USDT'}&fiatAmount=${_orderModel?.fiatAmount ?? '0'}&fiatCurrency=${_orderModel?.fiat ?? ''}&channel=${_orderModel?.channel??''}');
                     }
                   },
                   child: Container(

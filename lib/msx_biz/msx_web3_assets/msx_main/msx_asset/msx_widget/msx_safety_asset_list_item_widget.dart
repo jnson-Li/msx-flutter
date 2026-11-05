@@ -125,7 +125,7 @@ class MSX_SafetyAssetListItemWidgetState extends State<MSXSafetyAssetListItemWid
                                       fontWeight: FontWeight.w400));
                             }),
                             Visibility(
-                              visible: visJuPrice(),
+                              visible: visMSXPrice(),
                                 child:Container(
                                   margin: const EdgeInsets.only(top: 2),
                                   child: MSXDoubleTextWithClickWidget(
@@ -243,7 +243,7 @@ class MSX_SafetyAssetListItemWidgetState extends State<MSXSafetyAssetListItemWid
     }
   }
 
-  bool visJuPrice(){
+  bool visMSXPrice(){
     var isMain =  widget.model.isMain == true;
 
     if(!isMain){

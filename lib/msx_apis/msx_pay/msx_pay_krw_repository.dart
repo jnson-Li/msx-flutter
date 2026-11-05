@@ -14,39 +14,39 @@ class MSXPayKrwRepository {
   static const String CHANNEL_CODE_ALCHEMY_INDIA="ALCHEMY_INDIA";
 
 
-  final _juPay = '/ex/otc/api/app/1_0_0';
+  final _msxPay = '/ex/otc/api/app/1_0_0';
 
-  String get _krwAddBankCard => '${_juPay}/fiat/bank-card/add';
+  String get _krwAddBankCard => '${_msxPay}/fiat/bank-card/add';
 
-  String get _krwBankInfoList => '${_juPay}/fiat/bank-dict/list';
+  String get _krwBankInfoList => '${_msxPay}/fiat/bank-dict/list';
 
-  String get _krwBankCardList => '${_juPay}/fiat/bank-card/list';
+  String get _krwBankCardList => '${_msxPay}/fiat/bank-card/list';
 
-  String get _krwDelBankCard => '${_juPay}/fiat/bank-card/delete';
+  String get _krwDelBankCard => '${_msxPay}/fiat/bank-card/delete';
 
-  String get _krwVerifyCode => '${_juPay}/fiat/bank-card/verify-code';
+  String get _krwVerifyCode => '${_msxPay}/fiat/bank-card/verify-code';
 
-  String get _krwOrderDetail => '${_juPay}/fiat/order/info';
+  String get _krwOrderDetail => '${_msxPay}/fiat/order/info';
 
   ///下单校验
-  String get _preCheck => '${_juPay}/fiat/order/pre-check';
+  String get _preCheck => '${_msxPay}/fiat/order/pre-check';
 
   ///汇率查询
-  String get _quote => '${_juPay}/fiat/order/quote';
+  String get _quote => '${_msxPay}/fiat/order/quote';
 
   ///用户支付
-  String get _createOrder => '${_juPay}/fiat/order/create';
+  String get _createOrder => '${_msxPay}/fiat/order/create';
 
   ///确认支付
-  String get _confirmOrder => '${_juPay}/fiat/order/confirm';
+  String get _confirmOrder => '${_msxPay}/fiat/order/confirm';
 
   ///订单取消
-  String get _canelOrder => '${_juPay}/fiat/order/cancel';
+  String get _canelOrder => '${_msxPay}/fiat/order/cancel';
 
-  String get _uploadReceipt => '${_juPay}/fiat/order/upload-receipt';
+  String get _uploadReceipt => '${_msxPay}/fiat/order/upload-receipt';
 
   ///订单详情
-  String get _orderDetail => '${_juPay}/fiat/order/info';
+  String get _orderDetail => '${_msxPay}/fiat/order/info';
 }
 
 extension MSXPayKrwRequest on MSXPayKrwRepository {
@@ -204,7 +204,7 @@ extension MSXPayKrwRequest on MSXPayKrwRepository {
     map['file'] = await dio.MultipartFile.fromFile(filePath, filename: filename);
 
     final result = await MSXRequest().upload(
-      path: '$_juPay/upload-order-file',
+      path: '$_msxPay/upload-order-file',
       queryParameters: {'orderId': orderId},
       formData: dio.FormData.fromMap(map),
     );

@@ -50,7 +50,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
     final orderModel = controller.paymentDataArray[index];
 
     return InkWell(
-      onTap: () => context.push(MSXPayRouterManifest.JuPayOrderPaymentInfoPage,
+      onTap: () => context.push(MSXPayRouterManifest.MSXPayOrderPaymentInfoPage,
           extra: MSXPayPaymentOrderInfoArgs(orderModel: orderModel)),
       child: MSXPayPaymentOrderCellWidget(
         userID: payHomeController.userInfoModel?.userId ?? -1,

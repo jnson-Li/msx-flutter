@@ -208,7 +208,7 @@ class MSXWalletFinancialState extends ConsumerState<MSXWalletFinancialPage>
         children: [
           MSXWalletHeadWidget(
             type: WALLET_FINANCIA,
-            jubitWalletBalanceModel: _mController.blanceModel.value,
+            msxWalletBalanceModel: _mController.blanceModel.value,
             changeAssetStatus: () {
               _mController.settingStatus();
             },

@@ -75,14 +75,14 @@ class ChainInfo {
   Map<String, dynamic> toJson() => _$ChainInfoToJson(this);
 
   @JsonKey(includeFromJson: false, includeToJson: false)
-  bool get isL2Chain => chain == gJuChainInfo.chain;
+  bool get isL2Chain => chain == gMSXChainInfo.chain;
 }
 
 extension ChaininfoExt on ChainInfo {
   bool get isEvm => chainType == MSXChainType.evm;
   bool get isSol => chainType == MSXChainType.sol;
   bool get isTron => chainType == MSXChainType.tron;
-  bool get isJuChain => (chain == gJuTestNetChainInfo.chain || chain == gJuChainInfo.chain);
+  bool get isJuChain => (chain == gMSXTestNetChainInfo.chain || chain == gMSXChainInfo.chain);
   bool isValidAddress(String input) {
     if (isEvm) {
       return isValidEthereumAddress(input);

@@ -117,9 +117,9 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
     });
     if (result != null) {
       Navigator.popUntil(context, (route) {
-        return route.settings.name == MSXPayRouterManifest.juPayHome;
+        return route.settings.name == MSXPayRouterManifest.msxPayHome;
       });
-      eventBus.fire(MSXPayCleanEvent(true, JUPAY_HOME_TRANSFER),sticky: true);
+      eventBus.fire(MSXPayCleanEvent(true, MSX_PAY_HOME_TRANSFER),sticky: true);
       payHomeController.pullDownRequestData();
       context.push(MSXPayRouterManifest.MSXPayTransferRecordInfoPage,
           extra: MSXPayTransactionRecordInfoArgs(
@@ -149,9 +149,9 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
     // MSXLoading.dismiss();
     if (result != null) {
       Navigator.popUntil(context, (route) {
-        return route.settings.name == MSXPayRouterManifest.juPayHome;
+        return route.settings.name == MSXPayRouterManifest.msxPayHome;
       });
-      eventBus.fire(MSXPayCleanEvent(true, JUPAY_HOME_TRANSFER));
+      eventBus.fire(MSXPayCleanEvent(true, MSX_PAY_HOME_TRANSFER));
       payHomeController.pullDownRequestData();
       context.push(MSXPayRouterManifest.MSXPayTransferRecordInfoPage,
           extra: MSXPayTransactionRecordInfoArgs(
@@ -175,7 +175,7 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
         content: context.l10n().jupay_account_frozen_24h,
         positiveText: context.l10n().jc_i_know,
         positiveOnPressed: () =>
-            context.popUntil(MSXPayRouterManifest.juPayHome),
+            context.popUntil(MSXPayRouterManifest.msxPayHome),
         context: context,
       );
       return true;

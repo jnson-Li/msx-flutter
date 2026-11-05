@@ -25,7 +25,7 @@ class MSXCountryCacheManager {
   MSXCountryInfoModel? kycAuth;
 
   /// kyc页面获取国家
-  MSXCountryInfoModel? juCard;
+  MSXCountryInfoModel? msxCard;
 
   MSXCountryCacheManager._internal();
 
@@ -81,7 +81,7 @@ class MSXCountryCacheManager {
       case MSXUserBehavior.kycAuth:
         return kycAuth;
       case MSXUserBehavior.juCard:
-        return juCard;
+        return msxCard;
         break;
     }
   }
@@ -107,7 +107,7 @@ class MSXCountryCacheManager {
         kycAuth = info;
         break;
       case MSXUserBehavior.juCard:
-        juCard =info;
+        msxCard =info;
         break;
     }
   }

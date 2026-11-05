@@ -16,7 +16,7 @@ class MSXWalletSmallAssetsToJuInWidget extends StatelessWidget {
           MSXCommonEvent.pageId.name : 'asset_spot',
           MSXCommonEvent.objId.name : 'convert_small_asset_entrance',
         });
-        context.push(MSXWalletMainRouters.walletSmallAssetsToJuPagePath);
+        context.push(MSXWalletMainRouters.walletSmallAssetsExchangePagePath);
       },
       child: Container(
         margin: const EdgeInsets.only(left: 16, right: 16, bottom: 12),

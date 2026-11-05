@@ -6,11 +6,11 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_small_as
 
 class MSXWalletSmallAssetsToJuHistoryController extends GetxController {
 
-  List<MSXSmallAssetToJuExchangeRecord> smallAssetToJuList = [];
+  List<MSXSmallAssetToJuExchangeRecord> smallAssetExchangeList = [];
   int pageIndex = 1;
   int pageSize = 10;
 
-  Future getSmallAssetToJuList({
+  Future getSmallAssetExchangeList({
     bool isRefresh = false,
     bool showLoading = false,
   }) async {
@@ -18,16 +18,16 @@ class MSXWalletSmallAssetsToJuHistoryController extends GetxController {
       pageIndex = 1;
     }
     if(showLoading) MSXLoading.show();
-    await MSXWalletSmallAssetsJuRepository.smallAssetsToJuRecords(
+    await MSXWalletSmallAssetsJuRepository.smallAssetsExchangeRecords(
       pageIndex: pageIndex,
       pageSize: pageSize,
     ).then((List<MSXSmallAssetToJuExchangeRecord>? value) {
       pageIndex++;
       if(isRefresh){
-        smallAssetToJuList.clear();
+        smallAssetExchangeList.clear();
       }
       if(value == null) return;
-      smallAssetToJuList.addAll(value);
+      smallAssetExchangeList.addAll(value);
       update();
     }).catchError((err){
       XCMToast.error(err.toString());

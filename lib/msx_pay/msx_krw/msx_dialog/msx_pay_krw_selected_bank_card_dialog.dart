@@ -148,7 +148,7 @@ class MSX_BankCardsContentState extends State<MSX_BankCardsContent> {
                 onTap: () {
                   Navigator.of(context).pop();
                   // context.push(MSXPayRouterManifest.MSXPayKrwAppealPage);
-                  context.push(MSXPayRouterManifest.JuPayKrwAddBankCardPage);
+                  context.push(MSXPayRouterManifest.MSXPayKrwAddBankCardPage);
                 },
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),

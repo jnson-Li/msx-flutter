@@ -9,7 +9,7 @@ import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 
 ///号码模块
-Widget JuCardPhoneWidget(
+Widget msxCardPhoneWidget(
   BuildContext context,
   String? phoneCodeWidget,
   String? countryCode,

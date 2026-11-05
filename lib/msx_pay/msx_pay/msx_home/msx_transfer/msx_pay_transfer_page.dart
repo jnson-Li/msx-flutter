@@ -17,9 +17,9 @@ import 'package:msx/msx_pay/msx_pay/msx_home/msx_transfer/msx_pay_transfer_contr
 
 class MSXPayTransferPage extends StatefulWidget {
   final String type;
-  final MSXPayTransferByModel juPayTransferByModel;
+  final MSXPayTransferByModel msxPayTransferByModel;
 
-  const MSXPayTransferPage(this.juPayTransferByModel, this.type, {Key? key})
+  const MSXPayTransferPage(this.msxPayTransferByModel, this.type, {Key? key})
       : super(key: key);
 
   @override
@@ -272,19 +272,19 @@ class MSX_JuPayTransferPageState extends State<MSXPayTransferPage>
       final tmp = (_tabIndex + 1).clamp(1, 3);
       MSXPayEnterAmountPageArgs? arg;
 
-      if (widget.type == JUPAY_TRANSFER_TYPE_HOME) {
-        widget.juPayTransferByModel.setRecipientType(tmp);
+      if (widget.type == MSX_PAY_TRANSFER_TYPE_HOME) {
+        widget.msxPayTransferByModel.setRecipientType(tmp);
         arg = MSXPayEnterAmountPageArgs(
-            transferBy: widget.juPayTransferByModel,
+            transferBy: widget.msxPayTransferByModel,
             fromType: MSXPayEnterAmountFromType.home,
             userInfo: userInfo);
       } else {
         arg = MSXPayEnterAmountPageArgs(
-            transferBy: widget.juPayTransferByModel,
+            transferBy: widget.msxPayTransferByModel,
             fromType: MSXPayEnterAmountFromType.transfer,
             userInfo: userInfo);
       }
-      context.push(MSXPayRouterManifest.JuPayConfirmPayment, extra: arg);
+      context.push(MSXPayRouterManifest.MSXPayConfirmPayment, extra: arg);
     }
   }
 

@@ -55,8 +55,8 @@ class MSXWalletMainRouters {
   static const walletSpotSafetyWalletWithdrawPagePath = '/wallet/spot/safety_wallet/withdraw';
 
   /// 小币种兑换ju
-  static const walletSmallAssetsToJuPagePath = '/wallet/small/assets/to/ju';
-  static const walletSmallAssetsToJuHistoryPagePath = '/wallet/small/assets/to/ju/history';
+  static const walletSmallAssetsExchangePagePath = '/wallet/small/assets/to/ju';
+  static const walletSmallAssetsExchangeHistoryPagePath = '/wallet/small/assets/to/ju/history';
 
   /// 钱包现货账单路由
   static String spotBillPage({required String currency,
@@ -289,13 +289,13 @@ class MSXWalletMainRouters {
       },
     ),
     GoRoute(
-      path: walletSmallAssetsToJuPagePath,
+      path: walletSmallAssetsExchangePagePath,
       builder: (context, state) {
         return const MSXWalletSmallAssetsToJuPage();
       },
     ),
     GoRoute(
-      path: walletSmallAssetsToJuHistoryPagePath,
+      path: walletSmallAssetsExchangeHistoryPagePath,
       builder: (context, state) {
         return const MSXWalletSmallAssetsToJuHistoryPage();
       },

@@ -204,7 +204,7 @@ class MSXJpRemittanceController extends MSXBaseController {
         _remittanceRespository.checkOrder(tradeType,channel.value.channelId).then((value){
             if(value?.toUpperCase()=='OK'){
               // context.push(MSXPayRouterManifest.JuPayRemittancePaymentType);
-              context.push(MSXPayRouterManifest.JuPayRemittanceConfirmOrder);
+              context.push(MSXPayRouterManifest.MSXPayRemittanceConfirmOrder);
             }else if(value?.toUpperCase()=='FIAT_ORDER_1000'){
               showBasicDialog(
                 title: context.l10n().jupay_savo_hint,
@@ -506,11 +506,11 @@ class MSXJpRemittanceController extends MSXBaseController {
               MSXLoading.dismiss();
               if (value?.createStatus != 0) {
                 Navigator.popUntil(context, (route) {
-                  return route.settings.name == MSXPayRouterManifest.juPayHome;
+                  return route.settings.name == MSXPayRouterManifest.msxPayHome;
                 });
-                eventBus.fire(MSXPayCleanEvent(true, JUPAY_HOME_REMITTANCE));
+                eventBus.fire(MSXPayCleanEvent(true, MSX_PAY_HOME_REMITTANCE));
                 context.push(
-                    '${MSXPayRouterManifest.JuPayRemittanceOrderDetail}?orderId=${value?.orderNo ?? ''}');
+                    '${MSXPayRouterManifest.MSXPayRemittanceOrderDetail}?orderId=${value?.orderNo ?? ''}');
                 onSuccess?.call(true);
               } else {
                 XCMToast.message(context.l10n().jupay_remittance_order_pendding);

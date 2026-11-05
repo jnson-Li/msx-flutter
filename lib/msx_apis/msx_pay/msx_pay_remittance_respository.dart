@@ -2,32 +2,32 @@ import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_pay/msx_pay/msx_remittance/msx_model/msx_cexpay_remittance_model.dart';
 
 class MSXPayRemittanceRespository {
-  final _juPay = '/ex/otc/api/app/1_0_0';
+  final _msxPay = '/ex/otc/api/app/1_0_0';
 
   final _fund = '/mock/146/ex/spot/fund/juPay';
 
   /// 新增收款信息
-  String get _addBankCard => '${_juPay}/fiat/recipient/add';
+  String get _addBankCard => '${_msxPay}/fiat/recipient/add';
 
   ///修改收款信息
-  String get _updateBankCard => '${_juPay}/fiat/recipient/update';
+  String get _updateBankCard => '${_msxPay}/fiat/recipient/update';
 
   ///收款列表
-  String get _bankCardList => '${_juPay}/fiat/recipient/list';
+  String get _bankCardList => '${_msxPay}/fiat/recipient/list';
 
   ///获取出金报价
-  String get _quoteSell => '${_juPay}/fiat/order/quote-sell';
+  String get _quoteSell => '${_msxPay}/fiat/order/quote-sell';
 
   ///创建法币出金订单
-  String get _createSell=> '${_juPay}/fiat/order/create-sell';
+  String get _createSell=> '${_msxPay}/fiat/order/create-sell';
 
-  String get _orderDetailById=> '${_juPay}/fiat/order/info';
+  String get _orderDetailById=> '${_msxPay}/fiat/order/info';
 
-  String get _orderDetailByTxId=> '${_juPay}/fiat/order/info/txId';
+  String get _orderDetailByTxId=> '${_msxPay}/fiat/order/info/txId';
   ///获取可绑定的支付方式
-  String get _paymentTypeList => '${_juPay}/fiat/recipient/payment-type-list';
+  String get _paymentTypeList => '${_msxPay}/fiat/recipient/payment-type-list';
   ///检查是否可创建订单
-  String get _checkOrder => '${_juPay}/fiat/check-create-order';
+  String get _checkOrder => '${_msxPay}/fiat/check-create-order';
 
 
   Future<bool?> addBankCard(MSXRemittanceModel remittanceModel,ApiErrorHandler? apiErrorHandler) async {

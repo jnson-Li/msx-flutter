@@ -62,7 +62,7 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
           // 设置按钮
           InkWell(
             onTap: () {
-              context.push(MSXPayRouterManifest.juPaySettingPage);
+              context.push(MSXPayRouterManifest.msxPaySettingPage);
             },
             child: SvgPicture.asset(
               context.asset(MsximageAsset.assetSvgMsxJupayHomeNavigationSetting, noDark: true),
@@ -347,7 +347,7 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
         break;
       case MSXUserCenterFeatureId.receive:
         // 收款功能：直接跳转到收款二维码页面
-        context.push(MSXPayRouterManifest.juPayQrPage);
+        context.push(MSXPayRouterManifest.msxPayQrPage);
         break;
       case MSXUserCenterFeatureId.globalTransfer:
         // 汇款功能：返回到上一层并传递 MSXPayFeatureId.remittance
@@ -355,7 +355,7 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
         break;
       case MSXUserCenterFeatureId.fiatDeposit:
         // 法币入金：直接跳转到法币入金页面
-        context.push(MSXPayRouterManifest.JuPaySavoBuy);
+        context.push(MSXPayRouterManifest.MSXPaySavoBuy);
         break;
       case MSXUserCenterFeatureId.orderRecord:
         // 订单记录：直接跳转到订单记录页面

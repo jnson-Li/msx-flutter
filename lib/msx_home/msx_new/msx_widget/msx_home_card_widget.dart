@@ -53,10 +53,10 @@ class MSXHomeCardWidget extends StatelessWidget {
           cardWidget = _buildHotCoinsCard(context);
           break;
         case MSXHomeCardType.exploreJuNoLogin:
-          cardWidget = _buildExploreJuNoLoginCard(context);
+          cardWidget = _buildExploreMSXNoLoginCard(context);
           break;
         case MSXHomeCardType.exploreJu:
-          cardWidget = _buildExploreJuLoginCard(context);
+          cardWidget = _buildExploreMSXLoginCard(context);
           break;
         case MSXHomeCardType.fearGreedIndex:
           cardWidget = _buildFearGreedCard(context);
@@ -148,14 +148,14 @@ class MSXHomeCardWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildExploreJuNoLoginCard(BuildContext context) {
+  Widget _buildExploreMSXNoLoginCard(BuildContext context) {
     return Container(
       child: const MSXHomeExploreView(),
     );
   }
 
   /// 探索JU卡片
-  Widget _buildExploreJuLoginCard(BuildContext context) {
+  Widget _buildExploreMSXLoginCard(BuildContext context) {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       MSXCommonDividerLine(
         color: context.cvColors().borderSubtle,

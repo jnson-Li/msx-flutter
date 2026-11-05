@@ -73,7 +73,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
             InkWell(
                 onTap: () {
                   context.push(
-                      '${MSXPayRouterManifest.JuPaySavoBankCard}?channelId=${widget.channelId}&currency=${widget.currency}').then((_){
+                      '${MSXPayRouterManifest.MSXPaySavoBankCard}?channelId=${widget.channelId}&currency=${widget.currency}').then((_){
                     _controller.setEdit(false);
                   });
                 },

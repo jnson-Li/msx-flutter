@@ -11,7 +11,7 @@ import 'package:msx/msx_events_track/msx_events_track_util.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_small_assets_exchange_controller.dart';
 
 /// 显示兑换确认对话框
-Future showSmallAssetsToJuDialog(
+Future showSmallAssetsExchangeDialog(
     BuildContext context, MSXWalletSmallAssetsToJuController controller) {
   MSXEventsTrackUtil.track(MSXCommonEvent.show.name, properties: {
     MSXCommonEvent.pageId.name: 'convert_small_asset_page',
@@ -27,9 +27,9 @@ Future showSmallAssetsToJuDialog(
     backgroundColor: Colors.transparent,
     barrierColor: context.cvColors().toastBackground,
     builder: (dialogContext) => MSXWalletSmallAssetsToJuDialog(
-      juAmount: controller.selectedAssetsAmount(),
+      convertedAmount: controller.selectedAssetsAmount(),
       len: controller.selectedAssets.length,
-      feeRate: controller.smallAssetToJuListModel?.feeRate ?? "0",
+      feeRate: controller.smallAssetExchangeListModel?.feeRate ?? "0",
       fee: controller.calculateFee(),
       onConfirm: () {
         String currencys = '';
@@ -64,7 +64,7 @@ Future showSmallAssetsToJuDialog(
 
 /// 小额资产兑换JU确认对话框
 class MSXWalletSmallAssetsToJuDialog extends StatelessWidget {
-  final String juAmount;
+  final String convertedAmount;
   final int len;
   final String feeRate;
   final String fee;
@@ -73,7 +73,7 @@ class MSXWalletSmallAssetsToJuDialog extends StatelessWidget {
 
   const MSXWalletSmallAssetsToJuDialog({
     Key? key,
-    required this.juAmount,
+    required this.convertedAmount,
     required this.len,
     required this.feeRate,
     required this.fee,
@@ -133,7 +133,7 @@ class MSXWalletSmallAssetsToJuDialog extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          "$juAmount",
+          "$convertedAmount",
           style: context.cvColors().textFirst.s28W600,
         ),
       ],

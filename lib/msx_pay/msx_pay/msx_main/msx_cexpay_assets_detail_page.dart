@@ -221,10 +221,10 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
 
   void clickButton() {
     ///卡片申请成功跳转卡片主页起他跳转到落地页
-    if (_mController.applyState == JUCARD_CARD_APPLY_SUCCESS) {
-      MSXCardRouters.startJuCardMainPage(context);
+    if (_mController.applyState == MSX_CARD_CARD_APPLY_SUCCESS) {
+      MSXCardRouters.startMSXCardMainPage(context);
     } else {
-      MSXCardRouters.startJuCardLanding(context);
+      MSXCardRouters.startMSXCardLanding(context);
     }
   }
 
@@ -236,7 +236,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
         MSXPayHomeBalanceView(
           bgColor: context.cvColors().bgFirst,
           balanceModel: _mController.balanceModel.value,
-          type: JUPAY_ASSETS_DETAIL,
+          type: MSX_PAY_ASSETS_DETAIL,
           topSize: MSXUIConstants.px_12,
           bottomSize: MSXUIConstants.px_12,
           changeAssetStatus: () {
@@ -275,7 +275,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
           Expanded(
               child: InkWell(
                   onTap: () {
-                    final entry = MSXWalletTransferEntry.juPayDetail;
+                    final entry = MSXWalletTransferEntry.msxPayDetail;
                     pushToTransfer(
                       from: entry.from,
                       to: entry.to,
@@ -302,7 +302,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
           Expanded(
             child: InkWell(
               onTap: () async {
-                context.push(MSXPayRouterManifest.juPayQrPage);
+                context.push(MSXPayRouterManifest.msxPayQrPage);
               },
               child: _walletFunction(
                   context.l10n().receive, MsximageAsset.assetSvgMsxJupayPaymentQr),

@@ -82,7 +82,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
     // 监听 _mController.jubitWalletBalanceModel ，如果盈利，就触发appstore评分对话框
     bool hasShownDialog = false;
     MSXRateAppStoreManager().init(context);
-    _mController.jubitWalletBalanceModel.value.profitStats.listen((model) {
+    _mController.msxWalletBalanceModel.value.profitStats.listen((model) {
       final todayPnl = msxMoneyDecimal(model.todayPnlRate) ?? Decimal.zero;
       if (todayPnl > Decimal.parse('0.05') && !hasShownDialog) {
         MSXRateAppStoreManager().showRateDialog(context);
@@ -145,23 +145,23 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
     _mController.setRefreshListener(this);
     _mController.isDark.value = MSXAppInfoManager().appInfo?.themeMode == "dark";
     final next = ref.watch(coinCovertDataProvider);
-    if (next != _mController.jubitWalletBalanceModel.value.coinCovert.value) {
-      if (_mController.jubitWalletBalanceModel.value.coinCovert.isNotEmpty) {
-        _mController.jubitWalletBalanceModel.value.coinCovert.value = next;
+    if (next != _mController.msxWalletBalanceModel.value.coinCovert.value) {
+      if (_mController.msxWalletBalanceModel.value.coinCovert.isNotEmpty) {
+        _mController.msxWalletBalanceModel.value.coinCovert.value = next;
         _mController.getCoinConvertRateList();
       } else {
-        _mController.jubitWalletBalanceModel.value.coinCovert.value = next;
+        _mController.msxWalletBalanceModel.value.coinCovert.value = next;
       }
     }
     final fiatNext = ref.watch(fiatConvertProvider);
     if (fiatNext !=
-        _mController.jubitWalletBalanceModel.value.fiatConvert.value) {
+        _mController.msxWalletBalanceModel.value.fiatConvert.value) {
       if (_mController
-          .jubitWalletBalanceModel.value.fiatConvert.value.isNotEmpty) {
-        _mController.jubitWalletBalanceModel.value.fiatConvert.value = fiatNext;
+          .msxWalletBalanceModel.value.fiatConvert.value.isNotEmpty) {
+        _mController.msxWalletBalanceModel.value.fiatConvert.value = fiatNext;
         _mController.getCoinConvertRateList();
       } else {
-        _mController.jubitWalletBalanceModel.value.fiatConvert.value = fiatNext;
+        _mController.msxWalletBalanceModel.value.fiatConvert.value = fiatNext;
       }
     }
 
@@ -200,19 +200,19 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                 ///头部展示
                 MSXWalletHeadWidget(
                   type: WALLET_OVERVIEW,
-                  jubitWalletBalanceModel:
-                      _mController.jubitWalletBalanceModel.value,
+                  msxWalletBalanceModel:
+                      _mController.msxWalletBalanceModel.value,
                   overViewCall: () {
                     _mController.changeKCartType(1);
                   },
                   changeAssetStatus: () {
                     _mController.changeAssetStatus(!_mController
-                        .jubitWalletBalanceModel.value.isShowAsset.value);
+                        .msxWalletBalanceModel.value.isShowAsset.value);
                   },
                   isWaitingLoad: _mController.isWaitingLoad.value,
                 ),
                 if (_mController
-                        .jubitWalletBalanceModel.value.kCartType.value ==
+                        .msxWalletBalanceModel.value.kCartType.value ==
                     1)
                   Column(
                     children: [
@@ -220,7 +220,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                         controllerTag: 'assets_overview_chart',
                         initDataType: _mController.balanceChartInitType.value,
                         initTrendItems: _mController.initTrendItems,
-                        isShowAsset: _mController.jubitWalletBalanceModel.value.isShowAsset.value,
+                        isShowAsset: _mController.msxWalletBalanceModel.value.isShowAsset.value,
                         renderLineColor: MSXJCBaseColor.primary5,
                         changedDataTypeCallBack: (dataType, trendItems) {
                           _mController.balanceChartInitType.value = dataType;
@@ -288,7 +288,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                 if (_mController.financeShow.value)
                   _buildFinanceAccount(context),
                 if (_mController.onChainShow.value) _buildOnChainAccount(),
-                if (_mController.onJuPayShow.value) _buildJuCardAccount(),
+                if (_mController.onMSXPayShow.value) _buildMSXCardAccount(),
                 // Pre-IPO 行用估值接口。失败显示 --，不并入头部总资产。
                 _buildRwaAccount(
                   context.l10n().wallet_pre_ipo_tab,
@@ -344,8 +344,8 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
             Padding(
               padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
               child: Text(
-                _mController.jubitWalletBalanceModel.value.isShowAsset == true
-                    ? '${_mController.financeAmount.value} ${ _mController.jubitWalletBalanceModel.value.coinCovert
+                _mController.msxWalletBalanceModel.value.isShowAsset == true
+                    ? '${_mController.financeAmount.value} ${ _mController.msxWalletBalanceModel.value.coinCovert
                     .toUpperCase()}'
                     : getHideAssetText(),
                 style: context.cvColors().textSecond.s14W400,
@@ -398,8 +398,8 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
             Padding(
               padding: const EdgeInsets.only(bottom: 1.0),
               child: Text(
-                _mController.jubitWalletBalanceModel.value.isShowAsset == true
-                    ? '${_mController.spotAmount.value} ${_mController.jubitWalletBalanceModel.value.coinCovert
+                _mController.msxWalletBalanceModel.value.isShowAsset == true
+                    ? '${_mController.spotAmount.value} ${_mController.msxWalletBalanceModel.value.coinCovert
                     .toUpperCase()}'
                     : getHideAssetText(),
                 style: context.cvColors().textSecond.s16W400,
@@ -451,8 +451,8 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
             Padding(
               padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
               child: Text(
-                _mController.jubitWalletBalanceModel.value.isShowAsset == true
-                    ? '${_mController.onChainAmount.value} ${  _mController.jubitWalletBalanceModel.value.coinCovert
+                _mController.msxWalletBalanceModel.value.isShowAsset == true
+                    ? '${_mController.onChainAmount.value} ${  _mController.msxWalletBalanceModel.value.coinCovert
                     .toUpperCase()}'
                     : getHideAssetText(),
                 style: context.cvColors().textSecond.s14W400,
@@ -529,8 +529,8 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
         Padding(
           padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
           child: Text(
-            _mController.jubitWalletBalanceModel.value.isShowAsset.value
-                ?'${_mController.uFutureAmount.value} ${_mController.jubitWalletBalanceModel.value.coinCovert.toUpperCase()}'
+            _mController.msxWalletBalanceModel.value.isShowAsset.value
+                ?'${_mController.uFutureAmount.value} ${_mController.msxWalletBalanceModel.value.coinCovert.toUpperCase()}'
                 : getHideAssetText(),
             style: context.cvColors().textSecond.s16W400,
           ),
@@ -554,7 +554,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
     required String? usdtAmount,
     required String? btcAmount,
   }) {
-    final coin = _mController.jubitWalletBalanceModel.value.coinCovert.value;
+    final coin = _mController.msxWalletBalanceModel.value.coinCovert.value;
     return MSXRwaSpotBalanceDisplay.headerAmount(
       kind: kind,
       totalUsdtAmount: usdtAmount,
@@ -573,9 +573,9 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
   Widget _buildRwaAccount(String title, int walletType, String amount,
       {bool notOpened = false}) {
     final showAsset =
-        _mController.jubitWalletBalanceModel.value.isShowAsset.value;
+        _mController.msxWalletBalanceModel.value.isShowAsset.value;
     final coin =
-        _mController.jubitWalletBalanceModel.value.coinCovert.toUpperCase();
+        _mController.msxWalletBalanceModel.value.coinCovert.toUpperCase();
     return Padding(
       padding: const EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
       child: InkWell(
@@ -623,9 +623,9 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
   /// 资金账户行用 fundAccount/balances。失败显示 --，不并入头部总资产。
   Widget _buildNewFundingAccount() {
     final showAsset =
-        _mController.jubitWalletBalanceModel.value.isShowAsset.value;
+        _mController.msxWalletBalanceModel.value.isShowAsset.value;
     final coin =
-        _mController.jubitWalletBalanceModel.value.coinCovert.toUpperCase();
+        _mController.msxWalletBalanceModel.value.coinCovert.toUpperCase();
     return Padding(
       padding: const EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
       child: InkWell(
@@ -671,7 +671,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
   }
 
   /// JuCard
-  Widget _buildJuCardAccount() {
+  Widget _buildMSXCardAccount() {
     return Padding(
       padding: const EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
       child: InkWell(
@@ -732,8 +732,8 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
             Padding(
               padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
               child: Text(
-                _mController.jubitWalletBalanceModel.value.isShowAsset == true
-                    ? '${_mController.juPayAmount.value} ${_mController.jubitWalletBalanceModel.value.coinCovert.toUpperCase()}'
+                _mController.msxWalletBalanceModel.value.isShowAsset == true
+                    ? '${_mController.msxPayAmount.value} ${_mController.msxWalletBalanceModel.value.coinCovert.toUpperCase()}'
                     : getHideAssetText(),
                 style: context.cvColors().textSecond.s14W400,
               ),

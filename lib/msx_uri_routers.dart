@@ -64,7 +64,7 @@ class MSXUriRouter {
         context.push(MSXUserCenterRouters.personalCenterPath);
         break;
       case "/ju_pay_home/savo_buy":
-        context.push(MSXPayRouterManifest.JuPaySavoBuy);
+        context.push(MSXPayRouterManifest.MSXPaySavoBuy);
         break;
       case "/notifications":
         pushToNotification(context);
@@ -452,16 +452,16 @@ class MSXUriRouter {
         String? transactionTime = queries?['transactionTime'];
         String? cardNumber = queries?['cardNumber'];
         context.push(
-            '${MSXCardRouters.JUCARD_TRADE_AUTHORIZATION}?cardId=$cardId&actionNo=$actionNo&transactionAmount=$transactionAmount&transactionCurrency=$transactionCurrency&merchantName=$merchantName&transactionTime=$transactionTime&cardNumber=$cardNumber');
+            '${MSXCardRouters.MSX_CARD_TRADE_AUTHORIZATION}?cardId=$cardId&actionNo=$actionNo&transactionAmount=$transactionAmount&transactionCurrency=$transactionCurrency&merchantName=$merchantName&transactionTime=$transactionTime&cardNumber=$cardNumber');
         break;
       case '/add-founds':
         pushDepositDialog(context);
         break;
       case '/scanPayOrder':
         String? prepayid = queries?['prepayid'];
-        var baseH5JuPayGateway = MSXAppInfoManager()
-            .getBaseH5JuPayGateway('scanPayOrder?prepayid=$prepayid');
-        pushToWebView(url: baseH5JuPayGateway);
+        var baseH5MSXPayGateway = MSXAppInfoManager()
+            .getBaseH5MSXPayGateway('scanPayOrder?prepayid=$prepayid');
+        pushToWebView(url: baseH5MSXPayGateway);
         break;
       case '/welfare-center-h5':
         String wealCenterUrl =

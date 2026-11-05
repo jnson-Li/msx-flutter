@@ -192,7 +192,7 @@ class MSXAdjustManager {
 
   String jcAdjustToken = "";
 
-  String juCoinAdjustToken = "";
+  String msxAdjustToken = "";
 
   late AdjustConfig? adjustConfig;
 
@@ -291,7 +291,7 @@ class MSXAdjustManager {
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
 
     if (packageInfo.packageName == MSXStringConstants.newPackagesName) {
-      appToken = juCoinAdjustToken;
+      appToken = msxAdjustToken;
     }
 
     setAdjustMap(MSXAdjustName().setAdjustMap(appToken));
@@ -447,7 +447,7 @@ class MSXAdjustManager {
     try {
       String sendEventCode = eventCode;
       late AdjustEvent ae;
-      if (appToken == juCoinAdjustToken) {
+      if (appToken == msxAdjustToken) {
         bool found = false;
         for (var entry in oldEventMap.entries) {
           if (eventCode == entry.value) {

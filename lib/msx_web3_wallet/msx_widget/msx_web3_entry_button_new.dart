@@ -217,7 +217,7 @@ class MSXWeb3SwitchButtonNew extends StatelessWidget {
           return;
         }
         eventBus.fire(MSXWeb3SwitchEvent(fromWeb3: true, goJuPay: true));
-        context.go(MSXRouterManifest.juPayHome);
+        context.go(MSXRouterManifest.msxPayHome);
         break;
     }
   }

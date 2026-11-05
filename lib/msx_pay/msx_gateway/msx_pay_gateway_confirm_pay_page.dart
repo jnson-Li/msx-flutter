@@ -75,7 +75,7 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
         title: context.l10n().jupay_account_frozen,
         content: context.l10n().jupay_account_frozen_24h,
         positiveText: context.l10n().jc_i_know,
-        positiveOnPressed: () => context.popUntil(MSXPayRouterManifest.juPayHome),
+        positiveOnPressed: () => context.popUntil(MSXPayRouterManifest.msxPayHome),
         context: context,
       );
       return true;

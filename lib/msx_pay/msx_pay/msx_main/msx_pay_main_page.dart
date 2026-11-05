@@ -36,7 +36,7 @@ class MSX_JuPayMainPageState extends State<MSXPayMainPage> with SingleTickerProv
   // quick function need param
   int transferIndex = 0;
   ValueNotifier<int> menuNotifier = ValueNotifier(0);
-  MSXPayMainController? _juPayMainController;
+  MSXPayMainController? _msxPayMainController;
 
   @override
   void initState() {
@@ -44,7 +44,7 @@ class MSX_JuPayMainPageState extends State<MSXPayMainPage> with SingleTickerProv
     _initializePage();
     _tabController.index = widget.defaultPageIndex.clamp(0, _pages.length);
     _preloadCardState();
-    _juPayMainController = Get.put(MSXPayMainController());
+    _msxPayMainController = Get.put(MSXPayMainController());
     super.initState();
   }
 
@@ -99,13 +99,13 @@ class MSX_JuPayMainPageState extends State<MSXPayMainPage> with SingleTickerProv
         menuNotifier.value = 0;
         _tabController.index = 2;
       });
-      eventBus.fire(MSXpayMoveEvent(JUPAY_HOME_TRANSFER));
+      eventBus.fire(MSXpayMoveEvent(MSX_PAY_HOME_TRANSFER));
     } else if (juPayFeatureId.name == MSXPayFeatureId.remittance.name) {
       setState(() {
         menuNotifier.value = 1;
         _tabController.index = 2;
       });
-      eventBus.fire(MSXpayMoveEvent(JUPAY_HOME_REMITTANCE));
+      eventBus.fire(MSXpayMoveEvent(MSX_PAY_HOME_REMITTANCE));
     }
   }
 
@@ -148,7 +148,7 @@ class MSX_JuPayMainPageState extends State<MSXPayMainPage> with SingleTickerProv
                 Get.find<MSXJpRemittanceController>().refreshAvalibleAmount();
               }
             }
-            _juPayMainController?.currentIndex.value = index;
+            _msxPayMainController?.currentIndex.value = index;
             setState(() {
               _tabController.index = index;
             });

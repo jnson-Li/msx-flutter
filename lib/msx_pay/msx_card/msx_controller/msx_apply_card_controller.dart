@@ -42,10 +42,10 @@ class MSXApplyJuCardController extends GetxController {
   RxBool widgetEnable = true.obs;
 
   ///控件扩展类
-  Rx<MSXApplyJucardExt?> applyJucardExt = Rx<MSXApplyJucardExt?>(null);
+  Rx<MSXApplyJucardExt?> applyMSXCardExt = Rx<MSXApplyJucardExt?>(null);
 
   ///申请卡片请求request
-  Rx<MSXCardApplyReeqeust> applyJucardRequest =
+  Rx<MSXCardApplyReeqeust> applyMSXCardRequest =
       Rx<MSXCardApplyReeqeust>(MSXCardApplyReeqeust());
 
   ///手机号区号
@@ -74,28 +74,28 @@ class MSXApplyJuCardController extends GetxController {
 
   @override
   void onInit() {
-    applyJucardExt.value = MSXApplyJucardExt();
-    applyJucardRequest.value = MSXCardApplyReeqeust();
+    applyMSXCardExt.value = MSXApplyJucardExt();
+    applyMSXCardRequest.value = MSXCardApplyReeqeust();
     ///实体卡
-    applyJucardRequest.value.cardType = 'Physical';
+    applyMSXCardRequest.value.cardType = 'Physical';
 
     ///默认选中身份证
-    applyJucardRequest.value.idType = JUCARD_TYPE_NATIONALID;
-    certificateType.value = JUCARD_TYPE_NATIONALID;
+    applyMSXCardRequest.value.idType = MSX_CARD_TYPE_NATIONALID;
+    certificateType.value = MSX_CARD_TYPE_NATIONALID;
   }
 
   ///读取申请数据
-  void setApplyJuCardStatus(String status) {
-    if (status == JUCARD_STATUS_INIT||status == JUCARD_STATUS_APPROVED) {
+  void setApplyMSXCardStatus(String status) {
+    if (status == MSX_CARD_STATUS_INIT||status == MSX_CARD_STATUS_APPROVED) {
       widgetEnable.value = false;
     }
   }
 
   ///请求jucard详情
-  void requestJuCardDetail(String status, String applicationId) {
+  void requestMSXCardDetail(String status, String applicationId) {
     MSXLoading.show();
-    setApplyJuCardStatus(status);
-    MSXCardRepository().requestJucardTable(applicationId).then((value) {
+    setApplyMSXCardStatus(status);
+    MSXCardRepository().requestMSXCardTable(applicationId).then((value) {
       MSXLoading.dismiss();
       readCache(value);
       _setCountryName(value?.countryAlpha3 ?? '',value?.liveCountryAlpha3??'');
@@ -118,20 +118,20 @@ class MSXApplyJuCardController extends GetxController {
 
   ///读取jucard本地缓存
   void readCache(MSXCardApplyReeqeust? value) {
-    applyJucardRequest.value = value ?? MSXCardApplyReeqeust();
+    applyMSXCardRequest.value = value ?? MSXCardApplyReeqeust();
     nation.value = value?.countryName ?? '';
     liveCountry.value=value?.liveCountryName??'';
-    applyJucardExt.value?.cityCler.text = value?.city ?? '';
-    applyJucardExt.value?.streetAddressCler.text = value?.line1 ?? '';
-    applyJucardExt.value?.addressCler.text = value?.line2 ?? '';
-    applyJucardExt.value?.firstNickCler.text = value?.firstNameCn ?? '';
-    applyJucardExt.value?.lastNickCler.text = value?.lastNameCn ?? '';
-    applyJucardExt.value?.enNameClerFirst.text = value?.firstName ?? '';
-    applyJucardExt.value?.enNameClerLast.text = value?.lastName ?? '';
+    applyMSXCardExt.value?.cityCler.text = value?.city ?? '';
+    applyMSXCardExt.value?.streetAddressCler.text = value?.line1 ?? '';
+    applyMSXCardExt.value?.addressCler.text = value?.line2 ?? '';
+    applyMSXCardExt.value?.firstNickCler.text = value?.firstNameCn ?? '';
+    applyMSXCardExt.value?.lastNickCler.text = value?.lastNameCn ?? '';
+    applyMSXCardExt.value?.enNameClerFirst.text = value?.firstName ?? '';
+    applyMSXCardExt.value?.enNameClerLast.text = value?.lastName ?? '';
     birthDate.value = value?.birthDate;
     phoneCountryCode.value = value?.areaCode ?? '';
-    applyJucardExt.value?.phoneCler.text = value?.phone ?? '';
-    applyJucardExt.value?.IdNumberCler.text = value?.idNumber ?? '';
+    applyMSXCardExt.value?.phoneCler.text = value?.phone ?? '';
+    applyMSXCardExt.value?.IdNumberCler.text = value?.idNumber ?? '';
     certificateType.value = value?.idType ?? '';
     documentFront.value = value?.documentFront;
     documentBack.value = value?.documentBack;
@@ -182,19 +182,19 @@ class MSXApplyJuCardController extends GetxController {
    * 所属国籍 2
    */
   void onChangeCountry(BuildContext context,int type) {
-    showJucardCountrySelector(
+    showMSXCardCountrySelector(
       context,
       behavior: type==1 ? MSXUserBehavior.juCard : MSXUserBehavior.all,
       isOnlyLocation: true,
     ).then((value) {
       if (value == null) return;
       if(type==1){
-        applyJucardRequest.value.liveCountryAlpha3 = value.shortNameAlph3 ?? '';
-        applyJucardRequest.value.liveCountryName=value.name;
+        applyMSXCardRequest.value.liveCountryAlpha3 = value.shortNameAlph3 ?? '';
+        applyMSXCardRequest.value.liveCountryName=value.name;
         liveCountry.value=value.name??'';
       }else{
-        applyJucardRequest.value.countryAlpha3 = value.shortNameAlph3 ?? '';
-        applyJucardRequest.value.countryName = value.name ?? '';
+        applyMSXCardRequest.value.countryAlpha3 = value.shortNameAlph3 ?? '';
+        applyMSXCardRequest.value.countryName = value.name ?? '';
         nation.value = value.name ?? '';
       }
       update();
@@ -203,7 +203,7 @@ class MSXApplyJuCardController extends GetxController {
 
   ///日期选择 - 使用 JuCard 定制样式
   void onChangeDatePicker(BuildContext context) {
-    showJuCardDatePickerWithCustomButtons(
+    showMSXCardDatePickerWithCustomButtons(
       context,
       dateFormat: 'yyyy,MM,dd',
       minDateTime: DateTime.parse(DATE_PICKER_MIN_DATETIME),
@@ -213,14 +213,14 @@ class MSXApplyJuCardController extends GetxController {
           : null,
       onConfirmBlock: (date, indexes) {
         birthDate.value = DateFormat('yyyy-MM-dd').format(date);
-        applyJucardRequest.value.birthDate = birthDate.value;
+        applyMSXCardRequest.value.birthDate = birthDate.value;
         checkCanApply();
         update();
       },
       onResetBlock: () {
         // Reset 按钮点击时清空已选日期
         birthDate.value = null;
-        applyJucardRequest.value.birthDate = null;
+        applyMSXCardRequest.value.birthDate = null;
         checkCanApply();
         update();
       },
@@ -232,22 +232,22 @@ class MSXApplyJuCardController extends GetxController {
     var cardTypes = [MSXAuthCardType.idCard, MSXAuthCardType.passport];
 
 
-    showJucardDocumentTypeDialog(
+    showMSXCardDocumentTypeDialog(
       context,
       actions: cardTypes.map((e) => e.title(context)).toList(),
       title: context.l10n().primary_card_name,
-      defaultSelect: certificateType.value == JUCARD_TYPE_NATIONALID ? 0 : 1,
+      defaultSelect: certificateType.value == MSX_CARD_TYPE_NATIONALID ? 0 : 1,
       itemClicked: (value) {
         cardType.value = cardTypes[value];
         if (cardType.value == MSXAuthCardType.idCard) {
-          applyJucardRequest.value.idType = JUCARD_TYPE_NATIONALID;
+          applyMSXCardRequest.value.idType = MSX_CARD_TYPE_NATIONALID;
         } else if (cardType.value == MSXAuthCardType.passport) {
-          applyJucardRequest.value.idType = JUCARD_TYPE_PASSPORT;
-          applyJucardRequest.value.documentBack='';
+          applyMSXCardRequest.value.idType = MSX_CARD_TYPE_PASSPORT;
+          applyMSXCardRequest.value.documentBack='';
           documentBack.value='';
         }
         checkCanApply();
-        certificateType.value = applyJucardRequest.value.idType;
+        certificateType.value = applyMSXCardRequest.value.idType;
         update();
       }
     );
@@ -275,7 +275,7 @@ class MSXApplyJuCardController extends GetxController {
   ///发送验证码
   Future<void> sendPhoneCode(BuildContext context) async {
     var matchPhoneNum =
-        MSXJCRegexp.phone.regexp.hasMatch(applyJucardRequest.value.phone ?? '');
+        MSXJCRegexp.phone.regexp.hasMatch(applyMSXCardRequest.value.phone ?? '');
     if (!matchPhoneNum) {
       XCMToast.error(MSXJCRegexp.phone.regexpWarning(context));
       return;
@@ -287,9 +287,9 @@ class MSXApplyJuCardController extends GetxController {
         .doSendCode(
             data: MSXSendCodeDTO(
                 puzzleValidateString: challenge.certificate,
-                codeType: JUCARD_SEND_PHONE_CODE,
-                receiveAddress: applyJucardRequest.value.phone ?? '',
-                countryCode: applyJucardRequest.value.areaCode ?? ''))
+                codeType: MSX_CARD_SEND_PHONE_CODE,
+                receiveAddress: applyMSXCardRequest.value.phone ?? '',
+                countryCode: applyMSXCardRequest.value.areaCode ?? ''))
         .then((data) {
       MSXLoading.dismiss();
       if (!context.mounted) return;
@@ -305,7 +305,7 @@ class MSXApplyJuCardController extends GetxController {
 
   ///校验是否可以提交申请
   void checkCanApply() {
-    var canRequestNotwork = applyJucardRequest.value.canRequestNotwork();
+    var canRequestNotwork = applyMSXCardRequest.value.canRequestNotwork();
     //sendPhoneCodeButton==null 说明没有发送验证码
     if (canRequestNotwork && sendPhoneCodeButton.value == null) return;
     if (canRequestNotwork &&
@@ -316,14 +316,14 @@ class MSXApplyJuCardController extends GetxController {
   }
 
   ///申请jucard
-  void applyJuCard(BuildContext context) async{
+  void applyMSXCard(BuildContext context) async{
     MSXLoading.show();
-     bool isStartCard= await MSXCardRepository().requestStartJuCard(context);
+     bool isStartCard= await MSXCardRepository().requestStartMSXCard(context);
      if(isStartCard) {
-       MSXCardRepository().requestJuCard(applyJucardRequest.value).then((value) {
+       MSXCardRepository().requestMSXCard(applyMSXCardRequest.value).then((value) {
          MSXLoading.dismiss();
          MSXCardPrefs.clearApplyInfo();
-         MSXCardRouters.startJuCardApplyComplete(context);
+         MSXCardRouters.startMSXCardApplyComplete(context);
        }).onError((error, stackTree) {
          MSXLoading.dismiss();
        });

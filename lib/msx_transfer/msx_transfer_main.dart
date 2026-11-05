@@ -221,7 +221,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
         });
       } else if (toAccount == MSXTransferAccountTag.JuPay.value) {
         //jupay账户
-        var existUSDTResult = await _ifExistUSDTList_JuPay();
+        var existUSDTResult = await _hasUsdtInMsxPayCoins();
         if (existUSDTResult == true) {
           _setToAccountData(MSXTransferAccountTag.JuPay.value);
         }
@@ -319,10 +319,10 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
   }
 
   //判断币种是否存在jupay的币种
-  Future<bool> _ifExistUSDTList_JuPay() async {
+  Future<bool> _hasUsdtInMsxPayCoins() async {
     if (usdtCurrencyList == null || usdtCurrencyList?.isEmpty == true) {
       usdtCurrencyList =
-      await MSXTransferRepository().getJuPayCoinSupportCoinList();
+      await MSXTransferRepository().getMSXPayCoinSupportCoinList();
     }
     return usdtCurrencyList?.contains(currencyName) ?? false;
   }

@@ -62,7 +62,7 @@ class MSXWalletSmallAssetsToJuPageState extends State<MSXWalletSmallAssetsToJuPa
         actions: [
           InkWell(
             onTap: () {
-              context.push(MSXWalletMainRouters.walletSmallAssetsToJuHistoryPagePath);
+              context.push(MSXWalletMainRouters.walletSmallAssetsExchangeHistoryPagePath);
             },
             child: SvgPicture.asset(
               context.asset(MsximageAsset.assetSvgMsxWalletsOrderHistory, noDark: true),
@@ -172,13 +172,13 @@ class MSXWalletSmallAssetsToJuPageState extends State<MSXWalletSmallAssetsToJuPa
         });
 
       },
-      child: controller.smallAssetToJuListModel?.balances?.isNotEmpty == true
+      child: controller.smallAssetExchangeListModel?.balances?.isNotEmpty == true
           ? ListView.builder(
               shrinkWrap: true,
               physics: const ClampingScrollPhysics(),
-              itemCount: controller.smallAssetToJuListModel!.balances!.length,
+              itemCount: controller.smallAssetExchangeListModel!.balances!.length,
               itemBuilder: (context, index) {
-                final asset = controller.smallAssetToJuListModel!.balances![index];
+                final asset = controller.smallAssetExchangeListModel!.balances![index];
                 return _buildAssetItem(asset, index);
               },
             )
@@ -309,7 +309,7 @@ class MSXWalletSmallAssetsToJuPageState extends State<MSXWalletSmallAssetsToJuPa
                         MSXCommonEvent.pageId.name : 'convert_small_asset_page',
                         MSXCommonEvent.objId.name : 'submit_convert_small_asset',
                       });
-                      showSmallAssetsToJuDialog(context, controller);
+                      showSmallAssetsExchangeDialog(context, controller);
                     },
                   ),
                 ),

@@ -135,7 +135,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
         title: context.l10n().jupay_order_record_info,
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
-            context.popUntil(MSXPayRouterManifest.juPayHome);
+            context.popUntil(MSXPayRouterManifest.msxPayHome);
             return false;
           }
           return true;

@@ -21,15 +21,15 @@ class MSXPayKrwOrderDetail extends StatefulWidget {
 }
 
 class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
-  late MSXPayKrwController _juPayKrwController;
+  late MSXPayKrwController _msxPayKrwController;
   bool isFinishControler = false;
 
   @override
   void initState() {
     if (Get.isRegistered<MSXPayKrwController>()) {
-      _juPayKrwController = Get.find<MSXPayKrwController>();
+      _msxPayKrwController = Get.find<MSXPayKrwController>();
     } else {
-      _juPayKrwController = Get.put(MSXPayKrwController());
+      _msxPayKrwController = Get.put(MSXPayKrwController());
       isFinishControler = true;
     }
 
@@ -38,7 +38,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
 
   @override
   void dispose() {
-    _juPayKrwController.isLoadOrderDetail.value = true;
+    _msxPayKrwController.isLoadOrderDetail.value = true;
     if (isFinishControler) {
       Get.delete<MSXPayKrwController>();
     }
@@ -76,9 +76,9 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                         Expanded(
                               child: Center(child: Skeletonizer(
                                 enabled:
-                                _juPayKrwController.isLoadOrderDetail.value,
+                                _msxPayKrwController.isLoadOrderDetail.value,
                                 child: AutoSizeText(
-                                  '${_juPayKrwController.krwOrderDetail.value?.fiatAmount} ${_juPayKrwController.krwOrderDetail.value?.fiat}',
+                                  '${_msxPayKrwController.krwOrderDetail.value?.fiatAmount} ${_msxPayKrwController.krwOrderDetail.value?.fiat}',
                                   style: context
                                       .cvColors()
                                       .textFirst
@@ -91,12 +91,12 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                                   maxLines: 1,
                                 ),
                               ),)),
-                        if (_juPayKrwController.isLoadOrderDetail.value !=
+                        if (_msxPayKrwController.isLoadOrderDetail.value !=
                               true)
                             InkWell(
                               onTap: () {
-                                _juPayKrwController.copy(context,
-                                    '${_juPayKrwController.krwOrderDetail.value?.fiatAmount ?? '0'}');
+                                _msxPayKrwController.copy(context,
+                                    '${_msxPayKrwController.krwOrderDetail.value?.fiatAmount ?? '0'}');
                               },
                               child: Padding(
                                 padding: const EdgeInsetsDirectional.symmetric(
@@ -118,8 +118,8 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                     ),
                     Center(
                       child: Skeletonizer(
-                        enabled: _juPayKrwController.isLoadOrderDetail.value,
-                        child: Text(context.l10n().jupay_deposit_krw_payment_countdown.format(['${_juPayKrwController.getMinute(_juPayKrwController.countDown.value)}:${ _juPayKrwController.getSecond(_juPayKrwController.countDown.value)}']),style: context.cvColors().textWarning.s14W400,),
+                        enabled: _msxPayKrwController.isLoadOrderDetail.value,
+                        child: Text(context.l10n().jupay_deposit_krw_payment_countdown.format(['${_msxPayKrwController.getMinute(_msxPayKrwController.countDown.value)}:${ _msxPayKrwController.getSecond(_msxPayKrwController.countDown.value)}']),style: context.cvColors().textWarning.s14W400,),
                       ),
                     ),
                     const SizedBox(
@@ -156,7 +156,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
    */
   Widget _buildPaymentInfo() {
     return Skeletonizer(
-      enabled: _juPayKrwController.isLoadOrderDetail.value,
+      enabled: _msxPayKrwController.isLoadOrderDetail.value,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,7 +178,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                     style: context.cvColors().textThird.s14W400,
                   ),
                   Text(
-                    '${_juPayKrwController.krwOrderDetail.value?.cryptoAmount ?? '--'} ${_juPayKrwController.krwOrderDetail.value?.crypto ?? '--'}',
+                    '${_msxPayKrwController.krwOrderDetail.value?.cryptoAmount ?? '--'} ${_msxPayKrwController.krwOrderDetail.value?.crypto ?? '--'}',
                     style: context.cvColors().textFirst.s14W500,
                   )
                 ],
@@ -197,14 +197,14 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '${_juPayKrwController.krwOrderDetail.value?.payMethod?.name ?? '--'}',
+                        '${_msxPayKrwController.krwOrderDetail.value?.payMethod?.name ?? '--'}',
                         style: context.cvColors().textFirst.s14W500,
                       ),
                       const SizedBox(
                         height: MSXUIConstants.px_2,
                       ),
                       Text(
-                        '${_juPayKrwController.krwOrderDetail.value?.payMethod?.bankAccount ?? '--'} ${_juPayKrwController.userAuth.value?.realName ?? '--'}',
+                        '${_msxPayKrwController.krwOrderDetail.value?.payMethod?.bankAccount ?? '--'} ${_msxPayKrwController.userAuth.value?.realName ?? '--'}',
                         style: context.cvColors().textThird.s12W400,
                       ),
                     ],
@@ -223,7 +223,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
    */
   Widget _buildPaymentCollectInfo() {
     return Skeletonizer(
-      enabled: _juPayKrwController.isLoadOrderDetail.value,
+      enabled: _msxPayKrwController.isLoadOrderDetail.value,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,7 +246,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                   ),
                   Expanded(
                       child: Text(
-                        '${_juPayKrwController.krwOrderDetail.value?.receiptMethod?.name ?? '--'}',
+                        '${_msxPayKrwController.krwOrderDetail.value?.receiptMethod?.name ?? '--'}',
                         textAlign: TextAlign.right,
                         style: context.cvColors().textFirst.s14W500,
                       )),
@@ -255,9 +255,9 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                   ),
                   InkWell(
                     onTap: () {
-                      _juPayKrwController.copy(
+                      _msxPayKrwController.copy(
                           context,
-                          _juPayKrwController.krwOrderDetail.value
+                          _msxPayKrwController.krwOrderDetail.value
                               ?.receiptMethod?.name ??
                               '--');
                     },
@@ -283,7 +283,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                   ),
                   Expanded(
                       child: Text(
-                        '${_juPayKrwController.krwOrderDetail.value?.receiptMethod?.account ?? '--'}',
+                        '${_msxPayKrwController.krwOrderDetail.value?.receiptMethod?.account ?? '--'}',
                         textAlign: TextAlign.right,
                         style: context.cvColors().textFirst.s14W500,
                       )),
@@ -292,9 +292,9 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                   ),
                   InkWell(
                     onTap: () {
-                      _juPayKrwController.copy(
+                      _msxPayKrwController.copy(
                           context,
-                          _juPayKrwController.krwOrderDetail.value
+                          _msxPayKrwController.krwOrderDetail.value
                               ?.receiptMethod?.account ??
                               '--');
                     },
@@ -360,7 +360,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
         Expanded(
             child: InkWell(
           onTap: () {
-            _juPayKrwController.canelOrder(
+            _msxPayKrwController.canelOrder(
                 context, widget.txId, widget.channelCode, widget.args);
           },
           child: Container(
@@ -381,7 +381,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
         Expanded(
             child: InkWell(
           onTap: () {
-            _juPayKrwController.confirmPay(
+            _msxPayKrwController.confirmPay(
                 context, widget.txId, widget.channelCode, widget.args);
           },
           child: Container(
@@ -405,16 +405,16 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
       case LifecycleEvent.push:
         break;
       case LifecycleEvent.visible:
-        _juPayKrwController.orderDetail(
+        _msxPayKrwController.orderDetail(
             context, widget.txId, widget.channelCode, widget.args);
-        _juPayKrwController.startTimer(context);
+        _msxPayKrwController.startTimer(context);
         break;
       case LifecycleEvent.active:
         break;
       case LifecycleEvent.inactive:
         break;
       case LifecycleEvent.invisible:
-        _juPayKrwController.canceTimer();
+        _msxPayKrwController.canceTimer();
         break;
       case LifecycleEvent.pop:
         break;

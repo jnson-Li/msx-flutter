@@ -25,7 +25,7 @@ class MSXpayMainAssetsDetailController extends GetxController {
   Rx<MSXWalletBalanceModel> balanceModel =MSXWalletBalanceModel().obs;
   MSXWalletRepository _repository = MSXWalletRepository();
   ///jucard详情
-  Rx<MSXCardDetail?> mJuCardDetail=Rx<MSXCardDetail?>(null);
+  Rx<MSXCardDetail?> mMSXCardDetail=Rx<MSXCardDetail?>(null);
   RxList<MSXCurrencyConfig?> coinConfigList =RxList<MSXCurrencyConfig>([]);
   final RefreshController refreshController =
       RefreshController(initialRefresh: false);

@@ -30,7 +30,7 @@ void main() {
         isNull);
   });
 
-  for (final chain in [gJuChainInfo, gEthChainInfo]) {
+  for (final chain in [gMSXChainInfo, gEthChainInfo]) {
     test('${chain.chain} gas 与最小单位换算保留原始精度', () {
       expect(
           msxGasFeeDecimal(

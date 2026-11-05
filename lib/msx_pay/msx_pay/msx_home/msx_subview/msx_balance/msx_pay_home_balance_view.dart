@@ -36,7 +36,7 @@ class MSXPayHomeBalanceView extends ConsumerStatefulWidget {
       this.bgColor,
       this.bottomSize = 32,
       this.topSize = 28,
-      this.type = JUPAY_HOME});
+      this.type = MSX_PAY_HOME});
 
   @override
   ConsumerState<MSXPayHomeBalanceView> createState() => MSX_JuPayHomeBalanceViewState();
@@ -95,7 +95,7 @@ class MSX_JuPayHomeBalanceViewState extends ConsumerState<MSXPayHomeBalanceView>
                         children: [
                           InkWell(
                               onTap: () {
-                                if (widget.type == JUPAY_HOME) widget.totalAssetsOnTap?.call();
+                                if (widget.type == MSX_PAY_HOME) widget.totalAssetsOnTap?.call();
                               },
                               child: Text.rich(
                                 TextSpan(
@@ -105,7 +105,7 @@ class MSX_JuPayHomeBalanceViewState extends ConsumerState<MSXPayHomeBalanceView>
                                     const WidgetSpan(
                                       child: SizedBox(width: 4),
                                     ),
-                                    if (widget.type == JUPAY_HOME)
+                                    if (widget.type == MSX_PAY_HOME)
                                       WidgetSpan(
                                         alignment: PlaceholderAlignment.middle,
                                         child: SvgPicture.asset(
@@ -125,7 +125,7 @@ class MSX_JuPayHomeBalanceViewState extends ConsumerState<MSXPayHomeBalanceView>
                               )),
                         ],
                       ),
-                      if (widget.type == JUPAY_HOME)
+                      if (widget.type == MSX_PAY_HOME)
                         InkWell(
                             onTap: () {
                               widget.rechargeOnTap?.call();
@@ -146,7 +146,7 @@ class MSX_JuPayHomeBalanceViewState extends ConsumerState<MSXPayHomeBalanceView>
                     ],
                   ),
                 ),
-                if (widget.type == JUPAY_HOME)
+                if (widget.type == MSX_PAY_HOME)
                   const SizedBox(
                     height: 12,
                   ),

@@ -6,7 +6,7 @@ import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_asset_overview_mo
 
 typedef SelectedCurrencyCallBack = Function(dynamic model);
 
-void juPayShowSelectedCurrency(BuildContext context, List<MSXPayAssetItemModel> assets,
+void msxPayShowSelectedCurrency(BuildContext context, List<MSXPayAssetItemModel> assets,
     MSXPayAssetItemModel? currentAsset, Function(MSXPayAssetItemModel)? callBack) {
   showModalBottomSheet(
     context: context,
@@ -145,7 +145,7 @@ Widget _buildSelectedCurrencyCell(
   );
 }
 
-void juPayShowUseCurrencyToPay(BuildContext context, List<MSXPayAssetItemModel> assets,
+void msxPayShowUseCurrencyToPay(BuildContext context, List<MSXPayAssetItemModel> assets,
     Function(MSXPayAssetItemModel)? callBack) {
   showModalBottomSheet(
     context: context,

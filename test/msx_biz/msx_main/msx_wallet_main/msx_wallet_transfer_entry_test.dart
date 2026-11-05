@@ -65,10 +65,10 @@ void main() {
       expect(MSXWalletTransferEntry.forWalletType(WALLET_RWA_CONTRACT), isNull);
       expectEntry(
           MSXWalletTransferEntry.forWalletType(WALLET_RWA_CONTRACT,
-              juPayDetail: true),
+              msxPayDetail: true),
           from: MSXTransferAccountTag.JuPay,
           to: MSXTransferAccountTag.Spot);
-      expect(MSXWalletTransferEntry.juPayDetail,
+      expect(MSXWalletTransferEntry.msxPayDetail,
           same(MSXWalletTransferEntry.forWalletType(WALLET_FOUNDS)));
     });
   });

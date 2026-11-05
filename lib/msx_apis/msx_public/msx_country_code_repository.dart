@@ -23,12 +23,12 @@ extension MSXCountryCodeRequest on MSXCountryCodeRepository {
     countryInfoModel=result != null ? MSXCountryInfoModel.fromMap(result) : null;
     ///todo 临时处理jucard国籍，后期建议新增枚举后端去筛选
     if(userBehaviorEnum.value==MSXUserBehavior.juCard.value)
-    await getJuCardCountryLimitList(countryInfoModel);
+    await getMSXCardCountryLimitList(countryInfoModel);
     return countryInfoModel;
   }
 
   ///临时处理jucard居住国籍数据
-  Future<MSXCountryInfoModel?> getJuCardCountryLimitList(
+  Future<MSXCountryInfoModel?> getMSXCardCountryLimitList(
       MSXCountryInfoModel? countryInfoModel) async {
     List<String>? limitCountry =
     await MSXCardRepository().requestCountryLimitList();

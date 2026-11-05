@@ -26,7 +26,7 @@ class MSXWalletSmallAssetsToJuHistoryPageState
   @override
   void initState() {
     _controller = Get.put(MSXWalletSmallAssetsToJuHistoryController());
-    _controller.getSmallAssetToJuList(isRefresh: true, showLoading: true);
+    _controller.getSmallAssetExchangeList(isRefresh: true, showLoading: true);
     super.initState();
   }
 
@@ -54,18 +54,18 @@ class MSXWalletSmallAssetsToJuHistoryPageState
       builder: (controller) => SmartRefresher(
         controller: _refreshController,
         onRefresh: () async {
-          await _controller.getSmallAssetToJuList(isRefresh: true);
+          await _controller.getSmallAssetExchangeList(isRefresh: true);
           _refreshController.refreshCompleted();
-          if(controller.smallAssetToJuList.length % controller.pageSize ==0) {
+          if(controller.smallAssetExchangeList.length % controller.pageSize ==0) {
             _refreshController.resetNoData();
           } else {
             _refreshController.loadNoData();
           }
         },
         onLoading: () async {
-          await _controller.getSmallAssetToJuList();
+          await _controller.getSmallAssetExchangeList();
           _refreshController.loadComplete();
-          if(controller.smallAssetToJuList.length % controller.pageSize ==0) {
+          if(controller.smallAssetExchangeList.length % controller.pageSize ==0) {
             _refreshController.resetNoData();
           } else {
             _refreshController.loadNoData();
@@ -73,12 +73,12 @@ class MSXWalletSmallAssetsToJuHistoryPageState
         },
         enablePullUp: true,
         enablePullDown: true,
-        child: _controller.smallAssetToJuList.isEmpty
+        child: _controller.smallAssetExchangeList.isEmpty
             ? const MSXEmptyDataWidget()
             : ListView.builder(
-                itemCount: _controller.smallAssetToJuList.length,
+                itemCount: _controller.smallAssetExchangeList.length,
                 itemBuilder: (context, index) {
-                  return _buildRecordItem(context, _controller.smallAssetToJuList[index]);
+                  return _buildRecordItem(context, _controller.smallAssetExchangeList[index]);
                 },
               ),
       ),

@@ -52,7 +52,7 @@ import 'package:msx/msx_pay/msx_pay/msx_user/msx_pay_personal_center_page.dart';
 
 
 class MSXPayRouters {
-  static final List<GoRoute> juPayRoutes = [
+  static final List<GoRoute> msxPayRoutes = [
     GoRoute(
       path: '/ju_pay_home',
       builder: (context, state) {
@@ -381,52 +381,52 @@ class MSXPayRouters {
 }
 
 class MSXPayRouterManifest {
-  static const juPayHome = '/ju_pay_home';
-  static const juPayScan = '$juPayHome/scan';
-  static const juPayPay = '$juPayHome/pay';
-  static const juPayReceive = '$juPayHome/receive';
-  static const juPayTransfer = '$juPayHome/transfer';
-  static const juPayTopup = '$juPayHome/topup';
-  static const juPayRedpacket = '$juPayHome/redpacket';
-  static const juPayEnterAmount = '$juPayHome/enter_amount';
-  static const juPayQrPage = '$juPayHome/qr';
-  static const juPayUserCenterPage = '$juPayHome/user_center';
-  static const juPaySettingPage = '$juPayHome/setting';
-  static const MSXPaySettingPayPwdPage = '$juPayHome/setting_pwd';
-  static const MSXPayPaymentOrderPage = '$juPayHome/setting_payment_order';
-  static const MSXPayConfirmPayPwdPage = '$juPayHome/confirm_pwd';
-  static const MSXPayTransferRecordPage = '$juPayHome/transaction_record';
-  static const MSXPayQrSettingReceivePage = '$juPayHome/qr_setting_receive';
-  static const MSXPayLimitPaymentPage = '$juPayHome/limit_payment';
-  static const MSXPayTransferRecordInfoPage = '$juPayHome/transaction_record_info';
-  static const MSXPayTransferPaymentInfoPage = '$juPayHome/transaction_payment_info';
-  static const MSXPayOrderRecordPage = '$juPayHome/order_record';
-  static const MSXPayOrderRecordInfoPage = '$juPayHome/order_record_info';
-  static const JuPayOrderPaymentInfoPage = '$juPayHome/order_payment_info';
-  static const JuPaySavoBuy = '$juPayHome/savo_buy';
-  static const MSXPaySavoOrder = '$juPayHome/savo_order';
-  static const JuPaySavoBankCard = '$juPayHome/savo_bank_card';
-  static const MSXPayCardManagementPage = '$juPayHome/card_management';
-  static const JuPayAEONEnterAmountPage = '$juPayHome/aeon_enter_amount';
-  static const JuPayAEONPayConfirmPage = '$juPayHome/aeon_pay_confirm';
-  static const MSXPayKrwBankManagePage = '$juPayHome/krw_manage_bank';
-  static const JuPayKrwAddBankCardPage = '$juPayHome/krw_add_bank_card';
-  static const MSXPayKrwAppealPage = '$juPayHome/krw_order_appeal';
-  static const JuPayConfirmOrderlPage = '$juPayHome/krw_confirm_order';
-  static const JuPayOrderlPage = '$juPayHome/krw_order';
-  static const JuPayKrwOrderInfoPage = '$juPayHome/krw_order_info';
-  static const MSXPayGatewayConfirmPayPage = '$juPayHome/gateway_confirm_pay';
-  static const MSXPayGatewayTransferInfoPage = '$juPayHome/gateway_transfer_info';
-  static const JuPayRemittanceHomePage = '$juPayHome/remittance_home';
-  static const JuPayRemittanceBandCardsPage = '$juPayHome/remittance_band_cards';
-  static const JuPayRemittanceAddBankCard = '$juPayHome/remittance_add_bank_card';
-  static const JuPayRemittanceConfirmOrder = '$juPayHome/remittance_confirm_order';
-  static const JuPayRemittanceOrderDetail = '$juPayHome/remittance_order_detail';
-  static const JuPayRemittancePaymentType = '$juPayHome/remittance_payment_type';
-  static const JuPayVndOrderPage = '$juPayHome/vnd_order';
-  static const MSXPayVndConfirmOrderPage = '$juPayHome/vnd_confirm_order';
-  static const JuPayConfirmPayment = '$juPayHome/confirm_payment';
-  static const JuPayAssetsDetail = '$juPayHome/assets_detail';
-  static const JuPayDepositConfirmOrder = '$juPayHome/deposit_confirm_order';
+  static const msxPayHome = '/ju_pay_home';
+  static const msxPayScan = '$msxPayHome/scan';
+  static const msxPayPay = '$msxPayHome/pay';
+  static const msxPayReceive = '$msxPayHome/receive';
+  static const msxPayTransfer = '$msxPayHome/transfer';
+  static const msxPayTopup = '$msxPayHome/topup';
+  static const msxPayRedpacket = '$msxPayHome/redpacket';
+  static const msxPayEnterAmount = '$msxPayHome/enter_amount';
+  static const msxPayQrPage = '$msxPayHome/qr';
+  static const msxPayUserCenterPage = '$msxPayHome/user_center';
+  static const msxPaySettingPage = '$msxPayHome/setting';
+  static const MSXPaySettingPayPwdPage = '$msxPayHome/setting_pwd';
+  static const MSXPayPaymentOrderPage = '$msxPayHome/setting_payment_order';
+  static const MSXPayConfirmPayPwdPage = '$msxPayHome/confirm_pwd';
+  static const MSXPayTransferRecordPage = '$msxPayHome/transaction_record';
+  static const MSXPayQrSettingReceivePage = '$msxPayHome/qr_setting_receive';
+  static const MSXPayLimitPaymentPage = '$msxPayHome/limit_payment';
+  static const MSXPayTransferRecordInfoPage = '$msxPayHome/transaction_record_info';
+  static const MSXPayTransferPaymentInfoPage = '$msxPayHome/transaction_payment_info';
+  static const MSXPayOrderRecordPage = '$msxPayHome/order_record';
+  static const MSXPayOrderRecordInfoPage = '$msxPayHome/order_record_info';
+  static const MSXPayOrderPaymentInfoPage = '$msxPayHome/order_payment_info';
+  static const MSXPaySavoBuy = '$msxPayHome/savo_buy';
+  static const MSXPaySavoOrder = '$msxPayHome/savo_order';
+  static const MSXPaySavoBankCard = '$msxPayHome/savo_bank_card';
+  static const MSXPayCardManagementPage = '$msxPayHome/card_management';
+  static const MSXPayAEONEnterAmountPage = '$msxPayHome/aeon_enter_amount';
+  static const MSXPayAEONPayConfirmPage = '$msxPayHome/aeon_pay_confirm';
+  static const MSXPayKrwBankManagePage = '$msxPayHome/krw_manage_bank';
+  static const MSXPayKrwAddBankCardPage = '$msxPayHome/krw_add_bank_card';
+  static const MSXPayKrwAppealPage = '$msxPayHome/krw_order_appeal';
+  static const MSXPayConfirmOrderlPage = '$msxPayHome/krw_confirm_order';
+  static const MSXPayOrderlPage = '$msxPayHome/krw_order';
+  static const MSXPayKrwOrderInfoPage = '$msxPayHome/krw_order_info';
+  static const MSXPayGatewayConfirmPayPage = '$msxPayHome/gateway_confirm_pay';
+  static const MSXPayGatewayTransferInfoPage = '$msxPayHome/gateway_transfer_info';
+  static const MSXPayRemittanceHomePage = '$msxPayHome/remittance_home';
+  static const MSXPayRemittanceBandCardsPage = '$msxPayHome/remittance_band_cards';
+  static const MSXPayRemittanceAddBankCard = '$msxPayHome/remittance_add_bank_card';
+  static const MSXPayRemittanceConfirmOrder = '$msxPayHome/remittance_confirm_order';
+  static const MSXPayRemittanceOrderDetail = '$msxPayHome/remittance_order_detail';
+  static const MSXPayRemittancePaymentType = '$msxPayHome/remittance_payment_type';
+  static const MSXPayVndOrderPage = '$msxPayHome/vnd_order';
+  static const MSXPayVndConfirmOrderPage = '$msxPayHome/vnd_confirm_order';
+  static const MSXPayConfirmPayment = '$msxPayHome/confirm_payment';
+  static const MSXPayAssetsDetail = '$msxPayHome/assets_detail';
+  static const MSXPayDepositConfirmOrder = '$msxPayHome/deposit_confirm_order';
 
 }

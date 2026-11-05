@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   const walletAddress = "0x6d5d3dc2b87372bce4530f0c8fdfe0bb756c8e30";
-  var chain = gJuChainInfo.chain;
+  var chain = gMSXChainInfo.chain;
 
   test('getNonce', () async {
     final res = await MSXOnChainEvm.ins.getNonce(chain, walletAddress);

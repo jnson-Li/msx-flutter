@@ -46,11 +46,11 @@ class MSXTransferRepository {
   String get _coinBalance =>
       "/ex/${MSXWalletContractApiType.FUTURES_C_API.value}/user/compat/balance/list";
   /// 查询JuPay资产
-  String get _jupayBalance =>
+  String get _msxPayBalance =>
       "/ex/${MSXWalletContractApiType.JU_PAY.value}/user/compat/balance/list";
 
   ///juPay支持币种
-  String get _jupayCoins => '/ex/spot/fund/juPay/compat/coins';
+  String get _msxPayCoins => '/ex/spot/fund/juPay/compat/coins';
 
   String get _stockCoins => '/ex/spot/fund/equity/compat/coins';
 
@@ -80,9 +80,9 @@ class MSXTransferRepository {
   }
 
   /// jupay
-  Future<List<String?>?> getJuPayCoinSupportCoinList() async {
+  Future<List<String?>?> getMSXPayCoinSupportCoinList() async {
     final result = await MSXRequest().get(
-      path: _jupayCoins,
+      path: _msxPayCoins,
     );
     Map<String, dynamic> jsonResult = {"coinList": result};
     MSXWalletContractAllCoinModel parsedList =
@@ -168,9 +168,9 @@ class MSXTransferRepository {
   }
 
   /// 获取JuPAy
-  Future<List<MSXWalletContractModel?>?> getJuPayCoinAssetDataList() async {
+  Future<List<MSXWalletContractModel?>?> getMSXPayCoinAssetDataList() async {
     final result = await MSXRequest().get(
-      path: _jupayBalance,
+      path: _msxPayBalance,
     );
     if (result is List) {
       return result.map((e) => MSXWalletContractModel.fromJson(e)).toList();
@@ -236,7 +236,7 @@ class MSXTransferRepository {
       case "CE_DEFI":
         return await getCeDefiCoinSupportCoinList();
       case "JU_PAY":
-        return await getJuPayCoinSupportCoinList();
+        return await getMSXPayCoinSupportCoinList();
       case 'EQUITY':
         if (Global.channelConfigModel?.appConfig?.hideStock == false){
           return await getStockCoinSupportCoinList();

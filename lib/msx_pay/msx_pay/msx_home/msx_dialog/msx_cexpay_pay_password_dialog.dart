@@ -93,7 +93,7 @@ class MSXPayPasswordState extends State<MSXPayPassword> {
   Widget build(BuildContext context) {
     return SizedBox(
       height: errorMsg.isNotNullOrEmpty ? 448 : 412,
-      child: isPaymenting ? _buildJuPayLoading() : _buildPayWidget(),
+      child: isPaymenting ? _buildMSXPayLoading() : _buildPayWidget(),
     );
   }
 
@@ -184,7 +184,7 @@ class MSXPayPasswordState extends State<MSXPayPassword> {
   }
 
   ///jupay支付中效果
-  Widget _buildJuPayLoading() {
+  Widget _buildMSXPayLoading() {
     bool isDark = MSXAppInfoManager().appInfo?.themeMode == "dark";
     return Column(
       children: [

@@ -5,7 +5,7 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_small_assets_repository.dart';
 
 class MSXWalletSmallAssetsToJuController extends GetxController {
-  MSXSmallAssetToJuListModel? smallAssetToJuListModel;
+  MSXSmallAssetToJuListModel? smallAssetExchangeListModel;
 
   /// 选中的资产列表
   List<MSXSmallAssetToJuItemModel> selectedAssets = [];
@@ -22,14 +22,14 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
     if (showLoading) {
       MSXLoading.show();
     }
-    return MSXWalletSmallAssetsJuRepository.smallAssetsToJuLit().then((value) {
+    return MSXWalletSmallAssetsJuRepository.smallAssetsExchangeLit().then((value) {
       if (value != null) {
-        smallAssetToJuListModel = value;
-        final balances = smallAssetToJuListModel!.balances ?? [];
-        if (smallAssetToJuListModel!.maxSwapLimit > balances.length) {
+        smallAssetExchangeListModel = value;
+        final balances = smallAssetExchangeListModel!.balances ?? [];
+        if (smallAssetExchangeListModel!.maxSwapLimit > balances.length) {
           maxLimit = balances.length;
         } else {
-          maxLimit = smallAssetToJuListModel!.maxSwapLimit;
+          maxLimit = smallAssetExchangeListModel!.maxSwapLimit;
         }
 
         if (selectedAssets.isNotEmpty) {
@@ -62,15 +62,15 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
   }
 
   /// 选中资产折合 JU 的合计，用 Decimal 避免浮点误差在截断后少 1
-  Decimal _selectedJuTotal() => selectedAssets.fold(
+  Decimal _selectedExchangeTotal() => selectedAssets.fold(
       Decimal.zero, (sum, item) => sum + item.convertJUAmount.decimal);
 
   Decimal get _feeRate =>
-      smallAssetToJuListModel?.feeRate.decimal ?? Decimal.zero;
+      smallAssetExchangeListModel?.feeRate.decimal ?? Decimal.zero;
 
   /// delFee 扣除手续费
   String selectedAssetsAmount({bool delFee = true}) {
-    var all = _selectedJuTotal();
+    var all = _selectedExchangeTotal();
     if (delFee) {
       all *= Decimal.one - _feeRate;
     }
@@ -79,7 +79,7 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
 
   /// 计算手续费
   String calculateFee() {
-    final fee = _selectedJuTotal() * _feeRate;
+    final fee = _selectedExchangeTotal() * _feeRate;
     return fee.toString().toDecimalString(scale: 8) ?? '';
   }
 
@@ -88,10 +88,10 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
     try {
       if (selectedAssets.isNotEmpty) {
         MSXLoading.show();
-        String id = await MSXWalletSmallAssetsJuRepository.smallAssetsToJu(
+        String id = await MSXWalletSmallAssetsJuRepository.smallAssetsExchange(
             selectedAssets.map((e) => e.currencyId).toList());
         requestStatusNum = 0;
-        smallAssetsToJuStatus(context, id);
+        smallAssetsExchangeStatus(context, id);
       }
     } catch (err) {
       XCMToast.error(err.toString());
@@ -99,9 +99,9 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
   }
 
   /// 轮询查询状态
-  void smallAssetsToJuStatus(BuildContext context, String id) async {
+  void smallAssetsExchangeStatus(BuildContext context, String id) async {
     requestStatusNum++;
-    MSXWalletSmallAssetsJuRepository.smallAssetsToJuStatus(id).then((isSucc) async {
+    MSXWalletSmallAssetsJuRepository.smallAssetsExchangeStatus(id).then((isSucc) async {
       if (isSucc == true) {
         XCMToast.success(context.l10n().wallet_small_assets_to_ju_succ);
         selectedAssets.clear();
@@ -112,7 +112,7 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
         return;
       } else {
         await Future.delayed(const Duration(seconds: 1));
-        smallAssetsToJuStatus(context, id);
+        smallAssetsExchangeStatus(context, id);
       }
     }).catchError((err) async {
       if (requestStatusNum >= requestStatusMax) {
@@ -121,7 +121,7 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
         return;
       } else {
         await Future.delayed(const Duration(seconds: 1));
-        smallAssetsToJuStatus(context, id);
+        smallAssetsExchangeStatus(context, id);
       }
     });
   }

@@ -14,7 +14,7 @@ typedef JuCardDateValueBlock = Function(
     DateTime dateTime, List<int> selectedIndex);
 
 /// 显示带有自定义底部按钮的 JuCard 日期选择器
-void showJuCardDatePickerWithCustomButtons(
+void showMSXCardDatePickerWithCustomButtons(
   BuildContext context, {
   required JuCardDateValueBlock onConfirmBlock,
   VoidCallback? onResetBlock,

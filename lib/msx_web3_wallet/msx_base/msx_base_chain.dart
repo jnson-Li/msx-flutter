@@ -2,8 +2,8 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_web3_wallet/msx_model/chain_info.dart';
 
 /// 支持的链信息
-final gChainList = [gJuChainInfo, gEthChainInfo, gBnbChainInfo, gSolanaChainInfo, gTronChainInfo];
-final gChainListDebug = [gJuTestNetChainInfo, gEthChainInfo, gBnbChainInfo, gSolanaChainInfo, gTronChainInfo];
+final gChainList = [gMSXChainInfo, gEthChainInfo, gBnbChainInfo, gSolanaChainInfo, gTronChainInfo];
+final gChainListDebug = [gMSXTestNetChainInfo, gEthChainInfo, gBnbChainInfo, gSolanaChainInfo, gTronChainInfo];
 
 final gEthChainInfo = ChainInfo(
   name: "Ethereum",
@@ -67,7 +67,7 @@ final gBnbTestNetChainInfo = ChainInfo(
   swapOn: true
 );
 
-final gJuChainInfo = ChainInfo(
+final gMSXChainInfo = ChainInfo(
   name: "JuChain Mainnet",
   symbol: "JU",
   chain: "JU",
@@ -87,7 +87,7 @@ final gJuChainInfo = ChainInfo(
   swapOn: false
 );
 
-final gJuTestNetChainInfo = ChainInfo(
+final gMSXTestNetChainInfo = ChainInfo(
   name: "JuChain Testnet",
   symbol: "JU",
   chain: "JUTEST",

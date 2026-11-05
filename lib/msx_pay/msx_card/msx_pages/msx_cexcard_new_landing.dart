@@ -28,7 +28,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
     ///从jucard进来
     if(widget.applyState==-1){
       MSXCardRepository()
-          .requestIsApplyJucard(MSXUserInfoManager().userId ?? '').then((value){
+          .requestIsApplyMSXCard(MSXUserInfoManager().userId ?? '').then((value){
             setState(() {
               applyState=value;
             });
@@ -89,7 +89,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
             isBack: widget.applyState==-1?true:false,
             rightTitle: InkWell(
               onTap: (){
-                MSXCardRouters.startJuCardQuestion(context);
+                MSXCardRouters.startMSXCardQuestion(context);
               },
               child: SvgPicture.asset(
                 width: 24,
@@ -228,7 +228,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
 
               InkWell(
                 onTap: (){
-                  showLandingJuCardDetailsDialog(context);
+                  showLandingMSXCardDetailsDialog(context);
                 },
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -363,9 +363,9 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
 
   /// 按钮文案
   String getButtonText(BuildContext context) {
-    if (applyState == JUCARD_CARD_NON_APPLIED) {
+    if (applyState == MSX_CARD_CARD_NON_APPLIED) {
       return context.l10n().partner_jc_apply_now;
-    } else if (applyState == JUCARD_CARD_APPLY_SUCCESS) {
+    } else if (applyState == MSX_CARD_CARD_APPLY_SUCCESS) {
       return context.l10n().jucard_mine_card;
     } else {
       return context.l10n().jucard_seach_apply_text;
@@ -375,24 +375,24 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
   /// 按钮点击
   void clickButton(BuildContext context) {
     if (MSXUserInfoManager().isLogin()) {
-      if (applyState == JUCARD_CARD_NON_APPLIED) {
-        _isStartJuCard(context);
-      } else if (applyState == JUCARD_CARD_APPLY_SUCCESS) {
-        MSXCardRouters.startJuCardMainPage(context);
+      if (applyState == MSX_CARD_CARD_NON_APPLIED) {
+        _isStartMSXCard(context);
+      } else if (applyState == MSX_CARD_CARD_APPLY_SUCCESS) {
+        MSXCardRouters.startMSXCardMainPage(context);
       } else {
-        MSXCardRouters.startJuCardApplyRecords(context);
+        MSXCardRouters.startMSXCardApplyRecords(context);
       }
     } else {
       pushToLogin();
     }
   }
 
-  void _isStartJuCard(BuildContext context) {
+  void _isStartMSXCard(BuildContext context) {
     MSXLoading.show();
-    MSXCardRepository().requestStartJuCard(context).then((isStartJuCard) {
+    MSXCardRepository().requestStartMSXCard(context).then((isStartJuCard) {
       MSXLoading.dismiss();
       if (isStartJuCard) {
-        MSXCardRouters.startJuCardApply(context);
+        MSXCardRouters.startMSXCardApply(context);
       } else {
         showBasicDialog(
             context: context,

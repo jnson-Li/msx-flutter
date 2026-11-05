@@ -158,7 +158,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
         title: context.l10n().jupay_order_record_info,
         onWillPop: () {
           if (widget.args?.isBackHome ?? false) {
-            context.popUntil(MSXPayRouterManifest.juPayHome);
+            context.popUntil(MSXPayRouterManifest.msxPayHome);
             return false;
           }
           return true;
@@ -505,7 +505,7 @@ class MSX_JuPayOrderRecordInfoPage extends State<MSXPayOrderRecordInfoPage> {
         if (widget.args?.transactionModel != null) {
           ///从资金记录进来的
           context.push(
-              '${MSXPayRouterManifest.JuPaySavoBuy}?cryptoCurrency=${_orderModel?.crypto ?? 'USDT'}&fiatAmount=${_orderModel?.fiatAmount ?? '0'}&fiatCurrency=${_orderModel?.fiat ?? ''}&channel=${_orderModel?.channel??''}');
+              '${MSXPayRouterManifest.MSXPaySavoBuy}?cryptoCurrency=${_orderModel?.crypto ?? 'USDT'}&fiatAmount=${_orderModel?.fiatAmount ?? '0'}&fiatCurrency=${_orderModel?.fiat ?? ''}&channel=${_orderModel?.channel??''}');
         } else {
           context.popHybrid(true);
         }

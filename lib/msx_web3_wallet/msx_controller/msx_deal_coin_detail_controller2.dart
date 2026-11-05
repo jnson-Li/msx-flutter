@@ -161,8 +161,8 @@ class MSXDealCoinDetailController2 extends MSXBaseController {
       return;
     }
 
-    swapChoseTokenVc.requestJucoinTokenPairs(chainInfo.chainId).then((_) {
-      final toTokenArr = swapChoseTokenVc.findTokenArrayFromJuCoinTokenPairMap(
+    swapChoseTokenVc.requestMSXTokenPairs(chainInfo.chainId).then((_) {
+      final toTokenArr = swapChoseTokenVc.findTokenArrayFromMSXTokenPairMap(
           chainInfo.chainId,
           SwapTokenModel(
             contractAddress: model.tokenModel.contractAddress,

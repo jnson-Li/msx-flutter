@@ -15,7 +15,7 @@ enum MSXWalletAddType {
 }
 
 /// 显示选择钱包类型弹窗
-Future<MSXWalletType?> showJuSelectCreateWalletTypeDialog(BuildContext context, MSXWalletAddType type) {
+Future<MSXWalletType?> showMSXSelectCreateWalletTypeDialog(BuildContext context, MSXWalletAddType type) {
   return showModalBottomSheet<MSXWalletType>(
     context: context,
     barrierColor: context.cvColors().toastBackground,

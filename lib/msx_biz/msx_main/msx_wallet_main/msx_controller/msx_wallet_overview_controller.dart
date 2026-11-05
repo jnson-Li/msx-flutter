@@ -51,7 +51,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   RxBool isDark = false.obs;
 
   ///头部model
-  Rx<MSXWalletBalanceModel> jubitWalletBalanceModel =
+  Rx<MSXWalletBalanceModel> msxWalletBalanceModel =
       MSXWalletBalanceModel().obs;
 
   ///折线图
@@ -66,7 +66,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   RxString marginAmount = "0.00".obs;
   RxString financeAmount = "0.00".obs;
   RxString onChainAmount = "0.00".obs;
-  RxString juPayAmount = "0.00".obs;
+  RxString msxPayAmount = "0.00".obs;
 
   /// 资金账户总览行。失败为 null，页面显示 --，不并入头部总资产。
   final Rx<MSXNewFundingBalanceKind> fundBalanceKind =
@@ -105,7 +105,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
 
   ///理财账户
   RxBool financeShow = false.obs;
-  RxBool onJuPayShow = false.obs;
+  RxBool onMSXPayShow = false.obs;
   final repository = MSXWalletRepository().obs;
   MSXRefreshListener? refreshListener;
   final profitLossRepository =
@@ -149,7 +149,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     financeShow.value =
         Global.channelConfigModel?.appConfig?.hideWealthManagement == false;
     onChainShow.value = Global.channelConfigModel?.appConfig?.hideOnChain == false;
-    onJuPayShow.value = Global.channelConfigModel?.appConfig?.showFunds == true;
+    onMSXPayShow.value = Global.channelConfigModel?.appConfig?.showFunds == true;
   }
   /// 处理登录状态变化
   void _handleLoginStatusChange(bool isLoggedIn) {
@@ -164,7 +164,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   }
 
   void changeKCartType(int index) {
-    jubitWalletBalanceModel.value.kCartType.value = index;
+    msxWalletBalanceModel.value.kCartType.value = index;
     update();
   }
 
@@ -183,11 +183,11 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   void gettingStatus() async {
     MSXWalletPrefs.getAssetIsEyes().then((value) {
       if (value == null) {
-        jubitWalletBalanceModel.value.isShowAsset.value = true;
-        changeAssetStatus(jubitWalletBalanceModel.value.isShowAsset.value);
+        msxWalletBalanceModel.value.isShowAsset.value = true;
+        changeAssetStatus(msxWalletBalanceModel.value.isShowAsset.value);
         update();
       } else {
-        jubitWalletBalanceModel.value.isShowAsset.value = value;
+        msxWalletBalanceModel.value.isShowAsset.value = value;
         update();
       }
     });
@@ -201,7 +201,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
 
   //获取折合汇率列表
   void getCoinConvertRateList() async {
-    jubitWalletBalanceModel.value.isShowAsset.value =
+    msxWalletBalanceModel.value.isShowAsset.value =
         (await MSXWalletPrefs.getAssetIsEyes())!;
     _getContractState();
     _getData();
@@ -260,7 +260,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     profitLossRepository.analysis(type).then((value) {
       isWaitingLoad.value = false;
       if (value != null) {
-        jubitWalletBalanceModel.value.profitStats.value = value;
+        msxWalletBalanceModel.value.profitStats.value = value;
         String amount;
         initTrendItems?.value = value.trendList
                 ?.map((e) => MSXAssetTrendItem(
@@ -272,8 +272,8 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
         if (initTrendItems != null) {
           balanceChartInitType.value = MSXBalanceChartDataType.oneDay;
         }
-        if (jubitWalletBalanceModel.value.coinCovert.toLowerCase() == "btc") {
-          jubitWalletBalanceModel.value.totalAssetsAmount.value =
+        if (msxWalletBalanceModel.value.coinCovert.toLowerCase() == "btc") {
+          msxWalletBalanceModel.value.totalAssetsAmount.value =
               value.totalBalanceBtc?.toTotalAssetDecimalString() ??
                   getBtcZeroAssetText();
           amount = getProfitLossString(
@@ -281,7 +281,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
                   getBtcZeroAssetText(),
               value.todayPnlRate);
         } else {
-          jubitWalletBalanceModel.value.totalAssetsAmount.value =
+          msxWalletBalanceModel.value.totalAssetsAmount.value =
               value.totalBalanceUsdt?.toTotalAssetDecimalString() ??
                   getUSDTZeroAssetText();
           amount = getProfitLossString(
@@ -289,7 +289,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
                   getUSDTZeroAssetText(),
               value.todayPnlRate);
         }
-        jubitWalletBalanceModel.value.todayProfitLossAmount.value = amount;
+        msxWalletBalanceModel.value.todayProfitLossAmount.value = amount;
       }
       update();
     }).onError((error, stackTrace) {
@@ -306,7 +306,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
             "btc", overViewModel.value.totalBtcNetAmount ?? '0') ??
         "0.00";
 
-    jubitWalletBalanceModel.value.totalAssetsConvertAmount.value =
+    msxWalletBalanceModel.value.totalAssetsConvertAmount.value =
         convertAmount;
     update();
 
@@ -316,7 +316,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     } else {
       noAsset.value = false;
     }
-    if (jubitWalletBalanceModel.value.coinCovert.toLowerCase() == "btc") {
+    if (msxWalletBalanceModel.value.coinCovert.toLowerCase() == "btc") {
       // jubitWalletBalanceModel.value.totalAssetsAmount.value =
       //     overViewModel.value.totalBtcNetAmount?.toTotalAssetDecimalString() ??
       //         getBtcZeroAssetText();
@@ -340,7 +340,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       financeAmount.value = overViewModel.value.assets?.finance?.netBtcAmount
               ?.toTotalAssetDecimalString() ??
           getBtcZeroAssetText();
-      juPayAmount.value = overViewModel.value.assets?.jupay?.netBtcAmount
+      msxPayAmount.value = overViewModel.value.assets?.jupay?.netBtcAmount
               ?.toTotalAssetDecimalString() ??
           getBtcZeroAssetText();
     } else {
@@ -368,7 +368,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       financeAmount.value = overViewModel.value.assets?.finance?.totalUsdtAmount
               ?.toTotalAssetDecimalString() ??
           getUSDTZeroAssetText();
-      juPayAmount.value = overViewModel.value.assets?.jupay?.totalUsdtAmount
+      msxPayAmount.value = overViewModel.value.assets?.jupay?.totalUsdtAmount
               ?.toTotalAssetDecimalString() ??
           getUSDTZeroAssetText();
     }
@@ -379,7 +379,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     try {
       // 重置所有概览相关数据
       overViewModel.value = MSXWalletOverViewModel();
-      jubitWalletBalanceModel.value = MSXWalletBalanceModel();
+      msxWalletBalanceModel.value = MSXWalletBalanceModel();
       
       // 重置各账户金额
       uFutureAmount.value = "0.00";
@@ -388,7 +388,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       marginAmount.value = "0.00";
       financeAmount.value = "0.00";
       onChainAmount.value = "0.00";
-      juPayAmount.value = "0.00";
+      msxPayAmount.value = "0.00";
       _clearExtraBalances();
       _clearRwaContractOverview();
       

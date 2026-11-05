@@ -4,12 +4,12 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 
-MSXSmallAssetToJuItemModel _asset(int id, String juAmount) =>
+MSXSmallAssetToJuItemModel _asset(int id, String convertedAmount) =>
     MSXSmallAssetToJuItemModel(
       currencyId: id,
       currency: 'C$id',
       availableAmount: '1',
-      convertJUAmount: juAmount,
+      convertJUAmount: convertedAmount,
     );
 
 MSXWalletSmallAssetsToJuController _controller(
@@ -20,7 +20,7 @@ MSXWalletSmallAssetsToJuController _controller(
     for (var i = 0; i < juAmounts.length; i++) _asset(i + 1, juAmounts[i]),
   ];
   return MSXWalletSmallAssetsToJuController()
-    ..smallAssetToJuListModel = MSXSmallAssetToJuListModel(
+    ..smallAssetExchangeListModel = MSXSmallAssetToJuListModel(
       maxSwapLimit: 10,
       feeRate: feeRate,
       balances: assets,

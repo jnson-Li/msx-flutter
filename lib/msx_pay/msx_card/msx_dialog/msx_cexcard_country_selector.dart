@@ -22,7 +22,7 @@ import '../../../msx_common/msx_textfield_widget.dart';
 /// 显示 JuCard 国家选择 Dialog
 /// [behavior] 业务类型
 /// [isOnlyLocation] 是否只显示国家，不显示编号
-Future<MSXCountry?> showJucardCountrySelector(
+Future<MSXCountry?> showMSXCardCountrySelector(
   BuildContext context, {
   MSXUserBehavior behavior = MSXUserBehavior.all,
   bool isOnlyLocation = false,

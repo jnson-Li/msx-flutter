@@ -105,7 +105,7 @@ class MSX_JuPayQrSettingReceivePageState extends State<MSXPayQrSettingReceivePag
               // const Spacer(),
               InkWell(
                 onTap: () {
-                  juPayShowSelectedCurrency(
+                  msxPayShowSelectedCurrency(
                       context,
                       payHomeController.assetOverviewModel?.assets ?? [],
                       controller.defaultQrReceviedAsset, (item) {

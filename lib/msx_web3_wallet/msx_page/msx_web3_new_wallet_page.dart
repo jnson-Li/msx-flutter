@@ -100,7 +100,7 @@ class MSXWeb3NewWalletPage extends StatelessWidget {
   }
 
   void onTapCreate(BuildContext context) async {
-    final type = await showJuSelectCreateWalletTypeDialog(context, MSXWalletAddType.create);
+    final type = await showMSXSelectCreateWalletTypeDialog(context, MSXWalletAddType.create);
     if (type != null) {
       // 确保 MSXWeb3AllAccountController 已经注册
       if (!Get.isRegistered<MSXWeb3AllAccountController>()) {
@@ -127,7 +127,7 @@ class MSXWeb3NewWalletPage extends StatelessWidget {
   }
 
   void onTapImport(BuildContext context) async {
-    final type = await showJuSelectCreateWalletTypeDialog(context, MSXWalletAddType.import);
+    final type = await showMSXSelectCreateWalletTypeDialog(context, MSXWalletAddType.import);
     if (type != null) {
       MSXWeb3AccountService.ins.getPwd(context).then((psw) {
 

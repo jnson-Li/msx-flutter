@@ -131,7 +131,7 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
             Expanded(
                 child: InkWell(
                     onTap: ()  {
-                       context.push(MSXPayRouterManifest.JuPaySavoBuy);
+                       context.push(MSXPayRouterManifest.MSXPaySavoBuy);
                     },
                     child: getTradeWidget(
                         context,
