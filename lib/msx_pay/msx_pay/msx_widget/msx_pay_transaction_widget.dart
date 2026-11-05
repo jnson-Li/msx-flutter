@@ -112,29 +112,29 @@ String getFoundTypeIcon(MSXPayTransactionModel tx) {
     case 902:
     case 1001:
     case 1002:
-      return MsximageAsset.assetSvgMsxJucardJcRecordReceiptIcon;
+      return MsximageAsset.assetSvgMsxCardJcRecordReceiptIcon;
     case 301:
     case 302:
-      return MsximageAsset.assetSvgMsxJucardJcRecordTransferIcon;
+      return MsximageAsset.assetSvgMsxCardJcRecordTransferIcon;
     case 401:
     case 402:
-      return MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon;
+      return MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon;
     case 501:
     case 502:
     case 601:
     case 602:
-      return MsximageAsset.assetSvgMsxJucardJcRecordFinancialManagementIcon;
+      return MsximageAsset.assetSvgMsxCardJcRecordFinancialManagementIcon;
     case 701:
     case 702:
-      return MsximageAsset.assetSvgMsxJucardJcRecordDepositIcon;
+      return MsximageAsset.assetSvgMsxCardJcRecordDepositIcon;
     case 801:
     case 802:
-      return MsximageAsset.assetSvgMsxJucardJcRecordSellIcon;
+      return MsximageAsset.assetSvgMsxCardJcRecordSellIcon;
     case 1101:
     case 1102:
-      return MsximageAsset.assetSvgMsxJucardJcRecordRefundIcon;
+      return MsximageAsset.assetSvgMsxCardJcRecordRefundIcon;
     default:
-      return MsximageAsset.assetSvgMsxJucardJcRecordCommonIcon;
+      return MsximageAsset.assetSvgMsxCardJcRecordCommonIcon;
   }
 }
 

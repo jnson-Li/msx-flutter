@@ -272,7 +272,7 @@ class MSX_ChooseAvatarBottomSheetState extends State<MSXChooseAvatarBottomSheet>
                     right: -4,
                     bottom: -4,
                     child: SvgPicture.asset(
-                      context.asset(MsximageAsset.assetSvgMsxJupayCurrencySelectedCircle),
+                      context.asset(MsximageAsset.assetSvgMsxPayCurrencySelectedCircle),
                       width: 20,
                       height: 20,
                       colorFilter: ColorFilter.mode(

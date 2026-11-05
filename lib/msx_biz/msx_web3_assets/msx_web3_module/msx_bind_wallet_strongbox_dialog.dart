@@ -254,7 +254,7 @@ class MSX_JuBindWalletStrongBoxDialogState
                   children: [
                     // 信息图标
                     SvgPicture.asset(
-                        context.assetNoDark(MsximageAsset.assetSvgMsxSpotJuWalletInfo),
+                        context.assetNoDark(MsximageAsset.assetSvgMsxSpotWalletInfo),
                         width: 16,
                         height: 16,
                         colorFilter: ColorFilter.mode(
@@ -456,7 +456,7 @@ class MSX_SelectWalletSheetState extends State<MSX_SelectWalletSheet> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SvgPicture.asset(
-                    context.assetNoDark(MsximageAsset.assetSvgMsxSpotJuVaultAccountEmpty),
+                    context.assetNoDark(MsximageAsset.assetSvgMsxSpotVaultAccountEmpty),
                     width: 56,
                     height: 56,
                   ),
@@ -474,7 +474,7 @@ class MSX_SelectWalletSheetState extends State<MSX_SelectWalletSheet> {
                   subtitle: Text(wallet.shortAddress),
                   trailing: isSelected
                       ? SvgPicture.asset(
-                    context.assetNoDark(MsximageAsset.assetSvgMsxSpotJuWalletSelect),
+                    context.assetNoDark(MsximageAsset.assetSvgMsxSpotWalletSelect),
                     width: 20,
                     height: 20,
                     colorFilter: ColorFilter.mode(

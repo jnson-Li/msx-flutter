@@ -28,7 +28,7 @@ class MSXExploreJuCard extends StatelessWidget {
         GestureDetector(
           onTap: onTap,
           child: SvgPicture.asset(
-            context.asset(MsximageAsset.assetSvgMsxHomeHomeMenuBurger, noDark: true),
+            context.asset(MsximageAsset.assetSvgMsxHomeMenuBurger, noDark: true),
             height: 24,
             colorFilter: ColorFilter.mode(
               context.cvColors().textFirst,

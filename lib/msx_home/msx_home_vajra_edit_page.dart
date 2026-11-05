@@ -139,7 +139,7 @@ class MSXHomeVajraEditPageState extends State<MSXHomeVajraEditPage>
             Padding(
                 padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
                 child: SvgPicture.asset(
-                  MsximageAsset.assetSvgMsxThirdIcThirdPaySeach,
+                  MsximageAsset.assetSvgMsxThirdPaySeach,
                   colorFilter: ColorFilter.mode(
                       context.cvColors().iconFillColor, BlendMode.srcATop),
                   width: MSXUIConstants.px_16,

@@ -220,7 +220,7 @@ class MSX_P2pQuickMessagePageState extends State<MSXP2pQuickMessagePage> {
                   Center(
                     // 保证图标垂直居中
                     child: SvgPicture.asset(
-                      context.asset(MsximageAsset.assetSvgMsxJupayInfo),
+                      context.asset(MsximageAsset.assetSvgMsxPayInfo),
                       width: 16,
                       height: 16,
                       colorFilter: ColorFilter.mode(

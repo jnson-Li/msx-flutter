@@ -509,7 +509,7 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
                 SvgPicture.asset(
                   width: MSXUIConstants.px_8,
                   height: MSXUIConstants.px_11,
-                  MsximageAsset.assetSvgMsxWeb3IcWeb3TradeArrowRight,
+                  MsximageAsset.assetSvgMsxWeb3TradeArrowRight,
                   colorFilter: ColorFilter.mode(
                     context.cvColors().textThird,
                     BlendMode.srcATop,

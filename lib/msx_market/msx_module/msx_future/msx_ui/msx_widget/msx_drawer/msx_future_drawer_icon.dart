@@ -21,7 +21,7 @@ MSXJCDrawerIconType getDrawerIconType(MSXFuturesQuotaListBean model) {
 
 /// 获取热搜、新币图标。
 Widget getImgWidget(BuildContext context, {required bool isHot}) {
-  String assetPath = MsximageAsset.assetSvgMsxFuturesJcFuturesDrawerHotIcon;
+  String assetPath = MsximageAsset.assetSvgMsxFuturesDrawerHotIcon;
   if (isHot) {
     return Container(
       margin: const EdgeInsets.only(left: 4),

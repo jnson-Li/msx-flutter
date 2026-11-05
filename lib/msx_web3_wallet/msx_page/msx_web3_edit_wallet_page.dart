@@ -209,7 +209,7 @@ class MSX_Web3EditWalletPageState
               SvgPicture.asset(
                 width: 12,
                 height: 12,
-                MsximageAsset.assetSvgMsxWeb3IcWeb3TradeArrowRight,
+                MsximageAsset.assetSvgMsxWeb3TradeArrowRight,
               ),
             ],
           )),

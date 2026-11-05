@@ -94,7 +94,7 @@ class MSX_JuPayCardManagementPageState extends State<MSXPayCardManagementPage> {
                     )
                   : SvgPicture.asset(
                       context.asset(
-                          MsximageAsset.assetSvgMsxJupayCardManagementNavigationEdit),
+                          MsximageAsset.assetSvgMsxPayCardManagementNavigationEdit),
                       width: 24,
                       height: 24,
                     )),
@@ -176,7 +176,7 @@ class MSX_JuPayCardManagementPageState extends State<MSXPayCardManagementPage> {
           if (controller.isEdit.value) {
             showBasicDialog(
               iconWidget: SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxJupayDialogWaring),
+                context.asset(MsximageAsset.assetSvgMsxPayDialogWaring),
                 width: 44,
                 height: 44,
               ),
@@ -203,7 +203,7 @@ class MSX_JuPayCardManagementPageState extends State<MSXPayCardManagementPage> {
             ),
             Obx(() => controller.isEdit.value
                 ? SvgPicture.asset(
-                    context.asset(MsximageAsset.assetSvgMsxJupayJuPayCardDel),
+                    context.asset(MsximageAsset.assetSvgMsxPayCardDel),
                     width: 16,
                     height: 15.23,
                   )

@@ -185,7 +185,7 @@ class MSX_JuPayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
                                         // 可以动态换算
                                         style: context.cvColors().textFirst.s12W500),
                                     SvgPicture.asset(
-                                      MsximageAsset.assetSvgMsxJupayRightArrow20x20WithPadding,
+                                      MsximageAsset.assetSvgMsxPayRightArrow20x20WithPadding,
                                       width: 20,
                                       height: 20,
                                       colorFilter: ColorFilter.mode(
@@ -284,7 +284,7 @@ class MSX_JuPayEnterAmountPageState extends State<MSXPayEnterAmountPage> {
                                   height: 20,
                                   child: SvgPicture.asset(
                                     context.asset(
-                                        MsximageAsset.assetSvgMsxJupayRightArrow20x20WithPadding,
+                                        MsximageAsset.assetSvgMsxPayRightArrow20x20WithPadding,
                                         noDark: true),
                                     width: 20,
                                     height: 20,

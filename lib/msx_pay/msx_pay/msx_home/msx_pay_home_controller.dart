@@ -652,7 +652,7 @@ class MSXPayHomeController extends GetxController {
                     Center(
                       // 保证图标垂直居中
                       child: SvgPicture.asset(
-                        context.asset(MsximageAsset.assetSvgMsxJupayInfo, noDark: true),
+                        context.asset(MsximageAsset.assetSvgMsxPayInfo, noDark: true),
                         width: 16,
                         height: 16,
                         colorFilter: ColorFilter.mode(

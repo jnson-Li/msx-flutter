@@ -144,7 +144,7 @@ class MSX_JpAeonPayConfirmPageState extends State<MSXJpAeonPayConfirmPage> {
                                     // 可以动态换算
                                     style: context.cvColors().textFirst.s12W400),
                                 SvgPicture.asset(
-                                  MsximageAsset.assetSvgMsxJupayRightArrow,
+                                  MsximageAsset.assetSvgMsxPayRightArrow,
                                   width: 12,
                                   height: 12,
                                   colorFilter: ColorFilter.mode(

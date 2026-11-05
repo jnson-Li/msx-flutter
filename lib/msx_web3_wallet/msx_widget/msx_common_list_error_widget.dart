@@ -15,7 +15,7 @@ class MSXCommonListErrorWidget extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SvgPicture.asset(
-            errorImgPath ?? MsximageAsset.assetSvgMsxWeb3IcWeb3Error,
+            errorImgPath ?? MsximageAsset.assetSvgMsxWeb3Error,
             width: 100,
             height: 100,
           ),

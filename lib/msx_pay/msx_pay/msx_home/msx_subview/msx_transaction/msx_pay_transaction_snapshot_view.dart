@@ -81,7 +81,7 @@ class MSX_JuPayTransactionSnapshotViewState extends State<MSXPayTransactionSnaps
                       WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
                         child: SvgPicture.asset(
-                          context.asset(MsximageAsset.assetSvgMsxJupayRightArrow16x16WithPadding,
+                          context.asset(MsximageAsset.assetSvgMsxPayRightArrow16x16WithPadding,
                               noDark: true),
                           width: 16,
                           height: 16,

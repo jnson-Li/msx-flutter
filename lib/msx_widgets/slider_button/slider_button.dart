@@ -292,7 +292,7 @@ class _SliderButtonState extends State<SliderButton> {
                   bottom: 0,
                   child: Lottie.asset(
                       repeat: true,
-                      MsximageAsset.assetJsonMsxJupaySliderArrow
+                      MsximageAsset.assetJsonMsxPaySliderArrow
                   ),
                 )
             ],
@@ -310,7 +310,7 @@ class _SliderButtonState extends State<SliderButton> {
           ),
           child: Center(
               child: SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxJucardJcRightArrowIcon, noDark: true,),
+                context.asset(MsximageAsset.assetSvgMsxCardJcRightArrowIcon, noDark: true,),
                 height: widget.iconSize,
                 width: widget.iconSize,
                   colorFilter: ColorFilter.mode(
@@ -353,7 +353,7 @@ class _SliderButtonState extends State<SliderButton> {
             child: Center(
               child: Lottie.asset(
                   repeat: false,
-                  MsximageAsset.assetJsonMsxJupaySliderButtonSuccess
+                  MsximageAsset.assetJsonMsxPaySliderButtonSuccess
               ),
             ),
           ),
@@ -434,7 +434,7 @@ class _SliderButtonState extends State<SliderButton> {
             ),
             child: Center(
                 child: SvgPicture.asset(
-                  context.asset(MsximageAsset.assetSvgMsxJucardJcRightArrowIcon, noDark: true),
+                  context.asset(MsximageAsset.assetSvgMsxCardJcRightArrowIcon, noDark: true),
                     height: widget.iconSize,
                     width: widget.iconSize,
                     colorFilter: ColorFilter.mode(

@@ -120,7 +120,7 @@ class MSX_SafetyDealDetailPageState
                     SvgPicture.asset(
                       width: 12,
                       height: 12,
-                      context.asset(MsximageAsset.assetSvgMsxWeb3IcWeb3TradeArrowRight,noDark: true),
+                      context.asset(MsximageAsset.assetSvgMsxWeb3TradeArrowRight,noDark: true),
                     ),
                   ],
                 ),

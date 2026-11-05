@@ -158,7 +158,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                     ),
                     SvgPicture.asset(
                       context.assetNoDark(
-                          MsximageAsset.assetSvgMsxJupayCategoryDropdown),
+                          MsximageAsset.assetSvgMsxPayCategoryDropdown),
                       colorFilter: ColorFilter.mode(
                           context.cvColors().textFirst, BlendMode.srcIn),
                     ),
@@ -196,7 +196,7 @@ class MSXJuPayKrwConfirmOrderPageState extends State<MSXPayKrwConfirmOrderPage> 
                         ),
                         SvgPicture.asset(
                           context.asset(
-                            MsximageAsset.assetSvgMsxJupayCategoryDropdown,
+                            MsximageAsset.assetSvgMsxPayCategoryDropdown,
                           ),
                           width: 12,
                           height: 12,

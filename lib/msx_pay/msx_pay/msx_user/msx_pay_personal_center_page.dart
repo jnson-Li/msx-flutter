@@ -65,7 +65,7 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
               context.push(MSXPayRouterManifest.msxPaySettingPage);
             },
             child: SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxJupayHomeNavigationSetting, noDark: true),
+              context.asset(MsximageAsset.assetSvgMsxPayHomeNavigationSetting, noDark: true),
               width: 24,
               height: 24,
               colorFilter: ColorFilter.mode(
@@ -245,25 +245,25 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
   List<MSXUserCenterFeatureItem> _getTransferInFeatures() {
     return [
       MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxJupayRecevie,
+        iconPath: MsximageAsset.assetSvgMsxPayRecevie,
         label: 'receive',
         id: MSXUserCenterFeatureId.receive,
         i18nNameBuilder: (context) => context.l10n().msx_pay_receipt,
       ),
       MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxJupayFiatDeposit,
+        iconPath: MsximageAsset.assetSvgMsxPayFiatDeposit,
         label: 'fiat_deposit',
         id: MSXUserCenterFeatureId.fiatDeposit,
         i18nNameBuilder: (context) => context.l10n().msx_pay_home_fiat_deposit,
       ),
       MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxJupayC2cBuy,
+        iconPath: MsximageAsset.assetSvgMsxPayC2cBuy,
         label: 'c2c_buy',
         id: MSXUserCenterFeatureId.c2cBuy,
         i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_c2c_buy,
       ),
       MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxJupayFastBuy,
+        iconPath: MsximageAsset.assetSvgMsxPayFastBuy,
         label: 'quick_buy',
         id: MSXUserCenterFeatureId.quickBuy,
         i18nNameBuilder: (context) => context.l10n().quick_buy_coin,
@@ -275,25 +275,25 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
   List<MSXUserCenterFeatureItem> _getTransferOutFeatures() {
     return [
       MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxJupayUsercenterTransfer,
+        iconPath: MsximageAsset.assetSvgMsxPayUsercenterTransfer,
         label: 'transfer',
         id: MSXUserCenterFeatureId.transfer,
         i18nNameBuilder: (context) => context.l10n().msx_pay_transfer,
       ),
       MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxJupayGlobalRedemption,
+        iconPath: MsximageAsset.assetSvgMsxPayGlobalRedemption,
         label: 'global_transfer',
         id: MSXUserCenterFeatureId.globalTransfer,
         i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_global_quick_transfer,
       ),
       MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxJupayC2cSell,
+        iconPath: MsximageAsset.assetSvgMsxPayC2cSell,
         label: 'c2c_sell',
         id: MSXUserCenterFeatureId.c2cSell,
         i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_c2c_sell,
       ),
       MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxJupayFastSell,
+        iconPath: MsximageAsset.assetSvgMsxPayFastSell,
         label: 'quick_sell',
         id: MSXUserCenterFeatureId.quickSell,
         i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_quick_sell,
@@ -305,7 +305,7 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
   List<MSXUserCenterFeatureItem> _getOtherFeatures(BuildContext context) {
     return [
       MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxJupayRedPacket,
+        iconPath: MsximageAsset.assetSvgMsxPayRedPacket,
         label: 'red_packet',
         id: MSXUserCenterFeatureId.redPacket,
         badge: Container(
@@ -324,13 +324,13 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
         i18nNameBuilder: (context) => context.l10n().msx_pay_red_packet,
       ),
       MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxJupayFinancial,
+        iconPath: MsximageAsset.assetSvgMsxPayFinancial,
         label: 'financial',
         id: MSXUserCenterFeatureId.financial,
         i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_earn,
       ),
       MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxJupayUsercenterOrderRecord,
+        iconPath: MsximageAsset.assetSvgMsxPayUsercenterOrderRecord,
         label: 'order_record',
         id: MSXUserCenterFeatureId.orderRecord,
         i18nNameBuilder: (context) => context.l10n().msx_pay_order_record,

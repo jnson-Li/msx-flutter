@@ -178,7 +178,7 @@ class MSXWalletFunctionsWidgetState
                   context.pop(MSXPayFeatureId.transfer);
                 },
                 child: _walletFunction(context.l10n().msx_pay_transfer,
-                    MsximageAsset.assetSvgMsxJupayTransfer),
+                    MsximageAsset.assetSvgMsxPayTransfer),
               ),
             ),
           if (widget.type == MSX_PAY_ASSETS_DETAIL)
@@ -188,7 +188,7 @@ class MSXWalletFunctionsWidgetState
                   context.push(MSXPayRouterManifest.msxPayQrPage);
                 },
                 child: _walletFunction(
-                    context.l10n().receive, MsximageAsset.assetSvgMsxJupayPaymentQr),
+                    context.l10n().receive, MsximageAsset.assetSvgMsxPayPaymentQr),
               ),
             ),
         ],

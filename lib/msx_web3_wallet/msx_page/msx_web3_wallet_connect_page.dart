@@ -183,7 +183,7 @@ class MSX_Web3WalletConnectPageState extends MSXWalletBaseState<MSXWeb3WalletCon
                     width: 8,
                   ),
                   SvgPicture.asset(
-                    MsximageAsset.assetSvgMsxWeb3IcWeb3TradeArrowRight,
+                    MsximageAsset.assetSvgMsxWeb3TradeArrowRight,
                     width: 16,
                     height: 16,
                   )
@@ -231,7 +231,7 @@ class MSX_Web3WalletConnectPageState extends MSXWalletBaseState<MSXWeb3WalletCon
                     ],
                   ),
                   SvgPicture.asset(
-                    MsximageAsset.assetSvgMsxWeb3IcWeb3TradeArrowRight,
+                    MsximageAsset.assetSvgMsxWeb3TradeArrowRight,
                     width: 16,
                     height: 16,
                   )

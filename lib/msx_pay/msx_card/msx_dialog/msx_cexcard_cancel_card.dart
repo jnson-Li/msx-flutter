@@ -91,9 +91,9 @@ class MSX_CancelCardState extends State<MSXCancelCard> {
                         colorFilter: ColorFilter.mode(
                             context.cvColors().textSecond, BlendMode.srcIn),
                         iAgree
-                            ? context.asset(MsximageAsset.assetSvgMsxJucardJcSelectIcon,
+                            ? context.asset(MsximageAsset.assetSvgMsxCardJcSelectIcon,
                             noDark: true)
-                            : context.asset(MsximageAsset.assetSvgMsxJucardJcUnselectIcon,
+                            : context.asset(MsximageAsset.assetSvgMsxCardJcUnselectIcon,
                             noDark: true)),
                   ),
                   const SizedBox(

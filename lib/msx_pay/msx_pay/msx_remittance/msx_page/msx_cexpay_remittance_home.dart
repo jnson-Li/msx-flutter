@@ -78,7 +78,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                   },
                   child: SvgPicture.asset(
                     context
-                        .assetNoDark(MsximageAsset.assetSvgMsxJupaySavoDepositRecord),
+                        .assetNoDark(MsximageAsset.assetSvgMsxPaySavoDepositRecord),
                     colorFilter: ColorFilter.mode(
                         context.cvColors().textFirst, BlendMode.srcIn),
                   ))
@@ -345,7 +345,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
                 width: MSXUIConstants.px_20,
                 child: Center(
                     child: SvgPicture.asset(
-                  context.assetNoDark(MsximageAsset.assetSvgMsxJupayJuPayArrowNext),
+                  context.assetNoDark(MsximageAsset.assetSvgMsxPayArrowNext),
                   colorFilter: ColorFilter.mode(
                       context.cvColors().textFirst, BlendMode.srcIn),
                 )),

@@ -119,12 +119,12 @@ class MSX_CryptoDetailState extends State<MSXCryptoDetail> {
                       context.l10n().flutter_futures,
                       MSXCommonUtils.formatLongString(
                           widget.model?.tokenAddress ?? ""),
-                      MsximageAsset.assetSvgMsxWeb3IcWeb3TradeCopy, copyAction: () {
+                      MsximageAsset.assetSvgMsxWeb3TradeCopy, copyAction: () {
                     Clipboard.setData(
                         ClipboardData(text: widget.model?.tokenAddress ?? ""));
                     XCMToast.success(context.l10n().copy_success);
                   },
-                      coinLinkImg : MsximageAsset.assetSvgMsxWeb3IcWeb3CoinLink,
+                      coinLinkImg : MsximageAsset.assetSvgMsxWeb3CoinLink,
                     coinLink: (){
                       MSXChainService.ins.openChainBrowserWithContract(contractAddress: widget.model?.tokenAddress??"",
                           chain: widget.chainInfo?.chain??"ETH", context: context);

@@ -108,7 +108,7 @@ class MSX_BankCardsContentState extends State<MSX_BankCardsContent> {
                     child: Container(
                       padding: const EdgeInsets.only(left: 20),
                       child: SvgPicture.asset(
-                        context.asset(MsximageAsset.assetSvgMsxJupayBankEdit, noDark: true),
+                        context.asset(MsximageAsset.assetSvgMsxPayBankEdit, noDark: true),
                         width: 24,
                         height: 24,
                         colorFilter: ColorFilter.mode(

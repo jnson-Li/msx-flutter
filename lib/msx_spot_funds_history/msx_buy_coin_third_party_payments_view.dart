@@ -320,7 +320,7 @@ class MSX_BuyCoinThirdPartyPaymentsViewState
                               margin: const EdgeInsets.only(left: 8, right: 8),
                               child: SvgPicture.asset(
                                 context.asset(
-                                    MsximageAsset.assetSvgMsxThirdIcThirdPaySeach),
+                                    MsximageAsset.assetSvgMsxThirdPaySeach),
                                 width: 16,
                                 height: 16,
                               )),

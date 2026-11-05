@@ -68,7 +68,7 @@ class MSX_Web3DappPageState extends MSXWalletBaseState<MSXWeb3DappPage, DappCont
             child: Row(
               children: [
                 SvgPicture.asset(
-                  MsximageAsset.assetSvgMsxThirdIcThirdPaySeach,
+                  MsximageAsset.assetSvgMsxThirdPaySeach,
                   colorFilter: ColorFilter.mode(context.cvColors().iconFillColor, BlendMode.srcATop),
                   width: MSXUIConstants.px_16,
                   height: MSXUIConstants.px_16,

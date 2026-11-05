@@ -85,7 +85,7 @@ class MSXSearchAppbarState extends State<MSXSearchAppbar> {
                     prefixIcon: Container(
                       margin: const EdgeInsets.only(right: 8),
                       child: SvgPicture.asset(
-                        'assets/images/icon/search_default_search.svg',
+                        'assets/images/icon/search_default.svg',
                         width: 20,
                         height: 20,
                         colorFilter: ColorFilter.mode(

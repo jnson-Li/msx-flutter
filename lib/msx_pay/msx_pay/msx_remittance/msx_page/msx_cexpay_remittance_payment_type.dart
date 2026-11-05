@@ -283,9 +283,9 @@ class MSXJpRemittancePaymentTypeState extends State<MSXJpRemittancePaymentType> 
 
   String getLogo(String type){
     if(type==ALIPAY){
-      return MsximageAsset.assetPngMsxJupayRemittanceAlipay;
+      return MsximageAsset.assetPngMsxPayRemittanceAlipay;
     }else {
-      return MsximageAsset.assetPngMsxJupayIcRemittanceBank;
+      return MsximageAsset.assetPngMsxPayIcRemittanceBank;
     }
   }
 

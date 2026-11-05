@@ -108,15 +108,15 @@ class MSXCardMainController extends GetxController {
   ///type类型对应图标
   String getFoundTypeIcon(BuildContext context, String type) {
     if (type == MSX_CARD_CAPITAL_TOPUP) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon, noDark: true);
+      return context.asset(MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon, noDark: true);
     } else if (type == MSX_CARD_CAPITAL_PAYMENT) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordReceiptIcon, noDark: true);
+      return context.asset(MsximageAsset.assetSvgMsxCardJcRecordReceiptIcon, noDark: true);
     } else if (type == MSX_CARD_CAPITAL_REFUND) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRemittanceIcon, noDark: true);
+      return context.asset(MsximageAsset.assetSvgMsxCardJcRecordRemittanceIcon, noDark: true);
     } else if (type == MSX_CARD_CAPITAL_FEE) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon, noDark: true);
+      return context.asset(MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon, noDark: true);
     }
-    return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordDepositIcon, noDark: true);
+    return context.asset(MsximageAsset.assetSvgMsxCardJcRecordDepositIcon, noDark: true);
   }
 
   //设置金额显示状态

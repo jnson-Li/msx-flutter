@@ -110,7 +110,7 @@ class MSX_JuPayHomeBalanceViewState extends ConsumerState<MSXPayHomeBalanceView>
                                         alignment: PlaceholderAlignment.middle,
                                         child: SvgPicture.asset(
                                           context.asset(
-                                              MsximageAsset.assetSvgMsxJupayRightArrow16x16WithPaddingMin,
+                                              MsximageAsset.assetSvgMsxPayRightArrow16x16WithPaddingMin,
                                               noDark: true),
                                           width: 20,
                                           height: 20,

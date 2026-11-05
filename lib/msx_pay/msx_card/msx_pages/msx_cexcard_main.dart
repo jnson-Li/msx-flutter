@@ -205,7 +205,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                   _mController.msxCardRecharge(context);
                 },
                 child: _getFuncationButton(context.l10n().msx_pay_deposit,
-                    MsximageAsset.assetSvgMsxJucardJcRecharge))),
+                    MsximageAsset.assetSvgMsxCardJcRecharge))),
         const SizedBox(width: 8,),
         //3ds
         Expanded(
@@ -217,7 +217,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
               _mController.isEnable3DS.value
                   ? context.l10n().msx_card_close_3ds
                   : context.l10n().msx_card_start_3ds,
-              MsximageAsset.assetSvgMsxJucardJcJucard3ds),
+              MsximageAsset.assetSvgMsxCard3ds),
         )),
         const SizedBox(width: 8,),
         //卡片信息
@@ -227,7 +227,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
             _mController.queryMSXCardDes(context);
           },
           child: _getFuncationButton(context.l10n().msx_card_card_info,
-              MsximageAsset.assetSvgMsxJucardJcJucardInfo),
+              MsximageAsset.assetSvgMsxCardInfo),
         )),
         const SizedBox(width: 8,),
         //更多
@@ -238,7 +238,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
             // _mController.queryJuCardDes(context);
           },
           child: _getFuncationButton(
-              context.l10n().more, MsximageAsset.assetSvgMsxJucardJcJucardMenuMore),
+              context.l10n().more, MsximageAsset.assetSvgMsxCardMenuMore),
         )),
         const SizedBox(width: 8,),
       ],
@@ -284,7 +284,7 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                           WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
                             child: SvgPicture.asset(
-                              context.asset(MsximageAsset.assetSvgMsxJupayRightArrow16x16WithPadding,
+                              context.asset(MsximageAsset.assetSvgMsxPayRightArrow16x16WithPadding,
                                   noDark: true),
                               width: 16,
                               height: 16,

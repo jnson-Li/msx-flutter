@@ -87,7 +87,7 @@ class MSXPaySettingPage extends StatelessWidget {
                         Text(items[index],
                             style: context.cvColors().textFirst.s16W500),
                         SvgPicture.asset(
-                          MsximageAsset.assetSvgMsxJupayHomeRightArrow,
+                          MsximageAsset.assetSvgMsxPayHomeRightArrow,
                           width: 16,
                           height: 16,
                           colorFilter: ColorFilter.mode(

@@ -98,7 +98,7 @@ class MSXcardDocumentTypeDialog extends StatelessWidget {
             const Spacer(),
 
             SvgPicture.asset(
-                context.asset(index == defaultSelect ? MsximageAsset.assetSvgMsxJucardJcSelectCircleIcon :MsximageAsset.assetSvgMsxJucardJcUnselectCircleIcon))
+                context.asset(index == defaultSelect ? MsximageAsset.assetSvgMsxCardJcSelectCircleIcon :MsximageAsset.assetSvgMsxCardJcUnselectCircleIcon))
           ],
         ),
       ),

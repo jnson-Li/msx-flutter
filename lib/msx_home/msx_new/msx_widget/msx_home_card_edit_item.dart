@@ -70,7 +70,7 @@ class MSXHomeCardEditItem extends StatelessWidget {
               Container(
                 margin: const EdgeInsets.only(left: 16),
                 child: SvgPicture.asset(
-                  context.asset(MsximageAsset.assetSvgMsxHomeHomeMenuBurger, noDark: true),
+                  context.asset(MsximageAsset.assetSvgMsxHomeMenuBurger, noDark: true),
                   height: 20,
                   colorFilter: ColorFilter.mode(
                     isHidden ? context.cvColors().textDisable : context.cvColors().textSecond,

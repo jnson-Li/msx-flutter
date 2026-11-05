@@ -70,7 +70,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                     height: 290,
                     width: 588,
                     image: AssetImage(context.asset(
-                        MsximageAsset.assetPngMsxJupayJcDiscoverLine,
+                        MsximageAsset.assetPngMsxPayJcDiscoverLine,
                         noDark: true)),
                   ),
                 ),
@@ -91,7 +91,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                       Container(
                         margin: const EdgeInsets.only(bottom: 18),
                         child: SvgPicture.asset(
-                          context.asset(MsximageAsset.assetSvgMsxJupayJcDescoverCrown,
+                          context.asset(MsximageAsset.assetSvgMsxPayJcDescoverCrown,
                               noDark: true),
                           height: 38,
                           width: 38,
@@ -114,7 +114,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                         angle: 0.3, // 旋转角度(弧度)，负值为逆时针旋转
                         child: _buildItem(
                             context,
-                            MsximageAsset.assetSvgMsxJupayJcDiscoverMic,
+                            MsximageAsset.assetSvgMsxPayJcDiscoverMic,
                             context.l10n().msx_pay_discover_entertatement),
                       ).animate(onInit: (controller) {
                         _shakeControllerForDiscoverMic = controller;
@@ -148,7 +148,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                         angle: -0.3, // 旋转角度(弧度)，负值为逆时针旋转
                         child: _buildItem(
                             context,
-                            MsximageAsset.assetSvgMsxJupayJcDiscoverMovie,
+                            MsximageAsset.assetSvgMsxPayJcDiscoverMovie,
                             context.l10n().msx_pay_discover_performance),
                       ).animate(onInit: (controller) {
                         _shakeControllerForDiscoverMovie = controller;
@@ -181,7 +181,7 @@ class MSXPayDiscoverLandingPageState extends State<MSXPayDiscoverLandingPage> {
                         angle: -0.3, // 旋转角度(弧度)，负值为逆时针旋转
                         child: _buildItem(
                             context,
-                            MsximageAsset.assetSvgMsxJupayJcDiscoverCake,
+                            MsximageAsset.assetSvgMsxPayJcDiscoverCake,
                             context.l10n().msx_pay_discover_performance),
                       ).animate(onInit: (controller) {
                         _shakeControllerForDiscoverCake = controller;

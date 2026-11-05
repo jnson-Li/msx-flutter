@@ -123,7 +123,7 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
                     pushP2pTrading(context);
                   },
                   child: getTradeWidget(context, 'C2C', context.l10n().msx_pay_flexible_options_no_fees,
-                      MsximageAsset.assetSvgMsxJupayC2c)),
+                      MsximageAsset.assetSvgMsxPayC2c)),
             ),
             const SizedBox(
               width: MSXUIConstants.commonPageMarginPro,

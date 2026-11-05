@@ -103,7 +103,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                                     horizontal: MSXUIConstants.px_6),
                                 child: SvgPicture.asset(
                                   context.asset(
-                                    MsximageAsset.assetSvgMsxJupayCopy,
+                                    MsximageAsset.assetSvgMsxPayCopy,
                                   ),
                                   colorFilter: ColorFilter.mode(
                                       context.cvColors().textFirst,
@@ -263,7 +263,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                     },
                     child: SvgPicture.asset(
                       context.asset(
-                        MsximageAsset.assetSvgMsxJupayCopy,
+                        MsximageAsset.assetSvgMsxPayCopy,
                       ),
                       colorFilter: ColorFilter.mode(
                           context.cvColors().textFirst, BlendMode.srcIn),
@@ -300,7 +300,7 @@ class MSX_JuPayKrwOrderDetailState extends State<MSXPayKrwOrderDetail> {
                     },
                     child: SvgPicture.asset(
                       context.asset(
-                        MsximageAsset.assetSvgMsxJupayCopy,
+                        MsximageAsset.assetSvgMsxPayCopy,
                       ),
                       colorFilter: ColorFilter.mode(
                           context.cvColors().textFirst, BlendMode.srcIn),

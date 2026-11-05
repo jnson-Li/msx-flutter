@@ -263,7 +263,7 @@ class MSXJupayTransferUserWidgetState extends State<MSXpayTransferUserWidget> {
                         width: 16,
                         height: 16,
                         context.assetNoDark(
-                            MsximageAsset.assetSvgMsxJupayCategoryDropdown),
+                            MsximageAsset.assetSvgMsxPayCategoryDropdown),
                         colorFilter: ColorFilter.mode(
                             context.cvColors().textFirst, BlendMode.srcIn),
                       ),

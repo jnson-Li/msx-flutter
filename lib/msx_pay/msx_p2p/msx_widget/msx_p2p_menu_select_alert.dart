@@ -233,16 +233,16 @@ class MSXP2pMenuSelectAlert extends StatelessWidget {
     //icon,title
     switch (item) {
       case MSXMenuItem.personalCenter:
-        return Pair(MsximageAsset.assetSvgMsxP2pIconP2pUserCenter,
+        return Pair(MsximageAsset.assetSvgMsxP2pUserCenter,
             context.l10n().otc_user_center);
       case MSXMenuItem.beginnerGuidance:
         return Pair(MsximageAsset.assetSvgMsxP2pIconOtcBeginnerGuide,
             context.l10n().otc_beginner_guide);
       case MSXMenuItem.merchantApplication:
-        return Pair(MsximageAsset.assetSvgMsxP2pIconP2pMerchantApplication,
+        return Pair(MsximageAsset.assetSvgMsxP2pMerchantApplication,
             context.l10n().otc_more_merchant_ca);
       case MSXMenuItem.advertisingManagement:
-        return Pair(MsximageAsset.assetSvgMsxP2pIconP2pIconOtcAdvanceTag,
+        return Pair(MsximageAsset.assetSvgMsxP2pOtcAdvanceTag,
             context.l10n().otc_adv_management);
       case MSXMenuItem.commonProblem:
         return Pair(MsximageAsset.assetSvgMsxP2pIconOtcCommonProblem,

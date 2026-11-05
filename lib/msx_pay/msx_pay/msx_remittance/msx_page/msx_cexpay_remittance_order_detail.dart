@@ -91,7 +91,7 @@ class MSX_JpRemittanceOrderDettailState extends State<MSXJpRemittanceOrderDettai
               ),
               _buildOrderItem(context.l10n().msx_pay_remittance_order_id,
                   '${_mController.remittanceOrderDetail.value?.orderId}',
-                  icon: MsximageAsset.assetSvgMsxJupayCopy),
+                  icon: MsximageAsset.assetSvgMsxPayCopy),
               _buildOrderItem(_mController.remittanceOrderDetail.value?.status==REVIEW?context.l10n().msx_pay_remittance_estimated_price:context.l10n().msx_pay_remittance_price,
                   '1 ${_mController.remittanceOrderDetail.value?.crypto} ≈ ${_mController.remittanceOrderDetail.value?.cryptoFiatRate} ${_mController.remittanceOrderDetail.value?.fiat}'),
               _buildOrderItem(context.l10n().msx_pay_remittance_amount,
@@ -168,17 +168,17 @@ class MSX_JpRemittanceOrderDettailState extends State<MSXJpRemittanceOrderDettai
   String getStateIcon(String state) {
     switch (state.toUpperCase()) {
       case REVIEW:
-        return MsximageAsset.assetSvgMsxJupayProcesss;
+        return MsximageAsset.assetSvgMsxPayProcesss;
       case PROCESSING:
-        return MsximageAsset.assetSvgMsxJupayProcesss;
+        return MsximageAsset.assetSvgMsxPayProcesss;
       case TRANSFER:
-        return MsximageAsset.assetSvgMsxJupayProcesss;
+        return MsximageAsset.assetSvgMsxPayProcesss;
       case FAILED:
-        return MsximageAsset.assetSvgMsxJupayFail;
+        return MsximageAsset.assetSvgMsxPayFail;
       case CANCELED:
-        return MsximageAsset.assetSvgMsxJupayFail;
+        return MsximageAsset.assetSvgMsxPayFail;
       case COMPLETED:
-        return MsximageAsset.assetSvgMsxJupaySuccess;
+        return MsximageAsset.assetSvgMsxPaySuccess;
       default:
         return '';
     }
@@ -233,7 +233,7 @@ class MSX_JpRemittanceOrderDettailState extends State<MSXJpRemittanceOrderDettai
                         left: MSXUIConstants.px_8,
                       ),
                       child: SvgPicture.asset(
-                        MsximageAsset.assetSvgMsxJupayCopy,
+                        MsximageAsset.assetSvgMsxPayCopy,
                         colorFilter: ColorFilter.mode(
                             context.cvColors().textFirst, BlendMode.srcIn),
                       ),

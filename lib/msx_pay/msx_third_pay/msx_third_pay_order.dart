@@ -405,8 +405,8 @@ class MSX_ThirdPayOrder extends State<MSXThirdPayOrder>
           SvgPicture.asset(context.asset(
               noDark: true,
               (orderStatus.value == MSXThirdPayStatus.COMPLETED.value)
-                  ? MsximageAsset.assetSvgMsxThirdIcThirdPayOrderComplete
-                  : MsximageAsset.assetSvgMsxThirdIcThirdPayOrderFail)),
+                  ? MsximageAsset.assetSvgMsxThirdPayOrderComplete
+                  : MsximageAsset.assetSvgMsxThirdPayOrderFail)),
           const SizedBox(height: 16),
           Text(
             ((orderStatus.value == MSXThirdPayStatus.COMPLETED.value))

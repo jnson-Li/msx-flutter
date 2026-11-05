@@ -71,7 +71,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                       Expanded(
                         child: _buildMenuItem(
                           context: context,
-                          iconPath: MsximageAsset.assetSvgMsxJupayRecevie,
+                          iconPath: MsximageAsset.assetSvgMsxPayRecevie,
                           label: context.l10n().msx_pay_receipt,
                           onTap: () {
                             Navigator.pop(context);
@@ -83,7 +83,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                       Expanded(
                         child: _buildMenuItem(
                           context: context,
-                          iconPath: MsximageAsset.assetSvgMsxJupayGlobalRedemption,
+                          iconPath: MsximageAsset.assetSvgMsxPayGlobalRedemption,
                           label: context.l10n().msx_pay_remiitance,
                           onTap: () {
                             Navigator.pop(context);
@@ -101,7 +101,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                       Expanded(
                         child: _buildMenuItem(
                           context: context,
-                          iconPath: MsximageAsset.assetSvgMsxJupayC2c,
+                          iconPath: MsximageAsset.assetSvgMsxPayC2c,
                           label: context.l10n().c2c,
                           onTap: () {
                             Navigator.pop(context);
@@ -113,7 +113,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                       Expanded(
                         child: _buildMenuItem(
                           context: context,
-                          iconPath: MsximageAsset.assetSvgMsxJupayQuickBuy,
+                          iconPath: MsximageAsset.assetSvgMsxPayQuickBuy,
                           label: context.l10n().quick_buy_coin,
                           onTap: () {
                             Navigator.pop(context);
@@ -138,7 +138,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                       Expanded(
                         child: _buildMenuItem(
                           context: context,
-                          iconPath: MsximageAsset.assetSvgMsxJupayRedPacket,
+                          iconPath: MsximageAsset.assetSvgMsxPayRedPacket,
                           label: context.l10n().msx_pay_red_packet,
                           badge: context.l10n().msx_card_coming_soon_message,
                           onTap: () {
@@ -151,7 +151,7 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                       Expanded(
                         child: _buildMenuItem(
                           context: context,
-                          iconPath: MsximageAsset.assetSvgMsxJupayFinancial,
+                          iconPath: MsximageAsset.assetSvgMsxPayFinancial,
                           label: context.l10n().msx_pay_usercenter_earn,
                           onTap: () {
                             Navigator.pop(context);

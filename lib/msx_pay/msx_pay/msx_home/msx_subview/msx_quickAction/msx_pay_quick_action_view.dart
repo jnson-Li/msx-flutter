@@ -11,17 +11,17 @@ class MSXPayQuickActionView extends StatelessWidget {
 
   List<MSXPayFeatureItem> get features => [
         MSXPayFeatureItem(
-            iconPath: MsximageAsset.assetSvgMsxJupayScan,
+            iconPath: MsximageAsset.assetSvgMsxPayScan,
             label: 'scan',
             id: MSXPayFeatureId.scan,
             i18nNameBuilder: (context) => context.l10n().msx_pay_qr_scan),
         MSXPayFeatureItem(
-            iconPath: MsximageAsset.assetSvgMsxJupayTransfer,
+            iconPath: MsximageAsset.assetSvgMsxPayTransfer,
             label: 'transfer',
             id: MSXPayFeatureId.transfer,
             i18nNameBuilder: (context) => context.l10n().msx_pay_transfer),
         MSXPayFeatureItem(
-            iconPath: MsximageAsset.assetSvgMsxJupayFiatDeposit,
+            iconPath: MsximageAsset.assetSvgMsxPayFiatDeposit,
             label: 'fiat_deposit',
             id: MSXPayFeatureId.savo,
             i18nNameBuilder: (context) => context.l10n().msx_pay_home_fiat_deposit),
@@ -31,40 +31,40 @@ class MSXPayQuickActionView extends StatelessWidget {
             id: MSXPayFeatureId.more,
             i18nNameBuilder: (context) => context.l10n().more),
         // MSXPayFeatureItem(
-        //     iconPath: MsximageAsset.assetSvgMsxJupayDeposit,
+        //     iconPath: MsximageAsset.assetSvgMsxPayDeposit,
         //     label: 'deposit',
         //     id: MSXPayFeatureId.topup,
         //     i18nNameBuilder: (context) => context.l10n().jupay_recharge),
         // MSXPayFeatureItem(
-        //     iconPath: MsximageAsset.assetSvgMsxJupayRecevie,
+        //     iconPath: MsximageAsset.assetSvgMsxPayRecevie,
         //     label: 'receipt',
         //     id: MSXPayFeatureId.receive,
         //     i18nNameBuilder: (context) => context.l10n().jupay_receipt),
         // MSXPayFeatureItem(
-        //     iconPath: MsximageAsset.assetSvgMsxJupayDeposit,
+        //     iconPath: MsximageAsset.assetSvgMsxPayDeposit,
         //     label: 'deposit',
         //     id: MSXPayFeatureId.topup,
         //     i18nNameBuilder: (context) => context.l10n().jupay_recharge),
         //
         // MSXPayFeatureItem(
-        //     iconPath: MsximageAsset.assetSvgMsxJupayFiatDeposit,
+        //     iconPath: MsximageAsset.assetSvgMsxPayFiatDeposit,
         //     label: 'fiat_deposit',
         //     id: MSXPayFeatureId.savo,
         //     i18nNameBuilder: (context) => context.l10n().jupay_home_fiat_deposit),
         // MSXPayFeatureItem(
-        //     iconPath: MsximageAsset.assetSvgMsxJupayFiatDeposit,
+        //     iconPath: MsximageAsset.assetSvgMsxPayFiatDeposit,
         //     label: 'remittance',
         //     id: MSXPayFeatureId.remittance,
         //     i18nNameBuilder: (context) => context.l10n().jupay_remiitance),
         //
         // MSXPayFeatureItem(
-        //     iconPath: MsximageAsset.assetSvgMsxJupayOrderRecord,
+        //     iconPath: MsximageAsset.assetSvgMsxPayOrderRecord,
         //     label: 'order',
         //     id: MSXPayFeatureId.order,
         //     i18nNameBuilder: (context) => context.l10n().jupay_home_order_record),
 
         // MSXPayFeatureItem(
-        //   iconPath: MsximageAsset.assetSvgMsxJupayRedPacket,
+        //   iconPath: MsximageAsset.assetSvgMsxPayRedPacket,
         //   label: 'red_packet',
         //   id: MSXPayFeatureId.redPacket,
         //   i18nNameBuilder: (context) => context.l10n().jupay_red_packet,

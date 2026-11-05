@@ -158,7 +158,7 @@ class MSXP2pAdvMainState extends State<MSXP2pAdvMain>
               });
             },
             child: getBottomItem(C2C, context.l10n().c2c,
-                MsximageAsset.assetSvgMsxC2cIcC2cCcTradeGrey, MsximageAsset.assetSvgMsxC2cIcC2cCcTradePrimary)),
+                MsximageAsset.assetSvgMsxC2cCcTradeGrey, MsximageAsset.assetSvgMsxC2cCcTradePrimary)),
         InkWell(
             onTap: () {
               setState(() {
@@ -169,7 +169,7 @@ class MSXP2pAdvMainState extends State<MSXP2pAdvMain>
             child: getBottomItem(
                 ORDER,
                 context.l10n().flutter_home_popup_order_title,
-                MsximageAsset.assetSvgMsxC2cIcC2cBillGrey,MsximageAsset.assetSvgMsxC2cIcC2cBillPrimary)),
+                MsximageAsset.assetSvgMsxC2cBillGrey,MsximageAsset.assetSvgMsxC2cBillPrimary)),
         InkWell(
             onTap: () {
               setState(() {
@@ -178,7 +178,7 @@ class MSXP2pAdvMainState extends State<MSXP2pAdvMain>
               });
             },
             child: getBottomItem(MSG, context.l10n().c2c_message,
-                MsximageAsset.assetSvgMsxC2cIcC2cMsgGrey,MsximageAsset.assetSvgMsxC2cIcC2cMsgPrimary)),
+                MsximageAsset.assetSvgMsxC2cMsgGrey,MsximageAsset.assetSvgMsxC2cMsgPrimary)),
         InkWell(
             onTap: () {
               if (!MSXUserInfoManager().isLogin()) {
@@ -207,7 +207,7 @@ class MSXP2pAdvMainState extends State<MSXP2pAdvMain>
               }
             },
             child: getBottomItem(
-                MINE, context.l10n().my, MsximageAsset.assetSvgMsxC2cIcC2cMineGrey,MsximageAsset.assetSvgMsxC2cIcC2cMinePrimary))
+                MINE, context.l10n().my, MsximageAsset.assetSvgMsxC2cMineGrey,MsximageAsset.assetSvgMsxC2cMinePrimary))
       ],
     );
   }

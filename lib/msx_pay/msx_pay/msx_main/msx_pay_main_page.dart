@@ -82,13 +82,13 @@ class MSX_JuPayMainPageState extends State<MSXPayMainPage> with SingleTickerProv
   void _initializeTabs() {
     _tabs = [
       MSXPayBottomBarTabItem(
-          iconPath: MsximageAsset.assetSvgMsxJupayHome, label: context.l10n().msx_pay_tab_home),
+          iconPath: MsximageAsset.assetSvgMsxPayHome, label: context.l10n().msx_pay_tab_home),
       MSXPayBottomBarTabItem(
-          iconPath: MsximageAsset.assetSvgMsxJupayHomeCard, label: context.l10n().msx_pay_tab_card),
+          iconPath: MsximageAsset.assetSvgMsxPayHomeCard, label: context.l10n().msx_pay_tab_card),
       MSXPayBottomBarTabItem(
-          iconPath: MsximageAsset.assetSvgMsxJupayHomeTransfer, label: context.l10n().msx_pay_tab_transfer),
+          iconPath: MsximageAsset.assetSvgMsxPayHomeTransfer, label: context.l10n().msx_pay_tab_transfer),
       MSXPayBottomBarTabItem(
-          iconPath: MsximageAsset.assetSvgMsxJupayHomeDiscover, label: context.l10n().msx_pay_tab_discover),
+          iconPath: MsximageAsset.assetSvgMsxPayHomeDiscover, label: context.l10n().msx_pay_tab_discover),
     ];
   }
 

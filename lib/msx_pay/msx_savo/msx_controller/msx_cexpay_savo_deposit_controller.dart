@@ -512,7 +512,7 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
           } else if (value?.toUpperCase() == 'FIAT_KYC_1004') {
             showBasicDialog(
               iconWidget: SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxJupayDialogWaring),
+                context.asset(MsximageAsset.assetSvgMsxPayDialogWaring),
                 width: 44,
                 height: 44,
               ),

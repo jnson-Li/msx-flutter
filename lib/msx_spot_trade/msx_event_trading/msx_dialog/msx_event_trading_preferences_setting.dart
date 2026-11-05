@@ -235,7 +235,7 @@ class MSXEventTradingPreferencesSetting extends StatelessWidget {
           ],
           _buildActionButton(
             context,
-            icon: MsximageAsset.assetSvgMsxFuturesFuturesinfo,
+            icon: MsximageAsset.assetSvgMsxFuturesInfo,
             label: context.l10n().recharge_fast_question,
             onTap: () {
               MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name, properties: {

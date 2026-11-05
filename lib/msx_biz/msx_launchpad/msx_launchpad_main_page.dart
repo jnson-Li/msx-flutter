@@ -114,7 +114,7 @@ class MSX_LaunchpadMainPageState extends State<MSXLaunchpadMainPage>
               padding: const EdgeInsetsDirectional.only(
                   top: 5, start: 10, bottom: 5),
               child: SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxFinanceNewFinanceIconRecord,
+                context.asset(MsximageAsset.assetSvgMsxFinanceNewRecord,
                     noDark: true),
                 width: 20,
                 height: 20,

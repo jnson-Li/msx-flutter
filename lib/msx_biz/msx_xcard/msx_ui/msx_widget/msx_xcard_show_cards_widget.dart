@@ -371,7 +371,7 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
                             ];
                           },
                           child: SvgPicture.asset(
-                            MsximageAsset.assetSvgMsxWeb3IcWeb3More,
+                            MsximageAsset.assetSvgMsxWeb3More,
                             width: 18,
                             height: 18,
                             colorFilter: ColorFilter.mode(

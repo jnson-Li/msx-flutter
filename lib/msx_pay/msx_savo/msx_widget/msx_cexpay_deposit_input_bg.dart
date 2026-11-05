@@ -197,7 +197,7 @@ class MSX_ThirdPayInputBg extends State<MSXPayDepositInputBg> {
                         child: Center(
                             child: SvgPicture.asset(
                           context.assetNoDark(
-                              MsximageAsset.assetSvgMsxJupayCategoryDropdown),
+                              MsximageAsset.assetSvgMsxPayCategoryDropdown),
                           colorFilter: ColorFilter.mode(
                               context.cvColors().textFirst, BlendMode.srcIn),
                         )),

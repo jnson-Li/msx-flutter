@@ -290,13 +290,13 @@ enum MSXJCFuturesMoreType {
         return MsximageAsset.assetSvgMsxFuturesCalculator;
       // 合约信息
       case MSXJCFuturesMoreType.futuresInfo:
-        return MsximageAsset.assetSvgMsxFuturesFuturesinfo;
+        return MsximageAsset.assetSvgMsxFuturesInfo;
       // 交易费率
       case MSXJCFuturesMoreType.tradeFee:
-        return MsximageAsset.assetSvgMsxFuturesFuturesfee;
+        return MsximageAsset.assetSvgMsxFuturesFee;
       // 合约费率
       case MSXJCFuturesMoreType.futuresFee:
-        return MsximageAsset.assetSvgMsxFuturesFuturesfee;
+        return MsximageAsset.assetSvgMsxFuturesFee;
       // 交易教程
       case MSXJCFuturesMoreType.tradingTutorial:
         return MsximageAsset.assetSvgMsxFuturesTradingtutorial;

@@ -218,7 +218,7 @@ class MSX_JuPayHomeNavigationBarState extends State<MSXPayHomeNavigationBar> {
             child: SvgPicture.asset(
               width: 19,
               height: 20,
-              context.assetNoDark(MsximageAsset.assetSvgMsxJupaySavoDepositRecord),
+              context.assetNoDark(MsximageAsset.assetSvgMsxPaySavoDepositRecord),
               colorFilter: ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcIn),
             ),
           )),

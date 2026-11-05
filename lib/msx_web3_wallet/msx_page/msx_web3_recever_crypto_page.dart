@@ -50,7 +50,7 @@ class MSX_ReceverCryptoState
         padding:
             const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20, vertical: 12),
         child: SvgPicture.asset(
-            context.asset(MsximageAsset.assetSvgMsxWeb3IcWeb3TradeClose, noDark: true)),
+            context.asset(MsximageAsset.assetSvgMsxWeb3TradeClose, noDark: true)),
       ),
     ));
   }

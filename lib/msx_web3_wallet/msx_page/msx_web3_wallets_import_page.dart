@@ -199,7 +199,7 @@ class MSX_Web3WalletsImportPageState extends MSXWalletBaseState<MSXWeb3WalletsIm
                   SvgPicture.asset(
                     width: 12,
                     height: 12,
-                    context.asset(MsximageAsset.assetSvgMsxWeb3IcWeb3TradeScan,
+                    context.asset(MsximageAsset.assetSvgMsxWeb3TradeScan,
                         noDark: true),
                     colorFilter: ColorFilter.mode(
                         context.cvColors().textFirst, BlendMode.srcATop),

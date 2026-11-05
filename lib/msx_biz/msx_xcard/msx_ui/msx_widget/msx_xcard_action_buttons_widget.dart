@@ -30,7 +30,7 @@ class MSXXCardActionButtonsWidget extends StatelessWidget {
           _buildActionButton(
             context: context,
             title: context.l10n().xcard_recharge_card,
-            iconAsset: MsximageAsset.assetSvgMsxJucardJcRecharge,
+            iconAsset: MsximageAsset.assetSvgMsxCardJcRecharge,
             onTap: () {
               if (controller.cardList.isEmpty) return;
               final activeCard =
@@ -60,7 +60,7 @@ class MSXXCardActionButtonsWidget extends StatelessWidget {
           _buildActionButton(
             context: context,
             title: context.l10n().xcard_transfer,
-            iconAsset: MsximageAsset.assetSvgMsxJupayTransfer,
+            iconAsset: MsximageAsset.assetSvgMsxPayTransfer,
             onTap: () {
               context.push('/global-transfer');
             },

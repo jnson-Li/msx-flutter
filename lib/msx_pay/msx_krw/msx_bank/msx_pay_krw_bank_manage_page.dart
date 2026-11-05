@@ -119,7 +119,7 @@ class MSX_JuPayKrwBankManagePageState extends State<MSXPayKrwBankManagePage> {
           if (controller.isEdit.value) {
             showBasicDialog(
               iconWidget: SvgPicture.asset(
-                context.assetNoDark(MsximageAsset.assetSvgMsxJupayDialogWaring),
+                context.assetNoDark(MsximageAsset.assetSvgMsxPayDialogWaring),
                 width: 44,
                 height: 44,
               ),
@@ -151,7 +151,7 @@ class MSX_JuPayKrwBankManagePageState extends State<MSXPayKrwBankManagePage> {
               ],
             ),
             SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxJupayJuPayCardDel),
+              context.asset(MsximageAsset.assetSvgMsxPayCardDel),
               width: 16,
               height: 15.23,
             )

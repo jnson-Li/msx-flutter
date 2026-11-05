@@ -159,7 +159,7 @@ class MSX_SafetyDepositDetailRecordPageState
                         SvgPicture.asset(
                           width: 12,
                           height: 12,
-                          context.asset(MsximageAsset.assetSvgMsxWeb3IcWeb3TradeArrowRight,
+                          context.asset(MsximageAsset.assetSvgMsxWeb3TradeArrowRight,
                               noDark: true),
                         ),
                       ],

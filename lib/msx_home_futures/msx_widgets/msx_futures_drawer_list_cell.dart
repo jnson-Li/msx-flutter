@@ -301,7 +301,7 @@ class MSX_JCFuturesDrawerListCellState extends ConsumerState<MSXJCFuturesDrawerL
   }
 
   Widget _getImgWidget({required bool isHot}) {
-    String assetPath = MsximageAsset.assetSvgMsxFuturesJcFuturesDrawerHotIcon;
+    String assetPath = MsximageAsset.assetSvgMsxFuturesDrawerHotIcon;
     return Container(
       margin: const EdgeInsets.only(
         left: 2,

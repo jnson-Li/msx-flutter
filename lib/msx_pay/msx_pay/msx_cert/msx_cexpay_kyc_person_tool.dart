@@ -109,7 +109,7 @@ class MSXPayKycPersonTool {
   void _completePersonIdentityVerificationAlert(BuildContext context) {
     showBasicDialog(
       iconWidget: SvgPicture.asset(
-        context.asset(MsximageAsset.assetSvgMsxJupayDialogWaring),
+        context.asset(MsximageAsset.assetSvgMsxPayDialogWaring),
         width: 44,
         height: 44,
       ),

@@ -94,7 +94,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
               child: SvgPicture.asset(
                 width: 24,
                 height: 24,
-                context.asset(MsximageAsset.assetSvgMsxJucardJcQuestionCircle, noDark: true),
+                context.asset(MsximageAsset.assetSvgMsxCardJcQuestionCircle, noDark: true),
                 colorFilter: ColorFilter.mode(
                   context.cvColors().textFirst,
                   BlendMode.srcIn,
@@ -238,7 +238,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
                       style: context.cvColors().textFirst.s14W400,
                     ),
                     SvgPicture.asset(
-                      context.asset(MsximageAsset.assetSvgMsxJupayJuPayArrowNext,
+                      context.asset(MsximageAsset.assetSvgMsxPayArrowNext,
                           noDark: true),
                       height: 20,
                       width: 20,
@@ -279,7 +279,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
             children: [
               const SizedBox(height: 32),
               SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxJucardJcJucardRechargeFeeIcon),
+                context.asset(MsximageAsset.assetSvgMsxCardRechargeFeeIcon),
                 height: 40,
                 width: 40,
               ),
@@ -295,7 +295,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
               ),
               const SizedBox(height: 40),
               SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxJucardJcJucardDailyQuotaIcon),
+                context.asset(MsximageAsset.assetSvgMsxCardDailyQuotaIcon),
                 height: 40,
                 width: 40,
               ),
@@ -311,7 +311,7 @@ class MSX_JuCardNewLandingPageState extends State<MSXCardNewLandingPage> {
               ),
               const SizedBox(height: 40),
               SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxJucardJcJucardPreFeeIcon),
+                context.asset(MsximageAsset.assetSvgMsxCardPreFeeIcon),
                 height: 40,
                 width: 40,
               ),

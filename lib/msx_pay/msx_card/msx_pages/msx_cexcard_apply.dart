@@ -103,8 +103,8 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
         child: Row(
           children: [
             SvgPicture.asset(isProcess(widget.status)
-                ? context.asset(MsximageAsset.assetSvgMsxJucardIcJucardAppling)
-                : context.asset(MsximageAsset.assetSvgMsxJucardJcJucardApplyFailed)),
+                ? context.asset(MsximageAsset.assetSvgMsxCardApplying)
+                : context.asset(MsximageAsset.assetSvgMsxCardApplyFailed)),
             const SizedBox(
               width: 4,
             ),
@@ -558,7 +558,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                               SvgPicture.asset(
                                   width: 15,
                                   height: 15,
-                                  context.asset(MsximageAsset.assetSvgMsxJucardJcAddPic,noDark: true)),
+                                  context.asset(MsximageAsset.assetSvgMsxCardJcAddPic,noDark: true)),
                               const SizedBox(
                                 height: 8,
                               ),
@@ -630,7 +630,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
                                       width: 15,
                                       height: 15,
                                       context
-                                          .asset(MsximageAsset.assetSvgMsxJucardJcAddPic,noDark: true)),
+                                          .asset(MsximageAsset.assetSvgMsxCardJcAddPic,noDark: true)),
                                   const SizedBox(
                                     height: 8,
                                   ),

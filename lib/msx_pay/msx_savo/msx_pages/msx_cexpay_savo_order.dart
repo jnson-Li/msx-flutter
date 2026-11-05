@@ -157,7 +157,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
               style: context.cvColors().textFirst.s14W500,
             )),
             SvgPicture.asset(
-              context.assetNoDark(MsximageAsset.assetSvgMsxJupayCategoryDropdown),
+              context.assetNoDark(MsximageAsset.assetSvgMsxPayCategoryDropdown),
               colorFilter: ColorFilter.mode(
                   context.cvColors().textFirst, BlendMode.srcIn),
             ),
@@ -201,7 +201,7 @@ class MSXJuPaySavoOrderState extends State<MSXPaySavoOrder> {
             ),
             if(_mController.loading.value != true)
               SvgPicture.asset(
-                context.assetNoDark(MsximageAsset.assetSvgMsxJupayCategoryDropdown),
+                context.assetNoDark(MsximageAsset.assetSvgMsxPayCategoryDropdown),
                 colorFilter: ColorFilter.mode(
                     context
                         .cvColors()

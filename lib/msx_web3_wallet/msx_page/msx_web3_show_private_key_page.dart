@@ -134,7 +134,7 @@ class MSX_Web3ShowPrivateKeyPageState extends MSXWalletBaseState<
           Transform.rotate(
               angle: isFold ? 0 : math.pi,
               child: SvgPicture.asset(
-                MsximageAsset.assetSvgMsxWeb3IcWeb3ArrowDown,
+                MsximageAsset.assetSvgMsxWeb3ArrowDown,
                 width: 12,
                 height: 12,
                 colorFilter: ColorFilter.mode(

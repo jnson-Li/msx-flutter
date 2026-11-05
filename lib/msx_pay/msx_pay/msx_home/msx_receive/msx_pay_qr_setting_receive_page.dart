@@ -162,7 +162,7 @@ class MSX_JuPayQrSettingReceivePageState extends State<MSXPayQrSettingReceivePag
                         width: 20,
                         height: 20,
                         child: SvgPicture.asset(
-                          context.asset(MsximageAsset.assetSvgMsxJupayRightArrow20x20WithPadding,
+                          context.asset(MsximageAsset.assetSvgMsxPayRightArrow20x20WithPadding,
                               noDark: true),
                           width: 20,
                           height: 20,

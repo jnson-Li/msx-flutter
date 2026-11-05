@@ -63,7 +63,7 @@ class MSX_JuCardThreedsAuthorizationState
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxJucardTradeHintIcon,noDark: true)),
+                    SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxCardTradeHintIcon,noDark: true)),
                     const SizedBox(width: MSXUIConstants.px_8,),
                     Expanded(child: Text(context.l10n().msx_card_trade_authorization_hint,style: context.cvColors().orange.s12W400,))
                   ],

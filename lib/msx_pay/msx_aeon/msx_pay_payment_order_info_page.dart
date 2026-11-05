@@ -447,7 +447,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxJupayProcesss),
+              context.asset(MsximageAsset.assetSvgMsxPayProcesss),
               width: 16,
               height: 16,
             ),
@@ -464,7 +464,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxJupayProcesss),
+              context.asset(MsximageAsset.assetSvgMsxPayProcesss),
               width: 16,
               height: 16,
             ),
@@ -478,7 +478,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxJupayFail, noDark: true),
+              context.asset(MsximageAsset.assetSvgMsxPayFail, noDark: true),
               width: 16,
               height: 16,
             ),
@@ -492,7 +492,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxJupaySuccess, noDark: true),
+              context.asset(MsximageAsset.assetSvgMsxPaySuccess, noDark: true),
               width: 16,
               height: 16,
             ),
@@ -506,7 +506,7 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxJupayFail, noDark: true),
+              context.asset(MsximageAsset.assetSvgMsxPayFail, noDark: true),
               width: 16,
               height: 16,
             ),

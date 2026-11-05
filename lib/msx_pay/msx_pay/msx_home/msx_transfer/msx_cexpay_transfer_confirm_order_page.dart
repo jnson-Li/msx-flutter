@@ -207,7 +207,7 @@ class MSXJuPayTransferConfirmOrderPageState extends State<MSXPayTransferConfirmO
               Padding(
                 padding: const EdgeInsets.only(top: 1.0),
                 child: SvgPicture.asset(
-                  context.asset(MsximageAsset.assetSvgMsxJupayInfo, noDark: true),
+                  context.asset(MsximageAsset.assetSvgMsxPayInfo, noDark: true),
                   width: 15,
                   height: 15,
                   colorFilter: ColorFilter.mode(

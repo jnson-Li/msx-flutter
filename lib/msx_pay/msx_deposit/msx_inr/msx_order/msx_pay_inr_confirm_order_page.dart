@@ -223,7 +223,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
                     //     padding:
                     //         EdgeInsetsDirectional.only(start: MSXUIConstants.px_8),
                     //     child: SvgPicture.asset(
-                    //       context.assetNoDark(MsximageAsset.assetSvgMsxJupayMoreInfo),
+                    //       context.assetNoDark(MsximageAsset.assetSvgMsxPayMoreInfo),
                     //       width: MSXUIConstants.px_16,
                     //       height: MSXUIConstants.px_16,
                     //       colorFilter: ColorFilter.mode(

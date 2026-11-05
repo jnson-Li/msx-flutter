@@ -439,19 +439,19 @@ class MSX_JuCardCapitalRecordsState extends State<MSXCardCapitalRecords> {
   ///type类型对应图标
   String getFoundTypeIcon(BuildContext context, String type) {
     if (type == MSX_CARD_CAPITAL_TOPUP) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
+      return context.asset(MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon,
           noDark: true);
     } else if (type == MSX_CARD_CAPITAL_PAYMENT) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
+      return context.asset(MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon,
           noDark: true);
     } else if (type == MSX_CARD_CAPITAL_REFUND) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
+      return context.asset(MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon,
           noDark: true);
     } else if (type == MSX_CARD_CAPITAL_FEE) {
-      return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
+      return context.asset(MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon,
           noDark: true);
     }
-    return context.asset(MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon,
+    return context.asset(MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon,
         noDark: true);
   }
 

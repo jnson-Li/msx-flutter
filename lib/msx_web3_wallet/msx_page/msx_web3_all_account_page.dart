@@ -221,7 +221,7 @@ class MSX_Web3AllAccountPageState
                         child: SvgPicture.asset(
                           width: 12,
                           height: 12,
-                          context.asset(MsximageAsset.assetSvgMsxWeb3IcWeb3More,
+                          context.asset(MsximageAsset.assetSvgMsxWeb3More,
                               noDark: true),
                           colorFilter: ColorFilter.mode(
                               context.cvColors().textFirst,

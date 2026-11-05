@@ -58,7 +58,7 @@ class MSXPayCustomNumericKeyword extends StatelessWidget {
     if (key == MSX_PAY_KEYWORD_DEL) {
       return MSX_KeyButton(
         label: MSX_PAY_KEYWORD_DEL,
-        icon: MsximageAsset.assetSvgMsxJupaySoftwareDel,
+        icon: MsximageAsset.assetSvgMsxPaySoftwareDel,
         onPressed: () => _handlerDelText(key),
         buttonColor: buttonColor,
         textColor: textColor,

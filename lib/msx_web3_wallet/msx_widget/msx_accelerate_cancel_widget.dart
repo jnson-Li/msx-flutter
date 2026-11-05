@@ -175,7 +175,7 @@ class MSX_AccelerateCancelWidgetState extends MSXWalletBaseState<MSXAccelerateCa
                         builder: (context, child) {
                           return Transform.rotate(
                             angle: _controller.value * 3.14159, // 180度(π弧度)
-                            child: SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxWeb3IcWeb3TradeGasArrowDown)),
+                            child: SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxWeb3TradeGasArrowDown)),
                           );
                         })
                   ],

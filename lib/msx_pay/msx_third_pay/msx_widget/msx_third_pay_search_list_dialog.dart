@@ -246,7 +246,7 @@ class MSX_ThirdPayFiatListSearch extends State<MSXThirdPayFiatListSearch> {
 
   Widget getIcons(MSXPayFiatModel model){
     if(model.id==169){
-      return SvgPicture.asset(width: 24,height: 24,MsximageAsset.assetSvgMsxThirdIcThirdPayZfb);
+      return SvgPicture.asset(width: 24,height: 24,MsximageAsset.assetSvgMsxThirdPayZfb);
     }else{
      return Container(
         width: 24,

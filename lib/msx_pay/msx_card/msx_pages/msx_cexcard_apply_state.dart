@@ -29,7 +29,7 @@ class MSX_JuCardApplyCompleteState extends State<MSXCardApplyComplete>{
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         const SizedBox(height: 40,width: double.infinity,),
-        SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxJucardJcApplySuccess),height: 64,width: 64,),
+        SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxCardJcApplySuccess),height: 64,width: 64,),
         const SizedBox(height: 16,),
         Text(context.l10n().msx_card_commit_success,style: context.font16().copyWith(
           fontWeight: MSXFontWeightXT.w500

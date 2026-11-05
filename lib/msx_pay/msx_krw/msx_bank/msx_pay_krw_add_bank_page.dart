@@ -190,7 +190,7 @@ class MSX_JuPayKrwAddBankPageState extends State<MSXPayKrwAddBankPage> {
                 )),
             SvgPicture.asset(
                 context.asset(
-                  MsximageAsset.assetSvgMsxJupayCategoryDropdown,
+                  MsximageAsset.assetSvgMsxPayCategoryDropdown,
                 ),
                 width: 14,
                 height: 14),

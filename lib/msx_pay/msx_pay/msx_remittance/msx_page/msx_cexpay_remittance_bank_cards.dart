@@ -85,7 +85,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                       width: MSXUIConstants.px_24,
                       height: MSXUIConstants.px_24,
                       child: SvgPicture.asset(
-                        context.assetNoDark(MsximageAsset.assetSvgMsxJupayArrowLast),
+                        context.assetNoDark(MsximageAsset.assetSvgMsxPayArrowLast),
                         colorFilter: ColorFilter.mode(
                             context.cvColors().textFirst, BlendMode.srcIn),
                       ),
@@ -111,7 +111,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                       },
                       child: SvgPicture.asset(
                         context.assetNoDark(
-                            MsximageAsset.assetSvgMsxJupayBankCardEdit),
+                            MsximageAsset.assetSvgMsxPayBankCardEdit),
                         colorFilter: ColorFilter.mode(
                             context.cvColors().textFirst, BlendMode.srcIn),
                       )),
@@ -264,7 +264,7 @@ class MSXJpRemittanceBankCardState extends State<MSXJpRemittanceBankCard> {
                 onTap: (){
                   showBasicDialog(
                       iconWidget: SvgPicture.asset(
-                        context.assetNoDark(MsximageAsset.assetSvgMsxJupayDialogWaring),
+                        context.assetNoDark(MsximageAsset.assetSvgMsxPayDialogWaring),
                         width: 44,
                         height: 44,
                       ),

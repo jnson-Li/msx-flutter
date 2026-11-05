@@ -98,7 +98,7 @@ class MSX_FuturesCalculatorMathResultState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SvgPicture.asset(
-                    context.asset(MsximageAsset.assetSvgMsxFuturesJcFuturesTips,
+                    context.asset(MsximageAsset.assetSvgMsxFuturesTips,
                         noDark: true),
                     colorFilter: ColorFilter.mode(
                       context.cvColors().textThird,

@@ -95,20 +95,20 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                           //         MsximageAsset.assetPngMsxJucardJcJucardStyleOne)),
                           _msxCarddHead(),
                           SvgPicture.asset(context
-                              .asset(MsximageAsset.assetSvgMsxJucardJcJucardBrand)),
+                              .asset(MsximageAsset.assetSvgMsxCardBrand)),
                           const SizedBox(
                             height: 40,
                           ),
                           _msxCardFuture(
-                              MsximageAsset.assetPngMsxJucardLandingFutureVisa,
+                              MsximageAsset.assetPngMsxCardLandingFutureVisa,
                               context.l10n().msx_card_landing_future_visa,
                               context.l10n().msx_card_landing_future_visa_value),
                           _msxCardFuture(
-                              MsximageAsset.assetPngMsxJucardLandingFutureFunds,
+                              MsximageAsset.assetPngMsxCardLandingFutureFunds,
                               context.l10n().msx_card_landing_future_funds,
                               context.l10n().msx_card_landing_future_funds_value),
                           _msxCardFuture(
-                              MsximageAsset.assetPngMsxJucardLandingFutureAssure,
+                              MsximageAsset.assetPngMsxCardLandingFutureAssure,
                               context.l10n().msx_card_landing_future_assure,
                               context
                                   .l10n()
@@ -118,15 +118,15 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                           ),
                           _msxCardInfo(),
                           _msxCardAdvantage(
-                              MsximageAsset.assetSvgMsxJucardLandingAdvantageOne,
+                              MsximageAsset.assetSvgMsxCardLandingAdvantageOne,
                               context.l10n().msx_card_landing_advantage_key1,
                               context.l10n().msx_card_landing_advantage_value1),
                           _msxCardAdvantage(
-                              MsximageAsset.assetSvgMsxJucardLandingAdvantageTwo,
+                              MsximageAsset.assetSvgMsxCardLandingAdvantageTwo,
                               context.l10n().msx_card_landing_advantage_key2,
                               context.l10n().msx_card_landing_advantage_value2),
                           _msxCardAdvantage(
-                              MsximageAsset.assetSvgMsxJucardLandingAdvantageThree,
+                              MsximageAsset.assetSvgMsxCardLandingAdvantageThree,
                               context.l10n().msx_card_landing_advantage_key3,
                               context.l10n().msx_card_landing_advantage_value3),
                           const SizedBox(
@@ -142,19 +142,19 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                             height: 40,
                           ),
                           _msxCardWithoutBoundariesEnjoyFreedom(
-                              MsximageAsset.assetPngMsxJucardLandingFutureOne,
+                              MsximageAsset.assetPngMsxCardLandingFutureOne,
                               context.l10n().msx_card_boundaries_freedom_key1,
                               context.l10n().msx_card_boundaries_freedom_value1),
                           _msxCardWithoutBoundariesEnjoyFreedom(
-                              MsximageAsset.assetPngMsxJucardLandingFutureTwo,
+                              MsximageAsset.assetPngMsxCardLandingFutureTwo,
                               context.l10n().msx_card_boundaries_freedom_key2,
                               context.l10n().msx_card_boundaries_freedom_value2),
                           _msxCardWithoutBoundariesEnjoyFreedom(
-                              MsximageAsset.assetPngMsxJucardLandingFutureThree,
+                              MsximageAsset.assetPngMsxCardLandingFutureThree,
                               context.l10n().msx_card_boundaries_freedom_key3,
                               context.l10n().msx_card_boundaries_freedom_value3),
                           _msxCardWithoutBoundariesEnjoyFreedom(
-                              MsximageAsset.assetPngMsxJucardLandingFutureFour,
+                              MsximageAsset.assetPngMsxCardLandingFutureFour,
                               context.l10n().msx_card_boundaries_freedom_key4,
                               context.l10n().msx_card_boundaries_freedom_value4),
                           const SizedBox(
@@ -168,19 +168,19 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
                             height: 20,
                           ),
                           _msxCardUseDescribeItem(
-                              MsximageAsset.assetPngMsxJucardLandingStartCard,
+                              MsximageAsset.assetPngMsxCardLandingStartCard,
                               context.l10n().msx_card_landing_start_card,
                               context.l10n().msx_card_landing_start_card_des),
                           _msxCardUseDescribeItem(
-                              MsximageAsset.assetPngMsxJucardLandingRecharge,
+                              MsximageAsset.assetPngMsxCardLandingRecharge,
                               context.l10n().msx_card_landing_recharge,
                               context.l10n().msx_card_landing_recharge_des),
                           _msxCardUseDescribeItem(
-                              MsximageAsset.assetPngMsxJucardLandingBinding,
+                              MsximageAsset.assetPngMsxCardLandingBinding,
                               context.l10n().msx_card_landing_binding,
                               context.l10n().msx_card_landing_binding_des),
                           _msxCardUseDescribeItem(
-                              MsximageAsset.assetPngMsxJucardLandingConsume,
+                              MsximageAsset.assetPngMsxCardLandingConsume,
                               context.l10n().msx_card_landing_consume,
                               context.l10n().msx_card_landing_consume_des),
                           const SizedBox(
@@ -594,7 +594,7 @@ class MSXcardLandingState extends State<MSXCardLandingPage> {
       children: [
         Image.asset(
             width: double.infinity,
-            context.asset(MsximageAsset.assetPngMsxJucardJcLandingLinearGradientBg,
+            context.asset(MsximageAsset.assetPngMsxCardJcLandingLinearGradientBg,
                 noDark: true)),
         Container(
           height: 270,

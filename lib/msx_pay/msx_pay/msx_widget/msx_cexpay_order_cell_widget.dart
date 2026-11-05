@@ -83,18 +83,18 @@ class MSXPayOrderCellWidget extends StatelessWidget {
       // switch (txType) {
       //   case 1: // 扫码付款
       //   case 3: // 转账
-      //     return MsximageAsset.assetSvgMsxJucardJcRecordTransferIcon;
+      //     return MsximageAsset.assetSvgMsxCardJcRecordTransferIcon;
       //   case 2: // 扫码收款
-      //     return MsximageAsset.assetSvgMsxJucardJcRecordReceiptIcon;
+      //     return MsximageAsset.assetSvgMsxCardJcRecordReceiptIcon;
       //   case 4: // 充值
       //   case 6: // 理财赎回
-      //     return MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon;
+      //     return MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon;
       //   case 5: // 理财申购
-      //     return MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon;
+      //     return MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon;
       //   case 7: //入金
-      //     return MsximageAsset.assetSvgMsxJucardJcRecordDepositIcon;
+      //     return MsximageAsset.assetSvgMsxCardJcRecordDepositIcon;
       //   default:
-      //     return MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon;
+      //     return MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon;
       // }
       switch (subTxType) {
         case 101:
@@ -103,29 +103,29 @@ class MSXPayOrderCellWidget extends StatelessWidget {
         case 902:
         case 1001:
         case 1002:
-          return MsximageAsset.assetSvgMsxJucardJcRecordReceiptIcon;
+          return MsximageAsset.assetSvgMsxCardJcRecordReceiptIcon;
         case 301:
         case 302:
-          return MsximageAsset.assetSvgMsxJucardJcRecordTransferIcon;
+          return MsximageAsset.assetSvgMsxCardJcRecordTransferIcon;
         case 401:
         case 402:
-          return MsximageAsset.assetSvgMsxJucardJcRecordRechargeIcon;
+          return MsximageAsset.assetSvgMsxCardJcRecordRechargeIcon;
         case 501:
         case 502:
         case 601:
         case 602:
-          return MsximageAsset.assetSvgMsxJucardJcRecordFinancialManagementIcon;
+          return MsximageAsset.assetSvgMsxCardJcRecordFinancialManagementIcon;
         case 701:
         case 702:
-          return MsximageAsset.assetSvgMsxJucardJcRecordDepositIcon;
+          return MsximageAsset.assetSvgMsxCardJcRecordDepositIcon;
         case 801:
         case 802:
-          return MsximageAsset.assetSvgMsxJucardJcRecordSellIcon;
+          return MsximageAsset.assetSvgMsxCardJcRecordSellIcon;
         case 1101:
         case 1102:
-          return MsximageAsset.assetSvgMsxJucardJcRecordRefundIcon;
+          return MsximageAsset.assetSvgMsxCardJcRecordRefundIcon;
         default:
-          return MsximageAsset.assetSvgMsxJucardJcRecordCommonIcon;
+          return MsximageAsset.assetSvgMsxCardJcRecordCommonIcon;
       }
     }
     return Container(

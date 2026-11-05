@@ -283,7 +283,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
                     );
                   },
                   child: _walletFunction(context.l10n().wallet_recharge_f,
-                      MsximageAsset.assetSvgMsxJucardJcRecharge))),
+                      MsximageAsset.assetSvgMsxCardJcRecharge))),
           const SizedBox(
             width: MSXUIConstants.px_8,
           ),
@@ -293,7 +293,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
                 context.pop(MSXPayFeatureId.transfer);
               },
               child: _walletFunction(context.l10n().msx_pay_transfer,
-                  MsximageAsset.assetSvgMsxJupayTransfer),
+                  MsximageAsset.assetSvgMsxPayTransfer),
             ),
           ),
           const SizedBox(
@@ -305,7 +305,7 @@ class MSXJuPayAssetsDetailPageState extends ConsumerState<MSXPayAssetsDetailPage
                 context.push(MSXPayRouterManifest.msxPayQrPage);
               },
               child: _walletFunction(
-                  context.l10n().receive, MsximageAsset.assetSvgMsxJupayPaymentQr),
+                  context.l10n().receive, MsximageAsset.assetSvgMsxPayPaymentQr),
             ),
           ),
         ],

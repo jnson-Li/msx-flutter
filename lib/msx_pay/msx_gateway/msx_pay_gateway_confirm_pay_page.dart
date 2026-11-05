@@ -216,7 +216,7 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
                                         .font12()
                                         .copyWith(color: context.cvColors().textFirst)),
                                 SvgPicture.asset(
-                                  MsximageAsset.assetSvgMsxJupayRightArrow,
+                                  MsximageAsset.assetSvgMsxPayRightArrow,
                                   width: 12,
                                   height: 12,
                                   colorFilter: ColorFilter.mode(

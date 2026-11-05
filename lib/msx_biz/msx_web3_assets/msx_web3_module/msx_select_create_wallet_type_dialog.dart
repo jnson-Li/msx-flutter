@@ -132,14 +132,14 @@ class MSX_JuSelectCreateWalletTypeDialogState
           ),
           _buildOption(
             context: context,
-            svgiconpath: MsximageAsset.assetSvgMsxSpotJuNormalAccountIcon,
+            svgiconpath: MsximageAsset.assetSvgMsxSpotNormalAccountIcon,
             title: widget.addType == MSXWalletAddType.create ? context.l10n().safewallet_create_wallet_normal : context.l10n().safewallet_import_wallet_normal,
             subtitle: context.l10n().safewallet_create_wallet_desc,
             type: MSXWalletType.normal,
           ),
           _buildOption(
             context: context,
-            svgiconpath: MsximageAsset.assetSvgMsxSpotJuVaultAccountIcon,
+            svgiconpath: MsximageAsset.assetSvgMsxSpotVaultAccountIcon,
             title: widget.addType == MSXWalletAddType.create ? context.l10n().safewallet_create_wallet_vault : context.l10n().safewallet_import_wallet_vault,
             subtitle: context.l10n().safewallet_create_wallet_vault_desc,
             type: MSXWalletType.vault,

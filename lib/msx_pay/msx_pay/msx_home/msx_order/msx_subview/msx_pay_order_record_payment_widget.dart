@@ -220,7 +220,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                   ),
                   SvgPicture.asset(
                       context.asset(
-                        MsximageAsset.assetSvgMsxJupayCategoryDropdown,
+                        MsximageAsset.assetSvgMsxPayCategoryDropdown,
                       ),
                       width: 12,
                       height: 12)
@@ -248,7 +248,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                   ),
                   SvgPicture.asset(
                       context.asset(
-                        MsximageAsset.assetSvgMsxJupayCategoryDropdown,
+                        MsximageAsset.assetSvgMsxPayCategoryDropdown,
                       ),
                       width: 12,
                       height: 12),
@@ -275,7 +275,7 @@ class MSX_JuPayOrderRecordPaymentWidgetState
                   ),
                   SvgPicture.asset(
                       context.asset(
-                        MsximageAsset.assetSvgMsxJupayCategoryDropdown,
+                        MsximageAsset.assetSvgMsxPayCategoryDropdown,
                       ),
                       width: 12,
                       height: 12)

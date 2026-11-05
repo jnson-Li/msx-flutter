@@ -88,7 +88,7 @@ class MSXPayTransferMainPageState extends State<MSXPayTransferMainPage>
                       },
                       child: SvgPicture.asset(
                         context.assetNoDark(
-                            MsximageAsset.assetSvgMsxJupaySavoDepositRecord),
+                            MsximageAsset.assetSvgMsxPaySavoDepositRecord),
                         colorFilter: ColorFilter.mode(
                             context.cvColors().textFirst, BlendMode.srcIn),
                       )),

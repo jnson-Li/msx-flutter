@@ -166,13 +166,13 @@ class MSXAddCryptoState
         child: Row(
           children: [
             SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxWeb3IcWeb3TradeAddCrypto)),
+                context.asset(MsximageAsset.assetSvgMsxWeb3TradeAddCrypto)),
             const SizedBox(
               width: 8,
             ),
             Expanded(child: Text(context.l10n().self_coin)),
             SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxWeb3IcWeb3TradeArrowRight))
+                context.asset(MsximageAsset.assetSvgMsxWeb3TradeArrowRight))
           ],
         ),
       ),

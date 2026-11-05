@@ -82,7 +82,7 @@ class MSX_QuesState extends State<MSXQuesItemWidget> {
                       ? SvgPicture.asset(
                           width: 20,
                           height: 20,
-                          context.asset(MsximageAsset.assetSvgMsxJucardJcJucardQaExpand,
+                          context.asset(MsximageAsset.assetSvgMsxCardQaExpand,
                               noDark: true),
                           colorFilter: ColorFilter.mode(
                             context.cvColors().textFirst,
@@ -92,7 +92,7 @@ class MSX_QuesState extends State<MSXQuesItemWidget> {
                       : SvgPicture.asset(
                           width: 20,
                           height: 20,
-                          context.asset(MsximageAsset.assetSvgMsxJucardJcJucardQaUnexpand,
+                          context.asset(MsximageAsset.assetSvgMsxCardQaUnexpand,
                               noDark: true),
                           colorFilter: ColorFilter.mode(
                             context.cvColors().textFirst,

@@ -463,7 +463,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
           children: [
             // 信息图标
             SvgPicture.asset(
-              context.assetNoDark(MsximageAsset.assetSvgMsxSpotJuWalletInfo),
+              context.assetNoDark(MsximageAsset.assetSvgMsxSpotWalletInfo),
               width: 16,
               height: 16,
               colorFilter: ColorFilter.mode(

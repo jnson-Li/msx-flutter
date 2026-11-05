@@ -132,7 +132,7 @@ Widget _buildSelectedCurrencyCell(
         ),
         if (currentAsset?.currency == asset.currency)
           SvgPicture.asset(
-            MsximageAsset.assetSvgMsxJupayCurrencySelectedCircle,
+            MsximageAsset.assetSvgMsxPayCurrencySelectedCircle,
             width: 20,
             height: 20,
             colorFilter: ColorFilter.mode(

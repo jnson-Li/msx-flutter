@@ -451,7 +451,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
                   ),
                   SvgPicture.asset(
                       context.asset(
-                        MsximageAsset.assetSvgMsxJupayCategoryDropdown,
+                        MsximageAsset.assetSvgMsxPayCategoryDropdown,
                       ),
                       width: 12,
                       height: 12),
@@ -478,7 +478,7 @@ class MSXJuPayOrderBuySellPageState extends State<MSXPayOrderBuySellPage> {
                   ),
                   SvgPicture.asset(
                       context.asset(
-                        MsximageAsset.assetSvgMsxJupayCategoryDropdown,
+                        MsximageAsset.assetSvgMsxPayCategoryDropdown,
                       ),
                       width: 12,
                       height: 12)

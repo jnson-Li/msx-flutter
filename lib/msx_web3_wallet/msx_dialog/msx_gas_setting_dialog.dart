@@ -135,7 +135,7 @@ class MSX_GasSettingState extends State<MSXGasSetting> {
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
                   Text(context.l10n().web3_gasfee_set_custom),
-                  SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxWeb3IcWeb3TradeGasArrowDown))
+                  SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxWeb3TradeGasArrowDown))
                 ],
               ),
             ),

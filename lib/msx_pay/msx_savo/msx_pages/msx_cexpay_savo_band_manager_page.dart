@@ -81,7 +81,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
                   width: MSXUIConstants.px_24,
                   height: MSXUIConstants.px_24,
                   child: SvgPicture.asset(
-                    context.assetNoDark(MsximageAsset.assetSvgMsxJupayBankCardEdit),
+                    context.assetNoDark(MsximageAsset.assetSvgMsxPayBankCardEdit),
                     colorFilter: ColorFilter.mode(
                         context.cvColors().textFirst, BlendMode.srcIn),
                   ),
@@ -199,7 +199,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
                     onTap: () {
                       showBasicDialog(
                           iconWidget: SvgPicture.asset(
-                            context.assetNoDark(MsximageAsset.assetSvgMsxJupayDialogWaring),
+                            context.assetNoDark(MsximageAsset.assetSvgMsxPayDialogWaring),
                             width: 44,
                             height: 44,
                           ),
@@ -218,7 +218,7 @@ class MSXJuPaySavoBankManagerState extends State<MSXPaySavoBankManager> {
                           context: context);
                     },
                     child: SvgPicture.asset(
-                      context.assetNoDark(MsximageAsset.assetSvgMsxJupayJuPayCardDel),
+                      context.assetNoDark(MsximageAsset.assetSvgMsxPayCardDel),
                       colorFilter: ColorFilter.mode(
                           context.cvColors().textFirst, BlendMode.srcIn),
                     ))

@@ -33,13 +33,13 @@ class MSXWeb3NewWalletPage extends StatelessWidget {
         const SizedBox(height: 8),
         buildItem(context,
             title: context.l10n().create_new_account,
-            icon: MsximageAsset.assetSvgMsxWeb3IcWeb3Create,
+            icon: MsximageAsset.assetSvgMsxWeb3Create,
             subTitle: context.l10n().create_new_chains_account, onTap: () {
           onTapCreate(context);
         }),
         buildItem(context,
             title: context.l10n().import_account,
-            icon: MsximageAsset.assetSvgMsxWeb3IcWeb3Import,
+            icon: MsximageAsset.assetSvgMsxWeb3Import,
             subTitle: context.l10n().import_wallet_by_private_mnemonic,
             onTap: () {
           onTapImport(context);

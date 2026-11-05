@@ -84,7 +84,7 @@ class MSXTradeCoinsPage extends StatelessWidget {
           type == "1"
           ? context.l10n().msx_pay_recharge_from_exchange_des
             : context.l10n().c2c_trade_des,
-          MsximageAsset.assetSvgMsxJupayRecharge)
+          MsximageAsset.assetSvgMsxPayRecharge)
         ), 
           const SizedBox(height: 12)
         ]

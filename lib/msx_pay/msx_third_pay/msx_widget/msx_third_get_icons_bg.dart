@@ -197,7 +197,7 @@ class MSX_ThirdPaySelectBg extends State<MSXThirdGetIconsBg> {
   }
    Widget getIcons(MSXPayFiatModel? model){
      if(model?.id==169){
-       return SvgPicture.asset(width: 220,height: 20,MsximageAsset.assetSvgMsxThirdIcThirdPayZfb);
+       return SvgPicture.asset(width: 220,height: 20,MsximageAsset.assetSvgMsxThirdPayZfb);
      }else{
        return Container(
          width: 20,

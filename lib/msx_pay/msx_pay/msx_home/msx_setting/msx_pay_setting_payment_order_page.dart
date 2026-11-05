@@ -178,7 +178,7 @@ class MSX_JuPayPaymentOrderPageState extends State<MSXPayPaymentOrderPage> {
           ),
           _isEdit
               ? SvgPicture.asset(
-                  MsximageAsset.assetSvgMsxJupayPaymentOrderDrag,
+                  MsximageAsset.assetSvgMsxPayPaymentOrderDrag,
                   width: 20,
                   height: 20,
                   colorFilter: ColorFilter.mode(

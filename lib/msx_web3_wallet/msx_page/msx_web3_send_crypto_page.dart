@@ -190,7 +190,7 @@ class MSXSendCryptoState extends MSXWalletBaseState<MSXSendCrypto, MSXSendCrypto
                           behavior: HitTestBehavior.opaque,
                           onTap: () => _onScan(),
                           child: SvgPicture.asset(context.asset(
-                            MsximageAsset.assetSvgMsxWeb3IcWeb3TradeScan,
+                            MsximageAsset.assetSvgMsxWeb3TradeScan,
                           )),
                         ),
                       ],

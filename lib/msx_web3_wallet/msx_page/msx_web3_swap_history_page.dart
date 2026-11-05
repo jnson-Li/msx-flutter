@@ -142,7 +142,7 @@ class MSX_Web3SwapHistoryPageState
         mainAxisSize: MainAxisSize.min,
         children: [
           SvgPicture.asset(
-            MsximageAsset.assetSvgMsxWeb3IcWeb3Error,
+            MsximageAsset.assetSvgMsxWeb3Error,
             width: 100,
             height: 100,
           ),

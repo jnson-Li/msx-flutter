@@ -133,7 +133,7 @@ class MSX_Web3DappPageNew2State
               child: Row(
                 children: [
                   SvgPicture.asset(
-                    MsximageAsset.assetSvgMsxThirdIcThirdPaySeach,
+                    MsximageAsset.assetSvgMsxThirdPaySeach,
                     colorFilter: ColorFilter.mode(context
                         .cvColors()
                         .iconFillColor, BlendMode.srcATop),

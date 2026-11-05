@@ -67,7 +67,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
                 },
                 child: SvgPicture.asset(
                   context
-                      .assetNoDark(MsximageAsset.assetSvgMsxJupaySavoDepositRecord),
+                      .assetNoDark(MsximageAsset.assetSvgMsxPaySavoDepositRecord),
                   colorFilter: ColorFilter.mode(
                       context.cvColors().textFirst, BlendMode.srcIn),
                 ))
@@ -311,7 +311,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
                 width: MSXUIConstants.px_20,
                 child: Center(
                     child: SvgPicture.asset(
-                  context.assetNoDark(MsximageAsset.assetSvgMsxJupayJuPayArrowNext),
+                  context.assetNoDark(MsximageAsset.assetSvgMsxPayArrowNext),
                   colorFilter: ColorFilter.mode(
                       context.cvColors().textFirst, BlendMode.srcIn),
                 )),
