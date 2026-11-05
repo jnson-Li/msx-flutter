@@ -19,7 +19,8 @@ class MSXKlineDataParamsState extends StateNotifier<MSXKlineDataParams?> {
       onChainSortIntervals: MSXKlineInterval.onChainDefaultSortedCases(),
       stockSortIntervals: MSXKlineInterval.stockDefaultSortedCases(),
       stockSelectedInterval: MSXKlineInterval.minute15,
-      mainStates: [],
+      // Provider 首帧和配置加载失败的回退也开启 MA，与首次偏好读取保持一致。
+      mainStates: [MainState.MA],
       secondaryStates: [],
     );
     return MSXKlineDataParamsState(defaultParams);

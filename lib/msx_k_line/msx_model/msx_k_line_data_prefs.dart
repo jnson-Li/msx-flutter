@@ -160,7 +160,9 @@ class MSXKlineDataPrefs {
   }
 
   /// 设置主线指标
-  static void setMainStates(List<MainState> states) async {
+  static Future<void> setMainStates(List<MainState> states, {
+    void Function(String key, List<String> value)? writeStringList,
+  }) async {
     
     final statesList = states.map((e) {
       switch (e) {
@@ -174,13 +176,24 @@ class MSXKlineDataPrefs {
           return 'sar';
       }
     }).toList();
-    MSXMMKVUtil.setStringList('mainStates', statesList);
+    final write = writeStringList ?? MSXMMKVUtil.setStringList;
+    // 同步旧键保持兼容；新键区分升级前的空默认值与用户主动关闭全部指标。
+    write('mainStates', statesList);
+    write('mainStatesSelectionV2', statesList);
   }
 
-  /// 获取主线指标
-  static Future<List<MainState>> getMainStates() async {
+  /// 获取主线指标；可注入读取函数以隔离原生存储进行测试。
+  static Future<List<MainState>> getMainStates({
+    List<String>? Function(String key)? readStringList,
+  }) async {
     
-    final keys = MSXMMKVUtil.getStringList('mainStates');
+    final read = readStringList ?? MSXMMKVUtil.getStringList;
+    final selection = read('mainStatesSelectionV2');
+    final keys = selection ?? read('mainStates');
+    // 旧版空选择升级为默认 MA；新版保存的空选择仍代表用户主动关闭。
+    if (selection == null && (keys == null || keys.isEmpty)) {
+      return [MainState.MA];
+    }
     if (keys != null) {
       final states = keys.mapNotNull((e) {
         if (e == 'ma') {
@@ -197,7 +210,8 @@ class MSXKlineDataPrefs {
       }).toList();
       return states;
     } else {
-      return [];
+      // 没有有效存储结果时保持与 Provider 首帧一致的默认指标。
+      return [MainState.MA];
     }
   }
 
