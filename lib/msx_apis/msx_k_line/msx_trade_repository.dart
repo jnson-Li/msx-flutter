@@ -175,10 +175,6 @@ class MSXFuturesTradeRepository extends MSXTradeRepository with FuturesListener 
 
   final MSXKlineMarketType type;
 
-  /// 成交列表把 isBuy 画成跌色。现货用它表示卖方主动成交。
-  /// RWA 合约同样让卖方吃单走跌色，买方吃单走涨色。
-  bool get _colorLikeSpot => type == MSXKlineMarketType.rwaFutures;
-
   @override
   Future<dynamic> _getTrade(
       {required String symbol, required int limit}) async {
@@ -187,7 +183,7 @@ class MSXFuturesTradeRepository extends MSXTradeRepository with FuturesListener 
     if (result != null) {
       delegate?.didReceiveTradeRecentDatas(
           result
-              .map((e) => e.toTradeRecordModel(rwa: _colorLikeSpot))
+              .map((e) => e.toTradeRecordModel())
               .toList(),
           isFull: true,
           symbol: symbol);
@@ -217,7 +213,7 @@ class MSXFuturesTradeRepository extends MSXTradeRepository with FuturesListener 
   void didReceiveFuturesTradeData(
       FuturesWsManager manager, MSXFuturesTrade data, String symbol) {
     delegate?.didReceiveTradeRecentDatas(
-        [data.toTradeRecordModel(rwa: _colorLikeSpot)],
+        [data.toTradeRecordModel()],
         isFull: false,
         symbol: symbol);
   }
@@ -237,9 +233,9 @@ extension MSXSpotTradeExt on MSXSpotTrade {
 }
 
 extension MSXFuturesTradeExt on MSXFuturesTrade {
-  /// ASK 卖方主动成交对应跌色，BID 买方主动成交对应涨色。
+  /// 普通期货和 RWA 统一：ASK 卖方主动成交对应跌色，BID 买方主动成交对应涨色。
   /// 列表里 isBuy 为 true 才会画成跌色。
-  MSXTradeModel toTradeRecordModel({bool rwa = false}) {
+  MSXTradeModel toTradeRecordModel() {
     return MSXTradeModel(
         time: time,
         price: price,

@@ -168,10 +168,14 @@ end
         isFalse);
     expect(store['variables'], isNull);
     final rules = store['rules'] as YamlList;
-    expect(rules[0]['if'], r'$CI_COMMIT_BRANCH == "main"');
-    expect(rules[0]['when'], 'manual');
-    expect(rules[1]['if'], r'$CI_COMMIT_TAG');
+    // 每日覆盖率流水线不提供打包入口；普通 main/tag 的手动打包保持不变。
+    expect(rules[0]['if'], r'$CI_PIPELINE_SOURCE == "schedule"');
+    expect(rules[0]['when'], 'never');
+    expect(rules[1]['if'], r'$CI_COMMIT_BRANCH == "main"');
     expect(rules[1]['when'], 'manual');
+    expect(rules[2]['if'], r'$CI_COMMIT_TAG');
+    expect(rules[2]['when'], 'manual');
+    expect(rules[3]['when'], 'never');
   });
 
   // Store 身份由导出配置和签名脚本注入；上面的临时工程测试验证最终 AppID 和 Profile。

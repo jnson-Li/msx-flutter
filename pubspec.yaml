@@ -224,6 +224,8 @@ dependencies:
   add_2_calendar: ^3.0.1
 
 dev_dependencies:
+  # 提交门禁使用语法树区分可执行逻辑与纯声明，沿用当前锁定的 analyzer 版本。
+  analyzer: 6.4.1
   # 交易时段边界与后台恢复使用假时钟验证，避免真实等待。
   fake_async: ^1.3.3
   sqflite_common_ffi: 2.3.6

@@ -24,19 +24,23 @@ if [ "$2" = analyze ]; then exit "${ANALYSIS_STATUS:-0}"; fi
 ''');
     File('${bin.path}/python3').writeAsStringSync(r'''#!/bin/sh
 printf 'python3 %s\n' "$*" >> "$CALLS"
+if [ "$1" = tool/check_new_file_coverage.py ]; then exit "${COVERAGE_STATUS:-0}"; fi
 exit "${ARB_STATUS:-0}"
 ''');
     File('${bin.path}/git').writeAsStringSync(r'''#!/bin/sh
 case "$1" in
   show) printf '%s' "${STAGED_LOCK_CONTENT:-}" ;;
   diff)
+    case "$*" in *--quiet*) exit "${PARTIAL_STATUS:-0}" ;; esac
     case "$*" in
       *--name-only*) printf '%s' "${STAGED_FILES:-}" ;;
       *--cached*) printf '%s' "${STAGED_DIFF:-}" ;;
     esac
     ;;
   check-ignore) [ "$5" = "${IGNORED_FILE:-}" ]; exit $? ;;
-  cat-file) exit 0 ;;
+  cat-file)
+    case "$*" in *HEAD:*) exit "${NEW_DART_STATUS:-0}" ;; esac
+    exit 0 ;;
 esac
 ''');
 
@@ -72,6 +76,9 @@ esac
     String stagedLockContent = '',
     int generationStatus = 0,
     int arbStatus = 0,
+    int coverageStatus = 0,
+    int partialStatus = 0,
+    int newDartStatus = 0,
     int analysisStatus = 0,
     String ignoredFile = '',
   }) =>
@@ -82,6 +89,9 @@ esac
         'STAGED_LOCK_CONTENT': stagedLockContent,
         'GENERATION_STATUS': '$generationStatus',
         'ARB_STATUS': '$arbStatus',
+        'COVERAGE_STATUS': '$coverageStatus',
+        'PARTIAL_STATUS': '$partialStatus',
+        'NEW_DART_STATUS': '$newDartStatus',
         'ANALYSIS_STATUS': '$analysisStatus',
         'IGNORED_FILE': ignoredFile,
       });
@@ -95,7 +105,7 @@ esac
       'dart run tool/ensure_l10n_generated.dart',
     ]);
     expect(commands, hasLength(3));
-    expect(commands.last, startsWith('dart analyze '));
+    expect(commands[2], startsWith('dart analyze '));
   });
 
   test('多语言校验失败阻止提交且不执行分析', () async {
@@ -117,6 +127,23 @@ esac
   test('没有暂存 Dart 文件时仍校验多语言代码', () async {
     final result = await runHook(stagedFiles: '');
     expect(result.exitCode, 0, reason: '${result.stderr}');
+    expect(calls.readAsLinesSync(), [
+      'python3 tool/check_arb_duplicate_keys.py',
+      'dart run tool/ensure_l10n_generated.dart',
+    ]);
+  });
+
+  test('覆盖率门禁已暂停，即使替身配置为失败也不调用', () async {
+    final result = await runHook(coverageStatus: 1);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+    expect(result.stdout, contains('pre-commit 检查通过'));
+    expect(calls.readAsLinesSync().join('\n'), isNot(contains('check_new_file_coverage')));
+  });
+
+  test('新增文件部分暂存时先拦截，不让格式化自动暂存未提交代码', () async {
+    final result = await runHook(newDartStatus: 1, partialStatus: 1);
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains('存在未暂存修改'));
     expect(calls.readAsLinesSync(), [
       'python3 tool/check_arb_duplicate_keys.py',
       'dart run tool/ensure_l10n_generated.dart',

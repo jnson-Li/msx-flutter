@@ -174,3 +174,5 @@ artifacts
 
 # 测试覆盖率产物；已跟踪的汇总文档继续保留在版本管理中。
 /coverage/
+# 单测编译缓存归档由 GitLab cache 管理，不提交源码仓库。
+/.ci-test-cache/

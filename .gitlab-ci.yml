@@ -188,6 +188,8 @@ android_test_fir:
     paths:
       - ci-failure-logs/
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH'
       when: manual
     - if: '$CI_COMMIT_TAG'
@@ -238,6 +240,8 @@ android_pre_fir:
     paths:
       - ci-failure-logs/
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH'
       when: manual
     - if: '$CI_COMMIT_TAG'
@@ -411,6 +415,8 @@ android_pre_fir:
     paths:
       - ci-failure-logs/
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH'
       when: manual
     - if: '$CI_COMMIT_TAG'
@@ -482,6 +488,8 @@ ios_pre_store_testflight_public:
     paths:
       - ci-failure-logs/
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH'
       when: manual
     - if: '$CI_COMMIT_TAG'
@@ -569,6 +577,8 @@ ios_test_store_testflight_public:
     paths:
       - ci-failure-logs/
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH'
       when: manual
     - if: '$CI_COMMIT_TAG'
@@ -652,6 +662,8 @@ ios_store_testflight:
     paths:
       - ci-failure-logs/
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
     - if: '$CI_COMMIT_TAG'
@@ -697,12 +709,42 @@ flutter-analyze:
 
 flutter-test:
   extends: .flutter_check
+  # Runner 检出时仍正常清理；随后只恢复这个独立归档，脚本再次校验全部编译输入。
+  cache:
+    key:
+      prefix: "test-kernel-v1-${CI_PROJECT_ID}-${CI_RUNNER_ID}-${CI_CONCURRENT_PROJECT_ID}-${FLUTTER_VERSION}-${CI_COMMIT_REF_SLUG}"
+      files:
+        - pubspec.lock
+        - .fvmrc
+    policy: pull-push
+    when: on_success
+    paths:
+      - .ci-test-cache/
   before_script:
-    # 复用 Ruby 3.3.6、Bundler 和锁定 Gem 的准备流程，缓存命中时不重复安装。
-    - !reference [.flutter_job, before_script]
+    # 单测独立准备，不继承打包流程中的 rm -rf build；重新生成依赖和本地化配置。
+    - !reference [.flutter_check, before_script]
+    - source scripts/prepare_ci_test_ruby.sh
     - source scripts/prepare_ci_test_java.sh
-    # 先验证测试子进程需要的库可见，避免几十个签名用例重复报 LoadError。
-    - bundle _${MSX_BUNDLER_VERSION}_ exec ruby -e 'require "xcodeproj"; require "cfpropertylist"; puts "CI test Ruby dependencies ready"'
+    - python3 tool/ci_test_cache.py restore
   script:
-    # Bundler 环境会传给测试启动的 Ruby 子进程，统一使用 Gemfile.lock 中的依赖。
-    - bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test
+    # MR 只验证全量单测，不采集覆盖率，也不输出历史百分比。
+    - bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded
+    - python3 tool/ci_test_cache.py save
+
+flutter-coverage:
+  # 复用普通单测的环境和安全内核缓存；仅定时流水线采集最新覆盖率。
+  extends: flutter-test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - when: never
+  script:
+    # 全量单测只跑一次，成功后在日志末尾输出最新比例；失败不展示旧覆盖率。
+    - python3 tool/coverage_report.py --clean
+    # 默认 12 并发，打包机可通过 MSX_TEST_CONCURRENCY 调整；依赖不重复解析。
+    # 关闭 IDE 调试代理 DDS，保留 VM Service 采集覆盖率；逐条日志便于定位停滞。
+    - bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded
+    # 仅成功运行才更新内核缓存；覆盖率每次重新采集，不读取旧报告。
+    - python3 tool/ci_test_cache.py save
+    # CI 和本地共用七条排除规则；本地化生成目录 lib/l10n/generated/ 纳入统计。
+    - python3 tool/coverage_report.py --print-only --exclusions=tool/coverage_exclusions.txt
+  coverage: '/FILTERED_LINE_COVERAGE=([0-9]+\.[0-9]+)%/'

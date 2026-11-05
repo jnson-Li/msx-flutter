@@ -119,6 +119,29 @@ void main() {
     expect(allows({'CI_PIPELINE_SOURCE': 'api'}), isFalse);
   });
 
+  test('每日定时流水线仅运行覆盖率，MR 不运行覆盖率任务', () {
+    final coverage = ci['flutter-coverage'] as YamlMap;
+    final coverageRules = coverage['rules'] as YamlList;
+    const scheduled = {'CI_PIPELINE_SOURCE': 'schedule', 'CI_COMMIT_BRANCH': 'main'};
+    expect(allows(scheduled), isTrue);
+    expect(allows(scheduled, jobRules: coverageRules), isTrue);
+    for (final source in ['push', 'merge_request_event', 'web', 'api', 'trigger']) {
+      expect(allows({'CI_PIPELINE_SOURCE': source, 'CI_COMMIT_BRANCH': 'main'},
+          jobRules: coverageRules), isFalse, reason: source);
+    }
+    // 打包任务的手动入口只在非定时流水线保留，夜间不出现额外打包任务。
+    for (final entry in ci.entries) {
+      final name = entry.key as String;
+      if (name.startsWith('.') || name.startsWith('flutter-')) continue;
+      if (entry.value is! YamlMap) continue;
+      if (entry.value['extends'] == null && entry.value['script'] == null) continue;
+      final jobRules = entry.value['rules'];
+      if (jobRules is YamlList) {
+        expect(allows(scheduled, jobRules: jobRules), isFalse, reason: name);
+      }
+    }
+  });
+
   // 验证两个检查任务实际继承的规则，防止只修改模板却被任务自身规则覆盖。
   // 合并后的目标分支流水线继续提供打包入口，但不重复执行 MR 已完成的检查。
   for (final name in ['flutter-analyze', 'flutter-test']) {

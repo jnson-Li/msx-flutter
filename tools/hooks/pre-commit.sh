@@ -34,6 +34,11 @@ if [ -n "$files" ]; then
       *.g.dart|*.freezed.dart) continue ;;
     esac
     if ! git cat-file -e "HEAD:$file" 2>/dev/null; then
+      # 新增文件若部分暂存，不能让格式化后的 git add 把未暂存逻辑一起带入提交。
+      if ! git diff --quiet -- "$file"; then
+        echo "[Husky] 新增 Dart 文件存在未暂存修改，请先整理暂存区：$file"
+        exit 1
+      fi
       fvm dart format "$file"
       git add -- "$file"
     fi
@@ -57,5 +62,9 @@ EOF
   rm -f "$analysis_log"
   echo "[Husky] warning/info 放行"
 fi
+
+# 暂停提交时自动跑单测和覆盖率 15% 门禁；保留实现供后续恢复。
+# 覆盖率由定时 CI 的 flutter-coverage 全量采集并打印，不按比例阻止提交或 CI。
+# python3 tool/check_new_file_coverage.py
 
 echo "[Husky] pre-commit 检查通过"
