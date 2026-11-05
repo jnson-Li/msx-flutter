@@ -226,11 +226,18 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost> {
     final scopeKey = _segmentService.resolveCurrentScopeKey();
     _displayStore.updateState(
       scopeKey,
-      (current) => pruneDisplayStateForPage(
-        state: current,
-        page: widget.page,
-        knownPagePopupIds: bundle.popups.map((p) => p.id),
-      ),
+      (current) {
+        final pruned = pruneDisplayStateForPage(
+          state: current,
+          page: widget.page,
+          knownPagePopupIds: bundle.popups.map((p) => p.id),
+        );
+        return syncServerCooldownToDisplayState(
+          state: pruned,
+          bundle: bundle,
+          clientNowMs: _nowMs(),
+        );
+      },
     );
 
     _latestBundle = bundle;
@@ -290,6 +297,10 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost> {
       nowMs: now,
       isDark: isDark,
       language: language,
+      globalCoolingDown: bundle.globalCoolingDown,
+      globalNextAvailableTimeMs: bundle.globalNextAvailableTimeMs,
+      serverTimeMs: bundle.serverTimeMs,
+      fetchedAtMs: bundle.fetchedAtMs,
     );
 
     final popup = selection.popup;

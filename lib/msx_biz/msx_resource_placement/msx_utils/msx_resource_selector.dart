@@ -248,47 +248,221 @@ int comparePopupPriority(MSXPopupResource left, MSXPopupResource right) {
   );
 }
 
-/// 判断单弹窗频控是否已永久耗尽（仅 oncePerUser 且已真实曝光过）
+/// 根据服务端当前时间（serverTimeMs）与客户端拉取时间（referenceClientTimeMs）校准服务端目标时间戳：
+/// 若未提供服务端时间或客户端基准时间，则原样返回服务端目标时间戳。
+int calibrateServerTimestampMs({
+  required int targetServerTimeMs,
+  int? serverTimeMs,
+  int? referenceClientTimeMs,
+}) {
+  if (serverTimeMs == null ||
+      serverTimeMs <= 0 ||
+      referenceClientTimeMs == null ||
+      referenceClientTimeMs <= 0) {
+    return targetServerTimeMs;
+  }
+  return targetServerTimeMs + (referenceClientTimeMs - serverTimeMs);
+}
+
+/// 判断单弹窗频控是否已永久耗尽（仅 oncePerUser 且本地已真实曝光或服务端标记已冷却耗尽）
 bool isPopupFrequencyExhausted(
   MSXPopupResource popup,
   MSXResourceDisplayState state,
 ) {
   return popup.frequencyType == MSXPopupFrequencyType.oncePerUser &&
-      state.shownOnce[popup.id] == true;
+      (state.shownOnce[popup.id] == true || popup.coolingDown);
 }
 
-/// 判断单弹窗是否处于间隔冷却期；当本地记录时间晚于当前时间（设备时钟回拨）时视为不可信并放行自愈
+/// 判断单弹窗是否处于间隔冷却期：
+/// 1. 优先结合方案 C 服务端下发的 `nextAvailableTimeMs`（经 `serverTimeMs` 时钟差校准）判定；
+/// 2. 兼顾本地 `popupLastShownAt` 冷却计时；当本地记录时间晚于当前时间（设备时钟回拨）时视为不可信并放行自愈。
 bool isPopupCoolingDown(
   MSXPopupResource popup,
   MSXResourceDisplayState state,
-  int nowMs,
-) {
+  int nowMs, {
+  int? serverTimeMs,
+  int? referenceClientTimeMs,
+}) {
   if (popup.frequencyType != MSXPopupFrequencyType.everyNMinutes) {
     return false;
   }
-  final lastShown = state.popupLastShownAt[popup.id];
-  if (lastShown == null || lastShown <= 0) return false;
-  if (lastShown > nowMs) return false;
 
   final intervalMinutes = popup.frequencyMinutes > 0
       ? popup.frequencyMinutes
       : _kDefaultIntervalMinutes;
-  return (nowMs - lastShown) < intervalMinutes * _kMinuteMs;
+  final intervalMs = intervalMinutes * _kMinuteMs;
+
+  final serverNextAvailable = popup.nextAvailableTimeMs;
+  if (serverNextAvailable != null && serverNextAvailable > 0) {
+    final calibratedUntilMs = calibrateServerTimestampMs(
+      targetServerTimeMs: serverNextAvailable,
+      serverTimeMs: serverTimeMs,
+      referenceClientTimeMs: referenceClientTimeMs,
+    );
+    if (nowMs < calibratedUntilMs) {
+      return true;
+    }
+  } else if (popup.coolingDown) {
+    final anchorMs = referenceClientTimeMs;
+    if (anchorMs == null || anchorMs <= 0) {
+      return true;
+    }
+    if (nowMs >= anchorMs && (nowMs - anchorMs) < intervalMs) {
+      return true;
+    }
+  }
+
+  final lastShown = state.popupLastShownAt[popup.id];
+  if (lastShown == null || lastShown <= 0) return false;
+  if (lastShown > nowMs) return false;
+
+  return (nowMs - lastShown) < intervalMs;
 }
 
-/// 判断弹窗是否通过全局频控：未勾选全局频控（globalFrequency=false）的弹窗显式豁免此限制
+/// 判断弹窗是否通过全局频控：
+/// 1. 未勾选全局频控（globalFrequency=false）的弹窗显式豁免此限制；
+/// 2. 同时融合方案 C 服务端 `globalNextAvailableTimeMs` / `globalCoolingDown` 与本地 `lastGlobalPopupAt`。
 bool passesGlobalPopupFrequency({
   required MSXPopupResource popup,
   required MSXResourceDisplayState state,
   required int nowMs,
   required int globalFrequencyMinutes,
+  bool globalCoolingDown = false,
+  int? globalNextAvailableTimeMs,
+  int? serverTimeMs,
+  int? referenceClientTimeMs,
 }) {
   if (!popup.globalFrequency) return true;
   if (globalFrequencyMinutes <= 0) return true;
+
+  final globalIntervalMs = globalFrequencyMinutes * _kMinuteMs;
+  if (globalNextAvailableTimeMs != null && globalNextAvailableTimeMs > 0) {
+    final calibratedUntilMs = calibrateServerTimestampMs(
+      targetServerTimeMs: globalNextAvailableTimeMs,
+      serverTimeMs: serverTimeMs,
+      referenceClientTimeMs: referenceClientTimeMs,
+    );
+    if (nowMs < calibratedUntilMs) {
+      return false;
+    }
+  } else if (globalCoolingDown) {
+    final anchorMs = referenceClientTimeMs;
+    if (anchorMs == null || anchorMs <= 0) {
+      return false;
+    }
+    if (nowMs >= anchorMs && (nowMs - anchorMs) < globalIntervalMs) {
+      return false;
+    }
+  }
+
   final lastGlobal = state.lastGlobalPopupAt;
   if (lastGlobal == null || lastGlobal <= 0) return true;
   if (lastGlobal > nowMs) return true;
-  return (nowMs - lastGlobal) >= globalFrequencyMinutes * _kMinuteMs;
+  return (nowMs - lastGlobal) >= globalIntervalMs;
+}
+
+/// 将服务端方案 C 下发的冷却状态（含 serverTime 时钟差校准）合并同步至本地展示状态：
+/// 1. 匿名访客服务端恒返回未冷却（coolingDown=false, nextAvailableTime=null），不影响本地独立计时；
+/// 2. 已登录用户若服务端返回有效冷却截止时间（nextAvailableTimeMs），按 `anchorNowMs - serverTimeMs`
+///    校准客户端时钟偏差后，折算等效最近曝光时间并与本地记录取较晚值（max），实现跨端与跨 Tab 状态同步。
+MSXResourceDisplayState syncServerCooldownToDisplayState({
+  required MSXResourceDisplayState state,
+  required MSXResourceBundle bundle,
+  int? clientNowMs,
+}) {
+  final anchorNowMs = bundle.fetchedAtMs > 0
+      ? bundle.fetchedAtMs
+      : (clientNowMs ?? DateTime.now().millisecondsSinceEpoch);
+  final serverTimeMs = bundle.serverTimeMs;
+
+  int? nextLastGlobalPopupAt = state.lastGlobalPopupAt;
+  if (bundle.globalFrequencyMinutes > 0) {
+    final globalIntervalMs = bundle.globalFrequencyMinutes * _kMinuteMs;
+    final rawGlobalUntil = bundle.globalNextAvailableTimeMs;
+    if (rawGlobalUntil != null && rawGlobalUntil > 0) {
+      final calibratedUntilMs = calibrateServerTimestampMs(
+        targetServerTimeMs: rawGlobalUntil,
+        serverTimeMs: serverTimeMs,
+        referenceClientTimeMs: anchorNowMs,
+      );
+      if (calibratedUntilMs > anchorNowMs) {
+        final impliedLastGlobalAt = calibratedUntilMs - globalIntervalMs;
+        if (impliedLastGlobalAt > 0 &&
+            (nextLastGlobalPopupAt == null ||
+                impliedLastGlobalAt > nextLastGlobalPopupAt)) {
+          nextLastGlobalPopupAt = impliedLastGlobalAt;
+        }
+      }
+    } else if (bundle.globalCoolingDown) {
+      if (nextLastGlobalPopupAt == null ||
+          (anchorNowMs - nextLastGlobalPopupAt) >= globalIntervalMs) {
+        nextLastGlobalPopupAt = anchorNowMs;
+      }
+    }
+  }
+
+  Map<String, int>? mutatedLastShownAt;
+  Map<String, bool>? mutatedShownOnce;
+
+  for (final popup in bundle.popups) {
+    if (popup.id.isEmpty) continue;
+
+    if (popup.frequencyType == MSXPopupFrequencyType.oncePerUser &&
+        popup.coolingDown &&
+        state.shownOnce[popup.id] != true) {
+      mutatedShownOnce ??= Map<String, bool>.from(state.shownOnce);
+      mutatedShownOnce[popup.id] = true;
+      continue;
+    }
+
+    if (popup.frequencyType != MSXPopupFrequencyType.everyNMinutes) {
+      continue;
+    }
+
+    final intervalMinutes = popup.frequencyMinutes > 0
+        ? popup.frequencyMinutes
+        : _kDefaultIntervalMinutes;
+    final intervalMs = intervalMinutes * _kMinuteMs;
+    final currentLastShown =
+        (mutatedLastShownAt ?? state.popupLastShownAt)[popup.id];
+
+    final rawUntil = popup.nextAvailableTimeMs;
+    if (rawUntil != null && rawUntil > 0) {
+      final calibratedUntilMs = calibrateServerTimestampMs(
+        targetServerTimeMs: rawUntil,
+        serverTimeMs: serverTimeMs,
+        referenceClientTimeMs: anchorNowMs,
+      );
+      if (calibratedUntilMs > anchorNowMs) {
+        final impliedLastShownAt = calibratedUntilMs - intervalMs;
+        if (impliedLastShownAt > 0 &&
+            (currentLastShown == null ||
+                impliedLastShownAt > currentLastShown)) {
+          mutatedLastShownAt ??=
+              Map<String, int>.from(state.popupLastShownAt);
+          mutatedLastShownAt[popup.id] = impliedLastShownAt;
+        }
+      }
+    } else if (popup.coolingDown) {
+      if (currentLastShown == null ||
+          (anchorNowMs - currentLastShown) >= intervalMs) {
+        mutatedLastShownAt ??= Map<String, int>.from(state.popupLastShownAt);
+        mutatedLastShownAt[popup.id] = anchorNowMs;
+      }
+    }
+  }
+
+  if (nextLastGlobalPopupAt == state.lastGlobalPopupAt &&
+      mutatedLastShownAt == null &&
+      mutatedShownOnce == null) {
+    return state;
+  }
+
+  return state.copyWith(
+    lastGlobalPopupAt: nextLastGlobalPopupAt,
+    popupLastShownAt: mutatedLastShownAt,
+    shownOnce: mutatedShownOnce,
+  );
 }
 
 /// 选出当前进入 Tab 应当展示的弹窗：
@@ -302,14 +476,25 @@ MSXPopupSelectionResult selectPopupForPage({
   required int nowMs,
   required bool isDark,
   required String? language,
+  bool globalCoolingDown = false,
+  int? globalNextAvailableTimeMs,
+  int? serverTimeMs,
+  int? fetchedAtMs,
 }) {
+  final scheduleNowMs = (serverTimeMs != null &&
+          serverTimeMs > 0 &&
+          fetchedAtMs != null &&
+          fetchedAtMs > 0)
+      ? (serverTimeMs + (nowMs - fetchedAtMs))
+      : nowMs;
+
   final queue = popups.where((popup) {
     if (popup.id.isEmpty) return false;
     if (!matchesResourcePage(popup.pages, page)) return false;
     if (!matchesResourceSchedule(
       startTimeMs: popup.startTimeMs,
       endTimeMs: popup.endTimeMs,
-      nowMs: nowMs,
+      nowMs: scheduleNowMs,
     )) {
       return false;
     }
@@ -345,19 +530,27 @@ MSXPopupSelectionResult selectPopupForPage({
   var cycleReset = false;
 
   if (pool.isEmpty) {
-    // 当前页面本轮候选已全部展示完毕，开启新一轮；若首项恰为上次刚展示过的弹窗则后移一位防背靠背重复
+    // 当前页面本轮候选已全部展示完毕，开启新一轮
     cycleReset = true;
     pool = List<MSXPopupResource>.from(queue);
-    final lastId = state.lastShownPopupId[pageKey];
-    if (pool.length > 1 && lastId != null && pool.first.id == lastId) {
-      final first = pool.removeAt(0);
-      pool.add(first);
-    }
+  }
+
+  // 若当前待选队首恰为本页上次刚展示过的弹窗（如新一轮重置或轮转集合被部分裁剪后），且存在其他候选，则后移一位防背靠背重复
+  final lastId = state.lastShownPopupId[pageKey];
+  if (pool.length > 1 && lastId != null && pool.first.id == lastId) {
+    final first = pool.removeAt(0);
+    pool.add(first);
   }
 
   for (final candidate in pool) {
     // 排队不插队规则：轮到某弹窗但仍在单弹窗冷却期时，整条队列等待，禁止后续弹窗越位重播
-    if (isPopupCoolingDown(candidate, state, nowMs)) {
+    if (isPopupCoolingDown(
+      candidate,
+      state,
+      nowMs,
+      serverTimeMs: serverTimeMs,
+      referenceClientTimeMs: fetchedAtMs,
+    )) {
       return MSXPopupSelectionResult(popup: null, nextState: state);
     }
 
@@ -367,6 +560,10 @@ MSXPopupSelectionResult selectPopupForPage({
       state: state,
       nowMs: nowMs,
       globalFrequencyMinutes: globalFrequencyMinutes,
+      globalCoolingDown: globalCoolingDown,
+      globalNextAvailableTimeMs: globalNextAvailableTimeMs,
+      serverTimeMs: serverTimeMs,
+      referenceClientTimeMs: fetchedAtMs,
     )) {
       continue;
     }
@@ -420,7 +617,7 @@ MSXResourceDisplayState recordPopupShown({
 }
 
 /// 按当前页面最新在线弹窗列表裁剪该页面的轮转队列，避免已下架弹窗长期阻塞轮转重置；
-/// `shownOnce` 与 `floatingClosed` 属于用户级永久状态，严格保留不裁剪
+/// 当列表为空（如异常降级或临时空响应）时保留原轮转进度，`shownOnce` 与 `floatingClosed` 永久保留不裁剪
 MSXResourceDisplayState pruneDisplayStateForPage({
   required MSXResourceDisplayState state,
   required MSXResourcePage page,
@@ -432,7 +629,13 @@ MSXResourceDisplayState pruneDisplayStateForPage({
     return state;
   }
 
-  final allowed = knownPagePopupIds.toSet();
+  final allowed = knownPagePopupIds
+      .map((id) => id.trim())
+      .where((id) => id.isNotEmpty)
+      .toSet();
+  if (allowed.isEmpty) {
+    return state;
+  }
   final pruned = existingCycle.where(allowed.contains).toList(growable: false);
   if (pruned.length == existingCycle.length) {
     return state;

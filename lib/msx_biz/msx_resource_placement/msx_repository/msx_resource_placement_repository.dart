@@ -187,6 +187,15 @@ class MSXResourcePlacementRepository {
     final globalFreqMinutes = popupsSucceeded
         ? resolveGlobalFrequencyMinutes(popupsPayload)
         : (fallbackCache?.globalFrequencyMinutes ?? 0);
+    final globalCoolingDown = popupsSucceeded
+        ? resolveGlobalCoolingDown(popupsPayload)
+        : (fallbackCache?.globalCoolingDown ?? false);
+    final globalNextAvailableTimeMs = popupsSucceeded
+        ? resolveGlobalNextAvailableTimeMs(popupsPayload)
+        : fallbackCache?.globalNextAvailableTimeMs;
+    final serverTimeMs = popupsSucceeded
+        ? resolveResourceServerTimeMs(popupsPayload)
+        : fallbackCache?.serverTimeMs;
     final floatings = floatingsSucceeded
         ? normalizeFloatingList(floatingsPayload, baseHost: baseHost)
         : (fallbackCache?.floatings ?? const <MSXFloatingResource>[]);
@@ -195,6 +204,9 @@ class MSXResourcePlacementRepository {
       popups: popups,
       floatings: floatings,
       globalFrequencyMinutes: globalFreqMinutes,
+      globalCoolingDown: globalCoolingDown,
+      globalNextAvailableTimeMs: globalNextAvailableTimeMs,
+      serverTimeMs: serverTimeMs,
       fetchedAtMs: _nowMs(),
     );
 

@@ -176,6 +176,8 @@ class MSXPopupResource {
   final MSXPopupFrequencyType frequencyType;
   final int frequencyMinutes;
   final bool globalFrequency;
+  final bool coolingDown;
+  final int? nextAvailableTimeMs;
   final MSXPopupContentMode contentMode;
   final bool darkMode;
   final MSXLocalizedField dayIcons;
@@ -200,6 +202,8 @@ class MSXPopupResource {
     required this.frequencyType,
     required this.frequencyMinutes,
     required this.globalFrequency,
+    this.coolingDown = false,
+    this.nextAvailableTimeMs,
     required this.contentMode,
     required this.darkMode,
     required this.dayIcons,
@@ -246,17 +250,23 @@ class MSXFloatingResource {
   });
 }
 
-/// 单页面维度的资源位聚合结果（包含弹窗列表、悬浮球列表与全局频控分钟数）
+/// 单页面维度的资源位聚合结果（包含弹窗列表、悬浮球列表、全局频控配置及服务端时钟快照）
 class MSXResourceBundle {
   final List<MSXPopupResource> popups;
   final List<MSXFloatingResource> floatings;
   final int globalFrequencyMinutes;
+  final bool globalCoolingDown;
+  final int? globalNextAvailableTimeMs;
+  final int? serverTimeMs;
   final int fetchedAtMs;
 
   const MSXResourceBundle({
     required this.popups,
     required this.floatings,
     required this.globalFrequencyMinutes,
+    this.globalCoolingDown = false,
+    this.globalNextAvailableTimeMs,
+    this.serverTimeMs,
     required this.fetchedAtMs,
   });
 
@@ -639,6 +649,85 @@ int resolveGlobalFrequencyMinutes(dynamic rawPayload) {
   return 0;
 }
 
+/// 解析新平台弹窗响应顶层或 globalConfig 携带的服务端当前时间戳（毫秒），用于客户端校准时钟差值
+int? resolveResourceServerTimeMs(dynamic rawPayload) {
+  if (rawPayload is! Map) return null;
+  final topLevel = parseResourceTimestamp(
+    rawPayload['serverTime'] ??
+        rawPayload['server_time'] ??
+        rawPayload['currentTime'] ??
+        rawPayload['current_time'],
+  );
+  if (topLevel != null && topLevel > 0) {
+    return topLevel;
+  }
+  final globalConfig = rawPayload['globalConfig'] ??
+      rawPayload['global_config'] ??
+      rawPayload['config'];
+  if (globalConfig is Map) {
+    final nested = parseResourceTimestamp(
+      globalConfig['serverTime'] ??
+          globalConfig['server_time'] ??
+          globalConfig['currentTime'] ??
+          globalConfig['current_time'],
+    );
+    if (nested != null && nested > 0) {
+      return nested;
+    }
+  }
+  return null;
+}
+
+/// 解析全局频控当前是否处于服务端冷却状态（当 status=1 全局频控关闭时恒为 false）
+bool resolveGlobalCoolingDown(dynamic rawPayload) {
+  if (rawPayload is! Map) return false;
+  final globalConfig = rawPayload['globalConfig'] ??
+      rawPayload['global_config'] ??
+      rawPayload['config'];
+  if (globalConfig is Map) {
+    final status = _parseInt(unwrapResourceEnum(globalConfig['status']));
+    if (status == 1) return false;
+    return _parseBoolFlag(
+      globalConfig['coolingDown'] ??
+          globalConfig['cooling_down'] ??
+          globalConfig['isCoolingDown'] ??
+          globalConfig['is_cooling_down'],
+      defaultValue: false,
+    );
+  }
+  return _parseBoolFlag(
+    rawPayload['globalCoolingDown'] ?? rawPayload['global_cooling_down'],
+    defaultValue: false,
+  );
+}
+
+/// 解析全局频控下次可展示的服务端时间戳（毫秒；status=1 关闭时返回 null）
+int? resolveGlobalNextAvailableTimeMs(dynamic rawPayload) {
+  if (rawPayload is! Map) return null;
+  final globalConfig = rawPayload['globalConfig'] ??
+      rawPayload['global_config'] ??
+      rawPayload['config'];
+  if (globalConfig is Map) {
+    final status = _parseInt(unwrapResourceEnum(globalConfig['status']));
+    if (status == 1) return null;
+    final parsed = parseResourceTimestamp(
+      globalConfig['nextAvailableTime'] ??
+          globalConfig['next_available_time'] ??
+          globalConfig['nextAvailableAt'] ??
+          globalConfig['next_available_at'] ??
+          globalConfig['cooldownUntil'] ??
+          globalConfig['cooldown_until'],
+    );
+    if (parsed != null && parsed > 0) {
+      return parsed;
+    }
+  }
+  return parseResourceTimestamp(
+    rawPayload['globalNextAvailableTime'] ??
+        rawPayload['global_next_available_time'],
+  );
+}
+
 /// 解析并过滤弹窗列表响应：校验平台、启用状态、页面归属与频控参数，统一输出标准化模型
 List<MSXPopupResource> normalizePopupList(
   dynamic rawPayload, {
@@ -670,24 +759,35 @@ List<MSXPopupResource> normalizePopupList(
     );
     if (frequencyType == null) continue;
 
-    // 频次分钟数转换：优先读取新平台 freqMinutes / freq_minutes，兼容旧字段 freqHours * 60
+    // 频次分钟数转换：优先读取新平台 freqMinutes / freq_minutes，兼容旧字段 freqHours（原库单位即为分钟）；
+    // 方案 C 下即使 freqMinutes 缺省或为 0 也保留条目参与轮转，避免将在线弹窗静默丢弃
     int frequencyMinutes = _parseInt(
           entry['freqMinutes'] ??
               entry['freq_minutes'] ??
-              entry['frequencyMinutes'],
+              entry['frequencyMinutes'] ??
+              entry['freqHours'] ??
+              entry['freq_hours'],
         ) ??
         0;
-    if (frequencyMinutes <= 0) {
-      final legacyHours =
-          _parseInt(entry['freqHours'] ?? entry['freq_hours']) ?? 0;
-      if (legacyHours > 0) {
-        frequencyMinutes = legacyHours * 60;
-      }
+    if (frequencyMinutes < 0) {
+      frequencyMinutes = 0;
     }
-    if (frequencyType == MSXPopupFrequencyType.everyNMinutes &&
-        frequencyMinutes <= 0) {
-      continue;
-    }
+
+    final coolingDown = _parseBoolFlag(
+      entry['coolingDown'] ??
+          entry['cooling_down'] ??
+          entry['isCoolingDown'] ??
+          entry['is_cooling_down'],
+      defaultValue: false,
+    );
+    final nextAvailableTimeMs = parseResourceTimestamp(
+      entry['nextAvailableTime'] ??
+          entry['next_available_time'] ??
+          entry['nextAvailableAt'] ??
+          entry['next_available_at'] ??
+          entry['cooldownUntil'] ??
+          entry['cooldown_until'],
+    );
 
     final i18nExtracted = _extractI18nFields(
       entry['i18nContent'] ?? entry['i18n_content'],
@@ -775,6 +875,8 @@ List<MSXPopupResource> normalizePopupList(
               entry['globalFrequency'],
           defaultValue: true,
         ),
+        coolingDown: coolingDown,
+        nextAvailableTimeMs: nextAvailableTimeMs,
         contentMode: contentMode,
         darkMode: _parseBoolFlag(
           entry['isDarkMode'] ?? entry['is_dark_mode'] ?? entry['darkMode'],
