@@ -40,7 +40,7 @@ Android 原生网络配置同步使用同一个开关，仅 Debug/DevTool 包信
 自动测试使用本机 TLS HTTP/2 服务和 CONNECT 代理，实际验证直连/系统/手动代理切换后仍协商 h2、多个存量客户端刷新、不打断进行中的请求、不受信任证书被拒绝，以及 HTTP/1.1 协商回退仍走代理。另覆盖开关关闭、非法代理参数、并发刷新防旧数据覆盖、原生读取失败、释放后的异步返回与 RPC 成功/异常链路。测试证书和密钥在内存临时生成，不需要外部服务或 openssl。
 
 ```sh
-fvm flutter test test/msx_common/msx_debug_proxy_test.dart test/msx_common/msx_rpc_proxy_test.dart test/msx_login/msx_auth_pages_test.dart test/msx_login/msx_platform_headers_test.dart
+fvm flutter test test/msx_common/msx_debug_proxy_test.dart test/msx_common/msx_rpc_proxy_test.dart test/msx_login/msx_auth_login_test.dart test/msx_login/msx_auth_registration_test.dart test/msx_login/msx_auth_security_test.dart test/msx_login/msx_auth_navigation_test.dart test/msx_login/msx_auth_layout_test.dart test/msx_login/msx_platform_headers_test.dart
 ```
 
 真机验收：Android/iOS 各验证 Debug、开启 DevTool 的 Release、关闭 DevTool 的 Release；检查 HTTPS API/RPC、无代理直连、修改/清除代理后返回前台、证书未信任时报错。第三方原生 SDK 与 WebView 需要单独验收；证书固定的 SDK 可能仍拒绝抓包。
