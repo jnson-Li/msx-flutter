@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_apis/msx_pay/msx_pay_aeon_repository.dart';
 import 'package:msx/msx_pay/msx_aeon/msx_pay_payment_order_info_page.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_dialog/msx_cexpay_pay_password_dialog.dart';
@@ -101,9 +102,7 @@ class MSXJpAeonController extends GetxController {
   }
 
   bool _isAmountGreater(String amountStr1, String amountStr2) {
-    final a = double.tryParse(amountStr1.replaceAll(',', '')) ?? 0.0;
-    final b = double.tryParse(amountStr2.replaceAll(',', '')) ?? 0.0;
-    return a >= b;
+    return msxMoneyCovers(amountStr1, amountStr2);
   }
 
   bool _handleCreateOrderError(BuildContext context, String code) {

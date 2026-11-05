@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:msx/msx_common/msx_exact_money.dart';
+
 import 'package:dartx/dartx.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
@@ -566,3 +568,9 @@ String noTranslateTimeFormatDateTime(DateTime time, {String newPattern = 'yyyy-M
 
 DateFormat getDefaultFormat({String newPattern = 'yyyy-MM-dd HH:mm:ss'}) =>
     DateFormat(newPattern, 'en');
+
+
+/// UI 输入使用项目配置的小数点与分组符，协议余额继续按标准十进制解析。
+Decimal? msxLocalizedMoneyDecimal(String input) => msxMoneyInputDecimal(input,
+    decimalSeparator: MSXAppInfoManager().decimalSeparator(),
+    groupingSeparator: MSXAppInfoManager().groupSeparator());

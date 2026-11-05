@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 
 import 'package:dartx/dartx.dart';
 import 'package:easy_debounce/easy_throttle.dart';
@@ -60,9 +61,9 @@ class MSXSafetyWalletWithdrawController extends GetxController {
   String get selectedCoinName => selectedCoin.value?.currency ?? '';
 
   // 获取可用余额
-  double get availableBalance {
-    if (selectedCoin.value == null) return 0;
-    return double.tryParse(selectedCoin.value!.amount ?? '0') ?? 0;
+  Decimal get availableBalance {
+    if (selectedCoin.value == null) return Decimal.zero;
+    return msxMoneyDecimal(selectedCoin.value!.amount) ?? Decimal.zero;
   }
 
   @override
@@ -90,8 +91,7 @@ class MSXSafetyWalletWithdrawController extends GetxController {
         inputAmount.value = text;
       }
       canWithdraw.value = text.isNotEmpty &&
-          double.tryParse(text) != null &&
-          double.parse(text) > 0;
+          (msxLocalizedMoneyDecimal(text) ?? Decimal.zero) > Decimal.zero;
     });
   }
 
@@ -125,7 +125,8 @@ class MSXSafetyWalletWithdrawController extends GetxController {
       final maxAmount = availableBalance;
       //final precision = selectedCoin.value!.decimal ?? 8;
       final precision = 8; // 固定8位，和测试沟通
-      amountController.text = maxAmount.toStringAsFixed(precision);
+      amountController.text = maxAmount.toString().toDecimalString(
+          scale: precision, isNeedGroupSeparator: false, mode: MSXRoundingMode.floor) ?? '0';
     }
   }
 
@@ -155,10 +156,8 @@ class MSXSafetyWalletWithdrawController extends GetxController {
       var tempBalanceList =
       list.whereType<MSXWalletUserBalanceModel>().toList();
       tempBalanceList = tempBalanceList.sortedWith((a, b) {
-        double aCoinC =
-            double.tryParse(a.coinAvailableConvertAmount ?? '0') ?? 0;
-        double bCoinC =
-            double.tryParse(b.coinAvailableConvertAmount ?? '0') ?? 0;
+        final aCoinC = msxMoneyDecimal(a.coinAvailableConvertAmount) ?? Decimal.zero;
+        final bCoinC = msxMoneyDecimal(b.coinAvailableConvertAmount) ?? Decimal.zero;
         return bCoinC.compareTo(aCoinC);
       }).toList();
 
@@ -168,7 +167,7 @@ class MSXSafetyWalletWithdrawController extends GetxController {
         return config?.type?.toLowerCase() != "nft";
       }).toList();
       tempBalanceList = tempBalanceList.filter((element) {
-        return (double.tryParse(element.coinAvailableAmount ?? '0') ?? 0) > 0;
+        return (msxMoneyDecimal(element.coinAvailableAmount) ?? Decimal.zero) > Decimal.zero;
       }).toList();
 
       final safetyWalletCurrencyList = await MSXSafetyWalletManger.instance
@@ -288,7 +287,7 @@ class MSXSafetyWalletWithdrawController extends GetxController {
     //adjust 提现
     MSXAdjustManager().setAdjustEvent(MSXAdjustCode().withdrawal, MSXAdEventType.Other);
 
-    String amount = inputAmount.value.reverseFormatNormalString() ?? '0';
+    String amount = msxLocalizedMoneyDecimal(inputAmount.value)?.toString() ?? '0';
     String address = item.address;
     String chainID = curCoinSelectedChain?.id.toString() ?? '';
     String type = '0';

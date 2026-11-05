@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'dart:async';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -355,8 +356,8 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
     );
   }
 
-  double? transferDouble(String value) {
-    return double.tryParse(value);
+  Decimal? transferDecimal(String value) {
+    return msxMoneyDecimal(value);
   }
 
   void _onLifecycleEvent(LifecycleEvent event) {

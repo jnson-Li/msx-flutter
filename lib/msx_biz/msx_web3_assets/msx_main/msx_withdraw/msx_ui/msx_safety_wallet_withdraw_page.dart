@@ -1,6 +1,7 @@
-
 import 'dart:async';
-// 引入 pow
+
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:http/http.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
@@ -63,7 +64,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
     );
 
     // 主币的 amount
-    mainCoinAmount = mainCoin.amount!;
+    mainCoinAmount = mainCoin.amount ?? '';
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
     });
@@ -289,21 +290,18 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
                 InkWell(
                   onTap: () {
                     // 余额
-                    String amount = widget.balance?.value?.amount ?? '';
-                    double balance = double.tryParse(amount) ?? 0;
-                    double gasFee = double.tryParse(_gasEstimate.value) ?? 0;
-                    // 计算最大提现额度（不能小于 0）
-                    double maxWithdraw = (balance - gasFee).clamp(0, balance);
-
-                    // 非JU (主币)
-                    if (widget.balance?.value?.isMain == false) {
-                      maxWithdraw = balance;
-                    }
-                    _gasEstimate.value;
-                    controller.amountController.text =
-                        maxWithdraw.toDecimalString() ?? '0';
-                    updateInputePresion();
+                    final maximum = msxMaximumWithdrawal(
+                      balance: widget.balance?.value?.amount,
+                      gasFee: _gasEstimate.value,
+                      isMainCoin: widget.balance?.value?.isMain == true,
+                    );
+                    // gas 未就绪不把未知手续费当作 0，避免“全部”填入不可提交金额。
+                    if (maximum == null) return;
+                    controller.amountController.text = maximum.toString()
+                        .toDecimalString(scale: getWithdrawPresion(),
+                            mode: MSXRoundingMode.floor) ?? '0';
                     updateInputeAmountError(controller.amountController.text);
+                    updateTips();
                   },
                   child: Text(
                     context.l10n().all,
@@ -350,7 +348,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
                 children: [
                   Text(
                     // todo 这里的精度需要后端设定，暂时写成8
-                    controller.availableBalance.toDecimalString(scale: 8) ??
+                    controller.availableBalance.toString().toDecimalString(scale: 8) ??
                         zeroFormatted(),
                     style: context.cvColors().textFirst.s12W400,
                   ),
@@ -369,8 +367,9 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
   }
 
   updateInputePresion() {
-    String amount =
-    (controller.amountController.text.reverseFormat() ?? 0).toString();
+    final parsed = msxLocalizedMoneyDecimal(controller.amountController.text);
+    if (parsed == null) return;
+    final amount = parsed.toString();
     if (controller.amountController.text.isNotEmpty) {
       String amountFix = amount.toDecimalString(
           scale: getWithdrawPresion(), mode: MSXRoundingMode.floor) ??
@@ -402,11 +401,11 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
       });
       return;
     }
-    double dValue = value.reverseFormat() ?? 0;
+    final dValue = msxLocalizedMoneyDecimal(value);
+    if (dValue == null) return;
 
-    double userBalance = double.tryParse(
-        widget.balance?.value?.amount ?? '0') ??
-        0;
+    final userBalance = msxMoneyDecimal(widget.balance?.value?.amount);
+    if (userBalance == null) return;
     if (dValue > userBalance) {
       setState(() {
         inputAmountErrorText = context.l10n().insufficient_balance;
@@ -415,9 +414,9 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
     }
 
     if (controller.curCoinSelectedChain != null) {
-      double minWithdraw = double.parse(
+      final minWithdraw = msxMoneyDecimal(
           controller.curCoinSelectedChain!.withdrawMinAmount ?? '0');
-      // double dValue = double.parse(value);
+      if (minWithdraw == null) return;
       if (dValue < minWithdraw) {
         setState(() {
           inputAmountErrorText =
@@ -441,22 +440,13 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
   }
 
   void updateTips() {
-    double inputAmount = 0.0;
-    double juAmount = 0.0;
-    try {
-      inputAmount = double.parse(controller.amountController.text);
-      juAmount = double.parse(mainCoinAmount);
-    } catch (e) {
-      inputAmount = 0.0;
-    }
-    // 判断余额减去输入金额是否小于0.01
-    if ((juAmount - inputAmount) < 0.01 && inputAmount != 0) {
-      isShowGasTips.value = true;
-    } else {
-      isShowGasTips.value = false;
-    }
+    // 仅比较主币余额与主币输入，不能用 Token 数量减去主币余额。
+    final input = msxLocalizedMoneyDecimal(controller.amountController.text);
+    final balance = msxMoneyDecimal(mainCoinAmount);
+    isShowGasTips.value = widget.balance?.value?.isMain == true &&
+        input != null && balance != null && input > Decimal.zero &&
+        balance - input < Decimal.parse('0.01');
   }
-
 
   /// 构建信息提示卡片
   Widget _buildInfoCard() {
@@ -628,19 +618,29 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
 
   Future<void> _onWithdraw() async {
     // 用户输入的提现数量
-    final numStr = controller.amountController.text;
-    final withdrawNum = double.tryParse(numStr) ?? 0;
-    final balance = double.tryParse(widget.balance?.value?.amount ?? '') ?? 0;
-    final mainBalance = double.tryParse(mainCoinAmount) ?? 0;
-    final gasFee = double.tryParse(_gasEstimate.value) ?? 0;
-    double maxWithdraw = balance;
-    maxWithdraw = (balance - gasFee).clamp(0, balance);
-
-    if (withdrawNum > maxWithdraw) {
-      //XCMToast.error('提现数量超过可用额度');
+    final numStr = msxLocalizedMoneyDecimal(controller.amountController.text)?.toString() ?? '';
+    // 校验和“全部”共用精确余额边界；Token 手续费只从主币余额校验。
+    final withdrawNum = msxMoneyDecimal(numStr);
+    final mainBalance = msxMoneyDecimal(mainCoinAmount);
+    final gasFee = msxMoneyDecimal(_gasEstimate.value);
+    final maximum = msxMaximumWithdrawal(
+      balance: widget.balance?.value?.amount,
+      gasFee: _gasEstimate.value,
+      isMainCoin: widget.balance?.value?.isMain == true,
+    );
+    if (withdrawNum == null || withdrawNum <= Decimal.zero) {
+      XCMToast.error(context.l10n().wallet_please_enter_amount);
+      return;
+    }
+    if (gasFee == null || gasFee < Decimal.zero || mainBalance == null) {
+      XCMToast.error(context.l10n().safewallet_withdraw_gas_missing);
+      return;
+    }
+    if (maximum == null || withdrawNum > maximum) {
       XCMToast.error(context.l10n().safewallet_exceeding_maximum_extractable_amount);
       return;
-    } else if (mainBalance < gasFee) {
+    }
+    if (mainBalance < gasFee) {
       XCMToast.error(context.l10n().safewallet_withdraw_gas_missing);
       return;
     }
@@ -652,6 +652,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
       final decimals = widget.balance?.value?.decimal;
 
       final userid = await MSXVaultAccountTool.ins.getUserIdByAddress(senderAddress);
+      if (!mounted) return;
       // 用户没导入该钱包
       if (userid == null) {
         // XCMToast.error('请先导入该钱包才能提现');
@@ -660,6 +661,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
 
            bool hasWallet = await MSXVaultAccountTool.ins.checkWalletExists();
           // 无Web3钱包
+          if (!mounted) return;
           if (!hasWallet) {
             context.push(MSXWeb3WalletsRouters.web3WalletSetPsw, extra: {
               MSXWeb3WalletsRouters.IS_IMPORT_WALLET: true,
@@ -668,6 +670,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
           } else {
             // 有Web3钱包
             MSXWeb3AccountService.ins.getPwd(context).then((psw) {
+              if (!mounted) return;
               context.push(MSXWeb3WalletsRouters.web3WalletImport, extra: {
                 MSXWeb3WalletsRouters.PSW_KEY: psw,
                 MSXWeb3WalletsRouters.IS_VAULT: true
@@ -680,10 +683,12 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
         return;
       }
       final psw = await MSXWeb3AccountService.ins.getPwd(context);
+      if (!mounted) return;
       final privateKey = await MSXWeb3AccountService.ins.getPrivateKey(pwd: psw, userId: userid);
 
+      if (!mounted) return;
       String txHash;
-      String num = controller.amountController.text;
+      String num = numStr;
       BigInt weiAmount = toWei(num, decimals!); // 精度18
       MSXLoading.show();
       // 主币
@@ -693,6 +698,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
           recipient: recipientAddress,
           amountWei: weiAmount,
           rpcUrl: testnetRpcUrl,
+          chainId: juChainInfo.chainId,
         );
       } else {
         // 发起交易
@@ -721,6 +727,8 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
 
       // 上报到后端
       await MSXWeb3VaultWalletRepository().Web3WithdrawTransactionReport(txData).then((res) {
+        MSXLoading.dismiss();
+        if (!mounted) return;
         controller.amountController.text = '';
         if (res != null){
           // XCMToast.success('提交成功');
@@ -733,7 +741,10 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
         }
       });
 
-    } catch (e, s) {
+    } catch (e) {
+      MSXLoading.dismiss();
+      logger.e('保险库提现失败 type=${e.runtimeType}');
+      if (mounted) XCMToast.error(context.l10n().safewallet_withdraw_fail);
     }
   }
 
@@ -754,12 +765,11 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
 
       BigInt gas = await MSXOnChainEvm.ins.estimateGas(juChainInfo.chain, txParams);
       BigInt gasPrice = await MSXOnChainEvm.ins.getGasPrice(juChainInfo.chain);
-      BigInt gasCostInWei = gas * gasPrice;
-      double gasCostInWeiDouble = gasCostInWei.toDouble();
-      //JU 有 18 位小数
-      double gasInJU = gasCostInWeiDouble / 1e18;
-      _gasEstimate.value = gasInJU.toStringAsFixed(6);
+      if (!mounted) return;
+      _gasEstimate.value = msxGasFeeDecimal(
+        gasLimit: gas, gasPrice: gasPrice, decimals: juChainInfo.decimal);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _gasEstimate.value = "--";
       });
@@ -774,7 +784,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
     required String rpcUrl,          // RPC 地址
     required String usdtContract,    // JU链 USDT 合约地址
     required int decimals,           // USDT 合约小数位
-    int chainId = 202599,            // JuChain Testnet 默认 chainId
+    required int chainId,            // 当前所选网络
   }) async {
     final client = Web3Client(rpcUrl, Client());
 
@@ -829,12 +839,8 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
     return txHash;
   }
 
-  BigInt toWei(String amount, int decimals) {
-    final decimalAmount = Decimal.parse(amount);
-    final multiplier = Decimal.fromInt(10).pow(decimals).toDecimal();
-    final weiDecimal = decimalAmount * multiplier;
-    return BigInt.parse(weiDecimal.toStringAsFixed(0));
-  }
+  BigInt toWei(String amount, int decimals) =>
+      msxMoneyToBaseUnits(amount, decimals);
 
   // 转JU 主币
   Future<String> sendJuTransaction({
@@ -842,7 +848,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
     required String recipient,    // 收款方地址
     required BigInt amountWei,    // 转账数量（wei）
     required String rpcUrl,       // RPC 地址
-    int chainId = 202599,         // JuChain Testnet 默认 chainId
+    required int chainId,         // 当前所选网络
   }) async {
     final client = Web3Client(rpcUrl, Client());
 
@@ -941,8 +947,7 @@ class MSX_SafetyWalletWithdrawPageState extends State<MSXSafetyWalletWithdrawPag
     throw Exception("Failed to calculate gas for ${chainInfo.name}");
   }
 
-  BigInt juToWei(double ju, {int decimals = 18}) {
-    return BigInt.from(ju * BigInt.from(10).pow(decimals).toDouble());
-  }
+  BigInt juToWei(String ju, {int decimals = 18}) =>
+      msxMoneyToBaseUnits(ju, decimals);
 
 }

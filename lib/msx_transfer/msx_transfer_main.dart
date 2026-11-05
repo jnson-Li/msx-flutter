@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_pay/msx_pay_respository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
@@ -606,8 +607,8 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
     errorText = null;
     if (transferAmount != null &&
         transferAmount!.isNotEmpty &&
-        amountInput.toDouble() <= transferAmount!.toDouble() &&
-        amountInput.toDouble() > 0) {
+        msxMoneyCovers(transferAmount!, amountInput) &&
+        (msxMoneyDecimal(amountInput) ?? Decimal.zero) > Decimal.zero) {
       setState(() {
         ifCanTransfer = true;
       });
@@ -1597,7 +1598,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
           fromAccount == MSXTransferAccountTag.CoinFutures.value) {
         /// 默认提示
         String remindContent = "";
-        if ((transferBonus?.reverseFormat() ?? 0.0) > 0) {
+        if ((msxMoneyDecimal(transferBonus) ?? Decimal.zero) > Decimal.zero) {
           /// 有体验金提示
           remindContent = context
               .l10n()
@@ -1706,7 +1707,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
                   (fromAccount == MSXTransferAccountTag.USDTFutures.value ||
                       fromAccount ==
                           MSXTransferAccountTag.CoinFutures.value) &&
-                      (transferBonus?.reverseFormat() ?? 0.0) > 0,
+                      (msxMoneyDecimal(transferBonus) ?? Decimal.zero) > Decimal.zero,
                   child: Padding(
                     padding:
                     const EdgeInsets.only(left: 20, right: 20, bottom: 12),
@@ -2154,10 +2155,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
                           _amountTextFieldController.text =
                               transferAmount ?? "0";
                         });
-                        if (_amountTextFieldController.text
-                            .doubleSubmit()
-                            .toDouble() >
-                            0) {
+                        if ((msxMoneyDecimal(_amountTextFieldController.text.doubleSubmit()) ?? Decimal.zero) > Decimal.zero) {
                           setState(() {
                             ifCanTransfer = true;
                           });

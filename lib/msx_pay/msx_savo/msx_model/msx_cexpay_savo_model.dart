@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 class MSXSavoModel {
   ///0 fiat 1 crypto
   String? id;
@@ -7,8 +8,8 @@ class MSXSavoModel {
   String? currency;
   String? colorCode;
   String? value;
-  double? lowLimit;
-  double? upLimit;
+  Decimal? lowLimit;
+  Decimal? upLimit;
   bool? showFiatError;
   int? precision;
   bool? isShowAvailable;
@@ -18,7 +19,7 @@ class MSXSavoModel {
   void setInputHint(String? inputHint){
     this.inputHint=inputHint;
   }
-  void setLimit(double? lowLimit,double? upLimit){
+  void setLimit(Decimal? lowLimit,Decimal? upLimit){
     this.lowLimit=lowLimit;
     this.upLimit=upLimit;
   }

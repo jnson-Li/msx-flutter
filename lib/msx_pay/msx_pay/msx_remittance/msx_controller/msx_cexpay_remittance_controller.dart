@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -122,8 +123,8 @@ class MSXJpRemittanceController extends MSXBaseController {
         null,
         fiat.value.precision,
       );
-      savoModel.lowLimit = double.tryParse(channel.value.lowLimit ?? '0.0');
-      savoModel.upLimit = double.tryParse(channel.value.upLimit ?? '0.0');
+      savoModel.lowLimit = msxMoneyDecimal(channel.value.lowLimit);
+      savoModel.upLimit = msxMoneyDecimal(channel.value.upLimit);
       fiatSavoModel?.value = savoModel;
       var savoModel2 = MSXSavoModel(
         '2',
@@ -234,8 +235,8 @@ class MSXJpRemittanceController extends MSXBaseController {
         null,
         savoCrypto.precision,
       );
-      savoModel.lowLimit = double.tryParse(channel.value.lowLimit ?? '0.0');
-      savoModel.upLimit = double.tryParse(channel.value.upLimit ?? '0.0');
+      savoModel.lowLimit = msxMoneyDecimal(channel.value.lowLimit);
+      savoModel.upLimit = msxMoneyDecimal(channel.value.upLimit);
       this.fiatSavoModel?.value = savoModel;
       checkLimit(fiatController.text);
     } else {
@@ -251,14 +252,14 @@ class MSXJpRemittanceController extends MSXBaseController {
           savoCrypto.precision,
           isShowAvailable: true,
           avaiableAmount: getCryptoBalance(crypto.value.currency ?? ''));
-      if((cryptoAmount?.toDoubleOrNull()??0.0)>=(savoModel2.avaiableAmount?.toDoubleOrNull()??0.0)){
+      if(msxMoneyCovers(cryptoAmount ?? '', savoModel2.avaiableAmount ?? '')){
         cryptoController.text=savoModel2.avaiableAmount??'0';
 
       }
       this.fiatSavoModel?.value?.lowLimit =
-          double.tryParse(channel.value.lowLimit ?? '0.0');
+          msxMoneyDecimal(channel.value.lowLimit);
       this.fiatSavoModel?.value?.upLimit =
-          double.tryParse(channel.value.upLimit ?? '0.0');
+          msxMoneyDecimal(channel.value.upLimit);
       this.fiatSavoModel?.value?.inputHint = getFiatHint();
       this.cryptoSavoModel?.value = savoModel2;
     }
@@ -270,10 +271,11 @@ class MSXJpRemittanceController extends MSXBaseController {
     if (value.isNotNullOrEmpty &&
         channel.value.lowLimit != null &&
         channel.value.upLimit != null) {
-      var amount = double.tryParse(value) ?? 0.0;
-      double lowLimit = double.tryParse(channel.value.lowLimit ?? '0.0') ?? 0.0;
-      double upLimit = double.tryParse(channel.value.upLimit ?? '0.0') ?? 0.0;
-      if (amount >= lowLimit && amount <= upLimit) {
+      final amount = msxMoneyDecimal(value);
+      final lowLimit = msxMoneyDecimal(channel.value.lowLimit);
+      final upLimit = msxMoneyDecimal(channel.value.upLimit);
+      if (amount != null && lowLimit != null && upLimit != null &&
+          amount >= lowLimit && amount <= upLimit) {
         canNext = true;
       }
     }
@@ -312,43 +314,38 @@ class MSXJpRemittanceController extends MSXBaseController {
     if (text.isNullOrEmpty) {
       text = '0';
     }
+    // 汇率、金额保持十进制精度，换算只在目标币种展示边界截断。
     var rate = getCryptoFiatRate();
+    if (rate == null || rate <= Decimal.zero) {
+      fiatAmount = null;
+      cryptoAmount = null;
+      payCanNext.value = false;
+      if (isFiat) { cryptoController.clear(); } else { fiatController.clear(); }
+      update();
+      return;
+    }
     if (isFiat) {
       text = _formatAmount(text, this.fiatSavoModel?.value?.precision ?? 4);
       fiatController.text = text;
       this.fiatAmount = text;
-      var fiatValue = double.tryParse(text);
-      if (fiatValue == null) fiatValue = 1;
-      String cryptoAmount = (fiatValue / rate).toString().toDecimalString(
-              scale: this.crypto.value.precision ?? 2,
-              mGroupingSeparator: '',
-              mode: MSXRoundingMode.floor) ??
-          '0.0';
+      final fiatValue = msxMoneyDecimal(text);
+      if (fiatValue == null) return;
+      String cryptoAmount = msxMoneyRatioFixed(fiatValue.toString(), rate.toString(),
+          digits: this.crypto.value.precision ?? 2) ?? '0.0';
       cryptoSavoModel?.value?.value = cryptoAmount;
       cryptoController.text = cryptoAmount;
-      // if(cryptoSavoModel?.value?.isShowAvailable??false){
-      //   if(cryptoAmount.toDouble() >=(cryptoSavoModel?.value?.avaiableAmount??'0.0').toDouble()){
-      //     cryptoAmount=cryptoSavoModel?.value?.avaiableAmount??'0.0';
-      //     var cryptoValue = double.tryParse(text);
-      //     if (cryptoValue == null) cryptoValue = 1.0;
-      //     String fiatAmount = (cryptoValue * rate).toString().toDecimalString(
-      //         scale: this.fiat.value.precision ?? 2, mGroupingSeparator: '',mode:MSXRoundingMode.floor) ??
-      //         '0.0';
-      //     requestFiatLimit(false,fiatAmount);
-      //   }
-      // }
     } else {
       text = _formatAmount(text, this.cryptoSavoModel?.value?.precision ?? 4);
       cryptoController.text = text;
       this.cryptoAmount = text;
-      var cryptoValue = double.tryParse(text);
-      if (cryptoValue == null) cryptoValue = 1.0;
+      final cryptoValue = msxMoneyDecimal(text);
+      if (cryptoValue == null) return;
       String fiatAmount = (cryptoValue * rate).toString().toDecimalString(
               scale: this.fiat.value.precision ?? 2,
               mGroupingSeparator: '',
               mode: MSXRoundingMode.floor) ??
           '0.0';
-      fiatSavoModel?.value?.value = cryptoAmount;
+      fiatSavoModel?.value?.value = fiatAmount;
       fiatController.text = fiatAmount;
     }
     update();
@@ -369,8 +366,8 @@ class MSXJpRemittanceController extends MSXBaseController {
     }
   }
 
-  double getCryptoFiatRate() {
-    return double.tryParse((channel.value.cryptoFiatRate ?? '1.0')) ?? 1.0;
+  Decimal? getCryptoFiatRate() {
+    return msxMoneyDecimal(channel.value.cryptoFiatRate);
   }
 
   /**
@@ -435,8 +432,8 @@ class MSXJpRemittanceController extends MSXBaseController {
     this.channel.value = this.channels[index];
     this.fiatSavoModel?.value?.setInputHint(getFiatHint());
     this.fiatSavoModel?.value?.setLimit(
-        double.tryParse(channel.value.lowLimit ?? '0.0'),
-        double.tryParse(channel.value.upLimit ?? '0.0'));
+        msxMoneyDecimal(channel.value.lowLimit),
+        msxMoneyDecimal(channel.value.upLimit));
     requestFiatLimit(true,fiatController.text);
     checkLimit(fiatController.text);
     this.channels.refresh();

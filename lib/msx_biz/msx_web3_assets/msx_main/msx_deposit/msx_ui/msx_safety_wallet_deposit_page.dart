@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_deposit/msx_ui/msx_safety_wallet_deposit_currency_list.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -309,7 +310,7 @@ class MSX_SafetyWalletDepositPageState extends State<MSXSafetyWalletDepositPage>
               Row(
                 children: [
                   Text(
-                    controller.availableBalance.toDecimalString() ??
+                    controller.availableBalance.toString().toDecimalString() ??
                         zeroFormatted(),
                     style: context.cvColors().textFirst.s12W400,
                   ),
@@ -329,7 +330,7 @@ class MSX_SafetyWalletDepositPageState extends State<MSXSafetyWalletDepositPage>
 
   updateInputePresion() {
     String amount =
-        (controller.amountController.text.reverseFormat() ?? 0).toString();
+        (msxLocalizedMoneyDecimal(controller.amountController.text) ?? Decimal.zero).toString();
     if (controller.amountController.text.isNotEmpty) {
       String amountFix = amount.toDecimalString(
               scale: getWithdrawPresion(), mode: MSXRoundingMode.floor) ??
@@ -363,11 +364,13 @@ class MSX_SafetyWalletDepositPageState extends State<MSXSafetyWalletDepositPage>
       });
       return;
     }
-    double dValue = value.reverseFormat() ?? 0;
+    // 输入、余额和限额直接从十进制字符串比较，保留最小单位精度。
+    final dValue = msxLocalizedMoneyDecimal(value);
+    if (dValue == null) return;
 
-    double userBalance = double.tryParse(
-            controller.selectedCoin.value?.coinAvailableAmount ?? '0') ??
-        0;
+    final userBalance = msxMoneyDecimal(
+        controller.selectedCoin.value?.coinAvailableAmount);
+    if (userBalance == null) return;
     if (dValue > userBalance) {
       setState(() {
         inputAmountErrorText = context.l10n().insufficient_balance;
@@ -376,8 +379,9 @@ class MSX_SafetyWalletDepositPageState extends State<MSXSafetyWalletDepositPage>
     }
 
     if (controller.curCoinSelectedChain != null) {
-      double minWithdraw = double.parse(
+      final minWithdraw = msxMoneyDecimal(
           controller.curCoinSelectedChain!.withdrawMinAmount ?? '0');
+      if (minWithdraw == null) return;
       // double dValue = double.parse(value);
       if (dValue < minWithdraw) {
         setState(() {
@@ -598,8 +602,11 @@ class MSX_SafetyWalletDepositPageState extends State<MSXSafetyWalletDepositPage>
       can = false;
     }
     // 检查输入金额是否大于0
-    final amount = double.tryParse(controller.amountController.text) ?? 0;
-    if (amount <= 0) {
+    final amount = msxLocalizedMoneyDecimal(controller.amountController.text);
+    if (amount == null || amount <= Decimal.zero ||
+        !msxMoneyCovers(controller.selectedCoin.value?.coinAvailableAmount ?? '', amount.toString()) ||
+        !msxValidMoneyInput(amount.toString(), getWithdrawPresion(),
+            minimum: controller.curCoinSelectedChain?.withdrawMinAmount)) {
       can = false;
     }
     // 检查是否选择了链

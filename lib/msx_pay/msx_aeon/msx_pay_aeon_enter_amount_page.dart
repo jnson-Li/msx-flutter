@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_pay/msx_pay_respository.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
@@ -109,34 +110,9 @@ class MSX_JpAeonEnterAmountPageState extends State<MSXJpAeonEnterAmountPage> {
   }
 
   bool _isValidAmount(String val, int decimalPlace) {
-    try {
-      if (val.trim().isEmpty) return false;
-
-      // 去除千分位的逗号
-      final raw = val.replaceAll(',', '');
-
-      // 是否是有效数字（正数或小数）
-      final number = double.tryParse(raw);
-      if (number == null || number <= 0) return false;
-
-      //
-      final parts = raw.split('.');
-      if (parts.length > 1 && parts[1].length > decimalPlace) return false;
-
-      if (controller.qrModel.value?.minimumAmount != null) {
-        final double min = double.tryParse(controller.qrModel.value!.minimumAmount!) ?? 0;
-        if (number < min) return false;
-      }
-
-      if (controller.qrModel.value?.maximumAmount != null) {
-        final double max = double.tryParse(controller.qrModel.value!.maximumAmount!) ?? 0;
-        if (number > max) return false;
-      }
-
-      return true;
-    } catch (e) {
-      return false;
-    }
+    return msxValidMoneyInput(val, decimalPlace,
+        minimum: controller.qrModel.value?.minimumAmount,
+        maximum: controller.qrModel.value?.maximumAmount);
   }
 }
 

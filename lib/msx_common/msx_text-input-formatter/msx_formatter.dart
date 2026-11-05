@@ -1,3 +1,6 @@
+import 'package:decimal/decimal.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:flutter/services.dart';
 
 import 'package:msx/msx_common/msx_text-input-formatter/msx_editor.dart';
@@ -196,22 +199,26 @@ class MSXPercentageTextInputFormatter extends MSXNumberTextInputFormatter {
 class MSXMaxValueTextInputFormatter extends TextInputFormatter {
   final String maxValue;
 
-  MSXMaxValueTextInputFormatter(this.maxValue);
+  final String? decimalSeparator;
+  final String? groupingSeparator;
+
+  MSXMaxValueTextInputFormatter(this.maxValue,
+      {this.decimalSeparator, this.groupingSeparator});
 
   @override
   TextEditingValue formatEditUpdate(
       TextEditingValue oldValue, TextEditingValue newValue) {
-    final double oldValueNumeric = double.tryParse(oldValue.text) ?? 0.0;
-    final double newValueNumeric = double.tryParse(newValue.text) ?? 0.0;
-    final double max = double.tryParse(maxValue) ?? 0.0;
-
-    if (oldValueNumeric > max) {
-      return newValue;
-    } else {
-      if (newValueNumeric > max) {
-        return oldValue;
-      }
-      return newValue;
-    }
+    // 输入按显示分隔符解析，余额按协议字符串解析，精确限制最后一个最小单位。
+    Decimal? parse(String text) => msxMoneyInputDecimal(text,
+        decimalSeparator: decimalSeparator ?? MSXAppInfoManager().decimalSeparator(),
+        groupingSeparator: groupingSeparator ?? MSXAppInfoManager().groupSeparator());
+    final max = msxMoneyDecimal(maxValue);
+    if (max == null || max < Decimal.zero) return oldValue;
+    if (newValue.text.isEmpty) return newValue;
+    final next = parse(newValue.text);
+    if (next == null) return oldValue;
+    final previous = parse(oldValue.text) ?? Decimal.zero;
+    if (previous > max) return newValue;
+    return next > max ? oldValue : newValue;
   }
 }

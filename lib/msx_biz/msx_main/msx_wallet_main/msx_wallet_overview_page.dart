@@ -1,4 +1,4 @@
-import 'package:dartx/dartx.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_tab_helper.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_overview_controller.dart';
@@ -83,8 +83,8 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
     bool hasShownDialog = false;
     MSXRateAppStoreManager().init(context);
     _mController.jubitWalletBalanceModel.value.profitStats.listen((model) {
-      final todayPnl = model.todayPnlRate?.reverseFormat() ?? 0.0;
-      if (todayPnl > 0.05 && !hasShownDialog) {
+      final todayPnl = msxMoneyDecimal(model.todayPnlRate) ?? Decimal.zero;
+      if (todayPnl > Decimal.parse('0.05') && !hasShownDialog) {
         MSXRateAppStoreManager().showRateDialog(context);
         hasShownDialog = true;
       }
@@ -171,7 +171,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
       onLifecycleEvent: _lifecycleEvent,
       child: Obx(() {
         final overViewModel = _mController.overViewModel.value;
-        if((overViewModel.totalUsdtAmount?.toDouble()?? 0.0) > 0.0){
+        if((msxMoneyDecimal(overViewModel.totalUsdtAmount) ?? Decimal.zero) > Decimal.zero){
           _trackLoadTime();
         }
         return _getOverviewContent();
@@ -181,7 +181,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
 
   ///管理总览样式
   Widget _getOverviewContent() {
-    if ((MSXAssetsCommon.totalUsdtAmount.toDouble()>0) ||((_mController.overViewModel.value.totalUsdtAmount?.toDouble()??0.0)>0)) {
+    if (((msxMoneyDecimal(MSXAssetsCommon.totalUsdtAmount) ?? Decimal.zero) > Decimal.zero) ||((msxMoneyDecimal(_mController.overViewModel.value.totalUsdtAmount) ?? Decimal.zero) > Decimal.zero)) {
       return _overviewWidget();
     } else {
       return const MSXWalletRechargeHintPageV2();

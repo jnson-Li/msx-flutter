@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_pay/msx_constants/msx_pay_network_code.dart';
@@ -363,25 +364,10 @@ class MSX_JuPayGatewayConfirmPayPageState extends State<MSXPayGatewayConfirmPayP
   }
 
   bool _isValidAmount(String val, int decimalPlace) {
-    if (val.trim().isEmpty) return false;
-
-    // 去除千分位的逗号
-    final raw = val.replaceAll(',', '');
-
-    // 是否是有效数字（正数或小数）
-    final number = double.tryParse(raw);
-    if (number == null || number <= 0) return false;
-
-    // 检查小数部分是否超过 4 位
-    final parts = raw.split('.');
-    if (parts.length > 1 && parts[1].length > decimalPlace) return false;
-
-    return true;
+    return msxValidMoneyInput(val, decimalPlace);
   }
 }
 
 bool _isAmountGreater(String amountStr1, String amountStr2) {
-  final a = double.tryParse(amountStr1.replaceAll(',', '')) ?? 0.0;
-  final b = double.tryParse(amountStr2.replaceAll(',', '')) ?? 0.0;
-  return a >= b;
+  return msxMoneyCovers(amountStr1, amountStr2);
 }

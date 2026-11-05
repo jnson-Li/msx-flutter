@@ -1,5 +1,5 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_number_utils.dart';
 import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/msx_safety_home_data.dart';
 import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_double_color_txt_can_click_widget.dart';
@@ -106,9 +106,8 @@ class MSX_SafetyAssetListItemWidgetState extends State<MSXSafetyAssetListItemWid
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Obx((){
-                          return Text(openOrClose(MSXNumberUtils.commonAmountFormatNumber(
-                              input: widget.model.amount,
-                              decimalDigits: widget.model.decimal?? 8)),
+                          return Text(openOrClose(msxMoneyDisplay(widget.model.amount,
+                              digits: widget.model.decimal ?? 8)),
                             style: context
                                 .font16()
                                 .copyWith(fontWeight: FontWeight.w600),
@@ -120,7 +119,7 @@ class MSX_SafetyAssetListItemWidgetState extends State<MSXSafetyAssetListItemWid
                             Obx((){
                               return Text(
                                   openOrClose(
-                                      "\$${MSXNumberUtils.otherRate(widget.model.usdtAmount, decimalDigits: 2)}"),
+                                      "\$${msxMoneyDisplay(widget.model.usdtAmount, digits: 2, fixed: true)}"),
                                   style: context.font12().copyWith(
                                       color: context.cvColors().textThird,
                                       fontWeight: FontWeight.w400));
@@ -252,8 +251,8 @@ class MSX_SafetyAssetListItemWidgetState extends State<MSXSafetyAssetListItemWid
     }
 
     var less1 = false;
-    double? number = double.tryParse(widget.model.usdtAmount!);
-    less1 = number != null && number < 0.01;
+    final number = msxMoneyDecimal(widget.model.usdtAmount);
+    less1 = number != null && number < Decimal.parse('0.01');
 
     if(isMain && less1){
       return true;

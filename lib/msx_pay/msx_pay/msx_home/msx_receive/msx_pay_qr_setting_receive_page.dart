@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -210,18 +211,5 @@ class MSX_JuPayQrSettingReceivePageState extends State<MSXPayQrSettingReceivePag
 }
 
 bool _isValidAmount(String val, int decimalPlace) {
-  if (val.trim().isEmpty) return false;
-
-  // 去除千分位的逗号
-  final raw = val.replaceAll(',', '');
-
-  // 是否是有效数字（正数或小数）
-  final number = double.tryParse(raw);
-  if (number == null || number <= 0) return false;
-
-  // 检查小数部分是否超过 4 位
-  final parts = raw.split('.');
-  if (parts.length > 1 && parts[1].length > decimalPlace) return false;
-
-  return true;
-}
+    return msxValidMoneyInput(val, decimalPlace);
+  }

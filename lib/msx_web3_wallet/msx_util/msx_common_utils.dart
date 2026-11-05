@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_web3_wallet/msx_db/msx_entity/msx_wallet/wallet_entity.dart';
 import 'package:msx/msx_web3_wallet/msx_event_track/msx_web3_events_track_util.dart';
 import 'package:msx/msx_web3_wallet/msx_widget/msx_common_dialog_widget.dart';
@@ -327,8 +328,8 @@ class MSXCommonUtils {
 
   static bool isNumberThan0(String? input) {
     if (input == null || input.trim().isEmpty) return false;
-    double? number = double.tryParse(input);
-    return number != null && number > 0;
+    final number = msxMoneyDecimal(input);
+    return number != null && number > Decimal.zero;
   }
 
   //获取host

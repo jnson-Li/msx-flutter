@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:msx/msx_common/msx_exact_money.dart';
+
 import 'package:dartx/dartx.dart';
 import 'package:dio/dio.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -614,30 +616,16 @@ class MSXWeb3SwapHomeController extends MSXBaseController {
     if (quoteModel.value?.fromTokenAmount == null) {
       return '--';
     }
-    final toTokenAmount = Decimal.parse(quoteModel.value!.toTokenAmount ?? '1')
-        .shift(-(toToken.value.decimals?.toInt() ?? 18));
-    if (toTokenAmount == Decimal.zero) {
-      return '--';
-    }
-    final fromTokenAmount =
-        Decimal.parse(quoteModel.value!.fromTokenAmount ?? '1')
-            .shift(-(fromToken.value.decimals?.toInt() ?? 18));
-    String rate;
-    if (switchExchangeRate.value) {
-      rate = (fromTokenAmount / toTokenAmount).toDouble().toString();
-    } else {
-      rate = (toTokenAmount / fromTokenAmount).toDouble().toString();
-    }
-
-    var formattedRate =
-        MSXNumberUtils.truncateFractionDigits(value: rate, nonZeroDigits: 2);
-    // if (switchExchangeRate.value) {
-    //   formattedRate =
-    //       MSXNumberUtils.truncateFractionDigits(value: rate, nonZeroDigits: 2);
-    // } else {
-    //   formattedRate = MSXNumberUtils.formatNumberWithFullInt(rate,
-    //       maxDecimals: toToken.value.decimals?.toInt() ?? 18);
-    // }
+    // 报价最小单位先精确缩放，整数长除法在最终展示时截取，避免浮点损失。
+    final toAmount = msxMoneyDecimal(quoteModel.value!.toTokenAmount);
+    final fromAmount = msxMoneyDecimal(quoteModel.value!.fromTokenAmount);
+    if (toAmount == null || fromAmount == null) return '--';
+    final toTokenAmount = toAmount.shift(-(toToken.value.decimals?.toInt() ?? 18));
+    final fromTokenAmount = fromAmount.shift(-(fromToken.value.decimals?.toInt() ?? 18));
+    final formattedRate = switchExchangeRate.value
+        ? msxMoneyRatioNonZeroDigits(fromTokenAmount.toString(), toTokenAmount.toString())
+        : msxMoneyRatioNonZeroDigits(toTokenAmount.toString(), fromTokenAmount.toString());
+    if (formattedRate == null) return '--';
     return switchExchangeRate.value
         ? '1 ${toToken.value.symbol ?? ''} ≈ ${formattedRate} ${fromToken.value.symbol}'
         : '1 ${fromToken.value.symbol ?? ''} ≈ ${formattedRate} ${toToken.value.symbol}';

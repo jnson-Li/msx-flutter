@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'dart:async';
 
 import 'package:auto_size_text/auto_size_text.dart';
@@ -566,18 +567,9 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
 }
 
 String _formatFiatPerCrypto(String? fiatAmount, String? cryptoAmount) {
-  try {
-    final fiat = double.tryParse(fiatAmount ?? '');
-    final crypto = double.tryParse(cryptoAmount ?? '');
-    if (fiat == null || crypto == null || crypto == 0) return '0.00';
-    final result = fiat / crypto;
-    // 将结果保留4位小数后上取整
-    final resultWithFourDecimals = (result * 10000).ceilToDouble() / 10000;
-    // 格式化为4位小数
-    return resultWithFourDecimals.toStringAsFixed(4);
-  } catch (e) {
-    return '0.00';
-  }
+  // 汇率只在展示边界向上保留四位小数，避免浮点误差触发额外进位。
+  return msxMoneyRatioFixed(fiatAmount ?? '', cryptoAmount ?? '',
+      digits: 4, ceiling: true) ?? '0.00';
 }
 
 class MSXItemRowText extends StatelessWidget {

@@ -1,6 +1,6 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_margin_format.dart';
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:dartx/dartx_io.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -417,12 +417,12 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
 
         /// 收益额只需要考虑自己的仓位
         final floatRealised =
-            _positionMath!.mathFloatProfit(isMathOwn: true).toDouble();
+            msxMoneyDecimal(_positionMath!.mathFloatProfit(isMathOwn: true)) ?? Decimal.zero;
 
         /// 收益额和收益率使用交易区颜色；为零时回退到默认文字颜色。
-        Color valueColor(double value) {
-          if (value > 0) return context.cvColors().positive;
-          if (value < 0) return context.cvColors().negative;
+        Color valueColor(Decimal value) {
+          if (value > Decimal.zero) return context.cvColors().positive;
+          if (value < Decimal.zero) return context.cvColors().negative;
           return context.cvColors().textFirst;
         }
 
@@ -443,13 +443,14 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         }
 
         /// 收益率使用同一收益额计算结果，并在正数前补充加号。
-        final rate_100 =
-            (floatRealised / _positionModel.isolatedMargin.toDouble()) * 100;
-        final roiPrefix = rate_100 > 0 ? "+" : "";
-        final futuresRoiValue =
-            "$roiPrefix${rate_100.toDecimalString(minDigits: 2, scale: 2, mode: MSXRoundingMode.truncate) ?? "0.00"}%";
-        final roiValueColor = valueColor(rate_100);
-        final pnlPrefix = floatRealised > 0 ? "+" : "";
+        final rateText = msxMoneyRatioFixed(
+            (floatRealised * Decimal.fromInt(100)).toString(),
+            _positionModel.isolatedMargin);
+        final rate = msxMoneyDecimal(rateText);
+        final roiPrefix = rate != null && rate > Decimal.zero ? '+' : '';
+        final futuresRoiValue = rateText == null ? '--' : '$roiPrefix$rateText%';
+        final roiValueColor = valueColor(rate ?? Decimal.zero);
+        final pnlPrefix = floatRealised > Decimal.zero ? '+' : '';
         return Padding(
           padding: const EdgeInsets.only(top: 16),
           child: Row(

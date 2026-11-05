@@ -1,6 +1,6 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'dart:io';
 
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_pay/msx_pay_respository.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
@@ -52,13 +52,13 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
 
   ///Savo汇率
   MSXSavoExchangeRate? _mSavoExchangeRate;
-  double feeRage = 0.01;
+  Decimal feeRage = Decimal.parse('0.01');
 
   ///手续费
-  double fee = 0;
+  Decimal fee = Decimal.zero;
 
   ///预计得到
-  double getUsd = 0;
+  Decimal getUsd = Decimal.zero;
   bool iAgree = false;
 
   @override
@@ -90,27 +90,22 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
         .requestSavoExchangeRate(widget.cardId, 'USDT', 'USD')
         .then((value) {
       setState(() {
-        feeRage = value?.rechargeFee?.toDouble() ?? 0.01;
+        feeRage = msxMoneyDecimal(value?.rechargeFee) ?? Decimal.parse('0.01');
         _mSavoExchangeRate = value;
       });
     }).onError((error, stackTree) {});
   }
 
   void _changeValue(String value) {
-    double dValue = value.reverseFormat() ?? 0;
-    double inputValue = transferAmount?.reverseFormat() ?? 0;
+    // 本金、费率和到账额共享精确预览，非法输入不能启用充值按钮。
+    final preview = msxRechargePreview(msxLocalizedMoneyDecimal(value)?.toString() ?? '', transferAmount ?? '', feeRage.toString());
     setState(() {
-      if (dValue > inputValue) {
-        dValue = inputValue;
-        _amountTextFieldController.text = inputValue.toString();
-      }
-      fee = dValue * feeRage;
-      getUsd = dValue - (fee);
-      if (_amountTextFieldController.text.isNotNullOrEmpty &&
-          _amountTextFieldController.text.doubleSubmit().toDouble() > 0) {
-        ifCanRecharge = true;
-      } else {
-        ifCanRecharge = false;
+      fee = preview?.fee ?? Decimal.zero;
+      getUsd = preview?.received ?? Decimal.zero;
+      ifCanRecharge = preview != null && preview.amount > Decimal.zero;
+      final entered = msxLocalizedMoneyDecimal(value);
+      if (preview != null && entered != null && entered > preview.amount) {
+        _amountTextFieldController.text = preview.amount.toString();
       }
     });
   }
@@ -475,12 +470,12 @@ class MSX_JuCardRechargePagePageState extends State<MSXCardRechargePage> {
           height: 16,
         ),
         _exchangeRateItem(context.l10n().fee,
-            '${fee.toDecimalString(scale: 4, mode: MSXRoundingMode.truncate)} USDT'),
+            '${fee.toString().toDecimalString(scale: 4, mode: MSXRoundingMode.truncate)} USDT'),
         const SizedBox(
           height: 16,
         ),
         _exchangeRateItem(context.l10n().jucard_expected_receive,
-            '${getUsd.toDecimalString(scale: 4, mode: MSXRoundingMode.truncate)} USD'),
+            '${getUsd.toString().toDecimalString(scale: 4, mode: MSXRoundingMode.truncate)} USD'),
       ],
     );
   }
