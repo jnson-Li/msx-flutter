@@ -74,11 +74,13 @@ class MSX_DappPageState
   void onLifecycleEvent(LifecycleEvent event) {
     if (event == LifecycleEvent.visible) {
       _isVisible = true;
+      controller.isPageVisible = true;
       _syncStatusBarStyle();
       // 从登录页返回后让 H5 带上最新登录态。
       controller.reloadIfLoginPending();
     } else if (event == LifecycleEvent.invisible) {
       _isVisible = false;
+      controller.isPageVisible = false;
       _syncStatusBarStyle();
     }
   }

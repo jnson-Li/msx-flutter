@@ -131,6 +131,38 @@ String? resolveWebViewReloadUrlOnLogin({
   return null;
 }
 
+/// 登录事件到达时的重载计划。
+class MSXWebViewLoginReloadPlan {
+  const MSXWebViewLoginReloadPlan({required this.url, required this.immediate});
+
+  /// 需要重载的地址。
+  final String url;
+
+  /// true 表示页面已可见，立即重载；false 表示等页面重新可见后再重载。
+  final bool immediate;
+}
+
+/// 决定登录事件到达时 WebView 何时重载。
+///
+/// 事件总线异步派发，而登录收尾（loginPop）在 fire 之后同步退栈：Android 上登录页
+/// 退栈、WebView 收到 visible 可能先于登录事件到达控制器，此时再等 visible 会一直
+/// 等不到，H5 保持未登录。因此页面已可见时立即重载；仍被登录页覆盖时才等待 visible，
+/// 避免与退栈抢占导航。退出登录或无可用地址返回 null。
+MSXWebViewLoginReloadPlan? resolveWebViewLoginReload({
+  required bool isLogin,
+  required bool pageVisible,
+  String? currentUrl,
+  String? sourceUrl,
+}) {
+  final url = resolveWebViewReloadUrlOnLogin(
+    isLogin: isLogin,
+    currentUrl: currentUrl,
+    sourceUrl: sourceUrl,
+  );
+  if (url == null) return null;
+  return MSXWebViewLoginReloadPlan(url: url, immediate: pageVisible);
+}
+
 class MSXWebViewController extends MSXBaseController {
   late DWebViewController webViewController;
 
@@ -308,20 +340,28 @@ class MSXWebViewController extends MSXBaseController {
     super.onInit();
     // H5 点击需要登录的功能时会跳转 App 登录页，登录成功后返回当前 WebView，
     // 这里监听登录事件，刷新 Cookie 中的 token 并重载，使 H5 进入已登录态。
-    // 登录事件发出时登录页还在栈顶、正在退栈，此时立即重载会与退栈抢占导航，
-    // 因此只记录“待重载”，等 WebView 页重新可见后再执行（见 reloadIfLoginPending）。
+    // 页面仍被登录页覆盖时只记录“待重载”，等重新可见后再执行（见 reloadIfLoginPending）；
+    // 页面已可见（登录页已先退栈）则立即重载，见 resolveWebViewLoginReload。
     _loginSubscription =
         eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
-      final url = resolveWebViewReloadUrlOnLogin(
+      final plan = resolveWebViewLoginReload(
         isLogin: event.isLogin,
+        pageVisible: isPageVisible,
         currentUrl: currentProcessUri.value,
         sourceUrl: sourceUrl,
       );
-      if (url != null) {
+      if (plan == null) return;
+      if (plan.immediate) {
+        _pendingLoginReload = false;
+        loadUrl(plan.url);
+      } else {
         _pendingLoginReload = true;
       }
     });
   }
+
+  /// 页面当前是否对用户可见，由页面的生命周期事件同步。
+  bool isPageVisible = false;
 
   /// 登录期间 WebView 被登录页覆盖，登录成功后等页面重新可见再重载。
   bool _pendingLoginReload = false;
@@ -619,7 +659,6 @@ class MSXWebViewController extends MSXBaseController {
       var lang = MSXAppInfoManager().getJCLang();
       var theme = MSXAppInfoManager().appInfo?.themeMode;
       var token = MSXUserInfoManager().getUserInfo()?.token;
-
       if (token != null) {
         var tokenCookie =
             WebViewCookie(name: "token", value: token, domain: domain);

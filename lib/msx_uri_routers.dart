@@ -27,6 +27,14 @@ import 'package:msx/msx_pay/msx_card/msx_cexcard_routers.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_p2p_routers.dart';
 import 'msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 
+/// 外链全部订单。product=rwa 进 RWA 现货，缺省和未知值仍是币币现货。
+String msxSpotMarginOrderDeepLink({String? bizType, String? product}) {
+  return MSXRouterManifest.spotAllOrdersPage(
+    bizType: MSXBizType.fromString(bizType) ?? MSXBizType.spot,
+    product: msxSpotProductFromTradeQuery(product),
+  );
+}
+
 class MSXUriRouter {
   // 解析路由
   void parse(BuildContext context, String path,
@@ -114,9 +122,10 @@ class MSXUriRouter {
             MSXRouterManifest.marginBorrowRepayMain(symbol ?? '', type ?? "0"));
         break;
       case "/spot/spot-margin-order":
-        final bizType = queries?["bizType"];
-        context.push(MSXRouterManifest.spotAllOrdersPage(
-            bizType: MSXBizType.fromString(bizType) ?? MSXBizType.spot));
+        context.push(msxSpotMarginOrderDeepLink(
+          bizType: queries?["bizType"],
+          product: queries?["product"],
+        ));
         break;
       case "/jc-launchpad":
         context.push(MSXRouterManifest.jcStarterPath);
