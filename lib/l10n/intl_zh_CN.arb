@@ -11302,6 +11302,7 @@
     },
     "fee_deduction_saved": "已保存，稍后生效",
     "fee_deduction_engine_note": "设置异步生效，实际手续费以成交结果为准。余额不足或报价不可用时按原方式收费。",
+    "fee_deduction_zero_balance": "MSX 余额为 0，现货买入即享抵扣优惠",
     "fee_deduction_balance_unavailable": "暂时无法确认 MSX 余额，请稍后重试",
     "fee_deduction_insufficient_spot": "MSX 可用余额不足，请先充值或划入 MSX",
     "fee_deduction_insufficient_futures": "MSX 可用余额不足，请先划入当前合约账户",

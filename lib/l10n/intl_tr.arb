@@ -11354,6 +11354,7 @@
   },
   "fee_deduction_saved": "Kaydedildi. Kısa sürede yürürlüğe girer.",
   "fee_deduction_engine_note": "Ayarlar eşzamansız olarak etkili olur. Gerçek ücretler uygulamaya bağlıdır. MSX bakiyesi veya teklifi mevcut değilse standart ücretler uygulanır.",
+  "fee_deduction_zero_balance": "MSX bakiyeniz 0. Komisyon indirimi için spot piyasada MSX alın.",
   "fee_deduction_balance_unavailable": "MSX bakiyesi kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
   "fee_deduction_insufficient_spot": "Yetersiz kullanılabilir MSX. Önce MSX'yi yatırın veya transfer edin.",
   "fee_deduction_insufficient_futures": "Yetersiz MSX. Önce MSX'yi bu vadeli işlem hesabına aktarın.",

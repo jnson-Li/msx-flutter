@@ -4,6 +4,7 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_fee_deduction/msx_fee_deduction_controller.dart';
 import 'package:msx/msx_fee_deduction/msx_fee_deduction_model.dart';
+import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_widgets/msx_fee_deduction_info_sheet.dart';
 
 /// 交易面板使用服务端偏好，只在 PUT 已受理后改变开关。
@@ -70,7 +71,8 @@ class _MSXTradeFeeDeductionState extends State<MSXTradeFeeDeduction> {
       try {
         confirmed = await MSXFeeDeductionInfoSheet.show(context,
             requestedEnabled: value, overview: overview,
-            displayName: controller.displaySymbol);
+            displayName: controller.displaySymbol,
+            onBuyMsx: () => pushToSpotTrade(symbol: 'msx_usdt', side: 'BUY'));
       } finally {
         controller.endPreview(overview);
       }

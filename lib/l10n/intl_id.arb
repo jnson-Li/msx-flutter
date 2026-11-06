@@ -11354,6 +11354,7 @@
   },
   "fee_deduction_saved": "Disimpan. Akan segera berlaku.",
   "fee_deduction_engine_note": "Pengaturan berlaku secara asinkron. Biaya sebenarnya tergantung pada eksekusi. Biaya standar berlaku jika saldo atau penawaran MSX tidak tersedia.",
+  "fee_deduction_zero_balance": "Saldo MSX Anda 0. Beli MSX di pasar spot untuk mendapat diskon biaya.",
   "fee_deduction_balance_unavailable": "Saldo MSX tidak tersedia. Silakan coba lagi nanti.",
   "fee_deduction_insufficient_spot": "MSX yang tersedia tidak mencukupi. Setor atau transfer MSX terlebih dahulu.",
   "fee_deduction_insufficient_futures": "MSX tidak mencukupi. Transfer MSX ke rekening berjangka ini terlebih dahulu.",

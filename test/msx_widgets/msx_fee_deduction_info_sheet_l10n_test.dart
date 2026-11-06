@@ -11,6 +11,59 @@ import '../msx_fee_deduction/msx_fee_deduction_model_test.dart'
 void main() {
   setUp(() async => Lokalise.initMock());
 
+  for (final balance in ['0.00', '0.000000000000000001', null]) {
+    testWidgets('zero balance notice for raw balance $balance', (tester) async {
+      final json = feeOverviewJson();
+      json['msx'] = {
+        ...json['msx'] as Map<String, dynamic>,
+        'available': balance,
+      };
+      final overview = MSXFeeDeductionOverview.fromJson(json);
+      var buyCount = 0;
+      bool? result = true;
+      await tester.pumpWidget(MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: Scaffold(
+          body: Builder(builder: (context) {
+            return TextButton(
+              onPressed: () async {
+                result = await MSXFeeDeductionInfoSheet.show(
+                  context,
+                  requestedEnabled: true,
+                  overview: overview,
+                  displayName: 'SOL/USDT',
+                  onBuyMsx: () => buyCount++,
+                );
+              },
+              child: const Text('Open'),
+            );
+          }),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      final notice = find.text(
+        'Your MSX balance is 0. Buy MSX on spot to get fee discounts.',
+      );
+      if (balance == '0.00') {
+        expect(notice, findsOneWidget);
+        await tester.tap(notice);
+        await tester.pumpAndSettle();
+        expect(notice, findsNothing);
+        expect(find.text('Confirm'), findsNothing);
+        expect(result, isNull);
+        expect(buyCount, 1);
+      } else {
+        expect(notice, findsNothing);
+        expect(buyCount, 0);
+      }
+    });
+  }
+
   final translations = {
     const Locale('zh', 'CN'): [
       '买单',

@@ -1,8 +1,10 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_fee_deduction/msx_fee_deduction_model.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_widgets/msx_reminder.dart';
 
 /// 确认页预览目标状态的真实费率；预览本身不修改已保存偏好。
 class MSXFeeDeductionInfoSheet {
@@ -11,12 +13,16 @@ class MSXFeeDeductionInfoSheet {
     required bool requestedEnabled,
     required MSXFeeDeductionOverview overview,
     required String displayName,
-  }) {
+    VoidCallback? onBuyMsx,
+  }) async {
+    final showZeroBalance =
+        Decimal.tryParse(overview.available ?? '') == Decimal.zero;
+    var buyMsx = false;
     final colors = context.cvColors();
-    return showModalBottomSheet<bool>(
+    final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: colors.bgFirst,
+      backgroundColor: colors.layerModel,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
       ),
@@ -27,7 +33,7 @@ class MSXFeeDeductionInfoSheet {
               maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.9),
           child: SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
               // 费率弹窗仅展示标题、可用余额、原值与折后值及确认按钮。
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -36,10 +42,25 @@ class MSXFeeDeductionInfoSheet {
                   Center(child: Container(width: 31, height: 3,
                     decoration: BoxDecoration(color: colors.borderDefault,
                       borderRadius: BorderRadius.circular(99)))),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 19),
                   Text(sheetContext.l10n().fee_deduction_info_title(displayName),
-                      style: colors.textFirst.s18W500),
+                      style: colors.textFirst.s18W500.copyWith(height: 1.3)),
                   const SizedBox(height: 24),
+                  if (showZeroBalance && onBuyMsx != null) ...[
+                    InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: () {
+                        buyMsx = true;
+                        Navigator.of(sheetContext).pop();
+                      },
+                      child: MSXReminder(
+                        width: double.infinity,
+                        itemIcon: MSXReminderItemIcon.navigation,
+                        message: sheetContext.l10n().fee_deduction_zero_balance,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   // 四类交易共用服务端折扣比例，以精确十进制百分比展示，不从费率反推。
                   Text(sheetContext.l10n().fee_deduction_discount_label(
                           overview.discountPercent),
@@ -77,6 +98,8 @@ class MSXFeeDeductionInfoSheet {
         ),
       ),
     );
+    if (buyMsx && context.mounted) onBuyMsx?.call();
+    return result;
   }
 
   // 合约方向名称同样跟随弹框语言，保留 Maker/Taker 的业务含义。

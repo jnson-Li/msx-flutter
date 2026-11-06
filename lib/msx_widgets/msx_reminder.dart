@@ -33,6 +33,9 @@ enum MSXReminderItemIcon {
 
   /// Type=Dropdown，20 热区展开箭头
   dropdown,
+
+  /// 整条提示可点击时使用的导航箭头。
+  navigation,
 }
 
 /// 由 Style 推导出的颜色与前缀图标，供渲染与单测共用
@@ -281,6 +284,13 @@ class _MSXReminderState extends State<MSXReminder> {
 
   /// 右侧 ItemIcon：Close 或 Dropdown，图标 16，外槽 20
   Widget _itemIcon(MSXReminderVisual visual) {
+    if (widget.itemIcon == MSXReminderItemIcon.navigation) {
+      return Padding(
+        padding: const EdgeInsets.all(MSXUIConstants.px_2),
+        child: _svg(MSXReminder.chevronRightIcon, visual.actionColor,
+            MSXUIConstants.px_16),
+      );
+    }
     final isDropdown = widget.itemIcon == MSXReminderItemIcon.dropdown;
     final path = isDropdown
         ? (_dropdownActive

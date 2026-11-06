@@ -11287,6 +11287,7 @@
     },
     "fee_deduction_saved": "保存しました。まもなく反映されます",
     "fee_deduction_engine_note": "設定は非同期で反映されます。実際の手数料は約定結果をご確認ください。MSX残高不足やレート取得不可の場合は通常の手数料となります。",
+    "fee_deduction_zero_balance": "MSX残高は0です。現物でMSXを購入すると手数料が割引されます。",
     "fee_deduction_balance_unavailable": "MSX残高を確認できません。後でもう一度お試しください",
     "fee_deduction_insufficient_spot": "MSX残高が不足しています。先にMSXを入金または振替してください",
     "fee_deduction_insufficient_futures": "MSX残高が不足しています。この先物口座へ振替してください",

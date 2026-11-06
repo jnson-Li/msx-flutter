@@ -11315,6 +11315,7 @@
     },
     "fee_deduction_saved": "Saved. Takes effect shortly.",
     "fee_deduction_engine_note": "Settings take effect asynchronously. Actual fees depend on execution. Standard fees apply if the MSX balance or quote is unavailable.",
+    "fee_deduction_zero_balance": "Your MSX balance is 0. Buy MSX on spot to get fee discounts.",
     "fee_deduction_balance_unavailable": "MSX balance is unavailable. Please try again later.",
     "fee_deduction_insufficient_spot": "Insufficient available MSX. Deposit or transfer MSX first.",
     "fee_deduction_insufficient_futures": "Insufficient MSX. Transfer MSX into this futures account first.",

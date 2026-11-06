@@ -11354,6 +11354,7 @@
   },
   "fee_deduction_saved": "Guardado. Entra en vigor en breve.",
   "fee_deduction_engine_note": "La configuración entra en vigor de forma asincrónica. Las tarifas reales dependen de la ejecución. Se aplican tarifas estándar si el saldo o la cotización MSX no están disponibles.",
+  "fee_deduction_zero_balance": "Tu saldo de MSX es 0. Compra MSX al contado para obtener descuentos en las comisiones.",
   "fee_deduction_balance_unavailable": "El saldo MSX no está disponible. Inténtelo de nuevo más tarde.",
   "fee_deduction_insufficient_spot": "MSX disponible insuficiente. Primero deposite o transfiera MSX.",
   "fee_deduction_insufficient_futures": "MSX insuficiente. Primero transfiera MSX a esta cuenta de futuros.",

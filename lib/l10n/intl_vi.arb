@@ -11354,6 +11354,7 @@
   },
   "fee_deduction_saved": "Đã lưu. Có hiệu lực trong thời gian ngắn.",
   "fee_deduction_engine_note": "Cài đặt có hiệu lực không đồng bộ. Phí thực tế phụ thuộc vào việc thực hiện. Phí tiêu chuẩn sẽ được áp dụng nếu số dư hoặc báo giá MSX không có sẵn.",
+  "fee_deduction_zero_balance": "Số dư MSX bằng 0. Mua MSX trên thị trường giao ngay để được giảm phí.",
   "fee_deduction_balance_unavailable": "Số dư MSX không khả dụng. Vui lòng thử lại sau.",
   "fee_deduction_insufficient_spot": "Không đủ MSX. Trước tiên hãy gửi tiền hoặc chuyển khoản MSX.",
   "fee_deduction_insufficient_futures": "Không đủ MSX. Trước tiên hãy chuyển MSX vào tài khoản tương lai này.",

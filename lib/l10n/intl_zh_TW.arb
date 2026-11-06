@@ -11287,6 +11287,7 @@
     },
     "fee_deduction_saved": "已儲存，稍後生效",
     "fee_deduction_engine_note": "設定非同步生效，實際手續費以成交結果為準。餘額不足或報價不可用時按原方式收費。",
+    "fee_deduction_zero_balance": "MSX 餘額為 0，現貨買入即享抵扣優惠",
     "fee_deduction_balance_unavailable": "暫時無法確認 MSX 餘額，請稍後重試",
     "fee_deduction_insufficient_spot": "MSX 可用餘額不足，請先儲值或劃入 MSX",
     "fee_deduction_insufficient_futures": "MSX 可用餘額不足，請先劃入目前合約帳戶",

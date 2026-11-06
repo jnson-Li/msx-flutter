@@ -11354,6 +11354,7 @@
   },
   "fee_deduction_saved": "Disimpan. Berkuat kuasa tidak lama lagi.",
   "fee_deduction_engine_note": "Tetapan berkuat kuasa secara tidak segerak. Yuran sebenar bergantung pada pelaksanaan. Yuran standard dikenakan jika baki atau sebut harga MSX tidak tersedia.",
+  "fee_deduction_zero_balance": "Baki MSX anda ialah 0. Beli MSX di pasaran spot untuk mendapat diskaun yuran.",
   "fee_deduction_balance_unavailable": "Baki MSX tidak tersedia. Sila cuba lagi kemudian.",
   "fee_deduction_insufficient_spot": "Tidak mencukupi tersedia MSX. Deposit atau pindahkan MSX dahulu.",
   "fee_deduction_insufficient_futures": "Tidak mencukupi MSX. Pindahkan MSX ke dalam akaun niaga hadapan ini dahulu.",

@@ -11354,6 +11354,7 @@
   },
   "fee_deduction_saved": "บันทึกแล้ว มีผลใช้บังคับในไม่ช้า",
   "fee_deduction_engine_note": "การตั้งค่ามีผลแบบอะซิงโครนัส ค่าธรรมเนียมจริงขึ้นอยู่กับการดำเนินการ จะมีการคิดค่าธรรมเนียมมาตรฐานหากไม่มียอดคงเหลือหรือใบเสนอราคา MSX",
+  "fee_deduction_zero_balance": "ยอดคงเหลือ MSX เป็น 0 ซื้อ MSX ในตลาดสปอตเพื่อรับส่วนลดค่าธรรมเนียม",
   "fee_deduction_balance_unavailable": "MSX ยอดคงเหลือไม่พร้อมใช้งาน โปรดลองอีกครั้งในภายหลัง",
   "fee_deduction_insufficient_spot": "มีไม่เพียงพอ MSX ฝากหรือโอน MSX ก่อน",
   "fee_deduction_insufficient_futures": "MSX ไม่เพียงพอ โอน MSX เข้าบัญชีฟิวเจอร์สนี้ก่อน",
