@@ -1,5 +1,6 @@
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
@@ -13,6 +14,7 @@ import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.da
 import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_market.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_model/cex_spot_market.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 
 /// RWA 现货行情数据源。接口与现货相同，调用方负责带上 `assetType=1`。
 abstract class MSXRwaSpotMarketSource {
@@ -31,23 +33,18 @@ abstract class MSXRwaSpotMarketSource {
 
 /// 现货行情 HTTP。交易对、板块、24h、开盘价和币种都追加 `assetType=1`，不写入普通现货缓存。
 class MSXRwaSpotHttpMarketSource implements MSXRwaSpotMarketSource {
+  MSXRwaSpotHttpMarketSource({MSXSpotMarketConfigRepository? configRepository})
+      : _configRepository = configRepository ??
+            MSXSpotMarketConfigRepository.forProduct(MSXSpotProduct.rwa);
+
+  final MSXSpotMarketConfigRepository _configRepository;
+
   @override
-  Future<List<MSXSpotMarketConfig>> fetchSymbols() async {
-    // 交易对配置未压缩约 1.8MB，首次启动与其他请求并发时要十几秒，单独走 gzip。
-    final result = await MSXRequest().getGzipJson(
-      path: MSXHomeRepository.symbolPath,
-      queryParameters: MSXHomeRepository.symbolQuery(
-        assetType: msxRwaSpotAssetType,
-      ),
-    );
-    if (result is! Map) {
-      return [];
-    }
-    final version = MSXSpotMarketConfigVersion.fromJson(
-      Map<String, dynamic>.from(result),
-    );
-    return version.symbols ?? [];
-  }
+  Future<List<MSXSpotMarketConfig>> fetchSymbols({bool refresh = false}) =>
+      _configRepository.loadRwaDirectory(refresh: refresh);
+
+  List<MSXSpotMarketConfig> peekSymbols() =>
+      _configRepository.peekAllMarketConfig();
 
   @override
   Future<List<CexSpotPlate>> fetchPlates() async {
@@ -245,13 +242,13 @@ class MSXRwaSpotQuotaRepository {
   Future<MSXRwaSpotMarketSnapshot> load({bool force = false}) {
     final cached = _cache.snapshot;
     if (!force && cached != null) {
-      return Future.value(cached);
+      return Future.value(_withLatestDirectory(cached));
     }
     final inflight = _cache.inflight;
     if (!force && inflight != null) {
       return inflight;
     }
-    final loading = _fetch();
+    final loading = _fetch(force: force);
     _cache.inflight = loading;
     return loading.whenComplete(() {
       if (identical(_cache.inflight, loading)) {
@@ -260,12 +257,32 @@ class MSXRwaSpotQuotaRepository {
     });
   }
 
+  MSXRwaSpotMarketSnapshot _withLatestDirectory(
+    MSXRwaSpotMarketSnapshot snapshot,
+  ) {
+    final source = _source;
+    if (source is! MSXRwaSpotHttpMarketSource) return snapshot;
+    // 交易页可能已更新目录；行情快照保留报价和板块，每次读取时替换币对列表。
+    return MSXRwaSpotMarketSnapshot(
+      symbols: source.peekSymbols(),
+      plates: snapshot.plates,
+      tickers: snapshot.tickers,
+      openPrices: snapshot.openPrices,
+      currencies: snapshot.currencies,
+      platesFailed: snapshot.platesFailed,
+      platesError: snapshot.platesError,
+    );
+  }
+
   /// 交易对、板块、24h、开盘价和币种并行。交易对失败时保留上一份缓存并抛出。
-  Future<MSXRwaSpotMarketSnapshot> _fetch() async {
+  Future<MSXRwaSpotMarketSnapshot> _fetch({required bool force}) async {
+    final source = _source;
     final generation = ++_cache.generation;
     final previous = _cache.snapshot;
     final results = await Future.wait([
-      _capture(_source.fetchSymbols),
+      _capture(() => source is MSXRwaSpotHttpMarketSource
+          ? source.fetchSymbols(refresh: force)
+          : source.fetchSymbols()),
       _capture(_source.fetchPlates),
       _capture(_source.fetchTickers),
       _capture(_source.fetchOpenPrices),
@@ -296,13 +313,13 @@ class MSXRwaSpotQuotaRepository {
     );
     // 后发起的刷新先完成时，丢弃先发起的结果，避免旧行情盖住新行情。
     if (generation != _cache.generation) {
-      return _cache.snapshot ?? snapshot;
+      return _withLatestDirectory(_cache.snapshot ?? snapshot);
     }
     _cache.snapshot = snapshot;
     logger.i(
       'RWA现货行情加载完成 symbols=${snapshot.symbols.length} plates=${snapshot.plates.length} tickers=${snapshot.tickers.length} openPrices=${snapshot.openPrices.length} currencies=${snapshot.currencies.length}',
     );
-    return snapshot;
+    return _withLatestDirectory(snapshot);
   }
 
   String? _logo(String currency) {

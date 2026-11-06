@@ -2,7 +2,9 @@ import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_limit_manager.dart';
 import 'package:msx/msx_apis/msx_config/msx_user_ip_config_repository.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
+import 'package:msx/msx_spot_trade/msx_controller/msx_spot_symbol_selection.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
@@ -12,7 +14,21 @@ import 'package:msx/msx_apis/msx_home/user_symbol_limit_model.dart';
 import 'package:msx/msx_apis/msx_config/msx_config_prefs.dart';
 
 class MSXSpotMarketConfigRepository {
-  MSXSpotMarketConfigRepository._internal(this.product);
+  MSXSpotMarketConfigRepository._internal(
+    this.product, {
+    Future<MSXSpotMarketConfigVersion> Function(String? version)? rwaLoader,
+    DateTime Function()? clock,
+  })  : _rwaLoader = rwaLoader ?? _fetchRwaDirectory,
+        _clock = clock ?? DateTime.now;
+
+  MSXSpotMarketConfigRepository.rwa({
+    required Future<MSXSpotMarketConfigVersion> Function(String? version) loader,
+    DateTime Function()? clock,
+  }) : this._internal(MSXSpotProduct.rwa, rwaLoader: loader, clock: clock);
+
+  final Future<MSXSpotMarketConfigVersion> Function(String? version) _rwaLoader;
+  final DateTime Function() _clock;
+  DateTime? _rwaDirectoryUpdatedAt;
 
   final MSXSpotProduct product;
 
@@ -26,11 +42,6 @@ class MSXSpotMarketConfigRepository {
 
   factory MSXSpotMarketConfigRepository.forProduct(MSXSpotProduct product) =>
       product == MSXSpotProduct.rwa ? _rwaSingleton : _singleton;
-
-  static bool shouldReplaceRwaSymbols({required int count,
-      String? requestedVersion, String? returnedVersion}) =>
-      count > 0 || requestedVersion == null ||
-      requestedVersion != returnedVersion;
 
   bool _isLoading = false;
   final _loadGate = MSXMarketConfigLoadGate();
@@ -153,43 +164,90 @@ class MSXSpotMarketConfigRepository {
 
   /// 等待市场配置进入内存。启动后立刻进入交易页时，symbol 接口可能还在请求中。
   Future<void> ensureMarketConfigReady() async {
-    if (_cacheSymbolDatas.isNotEmpty) {
+    if (product == MSXSpotProduct.rwa) {
+      if (_cacheSymbolDatas.values.any(isUsableSpotSymbol)) {
+        // 首屏可先绑定已有币对；目录过期时沿用共享请求门，后台检查版本。
+        unawaited(updateMarketConfigWithFilter(useCache: true));
+        return;
+      }
+    } else if (_cacheSymbolDatas.isNotEmpty) {
       return;
     }
-    // LoadGate 会复用在途请求，冷启动并发调用不会重复发起 symbol 接口；
-    // 这次加载失败时不在此重试，由 _getShowMarketConfig 的强制拉取兜底。
+    // 无可用配置时等待共享请求，冷启动并发调用不会重复发起币对接口。
     await updateMarketConfigWithFilter(useCache: true);
   }
 
   ///带黑白名单筛选的筛选方法
-  Future<void> updateMarketConfigWithFilter({bool useCache = true}) {
-    return _loadGate.run(() => _loadMarketConfigWithFilter(useCache: useCache));
+  Future<void> updateMarketConfigWithFilter({bool useCache = true}) async {
+    if (product == MSXSpotProduct.rwa) {
+      try {
+        await loadRwaDirectory(refresh: !useCache);
+      } catch (error) {
+        logger.e('RWA 现货配置加载失败，异常类型: ${error.runtimeType}');
+      }
+      return;
+    }
+    await _loadGate.run(() => _loadMarketConfigWithFilter(useCache: useCache));
+  }
+
+  static Future<MSXSpotMarketConfigVersion> _fetchRwaDirectory(
+    String? version,
+  ) async {
+    final result = await MSXRequest().getGzipJson(
+      path: MSXHomeRepository.symbolPath,
+      queryParameters: MSXHomeRepository.symbolQuery(
+        version: version,
+        assetType: msxRwaSpotAssetType,
+      ),
+    );
+    if (result is! Map) throw StateError('RWA 现货目录响应无效');
+    return MSXSpotMarketConfigVersion.fromJson(Map<String, dynamic>.from(result));
+  }
+
+  /// 首页行情与交易页复用目录。有效缓存优先返回，过期和强制刷新共享在途请求。
+  Future<List<MSXSpotMarketConfig>> loadRwaDirectory({bool refresh = false}) async {
+    if (product != MSXSpotProduct.rwa) throw StateError('需要 RWA 现货配置仓库');
+    final updatedAt = _rwaDirectoryUpdatedAt;
+    if (!refresh &&
+        updatedAt != null &&
+        _clock().difference(updatedAt).inSeconds < 30) {
+      return peekAllMarketConfig();
+    }
+
+    await _loadGate.run(() async {
+      _isLoading = true;
+      try {
+        // 同版本响应可省略目录。失败保留旧目录和有效期，下一次仍可重试。
+        final requestedVersion = refresh ? null : _lastVersion;
+        final response = await _rwaLoader(requestedVersion);
+        final symbols = response.symbols;
+        final unchanged = requestedVersion != null &&
+            requestedVersion == response.version &&
+            (symbols == null || symbols.isEmpty);
+        if (!unchanged && symbols == null) {
+          throw StateError('RWA 现货币对目录缺失');
+        }
+        if (!unchanged) {
+          _cacheSymbolDatas
+            ..clear()
+            ..addEntries(symbols!.where((item) => item.symbol != null)
+                .map((item) => MapEntry(item.symbol!, item)));
+        }
+        _lastVersion = response.version;
+        _rwaDirectoryUpdatedAt = _clock();
+        _lastUpdateTime = DateTime.now();
+        if (!unchanged) _notifyListeners();
+      } finally {
+        _isLoading = false;
+      }
+    });
+    return peekAllMarketConfig();
   }
 
   Future<void> _loadMarketConfigWithFilter({required bool useCache}) async {
     _isLoading = true;
 
     try {
-      if (product == MSXSpotProduct.rwa) {
-        // RWA 交易对单独缓存；服务端按 assetType 分栏，不套用币币黑白名单。
-        final requestedVersion = useCache ? _lastVersion : null;
-        final value = await MSXHomeRepository().symbol(
-            version: requestedVersion, assetType: msxRwaSpotAssetType);
-        final version = value == null ? null : MSXSpotMarketConfigVersion.fromJson(value);
-        final symbols = version?.symbols;
-        _lastVersion = version?.version;
-        if (symbols != null && shouldReplaceRwaSymbols(
-            count: symbols.length, requestedVersion: requestedVersion,
-            returnedVersion: version?.version)) {
-          _cacheSymbolDatas
-            ..clear()
-            ..addEntries(symbols.where((item) => item.symbol != null)
-                .map((item) => MapEntry(item.symbol!, item)));
-          _notifyListeners();
-        }
-        _lastUpdateTime = DateTime.now();
-        return;
-      }
       // 并行发起三个请求（symbol 是原始数据，需要最先获得，然后在根据后面两个接口筛选，为了不影响列表显示，所以并行请求）
       final symbolFuture =
           MSXHomeRepository().symbol(version: useCache ? _lastVersion : null);
@@ -411,8 +469,12 @@ class MSXSpotMarketConfigRepository {
   /// 获取全部市场配置
   List<MSXSpotMarketConfig> getAllMarketConfig() {
     _detectCacheDataIsAvailable();
-    return _cacheSymbolDatas.values.toList();
+    return peekAllMarketConfig();
   }
+
+  /// 仅读取已加载的目录，由调用方决定何时请求配置。
+  List<MSXSpotMarketConfig> peekAllMarketConfig() =>
+      _cacheSymbolDatas.values.toList();
 
   //移除坚挺
   void dispose() {
