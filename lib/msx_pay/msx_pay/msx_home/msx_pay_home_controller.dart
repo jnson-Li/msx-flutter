@@ -40,7 +40,6 @@ import 'package:msx/msx_common/msx_events/msx_web3_event.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_home/msx_new/msx_dialog/msx_mode_selection_dialog.dart';
 import 'package:msx/main.dart';
-import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 import 'package:msx/msx_pay/msx_pay/msx_tool/msx_price_calculator_tool.dart';
 import 'package:msx/msx_pay/msx_pay/msx_widget/msx_adaptive_row_text_widget.dart';
@@ -764,8 +763,7 @@ class MSXPayHomeController extends GetxController {
         context.go(MSXRouterManifest.mainPage);
         break;
       case MSXHomeModeSelectionType.web3wallet:
-        eventBus.fire(MSXWeb3SwitchEvent(fromWeb3: false));
-        context.go(MSXWeb3WalletsRouters.web3WalletContainer);
+        // 兼容历史模式值，独立钱包已退役。
         break;
       case MSXHomeModeSelectionType.pay:
         break;

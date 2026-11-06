@@ -5,7 +5,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
+import 'package:msx/msx_extension/msx_widget_ext.dart';
 import 'package:intl/intl.dart';
 import 'package:rive/rive.dart' as rive;
 import 'package:screenshot/screenshot.dart';

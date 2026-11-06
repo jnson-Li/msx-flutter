@@ -4,7 +4,7 @@ import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_ch
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_plate_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_debug.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_extension/msx_iterable_ext.dart';
 
 class MSXMainOnChainQuotaLogic extends GetxController {
   String? convertUnit;

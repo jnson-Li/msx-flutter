@@ -1,9 +1,6 @@
-import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:msx/msx_web3_wallet/msx_base/msx_base_chain.dart';
-import 'package:msx/msx_web3_wallet/msx_models/msx_address_book_data.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -406,26 +403,4 @@ void main() {
     }
   });
 
-  // 地址簿会持久化 ChainInfo.icon；保留旧路径及其真实打包资源，避免升级后旧缓存图标失效。
-  test('历史地址簿的 JU 链图标路径与资源保持兼容', () async {
-    const legacyIcon = 'assets/msxImage/msx_web3_ic_ju.png';
-    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-    expect(manifest.listAssets(), contains(legacyIcon));
-    expect((await rootBundle.load(legacyIcon)).lengthInBytes, greaterThan(0));
-
-    for (final chain in [gMSXChainInfo, gMSXTestNetChainInfo]) {
-      expect(chain.icon, legacyIcon);
-      final book = MSXAddressBook(
-        chainInfo: chain,
-        name: 'fixture',
-        address: 'fixture-address',
-      );
-      final cached =
-          jsonDecode(jsonEncode(book.toJson())) as Map<String, dynamic>;
-      final restored = MSXAddressBook.fromJson(cached);
-      expect(restored.chainInfo.icon, legacyIcon);
-      expect(restored.chainInfo.chain, chain.chain);
-      expect(restored.chainInfo.symbol, chain.symbol);
-    }
-  });
 }

@@ -1,7 +1,7 @@
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_center_input_widget.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_security_center/msx_softnote_textfield_widget.dart';
+import 'package:msx/msx_widgets/msx_shared/msx_security_center/msx_softnote_textfield_widget.dart';
 
 /// 添加联系方式弹框
 void showAddPhoneDialog(

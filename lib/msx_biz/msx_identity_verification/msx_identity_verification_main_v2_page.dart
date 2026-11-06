@@ -9,7 +9,7 @@ import 'package:msx/msx_biz/msx_country_code/msx_router/msx_country_code_router.
 import 'package:msx/msx_biz/msx_identity_verification/msx_model/msx_identity_verification_model.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
+import 'package:msx/msx_extension/msx_widget_ext.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
 

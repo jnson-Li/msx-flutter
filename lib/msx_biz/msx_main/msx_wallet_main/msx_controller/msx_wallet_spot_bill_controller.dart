@@ -9,8 +9,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_bill_l
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_mxc_wallet_bill_type.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 import 'package:msx/msx_biz/msx_wallet/msx_models/msx_maxapy_model.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_saftey_wallet_manger.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_model/saftey_wallet_spot_model.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
@@ -65,14 +63,6 @@ class MSXWalletSpotBillController extends GetxController
 
   //
   final _repository = MSXFinanceRepository();
-
-  final Rxn<SafetyWalletInfo?> safetyWalletInfo = Rxn<SafetyWalletInfo?>();
-
-  ///是否支持保险库资产
-  RxBool isSpotSafetyWalletAsset = false.obs;
-
-  RxBool isLoadingSafetyWalletAssets = true.obs;
-  RxString safetyWalletAssets = "--".obs;
 
   void setCurrencyStr(String mCurrencyStr) {
     currencyStr.value = mCurrencyStr;
@@ -162,42 +152,9 @@ class MSXWalletSpotBillController extends GetxController
     if (nextID.value.isNullOrEmpty) {
       fetchUserBalance();
     }
-    getSafetyWalletInfoAndCurrency(
-        infoForceRefresh: true, currencyForceRefresh: false);
   }
 
-  void getSafetyWalletInfoAndCurrency(
-      {bool infoForceRefresh = true, bool currencyForceRefresh = true}) {
-    MSXSafetyWalletManger.instance
-        .getSafetyWalletInfoAndCurrency(
-            infoForceRefresh: infoForceRefresh,
-            currencyForceRefresh: currencyForceRefresh)
-        .then((value) async {
-      bool isDisplay = await MSXSafetyWalletManger.instance
-              .isSafetyWalletSpotOpen(currency.value?.id ?? 0) ??
-          false;
-      isSpotSafetyWalletAsset.value = isDisplay;
-      safetyWalletInfo.value = value.info;
-      isLoadingSafetyWalletAssets.value = true;
-      if (isDisplay) {
-        var walletCurrency = await MSXSafetyWalletManger.instance
-            .getSafetyWalletSupportCoinInfo(currency.value?.id ?? 0);
-        String contract = walletCurrency?.contract ?? "";
-        if (walletCurrency != null) {
 
-
-          MSXSafetyWalletManger.instance
-              .getSafeWalletAssets(
-                  walletAddress: safetyWalletInfo.value?.address ?? "",
-                  contract: contract)
-              .then((value) {
-            safetyWalletAssets.value = value;
-            isLoadingSafetyWalletAssets.value = false;
-          });
-        }
-      }
-    });
-  }
 
   _finishLoad() {
     if (refreshController.isLoading) {

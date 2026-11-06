@@ -6,24 +6,11 @@ import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_bill_detail.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_lock_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_search/msx_search_page.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_ui/msx_safety_deposit_detail_record_page.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_deposit/msx_ui/msx_safety_wallet_deposit_page.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_unbind/msx_ui/msx_safety_wallet_unbind_page.dart';
-import 'package:get/get_rx/src/rx_types/rx_types.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_stock_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_stock_bill.dart';
 
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/msx_safety_home_data.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_ui/msx_safety_auto_invest_setting_page.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_ui/msx_safety_deal_detail_page.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_ui/msx_safety_deal_record_page.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_ui/msx_safety_home_asset_page.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_ui/msx_safety_setting_page.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_ui/msx_safety_single_coin_deal_record_page.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_constant.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_withdraw/msx_ui/msx_safety_wallet_withdraw_page.dart';
 
 class MSXWalletMainRouters {
   /// 首页搜索页面
@@ -187,107 +174,17 @@ class MSXWalletMainRouters {
         return MSXWalletStockBill(stock: stock);
       },
     ),
-    GoRoute(
-      path: walletSpotSafetyWalletUnbindPagePath,
-      builder: (context, state) {
-        return const MSXSafetyWalletUnbindPage();
-      },
-    ),
-    GoRoute(
-      path: walletSpotSafetyWalletHomeAssetPagePath,
-      builder: (context, state) {
-        return const MSXSafetyHomeAssetPage();
-      },
-    ),
-    GoRoute(
-      path: walletSpotSafetyWalletDealRecordPagePath,
-      builder: (context, state) {
-        return const MSXSafetyDealRecordPage();
-      },
-    ),
-    GoRoute(
-      path: walletSpotSafetyWalletSingleCoinDealRecordPagePath,
-      builder: (context, state) {
-        final args = state.extra as Map<String, dynamic>;
-        return MSXSafetySingleCoinDealRecordPage(
-          coinModel: args[MSXConstant.singleCoinDealListKey],
-            walletSafetyInfo:args[MSXConstant.safetyWalletInfo] ?? null,
-            vaultHomeAssetList:args[MSXConstant.safetyHomeAssetList] ?? null,
-            selectItem:args[MSXConstant.safetySelectCoinItem] ?? null,
-        );
-      },
-    ),
-    GoRoute(
-      path: walletSpotSafetyDealDetailPagePath,
-      builder: (context, state) {
-        final args = state.extra as Map<String, dynamic>;
-        return MSXSafetyDealDetailPage(
-            recordModel: args[MSXConstant.singleCoinDealListKey],
-        );
-      },
-    ),
-    GoRoute(
-      path: walletSpotSafetySettingPagePath,
-      builder: (context, state) {
-        final args = state.extra as Map<String, dynamic>;
-        return MSXSafetySettingPage(
-          bindSafety: args[MSXConstant.bindSafetyKey],
-          startSafety: args[MSXConstant.startSafetyKey],
-        );
-      },
-    ),
-    GoRoute(
-      path: walletSpotSafetyWalletDepositPagePath,
-      builder: (context, state) {
-        final args = state.extra as Map<String, dynamic>;
-        return MSXSafetyWalletDepositPage(
-          balance: args[MSXConstant.depositCoinKey],
-          chain: args[MSXConstant.depositChainKey],
-        );
-      },
-    ),
-    GoRoute(
-      path: walletSpotSafetyWalletWithdrawPagePath,
-      builder: (context, state) {
-        final args = state.extra as Map<String, dynamic>? ?? {};
-        final MSXSafetyCoinListData? balanceArg =
-        args["balance"] as MSXSafetyCoinListData?;
-        final vaultList = (args["vaultHomeAssetList"] as List<dynamic>?)
-            ?.cast<MSXSafetyCoinListData>() ??
-            [];
-        final String? vaultAddress = args["vaultAddress"] as String?;
-        final String? spotAddress = args["spotAddress"] as String?;
-
-        return MSXSafetyWalletWithdrawPage(
-          // 把 plain object 包成 Rxn
-          balance: balanceArg == null
-              ? null
-              : Rxn<MSXSafetyCoinListData>(balanceArg),
-          vaultHomeAssetList: vaultList,
-          vaultAddress: vaultAddress, // 保险库钱包地址
-          spotAddress: spotAddress, // 现货地址
-        );
-      },
-    ),
-    GoRoute(
-      path: walletSpotSafetyDepositDetailPagePath,
-      builder: (context, state) {
-        final args = state.extra as Map<String, dynamic>;
-        return MSXSafetyDepositDetailRecordPage(
-          id: args[MSXConstant.depositDetailIdKey],
-        );
-      },
-    ),
-
-    GoRoute(
-      path: walletSpotSafetyAutoInvestSettingPage,
-      builder: (context, state) {
-        final args = state.extra as Map<String, dynamic>;
-        return  MSXSafetyAutoInvestSettingPage(
-            safetyId:args[MSXConstant.autoInvestPageIdKey]??0,
-        );
-      },
-    ),
+    // 安全钱包/金库已退役，旧链接回首页且不加载原资产页面。
+    GoRoute(path: walletSpotSafetyWalletUnbindPagePath, redirect: (_, __) => '/'),
+    GoRoute(path: walletSpotSafetyWalletHomeAssetPagePath, redirect: (_, __) => '/'),
+    GoRoute(path: walletSpotSafetyWalletDealRecordPagePath, redirect: (_, __) => '/'),
+    GoRoute(path: walletSpotSafetyWalletSingleCoinDealRecordPagePath, redirect: (_, __) => '/'),
+    GoRoute(path: walletSpotSafetyDealDetailPagePath, redirect: (_, __) => '/'),
+    GoRoute(path: walletSpotSafetySettingPagePath, redirect: (_, __) => '/'),
+    GoRoute(path: walletSpotSafetyWalletDepositPagePath, redirect: (_, __) => '/'),
+    GoRoute(path: walletSpotSafetyWalletWithdrawPagePath, redirect: (_, __) => '/'),
+    GoRoute(path: walletSpotSafetyDepositDetailPagePath, redirect: (_, __) => '/'),
+    GoRoute(path: walletSpotSafetyAutoInvestSettingPage, redirect: (_, __) => '/'),
     GoRoute(
       path: walletSmallAssetsExchangePagePath,
       builder: (context, state) {

@@ -1,6 +1,6 @@
+import 'package:msx/msx_extension/msx_nullable_string_ext.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
 
 ///author: Wayne.x
 class MSXAmountInputField extends StatefulWidget {

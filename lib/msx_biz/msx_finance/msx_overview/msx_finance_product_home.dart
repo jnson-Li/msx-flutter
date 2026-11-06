@@ -1,6 +1,5 @@
 import 'package:lifecycle/lifecycle.dart';
 import 'package:msx/msx_biz/msx_finance/msx_savings/msx_finance_savings_page.dart';
-import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_pledge_mine_home_page.dart';
 import 'package:msx/msx_biz/msx_finance/msx_FAQ/msx_finance_FAQ_page.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_common.dart';
 import 'package:msx/msx_biz/msx_finance/msx_index.dart';
@@ -14,7 +13,10 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_tab_controller.dart';
 
 class MSXFinanceProductHomePage extends StatefulWidget {
-  const MSXFinanceProductHomePage({Key? key}) : super(key: key);
+  const MSXFinanceProductHomePage({Key? key, this.savingsPageOverride}) : super(key: key);
+
+  /// 测试时隔离理财宝内部的网络与原生存储，仍挂载真实产品页及 Tab 生命周期。
+  final Widget? savingsPageOverride;
 
   @override
   State<MSXFinanceProductHomePage> createState() => MSX_FinanceProductHomePageState();
@@ -58,13 +60,11 @@ class MSX_FinanceProductHomePageState extends State<MSXFinanceProductHomePage> {
                 padding: const EdgeInsets.all(8.0).copyWith(right: 16),
                 child: InkWell(
                   onTap: () {
-                    MSXJCFinanceCategoryType type =
-                        tabIndex == 0 ? MSXJCFinanceCategoryType.SAVING : MSXJCFinanceCategoryType.STAKING;
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => MSXFinanceFAQPage(
-                                categoryType: type,
+                          builder: (context) => const MSXFinanceFAQPage(
+                                categoryType: MSXJCFinanceCategoryType.SAVING,
                               )),
                     );
                   },
@@ -87,12 +87,8 @@ class MSX_FinanceProductHomePageState extends State<MSXFinanceProductHomePage> {
     List<Widget> bodyList = []; //tab指示器下面的内容Widget
 
     tabs.add(context.l10n().finance_saving);
-    tabs.add(context.l10n().jc_new_coin_mine);
-
-    bodyList.add(const MSXFinanceSavingsPage());
-    bodyList.add(const MSXJCPledgeMineHomePage(
-      index: 0,
-    ));
+    // 质押赚币已停用，产品页仅保留理财宝，订单与 FAQ 沿用理财宝分类。
+    bodyList.add(widget.savingsPageOverride ?? const MSXFinanceSavingsPage());
     return ChildPageLifecycleWrapper(
       index: bodyList.length,
       wantKeepAlive: true,

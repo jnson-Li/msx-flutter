@@ -4,7 +4,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:intl/intl.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';

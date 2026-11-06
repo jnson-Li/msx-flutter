@@ -1,3 +1,4 @@
+import 'package:msx/msx_extension/msx_nullable_string_ext.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:dartx/dartx.dart';
@@ -8,7 +9,6 @@ import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_untils/msx_permission_utils.dart';
-import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';

@@ -17,7 +17,6 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_user_center/msx_repository/msx_user_center_repository.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_clipboard_service.dart';
 import 'package:msx/msx_widgets/msx_refresh_widget.dart';
 import 'package:lottie/lottie.dart';
 import 'package:showcaseview/showcaseview.dart';
@@ -240,7 +239,6 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp>
     // 移除系统亮度监听器
     WidgetsBinding.instance.removeObserver(this);
     hostAppRepository.removeAppInfoObserver(this);
-    MSXClipboardService().dispose();
     // try{
     // MSXUserBehaviorTracker().dispose();
     // }catch(e){}

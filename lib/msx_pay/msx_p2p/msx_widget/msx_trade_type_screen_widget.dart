@@ -3,7 +3,7 @@ import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_security_center/msx_softnote_textfield_widget.dart';
+import 'package:msx/msx_widgets/msx_shared/msx_security_center/msx_softnote_textfield_widget.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_model/msx_p2p_model.dart';
 import 'package:msx/generated/jc_assets.dart';
 

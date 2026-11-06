@@ -1,5 +1,5 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_web3_wallet/msx_onchain/msx_request/msx_base_rpc_request.dart';
+import 'package:msx/msx_common/msx_request/msx_base_rpc_request.dart';
 import 'package:flutter_mana/flutter_mana.dart';
 import 'dart:convert';
 import 'dart:async';

@@ -10,7 +10,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_head
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_wallet_hide_zero_asset_toggle.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_search_box_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_item.dart';
@@ -19,12 +18,8 @@ import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
-import 'package:msx/main.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_safety_asset_logo.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_widget/msx_safety_assets_rive_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_placeholder_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_spot_coin_model.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_track/msx_wallet_main_tracker.dart';
 
 class MSXWalletSpotPage extends ConsumerStatefulWidget {
@@ -165,8 +160,6 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
 
                                       /// 小币种兑换ju, 暂时注释
                                       // const  MSXWalletSmallAssetsToJuInWidget(),
-                                      if (Global.channelConfigModel?.appConfig?.hideWeb3Wallet == false) _buildSafetyWalletAreaWidget(),
-
                                       const SizedBox(height: 4),
 
                                       ///筛选区域
@@ -340,186 +333,5 @@ class MSXWalletSpotPageState extends ConsumerState<MSXWalletSpotPage> {
   }
 
   /// 保险库入口
-  Widget _buildSafetyWalletAreaWidget() {
-    return Obx(() {
-      final safetyWalletInfo = mController.safetyWalletInfo.value;
-      if (safetyWalletInfo == null) {
-        return const SizedBox();
-      }
-      if (safetyWalletInfo.enable != true) {
-        return const SizedBox();
-      }
 
-      String tag = '';
-      String img = '';
-      Color tagTextColor = Colors.white;
-      Color tagBgColor = context.cvColors().bgSecond;
-      Color borderColor = context.cvColors().borderSubtle;
-      if (safetyWalletInfo.bindStatus == 0 || safetyWalletInfo.bindStatus == 2) {
-        //未绑定
-        tag = context.l10n().safewallet_status_unbind;
-        img = context.asset(MsximageAsset.assetSvgMsxWalletsIconUnbind, noDark: false);
-        tagTextColor = context.cvColors().textThird;
-        // tagBgColor = context.cvColors().orangeA10;
-        borderColor = context.cvColors().borderSubtle;
-      } else if (safetyWalletInfo.bindStatus == 1 && safetyWalletInfo.openStatus == 0) {
-        //已绑定未开启
-        tag = context.l10n().safewallet_status_not_open;
-        img = context.asset(MsximageAsset.assetSvgMsxWalletsIconNotOpen, noDark: false);
-        tagTextColor = context.cvColors().textFirst;
-        tagBgColor = context.cvColors().bgSecond;
-      } else if (safetyWalletInfo.bindStatus == 1 && safetyWalletInfo.openStatus == 1) {
-        //已绑定已开启
-        tag = context.l10n().safewallet_status_guarding;
-        img = context.asset(MsximageAsset.assetSvgMsxWalletsIconGuarding, noDark: false);
-        tagTextColor = context.cvColors().main;
-        tagBgColor = context.cvColors().orangeA10;
-      } else if (safetyWalletInfo.bindStatus == 1 && safetyWalletInfo.openStatus == 2) {
-        //已绑定已停用
-        tag = context.l10n().safewallet_status_disable;
-        img = context.asset(MsximageAsset.assetSvgMsxWalletsIconDisable, noDark: false);
-        tagTextColor = context.cvColors().textThird;
-        borderColor = context.cvColors().borderSubtle;
-      } else {
-        return const SizedBox();
-      }
-      return Container(
-        padding: const EdgeInsets.only(left: 16, right: 16,bottom: 16),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            if (safetyWalletInfo.bindStatus == 0 || safetyWalletInfo.bindStatus == 2) {
-              context.push(MSXWalletMainRouters.walletSpotSafetyWalletUnbindPagePath);
-            } else {
-              context.push(MSXWalletMainRouters.walletSpotSafetyWalletHomeAssetPagePath);
-            }
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(MSXUIConstants.px_8),
-              border: Border.all(color: context.cvColors().borderSubtle, width: 0.5),
-            ),
-            padding: const EdgeInsets.only(
-              left: MSXUIConstants.px_10,
-              right: MSXUIConstants.px_12,
-              top: MSXUIConstants.px_12,
-              bottom: MSXUIConstants.px_12,
-            ),
-            child: Row(
-              children: [
-                // 左侧图标
-                SizedBox(
-                    width: 60,
-                    height: 60,
-                    child: (safetyWalletInfo.bindStatus == 1 && safetyWalletInfo.openStatus == 1)
-                        ? MSXSafetyAssetsRiveWidget(type: MSXSafetyAssetsRiveType.shieldSmall)
-                        : const MSXSafetyAssetLogo(
-                            isUnableImg: true,
-                            imgBgHeight: 50,
-                            imgBgWidth: 50,
-                            imgWidth: 16,
-                            imgHeight: 19,
-                          )),
-                const SizedBox(width: MSXUIConstants.px_6),
-                // 中间内容
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 标题行 - 自适应布局
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          // 创建标题文本
-                          final titleText = context.l10n().safewallet_spot_title;
-                          final titleStyle = context.cvColors().textFirst.s14W500;
-
-                          // 标签widget
-                          final tagWidget = Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: MSXUIConstants.px_4,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: tagBgColor,
-                              border: (safetyWalletInfo.bindStatus == 1 &&
-                                      safetyWalletInfo.openStatus == 1)
-                                  ? null
-                                  : Border.all(color: borderColor),
-                              borderRadius: BorderRadius.circular(MSXUIConstants.px_4),
-                            ),
-                            child: Text(
-                              tag,
-                              style: context
-                                  .cvColors()
-                                  .textFirst
-                                  .s11W500
-                                  .copyWith(color: tagTextColor),
-                            ),
-                          );
-                          final textPainter = TextPainter(
-                            text: TextSpan(text: titleText, style: titleStyle),
-                            textDirection: TextDirection.ltr,
-                          );
-                          textPainter.layout();
-                          const estimatedTagWidth = 60.0;
-                          const spacing = MSXUIConstants.px_4;
-                          final availableWidth = constraints.maxWidth;
-                          final needsWrapping =
-                              textPainter.width + spacing + estimatedTagWidth > availableWidth;
-                          if (needsWrapping) {
-                            return Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    titleText,
-                                    style: titleStyle,
-                                    maxLines: null,
-                                  ),
-                                ),
-                                const SizedBox(width: MSXUIConstants.px_4),
-                                tagWidget,
-                              ],
-                            );
-                          } else {
-                            return Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Text(
-                                  titleText,
-                                  style: titleStyle,
-                                ),
-                                const SizedBox(width: spacing),
-                                tagWidget,
-                              ],
-                            );
-                          }
-                        },
-                      ),
-                      const SizedBox(height: MSXUIConstants.px_4),
-                      // 描述文字
-                      Text(
-                        context.l10n().safewallet_spot_content,
-                        style: context.cvColors().textThird.s12W400,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: MSXUIConstants.px_12),
-                SvgPicture.asset(
-                  width: MSXUIConstants.px_8,
-                  height: MSXUIConstants.px_11,
-                  MsximageAsset.assetSvgMsxWeb3TradeArrowRight,
-                  colorFilter: ColorFilter.mode(
-                    context.cvColors().textThird,
-                    BlendMode.srcATop,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    });
-  }
 }

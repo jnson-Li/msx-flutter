@@ -7,8 +7,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.d
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_select_fiat_currency.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_spot_coin_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_balance_model.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_saftey_wallet_manger.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_model/saftey_wallet_spot_model.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -55,7 +53,6 @@ class MSXWalletSpotController extends MSXBaseGetxController {
 
   MSXWalletRepository _repository = MSXWalletRepository();
 
-  final Rxn<SafetyWalletInfo?> safetyWalletInfo = Rxn<SafetyWalletInfo?>();
 
   void setContext(BuildContext ctx) {
     context = ctx;
@@ -119,10 +116,6 @@ class MSXWalletSpotController extends MSXBaseGetxController {
       //获取金额
       _getAmountData();
     }
-    //加载保险库信息
-    MSXSafetyWalletManger.instance.getSafetyWalletInfoAndCurrency().then((value) {
-      safetyWalletInfo.value = value.info;
-    });
   }
 
   /// 刷新

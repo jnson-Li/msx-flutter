@@ -15,7 +15,6 @@ import 'package:msx/msx_home/msx_new/msx_subview/msx_home_balance_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_hot_coins_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_vajra_view.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_pay/msx_pay/msx_service/msx_pay_service.dart';
@@ -663,9 +662,7 @@ class MSXHomeCardController extends GetxController {
         context.go(MSXRouterManifest.mainPage);
         break;
       case MSXHomeModeSelectionType.web3wallet:
-        eventBus.fire(MSXWeb3SwitchEvent(fromWeb3: false));
-        context.go(MSXWeb3WalletsRouters.web3WalletContainer);
-        currentModeType.value = MSXHomeModeSelectionType.exchange;
+        // 兼容历史模式值，独立钱包已退役。
         break;
       case MSXHomeModeSelectionType.pay:
         if (MSXUserInfoManager().isLogin() == false) {

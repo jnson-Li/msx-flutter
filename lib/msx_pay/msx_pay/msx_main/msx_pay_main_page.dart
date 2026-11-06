@@ -10,7 +10,7 @@ import 'package:msx/msx_pay/msx_pay/msx_home/msx_pay_home_page.dart';
 import 'package:msx/msx_pay/msx_pay/msx_main/msx_controller/msx_pay_main_controller.dart';
 import 'package:msx/msx_pay/msx_pay/msx_main/msx_widget/msx_pay_bottom_bar.dart';
 import 'package:msx/msx_pay/msx_pay/msx_remittance/msx_controller/msx_cexpay_remittance_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_extension/msx_iterable_ext.dart';
 
 import 'package:msx/msx_pay/msx_discover/msx_discover_landing.dart';
 import 'package:msx/msx_pay/msx_card/msx_controller/msx_cexcard_home_controller.dart';

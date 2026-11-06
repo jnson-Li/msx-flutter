@@ -68,7 +68,7 @@ import 'package:msx/msx_transfer/msx_transfer_main.dart';
 import 'package:msx/msx_transfer/msx_transfer_market_select.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
-import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
+import 'package:msx/msx_router/msx_retired_web3_routes.dart';
 import 'package:msx/msx_welfare_center/msx_welfare_center_main_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lifecycle/lifecycle.dart';

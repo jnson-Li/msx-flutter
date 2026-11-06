@@ -1,6 +1,6 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
+import 'package:msx/msx_extension/msx_widget_ext.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 

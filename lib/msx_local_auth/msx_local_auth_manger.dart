@@ -6,8 +6,8 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_local_auth/msx_widget/msx_local_auth_page.dart';
 import 'package:msx/msx_local_auth/msx_widget/msx_local_auth.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_common_dialog_widget.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_private_key_dialog_widget.dart';
+import 'package:msx/msx_widgets/msx_shared/msx_common_dialog_widget.dart';
+import 'package:msx/msx_widgets/msx_shared/msx_biometric_enable_dialog.dart';
 import 'package:local_auth/local_auth.dart';
 
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
@@ -100,8 +100,7 @@ class MSXLocalAuthManager {
       if (fromWeb3) {
         MSXCommonDialogWidget.show(
                 context: context,
-                child: const MSXPrivateKeyDialogWidget(
-                    type: MSXPrivateKeyDialogWidgetType.openBiometric))
+                child: const MSXBiometricEnableDialog())
             .then((value) {
           if (value == true) {
             HostAppInfoApi().toSystemSettingPage();

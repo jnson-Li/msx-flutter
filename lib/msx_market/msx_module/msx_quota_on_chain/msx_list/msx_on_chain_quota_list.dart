@@ -12,7 +12,7 @@ import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_widget/msx_on_c
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_widgets/msx_spot_list_skeletion.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:msx/msx_common/msx_common_export.dart';

@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_common/msx_request/msx_debug_proxy.dart';
 import 'support/proxy_test_server.dart';
-import 'package:msx/msx_web3_wallet/msx_onchain/msx_request/msx_base_rpc_request.dart';
+import 'package:msx/msx_common/msx_request/msx_base_rpc_request.dart';
 
 void main() {
   // 通过真实 RPC Dio 验证调试采集器不会阻断成功或错误链，网络只限本机。

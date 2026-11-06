@@ -15,7 +15,7 @@ import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';
 import 'package:msx/msx_stocks/msx_api/msx_stock_trade_repository.dart';
 import 'package:msx/msx_stocks/msx_widget/msx_TradingOrdersBottom/msx_stock_current_order_item.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';

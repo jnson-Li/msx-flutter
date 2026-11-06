@@ -17,7 +17,7 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_stocks/msx_api/msx_stocks_api.dart';
 import 'package:msx/msx_untils/msx_help_center.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
+import 'package:msx/msx_extension/msx_widget_ext.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:url_launcher/url_launcher.dart';

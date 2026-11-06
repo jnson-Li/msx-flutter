@@ -10,7 +10,7 @@ import 'package:msx/msx_futures/msx_tpsl/msx_position_tpsl_title_view.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_empty_guide.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_sheet_title_widget.dart';
 import 'package:msx/main.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';

@@ -12,7 +12,7 @@ import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_controller/msx_screen_controller.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';

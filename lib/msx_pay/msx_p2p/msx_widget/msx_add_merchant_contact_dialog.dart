@@ -1,3 +1,4 @@
+import 'package:msx/msx_extension/msx_nullable_string_ext.dart';
 import 'dart:async';
 
 import 'package:dartx/dartx.dart';
@@ -6,7 +7,6 @@ import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enu
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_center_input_widget.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_web3_wallet/webview/controller/dapp_controller.dart';
 
 typedef AddMerchantContactCallback = void Function(String value, bool isTg);
 

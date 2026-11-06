@@ -8,7 +8,7 @@ import 'package:msx/msx_single_webview/msx_widget/msx_webview_fail.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_scaffold.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
-import 'package:msx/msx_web3_wallet/msx_base/msx_base_state.dart';
+import 'package:msx/msx_common/msx_base/msx_base_state.dart';
 
 class MSXInitRequest {
   String? title;

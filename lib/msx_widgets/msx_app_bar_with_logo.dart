@@ -6,7 +6,7 @@ import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_round_img_utils.dart';
+import 'package:msx/msx_common/msx_utils/msx_round_img_utils.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 typedef BoolCallback = bool Function();

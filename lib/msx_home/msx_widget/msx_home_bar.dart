@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_web3_entry_button.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
@@ -125,7 +124,6 @@ class MSXHomeBarState extends State<MSXHomeBar> {
                   padding:
                       EdgeInsets.only(top: MediaQuery.of(context).padding.top),
                 ),
-                const MSXWeb3SwitchButton(fromWeb3: false),
                 SizedBox(
                   height: Platform.isAndroid ? 50.0 : 44.0,
                   child: Padding(

@@ -29,7 +29,6 @@ import 'package:msx/msx_app.dart';
 import 'package:msx/msx_local_auth/msx_local_auth_manger.dart';
 import 'package:msx/msx_spot_trade/msx_data/msx_spot_trade_static_data.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-import 'package:msx/msx_web3_wallet/msx_db/msx_database.dart';
 import 'package:flutter_mana/flutter_mana.dart';
 import 'package:msx/msx_common/msx_request/msx_debug_proxy.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
@@ -242,7 +241,6 @@ void main() async {
   // 版本检测
   MSXAppVersionManager().checkAudit(isFirst: true);
 
-  await MSXDateBase.initDataBase();
   //启动 JuPay 相关需要的资源服务
   MSXPayService.start();
   await MSXHomeModuleInitService.initHomeModule();

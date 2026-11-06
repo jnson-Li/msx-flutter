@@ -6,7 +6,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_dialogs/msx_mxc_custom_dialogs.dart';
 
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_top_title_bottom_value.dart';

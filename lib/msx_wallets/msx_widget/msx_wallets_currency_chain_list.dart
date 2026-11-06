@@ -11,7 +11,7 @@ import 'package:msx/msx_wallets/msx_widget/msx_wallets_tag.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 
-import 'package:msx/msx_web3_wallet/msx_widget/msx_security_center/msx_softnote_textfield_widget.dart';
+import 'package:msx/msx_widgets/msx_shared/msx_security_center/msx_softnote_textfield_widget.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 typedef ShowCurrencyChainListCallBack = Function(

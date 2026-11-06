@@ -2,7 +2,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
+import 'package:msx/msx_extension/msx_widget_ext.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
 class MSXJCTopValueBottomTitle extends StatefulWidget {

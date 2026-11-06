@@ -14,7 +14,7 @@ import 'package:msx/msx_futures/msx_dialog/msx_copytrade_price_history_dialog.da
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_copytrade_dialog.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-import 'package:msx/msx_web3_wallet/msx_util/msx_time_utils.dart';
+import 'package:msx/msx_common/msx_utils/msx_time_utils.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 
 class MSXJCCurrentTrackingCell extends ConsumerStatefulWidget {

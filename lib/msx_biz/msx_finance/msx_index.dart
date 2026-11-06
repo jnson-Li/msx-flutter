@@ -4,7 +4,6 @@ import 'package:msx/msx_biz/msx_finance/msx_order/msx_finance_order_page.dart';
 import 'package:msx/msx_biz/msx_finance/msx_order/msx_finance_position_detail_page.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_finance_kas_landing_page.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_finance_smh_hash_rate_page.dart';
-import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_launchpool_home_page.dart';
 import 'package:msx/msx_biz/msx_finance/msx_savings/msx_finance_savings_page.dart';
 import 'package:msx/msx_biz/msx_finance/msx_savings/msx_finance_savings_purchase_page.dart';
 import 'package:msx/msx_biz/msx_finance/msx_wallet/msx_pages/msx_finance_recommend_list.dart';
@@ -204,13 +203,10 @@ class MSXFinanceRouters {
         return MSXFinanceSavingsPurchasePage(productId: productId, currency: currency ?? "");
       },
     ),
-    // 质押挖矿 新币挖矿
+    // 质押赚币入口已退役，兼容旧链接并回到仅保留理财宝的产品页。
     GoRoute(
       path: financePledgePage,
-      builder: (context, state) {
-        final index = state.queryParams['index']?.toIntOrNull() ?? 0;
-        return MSXJCLaunchPoolHomePage(index: index);
-      },
+      redirect: (context, state) => financeProductHomePage,
     ),
     // 云算力
     GoRoute(

@@ -15,7 +15,7 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:msx/msx_router/msx_uri_router_bridge.dart';
 import 'package:msx/msx_untils/msx_help_center.dart';
-import 'package:msx/msx_web3_wallet/msx_base/msx_base_controller.dart';
+import 'package:msx/msx_common/msx_base/msx_base_controller.dart';
 import 'package:msx/msx_widgets/msx_alert_bottom_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';

@@ -1,7 +1,7 @@
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_order/msx_pay_order_record_page.dart';

@@ -10,7 +10,6 @@ import 'package:msx/msx_home/msx_new/msx_widget/msx_home_head_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_home/msx_deposit/msx_widget/msx_deposit_assets_limit.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_home_card_model.dart';
-import 'package:msx/msx_home/msx_new/msx_subview/msx_home_explore_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_hot_coins_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_safety_tip_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_search_view.dart';
@@ -150,7 +149,7 @@ class MSXHomeCardWidget extends StatelessWidget {
 
   Widget _buildExploreMSXNoLoginCard(BuildContext context) {
     return Container(
-      child: const MSXHomeExploreView(),
+      child: const SizedBox.shrink(),
     );
   }
 

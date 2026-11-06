@@ -26,7 +26,7 @@
 // import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 // import 'package:msx/msx_manager/msx_user_info_manager.dart';
 // import 'package:msx/msx_wallets/msx_index.dart';
-// import 'package:msx/msx_web3_wallet/msx_router/msx_web3_wallets_routers.dart';
+// import 'package:msx/msx_router/msx_retired_web3_routes.dart';
 // import 'package:get/get.dart';
 // import 'package:pull_to_refresh/pull_to_refresh.dart';
 

@@ -207,15 +207,7 @@ class MSX_ModeSelectionContentState extends State<MSX_ModeSelectionContent> {
                     onTap: () => _onTap(MSXHomeModeSelectionType.exchange),
                   ),
                   const SizedBox(height: 16),
-                  _buildModeItem(
-                    svgAsset: MsximageAsset.assetSvgMsxHomeWeb3,
-                    title: context.l10n().web3_switch_wallet,
-                    subtitle: context.l10n().home_explore_web3_with_wallet,
-                    isSelected: false,
-                    // MSXHomeModeSelectionType.web3wallet == _localCurrentType,
-                    onTap: () => _onTap(MSXHomeModeSelectionType.web3wallet),
-                  ),
-                  const SizedBox(height: 16),
+
                   // _buildModeItem(
                   //   svgAsset: MsximageAsset.assetSvgMsxHomePay,
                   //   title: context.l10n().home_pay,

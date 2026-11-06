@@ -15,9 +15,6 @@ final savingsSearchTextProvider = StateProvider<String>((ref) => "");
 // 理财宝已筛选项
 final savingsFilterListProvider = StateProvider<List<MSXFinanceFilterItem>>((ref) => []);
 
-// Launchpool 进行中数目
-final LaunchpoolListNumProvider = StateProvider<int?>((ref) => null);
-
 // 是否不是新用户
 final isNotNewUserProvider = StateProvider<bool?>((ref) => null);
 

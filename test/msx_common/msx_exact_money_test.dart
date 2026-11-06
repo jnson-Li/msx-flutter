@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_common/msx_exact_money.dart';
-import 'package:msx/msx_web3_wallet/msx_base/msx_base_chain.dart';
 
 void main() {
   // 字符串金额覆盖超出 double 整数精度的余额以及 18 位链上精度。
@@ -30,15 +29,16 @@ void main() {
         isNull);
   });
 
-  for (final chain in [gMSXChainInfo, gEthChainInfo]) {
-    test('${chain.chain} gas 与最小单位换算保留原始精度', () {
+  // 协议精度直接使用测试夹具，不再为公共金额测试引入已退役的钱包链配置。
+  for (final chain in ['JU', 'ETH']) {
+    test('$chain gas 与最小单位换算保留原始精度', () {
       expect(
           msxGasFeeDecimal(
               gasLimit: BigInt.from(21000),
               gasPrice: BigInt.from(1000000001),
-              decimals: chain.decimal),
+              decimals: 18),
           '0.000021000000021');
-      expect(msxMoneyToBaseUnits('1.000000000000000001', chain.decimal),
+      expect(msxMoneyToBaseUnits('1.000000000000000001', 18),
           BigInt.parse('1000000000000000001'));
     });
   }

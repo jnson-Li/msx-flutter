@@ -7,7 +7,7 @@ import 'package:msx/msx_k_line/msx_on_chain/msx_controller/msx_on_chain_k_line_c
 import 'package:msx/msx_k_line/msx_on_chain/msx_tab_page/msx_liquidity_pool/msx_liquidity_pool_info_dialog.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_token_detail_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_widget_ext.dart';
+import 'package:msx/msx_extension/msx_widget_ext.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet2.dart';
 
 /// 流动性池UI

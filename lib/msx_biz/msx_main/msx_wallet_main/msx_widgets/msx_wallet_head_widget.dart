@@ -15,7 +15,7 @@ import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:msx/msx_home/msx_new/msx_chart/msx_balance_chart_view.dart';

@@ -6,7 +6,7 @@ import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_constants/msx_o
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_main_on_chain_quota_page.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_quota_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_security_center/msx_softnote_textfield_widget.dart';
+import 'package:msx/msx_widgets/msx_shared/msx_security_center/msx_softnote_textfield_widget.dart';
 import 'package:keyboard_actions/keyboard_actions.dart';
 import 'package:msx/generated/jc_assets.dart';
 

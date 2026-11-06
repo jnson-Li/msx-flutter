@@ -34,7 +34,7 @@ import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_mo
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_util/msx_security_center_utils.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_passkeys_open_tip_widget.dart';
-import 'package:msx/msx_biz/msx_web3_assets/msx_main/msx_asset/msx_model/msx_safety_asset_2fa_result.dart';
+import 'package:msx/msx_biz/msx_2fa/msx_model/msx_safety_asset_2fa_result.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_util/msx_login_fa_model.dart';
 
 const String loginDoPwd = 'login_do_pwd';

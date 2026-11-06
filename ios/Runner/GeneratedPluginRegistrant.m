@@ -276,12 +276,6 @@
 @import wakelock_plus;
 #endif
 
-#if __has_include(<wallet_core/WalletCorePlugin.h>)
-#import <wallet_core/WalletCorePlugin.h>
-#else
-@import wallet_core;
-#endif
-
 #if __has_include(<webview_flutter_wkwebview/WebViewFlutterPlugin.h>)
 #import <webview_flutter_wkwebview/WebViewFlutterPlugin.h>
 #else
@@ -342,7 +336,6 @@
   [VideoPlayerPlugin registerWithRegistrar:[registry registrarForPlugin:@"VideoPlayerPlugin"]];
   [VideoThumbnailPlugin registerWithRegistrar:[registry registrarForPlugin:@"VideoThumbnailPlugin"]];
   [WakelockPlusPlugin registerWithRegistrar:[registry registrarForPlugin:@"WakelockPlusPlugin"]];
-  [WalletCorePlugin registerWithRegistrar:[registry registrarForPlugin:@"WalletCorePlugin"]];
   [WebViewFlutterPlugin registerWithRegistrar:[registry registrarForPlugin:@"WebViewFlutterPlugin"]];
   [ZendeskMessagingPlugin registerWithRegistrar:[registry registrarForPlugin:@"ZendeskMessagingPlugin"]];
 }

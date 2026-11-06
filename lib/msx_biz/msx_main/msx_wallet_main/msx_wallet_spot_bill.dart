@@ -24,7 +24,7 @@ import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_select_withdraw_type.dart';
-import 'package:msx/msx_web3_wallet/msx_extention/msx_iterable_ext.dart';
+import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -82,8 +82,6 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
         _mController.getCurrencyMarket(widget.currency);
         _mController.getSpotBill();
         _mController.getProductAppMaxApyList();
-        _mController.getSafetyWalletInfoAndCurrency(
-            infoForceRefresh: true, currencyForceRefresh: false);
         break;
       default:
     }
@@ -150,7 +148,6 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
                           if (Global.channelConfigModel?.appConfig
                                   ?.hideWeb3Wallet ==
                               false)
-                            _buildSafetyWalletAreaWidget(),
                           const SizedBox(
                             height: MSXUIConstants.px_24,
                           ),
@@ -788,161 +785,7 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
     );
   }
 
-  Widget _buildSafetyWalletAreaWidget() {
-    return Obx(() {
-      if (_mController.safetyWalletInfo.value?.enable != true) {
-        return const SizedBox();
-      }
-      var isSpotSafetyWalletAsset = _mController.isSpotSafetyWalletAsset.value;
-      if (!isSpotSafetyWalletAsset) {
-        return const SizedBox();
-      }
-      var bindStatus = _mController.safetyWalletInfo.value?.bindStatus;
-      var openStatus = _mController.safetyWalletInfo.value?.openStatus;
 
-      String title = context.l10n().safewallet_spot_title;
-      String content = '';
-      String img = '';
-      bool isShowAsset = false;
-
-      bool isLoading = _mController.isLoadingSafetyWalletAssets.value;
-      var safetyWalletAssets = _mController.safetyWalletAssets.value;
-      String vaultAmount = safetyWalletAssets;
-
-      if (bindStatus == 0 || bindStatus == 2) {
-        //未绑定 或者 已解绑
-        img = context.asset(MsximageAsset.assetSvgMsxWalletsIconUnbind,
-            noDark: false);
-        content = context.l10n().safewallet_not_guard_desc;
-      } else if (bindStatus == 1 && openStatus == 0) {
-        //已绑定未开启
-        img = context.asset(MsximageAsset.assetSvgMsxWalletsIconNotOpen,
-            noDark: false);
-        content = context.l10n().safewallet_not_guard_desc;
-      } else if (bindStatus == 1 && openStatus == 1) {
-        //已绑定已开启
-        img = context.asset(MsximageAsset.assetSvgMsxWalletsIconGuarding,
-            noDark: false);
-        content = context.l10n().safewallet_guarding_desc;
-        isShowAsset = true;
-      } else if (bindStatus == 1 && openStatus == 2) {
-        //已绑定已停用
-        img = context.asset(MsximageAsset.assetSvgMsxWalletsIconDisable,
-            noDark: false);
-        content = context.l10n().safewallet_not_guard_desc;
-      }
-
-      return Container(
-        margin: const EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 20,
-        ),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: context.cvColors().borderSubtle,
-            width: 1,
-          ),
-          borderRadius: BorderRadius.circular(MSXUIConstants.px_8),
-        ),
-        child: Column(
-          children: [
-            InkWell(
-              onTap: () {
-                if (bindStatus == 0 || bindStatus == 2) {
-                  context.push(
-                      MSXWalletMainRouters.walletSpotSafetyWalletUnbindPagePath);
-                } else {
-                  context.push(MSXWalletMainRouters
-                      .walletSpotSafetyWalletHomeAssetPagePath);
-                }
-              },
-              child: Padding(
-                padding: const EdgeInsets.only(
-                  left: MSXUIConstants.px_16,
-                  right: MSXUIConstants.px_12,
-                  top: MSXUIConstants.px_12,
-                  bottom: MSXUIConstants.px_12,
-                ),
-                child: Row(
-                  children: [
-                    SvgPicture.asset(
-                      context.asset(img),
-                      width: MSXUIConstants.px_32,
-                      height: MSXUIConstants.px_32,
-                    ),
-                    const SizedBox(width: MSXUIConstants.px_16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: context.cvColors().textFirst.s14W500,
-                          ),
-                          const SizedBox(height: MSXUIConstants.px_4),
-                          Text(
-                            content,
-                            style: context.cvColors().textThird.s12W400,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: MSXUIConstants.px_12),
-                    SvgPicture.asset(
-                      context.asset(
-                          MsximageAsset.assetSvgMsxIconsCommonArrowRight),
-                      width: MSXUIConstants.px_14,
-                      height: MSXUIConstants.px_14,
-                      colorFilter: ColorFilter.mode(
-                        context.cvColors().textThird,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-              ),
-              child: MSXCommonDividerLine(
-                color: context.cvColors().borderSubtle,
-              ),
-            ),
-            Visibility(
-              visible: isShowAsset,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: MSXUIConstants.commonPageMarginPro,
-                  vertical: MSXUIConstants.px_12,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      context.l10n().safewallet_assets, // 保险库资产
-                      style: context.cvColors().textThird.s14W400,
-                    ),
-                    isLoading
-                        ? const Bone(width: 60, height: 20, uniRadius: 100)
-                            .intoShimmer(context)
-                        : Text(
-                            _mController.isShowAsset.value
-                                ? vaultAmount
-                                : getHideAssetText(),
-                            style: context.cvColors().textFirst.s14W500,
-                          ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    });
-  }
 
   ///提现
   Future<void> _widthdraw() async {

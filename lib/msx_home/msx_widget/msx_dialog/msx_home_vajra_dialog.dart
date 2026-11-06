@@ -1,7 +1,7 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_web3_wallet/msx_widget/msx_row_two_button_widget2.dart';
+import 'package:msx/msx_widgets/msx_shared/msx_row_two_button_widget2.dart';
 
 void showHomeVajraDialog(
   BuildContext context, {
