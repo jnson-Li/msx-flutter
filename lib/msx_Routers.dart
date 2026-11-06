@@ -693,11 +693,15 @@ class MSXRouterManifest {
 
   /// 现货资金历史页面
   static String spotFundsHistoryMain(MSXSpotFundsHistoryTag type,
-      {bool includeDepositWithdraw = true}) {
+      {bool includeDepositWithdraw = true,
+      MSXSpotProduct product = MSXSpotProduct.spot}) {
     String path =
         '${MSXRouterManifest.spotFundsHistoryPath}?type=${type.value}';
     if (!includeDepositWithdraw) {
       path += '&$spotFundsHistoryDepositWithdrawQuery=0';
+    }
+    if (product == MSXSpotProduct.rwa) {
+      path += '&product=${product.tradeQuery}';
     }
     return path;
   }
@@ -1132,7 +1136,8 @@ final GoRouter routers = GoRouter(
         return MSXSpotFundsHistoryMainPage(
             tag: tag,
             includeDepositWithdraw: spotFundsHistoryIncludeDepositWithdraw(
-                state.queryParams[spotFundsHistoryDepositWithdrawQuery]));
+                state.queryParams[spotFundsHistoryDepositWithdrawQuery]),
+            product: msxSpotProductFromTradeQuery(state.queryParams['product']));
       },
     ),
     GoRoute(

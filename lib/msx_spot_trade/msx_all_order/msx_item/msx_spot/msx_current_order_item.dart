@@ -130,7 +130,7 @@ class MSXCurrentOrderItem extends StatelessWidget {
         decoration: BoxDecoration(
             border: Border(
                 bottom: BorderSide(
-                    color: context.cvColors().borderGutter, width: 1))),
+                    color: context.cvColors().divideSecondLine, width: 0.6))),
         child: Column(
           children: [
             InkWell(

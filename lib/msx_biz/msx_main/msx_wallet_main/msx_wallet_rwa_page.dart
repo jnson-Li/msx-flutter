@@ -41,9 +41,13 @@ String msxRwaContractAssetRecordsRoute() {
   );
 }
 
-/// RWA 现货记录弹窗「资产」：资金历史记录，充值、提现等 Tab 全部保留，默认停在充值。
+/// RWA 现货记录弹窗「资产」：资金历史记录，充值、提现等 Tab 全部保留，默认停在充值；
+/// 交易记录 Tab 查询 RWA 现货成交。
 String msxRwaSpotAssetHistoryRoute() {
-  return MSXRouterManifest.spotFundsHistoryMain(MSXSpotFundsHistoryTag.Deposit);
+  return MSXRouterManifest.spotFundsHistoryMain(
+    MSXSpotFundsHistoryTag.Deposit,
+    product: MSXSpotProduct.rwa,
+  );
 }
 
 /// RWA 现货记录弹窗「订单」：全部订单，产品固定为 RWA 现货。

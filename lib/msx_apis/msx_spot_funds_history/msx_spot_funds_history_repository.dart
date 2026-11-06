@@ -5,8 +5,15 @@ import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_pay/msx_p2p/msx_model/msx_c2c_msg_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_spot_funds_history/msx_model/msx_spot_funds_model.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_api_paths.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 
 class MSXSpotFundsHistoryRepository {
+  MSXSpotFundsHistoryRepository({MSXRequest? request}) : _request = request;
+
+  // 成交列表请求可注入客户端，用于校验币币与 RWA 的接口路径。
+  final MSXRequest? _request;
+
   String get _balance => "/ex/spot/balance";
 
   String get _wallet => "/ex/spot/wallet";
@@ -44,9 +51,6 @@ class MSXSpotFundsHistoryRepository {
 
   /// 点击item更新按钮
   // String get _thirdPartyStatus => "/exchange-main/api/app/${REQUEST_VERSION}getCreditOrderStatus";
-
-  /// 查询现货成交历史列表
-  String get _spotFundsTradeList => "/ex/spot/order/trade";
 
   /// 账单列表接口路径（NFT、分发记录）
   String get _bills => "$_balance/balance/bills";
@@ -339,9 +343,10 @@ class MSXSpotFundsHistoryRepository {
     return result == null ? null : MSXThirdPartyListModel.fromJson(result);
   }
 
-  /// 现货成交历史列表
+  /// 现货成交历史列表。币币与 RWA 的 bizType 都是 SPOT，只能由 product 选择接口路径。
   Future<MSXSpotFundsHistoryTradeResp?> getSpotFundsTradeList(String? symbol,
-      String? fromId, int? startTime, int? endTime, String? orderSide) async {
+      String? fromId, int? startTime, int? endTime, String? orderSide,
+      {MSXSpotProduct product = MSXSpotProduct.spot}) async {
     var params = {
       "symbol": symbol,
       'bizType': "SPOT",
@@ -352,8 +357,8 @@ class MSXSpotFundsHistoryRepository {
       "orderSide": orderSide,
       "orderId": ""
     };
-    final result =
-        await MSXRequest().get(path: _spotFundsTradeList, queryParameters: params);
+    final result = await (_request ?? MSXRequest()).get(
+        path: MSXSpotApiPaths(product).order('trade'), queryParameters: params);
     return result == null ? null : MSXSpotFundsHistoryTradeResp.fromJson(result);
   }
 }

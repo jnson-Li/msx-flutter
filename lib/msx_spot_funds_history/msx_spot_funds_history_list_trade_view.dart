@@ -11,6 +11,7 @@ import 'package:msx/msx_biz/msx_finance/msx_order/msx_date_filter_view.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_spot_funds_history/msx_weight/msx_side_and_time_sheet.dart';
 import 'package:msx/msx_spot_funds_history/msx_weight/msx_symbol_currency_choose_sheet.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -18,7 +19,12 @@ import 'package:msx/generated/jc_assets.dart';
 import '../msx_common/msx_common_enum.dart';
 
 class MSXSpotFundsHistoryListTradeView extends StatefulWidget {
-  const MSXSpotFundsHistoryListTradeView({Key? key}) : super(key: key);
+  const MSXSpotFundsHistoryListTradeView(
+      {Key? key, this.product = MSXSpotProduct.spot})
+      : super(key: key);
+
+  /// 从 RWA 现货资产进入时为 rwa，成交列表和交易对筛选都只取 RWA 现货。
+  final MSXSpotProduct product;
 
   @override
   State<MSXSpotFundsHistoryListTradeView> createState() =>
@@ -64,7 +70,10 @@ class MSX_SpotFundsHistoryListTradeViewState
   }
 
   void _getSymbolList() {
-    MSXSpotMarketConfigRepository().getSpotMarketConfigFromApi().then((value) {
+    MSXSpotMarketConfigRepository.forProduct(widget.product)
+        .getSpotMarketConfigFromApi()
+        .then((value) {
+      if (!mounted) return;
       listSymbol.add(Pair(context.l10n().spot_all_symbol, "-1"));
       for (var element in value) {
         listSymbol.add(Pair(element.symbol ?? "", element.id.toString()));
@@ -107,6 +116,7 @@ class MSX_SpotFundsHistoryListTradeViewState
           : orderSide == MSXFundsHistorySide.sideOne
               ? "BUY"
               : "SELL",
+      product: widget.product,
     )
         .then((value) {
       isLoading = false;

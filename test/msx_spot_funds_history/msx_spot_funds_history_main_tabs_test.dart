@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_main.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 
 void main() {
   group('资金历史记录 Tab', () {
@@ -100,6 +101,27 @@ void main() {
             includeDepositWithdraw: false),
         '/spot_funds_history_main?type=MCMTransfer&depositWithdraw=0',
       );
+    });
+
+    test('RWA 入口追加 product=rwa，币币入口不带产品参数', () {
+      expect(
+        MSXRouterManifest.spotFundsHistoryMain(MSXSpotFundsHistoryTag.Trade,
+            product: MSXSpotProduct.rwa),
+        '/spot_funds_history_main?type=Trade&product=rwa',
+      );
+      expect(
+        MSXRouterManifest.spotFundsHistoryMain(MSXSpotFundsHistoryTag.Trade,
+            product: MSXSpotProduct.spot),
+        '/spot_funds_history_main?type=Trade',
+      );
+    });
+
+    test('只有 product=rwa 解析为 RWA，缺失或非法值都回到币币', () {
+      expect(msxSpotProductFromTradeQuery('rwa'), MSXSpotProduct.rwa);
+      expect(msxSpotProductFromTradeQuery(null), MSXSpotProduct.spot);
+      expect(msxSpotProductFromTradeQuery(''), MSXSpotProduct.spot);
+      expect(msxSpotProductFromTradeQuery('spot'), MSXSpotProduct.spot);
+      expect(msxSpotProductFromTradeQuery('RWA'), MSXSpotProduct.spot);
     });
   });
 }

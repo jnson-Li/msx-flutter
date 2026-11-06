@@ -17,10 +17,10 @@ void main() {
     );
   });
 
-  test('RWA 现货记录弹窗「资产」进入资金历史记录，保留充提并停在充值', () {
+  test('RWA 现货记录弹窗「资产」进入资金历史记录，保留充提、停在充值，交易记录为 RWA', () {
     expect(
       msxRwaSpotAssetHistoryRoute(),
-      '/spot_funds_history_main?type=Deposit',
+      '/spot_funds_history_main?type=Deposit&product=rwa',
     );
   });
 

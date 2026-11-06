@@ -2,6 +2,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_buy_coin_view.dart';
 import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_list_child_view.dart';
 import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_list_trade_view.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -43,11 +44,17 @@ int spotFundsHistoryInitialIndex(List<MSXSpotFundsHistoryTag> tabs, MSXSpotFunds
 
 class MSXSpotFundsHistoryMainPage extends StatefulWidget {
   const MSXSpotFundsHistoryMainPage(
-      {Key? key, required this.tag, this.includeDepositWithdraw = true})
+      {Key? key,
+      required this.tag,
+      this.includeDepositWithdraw = true,
+      this.product = MSXSpotProduct.spot})
       : super(key: key);
 
   final MSXSpotFundsHistoryTag tag;
   final bool includeDepositWithdraw;
+
+  /// 只决定「交易记录」Tab 查询币币还是 RWA 现货成交，其他 Tab 不受影响。
+  final MSXSpotProduct product;
 
   @override
   State<MSXSpotFundsHistoryMainPage> createState() => MSX_SpotFundsHistoryMainPageState();
@@ -128,7 +135,7 @@ class MSX_SpotFundsHistoryMainPageState extends State<MSXSpotFundsHistoryMainPag
       case MSXSpotFundsHistoryTag.OTCBuy:
         return const MSXSpotFundsHistoryBuyCoinView();
       case MSXSpotFundsHistoryTag.Trade:
-        return const MSXSpotFundsHistoryListTradeView();
+        return MSXSpotFundsHistoryListTradeView(product: widget.product);
       default:
         return MSXSpotFundsHistoryListChildView(tag: tag);
     }
