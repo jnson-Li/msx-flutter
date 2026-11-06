@@ -53,8 +53,9 @@ void main() {
         find.byKey(const ValueKey('msx_kline_stock_notice_text')),
       );
       expect(textWidget.data, sampleNoticeText);
-      expect(textWidget.maxLines, 1);
-      expect(textWidget.overflow, TextOverflow.ellipsis);
+      expect(textWidget.maxLines, isNull);
+      expect(textWidget.overflow, isNot(TextOverflow.ellipsis));
+      expect(textWidget.softWrap, isTrue);
       expect(textWidget.style?.fontSize, 12);
       expect(textWidget.style?.fontWeight, FontWeight.w400);
       expect(textWidget.style?.color, const Color(0xFF000000));

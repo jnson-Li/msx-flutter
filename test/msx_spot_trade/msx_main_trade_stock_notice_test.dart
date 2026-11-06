@@ -60,7 +60,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. 验证底部交易 Tab 顶部渲染了休市提醒横幅且仅单行展示标题
+      // 1. 验证底部交易 Tab 顶部渲染了休市提醒横幅且完整展示标题（不使用 ellipsis 省略）
       expect(
         find.byKey(const ValueKey('msx_kline_stock_notice_banner')),
         findsOneWidget,
@@ -69,8 +69,9 @@ void main() {
         find.byKey(const ValueKey('msx_kline_stock_notice_text')),
       );
       expect(bannerText.data, noticeTitle);
-      expect(bannerText.maxLines, 1);
-      expect(bannerText.overflow, TextOverflow.ellipsis);
+      expect(bannerText.maxLines, isNull);
+      expect(bannerText.overflow, isNot(TextOverflow.ellipsis));
+      expect(bannerText.softWrap, isTrue);
 
       // 2. 点击横幅弹出底部弹框并展示完整休市提醒内容
       await tester.tap(

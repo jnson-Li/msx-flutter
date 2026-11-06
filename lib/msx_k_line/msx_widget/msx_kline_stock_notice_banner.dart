@@ -14,7 +14,7 @@ import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_widgets/msx_modal.dart';
 
 /// 休市提醒结构化数据模型：
-/// - [title] 用于顶部横幅单行省略展示；
+/// - [title] 用于顶部横幅完整展示标题；
 /// - [content] 用于点击横幅后底部弹出层（Modal）完整展示。
 class MSXKlineStockNoticeItem {
   const MSXKlineStockNoticeItem({
@@ -385,7 +385,7 @@ class _ResolvedNoticeFields {
 /// 交易 Tab 与 K 线详情页顶部休市提醒横幅组件。
 /// 样式与交互规范：
 /// - 背景色：Light 模式 `#FFFAEB`，Dark 模式 `#361B06`
-/// - 文字：仅展示标题，单行省略（`maxLines: 1, overflow: TextOverflow.ellipsis`），
+/// - 文字：完整展示标题，自动换行不使用 `...` 省略（`softWrap: true`），
 ///   12px、常规字重（`FontWeight.w400`），Light 模式 `#000000`，Dark 模式 `#FFFFFF`
 /// - 左侧图标：16x16 橙黄实心感叹号 `#FDB022`
 /// - 点击横幅主体：触发 [onTap] 或默认弹出底部 [MSXKlineStockNoticeModal] 展示完整通知内容
@@ -491,7 +491,7 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
         isDark ? darkBackgroundColor : lightBackgroundColor;
     final Color foregroundColor = isDark ? darkTextColor : lightTextColor;
 
-    // 休市提醒横幅容器：全宽圆角背景条，内部按左警告图标、中单行省略标题、右关闭按钮三列排布
+    // 休市提醒横幅容器：全宽圆角背景条，内部按左警告图标、中完整标题、右关闭按钮三列排布
     return GestureDetector(
       key: const ValueKey('msx_kline_stock_notice_tap_area'),
       behavior: HitTestBehavior.opaque,
@@ -505,7 +505,7 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SvgPicture.asset(
               ImagesIconAsset.assetSvgCircleFilledWarning,
@@ -521,8 +521,7 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
               child: Text(
                 displayTitle,
                 key: const ValueKey('msx_kline_stock_notice_text'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                softWrap: true,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w400,

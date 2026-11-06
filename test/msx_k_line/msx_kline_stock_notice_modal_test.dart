@@ -9,7 +9,7 @@ void main() {
       '尊敬的用户：\n根据相关交易所假期休市安排及平台规则，平台将于近期进入休市期。\n一、休市与交易时间安排\n1、休市时间：自 2026 年 11 月 1 日起暂停交易。';
 
   group('MSXKlineStockNoticeBanner 点击与 Modal 弹出层交互测试', () {
-    testWidgets('横幅仅单行展示标题（超出部分使用 ellipsis 省略），点击横幅弹出底部弹框显示完整内容',
+    testWidgets('横幅完整展示标题（不使用 ellipsis 省略），点击横幅弹出底部弹框显示完整内容',
         (tester) async {
       const notice = MSXKlineStockNoticeItem(
         id: 3,
@@ -29,13 +29,14 @@ void main() {
         ),
       );
 
-      // 验证横幅仅展示标题且设置了 maxLines: 1 与 TextOverflow.ellipsis
+      // 验证横幅完整展示标题且不限制 maxLines、不使用 TextOverflow.ellipsis
       final bannerText = tester.widget<Text>(
         find.byKey(const ValueKey('msx_kline_stock_notice_text')),
       );
       expect(bannerText.data, sampleTitle);
-      expect(bannerText.maxLines, 1);
-      expect(bannerText.overflow, TextOverflow.ellipsis);
+      expect(bannerText.maxLines, isNull);
+      expect(bannerText.overflow, isNot(TextOverflow.ellipsis));
+      expect(bannerText.softWrap, isTrue);
       expect(
         find.byKey(MSXKlineStockNoticeModalBody.contentKey),
         findsNothing,
