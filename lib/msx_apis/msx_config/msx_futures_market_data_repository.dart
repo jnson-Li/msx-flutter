@@ -37,11 +37,14 @@ Map<String, dynamic> futuresLeverageBracketParams(
 
 /// 公共配置以市场为边界；RWA 不读取普通 U 本位内存或本地配置。
 class MSXFuturesMarketDataRepository {
-  MSXFuturesMarketDataRepository({MSXFuturesConfigLoader? loader})
-      : _loader = loader ?? _fetch,
+  MSXFuturesMarketDataRepository({MSXFuturesConfigLoader? loader,
+      DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now,
+        _loader = loader ?? _fetch,
         _customLoader = loader != null;
 
   static final instance = MSXFuturesMarketDataRepository();
+  final DateTime Function() _clock;
   final MSXFuturesConfigLoader _loader;
   final bool _customLoader;
   final _snapshots = <MSXKlineMarketType, List<MSXFuturesSymbolModel>>{};
@@ -72,11 +75,11 @@ class MSXFuturesMarketDataRepository {
           .toList();
     }
     return MSXFuturesMarketConfigRepository()
-        .getFuturesMarketConfigFromApi(isUFutures: !market.isCoinMode);
+        .refreshFromApi(isUFutures: !market.isCoinMode);
   }
 
   List<MSXFuturesSymbolModel> peek(MSXKlineMarketType market) {
-    if (_customLoader ||
+    if (_snapshots.containsKey(market) || _customLoader ||
         market == MSXKlineMarketType.rwaFutures ||
         market.isDemoFutures()) {
       return _snapshots[market] ?? const [];
@@ -116,14 +119,16 @@ class MSXFuturesMarketDataRepository {
   /// 合并同市场并发请求；失败保留旧快照并向调用方报错，便于页面重试。
   Future<List<MSXFuturesSymbolModel>> load(MSXKlineMarketType market,
       {bool refresh = false}) {
-    final pending = _pending[market];
-    if (pending != null) return pending;
+    // 其他入口正在主动刷新时，有效快照仍可服务首屏，不能反过来阻塞缓存读取。
+    // 无有效快照或显式刷新才加入在途任务，继续保留同市场并发合并。
     final updated = _updated[market];
     if (!refresh &&
         updated != null &&
-        DateTime.now().difference(updated).inSeconds < 30) {
+        _clock().difference(updated).inSeconds < 30) {
       return Future.value(_snapshots[market]);
     }
+    final pending = _pending[market];
+    if (pending != null) return pending;
     final request = _load(market);
     _pending[market] = request;
     return request;
@@ -134,7 +139,7 @@ class MSXFuturesMarketDataRepository {
       final result =
           List<MSXFuturesSymbolModel>.unmodifiable(await _loader(market));
       _snapshots[market] = result;
-      _updated[market] = DateTime.now();
+      _updated[market] = _clock();
       return result;
     } finally {
       _pending.remove(market);

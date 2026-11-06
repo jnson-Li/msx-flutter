@@ -716,7 +716,14 @@ flutter-test:
     - source scripts/prepare_ci_test_java.sh
   script:
     # MR 执行全量单测，不恢复或保存测试内核，不采集覆盖率。
-    - bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded
+    # 摘要读取失败不影响测试退出码；失败测试仍失败，不恢复测试结果或编译内核。
+    - |
+      test_status=0
+      bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded || test_status=$?
+      python3 tool/ci_coverage_baseline.py emit || true
+      exit "$test_status"
+  # 此值来自最近成功的基线采集，非当前 MR 实测；来源和时间见任务日志。
+  coverage: '/BASELINE_LINE_COVERAGE=([0-9]+\.[0-9]+)%/'
 
 flutter-coverage:
   # 仅定时覆盖率任务恢复和保存安全内核缓存；MR 只复用环境准备。
@@ -757,6 +764,8 @@ flutter-coverage:
     - python3 tool/ci_test_cache.py save
     # CI 和本地共用七条排除规则；本地化生成目录 lib/l10n/generated/ 纳入统计。
     - python3 tool/coverage_report.py --print-only --exclusions=tool/coverage_exclusions.txt
+    # 仅本次测试和报告成功后更新主机摘要；保存失败不阻断已通过的检查。
+    - python3 tool/ci_coverage_baseline.py save || true
   coverage: '/FILTERED_LINE_COVERAGE=([0-9]+\.[0-9]+)%/'
   artifacts:
     when: always

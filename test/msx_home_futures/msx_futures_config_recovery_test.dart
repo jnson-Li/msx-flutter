@@ -158,7 +158,8 @@ void main() {
         source.indexOf('Future<void> _refreshData()'),
         source.indexOf(
             '// 校验是否开通合约', source.indexOf('Future<void> _refreshData()')));
-    expect(refresh.indexOf('await _initPageData();'),
+    expect(refresh, contains('await _initPageData(forceConfigRefresh: true);'));
+    expect(refresh.indexOf('await _initPageData(forceConfigRefresh: true);'),
         lessThan(refresh.indexOf('_fetchIndexPrice();')));
     for (final method in [
       '_fetchFundRate',

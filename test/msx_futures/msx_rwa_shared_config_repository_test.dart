@@ -49,6 +49,33 @@ void main() {
     expect(calls, 1);
   });
 
+  for (final market in [_ordinary, MSXKlineMarketType.cType, _rwa]) {
+    test('directory ${market.name} shares TTL, replaces removed symbols and retries', () async {
+      var now = DateTime(2026);
+      var calls = 0;
+      var fail = false;
+      var symbols = [_symbol()];
+      final repository = MSXFuturesMarketDataRepository(clock: () => now,
+          loader: (_) async {
+        calls++;
+        if (fail) throw StateError('offline');
+        return symbols;
+      });
+      await repository.load(market);
+      await repository.resolve(market, 'aapl_usdt');
+      expect(calls, 1);
+      now = now.add(const Duration(seconds: 30));
+      fail = true;
+      await expectLater(repository.load(market), throwsStateError);
+      expect(repository.peek(market).single.symbol, 'aapl_usdt');
+      fail = false;
+      symbols = [];
+      expect(await repository.load(market), isEmpty);
+      expect(repository.peek(market), isEmpty);
+      expect(calls, 3);
+    });
+  }
+
   test('market refresh replaces the configuration visible to trade and detail',
       () async {
     var calls = 0;
@@ -59,7 +86,7 @@ void main() {
     final source = MSXRwaFuturesHttpMarketSource(configRepository: repository);
     await repository.load(_rwa);
     expect(repository.symbol(_rwa, 'aapl_usdt')!.pricePrecision, 1);
-    await source.fetchSymbols();
+    await source.fetchSymbols(refresh: true);
     expect((await repository.resolve(_rwa, 'aapl_usdt'))!.pricePrecision, 2);
     expect(calls, 2);
   });
@@ -74,7 +101,7 @@ void main() {
     final source = MSXRwaFuturesHttpMarketSource(configRepository: repository);
     await source.fetchSymbols();
     fail = true;
-    await expectLater(source.fetchSymbols(), throwsStateError);
+    await expectLater(source.fetchSymbols(refresh: true), throwsStateError);
     expect(repository.symbol(_rwa, 'aapl_usdt'), same(config));
     expect(await repository.resolve(_rwa, 'aapl_usdt'), same(config));
     fail = false;

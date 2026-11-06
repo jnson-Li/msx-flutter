@@ -98,6 +98,7 @@ extension MSXAPI on MSXFutureQuotaListController {
           tabList: workingList.toList(),
           typeApi: apiType,
           isOptional: false,
+          refresh: isRefreshMarketConfig,
         );
         futureApiLog(
             '[FutureQuotaList] MSXAPI 获取Ticker数据完成 - 返回数据量: ${tickerData.length}');

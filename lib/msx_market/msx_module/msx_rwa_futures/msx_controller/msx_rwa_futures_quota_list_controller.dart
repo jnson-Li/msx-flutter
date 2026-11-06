@@ -24,6 +24,7 @@ class MSXRwaFuturesQuotaListController extends GetxController {
     required this.tabBean,
     required this.index,
     this.pageTag,
+    this.preferCachedCatalog = false,
     MSXRwaFuturesQuotaRepository? repository,
     MSXRwaFuturesStarRepository? starRepository,
   })  : _repository = repository ?? MSXRwaFuturesQuotaRepository(),
@@ -32,6 +33,7 @@ class MSXRwaFuturesQuotaListController extends GetxController {
   final MSXQuotaItemModel tabBean;
   final int index;
   final String? pageTag;
+  final bool preferCachedCatalog;
   final MSXRwaFuturesQuotaRepository _repository;
   final MSXRwaFuturesStarRepository _stars;
   StreamSubscription<MSXCollectEvent>? _collectSubscription;
@@ -104,10 +106,11 @@ class MSXRwaFuturesQuotaListController extends GetxController {
       if (isClosed || generation != _refreshGeneration) {
         return MSXRwaFuturesRefreshResult.cancelled;
       }
-      final favorites = await _stars.symbols();
-      if (isClosed || generation != _refreshGeneration) {
-        return MSXRwaFuturesRefreshResult.cancelled;
-      }
+      // 公共列表不等待私有收藏接口；自选仍等收藏目录，保持用户数据边界。
+      final optional = tabBean.id == MSXQuotaItemIdEnum.optional.value;
+      final favorites = optional
+          ? symbols.map((row) => row.symbol ?? '').toList()
+          : const <String>[];
       // 自选已经按收藏顺序或表头排序排好，再走默认序号会打乱收藏顺序。
       final sorted = tabBean.id == MSXQuotaItemIdEnum.optional.value
           ? symbols
@@ -118,6 +121,7 @@ class MSXRwaFuturesQuotaListController extends GetxController {
         ..clear()
         ..addAll(sorted);
       _applyCurrentTickers(rebuild: false);
+      if (!optional) unawaited(_loadFavoriteFlags(generation));
       if (notifyPeers) {
         _notifyPeers();
       }
@@ -141,14 +145,32 @@ class MSXRwaFuturesQuotaListController extends GetxController {
     }
   }
 
+  /// 收藏只补行内状态；旧请求、退出登录后的旧结果和关闭的列表均不能回写。
+  Future<void> _loadFavoriteFlags(int generation) async {
+    try {
+      final favorites = await _stars.symbols();
+      if (isClosed || generation != _refreshGeneration) return;
+      _markOptional(listData, favorites);
+      update([listUpdate]);
+    } catch (error, stack) {
+      logger.e('RWA合约收藏状态加载失败', error: error, stackTrace: stack);
+    }
+  }
+
   /// 自选 Tab 只取本市场已收藏的合约；其他 Tab 按当前板块取数。
   Future<List<MSXFuturesQuotaListBean>> _loadSymbols({
     required bool force,
   }) async {
     if (tabBean.id != MSXQuotaItemIdEnum.optional.value) {
+      if (preferCachedCatalog && !force) {
+        final cached = _repository.peekSymbols(plateId: _plateId);
+        if (cached != null) return cached;
+      }
       return _repository.getSymbols(plateId: _plateId, force: force);
     }
-    final catalog = await _repository.getSymbols(
+    final cached = preferCachedCatalog && !force
+        ? _repository.peekSymbols(plateId: msxRwaFuturesAllPlateId) : null;
+    final catalog = cached ?? await _repository.getSymbols(
       plateId: msxRwaFuturesAllPlateId,
       force: force,
     );

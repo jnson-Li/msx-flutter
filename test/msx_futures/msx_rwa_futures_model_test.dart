@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
 import 'package:msx/msx_futures/msx_models/msx_rwa_contract_types.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_home_futures/msx_futures_symbol_selector.dart';
@@ -85,7 +87,7 @@ void main() {
       expect(await repository.symbolTicker(symbol: ''), isNull);
     });
 
-    test('trade and market RWA contracts reuse the configuration repository', () {
+    test('trade and market RWA contracts reuse the configuration repository', () async {
       final tradeSource =
           File('lib/msx_home_futures/msx_futures_page_list.dart')
               .readAsStringSync();
@@ -100,11 +102,26 @@ void main() {
       );
       expect(marketSource,
           contains('configRepository ?? MSXFuturesMarketDataRepository.instance'));
-      expect(
-        marketSource,
-        contains(
-            '_configRepository.load(MSXKlineMarketType.rwaFutures, refresh: true)'),
-      );
+      // 通过真实行情源验证共享目录行为：有效交易快照不重复请求，显式刷新更新两端。
+      var calls = 0;
+      final repository = MSXFuturesMarketDataRepository(loader: (market) async {
+        expect(market, MSXKlineMarketType.rwaFutures);
+        calls++;
+        return [MSXFuturesSymbolModel.fromMap({
+          'symbol': 'aapl_usdt',
+          'pricePrecision': calls,
+        })];
+      });
+      final trade = await repository.load(MSXKlineMarketType.rwaFutures);
+      final source = MSXRwaFuturesHttpMarketSource(configRepository: repository);
+      expect((await source.fetchSymbols()).single, same(trade.single));
+      expect(calls, 1);
+      final refreshed = await source.fetchSymbols(refresh: true);
+      expect(calls, 2);
+      expect(refreshed.single.pricePrecision, 2);
+      expect((await repository.load(MSXKlineMarketType.rwaFutures)).single,
+          same(refreshed.single));
+      expect(calls, 2);
     });
 
     test('RWA quote requests select the RWA dataset on the U market API', () {

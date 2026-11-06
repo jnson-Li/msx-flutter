@@ -68,6 +68,7 @@ class _MSXRwaFuturesQuotaListState extends State<MSXRwaFuturesQuotaList>
             tabBean: widget.tabBean,
             index: widget.index,
             pageTag: widget.pageTag,
+            preferCachedCatalog: widget.isPopup,
           ),
       tag: _controllerTag,
     );

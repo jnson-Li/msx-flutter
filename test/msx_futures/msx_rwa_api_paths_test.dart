@@ -69,7 +69,7 @@ void main() {
   });
 
   test('RWA and ordinary ticker caches stay separate after gateway migration',
-      () async {
+      () {
     // 缓存模型会读取时区并订阅网络状态；使用内存时区和空事件通道隔离原生插件。
     TestWidgetsFlutterBinding.ensureInitialized();
     const connectivity =
@@ -82,11 +82,12 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(connectivity, null);
     });
+    // 行情写入同步生效，随后立即读取，验证普通合约与 RWA 的同名币对仍相互隔离。
     const symbol = 'migration_test_usdt';
-    await MSXFuturesTickersCacheManager.tickersUpdate(type: ordinary, data: [
+    MSXFuturesTickersCacheManager.tickersUpdate(type: ordinary, data: [
       MSXFuturesTicker.fromJson({'s': symbol, 'c': '10'}, applyOpenPrice: false)
     ]);
-    await MSXFuturesTickersCacheManager.tickersUpdate(type: rwa, data: [
+    MSXFuturesTickersCacheManager.tickersUpdate(type: rwa, data: [
       MSXFuturesTicker.fromJson({'s': symbol, 'c': '20'}, applyOpenPrice: false)
     ]);
     final cache = MSXFuturesTickersCacheManager();

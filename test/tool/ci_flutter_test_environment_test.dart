@@ -74,8 +74,8 @@ fi
     // 打包任务仍保持原来的清理流程，单测只复用 Flutter 准备。
     expect((ci['.flutter_job']['before_script'] as YamlList).join('\n'),
         contains(r'rm -rf -- "$CI_PROJECT_DIR/build"'));
-    expect((job['script'] as YamlList)[0],
-        r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded');
+    expect((job['script'] as YamlList)[0], contains(
+        r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded'));
     expect(job['allow_failure'], isNot(true));
     expect(job['extends'], '.flutter_check');
     expect(ci['flutter-analyze']['before_script'], isNull);
@@ -269,7 +269,10 @@ fi
         }
         final reports = File('${fixture.path}/report-calls');
         expect(reports.existsSync(),
-            !dependencyFailure && jobName == 'flutter-coverage');
+            !dependencyFailure);
+        if (!dependencyFailure && jobName == 'flutter-test') {
+          expect(reports.readAsLinesSync(), ['tool/ci_coverage_baseline.py emit']);
+        }
         if (!dependencyFailure && jobName == 'flutter-coverage') {
           expect(reports.readAsLinesSync(), [
             'tool/ci_test_cache.py restore',
@@ -277,6 +280,7 @@ fi
             'tool/flutter_test_junit.py coverage/flutter-tests.json coverage/junit.xml',
             if (!testFailure) 'tool/ci_test_cache.py save',
             if (!testFailure && jobName == 'flutter-coverage') 'tool/coverage_report.py --print-only --exclusions=tool/coverage_exclusions.txt',
+            if (!testFailure) 'tool/ci_coverage_baseline.py save',
           ]);
         }
       });

@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:msx/msx_apis/msx_quota/msx_futures_ticker_store.dart';
 import 'package:msx/msx_apis/msx_global_state/msx_global_var.dart';
 
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
@@ -43,6 +45,10 @@ class MSXFuturesTickersRepo extends MSXTickersRepo with FuturesListener {
   MSXFuturesTickersRepo({required this.type, super.delegate, this.scope});
 
   final MSXKlineMarketType type;
+  StreamSubscription<List<MSXFuturesTicker>>? _cacheSubscription;
+
+  MSXKlineMarketType get _cacheMarket =>
+      scope == 'rwa' ? MSXKlineMarketType.rwaFutures : type;
 
   /// 为空时订阅普通合约 `tickers`。RWA 合约传 `rwa`，对应 `tickers@rwa`。
   final String? scope;
@@ -57,12 +63,24 @@ class MSXFuturesTickersRepo extends MSXTickersRepo with FuturesListener {
 
   @override
   void _removeTickersFollow() {
+    if (_cacheSubscription == null) return;
+    _cacheSubscription?.cancel();
+    _cacheSubscription = null;
     type.wsManager().removeChannel(_topic);
     type.wsManager().removeListener(this);
   }
 
   @override
   void _addTickersFollow() {
+    // 所有列表从共享缓存接收 HTTP/WS 更新；每个页面仅管理自身订阅生命周期。
+    // 重复启动不重复注册，关闭一个列表不会取消其他列表的缓存监听。
+    if (_cacheSubscription != null) return;
+    _cacheSubscription = MSXFuturesTickerStore.instance
+        .changes(_cacheMarket).listen((rows) {
+      delegate?.didReceiveFuturesTickersData(
+          rows.map((row) => row.toTickerModel()
+              ..symbol = MSXFuturesTickerStore.key(row.symbol)).toList(), type);
+    });
     type.wsManager().addChannel(_topic);
     type.wsManager().addListener(this);
   }
@@ -73,9 +91,7 @@ class MSXFuturesTickersRepo extends MSXTickersRepo with FuturesListener {
     if (!msxFuturesTickersEventMatches(subscriptionScope: scope, eventScope: null)) {
       return;
     }
-    var returnList = list.map((e) => e.toTickerModel()).toList();
     MSXFuturesTickersCacheManager.tickersUpdate(type: type, data: list);
-    delegate?.didReceiveFuturesTickersData(returnList, type);
   }
 
   @override
@@ -85,9 +101,9 @@ class MSXFuturesTickersRepo extends MSXTickersRepo with FuturesListener {
         subscriptionScope: this.scope, eventScope: scope)) {
       return;
     }
-    // RWA 行情只交给当前列表，不写入普通合约 ticker 缓存。
-    final returnList = list.map((e) => e.toTickerModel()).toList();
-    delegate?.didReceiveFuturesTickersData(returnList, type);
+    // RWA 使用独立市场缓存，同时通知首页、行情页和交易弹层。
+    MSXFuturesTickersCacheManager.tickersUpdate(
+        type: _cacheMarket, data: list);
   }
 }
 

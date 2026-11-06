@@ -1,11 +1,11 @@
+import 'package:msx/msx_common/msx_read_only_sort.dart';
+import 'package:msx/msx_apis/msx_quota/msx_futures_ticker_store.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_favorites_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'package:collection/collection.dart';
 import 'package:dartx/dartx.dart';
-import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
-import 'package:msx/msx_apis/msx_global_state/msx_global_var.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
@@ -24,6 +24,11 @@ import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import '../../msx_common/msx_constants/msx_str_constants.dart';
 
 class MSXFuturesQuotaRepo {
+  MSXFuturesQuotaRepo({MSXFuturesTickerStore? tickerStore})
+      : _tickerStore = tickerStore ?? MSXFuturesTickerStore.instance;
+
+  final MSXFuturesTickerStore _tickerStore;
+
   /// 自选列表数据，内存缓存，排序时如果已有值则不发起接口请求
   List<MSXSpotSymbolStar>? userOptionalList;
 
@@ -257,9 +262,10 @@ class MSXFuturesQuotaRepo {
   Future<List<MSXFuturesQuotaListBean>> obtainTabSymbolTickers(
       {required List<MSXFuturesQuotaListBean> tabList,
       required String typeApi,
-      required bool isOptional}) async {
+      required bool isOptional,
+      bool refresh = false}) async {
     List<MSXFuturesTickerModel>? tickerList =
-        await obtainFuturesTickers(typeApi: typeApi);
+        await obtainFuturesTickers(typeApi: typeApi, refresh: refresh);
 
     final convertList =
         await convertInLists(tabList, tickerList, null);
@@ -310,25 +316,15 @@ class MSXFuturesQuotaRepo {
   }
 
   Future<List<MSXFuturesTickerModel>?> obtainFuturesTickers(
-      {required String typeApi}) async {
-    final api = typeApi == 'rwa-futures' ? 'future-u' : typeApi;
-    final resultJson = await MSXRequest().get(
-        path: '/ex/$api/market/public/q/tickers',
-        queryParameters: {"isDelivery": true, "isPredict": false,
-          if (typeApi == 'rwa-futures') 'assetType': 'rwa'},
-        // 本地 Debug 保留错误 Toast，便于排查；Profile/Release（包括
-        // TestFlight）只保留日志并交给调用方处理，避免公开行情错误打扰用户。
-        apiErrorHandler: (error) => !kDebugMode);
-    if (resultJson is List) {
-      var list = resultJson.map((e) => MSXFuturesTickerModel.fromJson(e)).toList();
-      return list;
-    }
-    return null;
+      {required String typeApi, bool refresh = false}) async {
+    final market = MSXFuturesMarketDataRepository.marketForApi(typeApi);
+    final rows = await _tickerStore.load(market, refresh: refresh);
+    return rows.map(MSXFuturesTickerStore.legacy).toList();
   }
 
   Future<List<MSXFuturesTickerModel>?> obtainFuturesTickersFromCache(
       {required String typeApi}) async {
-    return MSXFuturesTickersCacheManager().getTickersFromCache(typeApi: typeApi);
+    return obtainFuturesTickers(typeApi: typeApi);
   }
 
   //处理ws数据
@@ -433,6 +429,7 @@ class MSXFuturesQuotaRepo {
           }
         });
         break;
+      // 币对列表允许近似排序；只转换比较键，原始价格、成交额和比例保持不变。
       case MSXQuotaSortTypeEnum.volUp:
         originList.sort((a, b) {
           if (a.vol == null && b.vol == null) {
@@ -442,7 +439,7 @@ class MSXFuturesQuotaRepo {
           } else if (b.vol == null) {
             return -1;
           } else {
-            return a.vol!.toDouble().compareTo(b.vol!.toDouble());
+            return msxReadOnlySortValue(a.vol).compareTo(msxReadOnlySortValue(b.vol));
           }
         });
         break;
@@ -455,7 +452,7 @@ class MSXFuturesQuotaRepo {
           } else if (b.realClose == null) {
             return -1;
           } else {
-            return a.realClose!.toDouble().compareTo(b.realClose!.toDouble());
+            return msxReadOnlySortValue(a.realClose).compareTo(msxReadOnlySortValue(b.realClose));
           }
         });
         break;
@@ -468,7 +465,7 @@ class MSXFuturesQuotaRepo {
           } else if (b.realCr == null) {
             return -1;
           } else {
-            return a.realCr!.toDouble().compareTo(b.realCr!.toDouble());
+            return msxReadOnlySortValue(a.realCr).compareTo(msxReadOnlySortValue(b.realCr));
           }
         });
         break;
@@ -494,7 +491,7 @@ class MSXFuturesQuotaRepo {
           } else if (b.vol == null) {
             return -1;
           } else {
-            return b.vol!.toDouble().compareTo(a.vol!.toDouble());
+            return msxReadOnlySortValue(b.vol).compareTo(msxReadOnlySortValue(a.vol));
           }
         });
         break;
@@ -507,7 +504,7 @@ class MSXFuturesQuotaRepo {
           } else if (b.realClose == null) {
             return -1;
           } else {
-            return b.realClose!.toDouble().compareTo(a.realClose!.toDouble());
+            return msxReadOnlySortValue(b.realClose).compareTo(msxReadOnlySortValue(a.realClose));
           }
         });
         break;
@@ -520,7 +517,7 @@ class MSXFuturesQuotaRepo {
           } else if (b.realCr == null) {
             return -1;
           } else {
-            return b.realCr!.toDouble().compareTo(a.realCr!.toDouble());
+            return msxReadOnlySortValue(b.realCr).compareTo(msxReadOnlySortValue(a.realCr));
           }
         });
         break;

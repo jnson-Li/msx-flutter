@@ -1,6 +1,7 @@
+import 'package:msx/msx_apis/msx_quota/msx_futures_ticker_store.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
-import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 
@@ -12,18 +13,6 @@ class MSXAPPGlobal {
 }
 
 class MSXFuturesTickersCacheManager {
-  /// U本位tickers 缓存
-  static final Map<String, MSXFuturesTickerModel> _cachedFuturesUTickers =
-      <String, MSXFuturesTickerModel>{};
-
-  /// 币本位本位tickers 缓存
-  static final Map<String, MSXFuturesTickerModel> _cachedFuturesCTickers =
-      <String, MSXFuturesTickerModel>{};
-
-  /// RWA合约与普通U本位使用独立接口和交易对空间，缓存也需要隔离。
-  static final Map<String, MSXFuturesTickerModel> _cachedRwaFuturesTickers =
-      <String, MSXFuturesTickerModel>{};
-
   /// U本位标记价格 缓存
   static final Map<String, MSXFuturesPriceModel> _cachedFuturesUMarkPrices =
       <String, MSXFuturesPriceModel>{};
@@ -34,31 +23,22 @@ class MSXFuturesTickersCacheManager {
   static final Map<String, MSXFuturesPriceModel> _cachedRwaFuturesMarkPrices =
       <String, MSXFuturesPriceModel>{};
 
-  Future<List<MSXFuturesTickerModel>?>? getTickersFromCache(
+  Future<List<MSXFuturesTickerModel>?> getTickersFromCache(
       {required String typeApi}) async {
-    if (typeApi == "future-u") {
-      return _refreshFuturesUTickers();
-    } else if (typeApi == "rwa-futures") {
-      return _refreshRwaFuturesTickers();
-    } else if (typeApi == "future-c") {
-      return _refreshFuturesCTickers();
-    } else {
-      return null;
-    }
+    final market = MSXFuturesMarketDataRepository.marketForApi(typeApi);
+    final rows = await MSXFuturesTickerStore.instance.load(market);
+    return rows.map(MSXFuturesTickerStore.legacy).toList();
   }
 
   MSXFuturesTickerModel? getTickerFromCache(
       {required String symbol, required String typeApi}) {
-    switch (typeApi) {
-      case 'future-u':
-        return _cachedFuturesUTickers[symbol];
-      case 'rwa-futures':
-        return _cachedRwaFuturesTickers[symbol];
-      case 'future-c':
-        return _cachedFuturesCTickers[symbol];
-      default:
-        return null;
+    final market = MSXFuturesMarketDataRepository.marketForApi(typeApi);
+    for (final row in MSXFuturesTickerStore.instance.peek(market)) {
+      if (MSXFuturesTickerStore.key(row.symbol) == MSXFuturesTickerStore.key(symbol)) {
+        return MSXFuturesTickerStore.legacy(row);
+      }
     }
+    return null;
   }
 
   MSXFuturesPriceModel? getMarkPriceFromCache(
@@ -84,20 +64,8 @@ class MSXFuturesTickersCacheManager {
     await _refreshFuturesCMarkPrice();
   }
 
-  Future<List<MSXFuturesTickerModel>?> _refreshFuturesUTickers() async {
-    final uTickers = await MSXFuturesQuotaRepo()
-        .obtainFuturesTickers(typeApi: MSXKlineMarketType.uType.futuresTypeApi());
-    if (uTickers != null && uTickers.isNotEmpty) {
-      for (var config in uTickers) {
-        final symbol = config.symbol;
-        if (symbol != null) {
-          _cachedFuturesUTickers[symbol] = config;
-        }
-      }
-    } else {
-      return null;
-    }
-    return _cachedFuturesUTickers.values.toList();
+  Future<void> _refreshFuturesUTickers() async {
+    await MSXFuturesTickerStore.instance.load(MSXKlineMarketType.uType, refresh: true);
   }
 
   Future<List<MSXFuturesPriceModel>?> _refreshFuturesUMarkPrice() async {
@@ -132,56 +100,11 @@ class MSXFuturesTickersCacheManager {
     return _cachedFuturesCMarkPrices.values.toList();
   }
 
-  /// 更新 24 小时Ticker 信息
-  static tickersUpdate(
+  /// HTTP 和 WS 共用同一份合约行情，模拟盘继续与实盘隔离。
+  static void tickersUpdate(
       {required MSXKlineMarketType type,
-      required List<MSXFuturesTicker> data}) async {
-    if (type == MSXKlineMarketType.rwaFutures) {
-      Future.microtask(() {
-        for (var item in data) {
-          if (item.symbol != null) {
-            _cachedRwaFuturesTickers[item.symbol!] = MSXFuturesTickerModel(
-                rateChange: item.changeRate,
-                o: item.open,
-                close: item.close,
-                high: item.high,
-                low: item.low,
-                a: item.quantity,
-                vol: item.volume);
-          }
-        }
-      });
-    } else if (type.futuresMarketKey() == "future-u" && !type.isDemoFutures()) {
-      Future.microtask(() {
-        for (var item in data) {
-          if (item.symbol != null) {
-            _cachedFuturesUTickers[item.symbol!] = MSXFuturesTickerModel(
-                rateChange: item.changeRate,
-                o: item.open,
-                close: item.close,
-                high: item.high,
-                low: item.low,
-                a: item.quantity,
-                vol: item.volume);
-          }
-        }
-      });
-    } else if (type.futuresMarketKey() == "future-c" && !type.isDemoFutures()) {
-      Future.microtask(() {
-        for (var item in data) {
-          if (item.symbol != null) {
-            _cachedFuturesCTickers[item.symbol!] = MSXFuturesTickerModel(
-                rateChange: item.changeRate,
-                o: item.open,
-                close: item.close,
-                high: item.high,
-                low: item.low,
-                a: item.quantity,
-                vol: item.volume);
-          }
-        }
-      });
-    }
+      required List<MSXFuturesTicker> data}) {
+    MSXFuturesTickerStore.instance.update(type, data);
   }
 
   /// 更新 标记价格 信息
@@ -211,36 +134,12 @@ class MSXFuturesTickersCacheManager {
     }
   }
 
-  Future<List<MSXFuturesTickerModel>?> _refreshFuturesCTickers() async {
-    final cTickers = await MSXFuturesQuotaRepo()
-        .obtainFuturesTickers(typeApi: MSXKlineMarketType.cType.futuresTypeApi());
-    if (cTickers != null && cTickers.isNotEmpty) {
-      for (var config in cTickers) {
-        final symbol = config.symbol;
-        if (symbol != null) {
-          _cachedFuturesCTickers[symbol] = config;
-        }
-      }
-    } else {
-      return null;
-    }
-    return _cachedFuturesCTickers.values.toList();
+  Future<void> _refreshFuturesCTickers() async {
+    await MSXFuturesTickerStore.instance.load(MSXKlineMarketType.cType, refresh: true);
   }
 
-  Future<List<MSXFuturesTickerModel>?> _refreshRwaFuturesTickers() async {
-    final tickers = await MSXFuturesQuotaRepo().obtainFuturesTickers(
-        typeApi: MSXKlineMarketType.rwaFutures.futuresMarketKey());
-    if (tickers != null && tickers.isNotEmpty) {
-      for (var config in tickers) {
-        final symbol = config.symbol;
-        if (symbol != null) {
-          _cachedRwaFuturesTickers[symbol] = config;
-        }
-      }
-    } else {
-      return null;
-    }
-    return _cachedRwaFuturesTickers.values.toList();
+  Future<void> _refreshRwaFuturesTickers() async {
+    await MSXFuturesTickerStore.instance.load(MSXKlineMarketType.rwaFutures, refresh: true);
   }
 
   Future<List<MSXFuturesPriceModel>?> _refreshRwaFuturesMarkPrice() async {

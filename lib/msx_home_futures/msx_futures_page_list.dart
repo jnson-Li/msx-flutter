@@ -709,13 +709,17 @@ class MSX_JCHomeFuturesPageListState
   /// 分阶段加载入口：
   /// 阶段A（串行）：确定/加载 symbolM
   /// 阶段B（并行）：基于 symbolM 的符号级接口 + 全量/用户态数据
-  Future<void> _initPageData() => _configRecovery.run(
+  // RWA 首次进入/重新选中时复用首页的有效目录；显式重试才跳过缓存。
+  // 普通合约保留原有初始化刷新策略，配置未就绪时仍禁止启动后续行情请求。
+  Future<void> _initPageData({bool forceConfigRefresh = false}) => _configRecovery.run(
     isActive: () => mounted,
     hasUsableConfig: () => _hasUsableConfig,
     loadConfig: () async {
       try {
         _suppressSymbolAutoFetch = true;
-        await _refreshAllSymbolList(noCache: true);
+        await _refreshAllSymbolList(
+          noCache: forceConfigRefresh || widget.coinType != MSXKlineMarketType.rwaFutures,
+        );
       } finally {
         _suppressSymbolAutoFetch = false;
       }
@@ -1186,7 +1190,7 @@ class MSX_JCHomeFuturesPageListState
       // RWA 首次弱网失败时尚无币对；恢复连接先补配置，不能直接用空币对刷行情。
       if (widget.coinType == MSXKlineMarketType.rwaFutures &&
           result != ConnectivityResult.none && !_hasUsableConfig) {
-        _initPageData();
+        _initPageData(forceConfigRefresh: true);
       }
     });
     Connectivity()
@@ -1782,7 +1786,7 @@ class MSX_JCHomeFuturesPageListState
     if (!mounted) return;
     // 首次配置未就绪或失败时，重走配置恢复链路；成功前不发币对行情和深度请求。
     if (!_hasUsableConfig) {
-      await _initPageData();
+      await _initPageData(forceConfigRefresh: true);
       return;
     }
     EasyDebounce.cancelAll();
@@ -3412,7 +3416,7 @@ class MSX_JCHomeFuturesPageListState
                                 if (!_hasUsableConfig)
                                   MSXSpotUnavailableOrders(
                                     isLoading: _isConfigLoading,
-                                    onRetry: _initPageData,
+                                    onRetry: () => _initPageData(forceConfigRefresh: true),
                                   )
                                 else
                                   _getTabBarView(),

@@ -1,9 +1,10 @@
+import 'package:msx/msx_common/msx_read_only_sort.dart';
 import 'dart:async';
 
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_etf_market_config_repository.dart';
-import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
@@ -288,10 +289,11 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     });
 
     // U本位市场配置
-    MSXFuturesMarketConfigRepository()
-        .getFuturesMarketConfigFromApi(isUFutures: true)
+    MSXFuturesMarketDataRepository.instance
+        .load(MSXKlineMarketType.uType)
         .then((value) {
       final available = value.mapNotNull((e) => e).toList();
+      _futuresUMarketConfigs.clear();
       for (var element in available) {
         final symbol = element.symbol.toLowerCase();
         _futuresUMarketConfigs[symbol] = element;
@@ -742,7 +744,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       currencyConfigs: message.currencyConfigs,
     );
 
-    final upFutures = await _filterContractWith(
+    final upFutures = await filterContractWith(
       MSXTopType.up,
       tickers: message.futuresTickers,
       maxLength: message.maxLength,
@@ -751,7 +753,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       mGroupingSeparator: message.mGroupingSeparator,
       futuresUMarketConfigs: message.futuresUMarketConfigs,
     );
-    final downFutures = await _filterContractWith(
+    final downFutures = await filterContractWith(
       MSXTopType.down,
       tickers: message.futuresTickers,
       maxLength: message.maxLength,
@@ -1080,7 +1082,9 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     return result;
   }
 
-  static Future<List<MSXHomeListWidgetModel>> _filterContractWith(
+  /// 合约榜单允许近似比较涨跌幅，仅改变展示顺序，保留接口原始数值。
+  @visibleForTesting
+  static Future<List<MSXHomeListWidgetModel>> filterContractWith(
     MSXTopType type, {
     required List<MSXTickerModel> tickers,
     required int maxLength,
@@ -1105,11 +1109,11 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     switch (type) {
       case MSXTopType.up:
         availableData = availableData.sortedByDescending(
-            (element) => element.changeRate?.toDouble() ?? 0);
+            (element) => msxReadOnlySortValue(element.changeRate));
         break;
       case MSXTopType.down:
         availableData = availableData
-            .sortedBy((element) => element.changeRate?.toDouble() ?? 0);
+            .sortedBy((element) => msxReadOnlySortValue(element.changeRate));
         break;
       case MSXTopType.hot:
         // TODO: Handle this case.

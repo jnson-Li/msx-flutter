@@ -1,3 +1,5 @@
+import 'package:msx/msx_common/msx_read_only_sort.dart';
+import 'package:msx/msx_apis/msx_quota/msx_futures_ticker_store.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
@@ -33,19 +35,20 @@ abstract class MSXRwaFuturesMarketSource {
 class MSXRwaFuturesHttpMarketSource implements MSXRwaFuturesMarketSource {
   MSXRwaFuturesHttpMarketSource({
     MSXFuturesMarketDataRepository? configRepository,
+    MSXFuturesTickerStore? tickerStore,
   }) : _configRepository =
-            configRepository ?? MSXFuturesMarketDataRepository.instance;
+            configRepository ?? MSXFuturesMarketDataRepository.instance,
+        _tickerStore = tickerStore ?? MSXFuturesTickerStore.instance;
 
   final MSXFuturesMarketDataRepository _configRepository;
   static const _platePath = '/ex/future-u/market/public/plate/v2/list';
-  static const _tickerPath = '/ex/future-u/market/public/q/tickers';
+  final MSXFuturesTickerStore _tickerStore;
   static const _coinPath = '/ex/future-u/market/public/symbol/coin/detail';
 
   @override
-  Future<List<MSXFuturesSymbolModel>> fetchSymbols() {
-    // 行情源仍在调用时刷新配置；Repository 合并跨页面并发，并将结果留给
-    // 交易页、改单和详情页共同读取，失败时保留上一份配置且继续抛出错误。
-    return _configRepository.load(MSXKlineMarketType.rwaFutures, refresh: true);
+  Future<List<MSXFuturesSymbolModel>> fetchSymbols({bool refresh = false}) {
+    // 列表和交易入口复用目录有效期；用户刷新时才显式失效。
+    return _configRepository.load(MSXKlineMarketType.rwaFutures, refresh: refresh);
   }
 
   @override
@@ -58,13 +61,24 @@ class MSXRwaFuturesHttpMarketSource implements MSXRwaFuturesMarketSource {
   }
 
   @override
-  Future<List<MSXRwaFuturesTicker>> fetchTickers() async {
-    final result = await MSXRequest().get(
-      path: _tickerPath,
-      queryParameters: const {'assetType': msxRwaFuturesAssetType},
-    );
-    return msxRwaFuturesTickersFromResponse(result);
+  Future<List<MSXRwaFuturesTicker>> fetchTickers({bool refresh = false}) async {
+    await _tickerStore.load(MSXKlineMarketType.rwaFutures, refresh: refresh);
+    return latestTickers;
   }
+
+  List<MSXFuturesSymbolModel> get cachedSymbols =>
+      _configRepository.peek(MSXKlineMarketType.rwaFutures);
+
+  /// 重进列表时读取已合并 WS 的行情，避免把旧 HTTP 快照重新显示给用户。
+  List<MSXRwaFuturesTicker> get latestTickers => _tickerStore
+      .peek(MSXKlineMarketType.rwaFutures)
+      .map((row) => MSXRwaFuturesTicker(
+            symbol: MSXFuturesTickerStore.key(row.symbol),
+            close: row.close,
+            changeRate: row.changeRate,
+            volume: row.volume,
+          ))
+      .toList();
 
   @override
   Future<List<MSXRwaFuturesCoin>> fetchCoins() async {
@@ -121,16 +135,19 @@ class _RwaFuturesMarketCache {
   MSXRwaFuturesMarketSnapshot? snapshot;
   Future<MSXRwaFuturesMarketSnapshot>? inflight;
   int generation = 0;
+  DateTime? updated;
 }
 
 /// RWA 合约行情仓库。板块和列表共用一次加载，避免每个 Tab 重复打同一批接口。
 class MSXRwaFuturesQuotaRepository {
   MSXRwaFuturesQuotaRepository({
     MSXRwaFuturesMarketSource? source,
+    DateTime Function()? clock,
     String? Function(String quote, String amount)? convertQuote,
     String? Function(String currency)? logoOf,
   })  : _source = source ?? _sharedSource,
         _cache = source == null ? _sharedCache : _RwaFuturesMarketCache(),
+        _clock = clock ?? DateTime.now,
         _convertQuote = convertQuote,
         _logoOf = logoOf;
 
@@ -138,6 +155,7 @@ class MSXRwaFuturesQuotaRepository {
       MSXRwaFuturesHttpMarketSource();
   static final _RwaFuturesMarketCache _sharedCache = _RwaFuturesMarketCache();
 
+  final DateTime Function() _clock;
   final MSXRwaFuturesMarketSource _source;
   final _RwaFuturesMarketCache _cache;
   final String? Function(String quote, String amount)? _convertQuote;
@@ -161,18 +179,51 @@ class MSXRwaFuturesQuotaRepository {
     return tabs;
   }
 
+  /// 弹层首屏只读交易页已就绪的公共目录，不等待板块/币种/图标接口。
+  /// 尚无目录时返回 null，调用方继续使用完整加载及原有失败重试状态。
+  List<MSXFuturesQuotaListBean>? peekSymbols({required String plateId}) {
+    final source = _source;
+    final snapshot = _cache.snapshot;
+    final symbols = source is MSXRwaFuturesHttpMarketSource
+        ? source.cachedSymbols : snapshot?.symbols;
+    if (symbols == null || symbols.isEmpty) return null;
+    return _rows(symbols: symbols, plateId: plateId, snapshot: snapshot);
+  }
+
+  /// 选择币对只需缓存中的市场配置，不等待板块、图标及其他辅助接口。
+  MSXFuturesSymbolModel? cachedSymbol(String symbol) {
+    final source = _source;
+    final symbols = source is MSXRwaFuturesHttpMarketSource
+        ? source.cachedSymbols : _cache.snapshot?.symbols ?? const [];
+    final key = msxRwaFuturesSymbolKey(symbol);
+    for (final item in symbols) {
+      if (msxRwaFuturesSymbolKey(item.symbol) == key) return item;
+    }
+    return null;
+  }
+
   /// 按板块取出交易对。全部返回当前资产类型下的可见交易对，其余按 plates 过滤。
   Future<List<MSXFuturesQuotaListBean>> getSymbols({
     required String plateId,
     bool force = false,
   }) async {
     final snapshot = await load(force: force);
+    return _rows(symbols: snapshot.symbols, plateId: plateId, snapshot: snapshot);
+  }
+
+  List<MSXFuturesQuotaListBean> _rows({
+    required List<MSXFuturesSymbolModel> symbols,
+    required String plateId,
+    MSXRwaFuturesMarketSnapshot? snapshot,
+  }) {
     final rows = msxRwaFuturesQuotaRows(
-      symbols: snapshot.symbols,
-      plates: snapshot.plates,
+      symbols: symbols,
+      plates: snapshot?.plates ?? const [],
       plateId: plateId,
-      tickers: snapshot.tickers,
-      coinSpots: snapshot.coinSpots,
+      tickers: _source is MSXRwaFuturesHttpMarketSource
+          ? (_source as MSXRwaFuturesHttpMarketSource).latestTickers
+          : snapshot?.tickers ?? const [],
+      coinSpots: snapshot?.coinSpots ?? const {},
       logoOf: _logo,
       convertOf: convertQuote,
     );
@@ -192,15 +243,16 @@ class MSXRwaFuturesQuotaRepository {
   }
 
   Future<MSXRwaFuturesMarketSnapshot> load({bool force = false}) {
+    // 同市场所有页面（包括同时下拉刷新）加入同一个在途请求。
+    // 快照只在有效期内复用，后台停留后重进会补 HTTP，不长期依赖旧目录。
+    final inflight = _cache.inflight;
+    if (inflight != null) return inflight;
     final cached = _cache.snapshot;
-    if (!force && cached != null) {
+    if (!force && cached != null && _cache.updated != null &&
+        _clock().difference(_cache.updated!) < const Duration(seconds: 30)) {
       return Future.value(cached);
     }
-    final inflight = _cache.inflight;
-    if (!force && inflight != null) {
-      return inflight;
-    }
-    final loading = _fetch();
+    final loading = _fetch(force: force);
     _cache.inflight = loading;
     return loading.whenComplete(() {
       if (identical(_cache.inflight, loading)) {
@@ -210,13 +262,17 @@ class MSXRwaFuturesQuotaRepository {
   }
 
   /// 交易对、板块、24 小时行情、币种详情和全部现货币种并行。交易对失败时保留上一份缓存并抛出。
-  Future<MSXRwaFuturesMarketSnapshot> _fetch() async {
+  Future<MSXRwaFuturesMarketSnapshot> _fetch({required bool force}) async {
     final generation = ++_cache.generation;
     final previous = _cache.snapshot;
     final results = await Future.wait([
-      _capture(_source.fetchSymbols),
+      _capture(() => _source is MSXRwaFuturesHttpMarketSource
+          ? (_source as MSXRwaFuturesHttpMarketSource).fetchSymbols(refresh: force)
+          : _source.fetchSymbols()),
       _capture(_source.fetchPlates),
-      _capture(_source.fetchTickers),
+      _capture(() => _source is MSXRwaFuturesHttpMarketSource
+          ? (_source as MSXRwaFuturesHttpMarketSource).fetchTickers(refresh: force)
+          : _source.fetchTickers()),
       _capture(_source.fetchCoins),
       _capture(_source.fetchLogos),
     ]);
@@ -250,6 +306,7 @@ class MSXRwaFuturesQuotaRepository {
       return _cache.snapshot ?? snapshot;
     }
     _cache.snapshot = snapshot;
+    _cache.updated = _clock();
     logger.i(
       'RWA合约行情加载完成 symbols=${snapshot.symbols.length} plates=${snapshot.plates.length} tickers=${snapshot.tickers.length} coins=${snapshot.coinSpots.length} logos=${snapshot.logos.length}',
     );
@@ -329,4 +386,5 @@ List<MSXFuturesQuotaListBean> sortRwaFuturesQuotaList(
   return list;
 }
 
-double _number(String? value) => double.tryParse(value ?? '') ?? 0;
+// RWA 币对展示排序同样允许近似比较，不把排序键写回行情数据。
+double _number(String? value) => msxReadOnlySortValue(value);

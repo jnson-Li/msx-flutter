@@ -61,8 +61,18 @@ class MSXRwaFuturesQuotaPageController extends GetxController
     if (isClosed) return;
     final sequence = ++_configRequestSeq;
     _initialFollowTimer?.cancel();
+    var servedCached = false;
     try {
       isInitialDataLoaded.value = false;
+      // 交易页已有目录时先给弹层「自选/全部」及可选币对，辅助资料后台补齐。
+      // 无缓存仍走原来的骨架和失败兜底，不能把空目录伪装成加载成功。
+      servedCached = isPopup && !force && tabs.isEmpty &&
+          (_repository.peekSymbols(plateId: msxRwaFuturesAllPlateId)?.isNotEmpty ?? false);
+      if (servedCached) {
+        tabs.assignAll(msxRwaFuturesQuotaTabs(
+          plates: const [], allTabName: allTabName, isPopup: true));
+        startWsFollow();
+      }
       final plates = await _repository.getPlates(
         allTabName: allTabName,
         force: force,
@@ -76,7 +86,7 @@ class MSXRwaFuturesQuotaPageController extends GetxController
           isPopup: isPopup,
         ),
       );
-      if (force && !isClosed) {
+      if ((force || servedCached) && !isClosed) {
         marketRevision.value++;
       }
     } catch (e, s) {

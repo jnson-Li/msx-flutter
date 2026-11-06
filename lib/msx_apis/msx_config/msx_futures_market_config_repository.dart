@@ -1,3 +1,5 @@
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:dartx/dartx.dart';
 
 import 'package:msx/msx_common/logger.dart';
@@ -15,7 +17,6 @@ class MSXFuturesMarketConfigRepository {
 
   //U本位数据
   bool _isLoadingU = false;
-  String? _lastVersionU;
   DateTime _lastUpdateTimeU = DateTime.now();
 
   final Map<String?, MSXFuturesSymbolModel> _cacheUSymbolDatas =
@@ -23,7 +24,6 @@ class MSXFuturesMarketConfigRepository {
 
   //币本位数据
   bool _isLoadingB = false;
-  String? _lastVersionB;
   DateTime _lastUpdateTimeB = DateTime.now();
 
   final Map<String?, MSXFuturesSymbolModel> _cacheBSymbolDatas =
@@ -39,51 +39,23 @@ class MSXFuturesMarketConfigRepository {
     }
   }
 
-  /// 更新市场配置
+  /// 启动预热和旧调用方也加入共享目录请求，避免与首页/弹层各发一次 HTTP。
   void updateMarketConfig({required bool isUFutures}) {
     if (isUFutures) {
       _isLoadingU = true;
     } else {
       _isLoadingB = true;
     }
-    MSXHomeRepository()
-        .futuresSymbol(
-            version: isUFutures ? _lastVersionU : _lastVersionB,
-            isUFutures: isUFutures)
-        .then((value) {
+    getFuturesMarketConfigFromApi(isUFutures: isUFutures)
+        .catchError((Object error, StackTrace stack) {
+      logger.e('合约公共目录刷新失败', error: error, stackTrace: stack);
+      return <MSXFuturesSymbolModel>[];
+    }).whenComplete(() {
       if (isUFutures) {
         _isLoadingU = false;
       } else {
         _isLoadingB = false;
       }
-
-      MSXFuturesMarketConfigVersion? version =
-          value != null ? MSXFuturesMarketConfigVersion.fromJson(value) : null;
-      final symbols = version?.symbols;
-      if (isUFutures) {
-        _lastVersionU = version?.version;
-      } else {
-        _lastVersionB = version?.version;
-      }
-
-      if (symbols != null) {
-        MSXConfigPrefs.setFuturesMarketConfig(
-            marketList: symbols, isUFutures: isUFutures);
-        _disposalData(symbols, isUFutures: isUFutures);
-      }
-
-      if (isUFutures) {
-        _lastUpdateTimeU = DateTime.now();
-      } else {
-        _lastUpdateTimeB = DateTime.now();
-      }
-    }).onError((error, stackTrace) {
-      if (isUFutures) {
-        _isLoadingU = false;
-      } else {
-        _isLoadingB = false;
-      }
-      logger.e(error.toString());
     });
   }
 
@@ -144,98 +116,30 @@ class MSXFuturesMarketConfigRepository {
     return _cacheBSymbolDatas[symbol];
   }
 
-  /// 获取合约配置（缓存优先，网络用于更新）
-  ///
-  /// 获取顺序与策略：
-  /// 1) 内存缓存：若内存已有数据则直接返回；
-  ///    - 如果距离上次更新超过 30 秒，异步发起刷新。
-  /// 2) 本地缓存：若内存为空，尝试读取本地缓存；
-  ///    - 读到数据则回填内存并立即返回，异步发起刷新。
-  /// 3) 网络请求：当内存与本地缓存都没有时，发起网络请求；
-  ///    - 成功后更新本地与内存缓存并返回。
-  ///
-  /// 其它说明：
-  /// - 过期判断基于 `_lastUpdateTimeU` / `_lastUpdateTimeB`（TTL 30 秒）。
-  /// - 并发保护：使用 `_isLoadingU` / `_isLoadingB` 避免重复请求。
-  /// - 版本跟踪：网络响应中的 version 会写入 `_lastVersionU` / `_lastVersionB`。
-  Future<List<MSXFuturesSymbolModel>> getFuturesMarketConfigFromApi(
+  /// 共享目录入口显式拉取完整快照；失败向上传递并保留旧缓存，
+  /// 成功后替换（而非追加），使下架交易对不会永久留在内存中。
+  Future<List<MSXFuturesSymbolModel>> refreshFromApi(
       {required bool isUFutures}) async {
-    // 1) 优先返回内存缓存
-    final Map<String?, MSXFuturesSymbolModel> cache =
-        isUFutures ? _cacheUSymbolDatas : _cacheBSymbolDatas;
-    if (cache.isNotEmpty) {
-      // 内存缓存有效期 30 秒；
-      final bool isStale = DateTime.now()
-              .difference(isUFutures ? _lastUpdateTimeU : _lastUpdateTimeB)
-              .inSeconds >
-          30;
-      final bool isLoading = isUFutures ? _isLoadingU : _isLoadingB;
-      if (isStale && !isLoading) {
-        updateMarketConfig(isUFutures: isUFutures);
-      }
-      return cache.values.toList();
+    final result = await MSXHomeRepository().futuresSymbol(isUFutures: isUFutures);
+    if (result is! List) throw StateError('Invalid futures symbol snapshot');
+    final symbols = MSXFuturesMarketConfigVersion.fromJson(result).symbols!;
+    final cache = isUFutures ? _cacheUSymbolDatas : _cacheBSymbolDatas;
+    cache.clear();
+    _disposalData(symbols, isUFutures: isUFutures);
+    if (isUFutures) {
+      _lastUpdateTimeU = DateTime.now();
+    } else {
+      _lastUpdateTimeB = DateTime.now();
     }
+    MSXConfigPrefs.setFuturesMarketConfig(marketList: symbols, isUFutures: isUFutures);
+    return symbols;
+  }
 
-    // 2) 尝试本地缓存
-    try {
-      final List<MSXFuturesSymbolModel>? local =
-          await MSXConfigPrefs.getFuturesMarketConfig(isUFutures: isUFutures);
-      if (local != null && local.isNotEmpty) {
-        _disposalData(local, isUFutures: isUFutures);
-        final bool isLoading = isUFutures ? _isLoadingU : _isLoadingB;
-        if (!isLoading) {
-          updateMarketConfig(isUFutures: isUFutures);
-        }
-        return local;
-      }
-    } catch (e) {
-      logger.e(e.toString());
-    }
-
-    // 3) 两级缓存均无数据时，才进行网络请求并更新缓存
-    try {
-      if (isUFutures) {
-        _isLoadingU = true;
-      } else {
-        _isLoadingB = true;
-      }
-
-      final result =
-          await MSXHomeRepository().futuresSymbol(isUFutures: isUFutures);
-
-      MSXFuturesMarketConfigVersion? version = result != null
-          ? MSXFuturesMarketConfigVersion.fromJson(result)
-          : null;
-      final symbols = version?.symbols ?? <MSXFuturesSymbolModel>[];
-
-      if (isUFutures) {
-        _lastVersionU = version?.version;
-      } else {
-        _lastVersionB = version?.version;
-      }
-      if (symbols.isNotEmpty) {
-        MSXConfigPrefs.setFuturesMarketConfig(
-            marketList: symbols, isUFutures: isUFutures);
-        _disposalData(symbols, isUFutures: isUFutures);
-      }
-
-      if (isUFutures) {
-        _lastUpdateTimeU = DateTime.now();
-      } else {
-        _lastUpdateTimeB = DateTime.now();
-      }
-
-      return symbols;
-    } catch (error) {
-      logger.e(error.toString());
-      return <MSXFuturesSymbolModel>[];
-    } finally {
-      if (isUFutures) {
-        _isLoadingU = false;
-      } else {
-        _isLoadingB = false;
-      }
-    }
+  /// 旧异步入口统一使用公共目录的有效期、并发合并和失败重试规则。
+  Future<List<MSXFuturesSymbolModel>> getFuturesMarketConfigFromApi(
+      {required bool isUFutures}) {
+    return MSXFuturesMarketDataRepository.instance.load(
+        isUFutures ? MSXKlineMarketType.uType : MSXKlineMarketType.cType);
   }
 
   /// 获取全部市场配置

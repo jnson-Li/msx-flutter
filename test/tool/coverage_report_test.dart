@@ -213,7 +213,8 @@ void main() {
     expect(commands[1], contains(
         r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json'));
     expect(commands.join('\n'), isNot(contains('check_new_file_coverage')));
-    expect(commands.last, 'python3 tool/coverage_report.py --print-only --exclusions=tool/coverage_exclusions.txt');
+    expect(commands[3], 'python3 tool/coverage_report.py --print-only --exclusions=tool/coverage_exclusions.txt');
+    expect(commands.last, 'python3 tool/ci_coverage_baseline.py save || true');
     expect(commands.where((value) => value.contains('fvm flutter test')), hasLength(1));
     expect(job['coverage'], contains('FILTERED_LINE_COVERAGE='));
     expect(job['artifacts']['when'], 'always');
@@ -230,16 +231,18 @@ void main() {
     final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
     final job = ci['flutter-test'] as YamlMap;
     final commands = (job['script'] as YamlList).cast<String>();
-    expect(commands, [
-      r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded',
-    ]);
+    expect(commands, hasLength(1));
+    expect(commands.single, contains(
+      r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded'));
+    expect(commands.single, contains('python3 tool/ci_coverage_baseline.py emit || true'));
+    expect(commands.single, contains(r'exit "$test_status"'));
     expect(commands.join('\n'), isNot(contains('--coverage')));
     expect(commands.join('\n'), isNot(contains('coverage_report.py')));
     expect(commands.join('\n'), isNot(contains('ci_test_cache.py')));
     expect(job['cache'], isNull);
     expect(job['before_script'].toString(),
         isNot(contains('ci_test_cache.py')));
-    expect(job['coverage'], isNull);
+    expect(job['coverage'], contains('BASELINE_LINE_COVERAGE='));
   });
 
   test('仅打印模式与文件报告比例一致，不创建报告目录', () async {

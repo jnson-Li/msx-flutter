@@ -36,6 +36,16 @@ class _Stars extends MSXRwaFuturesStarRepository {
   }
 }
 
+class _DeferredStars extends _Stars {
+  final requests = <Completer<List<String>>>[];
+  @override
+  Future<List<String>> symbols() {
+    final request = Completer<List<String>>();
+    requests.add(request);
+    return request.future;
+  }
+}
+
 MSXFuturesQuotaListBean _row(String symbol) =>
     MSXFuturesQuotaListBean(symbol: symbol, deliveryDate: 0, labels: const []);
 
@@ -57,6 +67,75 @@ void main() {
   });
   tearDown(() {
     if (!controller.isClosed) controller.onDelete();
+  });
+
+  // 公共列表先展示；收藏晚返回、失败或跨刷新时不能重新阻塞首屏或覆盖新状态。
+  for (final fail in [false, true]) {
+    test('public rows do not wait for favorites fail=$fail', () async {
+      controller.onDelete();
+      final deferred = _DeferredStars();
+      controller = MSXRwaFuturesQuotaListController(
+        tabBean: MSXQuotaItemModel(name: 'All', id: 'all'), index: 1,
+        repository: repository, starRepository: deferred);
+      final request = controller.refreshData();
+      repository.requests.single.complete([_row('aapl_usdt')]);
+      expect(await request, MSXRwaFuturesRefreshResult.success);
+      expect(controller.isLoading, isFalse);
+      expect(controller.listData.single.symbol, 'aapl_usdt');
+      expect(deferred.requests.single.isCompleted, isFalse);
+      if (fail) {
+        deferred.requests.single.completeError(StateError('favorites offline'));
+      } else {
+        deferred.requests.single.complete(['aapl_usdt']);
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.loadFailed, isFalse);
+      expect(controller.listData.single.isOptional, !fail);
+    });
+  }
+
+  test('late favorite flags cannot overwrite new refresh or closed list', () async {
+    controller.onDelete();
+    final deferred = _DeferredStars();
+    controller = MSXRwaFuturesQuotaListController(
+      tabBean: MSXQuotaItemModel(name: 'All', id: 'all'), index: 1,
+      repository: repository, starRepository: deferred);
+    final first = controller.refreshData();
+    repository.requests.last.complete([_row('aapl_usdt')]);
+    await first;
+    final second = controller.refreshData(force: true);
+    repository.requests.last.complete([_row('aapl_usdt')]);
+    await second;
+    deferred.requests[1].complete([]);
+    await Future<void>.delayed(Duration.zero);
+    deferred.requests[0].complete(['aapl_usdt']);
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.listData.single.isOptional, isFalse);
+    final third = controller.refreshData(force: true);
+    repository.requests.last.complete([_row('aapl_usdt')]);
+    await third;
+    controller.onDelete();
+    deferred.requests[2].complete(['aapl_usdt']);
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.listData.single.isOptional, isFalse);
+  });
+
+  test('optional tab still waits for membership and only reads favorites once', () async {
+    controller.onDelete();
+    final deferred = _DeferredStars();
+    controller = MSXRwaFuturesQuotaListController(
+      tabBean: MSXQuotaItemModel(name: 'Favorites', id: MSXQuotaItemIdEnum.optional.value),
+      index: 0, repository: repository, starRepository: deferred);
+    final request = controller.refreshData();
+    repository.requests.single.complete([_row('aapl_usdt'), _row('other_usdt')]);
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.isLoading, isTrue);
+    expect(controller.listData, isEmpty);
+    deferred.requests.single.complete(['aapl_usdt']);
+    expect(await request, MSXRwaFuturesRefreshResult.success);
+    expect(controller.listData.single.symbol, 'aapl_usdt');
+    expect(controller.listData.single.isOptional, isTrue);
+    expect(deferred.requests.length, 1);
   });
 
   test('successful refresh returns success and publishes rows', () async {

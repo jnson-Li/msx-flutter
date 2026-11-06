@@ -135,11 +135,17 @@ class _MSXRwaFuturesDrawerSearchState extends State<MSXRwaFuturesDrawerSearch> {
     });
   }
 
+  // 搜索先展示公共目录，再补收藏标记；关闭后不允许晚到请求写回页面。
   Future<void> _loadCatalog() async {
     try {
-      final symbols = await _repository.getSymbols(
-        plateId: msxRwaFuturesAllPlateId,
-      );
+      final symbols = _repository.peekSymbols(plateId: msxRwaFuturesAllPlateId) ??
+          await _repository.getSymbols(plateId: msxRwaFuturesAllPlateId);
+      if (!mounted) return;
+      // 搜索目录先展示，收藏状态随后补齐，不让私有请求阻塞公共币对选择。
+      setState(() {
+        _catalog = symbols;
+        _loading = false;
+      });
       final favorites = await _stars.symbols();
       if (!mounted) {
         return;

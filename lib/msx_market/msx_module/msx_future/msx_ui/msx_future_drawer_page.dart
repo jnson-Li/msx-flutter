@@ -134,9 +134,11 @@ class MSX_JuFutureDrawerState extends State<MSXFutureDrawer> {
 
   Future<void> _returnRwaSelection(BuildContext context, String symbol) async {
     try {
-      final snapshot = await MSXRwaFuturesQuotaRepository().load();
+      final repository = MSXRwaFuturesQuotaRepository();
+      final cached = repository.cachedSymbol(symbol);
       final key = msxRwaFuturesSymbolKey(symbol);
-      final symbolModel = snapshot.symbols.firstWhereOrNull(
+      // 缓存目录已足够回传市场身份；选择币对不等待板块和图标补齐。
+      final symbolModel = cached ?? (await repository.load()).symbols.firstWhereOrNull(
         (item) => msxRwaFuturesSymbolKey(item.symbol) == key,
       );
       if (symbolModel == null || !context.mounted) {

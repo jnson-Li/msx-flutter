@@ -44,6 +44,14 @@ void main() {
     expect(page, contains('key: widget.pageListKey'));
     expect(source, contains('void refreshRwaPageConfig()'));
     expect(source, contains('if (_configRequestPending || !mounted) return;'));
-    expect(source, contains('await _refreshAllSymbolList(noCache: true);'));
+    // 重新选中保活页仍执行配置初始化，但有效目录应复用；只有显式重试强制刷新。
+    final refreshStart = source.indexOf('void refreshRwaPageConfig()');
+    final refreshEnd = source.indexOf(
+        'void validateAccountOnTradeTabSelected()', refreshStart);
+    expect(source.substring(refreshStart, refreshEnd), contains('_initPageData();'));
+    final initStart = source.indexOf('Future<void> _initPageData(');
+    expect(source.substring(initStart, refreshStart), contains(
+        'noCache: forceConfigRefresh || widget.coinType != MSXKlineMarketType.rwaFutures'));
+    expect(source, contains('onRetry: () => _initPageData(forceConfigRefresh: true)'));
   });
 }
