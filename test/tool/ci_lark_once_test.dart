@@ -45,8 +45,8 @@ void main() {
         addTearDown(() => temp.deleteSync(recursive: true));
         for (final artifact in [
           'build/ios/ipa/mock.ipa',
-          'build/app/outputs/apk/MSXTest/internal/mock-arm64-v8a.apk',
-          'build/app/outputs/flutter-apk/mock-arm64-v8a-msxtest-release.apk',
+          'ci-artifacts/android/MSXTest/internal/MSXPro-test.apk',
+          'ci-artifacts/android/MSXTest/release/MSXPro-test.apk',
         ]) {
           final file = File('${temp.path}/$artifact');
           file.parent.createSync(recursive: true);

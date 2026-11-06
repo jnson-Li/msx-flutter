@@ -275,6 +275,7 @@ AI 修改和交付代码时，按以下方式落实这些质量信号：
 
 ## Git Commit 提交规范
 
+- 禁止 AI 执行任何强制推送，包括 `git push --force`、`git push --force-with-lease` 及其简写或等效参数。若 rebase、改写历史或远端分支状态导致普通推送被拒绝，不得尝试强推；应基于当前已 rebase 的提交创建新的远端分支并发起 MR，保留原远端分支历史。
 - 后续所有提交必须遵循 `docs/commit-message-convention.md` 中保存的团队 v1.0 规范。
 - 格式为 `<type>(<scope>)!: <description>`，描述与正文使用中文，标准关键字和模块标识保留英文；scope 使用简短、稳定的小写英文或 kebab-case。
 - 一个提交只包含一个逻辑完整的变更；提交前检查实际 diff，不混合无关修复。标题描述具体动作，末尾不加句号，建议不超过 72 字符。

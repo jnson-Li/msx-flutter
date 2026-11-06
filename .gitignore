@@ -170,6 +170,8 @@ artifacts
 
 # Store AAB and matching deobfuscation symbols are build artifacts.
 /artifacts/android-store/
+# Android 测试包交付副本，原始构建产物仍保留在 build/。
+/ci-artifacts/android/
 .msx_debug_build_sequence
 
 # 测试覆盖率产物；已跟踪的汇总文档继续保留在版本管理中。

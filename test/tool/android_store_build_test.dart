@@ -17,6 +17,7 @@ module UI
   def self.user_error!(message); raise message; end
 end
 module MSXAndroidStoreArtifacts
+  def self.test_apk(**options); $test_apk = options; "/fixture/MSXPro-test.apk"; end
   def self.prepare(**options); $prepared = options; '/fixture/symbols'; end
   def self.finish(**options); $archived = options; "/fixture/store.#{options.fetch(:format)}"; end
 end
@@ -53,7 +54,7 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
   build_number_property: $build_number_property, build_name_property: $build_name_property,
   restored_build_number: ENV['ORG_GRADLE_PROJECT_build-number'],
   restored_build_name: ENV['ORG_GRADLE_PROJECT_build-name'],
-  notifications: $notifications, sync_calls: $sync_calls)
+  notifications: $notifications, sync_calls: $sync_calls, test_apk: $test_apk)
 ''';
 
   Future<Map<String, dynamic>> runLane(Map<String, dynamic> options,
@@ -111,6 +112,7 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
       expect(data['notifications'], 0);
       expect(data['build_signing'], 'true');
       expect(data['archived']['unsigned'], true);
+      expect(data['archived']['version_name'], '2.0.0');
       expect(data['build_number_property'], '1800000000');
       expect(data['build_name_property'], '2.0.0');
       expect(data['restored_build_number'], 'fixture-previous-number');
@@ -149,9 +151,10 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
       ]));
       expect(data['build_signing'], 'false');
       expect(data['build_number_property'], '1800000000');
-      expect(data['build_name_property'], isNull);
+      expect(data['build_name_property'], '1.10.1');
       expect(data['archived']['unsigned'], false);
       expect(data['archived']['format'], 'apk');
+      expect(data['archived']['version_name'], '1.10.1');
       expect(data['notifications'], 0);
     });
   }
@@ -312,6 +315,23 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
     });
   }
 
+  // 本地与 CI 共用交付入口，测试、预发和开发构建均采用测试名称。
+  for (final ci in [false, true]) {
+    for (final config in [
+      {'netenv': 'test', 'build_type': 'internal'},
+      {'netenv': 'pre', 'build_type': 'release'},
+      {'netenv': 'develop', 'build_type': 'debug'},
+    ]) {
+      test('内部分发交付测试文件名 $config CI=$ci', () async {
+        final data = await runLane(config, ci: ci);
+        expect(data['error'], isNull);
+        expect(data['test_apk']['source'], '/fixture/internal.apk');
+        expect(data['test_apk']['flavor'], 'MSXTest');
+        expect(data['test_apk']['build_type'], config['build_type']);
+      });
+    }
+  }
+
   // 正式渠道改名后仍使用原有发布策略；旧 flavor 参数在任何构建前被拒绝。
   for (final flavor in ['MSXPro', 'MSXProPlay']) {
     test('正式 MSX flavor $flavor 保留无签名 AAB 流程', () async {
@@ -363,7 +383,7 @@ Dir.mktmpdir('android-store-fixture-') do |root|
   error = nil
   begin
     result = MSXAndroidStoreArtifacts.finish(root: root, flavor: flavor,
-      build_number: '1800000000', directory: directory, unsigned: format == 'aab', format: format)
+      build_number: '1800000000', directory: directory, version_name: '2.3.4', unsigned: format == 'aab', format: format)
   rescue => e
     error = e.message
   end
@@ -376,8 +396,10 @@ Dir.mktmpdir('android-store-fixture-') do |root|
     raise 'Wrong signing metadata' unless metadata['signed'] == (format == 'apk')
     raise 'Wrong format metadata' unless metadata['format'] == format
     raise 'Wrong artifact checksum' unless metadata["#{format}_sha256"] == Digest::SHA256.file(result).hexdigest
-    expected_suffix = format == 'aab' ? '.unsigned.aab' : '.signed.apk'
-    raise 'Wrong signing filename' unless result.end_with?(expected_suffix)
+    expected_name = "MSXPro-2.3.4.#{format}"
+    raise 'Wrong delivery filename' unless File.basename(result) == expected_name
+    raise 'Wrong metadata filename' unless metadata['bundle'] == expected_name
+    raise 'Wrong version name' unless metadata['version_name'] == '2.3.4'
   else
     expected = {'missing aab' => 'AAB', 'missing apk' => 'APK', 'missing dart' => 'SYMBOLS', 'missing r8' => 'mapping.txt'}
     raise 'Missing artifact accepted' unless error && error.include?(expected.fetch(scenario))

@@ -638,6 +638,9 @@ lane :android do |options|
     distribution: options[:distribution], value: options[:enable_devtool]
   )
   build_name  = options[:build_name]
+  if store_build
+    build_name = MSXAndroidStoreArtifacts.version_name(root: PROJECT_ROOT, explicit: build_name)
+  end
   build_number = options[:build_number]
   # Android 使用 Unix 秒级时间戳作为 versionCode。
   build_number = default_android_build_number if build_number.nil?
@@ -756,7 +759,7 @@ lane :android do |options|
   if store_build
     artifact = MSXAndroidStoreArtifacts.finish(
       root: PROJECT_ROOT, flavor: flavor, build_number: build_number, directory: symbols_directory,
-      unsigned: unsigned_aab, format: package_format
+      version_name: build_name, unsigned: unsigned_aab, format: package_format
     )
     UI.success("✅ Android #{unsigned_aab ? '无签名 AAB（待签名）' : '正式签名 APK'} 与符号已归档：#{artifact}")
   else
@@ -767,6 +770,9 @@ lane :android do |options|
     end
     artifact = latest_artifact(apk_pattern)
     UI.user_error!("❌ 未找到 apk 产物（build/app/outputs/flutter-apk/）") if artifact.nil?
+    artifact = MSXAndroidStoreArtifacts.test_apk(
+      root: PROJECT_ROOT, source: artifact, flavor: flavor, build_type: build_type
+    )
     UI.success("✅ Android 构建成功：#{artifact}")
   end
 

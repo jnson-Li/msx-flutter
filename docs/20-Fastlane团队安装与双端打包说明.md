@@ -24,7 +24,7 @@ bundle exec fastlane android_store netenv:prd
 
 使用 `MSXProPlay` flavor 和 Release 构建**无签名 AAB**，包名为 `com.msx.exapp`，强制开启 R8、资源压缩和 Dart 混淆。也可继续执行 `bundle exec fastlane android netenv:prd`，两种命令进入同一 Store 构建分支。本地成功后打开成套产物目录，不自动上传 Google Play、FIR 或发送 Lark 通知。
 
-产物与符号目录：`artifacts/android-store/MSXProPlay/<构建号及唯一后缀>/`，包体为 `*.unsigned.aab`。原始 AAB 也会保留在 `build/app/outputs/bundle/`。
+产物与符号目录：`artifacts/android-store/MSXProPlay/<构建号及唯一后缀>/`，包体为 `MSXPro-<版本号>.aab`。原始 AAB 也会保留在 `build/app/outputs/bundle/`。
 
 生产环境的**正式签名 APK**使用独立入口：
 
@@ -32,7 +32,7 @@ bundle exec fastlane android_store netenv:prd
 bundle exec fastlane android_apk
 ```
 
-APK 使用已接入的 Expo JKS，产物与符号位于 `artifacts/android-apk/MSXProPlay/<构建号及唯一后缀>/`，包体为 `*.signed.apk`。两个入口均关闭 DevTool。AAB 拒绝 `unsigned:false`，APK 拒绝 `unsigned:true`，不会因安装了签名文件而把 AAB 改成签名包。
+APK 使用已接入的 Expo JKS，产物与符号位于 `artifacts/android-apk/MSXProPlay/<构建号及唯一后缀>/`，包体为 `MSXPro-<版本号>.apk`。两个入口均关闭 DevTool。AAB 拒绝 `unsigned:false`，APK 拒绝 `unsigned:true`，不会因安装了签名文件而把 AAB 改成签名包。
 
 ## 快速开始：常用 6 个打包命令
 
@@ -503,7 +503,7 @@ Dart 使用 Flutter 官方的 `--obfuscate --split-debug-info=...` 组合；只�
 
 ```text
 artifacts/android-store/<flavor>/<构建号及唯一后缀>/
-  *.unsigned.aab
+  MSXPro-<版本号>.aab
   dart/app.android-arm64.symbols
   r8/mapping.txt
   build-info.json

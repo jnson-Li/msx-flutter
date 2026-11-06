@@ -21,6 +21,9 @@ def desc(*); end
 def lane(name, &block); ($lanes ||= {})[name.to_s] = block; end
 alias private_lane lane
 load ARGV[0]
+module MSXAndroidStoreArtifacts
+  def self.test_apk(**); '/tmp/MSXPro-test.apk'; end
+end
 module UI
   def self.message(*); end
   def self.success(*); end
@@ -111,10 +114,9 @@ puts JSON.generate($commands)
           .join('\n');
       expect(script, contains('fastlane android netenv:$environment'));
       expect(script, contains('flavor:MSXTest'));
-      if (environment == 'pre') {
-        expect(script, contains('*arm64-v8a*msxtest*release*.apk'));
-        expect(script, isNot(contains('*arm64-v8a*msxpro*release*.apk')));
-      }
+      final buildType = environment == 'pre' ? 'release' : 'internal';
+      expect(script, contains(
+          'ci-artifacts/android/MSXTest/$buildType/MSXPro-test.apk'));
       expect(script, contains('--platform android --netenv $environment ||'));
       expect(script, isNot(contains('--fir-upload-info')));
     });

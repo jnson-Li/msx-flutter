@@ -1,0 +1,186 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  // 命名版本必须与构建来源一致，缺失或非法值应失败，不能退回无版本文件名。
+  test('正式版本来源与非法版本校验', () async {
+    final result = await Process.run('ruby', [
+      '-e',
+      r'''
+require File.join(ARGV[0], 'fastlane/android_store_artifacts')
+Dir.mktmpdir('android-version-') do |root|
+  FileUtils.mkdir_p(File.join(root, 'android'))
+  config = File.join(root, 'android/config.gradle')
+  File.write(config, "versionName : '1.10.1'")
+  raise 'Wrong default version' unless MSXAndroidStoreArtifacts.version_name(root: root) == '1.10.1'
+  raise 'Override ignored' unless MSXAndroidStoreArtifacts.version_name(root: root, explicit: '2.0.0-rc.1') == '2.0.0-rc.1'
+  File.write(config, 'android = [:]')
+  [nil, '', '../2.0.0', '2/0', "2\n", '2 0'].each do |value|
+    begin
+      MSXAndroidStoreArtifacts.version_name(root: root, explicit: value)
+      raise 'Invalid version accepted'
+    rescue => error
+      raise unless error.message == 'Android 版本号无效，无法命名正式包'
+    end
+  end
+end
+''',
+      Directory.current.path,
+    ]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+  });
+
+  // 使用临时包体验证真实归档逻辑，不运行构建或连接分发服务。
+  for (final buildType in ['internal', 'release', 'debug']) {
+    test('$buildType 内部分发使用固定名称且保留原始包体', () async {
+      final result = await Process.run('ruby', [
+        '-e',
+        r'''
+require File.join(ARGV[0], 'fastlane/android_store_artifacts')
+Dir.mktmpdir('android-delivery-') do |root|
+  source = File.join(root, 'app-MSXTest-arm64-v8a.apk')
+  File.write(source, 'first build')
+  options = {root: root, source: source, flavor: 'MSXTest', build_type: ARGV[1]}
+  path = MSXAndroidStoreArtifacts.test_apk(**options)
+  expected = File.join(root, 'ci-artifacts/android/MSXTest', ARGV[1], 'MSXPro-test.apk')
+  raise 'Wrong filename' unless path == expected
+  raise 'Package changed' unless File.read(path) == 'first build'
+  raise 'Original removed' unless File.read(source) == 'first build'
+  File.write(source, 'next build')
+  MSXAndroidStoreArtifacts.test_apk(**options)
+  raise 'Stale delivery' unless File.read(path) == 'next build'
+  other = MSXAndroidStoreArtifacts.test_apk(**options.merge(flavor: 'MSXTestPlay'))
+  raise 'Flavors overwrite each other' if other == path
+  File.delete(source)
+  begin
+    MSXAndroidStoreArtifacts.test_apk(**options)
+    raise 'Missing source accepted'
+  rescue => error
+    raise unless error.message == '测试 APK 不存在'
+  end
+  raise 'Existing delivery changed on failure' unless File.read(path) == 'next build'
+end
+''',
+        Directory.current.path,
+        buildType,
+      ]);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+    });
+  }
+
+  // 执行真实 lane 和真实归档，仅替换编译与通知；验证本地/CI 最终交付路径。
+  const laneHarness = r'''
+require 'json'
+def desc(*); end
+def lane(name, &block); ($lanes ||= {})[name.to_s] = block; end
+alias private_lane lane
+load File.join(ARGV[0], 'fastlane/Fastfile')
+module UI
+  def self.message(*); end
+  def self.success(message); $success = message; end
+  def self.user_error!(message); raise message; end
+end
+def load_local_fastlane_env; end
+def local_display_build_sequence; nil; end
+def write_build_number_file(*); end
+def ensure_l10n_generated; end
+def notify_local_build(**); end
+def system(*args); $opened = args.last; true; end
+def fixture_build
+  options = $options
+  store = options[:netenv] == 'prd'
+  flavor = store ? 'MSXProPlay' : 'MSXTest'
+  format = options[:format] || 'apk'
+  type = options[:build_type]
+  relative = if store && format == 'aab'
+    "build/app/outputs/bundle/#{flavor}Release/app-#{flavor}-release.aab"
+  elsif type == 'internal'
+    "build/app/outputs/apk/#{flavor}/internal/app-#{flavor}-arm64-v8a-internal.apk"
+  else
+    "build/app/outputs/flutter-apk/app-#{flavor.downcase}-release.apk"
+  end
+  $source = File.join(PROJECT_ROOT, relative)
+  FileUtils.mkdir_p(File.dirname($source))
+  File.write($source, 'fixture package')
+  return unless store
+  symbols = Dir.glob(File.join(PROJECT_ROOT, 'artifacts/**/dart')).first
+  File.write(File.join(symbols, 'app.android-arm64.symbols'), 'fixture symbols')
+  mapping = File.join(PROJECT_ROOT, "build/app/outputs/mapping/#{flavor}Release")
+  FileUtils.mkdir_p(mapping)
+  File.write(File.join(mapping, 'mapping.txt'), 'fixture mapping')
+end
+def fvm_flutter(args)
+  return unless args.first == 'build'
+  if $options[:netenv] == 'prd'
+    expected = $options[:build_name] || '3.2.1'
+    raise 'Build version mismatch' unless args.include?("--build-name=#{expected}") && ENV['ORG_GRADLE_PROJECT_build-name'] == expected
+  end
+  fixture_build
+end
+def sh(*); fixture_build; end
+$options = JSON.parse(ARGV[1], symbolize_names: true)
+Dir.mktmpdir('android-lane-delivery-') do |root|
+  Object.send(:remove_const, :PROJECT_ROOT)
+  Object.const_set(:PROJECT_ROOT, root)
+  FileUtils.mkdir_p(File.join(root, 'android'))
+  File.write(File.join(root, 'android/config.gradle'), "ext { android = [versionName : '3.2.1'] }")
+  $lanes.fetch('android').call($options.merge(build_number: '1800000000'))
+  paths = Dir.glob(File.join(root, '**/MSXPro*')).select { |p| File.file?(p) }
+  raise 'Expected one delivery file' unless paths.length == 1
+  artifact = paths.first
+  raise 'Delivery differs from original' unless File.read(artifact) == File.read($source)
+  raise 'Success message uses original path' unless $success.include?(artifact)
+  if ENV['CI'].to_s.empty?
+    raise 'Local directory not opened' unless $opened == File.dirname(artifact)
+  else
+    raise 'CI opened local directory' if $opened
+  end
+  puts JSON.generate(name: File.basename(artifact), relative: artifact.delete_prefix(root + '/'))
+end
+''';
+  for (final ci in [false, true]) {
+    for (final scenario in [
+      {'netenv': 'test', 'build_type': 'internal'},
+      {'netenv': 'pre', 'build_type': 'release'},
+      {'netenv': 'prd', 'build_type': 'release', 'format': 'apk'},
+      {'netenv': 'prd', 'build_type': 'release', 'format': 'aab'},
+      {
+        'netenv': 'prd',
+        'build_type': 'release',
+        'format': 'apk',
+        'build_name': '4.5.6'
+      },
+      {
+        'netenv': 'prd',
+        'build_type': 'release',
+        'format': 'aab',
+        'build_name': '4.5.6'
+      },
+    ]) {
+      test('真实交付命名 $scenario CI=$ci', () async {
+        final result = await Process.run('ruby', [
+          '-e',
+          laneHarness,
+          Directory.current.path,
+          jsonEncode(scenario),
+        ], environment: {
+          'CI': ci ? 'true' : '',
+          'GITLAB_CI': ci ? 'true' : ''
+        });
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        final data = jsonDecode(result.stdout as String) as Map;
+        final store = scenario['netenv'] == 'prd';
+        final expected = store
+            ? 'MSXPro-${scenario['build_name'] ?? '3.2.1'}.${scenario['format']}'
+            : 'MSXPro-test.apk';
+        expect(data['name'], expected);
+        if (!store) {
+          expect(data['relative'],
+              'ci-artifacts/android/MSXTest/${scenario['build_type']}/$expected');
+        }
+      });
+    }
+  }
+}

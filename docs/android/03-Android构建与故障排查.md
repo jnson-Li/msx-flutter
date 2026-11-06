@@ -67,8 +67,8 @@ bundle exec fastlane android_apk
 
 | 产物 | 目录 | 文件名 | 凭据 |
 | --- | --- | --- | --- |
-| 无签名 AAB | `artifacts/android-store/<flavor>/<构建号-随机目录>/` | `*.unsigned.aab`，元数据 `signed:false` | 不读取 `android/key.properties`，无需 JKS 和密码 |
-| 正式签名 APK | `artifacts/android-apk/<flavor>/<构建号-随机目录>/` | `*.signed.apk`，元数据 `signed:true` | 使用 `android/key.properties` 及其 JKS，环境变量可覆盖；缺失或无效时失败 |
+| 无签名 AAB | `artifacts/android-store/<flavor>/<构建号-随机目录>/` | `MSXPro-<版本号>.aab`，元数据 `signed:false` | 不读取 `android/key.properties`，无需 JKS 和密码 |
+| 正式签名 APK | `artifacts/android-apk/<flavor>/<构建号-随机目录>/` | `MSXPro-<版本号>.apk`，元数据 `signed:true` | 使用 `android/key.properties` 及其 JKS，环境变量可覆盖；缺失或无效时失败 |
 
 `android_store` 也是无签名 AAB 入口，但保留工作区检查和源码同步要求。AAB 无需再传 `unsigned:true`，传 `unsigned:false` 会被拒绝；`android_apk` 固定为生产 Release 签名 APK，拒绝 `unsigned:true`、其他环境及其他格式。通用入口也支持 `android netenv:prd format:apk`，效果与 `android_apk` 相同。每次构建临时设置并在结束后恢复签名开关，避免无签名变量影响后续 APK。
 
