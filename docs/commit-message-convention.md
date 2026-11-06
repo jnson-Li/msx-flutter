@@ -32,14 +32,14 @@ Git Commit 是软件研发过程中最基础的代码变更记录单位。
 ---
 2. Commit Message 标准格式
 2.1 基本结构
-MeegleID<type>(<scope>)!: <description>
+[MSX-<数字任务ID>] <type>(<scope>)!: <description>
 
 [可选的详细说明][可选的关联信息]
 其中 scope 和 ! 根据实际情况使用。
 2.2 字段定义
 暂时无法在Lark文档外展示此内容
 2.3 最简示例
-MeegleIDfeat(account): 新增统一交易账户子账户查询功能
+[MSX-<数字任务ID>] feat(account): 新增统一交易账户子账户查询功能
 
 Refs: 【新平台】统一交易账户 - 子任务
 含义：
@@ -48,7 +48,7 @@ Refs: 【新平台】统一交易账户 - 子任务
 - 新增统一交易账户子账户查询功能：本次变更的简要描述。
 - Refs：关联实际研发任务。
 2.4 完整示例
-MeegleIDfeat(account): 新增统一交易账户子账户管理功能
+[MSX-<数字任务ID>] feat(account): 新增统一交易账户子账户管理功能
 
 背景：
 统一交易账户需要支持不同业务场景下的子账户管理。
@@ -75,10 +75,10 @@ Refs: 【新平台】统一交易账户 - 子任务
 暂时无法在Lark文档外展示此内容
 3.1 feat：新增功能
 适用于新增业务能力、接口或系统功能。
-MeegleIDfeat(account): 新增统一交易账户子账户创建接口
+[MSX-<数字任务ID>] feat(account): 新增统一交易账户子账户创建接口
 
 Refs: 【新平台】统一交易账户 - 子任务
-MeegleIDfeat(account): 支持子账户资产余额查询
+[MSX-<数字任务ID>] feat(account): 支持子账户资产余额查询
 
 Refs: 【新平台】统一交易账户 - 子任务
 3.2 fix：修复缺陷
@@ -149,7 +149,7 @@ MeegleIDfix(account): 修复子账户余额计算错误
 MeegleIDfix(system): 修复计算问题
 规则二：不要使用开发者姓名作为 Scope。
 不推荐：
-MeegleIDfeat(zhangsan): 新增接口
+[MSX-<数字任务ID>] feat(zhangsan): 新增接口
 规则三：不要为了填写 Scope 而使用无意义名称。
 不推荐：
 MeegleIDfix(misc): 修复问题
@@ -238,7 +238,7 @@ MeegleIDperf(account): 优化统一交易账户资产查询性能
 Refs: 【新平台】统一交易账户 - 子任务
 注意：如果没有实际基准测试数据，不应声称性能已经提升了具体百分比。
 6.5 完整示例：功能开发
-MeegleIDfeat(account): 新增统一交易账户资产汇总功能
+[MSX-<数字任务ID>] feat(account): 新增统一交易账户资产汇总功能
 
 背景：
 统一交易账户需要支持多个子账户的资产统一展示。
@@ -273,7 +273,7 @@ Refs: 是团队约定的自定义 Footer 字段，符合 Conventional Commits �
 6. 如果当前任务没有对应的研发任务，允许省略 Refs。
 7. Refs 必须位于 Commit Footer，不能直接拼接在 Header 末尾。
 7.4 单个任务
-MeegleIDfeat(account): 新增子账户资产查询功能
+[MSX-<数字任务ID>] feat(account): 新增子账户资产查询功能
 
 Refs: 【新平台】统一交易账户 - 子任务
 7.5 多个任务
@@ -300,6 +300,6 @@ Breaking Change 是指会破坏现有接口、协议、数据结构或调用方�
 - 删除已有配置参数且不提供兼容方式。
 8.2 标准格式
 团队要求在 Header 中使用 !，并在 Footer 中使用标准标识 BREAKING CHANGE: 说明影响和迁移要求。
-MeegleIDfeat(account)!: 调整统一交易账户查询接口响应结构
+[MSX-<数字任务ID>] feat(account)!: 调整统一交易账户查询接口响应结构
 
 将账户查询接口的响应

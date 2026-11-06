@@ -32,7 +32,7 @@ fi
 GIT_DIR="$(git rev-parse --absolute-git-dir)"
 TEMPLATE_DEST="$GIT_DIR/team-commit-template"
 mkdir -p "$(dirname "$TEMPLATE_DEST")"
-sed "s/^000000/$TASK_ID/" "$TEMPLATE_SOURCE" > "$TEMPLATE_DEST"
+sed "s/^\\[MSX-000000\\]/[MSX-$TASK_ID]/" "$TEMPLATE_SOURCE" > "$TEMPLATE_DEST"
 git config --local commit.template "$TEMPLATE_DEST"
 
 printf '[Git template] 已为当前仓库配置提交模板，任务 ID：%s\n' "$TASK_ID"

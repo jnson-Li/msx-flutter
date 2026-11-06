@@ -16,44 +16,44 @@ SPEC.loader.exec_module(MODULE)
 
 class ValidateCommitMessageTest(unittest.TestCase):
     def test_accepts_header_only_without_scope(self):
-        self.assertEqual(MODULE.validate("12345678refactor: 统一多个服务的异常处理机制"), [])
+        self.assertEqual(MODULE.validate("[MSX-12345678] refactor: 统一多个服务的异常处理机制"), [])
 
     def test_accepts_scoped_commit_with_task_reference(self):
-        message = "12345678feat(account): 新增子账户查询功能\n\nRefs: 【统一交易账户 - 查询功能】\n"
+        message = "[MSX-12345678] feat(account): 新增子账户查询功能\n\nRefs: 【统一交易账户 - 查询功能】\n"
         self.assertEqual(MODULE.validate(message), [])
 
     def test_accepts_different_numeric_meegle_ids(self):
         for task_id in ("12345678", "000000"):
             with self.subTest(task_id=task_id):
                 self.assertEqual(
-                    MODULE.validate(f"{task_id}fix(account): 修复余额展示"),
+                    MODULE.validate(f"[MSX-{task_id}] fix(account): 修复余额展示"),
                     [],
                 )
 
     def test_rejects_missing_or_non_numeric_meegle_id(self):
         for header in (
             "feat(account): 新增查询",
-            "abc123feat(account): 新增查询",
+            "[MSX-abc123] feat(account): 新增查询",
         ):
             with self.subTest(header=header):
                 errors = MODULE.validate(header)
                 self.assertTrue(any("数字MeegleID" in error for error in errors))
 
     def test_rejects_unknown_type_and_non_chinese_description(self):
-        errors = MODULE.validate("12345678update(account): add endpoint")
+        errors = MODULE.validate("[MSX-12345678] update(account): add endpoint")
         self.assertTrue(any("type 必须" in error for error in errors))
         self.assertIn("标题描述必须使用中文", errors)
 
     def test_rejects_period_at_end_of_description(self):
-        errors = MODULE.validate("12345678fix(account): 修复余额计算错误。")
+        errors = MODULE.validate("[MSX-12345678] fix(account): 修复余额计算错误。")
         self.assertIn("标题描述末尾不能添加句号", errors)
 
     def test_requires_breaking_change_footer_when_header_has_bang(self):
-        errors = MODULE.validate("12345678feat(api)!: 移除旧版接口")
+        errors = MODULE.validate("[MSX-12345678] feat(api)!: 移除旧版接口")
         self.assertIn("标题包含 ! 时，正文还需提供 BREAKING CHANGE: <说明>", errors)
 
     def test_rejects_malformed_refs_footer(self):
-        errors = MODULE.validate("12345678feat(account): 新增查询\n\nRefs: task-123")
+        errors = MODULE.validate("[MSX-12345678] feat(account): 新增查询\n\nRefs: task-123")
         self.assertIn(
             "任务关联格式应为 Refs: 【真实任务名称】；多个任务用中文逗号分隔",
             errors,
