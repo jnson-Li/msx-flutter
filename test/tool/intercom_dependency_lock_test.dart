@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
 void main() {
-  // GitLab 与 Jenkins 共用按需更新的安装脚本，先解析锁定的 Flutter 插件再安装 Pods。
+  // GitLab 先解析锁定的 Flutter 插件，再执行按需更新的 Pods 安装脚本。
   test('GitLab iOS jobs inherit the conditional pod installer after pub get', () {
     final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
     final commands = ci['.ios_job']['before_script'] as YamlList;
@@ -63,7 +63,7 @@ void main() {
     expect(plugin.values.single, contains('Intercom (= $requiredVersion)'));
   });
 
-  // 执行 Jenkins 的真实依赖片段及共用安装脚本；通过导出的命令替身隔离外部服务。
+  // 执行 GitLab 的真实安装命令及共用安装脚本；通过导出的命令替身隔离外部服务。
   // 缓存命中不更新 Specs，缺 Spec 才更新；更新或重试失败必须停止归档准备。
   for (final podExitCode in [0, 31, 32]) {
     test('CI installs pods conditionally and handles exit $podExitCode',
@@ -74,18 +74,18 @@ void main() {
       await Directory('${directory.path}/scripts').create();
       await File('scripts/install_ci_ios_pods.sh')
           .copy('${directory.path}/scripts/install_ci_ios_pods.sh');
-      final script = File('ios_build_jenkins.sh').readAsStringSync();
-      final start = script.indexOf('# 清理和获取依赖');
-      final end = script.indexOf('# 清理Xcode构建缓存', start);
-      expect(start, greaterThanOrEqualTo(0));
-      expect(end, greaterThan(start));
+      await File('scripts/run_ci_logged.sh')
+          .copy('${directory.path}/scripts/run_ci_logged.sh');
+      final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
+      final commands = ci['.ios_job']['before_script'] as YamlList;
+      final installCommand = commands.singleWhere((command) => command
+          .toString().contains('bash scripts/install_ci_ios_pods.sh'));
       final result = await Process.run(
         'bash',
         [
           '-c',
           '''
 set -euo pipefail
-flutter() { echo "MOCK:flutter:\$*"; }
 pod() {
   echo "MOCK:pod:\$*"
   if [[ ! "\$PWD" -ef "\$WORKSPACE" ]]; then return 99; fi
@@ -95,8 +95,13 @@ pod() {
   fi
   ${podExitCode == 32 ? 'return 31' : 'return $podExitCode'}
 }
-export -f pod
-${script.substring(start, end)}
+bundle() {
+  [[ "\$1 \$2" == "exec pod" ]] || return 99
+  shift 2
+  pod "\$@"
+}
+export -f pod bundle
+$installCommand
 echo "MOCK:continue"
 ''',
         ],
@@ -108,8 +113,6 @@ echo "MOCK:continue"
           );
       expect(result.exitCode, podExitCode);
       expect(calls, [
-        'MOCK:flutter:clean',
-        'MOCK:flutter:pub get --enforce-lockfile',
         'MOCK:pod:install --project-directory=ios',
         if (podExitCode != 0) 'MOCK:pod:repo update',
         if (podExitCode == 31) 'MOCK:pod:install --project-directory=ios',

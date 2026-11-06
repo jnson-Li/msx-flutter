@@ -2,6 +2,8 @@
 
 本文档针对当前外包购入的 Flutter 项目（`flutter_jc`），梳理将其改造为**完全归属自有品牌的独立 App** 并上架 **iOS App Store** 与 **Android Google Play（及国内主流安卓商店）** 所需的**全量工程配置修改项**与**第三方服务账号申请清单**。
 
+> 2026-11-06 源码核对：当前品牌为 MSX，桌面名称为 `MSX Pro`，Android 正式包名为 `com.msx.exapp`，正式 Firebase 项目为 `msxmsx`。本文列出的旧品牌域名和常量属于仍在源码中的遗留项，不代表已完成迁移，也不代表已验证线上可用性。
+
 ---
 
 ## 第一部分：需要申请的账号清单（按平台与服务分类）
@@ -42,28 +44,28 @@
 
 ### 2.1 iOS 端专属配置修改
 
-| 序号 | 修改项 | 当前外包/旧配置值 | 所在文件路径与位置 | 改造操作说明 |
+| 序号 | 修改项 | 当前代码配置与遗留项 | 所在文件路径与位置 | 改造操作说明 |
 | :---: | :--- | :--- | :--- | :--- |
 | **i-1** | **Bundle Identifier（包名）** | • Release-Store: `com.msxfintech.msxex`<br>• Debug / AdHoc: `com.dac.msx`<br>• Tests: `com.example.flutterJc.MSXTests` | `ios/MSX.xcodeproj/project.pbxproj`（第 996、1019、1109、1268、1316 行） | 用 Xcode 打开 `ios/MSX.xcworkspace`，在 **Runner (MSX) -> Signing & Capabilities** 中将所有 Build Configuration 的 Bundle Identifier 统一改为贵司的新包名（如 `com.yourbrand.app`）。 |
 | **i-2** | **Apple Team ID 与签名描述文件** | • Team ID: `36QCPL8SQX`<br>• AppStore Profile: `MSXFlutterAppStore`<br>• AdHoc Profile: `com.dac.msx AdHoc` | • `ios/MSX.xcodeproj/project.pbxproj`<br>• `ios/ExportOptionsAppStore.plist`<br>• `ios/ExportOptionsDev.plist` | 1. 替换为贵司 Apple Developer 账号的 `teamID`；<br>2. 在 Apple 后台为新 Bundle ID 开启 **Push Notifications**、**Sign in with Apple**、**Associated Domains** 能力并生成 Provisioning Profile；<br>3. 同步更新两个 `ExportOptions*.plist` 中的 `teamID` 和 `provisioningProfiles` 字典键值。 |
-| **i-3** | **App 桌面显示名称** | `MSX_NEW` | `ios/MSX/Info.plist`（第 17-18 行） | 修改 `CFBundleName`（建议同时补充 `CFBundleDisplayName`）为自有品牌名称；如有按语言区分名称，检查 `ios/MSX/*.lproj/InfoPlist.strings`。 |
+| **i-3** | **App 桌面显示名称** | `MSX Pro` | `ios/MSX/Info.plist`、`ios/MSX.xcodeproj/project.pbxproj` | 当前 `CFBundleName`、`CFBundleDisplayName` 及工程显示名已使用 MSX 品牌；后续改名需同步检查工程配置与各语言 `InfoPlist.strings`。 |
 | **i-4** | **iOS 应用图标与启动图** | 原有 MSX 图标与启动页 | • `ios/MSX/Assets.xcassets/AppIcon.appiconset`<br>• `ios/MSX/Launch.storyboard` | 替换 `AppIcon.appiconset` 下所有尺寸的 PNG 图标（注意：iOS 图标**不能包含透明通道**，否则 App Store Connect 上传会被拒）。 |
 | **i-5** | **URL Schemes（深度链接与三方回调）** | • 内部唤醒：`msxpro`<br>• 神策：`sa5daf467f` | • `ios/MSX/Info.plist`（第 23-47 行）<br>• `ios/MSX/PushTapGate.swift`（第 24-34 行）<br>• `ios/MSX/XCXCXCMCommon/HarborSailHandler.swift`（第 86 行） | 1. 将自定义 Scheme 改为自有品牌标识，并同步修改 `PushTapGate.swift` 与 `HarborSailHandler.swift` 中的判断；<br>2. **重要**：替换新的 `GoogleService-Info.plist` 后，必须将该文件中的 `REVERSED_CLIENT_ID` 添加到 `Info.plist` 的 `CFBundleURLSchemes` 中，否则 iOS 端 Google 登录会闪退或无法回调。 |
 | **i-6** | **Associated Domains（通用链接与凭证域名）** | `webcredentials:test/demo/pre.msxzcun.click` | • `ios/MSX/MSX.entitlements`（第 5-10 行）<br>• `ios/MSX/PushTapGate.swift`（第 32-34 行） | 1. 将 `MSX.entitlements` 中的域名替换为自有线上域名（如 `applinks:www.yourbrand.com`、`webcredentials:www.yourbrand.com`）；<br>2. 在自有域名服务器部署 `/.well-known/apple-app-site-association` 文件（填入新的 `TeamID.BundleID`）；<br>3. 修改 `PushTapGate.acceptsUniversalLinkHost` 中的域名关键字匹配逻辑。 |
-| **i-7** | **Firebase iOS 配置文件** | `BUNDLE_ID: com.dac.msx`<br>`PROJECT_ID: coinvex2026` | • `ios/MSX/GoogleService-Info.plist`<br>• `ios/MSX/App+FirebaseSDK.swift`（第 76-83 行） | 用新包名在自建 Firebase 项目中注册 iOS 应用，下载新的 `GoogleService-Info.plist` 覆盖原文件。 |
+| **i-7** | **Firebase iOS 正式配置文件** | `BUNDLE_ID: com.msxfintech.msxex`<br>`PROJECT_ID: msxmsx` | `ios/MSX/Firebase/Store/GoogleService-Info.plist` | 正式包已有独立 MSX Firebase 配置。其他构建配置按现有选择流程使用对应配置，不能只覆盖单个旧路径就认定所有渠道已迁移。 |
 | **i-8** | **顶象风控 iOS AppId** | `a6b7ec2ee...` | `ios/MSX/DXRisk/RiskNetworkManager.swift`（第 32-35 行） | 替换第 32 行的 `appid` 与第 34 行的 `DXRiskManagerKeyURL`（若使用自有风控节点）。 |
 
 ---
 
 ### 2.2 Android 端专属配置修改
 
-| 序号 | 修改项 | 当前外包/旧配置值 | 所在文件路径与位置 | 改造操作说明 |
+| 序号 | 修改项 | 当前代码配置与遗留项 | 所在文件路径与位置 | 改造操作说明 |
 | :---: | :--- | :--- | :--- | :--- |
-| **a-1** | **ApplicationId（应用包名）与应用名称** | • 正式包 (`applicationId`): `com.app.msx`<br>• 测试包 (`testAppId`): `com.aiden`<br>• GooglePlay 字符串常量: `com.jucoin.app`<br>• 应用名 (`app_name`): `MSX_New` | • `android/config.gradle`（第 18-20 行）<br>• `android/app/build.gradle.kts`（第 364 行）<br>• `lib/msx_common/msx_constants/msx_str_constants.dart`（第 4 行） | 1. 修改 `android/config.gradle` 中的 `applicationId`、`testAppId` 和 `app_name`；<br>2. 检查 `android/app/build.gradle.kts` 第 364 行 `JuProGp` flavor 中写死的 `"MSX_New"`，改为读取配置或自有应用名；<br>3. *注：`android/app/build.gradle.kts` 第 100 行的 `namespace = "com.app.cv"` 对应 Kotlin 源码目录结构，只改上架 `applicationId` 即可，无需改动 `namespace`，以免引发大量原生包名重构。* |
+| **a-1** | **ApplicationId（应用包名）与应用名称** | • 正式包: `com.msx.exapp`<br>• 测试包: `com.aiden`<br>• 应用名: `MSX Pro`<br>• 渠道: `MSXPro` / `MSXProPlay` / `MSXTest` / `MSXTestPlay` | `android/config.gradle`、`android/app/build.gradle.kts` | 正式包已沿用 RN 发布身份，所有渠道名称读取 `app_name`。不要再使用旧正式包名或旧 flavor；`namespace = "com.app.cv"` 是原生源码命名空间，保持不变。遗留 Adjust 包名判断见 c-7。 |
 | **a-2** | **Android 签名证书 (Keystore)** | `storeFile=keystore/msx.jks`<br>`keyAlias=MSXCoin` | • `android/key.properties.example`<br>• `android/key.properties`（本地创建）<br>• `android/app/build.gradle.kts`（第 225-244 行） | 1. 使用 `keytool -genkeypair -v -keystore yourbrand.jks -keyalg RSA -keysize 2048 -validity 36500 -alias youralias` 生成全新的正式签名证书；<br>2. 将新证书放入 `android/keystore/`，更新 `android/key.properties` 及 CI 环境变量（`MSX_ANDROID_KEYSTORE_PATH` 等）；<br>3. **妥善备份 `.jks` 文件与密码**，一旦上架 Google Play 丢失将无法更新。 |
 | **a-3** | **Android 桌面图标与推送小图标** | `@mipmap/ic_launcher`<br>`@drawable/mtpush_notification_icon` | • `android/app/src/main/res/mipmap-*/`<br>• `android/app/src/main/res/drawable*/mtpush_notification_icon.*` | 1. 使用 Android Studio -> **Image Asset Studio** 生成全套自适应图标（Adaptive Icons）替换 `mipmap-*`；<br>2. 替换状态栏通知纯白透明背景图标 `mtpush_notification_icon`。 |
 | **a-4** | **Android DeepLink / App Links 协议与域名** | • Host: `app.com`<br>• Scheme: `msxpro` | • `android/app/src/main/AndroidManifest.xml`（第 192-238 行）<br>• `android/app/src/main/java/com/app/cv/util/UriUtils.kt`（第 18-60 行） | 1. 将 `AndroidManifest.xml` 中第 196、204 行的 `android:host="app.com"` 改为自有官网域名，并在官网部署 `/.well-known/assetlinks.json`（填入新签名证书的 SHA-256 指纹）；<br>2. 替换第 226~235 行的自定义 `android:scheme` 并同步更新 `UriUtils.kt`。 |
-| **a-5** | **Firebase Android 配置文件** | `project_id: jucoincom`<br>`package_name: com.app.msx` | `android/app/google-services.json` | 在自建 Firebase 项目中添加新 `applicationId`（以及测试包 `testAppId`），填入新 Keystore 的 **SHA-1 与 SHA-256 证书指纹**（Google 登录必须校验 SHA-1），下载新的 `google-services.json` 覆盖。 |
+| **a-5** | **Firebase Android 配置文件** | `project_id: msxmsx`<br>`package_name: com.msx.exapp` | `android/app/google-services.json`<br>`android/app/src/MSXPro/google-services.json`<br>`android/app/src/MSXProPlay/google-services.json` | 正式配置已替换为 MSX Firebase 项目；测试配置独立保留。后台权限、实际分发证书与服务联调仍需核对，当前配置未包含 Google 登录 OAuth 客户端。 |
 | **a-6** | **国内安卓厂商推送参数（可选）** | 魅族 / 小米 / OPPO / VIVO / 荣耀 渠道 AppID & AppKey | `android/config.gradle`（第 23-48 行，`pushConfigDebug` 与 `pushConfigRelease`） | 若需国内厂商通道，替换为自有厂商开放平台申请的 `APPID` / `APPKEY`；若仅上线 Google Play 海外市场，可将这些字段清空或移除对应厂商插件依赖。 |
 | **a-7** | **顶象风控 Android AppId** | `a6b7ec2ee...` | `android/app/src/main/java/com/app/cv/sdks/risk/JcRiskSdk.kt`（第 16 行） | 替换第 16 行的 `APPID` 常量（与 iOS 端顶象风控保持同一套后台账号配置）。 |
 
@@ -71,18 +73,18 @@
 
 ### 2.3 Flutter 跨平台通用配置修改（iOS & Android 共用）
 
-| 序号 | 修改项 | 当前外包/旧配置值 | 所在文件路径与位置 | 改造操作说明 |
+| 序号 | 修改项 | 当前代码配置与遗留项 | 所在文件路径与位置 | 改造操作说明 |
 | :---: | :--- | :--- | :--- | :--- |
 | **c-1** | **服务端 API / WebSocket / H5 生产与测试域名** | `test.msxzcun.click`<br>`demo.msxzcun.click`<br>`pre.msxzcun.click` | `lib/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_env.dart`（第 10-74 行） | **最关键项**：当前文件中 `MSXLineSwitchEnv.prod` 仍临时指向 `pre.msxzcun.click`。上线前必须将 `prod` 的 `networkLineListUrls`（动态线路 JSON 地址）和 `defalutLineList`（兜底主域名、现货/合约/链上 WS、H5 地址）全部替换为**自有生产环境域名**。 |
 | **c-2** | **Intercom 客服与 EngageLab 推送密钥** | • `intercomTestAppId` / `intercomProductionAppId`<br>• `mtpushAppKey` | `lib/msx_untils/msx_intercom_config.dart`（第 12-28 行） | **双端唯一配置源**：Android Gradle 构建与 iOS `pod install`（通过 `scripts/generate_push_config.rb`）均自动解析此 Dart 文件生成原生配置。只需在此文件中替换为自有的 Intercom 与 EngageLab 参数，然后重新执行 `pod install` 和 Android 构建即可。 |
-| **c-3** | **多语言品牌文案与官网/邮箱** | `MSX` / `www.msx.tech` / `support@msx.tech` / `MSXCard` / `MSXPay` | `lib/l10n/intl_*.arb` | 直接在各语言 ARB 中维护品牌文案，并运行 `fvm dart run tool/ensure_l10n_generated.dart --force` 重新生成本地化代码。 |
+| **c-3** | **多语言品牌文案与官网/邮箱** | `MSX` / `www.msx.tech` / `support@msx.tech` / `MSXCard` / `MSXPay`（欢迎文案键为 `welcome_to_MSX`） | `lib/l10n/intl_*.arb` | 直接在各语言 ARB 中维护品牌文案，并运行 `fvm dart run tool/ensure_l10n_generated.dart --force` 重新生成本地化代码。 |
 | **c-4** | **App 内置 Logo、启动页动画与品牌图片素材** | MSX 品牌 Logo 及深浅色切图 | • `lib/main.dart`（第 430-454 行）<br>• `assets/msxImage/`、`assets/images/logo/` | 1. 替换 `assets/msxImage/msx_user_app_logo_name_dark.png` 等品牌 Logo 素材；<br>2. **注意**：`lib/main.dart` 第 432 行有明确注释说明——换成新素材后需移除针对旧图不对称留白的 `Positioned(left: -4, top: -3)` 裁剪补偿。 |
 | **c-5** | **业务功能模块开关配置** | 控制合约、跟单、C2C、Web3钱包、理财、股票等模块显隐 | `assets/msxImage/msx_config_app_config.json` | 修改 `"app_name"` 为自有品牌名，并根据贵司首期上线范围调整 `hideFutures`、`hideWeb3Wallet`、`hideC2C` 等布尔开关。 |
-| **c-6** | **Zendesk 帮助中心、协议与外部链接域名** | `msx.zendesk.com`、`jcwork.zendesk.com`、`support.jucoin.blog`、`storage.jucoin.online` | • `lib/msx_untils/msx_help_center.dart`<br>• `lib/msx_common/msx_app_info_manager.dart`（第 72 行）<br>• 详见 `docs/硬编码域名地址盘点.md` | 对照《硬编码域名地址盘点》，将用户协议、隐私政策、帮助中心文章、币种图标 CDN 地址替换为自有域名与文章 ID。**特别是隐私政策与服务条款链接，应用商店审核必查，且页面内显示的品牌名必须与提审 App 名称一致。** |
-| **c-7** | **Adjust 归因 Token 与事件码** | `jcAdjustToken` / `juCoinAdjustToken` 及各事件码 | `lib/msx_adjust/msx_AdjustManager.dart`（第 37-196 行） | 填入自有 Adjust 账号的 `appToken` 以及在 Adjust 后台新建的各业务事件 Token。 |
+| **c-6** | **Zendesk 帮助中心、协议与外部链接域名** | MSX 基础地址: `msx.zendesk.com`<br>遗留文章: `jcwork.zendesk.com`、`support.jucoin.blog`<br>遗留图标 CDN: `storage.jucoin.online` | `lib/msx_untils/msx_help_center.dart`<br>`lib/msx_common/msx_app_info_manager.dart`<br>`docs/硬编码域名地址盘点.md` | 统一帮助中心已使用 MSX 地址，但部分页面仍直接引用旧文章，币种图标也仍使用旧 CDN。文章需要确认 MSX 工作区的新 ID；CDN 未找到已配置的 MSX 替代地址，须由资源服务方提供后再迁移，不能只替换域名中的品牌词。 |
+| **c-7** | **Adjust 归因配置与遗留包名判断** | 当前字段: `jcAdjustToken` / `msxAdjustToken`<br>遗留判断常量: `newPackagesName = "com.jucoin.app"` | `lib/msx_adjust/msx_AdjustManager.dart`<br>`lib/msx_common/msx_constants/msx_str_constants.dart` | 旧文档中的归因字段名已过期，MSX 对应字段为 `msxAdjustToken`。但初始化仍按旧包名选择 Token，不能认定 MSX 正式包归因已迁移；需结合 Adjust 应用及事件映射单独修复和验证。 |
 | **c-8** | **内部路由 Scheme 校验白名单** | `msxpro` | `lib/msx_router/msx_route_scheme.dart`（第 1-15 行） | 与 iOS `Info.plist`、Android `AndroidManifest.xml` 保持一致，更新 Dart 侧允许接收的内部路由 Scheme 集合。 |
 | **c-9** | **Web3 WalletConnect 配置（若开启 Web3 钱包）** | `reownProjectId = 'ff00a59f...'`<br>`name: 'Ju MSXWallet'` | `lib/msx_web3_wallet/msx_service/msx_wallet_connect_service.dart`（第 183-196 行） | 替换为自有的 Reown `projectId`、钱包名称、官网 URL、图标 URL 及 Redirect Scheme。 |
-| **c-10** | **CI / 打包飞书通知脚本 Webhook（构建安全）** | 外包团队或原团队的飞书通知配置 | • `scripts/notify_lark_card.sh`<br>• `ios_build_jenkins.sh` | 移除或替换构建脚本中的飞书通知机器人 Webhook 与第三方下载页地址，避免本地打包时将构建消息发送到原团队群聊。 |
+| **c-10** | **CI / 打包飞书通知脚本 Webhook（构建安全）** | 外包团队或原团队的飞书通知配置 | • `scripts/notify_lark_card.sh`（GitLab/Fastlane 共用；旧 Jenkins 脚本已移除） | 移除或替换构建脚本中的飞书通知机器人 Webhook 与第三方下载页地址，避免本地打包时将构建消息发送到原团队群聊。 |
 
 ---
 
@@ -101,6 +103,6 @@
    - **隐私清单（`PrivacyInfo.xcprivacy`）**：项目已包含 `ios/MSX/PrivacyInfo.xcprivacy`，需要在 App Store Connect 后台如实填写对应的「App 隐私（数据收集）」问卷。
 
 3. **Android Google Play 专属审核要点**
-   - **新应用必须上传 `.aab`（Android App Bundle）**：Google Play 要求所有新上架应用使用 `.aab` 格式（`fvm flutter build appbundle --release --flavor JuPro ...`），而不是 `.apk`（`.apk` 仅用于官网直装或国内商店）。
-   - **敏感权限清理**：`android/app/src/main/AndroidManifest.xml` 中目前声明了 `REQUEST_INSTALL_PACKAGES`（应用内安装 APK 权限）。**上架 Google Play 的包（`JuProGp`）必须移除该权限**，否则会被 Google Play 机器审核直接拒审（仅官网自更新渠道包可保留该权限）。
+   - **新应用必须上传 `.aab`（Android App Bundle）**：Google Play 要求所有新上架应用使用 `.aab` 格式（`fvm flutter build appbundle --release --flavor MSXProPlay ...`），而不是 `.apk`（`.apk` 仅用于官网直装或国内商店）。
+   - **敏感权限清理**：`android/app/src/main/AndroidManifest.xml` 中目前声明了 `REQUEST_INSTALL_PACKAGES`（应用内安装 APK 权限）。**上架 Google Play 的包（`MSXProPlay`）必须移除该权限**，否则会被 Google Play 机器审核直接拒审（仅官网自更新渠道包可保留该权限）。
    - **数据安全表单与金融声明**：需在 Play Console 完成「数据安全（Data safety）」披露及「加密货币交易所/软件钱包」金融合规声明。

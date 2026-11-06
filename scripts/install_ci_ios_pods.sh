@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # CI 专用：先按锁文件安装，仅缺失 Spec / 源过期时更新索引后重试一次。
-# GitLab 使用 Bundler；Jenkins 使用它原有的系统 CocoaPods，保持各入口的 Ruby 环境。
+# GitLab 默认使用 Bundler；--system-pod 保留为显式使用系统 CocoaPods 的可选模式。
 pod_command=(bundle exec pod)
 if [[ "${1:-}" == "--system-pod" ]]; then
     pod_command=(pod)

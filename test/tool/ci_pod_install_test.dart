@@ -79,8 +79,6 @@ source "$script_path" "$@"
         contains('bash scripts/run_ci_logged.sh '
             'ci-failure-logs/pods.log bash scripts/install_ci_ios_pods.sh'));
     expect(steps, isNot(contains('bundle exec pod repo update')));
-    expect(File('ios_build_jenkins.sh').readAsStringSync(),
-        contains('bash scripts/install_ci_ios_pods.sh --system-pod'));
     expect(File('fastlane/Fastfile').readAsStringSync(),
         isNot(contains('install_ci_ios_pods.sh')));
   });

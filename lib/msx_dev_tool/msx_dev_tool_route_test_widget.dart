@@ -223,7 +223,7 @@ class MSX_DevToolRouteTestWidgetState extends State<MSXDevToolRouteTestWidget> {
               child: TextField(
                 controller: _httpsUrlController,
                 decoration: InputDecoration(
-                  hintText: 'https://www.jucoin.com/zh-CN/accounts/equity/open-account',
+                  hintText: 'https://test.msxzcun.click/zh-CN/accounts/equity/open-account',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -338,7 +338,7 @@ class MSX_DevToolRouteTestWidgetState extends State<MSXDevToolRouteTestWidget> {
   }
 
   void _testHTTPSUrl() {
-    // https://www.jcwork.club/zh-CN/accounts/equity/open-account
+    // https://test.msxzcun.click/zh-CN/accounts/equity/open-account
     final url = _httpsUrlController.text;
     // 股票开户
     pushToWebView(

@@ -6,6 +6,27 @@ import 'package:msx/msx_router/msx_route_config_manager.dart';
 class MSXRouteGeneratorScript {
   final MSXRouteConfigManager _configManager = MSXRouteConfigManager.instance;
 
+  static const _httpsTestHost = 'test.msxzcun.click';
+
+  /// 只更新两种路由测试页的 HTTPS 示例，保留各页面现有布局和路由能力。
+  /// 旧生成器的整页模板尚未包含当前 HTTPS 区域，不用它覆盖现有测试页面。
+  Future<void> _refreshTestExamples() async {
+    final legacyExampleHost = RegExp(
+      r'https?://(?:www\.)?(?:jucoin\.com|jucoin-dev\.com|jcwork\.club)(?=/)',
+    );
+    for (final path in [
+      'lib/msx_router/msx_generated_route_test_page.dart',
+      'lib/msx_dev_tool/msx_dev_tool_route_test_widget.dart',
+    ]) {
+      final file = File(path);
+      final current = await file.readAsString();
+      final updated = current.replaceAll(
+        legacyExampleHost, 'https://$_httpsTestHost',
+      );
+      if (updated != current) await file.writeAsString(updated);
+    }
+  }
+
   /// 生成所有路由定义
   Future<void> generateRouteDefinitions() async {
     try {
@@ -947,6 +968,9 @@ void main(List<String> args) async {
     // 根据参数生成特定部分
     final command = args[0];
     switch (command) {
+      case 'test-examples':
+        await generator._refreshTestExamples();
+        break;
       case 'enums':
         await generator._generateRouteEnums();
         break;

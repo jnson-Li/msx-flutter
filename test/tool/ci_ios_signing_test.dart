@@ -228,7 +228,6 @@ raise 'Store scheme must archive Release-Store' unless scheme.match?(/<ArchiveAc
     final devExport = File('ios/ExportOptionsDev.plist').readAsStringSync();
     final storeExport =
         File('ios/ExportOptionsAppStore.plist').readAsStringSync();
-    final jenkins = File('ios_build_jenkins.sh').readAsStringSync();
     final fastfile = File('fastlane/Fastfile').readAsStringSync();
 
     expect(devExport, contains('<string>36QCPL8SQX</string>'));
@@ -236,11 +235,6 @@ raise 'Store scheme must archive Release-Store' unless scheme.match?(/<ArchiveAc
     final testflightExport = File('ios/ExportOptionsTestFlight.plist').readAsStringSync();
     expect(testflightExport, contains('<string>36QCPL8SQX</string>'));
     expect(testflightExport, contains('<key>com.dac.msx</key>'));
-    expect(jenkins, contains('export DEVELOPMENT_TEAM="36QCPL8SQX"'));
-    expect(
-        jenkins, contains('export COCOAPODS_DEVELOPMENT_TEAM="36QCPL8SQX"'));
-    expect(jenkins, contains('export XCODE_DEVELOPMENT_TEAM="36QCPL8SQX"'));
-    expect(jenkins, isNot(contains('E73VKWY7KP')));
     expect(fastfile, contains('IOS_APPSTORE_TEAM_ID = "T976SHD946"'));
     expect(fastfile, contains('IOS_APPSTORE_BUNDLE_ID = "com.msxfintech.msxex"'));
   });

@@ -314,19 +314,6 @@ puts JSON.generate([default_ios_build_number(time), default_android_build_number
     expect(result.stdout.toString().trim(), 'false');
   });
 
-  test(
-      'Jenkins iOS packaging uses epoch seconds and ignores DevTool overrides',
-      () {
-    final script = File('ios_build_jenkins.sh').readAsStringSync();
-    expect(
-        script,
-        contains(
-            r'''BUILD_NUMBER="${MSX_BUILD_NUMBER:-$(date '+%s')}"'''));
-    expect(script, contains('ENABLE_DEVTOOL=true'));
-    expect(script, contains('--dart-define=MSX_PACKAGE_PURPOSE=internal'));
-    expect(script, isNot(contains('ENABLE_DEVTOOL:-')));
-  });
-
   test('FIR wrapper lanes preserve internal intent and explicit overrides',
       () async {
     for (final platform in ['ios', 'android']) {

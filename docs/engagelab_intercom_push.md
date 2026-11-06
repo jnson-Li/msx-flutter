@@ -32,7 +32,7 @@ Android、iOS 统一使用 RN 项目的 EngageLab MTPush，同时支持 Intercom
 
 客户端参数集中在 `lib/msx_untils/msx_intercom_config.dart`。EngageLab AppKey 复制自 RN `.env.local`；不复制 Master Secret。Android 构建自动生成 BuildConfig；iOS 的 pod install 和 Xcode 构建脚本自动生成忽略提交的 PushConfig.plist，无需逐次传打包参数。
 
-渠道按现有包用途自动选择：Debug、Profile、Android Internal、测试 flavor、develop/test/pre 环境，以及启用 ENABLE_DEVTOOL 的内部 Release 包使用 `developer-default`；生产环境正式 Release 包使用 `production`。Android 还要求 JuPro / JuProGp flavor。Fastlane 根据现有 distribution / iOS 导出用途自动注入 MSX_PACKAGE_PURPOSE：Ad Hoc、FIR 内部分发使用 internal，正式发行或 App Store/TestFlight 导出使用 store；内部生产 Release 即使关闭 DevTool 也保留开发渠道。Jenkins 与本地 buildIos 的 Ad Hoc 入口同样自动设置 internal。无需新增人工参数。沿用 MSXEnv，缺失时兼容 MCMEnv 的 prd 默认值；未知环境保守使用开发渠道。Channel 与 APNs 开发/生产证书环境独立，不修改原有签名选择。iOS 配置生成步骤每次构建执行，切换环境或构建类型后不会复用上一次的渠道。
+渠道按现有包用途自动选择：Debug、Profile、Android Internal、测试 flavor、develop/test/pre 环境，以及启用 ENABLE_DEVTOOL 的内部 Release 包使用 `developer-default`；生产环境正式 Release 包使用 `production`。Android 还要求 JuPro / JuProGp flavor。Fastlane 根据现有 distribution / iOS 导出用途自动注入 MSX_PACKAGE_PURPOSE：Ad Hoc、FIR 内部分发使用 internal，正式发行或 App Store/TestFlight 导出使用 store；内部生产 Release 即使关闭 DevTool 也保留开发渠道。本地 buildIos 的 Ad Hoc 入口同样自动设置 internal；旧 Jenkins 打包入口已移除。无需新增人工参数。沿用 MSXEnv，缺失时兼容 MCMEnv 的 prd 默认值；未知环境保守使用开发渠道。Channel 与 APNs 开发/生产证书环境独立，不修改原有签名选择。iOS 配置生成步骤每次构建执行，切换环境或构建类型后不会复用上一次的渠道。
 
 ### 在测试环境验证正式 Intercom
 
@@ -67,7 +67,7 @@ fvm flutter run --dart-define=MSXEnv=develop --dart-define=INTERCOM_WORKSPACE=pr
 
 - `fvm flutter test test/msx_untils/msx_push_integration_test.dart test/msx_untils/msx_intercom_service_test.dart`：28 项通过。覆盖包用途渠道矩阵、原生初始化不重复、匿名/登录/恢复/账号切换/退出、并发客服打开、路由就绪握手、配置生成、非法链接与真实 Swift 门禁逻辑。Swift 门禁测试在 macOS 执行，其他系统显式跳过该项。
 - `fvm dart analyze lib/msx_untils/msx_intercom_service.dart lib/msx_untils/msx_intercom_config.dart lib/msx_router/msx_uri_router_bridge.dart test/msx_untils/msx_push_integration_test.dart`：无告警。
-- `fvm flutter test test/tool/build_devtool_config_test.dart`：10 项通过，覆盖实际打包 lane 自动传递用途、内部 Release 关闭 DevTool、本地与 Jenkins Ad Hoc 入口；与上述 28 项合计 38 项通过。
+- `fvm flutter test test/tool/build_devtool_config_test.dart`：10 项通过，覆盖实际打包 lane 自动传递用途、内部 Release 关闭 DevTool、本地与当时的 Jenkins Ad Hoc 入口（历史验证；该 Jenkins 入口现已移除）；与上述 28 项合计 38 项通过。
 - 渠道相关 Android Manifest 合并（排除无关的 Flutter AOT 编译）：JuTestRelease、JuProDebug、JuProInternal 均为 `developer-default`，JuProRelease 的生产默认配置为 `production`；显式 MSXEnv=test 或生产环境 MSX_PACKAGE_PURPOSE=internal + ENABLE_DEVTOOL=false 均为 `developer-default`。
 - Android `:app:compileJuTestDebugKotlin` 与 `:app:processJuTestDebugMainManifest`：通过；最终 Manifest 无国内 JPush 组件，Google FCM 业务服务只有宿主分发服务。
 - iOS `xcodebuild -workspace ios/MSX.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ... CODE_SIGNING_ALLOWED=NO build`：通过。

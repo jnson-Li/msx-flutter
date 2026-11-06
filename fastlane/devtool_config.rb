@@ -2,7 +2,7 @@
 
 require "rexml/document"
 
-# 本地、CI 和旧 Jenkins 共用策略；iOS 商店包强制关闭 DevTool。
+# 本地与 GitLab CI 共用策略；iOS 商店包强制关闭 DevTool。
 module MSXDevtoolConfig
   def self.resolve(value, default:)
     return default.to_s if value.nil? || value.to_s.empty?
