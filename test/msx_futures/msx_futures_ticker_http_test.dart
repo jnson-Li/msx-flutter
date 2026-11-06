@@ -55,9 +55,10 @@ void main() {
       expect(
           request.queries.single,
           rwa
-              ? {'assetType': 'rwa'}
+              ? {'isDelivery': true, 'isPredict': false, 'assetType': 'rwa'}
               : {'isDelivery': true, 'isPredict': false});
-      expect(rows.single.symbol, 'aapl_usdt');
+      expect(rows.single.symbol, 'AAPL-USDT');
+      expect(MSXFuturesTickerStore.legacy(rows.single).symbol, 'AAPL-USDT');
       expect(rows.single.volume, '999999999999999999');
       expect(rows.single.changeRate, '0.58');
       expect(notifications, 1);

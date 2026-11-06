@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
@@ -39,12 +40,9 @@ class MSXFuturesTickerStore {
     final result = await (request ?? MSXRequest()).get(
       path: '/ex/$api/market/public/q/tickers',
       queryParameters: {
-        if (rwa)
-          'assetType': 'rwa'
-        else ...{
-          'isDelivery': true,
-          'isPredict': false,
-        },
+        'isDelivery': true,
+        'isPredict': false,
+        if (rwa) 'assetType': 'rwa',
       },
       apiErrorHandler: (error) => !kDebugMode,
     );
@@ -52,7 +50,6 @@ class MSXFuturesTickerStore {
     return result
         .map((json) => MSXFuturesTicker.fromJson({
               ...Map<String, dynamic>.from(json as Map),
-              's': key(json['s']?.toString()),
               if (rwa) 'rp': 'rwa',
             }))
         .toList();
@@ -63,6 +60,21 @@ class MSXFuturesTickerStore {
 
   Stream<List<MSXFuturesTicker>> changes(MSXKlineMarketType market) =>
       _state(market).changes.stream;
+
+  /// 旧 Repository/缓存入口保留失败降级契约；新页面仍通过 load 感知失败并重试。
+  /// 失败时不改时间戳或发布空快照，已有行情可继续显示，无缓存时返回 null。
+  Future<List<MSXFuturesTickerModel>?> loadLegacy(MSXKlineMarketType market,
+      {bool refresh = false}) async {
+    List<MSXFuturesTicker> rows;
+    try {
+      rows = await load(market, refresh: refresh);
+    } catch (error) {
+      logger.e('合约行情加载失败，沿用缓存 market=${market.name} type=${error.runtimeType}');
+      rows = peek(market);
+      if (rows.isEmpty) return null;
+    }
+    return rows.map(legacy).toList();
+  }
 
   /// 有效快照直接复用；所有入口（包括强制刷新）合并同市场在途请求。
   /// HTTP 发出后发生 WS 更新的 symbol 保留实时值，其余按完整快照替换，
@@ -130,7 +142,7 @@ class MSXFuturesTickerStore {
   /// 兼容旧列表模型，直接复制十进制字符串，避免重复执行时区涨跌幅换算。
   static MSXFuturesTickerModel legacy(MSXFuturesTicker row) =>
       MSXFuturesTickerModel()
-        ..symbol = key(row.symbol)
+        ..symbol = row.symbol
         ..close = row.close
         ..o = row.open
         ..high = row.high

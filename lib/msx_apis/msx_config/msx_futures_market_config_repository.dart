@@ -1,6 +1,7 @@
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:dartx/dartx.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
@@ -8,7 +9,20 @@ import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_config_prefs.dart';
 
 class MSXFuturesMarketConfigRepository {
-  MSXFuturesMarketConfigRepository._internal();
+  // 生产使用 HTTP/本地缓存，测试注入隔离实现，避免污染单例或访问原生存储。
+  MSXFuturesMarketConfigRepository._internal()
+      : _loader = ((isU) => MSXHomeRepository().futuresSymbol(isUFutures: isU)),
+        _persist = ((symbols, isU) => MSXConfigPrefs.setFuturesMarketConfig(
+            marketList: symbols, isUFutures: isU));
+
+  @visibleForTesting
+  MSXFuturesMarketConfigRepository.forTesting({
+    required Future<dynamic> Function(bool) loader,
+    required void Function(List<MSXFuturesSymbolModel>, bool) persist,
+  }) : _loader = loader, _persist = persist;
+
+  final Future<dynamic> Function(bool) _loader;
+  final void Function(List<MSXFuturesSymbolModel>, bool) _persist;
 
   static final MSXFuturesMarketConfigRepository _singleton =
       MSXFuturesMarketConfigRepository._internal();
@@ -19,14 +33,14 @@ class MSXFuturesMarketConfigRepository {
   bool _isLoadingU = false;
   DateTime _lastUpdateTimeU = DateTime.now();
 
-  final Map<String?, MSXFuturesSymbolModel> _cacheUSymbolDatas =
+  Map<String?, MSXFuturesSymbolModel> _cacheUSymbolDatas =
       <String?, MSXFuturesSymbolModel>{};
 
   //币本位数据
   bool _isLoadingB = false;
   DateTime _lastUpdateTimeB = DateTime.now();
 
-  final Map<String?, MSXFuturesSymbolModel> _cacheBSymbolDatas =
+  Map<String?, MSXFuturesSymbolModel> _cacheBSymbolDatas =
       <String?, MSXFuturesSymbolModel>{};
 
   ///从本地缓存中拿一下市场配置
@@ -120,18 +134,28 @@ class MSXFuturesMarketConfigRepository {
   /// 成功后替换（而非追加），使下架交易对不会永久留在内存中。
   Future<List<MSXFuturesSymbolModel>> refreshFromApi(
       {required bool isUFutures}) async {
-    final result = await MSXHomeRepository().futuresSymbol(isUFutures: isUFutures);
+    final result = await _loader(isUFutures);
     if (result is! List) throw StateError('Invalid futures symbol snapshot');
     final symbols = MSXFuturesMarketConfigVersion.fromJson(result).symbols!;
-    final cache = isUFutures ? _cacheUSymbolDatas : _cacheBSymbolDatas;
-    cache.clear();
-    _disposalData(symbols, isUFutures: isUFutures);
+    // 空响应不是有效目录：保留内存及本地旧快照，并让共享层保留重试状态。
+    // 完整解析、校验和持久化后再整体替换，避免解析/写入失败时暴露半份目录。
+    if (symbols.isEmpty) throw StateError('Empty futures symbol snapshot');
+    final next = <String?, MSXFuturesSymbolModel>{};
+    for (final config in symbols) {
+      final symbol = config.symbol;
+      if (symbol.isEmpty) {
+        throw StateError('Invalid futures symbol');
+      }
+      next[symbol] = config;
+    }
+    _persist(symbols, isUFutures);
     if (isUFutures) {
+      _cacheUSymbolDatas = next;
       _lastUpdateTimeU = DateTime.now();
     } else {
+      _cacheBSymbolDatas = next;
       _lastUpdateTimeB = DateTime.now();
     }
-    MSXConfigPrefs.setFuturesMarketConfig(marketList: symbols, isUFutures: isUFutures);
     return symbols;
   }
 

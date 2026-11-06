@@ -83,7 +83,7 @@ void main() {
         pending.complete([quote('btc_usdt', '100'), quote('eth_usdt', '200')]);
         expect((await request).map((e) => e.close), ['110', '200']);
         expect(MSXFuturesTickerStore.legacy(store.peek(market).first).symbol,
-            'btc_usdt');
+            'BTC-USDT');
       });
 
       test('已有较新时间行情时拒绝旧 HTTP，取消监听不影响其他消费者', () async {

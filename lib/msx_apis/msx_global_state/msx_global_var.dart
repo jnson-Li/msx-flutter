@@ -1,4 +1,5 @@
 import 'package:msx/msx_apis/msx_quota/msx_futures_ticker_store.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
@@ -13,6 +14,15 @@ class MSXAPPGlobal {
 }
 
 class MSXFuturesTickersCacheManager {
+  MSXFuturesTickersCacheManager({
+    MSXFuturesTickerStore? tickerStore,
+    Future<List<MSXFuturesPriceModel>> Function(MSXKlineMarketType)? markPriceLoader,
+  }) : _tickerStore = tickerStore ?? MSXFuturesTickerStore.instance,
+       _markPriceLoader = markPriceLoader ??
+           ((market) => MSXFuturesRepository(type: market).allMarkPrice());
+
+  final MSXFuturesTickerStore _tickerStore;
+  final Future<List<MSXFuturesPriceModel>> Function(MSXKlineMarketType) _markPriceLoader;
   /// U本位标记价格 缓存
   static final Map<String, MSXFuturesPriceModel> _cachedFuturesUMarkPrices =
       <String, MSXFuturesPriceModel>{};
@@ -26,14 +36,13 @@ class MSXFuturesTickersCacheManager {
   Future<List<MSXFuturesTickerModel>?> getTickersFromCache(
       {required String typeApi}) async {
     final market = MSXFuturesMarketDataRepository.marketForApi(typeApi);
-    final rows = await MSXFuturesTickerStore.instance.load(market);
-    return rows.map(MSXFuturesTickerStore.legacy).toList();
+    return _tickerStore.loadLegacy(market);
   }
 
   MSXFuturesTickerModel? getTickerFromCache(
       {required String symbol, required String typeApi}) {
     final market = MSXFuturesMarketDataRepository.marketForApi(typeApi);
-    for (final row in MSXFuturesTickerStore.instance.peek(market)) {
+    for (final row in _tickerStore.peek(market)) {
       if (MSXFuturesTickerStore.key(row.symbol) == MSXFuturesTickerStore.key(symbol)) {
         return MSXFuturesTickerStore.legacy(row);
       }
@@ -55,22 +64,32 @@ class MSXFuturesTickersCacheManager {
     }
   }
 
-  refreshTickers() async {
-    await _refreshFuturesUTickers();
-    await _refreshRwaFuturesTickers();
-    await _refreshFuturesCTickers();
-    await _refreshFuturesUMarkPrice();
-    await _refreshRwaFuturesMarkPrice();
-    await _refreshFuturesCMarkPrice();
+  Future<void> refreshTickers() async {
+    // 六个公共行情刷新互不依赖；逐项捕获，单个市场失败不能中断其他刷新。
+    final tasks = <String, Future<dynamic> Function()>{
+      'u-ticker': _refreshFuturesUTickers,
+      'rwa-ticker': _refreshRwaFuturesTickers,
+      'c-ticker': _refreshFuturesCTickers,
+      'u-mark': _refreshFuturesUMarkPrice,
+      'rwa-mark': _refreshRwaFuturesMarkPrice,
+      'c-mark': _refreshFuturesCMarkPrice,
+    };
+    for (final task in tasks.entries) {
+      try {
+        await task.value();
+      } catch (error) {
+        logger.e('合约行情刷新失败 market=${task.key} type=${error.runtimeType}');
+      }
+    }
   }
 
   Future<void> _refreshFuturesUTickers() async {
-    await MSXFuturesTickerStore.instance.load(MSXKlineMarketType.uType, refresh: true);
+    await _tickerStore.load(MSXKlineMarketType.uType, refresh: true);
   }
 
   Future<List<MSXFuturesPriceModel>?> _refreshFuturesUMarkPrice() async {
     final uMarketPrices =
-        await MSXFuturesRepository(type: MSXKlineMarketType.uType).allMarkPrice();
+        await _markPriceLoader(MSXKlineMarketType.uType);
     if (uMarketPrices.isNotEmpty) {
       for (var config in uMarketPrices) {
         final symbol = config.s;
@@ -86,7 +105,7 @@ class MSXFuturesTickersCacheManager {
 
   Future<List<MSXFuturesPriceModel>?> _refreshFuturesCMarkPrice() async {
     final uMarketPrices =
-        await MSXFuturesRepository(type: MSXKlineMarketType.cType).allMarkPrice();
+        await _markPriceLoader(MSXKlineMarketType.cType);
     if (uMarketPrices.isNotEmpty) {
       for (var config in uMarketPrices) {
         final symbol = config.s;
@@ -135,18 +154,16 @@ class MSXFuturesTickersCacheManager {
   }
 
   Future<void> _refreshFuturesCTickers() async {
-    await MSXFuturesTickerStore.instance.load(MSXKlineMarketType.cType, refresh: true);
+    await _tickerStore.load(MSXKlineMarketType.cType, refresh: true);
   }
 
   Future<void> _refreshRwaFuturesTickers() async {
-    await MSXFuturesTickerStore.instance.load(MSXKlineMarketType.rwaFutures, refresh: true);
+    await _tickerStore.load(MSXKlineMarketType.rwaFutures, refresh: true);
   }
 
   Future<List<MSXFuturesPriceModel>?> _refreshRwaFuturesMarkPrice() async {
     // 初始化 RWA 标记价缓存时使用独立市场接口，避免误读普通 U 本位价格。
-    final prices = await MSXFuturesRepository(
-            type: MSXKlineMarketType.rwaFutures)
-        .allMarkPrice();
+    final prices = await _markPriceLoader(MSXKlineMarketType.rwaFutures);
     if (prices.isNotEmpty) {
       for (var price in prices) {
         if (price.s.isNotEmpty) {

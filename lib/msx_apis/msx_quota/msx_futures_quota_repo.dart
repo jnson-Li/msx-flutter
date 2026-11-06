@@ -318,8 +318,7 @@ class MSXFuturesQuotaRepo {
   Future<List<MSXFuturesTickerModel>?> obtainFuturesTickers(
       {required String typeApi, bool refresh = false}) async {
     final market = MSXFuturesMarketDataRepository.marketForApi(typeApi);
-    final rows = await _tickerStore.load(market, refresh: refresh);
-    return rows.map(MSXFuturesTickerStore.legacy).toList();
+    return _tickerStore.loadLegacy(market, refresh: refresh);
   }
 
   Future<List<MSXFuturesTickerModel>?> obtainFuturesTickersFromCache(

@@ -870,7 +870,26 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
   /// 点击确定按钮
   //! 2023-10-25 需求变更: 确认按钮不置灰，激活对应的输入框弹起键盘
   void _onTapConfirmButton() {
-    if (!_quantityReady || !_stopCalculationsReady) return;
+    // 未就绪不能静默忽略确认：数量缺少换算条件时提示，并激活可见输入框。
+    // 反算失败则聚焦对应止盈/止损输入，仍不把未知价格写入提交草稿。
+    if (!_quantityReady) {
+      XCMToast.message(context.l10n().quota_data_load_failed);
+      FocusScope.of(context).requestFocus(_amountsFocusNode.context != null
+          ? _amountsFocusNode : _pTriggerFocusNode);
+      return;
+    }
+    if (!_stopCalculationsReady) {
+      final mathReady = _stopPLMath().isReady;
+      final profitPending = (_pTriggerController.text.isNotEmpty ||
+          _pUpdownController.text.isNotEmpty) &&
+          (!mathReady || _pTriggerController.text.decimal <= Decimal.zero);
+      final node = profitPending
+          ? (_pUpdownController.text.isNotEmpty ? _pUpdownFocusNode : _pTriggerFocusNode)
+          : (_lUpdownController.text.isNotEmpty ? _lUpdownFocusNode : _lTriggerFocusNode);
+      if (!mathReady) XCMToast.message(context.l10n().quota_data_load_failed);
+      FocusScope.of(context).requestFocus(node);
+      return;
+    }
     // 提交事件由外层弹窗触发；提交前以输入框为准回写价格，数量由输入监听同步。
     _stateNotifier.update((state) => state.copyWithInputValues(
           pTriggerPrice: _pTriggerController.text,

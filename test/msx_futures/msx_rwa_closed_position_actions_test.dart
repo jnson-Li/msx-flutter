@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_type_dialog.dart';
 import 'dart:io';
 
@@ -199,6 +200,12 @@ void main() {
       final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
       expect(fields[1].controller!.text, isEmpty);
       expect(enabled, isFalse);
+      // 通过真实弹窗确认事件验证未就绪拦截仍给出焦点反馈。
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      eventBus.fire(MSXFuturesStopPLConfirmEvent());
+      await tester.pump();
+      expect(fields.first.focusNode!.hasFocus, isTrue);
       pendingPosition.entryPrice = '100';
       await tester.enterText(find.byType(TextField).first, '110');
       await tester.pump();
@@ -207,6 +214,32 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
+
+    // 反算条件缺失时，止盈和止损都应回到用户编辑的比例输入，而非静默忽略。
+    for (final profit in [true, false]) {
+      testWidgets('${market.name} 未知反算价确认后聚焦比例输入 profit=$profit', (tester) async {
+        final pending = MSXFuturesPositionModel.fromMap({
+          'symbol': 'spcx_usdt', 'positionSide': 'LONG', 'positionSize': '5',
+          'origQty': '5', 'entryPrice': '0', 'leverage': 10,
+        });
+        await mount(tester, market, MSXFuturesStopPLSettingsFormWidget(
+          coinType: market, tabType: MSXFuturesStopPLSettingsTabType.fixed,
+          isUpdate: true, positionM: pending,
+        ));
+        final index = profit ? 1 : 3;
+        await tester.enterText(find.byType(TextField).at(index), '58');
+        await tester.pump();
+        final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
+        expect(fields[index - 1].controller!.text, isEmpty);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pump();
+        eventBus.fire(MSXFuturesStopPLConfirmEvent());
+        await tester.pump();
+        expect(fields[index].focusNode!.hasFocus, isTrue);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
 
     testWidgets('${market.name} 止盈止损按原始高精度面值计算盈亏', (tester) async {
       const face = '1.234567890123456789';
@@ -277,6 +310,9 @@ void main() {
     final fields = tester.widgetList<TextField>(find.byType(TextField));
     expect(fields.map((field) => field.controller!.text), everyElement(isEmpty));
     expect(enabled, isFalse);
+    eventBus.fire(MSXFuturesStopPLConfirmEvent());
+    await tester.pump();
+    expect(fields.last.focusNode!.hasFocus, isTrue);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
