@@ -377,6 +377,8 @@ android_pre_fir:
     - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/testflight-profile.plist" ios/ExportOptionsTestFlight.plist Release
     # iOS 使用 Unix 秒级时间戳；生成 IPA 后直接上传，由 Apple 校验构建号。
     # 更新说明固定标记测试环境，同时保留 CI 自定义的版本说明。
+    # CI 默认使用当前 Unix 秒级时间戳；Runner 时钟正常且历史包沿用此规则时构建号递增，无需预查 TestFlight。
+    # 同秒构建、时钟异常或显式覆盖构建号的冲突，仍由 App Store Connect 在上传时校验。
     - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:test export_options:ios/ExportOptionsTestFlight.plist upload_testflight:true public_testflight:"${PUBLIC_TESTFLIGHT:-false}" testflight_group:"${TESTFLIGHT_EXTERNAL_GROUP:-}" changelog:"[Test] ${TESTFLIGHT_CHANGELOG:-Improved usability and stability.}"
     # 普通任务在这里通知；公开任务由子任务统一通知。
     - |
@@ -456,6 +458,8 @@ ios_pre_store_testflight_public:
     # 导出 plist 不控制归档签名；根据已安装 profile 覆盖当前 CI 工作副本的签名设置。
     - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/testflight-profile.plist" ios/ExportOptionsTestFlight.plist Release
     # 更新说明固定标记预发环境，同时保留 CI 自定义的版本说明。
+    # CI 默认使用当前 Unix 秒级时间戳；Runner 时钟正常且历史包沿用此规则时构建号递增，无需预查 TestFlight。
+    # 同秒构建、时钟异常或显式覆盖构建号的冲突，仍由 App Store Connect 在上传时校验。
     - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:pre export_options:ios/ExportOptionsTestFlight.plist upload_testflight:true public_testflight:"${PUBLIC_TESTFLIGHT:-true}" testflight_group:"${TESTFLIGHT_EXTERNAL_GROUP:-}" changelog:"[Pre-release] ${TESTFLIGHT_CHANGELOG:-Improved usability and stability.}"
     - bash scripts/notify_lark_card.sh --platform ios --netenv pre --download-url "https://testflight.apple.com/join/PszZs2Np" || echo "⚠️ Lark 通知失败（不影响构建结果）"
   after_script:
@@ -631,6 +635,8 @@ ios_store_testflight:
     - 'test -n "$APP_STORE_CONNECT_ISSUER_ID" || { echo "Missing CI variable: APP_STORE_CONNECT_ISSUER_ID"; exit 1; }'
     - 'test -n "$APP_STORE_CONNECT_API_KEY_BASE64" || { echo "Missing CI variable: APP_STORE_CONNECT_API_KEY_BASE64"; exit 1; }'
     - bundle exec ruby scripts/configure_ci_ios_signing.rb ios/MSX.xcodeproj "$CI_PROJECT_DIR/testflight-profile.plist" ios/ExportOptionsTestFlight.plist Release
+    # CI 默认使用当前 Unix 秒级时间戳；Runner 时钟正常且历史包沿用此规则时构建号递增，无需预查 TestFlight。
+    # 同秒构建、时钟异常或显式覆盖构建号的冲突，仍由 App Store Connect 在上传时校验。
     - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:prd export_options:ios/ExportOptionsTestFlight.plist upload_testflight:true open_output:false
   after_script:
     # Runner 使用的是临时钥匙串；任务结束后恢复登录钥匙串，避免工作目录删除后留下失效路径。

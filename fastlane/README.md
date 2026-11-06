@@ -100,3 +100,5 @@ Store 本地打包及 CI 上传 TestFlight 均不发送 Lark 通知。
 More information about _fastlane_ can be found on [fastlane.tools](https://fastlane.tools).
 
 The documentation of _fastlane_ can be found on [docs.fastlane.tools](https://docs.fastlane.tools).
+
+本地 `ios_store` 在清理 IPA、写工程构建号及编译前查询正式应用最近上传的 iOS TestFlight 构建号，本次构建号必须严格更大；无历史包按 0 处理，查询失败或返回值无效直接退出。需配置现有 App Store Connect API 凭据，仍不自动上传。CI 默认使用当前 Unix 秒级时间戳，不查询远端；同秒构建、时钟异常或显式构建号覆盖由上传时最终校验。

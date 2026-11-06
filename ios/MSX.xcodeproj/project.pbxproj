@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -36,7 +36,7 @@
 		2D717C952E5CBC210006CF73 /* AppInternalLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717C1D2E5CBC210006CF73 /* AppInternalLink.swift */; };
 		2D717C962E5CBC210006CF73 /* Array+extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BD92E5CBC210006CF73 /* Array+extension.swift */; };
 		2D717C972E5CBC210006CF73 /* LivelyStraitHarborlineFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BB72E5CBC210006CF73 /* LivelyStraitHarborlineFactory.swift */; };
-		2D717C982E5CBC210006CF73 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 2D717C2F2E5CBC210006CF73 /* GeneratedPluginRegistrant.m */; };
+		2D717C982E5CBC210006CF73 /* ../Runner/GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 2D717C2F2E5CBC210006CF73 /* ../Runner/GeneratedPluginRegistrant.m */; };
 		2D717C9C2E5CBC210006CF73 /* UIColor+extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BDF2E5CBC210006CF73 /* UIColor+extension.swift */; };
 		2D717C9D2E5CBC210006CF73 /* CVPasskeysManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BC72E5CBC210006CF73 /* CVPasskeysManager.swift */; };
 		2D717C9E2E5CBC210006CF73 /* NeatGlacierHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BC02E5CBC210006CF73 /* NeatGlacierHandler.swift */; };
@@ -69,8 +69,8 @@
 		53BF00B92E609A1A00030E25 /* Launch.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 53BF00B82E609A1A00030E25 /* Launch.storyboard */; };
 		7CFD0B969C69005D8D922145 /* Pods_MSXTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 20932D95296F8151F07E2DE5 /* Pods_MSXTests.framework */; };
 		891CEF892E77BD1200A9C90B /* AdServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 891CEF882E77BD1200A9C90B /* AdServices.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
-		A12553000000000000000001 /* PushConfig.plist in Resources */ = {isa = PBXBuildFile; fileRef = A12553000000000000000002 /* PushConfig.plist */; };
-		A12553000000000000000003 /* PushTapGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12553000000000000000004 /* PushTapGate.swift */; };
+		A12553000000000000000001 /* Flutter/PushConfig.plist in Resources */ = {isa = PBXBuildFile; fileRef = A12553000000000000000002 /* Flutter/PushConfig.plist */; };
+		A12553000000000000000003 /* MSX/PushTapGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12553000000000000000004 /* MSX/PushTapGate.swift */; };
 		A12610000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A12610000000000000000002 /* PrivacyInfo.xcprivacy */; };
 		C6D461533382CB702134FC80 /* Pods_MSX.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E59637020FA2784DC0A963B0 /* Pods_MSX.framework */; };
 		C92B9D0C2FFB9DA3000BF1DC /* MXCSafeManger.swift in Sources */ = {isa = PBXBuildFile; fileRef = C92B9D0B2FFB9DA3000BF1DC /* MXCSafeManger.swift */; };
@@ -162,10 +162,9 @@
 		2D717C2B2E5CBC210006CF73 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		2D717C2C2E5CBC210006CF73 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		2D717C2D2E5CBC210006CF73 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		2D717C2E2E5CBC210006CF73 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../Runner/GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
-		2D717C2F2E5CBC210006CF73 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ../Runner/GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		2D717C2E2E5CBC210006CF73 /* ../Runner/GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../Runner/GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
+		2D717C2F2E5CBC210006CF73 /* ../Runner/GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ../Runner/GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		2D717C302E5CBC210006CF73 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
-		A12711000000000000000002 /* Store GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Firebase/Store/GoogleService-Info.plist"; sourceTree = "<group>"; };
 		2D717C312E5CBC210006CF73 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2D717C322E5CBC210006CF73 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		2D717C332E5CBC210006CF73 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -195,29 +194,20 @@
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
 		97C146EE1CF9000F007C117D /* MSX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MSX.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A12553000000000000000002 /* PushConfig.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Flutter/PushConfig.plist; sourceTree = SOURCE_ROOT; };
-		A12553000000000000000004 /* PushTapGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MSX/PushTapGate.swift; sourceTree = SOURCE_ROOT; };
+		A12553000000000000000002 /* Flutter/PushConfig.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Flutter/PushConfig.plist; sourceTree = SOURCE_ROOT; };
+		A12553000000000000000004 /* MSX/PushTapGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MSX/PushTapGate.swift; sourceTree = SOURCE_ROOT; };
 		A12610000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A12711000000000000000002 /* Firebase/Store/GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Firebase/Store/GoogleService-Info.plist"; sourceTree = "<group>"; };
 		C92B9D0B2FFB9DA3000BF1DC /* MXCSafeManger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MXCSafeManger.swift; sourceTree = "<group>"; };
 		C99154CE2FFBB089004F0CA4 /* MXCTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MXCTool.swift; sourceTree = "<group>"; };
 		C9E897292F179998002B5A13 /* MSXConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MSXConstants.swift; sourceTree = "<group>"; };
-		CD491422F7C46E88F5B44F62 /* Release-Store.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Flutter/Release-Store.xcconfig"; sourceTree = "<group>"; };
+		CD491422F7C46E88F5B44F62 /* Flutter/Release-Store.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Flutter/Release-Store.xcconfig"; sourceTree = "<group>"; };
 		E59637020FA2784DC0A963B0 /* Pods_MSX.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_MSX.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		FB90C35CD5B1D54FE31050D0 /* Pods-MSXTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-MSXTests.profile.xcconfig"; path = "Target Support Files/Pods-MSXTests/Pods-MSXTests.profile.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		B060FD8C2E7A966000AB5D32 /* DXRisk */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
-			path = DXRisk;
-			sourceTree = "<group>";
-		};
+		B060FD8C2E7A966000AB5D32 /* DXRisk */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = DXRisk; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -374,7 +364,7 @@
 				2D717C292E5CBC210006CF73 /* App+FirebaseSDK.swift */,
 				2D717C2A2E5CBC210006CF73 /* App+CVService.swift */,
 				2D717C2C2E5CBC210006CF73 /* AppDelegate.swift */,
-				A12553000000000000000004 /* PushTapGate.swift */,
+				A12553000000000000000004 /* MSX/PushTapGate.swift */,
 				2D717C2B2E5CBC210006CF73 /* SceneDelegate.swift */,
 				2D717BB62E5CBC210006CF73 /* XCXCXCMsystem */,
 			);
@@ -385,10 +375,10 @@
 			isa = PBXGroup;
 			children = (
 				2D717C2D2E5CBC210006CF73 /* Assets.xcassets */,
-				2D717C2E2E5CBC210006CF73 /* GeneratedPluginRegistrant.h */,
-				2D717C2F2E5CBC210006CF73 /* GeneratedPluginRegistrant.m */,
+				2D717C2E2E5CBC210006CF73 /* ../Runner/GeneratedPluginRegistrant.h */,
+				2D717C2F2E5CBC210006CF73 /* ../Runner/GeneratedPluginRegistrant.m */,
 				2D717C302E5CBC210006CF73 /* GoogleService-Info.plist */,
-				A12711000000000000000002 /* Store GoogleService-Info.plist */,
+				A12711000000000000000002 /* Firebase/Store/GoogleService-Info.plist */,
 				2D717C312E5CBC210006CF73 /* Info.plist */,
 				2D717C3F2E5CBC210006CF73 /* InfoPlist.strings */,
 				2D717C5D2E5CBC210006CF73 /* Main.storyboard */,
@@ -423,12 +413,12 @@
 		9740EEB11CF90186004384FC /* Flutter */ = {
 			isa = PBXGroup;
 			children = (
-				A12553000000000000000002 /* PushConfig.plist */,
+				A12553000000000000000002 /* Flutter/PushConfig.plist */,
 				3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */,
 				9740EEB21CF90195004384FC /* Debug.xcconfig */,
 				7AFA3C8E1D35360C0083082E /* Release.xcconfig */,
 				9740EEB31CF90195004384FC /* Generated.xcconfig */,
-				CD491422F7C46E88F5B44F62 /* Release-Store.xcconfig */,
+				CD491422F7C46E88F5B44F62 /* Flutter/Release-Store.xcconfig */,
 			);
 			name = Flutter;
 			sourceTree = "<group>";
@@ -595,7 +585,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A12610000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
-				A12553000000000000000001 /* PushConfig.plist in Resources */,
+				A12553000000000000000001 /* Flutter/PushConfig.plist in Resources */,
 				2D717CD42E5CBE840006CF73 /* InfoPlist.strings in Resources */,
 				2D717C6A2E5CBC210006CF73 /* Assets.xcassets in Resources */,
 				53BF00B92E609A1A00030E25 /* Launch.storyboard in Resources */,
@@ -606,26 +596,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		A12711000000000000000001 /* Copy Firebase Configuration */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"$(SRCROOT)/../scripts/copy_ios_firebase_config.rb",
-				"$(SRCROOT)/MSX/GoogleService-Info.plist",
-				"$(SRCROOT)/MSX/Firebase/Store/GoogleService-Info.plist",
-			);
-			name = "Copy Firebase Configuration";
-			outputPaths = (
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "ruby \"$SRCROOT/../scripts/copy_ios_firebase_config.rb\"\n";
-			showEnvVarsInLog = 0;
-		};
 		1D4C324287D758625BD8B7DA /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -634,9 +604,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-MSX/Pods-MSX-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-MSX/Pods-MSX-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -694,9 +668,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-MSX/Pods-MSX-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-MSX/Pods-MSX-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -735,6 +713,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "ruby \"$SRCROOT/../scripts/generate_push_config.rb\"\n";
+		};
+		A12711000000000000000001 /* Copy Firebase Configuration */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../scripts/copy_ios_firebase_config.rb",
+				"$(SRCROOT)/MSX/GoogleService-Info.plist",
+				"$(SRCROOT)/MSX/Firebase/Store/GoogleService-Info.plist",
+			);
+			name = "Copy Firebase Configuration";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "ruby \"$SRCROOT/../scripts/copy_ios_firebase_config.rb\"\n";
+			showEnvVarsInLog = 0;
 		};
 		A1B2C3D42E7A966000AB5D33 /* Strip Framework Bitcode */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -836,7 +834,7 @@
 				2D717C962E5CBC210006CF73 /* Array+extension.swift in Sources */,
 				C9E8972A2F179998002B5A13 /* MSXConstants.swift in Sources */,
 				2D717C972E5CBC210006CF73 /* LivelyStraitHarborlineFactory.swift in Sources */,
-				2D717C982E5CBC210006CF73 /* GeneratedPluginRegistrant.m in Sources */,
+				2D717C982E5CBC210006CF73 /* ../Runner/GeneratedPluginRegistrant.m in Sources */,
 				2D717C9C2E5CBC210006CF73 /* UIColor+extension.swift in Sources */,
 				2D717C9D2E5CBC210006CF73 /* CVPasskeysManager.swift in Sources */,
 				2D717C9E2E5CBC210006CF73 /* NeatGlacierHandler.swift in Sources */,
@@ -865,7 +863,7 @@
 				2D717CCE2E5CBC210006CF73 /* NimbusNotifier.swift in Sources */,
 				C92B9D0C2FFB9DA3000BF1DC /* MXCSafeManger.swift in Sources */,
 				2D717CD02E5CBC210006CF73 /* AppDelegate.swift in Sources */,
-				A12553000000000000000003 /* PushTapGate.swift in Sources */,
+				A12553000000000000000003 /* MSX/PushTapGate.swift in Sources */,
 				2D717CD12E5CBC210006CF73 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -974,8 +972,8 @@
 				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = MSX/MSX.entitlements;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = 009C7052928D0E876D54A5F974CD1BDD1DEFDB9E;
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1793104683;
 				DEPLOYMENT_POSTPROCESSING = YES;
 				DEVELOPMENT_TEAM = 36QCPL8SQX;
@@ -995,9 +993,10 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.10.1;
+				MSX_FIREBASE_PERFORMANCE_DEACTIVATED = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dac.msx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "f01c8f57-6b99-46a2-b1ce-de064135c475";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -1077,7 +1076,7 @@
 		};
 		7602A48A7C4A2B6647887115 /* Release-Store */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = CD491422F7C46E88F5B44F62 /* Release-Store.xcconfig */;
+			baseConfigurationReference = CD491422F7C46E88F5B44F62 /* Flutter/Release-Store.xcconfig */;
 			buildSettings = {
 				ARCHS = "$(ARCHS_STANDARD)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -1105,6 +1104,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.10.1;
+				MSX_FIREBASE_PERFORMANCE_DEACTIVATED = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.msxfintech.msxex;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1240,6 +1240,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = MSX/MSX.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1793104683;
 				DEPLOYMENT_POSTPROCESSING = YES;
@@ -1260,9 +1261,9 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.10.1;
+				MSX_FIREBASE_PERFORMANCE_DEACTIVATED = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dac.msx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -1285,8 +1286,9 @@
 				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = MSX/MSX.entitlements;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = 009C7052928D0E876D54A5F974CD1BDD1DEFDB9E;
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1793104683;
 				DEPLOYMENT_POSTPROCESSING = YES;
 				DEVELOPMENT_TEAM = 36QCPL8SQX;
@@ -1306,9 +1308,9 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.10.1;
+				MSX_FIREBASE_PERFORMANCE_DEACTIVATED = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dac.msx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "f01c8f57-6b99-46a2-b1ce-de064135c475";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;

@@ -120,7 +120,7 @@ bundle exec fastlane android netenv:pre build_type:internal upload_s3:true
 
 ### iOS CI TestFlight 上传凭据
 
-CI 任务需要配置 `APP_STORE_CONNECT_KEY_ID`、`APP_STORE_CONNECT_ISSUER_ID` 和 `APP_STORE_CONNECT_API_KEY_BASE64`。本地 `ios_store` 只构建 IPA，不需要 App Store Connect 凭据。
+CI 上传和本地 `ios_store` 均需要配置 `APP_STORE_CONNECT_KEY_ID`、`APP_STORE_CONNECT_ISSUER_ID` 和 `APP_STORE_CONNECT_API_KEY_BASE64`。本地可放在现有私密环境文件中，不写入仓库。本地 Store（含 development 验证模式）在编译前查询正式应用最近上传的 iOS TestFlight 构建，不限定营销版本；本次构建号必须严格大于远端，否则退出。查询失败、凭据缺失或远端构建号无效同样退出；无历史包按 0 处理。本地仍只生成 IPA，不自动上传。CI 默认使用当前 Unix 秒级时间戳，不预查远端，上传时由 App Store Connect 最终校验；同秒构建、时钟异常和显式覆盖仍可能冲突。
 
 ## 1. 适用范围
 
@@ -588,3 +588,9 @@ fvm dart analyze <本次修改的 Dart 文件>
 ```
 
 项目 pre-commit 会自动格式化并分析暂存的 Dart 文件。warning/info 会提示但不会阻止提交，真正的 analyzer error 或命令执行异常会阻止提交。
+
+### Xcode 日常运行与脚本分发签名
+
+主应用 Debug、Release 默认使用 Automatic 和 Apple Development，Team 为内测团队，不固定 Provisioning Profile，便于 Xcode 根据已登录账号与连接设备管理开发签名。SDK 条件下的证书类型同样为 Apple Development，避免继承项目级 Release 的分发证书设置。自动签名仍要求账号有该团队及 App ID 的权限，真机已注册且能力配置匹配。
+
+Fastlane 本地 Ad Hoc、TestFlight、Store 打包继续匹配对应的分发证书和描述文件，归档期间临时注入 Manual，完成或失败后恢复工程原配置。CI 仍由签名脚本使用任务提供的材料覆盖所选构建配置，不依赖 Xcode 自动登录或开发证书。

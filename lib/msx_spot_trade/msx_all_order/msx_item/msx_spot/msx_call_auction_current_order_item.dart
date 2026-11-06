@@ -49,10 +49,6 @@ class MSXCallAuctionCurrentOrderItem extends StatelessWidget {
 
     return Container(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-        decoration: BoxDecoration(
-            border: Border(
-                bottom: BorderSide(
-                    color: context.cvColors().borderGutter, width: 1))),
         child: Stack(
           children: [
             Column(

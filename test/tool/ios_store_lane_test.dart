@@ -28,6 +28,7 @@ def resolve_ios_build_number(**options)
   '1234567890'
 end
 def app_store_connect_api_key(**); {key: 'fixture'}; end
+def latest_testflight_build_number(**); 0; end
 def write_xcode_build_number(*); end
 def with_ios_store_build_number(build_number, restore:)
   $restore_project = restore
@@ -87,7 +88,7 @@ puts JSON.generate(error: error, uploads: $uploads,
           'CI': isCi ? 'true' : '',
           'GITLAB_CI': isCi ? 'true' : '',
           'FIXTURE_SYNC_FAILURE': scenario == 'sync failure' ? 'true' : '',
-          if (isCi) ...{
+          ...{
             'APP_STORE_CONNECT_KEY_ID': 'fixture',
             'APP_STORE_CONNECT_ISSUER_ID': 'fixture',
             'APP_STORE_CONNECT_API_KEY_BASE64':

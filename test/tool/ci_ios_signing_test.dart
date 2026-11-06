@@ -63,6 +63,7 @@ Dir.mktmpdir('ci-signing-') do |dir|
       raise 'Wrong profile' unless settings['PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]'] == 'fixture-uuid'
       raise 'Legacy profile remains' if settings.key?('PROVISIONING_PROFILE') || settings.key?('PROVISIONING_PROFILE_SPECIFIER')
       raise 'Wrong signing identity' unless settings['CODE_SIGN_IDENTITY[sdk=iphoneos*]'] == 'Apple Distribution'
+      raise 'CI signing must remain manual' unless settings['CODE_SIGN_STYLE'] == 'Manual'
     end
     export_bundle_id = bundle_id
     raise 'Export profile mismatch' unless Xcodeproj::Plist.read_from_path(export_path)['provisioningProfiles'][export_bundle_id] == 'fixture-uuid'
@@ -189,7 +190,15 @@ target = project.targets.find { |item| item.name == 'MSX' }
 release = target.build_configurations.find { |item| item.name == 'Release' }
 store = target.build_configurations.find { |item| item.name == 'Release-Store' }
 raise 'Default Release must use the internal app identity' unless release.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] == 'com.dac.msx'
-raise 'Default Release must use a configured distribution profile' unless release.build_settings['PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]'].to_s.match?(/\A[0-9a-f-]{36}\z/i)
+# Xcode 直接 Run 使用自动开发签名；分发打包由上面的脚本测试验证临时手动注入。
+%w[Debug Release].each do |name|
+  settings = target.build_configurations.find { |item| item.name == name }.build_settings
+  raise 'Xcode development signing must be automatic' unless settings['CODE_SIGN_STYLE'] == 'Automatic'
+  raise 'Automatic signing needs a team' unless settings['DEVELOPMENT_TEAM'] == '36QCPL8SQX'
+  raise 'Conditional team must not override Xcode selection' if settings.keys.any? { |key| key.start_with?('DEVELOPMENT_TEAM[') }
+  raise 'Automatic signing must not pin a provisioning profile' if settings.keys.any? { |key| key.start_with?('PROVISIONING_PROFILE') }
+  raise 'Development identity must override project distribution identity' unless settings['CODE_SIGN_IDENTITY'] == 'Apple Development' && settings['CODE_SIGN_IDENTITY[sdk=iphoneos*]'] == 'Apple Development'
+end
 export = Xcodeproj::Plist.read_from_path(File.join(ARGV[0], 'ios/ExportOptionsAppStore.plist'))
 raise 'Store export must use the independent store identity' unless export['provisioningProfiles'].keys == ['com.msxfintech.msxex'] && export['teamID'] == 'T976SHD946'
 raise 'Store project and export identity must match' unless store.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] == 'com.msxfintech.msxex' && store.build_settings['DEVELOPMENT_TEAM'] == export['teamID']

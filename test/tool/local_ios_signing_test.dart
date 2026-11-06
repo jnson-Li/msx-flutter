@@ -122,7 +122,7 @@ Dir.mktmpdir('local-signing-test-') do |dir|
   expected_uuid = scenario == 'deterministic selection' ? 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' : profile['UUID']
   raise 'Wrong profile selected' unless selected[:profile]['UUID'] == expected_uuid
   raise 'Certificate not pinned' unless selected[:certificate_sha1] == sha1
-  next unless ['restore success', 'restore failure', 'appstore', 'ci', 'gitlab ci', 'dev export', 'dev restore failure'].include?(scenario)
+  next unless ['restore success', 'restore failure', 'appstore', 'testflight', 'ci', 'gitlab ci', 'dev export', 'dev restore failure'].include?(scenario)
 
   project_file = File.join(project_root, 'ios/MSX.xcodeproj/project.pbxproj')
   export_path = File.join(dir, 'ExportOptions.plist')
@@ -156,6 +156,7 @@ Dir.mktmpdir('local-signing-test-') do |dir|
           raise 'Unrelated configuration modified' unless actual == settings
         end
         updated.targets.find { |t| t.name == 'MSX' }.build_configurations.select { |c| names.include?(c.name) }.each do |config|
+          raise 'Local archive must use temporary manual signing' unless config.build_settings['CODE_SIGN_STYLE'] == 'Manual'
           raise 'Archive UUID mismatch' unless config.build_settings['PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]'] == profile['UUID']
           raise 'Archive certificate mismatch' unless config.build_settings['CODE_SIGN_IDENTITY[sdk=iphoneos*]'] == sha1
         end

@@ -257,8 +257,8 @@ def write_display_build_sequence(sequence)
   File.write(File.join(dir, "last_display_build_sequence.txt"), sequence.to_s)
 end
 
-# 构建号只取显式值或本机 10 位 Unix 秒级时间戳，不查询 App Store Connect。
-# TestFlight 的重复或递增约束由实际上传结果反馈，避免查询接口阻塞编译。
+# 此处仅解析显式值或本机 10 位 Unix 秒级时间戳；本地 Store 在编译前另做远端校验。
+# CI 不预查 TestFlight，同秒、时钟异常或手工覆盖引起的冲突由实际上传结果反馈。
 def resolve_ios_build_number(explicit:)
   return validated_build_number(explicit, length: 10) unless explicit.nil? || explicit.to_s.strip.empty?
   default_ios_build_number
@@ -307,7 +307,7 @@ def write_build_number_file(build_number)
   File.write(File.join(dir, "last_build_number.txt"), build_number.to_s)
 end
 
-# 读取 TestFlight 上传凭据；只在显式开启 upload_testflight 时执行。
+# 读取 TestFlight 凭据，用于上传及本地 Store 打包前的构建号查询。
 def testflight_api_key
   load_local_fastlane_env
   api_key_base64 = ENV["APP_STORE_CONNECT_API_KEY_BASE64"].to_s
@@ -322,6 +322,24 @@ def testflight_api_key
     is_key_content_base64: false,
     in_house: false
   )
+end
+
+# 本地 Store 查询此应用所有版本中最近上传的 iOS 构建，避免重复或倒退后才发现失败。
+# 首次上传按 0 处理；查询失败或返回值不可比较时直接退出，且不回显可能含凭据的响应。
+def verify_local_store_build_number!(build_number:, api_key:)
+  begin
+    latest = latest_testflight_build_number(
+      api_key: api_key, app_identifier: IOS_APPSTORE_BUNDLE_ID,
+      platform: "ios", initial_build_number: 0
+    )
+  rescue StandardError => error
+    UI.user_error!("❌ 查询 TestFlight 最新构建号失败（#{error.class}），已停止本地 Store 打包")
+  end
+  remote = latest.to_s
+  UI.user_error!("❌ TestFlight 返回的构建号无效，已停止本地 Store 打包") unless remote.match?(/\A\d+\z/)
+  if build_number.to_i <= remote.to_i
+    UI.user_error!("❌ 本次构建号 #{build_number} 必须大于 TestFlight 最新构建号 #{remote}")
+  end
 end
 
 # ---------- iOS 打包 ----------
@@ -534,26 +552,12 @@ lane :ios_store do |options|
     value: options[:enable_devtool],
     package_purpose: "store"
   )
-  api_key_base64 = ENV["APP_STORE_CONNECT_API_KEY_BASE64"].to_s
-
-  # App Store Connect 认证仅供 CI 上传使用；本地打包不需要商店凭据。
-  if ci_upload_testflight
-    UI.user_error!("❌ 缺少 APP_STORE_CONNECT_KEY_ID") if ENV["APP_STORE_CONNECT_KEY_ID"].to_s.empty?
-    UI.user_error!("❌ 缺少 APP_STORE_CONNECT_ISSUER_ID") if ENV["APP_STORE_CONNECT_ISSUER_ID"].to_s.empty?
-    UI.user_error!("❌ 缺少 APP_STORE_CONNECT_API_KEY_BASE64") if api_key_base64.empty?
-  end
-
-  api_key = if ci_upload_testflight
-    app_store_connect_api_key(
-      key_id: ENV["APP_STORE_CONNECT_KEY_ID"],
-      issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
-      key_content: Base64.strict_decode64(api_key_base64),
-      is_key_content_base64: false,
-      in_house: false
-    )
-  end
-
+  api_key = testflight_api_key
   build_number = resolve_ios_build_number(explicit: options[:build_number])
+  # CI 默认时间戳按既有规则递增，不预查；本地在清理 IPA、写工程或编译前完成校验。
+  unless ci_upload_testflight
+    verify_local_store_build_number!(build_number: build_number, api_key: api_key)
+  end
 
   UI.message("▶ Store 参数：netenv=#{netenv} msx_env=#{msx_env} " \
              "build_name=#{build_name || 'pubspec'} build_number=#{build_number}")
