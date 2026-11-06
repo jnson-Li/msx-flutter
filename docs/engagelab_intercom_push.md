@@ -1,5 +1,7 @@
 # EngageLab 与 Intercom 双推送适配
 
+> 渠道命名说明：旧测试渠道名及涉及的历史命令已统一为当前 `MSXTest` / `MSXTestPlay`；同一命令中的正式渠道名使用 `MSXPro` / `MSXProPlay`。历史验证结论仍对应当时执行，本次仅更新文档，未重新执行更名后的构建命令。
+
 ## 目标与范围
 
 Android、iOS 统一使用 RN 项目的 EngageLab MTPush，同时支持 Intercom 客服通知。Android 使用 EngageLab 5.4.2，iOS 使用 MTPush 5.4.1，与 RN 当前锁定版本一致。本次实现客户端初始化、收件分流、通知权限及点击导航，不修改推送业务的后端设备绑定接口。
@@ -68,8 +70,8 @@ fvm flutter run --dart-define=MSXEnv=develop --dart-define=INTERCOM_WORKSPACE=pr
 - `fvm flutter test test/msx_untils/msx_push_integration_test.dart test/msx_untils/msx_intercom_service_test.dart`：28 项通过。覆盖包用途渠道矩阵、原生初始化不重复、匿名/登录/恢复/账号切换/退出、并发客服打开、路由就绪握手、配置生成、非法链接与真实 Swift 门禁逻辑。Swift 门禁测试在 macOS 执行，其他系统显式跳过该项。
 - `fvm dart analyze lib/msx_untils/msx_intercom_service.dart lib/msx_untils/msx_intercom_config.dart lib/msx_router/msx_uri_router_bridge.dart test/msx_untils/msx_push_integration_test.dart`：无告警。
 - `fvm flutter test test/tool/build_devtool_config_test.dart`：10 项通过，覆盖实际打包 lane 自动传递用途、内部 Release 关闭 DevTool、本地与当时的 Jenkins Ad Hoc 入口（历史验证；该 Jenkins 入口现已移除）；与上述 28 项合计 38 项通过。
-- 渠道相关 Android Manifest 合并（排除无关的 Flutter AOT 编译）：JuTestRelease、JuProDebug、JuProInternal 均为 `developer-default`，JuProRelease 的生产默认配置为 `production`；显式 MSXEnv=test 或生产环境 MSX_PACKAGE_PURPOSE=internal + ENABLE_DEVTOOL=false 均为 `developer-default`。
-- Android `:app:compileJuTestDebugKotlin` 与 `:app:processJuTestDebugMainManifest`：通过；最终 Manifest 无国内 JPush 组件，Google FCM 业务服务只有宿主分发服务。
+- 渠道相关 Android Manifest 合并（排除无关的 Flutter AOT 编译）：MSXTestRelease、MSXProDebug、MSXProInternal 均为 `developer-default`，MSXProRelease 的生产默认配置为 `production`；显式 MSXEnv=test 或生产环境 MSX_PACKAGE_PURPOSE=internal + ENABLE_DEVTOOL=false 均为 `developer-default`。
+- Android `:app:compileMSXTestDebugKotlin` 与 `:app:processMSXTestDebugMainManifest`：通过；最终 Manifest 无国内 JPush 组件，Google FCM 业务服务只有宿主分发服务。
 - iOS `xcodebuild -workspace ios/MSX.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ... CODE_SIGNING_ALLOWED=NO build`：通过。
 - 原生 APNs/FCM 真实网络、各厂商 ROM、发布包混淆及签名未通过 Dart 单测模拟；本次以原生编译、Manifest 检查和 Swift 门禁执行作为替代验证，尚需真机前台/后台/进程未运行收件和点击，以及拒绝权限、登录、退出登录验证。
 
@@ -79,7 +81,7 @@ fvm flutter run --dart-define=MSXEnv=develop --dart-define=INTERCOM_WORKSPACE=pr
 - 保留 EngageLab 正在使用的厂商凭证和原生 SDK；旧设备上报接口的 channel=2 保持原后端契约，并注明尚未迁移 EngageLab 设备绑定。
 - 同步应用商店审核清单中的当前推送 SDK 名称，移除备用 pubspec 中注释掉的旧插件。
 - 本次仅清理无效配置和注释，无运行行为变化，未新增或运行单测。
-- `:app:processJuTestDebugMainManifest -x :app:compileFlutterBuildJuTestDebug`：通过；合并 Manifest 无 cn.jpush / cn.jiguang 组件，保留 EngageLab Receiver。
+- `:app:processMSXTestDebugMainManifest -x :app:compileFlutterBuildMSXTestDebug`：通过；合并 Manifest 无 cn.jpush / cn.jiguang 组件，保留 EngageLab Receiver。
 - `fvm dart analyze lib/main.dart lib/msx_app.dart lib/msx_apis/msx_home/msx_home_repository.dart`：无 error，报告 3 个 warning、5 个 info，位于未改动的字段、导入、命名、异常和异步上下文逻辑中，未在本次清理扩大修改范围。
 
 ## 暂停全部 iOS 构建的推送签名权限

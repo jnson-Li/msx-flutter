@@ -1,7 +1,7 @@
 
 ///静态常量
 class MSXStringConstants{
-  static final String newPackagesName = "com.jucoin.app";// googlePlay包的包名
+  static final String newPackagesName = "com.msx.exapp";// Android 正式发布包名，MSXPro / MSXProPlay 共用
 }
 
 

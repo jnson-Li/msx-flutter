@@ -594,7 +594,7 @@ extension MSXHomeRequest on MSXHomeRepository {
 
   // Future registerFCM(String registerId) async {
   //   try {
-  //     // final isNew = App.appPackageName == "com.jucoin.app" ? 1 : 0;//不用区分了
+  //     // final isNew = App.appPackageName == "com.msx.exapp" ? 1 : 0;//不用区分了
   //     final jsonData = {
   //       "channel": 2,
   //       "clientCode": MSXAppInfo().clientCode,

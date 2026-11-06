@@ -1,5 +1,7 @@
 # DevTool 环境切换与数据清理
 
+> 渠道命名说明：旧测试渠道名及涉及的历史命令已统一为当前 `MSXTest` / `MSXTestPlay`；同一命令中的正式渠道名使用 `MSXPro` / `MSXProPlay`。历史验证结论仍对应当时执行，本次仅更新文档，未重新执行更名后的构建命令。
+
 ## 背景与范围
 
 旧实现选择环境后立即改 `jcEnv`，只用 SnackBar 提示重启。HTTP 线路、WebSocket、账号缓存和原生客服可能仍处于旧环境。此次将移动端切换改为“确认、暂停、保存、清理、完整重启后启用”，适用于 Android 和 iOS 的内部包／Debug 包。
@@ -128,7 +130,7 @@ iOS 主应用的 Debug 配置必须包含 Swift 编译条件 `$(inherited) DEBUG
 - 多语言源文件更新 8 种语言，并执行 `bash tool/ensure_l10n_generated.sh --force`；生成器及清单更新成功，没有手工修改生成文件。
 - `ruby -c scripts/generate_push_config.rb`、修改的两个 Swift 文件语法解析通过。Swift 语法解析不是完整编译或真机运行。
 - `pod install --no-repo-update` 成功，仍有工程原有自定义 xcconfig 和旧 Crashlytics Runner 路径提示。
-- `android/./gradlew :app:compileJuTestDebugKotlin --offline`：成功（BUILD SUCCESSFUL），包含 Flutter Debug 编译及 Android 原生代码编译。该命令未运行单测、未安装或启动 App。
+- `android/./gradlew :app:compileMSXTestDebugKotlin --offline`：成功（BUILD SUCCESSFUL），包含 Flutter Debug 编译及 Android 原生代码编译。该命令未运行单测、未安装或启动 App。
 - `git diff --check`：通过。
 - `lib/l10n/generated` 不属于 Git 跟踪范围，生成结果留在本地；已更新受版本管理的 ARB 和 `l10n_manifest.json`。
 - iOS `xcodebuild -quiet -workspace ios/MSX.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO SKIP_CRASHLYTICS=true build`：成功（退出码 0），未安装或启动 App；依赖与构建脚本仍有原有 warning。
@@ -147,7 +149,7 @@ iOS 主应用的 Debug 配置必须包含 Swift 编译条件 `$(inherited) DEBUG
 - `fvm dart analyze lib/msx_dev_tool/msx_environment_switch.dart lib/msx_dev_tool/msx_environment_restart_app.dart lib/msx_dev_tool/msx_dev_tool_sp.dart lib/msx_env_config.dart`：通过，No issues found。
 - `ruby -c scripts/generate_push_config.rb`、修改的 AppDelegate Swift 语法解析：通过。
 - `bash tool/ensure_l10n_generated.sh --force`：成功，8 种语言确认／退出提示及清单已更新。
-- `android/./gradlew :app:compileJuTestDebugKotlin --offline`：成功，BUILD SUCCESSFUL。
+- `android/./gradlew :app:compileMSXTestDebugKotlin --offline`：成功，BUILD SUCCESSFUL。
 - 上述 iOS 模拟器完整构建命令：当时成功，退出码 0。该历史记录不代表后续规则调整已完成运行验收。
 - `git diff --check`：通过。
 - 未新增或执行单测，未安装启动 App；尚需实际验证确认／取消、清理失败重试、成功后延迟退出、桌面重开、Debug 参数覆盖保存值、无参数恢复保存值、钱包保留等场景。编译结果不代表已完成这些运行验收。
@@ -157,7 +159,7 @@ iOS 主应用的 Debug 配置必须包含 Swift 编译条件 `$(inherited) DEBUG
 - 相关 3 个 Dart 文件执行 `fvm dart analyze`：无 error／warning，保留旧 DevTool 的 7 个 info。
 - `ruby -c scripts/generate_push_config.rb`、AppDelegate Swift 语法解析：通过。
 - `bash tool/ensure_l10n_generated.sh --force`：成功，8 种语言已改为当前规则，删除旧锁定提示。
-- `android/./gradlew :app:compileJuTestDebugKotlin --offline`：成功，BUILD SUCCESSFUL。
+- `android/./gradlew :app:compileMSXTestDebugKotlin --offline`：成功，BUILD SUCCESSFUL。
 - iOS 模拟器完整构建（与前述 `xcodebuild` 命令相同）：成功，退出码 0；`git diff --check` 通过。
 - 未新增或执行单测，未安装启动 App。本次还需要运行验证：test 构建→DevTool 切 pre→重开保持 pre→新 test 构建覆盖→首次启动 test；旧 pending 遇到新构建、同环境覆盖、客服工作区和钱包保留也未完成运行验收。
 

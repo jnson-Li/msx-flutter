@@ -1,10 +1,12 @@
 # Android CI 测试包打包配置
 
+> 渠道命名说明：旧测试渠道名及涉及的历史命令已统一为当前 `MSXTest` / `MSXTestPlay`；同一命令中的正式渠道名使用 `MSXPro` / `MSXProPlay`。历史验证结论仍对应当时执行，本次仅更新文档，未重新执行更名后的构建命令。
+
 ## 问题来源
 
 原先 `internal` 从 release 复制签名配置，覆盖了测试 flavor 的 debug 签名。`ff43003d` 只修改了 flavor，未清除 buildType 覆盖，导致测试包读取正式 keystore。
 
-`0852ef57` 修正签名配置后新增了逐变体身份检查，但实际 CI 的 `assembleJuTestInternal` 又执行到 `verifyJuProGpInternalPackageIdentity`，把正常测试构建误拦截。按本次要求，移除这些逐变体守卫，以及上传前额外的 APK 校验脚本和对应测试，直接使用正常的构建与上传流程。
+`0852ef57` 修正签名配置后新增了逐变体身份检查，但实际 CI 的 `assembleMSXTestInternal` 又执行到 `verifyMSXProPlayInternalPackageIdentity`，把正常测试构建误拦截。按本次要求，移除这些逐变体守卫，以及上传前额外的 APK 校验脚本和对应测试，直接使用正常的构建与上传流程。
 
 ## 当前配置
 
