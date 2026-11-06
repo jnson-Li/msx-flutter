@@ -9,7 +9,7 @@ bool isUsableSpotSymbol(MSXSpotMarketConfig? config) {
       config.displayLevel != MSXSpotMarketDisplayLevel.none;
 }
 
-/// 优先恢复指定/上次币对，再选固定默认币对（RWA 不设置）；最后按配置顺序选可用市场。
+/// 优先恢复指定/上次币对，再选固定默认币对；最后按配置顺序选可用市场。
 /// 不构造虚拟配置，缺少真实配置时由页面展示加载或重试状态。
 MSXSpotMarketConfig? selectSpotSymbol(
   List<MSXSpotMarketConfig> configs, {

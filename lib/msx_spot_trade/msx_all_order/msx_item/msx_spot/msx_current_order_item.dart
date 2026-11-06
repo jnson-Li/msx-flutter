@@ -127,6 +127,10 @@ class MSXCurrentOrderItem extends StatelessWidget {
 
     return Container(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        decoration: BoxDecoration(
+            border: Border(
+                bottom: BorderSide(
+                    color: context.cvColors().divideSecondLine, width: 0.6))),
         child: Column(
           children: [
             InkWell(

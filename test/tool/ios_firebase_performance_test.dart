@@ -28,8 +28,8 @@ void main() {
       .firstMatch(target)!
       .group(1)!;
   final configurations = <String, String>{
-    for (final match in RegExp(r'([A-F0-9]+) /\* [^\n]+ \*/')
-        .allMatches(objects[listId]!))
+    for (final match
+        in RegExp(r'([A-F0-9]+) /\* [^\n]+ \*/').allMatches(objects[listId]!))
       RegExp(r'^\t\t\tname = "?([^";]+)"?;', multiLine: true)
           .firstMatch(objects[match.group(1)]!)!
           .group(1)!: objects[match.group(1)]!,
@@ -45,26 +45,27 @@ void main() {
         final body = configurations[name]!;
         final release = name == 'Release' || name == 'Release-Store';
         expect(
-            RegExp(r'FLUTTER_BUILD_MODE = ([^;]+);')
-                .firstMatch(body)
-                ?.group(1),
+            RegExp(r'FLUTTER_BUILD_MODE = ([^;]+);').firstMatch(body)?.group(1),
             release ? 'release' : name.toLowerCase());
         expect(
             RegExp(r'MSX_FIREBASE_PERFORMANCE_DEACTIVATED = ([^;]+);')
                 .firstMatch(body)
                 ?.group(1),
             release ? 'NO' : 'YES');
-        final plistPath = RegExp(r'INFOPLIST_FILE = ([^;]+);')
-            .firstMatch(body)!
-            .group(1)!;
+        final plistPath =
+            RegExp(r'INFOPLIST_FILE = ([^;]+);').firstMatch(body)!.group(1)!;
         final plist = File('ios/$plistPath').readAsStringSync();
-        expect(RegExp(
-          r'<key>firebase_performance_collection_deactivated</key>\s*'
-          r'<string>\$\(MSX_FIREBASE_PERFORMANCE_DEACTIVATED\)</string>',
-        ).hasMatch(plist), isTrue);
-        expect(RegExp(
-          r'<key>firebase_performance_collection_enabled</key>\s*<true\s*/>',
-        ).hasMatch(plist), isTrue);
+        expect(
+            RegExp(
+              r'<key>firebase_performance_collection_deactivated</key>\s*'
+              r'<string>\$\(MSX_FIREBASE_PERFORMANCE_DEACTIVATED\)</string>',
+            ).hasMatch(plist),
+            isTrue);
+        expect(
+            RegExp(
+              r'<key>firebase_performance_collection_enabled</key>\s*<true\s*/>',
+            ).hasMatch(plist),
+            isTrue);
       });
     }
   });
@@ -115,8 +116,9 @@ print(deactivated ? "disabled" : (enabled ? "enabled" : "disabled"))
             (result.stdout as String).trim(), release ? 'enabled' : 'disabled');
       });
     }
-  }, skip: Platform.isMacOS &&
-          Platform.environment['RUN_IOS_NATIVE_PERFORMANCE_TESTS'] == '1'
-      ? false
-      : '可选原生验证：macOS 使用 RUN_IOS_NATIVE_PERFORMANCE_TESTS=1 显式运行');
+  },
+      skip: Platform.isMacOS &&
+              Platform.environment['RUN_IOS_NATIVE_PERFORMANCE_TESTS'] == '1'
+          ? false
+          : '可选原生验证：macOS 使用 RUN_IOS_NATIVE_PERFORMANCE_TESTS=1 显式运行');
 }

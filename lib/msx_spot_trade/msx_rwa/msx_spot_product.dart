@@ -9,8 +9,8 @@ enum MSXSpotProduct {
   MSXBizType get apiBizType => MSXBizType.spot;
   String get controllerTag => 'spot-product-$name';
 
-  /// RWA 不指定固定默认币对，恢复上次选择或按配置顺序选首个可用市场。
-  String get defaultSymbol => this == MSXSpotProduct.rwa ? '' : 'btc_usdt';
+  String get defaultSymbol =>
+      this == MSXSpotProduct.rwa ? 'aapl_usdt' : 'btc_usdt';
 
   bool acceptsTradeEvent(MSXSpotProduct target) => this == target;
 
