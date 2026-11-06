@@ -1,4 +1,4 @@
-feat: 简述本次改动
+15892617feat: 简述本次改动
 
 背景：
 
@@ -10,6 +10,7 @@ feat: 简述本次改动
 # ------------------------ >8 ------------------------
 # MSX_GIT_COMMIT_TEMPLATE
 # 以下为填写说明，提交时会由 Git 自动丢弃，不需要手动删除 #。
+# 标题必须以当前任务对应的数字 Meegle ID 开头；将示例 15892617 替换为实际任务 ID。
 # 简单提交可删除未填写的正文，只保留标题。
 # 替换标题中的中文描述；新增用 feat，修复用 fix，日常维护用 chore。
 # type: feat | fix | refactor | perf | docs | test | build | ci | chore | style

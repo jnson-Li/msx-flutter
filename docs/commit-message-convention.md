@@ -32,14 +32,14 @@ Git Commit 是软件研发过程中最基础的代码变更记录单位。
 ---
 2. Commit Message 标准格式
 2.1 基本结构
-<type>(<scope>)!: <description>
+MeegleID<type>(<scope>)!: <description>
 
 [可选的详细说明][可选的关联信息]
 其中 scope 和 ! 根据实际情况使用。
 2.2 字段定义
 暂时无法在Lark文档外展示此内容
 2.3 最简示例
-feat(account): 新增统一交易账户子账户查询功能
+MeegleIDfeat(account): 新增统一交易账户子账户查询功能
 
 Refs: 【新平台】统一交易账户 - 子任务
 含义：
@@ -48,7 +48,7 @@ Refs: 【新平台】统一交易账户 - 子任务
 - 新增统一交易账户子账户查询功能：本次变更的简要描述。
 - Refs：关联实际研发任务。
 2.4 完整示例
-feat(account): 新增统一交易账户子账户管理功能
+MeegleIDfeat(account): 新增统一交易账户子账户管理功能
 
 背景：
 统一交易账户需要支持不同业务场景下的子账户管理。
@@ -75,56 +75,56 @@ Refs: 【新平台】统一交易账户 - 子任务
 暂时无法在Lark文档外展示此内容
 3.1 feat：新增功能
 适用于新增业务能力、接口或系统功能。
-feat(account): 新增统一交易账户子账户创建接口
+MeegleIDfeat(account): 新增统一交易账户子账户创建接口
 
 Refs: 【新平台】统一交易账户 - 子任务
-feat(account): 支持子账户资产余额查询
+MeegleIDfeat(account): 支持子账户资产余额查询
 
 Refs: 【新平台】统一交易账户 - 子任务
 3.2 fix：修复缺陷
 适用于修复错误行为、异常处理或业务逻辑问题。
-fix(account): 修复子账户余额计算错误
+MeegleIDfix(account): 修复子账户余额计算错误
 
 Refs: 【新平台】统一交易账户 - 子任务
-fix(account): 修复子账户状态同步异常
+MeegleIDfix(account): 修复子账户状态同步异常
 
 Refs: 【新平台】统一交易账户 - 子任务
 3.3 refactor：代码重构
 适用于不改变外部行为的内部实现优化。
-refactor(account): 简化账户状态流转逻辑
+MeegleIDrefactor(account): 简化账户状态流转逻辑
 
 Refs: 【新平台】统一交易账户 - 子任务
-refactor(account): 提取账户参数校验公共逻辑
+MeegleIDrefactor(account): 提取账户参数校验公共逻辑
 
 Refs: 【新平台】统一交易账户 - 子任务
 注意：如果重构同时修复了业务缺陷，应根据主要变更目的选择 fix，必要时拆分 Commit。
 3.4 perf：性能优化
-perf(account): 优化子账户余额查询性能
+MeegleIDperf(account): 优化子账户余额查询性能
 
 Refs: 【新平台】统一交易账户 - 子任务
-perf(database): 减少账户查询过程中的重复数据库访问
+MeegleIDperf(database): 减少账户查询过程中的重复数据库访问
 
 Refs: 【新平台】统一交易账户 - 子任务
 3.5 docs：文档修改
-docs(account): 更新统一交易账户接口文档
+MeegleIDdocs(account): 更新统一交易账户接口文档
 
 Refs: 【新平台】统一交易账户 - 子任务
 3.6 test：测试变更
-test(account): 增加子账户创建和查询测试用例
+MeegleIDtest(account): 增加子账户创建和查询测试用例
 
 Refs: 【新平台】统一交易账户 - 子任务
 3.7 build：构建和依赖
-build(gradle): 升级账户服务构建依赖
+MeegleIDbuild(gradle): 升级账户服务构建依赖
 
 Refs: 【新平台】统一交易账户 - 子任务
 3.8 ci：持续集成
-ci(gitlab): 增加账户模块自动化测试阶段
+MeegleIDci(gitlab): 增加账户模块自动化测试阶段
 
 Refs: 【新平台】统一交易账户 - 子任务
 3.9 chore：日常维护
-chore(repo): 更新代码负责人配置
+MeegleIDchore(repo): 更新代码负责人配置
 3.10 style：代码格式
-style(account): 统一账户模块代码格式
+MeegleIDstyle(account): 统一账户模块代码格式
 
 Refs: 【新平台】统一交易账户 - 子任务
 不得使用 style 描述 UI 样式功能变更。用户可见的 UI 功能变更通常应使用 feat 或 fix。
@@ -144,18 +144,18 @@ Scope 表示本次 Commit 主要影响的系统模块或代码组件。
 4.3 Scope 使用规则
 规则一：优先使用实际模块名称。
 推荐：
-fix(account): 修复子账户余额计算错误
+MeegleIDfix(account): 修复子账户余额计算错误
 不推荐：
-fix(system): 修复计算问题
+MeegleIDfix(system): 修复计算问题
 规则二：不要使用开发者姓名作为 Scope。
 不推荐：
-feat(zhangsan): 新增接口
+MeegleIDfeat(zhangsan): 新增接口
 规则三：不要为了填写 Scope 而使用无意义名称。
 不推荐：
-fix(misc): 修复问题
+MeegleIDfix(misc): 修复问题
 规则四：跨多个模块时，优先使用主要业务模块。
 如果变更无法归属单一模块，可以省略 Scope。
-refactor: 统一多个服务的异常处理机制
+MeegleIDrefactor: 统一多个服务的异常处理机制
 不要使用逗号拼接多个 Scope。
 
 ---
@@ -206,7 +206,7 @@ Body 应重点回答三个问题：
 2. 修改了什么？ 核心实现方式是什么？
 3. 有什么影响？ 对系统行为、性能或兼容性有什么影响？
 6.3 完整示例：Bug 修复
-fix(account): 修复子账户余额汇总精度问题
+MeegleIDfix(account): 修复子账户余额汇总精度问题
 
 问题原因：
 账户余额汇总过程中存在数值精度处理不一致的问题。
@@ -221,7 +221,7 @@ fix(account): 修复子账户余额汇总精度问题
 
 Refs: 【新平台】统一交易账户 - 子任务
 6.4 完整示例：性能优化
-perf(account): 优化统一交易账户资产查询性能
+MeegleIDperf(account): 优化统一交易账户资产查询性能
 
 背景：
 多子账户资产汇总场景存在重复数据库查询，
@@ -238,7 +238,7 @@ perf(account): 优化统一交易账户资产查询性能
 Refs: 【新平台】统一交易账户 - 子任务
 注意：如果没有实际基准测试数据，不应声称性能已经提升了具体百分比。
 6.5 完整示例：功能开发
-feat(account): 新增统一交易账户资产汇总功能
+MeegleIDfeat(account): 新增统一交易账户资产汇总功能
 
 背景：
 统一交易账户需要支持多个子账户的资产统一展示。
@@ -273,11 +273,11 @@ Refs: 是团队约定的自定义 Footer 字段，符合 Conventional Commits �
 6. 如果当前任务没有对应的研发任务，允许省略 Refs。
 7. Refs 必须位于 Commit Footer，不能直接拼接在 Header 末尾。
 7.4 单个任务
-feat(account): 新增子账户资产查询功能
+MeegleIDfeat(account): 新增子账户资产查询功能
 
 Refs: 【新平台】统一交易账户 - 子任务
 7.5 多个任务
-refactor(account): 统一账户状态流转逻辑
+MeegleIDrefactor(account): 统一账户状态流转逻辑
 
 重构账户状态管理模块，统一状态校验及流转处理。
 
@@ -285,7 +285,7 @@ Refs: 【新平台】统一交易账户 - 子任务
 Refs: <另一个真实任务名称>
 其中第二个任务名称仅为格式占位符，实际提交时必须替换为真实任务名称。
 7.6 无关联任务
-docs(readme): 修正文档中的错误链接
+MeegleIDdocs(readme): 修正文档中的错误链接
 没有任务时不需要编造 Refs。
 
 ---
@@ -300,6 +300,6 @@ Breaking Change 是指会破坏现有接口、协议、数据结构或调用方�
 - 删除已有配置参数且不提供兼容方式。
 8.2 标准格式
 团队要求在 Header 中使用 !，并在 Footer 中使用标准标识 BREAKING CHANGE: 说明影响和迁移要求。
-feat(account)!: 调整统一交易账户查询接口响应结构
+MeegleIDfeat(account)!: 调整统一交易账户查询接口响应结构
 
 将账户查询接口的响应

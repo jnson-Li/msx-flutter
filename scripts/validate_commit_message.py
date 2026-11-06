@@ -21,7 +21,7 @@ ALLOWED_TYPES = {
     "style",
 }
 HEADER_RE = re.compile(
-    r"^(?P<type>[a-z]+)(?:\((?P<scope>[a-z0-9]+(?:-[a-z0-9]+)*)\))?(?P<breaking>!)?: (?P<description>\S.*)$"
+    r"^(?P<meegle_id>[0-9]+)(?P<type>[a-z]+)(?:\((?P<scope>[a-z0-9]+(?:-[a-z0-9]+)*)\))?(?P<breaking>!)?: (?P<description>\S.*)$"
 )
 CHINESE_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
 REFS_RE = re.compile(r"^Refs: 【[^】\r\n]+】(?:[，,] 【[^】\r\n]+】)*$")
@@ -43,7 +43,7 @@ def validate(message: str) -> list[str]:
     match = HEADER_RE.fullmatch(header)
     if not match:
         return [
-            "标题格式错误，应为 <type>(<scope>)!: <中文描述>；scope 和 ! 可省略",
+            "标题格式错误，应为 <数字MeegleID><type>(<scope>)!: <中文描述>；scope 和 ! 可省略",
         ]
 
     commit_type = match.group("type")

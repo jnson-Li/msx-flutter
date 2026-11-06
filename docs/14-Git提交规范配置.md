@@ -22,7 +22,7 @@ bash tools/setup_git_commit.sh
 ## 提交格式
 
 ```text
-<type>(<scope>)!: <中文描述>
+MeegleID<type>(<scope>)!: <中文描述>
 
 [按需填写正文 Body]
 [按需填写 Footer，如 Refs]
@@ -32,13 +32,14 @@ bash tools/setup_git_commit.sh
 
 | 字段 | 是否必填 | 说明 |
 |------|---------|------|
+| Meegle ID | 必填 | 使用对应 Meegle 任务的数字 ID，例如 `MeegleID`；不同任务使用各自的 ID |
 | `type` | 必填 | 变更类型，见下表 |
 | `scope` | 可选 | 影响的模块，如 `(futures)`、`(router)` |
 | `!` | 可选 | 仅不兼容变更使用，见后文 |
 | `description` | 必填 | 中文描述本次变更 |
 | Body / Footer | 可选 | 复杂变更写正文，任务关联写 `Refs` |
 
-最简提交只需要一行 Header，例如 `fix: 修复首页图标显示异常`。
+最简提交只需要一行 Header，例如 `MeegleIDfix: 修复首页图标显示异常`。
 
 ## Type 一览
 
@@ -92,7 +93,7 @@ Scope 表示本次提交主要影响的模块：
 Body 回答三个问题：**为什么改**（背景）→ **改了什么**（要点列表）→ **有什么影响**（影响范围）。示例：
 
 ```text
-fix(futures): 修复资产返回RWA合约时余额未刷新
+MeegleIDfix(futures): 修复资产返回RWA合约时余额未刷新
 
 问题原因：
 资产页返回 RWA 合约时未触发余额重新拉取。
@@ -127,7 +128,7 @@ Refs: 【真实研发任务名称】
 格式要求：标题加 `!`，Footer 写 `BREAKING CHANGE:` 说明影响与迁移要求，两者缺一不可。完整示例：
 
 ```text
-chore(repo)!: 合并远端 dev 分支的路由、搜索与构建配置改动
+MeegleIDchore(repo)!: 合并远端 dev 分支的路由、搜索与构建配置改动
 
 背景：
 将 dev 分支的深链路由、行情搜索及构建配置改动同步至当前功能分支。
