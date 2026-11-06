@@ -12,5 +12,8 @@ GeneratedPluginRegistrant.java
 key.properties
 # Local production signing material and credential backups must stay off Git.
 /signing/
-#**/*.keystore
-#**/*.jks
+**/*.keystore
+**/*.jks
+
+# Retired Huawei configuration must not be reintroduced.
+**/agconnect-services.json

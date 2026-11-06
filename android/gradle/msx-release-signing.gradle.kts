@@ -1,4 +1,11 @@
 import java.util.Properties
+import java.io.File
+
+// 相对于每位开发者的用户目录，不依赖用户名或项目检出位置。
+val defaultSigningStorePath = "~/.config/msx-fastlane/android/msx.jks"
+fun resolveSigningStorePath(path: String): String =
+    if (path.startsWith("~/")) File(System.getProperty("user.home"), path.substring(2)).path
+    else path
 
 // 仅显式开启时生成待交接签名的 AAB；非法值不能静默改变发布签名行为。
 val unsignedSetting = System.getenv("MSX_ANDROID_UNSIGNED_AAB")?.trim().orEmpty()
@@ -18,7 +25,8 @@ fun loadReleaseSigning(): Map<String, String?> {
             ?: signingProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
 
     return mapOf(
-        "storeFile" to (signingValue("storeFile", "MSX_ANDROID_KEYSTORE_PATH") ?: "keystore/msx.jks"),
+        "storeFile" to resolveSigningStorePath(
+            signingValue("storeFile", "MSX_ANDROID_KEYSTORE_PATH") ?: defaultSigningStorePath),
         "storePassword" to signingValue("storePassword", "MSX_ANDROID_STORE_PASSWORD"),
         "keyAlias" to (signingValue("keyAlias", "MSX_ANDROID_KEY_ALIAS") ?: "MSXCoin"),
         "keyPassword" to signingValue("keyPassword", "MSX_ANDROID_KEY_PASSWORD")
@@ -28,8 +36,9 @@ fun loadReleaseSigning(): Map<String, String?> {
 // Android 插件会在配置阶段固定签名参数，因此本地配置必须提前就绪。
 // 缺失/损坏的配置只在正式校验任务中报错，测试包仍使用 debug 签名；无签名模式不读取文件。
 val releaseSigning = mutableMapOf(
-    "storeFile" to (System.getenv("MSX_ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
-        ?: "keystore/msx.jks"),
+    "storeFile" to resolveSigningStorePath(
+        System.getenv("MSX_ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+            ?: defaultSigningStorePath),
     "storePassword" to if (unsignedAab) null else System.getenv("MSX_ANDROID_STORE_PASSWORD")?.takeIf { it.isNotBlank() },
     "keyAlias" to (System.getenv("MSX_ANDROID_KEY_ALIAS")?.takeIf { it.isNotBlank() }
         ?: "MSXCoin"),

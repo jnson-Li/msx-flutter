@@ -14,7 +14,6 @@ plugins {
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
     id("com.google.firebase.firebase-perf")
-    id("com.huawei.agconnect")
 }
 
 
@@ -445,8 +444,6 @@ dependencies {
     implementation("com.engagelab:engagelab:5.4.2")
     implementation("com.engagelab.plugin:google:5.4.2")
     implementation("com.google.firebase:firebase-messaging:25.0.1")
-    implementation("com.engagelab.plugin:huawei:5.4.2")
-    implementation(tPD["hw_psuh"].toString())
     implementation("com.engagelab.plugin:meizu:5.4.2")
     implementation("com.engagelab.plugin:meizu_th_push:5.4.2")
     implementation("com.engagelab.plugin:oppo:5.4.2")

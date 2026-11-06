@@ -39,7 +39,13 @@ void main() {
     File('${fixture.path}/settings.gradle.kts')
         .writeAsStringSync('rootProject.name = "signing-fixture"\n');
     File('${fixture.path}/build.gradle.kts').writeAsStringSync('''
-apply(from = "$policy")
+val originalUserHome = System.getProperty("user.home")
+System.setProperty("user.home", file("developer-home").absolutePath)
+try {
+    apply(from = "$policy")
+} finally {
+    System.setProperty("user.home", originalUserHome)
+}
 @Suppress("UNCHECKED_CAST")
 val configuredSigning = (project.extra["msxReleaseSigning"] as Map<String, String?>).toMap()
 val names = listOf("assembleDebug", "assembleMSXProDebug", "assembleMSXTestRelease", "bundleMSXProRelease",
@@ -52,6 +58,12 @@ tasks.register("assertCredentialSources") {
         val signing = project.extra["msxReleaseSigning"] as Map<String, String?>
         check(signing["storePassword"] == System.getenv("EXPECTED_STORE")) { "Store source mismatch" }
         check(signing["keyPassword"] == System.getenv("EXPECTED_KEY")) { "Key source mismatch" }
+    }
+}
+tasks.register("assertStorePath") {
+    doLast {
+        check(rootProject.file(configuredSigning.getValue("storeFile")!!).canonicalPath ==
+            System.getenv("EXPECTED_STORE_FILE")) { "Configured store path mismatch" }
     }
 }
 // 模拟 Android 插件在配置阶段固定签名参数，不能等任务图就绪后再注入本地文件。
@@ -68,6 +80,9 @@ defaultTasks("assembleDebug", "assembleMSXProDebug", "assembleMSXTestRelease", "
   tearDownAll(() => fixture.deleteSync(recursive: true));
 
   setUp(() {
+    final localKey = File(
+        '${fixture.path}/developer-home/.config/msx-fastlane/android/msx.jks');
+    if (localKey.existsSync()) localKey.deleteSync();
     final keyFile = File('${fixture.path}/fixture.jks');
     if (keyFile.existsSync()) keyFile.deleteSync();
     File('${fixture.path}/key.properties')
@@ -143,6 +158,33 @@ tasks.register("assertReleaseAbi") {
   }
 
   group('Android 正式签名生命周期', () {
+    for (final configuredPath in [null, '~/.config/msx-fastlane/android/msx.jks']) {
+      test('用户目录证书在配置阶段就绪 storeFile=$configuredPath', () async {
+        final localKey = File(
+            '${fixture.path}/developer-home/.config/msx-fastlane/android/msx.jks');
+        localKey.parent.createSync(recursive: true);
+        localKey.writeAsStringSync('fixture-only');
+        File('${fixture.path}/key.properties').writeAsStringSync(
+          '${configuredPath == null ? '' : 'storeFile=$configuredPath\n'}'
+          'storePassword=fixture-store\nkeyPassword=fixture-key\n',
+        );
+        final result = await run(['publishStable', 'assertStorePath'],
+            environment: {'EXPECTED_STORE_FILE': localKey.resolveSymbolicLinksSync()});
+        expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+      });
+    }
+
+    test('用户目录缺少证书时正式签名失败且不输出凭据', () async {
+      File('${fixture.path}/key.properties').writeAsStringSync(
+          'storePassword=fixture-store\nkeyPassword=fixture-key\n');
+      final result = await run(['publishStable']);
+      final output = '${result.stdout}\n${result.stderr}';
+      expect(result.exitCode, isNot(0));
+      expect(output, contains('storeFile (MSX_ANDROID_KEYSTORE_PATH)'));
+      expect(output, isNot(contains('fixture-store')));
+      expect(output, isNot(contains('fixture-key')));
+    });
+
     // 无签名模式必须不读取本机凭据，并且不能扩散到 APK 或测试渠道。
     for (final task in ['bundleMSXProRelease', 'bundleMSXProPlayRelease']) {
       test('$task 显式无签名时忽略损坏的本地凭据', () async {
@@ -265,6 +307,22 @@ tasks.register("assertReleaseAbi") {
       });
       expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
     });
+
+    for (final relative in [false, true]) {
+      test('CI 证书路径覆盖本机用户目录配置 relative=$relative', () async {
+        writeCredentials();
+        final keyFile = File('${fixture.path}/fixture.jks');
+        File('${fixture.path}/key.properties').writeAsStringSync(
+            'storeFile=~/.config/msx-fastlane/android/missing.jks\n'
+            'storePassword=fixture-store\nkeyPassword=fixture-key\n');
+        final result = await run(['publishStable', 'assertStorePath'],
+            environment: {
+          'MSX_ANDROID_KEYSTORE_PATH': relative ? 'fixture.jks' : keyFile.path,
+          'EXPECTED_STORE_FILE': keyFile.resolveSymbolicLinksSync(),
+        });
+        expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+      });
+    }
 
     test('仅环境变量且证书文件存在时正式校验通过', () async {
       File('${fixture.path}/key.properties').deleteSync();

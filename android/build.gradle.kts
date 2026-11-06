@@ -25,8 +25,6 @@ buildscript {
         google()
         mavenCentral()
         maven { url = uri("https://jitpack.io") }
-        // 华为推送（不需要可删除）
-        maven { url = uri("https://developer.huawei.com/repo/") }
         // FCM 推送（不需要可删除）
         maven { url = uri("https://maven.google.com") }
 
@@ -46,8 +44,6 @@ buildscript {
         // 重复的 Google Services（已存在上方 4.3.15 版本）
         // classpath("com.google.gms:google-services:4.3.10")
 
-        // 华为推送（不需要可删除）
-        classpath("com.huawei.agconnect:agcp:1.9.1.300")
     }
 }
 allprojects {
@@ -58,8 +54,6 @@ allprojects {
         maven { url = uri("https://plugins.gradle.org/m2/") }
         maven { url = uri("https://zendesk.jfrog.io/artifactory/repo") }
 
-        // huawei push need，不需要 huawei 通道，则删除
-        maven { url = uri("https://developer.huawei.com/repo/") }
 
         // fcm push，若不集成 FCM 通道，可直接跳过
         maven { url = uri("https://maven.google.com") }

@@ -163,8 +163,6 @@ ext {
             /*eventbus*/
             eventbus               : 'org.greenrobot:eventbus:3.3.1',
             /*厂商基础 SDK*/
-            /*华为push*/
-            hw_psuh                : 'com.huawei.hms:push:6.12.0.300',
             /*zxing*/
 
 //            DSBridge               : 'com.github.wendux:dsbridge-android:3.0.0',

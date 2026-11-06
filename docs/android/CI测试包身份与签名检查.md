@@ -21,7 +21,7 @@
 - release/internal buildType 不指定证书，由 flavor 选择签名。
 - Android 插件在配置阶段固定签名参数，因此非无签名模式会提前解析 `key.properties`；缺失或损坏只在正式签名校验任务中失败。测试 flavor 始终使用 debug 证书，不执行正式签名校验；无签名 AAB 模式不读取本地凭据。
 - Fastlane 保留简单的参数检查：develop/test/pre 不允许选择 MSXPro/MSXProPlay。
-- 测试 Firebase、AGConnect 配置使用测试包身份；正式 Firebase 配置匹配正式包身份。
+- 测试 Firebase 配置使用测试包身份，正式 Firebase 配置匹配正式包身份；五份 `google-services.json` 继续由仓库提供并由 Google Services 插件读取，不要求本机目录或 CI File 变量。华为推送已停用，不再要求 AGConnect 配置，详见[Android构建与故障排查](03-Android构建与故障排查.md)。
 - 不再注册 `verify*PackageIdentity` 任务，也不在 FIR 上传前运行额外校验脚本。
 
 ## CI 流程

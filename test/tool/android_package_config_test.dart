@@ -4,6 +4,24 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Huawei push is retired while Firebase and EngageLab FCM remain enabled',
+      () {
+    final app = File('android/app/build.gradle.kts').readAsStringSync();
+    final root = File('android/build.gradle.kts').readAsStringSync();
+    final dependencies = File('android/config.gradle').readAsStringSync();
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(app, contains('id("com.google.gms.google-services")'));
+    expect(app, contains('com.engagelab.plugin:google:'));
+    expect(app, contains('com.google.firebase:firebase-messaging:'));
+    expect(app, isNot(contains('com.huawei.agconnect')));
+    expect(app, isNot(contains('com.engagelab.plugin:huawei:')));
+    expect(root, isNot(contains('com.huawei.agconnect:agcp:')));
+    expect(dependencies, isNot(contains('com.huawei.hms:push:')));
+    expect(manifest,
+        isNot(contains('com.huawei.appmarket.service.commondata.permission.GET_COMMON_DATA')));
+  });
+
   // 正式渠道沿用老 RN 上线包身份；测试渠道保持独立，避免覆盖正式安装。
   test('all Android flavors resolve the requested application package', () {
     final config = File('android/config.gradle').readAsStringSync();
@@ -138,10 +156,11 @@ void main() {
     }
   });
 
-  test('signing uses the renamed keystore and external credential sources', () {
+  test('signing uses a private local keystore and external credential sources', () {
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
-    expect(File('android/keystore/msx.jks').existsSync(), isTrue);
+    expect(File('android/keystore/msx.jks').existsSync(), isFalse);
     expect(File('android/keystore/mxcm.jks').existsSync(), isFalse);
+    expect(File('android/keystore/jucoin.jks').existsSync(), isFalse);
     for (final field in ['storePassword', 'keyPassword']) {
       // 只检查是否有字面量，不在失败输出中泄露配置文本或凭据。
       expect(RegExp('$field\\s*=\\s*"[^"\\n]+"').hasMatch(gradle), isFalse);
@@ -151,6 +170,10 @@ void main() {
     expect(gradle, contains('gradle/msx-release-signing.gradle.kts'));
     expect(signingPolicy.contains('MSX_ANDROID_STORE_PASSWORD'), isTrue);
     expect(signingPolicy.contains('MSX_ANDROID_KEY_PASSWORD'), isTrue);
+    expect(signingPolicy, contains('~/.config/msx-fastlane/android/msx.jks'));
+    expect(File('android/key.properties.example').readAsStringSync(),
+        contains('storeFile=~/.config/msx-fastlane/android/msx.jks'));
+    expect(File('android/.gitignore').readAsLinesSync(), contains('**/*.jks'));
     for (final flavor in ['MSXTest', 'MSXTestPlay']) {
       final start = gradle.indexOf('create("$flavor")');
       expect(start, greaterThanOrEqualTo(0));

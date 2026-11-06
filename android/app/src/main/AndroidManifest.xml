@@ -26,7 +26,6 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <uses-permission android:name="com.huawei.appmarket.service.commondata.permission.GET_COMMON_DATA" />
 
     <uses-permission android:name="android.permission.RECEIVE_USER_PRESENT" /> <!-- <uses-permission -->
     <!-- android:name="android.permission.WRITE_SETTINGS" -->

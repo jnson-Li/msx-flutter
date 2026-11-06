@@ -1,6 +1,6 @@
 # Android 开发与运行
 
-Android flavor 统一使用 `MSXTest`、`MSXTestPlay`、`MSXPro`、`MSXProPlay`。构建参数和源集目录同步改名；测试包仍为 `com.aiden`，正式包仍为 `com.msx.exapp`，证书、签名策略及 Firebase/Huawei 客户端配置内容保持不变。旧 flavor 参数不再作为构建入口，历史文档中的旧命令执行时需替换名称。
+Android flavor 统一使用 `MSXTest`、`MSXTestPlay`、`MSXPro`、`MSXProPlay`。构建参数和源集目录同步改名；测试包仍为 `com.aiden`，正式包仍为 `com.msx.exapp`，证书、签名策略及 Firebase 客户端配置内容保持不变；华为推送已停用，不再需要 AGConnect 配置。旧 flavor 参数不再作为构建入口，历史文档中的旧命令执行时需替换名称。
 
 
 ## 1. 环境要求

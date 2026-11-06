@@ -28,9 +28,6 @@
 -keep class com.google.**{*;}
 -dontwarn com.google.**
 
-#huawei
--keep class com.google.**{*;}
--dontwarn com.google.**
 
 
 -keep class com.github.aachartmodel.aainfographics.** { *; }

@@ -1,6 +1,7 @@
 # Copy to key.properties (gitignored), then fill passwords through a secure channel.
-# Paths are relative to the android/ directory.
-storeFile=keystore/msx.jks
+# ~/ is expanded relative to the current user's home directory.
+# Other relative paths remain relative to android/; absolute paths are supported.
+storeFile=~/.config/msx-fastlane/android/msx.jks
 keyAlias=MSXCoin
 storePassword=
 keyPassword=

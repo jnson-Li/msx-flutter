@@ -59,7 +59,7 @@ cd ..
 # 正式 AAB：无签名，交给发布负责人后续签名
 bundle exec fastlane android netenv:prd
 
-# 正式 APK：使用本机已接入的 Expo 发布签名
+# 正式 APK：使用本机配置的正式发布签名
 bundle exec fastlane android_apk
 ```
 
@@ -73,6 +73,33 @@ bundle exec fastlane android_apk
 `android_store` 也是无签名 AAB 入口，但保留工作区检查和源码同步要求。AAB 无需再传 `unsigned:true`，传 `unsigned:false` 会被拒绝；`android_apk` 固定为生产 Release 签名 APK，拒绝 `unsigned:true`、其他环境及其他格式。通用入口也支持 `android netenv:prd format:apk`，效果与 `android_apk` 相同。每次构建临时设置并在结束后恢复签名开关，避免无签名变量影响后续 APK。
 
 `distribution:internal` 生成的是可切环境的内测 APK，不能替代这里的正式 APK。
+
+### 华为推送停用与 Firebase 配置
+
+华为推送已停用，已移除 AGConnect 插件、HMS Push、EngageLab 华为通道依赖、专属权限及两份 `agconnect-services.json`，不再需要华为配置或 CI 变量。EngageLab 与 Google FCM 保留。
+
+Firebase 的五份 `google-services.json` 已恢复原始 Git 内容，继续保存在 `android/app/` 和 `android/app/src/MSXPro/`、`MSXProPlay/`、`MSXTest/`、`MSXTestPlay/` 中，由现有 Google Services 插件直接读取。无需同事准备用户目录下的 Firebase JSON，也不配置 Firebase File 变量；此前新增的本地化脚本与 CI 要求已撤回。只有 JKS 签名文件继续采用下节的用户目录方案。
+
+恢复 Firebase 原始存储后的验证：5 个相关测试文件共 75 项通过，修改文件静态分析无问题。四个渠道的实际 Google Services 配置处理和测试包合并 Manifest 任务通过；五份 JSON 的工作区及暂存内容均与原始 Git 版本逐字节一致。未执行完整 APK/AAB 构建或真机推送。
+
+### 正式签名文件的团队固定位置
+
+每位同事将同一份正式签名文件放到自己的用户目录：
+
+```text
+~/.config/msx-fastlane/android/msx.jks
+```
+
+Gradle 会展开 `~/`，因此配置不包含个人用户名，也不依赖项目检出目录。`android/key.properties.example` 使用该路径；本机已有配置需同步修改 `storeFile`。不填写 `storeFile` 时也默认读取此位置。其他相对路径仍相对于 `android/` 解析，绝对路径继续支持。
+
+首次配置时，将 `android/key.properties.example` 复制为未被 Git 跟踪的 `android/key.properties`，通过团队安全渠道填写真实别名、库密码和私钥密码；已有文件不要覆盖。仅放入 JKS 不会自动获得密码。JKS 和 `key.properties` 文件权限建议为 `600`；目录权限建议为 `700`。本次仅迁移原文件，不重新生成证书，不修改别名或密码。
+
+优先级仍为环境变量高于 `key.properties`、最后使用默认路径。CI 可将证书作为受控文件配置，通过 `MSX_ANDROID_KEYSTORE_PATH` 指定路径，配合 `MSX_ANDROID_KEY_ALIAS`、`MSX_ANDROID_STORE_PASSWORD`、`MSX_ANDROID_KEY_PASSWORD`，无需修改 Runner 用户名。正式签名 APK 必须提供证书与密码；测试渠道继续使用 debug 签名，显式无签名 AAB 不要求这些凭据。
+
+仓库不再提供 `android/keystore/msx.jks`，忽略规则禁止新加入 JKS/keystore 文件；历史 Git 记录不在本次迁移中重写。
+
+本次路径迁移验证：`fvm flutter test test/tool/android_release_signing_lifecycle_test.dart test/tool/android_package_config_test.dart test/tool/android_store_build_test.dart test/tool/ci_android_environment_test.dart --reporter expanded` 共 96 项通过；修改的两个测试文件静态分析无问题。使用迁移后的真实本机证书执行 `android/gradlew -p android :app:validateSigningMSXProRelease --offline --console=plain` 成功，未执行完整 APK/AAB 构建或上传。
+
 
 正式 APK 实包校验发现并修正过两处参数差异：Flutter CLI 的构建号原先没有进入应用读取的 Gradle 属性，导致包内 versionCode 与归档记录相差几秒；Flutter 插件在 buildType 预置的 ABI 列表也会覆盖 defaultConfig 中的 arm64 限制。Fastlane 现为单次构建同步传入版本属性并在结束后恢复，非拆分 Release 在 buildType 层明确保留 arm64，拆分包流程保持原样。
 
