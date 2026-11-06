@@ -22,7 +22,7 @@ bash tools/setup_git_commit.sh
 ## 提交格式
 
 ```text
-[MSX-<数字任务ID>] <type>(<scope>)!: <中文描述>
+[MSX-<数字任务ID>]<type>(<scope>)!: <中文描述>
 
 [按需填写正文 Body]
 [按需填写 Footer，如 Refs]
@@ -39,7 +39,7 @@ bash tools/setup_git_commit.sh
 | `description` | 必填 | 中文描述本次变更 |
 | Body / Footer | 可选 | 复杂变更写正文，任务关联写 `Refs` |
 
-最简提交只需要一行 Header，例如 `[MSX-15892617] fix: 修复首页图标显示异常`。
+最简提交只需要一行 Header，例如 `[MSX-15892617]fix: 修复首页图标显示异常`。
 
 ## Type 一览
 
