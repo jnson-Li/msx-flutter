@@ -141,7 +141,8 @@ class _MSXRwaFuturesQuotaListState extends State<MSXRwaFuturesQuotaList>
     );
   }
 
-  /// 三级胶囊：高 28，内边距左右 10、上下 5.5，间距 8，字重 500。
+  /// 二级胶囊：高 28，内边距左右 10、上下 5.5，间距 8，字重 500。
+  /// 交易页和 K 线详情弹层底色是浮层色，不再单独铺页面底，避免二级 Tab 出一条色带。
   Widget _buildSubplates(MSXRwaFuturesQuotaListController controller) {
     final tabController = _subplateController;
     if (tabController == null) {
@@ -151,7 +152,7 @@ class _MSXRwaFuturesQuotaListState extends State<MSXRwaFuturesQuotaList>
       height: 36,
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      color: context.cvColors().bgFirst,
+      color: widget.isPopup ? null : context.cvColors().bgFirst,
       child: SizedBox(
         height: 28,
         width: double.infinity,
