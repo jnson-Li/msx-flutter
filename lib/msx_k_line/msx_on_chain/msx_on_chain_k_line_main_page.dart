@@ -27,6 +27,7 @@ import 'package:msx/msx_common/msx_sticky_widget_delegate.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_chart_main_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_line_bottom_action_widget.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_k_line_chart_share_widget.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
 import 'package:msx/msx_kline_configuration/msx_ui/msx_dialog/msx_chart_setting_dialog.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:k_chart/flutter_k_chart.dart';
@@ -82,6 +83,12 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
   /// 画线控制器
   final _drawingLineController = DrawingLineController();
 
+  /// K 线顶部休市提醒数据（仅当接口返回有效在线配置时展示标题，点击弹出详情弹窗）。
+  MSXKlineStockNoticeItem? _stockNotice;
+
+  /// 用户是否在当前页面手动关闭了休市提醒横幅。
+  bool _isStockNoticeDismissed = false;
+
   void _initKlineConfig() {
     //更新缓存里的kline配置信息
     MSXKlineSettingsLocalRepository.initKLineConfiguration();
@@ -99,8 +106,24 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
 
     _tabController = TabController(length: 3, vsync: this);
     _topTabController = TabController(length: 2, vsync: this);
+    _loadStockNotice();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       MSXKLineEventsTracker.trackKLineMainPageEnter(klineMarketType: _marketType, symbol: controller.symbol.value, enterFrom: widget.enterFrom);
+    });
+  }
+
+  Future<void> _loadStockNotice() async {
+    final notice =
+        await MSXKlineStockNoticeRepository.instance.fetchActiveNotice(
+      marketType: _marketType,
+    );
+    if (!mounted ||
+        (notice?.displayTitle == _stockNotice?.displayTitle &&
+            notice?.displayContent == _stockNotice?.displayContent)) {
+      return;
+    }
+    setState(() {
+      _stockNotice = notice;
     });
   }
 
@@ -261,6 +284,17 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
           // },
           body: Column(
             children: [
+              if (!_isStockNoticeDismissed &&
+                  (_stockNotice?.displayTitle.isNotEmpty ?? false))
+                MSXKlineStockNoticeBanner(
+                  message: _stockNotice!.displayTitle,
+                  notice: _stockNotice,
+                  onClose: () {
+                    setState(() {
+                      _isStockNoticeDismissed = true;
+                    });
+                  },
+                ),
               _buildTopTab(),
               Expanded(
                 child: TabBarView(

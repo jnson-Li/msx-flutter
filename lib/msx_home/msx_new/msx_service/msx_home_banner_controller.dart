@@ -63,7 +63,6 @@ class MSXHomeBannerController extends GetxController {
   }
 
   Future<void> refreshNewsData() async {
-    if (!MSXUserInfoManager().isLogin()) return;
     try {
       // 获取最新活动数据 (actType: 0)
       List<MSXHomeBannerModel>? bannerList = await _homeRepository.getBannerList(
@@ -71,7 +70,7 @@ class MSXHomeBannerController extends GetxController {
         actType: 0, // 最新活动
       );
       if (bannerList != null && bannerList.isNotEmpty) {
-        if (isBannerListEqual(_oldListData, bannerList)) return;
+        if (isBannerListEqual(_oldListData, bannerList) && newsList.isNotEmpty) return;
         try {
           final newsModels = bannerList.map((banner) => MSXHomeCardNewsModel.fromBanner(banner)).toList();
           newsList.assignAll(newsModels);

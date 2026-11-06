@@ -701,6 +701,8 @@ class MSX_JCHomeFuturesPageListState
     _initRefListeners();
     // 分阶段加载：先确定 symbol，再并行拉取其余数据
     _initPageData();
+    _getBannerList();
+    _fetchBannerAd();
 
     /// 获取本地是否支持止盈止损
     _getPLStatus();
@@ -790,8 +792,9 @@ class MSX_JCHomeFuturesPageListState
       _fetchTradeDeductionFee();
     }
 
-    // 其他
+    // 其他（登录与未登录态均拉取轮播图与合约广告）
     _fetchBannerAd();
+    _getBannerList();
     _getPowerInfo();
     _getOpenFutures();
     _validOpenFutures();
@@ -1088,8 +1091,12 @@ class MSX_JCHomeFuturesPageListState
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {
-    // 即使行情配置尚未加载，也应同步布局设置和按钮可见性。
-    if (event == LifecycleEvent.visible) _refreshMiniKlineLayout();
+    // 即使行情配置尚未加载，也应同步布局设置、按钮可见性及公开轮播图（未登录/无symbol时同样展示）。
+    if (event == LifecycleEvent.visible) {
+      _refreshMiniKlineLayout();
+      _getBannerList();
+      _fetchBannerAd();
+    }
     if (_symbol.isNullOrEmpty) return;
     // 在 onLifecycleEvent 中要使用 kGlobalRef, onLifecycleEvent 的 pop 在 disposed 后面
 
@@ -1286,6 +1293,8 @@ class MSX_JCHomeFuturesPageListState
         _accountRequestGuard.updateIdentity(null);
         _clearUserData();
       }
+      _getBannerList();
+      _fetchBannerAd();
     });
 
     _userInfoUpdateSubscription =

@@ -23,6 +23,7 @@ import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.d
 import 'package:msx/msx_spot_trade/msx_event_trading/msx_page/msx_event_trading_page.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_singleton.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
 import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
 
 /// 现货交易主页
@@ -34,6 +35,8 @@ class MSXMainSpotTradePage extends StatefulWidget {
     this.openFuturesDrawer,
     this.futureBanned = false,
     this.ip = '',
+    this.stockNoticeRepository,
+    this.tabPagesOverride,
   });
 
   final ValueChanged<Pair<MSXBizType, int>> openSpotDrawer;
@@ -41,6 +44,8 @@ class MSXMainSpotTradePage extends StatefulWidget {
   final MSXSymbolChangeController symbolChangeController;
   final bool futureBanned;
   final String ip;
+  final MSXKlineStockNoticeRepository? stockNoticeRepository;
+  final List<Widget> Function(BuildContext context)? tabPagesOverride;
 
   @override
   State<MSXMainSpotTradePage> createState() => MSXMainSpotTradePageState();
@@ -63,6 +68,12 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
   bool _eventVisibleFirst = false;
   final MSXEventTradeRepository _eventTradeRepository =
       MSXEventTradeRepository();
+
+  /// 底部交易 Tab 顶部休市提醒数据（与 K 线页同步展示单行标题，点击弹出详情弹框）。
+  MSXKlineStockNoticeItem? _stockNotice;
+
+  /// 用户是否在当前交易 Tab 手动关闭了休市提醒横幅。
+  bool _isStockNoticeDismissed = false;
 
   bool get _showFutures =>
       Global.channelConfigModel?.appConfig?.hideFutures == false;
@@ -92,6 +103,9 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
       if (event.type == 'trade') {
         _refreshSelectedRwaBalance();
         _scheduleSelectedAccountValidation();
+        if (_stockNotice == null && !_isStockNoticeDismissed) {
+          _loadStockNotice();
+        }
       }
     });
     widget.symbolChangeController.addListener(_onFuturesMarketPairSelected);
@@ -99,6 +113,7 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
       MSXStockCheckKYCController().getAuthModel();
     }
     _checkEventStatus();
+    _loadStockNotice();
     eventBus.onSticky<MSXTradeTabSelectEvent>().listen((event) {
       if (event.type == MSXKlineMarketType.spot) {
         _selectTradeTab(event.spotProduct == MSXSpotProduct.rwa
@@ -332,42 +347,80 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
     ));
   }
 
+  // 异步拉取休市提醒公开列表接口；不区分 RWA 与加密货币，在底部交易 Tab 顶部同步展示单行标题。
+  Future<void> _loadStockNotice() async {
+    final repo =
+        widget.stockNoticeRepository ?? MSXKlineStockNoticeRepository.instance;
+    final notice = await repo.fetchActiveNotice();
+    if (!mounted ||
+        (notice?.displayTitle == _stockNotice?.displayTitle &&
+            notice?.displayContent == _stockNotice?.displayContent)) {
+      return;
+    }
+    setState(() {
+      _stockNotice = notice;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final tabs = _getTabs(context);
-    final tabPages = _getTabPages();
+    final tabPages =
+        widget.tabPagesOverride?.call(context) ?? _getTabPages();
     return PageViewLifecycleWrapper(
       onLifecycleEvent: (value) {
         if (value == LifecycleEvent.visible) {
           _checkEventStatus();
           _refreshSelectedRwaBalance();
+          if (_stockNotice == null && !_isStockNoticeDismissed) {
+            _loadStockNotice();
+          }
         }
       },
       child: Container(
         color: context.cvColors().bgFirst,
-        child: MSXJCTabController(
-          titles: tabs,
-          tabPages: tabPages,
-          control: jcTabControl,
-          canScroll: false,
-          isShowLine: true,
-          callback: (index) {
-            if (index == tabs.length - 1) {
-              pushP2pTrading(context);
-            }
-          },
-          normalCallback: (index) {
-            final changed = jcTabControl.index != index;
-            jcTabControl.index = index;
-            _syncAccountPageVisibility(index);
-            if (changed) _scheduleSelectedAccountValidation();
-            if (index == _rwaFuturesTabIndex) {
-              _rwaFuturesPageKey.currentState?.refreshRwaPageConfig();
-            }
-            if (index == _futuresTabIndex) {
-              _onFuturesTabSelected();
-            }
-          },
+        child: Column(
+          children: [
+            SizedBox(height: MediaQuery.paddingOf(context).top),
+            if (!_isStockNoticeDismissed &&
+                (_stockNotice?.displayTitle.isNotEmpty ?? false))
+              MSXKlineStockNoticeBanner(
+                message: _stockNotice!.displayTitle,
+                notice: _stockNotice,
+                onClose: () {
+                  setState(() {
+                    _isStockNoticeDismissed = true;
+                  });
+                },
+              ),
+            Expanded(
+              child: MSXJCTabController(
+                marginTop: 0,
+                titles: tabs,
+                tabPages: tabPages,
+                control: jcTabControl,
+                canScroll: false,
+                isShowLine: true,
+                callback: (index) {
+                  if (index == tabs.length - 1) {
+                    pushP2pTrading(context);
+                  }
+                },
+                normalCallback: (index) {
+                  final changed = jcTabControl.index != index;
+                  jcTabControl.index = index;
+                  _syncAccountPageVisibility(index);
+                  if (changed) _scheduleSelectedAccountValidation();
+                  if (index == _rwaFuturesTabIndex) {
+                    _rwaFuturesPageKey.currentState?.refreshRwaPageConfig();
+                  }
+                  if (index == _futuresTabIndex) {
+                    _onFuturesTabSelected();
+                  }
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

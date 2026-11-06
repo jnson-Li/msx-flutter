@@ -1,0 +1,136 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
+
+void main() {
+  group('MSXKlineStockNoticeRepository 结构化解析与边界测试', () {
+    test('网关直接返回顶层 title 与 content 时，准确分离横幅标题与弹窗内容', () {
+      const rawResponse = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': 3,
+          'title': 'MSX 关于 2026 年冬令时美股代币及合约交易时间调整的通知',
+          'content': '美国将于 2026 年 11 月 1 日（周日）结束夏令时。\n•常规交易：22:30 - 次日 05:00',
+          'startTime': null,
+          'endTime': null,
+          'createdTime': 1793761975000,
+        },
+      ];
+
+      final item = MSXKlineStockNoticeRepository.parseActiveNotice(
+        rawResponse,
+        langKey: 'cn',
+      );
+
+      expect(item, isNotNull);
+      expect(item!.id, 3);
+      expect(item.displayTitle, 'MSX 关于 2026 年冬令时美股代币及合约交易时间调整的通知');
+      expect(
+        item.displayContent,
+        '美国将于 2026 年 11 月 1 日（周日）结束夏令时。\n•常规交易：22:30 - 次日 05:00',
+      );
+      expect(
+        MSXKlineStockNoticeRepository.parseActiveNoticeText(
+          rawResponse,
+          langKey: 'cn',
+        ),
+        'MSX 关于 2026 年冬令时美股代币及合约交易时间调整的通知',
+      );
+    });
+
+    test('i18nContent 多语言字典按语言回退链准确提取对应语言的 title 与 content', () {
+      const nowMs = 1793762000000;
+      final payload = <String, dynamic>{
+        'list': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 12,
+            'status': 1,
+            'startTime': nowMs - 10000,
+            'endTime': nowMs + 10000,
+            'i18nContent': <String, dynamic>{
+              'cn': <String, dynamic>{
+                'title': '简体休市提醒标题',
+                'content': '简体休市提醒详情内容',
+              },
+              'tc': <String, dynamic>{
+                'title': '繁體休市提醒標題',
+                'content': '繁體休市提醒詳情內容',
+              },
+              'en': <String, dynamic>{
+                'title': 'Market Closure Title',
+                'content': 'Market Closure Full Content',
+              },
+            },
+          },
+        ],
+      };
+
+      final cnItem = MSXKlineStockNoticeRepository.parseActiveNotice(
+        payload,
+        langKey: 'cn',
+        nowMs: nowMs,
+      );
+      expect(cnItem?.displayTitle, '简体休市提醒标题');
+      expect(cnItem?.displayContent, '简体休市提醒详情内容');
+
+      final tcItem = MSXKlineStockNoticeRepository.parseActiveNotice(
+        payload,
+        langKey: 'tc',
+        nowMs: nowMs,
+      );
+      expect(tcItem?.displayTitle, '繁體休市提醒標題');
+      expect(tcItem?.displayContent, '繁體休市提醒詳情內容');
+
+      final enItem = MSXKlineStockNoticeRepository.parseActiveNotice(
+        payload,
+        langKey: 'en',
+        nowMs: nowMs,
+      );
+      expect(enItem?.displayTitle, 'Market Closure Title');
+      expect(enItem?.displayContent, 'Market Closure Full Content');
+    });
+
+    test('跳过下架记录与未开始/已过期记录，仅返回首条生效中的休市提醒', () {
+      const nowMs = 1793762000000;
+      final list = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': 1,
+          'status': 0,
+          'title': '已下架标题',
+          'content': '已下架内容',
+        },
+        <String, dynamic>{
+          'id': 2,
+          'status': 1,
+          'startTime': nowMs + 60000,
+          'endTime': nowMs + 120000,
+          'title': '未开始标题',
+          'content': '未开始内容',
+        },
+        <String, dynamic>{
+          'id': 3,
+          'status': 1,
+          'startTime': nowMs - 120000,
+          'endTime': nowMs - 60000,
+          'title': '已过期标题',
+          'content': '已过期内容',
+        },
+        <String, dynamic>{
+          'id': 4,
+          'status': 1,
+          'startTime': nowMs - 60000,
+          'endTime': nowMs + 60000,
+          'title': '当前生效标题',
+          'content': '当前生效正文内容',
+        },
+      ];
+
+      final active = MSXKlineStockNoticeRepository.parseActiveNotice(
+        list,
+        nowMs: nowMs,
+      );
+      expect(active, isNotNull);
+      expect(active!.id, 4);
+      expect(active.displayTitle, '当前生效标题');
+      expect(active.displayContent, '当前生效正文内容');
+    });
+  });
+}

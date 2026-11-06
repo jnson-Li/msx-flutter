@@ -207,7 +207,7 @@ class MSXHomeBannerModel {
     actType = json['actType'];
     content = json['content'];
     subTitle = json['subTitle'];
-    bannerId = json['bannerId'];
+    bannerId = (json['bannerId'] ?? json['id'])?.toString();
   }
 
   // 比较方法

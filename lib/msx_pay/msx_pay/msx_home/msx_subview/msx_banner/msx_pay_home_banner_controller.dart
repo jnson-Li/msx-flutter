@@ -84,7 +84,6 @@ class MSXPayHomeBannerController extends MSXPayHomeChildBaseController {
   }
 
   Future<void> refreshNewsData() async {
-    if (!MSXUserInfoManager().isLogin()) return;
     try {
       // 获取最新活动数据 (actType: 0)
       List<MSXHomeBannerModel>? bannerList = await _homeRepository.getBannerList(

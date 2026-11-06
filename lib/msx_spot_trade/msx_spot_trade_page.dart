@@ -1404,6 +1404,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         getTradeEntrust();
         getAssetList();
       }
+      _getBannerList();
     }));
     _pageSubscriptions.add(eventBus.on<MSXUserInfoUpdateEvent>().listen((_) {
       _refreshFeeDeduction();
@@ -1592,6 +1593,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
       });
     });
     _getMainTipsData();
+    _getBannerList();
     getOptionList();
     getConvertCoin();
 

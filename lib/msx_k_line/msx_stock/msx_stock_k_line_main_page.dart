@@ -67,8 +67,8 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
   /// 画线控制器
   final _drawingLineController = DrawingLineController();
 
-  /// K 线顶部休市提醒展示文案（仅当接口返回有效在线配置时展示，默认为空不展示）。
-  String _stockNoticeText = '';
+  /// K 线顶部休市提醒数据（仅当接口返回有效在线配置时展示标题，点击弹出详情弹窗）。
+  MSXKlineStockNoticeItem? _stockNotice;
 
   /// 用户是否在当前页面手动关闭了休市提醒横幅。
   bool _isStockNoticeDismissed = false;
@@ -89,16 +89,19 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
     _loadStockNotice();
   }
 
-  // 异步请求新平台休市提醒公开列表接口；仅在 RWA 现货（stock）K 线页请求并更新顶部横幅。
+  // 异步请求新平台休市提醒公开列表接口并更新顶部横幅。
   Future<void> _loadStockNotice() async {
-    final text = await MSXKlineStockNoticeRepository.instance.fetchActiveNoticeText(
+    final notice =
+        await MSXKlineStockNoticeRepository.instance.fetchActiveNotice(
       marketType: _marketType,
     );
-    if (!mounted || text == _stockNoticeText) {
+    if (!mounted ||
+        (notice?.displayTitle == _stockNotice?.displayTitle &&
+            notice?.displayContent == _stockNotice?.displayContent)) {
       return;
     }
     setState(() {
-      _stockNoticeText = text;
+      _stockNotice = notice;
     });
   }
 
@@ -148,9 +151,11 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
           body: Column(
             children: [
               SizedBox(height: MediaQuery.paddingOf(context).top),
-              if (!_isStockNoticeDismissed && _stockNoticeText.isNotEmpty)
+              if (!_isStockNoticeDismissed &&
+                  (_stockNotice?.displayTitle.isNotEmpty ?? false))
                 MSXKlineStockNoticeBanner(
-                  message: _stockNoticeText,
+                  message: _stockNotice!.displayTitle,
+                  notice: _stockNotice,
                   onClose: () {
                     setState(() {
                       _isStockNoticeDismissed = true;

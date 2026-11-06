@@ -105,6 +105,9 @@ class MSXHomeCardController extends GetxController {
         if (!card.isVisible) {
           return false;
         }
+        if (card.type == MSXHomeCardType.news || card.id == 'news') {
+          return true;
+        }
         if (isLoggedIn) {
           final shouldShow = card.showWhenLoggedIn;
           return shouldShow;
@@ -169,13 +172,8 @@ class MSXHomeCardController extends GetxController {
     }
   }
 
-  /// 刷新Banner数据
+  /// 刷新Banner数据（登录与未登录均需展示并刷新轮播图）
   Future<void> refreshBannerData() async {
-    // 未登录用户不需要刷新banner
-    if (!isLoggedIn) {
-      return;
-    }
-
     try {
       await MSXHomeAdBannerView.myController?.refreshNewsData();
     } catch (e) {
@@ -253,12 +251,12 @@ class MSXHomeCardController extends GetxController {
           const Duration(seconds: 2),
           onTimeout: () => debugPrint('[HOME] 社区超时'),
         ));
-
-        backgroundFutures.add(refreshBannerData().timeout(
-          const Duration(seconds: 2),
-          onTimeout: () => debugPrint('[HOME]Banner超时'),
-        ));
       }
+
+      backgroundFutures.add(refreshBannerData().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => debugPrint('[HOME]Banner超时'),
+      ));
 
       // 先等待关键数据完成，然后立即更新UI
       try {
@@ -645,6 +643,9 @@ class MSXHomeCardController extends GetxController {
   List<MSXHomeCardModel> getVisibleCardsForLoginStatus(bool isLoggedIn) {
     return _cards.where((card) {
       if (!card.isVisible) return false;
+      if (card.type == MSXHomeCardType.news || card.id == 'news') {
+        return true;
+      }
       if (isLoggedIn) {
         return card.showWhenLoggedIn;
       } else {

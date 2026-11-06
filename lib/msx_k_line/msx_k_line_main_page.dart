@@ -183,8 +183,8 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   String? _rwaSessionSymbol;
   DateTime? _rwaSessionNextFetchAt;
 
-  /// K 线顶部休市提醒展示文案（仅当接口返回有效在线配置时展示，默认为空不展示）。
-  String _stockNoticeText = '';
+  /// K 线顶部休市提醒数据（仅当接口返回有效在线配置时展示标题，点击弹出详情弹窗）。
+  MSXKlineStockNoticeItem? _stockNotice;
 
   /// 用户是否在当前页面手动关闭了休市提醒横幅。
   bool _isStockNoticeDismissed = false;
@@ -348,19 +348,19 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     _loadStockNotice();
   }
 
-  // 异步请求新平台休市提醒公开列表接口；仅在 RWA 现货（stock）和 RWA 合约（rwaFutures）的 K 线页请求和展示。
+  // 异步请求新平台休市提醒公开列表接口；不区分 RWA 与加密货币市场，统一拉取并在顶部横幅展示标题。
   Future<void> _loadStockNotice() async {
-    if (!_isRwaKline) {
-      return;
-    }
-    final text = await MSXKlineStockNoticeRepository.instance.fetchActiveNoticeText(
+    final notice =
+        await MSXKlineStockNoticeRepository.instance.fetchActiveNotice(
       marketType: _marketType,
     );
-    if (!mounted || !_isRwaKline || text == _stockNoticeText) {
+    if (!mounted ||
+        (notice?.displayTitle == _stockNotice?.displayTitle &&
+            notice?.displayContent == _stockNotice?.displayContent)) {
       return;
     }
     setState(() {
-      _stockNoticeText = text;
+      _stockNotice = notice;
     });
   }
 
@@ -524,11 +524,11 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         body: Column(
           children: [
             SizedBox(height: MediaQuery.paddingOf(context).top),
-            if (_isRwaKline &&
-                !_isStockNoticeDismissed &&
-                _stockNoticeText.isNotEmpty)
+            if (!_isStockNoticeDismissed &&
+                (_stockNotice?.displayTitle.isNotEmpty ?? false))
               MSXKlineStockNoticeBanner(
-                message: _stockNoticeText,
+                message: _stockNotice!.displayTitle,
+                notice: _stockNotice,
                 onClose: () {
                   setState(() {
                     _isStockNoticeDismissed = true;

@@ -49,10 +49,14 @@ class MSXFuturesSubisidyViewState extends State<MSXFuturesSubisidyView> {
     //   }
     // });
 
-    final value = MSXMMKVUtil.getBool(kFuturesShowPowerSubsidy);
-    bool result = value ?? false;
-    if (!result && widget.isShowFutureSubsidy) {
-      isShowView = true;
+    if (widget.isShowFutureSubsidy) {
+      bool result = false;
+      try {
+        result = MSXMMKVUtil.getBool(kFuturesShowPowerSubsidy) ?? false;
+      } catch (_) {
+        result = false;
+      }
+      isShowView = !result;
     } else {
       isShowView = false;
     }

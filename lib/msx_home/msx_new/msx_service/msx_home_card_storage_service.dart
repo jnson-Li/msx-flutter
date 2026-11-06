@@ -76,7 +76,7 @@ class MSXHomeCardStorageService extends GetxService {
         type: MSXHomeCardType.news,
         isVisible: true,
         showWhenLoggedIn: true,
-        showWhenNotLoggedIn: false, // 新闻卡片只在登录时显示，避免未登录异常
+        showWhenNotLoggedIn: true, // 首页轮播图在登录和未登录时均显示
       ),
       // MSXHomeCardModel(
       //   id: 'explore_ju',
@@ -176,6 +176,17 @@ class MSXHomeCardStorageService extends GetxService {
         );
         // 去重处理：确保没有重复的卡片ID
         final uniqueCards = _removeDuplicateCards(savedCards);
+        if (!uniqueCards.any((item) => item.type == MSXHomeCardType.news || item.id == 'news')) {
+          uniqueCards.add(
+            MSXHomeCardModel(
+              id: 'news',
+              type: MSXHomeCardType.news,
+              isVisible: true,
+              showWhenLoggedIn: true,
+              showWhenNotLoggedIn: true,
+            ),
+          );
+        }
 
         // 直接返回去重后的配置
         return uniqueCards;

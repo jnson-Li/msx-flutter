@@ -1,0 +1,109 @@
+import 'package:dartx/dartx.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lifecycle/lifecycle.dart';
+import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
+import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
+import 'package:msx/msx_spot_trade/msx_main_trade_page.dart';
+import 'package:msx/msx_widgets/msx_modal.dart';
+
+void main() {
+  setUp(() async => Lokalise.initMock());
+
+  group('MSXMainSpotTradePage 底部交易 Tab 休市提醒同步展示与交互测试', () {
+    testWidgets('底部交易 Tab 顶部同步展示休市提醒单行标题，点击弹出底部弹框，点击关闭隐藏横幅', (tester) async {
+      const noticeTitle = 'MSX 关于 2026 年冬令时美股代币及合约交易时间调整的通知';
+      const noticeContent =
+          '美国将于 2026 年 11 月 1 日（周日）结束夏令时。\n•常规交易（美股代币现货及合约）：22:30 - 次日 05:00';
+
+      final fakeRepo = MSXKlineStockNoticeRepository(
+        fetcher: () async => <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 3,
+            'status': 1,
+            'title': noticeTitle,
+            'content': noticeContent,
+          },
+        ],
+      );
+      final symbolController = MSXSymbolChangeController();
+      addTearDown(symbolController.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: <NavigatorObserver>[defaultLifecycleObserver],
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            Lt.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: Lt.supportedLocales,
+          home: Scaffold(
+            body: MSXMainSpotTradePage(
+              openSpotDrawer: (Pair<MSXBizType, int> _) {},
+              symbolChangeController: symbolController,
+              stockNoticeRepository: fakeRepo,
+              tabPagesOverride: (context) => const <Widget>[
+                SizedBox(key: ValueKey('fake_spot_tab')),
+                SizedBox(key: ValueKey('fake_rwa_spot_tab')),
+                SizedBox(key: ValueKey('fake_rwa_futures_tab')),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. 验证底部交易 Tab 顶部渲染了休市提醒横幅且仅单行展示标题
+      expect(
+        find.byKey(const ValueKey('msx_kline_stock_notice_banner')),
+        findsOneWidget,
+      );
+      final bannerText = tester.widget<Text>(
+        find.byKey(const ValueKey('msx_kline_stock_notice_text')),
+      );
+      expect(bannerText.data, noticeTitle);
+      expect(bannerText.maxLines, 1);
+      expect(bannerText.overflow, TextOverflow.ellipsis);
+
+      // 2. 点击横幅弹出底部弹框并展示完整休市提醒内容
+      await tester.tap(
+        find.byKey(const ValueKey('msx_kline_stock_notice_text')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(MSXKlineStockNoticeModalBody.contentKey),
+        findsOneWidget,
+      );
+      final modalText = tester.widget<Text>(
+        find.byKey(MSXKlineStockNoticeModalBody.contentKey),
+      );
+      expect(modalText.data, noticeContent);
+
+      // 3. 点击底部弹框「确定」按钮关闭弹框
+      await tester.tap(find.byKey(MSXModal.confirmButtonKey));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(MSXKlineStockNoticeModalBody.contentKey),
+        findsNothing,
+      );
+
+      // 4. 点击横幅右侧关闭按钮隐藏横幅
+      await tester.tap(
+        find.byKey(const ValueKey('msx_kline_stock_notice_close_button')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('msx_kline_stock_notice_banner')),
+        findsNothing,
+      );
+    });
+  });
+}

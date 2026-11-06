@@ -4,11 +4,34 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
 
 
+typedef TradeBannerFetcher = Future<List<MSXHomeBannerModel>?> Function({
+  required int actType,
+  required int coordinate,
+});
+
 class MSXTradePageBannerUtils {
+  MSXTradePageBannerUtils({TradeBannerFetcher? bannerFetcher})
+      : _bannerFetcher = bannerFetcher;
+
+  final TradeBannerFetcher? _bannerFetcher;
   final String spotTradeBannerListKey = 'spotTradeBannerListKey';
   final String futureTradeBannerListKey = 'futureTradeBannerListKey';
 
-  /// 获取热门活动 [pushPage] 页面 [1:现货; 2:合约]
+  List<String> _safeGetReadList(String key) {
+    try {
+      return List<String>.from(MSXMMKVUtil.getStringList(key) ?? const <String>[]);
+    } catch (_) {
+      return <String>[];
+    }
+  }
+
+  void _safeSetReadList(String key, List<String> list) {
+    try {
+      MSXMMKVUtil.setStringList(key, list);
+    } catch (_) {}
+  }
+
+  /// 获取热门活动 [pushPage] 页面 [1:现货; 2:合约]，登录与未登录态均展示
   Future<List<MSXHomeBannerModel>?> getBannerList(int page) async {
     String key;
     if (page == 1) {
@@ -16,15 +39,19 @@ class MSXTradePageBannerUtils {
     } else {
       key = futureTradeBannerListKey;
     }
-    List<MSXHomeBannerModel> originList = await MSXHomeRepository()
-        .getBannerList(actType: 2, coordinate: page == 1 ? 4 : 3) ?? [];
+    final coordinate = page == 1 ? 4 : 3;
+    final List<MSXHomeBannerModel> originList = (_bannerFetcher != null
+            ? await _bannerFetcher!(actType: 2, coordinate: coordinate)
+            : await MSXHomeRepository()
+                .getBannerList(actType: 2, coordinate: coordinate)) ??
+        <MSXHomeBannerModel>[];
 
-    var savedReadList = MSXMMKVUtil.getStringList(key) ?? [];
+    final savedReadList = _safeGetReadList(key);
 
-    var availableList = <MSXHomeBannerModel>[];
-    for (var activity in originList) {
-      var id = activity.bannerId;
-      if (!savedReadList.contains(id)) {
+    final availableList = <MSXHomeBannerModel>[];
+    for (final activity in originList) {
+      final id = activity.bannerId?.trim();
+      if (id == null || id.isEmpty || !savedReadList.contains(id)) {
         availableList.add(activity);
       }
     }
@@ -40,12 +67,14 @@ class MSXTradePageBannerUtils {
       key = futureTradeBannerListKey;
     }
 
-    var savedReadList = MSXMMKVUtil.getStringList(key) ?? [];
-    for (var activity in list) {
-      var id = activity.bannerId;
-      savedReadList.add('$id');
+    final savedReadList = _safeGetReadList(key);
+    for (final activity in list) {
+      final id = activity.bannerId?.trim();
+      if (id != null && id.isNotEmpty && !savedReadList.contains(id)) {
+        savedReadList.add(id);
+      }
     }
-    MSXMMKVUtil.setStringList(key, savedReadList);
+    _safeSetReadList(key, savedReadList);
   }
 
   Future<void> closeBanner(
@@ -57,8 +86,11 @@ class MSXTradePageBannerUtils {
       key = futureTradeBannerListKey;
     }
 
-    var savedReadList = MSXMMKVUtil.getStringList(key) ?? [];
-    savedReadList.add('${banner.bannerId}');
-    MSXMMKVUtil.setStringList(key, savedReadList);
+    final savedReadList = _safeGetReadList(key);
+    final id = banner.bannerId?.trim();
+    if (id != null && id.isNotEmpty && !savedReadList.contains(id)) {
+      savedReadList.add(id);
+    }
+    _safeSetReadList(key, savedReadList);
   }
 }

@@ -3,15 +3,125 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
+import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_widgets/msx_modal.dart';
 
-/// K 线详情页休市提醒（Stock Notice）数据仓库。
+/// 休市提醒结构化数据模型：
+/// - [title] 用于顶部横幅单行省略展示；
+/// - [content] 用于点击横幅后底部弹出层（Modal）完整展示。
+class MSXKlineStockNoticeItem {
+  const MSXKlineStockNoticeItem({
+    this.id,
+    required this.title,
+    required this.content,
+    this.startTimeMs,
+    this.endTimeMs,
+  });
+
+  final int? id;
+  final String title;
+  final String content;
+  final int? startTimeMs;
+  final int? endTimeMs;
+
+  /// 横幅展示文案：优先展示标题，标题缺失时回退为清洗后的正文首段。
+  String get displayTitle {
+    final trimmedTitle = title.trim();
+    if (trimmedTitle.isNotEmpty) {
+      return trimmedTitle;
+    }
+    return normalizeStockNoticeContent(content);
+  }
+
+  /// 底部弹出层展示正文：优先展示清洗后的正文，正文缺失时回退为标题。
+  String get displayContent {
+    final normalizedContent = normalizeStockNoticeContent(content);
+    if (normalizedContent.isNotEmpty) {
+      return normalizedContent;
+    }
+    return title.trim();
+  }
+
+  bool get isEmpty => displayTitle.isEmpty && displayContent.isEmpty;
+  bool get isNotEmpty => !isEmpty;
+
+  /// 将后台富文本 HTML 或多行纯文本统一转换为适合弹窗阅读的纯文本段落。
+  static String normalizeStockNoticeContent(String? raw) {
+    final input = (raw ?? '').trim();
+    if (input.isEmpty) {
+      return '';
+    }
+    var text = input.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    if (text.contains('<') && text.contains('>')) {
+      text = text
+          .replaceAll(
+            RegExp(r'<!DOCTYPE[^>]*>', caseSensitive: false),
+            '',
+          )
+          .replaceAll(
+            RegExp(
+              r'<(head|style|script)[^>]*>[\s\S]*?</\1>',
+              caseSensitive: false,
+            ),
+            '',
+          )
+          .replaceAll(
+            RegExp(r'<br\s*/?>', caseSensitive: false),
+            '\n',
+          )
+          .replaceAll(
+            RegExp(
+              r'</(p|div|li|h[1-6]|tr|blockquote)>',
+              caseSensitive: false,
+            ),
+            '\n',
+          )
+          .replaceAll(
+            RegExp(r'<li[^>]*>', caseSensitive: false),
+            '• ',
+          )
+          .replaceAll(RegExp(r'<[^>]+>'), '');
+    }
+    text = text
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&apos;', "'");
+    final lines = text.split('\n').map((line) => line.trim()).toList();
+    final buffer = StringBuffer();
+    int consecutiveEmpty = 0;
+    for (final line in lines) {
+      if (line.isEmpty) {
+        consecutiveEmpty++;
+        if (buffer.isNotEmpty && consecutiveEmpty <= 1) {
+          buffer.write('\n');
+        }
+        continue;
+      }
+      if (buffer.isNotEmpty && !buffer.toString().endsWith('\n')) {
+        buffer.write('\n');
+      }
+      consecutiveEmpty = 0;
+      buffer.write(line);
+    }
+    return buffer.toString().trim();
+  }
+}
+
+/// 交易页与 K 线详情页休市提醒（Stock Notice）数据仓库。
 /// 请求新平台公开接口 `/ex/app/public/resource-placement/stock-notice/list`
 /// （网关内部路由 `/public/resource-placement/stock-notice/list`），
-/// 筛选处于上架状态且在生效时间窗口内的休市提醒文案。
+/// 筛选处于上架状态且在生效时间窗口内的休市提醒配置。
 class MSXKlineStockNoticeRepository {
   MSXKlineStockNoticeRepository({
     MSXRequest? request,
@@ -35,25 +145,24 @@ class MSXKlineStockNoticeRepository {
   final MSXRequest? _request;
   final Future<dynamic> Function()? _fetcher;
 
-  /// 判断当前 K 线市场类型是否允许请求与展示休市提醒横幅：
-  /// 仅在 RWA 现货（stock）与 RWA 合约（rwaFutures）的 K 线详情页请求和展示，加密货币现货与合约不请求不展示。
+  /// 判断当前市场类型是否允许请求与展示休市提醒横幅：
+  /// 休市提醒不再区分 RWA 与加密货币，全市场类型统一支持请求与展示。
   static bool supportsMarketType(MSXKlineMarketType marketType) {
-    return marketType == MSXKlineMarketType.stock ||
-        marketType == MSXKlineMarketType.rwaFutures;
+    return true;
   }
 
-  // 拉取并解析当前生效的休市提醒文案：
-  // 1. 校验市场类型，非 RWA 现货（stock）/ RWA 合约（rwaFutures）直接返回空字符串不发起请求；
+  // 拉取并解析当前生效的休市提醒对象（含标题与完整正文）：
+  // 1. 休市提醒不再区分 RWA 与加密货币，交易 Tab 与各 K 线详情页统一拉取；
   // 2. 静默调用公开列表接口（MSXRequest.get 已由 MSXDioWrapper.responseWrapper 解包返回 data/result）；
-  // 3. 过滤在线状态与时间窗口，按当前语言提取多语言通知正文；
-  // 4. 当后台返回空列表或接口异常时，返回空字符串表示不展示横幅。
-  Future<String> fetchActiveNoticeText({
+  // 3. 过滤在线状态与时间窗口，按当前语言提取标题与通知正文；
+  // 4. 当后台返回空列表或接口异常时，返回 null 表示不展示横幅。
+  Future<MSXKlineStockNoticeItem?> fetchActiveNotice({
     MSXKlineMarketType? marketType,
     String? languageCode,
     int? nowMs,
   }) async {
     if (marketType != null && !supportsMarketType(marketType)) {
-      return '';
+      return null;
     }
     final langKey = _normalizeLangKey(
       languageCode ?? MSXAppInfoManager().appInfo?.lang,
@@ -67,25 +176,36 @@ class MSXKlineStockNoticeRepository {
               showNetError: false,
               apiErrorHandler: (_) => true,
             );
-      final parsed = parseActiveNoticeText(
+      return parseActiveNotice(
         rawData,
         langKey: langKey,
         nowMs: nowMs ?? DateTime.now().millisecondsSinceEpoch,
       );
-      if (parsed != null && parsed.isNotEmpty) {
-        return parsed;
-      }
     } catch (error) {
       logger.w(
         '[MSXKlineStockNoticeRepository] fetch stock-notice failed '
         'path=$listPath, type=${error.runtimeType}',
       );
     }
-    return '';
+    return null;
   }
 
-  // 解析接口原始响应列表，筛选处于上架状态且在生效时间窗口内的首条休市提醒文案。
-  static String? parseActiveNoticeText(
+  /// 拉取并解析当前生效的休市提醒横幅展示文案（优先返回单行展示所需的标题）。
+  Future<String> fetchActiveNoticeText({
+    MSXKlineMarketType? marketType,
+    String? languageCode,
+    int? nowMs,
+  }) async {
+    final notice = await fetchActiveNotice(
+      marketType: marketType,
+      languageCode: languageCode,
+      nowMs: nowMs,
+    );
+    return notice?.displayTitle ?? '';
+  }
+
+  // 解析接口原始响应列表，筛选处于上架状态且在生效时间窗口内的首条休市提醒对象。
+  static MSXKlineStockNoticeItem? parseActiveNotice(
     dynamic rawData, {
     String langKey = 'cn',
     int? nowMs,
@@ -114,17 +234,40 @@ class MSXKlineStockNoticeRepository {
         continue;
       }
       final i18nRaw = map['i18nContent'] ?? map['i18n_content'];
-      final text = _resolveLocalizedNoticeContent(
+      final resolved = _resolveLocalizedNoticeFields(
         i18nRaw,
         langKey: langKey,
-        fallback: (map['content'] ?? map['noticeContent'] ?? map['title'])
-            ?.toString(),
-      ).trim();
-      if (text.isNotEmpty) {
-        return text;
+        fallbackTitle: (map['title'] ?? map['noticeTitle'])?.toString(),
+        fallbackContent:
+            (map['content'] ?? map['noticeContent'] ?? map['desc'])?.toString(),
+      );
+      final notice = MSXKlineStockNoticeItem(
+        id: _parseInt(map['id']),
+        title: resolved.title,
+        content: resolved.content,
+        startTimeMs: startTime,
+        endTimeMs: endTime,
+      );
+      if (notice.isNotEmpty) {
+        return notice;
       }
     }
     return null;
+  }
+
+  // 解析接口原始响应列表，返回首条有效休市提醒的横幅标题文案。
+  static String? parseActiveNoticeText(
+    dynamic rawData, {
+    String langKey = 'cn',
+    int? nowMs,
+  }) {
+    final notice = parseActiveNotice(
+      rawData,
+      langKey: langKey,
+      nowMs: nowMs,
+    );
+    final title = notice?.displayTitle ?? '';
+    return title.isNotEmpty ? title : null;
   }
 
   static String _normalizeLangKey(String? rawLang) {
@@ -140,11 +283,12 @@ class MSXKlineStockNoticeRepository {
     return 'cn';
   }
 
-  // 从 i18nContent JSON（支持对象字典或数组结构）中按语言优先级提取休市提醒正文。
-  static String _resolveLocalizedNoticeContent(
+  // 从 i18nContent JSON（或顶层回退字段）中按语言优先级同时提取休市提醒标题与正文。
+  static _ResolvedNoticeFields _resolveLocalizedNoticeFields(
     dynamic rawI18n, {
     required String langKey,
-    String? fallback,
+    String? fallbackTitle,
+    String? fallbackContent,
   }) {
     dynamic decoded = rawI18n;
     if (decoded is String && decoded.trim().isNotEmpty) {
@@ -154,6 +298,8 @@ class MSXKlineStockNoticeRepository {
         decoded = null;
       }
     }
+    final defaultTitle = (fallbackTitle ?? '').trim();
+    final defaultContent = (fallbackContent ?? '').trim();
     if (decoded is Map) {
       final candidates = <String>[
         langKey,
@@ -166,19 +312,31 @@ class MSXKlineStockNoticeRepository {
       for (final key in candidates) {
         final node = decoded[key];
         if (node is Map) {
-          final content = (node['content'] ?? node['desc'] ?? node['title'])
-                  ?.toString()
-                  .trim() ??
-              '';
-          if (content.isNotEmpty) {
-            return content;
+          final nodeTitle =
+              (node['title'] ?? node['noticeTitle'])?.toString().trim() ?? '';
+          final nodeContent =
+              (node['content'] ?? node['desc'] ?? node['noticeContent'])
+                      ?.toString()
+                      .trim() ??
+                  '';
+          if (nodeTitle.isNotEmpty || nodeContent.isNotEmpty) {
+            return _ResolvedNoticeFields(
+              title: nodeTitle.isNotEmpty ? nodeTitle : defaultTitle,
+              content: nodeContent.isNotEmpty ? nodeContent : defaultContent,
+            );
           }
         } else if (node is String && node.trim().isNotEmpty) {
-          return node.trim();
+          return _ResolvedNoticeFields(
+            title: defaultTitle,
+            content: node.trim(),
+          );
         }
       }
     }
-    return (fallback ?? '').trim();
+    return _ResolvedNoticeFields(
+      title: defaultTitle,
+      content: defaultContent,
+    );
   }
 
   static List<dynamic>? _extractList(dynamic rawData) {
@@ -214,22 +372,50 @@ class MSXKlineStockNoticeRepository {
   }
 }
 
-/// K 线详情页顶部休市提醒横幅组件。
-/// 样式规范：
+class _ResolvedNoticeFields {
+  const _ResolvedNoticeFields({
+    required this.title,
+    required this.content,
+  });
+
+  final String title;
+  final String content;
+}
+
+/// 交易 Tab 与 K 线详情页顶部休市提醒横幅组件。
+/// 样式与交互规范：
 /// - 背景色：Light 模式 `#FFFAEB`，Dark 模式 `#361B06`
-/// - 文字：12px、常规字重（不加粗 `FontWeight.w400`），Light 模式纯黑 `#000000`，Dark 模式纯白 `#FFFFFF`
+/// - 文字：仅展示标题，单行省略（`maxLines: 1, overflow: TextOverflow.ellipsis`），
+///   12px、常规字重（`FontWeight.w400`），Light 模式 `#000000`，Dark 模式 `#FFFFFF`
 /// - 左侧图标：16x16 橙黄实心感叹号 `#FDB022`
-/// - 右侧关闭按钮：16x16 关闭叉号，颜色与文字一致，点击后触发 [onClose] 隐藏横幅
+/// - 点击横幅主体：触发 [onTap] 或默认弹出底部 [MSXKlineStockNoticeModal] 展示完整通知内容
+/// - 右侧关闭按钮：16x16 关闭叉号，点击后触发 [onClose] 隐藏横幅（不弹出详情弹框）
 class MSXKlineStockNoticeBanner extends StatelessWidget {
   const MSXKlineStockNoticeBanner({
     super.key,
     required this.message,
+    this.content,
+    this.modalTitle,
+    this.notice,
+    this.onTap,
     this.onClose,
     this.isDarkOverride,
   });
 
-  /// 休市提醒展示文案
+  /// 休市提醒横幅展示标题（为空时回退读取 [notice.displayTitle]）
   final String message;
+
+  /// 点击横幅后底部弹窗展示的正文内容（为空时回退读取 [notice.displayContent] 或 [message]）
+  final String? content;
+
+  /// 底部弹窗顶部标题覆盖值（为空时默认展示本地化「休市提醒」）
+  final String? modalTitle;
+
+  /// 结构化休市提醒对象
+  final MSXKlineStockNoticeItem? notice;
+
+  /// 点击横幅主体回调；未传时默认弹出底部详情弹框
+  final VoidCallback? onTap;
 
   /// 点击右侧关闭按钮回调
   final VoidCallback? onClose;
@@ -242,6 +428,27 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
   static const Color lightTextColor = Color(0xFF000000);
   static const Color darkTextColor = Color(0xFFFFFFFF);
   static const Color warningIconColor = Color(0xFFFDB022);
+
+  String get _resolvedTitle {
+    final trimmed = message.trim();
+    if (trimmed.isNotEmpty) {
+      return trimmed;
+    }
+    return notice?.displayTitle ?? '';
+  }
+
+  String get _resolvedModalContent {
+    final explicitContent =
+        MSXKlineStockNoticeItem.normalizeStockNoticeContent(content);
+    if (explicitContent.isNotEmpty) {
+      return explicitContent;
+    }
+    final noticeContent = notice?.displayContent ?? '';
+    if (noticeContent.isNotEmpty) {
+      return noticeContent;
+    }
+    return _resolvedTitle;
+  }
 
   bool _resolveIsDark(BuildContext context) {
     if (isDarkOverride != null) {
@@ -257,9 +464,26 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
     return Theme.of(context).brightness == Brightness.dark;
   }
 
+  void _handleBannerTap(BuildContext context) {
+    if (onTap != null) {
+      onTap!();
+      return;
+    }
+    final modalBody = _resolvedModalContent;
+    if (modalBody.isEmpty) {
+      return;
+    }
+    showMSXKlineStockNoticeModal(
+      context,
+      title: modalTitle,
+      content: modalBody,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (message.trim().isEmpty) {
+    final displayTitle = _resolvedTitle;
+    if (displayTitle.isEmpty) {
       return const SizedBox.shrink();
     }
     final bool isDark = _resolveIsDark(context);
@@ -267,21 +491,23 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
         isDark ? darkBackgroundColor : lightBackgroundColor;
     final Color foregroundColor = isDark ? darkTextColor : lightTextColor;
 
-    // 休市提醒横幅容器：全宽圆角背景条，内部按左警告图标、中多行文案、右关闭按钮三列排布
-    return Container(
-      key: const ValueKey('msx_kline_stock_notice_banner'),
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: SvgPicture.asset(
+    // 休市提醒横幅容器：全宽圆角背景条，内部按左警告图标、中单行省略标题、右关闭按钮三列排布
+    return GestureDetector(
+      key: const ValueKey('msx_kline_stock_notice_tap_area'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _handleBannerTap(context),
+      child: Container(
+        key: const ValueKey('msx_kline_stock_notice_banner'),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SvgPicture.asset(
               ImagesIconAsset.assetSvgCircleFilledWarning,
               width: 16,
               height: 16,
@@ -290,27 +516,26 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
                 BlendMode.srcIn,
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              key: const ValueKey('msx_kline_stock_notice_text'),
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                height: 18 / 12,
-                color: foregroundColor,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                displayTitle,
+                key: const ValueKey('msx_kline_stock_notice_text'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  height: 18 / 12,
+                  color: foregroundColor,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            key: const ValueKey('msx_kline_stock_notice_close_button'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onClose,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 1),
+            const SizedBox(width: 8),
+            GestureDetector(
+              key: const ValueKey('msx_kline_stock_notice_close_button'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onClose,
               child: SvgPicture.asset(
                 ImagesIconAsset.assetSvgClose,
                 width: 16,
@@ -321,9 +546,120 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
+  }
+}
+
+/// 弹出休市提醒底部详情弹框（对齐 `Modal 弹出层 h5.png` 设计规范）：
+/// - 顶栏：左侧「休市提醒」标题 + 右侧 `×` 关闭按钮
+/// - 内容区：可滚动的多段落休市通知正文
+/// - 底栏：全宽胶囊主按钮「确定」，点击关闭弹框
+Future<void> showMSXKlineStockNoticeModal(
+  BuildContext context, {
+  String? title,
+  required String content,
+  String? confirmText,
+  VoidCallback? onConfirm,
+  VoidCallback? onClose,
+}) {
+  final resolvedTitle = (title != null && title.trim().isNotEmpty)
+      ? title.trim()
+      : MSXKlineStockNoticeModal.resolveDefaultTitle(context);
+  final resolvedConfirm = (confirmText != null && confirmText.trim().isNotEmpty)
+      ? confirmText.trim()
+      : MSXKlineStockNoticeModal.resolveConfirmText(context);
+  final normalizedContent =
+      MSXKlineStockNoticeItem.normalizeStockNoticeContent(content);
+
+  return showMSXModal(
+    context,
+    title: resolvedTitle,
+    showClose: true,
+    showFooter: true,
+    showDragHandle: false,
+    confirmText: resolvedConfirm,
+    onConfirm: onConfirm,
+    onClose: onClose,
+    bodyPadding: const EdgeInsets.fromLTRB(
+      MSXUIConstants.spacing16,
+      MSXUIConstants.spacing12,
+      MSXUIConstants.spacing16,
+      MSXUIConstants.spacing8,
+    ),
+    child: MSXKlineStockNoticeModalBody(
+      content: normalizedContent,
+    ),
+  );
+}
+
+/// 休市提醒底部弹窗正文内容组件。
+class MSXKlineStockNoticeModalBody extends StatelessWidget {
+  const MSXKlineStockNoticeModalBody({
+    super.key,
+    required this.content,
+  });
+
+  final String content;
+
+  static const contentKey = ValueKey('msx_stock_notice_modal_content');
+  static const scrollKey = ValueKey('msx_stock_notice_modal_scroll');
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    final maxBodyHeight = MediaQuery.sizeOf(context).height * 0.55;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: maxBodyHeight > 180 ? maxBodyHeight : 280,
+      ),
+      child: SingleChildScrollView(
+        key: scrollKey,
+        child: SizedBox(
+          width: double.infinity,
+          child: Text(
+            content,
+            key: contentKey,
+            style: colors.textFirst.s14W400.copyWith(height: 1.5),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 休市提醒弹窗多语言标题与按钮文案辅助工具。
+class MSXKlineStockNoticeModal {
+  const MSXKlineStockNoticeModal._();
+
+  static String resolveDefaultTitle(BuildContext context) {
+    final rawLang = (MSXAppInfoManager().appInfo?.lang ?? '').toLowerCase();
+    if (rawLang.startsWith('en')) {
+      return 'Market Closure Notice';
+    }
+    final l10n = Localizations.of<Lt>(context, Lt);
+    if (l10n != null && l10n.confirm.toLowerCase() == 'confirm') {
+      return 'Market Closure Notice';
+    }
+    return '休市提醒';
+  }
+
+  static String resolveConfirmText(BuildContext context) {
+    final l10n = Localizations.of<Lt>(context, Lt);
+    if (l10n != null && l10n.confirm.trim().isNotEmpty) {
+      return l10n.confirm;
+    }
+    final rawLang = (MSXAppInfoManager().appInfo?.lang ?? '').toLowerCase();
+    if (rawLang.startsWith('en')) {
+      return 'Confirm';
+    }
+    if (rawLang.contains('tw') ||
+        rawLang.contains('hk') ||
+        rawLang.contains('hant')) {
+      return '確定';
+    }
+    return '确定';
   }
 }

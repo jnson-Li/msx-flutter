@@ -53,6 +53,8 @@ void main() {
         find.byKey(const ValueKey('msx_kline_stock_notice_text')),
       );
       expect(textWidget.data, sampleNoticeText);
+      expect(textWidget.maxLines, 1);
+      expect(textWidget.overflow, TextOverflow.ellipsis);
       expect(textWidget.style?.fontSize, 12);
       expect(textWidget.style?.fontWeight, FontWeight.w400);
       expect(textWidget.style?.color, const Color(0xFF000000));
@@ -187,7 +189,7 @@ void main() {
       expect(errorResult, isEmpty);
     });
 
-    test('接口返回有效在线多语言配置时展示接口下发的休市提醒文案', () async {
+    test('接口返回有效在线多语言配置时横幅优先展示标题，完整对象同时保留标题与正文', () async {
       const nowMs = 1768800000000;
       final onlineRepo = MSXKlineStockNoticeRepository(
         fetcher: () async => [
@@ -197,7 +199,7 @@ void main() {
             'startTime': nowMs - 60000,
             'endTime': nowMs + 60000,
             'i18nContent':
-                '{"cn":{"title":"休市提醒","content":"后台下发的最新休市提醒"},"en":{"title":"Holiday Notice","content":"Market holiday notice"}}',
+                '{"cn":{"title":"MSX 冬令时交易时间调整通知","content":"后台下发的最新休市提醒正文"},"en":{"title":"Holiday Notice","content":"Market holiday notice"}}',
           },
         ],
       );
@@ -206,13 +208,20 @@ void main() {
         languageCode: 'zh-Hans',
         nowMs: nowMs,
       );
-      expect(cnResult, '后台下发的最新休市提醒');
+      expect(cnResult, 'MSX 冬令时交易时间调整通知');
+
+      final cnNotice = await onlineRepo.fetchActiveNotice(
+        languageCode: 'zh-Hans',
+        nowMs: nowMs,
+      );
+      expect(cnNotice?.displayTitle, 'MSX 冬令时交易时间调整通知');
+      expect(cnNotice?.displayContent, '后台下发的最新休市提醒正文');
 
       final enResult = await onlineRepo.fetchActiveNoticeText(
         languageCode: 'en-US',
         nowMs: nowMs,
       );
-      expect(enResult, 'Market holiday notice');
+      expect(enResult, 'Holiday Notice');
     });
 
     test('通过 MSXRequest.get 请求时直接消费已解包的 List 数据且不访问不存在的 .data 属性',
@@ -233,7 +242,7 @@ void main() {
               'endTime': nowMs + 60000,
               'i18nContent': <String, dynamic>{
                 'cn': <String, dynamic>{
-                  'title': '休市提醒',
+                  'title': '休市提醒标题',
                   'content': '通过 MSXRequest 解包后的休市提醒文案',
                 },
               },
@@ -252,7 +261,7 @@ void main() {
       final repo = MSXKlineStockNoticeRepository(
         request: MSXRequest.forTesting(dio, host: 'demo.msxzcun.click'),
       );
-      final text = await repo.fetchActiveNoticeText(
+      final notice = await repo.fetchActiveNotice(
         languageCode: 'zh-Hans',
         nowMs: nowMs,
       );
@@ -261,11 +270,11 @@ void main() {
         requestedUri.toString(),
         'https://demo.msxzcun.click/ex/app/public/resource-placement/stock-notice/list',
       );
-      expect(text, '通过 MSXRequest 解包后的休市提醒文案');
+      expect(notice?.displayTitle, '休市提醒标题');
+      expect(notice?.displayContent, '通过 MSXRequest 解包后的休市提醒文案');
     });
 
-    test('仅在 RWA 现货（stock）与 RWA 合约（rwaFutures）请求并展示休市提醒，加密货币市场不触发请求',
-        () async {
+    test('休市提醒不再区分 RWA 与加密货币，全市场类型均支持请求与展示', () async {
       int fetchCallCount = 0;
       final repo = MSXKlineStockNoticeRepository(
         fetcher: () async {
@@ -273,61 +282,35 @@ void main() {
           return <Map<String, dynamic>>[
             <String, dynamic>{
               'status': 1,
-              'i18nContent': <String, dynamic>{
-                'cn': <String, dynamic>{'content': sampleNoticeText},
-              },
+              'title': sampleNoticeText,
+              'content': '休市提醒完整正文内容',
             },
           ];
         },
       );
 
-      // 1. 加密货币现货（spot）、U 本位合约（uType）、币本位合约（cType）、杠杆（margin）、链上（onChainType）均不触发请求且返回空字符串
-      for (final nonRwaType in const <MSXKlineMarketType>[
+      const allTypes = <MSXKlineMarketType>[
         MSXKlineMarketType.spot,
         MSXKlineMarketType.uType,
         MSXKlineMarketType.cType,
         MSXKlineMarketType.margin,
         MSXKlineMarketType.onChainType,
-      ]) {
+        MSXKlineMarketType.stock,
+        MSXKlineMarketType.rwaFutures,
+      ];
+
+      for (final marketType in allTypes) {
         expect(
-          MSXKlineStockNoticeRepository.supportsMarketType(nonRwaType),
-          isFalse,
+          MSXKlineStockNoticeRepository.supportsMarketType(marketType),
+          isTrue,
         );
         final res = await repo.fetchActiveNoticeText(
-          marketType: nonRwaType,
+          marketType: marketType,
           languageCode: 'zh-Hans',
         );
-        expect(res, isEmpty);
+        expect(res, sampleNoticeText);
       }
-      expect(fetchCallCount, 0);
-
-      // 2. RWA 现货（stock）正常请求并返回休市提醒文案
-      expect(
-        MSXKlineStockNoticeRepository.supportsMarketType(
-          MSXKlineMarketType.stock,
-        ),
-        isTrue,
-      );
-      final stockRes = await repo.fetchActiveNoticeText(
-        marketType: MSXKlineMarketType.stock,
-        languageCode: 'zh-Hans',
-      );
-      expect(stockRes, sampleNoticeText);
-      expect(fetchCallCount, 1);
-
-      // 3. RWA 合约（rwaFutures）正常请求并返回休市提醒文案
-      expect(
-        MSXKlineStockNoticeRepository.supportsMarketType(
-          MSXKlineMarketType.rwaFutures,
-        ),
-        isTrue,
-      );
-      final rwaFuturesRes = await repo.fetchActiveNoticeText(
-        marketType: MSXKlineMarketType.rwaFutures,
-        languageCode: 'zh-Hans',
-      );
-      expect(rwaFuturesRes, sampleNoticeText);
-      expect(fetchCallCount, 2);
+      expect(fetchCallCount, allTypes.length);
     });
   });
 }

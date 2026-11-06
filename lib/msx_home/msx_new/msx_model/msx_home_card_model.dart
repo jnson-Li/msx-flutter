@@ -99,12 +99,16 @@ class MSXHomeCardModel {
       cardType = MSXHomeCardType.search;
     }
 
+    final isNewsBanner =
+        cardType == MSXHomeCardType.news || json['id'] == 'news';
     return MSXHomeCardModel(
       id: json['id'] ?? '',
       type: cardType,
       isVisible: json['isVisible'] ?? true,
-      showWhenLoggedIn: json['showWhenLoggedIn'] ?? true,
-      showWhenNotLoggedIn: json['showWhenNotLoggedIn'] ?? true,
+      showWhenLoggedIn:
+          isNewsBanner ? true : (json['showWhenLoggedIn'] ?? true),
+      showWhenNotLoggedIn:
+          isNewsBanner ? true : (json['showWhenNotLoggedIn'] ?? true),
     );
   }
 
