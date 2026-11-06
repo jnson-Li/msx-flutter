@@ -1273,9 +1273,11 @@ final GoRouter routers = GoRouter(
     GoRoute(
         path: MSXRouterManifest.xcardTransactionDetailsPath,
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>? ?? {};
+          final extra = state.extra is Map
+              ? Map<String, dynamic>.from(state.extra as Map)
+              : <String, dynamic>{};
           return MSXXCardTransactionDetailsPage(
-            cardNo: extra['card_no']?.toString() ?? '',
+            cardNo: (extra['card_no'] ?? extra['cardNo'])?.toString() ?? '',
             cardNumber: extra['cardNumber']?.toString() ?? '',
           );
         }),

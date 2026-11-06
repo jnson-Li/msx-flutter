@@ -355,6 +355,20 @@ class MSXGlobalTransferStrings {
       'xcard_recharge_min_amount_usdt': '充值金额不能小于最小充值金额 {amount} USDT',
       'xcard_recharge_max_amount_usdt': '充值金额不能大于最大充值金额 {amount} USDT',
       'xcard_operation_failed_retry': '操作失败，请稍后重试',
+      'xcard_cardholder': '持卡人',
+      'xcard_set_cardholder': '设置持卡人',
+      'xcard_cardholder_last_name': '姓氏',
+      'xcard_cardholder_first_name': '名字',
+      'xcard_input_cardholder_last_name': '请输入持卡人的姓氏',
+      'xcard_input_cardholder_first_name': '请输入持卡人的名字',
+      'xcard_cardholder_name_required': '请输入持卡人的姓氏和名字',
+      'xcard_cardholder_name_invalid': '持卡人姓名仅支持中文、英文、日文、韩文，姓/名各最多16个字符',
+      'xcard_cardholder_name_script_mismatch': '姓氏和名字请使用同一种语言',
+      'xcard_cardholder_detail_fetch_failed': '获取持卡人信息失败，请稍后重试',
+      'xcard_operation_success': '操作成功',
+      'xcard_complete': '完成',
+      'xcard_set_btn': '设置',
+      'xcard_blocked': '已锁卡',
     },
     'zh_TW': {
       'transfer_history': '轉帳記錄',
@@ -702,6 +716,20 @@ class MSXGlobalTransferStrings {
       'xcard_recharge_min_amount_usdt': '儲值金額不能小於最小儲值金額 {amount} USDT',
       'xcard_recharge_max_amount_usdt': '儲值金額不能大於最大儲值金額 {amount} USDT',
       'xcard_operation_failed_retry': '操作失敗，請稍後重試',
+      'xcard_cardholder': '持卡人',
+      'xcard_set_cardholder': '設置持卡人',
+      'xcard_cardholder_last_name': '姓氏',
+      'xcard_cardholder_first_name': '名字',
+      'xcard_input_cardholder_last_name': '請輸入持卡人的姓氏',
+      'xcard_input_cardholder_first_name': '請輸入持卡人的名字',
+      'xcard_cardholder_name_required': '請輸入持卡人的姓氏和名字',
+      'xcard_cardholder_name_invalid': '持卡人姓名僅支援中文、英文、日文、韓文，姓/名各最多16個字元',
+      'xcard_cardholder_name_script_mismatch': '姓氏和名字請使用同一種語言',
+      'xcard_cardholder_detail_fetch_failed': '獲取持卡人資訊失敗，請稍後重試',
+      'xcard_operation_success': '操作成功',
+      'xcard_complete': '完成',
+      'xcard_set_btn': '設置',
+      'xcard_blocked': '已鎖卡',
     },
     'en': {
       'transfer_history': 'Transfer History',
@@ -1087,6 +1115,26 @@ class MSXGlobalTransferStrings {
           'The recharge amount cannot exceed the maximum amount of {amount} USDT',
       'xcard_operation_failed_retry':
           'Operation failed, please try again later',
+      'xcard_cardholder': 'Cardholder',
+      'xcard_set_cardholder': 'Set Cardholder',
+      'xcard_cardholder_last_name': 'Last Name',
+      'xcard_cardholder_first_name': 'First Name',
+      'xcard_input_cardholder_last_name':
+          "Please enter the cardholder's last name",
+      'xcard_input_cardholder_first_name':
+          "Please enter the cardholder's first name",
+      'xcard_cardholder_name_required':
+          "Please enter the cardholder's last name and first name",
+      'xcard_cardholder_name_invalid':
+          'Name supports Chinese, English, Japanese, Korean only; last/first name max 16 characters each',
+      'xcard_cardholder_name_script_mismatch':
+          'Last name and first name must use the same language',
+      'xcard_cardholder_detail_fetch_failed':
+          'Failed to fetch cardholder info. Please try again later',
+      'xcard_operation_success': 'Operation successful',
+      'xcard_complete': 'Complete',
+      'xcard_set_btn': 'Set',
+      'xcard_blocked': 'Blocked',
     },
   };
 

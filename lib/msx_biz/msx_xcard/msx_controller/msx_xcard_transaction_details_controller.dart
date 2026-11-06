@@ -1,4 +1,5 @@
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_records_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
@@ -21,6 +22,9 @@ class MSXXCardTransactionDetailsController extends GetxController {
   String cardNo = '';
   String cardNumber = '';
 
+  /// 缓存持卡人详情（包含修改持卡人姓名所需的 `merchantOrderNo`）
+  Map<String, dynamic>? holderDetail;
+
   Future<void> fetchCardDetail({bool isRefresh = false}) async {
     if (cardNo.isEmpty && cardNumber.isEmpty) return;
 
@@ -37,7 +41,31 @@ class MSXXCardTransactionDetailsController extends GetxController {
       });
 
       if (res is Map) {
-        cardInfo.value = Map<dynamic, dynamic>.from(res);
+        final payload = (res['data'] is Map &&
+                (res.containsKey('code') ||
+                    res.containsKey('msg') ||
+                    res.containsKey('success')))
+            ? res['data'] as Map
+            : res;
+        final nextInfo = Map<dynamic, dynamic>.from(payload);
+        cardInfo.value = nextInfo;
+        // 若卡详情未直接返回邮箱且存在 holderId，静默拉取持卡人详情补齐邮箱与 merchantOrderNo
+        final wsb = nextInfo['wsbUserInfo'];
+        final wsbEmail =
+            wsb is Map ? (wsb['email']?.toString().trim() ?? '') : '';
+        final directEmail = nextInfo['email']?.toString().trim() ?? '';
+        final holderId = nextInfo['holderId'];
+        if (holderId != null &&
+            holderId.toString().trim().isNotEmpty &&
+            wsbEmail.isEmpty &&
+            directEmail.isEmpty) {
+          final detail = await fetchHolderDetail(holderId);
+          final holderEmail = detail?['email']?.toString().trim() ?? '';
+          if (holderEmail.isNotEmpty) {
+            cardInfo['email'] = holderEmail;
+            cardInfo.refresh();
+          }
+        }
       } else {
         XCMToast.message('Error: Failed to load card details');
       }
@@ -97,6 +125,22 @@ class MSXXCardTransactionDetailsController extends GetxController {
             : (res is Map ? res : null);
         cardPrivacyInfo.value =
             payload != null ? Map<String, dynamic>.from(payload) : null;
+        if (payload != null) {
+          final pFirst = payload['firstName']?.toString().trim() ?? '';
+          final pLast = payload['lastName']?.toString().trim() ?? '';
+          bool updated = false;
+          if (pFirst.isNotEmpty) {
+            cardInfo['firstName'] = pFirst;
+            updated = true;
+          }
+          if (pLast.isNotEmpty) {
+            cardInfo['lastName'] = pLast;
+            updated = true;
+          }
+          if (updated) {
+            cardInfo.refresh();
+          }
+        }
       }
       return null; // success
     } catch (e) {
@@ -108,6 +152,80 @@ class MSXXCardTransactionDetailsController extends GetxController {
     }
   }
 
+  /// 查询并缓存持卡人详情（对齐 Web `fetchHolderDetail`：`POST /api/xcard/card/holder/detail`）
+  Future<Map<String, dynamic>?> fetchHolderDetail([dynamic rawHolderId]) async {
+    final holderIdVal = rawHolderId ?? cardInfo['holderId'];
+    final holderIdStr = holderIdVal?.toString().trim() ?? '';
+    if (holderIdStr.isEmpty) return null;
+
+    try {
+      final parsedId = int.tryParse(holderIdStr) ?? holderIdVal;
+      final res = await _repository.getCardHolderDetail({
+        'holderId': parsedId,
+      });
+      if (res is Map) {
+        if (res.containsKey('code') &&
+            res['code'] != 0 &&
+            res['code'] != '0' &&
+            res['code'] != 200 &&
+            res['code'] != '200') {
+          return null;
+        }
+        final data = res['data'] is Map ? res['data'] as Map : res;
+        holderDetail = Map<String, dynamic>.from(data);
+        return holderDetail;
+      }
+    } catch (e) {
+      debugPrint(
+        '[MSXXCardTransactionDetailsController] fetchHolderDetail failed: ${e.runtimeType}',
+      );
+    }
+    return null;
+  }
+
+  /// 确保已获取非空的 `merchantOrderNo`（若本地未缓存则主动拉取 `getCardHolderDetail`）
+  Future<String?> ensureMerchantOrderNo() async {
+    final cached = holderDetail?['merchantOrderNo']?.toString().trim() ?? '';
+    if (cached.isNotEmpty) return cached;
+    await fetchHolderDetail(cardInfo['holderId']);
+    final fetched = holderDetail?['merchantOrderNo']?.toString().trim() ?? '';
+    return fetched.isNotEmpty ? fetched : null;
+  }
+
+  /// 提交修改持卡人姓名（对齐 Web `submitUpdateHolder`：`POST /api/xcard/card/update/username`）
+  Future<MSXXCardActionResult> submitUpdateHolder({
+    required String firstName,
+    required String lastName,
+    required String twoFACode,
+  }) async {
+    final holderIdStr = cardInfo['holderId']?.toString().trim() ?? '';
+    final holderId = int.tryParse(holderIdStr) ?? 0;
+    final merchantOrderNo =
+        holderDetail?['merchantOrderNo']?.toString().trim() ?? '';
+
+    final result = await _repository.submitUpdateCardUsername(
+      firstName: firstName,
+      lastName: lastName,
+      holderId: holderId,
+      merchantOrderNo: merchantOrderNo,
+      twoFACode: twoFACode,
+    );
+
+    if (result.isSuccess) {
+      cardInfo['firstName'] = firstName;
+      cardInfo['lastName'] = lastName;
+      cardInfo.refresh();
+
+      if (Get.isRegistered<MSXXCardTransactionRecordsController>()) {
+        final targetCardNo = cardNo.isNotEmpty
+            ? cardNo
+            : (cardInfo['card_no'] ?? cardInfo['cardNo'] ?? '').toString();
+        Get.find<MSXXCardTransactionRecordsController>().initLoad(targetCardNo);
+      }
+    }
+    return result;
+  }
+
   void togglePrivacyInfo() {
     if (cardPrivacyInfo.value != null) {
       cardPrivacyInfo.value = null; // hide
@@ -116,5 +234,6 @@ class MSXXCardTransactionDetailsController extends GetxController {
 
   void clearPrivacyInfo() {
     cardPrivacyInfo.value = null;
+    holderDetail = null;
   }
 }

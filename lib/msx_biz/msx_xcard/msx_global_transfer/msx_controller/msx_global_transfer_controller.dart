@@ -368,10 +368,10 @@ class MSXGlobalTransferController extends GetxController {
       if (direct is Map) {
         final nested =
             direct['records'] ?? direct['list'] ?? direct['currencies'];
-        if (nested is List) return nested;
+        if (nested is List) return List<dynamic>.from(nested);
       }
     }
-    return const <dynamic>[];
+    return <dynamic>[];
   }
 
   /// 从分页接口返回体中提取总条数（优先读取 Web 端对齐的 `total`，兼容 `count`、`pages` 与外层 `data` 包装）
@@ -730,7 +730,7 @@ class MSXGlobalTransferController extends GetxController {
 
       if (rawFieldParams != null) {
         // 提取证件类型枚举（senderIdType / receiverIdType），用于步骤二 CNY 身份证校验反查
-        List<dynamic> extractedIdTypes = const <dynamic>[];
+        List<dynamic> extractedIdTypes = <dynamic>[];
         for (final item in rawFieldParams) {
           if (item is Map) {
             final fName = item['fieldName']?.toString();

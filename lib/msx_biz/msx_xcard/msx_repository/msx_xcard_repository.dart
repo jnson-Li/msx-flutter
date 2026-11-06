@@ -314,20 +314,17 @@ class MSXXCardRepository {
 
   /// 获取持卡人详情
   Future<dynamic> getCardHolderDetail(Map<String, dynamic> data) async {
-    return await MSXRequest()
-        .post(path: "/api/xcard/card/holder/detail", data: data);
+    return await _post("/api/xcard/card/holder/detail", data);
   }
 
   /// 更新持卡人信息
   Future<dynamic> updateCardHolder(Map<String, dynamic> data) async {
-    return await MSXRequest()
-        .post(path: "/api/xcard/card/update/holder", data: data);
+    return await _postMutation("/api/xcard/card/update/holder", data);
   }
 
   /// 更新持卡人姓名
   Future<dynamic> updateCardUsername(Map<String, dynamic> data) async {
-    return await MSXRequest()
-        .post(path: "/api/xcard/card/update/username", data: data);
+    return await _postMutation("/api/xcard/card/update/username", data);
   }
 
   /// 卡交易记录
@@ -552,6 +549,28 @@ class MSXXCardRepository {
       return parseActionResponse(res);
     } catch (e) {
       return mapActionException(e, operation: 'setNoPinLimit');
+    }
+  }
+
+  /// 提交修改持卡人姓名请求并返回强类型业务结果（对齐 Web POST /api/xcard/card/update/username）
+  Future<MSXXCardActionResult> submitUpdateCardUsername({
+    required String firstName,
+    required String lastName,
+    required int holderId,
+    required String merchantOrderNo,
+    required String twoFACode,
+  }) async {
+    try {
+      final res = await updateCardUsername({
+        'firstName': firstName,
+        'lastName': lastName,
+        'holderId': holderId,
+        'merchantOrderNo': merchantOrderNo,
+        'twoFACode': twoFACode,
+      });
+      return parseActionResponse(res);
+    } catch (e) {
+      return mapActionException(e, operation: 'updateCardUsername');
     }
   }
 }

@@ -1,3 +1,4 @@
+import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
@@ -60,9 +61,17 @@ class _MSXGlobalTokenSelectSheetState
     'SDR',
   };
 
+  /// 超主权法币内置圆形 SVG 图标映射（对应 assets/images/currency/ 下的本地矢量图标）
+  static const Map<String, String> _supranationalCurrencySvgAssets = {
+    'EUR': ImagesCurrencyAsset.assetSvgEur,
+    'XAF': ImagesCurrencyAsset.assetSvgXaf,
+    'XOF': ImagesCurrencyAsset.assetSvgXof,
+  };
+
   /// 常见法币代码与 ISO 3166-1 alpha-2 国家代码显式映射表（优先使用本地内置国旗资源）
   static const Map<String, String> _currencyToCountryCode = {
     'AUD': 'AU',
+    'BDT': 'BD',
     'CAD': 'CA',
     'CNY': 'CN',
     'CNH': 'CN',
@@ -71,12 +80,14 @@ class _MSXGlobalTokenSelectSheetState
     'SGD': 'SG',
     'JPY': 'JP',
     'KRW': 'KR',
+    'MNT': 'MN',
     'USD': 'US',
     'INR': 'IN',
     'IDR': 'ID',
     'MYR': 'MY',
     'PHP': 'PH',
     'THB': 'TH',
+    'TWD': 'TW',
     'VND': 'VN',
     'NZD': 'NZ',
     'CHF': 'CH',
@@ -109,7 +120,9 @@ class _MSXGlobalTokenSelectSheetState
   String _resolveCountryShortName(dynamic item, String payoutCurrency) {
     final explicitCountry =
         item['countryCode']?.toString().trim().toUpperCase() ?? '';
-    if (explicitCountry.isNotEmpty) {
+    if (explicitCountry.isNotEmpty &&
+        !_supranationalCurrencies.contains(explicitCountry) &&
+        explicitCountry != 'EU') {
       return explicitCountry;
     }
     final upper = payoutCurrency.trim().toUpperCase();
@@ -121,6 +134,13 @@ class _MSXGlobalTokenSelectSheetState
       return mapped;
     }
     return upper.length >= 2 ? upper.substring(0, 2) : upper;
+  }
+
+  /// 解析超主权法币内置圆形 SVG 图标路径（如 EUR -> assets/images/currency/EUR.svg）
+  String? _resolveCurrencySvgAsset(String payoutCurrency) {
+    final upper = payoutCurrency.trim().toUpperCase();
+    if (upper.isEmpty) return null;
+    return _supranationalCurrencySvgAssets[upper];
   }
 
   @override
@@ -238,6 +258,8 @@ class _MSXGlobalTokenSelectSheetState
                       : (nameEn.isNotEmpty ? nameEn : nameZh);
                   final countryShortName =
                       _resolveCountryShortName(item, payoutCurrency);
+                  final currencySvgAsset =
+                      _resolveCurrencySvgAsset(payoutCurrency);
                   final rawFlagUrl = item['flagUrl']?.toString().trim() ?? '';
                   final flagUrl = rawFlagUrl.isNotEmpty ? rawFlagUrl : null;
 
@@ -279,6 +301,17 @@ class _MSXGlobalTokenSelectSheetState
                                   height: 36,
                                   fit: BoxFit.cover,
                                   isCircle: true,
+                                  placeholderWidget: currencySvgAsset != null
+                                      ? SvgPicture.asset(
+                                          currencySvgAsset,
+                                          key: Key(
+                                            'token_select_currency_svg_$payoutCurrency',
+                                          ),
+                                          width: 36,
+                                          height: 36,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : null,
                                 ),
                                 const SizedBox(width: 12),
                                 Column(

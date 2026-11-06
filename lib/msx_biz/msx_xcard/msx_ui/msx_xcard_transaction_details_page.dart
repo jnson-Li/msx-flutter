@@ -10,6 +10,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_transaction_re
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_indicator.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_recharge_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_freeze_dialog.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_set_cardholder_sheet.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 
 class MSXXCardTransactionDetailsPage extends StatefulWidget {
@@ -358,36 +359,50 @@ class _MSXXCardTransactionDetailsPageState
   }
 
   Widget _buildBasicInfo(BuildContext context) {
-    final info = _controller.cardInfo;
+    final rawInfo = _controller.cardInfo;
+    final Map info = rawInfo['data'] is Map ? rawInfo['data'] as Map : rawInfo;
     final Map wsbUserInfo =
-        info['wsbUserInfo'] is Map ? info['wsbUserInfo'] : {};
+        info['wsbUserInfo'] is Map ? info['wsbUserInfo'] as Map : {};
 
     final firstName = info['firstName']?.toString() ?? '';
     final lastName = info['lastName']?.toString() ?? '';
-    final cardHolder = '$firstName $lastName'.trim();
+    final cardHolder = MSXXCardHolderNameHelper.formatCardholderName(
+      firstName,
+      lastName,
+    );
 
-    final address1 = info['address1']?.toString() ?? '';
-    final city = info['city']?.toString() ?? '';
-    final state = info['state']?.toString() ?? '';
-    final zipCode = info['zipCode']?.toString() ?? '';
-    final country = info['country']?.toString() ?? '';
+    final wsbEmail = wsbUserInfo['email']?.toString().trim() ?? '';
+    final infoEmail = info['email']?.toString().trim() ?? '';
+    final holderEmail =
+        _controller.holderDetail?['email']?.toString().trim() ?? '';
+    final email = wsbEmail.isNotEmpty
+        ? wsbEmail
+        : (infoEmail.isNotEmpty ? infoEmail : holderEmail);
 
-    final List<String> addressParts = [];
-    if (address1.isNotEmpty) addressParts.add(address1);
-    if (city.isNotEmpty) addressParts.add(city);
-    if (state.isNotEmpty) addressParts.add(state);
-    if (zipCode.isNotEmpty) addressParts.add(zipCode);
-    if (country.isNotEmpty) addressParts.add(country);
-    final address = addressParts.join(', ');
-
-    final email =
-        wsbUserInfo['email']?.toString() ?? info['email']?.toString() ?? '';
-    final phone = info['phone']?.toString() ?? '';
-    final availableBalance = wsbUserInfo['amount']?.toString() ??
-        info['available_balance']?.toString() ??
-        '0.00';
+    final wsbAmount = wsbUserInfo['amount']?.toString().trim() ?? '';
+    final infoBalance = info['available_balance']?.toString().trim() ?? '';
+    final availableBalance = wsbAmount.isNotEmpty
+        ? wsbAmount
+        : (infoBalance.isNotEmpty ? infoBalance : '0.00');
     final status = info['status']?.toString() ?? 'normal';
-    final limit = info['limit']?.toString() ?? '--';
+
+    // 对齐 Web `bankcard-detailtrading.jsx`：单笔交易额度优先读取 `preTransactionAmount` 并拼接 USD，兼容 `limit`
+    final preTxAmt = (info['preTransactionAmount'] ??
+            wsbUserInfo['preTransactionAmount'])
+        ?.toString()
+        .trim() ??
+        '';
+    final rawLimit = info['limit']?.toString().trim() ?? '';
+    final String limit;
+    if (preTxAmt.isNotEmpty) {
+      limit = preTxAmt.toUpperCase().contains('USD')
+          ? preTxAmt
+          : '${preTxAmt}USD';
+    } else if (rawLimit.isNotEmpty) {
+      limit = rawLimit;
+    } else {
+      limit = '--';
+    }
 
     // determine status display
     String statusText = '正常';
@@ -396,6 +411,10 @@ class _MSXXCardTransactionDetailsPageState
 
     if (status == 'freeze') {
       statusText = '已冻结';
+      statusColor = const Color(0xFFF44336);
+      statusBgColor = const Color(0xFFFFEBEE);
+    } else if (status == 'blocked') {
+      statusText = MSXGlobalTransferStrings.tr(context, 'xcard_blocked');
       statusColor = const Color(0xFFF44336);
       statusBgColor = const Color(0xFFFFEBEE);
     } else if (status == 'un_activated') {
@@ -480,17 +499,160 @@ class _MSXXCardTransactionDetailsPageState
             ),
           ),
           const SizedBox(height: 24),
-          _buildInfoRow(context, '持卡人', cardHolder, showCopy: true),
-          const SizedBox(height: 16),
-          _buildInfoRow(context, '地址', address, showCopy: true),
+          _buildCardholderInfoRow(context, cardHolder),
           const SizedBox(height: 16),
           _buildInfoRow(context, '邮箱', email, showCopy: false),
-          const SizedBox(height: 16),
-          _buildInfoRow(context, '手机号', phone, showCopy: false),
           const SizedBox(height: 16),
           _buildInfoRow(context, '单笔交易额度', limit, showCopy: false),
         ],
       ),
+    );
+  }
+
+  /// 唤起设置/编辑持卡人弹窗（对齐 Web `openSetHolderSheet` + `handleHolderNameConfirm`）
+  void _openSetHolderSheet(BuildContext pageContext) {
+    final status = _controller.cardInfo['status']?.toString();
+    if (status == 'blocked') {
+      XCMToast.message(
+        MSXGlobalTransferStrings.tr(pageContext, 'xcard_blocked'),
+      );
+      return;
+    }
+
+    final initialFirstName =
+        _controller.cardInfo['firstName']?.toString().trim() ?? '';
+    final initialLastName =
+        _controller.cardInfo['lastName']?.toString().trim() ?? '';
+    final fetchFailedMsg = MSXGlobalTransferStrings.tr(
+      pageContext,
+      'xcard_cardholder_detail_fetch_failed',
+    );
+    final successMsg = MSXGlobalTransferStrings.tr(
+      pageContext,
+      'xcard_operation_success',
+    );
+    final fallbackFailedMsg = MSXGlobalTransferStrings.tr(
+      pageContext,
+      'xcard_operation_failed_retry',
+    );
+    final verifyTitle = pageContext.l10n().xcard_view_sensitive_info_title;
+    final verifySubtitle =
+        pageContext.l10n().xcard_view_sensitive_info_google_desc;
+
+    showXCardSetCardholderSheet(
+      pageContext,
+      initialFirstName: initialFirstName,
+      initialLastName: initialLastName,
+      onConfirm: (firstName, lastName) async {
+        final merchantOrderNo = await _controller.ensureMerchantOrderNo();
+        if (!mounted) return;
+        if (merchantOrderNo == null || merchantOrderNo.isEmpty) {
+          XCMToast.message(fetchFailedMsg);
+          return;
+        }
+
+        Navigator.of(context).pop();
+        if (!mounted) return;
+
+        final dialogKey = GlobalKey<MSXXCardVerifyDialogState>();
+        showXCardVerifyDialog(
+          context,
+          dialogKey: dialogKey,
+          title: verifyTitle,
+          subtitle: verifySubtitle,
+          repository: _controller.repository,
+          onConfirm: (code) async {
+            final res = await _controller.submitUpdateHolder(
+              firstName: firstName,
+              lastName: lastName,
+              twoFACode: code,
+            );
+            if (res.isSuccess) {
+              dialogKey.currentState?.closeDialog();
+              if (mounted) {
+                XCMToast.success(successMsg);
+              }
+            } else {
+              final errMsg = res.errorMessage ?? fallbackFailedMsg;
+              dialogKey.currentState?.showErrorMsg(errMsg);
+            }
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildCardholderInfoRow(BuildContext context, String cardHolder) {
+    final displayValue = cardHolder.isNotEmpty
+        ? cardHolder
+        : MSXGlobalTransferStrings.tr(context, 'xcard_set_btn');
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 90,
+          child: Text(
+            '持卡人',
+            style: context.font14().copyWith(
+                  color: context.cvColors().textThird,
+                ),
+          ),
+        ),
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Flexible(
+                child: GestureDetector(
+                  key: const Key('xcard_detail_edit_holder_btn'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _openSetHolderSheet(context),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          displayValue,
+                          textAlign: TextAlign.right,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.font14().copyWith(
+                                color: context.cvColors().textFirst,
+                                fontWeight: FontWeight.w500,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.edit_outlined,
+                        size: 16,
+                        color: context.cvColors().textThird,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (cardHolder.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                GestureDetector(
+                  key: const Key('xcard_detail_copy_holder_btn'),
+                  onTap: () => _copyToClipboard(cardHolder),
+                  child: SvgPicture.asset(
+                    'assets/msxImage/msx_xcard_copy.svg',
+                    width: 16,
+                    height: 16,
+                    colorFilter: ColorFilter.mode(
+                      context.cvColors().textFirst,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 

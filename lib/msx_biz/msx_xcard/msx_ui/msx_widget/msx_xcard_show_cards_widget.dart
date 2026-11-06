@@ -282,7 +282,7 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
                               context.push(
                                 MSXRouterManifest.xcardTransactionDetailsPath,
                                 extra: {
-                                  'card_no': card['card_no'],
+                                  'card_no': card['card_no'] ?? card['cardNo'],
                                   'cardNumber': card['cardNumber'],
                                 },
                               );
