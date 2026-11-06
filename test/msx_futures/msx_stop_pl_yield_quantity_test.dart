@@ -27,7 +27,7 @@ void main() {
 
     expect(
       beforeQuantityRestore.mathTypeValue(triggerPrice: 110.decimal),
-      0.decimal,
+      isNull,
     );
     expect(
       afterQuantityRestore.mathTypeValue(triggerPrice: 110.decimal),

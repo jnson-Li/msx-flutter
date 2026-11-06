@@ -9,6 +9,7 @@ import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_controller/msx_rwa_futures_quota_page_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_market.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_refresh_result.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_optional/msx_rwa_optional_list.dart';
@@ -88,19 +89,25 @@ class MSXRwaFuturesQuotaListController extends GetxController {
   }
 
   /// 重新读取当前板块行情，只有最新且仍存活的列表请求可以发布结果。
-  /// 成功与失败返回给刷新子树，业务 Controller 不持有 Widget 的刷新资源。
-  Future<bool> refreshData({
+  /// 区分成功、失败与取消；业务 Controller 不持有 Widget 的刷新资源。
+  Future<MSXRwaFuturesRefreshResult> refreshData({
     bool force = false,
     bool notifyPeers = false,
   }) async {
-    if (isClosed || (isRefreshing && !force)) return false;
+    if (isClosed || (isRefreshing && !force)) {
+      return MSXRwaFuturesRefreshResult.cancelled;
+    }
     final generation = ++_refreshGeneration;
     isRefreshing = true;
     try {
       final symbols = await _loadSymbols(force: force);
-      if (isClosed || generation != _refreshGeneration) return false;
+      if (isClosed || generation != _refreshGeneration) {
+        return MSXRwaFuturesRefreshResult.cancelled;
+      }
       final favorites = await _stars.symbols();
-      if (isClosed || generation != _refreshGeneration) return false;
+      if (isClosed || generation != _refreshGeneration) {
+        return MSXRwaFuturesRefreshResult.cancelled;
+      }
       // 自选已经按收藏顺序或表头排序排好，再走默认序号会打乱收藏顺序。
       final sorted = tabBean.id == MSXQuotaItemIdEnum.optional.value
           ? symbols
@@ -114,14 +121,16 @@ class MSXRwaFuturesQuotaListController extends GetxController {
       if (notifyPeers) {
         _notifyPeers();
       }
-      return true;
+      return MSXRwaFuturesRefreshResult.success;
     } catch (e, s) {
-      if (isClosed || generation != _refreshGeneration) return false;
+      if (isClosed || generation != _refreshGeneration) {
+        return MSXRwaFuturesRefreshResult.cancelled;
+      }
       logger.e('RWA合约行情列表刷新失败 plate=$_plateId', error: e, stackTrace: s);
       if (listData.isEmpty) {
         loadFailed = true;
       }
-      return false;
+      return MSXRwaFuturesRefreshResult.failure;
     } finally {
       // 新请求已接管状态或列表已关闭时，旧请求不能结束新请求的加载状态。
       if (!isClosed && generation == _refreshGeneration) {

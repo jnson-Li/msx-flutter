@@ -1,6 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_refresh_result.dart';
+import 'package:pull_to_refresh/pull_to_refresh.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures_refresh_body.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_controller/msx_rwa_futures_quota_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
@@ -58,7 +62,7 @@ void main() {
   test('successful refresh returns success and publishes rows', () async {
     final request = controller.refreshData();
     repository.requests.single.complete([_row('aapl_usdt')]);
-    expect(await request, isTrue);
+    expect(await request, MSXRwaFuturesRefreshResult.success);
     expect(controller.listData.single.symbol, 'aapl_usdt');
     expect(controller.isLoading, isFalse);
     expect(controller.isRefreshing, isFalse);
@@ -70,18 +74,18 @@ void main() {
     controller.listData.add(_row('old_usdt'));
     final failed = controller.refreshData();
     repository.requests.last.completeError(StateError('offline'));
-    expect(await failed, isFalse);
+    expect(await failed, MSXRwaFuturesRefreshResult.failure);
     expect(controller.listData.single.symbol, 'old_usdt');
     final retry = controller.refreshData(force: true);
     repository.requests.last.complete([_row('new_usdt')]);
-    expect(await retry, isTrue);
+    expect(await retry, MSXRwaFuturesRefreshResult.success);
     expect(controller.listData.single.symbol, 'new_usdt');
   });
 
   test('first-load failure exposes error state', () async {
     final request = controller.refreshData();
     repository.requests.single.completeError(StateError('offline'));
-    expect(await request, isFalse);
+    expect(await request, MSXRwaFuturesRefreshResult.failure);
     expect(controller.loadFailed, isTrue);
     expect(controller.isLoading, isFalse);
   });
@@ -96,10 +100,10 @@ void main() {
       } else {
         repository.requests.single.complete([_row('late_usdt')]);
       }
-      expect(await request, isFalse);
+      expect(await request, MSXRwaFuturesRefreshResult.cancelled);
       expect(controller.listData, isEmpty);
       expect(stars.reads, 0);
-      expect(await controller.refreshData(force: true), isFalse);
+      expect(await controller.refreshData(force: true), MSXRwaFuturesRefreshResult.cancelled);
       expect(repository.requests, hasLength(1));
     });
   }
@@ -110,16 +114,47 @@ void main() {
       final older = controller.refreshData();
       final newer = controller.refreshData(force: true);
       repository.requests[1].complete([_row('new_usdt')]);
-      expect(await newer, isTrue);
+      expect(await newer, MSXRwaFuturesRefreshResult.success);
       if (staleFails) {
         repository.requests[0].completeError(StateError('offline'));
       } else {
         repository.requests[0].complete([_row('old_usdt')]);
       }
-      expect(await older, isFalse);
+      expect(await older, MSXRwaFuturesRefreshResult.cancelled);
       expect(controller.listData.single.symbol, 'new_usdt');
       expect(controller.isRefreshing, isFalse);
       expect(controller.loadFailed, isFalse);
     });
   }
+
+  test('duplicate non-force refresh is cancelled rather than failed', () async {
+    final first = controller.refreshData();
+    expect(await controller.refreshData(), MSXRwaFuturesRefreshResult.cancelled);
+    expect(repository.requests, hasLength(1));
+    repository.requests.single.complete([]);
+    expect(await first, MSXRwaFuturesRefreshResult.success);
+  });
+
+  // 不人为切换 SmartRefresher 状态后再调用回调，避免重复启动刷新。
+  // 最新请求成功后，旧下拉被取代只应收起指示器，不显示失败。
+  testWidgets('superseded pull stays idle after the latest request succeeds', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: MSXRwaFuturesRefreshBody(
+      onRefresh: () => controller.refreshData(force: true),
+      child: ListView(children: const [Text('RWA')]),
+    ))));
+    final refresher = tester.widget<SmartRefresher>(find.byType(SmartRefresher));
+    refresher.onRefresh!();
+    final latest = controller.refreshData(force: true);
+    repository.requests[1].complete([_row('new_usdt')]);
+    await tester.pump();
+    expect(await latest, MSXRwaFuturesRefreshResult.success);
+    repository.requests[0].complete([_row('old_usdt')]);
+    await tester.pump();
+    expect(refresher.controller.headerStatus, RefreshStatus.idle);
+    expect(controller.listData.single.symbol, 'new_usdt');
+    expect(controller.loadFailed, isFalse);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
 }

@@ -217,7 +217,9 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         zhang = MSXFuturesDataCenter.getZhang(
             coinType: _coinType,
             symbol: _symbolM.symbol,
-            count: _amountsController.text);
+            count: _amountsController.text,
+            inputPrice: _getOrderPrice().toString(),
+            leverage: _getLeverage().toBigInt());
         break;
       case MSXFuturesStopPLSettingsTabType.all:
         zhang = positionZhang;
@@ -689,12 +691,6 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     required bool isLong,
     required bool isProfit,
   }) {
-    final isUBased = _coinType.isUBased;
-    final par = _symbolM.contractSizeString.decimal;
-
-    var zhang = _getZhang();
-    var orderPrice = _getOrderPrice();
-
     String priceText = "";
     if (isProfit && _pMarketSelected) {
       priceText = _pTriggerController.text;
@@ -708,34 +704,37 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     if (priceText.isNullOrEmpty) {
       return "--";
     }
-    Decimal plPrice = priceText.decimal;
+    if (!_quantityReady) return '--';
+    final pnl = _stopPLMath(type: MSXStopPLType.pnl)
+        .mathTypeValue(triggerPrice: priceText.decimal);
+    return pnl?.formatString(digits: _symbolM.coinPrecision) ?? '--';
+  }
 
-    Decimal res = 0.decimal;
-    if (isUBased && isLong) {
-      res = zhang * par * (plPrice - orderPrice);
-    } else if (isUBased && !isLong) {
-      res = zhang * par * (orderPrice - plPrice);
-    } else if (!isUBased && isLong) {
-      res = zhang * par * (Decimal.one.divideExact(orderPrice) - Decimal.one.divideExact(plPrice));
-    } else if (!isUBased && !isLong) {
-      res = zhang * par * (Decimal.one.divideExact(plPrice) - Decimal.one.divideExact(orderPrice));
-    }
-    return res.formatString(digits: _symbolM.coinPrecision);
+  /// 各输入和预估盈亏使用同一份原始十进制面值，避免从 double 字段恢复精度。
+  MSXFuturesStopPLMath _stopPLMath({MSXStopPLType? type}) => MSXFuturesStopPLMath(
+      type: type ?? ref.read(stopPLTypeProvider),
+      isUBased: _symbolM.isUBased,
+      isLong: _isBuyLong,
+      orderPrice: _getOrderPrice(),
+      zhang: _getZhang(),
+      par: _symbolM.contractSizeString.decimal,
+      lever: _getLeverage());
+
+  // 有止盈止损输入时必须有有效反算价；全部清空仍允许取消既有设置。
+  bool get _stopCalculationsReady {
+    final hasProfit = _pTriggerController.text.isNotEmpty ||
+        _pUpdownController.text.isNotEmpty;
+    final hasLoss = _lTriggerController.text.isNotEmpty ||
+        _lUpdownController.text.isNotEmpty;
+    if (!hasProfit && !hasLoss) return true; // 清空止盈止损仍可取消既有设置。
+    return _stopPLMath().isReady &&
+        (!hasProfit || _pTriggerController.text.decimal > Decimal.zero) &&
+        (!hasLoss || _lTriggerController.text.decimal > Decimal.zero);
   }
 
   void _inputValueChanged(MSXFuturesStopPLInputType inputType, String text) {
-    Decimal mathPrice = _getOrderPrice();
-    final math = MSXFuturesStopPLMath(
-      type: ref.read(stopPLTypeProvider),
-      isUBased: _symbolM.isUBased,
-      isLong: _isBuyLong,
-      orderPrice: mathPrice,
-      zhang: _getZhang(),
-      par: _symbolM.contractSize.decimal,
-      lever: _getLeverage(),
-    );
-
-    Decimal res = 0.decimal;
+    final math = _stopPLMath();
+    Decimal? res;
     switch (inputType) {
       case MSXFuturesStopPLInputType.p_trigger:
         if (text.isNullOrEmpty) {
@@ -743,7 +742,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
           break;
         }
         res = math.mathTypeValue(triggerPrice: text.decimal);
-        _pUpdownController.text = res.scaleString(digits: _typeInputPrecision);
+        _pUpdownController.text = res?.scaleString(digits: _typeInputPrecision) ?? '';
         break;
       case MSXFuturesStopPLInputType.p_updown:
         if (text.isNullOrEmpty) {
@@ -751,7 +750,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
           break;
         }
         res = math.mathTriggerPrice(typeValue: text.decimal);
-        _pTriggerController.text = _getFinalStepPrice(res.toString());
+        _pTriggerController.text = res == null ? '' : _getFinalStepPrice(res.toString());
         break;
       case MSXFuturesStopPLInputType.l_trigger:
         if (text.isNullOrEmpty) {
@@ -759,7 +758,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
           break;
         }
         res = math.mathTypeValue(triggerPrice: text.decimal);
-        _lUpdownController.text = res.scaleString(digits: _typeInputPrecision);
+        _lUpdownController.text = res?.scaleString(digits: _typeInputPrecision) ?? '';
         break;
       case MSXFuturesStopPLInputType.l_updown:
         if (text.isNullOrEmpty) {
@@ -767,7 +766,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
           break;
         }
         res = math.mathTriggerPrice(typeValue: text.decimal);
-        _lTriggerController.text = _getFinalStepPrice(res.toString());
+        _lTriggerController.text = res == null ? '' : _getFinalStepPrice(res.toString());
         break;
       case MSXFuturesStopPLInputType.amounts:
         final progressValue = MSXUnitConverter.amountPercent(
@@ -806,11 +805,11 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     var p = _mathFloatPL(isLong: _isBuyLong, isProfit: true);
     var l = _mathFloatPL(isLong: _isBuyLong, isProfit: false);
     // 选择盈亏类型时, 计算的盈亏和输入框一致
-    if (ref.read(stopPLTypeProvider) == MSXStopPLType.pnl) {
-      if (_pMarketSelected) {
+    if (ref.read(stopPLTypeProvider) == MSXStopPLType.pnl && _stopPLMath().isReady) {
+      if (_pMarketSelected && _pTriggerController.text.isNotEmpty && _pUpdownController.text.isNotEmpty) {
         p = _pUpdownController.text.decimal.formatString(digits: _symbolM.coinPrecision);
       }
-      if (_lMarketSelected) {
+      if (_lMarketSelected && _lTriggerController.text.isNotEmpty && _lUpdownController.text.isNotEmpty) {
         l = _lUpdownController.text.decimal.formatString(digits: _symbolM.coinPrecision);
       }
     }
@@ -827,7 +826,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     // if (widget.tabType == MSXFuturesStopPLSettingsTabType.order) {
     //   return;
     // }
-    bool isEnable = _quantityReady;
+    bool isEnable = _quantityReady && _stopCalculationsReady;
     // if (_enableStopProfit) {
     //   if (_pTriggerController.text.isNullOrEmpty) {
     //     isEnable = false;
@@ -871,6 +870,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
   /// 点击确定按钮
   //! 2023-10-25 需求变更: 确认按钮不置灰，激活对应的输入框弹起键盘
   void _onTapConfirmButton() {
+    if (!_quantityReady || !_stopCalculationsReady) return;
     // 提交事件由外层弹窗触发；提交前以输入框为准回写价格，数量由输入监听同步。
     _stateNotifier.update((state) => state.copyWithInputValues(
           pTriggerPrice: _pTriggerController.text,

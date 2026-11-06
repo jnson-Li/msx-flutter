@@ -179,6 +179,7 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
 
   // 按钮是否可以点击
   late bool _isEnable = false;
+  bool _stopPLReady = true;
 
   // 是否更新订单正在加载中
   late bool _isUpdateLoading = false;
@@ -467,7 +468,14 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
                           tabType: MSXFuturesStopPLSettingsTabType.modifyOrder,
                           isUpdate: true,
                           positionM: widget.orderModel.toPostionModel(),
-                          isEnableConfirmBlock: (value) {},
+                          isEnableConfirmBlock: (value) {
+                            if (_stopPLReady == value) return;
+                            _stopPLReady = value;
+                            // 子表单可能在初始化中回报状态，帧后更新按钮并在提交时同步校验。
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (mounted) _refreshConfirmButtonState();
+                            });
+                          },
                         ),
                       )
                     : const SizedBox.shrink(),
@@ -571,7 +579,8 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
   void _refreshConfirmButtonState() {
     // 输入时禁用无效改单；不等到提交时才用价格步长或名义价值 Toast 兜底。
     final isEnable = !msxHasInvalidOrderInput(_priceController.text) &&
-        !msxHasInvalidOrderInput(_countController.text);
+        !msxHasInvalidOrderInput(_countController.text) &&
+        (!widget.orderModel.isOpenSide || _stopPLReady);
     setState(() {
       _isEnable = isEnable;
     });
@@ -667,6 +676,7 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
 
   // 修改订单接口
   void _updateOrder() {
+    if (widget.orderModel.isOpenSide && !_stopPLReady) return;
     // 二次校验当前文本，防止输入改变后沿用旧按钮状态进入确认或请求链路。
     if (msxHasInvalidOrderInput(_priceController.text) ||
         msxHasInvalidOrderInput(_countController.text)) {

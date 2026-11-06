@@ -1,3 +1,4 @@
+import 'package:msx/msx_futures/msx_dialog/msx_stopPL_type_dialog.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -114,12 +115,15 @@ void main() {
 
   Future<ProviderContainer> mount(
       WidgetTester tester, MSXKlineMarketType market, Widget child,
-      {MSXUnitType unit = MSXUnitType.cont}) async {
+      {MSXUnitType unit = MSXUnitType.cont,
+      MSXFuturesSymbolModel? config,
+      MSXStopPLType stopType = MSXStopPLType.updown}) async {
     tester.view.physicalSize = const Size(430, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final container = ProviderContainer(overrides: [
+      stopPLTypeProvider.overrideWith((ref) => stopType),
       for (final tab in [
         MSXFuturesStopPLSettingsTabType.fixed,
         MSXFuturesStopPLSettingsTabType.all,
@@ -145,8 +149,8 @@ void main() {
     ]);
     addTearDown(container.dispose);
     container.read(futuresStateProvider(type: market).notifier)
-      ..updateAllSymbolList([symbol(104)])
-      ..updateSymbol(symbol(104))
+      ..updateAllSymbolList([config ?? symbol(104)])
+      ..updateSymbol(config ?? symbol(104))
       ..updateUnitType(unit);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -176,6 +180,59 @@ void main() {
     'entryPrice': '100',
     'leverage': 10,
   });
+
+  // 真实表单同时覆盖普通 U 本位与 RWA：缺价不显示假百分比，原始面值不经 double。
+  for (final market in [rwa, MSXKlineMarketType.uType]) {
+    testWidgets('${market.name} 缺少参考价时不回填假百分比且禁止确认', (tester) async {
+      final pendingPosition = MSXFuturesPositionModel.fromMap({
+        'symbol': 'spcx_usdt', 'positionSide': 'LONG', 'positionSize': '5',
+        'origQty': '5', 'entryPrice': '0', 'leverage': 10,
+      });
+      var enabled = true;
+      await mount(tester, market, MSXFuturesStopPLSettingsFormWidget(
+        coinType: market, tabType: MSXFuturesStopPLSettingsTabType.fixed,
+        isUpdate: true, positionM: pendingPosition,
+        isEnableConfirmBlock: (value) => enabled = value,
+      ));
+      await tester.enterText(find.byType(TextField).first, '350');
+      await tester.pump();
+      final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
+      expect(fields[1].controller!.text, isEmpty);
+      expect(enabled, isFalse);
+      pendingPosition.entryPrice = '100';
+      await tester.enterText(find.byType(TextField).first, '110');
+      await tester.pump();
+      expect(fields[1].controller!.text, '10.00');
+      expect(enabled, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('${market.name} 止盈止损按原始高精度面值计算盈亏', (tester) async {
+      const face = '1.234567890123456789';
+      final config = MSXFuturesSymbolModel.fromMap({
+        'symbol': 'spcx_usdt', 'baseCoin': 'spcx', 'quoteCoin': 'usdt',
+        'underlyingType': 'U_BASED', 'contractType': 'PERPETUAL',
+        'contractSize': face, 'minQty': '1', 'pricePrecision': 2,
+        'minStepPrice': '0.01',
+      });
+      final restored = MSXFuturesPositionModel.fromMap({
+        'symbol': 'spcx_usdt', 'positionSide': 'LONG', 'positionSize': '1000000000000000000',
+        'origQty': '1000000000000000000', 'entryPrice': '100', 'leverage': 20,
+      });
+      await mount(tester, market, MSXFuturesStopPLSettingsFormWidget(
+        coinType: market, tabType: MSXFuturesStopPLSettingsTabType.fixed,
+        isUpdate: true, positionM: restored,
+      ), config: config, stopType: MSXStopPLType.pnl);
+      await tester.enterText(find.byType(TextField).first, '101');
+      await tester.pump();
+      final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
+      expect(Decimal.parse(fields[1].controller!.text),
+          Decimal.parse('1234567890123456789'));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   // 挂载真实平仓弹窗，验证默认限价和点击锁定，普通合约保持市价且可以切换。
   for (final market in [rwa, MSXKlineMarketType.uType]) {

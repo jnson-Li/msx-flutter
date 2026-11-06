@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_refresh_result.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 /// 刷新资源属于当前刷新子树，业务 Controller 只返回加载结果。
@@ -11,7 +12,7 @@ class MSXRwaFuturesRefreshBody extends StatefulWidget {
     required this.child,
   });
 
-  final Future<bool> Function() onRefresh;
+  final Future<MSXRwaFuturesRefreshResult> Function() onRefresh;
   final Widget child;
 
   @override
@@ -21,6 +22,7 @@ class MSXRwaFuturesRefreshBody extends StatefulWidget {
 
 class _MSXRwaFuturesRefreshBodyState extends State<MSXRwaFuturesRefreshBody> {
   final _controller = RefreshController();
+  int _requestSequence = 0;
 
   @override
   void dispose() {
@@ -29,18 +31,25 @@ class _MSXRwaFuturesRefreshBodyState extends State<MSXRwaFuturesRefreshBody> {
   }
 
   Future<void> _refresh() async {
+    final sequence = ++_requestSequence;
     try {
-      final succeeded = await widget.onRefresh();
-      if (!mounted) return;
-      if (succeeded) {
-        _controller.refreshCompleted();
-      } else {
-        _controller.refreshFailed();
+      final result = await widget.onRefresh();
+      if (!mounted || sequence != _requestSequence) return;
+      // 被新请求取代或跳过的刷新只收起指示器，不能显示成网络失败。
+      switch (result) {
+        case MSXRwaFuturesRefreshResult.success:
+          _controller.refreshCompleted();
+          break;
+        case MSXRwaFuturesRefreshResult.failure:
+          _controller.refreshFailed();
+          break;
+        case MSXRwaFuturesRefreshResult.cancelled:
+          _controller.refreshToIdle();
+          break;
       }
     } catch (error) {
-      // 关闭弹窗后仍要接住请求异常，但不能更新已销毁的刷新通知器。
       logger.w('RWA futures refresh body failed: ${error.runtimeType}');
-      if (mounted) _controller.refreshFailed();
+      if (mounted && sequence == _requestSequence) _controller.refreshFailed();
     }
   }
 

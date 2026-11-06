@@ -21,8 +21,32 @@ class MSXFuturesStopPLMath {
     required this.lever,
   });
 
+  /// 涨跌幅只依赖参考价；盈亏另需数量与面值，收益率还需实际杠杆。
+  /// 输入未就绪或反算分母为零时返回未知，真实零盈亏仍然是有效结果。
+  bool get isReady => orderPrice > Decimal.zero &&
+      (type == MSXStopPLType.updown ||
+          (zhang > Decimal.zero && par > Decimal.zero &&
+              (type != MSXStopPLType.yield || lever > Decimal.zero)));
+
+  Decimal? _calculate(Decimal Function() operation, {bool positive = false}) {
+    if (!isReady) return null;
+    try {
+      final result = operation();
+      return positive && result <= Decimal.zero ? null : result;
+    } on MSXFuturesZeroDivisorException {
+      return null;
+    }
+  }
+
+  Decimal? mathTriggerPrice({required Decimal typeValue}) =>
+      _calculate(() => _mathTriggerPrice(typeValue: typeValue), positive: true);
+
+  Decimal? mathTypeValue({required Decimal triggerPrice}) =>
+      triggerPrice <= Decimal.zero ? null
+          : _calculate(() => _mathTypeValue(triggerPrice: triggerPrice));
+
   // 计算触发价格
-  Decimal mathTriggerPrice({
+  Decimal _mathTriggerPrice({
     required Decimal typeValue,
   }) {
     switch (type) {
@@ -54,7 +78,7 @@ class MSXFuturesStopPLMath {
   }
 
   // 计算对应类型值
-  Decimal mathTypeValue({
+  Decimal _mathTypeValue({
     required Decimal triggerPrice,
   }) {
     switch (type) {

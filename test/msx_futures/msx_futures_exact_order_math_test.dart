@@ -52,10 +52,10 @@ void main() {
       lever: Decimal.fromInt(20),
     );
     final percent = math.mathTypeValue(triggerPrice: Decimal.fromInt(158));
-    expect('${percent.scaleString(digits: 2)}%', '58.00%');
+    expect('${percent!.scaleString(digits: 2)}%', '58.00%');
     expect(math.mathTriggerPrice(typeValue: percent), Decimal.fromInt(158));
     expect(
-        math.mathTriggerPrice(typeValue: Decimal.fromInt(-100)), Decimal.zero);
+        math.mathTriggerPrice(typeValue: Decimal.fromInt(-100)), isNull);
   });
 
   test('止盈止损极小金额和大额触发价不丢失原始精度', () {
@@ -75,7 +75,7 @@ void main() {
       final trigger = price + Decimal.parse('0.00000000000000000001');
       final pnl = math.mathTypeValue(triggerPrice: trigger);
       expect(pnl, Decimal.parse('0.00000000000000000001'));
-      expect(math.mathTriggerPrice(typeValue: pnl), trigger);
+      expect(math.mathTriggerPrice(typeValue: pnl!), trigger);
     }
   });
 
@@ -97,7 +97,7 @@ void main() {
               : Decimal.fromInt(isUBased ? 1000 : 500);
           final value = math.mathTypeValue(triggerPrice: Decimal.fromInt(200));
           expect(value, isLong ? expected : -expected);
-          expect(math.mathTriggerPrice(typeValue: value), Decimal.fromInt(200));
+          expect(math.mathTriggerPrice(typeValue: value!), Decimal.fromInt(200));
         }
       });
     }

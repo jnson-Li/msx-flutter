@@ -1,3 +1,4 @@
+import 'package:lifecycle/lifecycle.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_biz/msx_futures/msx_dialogs/msx_futures_update_order_dialog.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart';
@@ -114,6 +115,22 @@ void main() {
     expect(_confirm(tester).enable, isTrue);
   });
 
+  for (final market in [MSXKlineMarketType.uType, MSXKlineMarketType.rwaFutures]) {
+    testWidgets('${market.name} 无有效止损反算价时禁止改单确认，恢复后允许确认', (tester) async {
+      await _pumpDialog(tester, market, unit: MSXUnitType.cont, orderSide: 'BUY');
+      expect(_confirm(tester).enable, isTrue);
+      await tester.enterText(find.byType(TextField).at(5), '-100');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField).at(4)).controller!.text, isEmpty);
+      expect(_confirm(tester).enable, isFalse);
+      await tester.enterText(find.byType(TextField).at(5), '-10');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField).at(4)).controller!.text, '315.00');
+      expect(_confirm(tester).enable, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   // 真实改单弹窗覆盖普通 U 本位、币本位与 RWA；内存配置和偏好替代外部服务。
   for (final market in [
     MSXKlineMarketType.uType,
@@ -200,7 +217,7 @@ MSXCommonButton _confirm(WidgetTester tester) =>
 Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
     {required MSXUnitType unit,
     String initialPrice = '350',
-    String initialQuantity = '1000', bool loadRepository = true, bool loadProvider = true,
+    String initialQuantity = '1000', String orderSide = 'SELL', bool loadRepository = true, bool loadProvider = true,
     Completer<void>? configDelay, bool settle = true, bool confirmPage = false, bool failFirstLoad = false}) async {
   tester.view.physicalSize = const Size(430, 1200);
   tester.view.devicePixelRatio = 1;
@@ -247,6 +264,7 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
     child: MSXAppTheme(
       theme: MSXAppThemeData.light(),
       child: MaterialApp(
+        navigatorObservers: [defaultLifecycleObserver],
         theme: MSXJCThemeData.light,
         locale: const Locale('zh', 'CN'),
         localizationsDelegates: Lt.localizationsDelegates,
@@ -271,7 +289,7 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
               'id': 1,
               'symbol': symbol.symbol,
               'positionSide': 'LONG',
-              'orderSide': 'SELL',
+              'orderSide': orderSide,
               'orderType': 'LIMIT',
               'price': initialPrice,
               'origQty': initialQuantity,
