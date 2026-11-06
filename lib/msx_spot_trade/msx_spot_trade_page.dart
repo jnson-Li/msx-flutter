@@ -889,16 +889,11 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
                   bottomMargin: 0,
                   topMargin: 24,
                   trailingClose: () {
-                    MSXTradePageBannerUtils().closeAllBanner(1, bannerList);
                     setState(() {
                       bannerList = [];
                     });
                   },
-                  onBannerClick: (banner) {
-                    MSXTradePageBannerUtils().closeBanner(1, banner);
-                    bannerList.remove(banner);
-                    setState(() {});
-                  },
+                  onBannerClick: (banner) {},
                 ),
                 const SizedBox(height: 16),
               ],

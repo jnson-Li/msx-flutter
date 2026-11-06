@@ -731,14 +731,18 @@ class MSX_JCHomeFuturesPageListState
 
   /// 外层交易 Tab 重新选中 RWA 合约时刷新配置和依赖当前币对的数据。
   void refreshRwaPageConfig() {
+    _getBannerList();
+    _fetchBannerAd();
     if (widget.coinType == MSXKlineMarketType.rwaFutures) {
       _initPageData();
     }
   }
 
-  /// 显式选中保活合约 Tab 时补刷抵扣概览，避免嵌套生命周期漏发；同时重新尝试开户。
+  /// 显式选中保活合约 Tab 时补刷抵扣概览与公开轮播图，避免嵌套生命周期漏发；同时重新尝试开户。
   void validateAccountOnTradeTabSelected() {
     if (!mounted) return;
+    _getBannerList();
+    _fetchBannerAd();
     _fetchTradeDeductionFee();
     widget.coinType.setIsRefuseOpenFuture(false);
     _validOpenFutures();
@@ -1056,8 +1060,10 @@ class MSX_JCHomeFuturesPageListState
   /// 获取热门活动
   void _getBannerList() {
     MSXTradePageBannerUtils().getBannerList(2).then((value) {
-      bannerList = value ?? [];
-      setState(() {});
+      if (!mounted) return;
+      setState(() {
+        bannerList = value ?? [];
+      });
     }).onError((error, stackTrace) {});
   }
 
@@ -1793,6 +1799,8 @@ class MSX_JCHomeFuturesPageListState
   /// 需要下拉刷新的数据都写在这里
   Future<void> _refreshData() async {
     if (!mounted) return;
+    _getBannerList();
+    _fetchBannerAd();
     // 首次配置未就绪或失败时，重走配置恢复链路；成功前不发币对行情和深度请求。
     if (!_hasUsableConfig) {
       await _initPageData(forceConfigRefresh: true);
@@ -3391,18 +3399,11 @@ class MSX_JCHomeFuturesPageListState
                                             _isShowFutureSubsidy,
                                         bannerList: bannerList,
                                         trailingClose: () {
-                                          MSXTradePageBannerUtils()
-                                              .closeAllBanner(2, bannerList);
                                           setState(() {
                                             bannerList = [];
                                           });
                                         },
-                                        onBannerClick: (banner) {
-                                          MSXTradePageBannerUtils()
-                                              .closeBanner(2, banner);
-                                          bannerList.remove(banner);
-                                          setState(() {});
-                                        },
+                                        onBannerClick: (banner) {},
                                       ),
                                     ],
                                   ),

@@ -61,76 +61,84 @@ class MSXFuturesSubisidyViewState extends State<MSXFuturesSubisidyView> {
       isShowView = false;
     }
 
-    if (isShowView) {
-      return Container(
-        margin: const EdgeInsetsDirectional.only(
-            start: 16, end: 16, top: 0, bottom: 12),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        clipBehavior: Clip.hardEdge,
-        decoration: BoxDecoration(
-          color: context.cvColors().bgSecond,
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: InkWell(
-          onTap: () {
-            /// 算力补贴
-            String powerSubsidyUrl =
-                MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.powerSubsidyUrl);
-            pushToWebView(url: powerSubsidyUrl);
-          },
-          child: Row(
-            children: [
-              SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxFuturesSubsidyIcon,
-                    noDark: true),
-                colorFilter: ColorFilter.mode(
-                    context.cvColors().textFirst, BlendMode.srcIn),
-              ),
-              const SizedBox(
-                width: 6,
-              ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 230),
-                child: Text(
-                  '${context.l10n().futures_power_subsidy_invite}${context.l10n().future_subsidy_program}',
-                  style: context.cvColors().textFirst.s12W400,
-                  strutStyle: const StrutStyle(
-                    forceStrutHeight: true,
+    final hasBanner = widget.bannerList?.isNotEmpty ?? false;
+    if (!isShowView && !hasBanner) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isShowView)
+          Container(
+            margin: const EdgeInsetsDirectional.only(
+                start: 16, end: 16, top: 0, bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            clipBehavior: Clip.hardEdge,
+            decoration: BoxDecoration(
+              color: context.cvColors().bgSecond,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: InkWell(
+              onTap: () {
+                /// 算力补贴
+                String powerSubsidyUrl = MSXAppInfoManager()
+                    .getBaseH5(MSXCommonlH5Url.powerSubsidyUrl);
+                pushToWebView(url: powerSubsidyUrl);
+              },
+              child: Row(
+                children: [
+                  SvgPicture.asset(
+                    context.asset(MsximageAsset.assetSvgMsxFuturesSubsidyIcon,
+                        noDark: true),
+                    colorFilter: ColorFilter.mode(
+                        context.cvColors().textFirst, BlendMode.srcIn),
                   ),
-                ),
+                  const SizedBox(
+                    width: 6,
+                  ),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 230),
+                    child: Text(
+                      '${context.l10n().futures_power_subsidy_invite}${context.l10n().future_subsidy_program}',
+                      style: context.cvColors().textFirst.s12W400,
+                      strutStyle: const StrutStyle(
+                        forceStrutHeight: true,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  InkWell(
+                    onTap: () {
+                      try {
+                        MSXMMKVUtil.setBool(kFuturesShowPowerSubsidy, true);
+                      } catch (_) {}
+                      setState(() {
+                        isShowView = false;
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: SvgPicture.asset(
+                          context
+                              .assetNoDark(MsximageAsset.assetSvgMsxIconsClose),
+                          width: 16,
+                          height: 16,
+                          colorFilter: ColorFilter.mode(
+                              context.cvColors().textFirst, BlendMode.srcIn)),
+                    ),
+                  )
+                ],
               ),
-              const Spacer(),
-              InkWell(
-                onTap: () {
-
-                  MSXMMKVUtil.setBool(kFuturesShowPowerSubsidy, true);
-                  setState(() {
-                    isShowView = false;
-                  });
-                },
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: SvgPicture.asset(
-                      context.assetNoDark(MsximageAsset.assetSvgMsxIconsClose),
-                      width: 16,
-                      height: 16,
-                      colorFilter: ColorFilter.mode(
-                          context.cvColors().textFirst, BlendMode.srcIn)),
-                ),
-              )
-            ],
+            ),
           ),
-        ),
-      );
-    }
-
-    if (widget.bannerList?.isNotEmpty ?? false) {
-      return MSXTradeBannerWidget(
-        items: widget.bannerList ?? [],
-        trailingClose: widget.trailingClose,
-        onBannerClick: widget.onBannerClick,
-      );
-    }
-    return const SizedBox.shrink();
+        if (hasBanner)
+          MSXTradeBannerWidget(
+            items: widget.bannerList ?? [],
+            trailingClose: widget.trailingClose,
+            onBannerClick: widget.onBannerClick,
+          ),
+      ],
+    );
   }
 }

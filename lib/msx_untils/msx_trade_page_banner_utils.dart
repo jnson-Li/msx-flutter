@@ -31,31 +31,16 @@ class MSXTradePageBannerUtils {
     } catch (_) {}
   }
 
-  /// 获取热门活动 [pushPage] 页面 [1:现货; 2:合约]，登录与未登录态均展示
+  /// 获取热门活动 [pushPage] 页面 [1:现货; 2:合约]，登录与未登录态均展示。
+  /// 不再使用本地 MMKV 永久拉黑已点击或已关闭的 bannerId，避免点击或关闭一次后轮播图永久消失。
   Future<List<MSXHomeBannerModel>?> getBannerList(int page) async {
-    String key;
-    if (page == 1) {
-      key = spotTradeBannerListKey;
-    } else {
-      key = futureTradeBannerListKey;
-    }
     final coordinate = page == 1 ? 4 : 3;
     final List<MSXHomeBannerModel> originList = (_bannerFetcher != null
             ? await _bannerFetcher!(actType: 2, coordinate: coordinate)
             : await MSXHomeRepository()
                 .getBannerList(actType: 2, coordinate: coordinate)) ??
         <MSXHomeBannerModel>[];
-
-    final savedReadList = _safeGetReadList(key);
-
-    final availableList = <MSXHomeBannerModel>[];
-    for (final activity in originList) {
-      final id = activity.bannerId?.trim();
-      if (id == null || id.isEmpty || !savedReadList.contains(id)) {
-        availableList.add(activity);
-      }
-    }
-    return availableList;
+    return List<MSXHomeBannerModel>.from(originList);
   }
 
   Future<void> closeAllBanner(
