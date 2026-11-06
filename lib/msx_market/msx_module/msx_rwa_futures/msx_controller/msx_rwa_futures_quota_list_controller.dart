@@ -39,6 +39,7 @@ class MSXRwaFuturesQuotaListController extends GetxController {
   StreamSubscription<MSXCollectEvent>? _collectSubscription;
   StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
   Worker? _tickerWorker;
+  Worker? _tabIndexWorker;
   Worker? _revisionWorker;
   bool _ignoreRevision = false;
 
@@ -85,6 +86,7 @@ class MSXRwaFuturesQuotaListController extends GetxController {
     _collectSubscription?.cancel();
     _loginSubscription?.cancel();
     _tickerWorker?.dispose();
+    _tabIndexWorker?.dispose();
     _revisionWorker?.dispose();
     _refreshGeneration++; // 已关闭列表的异步结果不得发布或访问刷新资源。
     super.onClose();
@@ -248,8 +250,18 @@ class MSXRwaFuturesQuotaListController extends GetxController {
       return;
     }
     final page = Get.find<MSXRwaFuturesQuotaPageController>(tag: tag);
+    // 行情推送很频繁，而所有板块列表都常驻内存。只有当前可见的板块才写价格、重排并重建，
+    // 其余板块等切到它时再补一次，避免每次推送全部板块（数百行）一起重建造成掉帧。
     _tickerWorker = ever(page.tickers, (_) {
+      if (page.currentTabIndex.value != index) {
+        return;
+      }
       _applyCurrentTickers();
+    });
+    _tabIndexWorker = ever(page.currentTabIndex, (int current) {
+      if (current == index) {
+        _applyCurrentTickers();
+      }
     });
     _revisionWorker = ever(page.marketRevision, (_) {
       if (_ignoreRevision) {

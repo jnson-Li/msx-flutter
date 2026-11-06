@@ -11,6 +11,7 @@ import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures
 import 'package:msx/msx_quota/msx_dialog/msx_spot_item_select_dialog.dart';
 import 'package:msx/msx_quota/msx_widgets/msx_edit_optional_page.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
+import 'package:msx/msx_quota/msx_quota_hot_rank_scroll.dart';
 import 'package:msx/msx_widgets/msx_quote_list_placeholder.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
@@ -102,10 +103,17 @@ class _MSXFavRwaFuturesListState extends State<MSXFavRwaFuturesList>
                 },
                 child: CustomScrollView(
                   slivers: [
+                    // 排序表头吸顶：列表滚动时固定在二级 Tab 下方，和 RWA 现货、合约行情页一致。
+                    // 背景不透明，避免列表行从表头下方透出。
                     if (showHeader)
-                      SliverToBoxAdapter(
-                        child: MSXFavListHeader(
-                          sortTypeCallback: controller.sortList,
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: MSXQuotaPinnedHeaderDelegate(
+                          height: 36,
+                          color: context.cvColors().bgFirst,
+                          child: MSXFavListHeader(
+                            sortTypeCallback: controller.sortList,
+                          ),
                         ),
                       ),
                     ..._contentSlivers(controller),
