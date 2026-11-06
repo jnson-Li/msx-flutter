@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>API_KEY</key>
-	<string>AIzaSyBAlyBjEY9kyqx_vLMPTU1FwP8nEugWAkI</string>
+	<string>AIzaSyDI_Q2y2SQIGk0zjoPUlJVcS0QSFg0VMg4</string>
 	<key>GCM_SENDER_ID</key>
-	<string>101386661332</string>
+	<string>572993846010</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
 	<string>com.dac.msx</string>
 	<key>PROJECT_ID</key>
-	<string>coinvex2026</string>
+	<string>msxmsx</string>
 	<key>STORAGE_BUCKET</key>
-	<string>coinvex2026.firebasestorage.app</string>
+	<string>msxmsx.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:101386661332:ios:f6b41db718682af259fa41</string>
+	<string>1:572993846010:ios:555168b8162a74aa82a743</string>
 </dict>
 </plist>
