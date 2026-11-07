@@ -38,6 +38,7 @@ Future<bool> checkIsOpenFutures({
   }
   final apiServer = MSXFuturesRepository(type: MSXKlineMarketType.uType);
   final isOpen = await apiServer.isOpenFutures();
+  if (isOpen == null) return false;
   hasOpen = isOpen;
   final context = getNavigatorContext;
   if (isOpen == false &&
@@ -291,6 +292,7 @@ Future _validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel symbolM,
   if (!context.mounted || !account.isCurrentSession || _isFuturePage(coinType) == false) {
     return;
   }
+  if (isOpen == null) return;
   // 等待查询期间完成开户时，丢弃旧的未开户结果，避免重复弹窗。
   if (!isOpen && previousOpen != true && coinType.isOpenFuture == true) return;
   // 更新取值

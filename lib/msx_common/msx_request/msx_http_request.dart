@@ -356,6 +356,7 @@ class MSXRequest {
     ApiErrorHandler? apiErrorHandler,
     bool showNetError = false,
     bool isBehaviorTracker = false,
+    dynamic Function(Response<dynamic>)? responseDecoder,
   }) async {
     if (showNetError) {
       checkNetWork();
@@ -367,7 +368,7 @@ class MSXRequest {
           options: Options(headers: headers),
           queryParameters: queryParameters,
           cancelToken: cancelToken);
-      final dataJSON = MSXDioWrapper.responseWrapper(response);
+      final dataJSON = (responseDecoder ?? MSXDioWrapper.responseWrapper)(response);
       // 成功响应脱敏日志：原始响应体必须经过 msxAuthLogValue 处理，避免 token、邮箱等敏感信息直接输出
       // if (kDebugMode || kEnableDevTool) {
       //   logger.i(
@@ -384,6 +385,8 @@ class MSXRequest {
       }
       return dataJSON;
     } catch (error) {
+      // 保留 GET 失败原因供排错，响应体沿用既有脱敏规则；自定义解码器
+      // 同样走此诊断分支，随后继续原有错误处理并抛出原异常。
       if (error is MSXJCBizError) {
         logger.e(
             "==========> ⛔ get url = ${Uri.tryParse(url)?.path} ,error_code = ${msxAuthLogValue(error.code, response: true, key: "code")}, error_type = ${error.runtimeType}, reason = ${error.message}, responseBody = ${msxAuthLogValue(error.responseBody, response: true)}");

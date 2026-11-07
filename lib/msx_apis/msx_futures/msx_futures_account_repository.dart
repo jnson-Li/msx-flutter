@@ -2,6 +2,7 @@ import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_apis/msx_futures/msx_futures_account_status.dart';
 
 typedef MSXFuturesAccountRequest = Future<dynamic> Function(
     String method, String path, String topDomain, Map<String, dynamic>? params);
@@ -17,10 +18,12 @@ MSXKlineMarketType futuresAccountMarket(MSXKlineMarketType market) {
 /// 开户全链路共享市场和会话快照，退出/换账号后拒绝旧响应与后续提交。
 class MSXFuturesAccountRepository {
   MSXFuturesAccountRepository(MSXKlineMarketType market,
-      {String? Function()? account, MSXFuturesAccountRequest? request})
+      {String? Function()? account, MSXFuturesAccountRequest? request,
+      MSXRequest? client})
       : market = futuresAccountMarket(market),
         _account = account ?? currentAccount,
-        _request = request ?? _send {
+        _request = request ?? ((method, path, domain, params) =>
+            _send(method, path, domain, params, client: client)) {
     _identity = _account();
   }
 
@@ -52,15 +55,10 @@ class MSXFuturesAccountRepository {
     return result;
   }
 
-  Future<bool> isOpen() async {
+  Future<bool?> isOpen() async {
     final result = await _call('GET', 'account/info');
-    // 网络层已校验业务 code 并解包 data；成功数据中 open 缺失、为空或非布尔值
-    // 统一按未开户继续开通流程，不能将业务错误码作为此处的缺省状态。
-    // 请求异常仍向入口抛出，保留已有状态；会话失效由 _call 拦截。
-    if (result is! Map || result['open'] is! bool) {
-      return false;
-    }
-    return result['open'] as bool;
+    // 成功空对象返回未开户；非空响应缺少业务码或有效 open 返回未知。异常仍向上抛出。
+    return futuresAccountOpenStatus(result);
   }
 
   Future<bool?> checkRegion() async {
@@ -88,13 +86,15 @@ class MSXFuturesAccountRepository {
       await _call('POST', 'notice/view-notice/INNOVATION_PLATE') == true;
 
   static Future<dynamic> _send(String method, String path, String topDomain,
-      Map<String, dynamic>? params) {
-    final request = MSXRequest();
+      Map<String, dynamic>? params, {MSXRequest? client}) {
+    final request = client ?? MSXRequest();
     return method == 'GET'
         ? request.get(
             path: path,
             topDomain: topDomain,
             queryParameters: params,
+            responseDecoder: path.endsWith('/account/info')
+                ? decodeFuturesAccountStatusResponse : null,
             apiErrorHandler: (_) => true)
         : request.post(
             path: path,

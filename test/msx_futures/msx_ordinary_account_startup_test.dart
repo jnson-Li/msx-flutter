@@ -15,15 +15,10 @@ void main() {
           account: () => 'fixture-session',
           request: (method, path, domain, params) async => data);
 
-  test('ordinary empty account data preserves the unopened account contract',
-      () async {
-    for (final data in <dynamic>[
-      null,
-      {},
-      {'open': null},
-      {'open': 'false'}
-    ]) {
-      expect(await repository(data).isOpen(), isFalse);
+  test('ordinary account data distinguishes empty, explicit and unknown states', () async {
+    expect(await repository({}).isOpen(), isFalse);
+    for (final data in <dynamic>[null, {'open': null}, {'open': 'false'}, {'accountId': 'fixture'}]) {
+      expect(await repository(data).isOpen(), isNull);
     }
     expect(await repository({'open': false}).isOpen(), isFalse);
     expect(await repository({'open': true}).isOpen(), isTrue);
@@ -52,8 +47,8 @@ void main() {
                 request: (method, path, domain, params) async =>
                     path.endsWith('/region')
                         ? false
-                        : market == rwa ? {'open': false} : null);
-            if (await account.isOpen()) return;
+                        : market == rwa ? {'open': false} : <String, dynamic>{});
+            if (await account.isOpen() != false) return;
             expect(await account.checkRegion(), isFalse);
             prompts.add(market);
           },
@@ -113,7 +108,7 @@ void main() {
       () async {
     String? identity;
     var calls = 0;
-    dynamic data;
+    dynamic data = <String, dynamic>{};
     MSXFuturesAccountRepository currentAccount() => MSXFuturesAccountRepository(
           ordinary,
           account: () => identity,

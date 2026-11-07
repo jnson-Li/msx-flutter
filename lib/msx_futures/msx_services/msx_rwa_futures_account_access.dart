@@ -13,7 +13,7 @@ class MSXRwaFuturesAccountAccess {
   final String? Function() currentAccount;
   final bool Function() isActive;
   final void Function() requestLogin;
-  final Future<bool> Function() loadIsOpen;
+  final Future<bool?> Function() loadIsOpen;
   final Future<bool> Function() showOpening;
   final void Function(bool) updateOpenState;
   final void Function(Object) onError;
@@ -32,6 +32,7 @@ class MSXRwaFuturesAccountAccess {
     try {
       final opened = await loadIsOpen();
       if (!isCurrent()) return false;
+      if (opened == null) return false;
       updateOpenState(opened);
       if (opened) return true;
       final completed = await showOpening();

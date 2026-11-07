@@ -23,6 +23,7 @@ class _FakeRequest implements MSXRequest {
     ApiErrorHandler? apiErrorHandler,
     bool showNetError = false,
     bool isBehaviorTracker = false,
+    dynamic Function(Response<dynamic>)? responseDecoder,
   }) async {
     this.path = path;
     query = queryParameters;

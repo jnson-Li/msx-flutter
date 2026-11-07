@@ -1,3 +1,4 @@
+import 'support/msx_account_status_http_fixture.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -126,19 +127,12 @@ void main() {
         final context = await mount(tester);
         select(market);
         for (final data in <dynamic>[
-          null, <String, dynamic>{}, {'open': null}, {'open': 'true'},
+          <String, dynamic>{},
         ]) {
           final pending = validIsOpenFutures(context, readyConfig(),
               coinType: market,
               accountRepository: MSXFuturesAccountRepository(market,
-                  request: (method, path, domain, params) async {
-                if (path.endsWith('/region')) return false;
-                return MSXDioWrapper.responseWrapper(Response(
-                  requestOptions: RequestOptions(path: path),
-                  statusCode: 200,
-                  data: {'code': code, 'data': data},
-                ));
-              }));
+                  client: accountStatusClient({'code': code, 'data': data})));
           await tester.pumpAndSettle();
           expect(market.isOpenFuture, isFalse);
           final form = tester.widget<MSXOpenFuturesAccountDialog>(
@@ -146,6 +140,70 @@ void main() {
           expect(form.coinType, market);
           Navigator.of(context).pop();
           await tester.pumpAndSettle();
+          await pending;
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+
+    testWidgets('${market.name} HTTP 200 empty response opens the actual sheet', (tester) async {
+      final context = await mount(tester);
+      select(market);
+      final pending = validIsOpenFutures(context, readyConfig(), coinType: market,
+          accountRepository: MSXFuturesAccountRepository(market, client: accountStatusClient({})));
+      await tester.pumpAndSettle();
+      expect(market.isOpenFuture, isFalse);
+      expect(find.byType(MSXOpenFuturesAccountDialog), findsOneWidget);
+      Navigator.of(context).pop();
+      await tester.pumpAndSettle();
+      await pending;
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final previous in <bool?>[null, false, true]) {
+      testWidgets('${market.name} missing code never changes state or opens sheet: $previous',
+          (tester) async {
+        final context = await mount(tester);
+        select(market);
+        if (previous != null) market.setIsOpenFuture(previous);
+        for (final data in <dynamic>[{'data': {}}, {'data': {'open': false}},
+          {'data': {'open': true}}, {'code': null, 'data': {}}]) {
+          final calls = <RequestOptions>[];
+          final pending = validIsOpenFutures(context, readyConfig(), coinType: market,
+              accountRepository: MSXFuturesAccountRepository(market,
+                  client: accountStatusClient(data, requests: calls)));
+          await tester.pumpAndSettle();
+          await pending;
+          expect(market.isOpenFuture, previous);
+          expect(market.isRefuseOpenFuture, isFalse);
+          expect(calls, hasLength(1));
+          expect(calls.single.uri.path, endsWith('/account/info'));
+          expect(find.byType(MSXOpenFuturesAccountDialog), findsNothing);
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+
+    for (final previous in <bool?>[null, false, true]) {
+      testWidgets('${market.name} nonempty data without boolean open preserves state: $previous',
+          (tester) async {
+        final context = await mount(tester);
+        select(market);
+        if (previous != null) market.setIsOpenFuture(previous);
+        for (final data in <dynamic>[
+          {'accountId': 'fixture-account'}, {'open': null}, {'open': ''},
+          {'accountId': 'fixture-account', 'open': null},
+          {'open': 'false'}, {'open': 1}, {'open': null, 'rwaOpen': true},
+        ]) {
+          final calls = <RequestOptions>[];
+          final pending = validIsOpenFutures(context, readyConfig(), coinType: market,
+              accountRepository: MSXFuturesAccountRepository(market,
+                  client: accountStatusClient({'code': 200, 'data': data}, requests: calls)));
+          await tester.pumpAndSettle();
+          expect(market.isOpenFuture, previous);
+          expect(market.isRefuseOpenFuture, isFalse);
+          expect(calls, hasLength(1));
+          expect(find.byType(MSXOpenFuturesAccountDialog), findsNothing);
           await pending;
           expect(tester.takeException(), isNull);
         }

@@ -39,6 +39,7 @@ class _MockMSXRequest implements MSXRequest {
     ApiErrorHandler? apiErrorHandler,
     bool showNetError = false,
     bool isBehaviorTracker = false,
+    dynamic Function(Response<dynamic>)? responseDecoder,
   }) =>
       _respond(_RecordedCall('GET', path,
           data: data, queryParameters: queryParameters));

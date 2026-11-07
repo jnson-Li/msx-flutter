@@ -4,6 +4,7 @@ import 'package:msx/msx_apis/msx_k_line/msx_futures_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_order_metadata.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_apis/msx_futures/msx_futures_account_status.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_funding_rates_model.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_index_model.dart';
@@ -524,21 +525,16 @@ extension MSXFuturesRepositoryUser on MSXFuturesRepository {
     return null;
   }
 
-  Future<bool> isOpenFutures() async {
+  Future<bool?> isOpenFutures({MSXRequest? request}) async {
     // var params = {};
-    final result = await MSXRequest().get(
+    final result = await (request ?? MSXRequest()).get(
         path: _isOpenFutures,
         topDomain: _topDomain,
         queryParameters: null,
+        responseDecoder: decodeFuturesAccountStatusResponse,
         apiErrorHandler: (error) => true,
         isBehaviorTracker: true);
-    if (result is Map<String, dynamic>) {
-      final open = result["open"];
-      if (open is bool) {
-        return open;
-      }
-    }
-    return false;
+    return futuresAccountOpenStatus(result);
   }
 
   Future<bool?> openFutures({

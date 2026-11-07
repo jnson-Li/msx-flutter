@@ -101,22 +101,28 @@ void main() {
     expect(h.updates, [true, true]);
   });
 
-  // 成功响应中缺失、为空或非布尔的 open 按未开户处理；取消表单不放行业务。
-  for (final response in <dynamic>[
-    null, {}, {'open': null}, {'open': 'true'}, {'open': 1},
-  ]) {
-    test('successful response $response prompts when open is not boolean',
-        () async {
-      final h = _Harness()..response = response;
-      h.completed = false;
-      expect(await h.guard().ensure(), isFalse);
-      expect(h.opened, isFalse);
-      expect(h.updates, [false]);
-      expect(h.dialogs, 1);
-      expect(h.errors, isEmpty);
-      h.completed = true;
+  // 只有空对象是未开户；非空但 open 缺失/非法时保留状态，不弹窗、不放行业务。
+  test('successful empty object prompts for opening', () async {
+    final h = _Harness()..response = {};
+    h.completed = false;
+    expect(await h.guard().ensure(), isFalse);
+    expect(h.opened, isFalse);
+    expect(h.updates, [false]);
+    expect(h.dialogs, 1);
+    h.completed = true;
+    expect(await h.guard().ensure(), isTrue);
+    expect(h.updates, [false, false, true]);
+  });
+  for (final response in <dynamic>[null, {'open': null}, {'open': 'true'}, {'open': 1}, {'accountId': 'fixture'}]) {
+    test('unknown account response preserves opened state and does not prompt: $response', () async {
+      final h = _Harness()..response = {'open': true};
       expect(await h.guard().ensure(), isTrue);
-      expect(h.updates, [false, false, true]);
+      h.response = response;
+      expect(await h.guard().ensure(), isFalse);
+      expect(h.opened, isTrue);
+      expect(h.updates, [true]);
+      expect(h.dialogs, 0);
+      expect(h.errors, isEmpty);
     });
   }
 

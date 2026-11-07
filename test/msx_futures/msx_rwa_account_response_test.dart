@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'support/msx_account_status_http_fixture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
@@ -77,16 +78,11 @@ void main() {
       final repository = MSXFuturesAccountRepository(
         MSXKlineMarketType.rwaFutures,
         account: () => 'fixture-session',
-        request: (method, path, domain, params) async =>
-            MSXDioWrapper.responseWrapper(Response(
-          requestOptions: RequestOptions(path: path),
-          statusCode: 200,
-          data: {
-            if (code != null) 'code': code,
-            'msg': 'fixture response',
-            'data': <String, dynamic>{},
-          },
-        )),
+        client: accountStatusClient({
+          if (code != null) 'code': code,
+          'msg': 'fixture response',
+          'data': <String, dynamic>{},
+        }),
       );
       final access = MSXRwaFuturesAccountAccess(
         currentAccount: () => 'fixture-session',
@@ -104,7 +100,7 @@ void main() {
       final success = code == 0 || code == 200;
       expect(dialogs, success ? 1 : 0);
       expect(updates, success ? [false] : isEmpty);
-      expect(errors, success ? isEmpty : hasLength(1));
+      expect(errors, success || code == null ? isEmpty : hasLength(1));
     });
   }
 

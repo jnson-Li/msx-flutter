@@ -127,7 +127,7 @@ void main() {
 
   test('empty account data stays unopened for RWA and ordinary markets',
       () async {
-    for (final data in <dynamic>[null, {}, {'accountId': 'rwa-account'}]) {
+    for (final data in <dynamic>[{}]) {
       final repo = MSXFuturesAccountRepository(rwa,
           account: () => 'session-a',
           request: (method, path, domain, params) async => data);
@@ -136,7 +136,7 @@ void main() {
     for (final market in [ordinary, MSXKlineMarketType.simUType]) {
       final repo = MSXFuturesAccountRepository(market,
           account: () => 'session-a',
-          request: (method, path, domain, params) async => null);
+          request: (method, path, domain, params) async => path.endsWith('/info') ? {} : null);
       expect(await repo.isOpen(), isFalse);
       expect(await repo.checkRegion(), isFalse);
     }
@@ -147,7 +147,7 @@ void main() {
   });
 
   test(
-      'invalid open flags use the unopened account fallback',
+      'invalid or missing open flags preserve an unknown account status',
       () async {
     for (final data in <dynamic>[
       {'open': null},
@@ -157,12 +157,12 @@ void main() {
       final repo = MSXFuturesAccountRepository(rwa,
           account: () => 'session-a',
           request: (method, path, domain, params) async => data);
-      expect(await repo.isOpen(), isFalse);
+      expect(await repo.isOpen(), isNull);
     }
     final ordinaryRepo = MSXFuturesAccountRepository(ordinary,
         account: () => 'session-a',
         request: (method, path, domain, params) async => {'open': 'false'});
-    expect(await ordinaryRepo.isOpen(), isFalse);
+    expect(await ordinaryRepo.isOpen(), isNull);
     final repo = MSXFuturesAccountRepository(rwa,
         account: () => 'session-a',
         request: (method, path, domain, params) async => null);
