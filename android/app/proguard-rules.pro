@@ -489,11 +489,6 @@
 
 
 
-# Trust Wallet Core
--keep class com.trustwallet.** { *; }
--keep class wallet.core.jni.** { *; }
--keep class wallet.core.java.** { *; }
-
 # JNI 方法
 -keepclasseswithmembernames class * {
     native <methods>;

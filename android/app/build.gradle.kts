@@ -458,9 +458,6 @@ dependencies {
 //    // Guava
     implementation("com.google.guava:guava:31.0.1-android")
 //
-//    // Wallet core
-    api("com.trustwallet:wallet-core:4.2.15")
-//
 //    // 顶象 SDK (AAR)
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
     implementation(files("libs/dx-risk-v7_7_3r_8e7e3b5f.aar"))

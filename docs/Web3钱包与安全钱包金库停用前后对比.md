@@ -65,3 +65,23 @@ git diff --check
 本次从最新 `origin/main_qa`（`d4839784`）创建 `codex/restore-wallet-retirement`，恢复历史提交 `6363c7e9`；当前业务分支仅包含质押清理 `488ec8db` 与钱包停用 `6363c7e9`；AI 同步规则 `f522dff3` 由独立规则分支和 MR 恢复。域名盘点的两处冲突按最终退役状态整合，保留主干已更新的 MSX 包名与渠道说明。
 
 重新执行上述离线依赖解析、Pod 安装及 10 个定向测试文件，40 项测试通过。恢复的 16 个新增或迁入 Dart 文件格式检查无变化，新增单测文件均不超过 1000 行。重新分析 `lib test` 未发现 error，但仍报告 warning 和 info（共 2994 项），不能称为全量静态分析无告警。迁出的公共组件仅保留布局尺寸使用的浮点值，本次未新增资金运算；公共金额精度和 RPC 回归通过。未运行全量单测及双端安装包构建。
+
+## 2026-11-07 补齐 Android 原生依赖清理
+
+`main_qa` 中的 `3f0ffa40` 删除了钱包 Flutter 插件，但遗漏了宿主 App 单独声明的 `com.trustwallet:wallet-core:4.2.15`、专属 Maven 仓库及混淆规则。旧插件另有 `4.3.6` 依赖；删除插件后更高版本不再参与解析，宿主残留的 `4.2.15` 仍会被请求。打包机日志确认 `mergeMSXTestInternalNativeLibs` 因下载该版本 POM 时收到 GitHub Packages 的 `401 Unauthorized` 而失败，同时还有 Google Maven 连接超时。此前是否命中过更高版本缓存、此次凭据为何被拒绝，尚无打包机证据。
+
+本次删除宿主中的废弃原生依赖、钱包专属 GitHub 仓库及凭据读取、Trust Wallet 混淆规则。Android 原生源码没有该 SDK 的剩余引用，其他业务仍使用的依赖和仓库保持原样。普通交易所资产、充值、提现等功能不因此重新接入或停用；Android 不再为已退役钱包下载 AAR，也不再需要该仓库的 GitHub Token。通用环境和 Android 环境文档已同步。
+
+新增 `test/tool/android_retired_wallet_dependencies_test.dart`（65 行），检查 Flutter 依赖及锁文件、Android Gradle 声明、仓库与凭据设置、原生源码和混淆规则，防止只删插件却保留宿主依赖的情况再次发生。
+
+实际验证：
+
+```bash
+fvm dart format test/tool/android_retired_wallet_dependencies_test.dart
+fvm flutter test test/tool/android_retired_wallet_dependencies_test.dart test/tool/android_package_config_test.dart test/msx_wallets/msx_retired_web3_routes_test.dart --reporter expanded
+fvm dart analyze test/tool/android_retired_wallet_dependencies_test.dart
+(cd android && ./gradlew --offline :app:dependencyInsight --configuration MSXTestInternalRuntimeClasspath --dependency wallet-core --console=plain)
+git diff --check
+```
+
+3 个定向测试文件共 14 项通过，新增测试静态分析无问题。Gradle 检查成功，失败变体的运行时依赖中没有匹配的 `wallet-core`。未执行本地全量单测或完整 APK 打包；打包机需同步修复后重跑原任务，Google Maven 的网络连通性仍需由该环境确认。

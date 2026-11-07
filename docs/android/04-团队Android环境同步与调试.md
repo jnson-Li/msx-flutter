@@ -108,42 +108,11 @@ flutter.sdk=/你的路径/fvm/versions/3.38.10
 sdk.dir=/你的路径/Library/Android/sdk
 ```
 
-## 5. 配置 GitHub Packages 认证
+## 5. 钱包原生依赖已退役
 
-工程依赖 Trust Wallet 的 GitHub Packages：
+Web3 钱包插件及宿主中的 Trust Wallet Core 依赖已移除，对应 GitHub Packages 仓库也已删除。Android 构建不再需要为该依赖配置 `GITHUB_USER` 或 `GITHUB_TOKEN`。
 
-```text
-com.trustwallet:wallet-core:4.3.6
-```
-
-需要 GitHub Token 才能下载。Token 至少需要：
-
-- `read:packages`
-- 如果仓库为私有仓库，同时需要对应仓库访问权限
-
-建议每位成员使用自己的 Token，不要把 Token 提交到工程或写入 `android/gradle.properties`。
-
-当前工程支持通过环境变量读取认证信息：
-
-```bash
-export GITHUB_USER="你的GitHub用户名"
-export GITHUB_TOKEN="你的GitHub Token"
-```
-
-检查变量是否存在时不要打印 Token：
-
-```bash
-test -n "$GITHUB_USER" && echo "GITHUB_USER 已设置"
-test -n "$GITHUB_TOKEN" && echo "GITHUB_TOKEN 已设置"
-```
-
-如果希望每次打开终端自动生效，可以加入 `~/.zshrc`，然后重新加载：
-
-```bash
-source ~/.zshrc
-```
-
-不要执行 `echo $GITHUB_TOKEN`，也不要把 Token 放进截图、日志或提交记录。
+如果旧分支仍在下载 `com.trustwallet:wallet-core:4.2.15`，应同步钱包依赖清理修复；仅删除 Flutter 插件不足以解除 App 中单独声明的原生依赖。
 
 ## 6. 首次拉取后的初始化
 
@@ -152,8 +121,6 @@ source ~/.zshrc
 ```bash
 export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
 export PATH="$JAVA_HOME/bin:$PATH"
-export GITHUB_USER="你的GitHub用户名"
-export GITHUB_TOKEN="你的GitHub Token"
 
 fvm flutter pub get
 fvm dart run tool/ensure_l10n_generated.dart --force
