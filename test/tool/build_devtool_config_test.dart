@@ -505,13 +505,14 @@ puts JSON.generate(result)
 
   test('GitLab Release jobs keep TestFlight internal and do not disable DevTool',
       () async {
+    // CI 通过 YAML 锚点共享测试命令与报告；解析时允许别名，保持原有发布参数断言。
     final parsed = await Process.run('ruby', [
       '-r',
       'yaml',
       '-r',
       'json',
       '-e',
-      'puts JSON.generate(YAML.load_file(ARGV[0]))',
+      'puts JSON.generate(YAML.load_file(ARGV[0], aliases: true))',
       '.gitlab-ci.yml',
     ]);
     expect(parsed.exitCode, 0, reason: '${parsed.stderr}');

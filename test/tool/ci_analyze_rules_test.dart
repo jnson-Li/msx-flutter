@@ -11,9 +11,11 @@ void main() {
     final template = ci[job['extends']] as YamlMap;
     final commands = (job['script'] as YamlList).cast<String>();
 
-    expect(commands, hasLength(1));
+    // 分析通过后才生成测试配置，两步都不能吞掉失败退出码。
+    expect(commands, hasLength(2));
+    expect(commands.last, 'python3 tool/ci_mr_flutter_test.py');
     expect(
-      commands.single.split(RegExp(r'\s+')),
+      commands.first.split(RegExp(r'\s+')),
       ['fvm', 'flutter', 'analyze', '--no-fatal-warnings', '--no-fatal-infos'],
     );
     expect(job['allow_failure'], isNot(true));

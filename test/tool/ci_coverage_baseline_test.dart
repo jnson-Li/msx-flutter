@@ -199,16 +199,16 @@ void main() {
     }
   });
 
-  // shell 保留实际测试退出码，缓存命令即使异常退出也不能改变成功或失败。
+  // 实际执行 CI shell：测试失败优先返回；成功后报告失败也必须阻断，不能显示旧基线。
   for (final testExit in [0, 42]) {
-    for (final cacheExit in [0, 79]) {
-      test('CI 返回测试退出码 $testExit，缓存退出码 $cacheExit', () async {
+    for (final reportExit in [0, 79]) {
+      test('CI 返回测试退出码 $testExit，报告退出码 $reportExit', () async {
         final bin = Directory('${fixture.path}/bin')..createSync();
         for (final name in ['bundle', 'python3']) {
           final file = File('${bin.path}/$name')
             ..writeAsStringSync('#!/bin/bash\n'
-                '${name == 'python3' ? 'echo CACHE_READ' : 'echo TEST_RUN'}\n'
-                'exit ${name == 'bundle' ? testExit : cacheExit}\n');
+                '${name == 'python3' ? r'if [[ "$*" == *--clean* ]]; then echo CLEANED; exit 0; fi; if [[ "$1" == tool/flutter_test_junit.py ]]; then echo JUNIT_RUN; exit 0; fi; echo REPORT_RUN' : 'echo TEST_RUN'}\n'
+                'exit ${name == 'bundle' ? testExit : reportExit}\n');
           expect((await Process.run('chmod', ['+x', file.path])).exitCode, 0);
         }
         final ci =
@@ -220,8 +220,11 @@ void main() {
               'PATH': '${bin.path}:${Platform.environment['PATH']}',
               'MSX_BUNDLER_VERSION': 'test',
             });
-        expect(result.exitCode, testExit, reason: '${result.stderr}');
-        expect(result.stdout, contains('TEST_RUN\nCACHE_READ'));
+        expect(result.exitCode, testExit != 0 ? testExit : reportExit, reason: '${result.stderr}');
+        expect(result.stdout, contains('CLEANED\nTEST_RUN'));
+        expect(result.stdout, contains('JUNIT_RUN'));
+        expect(result.stdout.toString().contains('REPORT_RUN'), testExit == 0);
+        expect(commands, isNot(contains('ci_coverage_baseline.py emit')));
       });
     }
   }

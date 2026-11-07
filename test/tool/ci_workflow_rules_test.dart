@@ -78,6 +78,15 @@ void main() {
     );
   });
 
+  test('main_qa still receives post-merge tests when it is also an MR source', () {
+    const context = {
+      'CI_PIPELINE_SOURCE': 'push',
+      'CI_COMMIT_BRANCH': 'main_qa',
+      'CI_OPEN_MERGE_REQUESTS': 'app/flutter_jc!456',
+    };
+    expect(allows(context), isTrue);
+  });
+
   test('tag pushes still run', () {
     expect(
       allows({'CI_PIPELINE_SOURCE': 'push', 'CI_COMMIT_TAG': 'v1.0.0'}),
@@ -142,8 +151,58 @@ void main() {
     }
   });
 
+  test('MR description check rejects blank descriptions without logging them',
+      () {
+    final job = ci['check-mr-description'] as YamlMap;
+    final commands = (job['script'] as YamlList).cast<String>();
+    const cases = <String?, int>{
+      null: 1,
+      '': 1,
+      ' \t\r\n': 1,
+      '修复说明': 0,
+      ' \n## Summary\nFix the pipeline.\n': 0,
+    };
+    for (final entry in cases.entries) {
+      final description = entry.key;
+      final result = Process.runSync(
+        '/bin/sh',
+        ['-ec', commands.join('\n')],
+        environment: {
+          if (description != null) 'CI_MERGE_REQUEST_DESCRIPTION': description,
+        },
+        includeParentEnvironment: false,
+      );
+      expect(result.exitCode, entry.value);
+      expect(result.stdout, isEmpty);
+      if (entry.value == 1) {
+        expect(result.stderr, contains('Run pipeline'));
+      } else {
+        expect(result.stderr, isEmpty);
+      }
+    }
+  });
+
+  test('MR description gates analysis and the test child only', () {
+    final description = ci['check-mr-description'] as YamlMap;
+    final analysis = ci['flutter-analyze'] as YamlMap;
+    final bridge = ci['flutter-test-mr'] as YamlMap;
+    final template = ci[analysis['extends']] as YamlMap;
+    expect(description['allow_failure'], isFalse);
+    expect(analysis['needs'] ?? template['needs'], ['check-mr-description']);
+    expect(bridge['needs'], ['flutter-analyze']);
+    expect(template['needs'], isEmpty);
+    for (final source in ['merge_request_event', 'push', 'schedule', 'parent_pipeline']) {
+      final context = {'CI_PIPELINE_SOURCE': source};
+      final isMr = source == 'merge_request_event';
+      for (final rules in [description['rules'], template['rules'], bridge['rules']]) {
+        expect(allows(context, jobRules: rules as YamlList), isMr, reason: source);
+      }
+    }
+  });
+
   // 验证两个检查任务实际继承的规则，防止只修改模板却被任务自身规则覆盖。
-  // 合并后的目标分支流水线继续提供打包入口，但不重复执行 MR 已完成的检查。
+  // MR 直接运行分析，由独立入口生成自动/手动测试子流水线；
+  // 父流水线的 flutter-test 仍只在 main_qa push 执行。
   for (final name in ['flutter-analyze', 'flutter-test']) {
     final job = ci[name] as YamlMap;
     final template = ci[job['extends']] as YamlMap;
@@ -153,7 +212,7 @@ void main() {
       expect(job['interruptible'] ?? template['interruptible'], isTrue);
     });
 
-    test('$name runs in MR pipelines before and after approval', () {
+    test('$name has the expected eligibility during MR review', () {
       expect(checkRules, isNotNull);
       expect(job['allow_failure'], isNot(true));
       expect(template['allow_failure'], isNot(true));
@@ -165,7 +224,7 @@ void main() {
               'CI_MERGE_REQUEST_APPROVED': approved,
               'CI_MERGE_REQUEST_EVENT_TYPE': type,
             }, jobRules: checkRules),
-            isTrue,
+            name == 'flutter-analyze',
             reason: 'approved=$approved, type=$type',
           );
         }
@@ -173,7 +232,7 @@ void main() {
     });
 
     for (final branch in ['main_qa', 'main']) {
-      test('$name does not rerun on the squash commit merged into $branch', () {
+      test('$name applies post-merge policy on $branch', () {
         expect(checkRules, isNotNull);
         final context = {
           'CI_PIPELINE_SOURCE': 'push',
@@ -181,11 +240,20 @@ void main() {
           'CI_COMMIT_MESSAGE': '修复交易页面显示',
         };
         expect(allows(context), isTrue);
-        expect(allows(context, jobRules: checkRules), isFalse);
+        expect(allows(context, jobRules: checkRules),
+            name == 'flutter-test' && branch == 'main_qa');
       });
     }
 
-    test('$name only runs for MR events, not branch, tag or manual pipelines',
+    test('$name does not run on manual or scheduled main_qa pipelines', () {
+      for (final source in ['web', 'api', 'trigger', 'pipeline', 'schedule']) {
+        expect(allows({
+          'CI_PIPELINE_SOURCE': source, 'CI_COMMIT_BRANCH': 'main_qa',
+        }, jobRules: checkRules), isFalse, reason: source);
+      }
+    });
+
+    test('$name excludes feature pushes, tags and manual pipelines',
         () {
       expect(checkRules, isNotNull);
       for (final source in ['push', 'web', 'api', 'trigger', 'schedule']) {

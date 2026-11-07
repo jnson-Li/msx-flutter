@@ -204,22 +204,22 @@ void main() {
     expect(preserved.readAsStringSync(), 'keep');
   });
 
-  test('CI 先清理再运行一次全部测试，成功后生成摘要并上传独立 JUnit，无覆盖率门槛', () {
+  test('CI 先清理再运行一次全部测试，成功后生成覆盖率报告并上传 JUnit，无覆盖率门槛', () {
     final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
     final job = ci['flutter-coverage'] as YamlMap;
-    expect(job['extends'], 'flutter-test');
+    expect(job['extends'], '.flutter_check');
     final commands = (job['script'] as YamlList).cast<String>();
     expect(commands.first, 'python3 tool/coverage_report.py --clean');
     expect(commands[1], contains(
         r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json'));
     expect(commands.join('\n'), isNot(contains('check_new_file_coverage')));
-    expect(commands[3], 'python3 tool/coverage_report.py --print-only --exclusions=tool/coverage_exclusions.txt');
+    expect(commands[3], 'python3 tool/coverage_report.py --exclusions=tool/coverage_exclusions.txt');
     expect(commands.last, 'python3 tool/ci_coverage_baseline.py save || true');
     expect(commands.where((value) => value.contains('fvm flutter test')), hasLength(1));
     expect(job['coverage'], contains('FILTERED_LINE_COVERAGE='));
     expect(job['artifacts']['when'], 'always');
     expect(job['artifacts']['reports']['junit'], 'coverage/junit.xml');
-    expect(job['artifacts']['paths'], isNull);
+    expect(job['artifacts'], ci['flutter-test']['artifacts']);
     expect(job['cache']['paths'], ['.ci-test-cache/']);
     expect(job['cache']['when'], 'on_success');
     expect(job['cache']['key']['files'], ['pubspec.lock', '.fvmrc']);
@@ -227,23 +227,98 @@ void main() {
     expect(job['allow_failure'], isNot(true));
   });
 
-  test('普通 MR 执行全量单测，不采集覆盖率或复用测试内核', () {
+  test('main_qa 合并后同一次全量测试采集并上传本次真实覆盖率', () {
     final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
     final job = ci['flutter-test'] as YamlMap;
     final commands = (job['script'] as YamlList).cast<String>();
-    expect(commands, hasLength(1));
-    expect(commands.single, contains(
-      r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded'));
-    expect(commands.single, contains('python3 tool/ci_coverage_baseline.py emit || true'));
-    expect(commands.single, contains(r'exit "$test_status"'));
-    expect(commands.join('\n'), isNot(contains('--coverage')));
-    expect(commands.join('\n'), isNot(contains('coverage_report.py')));
+    expect(commands, hasLength(3));
+    expect(commands.first, 'python3 tool/coverage_report.py --clean');
+    expect(commands[1], contains(
+      r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded'));
+    expect(commands.last, 'python3 tool/coverage_report.py --exclusions=tool/coverage_exclusions.txt');
+    expect(commands.where((value) => value.contains('fvm flutter test')), hasLength(1));
+    expect(commands.join('\n'), isNot(contains('ci_coverage_baseline.py emit')));
     expect(commands.join('\n'), isNot(contains('ci_test_cache.py')));
     expect(job['cache'], isNull);
-    expect(job['before_script'].toString(),
-        isNot(contains('ci_test_cache.py')));
-    expect(job['coverage'], contains('BASELINE_LINE_COVERAGE='));
+    expect(job['before_script'].toString(), isNot(contains('ci_test_cache.py')));
+    expect(job['coverage'], contains('FILTERED_LINE_COVERAGE='));
+    final artifacts = job['artifacts'];
+    expect(artifacts['when'], 'always');
+    expect(artifacts['reports']['junit'], 'coverage/junit.xml');
+    expect(artifacts['expire_in'], '14 days');
+    expect(artifacts['paths'], ['coverage/lcov.filtered.info', 'coverage/summary.json',
+      'coverage/单测覆盖率报告.md', 'coverage/模块覆盖率.csv']);
+    expect(artifacts['reports']['coverage_report']['coverage_format'], 'cobertura');
+    expect(artifacts['reports']['coverage_report']['path'], 'coverage/cobertura/coverage-*.xml');
   });
+
+  // 执行 CI 的真实命令顺序，仅替换测试进程；报告生成器处理本次 LCOV 和旧报告清理。
+  for (final jobName in ['flutter-test', 'flutter-coverage']) {
+    for (final failed in [false, true]) {
+      test('$jobName 报告来自唯一一次测试，失败不保留旧覆盖率：failed=$failed', () async {
+        final ci =
+            loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
+        File(script).copySync('${root.path}/tool/coverage_report.py');
+        File(
+          'tool/flutter_test_junit.py',
+        ).copySync('${root.path}/tool/flutter_test_junit.py');
+        // 缓存及历史摘要另有专门测试；此处仅隔离这两个外部状态工具。
+        for (final tool in ['ci_test_cache.py', 'ci_coverage_baseline.py']) {
+          File('${root.path}/tool/$tool').writeAsStringSync('pass\n');
+        }
+        File('${root.path}/coverage/junit.xml').writeAsStringSync('stale');
+        File('${root.path}/coverage/summary.json').writeAsStringSync('stale');
+        final bin = Directory('${root.path}/bin')..createSync();
+        final bundle = File('${bin.path}/bundle')
+          ..writeAsStringSync(
+            '#!/bin/bash\n'
+            'echo TEST_RUN >> test-calls\n'
+            'mkdir -p coverage\n'
+            "printf 'SF:lib/orders/a.dart\\nDA:1,1\\nDA:2,0\\nend_of_record\\n' > coverage/lcov.raw.info\n"
+            'cat > coverage/flutter-tests.json << EOF\n'
+            '{"type":"suite","suite":{"id":0,"path":"test/fixture_test.dart"}}\n'
+            '{"type":"testStart","test":{"id":1,"suiteID":0,"name":"fixture"}}\n'
+            '{"type":"testDone","testID":1,"result":"${failed ? 'failure' : 'success'}"}\n'
+            '{"type":"done","success":${!failed}}\n'
+            'EOF\n'
+            'exit ${failed ? 42 : 0}\n',
+          );
+        expect((await Process.run('chmod', ['+x', bundle.path])).exitCode, 0);
+        final result = await Process.run(
+          'bash',
+          ['-euc', (ci[jobName]['script'] as YamlList).join('\n')],
+          workingDirectory: root.path,
+          environment: {
+            'PATH': '${bin.path}:${Platform.environment['PATH']}',
+            'MSX_BUNDLER_VERSION': 'fixture',
+          },
+        );
+        expect(result.exitCode, failed ? 42 : 0, reason: '${result.stderr}');
+        expect(
+          File('${root.path}/coverage/junit.xml').readAsStringSync(),
+          contains('<testsuites'),
+        );
+        expect(File('${root.path}/test-calls').readAsLinesSync(), ['TEST_RUN']);
+        expect(
+          File('${root.path}/coverage/summary.json').existsSync(),
+          !failed,
+        );
+        expect(
+          result.stdout.toString().contains('FILTERED_LINE_COVERAGE=50.00%'),
+          !failed,
+        );
+        expect(result.stdout, isNot(contains('BASELINE_LINE_COVERAGE=')));
+        if (!failed) {
+          expect(summary()['filtered'], {'files': 1, 'lines': 2, 'covered': 1});
+          expect(File('${root.path}/coverage/单测覆盖率报告.md').existsSync(), isTrue);
+          expect(
+            Directory('${root.path}/coverage/cobertura').listSync(),
+            isNotEmpty,
+          );
+        }
+      });
+    }
+  }
 
   test('仅打印模式与文件报告比例一致，不创建报告目录', () async {
     const input = 'SF:lib/orders/a.dart\nDA:1,1\nDA:2,0\nend_of_record\n'
