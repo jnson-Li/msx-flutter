@@ -11346,5 +11346,7 @@
         "type": "String"
       }
     }
-  }
+  },
+    "xcard_auth_status": "授权",
+    "xcard_auth_type": "授权"
 }

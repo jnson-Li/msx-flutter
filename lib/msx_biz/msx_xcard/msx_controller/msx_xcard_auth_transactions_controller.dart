@@ -48,17 +48,21 @@ class MSXXCardAuthTransactionsController extends GetxController {
         'card_no': _currentCardNo,
       });
 
-      // MSXRequest.post 已解包响应，res 即 data 对象，不再包含 code/data 外层
-      if (res != null) {
-        final List<dynamic> list = res['list'] ?? [];
-        final count = res['count'] ?? 0;
+      // 兼容 MSXRequest 解包后的 data Map 与原始包含 data 外层的响应结构
+      if (res is Map) {
+        final Map<String, dynamic> payload = res['data'] is Map
+            ? Map<String, dynamic>.from(res['data'] as Map)
+            : Map<String, dynamic>.from(res);
+        final List<dynamic> list = payload['list'] as List<dynamic>? ?? [];
+        final int count = int.tryParse(payload['count']?.toString() ?? '0') ?? 0;
 
         totalCount.value = count;
-        int computedPages = (count / _pageSize).ceil();
+        final int computedPages = (count + _pageSize - 1) ~/ _pageSize;
         totalPages.value = computedPages > 0 ? computedPages : 1;
 
         transactions.value = list
-            .map((e) => _transformTransactionData(e as Map<String, dynamic>))
+            .whereType<Map>()
+            .map((e) => _transformTransactionData(Map<String, dynamic>.from(e)))
             .toList();
       }
     } catch (e) {
@@ -68,12 +72,25 @@ class MSXXCardAuthTransactionsController extends GetxController {
     }
   }
 
-  Map<String, dynamic> _transformTransactionData(Map<String, dynamic> apiData) {
-    // Determine type
-    String typeStr = apiData['type']?.toString() ?? '-';
-    if (typeStr == 'auth') {
-      typeStr = 'Auth';
+  /// 解析卡授权交易类型展示文案（对齐 Web `CardAuthTransactions.jsx`：`apiData.type === 'auth' ? t('xcard_auth_type') : apiData.type`）
+  static String resolveTransactionTypeText(
+    BuildContext context,
+    dynamic rawType,
+  ) {
+    final typeStr = rawType?.toString().trim() ?? '';
+    if (typeStr.isEmpty || typeStr == '-') {
+      return '-';
     }
+    if (typeStr.toLowerCase() == 'auth') {
+      return context.l10n().xcard_auth_type;
+    }
+    return typeStr;
+  }
+
+  Map<String, dynamic> _transformTransactionData(Map<String, dynamic> apiData) {
+    // 保留后端原始类型值（如 'auth'），由 UI 层结合当前语言环境渲染为多语言文案
+    final rawType = apiData['type']?.toString().trim() ?? '';
+    final String typeStr = rawType.isNotEmpty ? rawType : '-';
 
     final settleAndCrossBoard = _computeSettleAndCrossBoardFee(apiData);
 

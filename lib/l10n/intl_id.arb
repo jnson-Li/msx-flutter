@@ -11361,5 +11361,7 @@
   "fee_deduction_invalid_asset": "Aset MSX ini tidak memenuhi syarat untuk pengurangan biaya. Hubungi dukungan.",
   "fee_deduction_conflict": "Pengaturan biaya telah berubah. Tinjau pengaturan terbaru dan coba lagi.",
   "fee_deduction_unavailable": "Pengaturan biaya tidak tersedia. Segarkan dan coba lagi.",
-  "fee_deduction_unknown": "Hasil penyimpanan belum dikonfirmasi. Ketuk tombol untuk mencoba kembali operasi yang sama."
+  "fee_deduction_unknown": "Hasil penyimpanan belum dikonfirmasi. Ketuk tombol untuk mencoba kembali operasi yang sama.",
+  "xcard_auth_status": "Diotorisasi",
+  "xcard_auth_type": "Otorisasi"
 }

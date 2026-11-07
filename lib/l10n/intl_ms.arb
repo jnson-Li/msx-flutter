@@ -11361,5 +11361,7 @@
   "fee_deduction_invalid_asset": "Aset MSX ini tidak layak untuk potongan yuran. Hubungi sokongan.",
   "fee_deduction_conflict": "Tetapan yuran telah berubah. Semak tetapan terkini dan cuba lagi.",
   "fee_deduction_unavailable": "Tetapan yuran tidak tersedia. Muat semula dan cuba lagi.",
-  "fee_deduction_unknown": "Hasil simpan belum disahkan. Ketik suis untuk mencuba semula operasi yang sama."
+  "fee_deduction_unknown": "Hasil simpan belum disahkan. Ketik suis untuk mencuba semula operasi yang sama.",
+  "xcard_auth_status": "Dibenarkan",
+  "xcard_auth_type": "Kebenaran"
 }

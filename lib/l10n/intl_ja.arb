@@ -11346,5 +11346,7 @@
   "stonks_total_fee": "合計手数料",
   "stonks_xcard_balance_not_enough": "資金口座の残高が不足しています。ウォレットから送金してください。",
   "stonks_recharge_amount_too_small": "リチャージ金額は最低額 ${value} USD 未満にすることはできません。",
-  "stonks_go_transfer": "移行"
+  "stonks_go_transfer": "移行",
+    "xcard_auth_status": "承認済み",
+    "xcard_auth_type": "認証"
 }

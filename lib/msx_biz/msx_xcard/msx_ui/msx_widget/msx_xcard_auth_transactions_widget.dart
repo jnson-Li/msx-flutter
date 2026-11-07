@@ -1,13 +1,16 @@
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_auth_transactions_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_pagination_widget.dart';
 
 class MSXXCardAuthTransactionsWidget extends StatefulWidget {
   final String cardNo;
+  final MSXXCardRepository? repository;
 
   const MSXXCardAuthTransactionsWidget({
     Key? key,
     required this.cardNo,
+    this.repository,
   }) : super(key: key);
 
   @override
@@ -23,10 +26,19 @@ class _MSXXCardAuthTransactionsWidgetState
   void initState() {
     super.initState();
     _controller =
-        Get.put(MSXXCardAuthTransactionsController(), tag: widget.cardNo);
+        Get.isRegistered<MSXXCardAuthTransactionsController>(tag: widget.cardNo)
+            ? Get.find<MSXXCardAuthTransactionsController>(tag: widget.cardNo)
+            : Get.put(
+                MSXXCardAuthTransactionsController(
+                  repository: widget.repository,
+                ),
+                tag: widget.cardNo,
+              );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _controller.initLoad(widget.cardNo);
+      if (mounted) {
+        _controller.initLoad(widget.cardNo);
+      }
     });
   }
 
@@ -78,7 +90,7 @@ class _MSXXCardAuthTransactionsWidgetState
     final isDark = Get.isDarkMode;
 
     if (status == 'authorized' || status == 'processing') {
-      statusText = context.l10n().xcard_auth_transactions;
+      statusText = context.l10n().xcard_auth_status;
       statusBgColor =
           isDark ? const Color(0xFF33373D) : const Color(0xFFF2F4F6);
       statusTextColor = const Color(0xFF87909F);
@@ -161,8 +173,14 @@ class _MSXXCardAuthTransactionsWidgetState
               transaction['transactionId']),
           _buildDetailRow(context, context.l10n().xcard_card_number,
               transaction['cardNumber']),
-          _buildDetailRow(context, context.l10n().xcard_transaction_type,
-              transaction['type']),
+          _buildDetailRow(
+            context,
+            context.l10n().xcard_transaction_type,
+            MSXXCardAuthTransactionsController.resolveTransactionTypeText(
+              context,
+              transaction['type'],
+            ),
+          ),
           _buildDetailRow(context, context.l10n().xcard_auth_amount,
               transaction['paymentAmount']),
 

@@ -11361,5 +11361,7 @@
   "fee_deduction_invalid_asset": "Bu MSX varlığı ücret kesintisine uygun değildir. Desteğe başvurun.",
   "fee_deduction_conflict": "Ücret ayarları değişti. En son ayarları gözden geçirip tekrar deneyin.",
   "fee_deduction_unavailable": "Ücret ayarları kullanılamıyor. Yenileyin ve tekrar deneyin.",
-  "fee_deduction_unknown": "Kaydetme sonucu onaylanmadı. Aynı işlemi yeniden denemek için anahtara dokunun."
+  "fee_deduction_unknown": "Kaydetme sonucu onaylanmadı. Aynı işlemi yeniden denemek için anahtara dokunun.",
+  "xcard_auth_status": "Yetkilendirildi",
+  "xcard_auth_type": "Yetkilendirme"
 }

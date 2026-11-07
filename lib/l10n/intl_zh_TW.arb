@@ -11346,5 +11346,7 @@
   "stonks_total_fee": "總費用",
   "stonks_xcard_balance_not_enough": "資金帳戶餘額不足。請從您的錢包轉帳。",
   "stonks_recharge_amount_too_small": "儲值金額不能低於最低金額${value} USD。",
-  "stonks_go_transfer": "轉移"
+  "stonks_go_transfer": "轉移",
+    "xcard_auth_status": "授權",
+    "xcard_auth_type": "授權"
 }

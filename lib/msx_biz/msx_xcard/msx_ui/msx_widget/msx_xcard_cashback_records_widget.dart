@@ -24,7 +24,9 @@ class _MSXXCardCashbackRecordsWidgetState
   void initState() {
     super.initState();
     _controller =
-        Get.put(MSXXCardCashbackRecordsController(), tag: widget.cardNo);
+        Get.isRegistered<MSXXCardCashbackRecordsController>(tag: widget.cardNo)
+            ? Get.find<MSXXCardCashbackRecordsController>(tag: widget.cardNo)
+            : Get.put(MSXXCardCashbackRecordsController(), tag: widget.cardNo);
     _controller.initLoad(widget.cardNo);
   }
 
@@ -94,7 +96,7 @@ class _MSXXCardCashbackRecordsWidgetState
     final isDark = Get.isDarkMode;
     final statusBgColor =
         isDark ? const Color(0xFF33373D) : const Color(0xFFF2F4F6);
-    final statusTextColor = const Color(0xFF87909F);
+    const statusTextColor = Color(0xFF87909F);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 0.0),
@@ -148,7 +150,7 @@ class _MSXXCardCashbackRecordsWidgetState
           _buildDetailRow(
               context, context.l10n().xcard_card_number, record['cardNumber']),
           _buildDetailRow(context, context.l10n().xcard_transaction_type,
-              context.l10n().xcard_auth_transactions),
+              context.l10n().xcard_auth_status),
           _buildDetailRow(context, context.l10n().amount, tradeAmountStr),
           _buildDetailRow(
               context, context.l10n().xcard_settle_amount, settleAmountStr),

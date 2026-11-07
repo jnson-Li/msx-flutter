@@ -11346,5 +11346,7 @@
   "stonks_total_fee": "총 수수료",
   "stonks_xcard_balance_not_enough": "펀드 계좌 잔고가 부족합니다. 지갑에서 자금을 이체해 주세요.",
   "stonks_recharge_amount_too_small": "재충전 금액은 최소 금액인 ${value} USD보다 작을 수 없습니다.",
-  "stonks_go_transfer": "옮기다"
+  "stonks_go_transfer": "옮기다",
+    "xcard_auth_status": "승인됨",
+    "xcard_auth_type": "인증"
 }

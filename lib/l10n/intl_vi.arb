@@ -11361,5 +11361,7 @@
   "fee_deduction_invalid_asset": "Nội dung MSX này không đủ điều kiện để được khấu trừ phí. Liên hệ hỗ trợ.",
   "fee_deduction_conflict": "Cài đặt phí đã thay đổi. Xem lại cài đặt mới nhất và thử lại.",
   "fee_deduction_unavailable": "Cài đặt phí không khả dụng. Hãy làm mới và thử lại.",
-  "fee_deduction_unknown": "Kết quả lưu chưa được xác nhận. Nhấn vào công tắc để thử lại thao tác tương tự."
+  "fee_deduction_unknown": "Kết quả lưu chưa được xác nhận. Nhấn vào công tắc để thử lại thao tác tương tự.",
+  "xcard_auth_status": "Đã ủy quyền",
+  "xcard_auth_type": "Loại ủy quyền"
 }

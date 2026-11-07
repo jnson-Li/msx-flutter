@@ -11361,5 +11361,7 @@
   "fee_deduction_invalid_asset": "Este activo MSX no es elegible para la deducción de tarifas. Póngase en contacto con el soporte.",
   "fee_deduction_conflict": "La configuración de tarifas ha cambiado. Revise la configuración más reciente y vuelva a intentarlo.",
   "fee_deduction_unavailable": "La configuración de tarifas no está disponible. Actualiza e inténtalo de nuevo.",
-  "fee_deduction_unknown": "El resultado guardado no está confirmado. Toque el interruptor para volver a intentar la misma operación."
+  "fee_deduction_unknown": "El resultado guardado no está confirmado. Toque el interruptor para volver a intentar la misma operación.",
+  "xcard_auth_status": "Autorizado",
+  "xcard_auth_type": "Autorización"
 }

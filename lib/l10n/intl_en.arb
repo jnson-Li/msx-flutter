@@ -11322,5 +11322,7 @@
     "fee_deduction_invalid_asset": "This MSX asset is not eligible for fee deduction. Contact support.",
     "fee_deduction_conflict": "Fee settings have changed. Review the latest settings and try again.",
     "fee_deduction_unavailable": "Fee settings are unavailable. Refresh and try again.",
-    "fee_deduction_unknown": "Save result is unconfirmed. Tap the switch to retry the same operation."
+    "fee_deduction_unknown": "Save result is unconfirmed. Tap the switch to retry the same operation.",
+    "xcard_auth_status": "Authorized",
+    "xcard_auth_type": "Authorization"
 }

@@ -412,8 +412,7 @@ class MSXXCardRepository {
 
   /// 刷卡返现记录
   Future<dynamic> getCardCashback(Map<String, dynamic> data) async {
-    return await MSXRequest()
-        .post(path: "/api/xcard/cashback/page", data: data);
+    return await _post("/api/xcard/cashback/page", data);
   }
 
   /// 获取返现记录
