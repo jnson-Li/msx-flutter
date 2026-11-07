@@ -329,9 +329,10 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost> {
             ),
           );
 
+          // 对齐 RN 端 useResourcePopup：仅「每 N 分钟」「每用户 1 次」的跨设备频控上报后端，
+          // 「每次进入」由客户端本地状态与全局频控管理，避免触发服务端将全局冷却回填至未曝光弹窗
           final shouldReportBackend = viewer.isLoggedIn &&
-              (popup.frequencyType != MSXPopupFrequencyType.everyEnter ||
-                  (popup.globalFrequency && bundle.globalFrequencyMinutes > 0));
+              popup.frequencyType != MSXPopupFrequencyType.everyEnter;
           if (shouldReportBackend) {
             unawaited(
               _repository.reportPopupRecord(
