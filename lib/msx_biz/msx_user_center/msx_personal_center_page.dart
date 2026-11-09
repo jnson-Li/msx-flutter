@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:dartx/dartx.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_spot_api_repository.dart';
@@ -73,8 +72,6 @@ enum MSXUserCenterRowType {
   onChain_trade,
   //pre-IPO
   pre_ipo,
-  // 通用组件展示（开发预览入口）
-  widget_showcase,
   // 卡券中心
   coupon_center;
 
@@ -103,9 +100,6 @@ enum MSXUserCenterRowType {
         return context.l10n().user_center_onChain_trade;
       case MSXUserCenterRowType.pre_ipo:
         return 'Pre IPO';
-      // 开发预览入口，不对外发布，沿用测试中心的硬编码文案方式，不进本地化资源
-      case MSXUserCenterRowType.widget_showcase:
-        return '组件展示';
       case MSXUserCenterRowType.coupon_center:
         return context.l10n().coupon_center_title;
     }
@@ -134,8 +128,6 @@ enum MSXUserCenterRowType {
         return MsximageAsset.assetSvgMsxUserFutureTrade;
       case MSXUserCenterRowType.onChain_trade:
       case MSXUserCenterRowType.pre_ipo:
-      // 复用链上交易图标，仅作为开发预览入口的占位图标
-      case MSXUserCenterRowType.widget_showcase:
         return MsximageAsset.assetSvgMsxUserOnchainTrade;
       case MSXUserCenterRowType.coupon_center:
         // 卡券中心专属图片尚未迁移，暂时使用通用占位图标。
@@ -165,8 +157,6 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     MSXUserCenterRowType.help_center,
     // MSXUserCenterRowType.coupon_center,
     MSXUserCenterRowType.pre_ipo,
-    // 开发预览入口，排在基础工具第二行第一个
-    MSXUserCenterRowType.widget_showcase,
   ];
   final unLoginList = [
     // 无合伙人功能，暂时去掉入口
@@ -789,10 +779,6 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
 
   Widget _supportListWidget() {
     List<MSXUserCenterRowType> list = List.from(supportList);
-    // 开发预览入口仅在 debug 模式展示，release 隐藏
-    if (!kDebugMode) {
-      list.remove(MSXUserCenterRowType.widget_showcase);
-    }
     if (!MSXUserInfoManager().isLogin()) {
       list.remove(MSXUserCenterRowType.safe_center);
     }
@@ -1169,9 +1155,6 @@ extension on MSXPersonalCenterPageState {
         break;
       case MSXUserCenterRowType.onChain_trade:
         pushToOnChainTrade();
-        break;
-      case MSXUserCenterRowType.widget_showcase:
-        context.push(MSXRouterManifest.widgetShowcasePath);
         break;
       case MSXUserCenterRowType.coupon_center:
         MSXCouponCenterRouters.open(context);

@@ -810,7 +810,7 @@ flutter-coverage:
       if [ "$report_status" -ne 0 ]; then exit "$report_status"; fi
     # 仅成功运行才更新内核缓存；覆盖率每次重新采集，不读取旧报告。
     - python3 tool/ci_test_cache.py save
-    # CI 和本地共用七条排除规则；本地化生成目录 lib/l10n/generated/ 纳入统计。
+    # CI 和本地共用六条排除规则；本地化生成目录 lib/l10n/generated/ 纳入统计。
     - python3 tool/coverage_report.py --exclusions=tool/coverage_exclusions.txt
     # 仅本次测试和报告成功后更新主机摘要；保存失败不阻断已通过的检查。
     - python3 tool/ci_coverage_baseline.py save || true

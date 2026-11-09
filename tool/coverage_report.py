@@ -43,10 +43,6 @@ EXCLUSION_DETAILS = {
         '根据 routes_config.yaml 生成的页面参数类及 toMap/fromMap 转换',
         'K 线等页面跳转时传递和读取 market、type 等类型化参数',
         '排除参数模板生成实现；调用方的参数校验、缺失和非法值处理仍需测试'),
-    'lib/msx_widgets/msx_widget_showcase_page.dart': (
-        '开发调试用组件展示页，包含演示布局和模拟交互',
-        '通过 Debug 个人中心入口预览公共组件及交互效果',
-        '精确排除开发演示页；实际公共组件继续统计和测试，不跳过测试执行'),
 }
 
 

@@ -22,7 +22,6 @@ import 'package:msx/msx_biz/msx_timetable/msx_timetable_main_page.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_page.dart';
 import 'package:msx/msx_futures/msx_information/msx_futures_information_page.dart';
 import 'package:msx/msx_home/msx_new/msx_home_view.dart';
-import 'package:msx/msx_widgets/msx_widget_showcase_page.dart';
 import 'package:msx/msx_invitation/msx_invitation_friend_records.dart';
 import 'package:msx/msx_invitation/msx_invitation_jc_partner.dart';
 import 'package:msx/msx_invitation/msx_invitation_routers.dart';
@@ -316,9 +315,6 @@ class MSXRouterManifest {
 
   /// 金刚区搜索
   static const vajraSearchPath = '/home/vajra-search';
-
-  /// 通用组件展示页（开发预览）
-  static const widgetShowcasePath = '/dev/widget-showcase';
 
   /// 扫码登录结果页
   static const qrLoginPath = '/home/qr-login';
@@ -899,12 +895,6 @@ final GoRouter routers = GoRouter(
       builder: (context, state) {
         final args = state.extra as Map<String, dynamic>;
         return MSXHomeVajraSearchPage(sourceList: args["sourceList"]);
-      },
-    ),
-    GoRoute(
-      path: MSXRouterManifest.widgetShowcasePath,
-      builder: (context, state) {
-        return const MSXWidgetShowcasePage();
       },
     ),
     GoRoute(

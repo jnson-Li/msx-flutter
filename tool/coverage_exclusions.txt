@@ -1,5 +1,5 @@
 # 主应用覆盖率只统计 lib/；本地化生成目录 lib/l10n/generated/ 纳入统计。
-# 其余以下生成文件和精确指定的开发演示页排除。
+# 其余以下生成文件排除。
 # 使用 Python fnmatch 路径匹配，* 可以匹配路径分隔符；禁止添加业务目录以抬高比例。
 **/*.g.dart
 **/*.freezed.dart
@@ -7,5 +7,3 @@ lib/generated/*
 lib/msx_apis/pigeon/AppHostApi.dart
 lib/msx_router/msx_generated_route_paths.dart
 lib/msx_router/msx_generated_typed_params.dart
-# 开发调试用组件展示页：仅排除演示代码，公共组件实现继续统计。
-lib/msx_widgets/msx_widget_showcase_page.dart

@@ -97,32 +97,21 @@ void main() {
     expect(report, contains('不跳过测试执行'));
   });
 
-  test('精确排除开发组件展示页，保留同目录公共组件及相似文件名', () async {
-    const showcase = 'lib/msx_widgets/msx_widget_showcase_page.dart';
-    const retained = [
-      'lib/msx_widgets/msx_button.dart',
-      'lib/msx_widgets/msx_widget_showcase_page_helper.dart',
-    ];
-    // 展示页只影响报告口径；公共组件和相似名称文件不能被连带过滤。
-    for (final name in [showcase, ...retained]) {
-      final file = File('${root.path}/$name');
-      file.parent.createSync(recursive: true);
-      file.writeAsStringSync('// fixture\n');
-    }
-    final result = await run([
-      'SF:$showcase\nDA:1,1\nDA:2,0\nend_of_record',
-      for (final name in retained) 'SF:$name\nDA:1,1\nend_of_record',
-    ].join('\n'));
+  test('已删除的组件展示页不再出现在排除清单和报告中，同名前缀文件按普通源码统计', () async {
+    const removed = 'lib/msx_widgets/msx_widget_showcase_page.dart';
+    // 排除清单只保留六条生成文件规则，不能再含已删除的展示页。
+    final exclusions = File('tool/coverage_exclusions.txt').readAsStringSync();
+    expect(exclusions, isNot(contains('showcase')));
+
+    // 即使将来出现同路径文件，也应按普通业务源码统计而不是被静默过滤。
+    final file = File('${root.path}/$removed');
+    file.parent.createSync(recursive: true);
+    file.writeAsStringSync('// fixture\n');
+    final result = await run('SF:$removed\nDA:1,1\nDA:2,0\nend_of_record');
     expect(result.exitCode, 0, reason: '${result.stderr}');
-    expect(summary()['filtered'], {'files': 2, 'lines': 2, 'covered': 2});
-    final filtered = File('${root.path}/coverage/lcov.filtered.info').readAsStringSync();
-    expect(filtered, isNot(contains('SF:$showcase\n')));
-    for (final name in retained) {
-      expect(filtered, contains('SF:$name\n'));
-    }
+    expect(summary()['filtered'], {'files': 1, 'lines': 2, 'covered': 1});
     final report = File('${root.path}/coverage/单测覆盖率报告.md').readAsStringSync();
-    expect(report, contains('开发调试用组件展示页'));
-    expect(report, contains('实际公共组件继续统计和测试'));
+    expect(report, isNot(contains('开发调试用组件展示页')));
   });
 
   test('自定义排除项保留真实规则并提示补充用途，不影响统计', () async {
