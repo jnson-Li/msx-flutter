@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:decimal/decimal.dart';
+
 import 'package:msx/msx_futures/msx_math/msx_contract_quantity_display.dart';
 
 import 'package:msx/msx_common/msx_dateformat.dart';
@@ -8,6 +10,7 @@ import 'package:msx/msx_futures/msx_unit_helper.dart';
 import 'package:msx/msx_k_line/msx_depth_page.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_depth_progress.dart';
+import 'package:msx/msx_k_line/msx_order_book_quantity_format.dart';
 
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 
@@ -38,13 +41,13 @@ class MSXJCFuturesWSHelper {
       return List.generate(items.length, (index) {
         final data = items[index];
         if (type == null) return data;
-        final raw = data.amountDecimal ?? data.amount?.reverseFormat(
-            mGroupingSeparator: message.mGroupingSeparator,
-            mDecimalSeparator: message.mDecimalSeparator)?.toString();
+        final raw = data.amountDecimal ?? data.amount
+            ?.replaceAll(message.mGroupingSeparator, '')
+            .replaceAll(message.mDecimalSeparator, '.');
         // 名义/成本价值按每档价格，档位价缺失才使用当前行情。
         // 不因缺少行情跳过币数量换算；无效输入始终显示未知，不伪装为零。
-        final levelPrice = double.tryParse(data.price ?? '');
-        final price = levelPrice != null && levelPrice > 0
+        final levelPrice = Decimal.tryParse(data.price ?? '');
+        final price = levelPrice != null && levelPrice > Decimal.zero
             ? data.price : message.currentPrice;
         final value = MSXContractQuantityDisplay.convert(
           contracts: raw, contractSize: config?.contractSize.toString(),
@@ -53,13 +56,11 @@ class MSXJCFuturesWSHelper {
         );
         return MSXDepthItemModel(
           price: data.price, amount: data.amount,
-          showAmount: value?.toDouble().toAbbreviationString(
+          showAmount: formatOrderBookQuantity(value?.toString(),
               mGroupingSeparator: message.mGroupingSeparator,
               mDecimalSeparator: message.mDecimalSeparator,
-              isChineseLanguage: message.isChineseLang,
-              isChineseLanguageSimple: message.isChineseSimple,
               scale: unit == MSXUnitType.cont || unit == MSXUnitType.amount
-                  ? max(precision, value.scale) : precision, mode: MSXRoundingMode.floor) ?? '--',
+                  ? max(precision, value?.scale ?? 0) : precision, mode: MSXRoundingMode.floor) ?? '--',
           amountDecimal: value?.toString() ?? '',
           progress: progresses[index],
         );

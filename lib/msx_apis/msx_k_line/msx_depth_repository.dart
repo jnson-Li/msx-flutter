@@ -14,6 +14,7 @@ import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_typedef.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_k_line/msx_depth_page.dart';
+import 'package:msx/msx_k_line/msx_order_book_quantity_format.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_stocks/msx_api/msx_stocks_api.dart';
@@ -39,8 +40,11 @@ class MSXDepthItem {
   /// 数量
   double amount;
 
-  /// 按原始字符串精确合并的数量，仅供原始数量统计使用。
+  /// 按原始字符串精确合并的数量，用于统计、展示和回填。
   String? rawAmountDecimal;
+
+  /// 原始价格逐档计算的精确计价币数量，用于展示。
+  String? rawAmountInQuoteDecimal;
 
   /// 累计数量
   double depthAmount;
@@ -65,7 +69,8 @@ class MSXDepthItem {
       required this.amountInQuote,
       required this.depthAmountInQuote,
       this.hasOrder,
-      this.rawAmountDecimal});
+      this.rawAmountDecimal,
+      this.rawAmountInQuoteDecimal});
 }
 
 abstract class MSXDepthListener {
@@ -877,6 +882,7 @@ class MSXDepthProducer {
       double tempAskLevelVolumeTotal = 0;
       // 原始数量独立按 Decimal 合并，避免占比在进入格式化层前丢失小数精度。
       Decimal exactAskLevelAmount = Decimal.zero;
+      Decimal exactAskLevelQuote = Decimal.zero;
       //用来计算每个档位的成交量（计价币种）
       double tempAskLevelVolumeTotalInQuota = 0;
       // 缓存所有档位最大的成交量 用来计算Progress的值
@@ -912,10 +918,12 @@ class MSXDepthProducer {
         if (i == 0) {
           tempAskLevelVolumeTotal = amount;
           exactAskLevelAmount = exactAmount;
+          exactAskLevelQuote = exactAmount * Decimal.parse(price);
           tempAskLevelVolumeTotalInQuota = amount * price.toDouble();
         } else if (lastAskLevelPrice == currentLevelPrice) {
           tempAskLevelVolumeTotal += amount;
           exactAskLevelAmount += exactAmount;
+          exactAskLevelQuote += exactAmount * Decimal.parse(price);
           tempAskLevelVolumeTotalInQuota += amount * price.toDouble();
         }
         if (currentLevelPrice != null) {
@@ -923,6 +931,7 @@ class MSXDepthProducer {
             precisionAsksList.add(MSXDepthItem(
                 amount: tempAskLevelVolumeTotal,
                 rawAmountDecimal: exactAskLevelAmount.toString(),
+                rawAmountInQuoteDecimal: exactAskLevelQuote.toString(),
                 price: lastAskLevelPrice,
                 depthAmount: askVolumeTotal,
                 amountInQuote: tempAskLevelVolumeTotalInQuota,
@@ -934,6 +943,7 @@ class MSXDepthProducer {
           if (lastAskLevelPrice != currentLevelPrice) {
             tempAskLevelVolumeTotal = amount;
             exactAskLevelAmount = exactAmount;
+            exactAskLevelQuote = exactAmount * Decimal.parse(price);
             tempAskLevelVolumeTotalInQuota = amount * price.toDouble();
           }
           lastAskLevelPrice = currentLevelPrice;
@@ -942,6 +952,7 @@ class MSXDepthProducer {
             precisionAsksList.add(MSXDepthItem(
                 amount: tempAskLevelVolumeTotal,
                 rawAmountDecimal: exactAskLevelAmount.toString(),
+                rawAmountInQuoteDecimal: exactAskLevelQuote.toString(),
                 price: lastAskLevelPrice,
                 amountInQuote: tempAskLevelVolumeTotalInQuota,
                 depthAmount: askVolumeTotal + (data.asks[askPrices[i]]?.toDouble() ?? 0),
@@ -967,6 +978,7 @@ class MSXDepthProducer {
       double tempBidLevelVolumeTotal = 0;
       // 原始数量独立按 Decimal 合并，避免占比在进入格式化层前丢失小数精度。
       Decimal exactBidLevelAmount = Decimal.zero;
+      Decimal exactBidLevelQuote = Decimal.zero;
       //用来计算每个档位的成交量（计价币种）
       double tempBidLevelVolumeTotalInQuota = 0;
       // 缓存所有档位最大的成交量 用来计算Progress的值
@@ -1001,10 +1013,12 @@ class MSXDepthProducer {
         if (j == 0) {
           tempBidLevelVolumeTotal = amount;
           exactBidLevelAmount = exactAmount;
+          exactBidLevelQuote = exactAmount * Decimal.parse(price);
           tempBidLevelVolumeTotalInQuota = amount * price.toDouble();
         } else if (lastBidLevelPrice == currentLevelPrice) {
           tempBidLevelVolumeTotal += amount;
           exactBidLevelAmount += exactAmount;
+          exactBidLevelQuote += exactAmount * Decimal.parse(price);
           tempBidLevelVolumeTotalInQuota += amount * price.toDouble();
         }
         if (currentLevelPrice != null) {
@@ -1012,6 +1026,7 @@ class MSXDepthProducer {
             precisionBidsList.add(MSXDepthItem(
                 amount: tempBidLevelVolumeTotal,
                 rawAmountDecimal: exactBidLevelAmount.toString(),
+                rawAmountInQuoteDecimal: exactBidLevelQuote.toString(),
                 price: lastBidLevelPrice,
                 depthAmount: bidVolumeTotal,
                 amountInQuote: tempBidLevelVolumeTotalInQuota,
@@ -1023,6 +1038,7 @@ class MSXDepthProducer {
           if (lastBidLevelPrice != currentLevelPrice) {
             tempBidLevelVolumeTotal = amount;
             exactBidLevelAmount = exactAmount;
+            exactBidLevelQuote = exactAmount * Decimal.parse(price);
             tempBidLevelVolumeTotalInQuota = amount * price.toDouble();
           }
           lastBidLevelPrice = currentLevelPrice;
@@ -1031,6 +1047,7 @@ class MSXDepthProducer {
             precisionBidsList.add(MSXDepthItem(
                 amount: tempBidLevelVolumeTotal,
                 rawAmountDecimal: exactBidLevelAmount.toString(),
+                rawAmountInQuoteDecimal: exactBidLevelQuote.toString(),
                 price: lastBidLevelPrice,
                 depthAmount: bidVolumeTotal + (data.bids[bidPrices[j]]?.toDouble() ?? 0),
                 amountInQuote: tempBidLevelVolumeTotalInQuota,
@@ -1056,7 +1073,11 @@ class MSXDepthProducer {
       }
       final maxVolume = max(maxAskVolume, maxBidVolume);
       // 卖盘的
+      var askDisplayTotal = Decimal.zero;
+      var askDisplayQuoteTotal = Decimal.zero;
       askFormattedList = precisionAsksList.map((element) {
+        askDisplayTotal += Decimal.parse(element.rawAmountDecimal!);
+        askDisplayQuoteTotal += Decimal.parse(element.rawAmountInQuoteDecimal!);
         return MSXDepthItemModel(
             amount: element.amount.toString().toDecimalString(
                 minDigits: message.amountPrecision,
@@ -1070,17 +1091,13 @@ class MSXDepthProducer {
                 mGroupingSeparator: message.mGroupingSeparator,
                 isNeedGroupSeparator: false,
                 scale: message.amountPrecision),
-            showAmount: element.amount.toAbbreviationString(
+            showAmount: formatOrderBookQuantity(element.rawAmountDecimal,
                 mDecimalSeparator: message.mDecimalSeparator,
-                isChineseLanguage: message.isChineseLang,
-                isChineseLanguageSimple: message.isChineseSimple,
                 mGroupingSeparator: message.mGroupingSeparator,
                 minDigits: message.amountPrecision,
                 scale: message.amountPrecision),
-            showTotalAmount: element.depthAmount.toAbbreviationString(
+            showTotalAmount: formatOrderBookQuantity(askDisplayTotal.toString(),
                 mDecimalSeparator: message.mDecimalSeparator,
-                isChineseLanguage: message.isChineseLang,
-                isChineseLanguageSimple: message.isChineseSimple,
                 mGroupingSeparator: message.mGroupingSeparator,
                 minDigits: message.amountPrecision,
                 scale: message.amountPrecision),
@@ -1091,10 +1108,9 @@ class MSXDepthProducer {
                 mode: MSXRoundingMode.truncate,
                 minDigits: 6,
                 scale: 6),
-            showAmountInQuote: element.amountInQuote.toAbbreviationString(
+            showAmountInQuote: formatOrderBookQuantity(
+                element.rawAmountInQuoteDecimal,
                 mDecimalSeparator: message.mDecimalSeparator,
-                isChineseLanguage: message.isChineseLang,
-                isChineseLanguageSimple: message.isChineseSimple,
                 mGroupingSeparator: message.mGroupingSeparator,
                 mode: MSXRoundingMode.truncate,
                 minDigits: 6,
@@ -1106,10 +1122,9 @@ class MSXDepthProducer {
                 mode: MSXRoundingMode.truncate,
                 minDigits: 6,
                 scale: 6),
-            showTotalAmountInQuote: element.depthAmountInQuote.toAbbreviationString(
+            showTotalAmountInQuote: formatOrderBookQuantity(
+                askDisplayQuoteTotal.toString(),
                 mDecimalSeparator: message.mDecimalSeparator,
-                isChineseLanguage: message.isChineseLang,
-                isChineseLanguageSimple: message.isChineseSimple,
                 mGroupingSeparator: message.mGroupingSeparator,
                 mode: MSXRoundingMode.truncate,
                 minDigits: 6,
@@ -1119,13 +1134,17 @@ class MSXDepthProducer {
                 mGroupingSeparator: message.mGroupingSeparator,
                 minDigits: pricePrecision,
                 scale: pricePrecision),
-            amountDecimal: element.amount.toString(),
+            amountDecimal: element.rawAmountDecimal,
             rawAmountDecimal: element.rawAmountDecimal,
             progress: element.depthAmount / maxVolume,
             hasOrder: element.hasOrder);
       }).toList();
       // 买盘的
+      var bidDisplayTotal = Decimal.zero;
+      var bidDisplayQuoteTotal = Decimal.zero;
       bidFormattedList = precisionBidsList.map((element) {
+        bidDisplayTotal += Decimal.parse(element.rawAmountDecimal!);
+        bidDisplayQuoteTotal += Decimal.parse(element.rawAmountInQuoteDecimal!);
         return MSXDepthItemModel(
             amount: element.amount.toDecimalString(
                 mDecimalSeparator: message.mDecimalSeparator,
@@ -1139,17 +1158,13 @@ class MSXDepthProducer {
                 mGroupingSeparator: message.mGroupingSeparator,
                 isNeedGroupSeparator: false,
                 scale: message.amountPrecision),
-            showAmount: element.amount.toAbbreviationString(
+            showAmount: formatOrderBookQuantity(element.rawAmountDecimal,
                 mDecimalSeparator: message.mDecimalSeparator,
                 mGroupingSeparator: message.mGroupingSeparator,
-                isChineseLanguage: message.isChineseLang,
-                isChineseLanguageSimple: message.isChineseSimple,
                 minDigits: message.amountPrecision,
                 scale: message.amountPrecision),
-            showTotalAmount: element.depthAmount.toAbbreviationString(
+            showTotalAmount: formatOrderBookQuantity(bidDisplayTotal.toString(),
                 mDecimalSeparator: message.mDecimalSeparator,
-                isChineseLanguage: message.isChineseLang,
-                isChineseLanguageSimple: message.isChineseSimple,
                 mGroupingSeparator: message.mGroupingSeparator,
                 minDigits: message.amountPrecision,
                 scale: message.amountPrecision),
@@ -1160,10 +1175,9 @@ class MSXDepthProducer {
                 mode: MSXRoundingMode.truncate,
                 minDigits: 6,
                 scale: 6),
-            showAmountInQuote: element.amountInQuote.toAbbreviationString(
+            showAmountInQuote: formatOrderBookQuantity(
+                element.rawAmountInQuoteDecimal,
                 mDecimalSeparator: message.mDecimalSeparator,
-                isChineseLanguage: message.isChineseLang,
-                isChineseLanguageSimple: message.isChineseSimple,
                 mGroupingSeparator: message.mGroupingSeparator,
                 mode: MSXRoundingMode.truncate,
                 minDigits: 6,
@@ -1175,10 +1189,9 @@ class MSXDepthProducer {
                 mode: MSXRoundingMode.truncate,
                 minDigits: 6,
                 scale: 6),
-            showTotalAmountInQuote: element.depthAmountInQuote.toAbbreviationString(
+            showTotalAmountInQuote: formatOrderBookQuantity(
+                bidDisplayQuoteTotal.toString(),
                 mDecimalSeparator: message.mDecimalSeparator,
-                isChineseLanguage: message.isChineseLang,
-                isChineseLanguageSimple: message.isChineseSimple,
                 mGroupingSeparator: message.mGroupingSeparator,
                 mode: MSXRoundingMode.truncate,
                 minDigits: 6,
@@ -1188,7 +1201,7 @@ class MSXDepthProducer {
                 mGroupingSeparator: message.mGroupingSeparator,
                 minDigits: pricePrecision,
                 scale: pricePrecision),
-            amountDecimal: element.amount.toString(),
+            amountDecimal: element.rawAmountDecimal,
             rawAmountDecimal: element.rawAmountDecimal,
             progress: element.depthAmount / maxVolume,
             hasOrder: element.hasOrder);
