@@ -22,7 +22,17 @@ class MSXFavEditListController extends GetxController {
   MSXFavEditListController({
     required this.bizType,
     this.rwaMarket,
-  });
+    MSXQuotaRepo? quotaRepository,
+    MSXRwaSpotStarRepository? rwaSpotStarRepository,
+    MSXRwaSpotQuotaRepository? rwaSpotQuotaRepository,
+  })  : _injectedQuotaRepository = quotaRepository,
+        _injectedRwaSpotStars = rwaSpotStarRepository,
+        _injectedRwaSpotQuota = rwaSpotQuotaRepository;
+
+  /// 测试注入的仓库；为空时使用线上默认实现。
+  final MSXQuotaRepo? _injectedQuotaRepository;
+  final MSXRwaSpotStarRepository? _injectedRwaSpotStars;
+  final MSXRwaSpotQuotaRepository? _injectedRwaSpotQuota;
 
   /// 一级tab类型（all、spot、future、on_chain）。RWA 编辑时只用来决定名称样式。
   final MSXBizType bizType;
@@ -49,6 +59,9 @@ class MSXFavEditListController extends GetxController {
 
   RxList<MSXSpotSymbolStar?> symbolList = <MSXSpotSymbolStar?>[].obs;
 
+  /// 首次数据是否仍在加载。加载完成前页面展示骨架屏，避免先闪出“暂无记录”。
+  final RxBool isLoading = true.obs;
+
   /// 是否全部选中
   RxBool isAllSelect = false.obs;
 
@@ -69,7 +82,7 @@ class MSXFavEditListController extends GetxController {
   void onInit() {
     super.onInit();
 
-    _quotaRepository = MSXQuotaRepo();
+    _quotaRepository = _injectedQuotaRepository ?? MSXQuotaRepo();
     _futuresQuotaRepository = MSXFuturesQuotaRepo();
     _obtainSymbolList();
   }
@@ -77,30 +90,64 @@ class MSXFavEditListController extends GetxController {
   /// 获取bizType类型下收藏列表数据
   void _obtainSymbolList() {
     if (rwaMarket != null) {
-      _obtainRwaSymbolList();
+      _trackLoading(_obtainRwaSymbolList, 'RWA自选编辑加载失败');
       return;
     }
     if (bizType == MSXBizType.spot) {
-      _quotaRepository.obtainOptionalList().then((value) {
+      _trackLoading(() async {
+        final value = await _quotaRepository.obtainOptionalList();
+        // 请求返回时页面可能已销毁，销毁后不再写入列表
+        if (isClosed) {
+          return;
+        }
         value?.let((self) => symbolList.addAll(self));
-      });
+      }, '现货自选编辑加载失败');
     } else if (bizType == MSXBizType.futures) {
-      _futuresQuotaRepository.getOptionalList().then((value) {
+      _trackLoading(() async {
+        final value = await _futuresQuotaRepository.getOptionalList();
+        if (isClosed) {
+          return;
+        }
         value?.let((self) => symbolList.addAll(self));
-      });
+      }, '合约自选编辑加载失败');
     } else {
-      MSXOnChainQuotaApi.getOptionalQuotaLists({'chain': 'all'})
-          .then((value) {
+      _trackLoading(() async {
+        final value =
+            await MSXOnChainQuotaApi.getOptionalQuotaLists({'chain': 'all'});
+        if (isClosed) {
+          return;
+        }
         symbolList.value = value
-            ?.map((e) =>
-            MSXSpotSymbolStar(
-                symbol: e.symbol,
-                symbolDisplayName: e.symbol,
-                onChainQuotaModel: e))
-            .toList() ??
+                ?.map((e) => MSXSpotSymbolStar(
+                    symbol: e.symbol,
+                    symbolDisplayName: e.symbol,
+                    onChainQuotaModel: e))
+                .toList() ??
             [];
-      });
+      }, '链上自选编辑加载失败');
     }
+  }
+
+  /// 跟踪首次加载：请求在 try 内创建并执行，同步抛错和异步失败都会被捕获。
+  /// 失败时记录日志并落到“暂无记录”，无论成败最后都结束 loading。
+  void _trackLoading(Future<void> Function() request, String errorMessage) {
+    () async {
+      try {
+        await request();
+      } catch (e, s) {
+        logger.e(errorMessage, error: e, stackTrace: s);
+      } finally {
+        _finishLoading();
+      }
+    }();
+  }
+
+  /// 结束首次加载；控制器已销毁时不再写入状态。
+  void _finishLoading() {
+    if (isClosed) {
+      return;
+    }
+    isLoading.value = false;
   }
 
   /// 改变单个选中状态
@@ -157,12 +204,13 @@ class MSXFavEditListController extends GetxController {
   Future<void> _obtainRwaSymbolList() async {
     final market = rwaMarket!;
     final favoriteSymbols = market == MSXRwaOptionalMarket.spot
-        ? await MSXRwaSpotStarRepository().symbols()
+        ? await (_injectedRwaSpotStars ?? MSXRwaSpotStarRepository()).symbols()
         : await MSXRwaFuturesStarRepository().symbols();
     final displayNames = <String, String>{};
     if (market == MSXRwaOptionalMarket.spot) {
-      final catalog = await MSXRwaSpotQuotaRepository()
-          .getSymbols(plateId: MSXRwaSpotPlateId.all);
+      final catalog =
+          await (_injectedRwaSpotQuota ?? MSXRwaSpotQuotaRepository())
+              .getSymbols(plateId: MSXRwaSpotPlateId.all);
       for (final item in catalog) {
         final symbol = item.symbol;
         if (symbol == null || symbol.isEmpty) {

@@ -3,6 +3,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite_edit/msx_controller/msx_fav_edit_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite_edit/msx_widget/msx_fav_edit_list_content_item.dart';
+import 'package:msx/msx_market/msx_module/msx_favorite_edit/msx_widget/msx_fav_edit_list_skeleton.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_optional/msx_rwa_optional_list.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
@@ -59,6 +60,10 @@ class MSX_FavEditListContentState extends State<MSXFavEditListContent> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
+      // 首次数据未返回：骨架屏；返回后：有数据展示列表，否则暂无记录
+      if (controller.isLoading.value) {
+        return const MSXFavEditListSkeleton();
+      }
       return controller.symbolList.isNotEmpty
           ? _obtainReorder()
           : MSXEmptyDataWidget(
