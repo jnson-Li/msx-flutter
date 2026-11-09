@@ -652,13 +652,15 @@ class _MSXQuotaHoldingCard extends StatelessWidget {
                   height: 44,
                 )
               else
+                // 不足两个点时不留白，改画三级色平线；有走势时仍用涨跌色。
                 MSXSparklineChartView(
                   data: spark,
-                  color: color,
+                  color: spark.length < 2 ? colors.textThird : color,
                   size: const Size(136, 44),
                   strokeWidth: 1,
                   fillOpacity: 0.12,
                   showEndDot: true,
+                  flatWhenShort: true,
                 ),
             ],
           ),

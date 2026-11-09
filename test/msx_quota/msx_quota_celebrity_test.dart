@@ -307,7 +307,13 @@ void main() {
           .toList();
       expect(lines, hasLength(2));
       expect(lines[0].data, _buffettSpark);
+      expect(lines[0].color, MSXColors.light().positive);
+      expect(lines[0].flatWhenShort, isTrue);
+      // 曲线没有点时仍占住走势图，改用三级色平线，不沿用涨跌色。
       expect(lines[1].data, isEmpty);
+      expect(lines[1].color, MSXColors.light().textThird);
+      expect(lines[1].flatWhenShort, isTrue);
+      expect(lines[1].showEndDot, isTrue);
     });
 
     testWidgets('empty name and rate fall back to placeholders',

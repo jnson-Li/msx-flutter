@@ -113,7 +113,7 @@ class MSXQuotaCelebrityChart {
 
   final List<MSXQuotaCelebrityChartPoint> points;
 
-  /// 少于两个点时迷你图不画线。
+  /// 按点序取出 change_rate。不足两个点时总览改画平线，不在这里补点。
   List<double> get spark =>
       [for (final point in points) point.changeRate.toDouble()];
 
