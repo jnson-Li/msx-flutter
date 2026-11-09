@@ -223,20 +223,21 @@ final dialogObserver = MSXDialogObserver();
 
 class MSXDialogObserver extends NavigatorObserver {
   final Set<Route<dynamic>> _activeDialogRoutes = <Route<dynamic>>{};
-  bool _manualDialogShown = false;
 
-  bool get isDialogShown =>
-      _manualDialogShown || _activeDialogRoutes.isNotEmpty;
+  bool get isDialogShown => _activeDialogRoutes.isNotEmpty;
 
-  set isDialogShown(bool value) {
-    _manualDialogShown = value;
-    if (!value) {
-      _activeDialogRoutes.clear();
-    }
+  void clear() {
+    _activeDialogRoutes.clear();
   }
 
   bool _isDialogRoute(Route<dynamic>? route) =>
       route is DialogRoute || route is RawDialogRoute;
+
+  void _removeDialogRoute(Route<dynamic>? route) {
+    if (_isDialogRoute(route)) {
+      _activeDialogRoutes.remove(route);
+    }
+  }
 
   @override
   void didPush(Route route, Route? previousRoute) {
@@ -248,36 +249,21 @@ class MSXDialogObserver extends NavigatorObserver {
 
   @override
   void didPop(Route route, Route? previousRoute) {
-    if (_isDialogRoute(route)) {
-      _activeDialogRoutes.remove(route);
-      if (_activeDialogRoutes.isEmpty) {
-        _manualDialogShown = false;
-      }
-    }
+    _removeDialogRoute(route);
     super.didPop(route, previousRoute);
   }
 
   @override
   void didRemove(Route route, Route? previousRoute) {
-    if (_isDialogRoute(route)) {
-      _activeDialogRoutes.remove(route);
-      if (_activeDialogRoutes.isEmpty) {
-        _manualDialogShown = false;
-      }
-    }
+    _removeDialogRoute(route);
     super.didRemove(route, previousRoute);
   }
 
   @override
   void didReplace({Route? newRoute, Route? oldRoute}) {
-    if (_isDialogRoute(oldRoute)) {
-      _activeDialogRoutes.remove(oldRoute);
-    }
+    _removeDialogRoute(oldRoute);
     if (_isDialogRoute(newRoute) && newRoute != null) {
       _activeDialogRoutes.add(newRoute);
-    }
-    if (_activeDialogRoutes.isEmpty) {
-      _manualDialogShown = false;
     }
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
   }

@@ -38,6 +38,7 @@ class MSXResourceTabHost extends StatefulWidget {
   final Duration initialPopupSettleDelay;
   final Duration popupImpressionThreshold;
   final Duration scrollIdleExpandDelay;
+  final Duration reenterForceRefreshMinInterval;
 
   const MSXResourceTabHost({
     super.key,
@@ -58,6 +59,7 @@ class MSXResourceTabHost extends StatefulWidget {
     this.initialPopupSettleDelay = const Duration(milliseconds: 400),
     this.popupImpressionThreshold = const Duration(milliseconds: 300),
     this.scrollIdleExpandDelay = const Duration(milliseconds: 800),
+    this.reenterForceRefreshMinInterval = const Duration(seconds: 30),
   });
 
   @override
@@ -85,6 +87,7 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
   StreamSubscription<MSXUserLoginStatusEvent>? _loginSub;
   StreamSubscription<MSXLanChangeNotify>? _langSub;
   StreamSubscription<dynamic>? _lineSub;
+  Animation<double>? _hostSecondaryAnimation;
   Timer? _autoExpandTimer;
   Timer? _popupSettleTimer;
 
@@ -122,7 +125,30 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _refreshRouteCurrentState();
+    _bindHostSecondaryAnimation(ModalRoute.of(context)?.secondaryAnimation);
+    final nextRouteCurrent = _resolveIsHostPageTop(context);
+    if (_isRouteCurrent != nextRouteCurrent) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _refreshRouteCurrentState();
+      });
+    }
+  }
+
+  void _bindHostSecondaryAnimation(Animation<double>? animation) {
+    if (identical(_hostSecondaryAnimation, animation)) {
+      return;
+    }
+    _hostSecondaryAnimation
+        ?.removeStatusListener(_onSecondaryAnimationStatusChanged);
+    _hostSecondaryAnimation = animation;
+    _hostSecondaryAnimation
+        ?.addStatusListener(_onSecondaryAnimationStatusChanged);
+  }
+
+  void _onSecondaryAnimationStatusChanged(AnimationStatus _) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _refreshRouteCurrentState();
+    });
   }
 
   bool _resolveIsHostPageTop(BuildContext context) {
@@ -139,13 +165,8 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
 
   void _refreshRouteCurrentState() {
     if (!mounted) return;
-    final routeCurrent = _resolveIsHostPageTop(context);
-    if (_isRouteCurrent != routeCurrent) {
-      _isRouteCurrent = routeCurrent;
-      _syncActiveState();
-    } else {
-      _syncActiveState();
-    }
+    _isRouteCurrent = _resolveIsHostPageTop(context);
+    _syncActiveState();
   }
 
   @override
@@ -159,6 +180,44 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
     }
   }
 
+  bool _shouldForceRefreshOnReenter() {
+    final bundle = _latestBundle;
+    if (bundle == null || bundle.fetchedAtMs <= 0) {
+      return true;
+    }
+    final now = _nowMs();
+    final elapsedMs = now - bundle.fetchedAtMs;
+    if (elapsedMs < 0 ||
+        elapsedMs >= widget.reenterForceRefreshMinInterval.inMilliseconds) {
+      return true;
+    }
+    final globalUntil = bundle.globalNextAvailableTimeMs;
+    if (globalUntil != null && globalUntil > 0) {
+      final calibratedUntil = calibrateServerTimestampMs(
+        targetServerTimeMs: globalUntil,
+        serverTimeMs: bundle.serverTimeMs,
+        referenceClientTimeMs: bundle.fetchedAtMs,
+      );
+      if (now >= calibratedUntil) {
+        return true;
+      }
+    }
+    for (final popup in bundle.popups) {
+      final popupUntil = popup.nextAvailableTimeMs;
+      if (popupUntil != null && popupUntil > 0) {
+        final calibratedUntil = calibrateServerTimestampMs(
+          targetServerTimeMs: popupUntil,
+          serverTimeMs: bundle.serverTimeMs,
+          referenceClientTimeMs: bundle.fetchedAtMs,
+        );
+        if (now >= calibratedUntil) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   bool _syncActiveState() {
     final wasActive = _lastEffectiveActive;
     final nowActive = _isEffectivelyActive;
@@ -166,7 +225,7 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
     _hostActiveNotifier.value = nowActive;
 
     if (!wasActive && nowActive) {
-      // 用户切换回当前 Tab 或从子页面返回当前 Tab：立即恢复悬浮球为展开态并強制重拉最新资源与评估弹窗
+      // 用户切换回当前 Tab 或从子页面返回当前 Tab：立即恢复悬浮球为展开态，按最小强刷间隔与冷却到期条件重拉最新资源并评估弹窗
       _cancelAutoExpandTimer();
       if (_isCollapsed) {
         setState(() {
@@ -175,7 +234,7 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
       }
       _triggerTabEnterEvaluation(
         isInitialMount: false,
-        forceRefresh: true,
+        forceRefresh: _shouldForceRefreshOnReenter(),
       );
       return true;
     } else if (wasActive && !nowActive) {
@@ -561,6 +620,9 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
   void dispose() {
     _cancelAutoExpandTimer();
     _cancelPopupSettleTimer();
+    _hostSecondaryAnimation
+        ?.removeStatusListener(_onSecondaryAnimationStatusChanged);
+    _hostSecondaryAnimation = null;
     _loginSub?.cancel();
     _langSub?.cancel();
     _lineSub?.cancel();

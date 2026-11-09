@@ -590,8 +590,9 @@ MSXPopupSelectionResult selectPopupForPage({
     cycleReset = true;
     pool = List<MSXPopupResource>.from(queue);
   } else if (checkCoolingDown(pool.first) && !checkCoolingDown(queue.first)) {
-    // 若本轮剩余待展示首项仍在长周期单弹窗冷却中，但队列更高优先级的首项已到达播放时间，
-    // 则提前重置本轮，避免已就绪的高优弹窗被低优长冷却弹窗阻塞
+    // 若本轮剩余待展示首项仍在长周期单弹窗冷却中，但队列更高优先级的首项已结束冷却到达播放时间，
+    // 则提前将 cycleReset 置为 true 并重置待选池为完整 queue（提交曝光时 recordPopupShown 会清空本页旧 shownInCycle 重新记轮次）；
+    // 若重置后队首恰为上次刚展示过的 lastId，下方防背靠背规则仅在下一候选未冷却时才后移队首，若下一候选仍在冷却则保留队首直接展示。
     cycleReset = true;
     pool = List<MSXPopupResource>.from(queue);
   }
