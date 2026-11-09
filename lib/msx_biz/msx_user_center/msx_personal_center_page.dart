@@ -669,7 +669,10 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
               child: Row(
                 children: [
                   ...row.map((type) {
-                    final iconPath = type.getIconPath(context);
+                    final iconPath = context.asset(
+                      type.getIconPath(context),
+                      noDark: type == MSXUserCenterRowType.help_center,
+                    );
                     final title = type.getTitle(context);
                     final isFutureTrade =
                         type == MSXUserCenterRowType.future_trade;
@@ -714,7 +717,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
             clipBehavior: Clip.none,
             children: [
               SvgPicture.asset(
-                context.asset(iconPath),
+                iconPath,
                 colorFilter: ColorFilter.mode(
                     context.cvColors().textFirst, BlendMode.srcIn),
               ),

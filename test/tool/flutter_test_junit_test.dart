@@ -139,47 +139,22 @@ print(json.dumps(dict(root.attrib, cases=[dict(c.attrib,
   }
 
   // 执行 CI 的真实脚本块：只替换 Flutter 命令，使用真实转换器验证退出码及失败报告。
-  for (final jobName in ['flutter-test', 'flutter-coverage']) {
-    for (final status in [0, 42]) {
-      test('$jobName 同次运行生成报告并保留测试退出码 $status', () async {
-        final source = await input([
-          start(1, 'fixture'),
-          done(1, result: status == 0 ? 'success' : 'failure'),
-          {'type': 'done', 'success': status == 0},
-        ]);
-        await Directory('${root.path}/tool').create();
-        await converter.copy('${root.path}/tool/flutter_test_junit.py');
-        final bin = await Directory('${root.path}/bin').create();
-        final bundle = File('${bin.path}/bundle');
-        await bundle.writeAsString(
-          '#!/bin/sh\ncp "${source.path}" coverage/flutter-tests.json\nexit $status\n',
-        );
-        await Process.run('chmod', ['+x', bundle.path]);
-        final script = (ci[jobName]['script'] as YamlList)[1] as String;
-        final result = await Process.run(
-          'bash',
-          ['-euc', script],
-          workingDirectory: root.path,
-          environment: {
-            'PATH': '${bin.path}:${Platform.environment['PATH']}',
-            'MSX_BUNDLER_VERSION': 'fixture',
-          },
-        );
-        expect(result.exitCode, status, reason: '${result.stderr}');
-        final xml = report(coverage: true);
-        expect(xml['tests'], '1');
-        expect(xml['failures'], status == 0 ? '0' : '1');
-      });
-    }
-
-    test('$jobName 测试成功但事件报告缺失时仍失败并生成错误报告', () async {
+  for (final status in [0, 42]) {
+    test('flutter-coverage 同次运行生成报告并保留测试退出码 $status', () async {
+      final source = await input([
+        start(1, 'fixture'),
+        done(1, result: status == 0 ? 'success' : 'failure'),
+        {'type': 'done', 'success': status == 0},
+      ]);
       await Directory('${root.path}/tool').create();
       await converter.copy('${root.path}/tool/flutter_test_junit.py');
       final bin = await Directory('${root.path}/bin').create();
       final bundle = File('${bin.path}/bundle');
-      await bundle.writeAsString('#!/bin/sh\nexit 0\n');
+      await bundle.writeAsString(
+        '#!/bin/sh\ncp "${source.path}" coverage/flutter-tests.json\nexit $status\n',
+      );
       await Process.run('chmod', ['+x', bundle.path]);
-      final script = (ci[jobName]['script'] as YamlList)[1] as String;
+      final script = (ci['flutter-coverage']['script'] as YamlList)[1] as String;
       final result = await Process.run(
         'bash',
         ['-euc', script],
@@ -189,35 +164,42 @@ print(json.dumps(dict(root.attrib, cases=[dict(c.attrib,
           'MSX_BUNDLER_VERSION': 'fixture',
         },
       );
-      expect(result.exitCode, 1, reason: '${result.stderr}');
+      expect(result.exitCode, status, reason: '${result.stderr}');
       final xml = report(coverage: true);
-      expect(xml['errors'], '1');
-      expect((xml['cases'] as List).single['error'], isTrue);
+      expect(xml['tests'], '1');
+      expect(xml['failures'], status == 0 ? '0' : '1');
     });
   }
 
-  test('两类任务共享报告和单次测试命令，触发及缓存策略保持独立', () {
+  test('flutter-coverage 测试成功但事件报告缺失时仍失败并生成错误报告', () async {
+    await Directory('${root.path}/tool').create();
+    await converter.copy('${root.path}/tool/flutter_test_junit.py');
+    final bin = await Directory('${root.path}/bin').create();
+    final bundle = File('${bin.path}/bundle');
+    await bundle.writeAsString('#!/bin/sh\nexit 0\n');
+    await Process.run('chmod', ['+x', bundle.path]);
+    final script = (ci['flutter-coverage']['script'] as YamlList)[1] as String;
+    final result = await Process.run(
+      'bash',
+      ['-euc', script],
+      workingDirectory: root.path,
+      environment: {
+        'PATH': '${bin.path}:${Platform.environment['PATH']}',
+        'MSX_BUNDLER_VERSION': 'fixture',
+      },
+    );
+    expect(result.exitCode, 1, reason: '${result.stderr}');
+    final xml = report(coverage: true);
+    expect(xml['errors'], '1');
+    expect((xml['cases'] as List).single['error'], isTrue);
+  });
+
+  test('只有定时覆盖率任务上传 JUnit，失败时也上传', () {
     final regular = ci['flutter-test'];
     final scheduled = ci['flutter-coverage'];
-    expect(scheduled['rules'][0]['if'], r'$CI_PIPELINE_SOURCE == "schedule"');
-    expect(
-      regular['rules'][0]['if'],
-      r'$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main_qa"',
-    );
-    expect(scheduled['cache']['paths'], ['.ci-test-cache/']);
-    expect(regular['cache'], isNull);
-    expect(regular['artifacts'], scheduled['artifacts']);
-    expect(regular['script'][1], scheduled['script'][1]);
-    for (final job in [regular, scheduled]) {
-      expect(job['artifacts']['reports']['junit'], 'coverage/junit.xml');
-      expect(job['artifacts']['when'], 'always');
-      expect(job['artifacts']['expire_in'], '14 days');
-      expect(job['artifacts']['paths'], contains('coverage/单测覆盖率报告.md'));
-      expect(
-        job['artifacts']['reports']['coverage_report']['coverage_format'],
-        'cobertura',
-      );
-      expect(job['script'].toString(), contains('file-reporter'));
-    }
+    expect(regular['artifacts'], isNull);
+    expect(regular['script'].toString(), isNot(contains('--file-reporter')));
+    expect(scheduled['artifacts']['reports']['junit'], 'coverage/junit.xml');
+    expect(scheduled['artifacts']['when'], 'always');
   });
 }

@@ -78,7 +78,7 @@ void main() {
     );
   });
 
-  test('main_qa still receives post-merge tests when it is also an MR source', () {
+  test('main_qa push pipeline remains available when it is also an MR source', () {
     const context = {
       'CI_PIPELINE_SOURCE': 'push',
       'CI_COMMIT_BRANCH': 'main_qa',
@@ -202,7 +202,7 @@ void main() {
 
   // 验证两个检查任务实际继承的规则，防止只修改模板却被任务自身规则覆盖。
   // MR 直接运行分析，由独立入口生成自动/手动测试子流水线；
-  // 父流水线的 flutter-test 仍只在 main_qa push 执行。
+  // 普通 flutter-test 仅在生成的 MR 子流水线中启用。
   for (final name in ['flutter-analyze', 'flutter-test']) {
     final job = ci[name] as YamlMap;
     final template = ci[job['extends']] as YamlMap;
@@ -232,7 +232,7 @@ void main() {
     });
 
     for (final branch in ['main_qa', 'main']) {
-      test('$name applies post-merge policy on $branch', () {
+      test('$name is excluded from post-merge pushes to $branch', () {
         expect(checkRules, isNotNull);
         final context = {
           'CI_PIPELINE_SOURCE': 'push',
@@ -240,8 +240,7 @@ void main() {
           'CI_COMMIT_MESSAGE': '修复交易页面显示',
         };
         expect(allows(context), isTrue);
-        expect(allows(context, jobRules: checkRules),
-            name == 'flutter-test' && branch == 'main_qa');
+        expect(allows(context, jobRules: checkRules), isFalse);
       });
     }
 

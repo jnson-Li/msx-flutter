@@ -24,7 +24,7 @@ workflow:
     on_new_commit: interruptible
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    # main_qa 合并后执行全量单测；即使它同时是其他 MR 的源分支也不能被去重拦截。
+    # 保留 main_qa 的 push 流水线入口，包括它同时作为其他 MR 源分支的情况。
     - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main_qa"'
     # 已有 MR 的分支推送只跑 MR 流水线，避免同一提交重复执行检查。
     # 仅拦截 push，保留 web/API/trigger 等入口供手动打包和集成调用。
@@ -34,7 +34,7 @@ workflow:
     - if: '$CI_COMMIT_TAG'
 
 stages:
-  # MR 先校验描述，再分析及运行自动或可选手动测试；main_qa 推送后自动全量测试。
+  # MR 先校验描述，再分析及运行自动或可选手动测试。
   - check
   - build
   # 独立分组以控制 GitLab 流水线图的展示顺序；这些手动任务互不依赖。
@@ -678,7 +678,7 @@ ios_store_testflight:
       when: manual
     - when: never
 
-# ---- 检查：MR 自动分析及首次测试，后续可选手动；main_qa 合并后全量单测 ----
+# ---- 检查：MR 自动分析及首次测试，后续可选手动 ----
 check-mr-description:
   stage: check
   tags:
@@ -763,7 +763,7 @@ flutter-test-mr:
 flutter-test:
   extends: .flutter_check
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main_qa"'
+    # MR 子流水线生成器覆盖此规则。
     - when: never
   before_script:
     # 单测独立准备，不继承打包流程中的 rm -rf build；重新生成依赖和本地化配置。
@@ -771,39 +771,10 @@ flutter-test:
     - source scripts/prepare_ci_test_ruby.sh
     - source scripts/prepare_ci_test_java.sh
   script:
-    # 先清除旧报告；同一次全量测试采集真实覆盖率，失败时不生成成功报告。
-    # 不恢复测试内核、不读取历史基线；比例沿用统一排除清单，不设覆盖率门槛。
-    - python3 tool/coverage_report.py --clean
-    # 同一次测试记录 JSON 事件；无论测试成功或失败都转换 JUnit，并保留测试退出码。
-    - &flutter_test_with_junit |
-      mkdir -p coverage
-      rm -f coverage/flutter-tests.json coverage/junit.xml
-      test_status=0
-      bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json || test_status=$?
-      report_status=0
-      python3 tool/flutter_test_junit.py coverage/flutter-tests.json coverage/junit.xml || report_status=$?
-      if [ "$test_status" -ne 0 ]; then exit "$test_status"; fi
-      if [ "$report_status" -ne 0 ]; then exit "$report_status"; fi
-    - python3 tool/coverage_report.py --exclusions=tool/coverage_exclusions.txt
-  coverage: '/FILTERED_LINE_COVERAGE=([0-9]+\.[0-9]+)%/'
-  # 失败时仍上传本次 JUnit；覆盖率制品仅在测试成功且报告生成后存在。
-  artifacts: &flutter_test_reports
-    when: always
-    expire_in: 14 days
-    paths:
-      - coverage/lcov.filtered.info
-      - coverage/summary.json
-      - coverage/单测覆盖率报告.md
-      - coverage/模块覆盖率.csv
-    reports:
-      junit: coverage/junit.xml
-      coverage_report:
-        coverage_format: cobertura
-        path: coverage/cobertura/coverage-*.xml
+    - bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded
 
 flutter-coverage:
   # 仅定时覆盖率任务恢复和保存安全内核缓存；普通单测只复用环境准备。
-  # 两类任务共享测试命令及报告制品，触发规则和内核缓存仍分别维护。
   extends: .flutter_check
   cache:
     key:
@@ -828,7 +799,15 @@ flutter-coverage:
     # 默认 12 并发，打包机可通过 MSX_TEST_CONCURRENCY 调整；依赖不重复解析。
     # 关闭 IDE 调试代理 DDS，保留 VM Service 采集覆盖率；逐条日志便于定位停滞。
     # 同一次测试额外写 JSON 事件，成功或失败都转换 JUnit；不让报告生成掩盖测试退出码。
-    - *flutter_test_with_junit
+    - |
+      mkdir -p coverage
+      rm -f coverage/flutter-tests.json coverage/junit.xml
+      test_status=0
+      bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json || test_status=$?
+      report_status=0
+      python3 tool/flutter_test_junit.py coverage/flutter-tests.json coverage/junit.xml || report_status=$?
+      if [ "$test_status" -ne 0 ]; then exit "$test_status"; fi
+      if [ "$report_status" -ne 0 ]; then exit "$report_status"; fi
     # 仅成功运行才更新内核缓存；覆盖率每次重新采集，不读取旧报告。
     - python3 tool/ci_test_cache.py save
     # CI 和本地共用七条排除规则；本地化生成目录 lib/l10n/generated/ 纳入统计。
@@ -836,4 +815,17 @@ flutter-coverage:
     # 仅本次测试和报告成功后更新主机摘要；保存失败不阻断已通过的检查。
     - python3 tool/ci_coverage_baseline.py save || true
   coverage: '/FILTERED_LINE_COVERAGE=([0-9]+\.[0-9]+)%/'
-  artifacts: *flutter_test_reports
+  # 失败时仍上传本次 JUnit；覆盖率制品仅在测试成功且报告生成后存在。
+  artifacts:
+    when: always
+    expire_in: 1 day
+    paths:
+      - coverage/lcov.filtered.info
+      - coverage/summary.json
+      - coverage/单测覆盖率报告.md
+      - coverage/模块覆盖率.csv
+    reports:
+      junit: coverage/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura/coverage-*.xml

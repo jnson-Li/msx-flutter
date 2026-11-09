@@ -74,8 +74,9 @@ fi
     // 打包任务仍保持原来的清理流程，单测只复用 Flutter 准备。
     expect((ci['.flutter_job']['before_script'] as YamlList).join('\n'),
         contains(r'rm -rf -- "$CI_PROJECT_DIR/build"'));
-    expect((job['script'] as YamlList)[1], contains(
-        r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded'));
+    expect(job['script'], [
+      r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded',
+    ]);
     expect(job['allow_failure'], isNot(true));
     expect(job['extends'], '.flutter_check');
     expect(ci['flutter-analyze']['before_script'], isNull);
@@ -121,7 +122,7 @@ fi
     expect(job['cache'], isNull);
     expect(ci['default']['cache']['paths'],
         isNot(contains('.ci-test-cache/')));
-    expect((job['script'] as YamlList), hasLength(3));
+    expect((job['script'] as YamlList), hasLength(1));
     expect(job['script'].toString(), isNot(contains('ci_test_cache.py')));
   });
 
@@ -233,12 +234,15 @@ fi
                 (currentJob['before_script'] as YamlList)[1],
               ...(currentJob['script'] as YamlList),
             ].cast<String>().join('\n');
+        const plainTest = 'flutter test --no-pub --concurrency=12 --no-dds --reporter expanded';
+        const coverageTest = 'flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency=12 --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json';
+        final expectedTest = jobName == 'flutter-test' ? plainTest : coverageTest;
         final result = await Process.run('bash', [
           '-euc',
           commands
         ], workingDirectory: fixture.path, environment: {
           ...environment(),
-          'FIXTURE_EXPECTED_TEST_COMMAND': 'flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency=12 --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json',
+          'FIXTURE_EXPECTED_TEST_COMMAND': expectedTest,
           'FIXTURE_RUBY_EXIT': dependencyFailure ? '37' : '0',
           'FIXTURE_TEST_EXIT': testFailure ? '42' : '0',
           'FIXTURE_VERSION_EXIT': versionFailure ? '41' : '0',
@@ -261,19 +265,10 @@ fi
             contains(
                 'exec ruby -e require "xcodeproj"; require "cfpropertylist"'));
         if (!dependencyFailure) {
-          expect(calls.last, endsWith(
-              'exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency=12 --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json'));
+          expect(calls.last, endsWith('exec fvm $expectedTest'));
         }
         final reports = File('${fixture.path}/report-calls');
-        expect(reports.existsSync(),
-            !dependencyFailure);
-        if (!dependencyFailure && jobName == 'flutter-test') {
-          expect(reports.readAsLinesSync(), [
-            'tool/coverage_report.py --clean',
-            'tool/flutter_test_junit.py coverage/flutter-tests.json coverage/junit.xml',
-            if (!testFailure) 'tool/coverage_report.py --exclusions=tool/coverage_exclusions.txt',
-          ]);
-        }
+        expect(reports.existsSync(), !dependencyFailure && jobName == 'flutter-coverage');
         if (!dependencyFailure && jobName == 'flutter-coverage') {
           expect(reports.readAsLinesSync(), [
             'tool/ci_test_cache.py restore',

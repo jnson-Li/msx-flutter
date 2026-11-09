@@ -207,13 +207,13 @@ void main() {
         for (final name in ['bundle', 'python3']) {
           final file = File('${bin.path}/$name')
             ..writeAsStringSync('#!/bin/bash\n'
-                '${name == 'python3' ? r'if [[ "$*" == *--clean* ]]; then echo CLEANED; exit 0; fi; if [[ "$1" == tool/flutter_test_junit.py ]]; then echo JUNIT_RUN; exit 0; fi; echo REPORT_RUN' : 'echo TEST_RUN'}\n'
+                '${name == 'python3' ? r'if [[ "$*" == *--clean* ]]; then echo CLEANED; exit 0; fi; if [[ "$1" == tool/flutter_test_junit.py ]]; then echo JUNIT_RUN; exit 0; fi; if [[ "$1" == tool/ci_test_cache.py ]]; then exit 0; fi; echo REPORT_RUN' : 'echo TEST_RUN'}\n'
                 'exit ${name == 'bundle' ? testExit : reportExit}\n');
           expect((await Process.run('chmod', ['+x', file.path])).exitCode, 0);
         }
         final ci =
             loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
-        final commands = (ci['flutter-test']['script'] as YamlList).join('\n');
+        final commands = (ci['flutter-coverage']['script'] as YamlList).join('\n');
         final result = await Process.run('bash', ['-euc', commands],
             workingDirectory: project.path,
             environment: {
