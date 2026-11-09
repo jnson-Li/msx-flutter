@@ -70,9 +70,13 @@ class MSXtHomeAdBannerViewState extends State<MSXHomeAdBannerView> {
       CarouselSliderController();
   bool _isAutoPlaying = true;
 
+  /// 当前已挂载的横幅实例，用于判断何时可以释放共享 Controller
+  static final Set<MSXtHomeAdBannerViewState> _mountedViews = {};
+
   @override
   void initState() {
     super.initState();
+    _mountedViews.add(this);
     try {
       if (!Get.isRegistered<MSXHomeBannerController>()) {
         controller = Get.put(MSXHomeBannerController(), permanent: true);
@@ -103,13 +107,22 @@ class MSXtHomeAdBannerViewState extends State<MSXHomeAdBannerView> {
 
   @override
   void dispose() {
-    Get.delete<MSXHomeBannerController>(force: true);
-    MSXHomeAdBannerView.myController = null;
+    // 新 State 的 initState 会早于旧 State 的 dispose 执行（Widget 交接），
+    // 仅当最后一个横幅实例销毁时才释放共享 Controller，避免误删新实例正在使用的 Controller
+    _mountedViews.remove(this);
+    if (_mountedViews.isEmpty) {
+      Get.delete<MSXHomeBannerController>(force: true);
+      MSXHomeAdBannerView.myController = null;
+    }
     super.dispose();
   }
 
   _setup() {
-    controller.loadNewsData();
+    // 推迟到首帧后加载，避免在 build 阶段修改 Rx 状态触发 markNeedsBuild 异常
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      controller.loadNewsData();
+    });
   }
 
   void _pauseAutoPlay() {

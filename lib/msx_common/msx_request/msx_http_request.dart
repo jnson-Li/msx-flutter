@@ -31,6 +31,9 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_manager/msx_session_expiry_handler.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
@@ -1016,18 +1019,31 @@ class MSXDioWrapper {
   ///只打开一次登录页面的标识位
   static bool hasInLoginPage = false;
 
+  /// 401 会话失效处理器：生产依赖在此装配，测试直接构造 [MSXSessionExpiryHandler] 注入替身。
+  static final MSXSessionExpiryHandler sessionExpiryHandler =
+      MSXSessionExpiryHandler(
+    hasActiveSession: () =>
+        MSXRequest().userInfo?.token?.isNotEmpty == true,
+    isAuthFlowActive: () => MSXLoginRouters.isAuthFlowActive(),
+    endRequestSession: () => MSXRequest().userInfo = null,
+    clearLocalAuth: () => MSXUserCenterRepository().logoutClearData(),
+    clearUserInfo: () => MSXUserInfoManager().clearUserInfo(),
+    resetCountryPopTime: () => MSXHomeRepository().setSetCountryPopTime(0),
+    publishLoggedOut: () => eventBus.fire(
+        MSXUserLoginStatusEvent(isLogin: false, toLoginPage: true)),
+    pushToLogin: () => pushToLogin(),
+    hasLoginPage: () => hasInLoginPage,
+    markLoginPage: () => hasInLoginPage = true,
+    onCleanupError: (step, error) =>
+        logger.e('会话失效清理失败: step=$step, type=${error.runtimeType}'),
+  );
+
   static void handlerJcBizError(MSXJCBizError e) {
     if (e.type == MSXJCErrorType.unauthorized) {
       MSXErrorFeedback.markHandled(e);
       logger.e("登录失效");
-      MSXUserCenterRepository().logoutClearData();
-      MSXUserInfoManager().clearUserInfo();
-      MSXRequest().userInfo = null;
-      MSXHomeRepository().setSetCountryPopTime(0);
-      if (!hasInLoginPage && !MSXLoginRouters.isAuthFlowActive()) {
-        pushToLogin();
-        hasInLoginPage = true;
-      }
+      // 统一走会话失效处理：已登录会话会广播登出事件，使账号相关页面清理数据。
+      sessionExpiryHandler.handle();
     } else {
       // RWA 与普通合约共用服务端错误码，只按请求所属市场区分未开通提示。
       if (e.isRwaContractNotOpen) {
