@@ -113,10 +113,16 @@ class MSXHomeRepository {
   }
 
   /// 币币保留 version 参数；RWA 独立传 assetType，无版本时不携带 version。
-  static Map<String, dynamic> currenciesQuery({String? version, int? assetType}) {
+  /// [includeHidden] 为 true 时附带 includeHidden=true，默认不携带。
+  static Map<String, dynamic> currenciesQuery({
+    String? version,
+    int? assetType,
+    bool includeHidden = false,
+  }) {
     return {
       if (assetType == null || version != null) 'version': version,
       if (assetType != null) 'assetType': assetType,
+      if (includeHidden) 'includeHidden': true,
     };
   }
 
@@ -422,12 +428,18 @@ extension MSXHomeRequest on MSXHomeRepository {
 
   /// 获取币种配置。不传 [assetType] 时只查币币，查询参数只有 version。
   /// RWA 现货传 1，不和币币版本号混用。
-  Future<dynamic> currencies({String? version, int? assetType}) async {
+  /// [includeHidden] 为 true 时请求包含隐藏币种。
+  Future<dynamic> currencies({
+    String? version,
+    int? assetType,
+    bool includeHidden = false,
+  }) async {
     final result = await MSXRequest().get(
       path: _currencies,
       queryParameters: MSXHomeRepository.currenciesQuery(
         version: version,
         assetType: assetType,
+        includeHidden: includeHidden,
       ),
     );
     return result;

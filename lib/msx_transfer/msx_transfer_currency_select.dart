@@ -82,12 +82,8 @@ class MSX_TransferCurrencySelectPageState
   Future _getFromAccountCurrencyList() async {
     switch (widget.fromAccount) {
       case "SPOT":
-        var list = MSXCurrencyConfigRepository().getAllCurrencyConfig();
-        if (list != null && list.isNotEmpty) {
-          for (var element in list) {
-            fromCurrencyList?.add(element.currency);
-          }
-        }
+        fromCurrencyList =
+            await MSXTransferRepository().getSpotTransferCurrencyList();
         break;
       case "LEVER":
         fromCurrencyList?.add(widget.symbolName?.split("_")[0]);
@@ -115,12 +111,8 @@ class MSX_TransferCurrencySelectPageState
   Future _getToAccountCurrencyList() async {
     switch (widget.toAccount) {
       case "SPOT":
-        var list = MSXCurrencyConfigRepository().getAllCurrencyConfig();
-        if (list != null && list.isNotEmpty) {
-          for (var element in list) {
-            toCurrencyList?.add(element.currency);
-          }
-        }
+        toCurrencyList =
+            await MSXTransferRepository().getSpotTransferCurrencyList();
         break;
       case "LEVER":
         toCurrencyList?.add(widget.symbolName?.split("_")[0]);

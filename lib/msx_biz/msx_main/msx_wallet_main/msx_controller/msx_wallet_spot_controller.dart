@@ -123,10 +123,23 @@ class MSXWalletSpotController extends MSXBaseGetxController {
     getCoinConvertRateList();
   }
 
+  /// 资产列表展示的币种：隐藏币（is_display=0）只在持有余额时展示
+  static List<MSXCurrencyConfig> displayConfigsFor(
+      Iterable<MSXCurrencyConfig?> configs, Iterable<MSXAsset?> assets) {
+    final held =
+        MSXCurrencyConfigRepository.currenciesWithPositiveAmount<MSXAsset>(
+            assets,
+            currency: (asset) => asset.currency,
+            amount: (asset) => asset.totalAmount);
+    return MSXCurrencyConfigRepository.filterDisplayable(
+        configs.whereType<MSXCurrencyConfig>(),
+        heldCurrencies: held);
+  }
+
   void _getOflineAssets() {
-    offLineList.value = coinConfigList.filter((element) {
-      return element?.isListing == 0;
-    }).toList();
+    offLineList.value = List<MSXCurrencyConfig?>.of(
+        displayConfigsFor(coinConfigList, coinAmountList)
+            .where((element) => element.isListing == 0));
     offLineList.sort(((a, b) => (b?.weight ?? 0).compareTo((a?.weight ?? 0))));
     if (searchStr.value.isNotEmpty) {
       offLineList.value = offLineList
@@ -159,7 +172,8 @@ class MSXWalletSpotController extends MSXBaseGetxController {
   void _sortList() async {
     _oldList.clear();
     //设置币种列表
-    for (var element in coinConfigList) {
+    for (MSXCurrencyConfig? element
+        in displayConfigsFor(coinConfigList, coinAmountList)) {
       if (element?.isListing == 1) {
         late MSXWalletSpotCoinModel bean = MSXWalletSpotCoinModel();
         bean.coinId = element?.id?.toString() ?? "0";

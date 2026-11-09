@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_rwa_contract_balance_refresh_event.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
@@ -224,8 +225,7 @@ class MSXTransferRepository {
   Future<List<String?>?> getAccountList(String? account) async {
     switch (account) {
       case "SPOT":
-        var list = MSXCurrencyConfigRepository().getAllCurrencyConfig();
-        return await changeSpotList(list);
+        return await getSpotTransferCurrencyList();
       case "LEVER":
         var list = await MSXTransferRepository().getMarginSymbolList();
         return await changeMarginList(list);
@@ -248,6 +248,28 @@ class MSXTransferRepository {
         return <String?>['usdt'];
     }
     return null;
+  }
+
+  /// 现货可划转币种：展示中的币，加上持有可用余额的隐藏币（is_display=0）。
+  /// 配置里没有隐藏币时不查余额；余额查询失败时只返回展示中的币。
+  Future<List<String?>> getSpotTransferCurrencyList() async {
+    final configs = MSXCurrencyConfigRepository().getAllCurrencyConfig() ?? [];
+    var held = <String>{};
+    if (configs.any((config) => !config.isDisplayed)) {
+      try {
+        final balances = await getSpotAssetDataList();
+        held = MSXCurrencyConfigRepository.currenciesWithPositiveAmount(
+            balances?.assets,
+            currency: (asset) => asset.currency,
+            amount: (asset) => asset.availableAmount);
+      } catch (e) {
+        logger.e('Spot transfer balances load failed: ${e.runtimeType}');
+      }
+    }
+    return MSXCurrencyConfigRepository.filterDisplayable(configs,
+            heldCurrencies: held)
+        .map((config) => config.currency)
+        .toList();
   }
 
   /// 整理现货数据为页面展示需要的格式

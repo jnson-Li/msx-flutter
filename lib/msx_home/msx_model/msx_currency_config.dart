@@ -71,6 +71,11 @@ class MSXCurrencyConfig {
   /// 提现关闭
   String? withdrawCloseReason;
 
+  /// 是否展示（接口字段 is_display）：1 展示，0 隐藏；缺失按展示处理，兼容旧缓存
+  int? isDisplay;
+
+  bool get isDisplayed => isDisplay != 0;
+
   MSXCurrencyConfig({
     this.id,
     this.cmcLink,
@@ -90,6 +95,7 @@ class MSXCurrencyConfig {
     this.isListing,
     this.market,
     this.withdrawCloseReason,
+    this.isDisplay,
   });
 
   MSXCurrencyConfig.fromJson(Map<String, dynamic> json) {
@@ -112,6 +118,15 @@ class MSXCurrencyConfig {
     isListing = json['isListing'];
     isListing ??= 1;
     withdrawCloseReason = json['withdrawCloseReason'];
+    isDisplay = _parseDisplayFlag(json['is_display']);
+  }
+
+  /// 兼容 int、bool 和数字字符串；无法识别时返回 null，按展示处理
+  static int? _parseDisplayFlag(dynamic value) {
+    if (value is int) return value;
+    if (value is bool) return value ? 1 : 0;
+    if (value is String) return int.tryParse(value.trim());
+    return null;
   }
 
 }

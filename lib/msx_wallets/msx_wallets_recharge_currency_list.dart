@@ -235,7 +235,9 @@ class MSX_WalletsRechargeCurrencyListPage
       final rwaFuture = _isRecharge && !widget.onlySoftnoteCoin
           ? _loadRwaCurrencies()
           : null;
-      final list = await MSXCurrencyConfigRepository().asynGetAllCurrencyConfig();
+      // 充值不引导隐藏币（is_display=0），持有余额也不展示
+      final list =
+          await MSXCurrencyConfigRepository().asynGetDisplayCurrencyConfig();
       if (widget.onlySoftnoteCoin) {
         coinList = [];
       } else if (rwaFuture != null) {
@@ -244,10 +246,7 @@ class MSX_WalletsRechargeCurrencyListPage
           rwaConfigs: await rwaFuture,
         );
       } else {
-        coinList = list
-                ?.mapNotNull((element) => element)
-                .toList() ??
-            [];
+        coinList = list;
       }
       if (!mounted) {
         return;
