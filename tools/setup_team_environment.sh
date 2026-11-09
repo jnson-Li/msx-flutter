@@ -20,6 +20,8 @@ set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+export PUB_HOSTED_URL="https://pub.flutter-io.cn"
+export FLUTTER_STORAGE_BASE_URL="https://storage.flutter-io.cn"
 
 EXPECTED_FLUTTER="3.38.10"
 EXPECTED_DART="3.10.9"
@@ -350,6 +352,42 @@ install_project_dependencies() {
   ensure_fir_cli
 }
 
+persist_flutter_mirrors() {
+  local startup_file login_file candidate mirror_config shell_name
+  local -a startup_files
+  shell_name="${SHELL:-}"
+  case "${shell_name##*/}" in
+    zsh)
+      startup_files=("${ZDOTDIR:-$HOME}/.zshrc")
+      ;;
+    bash)
+      login_file="$HOME/.bash_profile"
+      for candidate in "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"; do
+        if [[ -f "$candidate" && -r "$candidate" ]]; then
+          login_file="$candidate"
+          break
+        fi
+      done
+      startup_files=("$HOME/.bashrc" "$login_file")
+      ;;
+    *)
+      warn "请在当前 Shell 的启动配置中设置 PUB_HOSTED_URL=$PUB_HOSTED_URL 和 FLUTTER_STORAGE_BASE_URL=$FLUTTER_STORAGE_BASE_URL。"
+      return 0
+      ;;
+  esac
+
+  mirror_config="$(printf '# MSX Flutter 镜像\nexport PUB_HOSTED_URL="%s"\nexport FLUTTER_STORAGE_BASE_URL="%s"\n' \
+    "$PUB_HOSTED_URL" "$FLUTTER_STORAGE_BASE_URL")"
+  for startup_file in "${startup_files[@]}"; do
+    if [[ -f "$startup_file" && "$(cat "$startup_file")" == *"$mirror_config"* ]]; then
+      continue
+    fi
+    printf '\n%s\n' "$mirror_config" >> "$startup_file" ||
+      fail "无法写入 Flutter 镜像配置：$startup_file"
+    log "已将 Flutter 镜像写入 ${startup_file}，新开终端后生效"
+  done
+}
+
 main() {
   [[ -f "$ROOT_DIR/pubspec.yaml" ]] || fail '请在 Flutter 项目根目录执行此脚本。'
   [[ -f "$ROOT_DIR/Gemfile.lock" ]] || fail '缺少 Gemfile.lock，无法确认 Bundler 标准版本。'
@@ -364,6 +402,7 @@ main() {
   ensure_ruby_and_bundler
   ensure_husky
   install_project_dependencies
+  persist_flutter_mirrors
   log '团队环境初始化完成，可以开始开发和提交代码。'
 }
 

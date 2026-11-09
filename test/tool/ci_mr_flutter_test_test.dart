@@ -77,6 +77,63 @@ void main() {
   void passed(ProcessResult result) =>
       expect(result.exitCode, 0, reason: '${result.stderr}');
 
+  test('只有 MR 单测任务失败时才尝试发送 Lark 通知', () async {
+    final afterScript =
+        (ci['flutter-test']['after_script'] as YamlList).single as String;
+    expect(ci['flutter-coverage']['after_script'], isNull);
+    File('${root.path}/sitecustomize.py').writeAsStringSync('''
+import io
+import json
+import os
+import urllib.request
+
+def mock_urlopen(request, *, timeout):
+    assert request.full_url == 'https://lark.invalid/hook'
+    assert request.get_method() == 'POST'
+    assert timeout == 10
+    print(json.loads(request.data)['content']['text'])
+    if os.environ['MOCK_LARK_RESPONSE'] == 'offline':
+        raise OSError('private webhook details')
+    return io.StringIO(os.environ['MOCK_LARK_RESPONSE'])
+
+urllib.request.urlopen = mock_urlopen
+''');
+
+    Future<String> notify(String status,
+        {String response = '{"code":0}',
+        String webhook = 'https://lark.invalid/hook'}) async {
+      final result = await Process.run('bash', ['-euc', afterScript],
+          workingDirectory: root.path,
+          environment: {
+            'PYTHONPATH': root.path,
+            'MOCK_LARK_RESPONSE': response,
+            'CI_JOB_STATUS': status,
+            'LARK_FLUTTER_TEST_WEBHOOK': webhook,
+            'CI_PROJECT_PATH': 'team/flutter',
+            'CI_COMMIT_REF_NAME': 'feature/test',
+            'CI_JOB_URL': 'https://gitlab.invalid/-/jobs/42',
+          });
+      passed(result);
+      expect(result.stderr, isEmpty);
+      return result.stdout as String;
+    }
+
+    expect(await notify('success'), isEmpty);
+    expect(await notify('canceled'), isEmpty);
+    expect(await notify('failed', webhook: ''),
+        contains('缺少 LARK_FLUTTER_TEST_WEBHOOK'));
+    final sent = await notify('failed');
+    expect(sent, contains('项目：team/flutter'));
+    expect(sent, contains('分支：feature/test'));
+    expect(sent, contains('任务日志：https://gitlab.invalid/-/jobs/42'));
+    expect(sent, contains('Lark 通知已发送'));
+    expect(await notify('failed', response: '{"code":1}'),
+        contains('Lark 机器人未确认通知成功'));
+    final offline = await notify('failed', response: 'offline');
+    expect(offline, contains('Lark 通知发送失败（OSError）'));
+    expect(offline, isNot(contains('private webhook details')));
+  });
+
   test('无 Token 首次自动执行并持久记录，后续可选手动且不覆盖首次记录', () async {
     passed(await run());
     expect(mode(), 'on_success');

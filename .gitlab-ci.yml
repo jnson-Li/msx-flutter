@@ -17,6 +17,7 @@
 # - lark_notify_robot（打包完成后的飞书/Lark 卡片通知机器人 webhook，格式
 #   https://open.larksuite.com/open-apis/bot/v2/hook/<token>；
 #   本地手动打包时可省略，脚本会回退读取 ~/.config/msx-fastlane/appstore-connect.env 同名变量）
+# - LARK_FLUTTER_TEST_WEBHOOK（MR 单测失败通知专用机器人 webhook）
 
 workflow:
   # 同一 MR 推送新提交时取消旧检查，仅中断显式标记为可取消的任务。
@@ -772,6 +773,45 @@ flutter-test:
     - source scripts/prepare_ci_test_java.sh
   script:
     - bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded
+  after_script:
+    - |
+      if [ "${CI_JOB_STATUS:-}" != "failed" ]; then exit 0; fi
+      if [ -z "${LARK_FLUTTER_TEST_WEBHOOK:-}" ]; then
+        echo "Lark 通知未发送，缺少 LARK_FLUTTER_TEST_WEBHOOK"
+        exit 0
+      fi
+
+      python3 - <<'PY'
+      import json
+      import os
+      from urllib.request import Request, urlopen
+
+      env = os.environ
+      message = "\n".join([
+          "Flutter CI · 单测任务失败",
+          f"项目：{env['CI_PROJECT_PATH']}",
+          f"分支：{env['CI_COMMIT_REF_NAME']}",
+          f"任务日志：{env['CI_JOB_URL']}",
+      ])
+      try:
+          request = Request(
+              env["LARK_FLUTTER_TEST_WEBHOOK"],
+              data=json.dumps({
+                  "msg_type": "text",
+                  "content": {"text": message},
+              }).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urlopen(request, timeout=10) as response:
+              result = json.load(response)
+          if isinstance(result, dict) and result.get("code", result.get("StatusCode")) == 0:
+              print("Lark 通知已发送")
+          else:
+              print("Lark 机器人未确认通知成功")
+      except (OSError, ValueError) as error:
+          print(f"Lark 通知发送失败（{type(error).__name__}）")
+      PY
 
 flutter-coverage:
   # 仅定时覆盖率任务恢复和保存安全内核缓存；普通单测只复用环境准备。
