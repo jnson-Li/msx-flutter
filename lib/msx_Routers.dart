@@ -223,22 +223,64 @@ class MSXMyNavigatorObs extends NavigatorObserver {
 final dialogObserver = MSXDialogObserver();
 
 class MSXDialogObserver extends NavigatorObserver {
-  bool isDialogShown = false;
+  final Set<Route<dynamic>> _activeDialogRoutes = <Route<dynamic>>{};
+  bool _manualDialogShown = false;
+
+  bool get isDialogShown =>
+      _manualDialogShown || _activeDialogRoutes.isNotEmpty;
+
+  set isDialogShown(bool value) {
+    _manualDialogShown = value;
+    if (!value) {
+      _activeDialogRoutes.clear();
+    }
+  }
+
+  bool _isDialogRoute(Route<dynamic>? route) =>
+      route is DialogRoute || route is RawDialogRoute;
 
   @override
   void didPush(Route route, Route? previousRoute) {
-    if (route is DialogRoute || route is RawDialogRoute) {
-      isDialogShown = true;
+    if (_isDialogRoute(route)) {
+      _activeDialogRoutes.add(route);
     }
     super.didPush(route, previousRoute);
   }
 
   @override
   void didPop(Route route, Route? previousRoute) {
-    if (route is DialogRoute || route is RawDialogRoute) {
-      isDialogShown = false;
+    if (_isDialogRoute(route)) {
+      _activeDialogRoutes.remove(route);
+      if (_activeDialogRoutes.isEmpty) {
+        _manualDialogShown = false;
+      }
     }
     super.didPop(route, previousRoute);
+  }
+
+  @override
+  void didRemove(Route route, Route? previousRoute) {
+    if (_isDialogRoute(route)) {
+      _activeDialogRoutes.remove(route);
+      if (_activeDialogRoutes.isEmpty) {
+        _manualDialogShown = false;
+      }
+    }
+    super.didRemove(route, previousRoute);
+  }
+
+  @override
+  void didReplace({Route? newRoute, Route? oldRoute}) {
+    if (_isDialogRoute(oldRoute)) {
+      _activeDialogRoutes.remove(oldRoute);
+    }
+    if (_isDialogRoute(newRoute) && newRoute != null) {
+      _activeDialogRoutes.add(newRoute);
+    }
+    if (_activeDialogRoutes.isEmpty) {
+      _manualDialogShown = false;
+    }
+    super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
   }
 }
 

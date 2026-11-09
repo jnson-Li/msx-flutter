@@ -574,29 +574,41 @@ MSXPopupSelectionResult selectPopupForPage({
   var pool = queue.where((popup) => !shownInCycle.contains(popup.id)).toList();
   var cycleReset = false;
 
-  if (pool.isEmpty) {
-    // 当前页面本轮候选已全部展示完毕，开启新一轮
-    cycleReset = true;
-    pool = List<MSXPopupResource>.from(queue);
-  }
-
-  // 若当前待选队首恰为本页上次刚展示过的弹窗（如新一轮重置或轮转集合被部分裁剪后），且存在其他候选，则后移一位防背靠背重复
-  final lastId = state.lastShownPopupId[pageKey];
-  if (pool.length > 1 && lastId != null && pool.first.id == lastId) {
-    final first = pool.removeAt(0);
-    pool.add(first);
-  }
-
-  for (final candidate in pool) {
-    // 排队不插队规则：轮到某弹窗但仍在单弹窗冷却期时，整条队列等待，禁止后续弹窗越位重播
-    if (isPopupCoolingDown(
+  bool checkCoolingDown(MSXPopupResource candidate) {
+    return isPopupCoolingDown(
       candidate,
       state,
       nowMs,
       serverTimeMs: serverTimeMs,
       referenceClientTimeMs: fetchedAtMs,
       globalNextAvailableTimeMs: globalNextAvailableTimeMs,
-    )) {
+    );
+  }
+
+  if (pool.isEmpty) {
+    // 当前页面本轮候选已全部展示完毕，开启新一轮
+    cycleReset = true;
+    pool = List<MSXPopupResource>.from(queue);
+  } else if (checkCoolingDown(pool.first) && !checkCoolingDown(queue.first)) {
+    // 若本轮剩余待展示首项仍在长周期单弹窗冷却中，但队列更高优先级的首项已到达播放时间，
+    // 则提前重置本轮，避免已就绪的高优弹窗被低优长冷却弹窗阻塞
+    cycleReset = true;
+    pool = List<MSXPopupResource>.from(queue);
+  }
+
+  // 若当前待选队首恰为本页上次刚展示过的弹窗（如新一轮重置或轮转集合被部分裁剪后），且下一候选未处于单弹窗冷却中，则后移一位防背靠背重复
+  final lastId = state.lastShownPopupId[pageKey];
+  if (pool.length > 1 &&
+      lastId != null &&
+      pool.first.id == lastId &&
+      !checkCoolingDown(pool[1])) {
+    final first = pool.removeAt(0);
+    pool.add(first);
+  }
+
+  for (final candidate in pool) {
+    // 排队不插队规则：轮到某弹窗但仍在单弹窗冷却期时，整条队列等待，禁止后续弹窗越位重播
+    if (checkCoolingDown(candidate)) {
       return MSXPopupSelectionResult(popup: null, nextState: state);
     }
 

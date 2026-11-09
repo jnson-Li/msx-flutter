@@ -64,7 +64,8 @@ class MSXResourceTabHost extends StatefulWidget {
   State<MSXResourceTabHost> createState() => _MSXResourceTabHostState();
 }
 
-class _MSXResourceTabHostState extends State<MSXResourceTabHost> {
+class _MSXResourceTabHostState extends State<MSXResourceTabHost>
+    with AutomaticKeepAliveClientMixin<MSXResourceTabHost> {
   late final MSXResourcePlacementRepository _repository =
       widget.repository ?? MSXResourcePlacementRepository.instance;
   late final MSXResourceDisplayStore _displayStore =
@@ -92,9 +93,17 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost> {
   MSXFloatingResource? _activeFloating;
   bool _isCollapsed = false;
   bool _hasCompletedInitialSettle = false;
+  bool _isRouteCurrent = true;
+  late bool _lastEffectiveActive = _isEffectivelyActive;
   int _evaluationToken = 0;
 
-  bool get _isEffectivelyActive => widget.isTabActive && widget.isRouteVisible;
+  @override
+  bool get wantKeepAlive => true;
+
+  bool get _isEffectivelyActive =>
+      widget.isTabActive &&
+      widget.isRouteVisible &&
+      (_isRouteCurrent || _popupCoordinator.isShowingPopup);
 
   @override
   void initState() {
@@ -111,29 +120,71 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _refreshRouteCurrentState();
+  }
+
+  bool _resolveIsHostPageTop(BuildContext context) {
+    final hostRoute = ModalRoute.of(context);
+    if (hostRoute == null || hostRoute.isCurrent) {
+      return true;
+    }
+    // 仅当被另一个 PageRoute（真实子页面）压栈覆盖时才视为离开当前页（此时 secondaryAnimation 处于非 dismissed 态）；
+    // 若仅被页内 PopupRoute（Dialog / BottomSheet / Dropdown 等）覆盖，secondaryAnimation 保持 isDismissed，仍视为停留在当前页。
+    final isCoveredByPageRoute =
+        !(hostRoute.secondaryAnimation?.isDismissed ?? true);
+    return !isCoveredByPageRoute;
+  }
+
+  void _refreshRouteCurrentState() {
+    if (!mounted) return;
+    final routeCurrent = _resolveIsHostPageTop(context);
+    if (_isRouteCurrent != routeCurrent) {
+      _isRouteCurrent = routeCurrent;
+      _syncActiveState();
+    } else {
+      _syncActiveState();
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant MSXResourceTabHost oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final wasActive = oldWidget.isTabActive && oldWidget.isRouteVisible;
+    final changedActive = _syncActiveState();
+    if (!changedActive &&
+        (widget.languageOverride != oldWidget.languageOverride ||
+            widget.isDarkOverride != oldWidget.isDarkOverride)) {
+      _recomputeFloatingFromLatest();
+    }
+  }
+
+  bool _syncActiveState() {
+    final wasActive = _lastEffectiveActive;
     final nowActive = _isEffectivelyActive;
+    _lastEffectiveActive = nowActive;
     _hostActiveNotifier.value = nowActive;
 
     if (!wasActive && nowActive) {
-      // 用户切换回当前 Tab 或从子页面返回当前 Tab：立即恢复悬浮球为展开态并重新评估资源展示
+      // 用户切换回当前 Tab 或从子页面返回当前 Tab：立即恢复悬浮球为展开态并強制重拉最新资源与评估弹窗
       _cancelAutoExpandTimer();
       if (_isCollapsed) {
         setState(() {
           _isCollapsed = false;
         });
       }
-      _triggerTabEnterEvaluation(isInitialMount: false);
+      _triggerTabEnterEvaluation(
+        isInitialMount: false,
+        forceRefresh: true,
+      );
+      return true;
     } else if (wasActive && !nowActive) {
       _cancelAutoExpandTimer();
       _cancelPopupSettleTimer();
       _evaluationToken++;
-    } else if (widget.languageOverride != oldWidget.languageOverride ||
-        widget.isDarkOverride != oldWidget.isDarkOverride) {
-      _recomputeFloatingFromLatest();
+      return true;
     }
+    return false;
   }
 
   void _subscribeGlobalEvents() {
@@ -171,7 +222,9 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost> {
       }
     });
 
-    // 监听网络线路动态切换（例如首次安装网络授权恢复或自动切线）：清理资源缓存并在当前激活 Tab 重拉
+    // 监听网络线路动态切换（例如首次安装网络授权恢复或自动切线）：清理资源缓存；
+    // 仅当当前激活 Tab 尚未加载出任何有效资源（如启动期无网导致首次拉取为空）时才在当前页触发补拉，
+    // 避免 MSXLineSwitchManager 后台每 10 秒线路测速切线导致用户停留在同一页面时到点自动弹窗。
     final Stream<dynamic>? effectiveLineStream = widget.lineSwitchStream ??
         (widget.repository == null
             ? MSXLineSwitchManager().networkLineStream
@@ -179,12 +232,16 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost> {
     _lineSub = effectiveLineStream?.listen((_) {
       if (!mounted) return;
       _repository.invalidateCache();
-      if (_isEffectivelyActive) {
+      final currentBundle = _latestBundle;
+      final hasLoadedResources = currentBundle != null &&
+          (currentBundle.popups.isNotEmpty ||
+              currentBundle.floatings.isNotEmpty);
+      if (_isEffectivelyActive && !hasLoadedResources) {
         _triggerTabEnterEvaluation(
           isInitialMount: false,
           forceRefresh: true,
         );
-      } else {
+      } else if (!_isEffectivelyActive) {
         setState(() {
           _latestBundle = null;
           _activeFloating = null;
@@ -344,14 +401,26 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost> {
         },
         onOpenUrl: (String targetUrl) {
           unawaited(
-            _router.openUrl(
+            _router
+                .openUrl(
               targetUrl,
               requiresLogin: popup.requiresLogin,
               isLoggedIn: _latestViewer.isLoggedIn,
-            ),
+            )
+                .whenComplete(() {
+              _refreshRouteCurrentState();
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _refreshRouteCurrentState();
+              });
+            }),
           );
         },
-      ),
+      ).whenComplete(() {
+        _refreshRouteCurrentState();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _refreshRouteCurrentState();
+        });
+      }),
     );
   }
 
@@ -502,6 +571,7 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final floating = _activeFloating;
     final isDark = _resolveIsDark(context);
     final language = _resolveLanguage(context);
