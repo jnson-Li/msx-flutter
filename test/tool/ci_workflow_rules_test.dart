@@ -10,7 +10,7 @@ void main() {
   // 按顺序读取真实 YAML 规则；当前规则只使用 Bash 与 GitLab 语义一致的
   // 字符串判空、相等比较和 &&，不模拟 GitLab 的完整表达式语言。
   // CI 变量通过独立环境传入，避免本地或 Runner 的变量影响测试场景。
-  bool allows(Map<String, String> variables, {YamlList? jobRules}) {
+  String matchingWhen(Map<String, String> variables, {YamlList? jobRules}) {
     for (final rule in (jobRules ?? rules).cast<YamlMap>()) {
       final condition = rule['if'] as String?;
       if (condition != null) {
@@ -24,10 +24,13 @@ void main() {
         expect(result.exitCode, anyOf(0, 1), reason: condition);
         if (result.exitCode != 0) continue;
       }
-      return rule['when'] != 'never';
+      return rule['when'] as String? ?? 'on_success';
     }
-    return false;
+    return 'never';
   }
+
+  bool allows(Map<String, String> variables, {YamlList? jobRules}) =>
+      matchingWhen(variables, jobRules: jobRules) != 'never';
 
   test('push with an open MR creates only the MR pipeline', () {
     const context = {
@@ -128,26 +131,63 @@ void main() {
     expect(allows({'CI_PIPELINE_SOURCE': 'api'}), isFalse);
   });
 
-  test('每日定时流水线仅运行覆盖率，MR 不运行覆盖率任务', () {
-    final coverage = ci['flutter-coverage'] as YamlMap;
-    final coverageRules = coverage['rules'] as YamlList;
-    const scheduled = {'CI_PIPELINE_SOURCE': 'schedule', 'CI_COMMIT_BRANCH': 'main'};
-    expect(allows(scheduled), isTrue);
-    expect(allows(scheduled, jobRules: coverageRules), isTrue);
-    for (final source in ['push', 'merge_request_event', 'web', 'api', 'trigger']) {
-      expect(allows({'CI_PIPELINE_SOURCE': source, 'CI_COMMIT_BRANCH': 'main'},
-          jobRules: coverageRules), isFalse, reason: source);
-    }
-    // 打包任务的手动入口只在非定时流水线保留，夜间不出现额外打包任务。
+  Map<String, String> selectedJobs(Map<String, String> context) {
+    final jobs = <String, String>{};
     for (final entry in ci.entries) {
       final name = entry.key as String;
-      if (name.startsWith('.') || name.startsWith('flutter-')) continue;
-      if (entry.value is! YamlMap) continue;
-      if (entry.value['extends'] == null && entry.value['script'] == null) continue;
-      final jobRules = entry.value['rules'];
-      if (jobRules is YamlList) {
-        expect(allows(scheduled, jobRules: jobRules), isFalse, reason: name);
+      final job = entry.value;
+      if (name.startsWith('.') || job is! YamlMap) continue;
+      if (job['script'] == null && job['trigger'] == null && job['extends'] == null) {
+        continue;
       }
+      final parent = job['extends'] as String?;
+      final jobRules = (job['rules'] ??
+          (parent == null ? null : ci[parent]['rules'])) as YamlList;
+      final when = matchingWhen(context, jobRules: jobRules);
+      if (when != 'never') jobs[name] = when;
+    }
+    return jobs;
+  }
+
+  const scheduled = {
+    'CI_PIPELINE_SOURCE': 'schedule',
+    'CI_COMMIT_BRANCH': 'main_qa',
+  };
+
+  test('coverage schedule runs only flutter-coverage', () {
+    expect(selectedJobs({...scheduled, 'MSX_SCHEDULE_TASK': 'coverage'}),
+        {'flutter-coverage': 'on_success'});
+  });
+
+  test('8 PM schedule automatically runs only test Android FIR, iOS FIR and iOS TestFlight', () {
+    expect(selectedJobs({...scheduled, 'MSX_SCHEDULE_TASK': 'package'}), {
+      'android_test_fir': 'on_success',
+      'ios_test_adhoc_fir': 'on_success',
+      'ios_test_store_testflight_public': 'on_success',
+    });
+    expect(selectedJobs({
+      ...scheduled,
+      'CI_COMMIT_BRANCH': 'main',
+      'MSX_SCHEDULE_TASK': 'package',
+    }), isEmpty);
+  });
+
+  test('missing or unknown schedule selectors do not start any jobs', () {
+    expect(selectedJobs(scheduled), isEmpty);
+    expect(selectedJobs({...scheduled, 'MSX_SCHEDULE_TASK': 'unknown'}), isEmpty);
+  });
+
+  test('schedule selectors do not make ordinary builds automatic', () {
+    for (final source in ['push', 'web', 'api', 'trigger', 'merge_request_event']) {
+      final jobs = selectedJobs({
+        ...scheduled,
+        'CI_PIPELINE_SOURCE': source,
+        'MSX_SCHEDULE_TASK': 'package',
+      });
+      expect(jobs['android_test_fir'], 'manual', reason: source);
+      expect(jobs['ios_test_adhoc_fir'], 'manual', reason: source);
+      expect(jobs['ios_test_store_testflight_public'], 'manual', reason: source);
+      expect(jobs, isNot(contains('flutter-coverage')), reason: source);
     }
   });
 

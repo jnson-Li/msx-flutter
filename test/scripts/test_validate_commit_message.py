@@ -22,6 +22,39 @@ class ValidateCommitMessageTest(unittest.TestCase):
         message = "[MSX-12345678]feat(account): 新增子账户查询功能\n\nRefs: 【统一交易账户 - 查询功能】\n"
         self.assertEqual(MODULE.validate(message), [])
 
+    def test_accepts_body_with_standalone_change_heading(self):
+        message = (
+            "[MSX-12345678]fix(account): 修复余额展示\n\n"
+            "问题原因：\n余额刷新后展示过期数据。\n\n"
+            "修改内容：\n- 刷新后更新余额。\n\nRefs: 【余额展示】\n"
+        )
+        self.assertEqual(MODULE.validate(message), [])
+
+    def test_rejects_body_without_standalone_change_heading(self):
+        for body in (
+            "刷新后更新余额。",
+            "修改内容：刷新后更新余额。",
+            "修改内容:\n刷新后更新余额。",
+            "# 修改内容：\n刷新后更新余额。",
+        ):
+            with self.subTest(body=body):
+                message = (
+                    "[MSX-12345678]fix(account): 修复余额展示\n\n"
+                    f"{body}\n\nRefs: 【余额展示】\n"
+                )
+                self.assertIn(
+                    "正文必须包含独占一行的「修改内容：」小标题",
+                    MODULE.validate(message),
+                )
+
+    def test_accepts_only_footers_without_change_heading(self):
+        message = (
+            "[MSX-12345678]feat(api)!: 移除旧版接口\n\n"
+            "# Git 提交模板注释\n"
+            "Refs: 【接口迁移】\nBREAKING CHANGE: 调用方需迁移至新版接口。\n"
+        )
+        self.assertEqual(MODULE.validate(message), [])
+
     def test_accepts_different_numeric_meegle_ids(self):
         for task_id in ("12345678", "000000"):
             with self.subTest(task_id=task_id):

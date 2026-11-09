@@ -190,7 +190,8 @@ android_test_fir:
     expire_in: 3 days
     paths:
       - ci-failure-logs/
-  rules:
+  rules: &scheduled_test_package_rules
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == "main_qa" && $MSX_SCHEDULE_TASK == "package"'
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: never
     - if: '$CI_COMMIT_BRANCH'
@@ -506,6 +507,7 @@ ios_test_store_testflight_public:
   stage: test_ios_testflight_public
   needs: []
   extends: .ios_store_testflight_base
+  rules: *scheduled_test_package_rules
   variables:
     PUBLIC_TESTFLIGHT: "true"
     MSX_DEFER_LARK: "true"
@@ -595,6 +597,7 @@ ios_test_adhoc_fir:
   stage: test_ios_fir
   needs: []
   extends: .ios_fir_adhoc
+  rules: *scheduled_test_package_rules
   variables:
     FIR_NETENV: "test"
     FIR_ARTIFACT_NAME: "test-fir"
@@ -831,7 +834,7 @@ flutter-coverage:
     - !reference [flutter-test, before_script]
     - python3 tool/ci_test_cache.py restore
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $MSX_SCHEDULE_TASK == "coverage"'
     - when: never
   script:
     # 全量单测只跑一次，成功后在日志末尾输出最新比例；失败不展示旧覆盖率。

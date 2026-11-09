@@ -72,7 +72,7 @@
 - 对应的 `test/tool/new_file_coverage_gate_test.dart` 和 `test/tool/coverage_source_classifier_test.dart` 默认跳过，原因标注为门禁暂停；需要手工验证时显式使用 `RUN_COVERAGE_GATE_TESTS=1 fvm flutter test <对应测试文件>`。
 - 既有 ARB 检查、本地化校验、格式化和静态分析继续执行；业务行为变更配套测试要求仍有效，不能以门禁暂停为由省略必要测试。
 - CI 的 `flutter-test` 仅在 MR 子流水线运行。MR 首条通过分析并取得资格的流水线自动执行，后续流水线可选手动执行，均通过动态子流水线复用该任务。普通任务仅执行 Flutter 单测，直接以测试退出码判定结果，不采集覆盖率、不生成 JUnit，也不恢复或保存测试内核缓存。
-- 独立 `flutter-coverage` 仅在 schedule 流水线执行，普通分析、单测和打包入口不参与 schedule。每日触发时间需另外在 GitLab 创建定时计划。定时任务运行前清理旧报告，同一次测试通过 `--coverage` 采集覆盖率并记录 JUnit 所需的 JSON 事件。测试失败仍转换并上传 JUnit，保留原测试退出码。测试成功后按统一六条排除规则生成实测覆盖率百分比、过滤后的 LCOV、中文 Markdown 报告、JSON 摘要、模块 CSV 和 Cobertura XML，制品保留 1 天。报告生成失败使任务失败，不设置覆盖率比例门槛。`lib/l10n/generated/` 继续纳入，其余生成文件按原清单排除。该比例包含本地化生成代码。仅定时任务通过 `.ci-test-cache/` 复用校验过的测试编译内核；SDK、架构、工作目录、依赖、源码及编译配置不同即失效，不缓存 `.dart_tool/`、资产、签名或上次测试结果；缓存失败退回冷编译，测试仍完整执行。
+- 独立 `flutter-coverage` 仅在设有 `MSX_SCHEDULE_TASK=coverage` 的 schedule 流水线执行。晚八点的 `main_qa` 定时计划设置 `MSX_SCHEDULE_TASK=package`，只自动执行测试环境 Android FIR、iOS FIR 和 iOS TestFlight。两个计划均使用 GitLab 自带的 `CI_PIPELINE_SOURCE`，不得用计划变量覆盖。定时任务运行前清理旧报告，同一次测试通过 `--coverage` 采集覆盖率并记录 JUnit 所需的 JSON 事件。测试失败仍转换并上传 JUnit，保留原测试退出码。测试成功后按统一六条排除规则生成实测覆盖率百分比、过滤后的 LCOV、中文 Markdown 报告、JSON 摘要、模块 CSV 和 Cobertura XML，制品保留 1 天。报告生成失败使任务失败，不设置覆盖率比例门槛。`lib/l10n/generated/` 继续纳入，其余生成文件按原清单排除。该比例包含本地化生成代码。仅定时任务通过 `.ci-test-cache/` 复用校验过的测试编译内核；SDK、架构、工作目录、依赖、源码及编译配置不同即失效，不缓存 `.dart_tool/`、资产、签名或上次测试结果；缓存失败退回冷编译，测试仍完整执行。
 
 - 历史覆盖率摘要由 `tool/ci_coverage_baseline.py` 管理，默认保存在 Runner 用户的 `~/.cache/msx-coverage-baseline/`，可通过 `MSX_COVERAGE_CACHE_ROOT` 指定检出目录外的持久绝对目录；基线分支默认 `main_qa`，可通过 `MSX_COVERAGE_BASELINE_REF` 调整。仅保护的基线分支定时任务在测试和报告成功后更新，保留工具供手动查询。摘要按项目、基线分支和排除规则校验，不按当前流水线源码失效，因为表示历史测量。并发写入加锁并原子替换，旧流水线不得覆盖新结果。缓存缺失、损坏或不可用不输出虚假零值，不影响测试退出码；真实零覆盖率正常输出。该方案只适用于同一可信主机/持久目录，不能作为跨信任边界的访问控制；多 Runner 需共享可信目录或改用服务端采集，禁止为此关闭保护分支缓存隔离。GitLab/CodeHero 的数值字段可能把历史值关联到当前 MR，不能据此判断当前提交覆盖率变化。
 
@@ -293,6 +293,7 @@ AI 修改和交付代码时，按以下方式落实这些质量信号：
 - 格式为 `[MSX-<数字任务ID>]<type>(<scope>)!: <description>`，标题中的任务 ID 使用对应的数字 Meegle ID；描述与正文使用中文，标准关键字和模块标识保留英文；scope 使用简短、稳定的小写英文或 kebab-case。
 - 一个提交只包含一个逻辑完整的变更；提交前检查实际 diff，不混合无关修复。标题描述具体动作，末尾不加句号，建议不超过 72 字符。
 - 复杂修复和关键逻辑改动应在正文说明原因、修改内容及影响；验证结果只能记录实际执行情况。
+- Git commit 有正文时，必须包含独占一行的 `修改内容：` 小标题，使用全角冒号。仅有标题或仅附规范定义的 Footer 时可省略。
 - Git commit 正文和 MR 描述中的验证说明只记录与本次修改相关、实际执行的验证，不主动加入“尚未进行模拟器或真机首屏耗时复测”等未执行的首屏性能复测说明。没有实测数据时，不声称首屏耗时已改善或给出优化幅度；任务明确要求但未完成的验证，仍须在对话交付中如实说明。
 - 仅在有真实研发任务名称时于 Footer 添加 `Refs: <真实任务名称>`，不得编造任务名称或编号；无关联任务可省略。
 - 不兼容变更必须在 Header 添加 `!`，并在 Footer 使用 `BREAKING CHANGE:` 说明影响与迁移要求。

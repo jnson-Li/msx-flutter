@@ -57,6 +57,13 @@ def validate(message: str) -> list[str]:
     if len(lines) > 1 and lines[1].strip():
         errors.append("标题与正文之间需要空一行")
 
+    body_lines = [
+        line for line in lines[1:]
+        if line.strip() and not line.startswith(("#", "Refs:", "BREAKING CHANGE:"))
+    ]
+    if body_lines and "修改内容：" not in body_lines:
+        errors.append("正文必须包含独占一行的「修改内容：」小标题")
+
     for line in lines[1:]:
         if line.startswith("Refs:") and not REFS_RE.fullmatch(line):
             errors.append("任务关联格式应为 Refs: 【真实任务名称】；多个任务用中文逗号分隔")
