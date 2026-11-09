@@ -10868,7 +10868,7 @@
   "auth_privacy_link": "개인정보 처리방침",
   "auth_register_terms_notice": "가입하면 서비스 이용약관 및 개인정보 처리방침에 동의하는 것으로 간주됩니다.",
     "trade_fee_deduction": "수수료 할인",
-    "trade_fee_discount_percent": "{percent}% 할인",
+    "trade_fee_discount_percent": "{percent}% off",
     "@trade_fee_discount_percent": {
         "placeholders": {
             "percent": {

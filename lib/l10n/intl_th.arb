@@ -10889,7 +10889,7 @@
   "auth_privacy_link": "Privacy Policy",
   "auth_register_terms_notice": "By registering, you agree to the Terms of Service and Privacy Policy.",
   "trade_fee_deduction": "ส่วนลดค่าธรรมเนียม",
-  "trade_fee_discount_percent": "ลด {percent}%",
+  "trade_fee_discount_percent": "{percent}% off",
   "@trade_fee_discount_percent": {
     "placeholders": {
       "percent": {
