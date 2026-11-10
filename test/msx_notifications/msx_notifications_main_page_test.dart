@@ -1,0 +1,130 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_apis/msx_notifications/msx_notifications_repository.dart';
+import 'package:msx/msx_notifications/msx_enum/msx_notifications_enum.dart';
+import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
+import 'package:msx/msx_notifications/msx_notifications_main_page.dart';
+import 'package:msx/msx_notifications/msx_notifications_page.dart';
+import 'package:msx/msx_notifications/msx_widget/msx_notification_type_item_widget.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+
+class _Repository extends MSXNotificationsRepository {
+  int loads = 0;
+  int unread = 3;
+  final writes = <Completer<bool?>>[];
+
+  @override
+  Future<List<MSXUserLetterGroupModel>?> getUserLetterGroup(
+      {String? tag}) async {
+    loads++;
+    return [
+      MSXUserLetterGroupModel(
+        type: MSXNotificationType.important,
+        unreadNum: unread,
+        content: 'important preview',
+      ),
+      MSXUserLetterGroupModel(
+        type: MSXNotificationType.system,
+        unreadNum: unread,
+        content: 'system preview',
+      ),
+    ];
+  }
+
+  @override
+  Future<bool?> userLetterRead({String? userLetterId}) {
+    final write = Completer<bool?>();
+    writes.add(write);
+    return write.future;
+  }
+
+  @override
+  Future<MSXUserLetterListModel?> getUserLetterList({
+    String? tag,
+    int? type,
+    String? since,
+    int pageSize = 10,
+    int? transactionType,
+  }) async =>
+      null;
+}
+
+void main() {
+  setUp(() async => Lokalise.initMock());
+
+  Future<void> open(WidgetTester tester, _Repository repository) async {
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXNotificationsMainPage(repository: repository),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  final readAll = find.byKey(const ValueKey('notifications-read-all'));
+
+  Finder row(MSXNotificationType type) => find.byWidgetPredicate(
+        (w) => w is MSXNotificationTypeItemWidget && w.type == type,
+      );
+
+  int unread(WidgetTester tester, MSXNotificationType type) =>
+      tester.widget<MSXNotificationTypeItemWidget>(row(type)).unreadCount;
+
+  testWidgets('全部已读失败保留计数，重试成功后清除计数', (tester) async {
+    final repository = _Repository();
+    await open(tester, repository);
+
+    expect(unread(tester, MSXNotificationType.system), 3);
+    expect(unread(tester, MSXNotificationType.latestOnline), 0);
+    expect(
+      tester
+          .widget<MSXNotificationTypeItemWidget>(
+            row(MSXNotificationType.system),
+          )
+          .content,
+      'system preview',
+    );
+
+    await tester.tap(readAll);
+    await tester.tap(readAll);
+    expect(repository.writes, hasLength(1));
+    repository.writes.single.complete(false);
+    await tester.pumpAndSettle();
+    expect(unread(tester, MSXNotificationType.system), 3);
+    expect(repository.loads, 1);
+
+    await tester.tap(readAll);
+    repository.unread = 0;
+    repository.writes.last.complete(true);
+    await tester.pumpAndSettle();
+    expect(repository.writes, hasLength(2));
+    expect(unread(tester, MSXNotificationType.system), 0);
+    expect(unread(tester, MSXNotificationType.important), 0);
+    expect(repository.loads, 2);
+  });
+
+  testWidgets('从分类返回后重新同步未读计数', (tester) async {
+    final repository = _Repository();
+    await open(tester, repository);
+    await tester.tap(row(MSXNotificationType.system));
+    await tester.pumpAndSettle();
+    final detail = find.byType(MSXNotificationsPage);
+    expect(detail, findsOneWidget);
+
+    repository.unread = 1;
+    Navigator.of(tester.element(detail)).pop();
+    await tester.pumpAndSettle();
+    expect(repository.loads, 2);
+    expect(unread(tester, MSXNotificationType.system), 1);
+  });
+}

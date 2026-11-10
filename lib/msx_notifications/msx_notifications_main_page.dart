@@ -17,9 +17,10 @@ import 'package:msx/generated/jc_assets.dart';
 
 /// 消息中心
 class MSXNotificationsMainPage extends StatefulWidget {
-  const MSXNotificationsMainPage({super.key, this.tag});
+  const MSXNotificationsMainPage({super.key, this.tag, this.repository});
 
   final MSXNotificationTag? tag;
+  final MSXNotificationsRepository? repository;
 
   @override
   State<MSXNotificationsMainPage> createState() => MSX_NotificationsMainPageState();
@@ -27,6 +28,9 @@ class MSXNotificationsMainPage extends StatefulWidget {
 
 class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
   List<MSXUserLetterGroupModel>? _list;
+  late final _repository = widget.repository ?? MSXNotificationsRepository();
+  int _loadId = 0;
+  bool _readingAll = false;
 
   @override
   void initState() {
@@ -43,6 +47,7 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
         title: context.l10n().notifications,
         actions: [
           InkWell(
+            key: const ValueKey('notifications-read-all'),
             onTap: _readAll,
             child: Padding(
               padding: const EdgeInsets.all(5),
@@ -82,24 +87,13 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
               itemCount: _getNotificationTypes().length,
               itemBuilder: (context, index) {
                 final type = _getNotificationTypes()[index];
-                int unreadCount = 0;
-                final content = _list?[index].content ?? '';
-                int createTime = _list?[index].createTime ?? 0;
-
-                if (_list != null) {
-                  for (var item in _list!) {
-                    if (item.type == type) {
-                      unreadCount = item.unreadNum ?? 0;
-                      break;
-                    }
-                  }
-                }
-
+                final group = _list?.where((item) => item.type == type);
+                final item = group == null || group.isEmpty ? null : group.first;
                 return MSXNotificationTypeItemWidget(
                   type: type,
-                  unreadCount: unreadCount,
-                  content: content,
-                  createTime: createTime,
+                  unreadCount: item?.unreadNum ?? 0,
+                  content: item?.content ?? '',
+                  createTime: item?.createTime ?? 0,
                   onTap: () {
                     _navigateToNotificationsPage(type);
                   },
@@ -118,43 +112,49 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
     ];
   }
 
-  void _navigateToNotificationsPage(MSXNotificationType type) {
-    Navigator.push(
+  Future<void> _navigateToNotificationsPage(MSXNotificationType type) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => MSXNotificationsPage(
           type: type,
           onRead: _getData,
+          repository: _repository,
         ),
       ),
     );
+    if (mounted) await _getData();
   }
 
-  _getData() {
-    // 后端暂未开启该功能接口，跳过请求避免报错
-    if (!MSXNotificationsRepository.isUserLetterGroupEnabled) return;
-    MSXNotificationsRepository().getUserLetterGroup().then((value) {
-      setState(() {
-        _list = value;
-      });
-    }).onError((error, stackTrace) {
-      logger.e(error.toString());
-    });
+  Future<void> _getData() async {
+    final id = ++_loadId;
+    try {
+      final groups = await _repository.getUserLetterGroup();
+      if (!mounted || id != _loadId || groups == null) return;
+      setState(() => _list = groups);
+    } catch (error) {
+      logger.e('Notification groups failed: ${error.runtimeType}');
+    }
   }
 
-  _readAll() {
-    MSXNotificationsRepository().userLetterRead().then((value) {
-      if (value == true) {
-        XCMToast.success(context.l10n().notification_read);
-      }
+  Future<void> _readAll() async {
+    if (_readingAll) return;
+    _readingAll = true;
+    try {
+      final success = await _repository.userLetterRead();
+      if (!mounted || success != true) return;
+      _loadId++;
       setState(() {
-        _list?.forEach((element) {
-          element.unreadNum = 0;
-        });
+        for (final group in _list ?? <MSXUserLetterGroupModel>[]) {
+          group.unreadNum = 0;
+        }
       });
-      _getData();
-    }).onError((error, stackTrace) {
-      logger.e(error.toString());
-    });
+      XCMToast.success(context.l10n().notification_read);
+      await _getData();
+    } catch (error) {
+      logger.e('Mark all notifications read failed: ${error.runtimeType}');
+    } finally {
+      _readingAll = false;
+    }
   }
 }

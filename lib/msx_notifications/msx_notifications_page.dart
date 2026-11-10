@@ -16,7 +16,7 @@ import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:msx/main.dart';
 
 class MSXNotificationsPage extends StatefulWidget {
-  const MSXNotificationsPage({super.key, this.type, this.tag, this.onRead, this.hasTitle = true});
+  const MSXNotificationsPage({super.key, this.type, this.tag, this.onRead, this.hasTitle = true, this.repository});
 
   final MSXNotificationType? type;
 
@@ -26,11 +26,17 @@ class MSXNotificationsPage extends StatefulWidget {
 
   final bool? hasTitle;
 
+  final MSXNotificationsRepository? repository;
+
   @override
   State<MSXNotificationsPage> createState() => MSXNotificationsPageState();
 }
 
 class MSXNotificationsPageState extends State<MSXNotificationsPage> {
+  late final _repository = widget.repository ?? MSXNotificationsRepository();
+  final _requestVersions = <int?, int>{};
+  final _loadingTabs = <int?>{};
+
   final RefreshController _refreshController1 = RefreshController();
   RefreshController? _refreshController2;
 
@@ -160,16 +166,26 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
 
   /// 数据请求
   void _getData({bool isRefresh = true, int? transactionType}) {
-    var id = isRefresh ? null : _list1?.last.id;
+    final listForTab = transactionType == 2 ? _list2Futures : _list1;
     RefreshController? controller =
         transactionType == 2 ? _refreshController2 : _refreshController1;
-    MSXNotificationsRepository()
-        .getUserLetterList(
+    if (!isRefresh && _loadingTabs.contains(transactionType)) return;
+    if (!isRefresh && (listForTab == null || listForTab.isEmpty)) {
+      controller?.loadNoData();
+      return;
+    }
+    final version = (_requestVersions[transactionType] ?? 0) + 1;
+    _requestVersions[transactionType] = version;
+    _loadingTabs.add(transactionType);
+    bool isCurrent() => mounted && _requestVersions[transactionType] == version;
+
+    _repository.getUserLetterList(
             tag: widget.tag?.value,
             type: widget.type?.value,
-            since: id,
+            since: isRefresh ? null : listForTab?.last.id,
             transactionType: transactionType)
         .then((value) {
+      if (!isCurrent()) return;
       final list = value?.list ?? [];
       var readList = <String>[];
       for (var element in list) {
@@ -206,12 +222,15 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
         });
       }
     }).onError((error, stackTrace) {
+      if (!isCurrent()) return;
       if (isRefresh) {
         controller?.refreshFailed();
       } else {
         controller?.loadFailed();
       }
       logger.e(error.toString());
+    }).whenComplete(() {
+      if (isCurrent()) _loadingTabs.remove(transactionType);
     });
   }
 
@@ -264,8 +283,8 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
   }
 
   _readLetter(String? letterId) {
-    MSXNotificationsRepository().userLetterRead(userLetterId: letterId).then((value) {
-      widget.onRead?.call();
+    _repository.userLetterRead(userLetterId: letterId).then((value) {
+      if (mounted) widget.onRead?.call();
     }).onError((error, stackTrace) {
       logger.e(error.toString());
     });
