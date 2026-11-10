@@ -1,3 +1,5 @@
+import 'package:decimal/decimal.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
@@ -14,7 +16,33 @@ import 'package:get/get.dart';
 class MSXFutureCouponBadgeService extends GetxService {
   static MSXFutureCouponBadgeService get instance => Get.find<MSXFutureCouponBadgeService>();
 
-  final MSXWelfareCenterRepository _repository = MSXWelfareCenterRepository();
+  MSXFutureCouponBadgeService({
+    MSXWelfareCenterRepository? repository,
+    Future<List<String>> Function()? loadCouponBalances,
+    Future<String?> Function()? readTipClosedDate,
+  })  : _repository = repository ?? MSXWelfareCenterRepository(),
+        _loadCouponBalances = loadCouponBalances ?? _defaultLoadCouponBalances,
+        _readTipClosedDate = readTipClosedDate ??
+            (() => MSXMMKVUtil.getStringAsync(_keyTipClosedDate));
+
+  final MSXWelfareCenterRepository _repository;
+  final Future<List<String>> Function() _loadCouponBalances;
+  final Future<String?> Function() _readTipClosedDate;
+  String? _badgeSession;
+  int _refreshVersion = 0;
+
+  String? get _currentSession {
+    final user = MSXUserInfoManager().getUserInfo();
+    final token = user?.token;
+    if (user == null || token == null || token.isEmpty) return null;
+    return '${user.userId}:${user.accountId}:$token';
+  }
+
+  static Future<List<String>> _defaultLoadCouponBalances() async {
+    final repository = MSXFuturesRepository(type: MSXKlineMarketType.uType);
+    final balances = await repository.allBanlanceList();
+    return balances.map((balance) => balance.coupon).toList();
+  }
 
   /// 角标提醒数据
   final Rx<MSXFutureCouponBadgeModel?> badgeData = Rx<MSXFutureCouponBadgeModel?>(null);
@@ -239,143 +267,95 @@ class MSXFutureCouponBadgeService extends GetxService {
     });
   }
 
-  /// 获取角标提醒数据
+  void _clearAccountData() {
+    badgeData.value = null;
+    availableCoupons.clear();
+    hasCouponBalance.value = false;
+    shouldShowTipRx.value = false;
+  }
+
+  /// 获取角标提醒数据。
   Future<MSXFutureCouponBadgeModel?> fetchBadgeData() async {
-    if (!MSXUserInfoManager().isLogin()) {
-      badgeData.value = null;
-      availableCoupons.clear();
-      hasCouponBalance.value = false;
-      shouldShowTipRx.value = false;
+    final version = ++_refreshVersion;
+    final session = _currentSession;
+    if (session == null || session != _badgeSession) {
+      _clearAccountData();
+      _badgeSession = session;
+    }
+    if (session == null) {
       isLoading.value = false;
       return null;
     }
-    
+
+    bool isCurrent() =>
+        version == _refreshVersion && session == _currentSession;
     isLoading.value = true;
     try {
-      
-      // 同时获取可用卡券列表
-      await _fetchAvailableCoupons();
-      // 获取抵扣金信息
-      await _fetchCouponBalance();
-      // 更新是否应该显示提醒tips
-      await _updateShouldShowTip();
-      
-      // return result;
-      return null;
-    } catch (e) {
-      badgeData.value = null;
-      availableCoupons.clear();
-      shouldShowTipRx.value = false;
+      final coupons = await _fetchAvailableCoupons(isCurrent);
+      if (!isCurrent()) return null;
+      final hasBalance = await _fetchCouponBalance();
+      if (!isCurrent()) return null;
+
+      availableCoupons.value = coupons;
+      hasCouponBalance.value = hasBalance;
+      final showTip = await shouldShowTip();
+      if (isCurrent()) shouldShowTipRx.value = showTip;
       return null;
     } finally {
-      isLoading.value = false;
+      if (version == _refreshVersion) {
+        if (!isCurrent()) _clearAccountData();
+        isLoading.value = false;
+      }
     }
   }
 
-  /// 获取可用卡券列表
-  Future<void> _fetchAvailableCoupons() async {
-    if (!MSXUserInfoManager().isLogin()) {
-      availableCoupons.clear();
-      shouldShowTipRx.value = false;
-      return;
-    }
-
+  Future<List<MSXWelfareCenterCouponModel>> _fetchAvailableCoupons(
+    bool Function() isCurrent,
+  ) async {
     try {
-      // 获取所有可用的合约卡券（体验金和赠金）
-      final experienceCoupons = await _repository.welfareUserCoupon(
-        status: MSXWelfareCenterCouponStatus.active,
-        type: MSXWelfareCenterCouponType.futureExperience,
-        limit: 100,
-      );
-      
-      final bonusCoupons = await _repository.welfareUserCoupon(
-        status: MSXWelfareCenterCouponStatus.active,
-        type: MSXWelfareCenterCouponType.futureBonus,
-        limit: 100,
-      );
-
-      // 合并卡券列表
-      final allCoupons = <MSXWelfareCenterCouponModel>[];
-      if (experienceCoupons?.items != null) {
-        allCoupons.addAll(
-          experienceCoupons!.items!.whereType<MSXWelfareCenterCouponModel>(),
-        );
-      }
-      if (bonusCoupons?.items != null) {
-        allCoupons.addAll(
-          bonusCoupons!.items!.whereType<MSXWelfareCenterCouponModel>(),
-        );
-      }
-
-      // 同时获取待激活的卡券
-      final initExperienceCoupons = await _repository.welfareUserCoupon(
-        status: MSXWelfareCenterCouponStatus.init,
-        type: MSXWelfareCenterCouponType.futureExperience,
-        limit: 100,
-      );
-      
-      final initBonusCoupons = await _repository.welfareUserCoupon(
-        status: MSXWelfareCenterCouponStatus.init,
-        type: MSXWelfareCenterCouponType.futureBonus,
-        limit: 100,
-      );
-
-      if (initExperienceCoupons?.items != null) {
-        allCoupons.addAll(
-          initExperienceCoupons!.items!.whereType<MSXWelfareCenterCouponModel>(),
-        );
-      }
-      if (initBonusCoupons?.items != null) {
-        allCoupons.addAll(
-          initBonusCoupons!.items!.whereType<MSXWelfareCenterCouponModel>(),
-        );
-      }
-
-      availableCoupons.value = allCoupons;
-    } catch (e) {
-      // 获取失败时清空列表
-      availableCoupons.clear();
-    }
-  }
-
-  /// 获取抵扣金信息（通过合约余额接口）
-  Future<void> _fetchCouponBalance() async {
-    if (!MSXUserInfoManager().isLogin()) {
-      hasCouponBalance.value = false;
-      return;
-    }
-
-    try {
-      final repository = MSXFuturesRepository(type: MSXKlineMarketType.uType);
-      final balanceList = await repository.allBanlanceList();
-      
-      // 检查是否有抵扣金（coupon字段大于0）
-      bool hasCoupon = false;
-      for (var balance in balanceList) {
-        final coupon = balance.coupon;
-        if (coupon.isNotEmpty) {
-          try {
-            final couponValue = double.tryParse(coupon) ?? 0;
-            if (couponValue > 0) {
-              hasCoupon = true;
-              break;
-            }
-          } catch (e) {
-            // 解析失败，跳过
-          }
+      final coupons = <MSXWelfareCenterCouponModel>[];
+      for (final status in [
+        MSXWelfareCenterCouponStatus.active,
+        MSXWelfareCenterCouponStatus.init,
+      ]) {
+        for (final type in [
+          MSXWelfareCenterCouponType.futureExperience,
+          MSXWelfareCenterCouponType.futureBonus,
+        ]) {
+          if (!isCurrent()) return [];
+          final result = await _repository.welfareUserCoupon(
+            status: status,
+            type: type,
+            limit: 100,
+          );
+          coupons.addAll(
+            result?.items?.whereType<MSXWelfareCenterCouponModel>() ?? [],
+          );
         }
       }
-      
-      hasCouponBalance.value = hasCoupon;
-    } catch (e) {
-      hasCouponBalance.value = false;
+      return coupons;
+    } catch (error) {
+      logger.w('福利卡券请求失败: ${error.runtimeType}');
+      return [];
+    }
+  }
+
+  Future<bool> _fetchCouponBalance() async {
+    try {
+      final balances = await _loadCouponBalances();
+      return balances.any(
+        (value) => (Decimal.tryParse(value) ?? Decimal.zero) > Decimal.zero,
+      );
+    } catch (error) {
+      logger.w('福利抵扣金请求失败: ${error.runtimeType}');
+      return false;
     }
   }
 
   /// 检查提醒tips今天是否已关闭
   Future<bool> _isTipClosedToday() async {
     try {
-      final closedDateStr = MSXMMKVUtil.getStringAsync(_keyTipClosedDate);
+      final closedDateStr = await _readTipClosedDate();
 
       // 获取当前UTC日期
       final now = DateTime.now().toUtc();
@@ -383,19 +363,10 @@ class MSXFutureCouponBadgeService extends GetxService {
 
       // 如果关闭日期是今天，则返回true
       return closedDateStr == todayStr;
-    } catch (e) {
+    } catch (error) {
+      logger.w('读取福利提醒关闭日期失败: ${error.runtimeType}');
       return false;
     }
-  }
-
-  /// 更新是否应该显示提醒tips
-  Future<void> _updateShouldShowTip() async {
-    if (!hasBadge) {
-      shouldShowTipRx.value = false;
-      return;
-    }
-    final isClosed = await _isTipClosedToday();
-    shouldShowTipRx.value = !isClosed;
   }
 
   /// 标记提醒tips已关闭（今天）
