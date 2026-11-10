@@ -1,11 +1,9 @@
-import 'package:flutter/material.dart' as material;
 import 'package:rive/rive.dart';
 import 'package:flutter/widgets.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:msx/generated/jc_assets.dart';
-
-import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_widgets/msx_logo_refresh_header.dart';
 
 class MSXAppRefreshWidget extends StatelessWidget {
   final Widget child;
@@ -15,34 +13,8 @@ class MSXAppRefreshWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return RefreshConfiguration(
-        headerBuilder: () => const ClassicHeader(
-              completeText: '',
-              failedText: '',
-              idleText: '',
-              refreshingText: '',
-              releaseText: '',
-              failedIcon: const Padding(
-                  padding: EdgeInsets.only(left: 16),
-                  child: const Icon(material.Icons.error, color: MSXJCBaseColor.primary6)),
-              completeIcon: const Padding(
-                  padding: EdgeInsets.only(left: 16),
-                  child: const Icon(material.Icons.done, color: MSXJCBaseColor.primary6)),
-              idleIcon: const Padding(
-                  padding: EdgeInsets.only(left: 16),
-                  child: const Icon(material.Icons.arrow_downward, color: MSXJCBaseColor.primary6)),
-              releaseIcon: const Padding(
-                  padding: EdgeInsets.only(left: 16),
-                  child: const Icon(material.Icons.refresh, color: MSXJCBaseColor.primary6)),
-              refreshingIcon: const Padding(
-                padding: EdgeInsets.only(left: 16),
-                child: SizedBox(
-                  width: 20.0,
-                  height: 20.0,
-                  child: const material.CircularProgressIndicator(
-                      strokeWidth: 2.0, color: MSXJCBaseColor.primary6),
-                ),
-              ),
-            ),
+        // 全局下拉刷新头部：下拉.svg / Loading.svg 线条 Logo 动画（下拉描边 + 刷新循环）
+        headerBuilder: () => const MSXLogoRefreshHeader(),
         footerBuilder: () => ClassicFooter(
             loadingText: context.l10n().refresh_loading,
             noDataText: '',
