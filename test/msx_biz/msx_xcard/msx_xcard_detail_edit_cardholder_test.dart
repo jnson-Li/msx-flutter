@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_details_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_records_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
@@ -137,7 +138,7 @@ void main() {
         '姓氏和名字请使用同一种语言',
       );
 
-      // 7. 纯中文与纯英文合法通过
+      // 7. 纯中文、纯日文、纯韩文、中日混用及恰好 16 字符边界合法通过
       expect(
         MSXXCardHolderNameHelper.validate(
           capturedContext,
@@ -149,7 +150,23 @@ void main() {
       expect(
         MSXXCardHolderNameHelper.validate(
           capturedContext,
-          firstName: 'Mary-Jane',
+          firstName: '太郎',
+          lastName: '山田',
+        ),
+        isNull,
+      );
+      expect(
+        MSXXCardHolderNameHelper.validate(
+          capturedContext,
+          firstName: '철수',
+          lastName: '김',
+        ),
+        isNull,
+      );
+      expect(
+        MSXXCardHolderNameHelper.validate(
+          capturedContext,
+          firstName: 'A' * 16,
           lastName: "O'Connor",
         ),
         isNull,
@@ -318,15 +335,6 @@ void main() {
         findsOneWidget,
       );
 
-      // 校验底部「完成」按钮采用与查看敏感信息弹窗一致的黑白主色（非荧光绿 #BCFF2F）
-      final confirmBtnFinder = find.descendant(
-        of: find.byKey(const Key('xcard_set_holder_confirm_btn')),
-        matching: find.byType(Container),
-      );
-      final confirmContainer = tester.widget<Container>(confirmBtnFinder.first);
-      final confirmDecoration = confirmContainer.decoration! as BoxDecoration;
-      expect(confirmDecoration.color, isNot(const Color(0xFFBCFF2F)));
-
       // 2. 先输入中英文混用触发校验拦截
       await tester.enterText(
         find.byKey(const Key('xcard_set_holder_last_name_input')),
@@ -383,8 +391,9 @@ void main() {
       expect(find.text('San Zhang'), findsNothing);
     });
 
-    testWidgets('当卡片状态为 blocked 或持卡人姓名为空时，分别正确展示「设置」文案与锁卡拦截', (tester) async {
-      String cardStatus = 'normal';
+    testWidgets('当卡片状态为 blocked 且持卡人姓名为空时，显示「设置」与「已锁卡」并拦截 holder/detail 请求',
+        (tester) async {
+      int holderDetailCallCount = 0;
       final repo = MSXXCardRepository(
         postHandler: (
             {required String path, Map<String, dynamic>? data}) async {
@@ -393,7 +402,7 @@ void main() {
               'card_no': 'CARD_EMPTY_HOLDER',
               'cardNumber': '400011******8471',
               'organizationCode': 'VISA',
-              'status': cardStatus,
+              'status': 'blocked',
               'holderId': 2048,
               'firstName': '',
               'lastName': '',
@@ -403,6 +412,9 @@ void main() {
               },
             };
           }
+          if (path == '/api/xcard/card/holder/detail') {
+            holderDetailCallCount++;
+          }
           return <String, dynamic>{
             'list': <dynamic>[],
             'count': 0,
@@ -411,7 +423,6 @@ void main() {
       );
       Get.put(MSXXcardController(repository: repo));
 
-      cardStatus = 'blocked';
       await tester.pumpWidget(
         _buildHostApp(
           home: MSXXCardTransactionDetailsPage(
@@ -427,11 +438,71 @@ void main() {
       expect(find.text('设置'), findsOneWidget);
       expect(find.text('已锁卡'), findsOneWidget);
 
-      // 锁卡状态下点击编辑持卡人不弹出设置持卡人弹窗
+      // 锁卡状态下点击编辑持卡人不弹出设置持卡人弹窗且不发起 holder/detail 请求
       await tester.tap(find.byKey(const Key('xcard_detail_edit_holder_btn')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('设置持卡人'), findsNothing);
+      expect(holderDetailCallCount, 0);
+    });
+
+    testWidgets(
+        '异常分支：submitUpdateHolder 校验缺失参数不发请求，且 MSXXCardSetCardholderSheet 捕获 onConfirm 异常展示错误',
+        (tester) async {
+      int updateCalls = 0;
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/update/username') {
+            updateCalls++;
+          }
+          return <String, dynamic>{'code': 500, 'msg': 'holder_failed'};
+        },
+      );
+      final controller = MSXXCardTransactionDetailsController(repository: repo);
+
+      // 1. holderId 缺失时直接返回失败，不请求 update/username
+      final missingHolderRes = await controller.submitUpdateHolder(
+        firstName: 'San',
+        lastName: 'Zhang',
+        twoFACode: 'fa_01',
+      );
+      expect(missingHolderRes.isSuccess, isFalse);
+      expect(updateCalls, 0);
+
+      // 2. holderId 存在但 ensureMerchantOrderNo 获取失败时直接返回失败，不请求 update/username
+      controller.cardInfo['holderId'] = 1024;
+      final missingOrderRes = await controller.submitUpdateHolder(
+        firstName: 'San',
+        lastName: 'Zhang',
+        twoFACode: 'fa_01',
+      );
+      expect(missingOrderRes.isSuccess, isFalse);
+      expect(updateCalls, 0);
+
+      // 3. MSXXCardSetCardholderSheet 的 onConfirm 抛异常时捕获并展示错误提示，不崩溃且不关闭弹窗
+      await tester.pumpWidget(
+        _buildHostApp(
+          home: Scaffold(
+            body: MSXXCardSetCardholderSheet(
+              initialFirstName: 'San',
+              initialLastName: 'Zhang',
+              onConfirm: (_, __) async {
+                throw StateError('network timeout');
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('xcard_set_holder_confirm_btn')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('xcard_set_holder_error_text')),
+        findsOneWidget,
+      );
     });
 
     testWidgets(

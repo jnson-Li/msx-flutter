@@ -22,7 +22,6 @@ class MSXXCardHolderNameHelper {
 
   static const Set<String> surnameFirstLocales = <String>{
     'zh',
-    'zh_TW',
     'ja',
     'ko',
   };
@@ -49,27 +48,22 @@ class MSXXCardHolderNameHelper {
   }
 
   /// 判断当前语境是否采用「姓在前、名在后」的表单顺序（对齐 Web `SURNAME_FIRST_LOCALES`）
+  /// 优先级：1. App 全局语言配置 `MSXAppInfoManager().appInfo?.lang`（兼容服务端 `cn` 简写）
+  ///        2. Widget 树 `Localizations.maybeLocaleOf(context)`
+  ///        3. `MSXGlobalTransferStrings.getCurrentLanguageCode` 归一化语言码兜底
   static bool isSurnameFirstLocale([BuildContext? context]) {
-    final appLang = MSXAppInfoManager().appInfo?.lang?.trim() ?? '';
+    final appLang = MSXAppInfoManager().appInfo?.lang?.trim().toLowerCase() ?? '';
     if (appLang.isNotEmpty) {
-      final lower = appLang.toLowerCase();
-      if (lower.startsWith('zh') ||
-          lower.startsWith('ja') ||
-          lower.startsWith('ko') ||
-          lower == 'cn') {
-        return true;
-      }
-      return false;
+      return appLang == 'cn' ||
+          surnameFirstLocales.any((prefix) => appLang.startsWith(prefix));
     }
-    if (context != null) {
-      final locale = Localizations.maybeLocaleOf(context);
-      if (locale != null) {
-        final code = locale.languageCode.toLowerCase();
-        return code == 'zh' || code == 'ja' || code == 'ko';
-      }
-    }
-    final normalized = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
-    return surnameFirstLocales.contains(normalized);
+    final localeCode = context != null
+        ? Localizations.maybeLocaleOf(context)?.languageCode.toLowerCase()
+        : null;
+    final normalized = (localeCode != null && localeCode.isNotEmpty)
+        ? localeCode
+        : MSXGlobalTransferStrings.getCurrentLanguageCode(context);
+    return surnameFirstLocales.any((prefix) => normalized.startsWith(prefix));
   }
 
   /// 校验持卡人姓氏与名字，返回多语言错误提示；通过时返回 null
@@ -214,6 +208,20 @@ class _MSXXCardSetCardholderSheetState
     });
     try {
       await widget.onConfirm(first, last);
+    } catch (e) {
+      debugPrint(
+        '[MSXXCardSetCardholderSheet] onConfirm failed: ${e.runtimeType}',
+      );
+      if (mounted) {
+        final fallbackErr = MSXGlobalTransferStrings.tr(
+          context,
+          'xcard_operation_failed_retry',
+        );
+        setState(() {
+          _errorMsg = fallbackErr;
+        });
+        XCMToast.message(fallbackErr);
+      }
     } finally {
       if (mounted) {
         setState(() {

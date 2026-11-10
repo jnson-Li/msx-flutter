@@ -24,9 +24,26 @@ class MSXXCardTransactionDetailsController extends GetxController {
 
   /// 缓存持卡人详情（包含修改持卡人姓名所需的 `merchantOrderNo`）
   Map<String, dynamic>? holderDetail;
+  int _fetchCardSeq = 0;
+
+  static Map<dynamic, dynamic> _unwrapResponseMap(Map<dynamic, dynamic> res) {
+    if (res['data'] is Map &&
+        (res.containsKey('code') ||
+            res.containsKey('msg') ||
+            res.containsKey('success'))) {
+      return res['data'] as Map<dynamic, dynamic>;
+    }
+    return res;
+  }
 
   Future<void> fetchCardDetail({bool isRefresh = false}) async {
     if (cardNo.isEmpty && cardNumber.isEmpty) return;
+    final int seq = ++_fetchCardSeq;
+    final String reqCardNo = cardNo;
+    final String reqCardNumber = cardNumber;
+    if (!isRefresh) {
+      holderDetail = null;
+    }
 
     if (isRefresh) {
       isRefreshing.value = true;
@@ -36,18 +53,22 @@ class MSXXCardTransactionDetailsController extends GetxController {
 
     try {
       final res = await _repository.cardDetailInfoV2({
-        "cardNo": cardNo,
-        "cardNumber": cardNumber,
+        "cardNo": reqCardNo,
+        "cardNumber": reqCardNumber,
       });
+      if (seq != _fetchCardSeq ||
+          reqCardNo != cardNo ||
+          reqCardNumber != cardNumber ||
+          isClosed) {
+        return;
+      }
 
       if (res is Map) {
-        final payload = (res['data'] is Map &&
-                (res.containsKey('code') ||
-                    res.containsKey('msg') ||
-                    res.containsKey('success')))
-            ? res['data'] as Map
-            : res;
-        final nextInfo = Map<dynamic, dynamic>.from(payload);
+        final nextInfo = Map<dynamic, dynamic>.from(_unwrapResponseMap(res));
+        if (nextInfo['holderId']?.toString() !=
+            holderDetail?['holderId']?.toString()) {
+          holderDetail = null;
+        }
         cardInfo.value = nextInfo;
         // 若卡详情未直接返回邮箱且存在 holderId，静默拉取持卡人详情补齐邮箱与 merchantOrderNo
         final wsb = nextInfo['wsbUserInfo'];
@@ -60,6 +81,12 @@ class MSXXCardTransactionDetailsController extends GetxController {
             wsbEmail.isEmpty &&
             directEmail.isEmpty) {
           final detail = await fetchHolderDetail(holderId);
+          if (seq != _fetchCardSeq ||
+              reqCardNo != cardNo ||
+              reqCardNumber != cardNumber ||
+              isClosed) {
+            return;
+          }
           final holderEmail = detail?['email']?.toString().trim() ?? '';
           if (holderEmail.isNotEmpty) {
             cardInfo['email'] = holderEmail;
@@ -70,6 +97,7 @@ class MSXXCardTransactionDetailsController extends GetxController {
         XCMToast.message('Error: Failed to load card details');
       }
     } catch (e) {
+      if (seq != _fetchCardSeq || isClosed) return;
       // 统一通过脱敏异常映射提取可读业务错误，避免直接向 Toast 输出原始异常堆栈或响应串
       final actionRes = MSXXCardRepository.mapActionException(
         e,
@@ -79,8 +107,10 @@ class MSXXCardTransactionDetailsController extends GetxController {
         actionRes.errorMessage ?? 'Error: Failed to load card details',
       );
     } finally {
-      isLoading.value = false;
-      isRefreshing.value = false;
+      if (seq == _fetchCardSeq && !isClosed) {
+        isLoading.value = false;
+        isRefreshing.value = false;
+      }
     }
   }
 
@@ -200,8 +230,17 @@ class MSXXCardTransactionDetailsController extends GetxController {
   }) async {
     final holderIdStr = cardInfo['holderId']?.toString().trim() ?? '';
     final holderId = int.tryParse(holderIdStr) ?? 0;
-    final merchantOrderNo =
-        holderDetail?['merchantOrderNo']?.toString().trim() ?? '';
+    if (holderId <= 0) {
+      return const MSXXCardActionResult.failure(
+        errorMessage: 'Holder information is missing',
+      );
+    }
+    final merchantOrderNo = (await ensureMerchantOrderNo())?.trim() ?? '';
+    if (merchantOrderNo.isEmpty) {
+      return const MSXXCardActionResult.failure(
+        errorMessage: 'Merchant order number is missing',
+      );
+    }
 
     final result = await _repository.submitUpdateCardUsername(
       firstName: firstName,

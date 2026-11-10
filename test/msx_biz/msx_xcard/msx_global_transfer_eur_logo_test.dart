@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
@@ -198,6 +199,9 @@ void main() {
         find.byKey(const Key('token_select_currency_svg_EUR')),
         findsOneWidget,
       );
+      final eurSvgData =
+          await rootBundle.load('assets/images/currency/EUR.svg');
+      expect(eurSvgData.lengthInBytes, greaterThan(0));
 
       // 2. 验证 XAF 与 XOF 同样挂载各自内置法币 SVG 图标
       expect(
@@ -228,7 +232,9 @@ void main() {
         MSXGlobalTransferController(repository: repo),
       );
       await controller.initData();
-      controller.selectedCurrency.value = controller.currencies[4]; // AUD
+      controller.selectedCurrency.value = controller.currencies.firstWhere(
+        (item) => item['payoutCurrency'] == 'AUD',
+      );
 
       bool callbackTriggered = false;
       await tester.pumpWidget(
@@ -275,6 +281,10 @@ void main() {
       expect(
         find.byKey(const Key('token_select_currency_svg_EUR')),
         findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('token_select_item_AUD')),
+        findsNothing,
       );
       await tester.tap(find.byKey(const Key('token_select_item_EUR')));
       await tester.pumpAndSettle();
