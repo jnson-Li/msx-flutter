@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
+
+void main() {
+  const accounts = {
+    'SPOT': MSXTransferAccountTag.Spot,
+    'LEVER': MSXTransferAccountTag.Margin,
+    'FUTURES_U': MSXTransferAccountTag.USDTFutures,
+    'FUTURES_C': MSXTransferAccountTag.CoinFutures,
+    'CE_DEFI': MSXTransferAccountTag.CeDefi,
+    'JU_PAY': MSXTransferAccountTag.JuPay,
+    'EQUITY': MSXTransferAccountTag.Stock,
+    'FUND': MSXTransferAccountTag.Fund,
+    'RWA_SPOT': MSXTransferAccountTag.RwaSpot,
+    'FUTURES_RWA_U': MSXTransferAccountTag.RwaContract,
+  };
+  for (final entry in accounts.entries) {
+    test('划转账户协议 ${entry.key} 可识别且不和其他账户混淆', () {
+      expect(MSXTransferAccountTag.fromString(entry.key), entry.value);
+      expect(entry.value.value, entry.key);
+    });
+  }
+  for (final invalid in <dynamic>[
+    null,
+    '',
+    'UNKNOWN',
+    'spot',
+    ' RWA_SPOT ',
+    1
+  ]) {
+    test('不合法划转账户 $invalid 不静默落到现货账户', () {
+      expect(MSXTransferAccountTag.fromString(invalid), isNull);
+    });
+  }
+  // 挂载真实本地化环境，确保协议枚举对应正确账户标签而不是非空即可。
+  testWidgets('十种划转账户使用各自本地化名称', (tester) async {
+    await Lokalise.initMock();
+    late BuildContext context;
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: Lt.localizationsDelegates,
+      supportedLocales: Lt.supportedLocales,
+      home: Builder(builder: (value) {
+        context = value;
+        return const SizedBox();
+      }),
+    ));
+    await tester.pumpAndSettle();
+    final l10n = Lt.of(context);
+    final expected = [
+      l10n.wallet_crypto_spot_account,
+      l10n.wallet_lever_account_f,
+      l10n.wallet_crypto_contract_account,
+      l10n.wallet_b_contract_account_f,
+      l10n.wallet_b_chain_account_f,
+      l10n.wallet_b_msx_pay_account_f,
+      l10n.wallet_b_stock_account_f,
+      l10n.wallet_new_funding_account,
+      l10n.wallet_rwa_spot_tab,
+      l10n.wallet_rwa_contract_tab,
+    ];
+    expect(accounts.values.map((tag) => tag.name(context)), expected);
+  });
+}
