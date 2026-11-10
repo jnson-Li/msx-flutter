@@ -67,6 +67,29 @@ class MSXHomeCoinRankActions {
   final void Function() stopRwa;
 }
 
+/// 长按收藏的读写入口。正式环境接到行情仓库，单测换成计数桩。
+class MSXHomeRankFavoriteGateway {
+  const MSXHomeRankFavoriteGateway({
+    required this.isFavorite,
+    required this.changeFavorite,
+    required this.pinFavorite,
+  });
+
+  final bool Function(MSXHomeRankingMarket market, String symbol) isFavorite;
+  final Future<void> Function({
+    required String symbol,
+    required bool add,
+    required MSXHomeRankingMarket market,
+    String? contractType,
+    String? cnName,
+    String? enName,
+  }) changeFavorite;
+  final Future<void> Function({
+    required String symbol,
+    required MSXHomeRankingMarket market,
+  }) pinFavorite;
+}
+
 class MSXMarketRankingListController extends GetxController
     with MSXFavStocksListenerMixin
     implements MSXTopMarketNewListener, MSXRwaHomeMarketListener {
@@ -89,7 +112,9 @@ class MSXMarketRankingListController extends GetxController
   static const int newestItemCount = 6;
   static const int maxItemCount = 8;
 
-  MSXMarketRankingListController() : _silentRetry = MSXHomeSilentRetry() {
+  MSXMarketRankingListController()
+      : _silentRetry = MSXHomeSilentRetry(),
+        _favoriteGateway = null {
     _topMarketRepository = MSXTopMarketNewRepository(
         itemCount: maxItemCount,
         newestItemCount: newestItemCount,
@@ -112,13 +137,28 @@ class MSXMarketRankingListController extends GetxController
     );
   }
 
-  /// 单测入口。不创建行情仓库和 RWA 跟随，失败重试只打到 [actions]。
+  /// 单测入口。不创建行情仓库和 RWA 跟随，失败重试和长按收藏只打到注入的入口。
   @visibleForTesting
   MSXMarketRankingListController.forTest({
     required MSXHomeCoinRankActions actions,
     MSXHomeSilentRetry? silentRetry,
+    MSXHomeRankFavoriteGateway? favoriteGateway,
+    bool Function()? isLoggedIn,
+    void Function(BuildContext context, VoidCallback doNext)? ensureFuturesOpened,
+    void Function(BuildContext context, {required bool add})? showFavoriteResult,
+    void Function(BuildContext context, int index)? openEditOptional,
   })  : _silentRetry = silentRetry ?? MSXHomeSilentRetry(),
-        _actions = actions;
+        _actions = actions,
+        _favoriteGateway = favoriteGateway,
+        _showFavoriteResult = showFavoriteResult,
+        _openEditOptional = openEditOptional {
+    if (isLoggedIn != null) {
+      _isLoggedIn = isLoggedIn;
+    }
+    if (ensureFuturesOpened != null) {
+      _ensureFuturesOpened = ensureFuturesOpened;
+    }
+  }
 
   bool isDataReady = false;
   List<MSXHomeListWidgetModel>? hotSymbols;
@@ -204,6 +244,23 @@ class MSXMarketRankingListController extends GetxController
 
   /// 币币榜单的重试和跟随入口。正式构造函数接到行情仓库。
   late final MSXHomeCoinRankActions _actions;
+
+  /// 长按收藏入口。为空时走行情仓库；单测注入后不访问收藏接口。
+  final MSXHomeRankFavoriteGateway? _favoriteGateway;
+
+  bool Function() _isLoggedIn = () => MSXUserInfoManager().isLogin();
+
+  void Function(BuildContext context, VoidCallback doNext) _ensureFuturesOpened =
+      (context, doNext) {
+    doNextIfFuturesOpened(
+      context,
+      copyTradeType: MSXCopyTradeType.futures,
+      doNext: doNext,
+    );
+  };
+
+  void Function(BuildContext context, {required bool add})? _showFavoriteResult;
+  void Function(BuildContext context, int index)? _openEditOptional;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   static const _spotRankKey = 'spotRank';
@@ -832,27 +889,25 @@ class MSXMarketRankingListController extends GetxController
     final window = WidgetsBinding.instance.platformDispatcher.views.first;
     final statusBarHeight = window.viewPadding.top / window.devicePixelRatio;
     final top = itemTop - statusBarHeight;
-    final isFavorite = _isFavorite(resolved, symbol);
 
     showSpotItemSelectedDialog(
       context: context,
       isOptionalPage: isOptionalTab,
-      isAddOptional: isOptionalTab ? false : !isFavorite,
+      isAddOptional: longPressOffersAdd(
+        isOptionalTab: isOptionalTab,
+        symbol: symbol,
+        isFuture: isFuture,
+        market: resolved,
+      ),
       symbol: symbol,
       top: top,
     ).then((value) {
-      if (value == null) {
-        return;
-      }
-      final valueAs = value['item'] as List<dynamic>;
-      _dealFavoriteAction(
+      applyLongPressMenu(
         context: context,
-        itemId: valueAs[1] as int,
-        symbol: '${valueAs[0]}',
-        add: valueAs[2] == true,
-        isFuture: resolved == MSXHomeRankingMarket.futures ||
-            resolved == MSXHomeRankingMarket.rwaFutures,
+        symbol: symbol,
+        isFuture: isFuture,
         market: resolved,
+        menuResult: value == null ? null : Map<String, dynamic>.from(value as Map),
         contractType: contractType,
         cnName: cnName,
         enName: enName,
@@ -860,7 +915,59 @@ class MSXMarketRankingListController extends GetxController
     });
   }
 
+  /// 自选页长按只提供取消。其他页按当前是否已收藏决定弹出添加还是取消。
+  @visibleForTesting
+  bool longPressOffersAdd({
+    required bool isOptionalTab,
+    required String symbol,
+    required bool isFuture,
+    MSXHomeRankingMarket? market,
+  }) {
+    if (isOptionalTab) {
+      return false;
+    }
+    final resolved =
+        market ?? (isFuture ? MSXHomeRankingMarket.futures : MSXHomeRankingMarket.spot);
+    return !_isFavorite(resolved, symbol);
+  }
+
+  /// 把长按菜单的选择交给收藏、置顶或编辑页。空交易对和点空白关闭都不操作。
+  @visibleForTesting
+  void applyLongPressMenu({
+    required BuildContext context,
+    required String symbol,
+    required bool isFuture,
+    Map<String, dynamic>? menuResult,
+    MSXHomeRankingMarket? market,
+    String? contractType,
+    String? cnName,
+    String? enName,
+  }) {
+    if (symbol.isEmpty || menuResult == null) {
+      return;
+    }
+    final valueAs = menuResult['item'] as List<dynamic>;
+    final resolved =
+        market ?? (isFuture ? MSXHomeRankingMarket.futures : MSXHomeRankingMarket.spot);
+    _dealFavoriteAction(
+      context: context,
+      itemId: valueAs[1] as int,
+      symbol: '${valueAs[0]}',
+      add: valueAs[2] == true,
+      isFuture: resolved == MSXHomeRankingMarket.futures ||
+          resolved == MSXHomeRankingMarket.rwaFutures,
+      market: resolved,
+      contractType: contractType,
+      cnName: cnName,
+      enName: enName,
+    );
+  }
+
   bool _isFavorite(MSXHomeRankingMarket market, String symbol) {
+    final gateway = _favoriteGateway;
+    if (gateway != null) {
+      return gateway.isFavorite(market, symbol);
+    }
     switch (market) {
       case MSXHomeRankingMarket.spot:
         return _topMarketRepository.isSpotFavorite(symbol);
@@ -913,9 +1020,13 @@ class MSXMarketRankingListController extends GetxController
         );
         break;
       case 3:
-        context.push(MSXRouterManifest.editOptionalPage(
-          index: _editOptionalIndex(resolved),
-        ));
+        final openEdit = _openEditOptional;
+        final index = _editOptionalIndex(resolved);
+        if (openEdit != null) {
+          openEdit(context, index);
+        } else {
+          context.push(MSXRouterManifest.editOptionalPage(index: index));
+        }
         break;
     }
   }
@@ -952,11 +1063,16 @@ class MSXMarketRankingListController extends GetxController
         enName: enName,
       );
       future.then((_) {
-        XCMToast.success(
-          add
-              ? context.l10n().collect_success
-              : context.l10n().cancel_collect_success,
-        );
+        final showResult = _showFavoriteResult;
+        if (showResult != null) {
+          showResult(context, add: add);
+        } else {
+          XCMToast.success(
+            add
+                ? context.l10n().collect_success
+                : context.l10n().cancel_collect_success,
+          );
+        }
         if (market == MSXHomeRankingMarket.spot ||
             market == MSXHomeRankingMarket.futures) {
           eventBus.fire(MSXCollectEvent(
@@ -970,14 +1086,8 @@ class MSXMarketRankingListController extends GetxController
       });
     }
 
-    if (market == MSXHomeRankingMarket.futures &&
-        add &&
-        MSXUserInfoManager().isLogin()) {
-      doNextIfFuturesOpened(
-        context,
-        copyTradeType: MSXCopyTradeType.futures,
-        doNext: doChange,
-      );
+    if (market == MSXHomeRankingMarket.futures && add && _isLoggedIn()) {
+      _ensureFuturesOpened(context, doChange);
       return;
     }
     doChange();
@@ -992,6 +1102,17 @@ class MSXMarketRankingListController extends GetxController
     String? cnName,
     String? enName,
   }) {
+    final gateway = _favoriteGateway;
+    if (gateway != null) {
+      return gateway.changeFavorite(
+        symbol: symbol,
+        add: add,
+        market: market,
+        contractType: contractType,
+        cnName: cnName,
+        enName: enName,
+      );
+    }
     switch (market) {
       case MSXHomeRankingMarket.spot:
         return _topMarketRepository.changeSpotFavorite(symbol, add: add);
@@ -1014,24 +1135,32 @@ class MSXMarketRankingListController extends GetxController
     required String symbol,
     required MSXHomeRankingMarket market,
   }) {
+    final gateway = _favoriteGateway;
     final Future<void> future;
-    switch (market) {
-      case MSXHomeRankingMarket.spot:
-        future = _topMarketRepository.pinSpotFavorite(symbol);
-        break;
-      case MSXHomeRankingMarket.futures:
-        future = _topMarketRepository.pinFutureFavorite(symbol);
-        break;
-      case MSXHomeRankingMarket.rwaSpot:
-        future = _rwaFollow.pinSpotFavorite(symbol);
-        break;
-      case MSXHomeRankingMarket.rwaFutures:
-        future = _rwaFollow.pinFuturesFavorite(symbol);
-        break;
+    if (gateway != null) {
+      future = gateway.pinFavorite(symbol: symbol, market: market);
+    } else {
+      future = _pinFavoriteRequest(symbol: symbol, market: market);
     }
     future.onError((error, stackTrace) {
       logger.e('$error');
     });
+  }
+
+  Future<void> _pinFavoriteRequest({
+    required String symbol,
+    required MSXHomeRankingMarket market,
+  }) {
+    switch (market) {
+      case MSXHomeRankingMarket.spot:
+        return _topMarketRepository.pinSpotFavorite(symbol);
+      case MSXHomeRankingMarket.futures:
+        return _topMarketRepository.pinFutureFavorite(symbol);
+      case MSXHomeRankingMarket.rwaSpot:
+        return _rwaFollow.pinSpotFavorite(symbol);
+      case MSXHomeRankingMarket.rwaFutures:
+        return _rwaFollow.pinFuturesFavorite(symbol);
+    }
   }
 
   // 新增股票批量添加自选方法

@@ -163,11 +163,16 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
 
   final MSXTopMarketNewListener? delegate;
 
-  MSXTopMarketNewRepository(
-      {this.itemCount = 10, this.newestItemCount = 6, this.delegate}) {
+  MSXTopMarketNewRepository({
+    this.itemCount = 10,
+    this.newestItemCount = 6,
+    this.delegate,
+    MSXQuotaRepo? quotaRepository,
+    MSXFuturesQuotaRepo? futuresQuotaRepository,
+  }) {
     _spotTickersRepository = MSXSpotTickersRepos(delegate: this);
-    _quotaRepository = MSXQuotaRepo();
-    _futuresQuotaRepository = MSXFuturesQuotaRepo();
+    _quotaRepository = quotaRepository ?? MSXQuotaRepo();
+    _futuresQuotaRepository = futuresQuotaRepository ?? MSXFuturesQuotaRepo();
 
     _futuresTickersRepository =
         MSXFuturesTickersRepo(type: MSXKlineMarketType.uType, delegate: this);
