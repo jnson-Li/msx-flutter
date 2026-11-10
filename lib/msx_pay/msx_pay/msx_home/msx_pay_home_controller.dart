@@ -54,7 +54,15 @@ import 'package:msx/msx_pay/msx_pay/msx_home/msx_subview/msx_pay_home_child_base
 
 /// 控制器：MSXPayHomeController
 class MSXPayHomeController extends GetxController {
+  MSXPayHomeController({Future<MSXPayQrResultModel?> Function(String)? parseQr})
+      : _parseQrOverride = parseQr;
+
   final networkRepository = MSXPayRepository();
+  final Future<MSXPayQrResultModel?> Function(String)? _parseQrOverride;
+
+  Future<MSXPayQrResultModel?> _parseQr(String code) =>
+      _parseQrOverride?.call(code) ?? networkRepository.parseQR(qrCodeId: code);
+
   final GlobalKey<MSXPayPasswordState> _payPasswordkey = GlobalKey<MSXPayPasswordState>();
   MSXPayQrResultModel? _qrResultModel;
   Rx<MSXWalletBalanceModel> balanceModel = MSXWalletBalanceModel().obs;
@@ -106,22 +114,27 @@ class MSXPayHomeController extends GetxController {
     }
   }
 
-  /// todo check
-  void handleScanQrCode(BuildContext context, String value) async {
-    var result = decodeIfBase64(value);
-    value = result ?? value;
-    String? qrAEON = null;
-    Map? queryParameters = null;
-    if (MSXPayQRParseTool.isMSXPayBusiness(value)) {
-      if (!_checkUserBeAllowPaymentOrTransfer(context, MSXPayFeatureId.scan)) return;
-      _handleMSXPayQRBusiness(context, value);
-    } else if ((qrAEON = MSXPayQRParseTool.isAEONBusiness(value)).isNotNullOrEmpty) {
-      _handleAEONQRBusiness(context, value, qrAEON!);
-    } else if ((queryParameters = MSXPayQRParseTool.isGatewayBusiness(value)) != null) {
-      if (!_checkUserBeAllowPaymentOrTransfer(context, MSXPayFeatureId.scan)) return;
-      _handleGatewayQRBusiness(context, value, queryParameters!);
-    } else {
-      _tipNotSupportQR(context);
+  /// 处理支付页扫码和外部传入的支付二维码。
+  Future<void> handleScanQrCode(BuildContext context, String value) async {
+    if (!context.mounted || isClosed) return;
+    try {
+      final decoded = decodeIfBase64(value) ?? value;
+      final aeonCurrency = MSXPayQRParseTool.isAEONBusiness(decoded);
+      if (MSXPayQRParseTool.isMSXPayBusiness(decoded)) {
+        if (!_checkUserBeAllowPaymentOrTransfer(context, MSXPayFeatureId.scan)) return;
+        await _handleMSXPayQRBusiness(context, decoded);
+      } else if (aeonCurrency != null) {
+        await _handleAEONQRBusiness(context, decoded, aeonCurrency);
+      } else {
+        final query = MSXPayQRParseTool.isGatewayBusiness(decoded);
+        if (query == null) {
+          _tipNotSupportQR(context);
+        } else if (_checkUserBeAllowPaymentOrTransfer(context, MSXPayFeatureId.scan)) {
+          await _handleGatewayQRBusiness(context, decoded, query);
+        }
+      }
+    } catch (error) {
+      debugPrint('[PayScan] processing failed: ${error.runtimeType}');
     }
   }
 
@@ -174,10 +187,15 @@ class MSXPayHomeController extends GetxController {
   //   }
   // }
 
-  void _handleMSXPayQRBusiness(BuildContext context, String value) async {
+  Future<void> _handleMSXPayQRBusiness(BuildContext context, String value) async {
     MSXLoading.show();
-    final result = await networkRepository.parseQR(qrCodeId: value.toString());
-    MSXLoading.dismiss();
+    final MSXPayQrResultModel? result;
+    try {
+      result = await _parseQr(value);
+    } finally {
+      MSXLoading.dismiss();
+    }
+    if (!context.mounted || isClosed) return;
     if (result != null && _checkIfTheUserOwnsThisCoin(context, result.currency ?? 'usdt')) {
       if (result.amountStr.isNotNullOrEmpty) {
         // //直接首页弹框 让用户输入付款信息
@@ -207,26 +225,33 @@ class MSXPayHomeController extends GetxController {
     }
   }
 
-  void _handleAEONQRBusiness(BuildContext context, String value, String qrAEON) async {
+  Future<void> _handleAEONQRBusiness(BuildContext context, String value, String qrAEON) async {
     //Kyc 认证 判断
     // KYC>支付密码>邮箱
     //区分处理
     if (_isCompletePersonKyc != true) {
       _isCompletePersonKyc = await MSXPayKycPersonTool()
           .isKycCert(context, (bool success, MSXPayKycPersonErrorType? type, String? error) {});
-      if (!_isCompletePersonKyc!) return;
+      if (!context.mounted || isClosed || _isCompletePersonKyc != true) return;
     }
     if (_isEmailBind == null || _isEmailBind == false) {
       MSXLoading.show();
-      bool isEmailBind = await MSXPayUserBindEmailTool().isBindEmailCert(context);
-      MSXLoading.dismiss();
+      final bool isEmailBind;
+      try {
+        isEmailBind = await MSXPayUserBindEmailTool().isBindEmailCert(context);
+      } finally {
+        MSXLoading.dismiss();
+      }
+      if (!context.mounted || isClosed) return;
       _isEmailBind = isEmailBind;
       if (isEmailBind == false) {
         return;
       }
     }
-    if (!_checkUserBeAllowPaymentOrTransfer(context, MSXPayFeatureId.scan) || _isEmailBind == false)
+    if (!_checkUserBeAllowPaymentOrTransfer(context, MSXPayFeatureId.scan) ||
+        _isEmailBind == false) {
       return;
+    }
     if (aeonController == null && (aeonController = MSXPayService.aeonController) == null) {
       aeonController = MSXPayService.initController<MSXJpAeonController>(
             () => MSXJpAeonController(),
@@ -237,7 +262,7 @@ class MSXPayHomeController extends GetxController {
     aeonController?.handleQrCode(context, value, qrAEON);
   }
 
-  void _handleGatewayQRBusiness(BuildContext context, String value, Map queryParameters) async {
+  Future<void> _handleGatewayQRBusiness(BuildContext context, String value, Map queryParameters) async {
     String? qr;
     try {
       qr = queryParameters['qr'];
@@ -250,8 +275,13 @@ class MSXPayHomeController extends GetxController {
       return;
     }
     MSXLoading.show();
-    final result = await networkRepository.parseQR(qrCodeId: qr);
-    MSXLoading.dismiss();
+    final MSXPayQrResultModel? result;
+    try {
+      result = await _parseQr(qr);
+    } finally {
+      MSXLoading.dismiss();
+    }
+    if (!context.mounted || isClosed) return;
     if (result != null && _checkIfTheUserOwnsThisCoin(context, result.currency ?? 'usdt')) {
       if (result.amount != null && result.amount! > 0) {
         //模拟测试
@@ -442,24 +472,15 @@ class MSXPayHomeController extends GetxController {
   }
 
   //##Mark -- privete methods
-  void _scanPayQr(BuildContext context) async {
-    _qrResultModel = null;
-    //QrScan.juPayScanBarcode()
-    context.push('${MSXRouterManifest.scanQrPage}?isSemiTransparent=false').then((value) async {
-      if (value != null) {
-        try {
-          ///JuPay首页扫码支持http/https协议
-          // if(value.toString().startsWith("http")||value.toString().startsWith("https")){
-          //   pushToWebView(url: value as String);
-          // }else {
-          //   handleScanQrCode(context, value as String);
-          // }
-          handleScanQrCode(context, value as String);
-        } catch (e) {}
-      }
-    }).onError((error, stackTrace) {
-      // do somthing
-    });
+  Future<void> _scanPayQr(BuildContext context) async {
+    try {
+      final value = await context.push<Object>(
+          '${MSXRouterManifest.scanQrPage}?isSemiTransparent=false');
+      if (!context.mounted || isClosed || value is! String) return;
+      await handleScanQrCode(context, value);
+    } catch (error) {
+      debugPrint('[PayScan] request failed: ${error.runtimeType}');
+    }
   }
 
   void _handleBalance(MSXPayAssetOverviewModel assetOverViewModel) {
