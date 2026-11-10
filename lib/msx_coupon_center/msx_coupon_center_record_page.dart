@@ -67,7 +67,9 @@ DateTime couponRecordClampDateToRange({
 /// - 日期范围展示行
 /// - 记录列表（分页、骨架屏、空态）
 class MSXCouponCenterRecordPage extends StatefulWidget {
-  const MSXCouponCenterRecordPage({super.key});
+  const MSXCouponCenterRecordPage({super.key, this.repository});
+
+  final MSXCouponCenterRepository? repository;
 
   @override
   State<MSXCouponCenterRecordPage> createState() =>
@@ -88,6 +90,7 @@ class _MSXCouponCenterRecordPageState extends State<MSXCouponCenterRecordPage> {
   List<MSXCouponModel> _records = [];
   int _pageIndex = 0;
   bool _hasMore = true;
+  late final _repository = widget.repository ?? MSXCouponCenterRepository();
   final MSXCouponCenterRequestGate _requestGate = MSXCouponCenterRequestGate();
 
   final RefreshController _refreshController =
@@ -147,7 +150,7 @@ class _MSXCouponCenterRecordPageState extends State<MSXCouponCenterRecordPage> {
             .millisecondsSinceEpoch;
 
     try {
-      final result = await MSXCouponCenterRepository().getCouponRecords(
+      final result = await _repository.getCouponRecords(
         couponType: couponType,
         startAt: startAt,
         endAt: endAt,
@@ -293,6 +296,7 @@ class _MSXCouponCenterRecordPageState extends State<MSXCouponCenterRecordPage> {
         actions: [
           // 日期范围选择按钮
           InkWell(
+            key: const ValueKey('coupon-record-date-filter'),
             onTap: _openDatePicker,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),

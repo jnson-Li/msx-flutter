@@ -27,13 +27,17 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 /// - 详情 BottomSheet
 /// - 筛选 BottomSheet（类型 / 状态）
 class MSXCouponCenterPage extends StatefulWidget {
-  const MSXCouponCenterPage({super.key});
+  const MSXCouponCenterPage({super.key, this.repository});
+
+  final MSXCouponCenterRepository? repository;
 
   @override
   State<MSXCouponCenterPage> createState() => _MSXCouponCenterPageState();
 }
 
 class _MSXCouponCenterPageState extends State<MSXCouponCenterPage> {
+  late final _repository = widget.repository ?? MSXCouponCenterRepository();
+
   // ── 筛选状态 ──────────────────────────────────
   String _selectedTypeKey = 'all';
   String _selectedStatusKey = 'all';
@@ -122,7 +126,7 @@ class _MSXCouponCenterPageState extends State<MSXCouponCenterPage> {
     final status = _statusKeyToValue[_selectedStatusKey] ?? 0;
 
     try {
-      final result = await MSXCouponCenterRepository().getCouponList(
+      final result = await _repository.getCouponList(
         couponType: couponType,
         status: status,
         pageIndex: pageIndex,
@@ -189,7 +193,7 @@ class _MSXCouponCenterPageState extends State<MSXCouponCenterPage> {
     _activatingRewardId = rewardId;
     try {
       final success =
-          await MSXCouponCenterRepository().activateCoupon(rewardId);
+          await _repository.activateCoupon(rewardId);
       if (!mounted) return;
 
       if (success) {
