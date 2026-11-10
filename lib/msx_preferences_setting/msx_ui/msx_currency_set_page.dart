@@ -1,4 +1,5 @@
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_search_box_widget.dart';
@@ -7,17 +8,19 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 
-class MSXCurrencySetPage extends StatefulWidget {
-  const MSXCurrencySetPage({Key? key}) : super(key: key);
+class MSXCurrencySetPage extends ConsumerStatefulWidget {
+  const MSXCurrencySetPage({super.key, this.repository});
+
+  final MSXConvertRepository? repository;
 
   @override
   MSXCurrencySetPageState createState() => MSXCurrencySetPageState();
 }
 
-class MSXCurrencySetPageState extends State<MSXCurrencySetPage> {
+class MSXCurrencySetPageState extends ConsumerState<MSXCurrencySetPage> {
   late List<MSXCurrencyModel> list;
   late List<MSXCurrencyModel> filteredList; // 添加过滤后的列表
-  String searchText = "";
+  late final _repository = widget.repository ?? MSXConvertRepository();
 
   String? currentCurrencyKeyValue;
 
@@ -26,19 +29,19 @@ class MSXCurrencySetPageState extends State<MSXCurrencySetPage> {
     super.initState();
     list = MSXCurrencyModel.getAllCurrency();
     filteredList = list;
-    currentCurrencyKeyValue = MSXConvertRepository().currency;
+    currentCurrencyKeyValue = _repository.currency;
   }
 
-  // 搜索语言
-  void _filterLanguages(String query) {
+  // 搜索计价币
+  void _filterCurrencies(String query) {
+    final keyword = query.trim().toLowerCase();
     setState(() {
-      searchText = query;
-      if (query.isEmpty) {
+      if (keyword.isEmpty) {
         filteredList = list;
       } else {
-        filteredList = list.where((language) {
-          return language.content.toLowerCase().contains(query.toLowerCase()) ||
-              language.key.toLowerCase().contains(query.toLowerCase());
+        filteredList = list.where((currency) {
+          return currency.content.toLowerCase().contains(keyword) ||
+              currency.key.toLowerCase().contains(keyword);
         }).toList();
       }
     });
@@ -47,7 +50,6 @@ class MSXCurrencySetPageState extends State<MSXCurrencySetPage> {
   // 清除搜索方法
   void _clearSearch() {
     setState(() {
-      searchText = "";
       filteredList = list;
     });
   }
@@ -65,7 +67,7 @@ class MSXCurrencySetPageState extends State<MSXCurrencySetPage> {
             child: MSXSearchBoxWidget(
               hintText: context.l10n().jc_search,
               onChange: (value) {
-                _filterLanguages(value);
+                _filterCurrencies(value);
               },
               onCleanComplete: (value) {
                 _clearSearch();
@@ -90,9 +92,11 @@ class MSXCurrencySetPageState extends State<MSXCurrencySetPage> {
     final item = filteredList[index];
     return InkWell(
       onTap: () {
-        setState(() {
-          currentCurrencyKeyValue = item.content;
-        });
+        if (!_repository.setCurrency(item.content)) {
+          XCMToast.error(context.l10n().failed);
+          return;
+        }
+        ref.read(fiatConvertProvider.notifier).state = item.content;
         context.popHybrid(item);
       },
       child: Container(

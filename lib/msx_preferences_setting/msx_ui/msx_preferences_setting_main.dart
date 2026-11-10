@@ -20,7 +20,6 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_biz/msx_settings/msx_index.dart';
 import 'package:msx/msx_upgrade/msx_app_theme_utils.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
@@ -139,13 +138,11 @@ class MSXPreferencesSettingMainState
                 rightText: currentCurrency,
                 isRightTextRegular: true, onTap: () {
               context.push(MSXRouterManifest.currencySet).then((value) {
-                if (value != null) {
-                  var bean = value as MSXCurrencyModel;
+                if (mounted && value is MSXCurrencyModel) {
+                  final bean = value;
                   setState(() {
                     currentCurrency = bean.content;
                   });
-                  MSXConvertRepository().setCurrency(bean.content);
-                  ref.read(fiatConvertProvider.notifier).state = bean.content;
                 }
               });
             }),

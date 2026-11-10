@@ -9,7 +9,9 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXWalletSelectFiatCurrency extends ConsumerStatefulWidget {
-  const MSXWalletSelectFiatCurrency({super.key});
+  const MSXWalletSelectFiatCurrency({super.key, this.repository});
+
+  final MSXConvertRepository? repository;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -21,6 +23,8 @@ class MSXWalletSelectFiatCurrencyState
     extends ConsumerState<MSXWalletSelectFiatCurrency>
     with SingleTickerProviderStateMixin {
   // final _localDataStore = LocalDataStore();
+
+  late final _repository = widget.repository ?? MSXConvertRepository();
 
   String convertCoin = '';
 
@@ -39,6 +43,12 @@ class MSXWalletSelectFiatCurrencyState
         tabIndex = _tabController.index;
       });
     });
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   @override
@@ -114,8 +124,11 @@ class MSXWalletSelectFiatCurrencyState
               currency.toLowerCase() == "php" ||
               currency.toLowerCase() == "khr" ||
               currency.toLowerCase() == "myr") {
+            if (!_repository.setCurrency(currency)) {
+              XCMToast.error(context.l10n().failed);
+              return;
+            }
             ref.read(fiatConvertProvider.notifier).state = currency;
-            MSXConvertRepository().setCurrency(currency);
           }
           context.pop();
         },
@@ -161,20 +174,20 @@ class MSXWalletSelectFiatCurrencyState
 
   void _getConvert() {
     setState(() {
-      convertFiat = MSXConvertRepository().currency;
+      convertFiat = _repository.currency;
     });
 
     // _localDataStore.getString(localSelectCoinKey).then((value) {
     //   setState(() {
-    //     convertCoin = value ?? DEFUALTCRYPTOY;
+    //     convertCoin = value;
     //   });
     // });
 
-    final value = MSXMMKVUtil.getString(localSelectCoinKey);
+    final value = ref.read(coinCovertDataProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         setState(() {
-          convertCoin = value ?? DEFUALTCRYPTOY;
+          convertCoin = value;
         });
       }
     });

@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_common/logger.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
@@ -18,7 +19,9 @@ class MSXNativeSpMigrate {
     if(currency.isEmpty){
       currency = await MSXConvertRepository().getCurrency();
     }
-    MSXConvertRepository().setCurrency(currency);
+    if (!MSXConvertRepository().setCurrency(currency)) {
+      logger.w('Failed to restore pricing currency from local preferences');
+    }
   }
 
   ///迁移token

@@ -7,7 +7,19 @@ import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 
 ///折合币种相关
 class MSXConvertRepository {
-  MSXConvertRepository._internal();
+  MSXConvertRepository._internal({
+    String? Function(String)? read,
+    bool Function(String, String)? write,
+  })  : _read = read ?? MSXMMKVUtil.getString,
+        _write = write ?? MSXMMKVUtil.setString;
+
+  factory MSXConvertRepository.forTesting({
+    required String? Function(String) read,
+    required bool Function(String, String) write,
+  }) => MSXConvertRepository._internal(read: read, write: write);
+
+  final String? Function(String) _read;
+  final bool Function(String, String) _write;
 
   static final MSXConvertRepository _singleton = MSXConvertRepository._internal();
 
@@ -41,23 +53,16 @@ class MSXConvertRepository {
     return MSXAssistPriceRepository().getFiatSymbol(coin) ?? '\$';
   }
 
-  ///set折合法币
-  void setCurrency(String currency) async {
-    if (_currencyMap.contains(currency)) {
-      _currency = currency;
-
-
-      MSXMMKVUtil.setString(currencyKey, currency);
-
-      eventBus.fire(MSXCurrencyEvent());
+  /// 持久化成功后才发布计价币变化。
+  bool setCurrency(String currency) {
+    if (!_currencyMap.contains(currency) || !_write(currencyKey, currency)) {
+      return false;
     }
+    _currency = currency;
+    eventBus.fire(MSXCurrencyEvent());
+    return true;
   }
 
-  /// 获取折合法币 (ui页面上一般直接用currency字段，不用这个方法)
-  Future<String> getCurrency() async {
-
-
-    final currency = await MSXMMKVUtil.getString(currencyKey);
-    return currency ?? 'USD';
-  }
+  /// 获取折合法币 (UI 页面通常读取 currency)。
+  Future<String> getCurrency() async => _read(currencyKey) ?? 'USD';
 }
