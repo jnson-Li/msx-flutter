@@ -86,15 +86,13 @@ class MSXConfigPrefs {
   ///存储合约市场配置的sp
   static void setFuturesMarketConfig(
       {required List<MSXFuturesSymbolModel> marketList,
-      required bool isUFutures}) {
-    String ss = '';
-    try {
-      ss = jsonEncode(marketList.map((e) => e.toMap()).toList());
-    } catch (e) {
-      logger.e("$e");
+      required bool isUFutures,
+      bool Function(String, String)? write}) {
+    final snapshot = jsonEncode(marketList.map((item) => item.toMap()).toList());
+    final key = isUFutures ? 'uFuturesMarketConfig' : 'bFuturesMarketConfig';
+    if (!(write ?? MSXMMKVUtil.setString)(key, snapshot)) {
+      throw StateError('Failed to persist futures market configuration');
     }
-    MSXMMKVUtil.setString(
-        isUFutures ? 'uFuturesMarketConfig' : 'bFuturesMarketConfig', ss);
   }
 
   ///获取存储合约市场配置的sp
