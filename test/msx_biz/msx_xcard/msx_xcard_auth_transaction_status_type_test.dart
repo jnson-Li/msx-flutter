@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_auth_transactions_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_cashback_records_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
@@ -224,7 +225,7 @@ void main() {
 
   group('MSXXCardCashbackRecordsWidget 交易类型文案对齐 Web 测试', () {
     testWidgets(
-      '返现记录列表交易类型显示「授权」（xcard_auth_status）而非「卡授权交易」',
+      '返现记录列表交易类型按 xcard_auth_type 与记录 type 字段解析，英文下显示 Authorization 而非状态词 Authorized',
       (tester) async {
         final repo = MSXXCardRepository(
           postHandler: ({
@@ -246,8 +247,21 @@ void main() {
                     'tradeTime': 1730851200000,
                     'description': 'Cashback reward',
                   },
+                  <String, dynamic>{
+                    'tradeNo': 'CB_002',
+                    'cardNumber': '409636******4002',
+                    'type': 'Refund',
+                    'cashbackAmount': '0.50',
+                    'cashbackCurrency': 'USD',
+                    'tradeAmount': '50.00',
+                    'tradeCurrency': 'USD',
+                    'settleAmount': '50.00',
+                    'settleCurrency': 'USD',
+                    'tradeTime': 1730851200000,
+                    'description': 'Refund cashback',
+                  },
                 ],
-                'count': 1,
+                'count': 2,
               };
             }
             return <String, dynamic>{'list': <dynamic>[], 'count': 0};
@@ -261,7 +275,7 @@ void main() {
 
         await tester.pumpWidget(
           _buildHostApp(
-            locale: const Locale('zh', 'CN'),
+            locale: const Locale('en'),
             child: const MSXXCardCashbackRecordsWidget(
               cardNo: 'CARD_CB_001',
             ),
@@ -270,9 +284,108 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('+1.25 USD'), findsOneWidget);
-        expect(find.text('授权'), findsOneWidget);
-        expect(find.text('卡授权交易'), findsNothing);
+        expect(find.text('Authorization'), findsOneWidget);
+        expect(find.text('Authorized'), findsNothing);
+        expect(find.text('Refund'), findsOneWidget);
       },
     );
+  });
+
+  group('MSXXCardAuthTransactionsController 响应解包、分页与纯函数类型格式化测试', () {
+    test(
+      '支持外层 data 包裹、字符串 count 页数计算，并过滤列表中非 Map 脏元素',
+      () async {
+        final requestedPages = <int>[];
+        final repo = MSXXCardRepository(
+          postHandler: ({
+            required String path,
+            Map<String, dynamic>? data,
+          }) async {
+            requestedPages.add(data?['pageIndex'] as int? ?? 0);
+            return <String, dynamic>{
+              'code': 0,
+              'data': <String, dynamic>{
+                'count': '25',
+                'list': <dynamic>[
+                  <String, dynamic>{
+                    'amount': '12.00',
+                    'currency': 'USD',
+                    'merchantName': 'NETFLIX',
+                    'trade_no': 'TX_WRAP_01',
+                    'card_number': '4096361234568899',
+                    'type': 'auth',
+                    'status': 'authorized',
+                  },
+                  null,
+                  'invalid_non_map_element',
+                  12345,
+                ],
+              },
+            };
+          },
+        );
+
+        final controller = MSXXCardAuthTransactionsController(repository: repo);
+        controller.initLoad('CARD_WRAP_TEST');
+        await Future<void>.delayed(Duration.zero);
+
+        expect(controller.totalCount.value, 25);
+        expect(controller.totalPages.value, 3);
+        expect(controller.transactions.length, 1);
+        expect(controller.transactions.first['merchant'], 'NETFLIX');
+        expect(controller.transactions.first['cardNumber'], '4096******8899');
+
+        // 边界页码与重复当前页不触发额外请求
+        controller.loadPage(0);
+        controller.loadPage(4);
+        controller.loadPage(1);
+        expect(requestedPages, const <int>[1]);
+
+        // 合法翻页触发第 2 页请求
+        controller.loadPage(2);
+        await Future<void>.delayed(Duration.zero);
+        expect(controller.currentPage.value, 2);
+        expect(requestedPages, const <int>[1, 2]);
+      },
+    );
+
+    test('formatTransactionType 不依赖 BuildContext 正确处理大小写 auth、空值与自定义类型', () {
+      expect(
+        MSXXCardAuthTransactionsController.formatTransactionType(
+          'auth',
+          authTypeLabel: 'Authorization',
+        ),
+        'Authorization',
+      );
+      expect(
+        MSXXCardAuthTransactionsController.formatTransactionType(
+          ' AUTH ',
+          authTypeLabel: '授权',
+        ),
+        '授权',
+      );
+      expect(
+        MSXXCardAuthTransactionsController.formatTransactionType(
+          null,
+          authTypeLabel: 'Authorization',
+        ),
+        '-',
+      );
+      expect(
+        MSXXCardAuthTransactionsController.formatTransactionType(
+          '',
+          authTypeLabel: 'Authorization',
+          emptyFallback: 'Authorization',
+        ),
+        'Authorization',
+      );
+      expect(
+        MSXXCardAuthTransactionsController.formatTransactionType(
+          'reversal',
+          authTypeLabel: 'Authorization',
+        ),
+        'reversal',
+      );
+    });
   });
 }

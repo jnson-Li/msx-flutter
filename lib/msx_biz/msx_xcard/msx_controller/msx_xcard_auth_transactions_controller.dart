@@ -72,17 +72,18 @@ class MSXXCardAuthTransactionsController extends GetxController {
     }
   }
 
-  /// 解析卡授权交易类型展示文案（对齐 Web `CardAuthTransactions.jsx`：`apiData.type === 'auth' ? t('xcard_auth_type') : apiData.type`）
-  static String resolveTransactionTypeText(
-    BuildContext context,
-    dynamic rawType,
-  ) {
+  /// 格式化卡授权交易类型展示文案（纯函数，不依赖 BuildContext，由 UI 层传入当前语言的授权类型词条）
+  static String formatTransactionType(
+    dynamic rawType, {
+    required String authTypeLabel,
+    String emptyFallback = '-',
+  }) {
     final typeStr = rawType?.toString().trim() ?? '';
     if (typeStr.isEmpty || typeStr == '-') {
-      return '-';
+      return emptyFallback;
     }
     if (typeStr.toLowerCase() == 'auth') {
-      return context.l10n().xcard_auth_type;
+      return authTypeLabel;
     }
     return typeStr;
   }

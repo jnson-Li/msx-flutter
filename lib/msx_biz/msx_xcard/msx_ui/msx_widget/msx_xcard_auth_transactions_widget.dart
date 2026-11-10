@@ -176,9 +176,9 @@ class _MSXXCardAuthTransactionsWidgetState
           _buildDetailRow(
             context,
             context.l10n().xcard_transaction_type,
-            MSXXCardAuthTransactionsController.resolveTransactionTypeText(
-              context,
+            MSXXCardAuthTransactionsController.formatTransactionType(
               transaction['type'],
+              authTypeLabel: context.l10n().xcard_auth_type,
             ),
           ),
           _buildDetailRow(context, context.l10n().xcard_auth_amount,

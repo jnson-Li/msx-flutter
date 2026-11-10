@@ -1,3 +1,4 @@
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_auth_transactions_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_cashback_records_controller.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
@@ -149,8 +150,15 @@ class _MSXXCardCashbackRecordsWidgetState
               context, context.l10n().msx_pay_order_num, record['tradeNo']),
           _buildDetailRow(
               context, context.l10n().xcard_card_number, record['cardNumber']),
-          _buildDetailRow(context, context.l10n().xcard_transaction_type,
-              context.l10n().xcard_auth_status),
+          _buildDetailRow(
+            context,
+            context.l10n().xcard_transaction_type,
+            MSXXCardAuthTransactionsController.formatTransactionType(
+              record['type'],
+              authTypeLabel: context.l10n().xcard_auth_type,
+              emptyFallback: context.l10n().xcard_auth_type,
+            ),
+          ),
           _buildDetailRow(context, context.l10n().amount, tradeAmountStr),
           _buildDetailRow(
               context, context.l10n().xcard_settle_amount, settleAmountStr),
