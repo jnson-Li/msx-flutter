@@ -25,27 +25,32 @@ List<MSXNavItemData> buildMSXMainNavTabs(BuildContext context) {
       path: MsximageAsset.assetSvgMsxIconsNavTabHomeInactive,
       activePath: MsximageAsset.assetSvgMsxIconsNavTabHomeActive,
       label: context.l10n().home_tab_msx,
+      lottieKey: 'msx',
     ),
     MSXNavItemData(
       path: MsximageAsset.assetSvgMsxIconsNavTabMarketsInactive,
       activePath: MsximageAsset.assetSvgMsxIconsNavTabMarketsActive,
       label: context.l10n().home_market,
+      lottieKey: 'market',
     ),
     MSXNavItemData(
       path: MsximageAsset.assetSvgMsxIconsNavTabTradeInactive,
       activePath: MsximageAsset.assetSvgMsxIconsNavTabTradeActive,
       label: context.l10n().home_trade,
       iconSize: 44,
+      lottieKey: 'trade',
     ),
     MSXNavItemData(
       path: ImagesIconAsset.assetSvgWallet,
       activePath: ImagesIconAsset.assetSvgWallet,
       label: context.l10n().wallet,
+      lottieKey: 'wallet',
     ),
     MSXNavItemData(
       path: MsximageAsset.assetSvgMsxIconsNavTabAssetsInactive,
       activePath: MsximageAsset.assetSvgMsxIconsNavTabAssetsActive,
       label: context.l10n().home_finance,
+      lottieKey: 'assets',
     ),
   ];
 }

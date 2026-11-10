@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
@@ -8,6 +10,19 @@ import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_tab_widget.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 
 void main() {
+  test('底部 Tab Lottie 资源路径按主题与选中态拼接，且五个 Tab 资源均存在', () {
+    expect(msxTabLottiePath('msx', isDark: true, isActive: true), 'assets/lottie/msx_tab_msx_dark_hover.json');
+    expect(msxTabLottiePath('wallet', isDark: false, isActive: false), 'assets/lottie/msx_tab_wallet_light_normal.json');
+    for (final key in ['msx', 'market', 'trade', 'wallet', 'assets']) {
+      for (final dark in [true, false]) {
+        for (final active in [true, false]) {
+          final path = msxTabLottiePath(key, isDark: dark, isActive: active);
+          expect(File(path).existsSync(), isTrue, reason: path);
+        }
+      }
+    }
+  });
+
   setUpAll(() async {
     await Lokalise.initMock();
   });
