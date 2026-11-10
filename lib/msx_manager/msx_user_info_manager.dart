@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:dartx/dartx.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
@@ -20,7 +21,13 @@ import 'package:msx/msx_manager/msx_service/msx_user_info_service.dart';
 import 'package:msx/msx_untils/msx_intercom_service.dart';
 
 class MSXUserInfoManager extends MSXIUserInfoService {
-  MSXUserInfoManager({MSXIntercomService? intercom}) : _intercom = intercom;
+  MSXUserInfoManager({
+    MSXIntercomService? intercom,
+    Future<Map<String, dynamic>?> Function(String token)? fetchProfile,
+  })  : _intercom = intercom,
+        _fetchProfile = fetchProfile;
+  final Future<Map<String, dynamic>?> Function(String token)? _fetchProfile;
+  static int _profileRequestId = 0;
   final MSXIntercomService? _intercom;
   final String _userInfoCacheName = 'jc-userinfo';
 
@@ -61,6 +68,7 @@ class MSXUserInfoManager extends MSXIUserInfoService {
 
   @override
   Future clearUserInfo() async {
+    MSXUserInfoCase().invalidateSession();
     _webViewLogoutCleanup = queueWebViewSessionCookie(() async {
       await WebViewCookieManager().clearCookies();
     });
@@ -116,34 +124,53 @@ class MSXUserInfoManager extends MSXIUserInfoService {
 
   @override
   Future<MSXUserInfoModel?> getUserInfoFromApi({String? token}) async {
-    var accessToken = token;
-    if (accessToken.isNullOrEmpty == true) {
-      MSXUserInfoModel? cacheUserInfo = await MSXUserInfoManager().getUserInfoCache();
-      accessToken = cacheUserInfo?.token;
+    final userCase = MSXUserInfoCase();
+    final accessToken = token.isNullOrEmpty
+        ? (getUserInfo()?.token ?? getUserInfoCache()?.token)
+        : token;
+    if (accessToken == null || accessToken.isEmpty) return null;
+    final session = userCase.sessionGeneration;
+    final requestId = ++_profileRequestId;
+    final request = MSXRequest();
+    if (request.userInfo?.token != accessToken) {
+      request.userInfo = MSXUserInfoModel(token: accessToken);
     }
-    if (accessToken != null) {
-      MSXRequest().userInfo = MSXUserInfoModel(token: accessToken);
-    }
-    final resultJson = await MSXRequest()
-        .get(path: "/ex/user/user/getUserInfo", headers: {'Authorization': 'Bearer $accessToken'});
-    //登录成功去请求adjust 接口
-    MSXHomeRepository().setAdjustParams();
-    //设置
-    MSXUserIpConfigRepository().setCityCode();
-    if (resultJson == null) {
+    final resultJson = await (_fetchProfile?.call(accessToken) ??
+        request.get(
+          path: "/ex/user/user/getUserInfo",
+          headers: {'Authorization': 'Bearer $accessToken'},
+        ));
+    if (session != userCase.sessionGeneration ||
+        requestId != _profileRequestId ||
+        request.userInfo?.token != accessToken) {
       return null;
-    } else {
-      var model = MSXUserInfoModel.fromJson(resultJson);
-      if (model.token.isNullOrEmpty) {
-        model.token = accessToken;
-      }
-      MSXRequest().userInfo = model;
-      saveUserInfoCache(userInfo: model);
-      updateUserInfo(userInfo: model);
-      MSXUserInfoCase().setUserAccessToken = accessToken;
-      FirebaseCrashlytics.instance.setUserIdentifier(model.getUID()?.toString() ?? '');
-      return model;
     }
+    if (resultJson == null) return null;
+
+    final model = MSXUserInfoModel.fromJson(resultJson);
+    if (model.token.isNullOrEmpty) model.token = accessToken;
+    request.userInfo = model;
+    saveUserInfoCache(userInfo: model);
+    updateUserInfo(userInfo: model);
+    userCase.setUserAccessToken = accessToken;
+    syncProfileIntegrations(model);
+    return model;
+  }
+
+  @protected
+  void syncProfileIntegrations(MSXUserInfoModel profile) {
+    unawaited(MSXHomeRepository().setAdjustParams().then<void>(
+      (_) {},
+      onError: (Object error) {
+        logger.w('Adjust profile sync failed: ${error.runtimeType}');
+      },
+    ));
+    MSXUserIpConfigRepository().setCityCode();
+    unawaited(FirebaseCrashlytics.instance
+        .setUserIdentifier(profile.getUID()?.toString() ?? '')
+        .catchError((Object error) {
+      logger.w('Crashlytics profile sync failed: ${error.runtimeType}');
+    }));
   }
 
   @override
