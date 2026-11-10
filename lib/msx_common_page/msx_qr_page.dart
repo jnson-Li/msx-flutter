@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -11,7 +12,15 @@ import 'package:msx/generated/jc_assets.dart';
 
 ///公共二维码页面
 class MSXQrPage extends StatefulWidget {
-  const MSXQrPage({super.key, this.isSemiTransparent = true});
+  const MSXQrPage({
+    super.key,
+    this.isSemiTransparent = true,
+    this.cameraPreviewBuilder,
+  });
+
+  @visibleForTesting
+  final Widget Function(ValueChanged<BarcodeCapture> onDetect)?
+      cameraPreviewBuilder;
 
   final bool isSemiTransparent;
 
@@ -26,6 +35,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
   bool _pendingResumeCheck = false;
   bool _permissionDialogOpen = false;
   int _cameraSessionId = 0;
+  Timer? _scanResultTimer;
   late AnimationController _animationController;
   late Animation<double> _animation;
 
@@ -178,6 +188,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
       }
 
       await _ensureCameraInactive();
+      if (!mounted) return;
 
       if (status.isPermanentlyDenied || status.isRestricted) {
         if (userInitiated) {
@@ -191,6 +202,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
       }
 
       final newStatus = await Permission.camera.request();
+      if (!mounted) return;
 
       if (Platform.isAndroid) {
         final shouldShowRationale = await Permission.camera.shouldShowRequestRationale;
@@ -498,27 +510,33 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
 
   Widget _buildCameraPreview() {
     final controller = _cameraController;
-    return _hasPermission && controller != null
-        ? MobileScanner(
-            key: ValueKey(_cameraSessionId),
-            controller: controller,
-            useAppLifecycleState: false,
-            fit: BoxFit.cover,
-            onDetect: (capture) {
-              final barcodes = capture.barcodes;
-              if (barcodes.isNotEmpty && barcodes.first.rawValue != null) {
-                _handleScanResult(barcodes.first.rawValue!);
-              }
-            },
-          )
-        : Container(color: Colors.black);
+    if (!_hasPermission || controller == null) {
+      return Container(color: Colors.black);
+    }
+    return widget.cameraPreviewBuilder?.call(_onDetect) ??
+        MobileScanner(
+          key: ValueKey(_cameraSessionId),
+          controller: controller,
+          useAppLifecycleState: false,
+          fit: BoxFit.cover,
+          onDetect: _onDetect,
+        );
   }
 
-  void _handleScanResult(String result) async {
+  void _onDetect(BarcodeCapture capture) {
+    if (capture.barcodes.isEmpty) return;
+    final value = capture.barcodes.first.rawValue;
+    if (value != null) _handleScanResult(value);
+  }
+
+  void _handleScanResult(String result) {
+    if (!mounted || result.isEmpty || _scanResultTimer != null) return;
     _animationController.stop();
-    Future.delayed(const Duration(milliseconds: 500), () {
-      // 延迟期间页面可能已被关闭，避免对失效 context 执行 pop
-      if (!mounted) return;
+    _scanResultTimer = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+        _scanResultTimer = null;
+        return;
+      }
       context.pop(result);
     });
   }
@@ -602,6 +620,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
 
   @override
   void dispose() {
+    _scanResultTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _cameraController?.dispose();
     _animationController.dispose();

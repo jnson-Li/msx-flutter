@@ -45,7 +45,7 @@ class MSX_DappPageState
 
   @override
   void onReady() {
-    final webViewBridge = MSXWebViewBridge(context: context);
+    final webViewBridge = MSXWebViewBridge(context: context, controller: controller);
     controller.webViewController.addJavaScriptObject(webViewBridge);
     controller.webViewController.addJavaScriptChannel("jc_h5",
         onMessageReceived: (message) {

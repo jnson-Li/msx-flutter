@@ -335,6 +335,10 @@ class MSXWebViewController extends MSXBaseController {
     });
   }
 
+  @visibleForTesting
+  MSXWebViewController.withoutPlatformView({this.sourceUrl})
+      : isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl);
+
   @override
   void onInit() {
     super.onInit();

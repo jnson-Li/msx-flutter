@@ -16,7 +16,12 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   String kJsBridgeVersion = "4.23.0";
   final BuildContext context;
 
-  MSXWebViewBridge({required this.context});
+  final MSXWebViewController controller;
+  bool _scanPending = false;
+
+  MSXWebViewBridge({required this.context, required this.controller});
+
+  bool get _active => context.mounted && !controller.isClosed;
 
   @override
   void register() {
@@ -75,16 +80,18 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   /// 关闭当前webview 所在的vc
   @pragma('vm:entry-point')
   void webClose(dynamic arg) {
-    context.popHybrid();
+    if (_active && ModalRoute.of(context)?.isCurrent == true) {
+      context.popHybrid();
+    }
   }
 
   /// 查看页面是否可以返回，如果可以
   @pragma('vm:entry-point')
   void handleBack(dynamic arg) {
-    final webViewController =
-        Get.find<MSXWebViewController>().webViewController;
+    if (!_active) return;
+    final webViewController = controller.webViewController;
     webViewController.canGoBack().then((canBack) {
-      if (canBack) {
+      if (_active && canBack) {
         webViewController.goBack();
       }
     });
@@ -96,8 +103,9 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   /// arg 为解析后的当前页面 URL，按 hidNav 三态决策更新导航栏显隐。
   @pragma('vm:entry-point')
   void refreshNavState(dynamic arg) {
-    Get.find<MSXWebViewController>()
-        .applyHidNavDecision(arg is String ? arg : null, source: 'dsbridge');
+    if (_active && arg is String) {
+      controller.applyHidNavDecision(arg, source: 'dsbridge');
+    }
   }
 
   /// 导航栏显隐声明：H5 可通过标准 dsbridge SDK 调用
@@ -107,7 +115,7 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   void hidNav(dynamic arg) {
     // 兼容 SDK 传布尔或字符串：true / 'true' / '1' 均视为隐藏，其余视为显示
     final hidden = arg == true || (arg is String && arg.toBool());
-    Get.find<MSXWebViewController>().needHideNav.value = hidden;
+    if (_active) controller.needHideNav.value = hidden;
   }
 
   /// 分享图片
@@ -224,25 +232,37 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
     });
   }
 
-  //h5 获取相册相机扫描结果
+  // 旧 H5 协议：有效码完成回调，无效码发送 progress error。
+  // 取消或重复打开扫码时保持原协议，不回传结果。
   @pragma('vm:entry-point')
-  void requestOuterH5ScanResult(dynamic arg, CompletionHandler handler) {
-    context.push(MSXRouterManifest.scanQrPage).then((value) {
+  Future<void> requestOuterH5ScanResult(
+    dynamic arg,
+    CompletionHandler handler,
+  ) async {
+    if (!_active) return;
+    if (_scanPending) return;
+    _scanPending = true;
+    String? response;
+    try {
+      final value = await context.push<Object>(MSXRouterManifest.scanQrPage);
+      if (!_active) return;
       if (value is String) {
-        try {
-          Map<String, dynamic> jsonMap = json.decode(value);
-          Map<String, dynamic> resultMap = {
-            'UID': jsonMap.containsKey('UID') ? jsonMap['UID'] : '',
-            'amount': jsonMap.containsKey('amount') ? jsonMap['amount'] : '',
-          };
-
-          String resultString = json.encode(resultMap);
-          handler.complete(resultString);
-        } catch (e) {
-          handler.setProgressData("error");
+        final decoded = jsonDecode(value);
+        if (decoded is! Map<String, dynamic>) {
+          throw const FormatException('Invalid scan payload');
         }
+        response = jsonEncode({
+          'UID': decoded.containsKey('UID') ? decoded['UID'] : '',
+          'amount': decoded.containsKey('amount') ? decoded['amount'] : '',
+        });
       }
-    });
+    } catch (error) {
+      debugPrint('[WebViewScan] failed: ${error.runtimeType}');
+      if (_active) handler.setProgressData('error');
+    } finally {
+      _scanPending = false;
+    }
+    if (_active && response != null) handler.complete(response);
   }
 
   @pragma('vm:entry-point')
@@ -256,33 +276,28 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   /// - hidNav：H5 主动声明导航栏显隐（value: true/false），适用于
   ///   URL 无法携带 hidNav 参数的页面。
   void handleOldVersionJs(dynamic arg) {
-    Map<String, dynamic> json;
+    if (!_active || arg is! String) return;
+    final Object? message;
     try {
-      json = jsonDecode(arg);
-    } catch (e) {
-      // 旧通道消息由 H5 自由拼接，可能为非法 JSON，按安全默认行为忽略
+      message = jsonDecode(arg);
+    } on FormatException {
       return;
     }
-    final type = json["type"] as String?;
-    switch (type) {
-      case "webClose":
-        {
-          webClose({});
-          break;
+    if (message is! Map<String, dynamic>) return;
+    switch (message['type']) {
+      case 'webClose':
+        webClose(null);
+        break;
+      case 'refreshNavState':
+        final url = message['url'];
+        if (url is String) {
+          controller.applyHidNavDecision(url, source: 'routeReport');
         }
-      case "refreshNavState":
-        {
-          final url = json["url"] as String?;
-          Get.find<MSXWebViewController>()
-              .applyHidNavDecision(url, source: 'routeReport');
-          break;
-        }
-      case "hidNav":
-        {
-          Get.find<MSXWebViewController>().needHideNav.value =
-              json["value"] == true;
-          break;
-        }
+        break;
+      case 'hidNav':
+        final value = message['value'];
+        if (value is bool) hidNav(value);
+        break;
     }
   }
 }
