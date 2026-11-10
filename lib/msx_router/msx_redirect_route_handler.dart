@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:msx/msx_router/msx_unavailable_routes.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
@@ -21,6 +23,7 @@ class MSXRedirectRouteHandler {
 
   // 记录当前处理状态，防止递归调用
   static bool _isProcessing = false;
+  static final _pendingTradeEvents = <String>{};
 
   /// 处理初始路由
   ///
@@ -241,12 +244,20 @@ class MSXRedirectRouteHandler {
         var toAccount = queryParams['to'] ?? 'FUTURES_C';
         var currencyName = queryParams['currency'] ?? 'BTC';
         var symbolName = queryParams['symbol'] ?? '';
-        return MSXRouterManifest.transferMain(fromAccount, toAccount, currencyName, symbolName);
+        return MSXRouterManifest.transferMain(
+          Uri.encodeQueryComponent(fromAccount),
+          Uri.encodeQueryComponent(toAccount),
+          Uri.encodeQueryComponent(currencyName),
+          Uri.encodeQueryComponent(symbolName),
+        );
 
       case '/withdraw':
         var currency = queryParams['currency'] ?? '';
         var type = queryParams['type'] ?? '0';
-        return MSXRouterManifest.withdrawMain(currency, int.tryParse(type) ?? 0);
+        return MSXRouterManifest.withdrawMain(
+          currency.trim().isEmpty ? '' : Uri.encodeQueryComponent(currency),
+          int.tryParse(type) ?? 0,
+        );
 
       case '/wallets/spot/bill-details':
         var currency = queryParams['currency'] ?? '';
@@ -313,8 +324,13 @@ class MSXRedirectRouteHandler {
     String? address,
     MSXSpotProduct spotProduct = MSXSpotProduct.spot,
   }) {
+    final key = jsonEncode(
+      [symbol, side, marketType.value, chain, address, spotProduct.index],
+    );
+    if (!_pendingTradeEvents.add(key)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-              eventBus.fire(
+      _pendingTradeEvents.remove(key);
+      eventBus.fire(
         MSXTradeTabSelectEvent(
           symbol,
           side,
