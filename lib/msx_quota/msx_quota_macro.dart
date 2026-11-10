@@ -6,8 +6,8 @@ import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 const String msxQuotaMacroFeaturedPath =
     '/ex/spot/market/public/macro/featured';
 
-/// 总览 Tab 的顺序。接口字段名和这个顺序不同。
-enum MSXQuotaMacroKind { retail, cpi, nonfarm, pce }
+/// 总览 Tab 的顺序，也是默认选中项。接口字段名和这个顺序不同。
+enum MSXQuotaMacroKind { cpi, nonfarm, pce, retail }
 
 /// 坐标数值的展示口径。中文金额用亿，人数用万；其它语言用 B/K。
 enum MSXQuotaMacroAmountStyle {

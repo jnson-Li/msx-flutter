@@ -513,7 +513,7 @@ void main() {
       expect(find.text('250日收益'), findsNothing);
       // 名人名单为空只收起持仓，宏观数据仍留在总览里。
       expect(find.text('宏观数据'), findsOneWidget);
-      expect(find.text('零售销售'), findsOneWidget);
+      expect(find.text('美国CPI'), findsOneWidget);
     });
   });
 }

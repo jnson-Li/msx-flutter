@@ -50,7 +50,7 @@ void main() {
     expect(find.text('250日收益'), findsNothing);
     expect(find.byType(MSXQuotaCelebrityBone), findsNWidgets(8));
     expect(find.text('宏观数据'), findsOneWidget);
-    expect(find.text('零售销售'), findsOneWidget);
+    expect(find.text('美国CPI'), findsOneWidget);
     expect(find.text('零售销售环比'), findsNothing);
     expect(find.byType(MSXQuotaMacroSkeleton), findsOneWidget);
     expect(find.text('热门榜单'), findsOneWidget);
@@ -58,7 +58,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('三大指数使用接口名称，并默认展示零售销售宏观图', (tester) async {
+  testWidgets('三大指数使用接口名称，默认展示美国CPI，切到零售后保留双轴', (tester) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -84,9 +84,20 @@ void main() {
     expect(find.text('51,966.03'), findsOneWidget);
     expect(find.text('26,430.89'), findsOneWidget);
     expect(find.text('7,690.73'), findsOneWidget);
-    expect(find.text('零售销售'), findsNWidgets(2));
-    expect(find.text('零售销售环比'), findsOneWidget);
     expect(find.text('宏观数据'), findsOneWidget);
+    // 默认停在美国 CPI。零售的金额轴和环比轴要点对应 Tab 才出现。
+    expect(find.text('美国CPI'), findsOneWidget);
+    expect(find.text('CPI同比'), findsOneWidget);
+    expect(find.text('CPI同比预测值'), findsOneWidget);
+    expect(find.text('零售销售环比'), findsNothing);
+    expect(find.text('+5%'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('美国零售销售'));
+    await tester.tap(find.text('美国零售销售'));
+    await tester.pump();
+
+    expect(find.text('零售销售'), findsOneWidget);
+    expect(find.text('零售销售环比'), findsOneWidget);
     expect(find.text('8000亿'), findsOneWidget);
     expect(find.text('2016'), findsOneWidget);
     // 左轴贴着折线，只留 8 的缝，不再空出固定列宽。
@@ -152,6 +163,9 @@ void main() {
     expect(find.text('Dow Jones'), findsOneWidget);
     expect(find.text('道琼斯'), findsNothing);
     expect(find.text('宏观数据'), findsOneWidget);
+    await tester.ensureVisible(find.text('美国零售销售'));
+    await tester.tap(find.text('美国零售销售'));
+    await tester.pump();
     expect(
       _textStyle(tester, '零售销售环比').color,
       MSXColors.dark().textSecond,
@@ -272,22 +286,37 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('零售销售'), findsNWidgets(2));
-    expect(find.text('8000亿'), findsOneWidget);
-    expect(find.text('2016'), findsOneWidget);
-    expect(find.text('CPI同比'), findsNothing);
-
-    await tester.ensureVisible(find.text('CPI'));
-    await tester.tap(find.text('CPI'));
-    await tester.pump();
-
+    expect(
+      tester.widgetList<Tab>(find.byType(Tab)).map((tab) => tab.text).toList(),
+      ['美国CPI', '非农就业人数', '美国PCE', '美国零售销售'],
+    );
     expect(find.text('CPI同比'), findsOneWidget);
     expect(find.text('CPI同比预测值'), findsOneWidget);
-    expect(find.text('CPI环比'), findsNothing);
     expect(find.text('零售销售环比'), findsNothing);
-    expect(find.text('零售销售'), findsOneWidget);
-    expect(find.text('8000亿'), findsNothing);
     expect(find.text('+5%'), findsOneWidget);
+    expect(find.text('8000亿'), findsNothing);
+
+    await tester.ensureVisible(find.text('非农就业人数'));
+    await tester.tap(find.text('非农就业人数'));
+    await tester.pump();
+    expect(find.text('非农就业人数预测值'), findsOneWidget);
+    expect(find.text('CPI同比'), findsNothing);
+
+    await tester.ensureVisible(find.text('美国PCE'));
+    await tester.tap(find.text('美国PCE'));
+    await tester.pump();
+    expect(find.text('PCE同比'), findsOneWidget);
+    expect(find.text('PCE同比预测值'), findsOneWidget);
+    expect(find.text('非农就业人数预测值'), findsNothing);
+
+    await tester.ensureVisible(find.text('美国零售销售'));
+    await tester.tap(find.text('美国零售销售'));
+    await tester.pump();
+    expect(find.text('零售销售'), findsOneWidget);
+    expect(find.text('零售销售环比'), findsOneWidget);
+    expect(find.text('PCE同比'), findsNothing);
+    expect(find.text('8000亿'), findsOneWidget);
+    expect(find.text('+5%'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -310,6 +339,11 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('4497.89亿'), findsNothing);
+
+    // 按住曲线测的是零售双轴。默认图是 CPI，先切到美国零售销售。
+    await tester.ensureVisible(find.text('美国零售销售'));
+    await tester.tap(find.text('美国零售销售'));
+    await tester.pump();
 
     // 曲线区横向范围取横轴首尾年份文字的位置，纵向取横轴文字上方。
     final first = tester.getTopLeft(find.text('2016'));
@@ -356,7 +390,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('宏观数据'), findsOneWidget);
-    expect(find.text('零售销售'), findsOneWidget);
+    expect(find.text('美国CPI'), findsOneWidget);
     expect(find.text('暂无数据'), findsOneWidget);
     expect(find.text('零售销售环比'), findsNothing);
     expect(find.byType(MSXQuotaMacroSkeleton), findsNothing);

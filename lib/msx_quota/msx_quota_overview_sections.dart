@@ -187,11 +187,10 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
           MSXQuotaTextTabBar(
             controller: _macroTabController,
             underlined: true,
+            // 标签顺序跟枚举声明走，点第几个 Tab 就画同一组曲线。
             labels: [
-              l10n.quota_macro_retail,
-              l10n.quota_macro_cpi,
-              l10n.quota_macro_nonfarm,
-              l10n.quota_macro_pce,
+              for (final kind in MSXQuotaMacroKind.values)
+                _macroTabLabel(l10n, kind),
             ],
           ),
           const SizedBox(height: 12),
@@ -1435,6 +1434,20 @@ Color _trendColor(BuildContext context, double changePercent) {
     return context.cvColors().negative;
   }
   return context.cvColors().textFirst;
+}
+
+/// 宏观 Tab 文案。顺序由 [MSXQuotaMacroKind] 决定，不在这里另排。
+String _macroTabLabel(Lt l10n, MSXQuotaMacroKind kind) {
+  switch (kind) {
+    case MSXQuotaMacroKind.cpi:
+      return l10n.quota_macro_cpi;
+    case MSXQuotaMacroKind.nonfarm:
+      return l10n.quota_macro_nonfarm;
+    case MSXQuotaMacroKind.pce:
+      return l10n.quota_macro_pce;
+    case MSXQuotaMacroKind.retail:
+      return l10n.quota_macro_retail;
+  }
 }
 
 String _macroValueLabel(Lt l10n, MSXQuotaMacroKind kind) {
