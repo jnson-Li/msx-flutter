@@ -66,7 +66,8 @@ class MSXByteSizeFormatter extends TextInputFormatter {
   /// Optionally truncate from the [start] position
   static String truncate(String value, int chunkSize, [int start = 0]) {
     var chunk = value.substring(start); // get chunk
-    var end = chunk.length;
+    // substring 的结束位置属于原字符串，带起始偏移时不能用切片长度。
+    var end = value.length;
     while (utf8.encode(chunk).length > chunkSize) {
       // adjust chunk to proper byte size if necessary
       chunk = value.substring(start, --end);
