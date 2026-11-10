@@ -842,7 +842,6 @@ class MsximageAsset {
   static const String assetJsonMsxWeb3SwitchPayDark = 'assets/msxImage/msx_web3_switch_pay_dark.json';
   static const String assetSvgMsxP2pC2cMineNext = 'assets/msxImage/msx_p2p_c2c_mine_next.svg';
   static const String assetPngMsxInvitationJcPartnerUsdt = 'assets/msxImage/msx_invitation_jc_partner_usdt.png';
-  static const String assetPngMsxHomeScaningLogin = 'assets/msxImage/msx_home_scaning_login.png';
   static const String assetSvgMsxIdentityAddressCirclefilledInfo = 'assets/msxImage/msx_identity_address_circlefilled_info.svg';
   static const String assetSvgMsxWeb3CancelFeeImg = 'assets/msxImage/msx_web3_cancel_fee_img.svg';
   static const String assetSvgMsxWalletsSpotBillFailure = 'assets/msxImage/msx_wallets_spot_bill_failure.svg';
@@ -1121,6 +1120,7 @@ class MsximageAsset {
   static const String assetJsonMsxWeb3SwitchPayCnDark = 'assets/msxImage/msx_web3_switch_pay_cn_dark.json';
   static const String assetSvgMsxFuturesTransfer = 'assets/msxImage/msx_futures_transfer.svg';
   static const String assetSvgMsxWeb3SearchHistoryItemImg = 'assets/msxImage/msx_web3_search_history_item_img.svg';
+  static const String assetSvgMsxHomeScaningLogin = 'assets/msxImage/msx_home_scaning_login.svg';
   static const String assetSvgMsxIconsNoDataNew = 'assets/msxImage/msx_icons_no_data_new.svg';
   static const String assetSvgMsxWalletsWalletDeposit = 'assets/msxImage/msx_wallets_wallet_deposit.svg';
   static const String assetSvgMsxFinanceHot = 'assets/msxImage/msx_finance_hot.svg';

@@ -284,16 +284,21 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
       final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
       if (image != null) {
         final barcodeCapture = await _analyzeImage(image.path);
-        if (barcodeCapture?.barcodes.isNotEmpty ?? false) {
-          _handleScanResult(barcodeCapture!.barcodes.first.rawValue!);
+        // 选图与识别期间页面可能已关闭，先校验挂载状态再使用 context
+        if (!mounted) return;
+        final barcodes = barcodeCapture?.barcodes ?? const <Barcode>[];
+        final rawValue = barcodes.isEmpty ? null : barcodes.first.rawValue;
+        if (rawValue != null) {
+          _handleScanResult(rawValue);
         } else {
-          XCMToast.error("${context.l10n().scan_qr_enable}");
+          XCMToast.error(context.l10n().scan_qr_enable);
         }
       }
     } catch (e) {
+      if (!mounted) return;
       XCMToast.error('${context.l10n().scan_qr_error}: ${e.toString()}');
     } finally {
-      setState(() {});
+      if (mounted) setState(() {});
     }
   }
 
@@ -333,6 +338,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
                       margin: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(8),
+                        // ignore: deprecated_member_use
                         color: Colors.white.withOpacity(0.2),
                       ),
                       child: Stack(
@@ -347,8 +353,10 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
+                                      // ignore: deprecated_member_use
                                       const Color(0xFFBCFF2F).withOpacity(0.1),
                                       const Color(0xFFBCFF2F),
+                                      // ignore: deprecated_member_use
                                       const Color(0xFFBCFF2F).withOpacity(0.1),
                                     ],
                                   ),
@@ -365,7 +373,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
                 Padding(
                   padding: const EdgeInsets.only(top: 30),
                   child: Text(
-                    '${context.l10n().scan_qr}',
+                    context.l10n().scan_qr,
                     style: context.font12().copyWith(color: Colors.white),
                   ),
                 ),
@@ -469,7 +477,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
                 Align(
                   alignment: Alignment.center,
                   child: Text(
-                    "${context.l10n().scan_qr}",
+                    context.l10n().scan_qr,
                     style: context.font18().copyWith(
                           color: Colors.white, //Color(0xFFf5f5f7),
                           fontWeight: MSXFontWeightXT.w600,
@@ -509,6 +517,8 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
   void _handleScanResult(String result) async {
     _animationController.stop();
     Future.delayed(const Duration(milliseconds: 500), () {
+      // 延迟期间页面可能已被关闭，避免对失效 context 执行 pop
+      if (!mounted) return;
       context.pop(result);
     });
   }
@@ -546,7 +556,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
               Align(
                 alignment: Alignment.center,
                 child: Text(
-                  "${context.l10n().scan_qr}",
+                  context.l10n().scan_qr,
                   style: context.font18().copyWith(
                         color: Colors.white, //Color(0xFFf5f5f7),
                         fontWeight: MSXFontWeightXT.w600,
@@ -563,7 +573,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '${context.l10n().scan_need_camera_permission_tips}',
+                  context.l10n().scan_need_camera_permission_tips,
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white, fontSize: 16),
                 ),
@@ -575,7 +585,7 @@ class MSX_QrPageState extends State<MSXQrPage> with SingleTickerProviderStateMix
                     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   ),
                   child: Text(
-                    '${context.l10n().scan_enable_permission}',
+                    context.l10n().scan_enable_permission,
                     style: TextStyle(
                       fontSize: 16,
                       color: context.cvColors().black,

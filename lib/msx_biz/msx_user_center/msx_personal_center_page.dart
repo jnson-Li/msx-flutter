@@ -1,9 +1,6 @@
-import 'dart:convert';
-
 import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
-import 'package:msx/msx_apis/msx_spot_api_repository.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_text_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
@@ -14,13 +11,11 @@ import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart
 import 'package:msx/msx_common/msx_cache/msx_local_data_store_strategy.dart';
 import 'package:msx/msx_common/msx_events/msx_native_events.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
-import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
-import 'package:msx/msx_home/msx_widget/msx_red_packet_take_result_widget.dart';
-import 'package:msx/msx_pay/msx_pay/msx_tool/msx_cexpay_qr_parse_tool.dart';
+import 'package:msx/msx_home/msx_qr_login_authorize.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
@@ -883,13 +878,12 @@ extension on MSXPersonalCenterPageState {
   /// 扫码
   void _onScan() {
     context.push(MSXRouterManifest.scanQrPage).then((value) async {
+      // 扫码页关闭时当前页面可能已销毁，避免继续操作已失效的 context
+      if (!mounted) return;
       if (value is String) {
         if (value.contains('qrLogin')) {
           /// 扫码登录
           _onQrLogin(value: value);
-        } else if (value.contains('activity/red-packet')) {
-          /// 扫码领红包
-          _onTakeRedPacket(value: value);
         } else if (value.contains('&&tokenLogin:')) {
           /// 测试使用进行手机端多设备登录
           _onMultiDeviceLogin(value: value);
@@ -906,14 +900,6 @@ extension on MSXPersonalCenterPageState {
             inviteCode,
             const Duration(seconds: 7 * 24 * 3600),
           ).then((value) => pushToRegister());
-        } else if (MSXPayQRParseTool.isPayQR(value)) {
-          /// support jupay qrcode go jupay service
-          if (!MSXUserInfoManager().isLogin()) {
-            pushToLogin();
-            return;
-          }
-          String encoded = base64Encode(utf8.encode(value));
-          context.push('${MSXRouterManifest.msxPayHome}?qrcode=$encoded');
         } else {
           /// 一般路由
           pushTo(context, uri: value);
@@ -957,13 +943,15 @@ extension on MSXPersonalCenterPageState {
       firstQrKey = qrKey[0];
     }
     if (firstQrKey.isNotNullOrEmpty == true) {
-      _repository.authorizeQrLoginPrivateKey(qrKey: firstQrKey!).then((value) {
-        if (value != null) {
-          _qrLogin(value: value);
-        }
-      }).onError((error, stackTrace) {
-        context.push(MSXRouterManifest.qrLoginPage(isSuccess: false));
-      });
+      // 未返回私钥或请求失败时进入失败页；页面已销毁时不再跳转
+      msxAuthorizeQrLogin(
+        authorize: () =>
+            _repository.authorizeQrLoginPrivateKey(qrKey: firstQrKey!),
+        isActive: () => mounted,
+        onAuthorized: (value) => _qrLogin(value: value),
+        onFailed: () =>
+            context.push(MSXRouterManifest.qrLoginPage(isSuccess: false)),
+      );
     }
   }
 
@@ -989,7 +977,7 @@ extension on MSXPersonalCenterPageState {
 
         MSXLoading.dismiss();
 
-        if (context.mounted) {
+        if (mounted) {
           if (loginResult != null) {
             context.push(MSXRouterManifest.qrLoginPage(
               isSuccess: true,
@@ -1005,94 +993,9 @@ extension on MSXPersonalCenterPageState {
         }
       } catch (e) {
         MSXLoading.dismiss();
+        if (!mounted) return;
         context.push(MSXRouterManifest.qrLoginPage(isSuccess: false));
       }
-
-      //原逻辑
-      // sha1Encrypt(text: 'timestamp=$timestamp&qrKey=$qrKey', key: privateKey)
-      //     .then((sign) {
-      //   _repository
-      //       .qrLogin(
-      //           qrKey: qrKey, sign: sign, scanStatus: '1', timestamp: timestamp)
-      //       .then((value) {
-      //     context.push(MSXRouterManifest.qrLoginPage(
-      //       isSuccess: true,
-      //       qrKey: qrKey,
-      //       privateKey: privateKey,
-      //       clientIp: value?.clientIp,
-      //       clientIpAddr: value?.clientIpAddr,
-      //       clientDeviceName: value?.clientDeviceName,
-      //     ));
-      //   }).onError((error, stackTrace) {
-      //     // do somthing
-      //   });
-      // }).onError((error, stackTrace) {
-      //   context.push(MSXRouterManifest.qrLoginPage(isSuccess: false));
-      // });
-    }
-  }
-
-  /// 扫码领红包
-  void _onTakeRedPacket({required String value}) {
-    if (!MSXUserInfoManager().isLogin()) {
-      pushToLogin();
-      return;
-    }
-    Uri url = Uri.parse(value);
-    final redPacketId = url.queryParameters['redPacketId']?.trim();
-    if (redPacketId != null) {
-      _repository.takeRedPacket(redPacketId: redPacketId).then((value) {
-        final takeAmount = value?.takeAmount;
-        final currencyId = value?.currencyId;
-        if (takeAmount != null && currencyId != null) {
-          MSXSpotApiRepository()
-              .getSpotCoinBy(coinId: currencyId)
-              .then((value) {
-            final currency = value?.currency?.toUpperCase();
-            final amountString = takeAmount.toDecimalString(
-                scale: value?.maxPrecision ??
-                    MSXSpotApiRepository().defaultCoinPrecision);
-            showMSXRedPacketTakeResultDialog(
-              context,
-              state: MSXRedPacketTakeResultState.success,
-              amount: '$amountString $currency',
-              onFinanceDetail: () {
-                pushToFinance(index: 'spot');
-              },
-            );
-          });
-        }
-      }).onError((error, stackTrace) {
-        if (error is MSXJCBizError) {
-          switch (error.mc) {
-            case 'RED_PACKET_TAKE_LIMIT': // 该红包仅限新用户领取
-              showMSXRedPacketTakeResultDialog(context,
-                  state: MSXRedPacketTakeResultState.limit,
-                  failureReason: value);
-              break;
-            case 'RED_PACKET_QTY_LIMIT': // 很遗憾！红包已领完
-              showMSXRedPacketTakeResultDialog(context,
-                  state: MSXRedPacketTakeResultState.empty,
-                  failureReason: value);
-              break;
-            case 'RED_PACKET_TIME_OUT': // 该红包已过期
-              showMSXRedPacketTakeResultDialog(context,
-                  state: MSXRedPacketTakeResultState.expire,
-                  failureReason: value);
-              break;
-            case 'RED_PACKET_TOKEN': // 您已领取过该红包
-              showMSXRedPacketTakeResultDialog(context,
-                  state: MSXRedPacketTakeResultState.repeat,
-                  failureReason: value);
-              break;
-            default:
-              showMSXRedPacketTakeResultDialog(context,
-                  state: MSXRedPacketTakeResultState.unknow,
-                  failureReason: value);
-              break;
-          }
-        }
-      });
     }
   }
 
