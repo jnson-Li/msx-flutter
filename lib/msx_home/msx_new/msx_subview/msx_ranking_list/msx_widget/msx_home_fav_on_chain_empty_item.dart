@@ -30,22 +30,17 @@ class MSX_HomeFavOnChainEmptyItemState extends State<MSXHomeFavOnChainEmptyItem>
 
   @override
   Widget build(BuildContext context) {
-    var selected = controller.addOnChainToOptionalSymbolList.firstWhereOrNull(
-          (element) {
-        final eAddress = element.symbol.contractAddress;
-        final address = widget.bean.symbol.contractAddress;
-        return eAddress == address;
-      },
-    ) !=
-        null;
+    final selected = msxOnChainOptionalSelected(
+      controller.addOnChainToOptionalSymbolList,
+      widget.bean,
+    );
     return InkWell(
       onTap: () {
         setState(() {
-          if (selected) {
-            controller.addOnChainToOptionalSymbolList.remove(widget.bean);
-          } else {
-            controller.addOnChainToOptionalSymbolList.add(widget.bean);
-          }
+          msxToggleOnChainOptional(
+            controller.addOnChainToOptionalSymbolList,
+            widget.bean,
+          );
           controller.updateMultiAddButtonStatus();
         });
       },

@@ -1,5 +1,4 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_market_ranking_list_controller.dart';
@@ -47,13 +46,7 @@ class MSX_HomeFavSpotEmptyItemState extends State<MSXHomeFavSpotEmptyItem> {
     return InkWell(
       onTap: () {
         setState(() {
-          if (selected) {
-            selectedSymbols.remove(widget.bean?.symbol);
-          } else {
-            widget.bean?.symbol?.let(
-              (self) => selectedSymbols.add(self),
-            );
-          }
+          msxToggleHomeOptionalSymbol(selectedSymbols, widget.bean?.symbol);
         });
       },
       // 首页自选空态卡片：与行情自选现货一致，高 86、内边距 16

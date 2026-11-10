@@ -90,6 +90,38 @@ class MSXHomeRankFavoriteGateway {
   }) pinFavorite;
 }
 
+/// 空态推荐勾选。已选中再点则移除，空交易对不处理。
+void msxToggleHomeOptionalSymbol(List<String> selected, String? symbol) {
+  if (symbol == null || symbol.isEmpty) {
+    return;
+  }
+  if (selected.contains(symbol)) {
+    selected.remove(symbol);
+    return;
+  }
+  selected.add(symbol);
+}
+
+/// 链上勾选按合约地址判断是否已选，移除时仍按对象本身删除。
+bool msxOnChainOptionalSelected(
+  List<MSXOnChainMarketModel> selected,
+  MSXOnChainMarketModel bean,
+) {
+  final address = bean.symbol.contractAddress;
+  return selected.any((item) => item.symbol.contractAddress == address);
+}
+
+void msxToggleOnChainOptional(
+  List<MSXOnChainMarketModel> selected,
+  MSXOnChainMarketModel bean,
+) {
+  if (msxOnChainOptionalSelected(selected, bean)) {
+    selected.remove(bean);
+    return;
+  }
+  selected.add(bean);
+}
+
 class MSXMarketRankingListController extends GetxController
     with MSXFavStocksListenerMixin
     implements MSXTopMarketNewListener, MSXRwaHomeMarketListener {
@@ -114,7 +146,10 @@ class MSXMarketRankingListController extends GetxController
 
   MSXMarketRankingListController()
       : _silentRetry = MSXHomeSilentRetry(),
-        _favoriteGateway = null {
+        _favoriteGateway = null,
+        _multiAddCoin = null,
+        _addRwaBatch = null,
+        _dismissLoadingOverride = null {
     _topMarketRepository = MSXTopMarketNewRepository(
         itemCount: maxItemCount,
         newestItemCount: newestItemCount,
@@ -147,11 +182,18 @@ class MSXMarketRankingListController extends GetxController
     void Function(BuildContext context, VoidCallback doNext)? ensureFuturesOpened,
     void Function(BuildContext context, {required bool add})? showFavoriteResult,
     void Function(BuildContext context, int index)? openEditOptional,
+    void Function(List<String> symbols, bool futures)? multiAddCoin,
+    Future<void> Function(List<String> symbols, {required bool futures})?
+        addRwaBatch,
+    void Function()? dismissLoading,
   })  : _silentRetry = silentRetry ?? MSXHomeSilentRetry(),
         _actions = actions,
         _favoriteGateway = favoriteGateway,
         _showFavoriteResult = showFavoriteResult,
-        _openEditOptional = openEditOptional {
+        _openEditOptional = openEditOptional,
+        _multiAddCoin = multiAddCoin,
+        _addRwaBatch = addRwaBatch,
+        _dismissLoadingOverride = dismissLoading {
     if (isLoggedIn != null) {
       _isLoggedIn = isLoggedIn;
     }
@@ -261,6 +303,10 @@ class MSXMarketRankingListController extends GetxController
 
   void Function(BuildContext context, {required bool add})? _showFavoriteResult;
   void Function(BuildContext context, int index)? _openEditOptional;
+  final void Function(List<String> symbols, bool futures)? _multiAddCoin;
+  final Future<void> Function(List<String> symbols, {required bool futures})?
+      _addRwaBatch;
+  final void Function()? _dismissLoadingOverride;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   static const _spotRankKey = 'spotRank';
@@ -825,26 +871,38 @@ class MSXMarketRankingListController extends GetxController
   void multiAddFavorite(int tab) {
     if (tab == 0) {
       if (addToOptionalSymbolList.isNotEmpty) {
-        _topMarketRepository.multiAddFavorite(addToOptionalSymbolList, false);
+        _submitCoinFavorites(addToOptionalSymbolList, false);
       }
     } else if (tab == 1) {
       if (addFutureToOptionalSymbolList.isNotEmpty) {
-        _topMarketRepository.multiAddFavorite(
-            addFutureToOptionalSymbolList, true);
+        _submitCoinFavorites(addFutureToOptionalSymbolList, true);
       }
-    } else if (tab == 2) {
-      if (addStockToOptionalSymbolList.isNotEmpty) {
-        // _addStockFavorites(addStockToOptionalSymbolList);
-      }
-    } else if (tab == 3) {
-      if (addOnChainToOptionalSymbolList.isNotEmpty) {
-        // _addOnChainFavorites();
-      }
+    } else if (tab == 2 || tab == 3) {
+      // 股票和链上的一键添加暂未接上，避免误打到币币接口。
+      return;
     } else if (tab == 4) {
       _addRwaFavorites(addRwaSpotToOptionalSymbolList, futures: false);
     } else if (tab == 5) {
       _addRwaFavorites(addRwaFutureToOptionalSymbolList, futures: true);
     }
+  }
+
+  void _submitCoinFavorites(List<String> symbols, bool futures) {
+    final override = _multiAddCoin;
+    if (override != null) {
+      override(symbols, futures);
+      return;
+    }
+    _topMarketRepository.multiAddFavorite(symbols, futures);
+  }
+
+  void _dismissBatchLoading() {
+    final override = _dismissLoadingOverride;
+    if (override != null) {
+      override();
+      return;
+    }
+    MSXLoading.dismiss();
   }
 
   /// 空态里勾选的 RWA 交易对按收藏顺序整表保存，和行情自选的一键添加一致。
@@ -853,11 +911,14 @@ class MSXMarketRankingListController extends GetxController
     required bool futures,
   }) async {
     if (symbols.isEmpty) {
-      MSXLoading.dismiss();
+      _dismissBatchLoading();
       return;
     }
     try {
-      if (futures) {
+      final override = _addRwaBatch;
+      if (override != null) {
+        await override(symbols, futures: futures);
+      } else if (futures) {
         await _rwaFollow.addFuturesFavorites(symbols);
       } else {
         await _rwaFollow.addSpotFavorites(symbols);
@@ -865,7 +926,7 @@ class MSXMarketRankingListController extends GetxController
     } catch (error, stackTrace) {
       logger.e('RWA首页批量收藏失败', error: error, stackTrace: stackTrace);
     } finally {
-      MSXLoading.dismiss();
+      _dismissBatchLoading();
     }
   }
 
