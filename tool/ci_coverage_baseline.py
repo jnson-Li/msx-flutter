@@ -141,9 +141,19 @@ def main():
         project, ref = identity()
         path = cache_path(project, ref)
         (save if args.action == 'save' else emit)(project, ref, path)
-    except (OSError, ValueError, TypeError, KeyError, OverflowError):
-        # 缓存仅供展示，不影响真实测试结果；不回显缓存内容或异常中的路径/秘密值。
-        print('[CoverageBaseline] 无可用历史覆盖率或缓存不可用，跳过；不影响测试结果')
+    except (OSError, ValueError, TypeError, KeyError, OverflowError) as error:
+        # 异常文本可能包含 Runner 路径或缓存内容，只打印类别和固定提示。
+        if args.action == 'save':
+            if isinstance(error, FileNotFoundError):
+                hint = '检查 LCOV、排除规则文件或缓存目录是否存在'
+            elif isinstance(error, OSError):
+                hint = f'检查覆盖率输入和缓存目录的读写权限（errno={error.errno}）'
+            else:
+                hint = '检查 LCOV 数据、缓存目录配置和 CI 基线元数据'
+            print(f'[CoverageBaseline] WARNING save 失败（{type(error).__name__}）：{hint}；'
+                  '跳过保存，不影响测试结果')
+        else:
+            print('[CoverageBaseline] 无可用历史覆盖率或缓存不可用，跳过；不影响测试结果')
 
 
 if __name__ == '__main__':

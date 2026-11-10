@@ -199,6 +199,17 @@ void main() {
     }
   });
 
+  test('保存失败记录阶段和原因类别，不输出缓存路径', () async {
+    final occupied =
+        File('${fixture.path}/private-cache-path')..writeAsStringSync('x');
+    final result = await run('save', {'MSX_COVERAGE_CACHE_ROOT': occupied.path});
+
+    expectUnavailable(result);
+    expect(result.stdout, matches(r'WARNING save 失败（(?:NotADirectoryError|FileExistsError)）'));
+    expect(result.stdout, contains('读写权限'));
+    expect(result.stdout, isNot(contains(occupied.path)));
+  });
+
   // 实际执行 CI shell：测试失败优先返回；成功后报告失败也必须阻断，不能显示旧基线。
   for (final testExit in [0, 42]) {
     for (final reportExit in [0, 79]) {
