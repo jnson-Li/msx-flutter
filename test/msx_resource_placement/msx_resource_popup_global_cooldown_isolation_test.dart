@@ -217,10 +217,120 @@ void main() {
         ),
         isTrue,
       );
+
+      // 对比验证：当服务端返回的全局冷却截止时间（经时钟校准后）已过期时，coolingDown=true 且无 nextAvailableTimeMs 的 oncePerUser 弹窗应判定为真实耗尽并写入 shownOnce
+      final expiredGlobalBundle = MSXResourceBundle(
+        popups: <MSXPopupResource>[trulyExhaustedOnce],
+        floatings: const <MSXFloatingResource>[],
+        globalFrequencyMinutes: 1,
+        globalCoolingDown: true,
+        globalNextAvailableTimeMs: baseNow + minuteMs,
+        serverTimeMs: baseNow,
+        fetchedAtMs: baseNow,
+      );
+      expect(
+        isPopupFrequencyExhausted(
+          trulyExhaustedOnce,
+          MSXResourceDisplayState.empty,
+          globalCoolingDown: true,
+          globalNextAvailableTimeMs: baseNow + minuteMs,
+          nowMs: baseNow + 61 * 1000,
+          serverTimeMs: baseNow,
+          referenceClientTimeMs: baseNow,
+        ),
+        isTrue,
+      );
+      final syncedExpiredState = syncServerCooldownToDisplayState(
+        state: MSXResourceDisplayState.empty,
+        bundle: expiredGlobalBundle,
+        clientNowMs: baseNow + 61 * 1000,
+      );
+      expect(syncedExpiredState.shownOnce['C_EXHAUSTED'], isTrue);
+    });
+
+    test(
+        '跨设备单弹窗冷却边界：nextAvailableTimeMs 大于全局值时保留独立冷却，等于或小于全局值时按启发式归入全局冷却窗口',
+        () {
+      const int globalUntilMs = baseNow + 2 * minuteMs; // 全局冷却 2 分钟
+      const int crossDeviceBUntilMs = baseNow + 5 * minuteMs; // B 在其他设备刚展示，单弹窗冷却剩 5 分钟
+
+      final popupCrossDeviceGt = buildHomePopup(
+        id: 'B_GT',
+        sort: 1,
+        frequencyType: MSXPopupFrequencyType.everyNMinutes,
+        frequencyMinutes: 5,
+        coolingDown: true,
+        nextAvailableTimeMs: crossDeviceBUntilMs,
+      );
+      final popupEqualBoundary = buildHomePopup(
+        id: 'B_EQ',
+        sort: 2,
+        frequencyType: MSXPopupFrequencyType.everyNMinutes,
+        frequencyMinutes: 5,
+        coolingDown: true,
+        nextAvailableTimeMs: globalUntilMs,
+      );
+      final popupShorterHeuristic = buildHomePopup(
+        id: 'B_LT',
+        sort: 3,
+        frequencyType: MSXPopupFrequencyType.everyNMinutes,
+        frequencyMinutes: 1,
+        coolingDown: true,
+        nextAvailableTimeMs: baseNow + minuteMs,
+      );
+
+      final bundle = MSXResourceBundle(
+        popups: <MSXPopupResource>[
+          popupCrossDeviceGt,
+          popupEqualBoundary,
+          popupShorterHeuristic,
+        ],
+        floatings: const <MSXFloatingResource>[],
+        globalFrequencyMinutes: 2,
+        globalCoolingDown: true,
+        globalNextAvailableTimeMs: globalUntilMs,
+        serverTimeMs: baseNow,
+        fetchedAtMs: baseNow,
+      );
+
+      final state = syncServerCooldownToDisplayState(
+        state: MSXResourceDisplayState.empty,
+        bundle: bundle,
+        clientNowMs: baseNow,
+      );
+
+      // 1. nextAvailableTimeMs > globalNextAvailableTimeMs：保留跨设备独立冷却并倒推 popupLastShownAt
+      expect(state.popupLastShownAt['B_GT'], baseNow);
+      expect(
+        isPopupCoolingDown(
+          popupCrossDeviceGt,
+          state,
+          baseNow + 3 * minuteMs,
+          serverTimeMs: baseNow,
+          referenceClientTimeMs: baseNow,
+          globalNextAvailableTimeMs: globalUntilMs,
+        ),
+        isTrue,
+      );
+
+      // 2. nextAvailableTimeMs == globalNextAvailableTimeMs 与 < globalNextAvailableTimeMs：按启发式剔除回填，不写脏本地 popupLastShownAt
+      expect(state.popupLastShownAt['B_EQ'], isNull);
+      expect(state.popupLastShownAt['B_LT'], isNull);
+      expect(
+        isPopupCoolingDown(
+          popupEqualBoundary,
+          state,
+          baseNow + 3 * minuteMs,
+          serverTimeMs: baseNow,
+          referenceClientTimeMs: baseNow,
+          globalNextAvailableTimeMs: globalUntilMs,
+        ),
+        isFalse,
+      );
     });
 
     testWidgets(
-        'MSXResourceTabHost 对齐 RN：everyEnter 不调 popups/record，且 AB 弹窗在连续多轮 1 分钟频控下稳定输出 A-B-A-B',
+        'MSXResourceTabHost 对齐 RN：everyEnter 不调 popups/record，窗口内回填冷却不误污单弹窗且多轮稳定输出 A-B-A-B',
         (WidgetTester tester) async {
       int currentNow = baseNow;
       int? serverGlobalUntilMs;
@@ -269,7 +379,7 @@ void main() {
                   'isDarkMode': 0,
                   'isLogin': 2,
                   'freqType': 2,
-                  'freqMinutes': 1,
+                  'freqMinutes': 5,
                   'isGlobalFreq': 1,
                   'coolingDown': isCooling,
                   'nextAvailableTime': isCooling ? serverGlobalUntilMs : null,
@@ -338,7 +448,28 @@ void main() {
       final posterTap =
           find.byKey(const ValueKey<String>('msx_resource_popup_poster_tap'));
 
-      // 第 1 次（0m）：展示 A(id=16, everyEnter)，对齐 RN 不调用 popups/record
+      Future<void> showOnce({
+        required int advanceSeconds,
+        required bool expectShown,
+      }) async {
+        currentNow += advanceSeconds * 1000;
+        repository.invalidateCache();
+        await tester.pumpWidget(buildHost(isTabActive: false));
+        await tester.pump();
+        await tester.pumpWidget(buildHost(isTabActive: true));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        if (!expectShown) {
+          expect(posterTap, findsNothing);
+          return;
+        }
+        expect(posterTap, findsOneWidget);
+        await tester.tap(posterTap);
+        await tester.pumpAndSettle();
+      }
+
+      // 第 1 次（0s）：展示 A(id=16, everyEnter)，对齐 RN 不调用 popups/record；
+      // 模拟此时另一入口或服务端刚触发 60s 全局冷却，使后续窗口内拉取真实带回 coolingDown=true 与 nextAvailableTime 回填
       await tester.pumpWidget(buildHost(isTabActive: true));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
@@ -346,43 +477,24 @@ void main() {
       await tester.tap(posterTap);
       await tester.pumpAndSettle();
       expect(reportedPopupIds, isEmpty);
+      serverGlobalUntilMs = currentNow + minuteMs;
 
-      // 第 2 次（+61s）：展示 B(id=12, everyNMinutes)，调用 popups/record 上报 12
-      currentNow += 61 * 1000;
-      repository.invalidateCache();
-      await tester.pumpWidget(buildHost(isTabActive: false));
-      await tester.pump();
-      await tester.pumpWidget(buildHost(isTabActive: true));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(posterTap, findsOneWidget);
-      await tester.tap(posterTap);
-      await tester.pumpAndSettle();
+      // 冷却窗口内（+30s < 60s）：拉取到服务端回填的 coolingDown=true, nextAvailableTime=t+60s，
+      // 窗口内被全局频控拦截不弹出，且 syncServerCooldownToDisplayState 不得污染未展示过的 B(freqMinutes=5)
+      await showOnce(advanceSeconds: 30, expectShown: false);
+      expect(reportedPopupIds, isEmpty);
+
+      // 第 2 次（再 +31s，累计 +61s 出全局冷却窗口）：尽管 B 的单弹窗频控是 5 分钟，因未被全局回填污染，正常展示 B 并上报 12
+      await showOnce(advanceSeconds: 31, expectShown: true);
       expect(reportedPopupIds, const <int>[12]);
 
-      // 第 3 次（+122s）：新一轮开始，展示 A(id=16)
-      currentNow += 61 * 1000;
-      repository.invalidateCache();
-      await tester.pumpWidget(buildHost(isTabActive: false));
-      await tester.pump();
-      await tester.pumpWidget(buildHost(isTabActive: true));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(posterTap, findsOneWidget);
-      await tester.tap(posterTap);
-      await tester.pumpAndSettle();
+      // 第 3 次（+61s 出全局冷却窗口）：新一轮开始，展示 A(id=16)，everyEnter 不新增上报
+      await showOnce(advanceSeconds: 61, expectShown: true);
+      expect(reportedPopupIds, const <int>[12]);
 
-      // 第 4 次（+183s）：展示 B(id=12)
-      currentNow += 61 * 1000;
-      repository.invalidateCache();
-      await tester.pumpWidget(buildHost(isTabActive: false));
-      await tester.pump();
-      await tester.pumpWidget(buildHost(isTabActive: true));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(posterTap, findsOneWidget);
-      await tester.tap(posterTap);
-      await tester.pumpAndSettle();
+      // 第 4 次（再推进至 B 的 5 分钟单弹窗冷却结束 +240s）：展示 B(id=12)，再次上报 12
+      await showOnce(advanceSeconds: 240, expectShown: true);
+      expect(reportedPopupIds, const <int>[12, 12]);
 
       // 验证完整两轮严格按 A -> B -> A -> B 交替展示
       expect(
@@ -394,7 +506,6 @@ void main() {
           'msxpro://app.com/popup-b',
         ],
       );
-      expect(reportedPopupIds, const <int>[12, 12]);
     });
   });
 }

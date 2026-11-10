@@ -265,10 +265,12 @@ int calibrateServerTimestampMs({
 }
 
 /// 提取弹窗自身的独立服务端冷却截止时间：
-/// 当某弹窗开启了 `globalFrequency=true` 时，后端在任意弹窗上报 `/popups/record` 触发全局冷却后，
-/// 会将 `globalConfig.nextAvailableTime` 同步回填到所有勾选了全局频控的弹窗（包括尚未展示过的弹窗 B）。
-/// 因此当 `popup.nextAvailableTimeMs <= globalNextAvailableTimeMs` 时，该时间戳代表全局频控冷却而非该弹窗自身的独立曝光冷却，
-/// 必须予以剔除，防止未曝光的弹窗 B 被误判为单弹窗冷却或写脏本地 `popupLastShownAt`。
+/// 1. 当某弹窗开启了 `globalFrequency=true` 时，后端在任意弹窗上报 `/popups/record` 触发全局冷却后，
+///    会将 `globalConfig.nextAvailableTime` 同步回填到所有勾选了全局频控的弹窗（包括尚未展示过的弹窗 B）。
+/// 2. 由于服务端 `/popups` 列表项未单独提供“是否存在该弹窗自身曝光记录”字段，此处采用时间戳启发式隔离：
+///    - 当 `popup.nextAvailableTimeMs > globalNextAvailableTimeMs` 时，说明该弹窗存在比全局冷却更晚的独立单弹窗冷却（如跨设备已曝光的长周期冷却），予以保留；
+///    - 当 `popup.nextAvailableTimeMs <= globalNextAvailableTimeMs` 时，视为全局频控冷却回填值予以剔除，防止未曝光的弹窗 B 被写脏本地 `popupLastShownAt`。
+///    - 已知局限：若某弹窗在另一台设备刚展示过且其单弹窗冷却截止时间不晚于全局冷却截止时间，跨设备单弹窗冷却会被此启发式合并至全局冷却窗口内。
 int? _resolveIndependentServerPopupNextAvailableTimeMs(
   MSXPopupResource popup, {
   int? globalNextAvailableTimeMs,
@@ -290,6 +292,9 @@ bool isPopupFrequencyExhausted(
   MSXResourceDisplayState state, {
   bool globalCoolingDown = false,
   int? globalNextAvailableTimeMs,
+  int? nowMs,
+  int? serverTimeMs,
+  int? referenceClientTimeMs,
 }) {
   if (popup.frequencyType != MSXPopupFrequencyType.oncePerUser) {
     return false;
@@ -301,15 +306,23 @@ bool isPopupFrequencyExhausted(
     return false;
   }
   // oncePerUser 真正耗尽时不会再有下一次可用时间（nextAvailableTimeMs 为 null）；
-  // 若携带了正数 nextAvailableTimeMs 或正处于全局冷却连坐期，说明只是受全局频控临时冷却而非单次额度耗尽
+  // 若携带了正数 nextAvailableTimeMs，说明只是受全局频控临时冷却回填而非单次额度耗尽
   if (popup.nextAvailableTimeMs != null && popup.nextAvailableTimeMs! > 0) {
     return false;
   }
-  if (popup.globalFrequency &&
-      (globalCoolingDown ||
-          (globalNextAvailableTimeMs != null &&
-              globalNextAvailableTimeMs > 0))) {
-    return false;
+  if (popup.globalFrequency) {
+    if (globalNextAvailableTimeMs != null && globalNextAvailableTimeMs > 0) {
+      final calibratedGlobalUntilMs = calibrateServerTimestampMs(
+        targetServerTimeMs: globalNextAvailableTimeMs,
+        serverTimeMs: serverTimeMs,
+        referenceClientTimeMs: referenceClientTimeMs,
+      );
+      if (nowMs == null || nowMs <= 0 || calibratedGlobalUntilMs > nowMs) {
+        return false;
+      }
+    } else if (globalCoolingDown) {
+      return false;
+    }
   }
   return true;
 }
@@ -394,25 +407,27 @@ bool passesGlobalPopupFrequency({
 /// 将服务端方案 C 下发的冷却状态（含 serverTime 时钟差校准）合并同步至本地展示状态：
 /// 1. 匿名访客服务端恒返回未冷却（coolingDown=false, nextAvailableTime=null），不影响本地独立计时；
 /// 2. 已登录用户仅在服务端返回明确冷却截止时间（nextAvailableTimeMs）时，按 `anchorNowMs - serverTimeMs`
-///    校准客户端时钟偏差后，折算等效最近曝光时间并与本地记录取较晚值（max）；
+///    校准客户端时钟偏差后，以 `effectiveNowMs` 判断冷却是否仍未过期，再折算等效最近曝光时间并与本地记录取较晚值（max）；
 ///    若仅返回 `coolingDown=true` 而无截止时间，不臆造冷却起点，避免过度延长冷却。
 MSXResourceDisplayState syncServerCooldownToDisplayState({
   required MSXResourceDisplayState state,
   required MSXResourceBundle bundle,
   int? clientNowMs,
 }) {
+  // anchorNowMs 代表拉取响应时刻的客户端时间锚点，用于与 bundle.serverTimeMs 校准时钟偏差；
+  // effectiveNowMs 代表当前判定时刻，用于判断校准后的冷却截止时间是否仍在生效期（未过期）。
   final anchorNowMs = bundle.fetchedAtMs > 0 ? bundle.fetchedAtMs : clientNowMs;
   final effectiveNowMs =
       (clientNowMs != null && clientNowMs > 0) ? clientNowMs : anchorNowMs;
+  final hasValidTimeContext = anchorNowMs != null &&
+      anchorNowMs > 0 &&
+      effectiveNowMs != null &&
+      effectiveNowMs > 0;
   final serverTimeMs = bundle.serverTimeMs;
   final rawGlobalUntil = bundle.globalNextAvailableTimeMs;
 
   int? nextLastGlobalPopupAt = state.lastGlobalPopupAt;
-  if (bundle.globalFrequencyMinutes > 0 &&
-      anchorNowMs != null &&
-      anchorNowMs > 0 &&
-      effectiveNowMs != null &&
-      effectiveNowMs > 0) {
+  if (bundle.globalFrequencyMinutes > 0 && hasValidTimeContext) {
     final globalIntervalMs = bundle.globalFrequencyMinutes * _kMinuteMs;
     if (rawGlobalUntil != null && rawGlobalUntil > 0) {
       final calibratedUntilMs = calibrateServerTimestampMs(
@@ -444,19 +459,17 @@ MSXResourceDisplayState syncServerCooldownToDisplayState({
           state,
           globalCoolingDown: bundle.globalCoolingDown,
           globalNextAvailableTimeMs: rawGlobalUntil,
+          nowMs: effectiveNowMs,
+          serverTimeMs: serverTimeMs,
+          referenceClientTimeMs: anchorNowMs,
         )) {
       mutatedShownOnce ??= Map<String, bool>.from(state.shownOnce);
       mutatedShownOnce[popup.id] = true;
       continue;
     }
 
-    if (popup.frequencyType != MSXPopupFrequencyType.everyNMinutes) {
-      continue;
-    }
-    if (anchorNowMs == null ||
-        anchorNowMs <= 0 ||
-        effectiveNowMs == null ||
-        effectiveNowMs <= 0) {
+    if (popup.frequencyType != MSXPopupFrequencyType.everyNMinutes ||
+        !hasValidTimeContext) {
       continue;
     }
 
@@ -557,6 +570,9 @@ MSXPopupSelectionResult selectPopupForPage({
       state,
       globalCoolingDown: globalCoolingDown,
       globalNextAvailableTimeMs: globalNextAvailableTimeMs,
+      nowMs: nowMs,
+      serverTimeMs: serverTimeMs,
+      referenceClientTimeMs: fetchedAtMs,
     )) {
       return false;
     }
