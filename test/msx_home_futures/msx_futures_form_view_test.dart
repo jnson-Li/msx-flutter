@@ -3,10 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:custom_sliding_segmented_control/custom_sliding_segmented_control.dart';
+import 'package:lifecycle/lifecycle.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_follow_up_submission_guard.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:msx/msx_home_futures/msx_futures_page_list.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_diamond_node_slisder.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_form_view.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_unavailable_form.dart';
@@ -16,6 +20,7 @@ Widget host(Widget child) => MaterialApp(
       locale: const Locale('zh', 'CN'),
       localizationsDelegates: Lt.localizationsDelegates,
       supportedLocales: Lt.supportedLocales,
+      navigatorObservers: [LifecycleObserver()],
       home: Scaffold(body: SizedBox(width: 210, child: child)),
     );
 
@@ -68,44 +73,25 @@ void main() {
 
   testWidgets('买卖按钮连点期间只提交一次，前一笔结束后可以下新单',
       (tester) async {
-    final guard = MSXFuturesFollowUpSubmissionGuard();
-    final response = Completer<void>();
-    final submitted = <bool>[];
-
-    Future<void> tapOrder(bool isBuy) => guard.runOrder(
-          confirm: () async => true,
-          preflight: () async => true,
-          isCurrent: () => true,
-          submit: () {
-            submitted.add(isBuy);
-            return response.future;
-          },
-        );
-    await tester.pumpWidget(host(Column(children: [
-      MSXFuturesFormOrderButton(
-        title: 'buy',
-        color: Colors.green,
-        onPressed: () => unawaited(tapOrder(true)),
-      ),
-      MSXFuturesFormOrderButton(
-        title: 'sell',
-        color: Colors.red,
-        onPressed: () => unawaited(tapOrder(false)),
-      ),
-    ])));
-
+    final controller = MSXSymbolChangeController();
+    addTearDown(controller.dispose);
+    final key = GlobalKey<_OrderPageState>();
+    await tester.pumpWidget(ProviderScope(
+      child: host(_OrderPage(key: key, controller: controller)),
+    ));
     await tester.pumpAndSettle();
+    final page = key.currentState!;
     await tester.tap(find.text('buy'));
     await tester.tap(find.text('buy'));
     await tester.tap(find.text('sell'));
     await tester.pump();
-    expect(submitted, [true]);
+    expect(page.submitted, [true]);
 
-    response.complete();
+    page.response.complete();
     await tester.pumpAndSettle();
     await tester.tap(find.text('sell'));
     await tester.pumpAndSettle();
-    expect(submitted, [true, false]);
+    expect(page.submitted, [true, false]);
   });
 
   testWidgets('shared slider preserves the business reset key and callback',
@@ -213,4 +199,54 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+}
+
+class _OrderPage extends MSXJCHomeFuturesPageList {
+  _OrderPage({super.key, required MSXSymbolChangeController controller})
+      : super(
+          coinType: MSXKlineMarketType.uType,
+          openFuturesDrawer: (_) {},
+          symbolChangeController: controller,
+        );
+
+  @override
+  _OrderPageState createState() => _OrderPageState();
+}
+
+class _OrderPageState extends MSX_JCHomeFuturesPageListState {
+  final response = Completer<void>();
+  final submitted = <bool>[];
+
+  @override
+  void initializeTradingPage() {}
+
+  @override
+  void onLifecycleEvent(LifecycleEvent event) {}
+
+  @override
+  Future<bool> confirmAddOrder(bool isBuy, bool Function() isCurrent) async =>
+      true;
+
+  @override
+  Future<bool> canSubmitAddOrder(bool Function() isCurrent) async => true;
+
+  @override
+  Future<void> submitAddOrder(bool isBuy, bool Function() isCurrent) {
+    submitted.add(isBuy);
+    return response.future;
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        MSXFuturesFormOrderButton(
+          title: 'buy',
+          color: Colors.green,
+          onPressed: () => unawaited(submitOrderFromForm(true)),
+        ),
+        MSXFuturesFormOrderButton(
+          title: 'sell',
+          color: Colors.red,
+          onPressed: () => unawaited(submitOrderFromForm(false)),
+        ),
+      ]);
 }

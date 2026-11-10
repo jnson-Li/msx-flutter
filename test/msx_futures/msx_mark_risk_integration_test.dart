@@ -46,12 +46,16 @@ void main() {
       final risk = math(current);
       expect(current.startMargins(isUBased: false, par: '100'), '1');
       expect(risk.mathIsolatedCanReducedMargins(), '1');
-      expect(risk.mathForcePrice(), side == 'LONG' ? '83.75000000' : '124.37500000');
+      final liquidation = side == 'LONG' ? '83.75000000' : '124.37500000';
+      expect(risk.mathForcePrice(), liquidation);
       expect(risk.mathFloatProfit_isolated(inputPrice: '125'.decimal),
           side == 'LONG' ? '2' : '-2');
       expect(risk.mathFloatProfit_isolated(inputPrice: Decimal.zero), '--');
       for (final invalid in [position(0), position()]) {
-        expect(math(invalid).mathIsolatedCanReducedMargins(), '0');
+        final invalidRisk = math(invalid);
+        expect(invalidRisk.mathIsolatedCanReducedMargins(), '0');
+        // 逐仓强平价以已有保证金和仓位求解，不依赖初始杠杆。
+        expect(invalidRisk.mathForcePrice(), liquidation);
       }
     });
   }

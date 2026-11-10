@@ -461,6 +461,7 @@ class MSX_JCHomeFuturesPageListState
   late bool _canClickInputPrice = false;
 
   // 交易页展示K线图表
+  MSXTradeKlinePreference? _miniKlinePreference;
   final _miniKlineLayout = MSXTradeKlineLayoutState();
 
   void _onMiniKlinePreferenceChanged() {
@@ -694,9 +695,23 @@ class MSX_JCHomeFuturesPageListState
   @override
   void initState() {
     super.initState();
+    final defaultPageTypes = MSXJCFuturesPageType.none.defaultSort;
+    _tabController =
+        TabController(length: defaultPageTypes.length, vsync: this);
+    _tabController.addListener(() {
+      setState(() {
+        _tabIndex = _tabController.index;
+      });
+    });
+    initializeTradingPage();
+  }
+
+  @protected
+  void initializeTradingPage() {
     // 首次构建使用当前偏好，缓存页面则通过同一个通知源实时更新。
     _miniKlineLayout.applySavedPosition(MSXTradeKlinePreference.instance.value);
-    MSXTradeKlinePreference.instance.addListener(_onMiniKlinePreferenceChanged);
+    _miniKlinePreference = MSXTradeKlinePreference.instance;
+    _miniKlinePreference!.addListener(_onMiniKlinePreferenceChanged);
     _initData();
     _accountRequestGuard.updateIdentity(_currentAccountIdentity());
     _initAddListeners();
@@ -836,15 +851,6 @@ class MSX_JCHomeFuturesPageListState
     _apiServer = MSXFuturesRepository(type: widget.coinType);
 
     _scrollController = ScrollController();
-
-    final defaultPageTypes = MSXJCFuturesPageType.none.defaultSort;
-    _tabController =
-        TabController(length: defaultPageTypes.length, vsync: this);
-    _tabController.addListener(() {
-      setState(() {
-        _tabIndex = _tabController.index;
-      });
-    });
   }
 
   /// 合约使用自己的概览；模拟、预测等不在本次接入范围，不能回退读取现货配置。
@@ -936,7 +942,7 @@ class MSX_JCHomeFuturesPageListState
     _feeDeductionController.removeListener(_onFeeDeductionChanged);
     _feeDeductionController.dispose();
     _connectivitySubscription?.cancel();
-    MSXTradeKlinePreference.instance.removeListener(_onMiniKlinePreferenceChanged);
+    _miniKlinePreference?.removeListener(_onMiniKlinePreferenceChanged);
     _cancelTimer();
     _entrustPollTimer?.cancel();
     _positionPolling.cancel();
@@ -2770,7 +2776,8 @@ class MSX_JCHomeFuturesPageListState
 
   final _addOrderGuard = MSXFuturesFollowUpSubmissionGuard();
 
-  Future<void> _onTapAddOrder(bool isBuy) {
+  @protected
+  Future<void> submitOrderFromForm(bool isBuy) {
     final market = widget.coinType;
     final symbolId = _symbolM?.id;
     final generation = _accountRequestGuard.generation;
@@ -2784,18 +2791,17 @@ class MSX_JCHomeFuturesPageListState
 
     return _addOrderGuard.runOrder(
       isCurrent: isCurrent,
-      confirm: () {
-        MSXAdjustManager().setAdjustEvent(
-            MSXAdjustCode().contractSubmission, MSXAdEventType.Other);
-        return _confirmAddOrder(isBuy, isCurrent);
-      },
-      preflight: () => _canSubmitAddOrder(isCurrent),
-      submit: () => _submitAddOrder(isBuy, isCurrent),
+      confirm: () => confirmAddOrder(isBuy, isCurrent),
+      preflight: () => canSubmitAddOrder(isCurrent),
+      submit: () => submitAddOrder(isBuy, isCurrent),
     );
   }
 
   /// 从点击起到校验、确认和请求结束，共用同一次提交。
-  Future<bool> _confirmAddOrder(bool isBuy, bool Function() isCurrent) async {
+  @protected
+  Future<bool> confirmAddOrder(bool isBuy, bool Function() isCurrent) async {
+    MSXAdjustManager().setAdjustEvent(
+        MSXAdjustCode().contractSubmission, MSXAdEventType.Other);
     if (!(MSXUserInfoManager().getUserInfo()?.isCreatLoginPwd ?? false)) {
       await showBasicDialog(
           context: context,
@@ -2880,7 +2886,8 @@ class MSX_JCHomeFuturesPageListState
   }
 
   /// 所有确认/免确认入口汇入此处，市价单在实际请求前读取最新合约 session。
-  Future<bool> _canSubmitAddOrder(bool Function() isCurrent) async {
+  @protected
+  Future<bool> canSubmitAddOrder(bool Function() isCurrent) async {
     final state = ref.read(futuresStateProvider(type: widget.coinType));
     if (!needsRwaMarketOrderSessionCheck(widget.coinType, state.orderType)) {
       return true;
@@ -2916,7 +2923,8 @@ class MSX_JCHomeFuturesPageListState
   }
 
   /// 时段检查通过后执行原有参数校验与下单请求。
-  Future<void> _submitAddOrder(bool isBuy, bool Function() isCurrent) async {
+  @protected
+  Future<void> submitAddOrder(bool isBuy, bool Function() isCurrent) async {
     MSXAdjustManager().setAdjustEvent(MSXAdjustCode().trade, MSXAdEventType.Other);
     MSXFuturesState state =
         ref.read(futuresStateProvider(type: widget.coinType));
@@ -3781,7 +3789,7 @@ class MSX_JCHomeFuturesPageListState
               _orderSide = value;
             });
           },
-          addOrderCallback: (isBuy) => unawaited(_onTapAddOrder(isBuy)),
+          addOrderCallback: (isBuy) => unawaited(submitOrderFromForm(isBuy)),
         ),
       ),
     );
