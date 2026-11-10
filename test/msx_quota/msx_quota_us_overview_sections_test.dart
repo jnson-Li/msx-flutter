@@ -287,7 +287,11 @@ void main() {
     await tester.pump();
 
     expect(
-      tester.widgetList<Tab>(find.byType(Tab)).map((tab) => tab.text).toList(),
+      // Tab 文字现在放在 child 的 Text 中（带统一 Strut），不再使用 Tab.text。
+      tester
+          .widgetList<Tab>(find.byType(Tab))
+          .map((tab) => (tab.child as Text).data)
+          .toList(),
       ['美国CPI', '非农就业人数', '美国PCE', '美国零售销售'],
     );
     expect(find.text('CPI同比'), findsOneWidget);

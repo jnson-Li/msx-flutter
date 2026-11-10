@@ -76,6 +76,24 @@ class MSX_JCTabControllerState extends State<MSXJCTabController> with SingleTick
     _tabController.dispose();
   }
 
+  /// Tab 文字。用固定 Strut 统一基线：Switzer 与回退字体 PingFang 的行度量不同，
+  /// 纯中文和中英混排的标签不加 Strut 会出现几像素的上下错位。
+  Widget _buildTabLabel(String text) {
+    return Text(
+      text,
+      maxLines: 1,
+      softWrap: false,
+      strutStyle: const StrutStyle(
+        fontFamily: 'Switzer',
+        fontFamilyFallback: ['PingFang SC', 'Roboto'],
+        fontSize: 18,
+        height: 24 / 18,
+        forceStrutHeight: true,
+        leadingDistribution: TextLeadingDistribution.even,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     assert(widget.titles.length >= widget.tabPages.length);
@@ -120,7 +138,7 @@ class MSX_JCTabControllerState extends State<MSXJCTabController> with SingleTick
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            Center(child: Text(item)),
+                            Center(child: _buildTabLabel(item)),
                             Positioned(
                               top: -8,
                               right: -12,
@@ -145,8 +163,8 @@ class MSX_JCTabControllerState extends State<MSXJCTabController> with SingleTick
                       );
                     }
                     return Tab(
-                      text: item,
                       height: 28,
+                      child: _buildTabLabel(item),
                     );
                   }).toList(),
                 ),

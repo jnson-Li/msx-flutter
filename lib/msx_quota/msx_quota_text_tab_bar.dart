@@ -42,7 +42,25 @@ class MSXQuotaTextTabBar extends StatelessWidget {
         labelStyle: selectedStyle,
         unselectedLabelStyle: normalStyle,
         tabs: [
-          for (final label in labels) Tab(text: label, height: 40),
+          // 用固定 Strut 统一基线：Switzer 与回退字体 PingFang 的行度量不同，
+          // 纯中文和中英混排的标签不加 Strut 会出现几像素的上下错位。
+          for (final label in labels)
+            Tab(
+              height: 40,
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                strutStyle: const StrutStyle(
+                  fontFamily: 'Switzer',
+                  fontFamilyFallback: ['PingFang SC', 'Roboto'],
+                  fontSize: 14,
+                  height: 20 / 14,
+                  forceStrutHeight: true,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+              ),
+            ),
         ],
       ),
     );
