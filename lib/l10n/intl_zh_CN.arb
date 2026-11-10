@@ -10874,7 +10874,7 @@
   "auth_privacy_link": "《隐私政策》",
   "auth_register_terms_notice": "注册即代表同意 《服务条款》 和 《隐私政策》",
     "trade_fee_deduction": "手续费折扣",
-    "trade_fee_discount_percent": "{percent}% off",
+    "trade_fee_discount_percent": "{percent}% 折扣",
     "@trade_fee_discount_percent": {
         "placeholders": {
             "percent": {

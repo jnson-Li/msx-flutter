@@ -10869,7 +10869,7 @@
   "auth_privacy_link": "《隱私政策》",
   "auth_register_terms_notice": "註冊即代表同意 《服務條款》 和 《隱私政策》",
     "trade_fee_deduction": "手續費折扣",
-    "trade_fee_discount_percent": "{percent}% off",
+    "trade_fee_discount_percent": "{percent}% 折扣",
     "@trade_fee_discount_percent": {
         "placeholders": {
             "percent": {
