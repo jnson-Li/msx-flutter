@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_quota/msx_open_price/msx_open_price_manager.dart';
+import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
+import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
+import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
+import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_ticker_store.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
@@ -10,8 +14,88 @@ MSXFuturesTicker quote(String symbol, String price, {int? time}) =>
     MSXFuturesTicker.fromJson({'s': symbol, 'c': price, 't': time},
         applyOpenPrice: false);
 
+class _AssistPrices implements MSXAssistPriceRepository {
+  @override
+  String? calculateConvertPriceSting({
+    required String coin,
+    required String amount,
+    String? fiat,
+    bool isNeedGroupSeparator = true,
+  }) =>
+      null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   MSXOpenPriceManager.debugSkipPlatformBindings = true;
+  test('晚订阅立即收到本市场快照，再收到同一交易对的 WS 更新', () async {
+    const ordinary = MSXKlineMarketType.uType;
+    const rwa = MSXKlineMarketType.rwaFutures;
+    var calls = 0;
+    final store = MSXFuturesTickerStore(loader: (_) async {
+      calls++;
+      return [quote('BTC-USDT', '100')];
+    });
+    await store.load(ordinary);
+    store.update(rwa, [quote('AAPL-USDT', '200')]);
+
+    final rows = <MSXFuturesTicker>[];
+    final otherMarket = <MSXFuturesTicker>[];
+    final subscription = store.watch(ordinary).listen(rows.addAll);
+    final rwaSubscription = store.watch(rwa).listen(otherMarket.addAll);
+    addTearDown(subscription.cancel);
+    addTearDown(rwaSubscription.cancel);
+    await Future<void>.delayed(Duration.zero);
+    expect(rows.single.symbol, 'BTC-USDT');
+    expect(otherMarket.single.symbol, 'AAPL-USDT');
+    expect(calls, 1);
+
+    store.update(ordinary, [quote('btc_usdt', '101')]);
+    await Future<void>.delayed(Duration.zero);
+    expect(rows.map((row) => row.close), ['100', '101']);
+    expect(otherMarket, hasLength(1));
+    expect(MSXFuturesTickerStore.matchesSymbol(rows.first.symbol, rows.last.symbol),
+        isTrue);
+    expect(store.peek(ordinary).single.symbol, 'btc_usdt');
+
+    await subscription.cancel();
+    store.update(ordinary, [quote('btc_usdt', '102')]);
+    await Future<void>.delayed(Duration.zero);
+    expect(rows, hasLength(2));
+  });
+
+  test('配置、HTTP 和 WS 的不同 symbol 格式能匹配同一行', () async {
+    const market = MSXKlineMarketType.uType;
+    final initial = quote('BTC-USDT', '100');
+    final store = MSXFuturesTickerStore(loader: (_) async => [initial]);
+    final repo = MSXFuturesQuotaRepo(
+      tickerStore: store,
+      assistPriceRepository: _AssistPrices(),
+    );
+    final config = MSXFuturesQuotaListBean(
+      symbol: 'btc_usdt',
+      pricePrecision: 2,
+      deliveryDate: 0,
+      labels: [],
+    );
+    await store.load(market);
+    final snapshot = await repo.convertInLists(
+      [config],
+      await repo.obtainFuturesTickers(typeApi: 'future-u'),
+      null,
+    );
+    expect(snapshot.single.price, '100');
+
+    final updated = await repo.dealWsTickersDatas(
+      [quote('BTC-USDT', '101').toTickerModel()],
+      [config],
+    );
+    expect(updated!.single.symbol, 'btc_usdt');
+    expect(updated.single.realClose, '101');
+  });
+
   // 用可控 HTTP 完成时序和时钟验证跨入口复用，不依赖网络或原生插件。
   for (final market in [
     MSXKlineMarketType.uType,

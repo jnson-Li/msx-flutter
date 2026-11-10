@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_apis/msx_quota/msx_futures_ticker_store.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -383,8 +384,10 @@ class MSX_JCFuturesDrawerSearchPageState extends ConsumerState<MSXJCFuturesDrawe
     if (type == _coinType && _filterData.isNotEmpty) {
       for (MSXTickerModel ticker in data) {
         for (MSXFuturesSymbolModel infoItem in _filterData) {
-          if (infoItem.symbol == ticker.symbol) {
-            _stateNotifier.updateAllCoinTicker(ticker.toFuturesTickertModel());
+          if (MSXFuturesTickerStore.matchesSymbol(infoItem.symbol, ticker.symbol)) {
+            _stateNotifier.updateAllCoinTicker(
+              ticker.toFuturesTickertModel()..s = infoItem.symbol,
+            );
           }
         }
       }

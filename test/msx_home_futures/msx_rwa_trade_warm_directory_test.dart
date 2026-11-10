@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
@@ -111,16 +110,24 @@ void main() {
     expect((await retry).single.symbol, 'tsla_usdt');
   });
 
-  test('交易页入口使用缓存策略，重试入口仍显式强制刷新', () {
-    final source = File('lib/msx_home_futures/msx_futures_page_list.dart')
-        .readAsStringSync();
-    final start = source.indexOf('Future<void> _initPageData(');
-    final end = source.indexOf('void refreshRwaPageConfig()', start);
-    expect(
-        source.substring(start, end),
-        contains(
-            'noCache: forceConfigRefresh || widget.coinType != MSXKlineMarketType.rwaFutures'));
-    expect(source,
-        contains('onRetry: () => _initPageData(forceConfigRefresh: true)'));
+  test('RWA 暖目录首开复用，显式重试绕过缓存，失败保留旧目录', () async {
+    var calls = 0;
+    final repository = MSXFuturesMarketDataRepository(loader: (_) async {
+      if (++calls == 1) return [config('aapl_usdt')];
+      throw StateError('offline');
+    });
+    Future<List<MSXFuturesSymbolModel>> load(bool force) => repository.load(
+          market,
+          refresh: shouldRefreshFuturesDirectory(market, forceRefresh: force),
+        );
+
+    await load(false);
+    expect((await load(false)).single.symbol, 'aapl_usdt');
+    expect(calls, 1);
+    await expectLater(load(true), throwsStateError);
+    expect(calls, 2);
+    expect(repository.peek(market).single.symbol, 'aapl_usdt');
+    expect(shouldRefreshFuturesDirectory(MSXKlineMarketType.uType,
+        forceRefresh: false), isTrue);
   });
 }

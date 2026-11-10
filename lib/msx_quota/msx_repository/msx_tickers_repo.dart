@@ -76,7 +76,7 @@ class MSXFuturesTickersRepo extends MSXTickersRepo with FuturesListener {
     // 重复启动不重复注册，关闭一个列表不会取消其他列表的缓存监听。
     if (_cacheSubscription != null) return;
     _cacheSubscription = MSXFuturesTickerStore.instance
-        .changes(_cacheMarket).listen((rows) {
+        .watch(_cacheMarket).listen((rows) {
       delegate?.didReceiveFuturesTickersData(
           rows.map((row) => row.toTickerModel()
               ..symbol = MSXFuturesTickerStore.key(row.symbol)).toList(), type);

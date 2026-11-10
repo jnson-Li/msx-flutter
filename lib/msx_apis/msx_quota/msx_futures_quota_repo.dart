@@ -24,10 +24,14 @@ import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import '../../msx_common/msx_constants/msx_str_constants.dart';
 
 class MSXFuturesQuotaRepo {
-  MSXFuturesQuotaRepo({MSXFuturesTickerStore? tickerStore})
-      : _tickerStore = tickerStore ?? MSXFuturesTickerStore.instance;
+  MSXFuturesQuotaRepo({
+    MSXFuturesTickerStore? tickerStore,
+    MSXAssistPriceRepository? assistPriceRepository,
+  })  : _tickerStore = tickerStore ?? MSXFuturesTickerStore.instance,
+        _assistPriceRepository = assistPriceRepository ?? MSXAssistPriceRepository();
 
   final MSXFuturesTickerStore _tickerStore;
+  final MSXAssistPriceRepository _assistPriceRepository;
 
   /// 自选列表数据，内存缓存，排序时如果已有值则不发起接口请求
   List<MSXSpotSymbolStar>? userOptionalList;
@@ -298,12 +302,14 @@ class MSXFuturesQuotaRepo {
     List<MSXTickerConvert> list = [];
     for (var element in configList) {
       var bean = tickerList
-          ?.firstOrNullWhere((ticker) => ticker.symbol == element?.symbol);
+          ?.firstOrNullWhere((ticker) =>
+              MSXFuturesTickerStore.matchesSymbol(ticker.symbol, element?.symbol));
 
       var beanCoin = tickerListCoin
-          ?.firstOrNullWhere((ticker) => ticker.symbol == element?.symbol);
+          ?.firstOrNullWhere((ticker) =>
+              MSXFuturesTickerStore.matchesSymbol(ticker.symbol, element?.symbol));
 
-      var convertAmount = MSXAssistPriceRepository().calculateConvertPriceSting(coin: element?.quoteCurrency ?? '', amount: bean?.close ?? beanCoin?.close ?? '0',fiat: MSXConvertRepository().currency);
+      var convertAmount = _assistPriceRepository.calculateConvertPriceSting(coin: element?.quoteCurrency ?? '', amount: bean?.close ?? beanCoin?.close ?? '0',fiat: MSXConvertRepository().currency);
 
       list.add(MSXTickerConvert(
           symbol: element?.symbol,
@@ -333,13 +339,14 @@ class MSXFuturesQuotaRepo {
     returnList.addAll(pageList);
     for (int i = 0; i < wsData.length; i++) {
       var inBean = returnList
-          .firstOrNullWhere((element) => element.symbol == wsData[i].symbol);
+          .firstOrNullWhere((element) => MSXFuturesTickerStore.matchesSymbol(
+              element.symbol, wsData[i].symbol));
       if (inBean == null) {
         continue;
       }
       var mIndex = returnList.indexOf(inBean);
 
-      var convertAmount = MSXAssistPriceRepository().calculateConvertPriceSting(coin: inBean.quoteCurrency ?? '', amount: wsData[i].close ?? '0',fiat: MSXConvertRepository().currency);
+      var convertAmount = _assistPriceRepository.calculateConvertPriceSting(coin: inBean.quoteCurrency ?? '', amount: wsData[i].close ?? '0',fiat: MSXConvertRepository().currency);
 
       var configU = inBean.pricePrecision;
 

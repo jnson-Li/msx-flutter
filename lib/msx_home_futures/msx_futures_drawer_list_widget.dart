@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_apis/msx_quota/msx_futures_ticker_store.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_ex/msx_ticker_model_ex.dart';
@@ -241,8 +242,10 @@ class MSX_JCFuturesDrawerListWidgetState
     if (type == _coinType) {
       for (MSXTickerModel ticker in data) {
         for (MSXFuturesSymbolModel infoItem in widget.symbolList) {
-          if (infoItem.symbol == ticker.symbol) {
-            _stateNotifier.updateAllCoinTicker(ticker.toFuturesTickertModel());
+          if (MSXFuturesTickerStore.matchesSymbol(infoItem.symbol, ticker.symbol)) {
+            _stateNotifier.updateAllCoinTicker(
+              ticker.toFuturesTickertModel()..s = infoItem.symbol,
+            );
           }
         }
       }

@@ -735,7 +735,10 @@ class MSX_JCHomeFuturesPageListState
       try {
         _suppressSymbolAutoFetch = true;
         await _refreshAllSymbolList(
-          noCache: forceConfigRefresh || widget.coinType != MSXKlineMarketType.rwaFutures,
+          noCache: shouldRefreshFuturesDirectory(
+            widget.coinType,
+            forceRefresh: forceConfigRefresh,
+          ),
         );
       } finally {
         _suppressSymbolAutoFetch = false;

@@ -1,5 +1,13 @@
 import 'dart:async';
 
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+
+bool shouldRefreshFuturesDirectory(
+  MSXKlineMarketType market, {
+  required bool forceRefresh,
+}) =>
+    forceRefresh || market != MSXKlineMarketType.rwaFutures;
+
 /// 首次加载、弱网恢复和下拉重试共用一次配置恢复，配置有效后才启动行情。
 class MSXFuturesConfigRecovery {
   Future<void>? _pending;

@@ -33,6 +33,11 @@ class MSXFuturesTickerStore {
   static String key(String? symbol) =>
       (symbol ?? '').trim().replaceAll('-', '_').toLowerCase();
 
+  static bool matchesSymbol(String? left, String? right) {
+    final normalized = key(left);
+    return normalized.isNotEmpty && normalized == key(right);
+  }
+
   static Future<List<MSXFuturesTicker>> _fetch(MSXKlineMarketType market,
       {MSXRequest? request}) async {
     final rwa = market == MSXKlineMarketType.rwaFutures;
@@ -60,6 +65,15 @@ class MSXFuturesTickerStore {
 
   Stream<List<MSXFuturesTicker>> changes(MSXKlineMarketType market) =>
       _state(market).changes.stream;
+
+  /// 先给新订阅者回放当前市场快照，再转发该市场的实时变化。
+  Stream<List<MSXFuturesTicker>> watch(MSXKlineMarketType market) =>
+      Stream.multi((controller) {
+        final snapshot = peek(market);
+        if (snapshot.isNotEmpty) controller.add(snapshot);
+        final subscription = changes(market).listen(controller.add);
+        controller.onCancel = subscription.cancel;
+      });
 
   /// 旧 Repository/缓存入口保留失败降级契约；新页面仍通过 load 感知失败并重试。
   /// 失败时不改时间戳或发布空快照，已有行情可继续显示，无缓存时返回 null。
