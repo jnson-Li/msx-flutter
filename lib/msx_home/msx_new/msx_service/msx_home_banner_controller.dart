@@ -8,9 +8,18 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:get/get.dart';
 
+typedef HomeBannerListFetcher = Future<List<MSXHomeBannerModel>?> Function({
+  int type,
+  required int actType,
+});
+
 /// News 卡片数据服务
 class MSXHomeBannerController extends GetxController {
-  final _homeRepository = MSXHomeRepository();
+  MSXHomeBannerController({HomeBannerListFetcher? bannerFetcher})
+      : _bannerFetcher = bannerFetcher ?? _homeRepository.getBannerList;
+
+  static final MSXHomeRepository _homeRepository = MSXHomeRepository();
+  final HomeBannerListFetcher _bannerFetcher;
 
   final currentIndex = 0.obs;
 
@@ -38,7 +47,7 @@ class MSXHomeBannerController extends GetxController {
     isLoading.value = true;
     try {
       // 获取最新活动数据 (actType: 0)
-      final bannerList = await _homeRepository.getBannerList(
+      final bannerList = await _bannerFetcher(
         type: 2, // app 平台
         actType: 0, // 最新活动
       );
@@ -48,14 +57,24 @@ class MSXHomeBannerController extends GetxController {
       if (bannerList != null && bannerList.isNotEmpty) {
         _oldListData = bannerList;
         try {
-          final newsModels = bannerList.map((banner) => MSXHomeCardNewsModel.fromBanner(banner)).toList();
+          final newsModels = bannerList
+              .map((banner) => MSXHomeCardNewsModel.fromBanner(banner))
+              .toList();
           newsList.assignAll(newsModels);
           _lastUpdateTime = DateTime.now();
         } catch (e) {
+          debugPrint(
+            '[MSXHomeBannerController] parse loadNewsData failed: ${e.runtimeType}',
+          );
         }
       } else {
+        _oldListData = <MSXHomeBannerModel>[];
+        newsList.clear();
       }
     } catch (e) {
+      debugPrint(
+        '[MSXHomeBannerController] loadNewsData failed: ${e.runtimeType}',
+      );
     } finally {
       isLoading.value = false;
       update();
@@ -65,21 +84,37 @@ class MSXHomeBannerController extends GetxController {
   Future<void> refreshNewsData() async {
     try {
       // 获取最新活动数据 (actType: 0)
-      List<MSXHomeBannerModel>? bannerList = await _homeRepository.getBannerList(
+      List<MSXHomeBannerModel>? bannerList = await _bannerFetcher(
         type: 2, // app 平台
         actType: 0, // 最新活动
       );
       if (bannerList != null && bannerList.isNotEmpty) {
-        if (isBannerListEqual(_oldListData, bannerList) && newsList.isNotEmpty) return;
+        if (isBannerListEqual(_oldListData, bannerList) && newsList.isNotEmpty) {
+          return;
+        }
         try {
-          final newsModels = bannerList.map((banner) => MSXHomeCardNewsModel.fromBanner(banner)).toList();
+          final newsModels = bannerList
+              .map((banner) => MSXHomeCardNewsModel.fromBanner(banner))
+              .toList();
           newsList.assignAll(newsModels);
           _lastUpdateTime = DateTime.now();
           update();
           _oldListData = bannerList;
-        } catch (e) {}
+        } catch (e) {
+          debugPrint(
+            '[MSXHomeBannerController] parse refreshNewsData failed: ${e.runtimeType}',
+          );
+        }
+      } else if (bannerList != null && bannerList.isEmpty && newsList.isNotEmpty) {
+        _oldListData = <MSXHomeBannerModel>[];
+        newsList.clear();
+        update();
       }
-    } catch (e) {}
+    } catch (e) {
+      debugPrint(
+        '[MSXHomeBannerController] refreshNewsData failed: ${e.runtimeType}',
+      );
+    }
   }
 
   bool isBannerListEqual(

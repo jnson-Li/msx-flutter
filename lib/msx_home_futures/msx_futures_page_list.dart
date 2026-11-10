@@ -718,8 +718,6 @@ class MSX_JCHomeFuturesPageListState
     _initRefListeners();
     // 分阶段加载：先确定 symbol，再并行拉取其余数据
     _initPageData();
-    _getBannerList();
-    _fetchBannerAd();
 
     /// 获取本地是否支持止盈止损
     _getPLStatus();
@@ -1065,14 +1063,19 @@ class MSX_JCHomeFuturesPageListState
     }).onError((error, stackTrace) {});
   }
 
+  int _bannerRequestSeq = 0;
+
   /// 获取热门活动
   void _getBannerList() {
+    final int seq = ++_bannerRequestSeq;
     MSXTradePageBannerUtils().getBannerList(2).then((value) {
-      if (!mounted) return;
+      if (!mounted || seq != _bannerRequestSeq) return;
       setState(() {
         bannerList = value ?? [];
       });
-    }).onError((error, stackTrace) {});
+    }).onError((error, stackTrace) {
+      logger.w('Futures _getBannerList failed: $error');
+    });
   }
 
   /// 上报停留时长
@@ -1131,7 +1134,6 @@ class MSX_JCHomeFuturesPageListState
         });
         _validOpenFutures();
         _getPopularActivitys();
-        _getBannerList();
         _fetchUserBalance();
         _fetchLatestTrades();
         if (widget.coinType == MSXKlineMarketType.rwaFutures) _fetchTicker();
@@ -1828,7 +1830,6 @@ class MSX_JCHomeFuturesPageListState
     //   }
     // });
     _getPowerInfo();
-    _fetchBannerAd();
     _checkIsOpen();
     _fetchIndexPrice();
     _fetchMarkPrice();

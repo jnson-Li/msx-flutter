@@ -14,12 +14,13 @@ void main() {
   setUp(() async => Lokalise.initMock());
 
   group('底部交易页（现货 + 合约）轮播图展示与未登录态兼容测试', () {
-    test('MSXTradePageBannerUtils 在现货(1)与合约(2)场景均拉取对应轮播图且不会被历史已读缓存永久屏蔽',
+    test('MSXTradePageBannerUtils 在现货(1)与合约(2)场景均拉取对应轮播图且支持空结果兜底',
         () async {
+      final requestedActTypes = <int>[];
       final requestedCoordinates = <int>[];
       final utils = MSXTradePageBannerUtils(
         bannerFetcher: ({required int actType, required int coordinate}) async {
-          expect(actType, 2);
+          requestedActTypes.add(actType);
           requestedCoordinates.add(coordinate);
           return <MSXHomeBannerModel>[
             MSXHomeBannerModel.fromJson(<String, dynamic>{
@@ -36,7 +37,8 @@ void main() {
       final spotBanners = await utils.getBannerList(1);
       final futuresBanners = await utils.getBannerList(2);
 
-      expect(requestedCoordinates, <int>[4, 3]);
+      expect(requestedActTypes, const <int>[2, 2]);
+      expect(requestedCoordinates, const <int>[4, 3]);
       expect(spotBanners, isNotNull);
       expect(spotBanners!.length, 1);
       expect(spotBanners.first.bannerId, '101');
@@ -50,9 +52,16 @@ void main() {
       await utils.closeAllBanner(2, futuresBanners);
       final reloadedFuturesBanners = await utils.getBannerList(2);
       expect(reloadedFuturesBanners, isNotEmpty);
+
+      // fetcher 返回 null 时安全兜底为空列表
+      final emptyUtils = MSXTradePageBannerUtils(
+        bannerFetcher: ({required int actType, required int coordinate}) async =>
+            null,
+      );
+      expect(await emptyUtils.getBannerList(1), isEmpty);
     });
 
-    testWidgets('MSXFuturesSubisidyView 在未登录/无补贴横幅及有算力补贴时均正常渲染合约页轮播图组件',
+    testWidgets('MSXFuturesSubisidyView 在无补贴横幅与有算力补贴时均正常渲染合约页轮播图组件',
         (tester) async {
       var closedAll = false;
       final banners = <MSXHomeBannerModel>[
@@ -66,8 +75,8 @@ void main() {
         }),
       ];
 
-      await tester.pumpWidget(
-        MSXAppTheme(
+      Widget buildTestApp({required bool isShowFutureSubsidy}) {
+        return MSXAppTheme(
           theme: MSXAppThemeData.light(),
           child: MaterialApp(
             theme: MSXJCThemeData.light,
@@ -80,7 +89,7 @@ void main() {
             supportedLocales: Lt.supportedLocales,
             home: Scaffold(
               body: MSXFuturesSubisidyView(
-                isShowFutureSubsidy: true,
+                isShowFutureSubsidy: isShowFutureSubsidy,
                 bannerList: banners,
                 trailingClose: () {
                   closedAll = true;
@@ -89,10 +98,25 @@ void main() {
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+      }
 
+      // 1. 无补贴横幅（isShowFutureSubsidy=false）：不渲染补贴视图，但轮播图正常展示
+      await tester.pumpWidget(buildTestApp(isShowFutureSubsidy: false));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey<String>('msx_futures_subsidy_banner')),
+        findsNothing,
+      );
+      expect(find.byType(MSXTradeBannerWidget), findsOneWidget);
+
+      // 2. 开启补贴横幅（isShowFutureSubsidy=true）：补贴视图与轮播图同时渲染
+      await tester.pumpWidget(buildTestApp(isShowFutureSubsidy: true));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey<String>('msx_futures_subsidy_banner')),
+        findsOneWidget,
+      );
       expect(find.byType(MSXTradeBannerWidget), findsOneWidget);
       expect(find.text('合约交易轮播活动'), findsOneWidget);
       expect(find.text('参与立享手续费返还'), findsOneWidget);

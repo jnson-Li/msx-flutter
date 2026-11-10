@@ -1,8 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-
-
 
 typedef TradeBannerFetcher = Future<List<MSXHomeBannerModel>?> Function({
   required int actType,
@@ -19,8 +18,13 @@ class MSXTradePageBannerUtils {
 
   List<String> _safeGetReadList(String key) {
     try {
-      return List<String>.from(MSXMMKVUtil.getStringList(key) ?? const <String>[]);
-    } catch (_) {
+      return List<String>.from(
+        MSXMMKVUtil.getStringList(key) ?? const <String>[],
+      );
+    } catch (e) {
+      debugPrint(
+        '[MSXTradePageBannerUtils] getStringList($key) failed: ${e.runtimeType}',
+      );
       return <String>[];
     }
   }
@@ -28,7 +32,11 @@ class MSXTradePageBannerUtils {
   void _safeSetReadList(String key, List<String> list) {
     try {
       MSXMMKVUtil.setStringList(key, list);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint(
+        '[MSXTradePageBannerUtils] setStringList($key) failed: ${e.runtimeType}',
+      );
+    }
   }
 
   /// 获取热门活动 [pushPage] 页面 [1:现货; 2:合约]，登录与未登录态均展示。

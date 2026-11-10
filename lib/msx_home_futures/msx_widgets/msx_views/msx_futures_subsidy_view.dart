@@ -53,7 +53,10 @@ class MSXFuturesSubisidyViewState extends State<MSXFuturesSubisidyView> {
       bool result = false;
       try {
         result = MSXMMKVUtil.getBool(kFuturesShowPowerSubsidy) ?? false;
-      } catch (_) {
+      } catch (e) {
+        debugPrint(
+          'MSXFuturesSubisidyView getBool($kFuturesShowPowerSubsidy) failed: ${e.runtimeType}',
+        );
         result = false;
       }
       isShowView = !result;
@@ -71,6 +74,7 @@ class MSXFuturesSubisidyViewState extends State<MSXFuturesSubisidyView> {
       children: [
         if (isShowView)
           Container(
+            key: const ValueKey<String>('msx_futures_subsidy_banner'),
             margin: const EdgeInsetsDirectional.only(
                 start: 16, end: 16, top: 0, bottom: 12),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -112,7 +116,11 @@ class MSXFuturesSubisidyViewState extends State<MSXFuturesSubisidyView> {
                     onTap: () {
                       try {
                         MSXMMKVUtil.setBool(kFuturesShowPowerSubsidy, true);
-                      } catch (_) {}
+                      } catch (e) {
+                        debugPrint(
+                          'MSXFuturesSubisidyView setBool($kFuturesShowPowerSubsidy) failed: ${e.runtimeType}',
+                        );
+                      }
                       setState(() {
                         isShowView = false;
                       });

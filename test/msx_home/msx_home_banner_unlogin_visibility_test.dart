@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_home_card_model.dart';
+import 'package:msx/msx_home/msx_new/msx_service/msx_home_banner_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_card_storage_service.dart';
 
 void main() {
@@ -48,6 +50,36 @@ void main() {
         loggedInCards.any((card) => card.type == MSXHomeCardType.news),
         isTrue,
       );
+    });
+
+    test('MSXHomeBannerController.refreshNewsData 未登录可正常拉取，且返回空列表时清空旧轮播图',
+        () async {
+      List<MSXHomeBannerModel>? nextBanners = <MSXHomeBannerModel>[
+        MSXHomeBannerModel.fromJson(<String, dynamic>{
+          'id': 301,
+          'subTitle': '未登录首页活动',
+          'content': '活动详情',
+          'isNeedLogin': 0,
+        }),
+      ];
+      int fetchCount = 0;
+      final controller = MSXHomeBannerController(
+        bannerFetcher: ({int type = 2, required int actType}) async {
+          fetchCount++;
+          return nextBanners;
+        },
+      );
+
+      await controller.refreshNewsData();
+      expect(fetchCount, 1);
+      expect(controller.newsList.length, 1);
+      expect(controller.newsList.first.subTitle, '未登录首页活动');
+
+      // 活动下线返回空列表时清空残留 newsList
+      nextBanners = <MSXHomeBannerModel>[];
+      await controller.refreshNewsData();
+      expect(fetchCount, 2);
+      expect(controller.newsList, isEmpty);
     });
   });
 }

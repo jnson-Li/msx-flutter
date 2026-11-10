@@ -1957,11 +1957,16 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     });
   }
 
+  int _bannerRequestSeq = 0;
+
   /// 获取banner
   void _getBannerList() {
+    final int seq = ++_bannerRequestSeq;
     MSXTradePageBannerUtils().getBannerList(1).then((value) {
-      bannerList = value ?? [];
-      setState(() {});
+      if (!mounted || seq != _bannerRequestSeq) return;
+      setState(() {
+        bannerList = value ?? [];
+      });
     }).onError((error, stackTrace) {
       logger.e(error.toString());
     });
