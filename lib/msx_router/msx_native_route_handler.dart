@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:msx/msx_router/msx_unavailable_routes.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_uri_routers.dart';
@@ -18,6 +19,7 @@ class MSXNativeRouteHandler {
   /// [isPresent] 是否使用 present 模式（iOS 特有）
   static void handleNativeUri(BuildContext context, String uri, {bool isPresent = false}) {
     try {
+      if (MSXUnavailableRoutes.goHomeIfBlocked(context, uri)) return;
       final uriObj = Uri.parse(uri);
       final path = uriObj.path;
       final queries = uriObj.queryParameters;

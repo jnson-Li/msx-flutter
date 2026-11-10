@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:msx/msx_router/msx_unavailable_routes.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
@@ -26,6 +27,10 @@ class MSXRedirectRouteHandler {
   /// [location] 路由位置，可能是内部 URI 格式或普通路径
   /// 返回重定向路径，如果不需要重定向则返回 null
   static String? handleInitialRoute(String location) {
+    if (MSXUnavailableRoutes.blocks(location)) {
+      MSXUnavailableRoutes.selectHomeTab();
+      return MSXUnavailableRoutes.home;
+    }
     // 防止递归调用
     if (_isProcessing) {
       return null;
@@ -182,9 +187,6 @@ class MSXRedirectRouteHandler {
 
       case '/p2p-trading/detail':
         return '/p2p/order-detail?id=${queryParams['id'] ?? '0'}';
-
-      case '/finance/launchpool':
-        return '${MSXFinanceRouters.financePledgePage}?index=${queryParams['index'] ?? '0'}';
 
       case '/quick-buy/p2p-trading':
         String index = queryParams['index'] ?? 'buy';

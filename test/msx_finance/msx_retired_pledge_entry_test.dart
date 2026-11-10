@@ -41,7 +41,7 @@ void main() {
   });
 
   for (final query in ['', '?index=0', '?index=1', '?index=invalid']) {
-    testWidgets('旧质押入口回到理财产品页 query=$query', (tester) async {
+    testWidgets('旧质押入口回到 App 首页 query=$query', (tester) async {
       final retiredRoute = MSXFinanceRouters.routerList
           .whereType<GoRoute>()
           .singleWhere(
@@ -53,14 +53,14 @@ void main() {
         routes: [
           retiredRoute,
           GoRoute(
-            path: MSXFinanceRouters.financeProductHomePage,
-            builder: (_, __) => const Scaffold(body: Text('finance-products')),
+            path: '/',
+            builder: (_, __) => const Scaffold(body: Text('app-home')),
           ),
         ],
       );
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
-      expect(find.text('finance-products'), findsOneWidget);
+      expect(find.text('app-home'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       router.dispose();

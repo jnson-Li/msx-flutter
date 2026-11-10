@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:msx/main.dart';
 import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:msx/msx_routers_host.dart';
+import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
 
 void main() {
   group('MSXRouteScheme.normalizeLegacyUri', () {
@@ -56,7 +58,13 @@ void main() {
   });
 
   // 使用轻量 GoRouter 挂载 pushTo，验证旧版链接先转换再进入原有分发逻辑；不访问网络。
-  testWidgets('pushTo 收到旧版链接时按新版链接分发到对应原生页面', (tester) async {
+  testWidgets('开放理财的渠道通过旧版链接进入原生理财总览', (tester) async {
+    final previousConfig = Global.channelConfigModel;
+    addTearDown(() => Global.channelConfigModel = previousConfig);
+    Global.channelConfigModel = MSXChannelConfigModel(
+      appConfig: MSXAppConfig(hideWealthManagement: false),
+    );
+
     late BuildContext homeContext;
     final router = GoRouter(
       routes: [

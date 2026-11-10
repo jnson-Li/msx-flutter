@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dartx/dartx.dart';
 import 'package:easy_debounce/easy_throttle.dart';
+import 'package:msx/msx_router/msx_unavailable_routes.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_hold_product_list.dart';
@@ -291,15 +292,12 @@ Future pushThirdParty(BuildContext context, {String index = 'buy'}) async {
 void pushTo(BuildContext context, {String? uri}) async {
   // 兼容旧版链接：jcappinternal://jcapp.com 开头的统一转为 msxpro://app.com 后再走下方分发逻辑
   uri = MSXRouteScheme.normalizeLegacyUri(uri);
+  if (MSXUnavailableRoutes.goHomeIfBlocked(context, uri)) return;
   const baseUrl = MSXRouteScheme.baseUri;
   if (uri == "$baseUrl/finance/overview" || uri == "$baseUrl/saving") {
     context.push(MSXFinanceRouters.financeOverviewPageNew);
   } else if (uri == "$baseUrl/finance/savings") {
     context.push(MSXFinanceRouters.financeOverviewPageNew);
-  } else if (uri?.contains("$baseUrl/finance/launchpool") == true) {
-    Uri parse = Uri.parse(uri ?? '');
-    final index = parse.queryParameters['index'] ?? '0';
-    context.push('${MSXFinanceRouters.financePledgePage}?index=$index');
   } else if (uri == "$baseUrl/finance/hashrate") {
     context.push(MSXFinanceRouters.financeCloudPage);
   } else if (uri == "$baseUrl/finance/shark_fin") {

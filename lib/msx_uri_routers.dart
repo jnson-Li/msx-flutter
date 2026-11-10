@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_router/msx_unavailable_routes.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/msx_biz/msx_futures/msx_index.dart';
@@ -39,6 +40,12 @@ class MSXUriRouter {
   // 解析路由
   void parse(BuildContext context, String path,
       {Map<String, String>? queries}) {
+    if (MSXUnavailableRoutes.goHomeIfBlocked(
+      context,
+      Uri(path: path, queryParameters: queries).toString(),
+    )) {
+      return;
+    }
     switch (path) {
       case "/trade/pre-market":
         context.go("/");
@@ -55,10 +62,6 @@ class MSXUriRouter {
       case "/p2p-trading/detail":
         final id = queries?['id'] ?? '0';
         MSXP2pRouters.goP2pOrderDetail(context, id);
-        break;
-      case "/finance/launchpool":
-        final index = queries?['index'] ?? '0';
-        context.push('${MSXFinanceRouters.financePledgePage}?index=$index');
         break;
       case "/personal-center":
         context.push(MSXUserCenterRouters.personalCenterPath);

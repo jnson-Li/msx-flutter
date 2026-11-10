@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 class MSXWeb3WalletsRouters {
   //路由
   static const String web3WalletContainer = "/web3WalletContainer"; //web3 容器页面
-  static const String web3WalletEntry = "/web3WalletEntry"; //一如助记词或者私钥页面
+  static const String web3WalletEntry = "/web3WalletEntry"; // 通过助记词或私钥进入钱包的旧入口
   static const String web3WalletSetPsw =
       "/web3WalletEntry/set_password"; //web3 钱包设置密码页面
   static const String web3WalletHome = "/web3WalletEntry/home"; //web3钱包首页
@@ -54,6 +54,7 @@ class MSXWeb3WalletsRouters {
   ///钱包编辑页面
   static const WEB3_WALLET_EDIT = "/web3/wallet-edit";
 
+  /// 查看钱包私钥
   static const WEB3_SHOW_PRIVATE_KEY = '/web3/show-private-key';
 
   ///我的钱包地址

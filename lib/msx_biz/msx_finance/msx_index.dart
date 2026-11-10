@@ -206,7 +206,7 @@ class MSXFinanceRouters {
     // 质押赚币入口已退役，兼容旧链接并回到仅保留理财宝的产品页。
     GoRoute(
       path: financePledgePage,
-      redirect: (context, state) => financeProductHomePage,
+      redirect: (context, state) => '/',
     ),
     // 云算力
     GoRoute(
