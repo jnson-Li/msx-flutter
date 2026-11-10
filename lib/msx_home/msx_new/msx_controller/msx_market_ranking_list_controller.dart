@@ -41,6 +41,32 @@ import 'package:msx/msx_stocks/msx_mixin/msx_fav_stocks_listener_mixin.dart';
 /// 首页榜单所属市场。长按收藏按这个区分币币和 RWA 的接口。
 enum MSXHomeRankingMarket { spot, futures, rwaSpot, rwaFutures }
 
+/// 币币榜单的加载动作。
+///
+/// 正式环境由控制器接到行情仓库。单测通过
+/// [MSXMarketRankingListController.forTest] 换成计数桩，失败重试不会打到行情接口。
+class MSXHomeCoinRankActions {
+  const MSXHomeCoinRankActions({
+    required this.retrySpotRanks,
+    required this.retryFuturesRanks,
+    required this.reloadSpotFavorites,
+    required this.reloadFuturesFavorites,
+    required this.startFollow,
+    required this.stopFollow,
+    required this.startRwa,
+    required this.stopRwa,
+  });
+
+  final void Function() retrySpotRanks;
+  final void Function() retryFuturesRanks;
+  final void Function() reloadSpotFavorites;
+  final void Function() reloadFuturesFavorites;
+  final void Function() startFollow;
+  final void Function() stopFollow;
+  final void Function() startRwa;
+  final void Function() stopRwa;
+}
+
 class MSXMarketRankingListController extends GetxController
     with MSXFavStocksListenerMixin
     implements MSXTopMarketNewListener, MSXRwaHomeMarketListener {
@@ -63,7 +89,7 @@ class MSXMarketRankingListController extends GetxController
   static const int newestItemCount = 6;
   static const int maxItemCount = 8;
 
-  MSXMarketRankingListController() {
+  MSXMarketRankingListController() : _silentRetry = MSXHomeSilentRetry() {
     _topMarketRepository = MSXTopMarketNewRepository(
         itemCount: maxItemCount,
         newestItemCount: newestItemCount,
@@ -73,7 +99,26 @@ class MSXMarketRankingListController extends GetxController
       rankLimit: maxItemCount,
       newestLimit: newestItemCount,
     );
+    // 重试和跟随走同一组入口，单测才能替换成不访问接口的计数桩。
+    _actions = MSXHomeCoinRankActions(
+      retrySpotRanks: _topMarketRepository.retrySpotRanks,
+      retryFuturesRanks: _topMarketRepository.retryFuturesRanks,
+      reloadSpotFavorites: _topMarketRepository.getSpotOptionSymbolList,
+      reloadFuturesFavorites: _topMarketRepository.getFutureOptionSymbolList,
+      startFollow: _topMarketRepository.startTopMarketFollow,
+      stopFollow: _topMarketRepository.stopTopMarketFollow,
+      startRwa: _rwaFollow.start,
+      stopRwa: _rwaFollow.stop,
+    );
   }
+
+  /// 单测入口。不创建行情仓库和 RWA 跟随，失败重试只打到 [actions]。
+  @visibleForTesting
+  MSXMarketRankingListController.forTest({
+    required MSXHomeCoinRankActions actions,
+    MSXHomeSilentRetry? silentRetry,
+  })  : _silentRetry = silentRetry ?? MSXHomeSilentRetry(),
+        _actions = actions;
 
   bool isDataReady = false;
   List<MSXHomeListWidgetModel>? hotSymbols;
@@ -155,7 +200,10 @@ class MSXMarketRankingListController extends GetxController
 
   /// 首次安装时联网授权、线路配置可能还没就绪，首批请求会立刻失败。
   /// 失败先静默退避重试，保持骨架屏；次数用完才展示失败态和重试按钮。
-  final MSXHomeSilentRetry _silentRetry = MSXHomeSilentRetry();
+  final MSXHomeSilentRetry _silentRetry;
+
+  /// 币币榜单的重试和跟随入口。正式构造函数接到行情仓库。
+  late final MSXHomeCoinRankActions _actions;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   static const _spotRankKey = 'spotRank';
@@ -209,7 +257,7 @@ class MSXMarketRankingListController extends GetxController
 
   @override
   void onClose() {
-    _rwaFollow.stop();
+    _actions.stopRwa();
     _silentRetry.dispose();
     _connectivitySubscription?.cancel();
     super.onClose();
@@ -252,7 +300,7 @@ class MSXMarketRankingListController extends GetxController
     if (hotSymbols != null) {
       return;
     }
-    if (_retrySilently(_spotRankKey, _topMarketRepository.retrySpotRanks)) {
+    if (_retrySilently(_spotRankKey, _actions.retrySpotRanks)) {
       return;
     }
     spotRankFailed = true;
@@ -264,8 +312,7 @@ class MSXMarketRankingListController extends GetxController
     if (hotContractSymbols != null) {
       return;
     }
-    if (_retrySilently(
-        _futuresRankKey, _topMarketRepository.retryFuturesRanks)) {
+    if (_retrySilently(_futuresRankKey, _actions.retryFuturesRanks)) {
       return;
     }
     futuresRankFailed = true;
@@ -277,8 +324,7 @@ class MSXMarketRankingListController extends GetxController
     if (spotFavoriteSettled && spotOptionListData.isNotEmpty) {
       return;
     }
-    if (_retrySilently(
-        _spotFavoriteKey, _topMarketRepository.getSpotOptionSymbolList)) {
+    if (_retrySilently(_spotFavoriteKey, _actions.reloadSpotFavorites)) {
       return;
     }
     spotFavoriteFailed = true;
@@ -290,8 +336,7 @@ class MSXMarketRankingListController extends GetxController
     if (futureFavoriteSettled && futureOptionListData.isNotEmpty) {
       return;
     }
-    if (_retrySilently(
-        _futuresFavoriteKey, _topMarketRepository.getFutureOptionSymbolList)) {
+    if (_retrySilently(_futuresFavoriteKey, _actions.reloadFuturesFavorites)) {
       return;
     }
     futureFavoriteFailed = true;
@@ -411,19 +456,19 @@ class MSXMarketRankingListController extends GetxController
   void retryHomeMarket() {
     if (spotRankFailed) {
       spotRankFailed = false;
-      _topMarketRepository.retrySpotRanks();
+      _actions.retrySpotRanks();
     }
     if (futuresRankFailed) {
       futuresRankFailed = false;
-      _topMarketRepository.retryFuturesRanks();
+      _actions.retryFuturesRanks();
     }
     if (spotFavoriteFailed) {
       spotFavoriteFailed = false;
-      _topMarketRepository.getSpotOptionSymbolList();
+      _actions.reloadSpotFavorites();
     }
     if (futureFavoriteFailed) {
       futureFavoriteFailed = false;
-      _topMarketRepository.getFutureOptionSymbolList();
+      _actions.reloadFuturesFavorites();
     }
     if (rwaSpotRankFailed) {
       rwaSpotRankFailed = false;
@@ -489,8 +534,8 @@ class MSXMarketRankingListController extends GetxController
     // loadOnChainHotList();
     // loadOnChainFavoritesData();
     // loadStockFavoritesData();
-    _topMarketRepository.startTopMarketFollow();
-    _rwaFollow.start();
+    _actions.startFollow();
+    _actions.startRwa();
     return ticket.generation;
   }
 
@@ -501,8 +546,8 @@ class MSXMarketRankingListController extends GetxController
     }
     hasStartTicker = false;
     _silentRetry.reset();
-    _topMarketRepository.stopTopMarketFollow();
-    _rwaFollow.stop();
+    _actions.stopFollow();
+    _actions.stopRwa();
   }
 
   /// 新币倒计时结束时重拉。代次不变，页面离开时仍能停掉这次订阅。
@@ -511,11 +556,11 @@ class MSXMarketRankingListController extends GetxController
       beginTopMarketFollow();
       return;
     }
-    _topMarketRepository.stopTopMarketFollow();
-    _rwaFollow.stop();
+    _actions.stopFollow();
+    _actions.stopRwa();
     hasStartTicker = true;
-    _topMarketRepository.startTopMarketFollow();
-    _rwaFollow.start();
+    _actions.startFollow();
+    _actions.startRwa();
   }
 
   void startTopMarketFollow() {
