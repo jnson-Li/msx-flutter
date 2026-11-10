@@ -78,6 +78,8 @@ class MSXUnavailableRoutes {
                 uri.queryParameters['type']?.toLowerCase() != 'spot'))) {
       return true;
     }
+    // 主界面启动前已经等待包内渠道配置。读取失败或缺少字段时保守拦截；
+    // 只有配置明确开放的渠道可以访问理财入口。
     if (config?.hideWealthManagement == false) {
       return false;
     }

@@ -103,6 +103,31 @@ void main() {
     expect(MSXUnavailableRoutes.blocks('/futures/copy-trade-main'), isFalse);
   });
 
+  testWidgets('直接 push 理财地址也执行渠道检查，配置明确开放后可重新进入', (tester) async {
+    final router = GoRouter(
+      redirect: (_, state) =>
+          MSXRedirectRouteHandler.handleInitialRoute(state.location),
+      routes: [_page('/', 'app-home'), _page('/finance/savings', 'savings')],
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    router.push('/finance/savings');
+    await tester.pumpAndSettle();
+    expect(find.text('app-home'), findsOneWidget);
+    expect(find.text('savings'), findsNothing);
+
+    Global.channelConfigModel = MSXChannelConfigModel(
+      appConfig: MSXAppConfig(hideWealthManagement: false),
+    );
+    router.push('/finance/savings');
+    await tester.pumpAndSettle();
+    expect(find.text('savings'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    router.dispose();
+  });
+
   testWidgets('冷启动进入红包旧地址时显示首页', (tester) async {
     final router = GoRouter(
       initialLocation: '/red-packet-main?id=42',
