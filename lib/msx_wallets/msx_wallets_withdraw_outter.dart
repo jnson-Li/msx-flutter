@@ -30,11 +30,11 @@ import 'package:msx/msx_wallets/msx_widget/msx_wallets_currency_chain_list.dart'
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_recharge_title.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_tag.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_withdraw_input.dart';
+import 'package:msx/msx_wallets/msx_widget/msx_withdraw_address_scan_button.dart';
 import 'package:msx/msx_widgets/msx_dash_underline_text.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
-import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_wallets_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
@@ -48,9 +48,10 @@ import 'package:msx/generated/jc_assets.dart';
 class MSXWalletsWithdrawOutter extends ConsumerStatefulWidget {
   final String coin;
   final int type;
+  final MSXWithdrawRepository? repository;
 
   const MSXWalletsWithdrawOutter(
-      {super.key, required this.coin, required this.type});
+      {super.key, required this.coin, required this.type, this.repository});
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -59,6 +60,7 @@ class MSXWalletsWithdrawOutter extends ConsumerStatefulWidget {
 }
 
 class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> {
+  late final _addressRepository = widget.repository ?? MSXWithdrawRepository();
   int selectIndex = 0;
   String _coin = '';
 
@@ -376,9 +378,7 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     openFastSetting = true;
     _coin = widget.coin;
 
-    _getCoinListAndBalance();
-    _getOpenFastSetting();
-    _getFutureInfo();
+    loadInitialWithdrawData();
 
     selectAddressEvent =
         eventBus.on<MSXWalletsAddressListItem>().listen((event) {
@@ -399,6 +399,13 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
   void dispose() {
     selectAddressEvent.cancel();
     super.dispose();
+  }
+
+  @protected
+  void loadInitialWithdrawData() {
+    _getCoinListAndBalance();
+    _getOpenFastSetting();
+    _getFutureInfo();
   }
 
   ///是否需要展示合约信息
@@ -859,7 +866,7 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
       return Column(
         children: [
           const SizedBox(height: 12),
-          _getAddreeInput(),
+          buildAddressInput(),
           saveWhiteAddress(),
           const SizedBox(height: 12),
           _buildCurrencyChain(),
@@ -878,7 +885,7 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
           const SizedBox(
             height: 12,
           ),
-          _getAddreeInput(),
+          buildAddressInput(),
           const SizedBox(
             height: 12,
           ),
@@ -1333,7 +1340,8 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     inputMemoC.text = '';
   }
 
-  Widget _getAddreeInput() {
+  @protected
+  Widget buildAddressInput() {
     Widget getDomainWidget() {
       return Text(
         "${context.l10n().wallet_address}/${context.l10n().withdraw_adress_domain}",
@@ -1431,28 +1439,15 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
             margin: const EdgeInsets.symmetric(horizontal: 8),
             color: context.cvColors().textDisable,
           ),
-          InkWell(
-              onTap: () {
-                FocusManager.instance.primaryFocus?.unfocus();
-                //QrScan.scanBarcode()
-                context.push(MSXRouterManifest.scanQrPage).then((value) {
-                  if (value != null) {
-                    selectChainID = null;
-                    selectAddress = null;
-
-                    for (var element in chainList) {
-                      element.canMatch = true;
-                    }
-
-                    /// todo 提现扫码之后，需要检验地址的合法性
-                    inputAddressC.text = value.toString();
-                    matchAddress(value.toString());
-                  }
-                }).onError((error, stackTrace) {
-                  // do somthing
-                });
-              },
-              child: context.walletScanCodeImg()),
+          MSXWithdrawAddressScanButton(onAddress: (address) async {
+            selectChainID = null;
+            selectAddress = null;
+            for (final chain in chainList) {
+              chain.canMatch = true;
+            }
+            inputAddressC.text = address;
+            await matchAddress(address);
+          }),
         ],
       ),
       textController: inputAddressC,
@@ -1470,7 +1465,8 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     );
   }
 
-  matchAddress(String value) async {
+  Future<void> matchAddress(String value) async {
+    if (!mounted) return;
     if (value.isEmpty) {
       setState(() {
         for (var element in chainList) {
@@ -1482,10 +1478,11 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     }
     String currencyId = selectCoin?.id?.toString() ?? '';
 
-    final allMath = await MSXWithdrawRepository().matchAddress(
+    final allMath = await _addressRepository.matchAddress(
         address: value,
         currencyId: currencyId,
         chainId: selectChain?.chainId.toString());
+    if (!mounted || inputAddressC.text != value) return;
     final matchList =
         allMath.filter((element) => element.isMatch ?? false).toList();
 
@@ -1494,7 +1491,7 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
         selectChain = null;
       });
       // 地址不匹配，判断输入的地址是否有匹配的网络，如果有不显示红色提示
-      _getAddressMatchChain();
+      await _getAddressMatchChain();
     } else {
       addressErrorText = null;
 
@@ -1552,12 +1549,13 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     }
   }
 
-  void _getAddressMatchChain() async {
-    MSXWithdrawRepository()
-        .getWalletsWithdrawAddressChain(
+  Future<void> _getAddressMatchChain() async {
+    final address = inputAddressC.text;
+    await _addressRepository.getWalletsWithdrawAddressChain(
             currencyId: selectCoin?.id?.toString() ?? '',
-            address: inputAddressC.text)
+            address: address)
         .then((value) {
+      if (!mounted || inputAddressC.text != address) return;
       if (value.isEmpty) {
         setState(() {
           addressErrorText = context.l10n().wallet_address_error_remind;
