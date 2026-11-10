@@ -112,6 +112,8 @@ class MSXRedirectRouteHandler {
         path == '/notifications' ||
         path.startsWith('/quick-buy/') ||
         path == '/finance' ||
+        path == '/xcard' ||
+        path == '/xcard/main' ||
         path == '/finance/overview' ||
         path == '/finance/record' ||
         path == '/deposit' ||
@@ -181,6 +183,11 @@ class MSXRedirectRouteHandler {
 
       case '/finance':
         _fireFinanceEvent(queryParams['index']);
+        return "/"; // 使用事件处理，不重定向
+
+      case '/xcard':
+      case '/xcard/main':
+        _fireXcardEvent();
         return "/"; // 使用事件处理，不重定向
 
       // 处理 _handleUnmappedPath 中的其他 case
@@ -448,6 +455,13 @@ class MSXRedirectRouteHandler {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final type = index?.toLowerCase() ?? 'overview';
       eventBus.fire(MSXFinanceTabSelectEvent(type), sticky: true);
+    });
+  }
+
+  /// 发送钱包（XCard）底部 Tab 切换事件
+  static void _fireXcardEvent() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      eventBus.fire(const MSXXcardTabSelectEvent(), sticky: true);
     });
   }
 

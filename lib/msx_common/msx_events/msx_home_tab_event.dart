@@ -136,6 +136,11 @@ class MSXFinanceTabSelectEvent {
   MSXFinanceTabSelectEvent(this.type);
 }
 
+/// 底部导航切换到钱包（XCard）Tab 事件
+class MSXXcardTabSelectEvent {
+  const MSXXcardTabSelectEvent();
+}
+
 class MSXFinanceContractSelectEvent {
   final String? tabName;
   MSXFinanceContractSelectEvent({this.tabName});

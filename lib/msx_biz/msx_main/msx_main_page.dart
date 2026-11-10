@@ -548,6 +548,9 @@ class MSXHomeViewState extends State<MSXMainPage>
 
       _selectTab(_walletPageIndex);
     });
+    eventBus.onSticky<MSXXcardTabSelectEvent>().listen((event) {
+      _selectTab(_xcardPageIndex);
+    });
     eventBus.onSticky<MSXFuturesTabSelectEvent>().listen((event) {
       final isRwaFutures =
           event.type == MSXKlineMarketType.rwaFutures.futuresMarketKey();

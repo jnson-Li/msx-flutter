@@ -10,7 +10,6 @@ import 'package:msx/msx_k_line/msx_k_line_oritation_page.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_router/msx_generated_route_paths.dart';
 import 'package:msx/msx_router/msx_generated_route_parameter_parser.dart';
-import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_main_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_result_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_payer_kyc_page.dart';
@@ -59,15 +58,6 @@ class MSXRouteMapping {
       path: MSXGeneratedRoutePaths.Referral.path,
       builder: (context, state) {
         return const MSXInvitationMainPage();
-      },
-      requiresAuth: true,
-    ),
-    
-    // XCard主页
-    '/xcard/main': MSXRouteConfig(
-      path: '/xcard/main',
-      builder: (context, state) {
-        return const MSXXcardMainPage();
       },
       requiresAuth: true,
     ),

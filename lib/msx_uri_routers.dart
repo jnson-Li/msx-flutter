@@ -266,6 +266,15 @@ class MSXUriRouter {
           pushToLogin();
         }
         break;
+      case "/xcard":
+      case "/xcard/main":
+        if (MSXUserInfoManager().isLogin()) {
+          context.go("/");
+          eventBus.fire(const MSXXcardTabSelectEvent(), sticky: true);
+        } else {
+          pushToLogin();
+        }
+        break;
       //充值
       case "/deposit":
         //adjust 点击了充值
