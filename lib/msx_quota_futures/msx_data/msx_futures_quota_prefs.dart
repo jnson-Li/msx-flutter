@@ -13,67 +13,110 @@ class MSXFuturesQuotaPrefs {
           : 'optionalSymbolListFutures-${marketType.value}';
 
 
-  ///获取自选交易对-合约数据
-  static List<MSXOptionalFuturesSymbol> getSymbolOptional({MSXKlineMarketType marketType = MSXKlineMarketType.uType})  {
-    
-    var sp = MSXMMKVUtil.getString(optionalKey(marketType));
-    if (sp == null) {
+  static const _cache = MSXFuturesQuotaCache(
+    read: MSXMMKVUtil.getString,
+    write: MSXMMKVUtil.setString,
+  );
+
+  static List<MSXOptionalFuturesSymbol> getSymbolOptional({
+    MSXKlineMarketType marketType = MSXKlineMarketType.uType,
+  }) => _cache.load(marketType);
+
+  static void setSymbolOptional(String symbol, {
+    MSXKlineMarketType marketType = MSXKlineMarketType.uType,
+    required int type,
+    String? contractType,
+    String? cnName,
+    String? enName,
+  }) {
+    _cache.update(
+      marketType,
+      MSXOptionalFuturesSymbol(
+        symbol: symbol,
+        contractType: contractType,
+        cnName: cnName,
+        enName: enName,
+      ),
+      remove: type != 0,
+    );
+  }
+
+  static List<MSXOptionalFuturesSymbol> toProxyDataLists(String jsonString) =>
+      MSXFuturesQuotaCache.decode(jsonString);
+
+  static void updateFuturesOptionalLists(
+    List<MSXOptionalFuturesSymbol>? symbolList, {
+    MSXKlineMarketType marketType = MSXKlineMarketType.uType,
+  }) => _cache.save(marketType, symbolList ?? []);
+
+  static void setSingleDataTop(String symbol, String? contractType, {
+    MSXKlineMarketType marketType = MSXKlineMarketType.uType,
+  }) => _cache.moveToTop(marketType, symbol, contractType);
+}
+
+/// 按市场持久化合约自选，兼容旧版缺少名称的记录。
+class MSXFuturesQuotaCache {
+  const MSXFuturesQuotaCache({required this.read, required this.write});
+
+  final String? Function(String) read;
+  final bool Function(String, String) write;
+
+  List<MSXOptionalFuturesSymbol> load(MSXKlineMarketType market) =>
+      decode(read(MSXFuturesQuotaPrefs.optionalKey(market)) ?? '[]');
+
+  void save(MSXKlineMarketType market, List<MSXOptionalFuturesSymbol> entries) {
+    write(MSXFuturesQuotaPrefs.optionalKey(market), jsonEncode(entries));
+  }
+
+  void update(
+    MSXKlineMarketType market,
+    MSXOptionalFuturesSymbol entry, {
+    required bool remove,
+  }) {
+    final entries = load(market);
+    if (remove) {
+      entries.removeWhere((item) => item.symbol == entry.symbol);
+    } else if (!entries.any((item) => item.symbol == entry.symbol)) {
+      entries.insert(0, entry);
+    }
+    save(market, entries);
+  }
+
+  void moveToTop(MSXKlineMarketType market, String symbol, String? contractType) {
+    final entries = load(market);
+    final index = entries.indexWhere((item) => item.symbol == symbol);
+    final entry = index < 0
+        ? MSXOptionalFuturesSymbol(symbol: symbol, contractType: contractType)
+        : entries.removeAt(index);
+    entry.contractType = contractType ?? entry.contractType;
+    entries.insert(0, entry);
+    save(market, entries);
+  }
+
+  static List<MSXOptionalFuturesSymbol> decode(String source) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(source);
+    } on FormatException {
       return [];
     }
-    return toProxyDataLists(sp);
-  }
-
-  ///设置用户未登录时，收藏的交易对列表-合约 type:0 -> 存储 ; 1 -> 移除
-  static void setSymbolOptional(String symbol,
-      {MSXKlineMarketType marketType = MSXKlineMarketType.uType, required int type, String? contractType,String? cnName,String? enName})  {
-
-    var list =  getSymbolOptional(marketType: marketType);
-    var bean =
-        MSXOptionalFuturesSymbol(symbol: symbol, contractType: contractType,cnName: cnName,enName: enName);
-    if (type == 0) {
-      if (!list.any((element) => element.symbol == symbol)) {
-        list.insert(0, bean);
+    if (decoded is! List) return [];
+    final entries = <MSXOptionalFuturesSymbol>[];
+    final symbols = <String>{};
+    for (final item in decoded.whereType<Map<String, dynamic>>()) {
+      final symbol = item['symbol'];
+      if (symbol is! String || symbol.trim().isEmpty || !symbols.add(symbol)) {
+        continue;
       }
-    } else {
-      list.removeWhere((e) => e.symbol == symbol);
+      entries.add(MSXOptionalFuturesSymbol(
+        symbol: symbol,
+        contractType: _stringOrNull(item['contractType']),
+        cnName: _stringOrNull(item['cnName']),
+        enName: _stringOrNull(item['enName']),
+      ));
     }
-    List<Map<String, String?>> jsonList =
-        list.map((person) => person.toJson()).toList();
-    MSXMMKVUtil.setString(optionalKey(marketType), json.encode(jsonList));
+    return entries;
   }
 
-  //将字符串转化为list
-  static List<MSXOptionalFuturesSymbol> toProxyDataLists(String jsonString) {
-    List<dynamic> jsonList = json.decode(jsonString);
-    List<MSXOptionalFuturesSymbol> list = jsonList
-        .map((json) => MSXOptionalFuturesSymbol(
-            symbol: json['symbol'],
-            contractType: json['contractType'],
-            cnName: json['cnName'],
-            enName: json['enName']))
-        .toList();
-    return list;
-  }
-
-  ///更新本地自选列表-合约
-  static void updateFuturesOptionalLists(
-      List<MSXOptionalFuturesSymbol>? symbolList, {MSXKlineMarketType marketType = MSXKlineMarketType.uType})  {
-
-     MSXMMKVUtil.setString(optionalKey(marketType), json.encode(symbolList));
-  }
-
-  ///置顶单条数据
-  static void setSingleDataTop(
-      String symbol, String? contractType, {MSXKlineMarketType marketType = MSXKlineMarketType.uType})  {
-    var originList =  getSymbolOptional(marketType: marketType);
-
-    var bean = MSXOptionalFuturesSymbol(
-      symbol: symbol,
-      contractType: contractType,
-    );
-    originList.removeWhere((e) => e.symbol == bean.symbol);
-    originList.insert(0, bean);
-    MSXMMKVUtil.setString(optionalKey(marketType), json.encode(originList));
-  }
-
+  static String? _stringOrNull(Object? value) => value is String ? value : null;
 }
