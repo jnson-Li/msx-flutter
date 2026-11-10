@@ -8,6 +8,7 @@ import 'package:msx/msx_common/msx_throttle_debounce.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/msx_welfare_center/msx_enum/msx_welfare_center_enum.dart';
@@ -28,9 +29,10 @@ class MSXWelfareCenterMyWelfarePage extends StatefulWidget {
 
   /// 刷新数据
   final VoidCallback? onRefresh;
+  final MSXWelfareCenterRepository? repository;
 
   const MSXWelfareCenterMyWelfarePage(
-      {super.key, required this.status, this.onRefresh});
+      {super.key, required this.status, this.onRefresh, this.repository});
 
   @override
   State<MSXWelfareCenterMyWelfarePage> createState() =>
@@ -69,6 +71,18 @@ class MSX_WelfareCenterMyWelfarePageState extends State<MSXWelfareCenterMyWelfar
   bool _isWaitingLoad = true;
 
   MSXWelfareCenterCouponType? couponType;
+  late final _repository = widget.repository ?? MSXWelfareCenterRepository();
+  int _listRequest = 0;
+  bool _requestPending = false;
+  bool _hasNext = false;
+  int? _listSession;
+  MSXWelfareCenterCouponType? _listType;
+  int _taskRequest = 0;
+
+  int get _session => MSXUserInfoCase().sessionGeneration;
+
+  bool _isCurrentSession(int session) =>
+      mounted && _session == session && MSXUserInfoManager().isLogin();
 
   final RefreshController _refreshController =
       RefreshController(initialRefresh: false);
@@ -122,8 +136,9 @@ class MSX_WelfareCenterMyWelfarePageState extends State<MSXWelfareCenterMyWelfar
     MSXEventFilter.remove('dialogPositivePress');
     MSXEventFilter.remove('useAction');
     MSXEventFilter.remove('taskAction');
-    super.dispose();
     WidgetsBinding.instance.removeObserver(this);
+    _refreshController.dispose();
+    super.dispose();
   }
 
   @override
@@ -282,58 +297,123 @@ class MSX_WelfareCenterMyWelfarePageState extends State<MSXWelfareCenterMyWelfar
         });
   }
 
-  void _getCouponTask(MSXWelfareCenterCouponModel coupon) async {
-    MSXWelfareCenterRepository()
-        .welfareCouponTask(coupon.couponDistributeRecordId.toString())
-        .then(
-      (task) {
-        if (task != null) {
-          _showTask(coupon: coupon, task: task);
-        }
-      },
-    ).onError((error, stackTrace) {
+  Future<void> _getCouponTask(
+    MSXWelfareCenterCouponModel coupon, {
+    bool activate = false,
+  }) async {
+    final session = _session;
+    final id = coupon.couponDistributeRecordId;
+    if (id == null || !_isCurrentSession(session) || _listSession != session) {
+      return;
+    }
+    final request = ++_taskRequest;
+    final listRequest = _listRequest;
+    try {
+      final task = await _repository.welfareCouponTask(id);
+      if (task == null ||
+          !_isCurrentSession(session) ||
+          request != _taskRequest ||
+          listRequest != _listRequest) {
+        return;
+      }
+      if (activate) {
+        _activeAction(task: task);
+      } else {
+        _showTask(coupon: coupon, task: task);
+      }
+    } catch (error) {
+      debugPrint('[MyWelfare] task request failed: ${error.runtimeType}');
+    }
+  }
+
+  void _clearList() {
+    _refreshController.refreshCompleted();
+    _refreshController.loadNoData();
+    setState(() {
+      _list = [];
+      _isWaitingLoad = false;
+      _hasNext = false;
+      _listSession = null;
+      _listType = null;
     });
   }
 
   /// 数据请求
-  void _getData({bool isRefresh = true}) {
-    if (!MSXUserInfoManager().isLogin()) {
-      _isWaitingLoad = false;
-      _refreshController.refreshCompleted();
-      setState(() {
-        _list = [];
-      });
+  Future<void> _getData({bool isRefresh = true}) async {
+    final session = _session;
+    if (!_isCurrentSession(session)) {
+      _listRequest++;
+      _requestPending = false;
+      _clearList();
       return;
     }
-    
-    var id = isRefresh ? null : _list.last.couponDistributeRecordId;
-    MSXWelfareCenterRepository()
-        .welfareUserCoupon(id: id, status: widget.status, type: couponType)
-        .then((value) {
-      _isWaitingLoad = false;
-      if (value?.hasPrev == null || value?.hasPrev == false) {
-        _refreshController.refreshCompleted(
-            resetFooterState: value?.hasNext == true);
-        setState(() {
-          _list = value?.items?.mapNotNull((element) => element).toList() ?? [];
-        });
-      } else {
-        setState(() {
-          _list.addAll(
-              value?.items?.mapNotNull((element) => element).toList() ?? []);
-        });
-        if (value?.hasNext == false) {
-          _refreshController.loadNoData();
-        } else {
-          _refreshController.loadComplete();
-        }
+    if (!isRefresh &&
+        (_requestPending || !_hasNext ||
+            _listSession != session || _listType != couponType)) {
+      return;
+    }
+    final cursor = isRefresh || _list.isEmpty
+        ? null
+        : _list.last.couponDistributeRecordId;
+    if (!isRefresh && (cursor == null || cursor.isEmpty)) {
+      _refreshController.loadNoData();
+      return;
+    }
+
+    if (isRefresh && _listSession != null && _listSession != session) {
+      setState(() {
+        _list = [];
+        _hasNext = false;
+      });
+    }
+    final requestedType = couponType;
+    final request = ++_listRequest;
+    _requestPending = true;
+    try {
+      final value = await _repository.welfareUserCoupon(
+        id: cursor,
+        status: widget.status,
+        type: requestedType,
+      );
+      if (!mounted || request != _listRequest) return;
+      if (!_isCurrentSession(session)) {
+        _clearList();
+        return;
       }
-    }).onError((error, stackTrace) {
-      _refreshController.refreshFailed();
+      if (value == null) throw StateError('Missing coupon page');
+      final items = value.items?.whereType<MSXWelfareCenterCouponModel>().toList() ?? [];
       setState(() {
         _isWaitingLoad = false;
+        _listSession = session;
+        _listType = requestedType;
+        _list = isRefresh ? items : [..._list, ...items];
+        _hasNext = value.hasNext == true && _list.isNotEmpty;
       });
-    });
+      if (isRefresh) {
+        _refreshController.refreshCompleted(resetFooterState: true);
+      }
+      if (!_hasNext) {
+        _refreshController.loadNoData();
+      } else if (!isRefresh) {
+        _refreshController.loadComplete();
+      }
+    } catch (error) {
+      debugPrint('[MyWelfare] list request failed: ${error.runtimeType}');
+      if (!mounted || request != _listRequest) return;
+      if (!_isCurrentSession(session)) {
+        _clearList();
+        return;
+      }
+      setState(() => _isWaitingLoad = false);
+      if (isRefresh) {
+        _refreshController.refreshFailed();
+        if (_listType != requestedType) _refreshController.loadNoData();
+      } else {
+        _refreshController.loadFailed();
+      }
+    } finally {
+      if (request == _listRequest) _requestPending = false;
+    }
   }
 
   Widget? _itemBuilder(BuildContext context, int index) {
@@ -346,18 +426,13 @@ class MSX_WelfareCenterMyWelfarePageState extends State<MSXWelfareCenterMyWelfar
         model: value,
         useAction: MSXEventFilter.throttle('useAction', () async {
           /// 校验开通合约
+          final session = _session;
+          if (!_isCurrentSession(session) || _listSession != session) return;
           final isOpen = await checkIsOpenFutures();
-          if (!isOpen) return;
+          if (!isOpen || !_isCurrentSession(session)) return;
           switch (value.userCouponStatus) {
             case MSXWelfareCenterCouponStatus.init:
-              MSXWelfareCenterRepository()
-                  .welfareCouponTask(value.couponDistributeRecordId.toString())
-                  .then((task) {
-                if (task != null) {
-                  _activeAction(task: task);
-                }
-              }).onError((error, stackTrace) {
-              });
+              await _getCouponTask(value, activate: true);
               break;
             case MSXWelfareCenterCouponStatus.active:
 
