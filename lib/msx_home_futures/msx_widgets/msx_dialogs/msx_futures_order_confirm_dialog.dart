@@ -9,13 +9,12 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_sheet_title
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
 /// 下单二次确认 下单确认
-void showOrderConfirmSheet(
+Future<bool?> showOrderConfirmSheet(
   BuildContext context, {
   required MSXKlineMarketType coinType,
   required bool isBuy,
-  required GestureTapCallback confirmTap,
 }) {
-  showModalBottomSheet(
+  return showModalBottomSheet<bool>(
       isScrollControlled: true,
       isDismissible: true,
       useSafeArea: false,
@@ -27,7 +26,6 @@ void showOrderConfirmSheet(
         return MSXJCFuturesOrderConfirmDialog(
           coinType: coinType,
           isBuy: isBuy,
-          confirmTap: confirmTap,
         );
       });
 }
@@ -37,12 +35,10 @@ class MSXJCFuturesOrderConfirmDialog extends ConsumerStatefulWidget {
     super.key,
     required this.coinType,
     required this.isBuy,
-    this.confirmTap,
   });
 
   final MSXKlineMarketType coinType;
   final bool isBuy;
-  final GestureTapCallback? confirmTap;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -490,10 +486,9 @@ class MSXJCFuturesOrderConfirmDialogState
   Widget _bottomButtonWidget() {
     return InkWell(
       onTap: () {
-        if (widget.confirmTap != null) {
-          widget.confirmTap!();
-        }
+        if (ModalRoute.of(context)?.isCurrent != true) return;
         _updateConfirmIson();
+        Navigator.of(context).pop(true);
       },
       child: Container(
         margin: const EdgeInsets.only(top: 12, bottom: 0),

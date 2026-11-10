@@ -5,6 +5,57 @@ import 'package:msx/msx_futures/msx_math/msx_futures_liquidate_price_math.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 
 void main() {
+  for (final side in ['LONG', 'SHORT']) {
+    testWidgets('inverse position margin and liquidation remain exact for $side',
+        (tester) async {
+      await tester.pumpWidget(ProviderScope(
+        child: Consumer(builder: (context, ref, _) {
+          kGlobalRef = ref;
+          return const SizedBox();
+        }),
+      ));
+      const type = MSXKlineMarketType.cType;
+      final symbol = MSXFuturesSymbolModel.fromMap({
+        'symbol': 'btc_usd', 'underlyingType': 'C_BASED',
+        'baseCoin': 'BTC', 'quoteCoin': 'USD', 'contractSize': '100',
+        'pricePrecision': 8, 'liquidationFee': '0',
+      });
+      kGlobalRef.read(futuresStateProvider(type: type).notifier)
+        ..updateSymbol(symbol)
+        ..updateAllSymbolList([symbol])
+        ..updateAllLeverList([
+          MSXFuturesLeverageResult(symbol: symbol.symbol, leverageBrackets: [
+            MSXFuturesLeverageModel(
+              maxLeverage: '100', maxNominalValue: '1000000', maintMarginRate: '0.005',
+            ),
+          ]),
+        ])
+        ..updateMarkPrice(MSXFuturesPriceModel.fromMap({
+          's': symbol.symbol, 'p': '100', 'type': MSXJCCoinSelectedPrice.MARK.name,
+        }));
+      MSXFuturesPositionModel position([int? leverage]) =>
+          MSXFuturesPositionModel.fromMap({
+            'symbol': symbol.symbol, 'positionSide': side,
+            'positionType': 'ISOLATED', 'positionSize': '10',
+            'entryPrice': '100', 'isolatedMargin': '2',
+            if (leverage != null) 'leverage': leverage,
+          });
+      MSXFuturesPositionMath math(MSXFuturesPositionModel value) =>
+          MSXFuturesPositionMath(coinType: type, position: value, symbolM: symbol);
+      final current = position(10);
+      final risk = math(current);
+      expect(current.startMargins(isUBased: false, par: '100'), '1');
+      expect(risk.mathIsolatedCanReducedMargins(), '1');
+      expect(risk.mathForcePrice(), side == 'LONG' ? '83.75000000' : '124.37500000');
+      expect(risk.mathFloatProfit_isolated(inputPrice: '125'.decimal),
+          side == 'LONG' ? '2' : '-2');
+      expect(risk.mathFloatProfit_isolated(inputPrice: Decimal.zero), '--');
+      for (final invalid in [position(0), position()]) {
+        expect(math(invalid).mathIsolatedCanReducedMargins(), '0');
+      }
+    });
+  }
+
   // 注入 Provider 快照，不调用网络；验证真实持仓和下单入口的价格、账户边界。
   for (final linear in [true, false]) {
     testWidgets(

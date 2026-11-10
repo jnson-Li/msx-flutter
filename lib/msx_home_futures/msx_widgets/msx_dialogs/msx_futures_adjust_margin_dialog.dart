@@ -1,6 +1,7 @@
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_margin_adjustment.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
@@ -101,17 +102,17 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
   // 滑条的值
   int _sliderValue = 0;
 
-  /// 最大可增加
-  late String _maxAdd = "";
+  bool get _isAdding => _adjustMargin == MSXJCAdjustMargin.addMargin;
 
-  /// 最大可减少
-  late String _maxSub = "";
-
-  /// 可用余额
-  late String _balance = "";
-
-  /// 调整后参考强平价
-  late String _liqPriceText = "";
+  MSXFuturesMarginAdjustment _readAdjustment() {
+    final maximum = _isAdding
+        ? MSXFuturesDataCenter.tryGetRealAvailableBalanceValue(
+            coinType: _coinType, symbolM: _symbolM)
+        : msxMoneyDecimal(
+            _positionMath.mathIsolatedCanReducedMargins(isMinPNL: true));
+    return MSXFuturesMarginAdjustment(
+        maximum: maximum, precision: _symbolM.coinPrecision);
+  }
 
   void _initData() {
     _countController = TextEditingController();
@@ -149,21 +150,9 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
     final balanceModelList =
         kGlobalRef.read(futuresStateProvider(type: _coinType)).balanceModelList;
     if (balanceModelList.isEmpty) {
-      List<MSXFuturesBalanceModel> value = await _apiServer.allBanlanceList();
-      _stateNotifier.updateBalanceModelList(value);
+      final value = await _apiServer.allBanlanceList();
+      if (mounted) _stateNotifier.updateBalanceModelList(value);
     }
-    final realBalance = MSXFuturesDataCenter.getRealAvailableBalanceValue(
-        coinType: _coinType, symbolM: _symbolM).toString();
-    _balance = realBalance;
-    setState(() {
-      _maxAdd = _balance;
-    });
-  }
-
-  void _getMaxSub() {
-    final math = MSXFuturesPositionMath(coinType: _coinType, position: _positionModel);
-    final maxSub = math.mathIsolatedCanReducedMargins(isMinPNL: true);
-    _maxSub = maxSub;
   }
 
   @override
@@ -180,34 +169,25 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
         setState(() {});
       }
     });
-    _getMaxSub();
-
-    Decimal newMargins = 0.decimal;
-    if (_countController.text.contains("%") == true) {
-      String addOrSub = _adjustMargin == MSXJCAdjustMargin.addMargin ? _maxAdd : _maxSub;
-      addOrSub = "${addOrSub.toDouble() * (_sliderValue / 100)}";
-      String addOrSubFormat =
-          addOrSub.decimal.scaleString(digits: _symbolM.coinPrecision, mode: MSXRoundingMode.floor);
-      if (addOrSub.toDouble() == 0) {
-        addOrSubFormat = "0";
-      }
-      if (_adjustMargin == MSXJCAdjustMargin.addMargin) {
-        newMargins = _positionModel.isolatedMargin.decimal + addOrSubFormat.decimal;
-      } else {
-        newMargins = _positionModel.isolatedMargin.decimal - addOrSubFormat.decimal;
-      }
-    } else {
-      if (_adjustMargin == MSXJCAdjustMargin.addMargin) {
-        newMargins = _countController.text.decimal + _positionModel.isolatedMargin.decimal;
-      } else {
-        newMargins = _positionModel.isolatedMargin.decimal - _countController.text.decimal;
-      }
+    final stateProvider = futuresStateProvider(type: _coinType);
+    ref.watch(stateProvider.select((state) => state.allLeverList));
+    ref.watch(stateProvider.select((state) => state.allCoinTickersMap));
+    ref.watch(stateProvider.select((state) => state.allMarkPriceMap));
+    ref.watch(stateProvider.select((state) => state.balanceModelList));
+    ref.watch(stateProvider.select((state) => state.balanceM));
+    final adjustment = _readAdjustment();
+    final newMargin = adjustment.marginAfterAdjustment(
+      input: _countController.text,
+      currentMargin: _positionModel.isolatedMargin,
+      isAdding: _isAdding,
+    );
+    var liqPrice = newMargin == null
+        ? '--'
+        : _positionMath.mathForcePrice(margins: newMargin);
+    if (liqPrice.startsWith('-') && liqPrice != '--') {
+      liqPrice = Decimal.zero.formatString(digits: _symbolM.pricePrecision);
     }
-    var liqPrice = _positionMath.mathForcePrice(margins: newMargins);
-    if (liqPrice.contains("-")) {
-      liqPrice = 0.decimal.formatString(digits: _symbolM.pricePrecision);
-    }
-    _liqPriceText = "$liqPrice ${_symbolM.priceUnit}";
+    final liqPriceText = "$liqPrice ${_symbolM.priceUnit}";
 
     final margin = _positionModel.isolatedMargin.decimal
         .formatString(digits: _symbolM.coinPrecision, mode: MSXRoundingMode.ceil);
@@ -277,7 +257,7 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
                     value: marginValue),
 
                 /// 最大可增加 _adjustMargin 最大可减少
-                _maxAddOrSubWidget(),
+                _maxAddOrSubWidget(adjustment),
 
                 /// 调整后参考强平价
                 _getTitleValueWidget(
@@ -285,7 +265,7 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
                     _adjustMargin == MSXJCAdjustMargin.addMargin
                         ? context.l10n().futures_lip_price_arfter_increase
                         : context.l10n().futures_lip_price_arfter_decrease,
-                    value: _liqPriceText),
+                    value: liqPriceText),
 
                 _bottomButtonWidget(),
               ],
@@ -297,29 +277,10 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
   }
 
   /// 最大可增加 _adjustMargin 最大可减少
-  Widget _maxAddOrSubWidget() {
-    ref.watch(futuresStateProvider(type: _coinType).select((value) => value.allLeverList));
-    ref.watch(
-        futuresStateProvider(type: _coinType).select((v) => v.allCoinTickersMap))[_symbolM.symbol];
-    ref.watch(
-        futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
-
-    // 展示保留未知占位符；滑杆和百分比计算使用保守的零额度，避免解析占位符。
-    var maxKnown = true;
-    if (_adjustMargin == MSXJCAdjustMargin.addMargin) {
-      final realBalance = MSXFuturesDataCenter.tryGetRealAvailableBalanceValue(
-          coinType: _coinType, symbolM: _symbolM);
-      maxKnown = realBalance != null;
-      _balance = (realBalance ?? Decimal.zero).toString();
-      _maxAdd = _balance;
-    } else {
-      _getMaxSub();
-    }
-    // logger.d('_maxAddOrSubWidget $_maxAdd  $_maxSub');
-    final addOrSub = _adjustMargin == MSXJCAdjustMargin.addMargin ? _maxAdd : _maxSub;
-    final addOrSubFormat = maxKnown
-        ? addOrSub.decimal.formatString(digits: _symbolM.coinPrecision, mode: MSXRoundingMode.floor)
-        : '--';
+  Widget _maxAddOrSubWidget(MSXFuturesMarginAdjustment adjustment) {
+    final addOrSubFormat = adjustment.maximum == null
+        ? '--'
+        : adjustment.limit.formatString(digits: adjustment.precision);
     final addOrSubText = "$addOrSubFormat ${_symbolM.buySymble}";
 
     final maxTitle = _adjustMargin == MSXJCAdjustMargin.addMargin
@@ -484,36 +445,22 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
 
   /// 金额输入框的回调
   void _textFieldOnChanged(String text) {
-    final addOrSub = _adjustMargin == MSXJCAdjustMargin.addMargin ? _maxAdd : _maxSub;
-
-    final addOrSubValue =
-        addOrSub.decimal.formatString(digits: _symbolM.coinPrecision).removeGroupingSeparator();
-    String? textFormat =
-        text.decimal.formatString(digits: _symbolM.coinPrecision).removeGroupingSeparator();
-    if (textFormat!.decimal > addOrSubValue!.decimal) {
-      /// 设置文本和光标
-      _updateTextPosition(addOrSubValue);
+    final adjustment = _readAdjustment();
+    final amount = msxMoneyDecimal(text);
+    if (adjustment.maximum != null &&
+        amount != null &&
+        amount > adjustment.limit) {
+      _updateTextPosition(adjustment.limit.toString());
       return;
     }
 
-    /// 计算滑竿的百分比
-    double value = textFormat.decimal.toDouble() / addOrSubValue.decimal.toDouble();
-    if (value.isNaN) {
-      value = 0;
-    }
-
-    /// 更新滑竿
-    _slisderStateKey.currentState?.updateValue(value);
-
-    /// 更新调整后参考强平价
-    final newMargins = _countController.text.decimal + _positionModel.isolatedMargin.decimal;
-    var liqPrice = _positionMath.mathForcePrice(margins: newMargins);
-    if (liqPrice.contains("-")) {
-      liqPrice = 0.decimal.formatString(digits: _symbolM.pricePrecision);
-    }
-    setState(() {
-      _liqPriceText = "$liqPrice ${_symbolM.buySymble}";
-    });
+    final valid = adjustment.validAmount(text);
+    final progress = valid == null
+        ? Decimal.zero
+        : (valid / adjustment.limit).toDecimal(scaleOnInfinitePrecision: 16);
+    // 仅滑杆绘制使用浮点。回填和提交都从十进制金额计算。
+    _slisderStateKey.currentState?.updateValue(progress.toDouble());
+    setState(() {});
   }
 
   /// 设置光标的
@@ -548,14 +495,8 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
           if (value <= 0) {
             _updateTextPosition("");
           } else {
-            String addOrSub = _adjustMargin == MSXJCAdjustMargin.addMargin ? _maxAdd : _maxSub;
-            addOrSub = "${addOrSub.toDouble() * (value / 100)}";
-            String addOrSubFormat = addOrSub.decimal
-                .formatString(digits: _symbolM.coinPrecision, mode: MSXRoundingMode.floor);
-            if (addOrSub.toDouble() == 0) {
-              addOrSubFormat = "0";
-            }
-            _updateTextPosition(addOrSubFormat);
+            final amount = _readAdjustment().amountAtPercent(value);
+            _updateTextPosition(amount.toString());
           }
         },
       ),
@@ -568,21 +509,12 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
     double buttonWidth = screenWidth - 16 * 2;
     return InkWell(
       onTap: () {
-        var inputPrice = 0.0;
-        try {
-          final number = double.tryParse(_countController.text);
-          if (number != null && number > 0) {
-            inputPrice = number;
-          }
-        } catch (e) {}
-
-        if (inputPrice > 0) {
-          EasyDebounce.debounce("modify-margin", const Duration(milliseconds: 500), () {
-            _fetchModifyMargin();
-          });
-        } else {
+        if (_readAdjustment().validAmount(_countController.text) == null) {
           XCMToast.error(context.l10n().input_money);
+          return;
         }
+        EasyDebounce.debounce(
+            "modify-margin", const Duration(milliseconds: 500), _fetchModifyMargin);
       },
       child: Container(
         margin: const EdgeInsets.only(top: 32),
@@ -602,23 +534,13 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
   }
 
   void _fetchModifyMargin() {
-    // 不限制按钮,接口校验
-    // final inputText = _countController?.text ?? "";
-    // if (inputText.contains("%") == false && inputText.decimal <= 0.decimal) {
-    //   return;
-    // }
-    // 调整的保证金数量
-    var count = _countController.text ?? "0";
-    if (count.contains("%") == true) {
-      String addOrSub = _adjustMargin == MSXJCAdjustMargin.addMargin ? _maxAdd : _maxSub;
-      addOrSub = "${addOrSub.toDouble() * (_sliderValue / 100)}";
-      String addOrSubFormat =
-          addOrSub.decimal.scaleString(digits: _symbolM.coinPrecision, mode: MSXRoundingMode.floor);
-      if (addOrSub.toDouble() == 0) {
-        addOrSubFormat = "0";
-      }
-      count = addOrSubFormat;
+    if (!mounted) return;
+    final amount = _readAdjustment().validAmount(_countController.text);
+    if (amount == null) {
+      XCMToast.error(context.l10n().input_money);
+      return;
     }
+    final count = amount.toString();
     final type = _adjustMargin == MSXJCAdjustMargin.addMargin ? "ADD" : "SUB";
     MSXUserBehaviorTracker().trackButtonClick('futures_adjust_margin_dialog_button_sure_click',
         screenName: 'fururesAdjustMarginDialog',

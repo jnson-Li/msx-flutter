@@ -26,3 +26,24 @@ Future<bool> canSubmitFuturesMarketOrder({
   }
   return true;
 }
+
+/// Capture the values that identify the order before waiting for the session.
+class MSXFuturesMarketOrderDraft {
+  const MSXFuturesMarketOrderDraft({
+    required this.symbolId,
+    required this.side,
+    required this.quantity,
+    required this.slider,
+  });
+
+  final int symbolId;
+  final MSXPositionDirection side;
+  final String quantity;
+  final int slider;
+
+  bool matches(MSXFuturesMarketOrderDraft current) =>
+      symbolId == current.symbolId &&
+      side == current.side &&
+      quantity == current.quantity &&
+      slider == current.slider;
+}

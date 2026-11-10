@@ -155,7 +155,7 @@ void main() {
               MSXTradeFeeDeduction(controller: controller),
               TextButton(
                 onPressed: () => showOrderConfirmSheet(context,
-                    coinType: market, isBuy: isBuy, confirmTap: () {}),
+                    coinType: market, isBuy: isBuy),
                 child: const Text('open'),
               ),
             ]);

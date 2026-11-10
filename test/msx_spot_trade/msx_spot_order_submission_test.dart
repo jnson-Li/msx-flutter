@@ -67,6 +67,27 @@ void main() {
     expect(events, ['show', 'dismiss']);
   });
 
+  test('failure feedback errors release the lock and preserve the next submission',
+      () async {
+    final requestError = StateError('request failure');
+    Object? seenError;
+    var lockedDuringFeedback = false;
+    final result = await submission.run<String>(
+      () async => throw requestError,
+      onFailure: (error) async {
+        seenError = error;
+        lockedDuringFeedback = submission.value;
+        throw StateError('feedback failure');
+      },
+    );
+    expect(result, isNull);
+    expect(seenError, same(requestError));
+    expect(lockedDuringFeedback, isTrue);
+    expect(submission.value, isFalse);
+    expect(await submission.run(() async => 'next order'), 'next order');
+    expect(events, ['show', 'dismiss', 'show', 'dismiss']);
+  });
+
   test('empty response releases loading without inventing success', () async {
     expect(await submission.run<Object?>(() async => null), isNull);
     expect(submission.value, false);

@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_futures/msx_enums.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_market_order_preflight.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_follow_up_submission_guard.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
 import 'package:msx/msx_rwa/msx_rwa_futures_close_policy.dart';
@@ -155,24 +155,54 @@ void main() {
     expect(requests, 2);
   });
 
-  test('trade page gates common confirmed and unconfirmed submission entry',
-      () {
-    final source = File('lib/msx_home_futures/msx_futures_page_list.dart')
-        .readAsStringSync();
-    final entry = source.substring(source.indexOf('void _fetchAddOrder('),
-        source.indexOf('void _submitAddOrder('));
-    expect(entry, contains('canSubmitFuturesMarketAction('));
-    expect(entry, contains('symbol: symbol,'));
-    expect(
-        entry,
-        contains(
-            'if (allowed && mounted && _isLogin) _submitAddOrder(isBuy);'));
-    expect(entry, contains('_isCheckingMarketOrderSession'));
-    expect(
-        entry,
-        contains(
-            'if (!mounted || !_isLogin || widget.coinType != market) return false;'));
-    expect(entry, contains('current.symbolM.id == symbolId'));
-    expect(entry, contains('current.countInputValue == count'));
-  });
+  for (final change in ['symbol', 'quantity', 'slider', 'account']) {
+    test('order flow rejects stale $change during RWA preflight', () async {
+      final guard = MSXFuturesFollowUpSubmissionGuard();
+      final session = Completer<bool?>();
+      const draft = MSXFuturesMarketOrderDraft(
+        symbolId: 104, side: MSXPositionDirection.OPEN, quantity: '2', slider: 20,
+      );
+      var currentDraft = draft;
+      var accountCurrent = true;
+      var submissions = 0;
+      var checks = 0;
+      Future<void> order() => guard.runOrder(
+            confirm: () async => true,
+            preflight: () => canSubmitFuturesMarketOrder(
+              market: rwa,
+              orderType: marketOrder,
+              loadLimitOnly: () {
+                checks++;
+                return session.future;
+              },
+              isCurrent: () => draft.matches(currentDraft),
+              onClosed: () => fail('market is open'),
+            ),
+            isCurrent: () => accountCurrent,
+            submit: () async { submissions++; },
+          );
+
+      final pending = order();
+      await Future<void>.delayed(Duration.zero);
+      await order();
+      expect(checks, 1);
+      if (change == 'account') {
+        accountCurrent = false;
+      } else {
+        currentDraft = MSXFuturesMarketOrderDraft(
+          symbolId: change == 'symbol' ? 105 : draft.symbolId,
+          side: draft.side,
+          quantity: change == 'quantity' ? '3' : draft.quantity,
+          slider: change == 'slider' ? 25 : draft.slider,
+        );
+      }
+      session.complete(false);
+      await pending;
+      expect(submissions, 0);
+      currentDraft = draft;
+      accountCurrent = true;
+      await order();
+      expect(submissions, 1);
+    });
+  }
 }

@@ -496,7 +496,7 @@ extension MSXFuturesRepositoryUser on MSXFuturesRepository {
     if (symbol != null) {
       params["symbol"] = symbol;
     }
-    final result = await MSXRequest().post(
+    final result = await (positionOrderRequest ?? MSXRequest()).post(
         path: _closeAllPositions, topDomain: _topDomain, data: params, isBehaviorTracker: true);
     if (result is bool) {
       return result;
@@ -957,7 +957,8 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       stopPLParams: stopPLParams,
     );
     // 在data中添加一个参数，表示socket是否链接成功
-    params['futuresUserWSStatus'] = FuturesWsManager.userManager.wsService.connectStatus.toString();
+    params['futuresUserWSStatus'] = orderWebSocketStatus?.call() ??
+        FuturesWsManager.userManager.wsService.connectStatus.toString();
     // 统一记录开平仓请求的张数和耗时，便于与后续持仓/委托刷新事件对时。
     final trace = diagnosticTraceId ??
         MSXFuturesRefreshDiagnostics.nextTraceId('create-order');
@@ -976,7 +977,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     });
     dynamic result;
     try {
-      result = await MSXRequest().post(
+      result = await (positionOrderRequest ?? MSXRequest()).post(
           path: _createOrder,
           topDomain: _topDomain,
           data: params,
@@ -1062,7 +1063,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     if (triggerStopPrice != null) {
       params["triggerStopPrice"] = triggerStopPrice;
     }
-    await MSXRequest()
+    await (positionOrderRequest ?? MSXRequest())
         .post(path: _createOrder, topDomain: _topDomain, data: params, isBehaviorTracker: true);
     return true;
   }

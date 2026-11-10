@@ -3417,6 +3417,7 @@
   "futures_order_cancel_all": "Batalkan Semua",
   "futures_order_confirm": "Konfirmasi pesanan",
   "futures_order_id": "Nomor Pesanan.",
+  "futures_order_outcome_unknown": "Status pesanan belum diketahui. Periksa pesanan dan posisi Anda sebelum membuat pesanan lain.",
   "futures_order_push": "Batasi Pemberitahuan Eksekusi Pesanan",
   "futures_order_push_tips": "Platform memberi tahu Anda ketika limit order dieksekusi.",
   "futures_order_type_only": "Hanya Posting",

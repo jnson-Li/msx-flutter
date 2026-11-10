@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:custom_sliding_segmented_control/custom_sliding_segmented_control.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_follow_up_submission_guard.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_diamond_node_slisder.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_form_view.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_unavailable_form.dart';
@@ -61,6 +64,48 @@ void main() {
     expect(orderTaps, 1);
     expect(find.text('quantity'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('买卖按钮连点期间只提交一次，前一笔结束后可以下新单',
+      (tester) async {
+    final guard = MSXFuturesFollowUpSubmissionGuard();
+    final response = Completer<void>();
+    final submitted = <bool>[];
+
+    Future<void> tapOrder(bool isBuy) => guard.runOrder(
+          confirm: () async => true,
+          preflight: () async => true,
+          isCurrent: () => true,
+          submit: () {
+            submitted.add(isBuy);
+            return response.future;
+          },
+        );
+    await tester.pumpWidget(host(Column(children: [
+      MSXFuturesFormOrderButton(
+        title: 'buy',
+        color: Colors.green,
+        onPressed: () => unawaited(tapOrder(true)),
+      ),
+      MSXFuturesFormOrderButton(
+        title: 'sell',
+        color: Colors.red,
+        onPressed: () => unawaited(tapOrder(false)),
+      ),
+    ])));
+
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('buy'));
+    await tester.tap(find.text('buy'));
+    await tester.tap(find.text('sell'));
+    await tester.pump();
+    expect(submitted, [true]);
+
+    response.complete();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('sell'));
+    await tester.pumpAndSettle();
+    expect(submitted, [true, false]);
   });
 
   testWidgets('shared slider preserves the business reset key and callback',

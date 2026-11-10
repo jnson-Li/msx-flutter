@@ -39,14 +39,17 @@ class MSXSpotTradeRepository {
     MSXWalletRepository? walletRepository,
     MSXSpotUserBalanceRepositor? balanceRepository,
     MSXRequest? balanceRequest,
+    MSXRequest? orderRequest,
   }) : _walletRepository = walletRepository ?? MSXWalletRepository(),
        _balanceRepository = balanceRepository ?? MSXSpotUserBalanceRepositor(),
-       _balanceRequest = balanceRequest;
+       _balanceRequest = balanceRequest,
+       _orderRequest = orderRequest;
 
   final MSXWalletRepository _walletRepository;
   final MSXSpotUserBalanceRepositor _balanceRepository;
   // 与资产列表一样，交易可用余额请求使用可注入客户端验证接口契约。
   final MSXRequest? _balanceRequest;
+  final MSXRequest? _orderRequest;
   List<MSXCurrencyConfig> _rwaAssetCurrencies = const [];
 
   final MSXSpotProduct product;
@@ -472,12 +475,8 @@ class MSXSpotTradeRepository {
       //价距
       'priceDiff': priceDiff
     };
-    final resultJson = await MSXRequest()
-        .post(path: urlPath, data: requestData, isBehaviorTracker: true)
-        .onError((error, stackTrace) {
-      logger.e('$error');
-    });
-    return resultJson;
+    return (_orderRequest ?? MSXRequest()).post(
+        path: urlPath, data: requestData, isBehaviorTracker: true);
   }
 
   //当前挂单查询-限价，市价

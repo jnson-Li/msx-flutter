@@ -25,6 +25,8 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_adjust_
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_close_pop_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_reveres_dialog.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_follow_up_submission_guard.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_home_futures/msx_position_profit_precision.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_select_price_benchmark_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_position_status_widget.dart';
@@ -37,6 +39,7 @@ class MSXJCPositionListCell extends ConsumerStatefulWidget {
     required this.symbolChangeCallBack,
     required this.closeMarketAllBlock,
     required this.backHandOrderBlock,
+    required this.submissionGuard,
     required this.closePositionCallback,
     required this.dealPosition,
   });
@@ -51,7 +54,8 @@ class MSXJCPositionListCell extends ConsumerStatefulWidget {
   final Function(String) symbolChangeCallBack;
 
   // 市价全平
-  final Function(MSXFuturesPositionModel) closeMarketAllBlock;
+  final Future<void> Function(MSXFuturesPositionModel) closeMarketAllBlock;
+  final MSXFuturesFollowUpSubmissionGuard submissionGuard;
 
   // 平仓回调
   final Function(MSXFuturesPositionModel) closePositionCallback;
@@ -59,7 +63,7 @@ class MSXJCPositionListCell extends ConsumerStatefulWidget {
   final Function dealPosition;
 
   // 反手下单
-  final Function(MSXFuturesPositionModel) backHandOrderBlock;
+  final Future<void> Function(MSXFuturesPositionModel) backHandOrderBlock;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -68,6 +72,7 @@ class MSXJCPositionListCell extends ConsumerStatefulWidget {
 }
 
 class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
+  final _positionDialog = MSXFuturesFollowUpSubmissionGuard();
   // 订单类型
   MSXKlineMarketType get _coinType {
     return widget.coinType;
@@ -416,8 +421,8 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         final futuresRoi = context.l10n().futures_roi;
 
         /// 收益额只需要考虑自己的仓位
-        final floatRealised =
-            msxMoneyDecimal(_positionMath!.mathFloatProfit(isMathOwn: true)) ?? Decimal.zero;
+        final pnl = msxMoneyDecimal(_positionMath!.mathFloatProfit(isMathOwn: true));
+        final floatRealised = pnl ?? Decimal.zero;
 
         /// 收益额和收益率使用交易区颜色；为零时回退到默认文字颜色。
         Color valueColor(Decimal value) {
@@ -435,7 +440,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
           quotePrecision: _symbolM!.quoteCoinDisplayPrecision,
           basePrecision: _symbolM!.baseCoinDisplayPrecision,
         );
-        if (profitPrecision != null) {
+        if (profitPrecision != null && pnl != null) {
           value = floatRealised
               .toString()
               .toDecimalString(
@@ -443,7 +448,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         }
 
         /// 收益率使用同一收益额计算结果，并在正数前补充加号。
-        final rateText = msxMoneyRatioFixed(
+        final rateText = pnl == null ? null : msxMoneyRatioFixed(
             (floatRealised * Decimal.fromInt(100)).toString(),
             _positionModel.isolatedMargin);
         final rate = msxMoneyDecimal(rateText);
@@ -899,12 +904,16 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
               .trackButtonClick('合约仓位平仓按钮点击', screenName: '合约仓位cell');
 
           /// 平仓
-          showCloseBottomSheet(context,
-              coinType: _coinType,
-              data: _positionModel, closePositionCallback: () {
-            widget.closePositionCallback(_positionModel);
-          }, dealPosition: () {
-            widget.dealPosition();
+          _positionDialog.runAction(() {
+            final position = _positionModel;
+            return showCloseBottomSheet(context,
+                submissionGuard: widget.submissionGuard,
+                coinType: _coinType,
+                data: position, closePositionCallback: () {
+              widget.closePositionCallback(position);
+            }, dealPosition: () {
+              widget.dealPosition();
+            });
           });
         } else if (index == 2) {
           /// 反手
@@ -1011,7 +1020,9 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
   }
 
   // 点击市价全平
-  void _onTapCloseMarketAll() async {
+  Future<void> _onTapCloseMarketAll() => _positionDialog.runAction(() async {
+    final position = _positionModel;
+    final account = MSXUserInfoManager().getUserInfo()?.token;
     final limitOnly = await loadRwaFuturesLimitOnly(context,
         market: _coinType, symbols: [_symbolM!]);
     if (limitOnly == null || !mounted) return;
@@ -1019,21 +1030,31 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
       showRwaFuturesMarketClosedTip(context);
       return;
     }
-    showBasicDialog(
+    final navigator = Navigator.of(context, rootNavigator: true);
+    var confirmed = false;
+    final result = await showBasicDialog(
       context: context,
       title: context.l10n().hint,
       content: context.l10n().jc_market_liq_tips,
       negativeText: context.l10n().cancel,
       positiveText: context.l10n().jc_sure,
       positiveOnPressed: () {
-        Navigator.of(context).pop();
-        widget.closeMarketAllBlock.call(_positionModel);
+        if (confirmed) return;
+        confirmed = true;
+        navigator.pop('confirmed');
       },
     );
-  }
+    // 确认弹窗已出栈，请求完成时保留持仓页。
+    if (result == 'confirmed' && mounted &&
+        account == MSXUserInfoManager().getUserInfo()?.token) {
+      await widget.closeMarketAllBlock(position);
+    }
+  });
 
   /// 反手的弹窗
-  void showReveresDialog() async {
+  Future<void> showReveresDialog() => _positionDialog.runAction(() async {
+    final account = MSXUserInfoManager().getUserInfo()?.token;
+    final position = _positionModel;
     final limitOnly = await loadRwaFuturesLimitOnly(context,
         market: _coinType, symbols: [_symbolM!]);
     if (limitOnly == null || !mounted) return;
@@ -1045,9 +1066,10 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     MSXJCShowReveresDialogType showReveresDialogType =
         MSXJCShowReveresDialogType.fromInt(value) ??
             MSXJCShowReveresDialogType.all;
-    showReveresFirstDialog(
-        context, _coinType, showReveresDialogType, _positionModel, () {
-      widget.backHandOrderBlock.call(_positionModel);
-    });
-  }
+    final confirmed = await showReveresFirstDialog(
+        context, _coinType, showReveresDialogType, position);
+    if (confirmed && mounted && account == MSXUserInfoManager().getUserInfo()?.token) {
+      await widget.backHandOrderBlock(position);
+    }
+  });
 }

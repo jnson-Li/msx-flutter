@@ -18,7 +18,7 @@ void main() {
       ));
       final notifier =
           kGlobalRef.read(futuresStateProvider(type: market).notifier);
-      MSXFuturesSymbolModel symbol(String name, String base, double par,
+      MSXFuturesSymbolModel symbol(String name, String base, Object par,
               {String mode = 'CROSSED'}) =>
           MSXFuturesSymbolModel.fromMap({
             'symbol': name,
@@ -87,6 +87,10 @@ void main() {
       expect(math.crossRiskInputIssues(), 'gld_usdt:tier_rate_decreasing');
       expect(available(), Decimal.parse('100.008'));
       expect(display(), '100.00');
+      final exactGld = symbol('gld_usdt', 'GLD', '0.0001000000000000000001');
+      notifier.updateAllSymbolList([aapl, exactGld], complete: true);
+      expect(available(), Decimal.parse('100.008000000000000000008'));
+      notifier.updateAllSymbolList([aapl, gld], complete: true);
       // 非法/缺失余额显示未知，内部可开量仍按零保护；负数和真实零保持数字展示。
       for (final invalid in ['', 'invalid']) {
         balance(invalid);

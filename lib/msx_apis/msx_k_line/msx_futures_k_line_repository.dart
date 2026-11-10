@@ -10,7 +10,11 @@ import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 
 class MSXFuturesRepository {
-  MSXFuturesRepository({required this.type}) {
+  MSXFuturesRepository({
+    required this.type,
+    this.positionOrderRequest,
+    this.orderWebSocketStatus,
+  }) {
     _api = type.futuresTypeApi();
     switch (type) {
       case MSXKlineMarketType.uType:
@@ -36,6 +40,8 @@ class MSXFuturesRepository {
 
   /// 合约类型
   final MSXKlineMarketType type;
+  final MSXRequest? positionOrderRequest;
+  final String Function()? orderWebSocketStatus;
 
   // 路经相关
   late String _topDomain;

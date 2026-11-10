@@ -6,6 +6,9 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_diamond_node_slisder.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_sheet_title_widget.dart';
 import 'package:msx/msx_widgets/msx_common_trade_textfield_widget.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_follow_up_submission_guard.dart';
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_order_request.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
 /// 限价平仓必须填写正数价格；兼容输入框的千分位，不把空值当作 0 提交。
 Decimal? parseFuturesCloseLimitPrice(String text) {
@@ -33,17 +36,20 @@ Future<void> showCloseBottomSheet(
   required MSXFuturesPositionModel data,
   required Function() closePositionCallback,
   required Function() dealPosition,
+  MSXFuturesFollowUpSubmissionGuard? submissionGuard,
 }) async {
+  final account = MSXUserInfoManager().getUserInfo()?.token;
   final limitOnly = await loadRwaFuturesLimitOnly(context, market: coinType,
       symbols: [MSXFuturesDataCenter.getSymbolModel(coinType: coinType, symbol: data.symbol)]);
-  if (limitOnly == null || !context.mounted) return;
+  if (limitOnly == null || !context.mounted ||
+      account != MSXUserInfoManager().getUserInfo()?.token) return;
   MSXUserBehaviorTracker().trackPageView('仓位平仓弹框', isDialog: true, extraData: {
     "symbol": data.symbol,
     "origQty": data.positionSize,
     "positionSide": data.positionSide,
     'isolatedMargin': data.isolatedMargin
   });
-  showModalBottomSheet(
+  await showModalBottomSheet<void>(
       isScrollControlled: true,
       isDismissible: true,
       useSafeArea: false,
@@ -54,6 +60,7 @@ Future<void> showCloseBottomSheet(
       builder: (context) {
         return MSXJCFuturesClosePopWidget(
             limitOnly: limitOnly,
+            submissionGuard: submissionGuard,
             coinType: coinType,
             positionModel: data,
             closePositionCallback: closePositionCallback,
@@ -69,6 +76,8 @@ class MSXJCFuturesClosePopWidget extends ConsumerStatefulWidget {
     required this.closePositionCallback,
     required this.dealPosition,
     this.limitOnly = false,
+    this.repository,
+    this.submissionGuard,
   });
 
   ///
@@ -80,6 +89,8 @@ class MSXJCFuturesClosePopWidget extends ConsumerStatefulWidget {
   final Function() closePositionCallback;
   final Function() dealPosition;
   final bool limitOnly;
+  final MSXFuturesRepository? repository;
+  final MSXFuturesFollowUpSubmissionGuard? submissionGuard;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
@@ -88,6 +99,8 @@ class MSXJCFuturesClosePopWidget extends ConsumerStatefulWidget {
 
 class MSXJCFuturesClosePopWidgetState
     extends ConsumerState<MSXJCFuturesClosePopWidget> {
+  final _closeSubmission = MSXFuturesFollowUpSubmissionGuard();
+  final _account = MSXUserInfoManager().getUserInfo()?.token;
   ///
   MSXKlineMarketType get _coinType => widget.coinType;
 
@@ -677,12 +690,7 @@ class MSXJCFuturesClosePopWidgetState
     double screenWidth = MediaQuery.of(context).size.width;
     double buttonWidth = screenWidth - 16 * 2;
     return InkWell(
-      onTap: () {
-        EasyDebounce.debounce("close-order", const Duration(milliseconds: 500),
-            () {
-          _createCloseOrder();
-        });
-      },
+      onTap: () => (widget.submissionGuard ?? _closeSubmission).runAction(_createCloseOrder),
       child: Container(
         margin: const EdgeInsets.only(top: 32, bottom: 0),
         width: buttonWidth,
@@ -716,11 +724,13 @@ class MSXJCFuturesClosePopWidgetState
   }
 
   // 创建持仓平仓订单
-  void _createCloseOrder() async {
+  Future<void> _createCloseOrder() async {
+    if (_account != MSXUserInfoManager().getUserInfo()?.token) return;
     // 弹窗停留期间可能从开市转为休市，提交前再次检查，禁止用旧状态发市价单。
     final limitOnly = await loadRwaFuturesLimitOnly(context,
         market: _coinType, symbols: [_symbolModel]);
-    if (limitOnly == null || !mounted) return;
+    if (limitOnly == null || !mounted ||
+        _account != MSXUserInfoManager().getUserInfo()?.token) return;
     if (limitOnly && widget.positionModel.welfareAccount == true) {
       showRwaFuturesMarketClosedTip(context);
       return;
@@ -764,95 +774,50 @@ class MSXJCFuturesClosePopWidgetState
       "positionSide": positionSide,
       'welfareClose': widget.positionModel.welfareAccount == true,
     });
-    // 体验金平仓
-    if (widget.positionModel.welfareAccount == true) {
-      widget.closePositionCallback();
-      MSXLoading.show();
-      print("平仓 close_pop_widget_1");
-      MSXFuturesRepository(type: _coinType)
-          .createOrder(
-        welfareClose: "true",
-        symbol: symbol,
-        orderSide: orderSide,
-        orderType: "MARKET",
-        origQty: orderQuantity,
-        positionSide: positionSide,
-        timeInForce: "IOC",
-        reduceOnly: futuresCloseReduceOnly(_coinType),
-        isFastClose: true.toString(),
-        instrumentId: _coinType == MSXKlineMarketType.rwaFutures
-            ? _symbolModel.instrumentId
-            : null,
-        stockType: _coinType == MSXKlineMarketType.rwaFutures
-            ? widget.positionModel.stockType ?? _symbolModel.stockType
-            : null,
-      )
-          .then((value) {
-        MSXLoading.dismiss();
-        XCMToast.success(context.l10n().delegated_successfully);
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        }
-        //不调http，处理ws逻辑
-        // 手动刷新1次持仓数据
-        // ref.invalidate(refreshPositionDataProvoider);
-        // ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
-      }).onError((error, stackTrace) {
-        print("平仓接口报错了");
-        widget.dealPosition.call();
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        }
-      });
-      return;
-    }
-
-    final rawPrice = _textController!.text.trim();
+    final isWelfare = widget.positionModel.welfareAccount == true;
+    final rawPrice = _textController?.text.trim() ?? '';
     final parsedPrice = parseFuturesCloseLimitPrice(rawPrice);
     // 休市默认限价时可能还没有行情填价，不能把空输入转换为 0 后提交。
-    if (!_isSelectedMarketPrice &&
-        (parsedPrice == null || parsedPrice <= Decimal.zero)) {
-      return XCMToast.error(context.l10n().jc_enter_price);
+    if (!isWelfare && !_isSelectedMarketPrice && parsedPrice == null) {
+      XCMToast.error(context.l10n().jc_enter_price);
+      return;
     }
-    final price = parsedPrice?.toString() ?? '';
+    final repository = widget.repository ?? MSXFuturesRepository(type: _coinType);
     widget.closePositionCallback();
-    MSXLoading.show();
-    print("平仓 close_pop_widget_2");
-    MSXFuturesRepository(type: _coinType)
-        .createOrder(
-            symbol: symbol,
-            orderSide: orderSide,
-            orderType: orderType,
-            origQty: orderQuantity,
-            positionSide: positionSide,
-            timeInForce: _isSelectedMarketPrice ? "IOC" : "GTC",
-            price: _isSelectedMarketPrice ? null : price,
-            reduceOnly: futuresCloseReduceOnly(_coinType),
-            instrumentId: _coinType == MSXKlineMarketType.rwaFutures
-                ? _symbolModel.instrumentId
-                : null,
-            stockType: _coinType == MSXKlineMarketType.rwaFutures
-                ? widget.positionModel.stockType ?? _symbolModel.stockType
-                : null)
-        .then((value) {
-      MSXLoading.dismiss();
-      if (mounted) {
+    try {
+      await runFuturesOrderRequest(
+        showLoading: () => MSXLoading.show(blockTouches: true),
+        dismissLoading: () => MSXLoading.dismiss(),
+        request: () => repository.createOrder(
+          welfareClose: isWelfare ? 'true' : null,
+          symbol: symbol,
+          orderSide: orderSide,
+          orderType: isWelfare ? 'MARKET' : orderType,
+          origQty: orderQuantity,
+          positionSide: positionSide,
+          timeInForce: isWelfare || _isSelectedMarketPrice ? 'IOC' : 'GTC',
+          price: isWelfare || _isSelectedMarketPrice ? null : parsedPrice?.toString(),
+          reduceOnly: futuresCloseReduceOnly(_coinType),
+          isFastClose: isWelfare ? 'true' : null,
+          instrumentId: _coinType == MSXKlineMarketType.rwaFutures
+              ? _symbolModel.instrumentId
+              : null,
+          stockType: _coinType == MSXKlineMarketType.rwaFutures
+              ? widget.positionModel.stockType ?? _symbolModel.stockType
+              : null,
+        ),
+      );
+      if (mounted && _account == MSXUserInfoManager().getUserInfo()?.token) {
         XCMToast.success(context.l10n().delegated_successfully);
-        // 判断当前展示的页面是否是本弹框再关闭
-        if (ModalRoute.of(context)?.isCurrent == true && context.canPop()) {
-          context.pop();
-        }
       }
-      //不调http，处理ws逻辑
-      // // 手动刷新1次持仓数据
-      // ref.invalidate(refreshPositionDataProvoider);
-      // ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
-    }).onError((error, stackTrace) {
-      print("平仓接口报错了");
-      widget.dealPosition.call();
-      if (Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
+    } catch (error) {
+      logger.e('合约平仓请求失败：${error.runtimeType}');
+      if (mounted && _account == MSXUserInfoManager().getUserInfo()?.token) {
+        widget.dealPosition.call();
       }
-    });
+    }
+    if (!mounted || _account != MSXUserInfoManager().getUserInfo()?.token) return;
+    final route = ModalRoute.of(context);
+    if (route?.isCurrent == true) route?.navigator?.maybePop();
   }
 }

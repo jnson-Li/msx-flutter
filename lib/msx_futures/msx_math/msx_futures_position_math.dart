@@ -120,24 +120,24 @@ class MSXFuturesPositionMath {
   /// 计算单个逐仓可手动减少保证金
   /// isMinPNL min[ PNL(标记价格)，PNL(最新价格) ]
   String mathIsolatedCanReducedMargins({bool? isMinPNL}) {
+    if (!_riskPosition.valid || position.leverage <= 0) return '0';
     final isolatedMargin = position.isolatedMargin;
-    var floatProfit = mathFloatProfit_isolated(priceType: MSXJCCoinSelectedPrice.MARK);
+    final markPnl = Decimal.tryParse(
+        mathFloatProfit_isolated(priceType: MSXJCCoinSelectedPrice.MARK));
+    if (markPnl == null) return '0';
+    var floatProfit = markPnl;
     if (isMinPNL == true) {
-      // ignore: non_constant_identifier_names
-      final floatProfit_new = mathFloatProfit_isolated(priceType: MSXJCCoinSelectedPrice.NEW);
-      if (floatProfit.decimal > floatProfit_new.decimal) {
-        floatProfit = floatProfit_new;
-      }
+      final latestPnl = Decimal.tryParse(
+          mathFloatProfit_isolated(priceType: MSXJCCoinSelectedPrice.NEW));
+      if (latestPnl == null) return '0';
+      floatProfit = MSXDecimalEx.min(markPnl, latestPnl);
     }
 
-    // max（保证金可手动增加的）= 可用；
-    // max（保证金可手动减少的）=max（0，min（浮动保证金，浮动保证金+浮动盈亏））
-    // 浮动保证金：当前保证金（包括起起始的和能够减少的）- 起始保证金；
-    if (!_riskPosition.valid) return "0";
+    // 可减少额度取浮动保证金与计入浮亏后的较小值。
     final startMargins = _getMinPositionMargin();
     final floatMargins = isolatedMargin.decimal - startMargins;
     final res =
-        MSXDecimalEx.max(0.decimal, MSXDecimalEx.min(floatMargins, floatMargins + floatProfit.decimal));
+        MSXDecimalEx.max(0.decimal, MSXDecimalEx.min(floatMargins, floatMargins + floatProfit));
     return res.toString();
   }
 
@@ -155,7 +155,8 @@ class MSXFuturesPositionMath {
     final protectedPrice = _isUBased
         ? risk.entry * offset / feeFactor : risk.entry * offset * feeFactor;
     final minimum = risk.maintenance(protectedPrice) - risk.pnl(protectedPrice);
-    final initial = position.startMargins(isUBased: _isUBased, par: _par.toString()).decimal;
+    final initial =
+        position.startMargins(isUBased: _isUBased, par: _par.toString()).decimal;
     return MSXDecimalEx.max(MSXFuturesMarkRisk.decimalText(minimum).decimal, initial);
   }
 
@@ -233,7 +234,7 @@ extension MSXFuturesPositionMathEx on MSXFuturesPositionMath {
 
   bool get _isUBased => _symbolM.isUBased;
 
-  Decimal get _par => _symbolM.contractSize.decimal;
+  Decimal get _par => _symbolM.contractSizeString.decimal;
 
   Decimal get _zhang => position.positionSize.decimal;
 
@@ -271,22 +272,19 @@ extension MSXFuturesPositionMathEx on MSXFuturesPositionMath {
         MSXFuturesDataCenter.getMathPrice(
                 coinType: coinType, symbol: _symbolM.symbol, priceType: priceType)
             .decimal;
-    Decimal res = Decimal.zero;
-    if (_isUBased && isLong) {
-      // 多仓[DOWN]：浮动盈亏 = (标记价格 - 开仓均价) * 数量 * 面值
-      res = zhang0 * _par * (price - _entryPrice);
-    } else if (_isUBased && !isLong) {
-      // 空仓[DOWN]：浮动盈亏 = (开仓均价 - 标记价格) * 数量 * 面值
-      res = zhang0 * _par * (_entryPrice - price);
-    } else if (!_isUBased && isLong) {
-      // 多仓[DOWN]：浮动盈亏 = 数量 * 面值 * (1 / 开仓均价 - 1 / 标记价格)
-      res = zhang0 * _par * ((Decimal.one | _entryPrice) - (Decimal.one | price));
-    } else if (!_isUBased && !isLong) {
-      // 空仓[DOWN]：浮动盈亏 = 数量 * 面值 * (1 / 标记价格 - 1 / 开仓均价)
-      res = zhang0 * _par * ((Decimal.one | price) - (Decimal.one | _entryPrice));
+    final quantity = zhang0 * _par;
+    if (_isUBased) {
+      return (quantity * (isLong ? price - _entryPrice : _entryPrice - price))
+          .toString();
     }
-    return res.toString();
+    if (_entryPrice <= Decimal.zero || price <= Decimal.zero) return '--';
+    final change = _inversePrice(_entryPrice) - _inversePrice(price);
+    return MSXFuturesMarkRisk.decimalText(
+        quantity.toRational() * (isLong ? change : -change));
   }
+
+  Rational _inversePrice(Decimal price) =>
+      Rational.one / price.toRational();
 
   /// 计算浮动盈亏(全仓)
   /// isContainOwn 全仓计算中是否包含自身合约
@@ -352,7 +350,7 @@ extension MSXFuturesPositionMathEx on MSXFuturesPositionMath {
     // 最新价按 Web 只取统一 ticker c，缺失时该价格对应的盈亏取零，
     // 再与标记价盈亏取较小值；不能把缺失当成价格零或切换到成交/标记价。
     // 可用余额调用方在配置完整加载后可跳过列表外的下架仓位；其他风险计算仍保留未知保护。
-    Decimal res = Decimal.zero;
+    var res = Rational.zero;
     final isUBased = _symbolM.isUBased;
     final baseCoin = _symbolM.baseCoin;
     final contractType = _symbolM.contractType;
@@ -389,59 +387,29 @@ extension MSXFuturesPositionMathEx on MSXFuturesPositionMath {
           coinType: coinType, symbol: symbolM.symbol, priceType: MSXJCCoinSelectedPrice.MARK);
       final newPrice = kGlobalRef.read(futuresStateProvider(type: coinType))
           .balanceTickerPriceFor(symbolM.symbol);
-      if (symbolM.contractSize.decimal <= Decimal.zero ||
+      final par = symbolM.contractSizeString.decimal;
+      if (par <= Decimal.zero ||
           (Decimal.tryParse(markPrice) ?? Decimal.zero) <= Decimal.zero ||
           m.entryPrice.decimal <= Decimal.zero) {
         return '--';
       }
-      final hasLatestPrice = (Decimal.tryParse(newPrice) ?? Decimal.zero) > Decimal.zero;
-      final par = symbolM.contractSize.toDouble();
-      final isLong = m.isLong;
-
-      if (isUBased && isLong) {
-        // U本位多仓
-        final markPNL =
-            m.positionSize.decimal * par.decimal * (markPrice.decimal - m.entryPrice.decimal);
-        final newPNL = hasLatestPrice
-            ? m.positionSize.decimal * par.decimal * (newPrice.decimal - m.entryPrice.decimal)
-            : Decimal.zero;
-        final a = MSXDecimalEx.min(markPNL, newPNL);
-        res = res + a;
-      } else if (isUBased && !isLong) {
-        // U本位空仓
-        final markPNL =
-            m.positionSize.decimal * par.decimal * (m.entryPrice.decimal - markPrice.decimal);
-        final newPNL = hasLatestPrice
-            ? m.positionSize.decimal * par.decimal * (m.entryPrice.decimal - newPrice.decimal)
-            : Decimal.zero;
-        final a = MSXDecimalEx.min(markPNL, newPNL);
-        res = res + a;
-      } else if (!isUBased && isLong) {
-        // 币本位多仓
-        final markPNL = m.positionSize.decimal *
-            par.decimal *
-            ((Decimal.one | m.entryPrice.decimal) - (Decimal.one | markPrice.decimal));
-        final newPNL = hasLatestPrice ? m.positionSize.decimal *
-            par.decimal *
-            ((Decimal.one | m.entryPrice.decimal) - (Decimal.one | newPrice.decimal))
-            : Decimal.zero;
-        final a = MSXDecimalEx.min(markPNL, newPNL);
-        res = res + a;
-      } else if (!isUBased && !isLong) {
-        // 币本位空仓
-        final markPNL = m.positionSize.decimal *
-            par.decimal *
-            ((Decimal.one | markPrice.decimal) - (Decimal.one | m.entryPrice.decimal));
-        final newPNL = hasLatestPrice ? m.positionSize.decimal *
-            par.decimal *
-            ((Decimal.one | newPrice.decimal) - (Decimal.one | m.entryPrice.decimal))
-            : Decimal.zero;
-        final a = MSXDecimalEx.min(markPNL, newPNL);
-        res = res + a;
+      final quantity = (m.positionSize.decimal * par).toRational();
+      final entry = m.entryPrice.decimal;
+      Rational pnl(Decimal price) {
+        final change = isUBased
+            ? (price - entry).toRational()
+            : _inversePrice(entry) - _inversePrice(price);
+        return quantity * (m.isLong ? change : -change);
       }
+
+      final markPnl = pnl(markPrice.decimal);
+      final latest = Decimal.tryParse(newPrice);
+      final latestPnl =
+          latest != null && latest > Decimal.zero ? pnl(latest) : Rational.zero;
+      res += markPnl < latestPnl ? markPnl : latestPnl;
     }
 
-    return res.toString();
+    return MSXFuturesMarkRisk.decimalText(res);
   }
 
   /// 求解强平时的标记价格和风险档位，不能把当前维持保证金当作常数。

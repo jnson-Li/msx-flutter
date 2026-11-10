@@ -1228,6 +1228,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
                 orderType = value;
               });
             },
+            onOrderOutcomeUnknown: getTradeEntrust,
             doOrderComplete: () {
               // 下单成功后主动重拉当前委托，避免普通现货依赖延迟或缺失的 WS 推送。
               getTradeEntrust();

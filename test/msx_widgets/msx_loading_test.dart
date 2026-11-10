@@ -44,4 +44,55 @@ void main() {
       expect(EasyLoading.isShow, false);
     });
   }
+  testWidgets('blocking loading absorbs taps and normal loading passes them',
+      (tester) async {
+    MSXLoading.config(false);
+    final loading = EasyLoading.instance;
+    final oldIndicator = loading.indicatorWidget;
+    final oldAnimationDuration = loading.animationDuration;
+    loading
+      ..indicatorWidget = const SizedBox(width: 24, height: 24)
+      ..animationDuration = Duration.zero;
+    addTearDown(() async {
+      MSXLoading.dismiss();
+      await tester.pumpAndSettle();
+      loading
+        ..indicatorWidget = oldIndicator
+        ..animationDuration = oldAnimationDuration;
+    });
+
+    var taps = 0;
+    await tester.pumpWidget(MaterialApp(
+      builder: EasyLoading.init(),
+      home: Scaffold(
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => taps++,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    ));
+    const point = Offset(10, 10);
+
+    MSXLoading.show(blockTouches: true);
+    await tester.pumpAndSettle();
+    await tester.tapAt(point);
+    await tester.pumpAndSettle();
+    expect(taps, 0);
+    expect(EasyLoading.isShow, isTrue);
+    expect(MSXLoading.interceptor(false, RouteInfo()), isTrue);
+    await tester.pumpAndSettle();
+    expect(EasyLoading.isShow, isTrue);
+
+    MSXLoading.dismiss();
+    await tester.pumpAndSettle();
+    await tester.tapAt(point);
+    expect(taps, 1);
+
+    MSXLoading.show(dismissOnTap: false);
+    await tester.pumpAndSettle();
+    await tester.tapAt(point);
+    expect(taps, 2);
+    expect(EasyLoading.isShow, isTrue);
+  });
 }

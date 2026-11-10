@@ -43,9 +43,14 @@ extension MSXFuturesPositionModelEx on MSXFuturesPositionModel {
 
   // 计算仓位起始保证金
   String startMargins({required bool isUBased, required String par}) {
-    Decimal value = positionValue(isUBased: isUBased, par: par).decimal;
-    Decimal res = value | leverage.decimal;
-    return res.toString();
+    final entry = entryPrice.decimal;
+    if (entry <= Decimal.zero || leverage <= 0) return '0';
+    final quantity = (positionSize.decimal * par.decimal).toRational();
+    final price = entry.toRational();
+    final value = isUBased ? quantity * price : quantity / price;
+    return (value / leverage.decimal.toRational())
+        .toDecimal(scaleOnInfinitePrecision: 32)
+        .toString();
   }
 
   String singleShowName(BuildContext context) {

@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/logger.dart';
 import 'package:flutter/foundation.dart';
 
 /// 页面级下单状态：实际请求期间展示 loading，阻止重复提交，不自动重试订单。
@@ -14,14 +15,28 @@ class MSXSpotOrderSubmission extends ValueNotifier<bool> {
   bool _disposed = false;
   bool _ownsLoading = false;
 
-  /// 同步求参失败、接口异常和空响应都统一结束 loading，结果回调执行前即释放。
-  Future<T?> run<T>(Future<T> Function() request) async {
+  /// 先关闭 loading 再显示错误反馈；有反馈回调时，等待回调结束才允许再次提交。
+  Future<T?> run<T>(
+    Future<T> Function() request, {
+    Future<void> Function(Object error)? onFailure,
+  }) async {
     if (_disposed || value) return null;
     value = true;
     try {
       _ownsLoading = true;
       _showLoading();
       return await request();
+    } catch (error) {
+      if (onFailure == null) rethrow;
+      _finishLoading();
+      if (!_disposed) {
+        try {
+          await onFailure(error);
+        } catch (feedbackError) {
+          logger.e('现货下单失败反馈异常 type=${feedbackError.runtimeType}');
+        }
+      }
+      return null;
     } finally {
       _finishLoading();
       if (!_disposed) value = false;

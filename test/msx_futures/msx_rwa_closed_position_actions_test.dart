@@ -1,3 +1,11 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
+import 'package:msx/msx_home_futures/msx_futures_position_page.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_cells/msx_position_list_cell.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_views/msx_position_title_view.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_type_dialog.dart';
 import 'dart:io';
@@ -16,6 +24,7 @@ import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
 import 'package:msx/msx_rwa/msx_rwa_futures_close_policy.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_tracker/msx_user_tracker.dart';
 
 MSXFuturesSymbolModel symbol(int id) => MSXFuturesSymbolModel.fromMap({
       'id': id,
@@ -118,12 +127,24 @@ void main() {
       WidgetTester tester, MSXKlineMarketType market, Widget child,
       {MSXUnitType unit = MSXUnitType.cont,
       MSXFuturesSymbolModel? config,
-      MSXStopPLType stopType = MSXStopPLType.updown}) async {
+      MSXStopPLType stopType = MSXStopPLType.updown,
+      List<MSXFuturesPositionModel> positions = const [],
+      bool sliver = false,
+      bool pushedPage = false,
+      bool loading = false}) async {
+    if (loading) {
+      final tracker = MSXUserBehaviorTracker();
+      tracker.setQueueWriteHook((_) async => throw StateError('fixture storage'));
+      addTearDown(() => tracker.setQueueWriteHook(null));
+    }
     tester.view.physicalSize = const Size(430, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final container = ProviderContainer(overrides: [
+      rwaFuturesActionSessionPolicyProvider.overrideWithValue(
+        MSXRwaFuturesClosePolicy(loader: (id) async => session(id, 'REGULAR')),
+      ),
       stopPLTypeProvider.overrideWith((ref) => stopType),
       for (final tab in [
         MSXFuturesStopPLSettingsTabType.fixed,
@@ -152,25 +173,39 @@ void main() {
     container.read(futuresStateProvider(type: market).notifier)
       ..updateAllSymbolList([config ?? symbol(104)])
       ..updateSymbol(config ?? symbol(104))
-      ..updateUnitType(unit);
+      ..updateUnitType(unit)
+      ..updateAllPositionList(positions);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MSXAppTheme(
         theme: MSXAppThemeData.light(),
         child: MaterialApp(
           navigatorObservers: [defaultLifecycleObserver],
+          builder: loading ? EasyLoading.init() : null,
           theme: MSXJCThemeData.light,
           locale: const Locale('zh', 'CN'),
           localizationsDelegates: Lt.localizationsDelegates,
           supportedLocales: Lt.supportedLocales,
-          home: Scaffold(body: Consumer(builder: (context, ref, _) {
-            kGlobalRef = ref;
-            return SingleChildScrollView(child: child);
-          })),
+          initialRoute: pushedPage ? '/positions' : '/',
+          home: pushedPage ? const Scaffold() : null,
+          routes: {
+            (pushedPage ? '/positions' : '/'): (_) => Scaffold(
+              body: Consumer(builder: (context, ref, _) {
+                kGlobalRef = ref;
+                return sliver
+                    ? CustomScrollView(slivers: [child])
+                    : SingleChildScrollView(child: child);
+              }),
+            ),
+          },
         ),
       ),
     ));
-    await tester.pumpAndSettle();
+    if (loading) {
+      await tester.pump();
+    } else {
+      await tester.pumpAndSettle();
+    }
     return container;
   }
 
@@ -178,6 +213,7 @@ void main() {
     'symbol': 'spcx_usdt',
     'positionSide': 'LONG',
     'positionSize': '5',
+    'availableCloseSize': '5',
     'entryPrice': '100',
     'leverage': 10,
   });
@@ -295,7 +331,172 @@ void main() {
     });
   }
 
+  for (final market in [MSXKlineMarketType.uType, rwa]) {
+    testWidgets('${market.name} 平仓弹窗连点只发送一次', (tester) async {
+      final dio = Dio();
+      addTearDown(dio.close);
+      final requests = <RequestInterceptorHandler>[];
+      dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        expect(options.uri.path, endsWith('/order/create'));
+        expect(options.data['origQty'], '5');
+        requests.add(handler);
+      }));
+      await mount(tester, market, MSXJCFuturesClosePopWidget(
+        coinType: market,
+        positionModel: position,
+        closePositionCallback: () {},
+        dealPosition: () {},
+        repository: MSXFuturesRepository(
+          type: market,
+          orderWebSocketStatus: () => 'fixture',
+          positionOrderRequest: MSXRequest.forTesting(dio, host: 'fixture.invalid'),
+        ),
+      ), loading: true);
+
+      final label = Lt.of(tester.element(find.byType(MSXJCFuturesClosePopWidget))).confirm;
+      await tester.enterText(find.byType(TextField).last, '5');
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pump(const Duration(seconds: 1));
+      expect(requests, hasLength(1));
+      expect(EasyLoading.isShow, isTrue);
+      // 直接调用实际按钮回调，避免测试把 loading 遮罩误认为提交锁。
+      final button = tester.widget<InkWell>(find.ancestor(
+        of: find.text(label), matching: find.byType(InkWell)).first);
+      button.onTap!.call();
+      await tester.pump();
+      expect(requests, hasLength(1));
+      requests.single.resolve(Response(
+        requestOptions: RequestOptions(path: '/order/create'),
+        statusCode: 200,
+        data: {'rc': 0, 'result': true},
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('${market.name} 反手和全平在途时拦截重复持仓操作', (tester) async {
+      final dio = Dio();
+      addTearDown(dio.close);
+      final paths = <String>[];
+      final requests = <RequestInterceptorHandler>[];
+      dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        paths.add(options.uri.path);
+        requests.add(handler);
+      }));
+      await mount(tester, market, MSXJCFuturesPositionPageWidget(
+        coinType: market,
+        symbolChangeCallBack: (_) {},
+        closePositionCallback: (_, __) {},
+        dealPosition: () {},
+        repository: MSXFuturesRepository(
+          type: market,
+          orderWebSocketStatus: () => 'fixture',
+          positionOrderRequest: MSXRequest.forTesting(dio, host: 'fixture.invalid'),
+        ),
+      ), positions: [position], sliver: true, loading: true);
+
+      final row = tester.widget<MSXJCPositionListCell>(find.byType(MSXJCPositionListCell));
+      final title = tester.widget<MSXJCPositionTitleView>(find.byType(MSXJCPositionTitleView));
+      var reverseFinished = false;
+      final first = row.backHandOrderBlock(position).whenComplete(() {
+        reverseFinished = true;
+      });
+      await row.backHandOrderBlock(position);
+      title.closeAllBlock();
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(paths, [endsWith('/order/create')]);
+      expect(EasyLoading.isShow, isTrue);
+      requests[0].resolve(Response(
+        requestOptions: RequestOptions(path: '/order/create'),
+        statusCode: 200,
+        data: {'rc': 0, 'result': true},
+      ));
+      await tester.pumpAndSettle();
+      expect(reverseFinished, isTrue);
+      await first;
+
+      title.closeAllBlock();
+      title.closeAllBlock();
+      await tester.pumpAndSettle();
+      final l10n = Lt.of(tester.element(find.byType(MSXJCPositionTitleView)));
+      expect(find.text(l10n.are_you_sure_close_all_position), findsOneWidget);
+      await tester.tap(find.text(l10n.jc_sure));
+      await tester.pump();
+      title.closeAllBlock();
+      await row.backHandOrderBlock(position);
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(paths, [endsWith('/order/create'), endsWith('/position/close-all')]);
+      expect(EasyLoading.isShow, isTrue);
+      requests[1].resolve(Response(
+        requestOptions: RequestOptions(path: '/position/close-all'),
+        statusCode: 200,
+        data: {'rc': 0, 'result': true},
+      ));
+      await tester.pumpAndSettle();
+      expect(EasyLoading.isShow, isFalse);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   // 验证限价勾选和真实请求草稿同步，点击复选框不能恢复为 MARKET；全部仓位不受影响。
+  testWidgets('体验金平仓只关闭确认弹窗，成功后保留持仓路由', (tester) async {
+    final dio = Dio();
+    addTearDown(dio.close);
+    RequestInterceptorHandler? pending;
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      expect(options.data['welfareClose'], 'true');
+      pending = handler;
+    }));
+    final coupon = MSXFuturesPositionModel.fromMap({
+      'symbol': 'spcx_usdt',
+      'positionSide': 'LONG',
+      'positionSize': '5',
+      'entryPrice': '100',
+      'leverage': 10,
+      'welfareAccount': true,
+    });
+    var refreshes = 0;
+    await mount(tester, MSXKlineMarketType.uType, MSXJCFuturesPositionPageWidget(
+      coinType: MSXKlineMarketType.uType,
+      symbolChangeCallBack: (_) {},
+      closePositionCallback: (_, __) {},
+      dealPosition: () => refreshes++,
+      repository: MSXFuturesRepository(
+        type: MSXKlineMarketType.uType,
+        orderWebSocketStatus: () => 'fixture',
+        positionOrderRequest: MSXRequest.forTesting(dio, host: 'fixture.invalid'),
+      ),
+    ), positions: [coupon], sliver: true, pushedPage: true, loading: true);
+
+    await tester.pumpAndSettle();
+    final page = find.byType(MSXJCFuturesPositionPageWidget);
+    final context = tester.element(page);
+    final strings = Lt.of(context);
+    expect(Navigator.of(context).canPop(), isTrue);
+    await tester.tap(find.text(strings.futures_market_price_close_all));
+    await tester.pumpAndSettle();
+    expect(find.text(strings.jc_market_liq_tips), findsOneWidget);
+    await tester.tap(find.text(strings.jc_sure));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(pending, isNotNull);
+    expect(find.text(strings.jc_market_liq_tips), findsNothing);
+    pending!.resolve(Response(
+      requestOptions: RequestOptions(path: '/order/create'),
+      statusCode: 200,
+      data: {'rc': 0, 'result': true},
+    ));
+    await tester.pumpAndSettle();
+    expect(page, findsOneWidget);
+    expect(refreshes, 1);
+    expect(Navigator.of(tester.element(page)).canPop(), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('RWA 止盈止损缺少换算价格时数量留空，不把未知回填为零', (tester) async {
     final pendingPosition = MSXFuturesPositionModel.fromMap({
       'symbol': 'spcx_usdt', 'positionSide': 'LONG', 'positionSize': '5',
@@ -462,10 +663,10 @@ void main() {
         contains('if (!await _allowsMarketCloseAll() || !mounted) return;'));
     expect(page, contains('symbols: _listData.map('));
     expect(
-        page.substring(page.indexOf('void _createBackHandOrder'),
+        page.substring(page.indexOf('Future<void> _createBackHandOrder'),
             page.indexOf('// 点击全部平仓')),
         contains('loadRwaFuturesLimitOnly'));
-    expect(cell.substring(cell.indexOf('void showReveresDialog()')),
+    expect(cell.substring(cell.indexOf('Future<void> showReveresDialog()')),
         contains('loadRwaFuturesLimitOnly'));
   });
 }

@@ -8,40 +8,34 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_sheet_title
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
 /// ---------- 反手第一个弹窗 ----------
-void showReveresFirstDialog(
+Future<bool> showReveresFirstDialog(
   BuildContext context,
   MSXKlineMarketType coinType,
   MSXJCShowReveresDialogType showReveresDialogType,
   MSXFuturesPositionModel data,
-  Function() confirmCallback,
-) {
+) async {
   MSXUserBehaviorTracker().trackPageView('合约仓位反手下单弹出框', isDialog: true);
   if (showReveresDialogType == MSXJCShowReveresDialogType.first ||
       showReveresDialogType == MSXJCShowReveresDialogType.all) {
-    /// 全部都显示，或者只显示第一个
-    showModalBottomSheet(
-        isScrollControlled: true,
-        isDismissible: true,
-        useSafeArea: false,
-        context: context,
-        backgroundColor: context.cvColors().bgFirst,
-        shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
-        builder: (context) {
-          return MSXJCFuturesReveresFirstDialog(
-            coinType: coinType,
-            showReveresDialogType: showReveresDialogType,
-            positionModel: data,
-            confirmCallback: confirmCallback,
-          );
-        });
-  } else if (showReveresDialogType == MSXJCShowReveresDialogType.second) {
-    /// 只显示第二个
-    showReveresSecondDialog(context, coinType, showReveresDialogType, data, confirmCallback);
-  } else if (showReveresDialogType == MSXJCShowReveresDialogType.none) {
-    /// 都不弹窗，直接操作
-    confirmCallback();
+    final confirmed = await showModalBottomSheet<bool>(
+      isScrollControlled: true,
+      isDismissible: true,
+      useSafeArea: false,
+      context: context,
+      backgroundColor: context.cvColors().bgFirst,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
+      builder: (context) => MSXJCFuturesReveresFirstDialog(
+        coinType: coinType,
+        showReveresDialogType: showReveresDialogType,
+        positionModel: data,
+      ),
+    );
+    if (confirmed != true || !context.mounted) return false;
+    if (showReveresDialogType == MSXJCShowReveresDialogType.first) return true;
   }
+  if (showReveresDialogType == MSXJCShowReveresDialogType.none) return true;
+  return await showReveresSecondDialog(context, coinType, showReveresDialogType, data) == true;
 }
 
 class MSXJCFuturesReveresFirstDialog extends ConsumerStatefulWidget {
@@ -50,7 +44,6 @@ class MSXJCFuturesReveresFirstDialog extends ConsumerStatefulWidget {
     required this.coinType,
     required this.showReveresDialogType,
     required this.positionModel,
-    required this.confirmCallback,
   });
 
   final MSXKlineMarketType coinType;
@@ -61,8 +54,6 @@ class MSXJCFuturesReveresFirstDialog extends ConsumerStatefulWidget {
   ///
   final MSXFuturesPositionModel positionModel;
 
-  /// 确认反手操作了
-  final Function() confirmCallback;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => MSXJCFuturesReveresFirstDialogState();
@@ -383,18 +374,9 @@ class MSXJCFuturesReveresFirstDialogState extends ConsumerState<MSXJCFuturesReve
         height: 48,
         borderRadius: 24,
         onTap: () {
+          if (ModalRoute.of(context)?.isCurrent != true) return;
           _saveIsShowReveresDialogType();
-          Navigator.of(context).pop();
-
-        /// 打开第二个弹窗
-          if (widget.showReveresDialogType == MSXJCShowReveresDialogType.all) {
-            /// 只有显示全部了，点击确认才会有第二个弹窗
-            showReveresSecondDialog(context, widget.coinType, widget.showReveresDialogType,
-                widget.positionModel, widget.confirmCallback);
-          } else if (widget.showReveresDialogType == MSXJCShowReveresDialogType.first) {
-            /// 只显示第二个弹窗就直接确认返回了
-            widget.confirmCallback();
-          }
+          Navigator.of(context).pop(true);
         },
       ),
     );
@@ -424,14 +406,13 @@ class MSXJCFuturesReveresFirstDialogState extends ConsumerState<MSXJCFuturesReve
 /// ---------- ------------ ----------
 /// ---------- 反手第二个弹窗 ----------
 /// ---------- ------------ ----------
-void showReveresSecondDialog(
+Future<bool?> showReveresSecondDialog(
   BuildContext context,
   MSXKlineMarketType coinType,
   MSXJCShowReveresDialogType showReveresDialogType,
   MSXFuturesPositionModel data,
-  Function() confirmCallback,
 ) {
-  showModalBottomSheet(
+  return showModalBottomSheet<bool>(
       isScrollControlled: true,
       isDismissible: true,
       useSafeArea: false,
@@ -444,7 +425,6 @@ void showReveresSecondDialog(
           coinType: coinType,
           showReveresDialogType: showReveresDialogType,
           positionModel: data,
-          confirmCallback: confirmCallback,
         );
       });
 }
@@ -455,7 +435,6 @@ class MSXJCFuturesReveresSecondDialog extends ConsumerStatefulWidget {
     required this.coinType,
     required this.showReveresDialogType,
     required this.positionModel,
-    required this.confirmCallback,
   });
 
   final MSXKlineMarketType coinType;
@@ -466,8 +445,6 @@ class MSXJCFuturesReveresSecondDialog extends ConsumerStatefulWidget {
   ///
   final MSXFuturesPositionModel positionModel;
 
-  /// 确认反手操作了
-  final Function() confirmCallback;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => MSXJCFuturesReveresSecondDialogState();
@@ -658,9 +635,9 @@ class MSXJCFuturesReveresSecondDialogState extends ConsumerState<MSXJCFuturesRev
         height: 48,
         borderRadius: 24,
         onTap: () {
+          if (ModalRoute.of(context)?.isCurrent != true) return;
           _saveIsShowSecondReveresDialogType();
-          widget.confirmCallback();
-          Navigator.of(context).pop();
+          Navigator.of(context).pop(true);
         },
       ),
     );

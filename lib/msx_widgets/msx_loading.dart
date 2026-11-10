@@ -8,11 +8,22 @@ class MSXLoading {
   MSXLoading._internal();
   static bool _canDismissByUser = true;
 
-  // 下单等请求可指定不可手动关闭，默认沿用全局配置，兼容其他入口。
-  static show({String text = "", bool? dismissOnTap}) {
-    _canDismissByUser = dismissOnTap ?? EasyLoading.instance.dismissOnTap ?? true;
+  /// 阻止触摸时使用透明遮罩，并保持 loading 到业务主动关闭。
+  static show({
+    String text = "",
+    bool? dismissOnTap,
+    bool blockTouches = false,
+  }) {
+    final dismissOnTouch = blockTouches ? false : dismissOnTap;
+    _canDismissByUser =
+        dismissOnTouch ?? EasyLoading.instance.dismissOnTap ?? true;
     BackButtonInterceptor.add(interceptor);
-    EasyLoading.show(status: text.isEmpty ? null : text, dismissOnTap: dismissOnTap);
+    EasyLoading.show(
+      status: text.isEmpty ? null : text,
+      dismissOnTap: dismissOnTouch,
+      maskType:
+          blockTouches ? EasyLoadingMaskType.clear : EasyLoadingMaskType.none,
+    );
   }
 
   static bool interceptor(bool stopEvent, RouteInfo info) {
@@ -45,7 +56,9 @@ class MSXLoading {
       ..backgroundColor = Colors.transparent
       ..indicatorColor = const Color(0xFFBCFF2F)
       ..textColor = const Color(0xFFBCFF2F)
-      ..userInteractions = true
+      ..maskType = EasyLoadingMaskType.none
+      // 让 EasyLoading 根据每次 show 的 maskType 决定是否拦截。
+      ..userInteractions = null
       ..dismissOnTap = true;
   }
 }

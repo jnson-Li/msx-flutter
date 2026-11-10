@@ -3417,6 +3417,7 @@
     "futures_order_cancel_all": "一鍵撤銷",
     "futures_order_confirm": "下單二次確認",
     "futures_order_id": "訂單編號",
+    "futures_order_outcome_unknown": "下單結果暫未確認。請先核對目前委託、歷史委託及持倉，再決定是否重新下單。",
     "futures_order_push": "限價委託成交通知",
     "futures_order_push_tips": "平台會在限價委託訂單完全成交時通過APP推送通知您，每天通知不超過25次。",
     "futures_order_type_only": "只做Maker(Post Only)",

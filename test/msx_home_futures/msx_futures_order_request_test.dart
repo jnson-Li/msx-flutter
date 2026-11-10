@@ -1,7 +1,57 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_common/msx_request/msx_order_outcome.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_order_request.dart';
 
 void main() {
+  test('超时、连接中断和网关错误的订单结果未知', () {
+    final options = RequestOptions(path: '/order');
+    for (final type in [
+      DioExceptionType.sendTimeout,
+      DioExceptionType.receiveTimeout,
+      DioExceptionType.transformTimeout,
+      DioExceptionType.connectionTimeout,
+    ]) {
+      expect(msxOrderOutcomeIsUnknown(
+        DioException(requestOptions: options, type: type),
+      ), isTrue);
+    }
+    expect(msxOrderOutcomeIsUnknown(TimeoutException('fixture')), isTrue);
+    for (final status in [400, 429, 500, 502, 504]) {
+      expect(
+        msxOrderOutcomeIsUnknown(DioException.badResponse(
+          statusCode: status,
+          requestOptions: options,
+          response: Response(requestOptions: options, statusCode: status),
+        )),
+        status >= 500,
+      );
+    }
+    expect(msxOrderOutcomeIsUnknown(StateError('invalid arguments')), isFalse);
+  });
+
+  test('取消和发送前连接错误不触发订单核对提示', () {
+    final options = RequestOptions(path: '/order');
+    bool unknown(DioExceptionType type, [Object? error]) =>
+        msxOrderOutcomeIsUnknown(
+          DioException(requestOptions: options, type: type, error: error),
+        );
+    expect(unknown(DioExceptionType.cancel), isFalse);
+    expect(unknown(DioExceptionType.badCertificate), isFalse);
+    expect(unknown(DioExceptionType.unknown, StateError('serialization')), isFalse);
+    expect(unknown(DioExceptionType.connectionError,
+        const SocketException('DNS lookup failed')), isFalse);
+    expect(unknown(DioExceptionType.connectionError,
+        const SocketException('Connection refused', osError: OSError('', 61))), isFalse);
+    expect(unknown(DioExceptionType.connectionError,
+        const SocketException('Connection reset', osError: OSError('', 54))), isTrue);
+    expect(unknown(DioExceptionType.unknown,
+        const HttpException('Connection closed before full header was received')), isTrue);
+  });
+
   test('成功后先关闭 loading，再交给调用方处理结果，只提交一次', () async {
     final events = <String>[];
     final result = await runFuturesOrderRequest(

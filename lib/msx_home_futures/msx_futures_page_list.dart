@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_preference.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_layout_preference.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_market_order_preflight.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_follow_up_submission_guard.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_order_layout.dart';
 import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_layout_state.dart';
@@ -52,6 +53,7 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_order_controller.dart';
+import 'package:msx/msx_common/msx_request/msx_order_outcome.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_order_request.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_refresh_diagnostics.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_order_confirm_dialog.dart';
@@ -2766,10 +2768,36 @@ class MSX_JCHomeFuturesPageListState
     showStopPLSettingDialog(context: context, coinType: widget.coinType);
   }
 
-  /// 下单确认弹窗
-  void _onTapAddOrder(bool isBuy) async {
+  final _addOrderGuard = MSXFuturesFollowUpSubmissionGuard();
+
+  Future<void> _onTapAddOrder(bool isBuy) {
+    final market = widget.coinType;
+    final symbolId = _symbolM?.id;
+    final generation = _accountRequestGuard.generation;
+    final identity = _currentAccountIdentity();
+    bool isCurrent() =>
+        mounted &&
+        widget.coinType == market &&
+        _symbolM?.id == symbolId &&
+        _currentAccountIdentity() == identity &&
+        _isCurrentAccountRequest(generation, identity);
+
+    return _addOrderGuard.runOrder(
+      isCurrent: isCurrent,
+      confirm: () {
+        MSXAdjustManager().setAdjustEvent(
+            MSXAdjustCode().contractSubmission, MSXAdEventType.Other);
+        return _confirmAddOrder(isBuy, isCurrent);
+      },
+      preflight: () => _canSubmitAddOrder(isCurrent),
+      submit: () => _submitAddOrder(isBuy, isCurrent),
+    );
+  }
+
+  /// 从点击起到校验、确认和请求结束，共用同一次提交。
+  Future<bool> _confirmAddOrder(bool isBuy, bool Function() isCurrent) async {
     if (!(MSXUserInfoManager().getUserInfo()?.isCreatLoginPwd ?? false)) {
-      showBasicDialog(
+      await showBasicDialog(
           context: context,
           title: context.l10n().tips,
           content: context.l10n().creat_password_tips,
@@ -2779,139 +2807,116 @@ class MSX_JCHomeFuturesPageListState
             context.popHybrid();
             MSXSecurityCenterRouters.pushToCreatePasswordPage(context);
           });
-      return;
+      return false;
     }
 
     MSXFuturesState state =
         ref.read(futuresStateProvider(type: widget.coinType));
     // 是否开通合约
     if (widget.coinType.isOpenFuture != true) {
-      validIsOpenFutures(context, state.symbolM, coinType: widget.coinType);
-      return;
+      await validIsOpenFutures(context, state.symbolM, coinType: widget.coinType);
+      return false;
     } else if (_symbolM?.isInnovation == true) {
       // 创新区的校验是否同意风险协议
       final res = await validIsOpenFutures(context, state.symbolM,
           coinType: widget.coinType);
       if (res == false) {
-        return;
+        return false;
       }
     }
-    if (!mounted) {
-      return;
+    if (!mounted || !isCurrent()) {
+      return false;
     }
     // 校验价格、数量、保证金
     if (state.isPriceValid(context, isBuy: isBuy) == false) {
-      return;
+      return false;
     }
     if (state.isCountValid(context, isBuy: isBuy) == false) {
-      return;
+      return false;
     }
     if (state.isCostMarginsValid(context,
             isBuy: isBuy, coinType: widget.coinType) ==
         false) {
-      return;
+      return false;
     }
     if (state.isNominalValid(context, isBuy: isBuy) == false) {
-      return;
+      return false;
     }
     // 校验止盈止损
     if (state.isStopPLValid(context, isBuy: isBuy, coinType: widget.coinType) ==
         false) {
-      return;
+      return false;
     }
     // 校验跟踪委托
     if (state.trackOrderValid(context) == false) {
-      return;
+      return false;
     }
-    // 判断是否弹确认窗口
-    if (state.orderType == MSXFuturesOrderType.LIMIT ||
-        state.orderType == MSXFuturesOrderType.POST_ONLY) {
-      final isOn = MSXMMKVUtil.getBool(kFuturesSettingsLimitOrderIsOn);
-
-      if (isOn == false) {
-        _fetchAddOrder(isBuy);
-        return;
-      }
+    // 判断是否弹确认窗口。
+    final String confirmationSetting;
+    switch (state.orderType) {
+      case MSXFuturesOrderType.LIMIT:
+      case MSXFuturesOrderType.POST_ONLY:
+        confirmationSetting = kFuturesSettingsLimitOrderIsOn;
+        break;
+      case MSXFuturesOrderType.MARKET:
+        confirmationSetting = kFuturesSettingsMarketOrderIsOn;
+        break;
+      case MSXFuturesOrderType.TRIGGER:
+        confirmationSetting = kFuturesSettingsPlanOrderIsOn;
+        break;
+      case MSXFuturesOrderType.TRACKING:
+        confirmationSetting = kFuturesSettingsTrackOrderIsOn;
+        break;
     }
-    if (state.orderType == MSXFuturesOrderType.MARKET) {
-      final isOn = MSXMMKVUtil.getBool(kFuturesSettingsMarketOrderIsOn);
-      if (isOn == false) {
-        _fetchAddOrder(isBuy);
-        return;
-      }
+    if (MSXMMKVUtil.getBool(confirmationSetting) == false) {
+      return true;
     }
-    if (state.orderType == MSXFuturesOrderType.TRIGGER) {
-      final isOn = MSXMMKVUtil.getBool(kFuturesSettingsPlanOrderIsOn);
-
-      if (isOn == false) {
-        _fetchAddOrder(isBuy);
-        return;
-      }
-    }
-    if (state.orderType == MSXFuturesOrderType.TRACKING) {
-      final isOn = MSXMMKVUtil.getBool(kFuturesSettingsTrackOrderIsOn);
-      if (isOn == false) {
-        _fetchAddOrder(isBuy);
-        return;
-      }
-    }
-    if (!mounted) return;
-    showOrderConfirmSheet(
-      context,
-      coinType: widget.coinType,
-      isBuy: isBuy,
-      confirmTap: () {
-        Navigator.of(context).pop();
-        _fetchAddOrder(isBuy);
-      },
-    );
+    return await showOrderConfirmSheet(
+          context,
+          coinType: widget.coinType,
+          isBuy: isBuy,
+        ) ==
+        true;
   }
 
-  bool _isCheckingMarketOrderSession = false;
-
   /// 所有确认/免确认入口汇入此处，市价单在实际请求前读取最新合约 session。
-  void _fetchAddOrder(bool isBuy) async {
-    if (!mounted || _isCheckingMarketOrderSession) return;
+  Future<bool> _canSubmitAddOrder(bool Function() isCurrent) async {
     final state = ref.read(futuresStateProvider(type: widget.coinType));
     if (!needsRwaMarketOrderSessionCheck(widget.coinType, state.orderType)) {
-      _submitAddOrder(isBuy);
-      return;
+      return true;
     }
     if (!_isLogin) {
       pushToLogin();
-      return;
+      return false;
     }
-    // 查询期间禁止重复提交；切币对、退出登录或修改订单输入后，旧检查不能继续下单。
     final market = widget.coinType;
     final symbol = state.symbolM;
-    final symbolId = symbol.id;
-    final side = state.orderSide;
-    final count = state.countInputValue;
-    final slider = state.sliderValue;
-    _isCheckingMarketOrderSession = true;
-    try {
-      final allowed = await canSubmitFuturesMarketAction(
-        context,
-        market: market,
-        symbol: symbol,
-        isCurrent: () {
-          if (!mounted || !_isLogin || widget.coinType != market) return false;
-          final current = ref.read(futuresStateProvider(type: widget.coinType));
-          return current.symbolM.id == symbolId &&
-              current.orderType == MSXFuturesOrderType.MARKET &&
-              current.orderSide == side &&
-              current.countInputValue == count &&
-              current.sliderValue == slider;
-        },
-      );
-      if (allowed && mounted && _isLogin) _submitAddOrder(isBuy);
-    } finally {
-      _isCheckingMarketOrderSession = false;
+    MSXFuturesMarketOrderDraft snapshot(MSXFuturesState value) =>
+        MSXFuturesMarketOrderDraft(
+          symbolId: value.symbolM.id,
+          side: value.orderSide,
+          quantity: value.countInputValue,
+          slider: value.sliderValue,
+        );
+    final draft = snapshot(state);
+    bool isCurrentDraft() {
+      if (!isCurrent() || !_isLogin) return false;
+      final current = ref.read(futuresStateProvider(type: widget.coinType));
+      return current.orderType == MSXFuturesOrderType.MARKET &&
+          draft.matches(snapshot(current));
     }
+
+    final allowed = await canSubmitFuturesMarketAction(
+      context,
+      market: market,
+      symbol: symbol,
+      isCurrent: isCurrentDraft,
+    );
+    return allowed && isCurrentDraft();
   }
 
   /// 时段检查通过后执行原有参数校验与下单请求。
-  void _submitAddOrder(bool isBuy) {
+  Future<void> _submitAddOrder(bool isBuy, bool Function() isCurrent) async {
     MSXAdjustManager().setAdjustEvent(MSXAdjustCode().trade, MSXAdEventType.Other);
     MSXFuturesState state =
         ref.read(futuresStateProvider(type: widget.coinType));
@@ -3058,8 +3063,8 @@ class MSX_JCHomeFuturesPageListState
         stopPLParams["delegateTriggerPriceType"] = stopPLTriggerPriceType ?? "";
       }
       // 参数求值也可能同步抛错；统一纳入请求流程并在 finally 中关闭 loading。
-      runFuturesOrderRequest(
-        showLoading: () => MSXLoading.show(),
+      await runFuturesOrderRequest(
+        showLoading: () => MSXLoading.show(blockTouches: true),
         dismissLoading: () => MSXLoading.dismiss(),
         request: () {
           MSXFuturesRefreshDiagnostics.log('order.submit.invoke', {
@@ -3084,7 +3089,7 @@ class MSX_JCHomeFuturesPageListState
           );
         },
       ).then((_) {
-        if (!mounted) return;
+        if (!isCurrent()) return;
         MSXFuturesRefreshDiagnostics.log('order.submit.success', {
           'trace': submitTrace,
           'kind': 'plan',
@@ -3104,14 +3109,14 @@ class MSX_JCHomeFuturesPageListState
           isSuccess: true,
           clearOrderStopPL: true,
         ));
-      }).onError((error, stackTrace) {
+      }).onError((error, stackTrace) async {
         MSXFuturesRefreshDiagnostics.log('order.submit.error', {
           'trace': submitTrace,
           'kind': 'plan',
           'errorType': error.runtimeType,
           'stack': stackTrace,
         });
-        if (mounted) _dealPositionList();
+        if (isCurrent()) await _handleAddOrderFailure(error);
       });
     } else if (orderType == MSXFuturesOrderType.TRACKING) {
       // 触发价类型
@@ -3120,8 +3125,8 @@ class MSX_JCHomeFuturesPageListState
       Decimal callbackVal = state.callbackVal.decimal;
       Decimal activationPrice = state.activationPrice.decimal;
       // 参数求值也可能同步抛错；统一纳入请求流程并在 finally 中关闭 loading。
-      runFuturesOrderRequest(
-        showLoading: () => MSXLoading.show(),
+      await runFuturesOrderRequest(
+        showLoading: () => MSXLoading.show(blockTouches: true),
         dismissLoading: () => MSXLoading.dismiss(),
         request: () {
           MSXFuturesRefreshDiagnostics.log('order.submit.invoke', {
@@ -3144,7 +3149,7 @@ class MSX_JCHomeFuturesPageListState
           );
         },
       ).then((_) {
-        if (!mounted) return;
+        if (!isCurrent()) return;
         MSXFuturesRefreshDiagnostics.log('order.submit.success', {
           'trace': submitTrace,
           'kind': 'track',
@@ -3164,21 +3169,21 @@ class MSX_JCHomeFuturesPageListState
           isSuccess: true,
           clearOrderStopPL: true,
         ));
-      }).onError((error, stackTrace) {
+      }).onError((error, stackTrace) async {
         MSXFuturesRefreshDiagnostics.log('order.submit.error', {
           'trace': submitTrace,
           'kind': 'track',
           'errorType': error.runtimeType,
           'stack': stackTrace,
         });
-        if (mounted) _dealPositionList();
+        if (isCurrent()) await _handleAddOrderFailure(error);
       });
     } else {
       // 接口: 限价单/市价单/maker
       final requestWatch = Stopwatch()..start();
       // 参数求值也可能同步抛错；统一纳入请求流程并在 finally 中关闭 loading。
-      runFuturesOrderRequest(
-        showLoading: () => MSXLoading.show(),
+      await runFuturesOrderRequest(
+        showLoading: () => MSXLoading.show(blockTouches: true),
         dismissLoading: () => MSXLoading.dismiss(),
         request: () {
           MSXFuturesRefreshDiagnostics.log('order.submit.invoke', {
@@ -3208,7 +3213,7 @@ class MSX_JCHomeFuturesPageListState
           );
         },
       ).then((_) {
-        if (!mounted) return;
+        if (!isCurrent()) return;
         MSXFuturesRefreshDiagnostics.log('order.submit.success', {
           'trace': submitTrace,
           'kind': 'order',
@@ -3231,7 +3236,7 @@ class MSX_JCHomeFuturesPageListState
           isSuccess: true,
           clearOrderStopPL: true,
         ));
-      }).onError((error, stackTrace) {
+      }).onError((error, stackTrace) async {
         MSXFuturesRefreshDiagnostics.log('order.submit.error', {
           'trace': submitTrace,
           'kind': 'order',
@@ -3239,9 +3244,23 @@ class MSX_JCHomeFuturesPageListState
           'errorType': error.runtimeType,
           'stack': stackTrace,
         });
-        if (mounted) _dealPositionList();
+        if (isCurrent()) await _handleAddOrderFailure(error);
       });
     }
+  }
+
+  Future<void> _handleAddOrderFailure(Object? error) async {
+    unawaited(_dealPositionList());
+    if (!msxOrderOutcomeIsUnknown(error)) return;
+
+    // 请求可能已被服务端受理。刷新持仓与委托，并提示用户核对后再主动下单。
+    unawaited(_fetchAllEntrustList(trigger: 'post-order-unknown'));
+    await showBasicDialog(
+      context: context,
+      content: context.l10n().futures_order_outcome_unknown,
+      barrierDismissible: false,
+      positiveText: context.l10n().ok,
+    );
   }
 
   /// 下单成功后清空本次订单的止盈止损草稿，失败时保留输入便于修改重试。
@@ -3762,12 +3781,7 @@ class MSX_JCHomeFuturesPageListState
               _orderSide = value;
             });
           },
-          addOrderCallback: (isBuy) {
-            //合约买卖的点击事件
-            MSXAdjustManager().setAdjustEvent(
-                MSXAdjustCode().contractSubmission, MSXAdEventType.Other);
-            _onTapAddOrder(isBuy);
-          },
+          addOrderCallback: (isBuy) => unawaited(_onTapAddOrder(isBuy)),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:msx/msx_spot_trade/msx_controller/msx_spot_order_submission.dart';
+import 'package:msx/msx_common/msx_request/msx_order_outcome.dart';
 import 'package:msx/msx_fee_deduction/msx_fee_deduction_controller.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_pair_labels.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_available_balance.dart';
@@ -85,6 +86,7 @@ class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
       required this.assetChangeController,
       required this.onRealHeightChange,
       this.doOrderComplete,
+      this.onOrderOutcomeUnknown,
       this.tradeDeductionFeeModel,
       this.feeDeductionController,
       this.userVipInfoModel,
@@ -125,6 +127,7 @@ class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
 
   /// 下单完成回调
   final VoidCallback? doOrderComplete;
+  final VoidCallback? onOrderOutcomeUnknown;
 
   final GlobalKey keyOrderType;
 
@@ -179,7 +182,7 @@ class MSXSpotTradeLeftWidgetState
   late final _spotTradeRepository = MSXSpotTradeRepository(product: widget.product);
   // 普通现货和 RWA 共用请求状态；页面退出时释放 loading，晚到的回调不再重复关闭。
   final _orderSubmission = MSXSpotOrderSubmission(
-    showLoading: () => MSXLoading.show(dismissOnTap: false),
+    showLoading: () => MSXLoading.show(blockTouches: true),
     dismissLoading: () => MSXLoading.dismiss(),
   );
 
@@ -1532,6 +1535,7 @@ class MSXSpotTradeLeftWidgetState
     //adjust 下单
     MSXAdjustManager().setAdjustEvent(MSXAdjustCode().trade, MSXAdEventType.Other);
     // 请求的同步求参与异步结果统一纳入 finally；完成后才更新订单反馈和表单。
+    final account = MSXUserInfoManager().getUserInfo()?.token;
     _orderSubmission.run(() => _spotTradeRepository.doOrder(
       widget.currentSymbolConfig,
       state: state,
@@ -1561,10 +1565,13 @@ class MSXSpotTradeLeftWidgetState
               ? null
               : controllerAmplitudeValue.text.doubleSubmit()
           : null,
-    ))
-        .then((value) {
+    ), onFailure: (error) async {
+      if (!mounted || account != MSXUserInfoManager().getUserInfo()?.token) return;
+      await _handleOrderFailure(error, account);
+    }).then((value) {
       // Repository 的空结果也代表未成功，保留输入；页面退出后不再更新界面。
-      if (!mounted || value == null) return;
+      if (!mounted || value == null ||
+          account != MSXUserInfoManager().getUserInfo()?.token) return;
       XCMToast.success(context.l10n().delegated_successfully);
       FocusManager.instance.primaryFocus?.unfocus();
       widget.doOrderComplete?.call();
@@ -1581,28 +1588,46 @@ class MSXSpotTradeLeftWidgetState
         clearSlider();
         _mathEstimatedFee();
       }
-    }).onError((error, stackTrace) {
-      if (!mounted) return;
-      logger.e('现货下单失败，异常类型: ${error.runtimeType}');
-      if (error is MSXJCBizError) {
-        if (error.mc == 'ORDER_008') {
-          showBasicDialog(
-              context: context,
-              barrierDismissible: false,
-              title: context.l10n().hint,
-              content: context.l10n().order008,
-              positiveOnPressed: () {
-                controllerPrice.text = '';
-                controllerAmount.text = '';
-                controllerVol.text = '';
-                _mathEstimatedFee();
-                widget.precisionErrorBack.call();
-                Navigator.of(context).pop();
-              },
-              positiveText: context.l10n().refresh_limit);
-        }
-      }
+    }).catchError((Object error) {
+      logger.e('现货下单结果回调异常 type=${error.runtimeType}');
     });
+  }
+
+  Future<void> _handleOrderFailure(Object error, String? account) async {
+    logger.e('现货下单失败，异常类型: ${error.runtimeType}');
+    if (msxOrderOutcomeIsUnknown(error)) {
+      widget.onOrderOutcomeUnknown?.call();
+      await showBasicDialog(
+        context: context,
+        content: context.l10n().futures_order_outcome_unknown,
+        barrierDismissible: false,
+        positiveText: context.l10n().ok,
+      );
+      return;
+    }
+    if (error is MSXJCBizError &&
+        (error.mc == 'ORDER_008' || error.code == 'ORDER_008')) {
+      final navigator = Navigator.of(context, rootNavigator: true);
+      var acknowledged = false;
+      await showBasicDialog(
+        context: context,
+        barrierDismissible: false,
+        title: context.l10n().hint,
+        content: context.l10n().order008,
+        positiveOnPressed: () {
+          if (acknowledged) return;
+          acknowledged = true;
+          navigator.pop();
+          if (!mounted || account != MSXUserInfoManager().getUserInfo()?.token) return;
+          controllerPrice.text = '';
+          controllerAmount.text = '';
+          controllerVol.text = '';
+          _mathEstimatedFee();
+          widget.precisionErrorBack.call();
+        },
+        positiveText: context.l10n().refresh_limit,
+      );
+    }
   }
 
   /// 现货与 RWA 按服务端运营开关显隐，抵扣偏好统一在交易面板修改。

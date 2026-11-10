@@ -14,7 +14,7 @@ class MSXFuturesRiskAdapter {
         symbol: symbol.symbol,
         isLinear: symbol.isUBased,
         isLong: position.isLong,
-        quantity: position.positionSize.decimal * symbol.contractSize.decimal,
+        quantity: position.positionSize.decimal * symbol.contractSizeString.decimal,
         entry: position.entryPrice.decimal,
         mark: referencePrice ??
             MSXFuturesDataCenter.getMathPrice(

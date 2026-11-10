@@ -3417,6 +3417,7 @@
     "futures_order_cancel_all": "クリックしてキャンセル",
     "futures_order_confirm": "注文２段階確認",
     "futures_order_id": "注文番号",
+    "futures_order_outcome_unknown": "注文結果を確認できません。再注文の前に、注文状況とポジションをご確認ください。",
     "futures_order_push": "指値注文執行通知",
     "futures_order_push_tips": "指値注文が約定すると、プラットフォームからAPP通知が届きます。",
     "futures_order_type_only": "ポストのみ",
