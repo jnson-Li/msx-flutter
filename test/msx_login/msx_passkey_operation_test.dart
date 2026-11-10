@@ -8,7 +8,7 @@ void main() {
   String options(bool registration) => jsonEncode({
         'challenge': 'fixture',
         if (registration)
-          'rp': {'id': 'test.msxzcun.click'}
+          'rp': {'id': 'qa.msxzcun.click'}
         else
           'rpId': 'demo.msxzcun.click',
       });

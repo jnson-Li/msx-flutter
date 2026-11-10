@@ -530,7 +530,7 @@ extension MellowRidgeSynchronizer: CrispValleyDuneParser {
         let displayName = json["user"]["displayName"].stringValue
         let userId = json["user"]["id"].stringValue
         // 仅将 RP 与项目声明的域名比对，其他服务端字符串不进入日志。
-        let knownRp = ["demo.msxzcun.click", "test.msxzcun.click", "pre.msxzcun.click"].contains(domain) ? domain : "other"
+        let knownRp = ["demo.msxzcun.click", "qa.msxzcun.click", "pre.msxzcun.click"].contains(domain) ? domain : "other"
         NSLog("[Auth passkey native] options.summary: rp=%@, challengeBytes=%ld, userIdBytes=%ld, displayNamePresent=%d, algorithmCount=%ld, excludedCredentialCount=%ld",
               knownRp, user.safeBase64EncodedData()?.count ?? 0,
               userId.safeBase64EncodedData()?.count ?? 0, displayName.isEmpty ? 0 : 1,

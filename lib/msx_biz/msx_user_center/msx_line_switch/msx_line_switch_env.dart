@@ -17,13 +17,10 @@ enum MSXLineSwitchEnv {
       case MSXLineSwitchEnv.develop:
         return [
           "https://demo.msxzcun.click/public/app/config.json"
-          // "https://demo.msxzcun.click/public/app/config.json",
         ];
       case MSXLineSwitchEnv.test:
         return [
-          "https://test.msxzcun.click/public/app/config.json"
-          //   "https://demo.msxzcun.click/public/app/config.json",
-          //
+          'https://qa.msxzcun.click/public/app/config.json'
         ];
       case MSXLineSwitchEnv.pre:
         return ["https://pre.msxzcun.click/public/app/config.json"];
@@ -36,11 +33,11 @@ enum MSXLineSwitchEnv {
     // Debug / MSXEnv=test 启动时使用的默认线路
     final test = MSXNetworkLine(
       name: 'line1',
-      mainHost: 'https://test.msxzcun.click',
-      spotWs: 'wss://sws-test.msxzcun.click',
-      onChainWs: 'wss://test.msxzcun.click',
-      futureWs: 'wss://fws-test.msxzcun.click',
-      h5BaseUrl: 'https://test.msxzcun.click',
+      mainHost: 'https://qa.msxzcun.click',
+      spotWs: 'wss://sws-qa.msxzcun.click',
+      onChainWs: 'wss://qa.msxzcun.click',
+      futureWs: 'wss://fws-qa.msxzcun.click',
+      h5BaseUrl: 'https://qa.msxzcun.click',
     );
     final develop = MSXNetworkLine(
       name: 'testline1',

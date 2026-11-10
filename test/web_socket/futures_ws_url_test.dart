@@ -3,6 +3,19 @@ import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_env.
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_model.dart';
 
 void main() {
+  test('QA bootstrap keeps the API, H5 and WebSocket origins aligned', () {
+    const env = MSXLineSwitchEnv.test;
+    final line = env.defalutLineList.single;
+    expect(env.networkLineListUrls,
+        ['https://qa.msxzcun.click/public/app/config.json']);
+    expect(line.mainHost, 'https://qa.msxzcun.click');
+    expect(line.h5BaseUrl, line.mainHost);
+    expect(line.onChainWs, 'wss://qa.msxzcun.click');
+    expect(line.spotWs, 'wss://sws-qa.msxzcun.click');
+    expect(line.futureWs, 'wss://fws-qa.msxzcun.click');
+  });
+
+
   // 线路可以来自默认值、接口或旧缓存；连接器追加端点时不能再次拼接行情路径。
   for (final value in [
     'wss://fws-pre.msxzcun.click',

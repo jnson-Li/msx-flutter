@@ -299,7 +299,7 @@ void main() {
       addTearDown(mockDio.close);
 
       final testRequest =
-          MSXRequest.forTesting(mockDio, host: 'test.msxzcun.click');
+          MSXRequest.forTesting(mockDio, host: 'qa.msxzcun.click');
       final repo = MSXXCardRepository(
         request: testRequest,
         getHandler: (

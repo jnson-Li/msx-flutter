@@ -5,7 +5,8 @@
   "configurations" : [
     {
       "toolArgs" : [
-        // "--verbose",//环境可选 develop, test, pre, prd
+        // "--verbose",//查看编译日志定位问题
+        // //环境可选 develop, test, pre, prd
         "--dart-define=MSXEnv=test",
         "--dart-define=ENABLE_DEVTOOL=true",
         "--dart-define-from-file=.dart_tool/msx_local_build_sequence.json"

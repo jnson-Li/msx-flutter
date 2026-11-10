@@ -163,7 +163,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
               child: TextField(
                 controller: _httpsUrlController,
                 decoration: InputDecoration(
-                  hintText: 'https://test.msxzcun.click/zh-CN/accounts/equity/open-account',
+                  hintText: 'https://qa.msxzcun.click/zh-CN/accounts/equity/open-account',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -323,7 +323,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
   }
 
   void _testHTTPSUrl() {
-    // https://test.msxzcun.click/zh-CN/accounts/equity/open-account
+    // https://qa.msxzcun.click/zh-CN/accounts/equity/open-account
     final url = _httpsUrlController.text;
     // 股票开户
     pushToWebView(

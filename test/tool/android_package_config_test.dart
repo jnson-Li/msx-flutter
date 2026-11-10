@@ -130,10 +130,19 @@ void main() {
   // 关联文件迁移正式包身份，测试包、授权范围和现有证书集合必须保持不变。
   // 这里验证仓库配置，线上部署及 Play 实际分发证书仍需单独核对。
   test('Passkeys associations match the formal and test package identities', () {
+    final entitlements = File('ios/MSX/MSX.entitlements').readAsStringSync();
+    final associatedDomains = RegExp(r'<string>webcredentials:([^<]+)</string>')
+        .allMatches(entitlements)
+        .map((match) => match.group(1));
+    expect(associatedDomains, unorderedEquals([
+      'demo.msxzcun.click',
+      'pre.msxzcun.click',
+      'qa.msxzcun.click',
+    ]));
     for (final domain in [
       'demo.msxzcun.click',
       'pre.msxzcun.click',
-      'test.msxzcun.click',
+      'qa.msxzcun.click',
     ]) {
       final associations = jsonDecode(
           File('docs/passkeys/$domain/.well-known/assetlinks.json')

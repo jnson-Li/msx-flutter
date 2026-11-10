@@ -198,7 +198,7 @@ RWA 和普通合约的 ticker 更新均必须满足以下条件；最近成交�
 
 ### Web 对照确认的原因
 
-对照 `https://test.msxzcun.click/en/rwa/futures/aapl_usdt` 的公开页面、脚本和行情接口，读取时单币 ticker（带与不带 `assetType=rwa`）及全量 tickers 的 AAPL `c` 均为 null，最近成交列表第一笔却有 `p = "347.64"`。Web 优先使用 `dealData[0].p`，没有成交时才使用 ticker 的 `c`，当时显示的也是 `347.64`。这是一组读取时的数据，不代表接口会始终返回该价格。
+历史对照使用当时的测试环境，当前入口为 [QA AAPL 合约页面](https://qa.msxzcun.click/en/rwa/futures/aapl_usdt)。在历史核对中，单币 ticker（带与不带 `assetType=rwa`）及全量 tickers 的 AAPL `c` 均为 null，最近成交列表第一笔却有 `p = "347.64"`。Web 优先使用 `dealData[0].p`，没有成交时才使用 ticker 的 `c`，当时显示的也是 `347.64`。这是一组读取时的数据，不代表接口会始终返回该价格。
 
 ### 两类合约采用的最终规则
 

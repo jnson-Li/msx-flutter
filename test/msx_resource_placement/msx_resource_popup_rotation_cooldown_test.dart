@@ -262,7 +262,7 @@ void main() {
                 'https://msx-ex-backend-test.s3.ap-southeast-1.amazonaws.com/1/biz_app/common/1%20B-1793813511.png',
             'nightIcon': '',
             'link':
-                'https://mngt-test.msxzcun.click/app/operation-management/product/popup/config',
+                'https://mngt-qa.msxzcun.click/app/operation-management/product/popup/config',
           },
           <String, dynamic>{
             'id': 15,
@@ -287,7 +287,7 @@ void main() {
                 'https://msx-ex-backend-test.s3.ap-southeast-1.amazonaws.com/1/biz_app/common/1%20C-1793813556.png',
             'nightIcon': '',
             'link':
-                'https://mngt-test.msxzcun.click/app/operation-management/product/popup/config',
+                'https://mngt-qa.msxzcun.click/app/operation-management/product/popup/config',
           },
         ],
         'globalConfig': <String, dynamic>{

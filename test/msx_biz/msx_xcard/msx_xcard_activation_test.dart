@@ -152,7 +152,7 @@ void main() {
       addTearDown(mockDio.close);
 
       final realWrapperRepo = MSXXCardRepository(
-        request: MSXRequest.forTesting(mockDio, host: 'test.msxzcun.click'),
+        request: MSXRequest.forTesting(mockDio, host: 'qa.msxzcun.click'),
       );
       final nullDataRes = await realWrapperRepo.submitCardActivation(
         cardNo: 'CARD_NO_0056',
@@ -231,7 +231,7 @@ void main() {
       addTearDown(mockDio.close);
 
       final testRequest =
-          MSXRequest.forTesting(mockDio, host: 'test.msxzcun.click');
+          MSXRequest.forTesting(mockDio, host: 'qa.msxzcun.click');
       final repo = MSXXCardRepository(
         postHandler: (
             {required String path, Map<String, dynamic>? data}) async {

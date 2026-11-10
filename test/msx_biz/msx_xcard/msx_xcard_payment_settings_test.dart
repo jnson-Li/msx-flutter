@@ -210,7 +210,7 @@ void main() {
           ),
         );
 
-      const appHost = 'test.msxzcun.click';
+      const appHost = 'qa.msxzcun.click';
       final request = MSXRequest.forTesting(mockDio, host: appHost);
 
       await request.post(path: '/api/xcard/card/v2/list', data: {});

@@ -339,7 +339,7 @@ void main() {
 
       final repository = MSXResourcePlacementRepository(
         nowMs: () => currentNow,
-        baseHostProvider: () => 'test.msxzcun.click',
+        baseHostProvider: () => 'qa.msxzcun.click',
         getExecutor: ({
           required String path,
           Map<String, dynamic>? queryParameters,

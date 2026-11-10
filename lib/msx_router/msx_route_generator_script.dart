@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_env.dart';
 import 'package:msx/msx_router/msx_route_config_manager.dart';
 
 /// 路由生成器脚本
@@ -6,13 +7,12 @@ import 'package:msx/msx_router/msx_route_config_manager.dart';
 class MSXRouteGeneratorScript {
   final MSXRouteConfigManager _configManager = MSXRouteConfigManager.instance;
 
-  static const _httpsTestHost = 'test.msxzcun.click';
-
   /// 只更新两种路由测试页的 HTTPS 示例，保留各页面现有布局和路由能力。
   /// 旧生成器的整页模板尚未包含当前 HTTPS 区域，不用它覆盖现有测试页面。
   Future<void> _refreshTestExamples() async {
-    final legacyExampleHost = RegExp(
-      r'https?://(?:www\.)?(?:jucoin\.com|jucoin-dev\.com|jcwork\.club)(?=/)',
+    final qaWebOrigin = MSXLineSwitchEnv.test.defalutLineList.first.webBaseUrl;
+    final exampleOrigin = RegExp(
+      r'https?://[^/\s]+(?=/zh-CN/accounts/equity/open-account)',
     );
     for (final path in [
       'lib/msx_router/msx_generated_route_test_page.dart',
@@ -21,7 +21,7 @@ class MSXRouteGeneratorScript {
       final file = File(path);
       final current = await file.readAsString();
       final updated = current.replaceAll(
-        legacyExampleHost, 'https://$_httpsTestHost',
+        exampleOrigin, qaWebOrigin,
       );
       if (updated != current) await file.writeAsString(updated);
     }

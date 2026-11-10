@@ -107,4 +107,4 @@ Web 会直接应用 rwa_market_state 数据。App 本次将该消息作为 sessi
 6. RWA K 线持续更新，普通合约 K 线仍使用原时区协议。
 7. 休市或开市状态变化能更新标签，时段接口异常时沿用原有错误处理。
 
-Web 对照页面：[test RWA AAPL 合约](https://test.msxzcun.click/en/rwa/futures/aapl_usdt)。
+Web 对照页面：[test RWA AAPL 合约](https://qa.msxzcun.click/en/rwa/futures/aapl_usdt)。

@@ -75,7 +75,7 @@
 
 | 序号 | 修改项 | 当前代码配置与遗留项 | 所在文件路径与位置 | 改造操作说明 |
 | :---: | :--- | :--- | :--- | :--- |
-| **c-1** | **服务端 API / WebSocket / H5 生产与测试域名** | `test.msxzcun.click`<br>`demo.msxzcun.click`<br>`pre.msxzcun.click` | `lib/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_env.dart`（第 10-74 行） | **最关键项**：当前文件中 `MSXLineSwitchEnv.prod` 仍临时指向 `pre.msxzcun.click`。上线前必须将 `prod` 的 `networkLineListUrls`（动态线路 JSON 地址）和 `defalutLineList`（兜底主域名、现货/合约/链上 WS、H5 地址）全部替换为**自有生产环境域名**。 |
+| **c-1** | **服务端 API / WebSocket / H5 生产与测试域名** | `qa.msxzcun.click`<br>`demo.msxzcun.click`<br>`pre.msxzcun.click` | `lib/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_env.dart`（第 10-74 行） | **最关键项**：当前文件中 `MSXLineSwitchEnv.prod` 仍临时指向 `pre.msxzcun.click`。上线前必须将 `prod` 的 `networkLineListUrls`（动态线路 JSON 地址）和 `defalutLineList`（兜底主域名、现货/合约/链上 WS、H5 地址）全部替换为**自有生产环境域名**。 |
 | **c-2** | **Intercom 客服与 EngageLab 推送密钥** | • `intercomTestAppId` / `intercomProductionAppId`<br>• `mtpushAppKey` | `lib/msx_untils/msx_intercom_config.dart`（第 12-28 行） | **双端唯一配置源**：Android Gradle 构建与 iOS `pod install`（通过 `scripts/generate_push_config.rb`）均自动解析此 Dart 文件生成原生配置。只需在此文件中替换为自有的 Intercom 与 EngageLab 参数，然后重新执行 `pod install` 和 Android 构建即可。 |
 | **c-3** | **多语言品牌文案与官网/邮箱** | `MSX` / `www.msx.tech` / `support@msx.tech` / `MSXCard` / `MSXPay`（欢迎文案键为 `welcome_to_MSX`） | `lib/l10n/intl_*.arb` | 直接在各语言 ARB 中维护品牌文案，并运行 `fvm dart run tool/ensure_l10n_generated.dart --force` 重新生成本地化代码。 |
 | **c-4** | **App 内置 Logo、启动页动画与品牌图片素材** | MSX 品牌 Logo 及深浅色切图 | • `lib/main.dart`（第 430-454 行）<br>• `assets/msxImage/`、`assets/images/logo/` | 1. 替换 `assets/msxImage/msx_user_app_logo_name_dark.png` 等品牌 Logo 素材；<br>2. **注意**：`lib/main.dart` 第 432 行有明确注释说明——换成新素材后需移除针对旧图不对称留白的 `Positioned(left: -4, top: -3)` 裁剪补偿。 |
