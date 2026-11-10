@@ -47,8 +47,27 @@ class MSXUserInfoManager extends MSXIUserInfoService {
     return MSXUserInfoCase().getUserInfoCase?.userAccountLevel == 1;
   }
 
+  static Future<void> _webViewCookieQueue = Future<void>.value();
+  static Future<void> _webViewLogoutCleanup = Future<void>.value();
+
+  static Future<void> get webViewLogoutCleanup => _webViewLogoutCleanup;
+
+  // 退出清理要排在已经发出的 token 写入之后，避免旧 token 被写回。
+  static Future<void> queueWebViewSessionCookie(Future<void> Function() action) {
+    final operation = _webViewCookieQueue.then((_) => action());
+    _webViewCookieQueue = operation.then<void>((_) {}, onError: (Object _) {});
+    return operation;
+  }
+
   @override
   Future clearUserInfo() async {
+    _webViewLogoutCleanup = queueWebViewSessionCookie(() async {
+      await WebViewCookieManager().clearCookies();
+    });
+    final cookieCleanup = _webViewLogoutCleanup.then<void>((_) {},
+        onError: (Object error) {
+      logger.e('WebView logout cookie cleanup failed: ${error.runtimeType}');
+    });
     try {
       await (_intercom ?? MSXIntercomService.instance).clearSession();
     } catch (error) {
@@ -57,8 +76,7 @@ class MSXUserInfoManager extends MSXIUserInfoService {
     MSXMMKVUtil.setString(_userInfoCacheName, '');
     updateUserInfo(userInfo: null);
     MSXCurrentUserApiCityCodeRepository().refresh();//切换账号，清除下缓存的cityCode
-    final cookieManager = WebViewCookieManager();
-    cookieManager.clearCookies();
+    await cookieCleanup;
     FirebaseCrashlytics.instance.setUserIdentifier('');
     try {
       WebStorageManager webStorageManager = WebStorageManager.instance();

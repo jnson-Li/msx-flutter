@@ -11,6 +11,7 @@ import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/cex_copy_trade/msx_utils/msx_image_picker_util.dart';
 import 'package:msx/main.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:msx/msx_router/msx_uri_router_bridge.dart';
@@ -163,8 +164,55 @@ MSXWebViewLoginReloadPlan? resolveWebViewLoginReload({
   return MSXWebViewLoginReloadPlan(url: url, immediate: pageVisible);
 }
 
+/// 判断加载错误是否应显示整页重试界面。
+bool shouldShowWebViewErrorPage(
+  WebResourceError? error, {
+  required bool isIOS,
+}) {
+  if (error == null) return false;
+  var type = error.errorType;
+  var code = error.errorCode;
+  if (isIOS) {
+    if (error.errorCode == -999) {
+      return false;
+    }
+    if (error.isForMainFrame == false) {
+      return false;
+    }
+    return (code == -1000 ||
+        code == -1001 ||
+        code == -1002 ||
+        code == -1003 ||
+        code == -1004 ||
+        code == -1005 ||
+        code == -1006 ||
+        code == -1007 ||
+        code == -1008 ||
+        code == -1009 ||
+        code == -1012 ||
+        code == -1200);
+  } else {
+    if (error.isForMainFrame == false) {
+      return false;
+    }
+    return (type == WebResourceErrorType.badUrl ||
+        type == WebResourceErrorType.connect ||
+        type == WebResourceErrorType.failedSslHandshake ||
+        type == WebResourceErrorType.timeout ||
+        type == WebResourceErrorType.hostLookup ||
+        type == WebResourceErrorType.fileNotFound ||
+        type == WebResourceErrorType.unsupportedScheme ||
+        type == WebResourceErrorType.io);
+  }
+}
+
 class MSXWebViewController extends MSXBaseController {
   late DWebViewController webViewController;
+  bool _navigationClosed = false;
+  int _navigationVersion = 0;
+  int _sessionVersion = 0;
+  bool _sessionLoggedOut = false;
+  Uri? _pendingNavigation;
 
   /// 登录态订阅：登录成功后把最新 token 写入 Cookie 并重载 H5，onClose 时取消。
   StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
@@ -348,6 +396,15 @@ class MSXWebViewController extends MSXBaseController {
     // 页面已可见（登录页已先退栈）则立即重载，见 resolveWebViewLoginReload。
     _loginSubscription =
         eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+      if (!event.isLogin) {
+        _sessionVersion++;
+        _sessionLoggedOut = true;
+        _pendingLoginReload = false;
+        unawaited(_reloadOnLogout());
+        return;
+      }
+      _sessionLoggedOut = false;
+      _sessionVersion++;
       final plan = resolveWebViewLoginReload(
         isLogin: event.isLogin,
         pageVisible: isPageVisible,
@@ -363,6 +420,32 @@ class MSXWebViewController extends MSXBaseController {
       }
     });
   }
+
+  Future<void> _reloadOnLogout() async {
+    final pending = _pendingNavigation;
+    final current = currentProcessUri.value;
+    final target = pending ?? (current == null ? null : Uri.tryParse(current));
+    if (target == null || _sessionCookieHost(target) == null) return;
+
+    final navigation = _navigationVersion;
+    final session = _sessionVersion;
+    try {
+      await waitForLogoutCookies();
+    } catch (error) {
+      debugPrint('WebView 退出登录 Cookie 清理失败: ${error.runtimeType}');
+      return;
+    }
+    if (_navigationClosed ||
+        navigation != _navigationVersion ||
+        session != _sessionVersion ||
+        current != currentProcessUri.value) {
+      return;
+    }
+    loadUrl(target.toString());
+  }
+
+  @protected
+  Future<void> waitForLogoutCookies() => MSXUserInfoManager.webViewLogoutCleanup;
 
   /// 页面当前是否对用户可见，由页面的生命周期事件同步。
   bool isPageVisible = false;
@@ -386,6 +469,8 @@ class MSXWebViewController extends MSXBaseController {
 
   @override
   void onClose() {
+    _navigationClosed = true;
+    _pendingLoginReload = false;
     _loginSubscription?.cancel();
     _loginSubscription = null;
     super.onClose();
@@ -576,54 +661,56 @@ class MSXWebViewController extends MSXBaseController {
 """;
 
   bool isBadWebUrl() {
-    var error = currentProcessUriRespError.value;
-    if (error == null) return false;
-    var type = error.errorType;
-    var code = error.errorCode;
-    if (Platform.isIOS) {
-      if (error.errorCode == -999) {
-        webViewController.scrollTo(0, 1);
-        return false;
-      }
-      if (error.isForMainFrame == false) {
-        return false;
-      }
-      return (code == -1000 ||
-          code == -1001 ||
-          code == -1002 ||
-          code == -1003 ||
-          code == -1004 ||
-          code == -1005 ||
-          code == -1006 ||
-          code == -1007 ||
-          code == -1008 ||
-          code == -1009 ||
-          code == -1012 ||
-          code == -1200);
-    } else {
-      if (error.isForMainFrame == false) {
-        return false;
-      }
-      return (type == WebResourceErrorType.badUrl ||
-          type == WebResourceErrorType.connect ||
-          type == WebResourceErrorType.failedSslHandshake ||
-          type == WebResourceErrorType.timeout ||
-          type == WebResourceErrorType.hostLookup ||
-          type == WebResourceErrorType.fileNotFound ||
-          type == WebResourceErrorType.unsupportedScheme ||
-          type == WebResourceErrorType.io);
+    final error = currentProcessUriRespError.value;
+    if (Platform.isIOS && error?.errorCode == -999) {
+      webViewController.scrollTo(0, 1);
     }
+    return shouldShowWebViewErrorPage(error, isIOS: Platform.isIOS);
   }
 
   void loadUrl(String? uri, {bool ignoreBlack = false}) async {
+    if (_navigationClosed || uri == null) return;
+    final target = Uri.tryParse(uri);
+    if (target == null || !target.hasScheme) return;
+
     preProcessUri.value = uri;
-    if (_allowWebUri(uri, ignoreBlack: ignoreBlack)) {
+    if (!_allowWebUri(uri, ignoreBlack: ignoreBlack)) return;
+
+    final version = ++_navigationVersion;
+    final session = _sessionVersion;
+    final sessionHost = _sessionCookieHost(target);
+    final token = sessionHost == null ? null : _sessionToken;
+    _pendingNavigation = target;
+    try {
+      if (sessionHost != null && _sessionLoggedOut) {
+        await waitForLogoutCookies();
+        if (_navigationClosed ||
+            version != _navigationVersion ||
+            session != _sessionVersion) {
+          return;
+        }
+      }
       await initCookie(uri);
+      if (_navigationClosed || version != _navigationVersion) return;
+      if (sessionHost != null &&
+          (session != _sessionVersion ||
+              sessionHost != _sessionCookieHost(target) ||
+              token != _sessionToken)) {
+        return;
+      }
       currentProcessUri.value = uri;
-      var myUri = Uri.parse(uri!);
-      handlerUrl(myUri);
-      webViewController.loadRequest(myUri);
+      handlerUrl(target);
+      navigateWebView(target);
+    } catch (error) {
+      debugPrint('WebView 导航准备失败: ${error.runtimeType}');
+    } finally {
+      if (version == _navigationVersion) _pendingNavigation = null;
     }
+  }
+
+  @protected
+  void navigateWebView(Uri uri) {
+    webViewController.loadRequest(uri);
   }
 
   void handlerUrl(Uri uri) {
@@ -655,30 +742,61 @@ class MSXWebViewController extends MSXBaseController {
     return domainName;
   }
 
-  Future initCookie(String? url) async {
-    var cookieManager = WebViewCookieManager();
-    var domain = getDomain(url);
-    // set the cookie
-    if (domain != null) {
-      var lang = MSXAppInfoManager().getJCLang();
-      var theme = MSXAppInfoManager().appInfo?.themeMode;
-      var token = MSXUserInfoManager().getUserInfo()?.token;
-      if (token != null) {
-        var tokenCookie =
-            WebViewCookie(name: "token", value: token, domain: domain);
-        await cookieManager.setCookie(tokenCookie);
-      }
-      if (theme != null) {
-        var themeCookie =
-            WebViewCookie(name: "theme", value: theme, domain: domain);
-        await cookieManager.setCookie(themeCookie);
-      }
-      var langCookie = WebViewCookie(name: "lang", value: lang, domain: domain);
-      await cookieManager.setCookie(langCookie);
-    }
+  @protected
+  Future<void> writeWebViewCookie(String name, String value, String domain) {
+    return WebViewCookieManager().setCookie(
+      WebViewCookie(name: name, value: value, domain: domain),
+    );
   }
 
+  String? get _sessionToken =>
+      _sessionLoggedOut ? null : MSXUserInfoManager().getUserInfo()?.token;
+
+  String? _sessionCookieHost(Uri target) {
+    if (target.scheme != 'https' || target.host.isEmpty) return null;
+    final line = MSXLineSwitchManager();
+    for (final address in [line.h5BaseUrl, line.appBaseUrl]) {
+      final trusted = Uri.tryParse(address);
+      if (trusted != null &&
+          trusted.scheme == 'https' &&
+          trusted.host == target.host &&
+          trusted.port == target.port) {
+        return target.host;
+      }
+    }
+    return null;
+  }
+
+  Future<void> initCookie(String? url) async {
+    if (url == null) return;
+    final target = Uri.tryParse(url);
+    if (target == null) return;
+    final sessionHost = _sessionCookieHost(target);
+    final domain = getDomain(url);
+    if (sessionHost != null) {
+      final token = _sessionToken;
+      if (token != null && token.isNotEmpty) {
+        final session = _sessionVersion;
+        await MSXUserInfoManager.queueWebViewSessionCookie(() async {
+          if (_navigationClosed ||
+              session != _sessionVersion ||
+              token != _sessionToken ||
+              sessionHost != _sessionCookieHost(target)) {
+            return;
+          }
+          await writeWebViewCookie('token', token, sessionHost);
+        });
+      }
+    }
+    if (domain == null) return;
+    final theme = MSXAppInfoManager().appInfo?.themeMode;
+    if (theme != null) await writeWebViewCookie('theme', theme, domain);
+    await writeWebViewCookie('lang', MSXAppInfoManager().getJCLang(), domain);
+  }
+
+  @override
   void dispose() {
+    _navigationClosed = true;
     preProcessUri.value = null;
     currentProcessUri.value = null;
     currentVisibleUri.value = null;
