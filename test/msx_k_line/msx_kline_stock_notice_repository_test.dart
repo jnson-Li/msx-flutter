@@ -132,5 +132,35 @@ void main() {
       expect(active.displayTitle, '当前生效标题');
       expect(active.displayContent, '当前生效正文内容');
     });
+
+    test('支持解析 JSON 字符串格式的 i18nContent 与 ISO 时间，并在异常或空响应时安全返回 null', () async {
+      final nowMs = DateTime.parse('2026-11-10T12:00:00Z').millisecondsSinceEpoch;
+      final item = MSXKlineStockNoticeRepository.parseActiveNotice(
+        <String, dynamic>{
+          'records': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'id': '9',
+              'status': '1',
+              'start_time': '2026-11-10T00:00:00Z',
+              'end_time': '2026-11-11T00:00:00Z',
+              'i18n_content':
+                  '{"zh_tw":{"noticeTitle":"繁體字串標題","desc":"繁體字串內容"}}',
+            },
+          ],
+        },
+        langKey: 'tc',
+        nowMs: nowMs,
+      );
+      expect(item, isNotNull);
+      expect(item!.id, 9);
+      expect(item.displayTitle, '繁體字串標題');
+      expect(item.displayContent, '繁體字串內容');
+
+      final throwingRepo = MSXKlineStockNoticeRepository(
+        fetcher: () async => throw Exception('network error'),
+      );
+      expect(await throwingRepo.fetchActiveNoticeText(), isEmpty);
+      expect(MSXKlineStockNoticeRepository.parseActiveNotice(null), isNull);
+    });
   });
 }

@@ -91,12 +91,12 @@ class MSXKlineStockNoticeItem {
     }
     text = text
         .replaceAll('&nbsp;', ' ')
-        .replaceAll('&amp;', '&')
         .replaceAll('&lt;', '<')
         .replaceAll('&gt;', '>')
         .replaceAll('&quot;', '"')
         .replaceAll('&#39;', "'")
-        .replaceAll('&apos;', "'");
+        .replaceAll('&apos;', "'")
+        .replaceAll('&amp;', '&');
     final lines = text.split('\n').map((line) => line.trim()).toList();
     final buffer = StringBuffer();
     int consecutiveEmpty = 0;
@@ -507,13 +507,19 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SvgPicture.asset(
-              ImagesIconAsset.assetSvgCircleFilledWarning,
-              width: 16,
-              height: 16,
-              colorFilter: const ColorFilter.mode(
-                warningIconColor,
-                BlendMode.srcIn,
+            SizedBox(
+              key: const ValueKey('msx_kline_stock_notice_warning_icon'),
+              height: 18,
+              child: Center(
+                child: SvgPicture.asset(
+                  ImagesIconAsset.assetSvgCircleFilledWarning,
+                  width: 16,
+                  height: 16,
+                  colorFilter: const ColorFilter.mode(
+                    warningIconColor,
+                    BlendMode.srcIn,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -535,13 +541,18 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
               key: const ValueKey('msx_kline_stock_notice_close_button'),
               behavior: HitTestBehavior.opaque,
               onTap: onClose,
-              child: SvgPicture.asset(
-                ImagesIconAsset.assetSvgClose,
-                width: 16,
-                height: 16,
-                colorFilter: ColorFilter.mode(
-                  foregroundColor,
-                  BlendMode.srcIn,
+              child: SizedBox(
+                height: 18,
+                child: Center(
+                  child: SvgPicture.asset(
+                    ImagesIconAsset.assetSvgClose,
+                    width: 16,
+                    height: 16,
+                    colorFilter: ColorFilter.mode(
+                      foregroundColor,
+                      BlendMode.srcIn,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -612,7 +623,7 @@ class MSXKlineStockNoticeModalBody extends StatelessWidget {
     final maxBodyHeight = MediaQuery.sizeOf(context).height * 0.55;
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: maxBodyHeight > 180 ? maxBodyHeight : 280,
+        maxHeight: maxBodyHeight < 180 ? 180 : maxBodyHeight,
       ),
       child: SingleChildScrollView(
         key: scrollKey,

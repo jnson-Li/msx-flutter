@@ -57,6 +57,14 @@ void main() {
       expect(normalized, contains('感谢您对 MSX 的支持！'));
       expect(normalized.contains('<'), isFalse);
       expect(normalized.contains('>'), isFalse);
+
+      // 验证双重转义实体 &amp;lt; 仅解码一次为 &lt;，不会误还原为尖括号
+      expect(
+        MSXKlineStockNoticeItem.normalizeStockNoticeContent(
+          '&amp;lt;tag&amp;gt; &amp;quot;A&amp;quot;',
+        ),
+        '&lt;tag&gt; &quot;A&quot;',
+      );
     });
   });
 }

@@ -44,7 +44,9 @@ class MSXMainSpotTradePage extends StatefulWidget {
   final MSXSymbolChangeController symbolChangeController;
   final bool futureBanned;
   final String ip;
+  @visibleForTesting
   final MSXKlineStockNoticeRepository? stockNoticeRepository;
+  @visibleForTesting
   final List<Widget> Function(BuildContext context)? tabPagesOverride;
 
   @override
@@ -72,8 +74,19 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
   /// 底部交易 Tab 顶部休市提醒数据（与 K 线页同步展示单行标题，点击弹出详情弹框）。
   MSXKlineStockNoticeItem? _stockNotice;
 
-  /// 用户是否在当前交易 Tab 手动关闭了休市提醒横幅。
-  bool _isStockNoticeDismissed = false;
+  /// 用户手动关闭的休市提醒标识（按 id + title 记录，新公告上架时仍可正常展示）。
+  String? _dismissedStockNoticeKey;
+  int _stockNoticeRequestSeq = 0;
+
+  String? _stockNoticeKey(MSXKlineStockNoticeItem? item) {
+    if (item == null || item.displayTitle.isEmpty) return null;
+    return '${item.id ?? ''}:${item.displayTitle}';
+  }
+
+  bool get _isCurrentStockNoticeDismissed {
+    final currentKey = _stockNoticeKey(_stockNotice);
+    return currentKey != null && currentKey == _dismissedStockNoticeKey;
+  }
 
   bool get _showFutures =>
       Global.channelConfigModel?.appConfig?.hideFutures == false;
@@ -103,7 +116,7 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
       if (event.type == 'trade') {
         _refreshSelectedRwaBalance();
         _scheduleSelectedAccountValidation();
-        if (_stockNotice == null && !_isStockNoticeDismissed) {
+        if (_stockNotice == null || _isCurrentStockNoticeDismissed) {
           _loadStockNotice();
         }
       }
@@ -349,11 +362,14 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
 
   // 异步拉取休市提醒公开列表接口；不区分 RWA 与加密货币，在底部交易 Tab 顶部同步展示单行标题。
   Future<void> _loadStockNotice() async {
+    final int seq = ++_stockNoticeRequestSeq;
     final repo =
         widget.stockNoticeRepository ?? MSXKlineStockNoticeRepository.instance;
     final notice = await repo.fetchActiveNotice();
     if (!mounted ||
-        (notice?.displayTitle == _stockNotice?.displayTitle &&
+        seq != _stockNoticeRequestSeq ||
+        (notice?.id == _stockNotice?.id &&
+            notice?.displayTitle == _stockNotice?.displayTitle &&
             notice?.displayContent == _stockNotice?.displayContent)) {
       return;
     }
@@ -372,7 +388,7 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
         if (value == LifecycleEvent.visible) {
           _checkEventStatus();
           _refreshSelectedRwaBalance();
-          if (_stockNotice == null && !_isStockNoticeDismissed) {
+          if (_stockNotice == null || _isCurrentStockNoticeDismissed) {
             _loadStockNotice();
           }
         }
@@ -382,14 +398,14 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
         child: Column(
           children: [
             SizedBox(height: MediaQuery.paddingOf(context).top),
-            if (!_isStockNoticeDismissed &&
+            if (!_isCurrentStockNoticeDismissed &&
                 (_stockNotice?.displayTitle.isNotEmpty ?? false))
               MSXKlineStockNoticeBanner(
                 message: _stockNotice!.displayTitle,
                 notice: _stockNotice,
                 onClose: () {
                   setState(() {
-                    _isStockNoticeDismissed = true;
+                    _dismissedStockNoticeKey = _stockNoticeKey(_stockNotice);
                   });
                 },
               ),

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
@@ -15,17 +17,20 @@ void main() {
   setUp(() async => Lokalise.initMock());
 
   group('MSXMainSpotTradePage 底部交易 Tab 休市提醒同步展示与交互测试', () {
-    testWidgets('底部交易 Tab 顶部同步展示休市提醒单行标题，点击弹出底部弹框，点击关闭隐藏横幅', (tester) async {
+    testWidgets('底部交易 Tab 顶部同步展示休市提醒单行标题，点击弹出底部弹框，点击关闭隐藏横幅并在新公告上架时恢复展示',
+        (tester) async {
       const noticeTitle = 'MSX 关于 2026 年冬令时美股代币及合约交易时间调整的通知';
       const noticeContent =
           '美国将于 2026 年 11 月 1 日（周日）结束夏令时。\n•常规交易（美股代币现货及合约）：22:30 - 次日 05:00';
+      int currentId = 3;
+      String currentTitle = noticeTitle;
 
       final fakeRepo = MSXKlineStockNoticeRepository(
         fetcher: () async => <Map<String, dynamic>>[
           <String, dynamic>{
-            'id': 3,
+            'id': currentId,
             'status': 1,
-            'title': noticeTitle,
+            'title': currentTitle,
             'content': noticeContent,
           },
         ],
@@ -105,6 +110,24 @@ void main() {
         find.byKey(const ValueKey('msx_kline_stock_notice_banner')),
         findsNothing,
       );
+
+      // 5. 切回交易 Tab 时若仍是同一条休市提醒（id=3），保持隐藏；当后台切换为新休市提醒（id=4）时恢复展示
+      eventBus.fire(MSXAppTabSelectEvent(type: 'trade', index: 2));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('msx_kline_stock_notice_banner')),
+        findsNothing,
+      );
+
+      currentId = 4;
+      currentTitle = 'MSX 关于 2026 年圣诞节休市安排的最新通知';
+      eventBus.fire(MSXAppTabSelectEvent(type: 'trade', index: 2));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('msx_kline_stock_notice_banner')),
+        findsOneWidget,
+      );
+      expect(find.text(currentTitle), findsOneWidget);
     });
   });
 }

@@ -62,12 +62,26 @@ void main() {
             find.byKey(const ValueKey('msx_kline_stock_notice_text')),
           )
           .dy;
+      final warningTopY = tester
+          .getTopLeft(
+            find.byKey(const ValueKey('msx_kline_stock_notice_warning_icon')),
+          )
+          .dy;
       final closeTopY = tester
           .getTopLeft(
             find.byKey(const ValueKey('msx_kline_stock_notice_close_button')),
           )
           .dy;
+      expect(warningTopY, bannerTopY);
       expect(closeTopY, bannerTopY);
+      expect(
+        tester
+            .getSize(
+              find.byKey(const ValueKey('msx_kline_stock_notice_warning_icon')),
+            )
+            .height,
+        18,
+      );
 
       // 点击完整标题横幅后仍能正常弹出底部详情弹框
       await tester.tap(textFinder);
