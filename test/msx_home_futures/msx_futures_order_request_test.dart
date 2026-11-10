@@ -7,13 +7,27 @@ import 'package:msx/msx_common/msx_request/msx_order_outcome.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_order_request.dart';
 
 void main() {
+  test('阶段不明的 Socket 超时及连接重置提示核对订单，拒绝连接与 DNS 失败除外', () {
+    for (final type in [DioExceptionType.connectionError, DioExceptionType.unknown]) {
+      bool unknown(SocketException cause) => msxOrderOutcomeIsUnknown(
+        DioException(requestOptions: RequestOptions(), type: type, error: cause),
+      );
+      for (final code in [60, 110, 52, 102, 10052, 10060]) {
+        expect(unknown(SocketException('socket error', osError: OSError('', code))), isTrue);
+      }
+      expect(unknown(const SocketException('Connection reset by peer')), isTrue);
+      expect(unknown(const SocketException('Operation timed out')), isTrue);
+      expect(unknown(const SocketException('Failed host lookup')), isFalse);
+      expect(unknown(const SocketException('socket error', osError: OSError('', 111))), isFalse);
+    }
+  });
+
   test('超时、连接中断和网关错误的订单结果未知', () {
     final options = RequestOptions(path: '/order');
     for (final type in [
       DioExceptionType.sendTimeout,
       DioExceptionType.receiveTimeout,
       DioExceptionType.transformTimeout,
-      DioExceptionType.connectionTimeout,
     ]) {
       expect(msxOrderOutcomeIsUnknown(
         DioException(requestOptions: options, type: type),
@@ -39,6 +53,8 @@ void main() {
         msxOrderOutcomeIsUnknown(
           DioException(requestOptions: options, type: type, error: error),
         );
+    expect(unknown(DioExceptionType.connectionTimeout,
+        const SocketException('Operation timed out', osError: OSError('', 110))), isFalse);
     expect(unknown(DioExceptionType.cancel), isFalse);
     expect(unknown(DioExceptionType.badCertificate), isFalse);
     expect(unknown(DioExceptionType.unknown, StateError('serialization')), isFalse);
