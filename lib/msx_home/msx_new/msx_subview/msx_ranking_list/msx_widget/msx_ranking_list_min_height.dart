@@ -6,13 +6,10 @@ const double msxRankingRowHeight = 60;
 /// 条数不足时，列表区域至少按这么多行占位，把「查看更多」顶到下面。
 const int msxRankingMinVisibleRows = 6;
 
-/// 不足 [msxRankingMinVisibleRows] 行时补出的空白高度。够行数时为 0。
+/// 有数据时不再补空白，「查看更多」紧跟列表；
+/// 空/加载状态的占位高度由 msx_home_rank_status.dart 自行处理。
 double msxRankingListGap(int itemCount) {
-  final missing = msxRankingMinVisibleRows - itemCount;
-  if (missing <= 0) {
-    return 0;
-  }
-  return msxRankingRowHeight * missing;
+  return 0;
 }
 
 /// 放在行情行和「查看更多」之间。没有缺口时不占高度。

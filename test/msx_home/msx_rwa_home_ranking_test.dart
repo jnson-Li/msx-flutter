@@ -96,10 +96,10 @@ void main() {
     );
   });
 
-  test('不足 6 条时按 6 行补空白，满 6 条不再补', () {
-    expect(msxRankingListGap(0), 360);
-    expect(msxRankingListGap(1), 300);
-    expect(msxRankingListGap(5), 60);
+  test('榜单条数不足时不再补空白，「查看更多」紧跟列表', () {
+    expect(msxRankingListGap(0), 0);
+    expect(msxRankingListGap(1), 0);
+    expect(msxRankingListGap(5), 0);
     expect(msxRankingListGap(6), 0);
     expect(msxRankingListGap(8), 0);
   });
