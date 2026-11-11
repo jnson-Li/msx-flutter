@@ -149,7 +149,11 @@ class MSXMarketRankingListController extends GetxController
         _favoriteGateway = null,
         _multiAddCoin = null,
         _addRwaBatch = null,
-        _dismissLoadingOverride = null {
+        _dismissLoadingOverride = null,
+        _reloadRwaSpotQuotes = null,
+        _reloadRwaFuturesQuotes = null,
+        _reloadRwaSpotFavorites = null,
+        _reloadRwaFuturesFavorites = null {
     _topMarketRepository = MSXTopMarketNewRepository(
         itemCount: maxItemCount,
         newestItemCount: newestItemCount,
@@ -186,6 +190,10 @@ class MSXMarketRankingListController extends GetxController
     Future<void> Function(List<String> symbols, {required bool futures})?
         addRwaBatch,
     void Function()? dismissLoading,
+    void Function()? reloadRwaSpotQuotes,
+    void Function()? reloadRwaFuturesQuotes,
+    void Function()? reloadRwaSpotFavorites,
+    void Function()? reloadRwaFuturesFavorites,
   })  : _silentRetry = silentRetry ?? MSXHomeSilentRetry(),
         _actions = actions,
         _favoriteGateway = favoriteGateway,
@@ -193,7 +201,11 @@ class MSXMarketRankingListController extends GetxController
         _openEditOptional = openEditOptional,
         _multiAddCoin = multiAddCoin,
         _addRwaBatch = addRwaBatch,
-        _dismissLoadingOverride = dismissLoading {
+        _dismissLoadingOverride = dismissLoading,
+        _reloadRwaSpotQuotes = reloadRwaSpotQuotes,
+        _reloadRwaFuturesQuotes = reloadRwaFuturesQuotes,
+        _reloadRwaSpotFavorites = reloadRwaSpotFavorites,
+        _reloadRwaFuturesFavorites = reloadRwaFuturesFavorites {
     if (isLoggedIn != null) {
       _isLoggedIn = isLoggedIn;
     }
@@ -307,6 +319,12 @@ class MSXMarketRankingListController extends GetxController
   final Future<void> Function(List<String> symbols, {required bool futures})?
       _addRwaBatch;
   final void Function()? _dismissLoadingOverride;
+
+  /// 单测替换 RWA 重拉。为空时仍走 [_rwaFollow]，正式环境不会注入。
+  final void Function()? _reloadRwaSpotQuotes;
+  final void Function()? _reloadRwaFuturesQuotes;
+  final void Function()? _reloadRwaSpotFavorites;
+  final void Function()? _reloadRwaFuturesFavorites;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   static const _spotRankKey = 'spotRank';
@@ -462,7 +480,9 @@ class MSXMarketRankingListController extends GetxController
     if (hotRwaSpotSymbols != null) {
       return;
     }
-    if (_retrySilently(_rwaSpotRankKey, _rwaFollow.reloadSpotQuotes)) {
+    if (_retrySilently(_rwaSpotRankKey, () {
+      _runRwaReload(_reloadRwaSpotQuotes, () => _rwaFollow.reloadSpotQuotes());
+    })) {
       return;
     }
     rwaSpotRankFailed = true;
@@ -485,7 +505,12 @@ class MSXMarketRankingListController extends GetxController
     if (hotRwaFuturesSymbols != null) {
       return;
     }
-    if (_retrySilently(_rwaFuturesRankKey, _rwaFollow.reloadFuturesQuotes)) {
+    if (_retrySilently(_rwaFuturesRankKey, () {
+      _runRwaReload(
+        _reloadRwaFuturesQuotes,
+        () => _rwaFollow.reloadFuturesQuotes(),
+      );
+    })) {
       return;
     }
     rwaFuturesRankFailed = true;
@@ -516,7 +541,12 @@ class MSXMarketRankingListController extends GetxController
     if (rwaSpotFavoriteReady) {
       return;
     }
-    if (_retrySilently(_rwaSpotFavoriteKey, _rwaFollow.reloadSpotFavorites)) {
+    if (_retrySilently(_rwaSpotFavoriteKey, () {
+      _runRwaReload(
+        _reloadRwaSpotFavorites,
+        () => _rwaFollow.reloadSpotFavorites(),
+      );
+    })) {
       return;
     }
     rwaSpotFavoriteFailed = true;
@@ -547,12 +577,25 @@ class MSXMarketRankingListController extends GetxController
     if (rwaFutureFavoriteReady) {
       return;
     }
-    if (_retrySilently(
-        _rwaFuturesFavoriteKey, _rwaFollow.reloadFuturesFavorites)) {
+    if (_retrySilently(_rwaFuturesFavoriteKey, () {
+      _runRwaReload(
+        _reloadRwaFuturesFavorites,
+        () => _rwaFollow.reloadFuturesFavorites(),
+      );
+    })) {
       return;
     }
     rwaFutureFavoriteFailed = true;
     update([rankingListOptionalDataUpdate]);
+  }
+
+  /// 先走单测注入的重拉。没有注入时才调用正式跟随，避免提前读取未初始化字段。
+  void _runRwaReload(void Function()? injected, void Function() follow) {
+    if (injected != null) {
+      injected();
+      return;
+    }
+    follow();
   }
 
   /// 把还停在失败空态的首页榜单再拉一次。已经有数据的榜单不动。
@@ -573,21 +616,34 @@ class MSXMarketRankingListController extends GetxController
       futureFavoriteFailed = false;
       _actions.reloadFuturesFavorites();
     }
+    // 回调包一层，未注入时才读取 RWA 跟随，单测不会碰到未初始化的仓库。
     if (rwaSpotRankFailed) {
       rwaSpotRankFailed = false;
-      _rwaFollow.reloadSpotQuotes();
+      _runRwaReload(
+        _reloadRwaSpotQuotes,
+        () => _rwaFollow.reloadSpotQuotes(),
+      );
     }
     if (rwaFuturesRankFailed) {
       rwaFuturesRankFailed = false;
-      _rwaFollow.reloadFuturesQuotes();
+      _runRwaReload(
+        _reloadRwaFuturesQuotes,
+        () => _rwaFollow.reloadFuturesQuotes(),
+      );
     }
     if (rwaSpotFavoriteFailed) {
       rwaSpotFavoriteFailed = false;
-      _rwaFollow.reloadSpotFavorites();
+      _runRwaReload(
+        _reloadRwaSpotFavorites,
+        () => _rwaFollow.reloadSpotFavorites(),
+      );
     }
     if (rwaFutureFavoriteFailed) {
       rwaFutureFavoriteFailed = false;
-      _rwaFollow.reloadFuturesFavorites();
+      _runRwaReload(
+        _reloadRwaFuturesFavorites,
+        () => _rwaFollow.reloadFuturesFavorites(),
+      );
     }
     update([rankingListDataUpdate, rankingListOptionalDataUpdate]);
   }
