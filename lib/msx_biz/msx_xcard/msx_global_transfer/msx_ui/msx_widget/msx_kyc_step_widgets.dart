@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 
@@ -121,22 +122,34 @@ class MSXTwoStepProgressWidget extends StatelessWidget {
 /// 4. 支持上传中 loading 状态、图片缩略图预览与右上角删除重传
 class MSXDocumentUploadCard extends StatelessWidget {
   final String title;
+  final String? subtitle;
+  final String? placeholderText;
+  final String? errorText;
   final bool isRequired;
   final bool isPortrait;
   final String? imageUrl;
   final File? localFile;
+  final Uint8List? localBytes;
   final bool isUploading;
+  final Key? cardKey;
+  final Key? deleteButtonKey;
   final VoidCallback onTap;
   final VoidCallback? onDelete;
 
   const MSXDocumentUploadCard({
     Key? key,
     required this.title,
+    this.subtitle,
+    this.placeholderText,
+    this.errorText,
     this.isRequired = true,
     this.isPortrait = false,
     this.imageUrl,
     this.localFile,
+    this.localBytes,
     this.isUploading = false,
+    this.cardKey,
+    this.deleteButtonKey,
     required this.onTap,
     this.onDelete,
   }) : super(key: key);
@@ -145,10 +158,13 @@ class MSXDocumentUploadCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? context.cvColors().bgSecond : Colors.white;
-    final borderColor =
-        isDark ? const Color(0xFF33373B) : const Color(0xFFE5E7EB);
-    final hasImage =
-        (imageUrl != null && imageUrl!.isNotEmpty) || localFile != null;
+    final hasError = errorText != null && errorText!.trim().isNotEmpty;
+    final borderColor = hasError
+        ? const Color(0xFFEF4444)
+        : (isDark ? const Color(0xFF33373B) : const Color(0xFFE5E7EB));
+    final hasImage = (imageUrl != null && imageUrl!.isNotEmpty) ||
+        localFile != null ||
+        (localBytes != null && localBytes!.isNotEmpty);
 
     // 证件卡片布局：顶部星号与标题，下方为细描边圆角卡片容器
     return Column(
@@ -165,17 +181,30 @@ class MSXDocumentUploadCard extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-            Text(
-              title,
-              style: context.font15().copyWith(
-                    fontWeight: MSXFontWeightXT.medium,
-                    color: context.cvColors().textFirst,
-                  ),
+            Flexible(
+              child: Text(
+                title,
+                style: context.font15().copyWith(
+                      fontWeight: MSXFontWeightXT.medium,
+                      color: context.cvColors().textFirst,
+                    ),
+              ),
             ),
           ],
         ),
+        if (subtitle != null && subtitle!.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            subtitle!,
+            style: context.font13().copyWith(
+                  color: context.cvColors().textSecond,
+                  height: 1.45,
+                ),
+          ),
+        ],
         const SizedBox(height: 10),
         GestureDetector(
+          key: cardKey,
           onTap: isUploading ? null : onTap,
           child: Container(
             height: 170,
@@ -204,6 +233,7 @@ class MSXDocumentUploadCard extends StatelessWidget {
                     top: 8,
                     right: 8,
                     child: GestureDetector(
+                      key: deleteButtonKey,
                       onTap: onDelete,
                       child: Container(
                         padding: const EdgeInsets.all(4),
@@ -223,6 +253,15 @@ class MSXDocumentUploadCard extends StatelessWidget {
             ),
           ),
         ),
+        if (hasError) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText!,
+            style: context.font12().copyWith(
+                  color: const Color(0xFFEF4444),
+                ),
+          ),
+        ],
       ],
     );
   }
@@ -239,7 +278,9 @@ class MSXDocumentUploadCard extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          MSXGlobalTransferStrings.tr(context, 'not_uploaded_yet'),
+          (placeholderText != null && placeholderText!.isNotEmpty)
+              ? placeholderText!
+              : MSXGlobalTransferStrings.tr(context, 'not_uploaded_yet'),
           style: context.font13().copyWith(
                 color: const Color(0xFF9CA3AF),
               ),
@@ -279,6 +320,15 @@ class MSXDocumentUploadCard extends StatelessWidget {
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
+      );
+    }
+    if (localBytes != null && localBytes!.isNotEmpty) {
+      return Image.memory(
+        localBytes!,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 40),
       );
     }
     if (imageUrl != null && imageUrl!.startsWith('http')) {

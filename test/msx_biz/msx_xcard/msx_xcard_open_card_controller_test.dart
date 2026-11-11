@@ -1,0 +1,280 @@
+import 'dart:async';
+import 'dart:typed_data';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_open_card_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
+
+void main() {
+  group('MSXXCardOpenCardController 开卡申请控制器测试', () {
+    test('loadInitialRegions 加载国籍与省市树并支持切换国籍清理 HK_HKID 与红区 POA', () async {
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/nationality-list') {
+            return ['HK', 'SG'];
+          }
+          if (path == '/api/xcard/card/v2/region-options') {
+            return [
+              {
+                'code': 'HK-KLN',
+                'name': 'Kowloon',
+                'country': 'HK',
+                'parentCode': '0',
+                'children': [
+                  {
+                    'code': 'HK-KLN-01',
+                    'name': 'Mong Kok',
+                    'country': 'HK',
+                    'parentCode': 'HK-KLN',
+                  },
+                ],
+              },
+              {
+                'code': 'SG-01',
+                'name': 'Central',
+                'country': 'SG',
+                'parentCode': '0',
+                'children': [],
+              },
+            ];
+          }
+          return null;
+        },
+      );
+
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '8172121225629191',
+        initialEmail: 'bind@example.com',
+        repository: repo,
+      );
+      await ctrl.loadInitialRegions();
+
+      expect(ctrl.countryCode.value, 'HK');
+      expect(ctrl.residenceCountry.value, 'HK');
+      expect(ctrl.gender.value, isEmpty);
+      expect(ctrl.validateForm(), isFalse);
+      expect(ctrl.errors['gender'], 'err_please_complete_form');
+      expect(ctrl.isRedMarketCountry, isTrue);
+      expect(ctrl.stateOptions.single.name, 'Kowloon');
+
+      ctrl.setStateName('Kowloon');
+      expect(ctrl.cityOptions.single.name, 'Mong Kok');
+
+      ctrl.updateField('documentType', 'HK_HKID');
+      ctrl.photoUrls['poa'] = 'https://s3/poa.png';
+      ctrl.updateField('poaIssueDate', '2026-10-15');
+
+      ctrl.setCountryCode('SG');
+      expect(ctrl.isRedMarketCountry, isFalse);
+      expect(ctrl.documentType.value, 'PASSPORT');
+      expect(ctrl.photoUrls['poa'], isEmpty);
+      expect(ctrl.poaIssueDate.value, isEmpty);
+    });
+
+    test('uploadPhoto 与 submitHolder 组装完整 v2/created 载荷并校验红区 POA', () async {
+      Map<String, dynamic>? capturedPayload;
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/created') {
+            capturedPayload = data;
+            return {'code': 0, 'msg': 'ok'};
+          }
+          return const <dynamic>[];
+        },
+      );
+      final uploadRepo = MSXGlobalTransferRepository(
+        uploadHandler: ({
+          required String path,
+          required dynamic formData,
+          dynamic apiErrorHandler,
+        }) async {
+          return ['https://s3.msx.com/user/xcard/mock.png'];
+        },
+      );
+
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '8172121225629191',
+        initialEmail: 'user@msx.com',
+        repository: repo,
+        uploadRepository: uploadRepo,
+      );
+      ctrl.setCountryCode('HK');
+      ctrl.setResidenceCountry('HK');
+      ctrl.updateField('firstName', 'San');
+      ctrl.updateField('lastName', 'Zhang');
+      ctrl.updateField('gender', 'M');
+      ctrl.updateField('birthday', '1995-05-20');
+      ctrl.updateField('mobile', '91234567');
+      ctrl.updateField('street', '123 Nathan Road Kowloon');
+      ctrl.updateField('city', 'Mong Kok');
+      ctrl.updateField('stateName', 'Kowloon');
+      ctrl.updateField('zip', '999077');
+      ctrl.updateField('documentType', 'HK_HKID');
+      ctrl.updateField('certificateNumber', 'A123456(7)');
+      ctrl.updateField('issueDate', '2022-01-10');
+      ctrl.updateField('expiryDate', '2030-01-10');
+      ctrl.updateField('poaIssueDate', '2026-10-20');
+
+      final pngBytes = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0x0D]);
+      await ctrl.uploadPhoto(
+        key: 'front',
+        bytes: pngBytes,
+        fileName: 'front.png',
+      );
+      await ctrl.uploadPhoto(
+        key: 'back',
+        bytes: pngBytes,
+        fileName: 'back.png',
+      );
+      await ctrl.uploadPhoto(
+        key: 'face',
+        bytes: pngBytes,
+        fileName: 'face.png',
+      );
+      await ctrl.uploadPhoto(
+        key: 'poa',
+        bytes: pngBytes,
+        fileName: 'poa.png',
+      );
+
+      final res = await ctrl.submitHolder(now: DateTime(2026, 11, 10));
+      expect(res.isSuccess, isTrue);
+      expect(capturedPayload, isNotNull);
+      expect(capturedPayload!['cardNumber'], '8172121225629191');
+      expect(capturedPayload!['idType'], 'HK_HKID');
+      expect(capturedPayload!['nationality'], 'HK');
+      expect(capturedPayload!['country'], 'HK');
+      expect(capturedPayload!['obverse'],
+          'https://s3.msx.com/user/xcard/mock.png');
+      expect(capturedPayload!['poa'], 'https://s3.msx.com/user/xcard/mock.png');
+      expect(capturedPayload!['poaIssueDate'], '2026-10-20');
+      expect(capturedPayload!['email'], 'user@msx.com');
+    });
+
+    test('uploadPhoto 继续复用 uploadXCardFile 并在上传前拦截超 2MB 或非 JPG/PNG 文件',
+        () async {
+      var uploadCallCount = 0;
+      String? capturedUploadPath;
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          return const <dynamic>[];
+        },
+      );
+      final uploadRepo = MSXGlobalTransferRepository(
+        uploadHandler: ({
+          required String path,
+          required dynamic formData,
+          dynamic apiErrorHandler,
+        }) async {
+          uploadCallCount += 1;
+          capturedUploadPath = path;
+          return ['https://dfcj7of7f9kp5.cloudfront.net/1/user/xcard/face.jpg'];
+        },
+      );
+
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '4096360800347564',
+        repository: repo,
+        uploadRepository: uploadRepo,
+      );
+
+      // 超过 2MB 的 JPEG 在进入 uploadXCardFile 前即被拦截并清理本地缓存
+      final over2MbJpeg = Uint8List(2 * 1024 * 1024 + 10);
+      over2MbJpeg[0] = 0xFF;
+      over2MbJpeg[1] = 0xD8;
+      over2MbJpeg[2] = 0xFF;
+      await expectLater(
+        () => ctrl.uploadPhoto(
+          key: 'face',
+          bytes: over2MbJpeg,
+          fileName: 'face_large.jpg',
+          mimeType: 'image/jpeg',
+        ),
+        throwsA(
+          isA<MSXXCardFileUploadException>()
+              .having((e) => e.trKey, 'trKey', 'msg_image_exceed_2mb'),
+        ),
+      );
+      expect(uploadCallCount, 0);
+      expect(ctrl.localPhotoBytes.containsKey('face'), isFalse);
+      expect(ctrl.photoUrls['face'], isEmpty);
+      expect(ctrl.uploadingKeys.contains('face'), isFalse);
+
+      // 非 JPG/PNG（如 PDF）同样在调用 uploadXCardFile 前拦截
+      final pdfBytes = Uint8List.fromList([0x25, 0x50, 0x44, 0x46, 0x2D]);
+      await expectLater(
+        () => ctrl.uploadPhoto(
+          key: 'poa',
+          bytes: pdfBytes,
+          fileName: 'bill.pdf',
+          mimeType: 'application/pdf',
+        ),
+        throwsA(
+          isA<MSXXCardFileUploadException>()
+              .having((e) => e.trKey, 'trKey', 'msg_image_only'),
+        ),
+      );
+      expect(uploadCallCount, 0);
+
+      // 合规 JPEG（或 iOS 已转码 HEIC）正常走 /ex/user/file/upload
+      final validJpeg =
+          Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]);
+      final uploadedUrl = await ctrl.uploadPhoto(
+        key: 'face',
+        bytes: validJpeg,
+        fileName: 'IMG_0099.HEIC',
+        mimeType: 'image/heic',
+      );
+      expect(uploadCallCount, 1);
+      expect(capturedUploadPath, '/ex/user/file/upload');
+      expect(
+        uploadedUrl,
+        'https://dfcj7of7f9kp5.cloudfront.net/1/user/xcard/face.jpg',
+      );
+      expect(ctrl.photoUrls['face'], uploadedUrl);
+    });
+
+    test('loadInitialRegions 在 nationality-list 先返回时立即填充国籍并解除第一步 loading，不等慢接口',
+        () async {
+      final natCompleter = Completer<dynamic>();
+      final townCompleter = Completer<dynamic>();
+      final repo = MSXXCardRepository(
+        postHandler: ({required String path, Map<String, dynamic>? data}) {
+          if (path == '/api/xcard/card/v2/nationality-list') {
+            return natCompleter.future;
+          }
+          if (path == '/api/xcard/card/v2/region-options') {
+            return townCompleter.future;
+          }
+          return Future<dynamic>.value(const <dynamic>[]);
+        },
+      );
+
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '4096360800347564',
+        repository: repo,
+      );
+
+      final loadFuture = ctrl.loadInitialRegions();
+      expect(ctrl.isLoadingNationalities.value, isTrue);
+      expect(ctrl.isLoadingRegions.value, isTrue);
+      expect(ctrl.countries, isEmpty);
+
+      // 快接口 nationality-list 先返回：国籍立即就绪且第一步 loading 解除
+      natCompleter.complete(['SG', 'HK']);
+      await Future<void>.delayed(Duration.zero);
+      expect(ctrl.isLoadingNationalities.value, isFalse);
+      expect(ctrl.isLoadingRegions.value, isTrue);
+      expect(ctrl.countryCode.value, 'HK');
+      expect(ctrl.countries.length, 2);
+
+      // 慢接口 region-options 随后返回：整体加载结束
+      townCompleter.complete(const <dynamic>[]);
+      await loadFuture;
+      expect(ctrl.isLoadingRegions.value, isFalse);
+    });
+  });
+}
