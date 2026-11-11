@@ -14,4 +14,8 @@
     "NSPhotoLibraryAddUsageDescription" = "Save images and screenshots to your photo library";
     "NSPhotoLibraryUsageDescription" = "Select photos from your library to upload QR codes or verification documents";
     "NSLocationWhenInUseUsageDescription" = "Your location is used to complete identity verification";
+    "NSCalendarsUsageDescription" = "Add release schedules to your calendar";
+    "NSCalendarsWriteOnlyAccessUsageDescription" = "Add release schedules to your calendar";
+    "NSCalendarsFullAccessUsageDescription" = "Add release schedules to your calendar";
+    "NSUserTrackingUsageDescription" = "Allow tracking to measure the effectiveness of activity promotions shown in this app and limit repeated displays. This is optional and does not affect core app features.";
 }

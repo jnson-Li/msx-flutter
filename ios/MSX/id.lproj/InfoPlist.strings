@@ -13,4 +13,8 @@
     "NSPhotoLibraryAddUsageDescription" = "Simpan gambar dan tangkapan layar ke perpustakaan foto Anda";
     "NSPhotoLibraryUsageDescription" = "Pilih foto dari perpustakaan untuk mengunggah kode QR atau dokumen verifikasi";
     "NSLocationWhenInUseUsageDescription" = "Lokasi Anda digunakan untuk menyelesaikan verifikasi identitas";
+    "NSCalendarsUsageDescription" = "Tambahkan jadwal rilis ke kalender Anda";
+    "NSCalendarsWriteOnlyAccessUsageDescription" = "Tambahkan jadwal rilis ke kalender Anda";
+    "NSCalendarsFullAccessUsageDescription" = "Tambahkan jadwal rilis ke kalender Anda";
+    "NSUserTrackingUsageDescription" = "Izinkan pelacakan untuk mengukur efektivitas promosi aktivitas di aplikasi ini dan membatasi tampilan berulang. Ini opsional dan tidak memengaruhi fitur inti aplikasi.";
 }

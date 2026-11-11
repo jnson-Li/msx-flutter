@@ -13,4 +13,8 @@
     "NSPhotoLibraryAddUsageDescription" = "छवियों और स्क्रीनशॉट को अपनी फ़ोटो लाइब्रेरी में सहेजें";
     "NSPhotoLibraryUsageDescription" = "QR कोड या सत्यापन दस्तावेज़ अपलोड करने के लिए लाइब्रेरी से फ़ोटो चुनें";
     "NSLocationWhenInUseUsageDescription" = "पहचान सत्यापन पूरा करने के लिए आपके स्थान का उपयोग किया जाता है";
+    "NSCalendarsUsageDescription" = "जारी होने की तिथियाँ अपने कैलेंडर में जोड़ें";
+    "NSCalendarsWriteOnlyAccessUsageDescription" = "जारी होने की तिथियाँ अपने कैलेंडर में जोड़ें";
+    "NSCalendarsFullAccessUsageDescription" = "जारी होने की तिथियाँ अपने कैलेंडर में जोड़ें";
+    "NSUserTrackingUsageDescription" = "इस ऐप में दिखाए गए प्रमोशन की प्रभावशीलता मापने और बार-बार दिखाने को सीमित करने के लिए ट्रैकिंग की अनुमति दें। यह वैकल्पिक है और ऐप की मुख्य सुविधाओं को प्रभावित नहीं करता।";
 }

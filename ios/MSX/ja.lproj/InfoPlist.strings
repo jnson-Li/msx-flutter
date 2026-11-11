@@ -13,4 +13,8 @@
     "NSPhotoLibraryAddUsageDescription" = "画像やスクリーンショットをフォトライブラリに保存します";
     "NSPhotoLibraryUsageDescription" = "フォトライブラリからQRコードや本人確認用の画像を選択してアップロードします";
     "NSLocationWhenInUseUsageDescription" = "本人確認の完了にあたり、位置情報を使用します";
+    "NSCalendarsUsageDescription" = "配信スケジュールをカレンダーに追加します";
+    "NSCalendarsWriteOnlyAccessUsageDescription" = "配信スケジュールをカレンダーに追加します";
+    "NSCalendarsFullAccessUsageDescription" = "配信スケジュールをカレンダーに追加します";
+    "NSUserTrackingUsageDescription" = "このアプリ内で表示されるキャンペーンの効果測定と重複表示の制限のため、トラッキングを許可します。任意であり、アプリの主要機能には影響しません。";
 }

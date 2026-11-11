@@ -14,4 +14,8 @@
     "NSPhotoLibraryAddUsageDescription" = "申请写入相册，以便保存图片和截图";
     "NSPhotoLibraryUsageDescription" = "申请访问相册，以便选取二维码或身份认证相关图片";
     "NSLocationWhenInUseUsageDescription" = "身份认证过程中需要使用您的地理位置";
+    "NSCalendarsUsageDescription" = "将发布日程添加到您的日历";
+    "NSCalendarsWriteOnlyAccessUsageDescription" = "将发布日程添加到您的日历";
+    "NSCalendarsFullAccessUsageDescription" = "将发布日程添加到您的日历";
+    "NSUserTrackingUsageDescription" = "允许跟踪，用于衡量应用内活动推广的效果并限制重复展示。此项为可选，不影响应用核心功能";
 }

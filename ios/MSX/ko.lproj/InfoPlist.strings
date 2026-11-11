@@ -13,4 +13,8 @@
     "NSPhotoLibraryAddUsageDescription" = "이미지와 스크린샷을 사진 라이브러리에 저장합니다";
     "NSPhotoLibraryUsageDescription" = "사진 라이브러리에서 QR 코드 또는 본인 확인용 이미지를 선택하여 업로드합니다";
     "NSLocationWhenInUseUsageDescription" = "본인 확인 완료를 위해 위치 정보를 사용합니다";
+    "NSCalendarsUsageDescription" = "발표 일정을 캘린더에 추가합니다";
+    "NSCalendarsWriteOnlyAccessUsageDescription" = "발표 일정을 캘린더에 추가합니다";
+    "NSCalendarsFullAccessUsageDescription" = "발표 일정을 캘린더에 추가합니다";
+    "NSUserTrackingUsageDescription" = "이 앱에 표시되는 프로모션의 효과를 측정하고 반복 노출을 제한하기 위해 추적을 허용합니다. 선택 사항이며 앱의 핵심 기능에는 영향을 주지 않습니다.";
 }

@@ -14,4 +14,8 @@
     "NSPhotoLibraryAddUsageDescription" = "申請寫入相簿，以便保存圖片和截圖";
     "NSPhotoLibraryUsageDescription" = "申請存取相簿，以便選取二維碼或身份認證相關圖片";
     "NSLocationWhenInUseUsageDescription" = "身份認證過程中需要使用您的地理位置";
+    "NSCalendarsUsageDescription" = "將發布日程新增至您的日曆";
+    "NSCalendarsWriteOnlyAccessUsageDescription" = "將發布日程新增至您的日曆";
+    "NSCalendarsFullAccessUsageDescription" = "將發布日程新增至您的日曆";
+    "NSUserTrackingUsageDescription" = "允許追蹤，用於衡量應用內活動推廣的成效並限制重複展示。此項為選用，不影響應用核心功能";
 }

@@ -13,4 +13,8 @@
     "NSPhotoLibraryAddUsageDescription" = "Сохраняйте изображения и скриншоты в вашу библиотеку фотографий";
     "NSPhotoLibraryUsageDescription" = "Выбирайте фото из библиотеки для загрузки QR-кодов или документов верификации";
     "NSLocationWhenInUseUsageDescription" = "Ваше местоположение используется для завершения верификации личности";
+    "NSCalendarsUsageDescription" = "Добавляйте даты публикаций в ваш календарь";
+    "NSCalendarsWriteOnlyAccessUsageDescription" = "Добавляйте даты публикаций в ваш календарь";
+    "NSCalendarsFullAccessUsageDescription" = "Добавляйте даты публикаций в ваш календарь";
+    "NSUserTrackingUsageDescription" = "Разрешите отслеживание, чтобы измерять эффективность акций в приложении и ограничивать повторные показы. Это необязательно и не влияет на основные функции приложения.";
 }

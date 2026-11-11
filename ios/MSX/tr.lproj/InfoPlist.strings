@@ -13,4 +13,8 @@
     "NSPhotoLibraryAddUsageDescription" = "Görüntüleri ve ekran görüntülerini fotoğraf kütüphanenize kaydedin";
     "NSPhotoLibraryUsageDescription" = "QR kodları veya doğrulama belgelerini yüklemek için kütüphanenizden fotoğraf seçin";
     "NSLocationWhenInUseUsageDescription" = "Kimlik doğrulamanın tamamlanması için konum bilginiz kullanılır";
+    "NSCalendarsUsageDescription" = "Yayın takvimlerini takvimine ekle";
+    "NSCalendarsWriteOnlyAccessUsageDescription" = "Yayın takvimlerini takvimine ekle";
+    "NSCalendarsFullAccessUsageDescription" = "Yayın takvimlerini takvimine ekle";
+    "NSUserTrackingUsageDescription" = "Bu uygulamada gösterilen etkinlik tanıtımlarının etkisini ölçmek ve tekrarlı gösterimi sınırlamak için izlemeye izin ver. Bu isteğe bağlıdır ve uygulamanın temel özelliklerini etkilemez.";
 }
