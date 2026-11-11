@@ -188,26 +188,44 @@ class MSXXCardRepository {
 
   /// 绑卡前校验是否需要填写邮箱（V2）
   Future<dynamic> xcardCardV2CreatedCheck(Map<String, dynamic> data) async {
-    return await MSXRequest()
-        .post(path: "/api/xcard/card/v2/created-check", data: data);
+    return await _post("/api/xcard/card/v2/created-check", data);
   }
 
-  /// 绑卡提交（V2）
+  /// 绑卡提交（V2，兼容普通绑卡与 B2C 开卡持卡人资料提交）
   Future<dynamic> xcardCardV2Created(Map<String, dynamic> data) async {
-    return await MSXRequest()
-        .post(path: "/api/xcard/card/v2/created", data: data);
+    return await _post("/api/xcard/card/v2/created", data);
   }
 
-  /// 绑卡开始 / 状态查询（可传 { signal } 以取消重复请求）
+  /// 绑卡开始 / 状态查询（V2）
   Future<dynamic> xcardCardV2BindStart(Map<String, dynamic> data) async {
-    return await MSXRequest()
-        .post(path: "/api/xcard/card/v2/bind-start", data: data);
+    return await _post("/api/xcard/card/v2/bind-start", data);
   }
 
-  /// 卡绑定流程中更换邮箱
+  /// 卡绑定流程中更换邮箱（V2）
   Future<dynamic> xcardCardV2ChangeEmail(Map<String, dynamic> data) async {
-    return await MSXRequest()
-        .post(path: "/api/xcard/card/v2/change-email", data: data);
+    return await _post("/api/xcard/card/v2/change-email", data);
+  }
+
+  /// 查询卡号或卡片 ID 的 B2C 实名认证状态（POST /api/xcard/card/v2/b2c-auth-status）
+  Future<dynamic> xcardCardV2B2cAuth(Map<String, dynamic> data) async {
+    return await _post("/api/xcard/card/v2/b2c-auth-status", data);
+  }
+
+  /// 获取 XCard B2C 开卡支持的国籍代码列表（POST /api/xcard/card/v2/nationality-list）
+  Future<dynamic> getXcardNationalityList([
+    Map<String, dynamic> data = const <String, dynamic>{},
+  ]) async {
+    return await _post("/api/xcard/card/v2/nationality-list", data);
+  }
+
+  /// 获取 XCard B2C 开卡支持的居住国家/州省/城市级联选项（POST /api/xcard/card/v2/region-options）
+  Future<dynamic> getXcardTownList(Map<String, dynamic> data) async {
+    return await _post("/api/xcard/card/v2/region-options", data);
+  }
+
+  /// 重新提交 B2C 开卡持卡人实名资料（POST /api/xcard/card/v2/holder-resubmit）
+  Future<dynamic> xcardCardV2HolderResubmit(Map<String, dynamic> data) async {
+    return await _post("/api/xcard/card/v2/holder-resubmit", data);
   }
 
   /// 卡列表
