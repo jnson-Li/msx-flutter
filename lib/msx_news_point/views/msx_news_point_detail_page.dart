@@ -97,14 +97,7 @@ class _MSXNewsPointDetailPageState extends State<MSXNewsPointDetailPage> {
     return Scaffold(
       backgroundColor: colors.bgFirst,
       appBar: AppBar(
-        title: Text(
-          '文章详情',
-          style: TextStyle(
-            color: colors.textFirst,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        // 与 RN 保持一致：详情页顶部不展示标题文字，仅保留返回按钮
         centerTitle: true,
         backgroundColor: colors.bgFirst,
         elevation: 0,
@@ -131,7 +124,7 @@ class _MSXNewsPointDetailPageState extends State<MSXNewsPointDetailPage> {
                     size: 48, color: colors.textThird),
                 const SizedBox(height: 12),
                 Text(
-                  '获取文章详情失败',
+                  context.l10n().connection_failed_try_again,
                   style: TextStyle(color: colors.textSecond, fontSize: 14),
                 ),
                 const SizedBox(height: 16),
@@ -143,8 +136,8 @@ class _MSXNewsPointDetailPageState extends State<MSXNewsPointDetailPage> {
                     ),
                   ),
                   onPressed: () => controller.loadDetail(widget.articleId),
-                  child:
-                      const Text('重试', style: TextStyle(color: Colors.white)),
+                  child: Text(context.l10n().reload_again,
+                      style: const TextStyle(color: Colors.white)),
                 ),
               ],
             ),
@@ -171,7 +164,7 @@ class _MSXNewsPointDetailPageState extends State<MSXNewsPointDetailPage> {
 
               // 发布时间
               Text(
-                MSXNewsPointTimeHelper.formatArticleTime(detail.ctime),
+                MSXNewsPointTimeHelper.formatLocalized(context, detail.ctime),
                 style: TextStyle(
                   color: colors.textThird,
                   fontSize: 13,
@@ -190,7 +183,7 @@ class _MSXNewsPointDetailPageState extends State<MSXNewsPointDetailPage> {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    '摘要：${detail.abstractText}',
+                    '${context.l10n().news_point_summary}: ${detail.abstractText}',
                     style: TextStyle(
                       color: colors.textFirst,
                       fontSize: 14,

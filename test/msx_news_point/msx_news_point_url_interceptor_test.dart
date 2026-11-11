@@ -38,6 +38,28 @@ void main() {
       expect(res2.type, MSXNewsPointLinkType.web);
     });
 
+    test('malformed percent-encoding in symbol falls back to web link', () {
+      // 不完整的百分号编码会让 Uri.decodeComponent 抛 FormatException，
+      // 点击链接时不能崩溃，应退回应用内网页打开。
+      const spotUrl = 'https://msx.com/trade/rwa/spot/NV%E0%A4%A';
+      final spot = MSXNewsPointUrlInterceptor.resolve(spotUrl);
+      expect(spot.type, MSXNewsPointLinkType.web);
+      expect(spot.rawUrl, spotUrl);
+
+      // 单独的 UTF-8 起始字节同样无法解码
+      const contractUrl = 'https://msx.com/contract-trading/%C3';
+      final contract = MSXNewsPointUrlInterceptor.resolve(contractUrl);
+      expect(contract.type, MSXNewsPointLinkType.web);
+      expect(contract.rawUrl, contractUrl);
+    });
+
+    test('percent-encoded symbol is still decoded', () {
+      final res = MSXNewsPointUrlInterceptor.resolve(
+          'https://msx.com/trade/rwa/spot/BRK%2EB');
+      expect(res.type, MSXNewsPointLinkType.spot);
+      expect(res.symbol, 'BRK.B');
+    });
+
     test('reject invalid or dangerous schemes', () {
       expect(
         MSXNewsPointUrlInterceptor.resolve('javascript:alert(1)').type,

@@ -11000,7 +11000,6 @@
   "coupon_activation_failed": "Etkinleştirme başarısız oldu, lütfen tekrar deneyin",
   "coupon_center_use_coming_soon": "Yakında gelecek",
   "search_tab_rwa": "RWA",
-  "search_tab_insights": "Analizler",
   "dev_env_switch_title": "Ortamı değiştir",
   "dev_env_switch_confirm": "Ortamlar arasında geçiş yapmak uygulamanın yeniden başlatılmasını gerektirir. Oturumunuz kapatılacak ve hesap ile pazar önbellekleri temizlenecektir. Cüzdanlar ve tercihler korunur. Uygulama, temizlikten 2 saniye sonra çıkacaktır; lütfen tekrar açın. Devam etmek?",
   "dev_env_switch_busy": "Çevreyi kurtarmak ve iş verilerini temizlemek…",
@@ -11767,5 +11766,10 @@
     "partner_console_sub_partner_client_count": "Sub-partner direct clients",
     "partner_console_direction": "Direction",
   "xcard_auth_status": "Yetkilendirildi",
-  "xcard_auth_type": "Yetkilendirme"
+  "xcard_auth_type": "Yetkilendirme",
+  "news_m_point_title": "MPoint",
+  "personal_center_maipoint": "MaiPoint",
+  "news_point_summary": "Özet",
+  "news_point_just_now": "Az önce yayınlandı",
+  "news_point_hours_ago": "{hours} saat önce yayınlandı"
 }

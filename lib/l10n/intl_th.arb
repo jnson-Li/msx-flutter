@@ -11000,7 +11000,6 @@
   "coupon_activation_failed": "การเปิดใช้งานล้มเหลว โปรดลองอีกครั้ง",
   "coupon_center_use_coming_soon": "เร็วๆ นี้",
   "search_tab_rwa": "RWA",
-  "search_tab_insights": "ข้อมูลเชิงลึก",
   "dev_env_switch_title": "เปลี่ยนสภาพแวดล้อม",
   "dev_env_switch_confirm": "การเปลี่ยนสภาพแวดล้อมต้องเริ่มแอปใหม่ โดยจะออกจากระบบและล้างแคชบัญชีและตลาด แต่เก็บกระเป๋าเงินและการตั้งค่าไว้ แอปจะปิดอัตโนมัติ 2 วินาทีหลังล้างข้อมูลเสร็จ โปรดเปิดใหม่ ดำเนินการต่อหรือไม่?",
   "dev_env_switch_busy": "กำลังบันทึกสภาพแวดล้อมและล้างข้อมูล…",
@@ -11767,5 +11766,10 @@
     "partner_console_sub_partner_client_count": "Sub-partner direct clients",
     "partner_console_direction": "Direction",
   "xcard_auth_status": "ได้รับอนุมัติ",
-  "xcard_auth_type": "การอนุญาต"
+  "xcard_auth_type": "การอนุญาต",
+  "news_m_point_title": "MPoint",
+  "personal_center_maipoint": "MaiPoint",
+  "news_point_summary": "สรุป",
+  "news_point_just_now": "เผยแพร่เมื่อสักครู่",
+  "news_point_hours_ago": "เผยแพร่เมื่อ {hours} ชม. ที่แล้ว"
 }

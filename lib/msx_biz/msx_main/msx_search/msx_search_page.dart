@@ -1,3 +1,4 @@
+import 'package:msx/msx_news_point/msx_news_point_routers.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'package:msx/msx_untils/msx_help_center.dart';
 import 'dart:async';
@@ -157,7 +158,7 @@ class MSXSearchPageState extends State<MSXSearchPage>
     tabTitles = [context.l10n().all, context.l10n().search_tab_rwa,
       context.l10n().cryptos,
       context.l10n().flutter_futures,
-      context.l10n().search_tab_insights, context.l10n().home_announcement];
+      context.l10n().news_m_point_title, context.l10n().home_announcement];
   }
 
   void _configTabController() {
@@ -237,7 +238,8 @@ class MSXSearchPageState extends State<MSXSearchPage>
         ValueListenableBuilder<int>(valueListenable: _futuresQuotesRevision,
           builder: (_, revision, child) => _futureSearchResult()),
         MSXSearchArticleList(items: _insightResults, keyword: controller.text,
-          heading: context.l10n().search_tab_insights),
+          heading: context.l10n().news_m_point_title,
+          onTap: _openInsight),
         MSXSearchArticleList(items: _announcementResults, keyword: controller.text,
           onTap: _openAnnouncement),
       ].map(_searchBody).toList());
@@ -272,8 +274,9 @@ class MSXSearchPageState extends State<MSXSearchPage>
             ? _spotOnTap : _futureOnTap)],
         onMore: () => _tabControllerSearchResult.animateTo(_searchTabs.indexOf(group.key)),
       ),
-      MSXSearchArticlePreview(title: context.l10n().search_tab_insights,
+      MSXSearchArticlePreview(title: context.l10n().news_m_point_title,
         items: _insightResults, keyword: controller.text,
+        onTap: _openInsight,
         onMore: () => _tabControllerSearchResult.animateTo(_searchTabs.indexOf('mpoint'))),
       MSXSearchArticlePreview(title: context.l10n().home_announcement,
         items: _announcementResults, keyword: controller.text,
@@ -281,6 +284,17 @@ class MSXSearchPageState extends State<MSXSearchPage>
         onMore: () => _tabControllerSearchResult.animateTo(_searchTabs.indexOf('notice'))),
       const SizedBox(height: 24),
     ]);
+  }
+
+  // 麦点资讯详情跳转入口
+  void _openInsight(MSXSearchArticleData item) {
+    final rawId = item.metadata['id'] ?? item.metadata['article_id'];
+    final id = rawId is int ? rawId : int.tryParse('$rawId') ?? 0;
+    if (id > 0) {
+      MSXNewsPointRouters.openDetail(context, id);
+    } else {
+      XCMToast.message(context.l10n().set_failed);
+    }
   }
 
   // 全部预览与公告分类共用公开详情入口，字段无效时留在搜索页并提示。

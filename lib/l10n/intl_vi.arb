@@ -11000,7 +11000,6 @@
   "coupon_activation_failed": "Kích hoạt không thành công, vui lòng thử lại",
   "coupon_center_use_coming_soon": "Sắp ra mắt",
   "search_tab_rwa": "RWA",
-  "search_tab_insights": "Thông tin chi tiết",
   "dev_env_switch_title": "Chuyển môi trường",
   "dev_env_switch_confirm": "Chuyển môi trường yêu cầu khởi động lại ứng dụng. Bạn sẽ được đăng xuất và bộ nhớ đệm tài khoản, thị trường sẽ bị xóa. Ví và tùy chọn được giữ lại. Ứng dụng sẽ tự thoát 2 giây sau khi dọn dẹp; vui lòng mở lại. Tiếp tục?",
   "dev_env_switch_busy": "Đang lưu môi trường và xóa dữ liệu nghiệp vụ…",
@@ -11767,5 +11766,10 @@
     "partner_console_sub_partner_client_count": "Sub-partner direct clients",
     "partner_console_direction": "Direction",
   "xcard_auth_status": "Đã ủy quyền",
-  "xcard_auth_type": "Loại ủy quyền"
+  "xcard_auth_type": "Loại ủy quyền",
+  "news_m_point_title": "MPoint",
+  "personal_center_maipoint": "MaiPoint",
+  "news_point_summary": "Tóm tắt",
+  "news_point_just_now": "Vừa xuất bản",
+  "news_point_hours_ago": "Xuất bản {hours} giờ trước"
 }

@@ -10943,7 +10943,6 @@
     "coupon_activation_failed": "有効化に失敗しました。もう一度お試しください。",
     "coupon_center_use_coming_soon": "乞うご期待",
     "search_tab_rwa": "RWA",
-    "search_tab_insights": "インサイト",
   "dev_env_switch_title": "環境の切り替え",
   "dev_env_switch_confirm": "環境の切り替えには再起動が必要です。ログアウトし、アカウントや市場のキャッシュを削除します。ウォレットと設定は保持します。削除完了の2秒後にアプリが自動終了するため、開き直してください。続行しますか？",
   "dev_env_switch_busy": "環境を保存し、業務データを削除しています…",
@@ -11753,4 +11752,10 @@
     "partner_console_direction": "Direction",
     "xcard_auth_status": "承認済み",
     "xcard_auth_type": "認証"
+,
+    "news_m_point_title": "Mポイント",
+    "personal_center_maipoint": "マイポイント",
+    "news_point_summary": "概要",
+    "news_point_just_now": "たった今公開",
+    "news_point_hours_ago": "{hours}時間前に公開"
 }

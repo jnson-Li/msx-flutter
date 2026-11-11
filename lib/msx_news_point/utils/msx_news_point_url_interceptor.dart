@@ -72,6 +72,23 @@ class MSXNewsPointUrlInterceptor {
     caseSensitive: false,
   );
 
+  /// 解码链接路径里的 symbol
+  ///
+  /// 文章正文由运营编辑，可能出现不完整的百分号编码（如 `%E0%A4%A`），
+  /// 此时 [Uri.decodeComponent] 会抛出 [FormatException]（非法 UTF-8）或 [ArgumentError]
+  /// （百分号编码被截断）。解码失败返回 null，
+  /// 调用方不把它当作行情内链，而是退回普通网页链接，避免点击链接时崩溃。
+  static String? _decodeSymbol(String? raw) {
+    if (raw == null) return null;
+    try {
+      return Uri.decodeComponent(raw).trim();
+    } on FormatException {
+      return null;
+    } on ArgumentError {
+      return null;
+    }
+  }
+
   /// 解析超链接地址，判定目标跳转动作
   static MSXNewsPointLinkResult resolve(String? href) {
     if (href == null || href.trim().isEmpty) {
@@ -100,8 +117,8 @@ class MSXNewsPointUrlInterceptor {
       // 1. 匹配现货深度链接
       final spotMatch = _spotRegex.firstMatch(path);
       if (spotMatch != null && spotMatch.groupCount >= 1) {
-        final symbol = Uri.decodeComponent(spotMatch.group(1) ?? '').trim();
-        if (symbol.isNotEmpty) {
+        final symbol = _decodeSymbol(spotMatch.group(1));
+        if (symbol != null && symbol.isNotEmpty) {
           return MSXNewsPointLinkResult.spot(symbol, trimmedHref);
         }
       }
@@ -109,8 +126,8 @@ class MSXNewsPointUrlInterceptor {
       // 2. 匹配合约深度链接
       final contractMatch = _contractRegex.firstMatch(path);
       if (contractMatch != null && contractMatch.groupCount >= 1) {
-        final symbol = Uri.decodeComponent(contractMatch.group(1) ?? '').trim();
-        if (symbol.isNotEmpty) {
+        final symbol = _decodeSymbol(contractMatch.group(1));
+        if (symbol != null && symbol.isNotEmpty) {
           return MSXNewsPointLinkResult.contract(symbol, trimmedHref);
         }
       }

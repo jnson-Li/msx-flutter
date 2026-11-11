@@ -39,7 +39,7 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
       backgroundColor: colors.bgFirst,
       appBar: AppBar(
         title: Text(
-          '麦点',
+          context.l10n().news_m_point_title,
           style: TextStyle(
             color: colors.textFirst,
             fontSize: 18,
@@ -70,7 +70,7 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
                 Icon(Icons.wifi_off_rounded, size: 48, color: colors.textThird),
                 const SizedBox(height: 12),
                 Text(
-                  '网络连接异常，请重试',
+                  context.l10n().connection_failed_try_again,
                   style: TextStyle(color: colors.textSecond, fontSize: 14),
                 ),
                 const SizedBox(height: 16),
@@ -82,8 +82,8 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
                     ),
                   ),
                   onPressed: () => controller.loadSections(),
-                  child:
-                      const Text('重新加载', style: TextStyle(color: Colors.white)),
+                  child: Text(context.l10n().reload_again,
+                      style: const TextStyle(color: Colors.white)),
                 ),
               ],
             ),
@@ -94,7 +94,7 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
         if (controller.sections.isEmpty) {
           return Center(
             child: Text(
-              '暂无麦点资讯',
+              context.l10n().no_data,
               style: TextStyle(color: colors.textThird, fontSize: 14),
             ),
           );

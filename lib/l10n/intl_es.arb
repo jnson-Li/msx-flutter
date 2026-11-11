@@ -11000,7 +11000,6 @@
   "coupon_activation_failed": "La activación falló, inténtelo de nuevo",
   "coupon_center_use_coming_soon": "Muy pronto",
   "search_tab_rwa": "RWA",
-  "search_tab_insights": "Perspectivas",
   "dev_env_switch_title": "Cambiar entorno",
   "dev_env_switch_confirm": "Cambiar de entorno requiere reiniciar la aplicación. Se cerrará su sesión y se borrarán los cachés de la cuenta y del mercado. Se conservan las carteras y las preferencias. La aplicación saldrá 2 segundos después de la limpieza; por favor vuelva a abrirlo. ¿Continuar?",
   "dev_env_switch_busy": "Salvando el medio ambiente y limpiando los datos empresariales...",
@@ -11767,5 +11766,10 @@
     "partner_console_sub_partner_client_count": "Sub-partner direct clients",
     "partner_console_direction": "Direction",
   "xcard_auth_status": "Autorizado",
-  "xcard_auth_type": "Autorización"
+  "xcard_auth_type": "Autorización",
+  "news_m_point_title": "MPoint",
+  "personal_center_maipoint": "MaiPoint",
+  "news_point_summary": "Resumen",
+  "news_point_just_now": "Publicado ahora",
+  "news_point_hours_ago": "Publicado hace {hours} h"
 }

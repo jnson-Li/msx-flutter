@@ -33,6 +33,7 @@ import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_about_jc_page.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
+import 'package:msx/msx_news_point/msx_news_point_routers.dart';
 import 'package:msx/main.dart';
 
 /// 个人中心页面
@@ -67,6 +68,10 @@ enum MSXUserCenterRowType {
   onChain_trade,
   //pre-IPO
   pre_ipo,
+  // 通用组件展示（开发预览入口）
+  // widget_showcase,
+  // 麦点资讯
+  news_point,
   // 卡券中心
   coupon_center;
 
@@ -95,6 +100,11 @@ enum MSXUserCenterRowType {
         return context.l10n().user_center_onChain_trade;
       case MSXUserCenterRowType.pre_ipo:
         return 'Pre IPO';
+      // 开发预览入口，不对外发布，沿用测试中心的硬编码文案方式，不进本地化资源
+      // case MSXUserCenterRowType.widget_showcase:
+      //   return '组件展示';
+      case MSXUserCenterRowType.news_point:
+        return context.l10n().personal_center_maipoint;
       case MSXUserCenterRowType.coupon_center:
         return context.l10n().coupon_center_title;
     }
@@ -124,6 +134,8 @@ enum MSXUserCenterRowType {
       case MSXUserCenterRowType.onChain_trade:
       case MSXUserCenterRowType.pre_ipo:
         return MsximageAsset.assetSvgMsxUserOnchainTrade;
+      case MSXUserCenterRowType.news_point:
+        return MsximageAsset.assetSvgMsxUserHelpCenter;
       case MSXUserCenterRowType.coupon_center:
         // 卡券中心专属图片尚未迁移，暂时使用通用占位图标。
         return ImagesIconAsset.assetSvgCoupon;
@@ -152,6 +164,9 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     MSXUserCenterRowType.help_center,
     // MSXUserCenterRowType.coupon_center,
     MSXUserCenterRowType.pre_ipo,
+    MSXUserCenterRowType.news_point,
+    // 开发预览入口，排在基础工具第二行第一个
+    // MSXUserCenterRowType.widget_showcase,
   ];
   final unLoginList = [
     // 无合伙人功能，暂时去掉入口
@@ -159,6 +174,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     MSXUserCenterRowType.spot_trade,
     MSXUserCenterRowType.future_trade,
     MSXUserCenterRowType.help_center,
+    MSXUserCenterRowType.news_point,
   ];
 
   bool isShowUpgradeRed = false; //小红点
@@ -1061,6 +1077,9 @@ extension on MSXPersonalCenterPageState {
         break;
       case MSXUserCenterRowType.coupon_center:
         MSXCouponCenterRouters.open(context);
+        break;
+      case MSXUserCenterRowType.news_point:
+        MSXNewsPointRouters.open(context);
         break;
     }
   }

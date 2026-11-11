@@ -10943,7 +10943,6 @@
     "coupon_activation_failed": "激活失敗，請重試",
     "coupon_center_use_coming_soon": "敬請期待",
     "search_tab_rwa": "RWA",
-    "search_tab_insights": "麥點",
   "dev_env_switch_title": "切換環境",
   "dev_env_switch_confirm": "切換環境需要重新啟動 App，將登出目前帳號並清除帳戶、行情等業務快取，保留錢包與偏好設定。清理完成 2 秒後 App 將自動結束，請重新開啟。是否繼續？",
   "dev_env_switch_busy": "正在儲存環境並清除業務資料…",
@@ -11753,4 +11752,10 @@
     "partner_console_direction": "方向",
     "xcard_auth_status": "授權",
     "xcard_auth_type": "授權"
+,
+    "news_m_point_title": "麥點",
+    "personal_center_maipoint": "麥點",
+    "news_point_summary": "摘要",
+    "news_point_just_now": "剛剛發佈",
+    "news_point_hours_ago": "{hours}小時前發佈"
 }

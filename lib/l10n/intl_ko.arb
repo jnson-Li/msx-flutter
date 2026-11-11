@@ -10900,7 +10900,6 @@
     "tfa_reset_success_back": "홈으로",
     "security_center": "보안",
     "search_tab_rwa": "RWA",
-    "search_tab_insights": "인사이트",
   "dev_env_switch_title": "환경 전환",
   "dev_env_switch_confirm": "환경 전환에는 앱 재시작이 필요합니다. 로그아웃되고 계정 및 시장 캐시가 삭제됩니다. 지갑과 환경설정은 유지됩니다. 정리 완료 2초 후 앱이 자동 종료되므로 다시 열어 주세요. 계속하시겠습니까?",
   "dev_env_switch_busy": "환경을 저장하고 업무 데이터를 삭제하는 중…",
@@ -11753,4 +11752,10 @@
     "partner_console_direction": "Direction",
     "xcard_auth_status": "승인됨",
     "xcard_auth_type": "인증"
+,
+    "news_m_point_title": "M포인트",
+    "personal_center_maipoint": "마이포인트",
+    "news_point_summary": "요약",
+    "news_point_just_now": "방금 게시됨",
+    "news_point_hours_ago": "{hours}시간 전 게시됨"
 }

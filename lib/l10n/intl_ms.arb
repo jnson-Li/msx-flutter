@@ -11000,7 +11000,6 @@
   "coupon_activation_failed": "Pengaktifan gagal, sila cuba lagi",
   "coupon_center_use_coming_soon": "Akan Datang",
   "search_tab_rwa": "RWA",
-  "search_tab_insights": "Wawasan",
   "dev_env_switch_title": "Tukar persekitaran",
   "dev_env_switch_confirm": "Pertukaran persekitaran memerlukan aplikasi dimulakan semula. Akaun akan dilog keluar dan cache akaun serta pasaran dipadam. Dompet dan pilihan dikekalkan. Aplikasi akan ditutup 2 saat selepas pembersihan; sila buka semula. Teruskan?",
   "dev_env_switch_busy": "Menyimpan persekitaran dan membersihkan data perniagaan…",
@@ -11767,5 +11766,10 @@
     "partner_console_sub_partner_client_count": "Sub-partner direct clients",
     "partner_console_direction": "Direction",
   "xcard_auth_status": "Dibenarkan",
-  "xcard_auth_type": "Kebenaran"
+  "xcard_auth_type": "Kebenaran",
+  "news_m_point_title": "MPoint",
+  "personal_center_maipoint": "MaiPoint",
+  "news_point_summary": "Ringkasan",
+  "news_point_just_now": "Baru diterbitkan",
+  "news_point_hours_ago": "Diterbitkan {hours} jam lalu"
 }

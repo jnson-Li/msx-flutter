@@ -102,7 +102,8 @@ class MSXNewsPointItemWidget extends StatelessWidget {
 
                     // 发布时间：友好时间格式
                     Text(
-                      MSXNewsPointTimeHelper.formatArticleTime(item.ctime),
+                      MSXNewsPointTimeHelper.formatLocalized(
+                          context, item.ctime),
                       style: TextStyle(
                         color: colors.textThird,
                         fontSize: 12,

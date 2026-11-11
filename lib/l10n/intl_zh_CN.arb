@@ -10948,7 +10948,6 @@
     "coupon_activation_failed": "激活失败，请重试",
     "coupon_center_use_coming_soon": "敬请期待",
     "search_tab_rwa": "RWA",
-    "search_tab_insights": "麦点",
   "dev_env_switch_title": "切换环境",
   "dev_env_switch_confirm": "切换环境需要重新启动 App，将退出当前账号并清理账户、行情等业务缓存，保留钱包和偏好设置。清理完成 2 秒后 App 将自动退出，请重新打开。是否继续？",
   "dev_env_switch_busy": "正在保存环境并清理业务数据…",
@@ -11753,4 +11752,10 @@
     "partner_console_direction": "方向",
     "xcard_auth_status": "授权",
     "xcard_auth_type": "授权"
+,
+    "news_m_point_title": "麦点",
+    "personal_center_maipoint": "麦点",
+    "news_point_summary": "摘要",
+    "news_point_just_now": "刚刚发布",
+    "news_point_hours_ago": "{hours}小时前发布"
 }

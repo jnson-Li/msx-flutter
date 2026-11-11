@@ -10961,7 +10961,6 @@
     "coupon_activation_failed": "Activation failed, please try again",
     "coupon_center_use_coming_soon": "Coming Soon",
     "search_tab_rwa": "RWA",
-    "search_tab_insights": "Insights",
   "dev_env_switch_title": "Switch environment",
   "dev_env_switch_confirm": "Switching environments requires an app restart. You will be signed out and account and market caches cleared. Wallets and preferences are retained. The app will exit 2 seconds after cleanup; please reopen it. Continue?",
   "dev_env_switch_busy": "Saving the environment and clearing business data…",
@@ -11729,4 +11728,10 @@
     "partner_console_direction": "Direction",
     "xcard_auth_status": "Authorized",
     "xcard_auth_type": "Authorization"
+,
+    "news_m_point_title": "MPoint",
+    "personal_center_maipoint": "MaiPoint",
+    "news_point_summary": "Summary",
+    "news_point_just_now": "Just published",
+    "news_point_hours_ago": "Published {hours}h ago"
 }
