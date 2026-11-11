@@ -55,7 +55,12 @@ puts JSON.generate($commands)
         config[0],
         config[1]
       ], environment: {
-        'CI': 'true'
+        // 固定无密钥的 CI 场景，避免继承 Runner 密钥后提前触发保护检查。
+        'CI': 'true',
+        'GITLAB_CI': 'true',
+        'CI_COMMIT_REF_PROTECTED': 'false',
+        'CI_DEBUG_TRACE': 'false',
+        'USER_BEHAVIOR_LOG_AES_KEY': '',
       });
       expect(result.exitCode, 0, reason: '${result.stderr}');
       final commands = jsonDecode(result.stdout as String) as List;

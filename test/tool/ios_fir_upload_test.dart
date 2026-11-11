@@ -76,7 +76,15 @@ puts JSON.generate(uploads: $uploads, builds: $builds, error: error,
           jsonEncode(options),
           scenario,
         ],
-        environment: {'FIR_API_TOKEN': 'offline-test-placeholder'},
+        // 固定无密钥的 CI 场景，使正常及失败路径只受本测试夹具控制。
+        environment: {
+          'CI': 'true',
+          'GITLAB_CI': 'true',
+          'CI_COMMIT_REF_PROTECTED': 'false',
+          'CI_DEBUG_TRACE': 'false',
+          'USER_BEHAVIOR_LOG_AES_KEY': '',
+          'FIR_API_TOKEN': 'offline-test-placeholder',
+        },
       );
       expect(result.exitCode, 0, reason: '${result.stderr}');
       final data = jsonDecode(result.stdout.toString()) as Map<String, dynamic>;

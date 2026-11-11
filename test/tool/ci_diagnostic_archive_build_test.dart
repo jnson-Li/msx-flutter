@@ -27,28 +27,74 @@ void main() {
         environment: {...env, ...overrides},
       );
 
-  test('GitLab rejects unprotected refs, trace and invalid configuration',
+  for (final protected in ['true']) {
+    test(
+      'GitLab accepts valid key with protected ref status: $protected',
       () async {
-    for (final overrides in [
-      {'CI_COMMIT_REF_PROTECTED': 'false'},
-      {'CI_DEBUG_TRACE': 'true'},
-      {variable: 'invalid'},
-    ]) {
-      final result = await ruby('MSXDiagnosticArchiveBuild.ci_key', overrides);
-      expect(result.exitCode, isNonZero);
-      expect(result.stderr.toString().contains(fixture), isFalse);
-    }
-    final result = await ruby(
-      'abort unless MSXDiagnosticArchiveBuild.ci_key.nil?',
-      {'GITLAB_CI': 'false'},
+        final result = await ruby(
+          r'''
+MSXDiagnosticArchiveBuild.check_ci_configuration
+abort unless MSXDiagnosticArchiveBuild.ci_key == ENV.fetch("USER_BEHAVIOR_LOG_AES_KEY")
+''',
+          {'CI_COMMIT_REF_PROTECTED': protected},
+        );
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        expect(result.stdout.toString(), isEmpty);
+        expect(result.stderr.toString(), isEmpty);
+      },
     );
-    expect(result.exitCode, 0);
-  });
+  }
+
+  for (final protected in ['false', '']) {
+    test(
+      'GitLab rejects nonempty key outside protected refs: $protected',
+      () async {
+        final result = await ruby(
+          'MSXDiagnosticArchiveBuild.check_ci_configuration',
+          {'CI_COMMIT_REF_PROTECTED': protected},
+        );
+        expect(result.exitCode, isNonZero);
+        expect(result.stderr.toString(), contains('只允许在 GitLab 受保护引用上打包'));
+        expect(result.stderr.toString(), isNot(contains(fixture)));
+      },
+    );
+  }
 
   test(
-      'missing key warns and selects in-memory diagnostics in both build paths',
+    'GitLab rejects trace and invalid configuration on protected refs',
+    () async {
+      for (final overrides in [
+        {'CI_DEBUG_TRACE': 'true'},
+        {'CI_DEBUG_TRACE': 'TRUE'},
+        {variable: 'invalid'},
+        {variable: List.filled(63, 'a').join()},
+        {variable: List.filled(65, 'a').join()},
+      ]) {
+        final result = await ruby(
+          'MSXDiagnosticArchiveBuild.ci_key',
+          overrides,
+        );
+        expect(result.exitCode, isNonZero);
+        expect(result.stderr.toString().contains(fixture), isFalse);
+      }
+      final result = await ruby(
+        'abort unless MSXDiagnosticArchiveBuild.ci_key.nil?',
+        {'GITLAB_CI': 'false'},
+      );
+      expect(result.exitCode, 0);
+    },
+  );
+
+  // 空值和未配置均先于保护引用/调试追踪校验跳过密钥注入，普通分支继续内存模式打包。
+  for (final missing in [false, true]) {
+    test(
+      'empty or missing key continues both build paths: missing=$missing',
       () async {
-    final result = await ruby(r'''
+        for (final protected in ['true', 'false', '']) {
+          for (final trace in ['false', 'true']) {
+            final result = await ruby(
+              (missing ? 'ENV.delete("USER_BEHAVIOR_LOG_AES_KEY")\n' : '') +
+                  r'''
 MSXDiagnosticArchiveBuild.check_ci_configuration
 abort unless MSXDiagnosticArchiveBuild.ci_key.nil?
 definition = "MSX_DIAGNOSTIC_LOGS_MEMORY_ONLY=true"
@@ -59,11 +105,21 @@ previous = Base64.strict_encode64("MSXEnv=test")
 gradle = ["assemble", "-Pdart-defines=#{previous}"]
 abort unless MSXDiagnosticArchiveBuild.without_key(gradle, gradle: true) ==
   ["assemble", "-Pdart-defines=#{previous},#{Base64.strict_encode64(definition)}"]
-''', {variable: '', 'CI_COMMIT_REF_PROTECTED': 'false'});
-    expect(result.exitCode, 0);
-    expect(result.stderr.toString(), contains('继续打包'));
-    expect(result.stderr.toString(), contains('仅保存在内存'));
-  });
+''',
+              {
+                variable: '',
+                'CI_COMMIT_REF_PROTECTED': protected,
+                'CI_DEBUG_TRACE': trace,
+              },
+            );
+            expect(result.exitCode, 0, reason: '${result.stderr}');
+            expect(result.stderr.toString(), contains('继续打包'));
+            expect(result.stderr.toString(), contains('仅保存在内存'));
+          }
+        }
+      },
+    );
+  }
 
   for (final platform in ['ipa', 'apk', 'appbundle']) {
     test('$platform gets private define file and only logs redacted output',

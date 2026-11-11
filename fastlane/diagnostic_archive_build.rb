@@ -40,6 +40,7 @@ module MSXDiagnosticArchiveBuild
     return unless ENV["GITLAB_CI"] == "true"
 
     key = ENV[KEY_NAME].to_s
+    # 无密钥时继续内存模式打包，不受引用保护状态和调试追踪设置影响。
     return if key.empty?
 
     unless ENV["CI_COMMIT_REF_PROTECTED"] == "true"
@@ -50,7 +51,7 @@ module MSXDiagnosticArchiveBuild
     end
 
     unless key.match?(/\A[0-9a-fA-F]{64}\z/)
-      raise ArgumentError, "请设置 GitLab 受保护变量 #{KEY_NAME}（64 个十六进制字符）"
+      raise ArgumentError, "请设置 GitLab CI/CD 变量 #{KEY_NAME}（64 个十六进制字符）"
     end
     key
   end
