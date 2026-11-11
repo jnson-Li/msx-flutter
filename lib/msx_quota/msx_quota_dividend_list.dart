@@ -87,77 +87,18 @@ class _MSXQuotaDividendFilterBarState extends State<MSXQuotaDividendFilterBar> {
         padding: const EdgeInsets.symmetric(
           horizontal: MSXUIConstants.spacing16,
         ),
-        child: Row(
-          children: [
-            _DividendFilterChip(
+        child: MSXQuotaEarningsFilterRow(
+          trailing: filtered
+              ? MSXQuotaEarningsClearButton(
+                  onPressed: () => widget.onChanged(MSXQuotaEarningsScope.all),
+                )
+              : null,
+          chips: [
+            MSXQuotaEarningsFilterChip(
               key: widget.scopeKey,
               label: widget.scope.chipLabel(l10n),
               expanded: _opening,
               onTap: _open,
-            ),
-            if (filtered) ...[
-              const Spacer(),
-              MSXQuotaEarningsClearButton(
-                onPressed: () => widget.onChanged(MSXQuotaEarningsScope.all),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 28 高筛选胶囊：输入底、6 圆角、14 Medium。箭头是 16 的实心三角，展开时旋转 180 度。
-class _DividendFilterChip extends StatelessWidget {
-  const _DividendFilterChip({
-    super.key,
-    required this.label,
-    required this.expanded,
-    required this.onTap,
-  });
-
-  static const _arrow = 'assets/images/icon/dropdown_arrow_down.svg';
-
-  final String label;
-  final bool expanded;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.cvColors();
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        height: MSXUIConstants.px_28,
-        padding: const EdgeInsets.symmetric(
-          horizontal: MSXUIConstants.spacing12,
-        ),
-        decoration: BoxDecoration(
-          color: colors.bgInput,
-          borderRadius: BorderRadius.circular(MSXUIConstants.radius6),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              maxLines: 1,
-              style: colors.textFirst.s14W500.copyWith(height: 1.3),
-            ),
-            const SizedBox(width: MSXUIConstants.spacing8),
-            RotatedBox(
-              quarterTurns: expanded ? 2 : 0,
-              child: SvgPicture.asset(
-                _arrow,
-                width: MSXUIConstants.spacing16,
-                height: MSXUIConstants.spacing16,
-                colorFilter: ColorFilter.mode(
-                  colors.textFirst,
-                  BlendMode.srcIn,
-                ),
-              ),
             ),
           ],
         ),

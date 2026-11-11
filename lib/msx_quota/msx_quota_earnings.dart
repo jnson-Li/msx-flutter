@@ -350,16 +350,30 @@ String msxQuotaEarningsRevenueText(
   Lt l10n,
   MSXQuotaEarningsEvent event, {
   required bool chinese,
+  bool simplifiedChinese = true,
 }) {
   return l10n.quota_earnings_revenue(
-    msxQuotaEarningsAmountText(event.predictedRevenue, chinese: chinese),
-    msxQuotaEarningsAmountText(event.actualRevenue, chinese: chinese),
+    msxQuotaEarningsAmountText(
+      event.predictedRevenue,
+      chinese: chinese,
+      simplifiedChinese: simplifiedChinese,
+    ),
+    msxQuotaEarningsAmountText(
+      event.actualRevenue,
+      chinese: chinese,
+      simplifiedChinese: simplifiedChinese,
+    ),
   );
 }
 
-/// 营收和概况里的总市值、总股本同一套缩写：中文用万亿/亿/万，其它语言用 T/B/M/K。
+/// 营收和概况里的总市值、总股本同一套缩写。
+/// 简体中文用万亿/亿/万，繁体中文用萬億/億/萬，其它语言用 T/B/M/K。
 /// 空值、0 显示 `-`。设计稿里已经带单位的文案不再按数字重算。
-String msxQuotaEarningsAmountText(String? raw, {required bool chinese}) {
+String msxQuotaEarningsAmountText(
+  String? raw, {
+  required bool chinese,
+  bool simplifiedChinese = true,
+}) {
   final text = raw?.trim() ?? '';
   if (text.isEmpty) {
     return msxQuotaEarningsMissing;
@@ -368,7 +382,12 @@ String msxQuotaEarningsAmountText(String? raw, {required bool chinese}) {
   if (value == null) {
     return text;
   }
-  return msxRwaFormatAmount(value, chinese: chinese) ?? msxQuotaEarningsMissing;
+  return msxRwaFormatAmount(
+        value,
+        chinese: chinese,
+        simplifiedChinese: simplifiedChinese,
+      ) ??
+      msxQuotaEarningsMissing;
 }
 
 final RegExp _earningsTicker = RegExp(r'^[a-z0-9][a-z0-9.\-/_]*$');

@@ -4,7 +4,7 @@
   "generatorVersion": "^1.2.1",
   "arbFiles": {
     "lib/l10n/intl_en.arb": "683e00dd251ea76578eb517c48ed2446dfebd0e0e8e723b3c4a4530179c5a7f3",
-    "lib/l10n/intl_es.arb": "a82117975e84269c62990a79735efc7baf5fdbc20cb9036f9d3342069247b07d",
+    "lib/l10n/intl_es.arb": "6c836fee458a9a82a804bd13186e1c90db939d50d6c83fb65d6d63e2288d6734",
     "lib/l10n/intl_id.arb": "d744e286578a3238c41f6c12c0c75619ef5360f1248c6495a03a80bea573f3e6",
     "lib/l10n/intl_ja.arb": "b1ac94f28ab298608e67f13ce5c8e0558bc62226358e8cd1989cab7cdd691a66",
     "lib/l10n/intl_ko.arb": "9a71c99032bb926479946a5ea7c8a9eb06efca1db5ce33797d401176423742f1",

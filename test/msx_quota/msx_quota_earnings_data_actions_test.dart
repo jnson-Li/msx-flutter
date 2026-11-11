@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:go_router/go_router.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
@@ -113,6 +114,30 @@ void main() {
     expect(
       msxQuotaEarningsAmountText('5030000000000', chinese: true),
       '5.03万亿',
+    );
+    expect(
+      msxQuotaEarningsAmountText(
+        '46003000',
+        chinese: true,
+        simplifiedChinese: false,
+      ),
+      '4,600.3萬',
+    );
+    expect(
+      msxQuotaEarningsAmountText(
+        '370000000',
+        chinese: true,
+        simplifiedChinese: false,
+      ),
+      '3.7億',
+    );
+    expect(
+      msxQuotaEarningsAmountText(
+        '5030000000000',
+        chinese: true,
+        simplifiedChinese: false,
+      ),
+      '5.03萬億',
     );
     expect(
       msxQuotaEarningsAmountText('113350453600.0', chinese: true),
@@ -428,6 +453,103 @@ void main() {
     final l10n = Lt.of(tester.element(find.text('AAPL')));
     expect(
       find.text(l10n.quota_earnings_revenue('1,133.5亿', '-')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('繁体中文营收单位使用萬和億', (tester) async {
+    await tester.pumpWidget(
+      earningsTestHost(
+        const MSXQuotaEarningsCalendarPage(
+          events: [
+            MSXQuotaEarningsEvent(
+              displayName: 'ASTS',
+              name: 'AST SpaceMobile',
+              predictedRevenue: '46003000',
+              actualRevenue: '370000000',
+            ),
+            MSXQuotaEarningsEvent(
+              displayName: 'CEVA',
+              name: 'CEVA Inc',
+              predictedRevenue: '32709000',
+              actualRevenue: '29063000',
+            ),
+          ],
+        ),
+        locale: const Locale('zh', 'TW'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = Lt.of(tester.element(find.text('ASTS')));
+    expect(
+      find.text(l10n.quota_earnings_revenue('4,600.3萬', '3.7億')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.quota_earnings_revenue('3,270.9萬', '2,906.3萬')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('万'), findsNothing);
+    expect(find.textContaining('亿'), findsNothing);
+  });
+
+  testWidgets('财报和分红共用的清除按钮在西班牙语显示 Restablecer', (tester) async {
+    await tester.pumpWidget(
+      earningsTestHost(
+        MSXQuotaEarningsClearButton(onPressed: () {}),
+        locale: const Locale('es'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Restablecer'), findsOneWidget);
+    expect(find.text('Claro'), findsNothing);
+  });
+
+  testWidgets('长语言选中发布时间后筛选行不溢出', (tester) async {
+    await initializeDateFormatting('tr');
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      earningsTestHost(
+        const MSXQuotaEarningsCalendarPage(
+          events: [],
+          isLoggedIn: earningsLoggedIn,
+        ),
+        locale: const Locale('tr'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(MSXQuotaEarningsCalendarPage.releaseKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(MSXPopupFilter.itemKey('regular')));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final clear = tester.getRect(
+      find.byKey(MSXQuotaEarningsClearButton.buttonKey),
+    );
+    final release = tester.getRect(
+      find.byKey(MSXQuotaEarningsCalendarPage.releaseKey),
+    );
+    expect(clear.right, closeTo(390 - 16, 1));
+    expect(clear.left, greaterThanOrEqualTo(16));
+    expect(release.right, lessThan(clear.left));
+    expect(release.left, greaterThan(16));
+    expect(
+      find.descendant(
+        of: find.byKey(MSXQuotaEarningsCalendarPage.releaseKey),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              widget.data == 'Normal Çalışma Saatleri' &&
+              widget.overflow == TextOverflow.ellipsis,
+        ),
+      ),
       findsOneWidget,
     );
   });

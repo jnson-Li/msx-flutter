@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/logger.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
@@ -10,7 +9,6 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_list.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_detail_page.dart';
@@ -298,7 +296,7 @@ class _MSXQuotaEarningsCalendarPageState
               unawaited(_load());
             },
           ),
-          // 筛选行高 44、左右 16。胶囊按文案撑开，清除贴在最右侧。
+          // 筛选行高 44、左右 16。短文案按内容撑开，过长时省略，清除贴在最右侧。
           // 未登录没有范围和发布时间两枚筛选，整行不占位。
           if (_loggedIn)
             SizedBox(
@@ -307,28 +305,23 @@ class _MSXQuotaEarningsCalendarPageState
                 padding: const EdgeInsets.symmetric(
                   horizontal: MSXUIConstants.spacing16,
                 ),
-                child: Row(
-                  children: [
-                    if (_loggedIn) ...[
-                      _EarningsFilterChip(
-                        key: MSXQuotaEarningsCalendarPage.scopeKey,
-                        label: _scope.chipLabel(l10n),
-                        expanded: _opening == _EarningsFilterKind.scope,
-                        onTap: () => _open(_EarningsFilterKind.scope),
-                      ),
-                      const SizedBox(width: MSXUIConstants.spacing8),
-                    ],
-                    if (_loggedIn)
-                      _EarningsFilterChip(
-                        key: MSXQuotaEarningsCalendarPage.releaseKey,
-                        label: _release.chipLabel(l10n),
-                        expanded: _opening == _EarningsFilterKind.release,
-                        onTap: () => _open(_EarningsFilterKind.release),
-                      ),
-                    if (_hasFilter) ...[
-                      const Spacer(),
-                      MSXQuotaEarningsClearButton(onPressed: _clearFilters),
-                    ],
+                child: MSXQuotaEarningsFilterRow(
+                  trailing: _hasFilter
+                      ? MSXQuotaEarningsClearButton(onPressed: _clearFilters)
+                      : null,
+                  chips: [
+                    MSXQuotaEarningsFilterChip(
+                      key: MSXQuotaEarningsCalendarPage.scopeKey,
+                      label: _scope.chipLabel(l10n),
+                      expanded: _opening == _EarningsFilterKind.scope,
+                      onTap: () => _open(_EarningsFilterKind.scope),
+                    ),
+                    MSXQuotaEarningsFilterChip(
+                      key: MSXQuotaEarningsCalendarPage.releaseKey,
+                      label: _release.chipLabel(l10n),
+                      expanded: _opening == _EarningsFilterKind.release,
+                      onTap: () => _open(_EarningsFilterKind.release),
+                    ),
                   ],
                 ),
               ),
@@ -363,60 +356,3 @@ class _MSXQuotaEarningsCalendarPageState
   }
 }
 
-/// 28 高筛选胶囊：输入底、6 圆角、14 Medium。箭头是 16 的实心三角，展开时旋转 180 度。
-class _EarningsFilterChip extends StatelessWidget {
-  const _EarningsFilterChip({
-    super.key,
-    required this.label,
-    required this.expanded,
-    required this.onTap,
-  });
-
-  static const _arrow = 'assets/images/icon/dropdown_arrow_down.svg';
-
-  final String label;
-  final bool expanded;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.cvColors();
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        height: MSXUIConstants.px_28,
-        padding: const EdgeInsets.symmetric(
-          horizontal: MSXUIConstants.spacing12,
-        ),
-        decoration: BoxDecoration(
-          color: colors.bgInput,
-          borderRadius: BorderRadius.circular(MSXUIConstants.radius6),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              maxLines: 1,
-              style: colors.textFirst.s14W500.copyWith(height: 1.3),
-            ),
-            const SizedBox(width: MSXUIConstants.spacing8),
-            RotatedBox(
-              quarterTurns: expanded ? 2 : 0,
-              child: SvgPicture.asset(
-                _arrow,
-                width: MSXUIConstants.spacing16,
-                height: MSXUIConstants.spacing16,
-                colorFilter: ColorFilter.mode(
-                  colors.textFirst,
-                  BlendMode.srcIn,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

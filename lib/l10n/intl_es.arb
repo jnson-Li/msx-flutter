@@ -6121,7 +6121,7 @@
       }
     }
   },
-  "quota_earnings_clear": "Claro",
+  "quota_earnings_clear": "Restablecer",
   "quota_earnings_empty_desc": "Prueba con otra cita",
   "quota_earnings_empty_title": "No hay ganancias en este día",
   "quota_earnings_publish_time": "Tiempo de lanzamiento",

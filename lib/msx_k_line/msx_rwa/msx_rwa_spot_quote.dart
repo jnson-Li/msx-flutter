@@ -263,21 +263,30 @@ String? msxRwaFormatChangeValue(String? raw, int precision) {
   return value < 0 ? text : '+$text';
 }
 
-String? msxRwaFormatAmount(num? raw, {required bool chinese}) {
+String? msxRwaFormatAmount(
+  num? raw, {
+  required bool chinese,
+  bool? simplifiedChinese,
+}) {
   final value = raw?.toDouble();
   if (value == null || value == 0) {
     return null;
   }
+  // 未指定时中文沿用简体单位。财报日历的繁体需要显式传 false。
+  final simplified = simplifiedChinese ?? chinese;
   if (value.abs() >= 1000000000000) {
     final text = _formatNumber(value / 1000000000000, 2);
     if (text == null) {
       return null;
     }
-    return chinese ? '$text万亿' : '${text}T';
+    if (!chinese) {
+      return '${text}T';
+    }
+    return simplified ? '$text万亿' : '$text萬億';
   }
   return value.toAbbreviationString(
     isChineseLanguage: chinese,
-    isChineseLanguageSimple: chinese,
+    isChineseLanguageSimple: simplified,
     mDecimalSeparator: '.',
     mGroupingSeparator: ',',
   );

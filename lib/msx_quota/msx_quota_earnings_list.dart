@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -14,6 +15,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_common/msx_toast.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_quota/msx_quota_earnings.dart';
+import 'package:msx/msx_quota/msx_quota_macro.dart';
 import 'package:msx/msx_quota/msx_quota_earnings_phone_calendar.dart';
 import 'package:msx/msx_quota/msx_quota_rwa_currency.dart';
 import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
@@ -119,40 +121,37 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n();
-    // 筛选行：高 44、左右 16、上下 6。胶囊按文案撑开，避免长语言被中文定宽裁切。
+    // 筛选行：高 44、左右 16。短文案按内容撑开，过长时省略，清除始终贴在右侧。
     return SizedBox(
       height: 44,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: MSXUIConstants.spacing16,
         ),
-        child: Row(
-          children: [
-            if (widget.showScope) ...[
-              _EarningsFilterChip(
+        child: MSXQuotaEarningsFilterRow(
+          trailing: _hasFilter
+              ? MSXQuotaEarningsClearButton(
+                  onPressed: () => widget.onChanged(
+                    MSXQuotaEarningsScope.all,
+                    MSXQuotaEarningsRelease.all,
+                  ),
+                )
+              : null,
+          chips: [
+            if (widget.showScope)
+              MSXQuotaEarningsFilterChip(
                 key: widget.scopeKey,
                 label: widget.scope.chipLabel(l10n),
                 expanded: _opening == _EarningsFilterKind.scope,
                 onTap: () => _open(_EarningsFilterKind.scope),
               ),
-              const SizedBox(width: MSXUIConstants.spacing8),
-            ],
             if (widget.showRelease)
-              _EarningsFilterChip(
+              MSXQuotaEarningsFilterChip(
                 key: widget.releaseKey,
                 label: widget.release.chipLabel(l10n),
                 expanded: _opening == _EarningsFilterKind.release,
                 onTap: () => _open(_EarningsFilterKind.release),
               ),
-            if (_hasFilter) ...[
-              const Spacer(),
-              MSXQuotaEarningsClearButton(
-                onPressed: () => widget.onChanged(
-                  MSXQuotaEarningsScope.all,
-                  MSXQuotaEarningsRelease.all,
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -168,6 +167,27 @@ class MSXQuotaEarningsClearButton extends StatelessWidget {
 
   final VoidCallback onPressed;
 
+  static TextStyle textStyle(Color color) {
+    return TextStyle(
+      color: color,
+      fontSize: 12,
+      fontWeight: FontWeight.w400,
+      height: 1.3,
+      letterSpacing: 0,
+      fontFamily: 'Switzer',
+      fontFamilyFallback: const ['PingFang SC', 'Roboto'],
+    );
+  }
+
+  /// 和按钮实际占位同一套字号，供筛选行判断是否还放得下。
+  static double preferredWidth(BuildContext context) {
+    return _quotaFilterTextWidth(
+      context,
+      context.l10n().quota_earnings_clear,
+      textStyle(context.cvColors().textBrand),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -176,23 +196,102 @@ class MSXQuotaEarningsClearButton extends StatelessWidget {
       onTap: onPressed,
       child: Text(
         context.l10n().quota_earnings_clear,
-        style: TextStyle(
-          color: context.cvColors().textBrand,
-          fontSize: 12,
-          fontWeight: FontWeight.w400,
-          height: 1.3,
-          letterSpacing: 0,
-          fontFamily: 'Switzer',
-          fontFamilyFallback: const ['PingFang SC', 'Roboto'],
-        ),
+        maxLines: 1,
+        softWrap: false,
+        style: textStyle(context.cvColors().textBrand),
       ),
     );
   }
 }
 
+/// 筛选胶囊和右侧清除排成一行。
+/// 宽度够时胶囊按文案撑开，清除贴在最右。不够时从更长的胶囊扣宽度并省略，短文案尽量保持完整。
+class MSXQuotaEarningsFilterRow extends StatelessWidget {
+  const MSXQuotaEarningsFilterRow({
+    super.key,
+    required this.chips,
+    this.trailing,
+  });
+
+  final List<MSXQuotaEarningsFilterChip> chips;
+  final Widget? trailing;
+
+  static const double _gap = MSXUIConstants.spacing8;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final preferred = [
+          for (final chip in chips)
+            MSXQuotaEarningsFilterChip.preferredWidth(context, chip.label),
+        ];
+        final betweenGaps = chips.length <= 1 ? 0.0 : (chips.length - 1) * _gap;
+        final trailingWidth =
+            trailing == null ? 0.0 : MSXQuotaEarningsClearButton.preferredWidth(context);
+        final trailingGap = trailing == null ? 0.0 : _gap;
+        // 留 1px，避免文字测量和实际排版的亚像素差再把行撑出屏幕。
+        final budget = math.max(
+          0.0,
+          constraints.maxWidth - trailingWidth - betweenGaps - trailingGap - 1,
+        );
+        final widths = _quotaFilterFitWidths(preferred, budget);
+        return Row(
+          children: [
+            for (var index = 0; index < chips.length; index++) ...[
+              if (index > 0) const SizedBox(width: _gap),
+              SizedBox(width: widths[index], child: chips[index]),
+            ],
+            if (trailing != null) ...[
+              const Spacer(),
+              trailing!,
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 按内容宽度分配。超出预算时先压缩更宽的胶囊，且不低于箭头和内边距。
+List<double> _quotaFilterFitWidths(List<double> preferred, double budget) {
+  if (preferred.isEmpty) {
+    return const [];
+  }
+  final total = preferred.fold<double>(0, (sum, width) => sum + width);
+  if (total <= budget) {
+    return preferred;
+  }
+  final widths = [...preferred];
+  var overflow = total - budget;
+  final order = List<int>.generate(widths.length, (index) => index)
+    ..sort((a, b) => widths[b].compareTo(widths[a]));
+  for (final index in order) {
+    if (overflow <= 0) {
+      break;
+    }
+    final shrinkable =
+        math.max(0.0, widths[index] - MSXQuotaEarningsFilterChip.minWidth);
+    final shrink = math.min(shrinkable, overflow);
+    widths[index] -= shrink;
+    overflow -= shrink;
+  }
+  return widths;
+}
+
+double _quotaFilterTextWidth(BuildContext context, String text, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  return painter.width.ceilToDouble();
+}
+
 /// 28 高筛选胶囊：输入底、6 圆角、14 Medium。箭头是 16 的实心三角，展开时旋转 180 度。
-class _EarningsFilterChip extends StatelessWidget {
-  const _EarningsFilterChip({
+class MSXQuotaEarningsFilterChip extends StatelessWidget {
+  const MSXQuotaEarningsFilterChip({
     super.key,
     required this.label,
     required this.expanded,
@@ -201,9 +300,28 @@ class _EarningsFilterChip extends StatelessWidget {
 
   static const _arrow = 'assets/images/icon/dropdown_arrow_down.svg';
 
+  /// 左右 12 内边距、文案和箭头间距 8、箭头 16。再窄箭头会被挤出胶囊。
+  static const double minWidth = MSXUIConstants.spacing12 * 2 +
+      MSXUIConstants.spacing8 +
+      MSXUIConstants.spacing16;
+
   final String label;
   final bool expanded;
   final VoidCallback onTap;
+
+  static TextStyle labelStyle(Color color) {
+    return color.s14W500.copyWith(height: 1.3);
+  }
+
+  /// 文案加胶囊内边距和箭头，和实际胶囊宽度一致。
+  static double preferredWidth(BuildContext context, String label) {
+    return _quotaFilterTextWidth(
+          context,
+          label,
+          labelStyle(context.cvColors().textFirst),
+        ) +
+        minWidth;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -221,12 +339,15 @@ class _EarningsFilterChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(MSXUIConstants.radius6),
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              label,
-              maxLines: 1,
-              style: colors.textFirst.s14W500.copyWith(height: 1.3),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
+                style: labelStyle(colors.textFirst),
+              ),
             ),
             const SizedBox(width: MSXUIConstants.spacing8),
             RotatedBox(
@@ -573,6 +694,9 @@ class _EarningsEventRow extends StatelessWidget {
           builder: (context, currency) {
             final fullName = currency?.fullName?.trim() ?? '';
             final company = fullName.isNotEmpty ? fullName : event.company;
+            final amountStyle = msxQuotaMacroAmountStyle(
+              Localizations.localeOf(context),
+            );
             // 左侧信息顶对齐：32 logo 贴着代码行，间距 10。右侧日历按钮在整行里垂直居中。
             return Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -629,12 +753,14 @@ class _EarningsEventRow extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: MSXUIConstants.spacing6),
+                // 简体用万/亿，繁体（zh_TW / zh_HK / zh_MO）用萬/億，其它语言用 T/B/M/K。
                 Text(
                   msxQuotaEarningsRevenueText(
                     l10n,
                     event,
-                    chinese:
-                        Localizations.localeOf(context).languageCode == 'zh',
+                    chinese: amountStyle != MSXQuotaMacroAmountStyle.compact,
+                    simplifiedChinese: amountStyle ==
+                        MSXQuotaMacroAmountStyle.simplifiedChinese,
                   ),
                   style: colors.textSecond.s12W400.copyWith(height: 1.3),
                 ),

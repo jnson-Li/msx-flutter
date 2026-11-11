@@ -93,7 +93,7 @@ extension MSXNumExt on num {
   }
 
   /// 数字转换为格式化缩写字符串
-  /// `zh_CN` 和 `zh_TW` 转换为 `亿` 或 `万`，精度为 1 位小数
+  /// 简体中文转换为 `亿` 或 `万`，繁体中文转换为 `億` 或 `萬`，精度为 1 位小数
   /// 其他语言根据数值大小转换为 `B` `M` `K`，精度为 1 位小数
   /// 其他情况按照标准格式化转换数字
   String? toAbbreviationString(
@@ -108,7 +108,8 @@ extension MSXNumExt on num {
       MSXRoundingMode mode = MSXRoundingMode.truncate}) {
     final mIsChineseLanguage = isChineseLanguage ?? MSXAppInfoManager().languageIsChinese();
     if (mIsChineseLanguage) {
-      final isSimpleCN = isChineseLanguage ?? MSXAppInfoManager().languageIsChinese();
+      // 简体用万/亿，繁体用萬/億。未传文种时仍用简体，避免旧调用方文案变化。
+      final isSimpleCN = isChineseLanguageSimple ?? mIsChineseLanguage;
       if (abs() >= pow(10, 8)) {
         final value = this / pow(10, 8);
         return '${value.toDecimalString(scale: 1, isNeedGroupSeparator: isNeedGroupSeparator, isNeedSign: isNeedSign, mDecimalSeparator: mDecimalSeparator, mGroupingSeparator: mGroupingSeparator) ?? ''}${isSimpleCN ? "亿" : "億"}';
