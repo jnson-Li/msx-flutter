@@ -56,6 +56,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('旧 JuPay H5 回调返回失败并停留在当前页面', (tester) async {
+    await open(tester);
+    final callback = _Callback();
+    bridge.msxPayFunction('{"action":"pay","qrcode":"retired"}', callback);
+    await tester.pumpAndSettle();
+    expect(callback.results, ['error']);
+    expect(find.text('web'), findsOneWidget);
+    expect(find.text('home'), findsNothing);
+  });
+
   testWidgets('新旧协议更新当前导航栏，忽略错误类型', (tester) async {
     await open(tester);
     bridge.functionMap['hidNav']!('true');

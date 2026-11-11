@@ -4,7 +4,6 @@ import 'package:dsbridge_flutter/dsbridge_flutter.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_pay/msx_web/msx_pay_js_bridge.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 
@@ -224,12 +223,10 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
     return theme;
   }
 
-  /// jupay h5 function
+  /// 兼容旧 H5 调用，已退役的支付操作直接返回原协议的错误值。
   @pragma('vm:entry-point')
   void msxPayFunction(dynamic arg, CompletionHandler handler) {
-    msxPayHandlerH5Js(context, arg).then((value) {
-      handler.complete(value);
-    });
+    handler.complete('error');
   }
 
   // 旧 H5 协议：有效码完成回调，无效码发送 progress error。
