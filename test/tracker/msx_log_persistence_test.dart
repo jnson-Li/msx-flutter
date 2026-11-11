@@ -51,6 +51,7 @@ void main() {
     sandbox = await Directory.systemTemp.createTemp('msx_durable_logs_');
     root = Directory(p.join(sandbox.path, 'user_behavior_logs'));
     tracker = MSXUserBehaviorTracker();
+    tracker.setArchiveKeyForTest(List.filled(64, 'a').join());
     tracker.setLogDatabaseFactory(databaseFactoryFfi);
     tracker.setApplicationDocumentsDirectoryProvider(() async => sandbox);
     tracker.setTempDirectoryProvider(() async => sandbox);
@@ -71,6 +72,7 @@ void main() {
     tracker.onWriteFailure = null;
     await tracker.clearLogs();
     await tracker.dispose();
+    tracker.setArchiveKeyForTest(null);
     tracker.setApplicationDocumentsDirectoryProvider(null);
     tracker.setTempDirectoryProvider(null);
     tracker.setZipDirectoryDelegate(null);
@@ -115,6 +117,41 @@ void main() {
     expect(calls, 1);
     expect(await tracker.pendingLogCount(), 1);
     dio.close();
+  });
+
+  test('RWA 止盈止损 GET 返回原始业务数据，归档只记录排查字段', () async {
+    const path = '/ex/future-u/trade/rwa/entrust/profit-list';
+    final result = {
+      'items': [
+        {'symbol': 'AAPL', 'stopPrice': '350.125', 'uid': 'private-fixture'},
+      ],
+    };
+    final dio = Dio()
+      ..interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        handler.resolve(Response(
+          requestOptions: options,
+          statusCode: 200,
+          data: {'rc': 0, 'result': result},
+        ));
+      }));
+    addTearDown(dio.close);
+    final request = MSXRequest.forTesting(dio, host: 'example.invalid');
+    expect(await request.get(path: path, isBehaviorTracker: true), result);
+
+    await tracker.flushLogs();
+    final event = (await readEvents()).singleWhere(
+      (event) => (event['api_path'] as String?)?.endsWith(path) ?? false,
+    );
+    expect(event['status_code'], 200);
+    expect(event['diagnostic_response'], {
+      'rc': 0,
+      'result': {
+        'items': {
+          'count': 1,
+          'rows': [{'symbol': 'AAPL', 'stopPrice': '350.125'}],
+        },
+      },
+    });
   });
 
   test('日志落盘失败明确报告，成功业务响应不变且不重发请求', () async {

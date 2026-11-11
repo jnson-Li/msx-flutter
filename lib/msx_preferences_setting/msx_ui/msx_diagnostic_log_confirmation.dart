@@ -1,5 +1,20 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 
+class DiagnosticLogUploadVisibility extends StatelessWidget {
+  const DiagnosticLogUploadVisibility({
+    super.key,
+    required this.canArchive,
+    required this.child,
+  });
+
+  final bool canArchive;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      canArchive ? child : const SizedBox.shrink();
+}
+
 /// 展示诊断日志上传说明，并且只在用户确认后执行上传回调。
 Future<void> showDiagnosticLogUploadConfirmation({
   required BuildContext context,

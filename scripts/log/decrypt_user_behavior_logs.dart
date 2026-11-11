@@ -1,3 +1,7 @@
+// 兼容旧工作流的本地解密入口；不用于解包不可信归档。
+// 推荐使用同目录 decrypt_user_behavior_logs.py：显式 --key-format legacy/hex，
+// 认证后仅提取 JSON，并校验路径、符号链接、重复条目及大小上限。
+// 本工具仍会整包解压，不具备 Python 入口的安全解包边界。
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -144,23 +148,22 @@ String _defaultOutputPath(String inputPath) {
 }
 
 Uint8List _obtainKey(Map<String, String> params) {
-  final keyHex = params['key'] ?? Platform.environment['USER_BEHAVIOR_LOG_AES_KEY'];
-  if (keyHex != null && keyHex.trim().isNotEmpty) {
-    try {
-      final keyBytes = _decodeHex(keyHex.trim());
-      if (keyBytes.length == 32) {
-        stdout.writeln('使用外部提供的密钥');
-        return keyBytes;
-      } else {
-        stderr.writeln('密钥长度必须为 256 bit (64 个十六进制字符)，当前长度: ${keyBytes.length * 8} bit');
-      }
-    } on FormatException catch (error) {
-      stderr.writeln('密钥格式错误: $error');
+  final keyHex =
+      params['key'] ?? Platform.environment['USER_BEHAVIOR_LOG_AES_KEY'];
+  if (keyHex != null && keyHex.isNotEmpty) {
+    if (!RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(keyHex)) {
+      throw const FormatException('密钥必须为 64 个十六进制字符');
     }
+    return _decodeHex(keyHex);
   }
-
-  stdout.writeln('未提供有效密钥，使用默认密钥 juApp2025');
-  return _deriveDefaultKey();
+  final passphrase = Platform.environment['USER_BEHAVIOR_LOG_PASSPHRASE'];
+  if (passphrase == null || passphrase.isEmpty) {
+    throw StateError('请通过环境变量提供归档密钥或旧版口令');
+  }
+  final bytes = utf8.encode(passphrase);
+  return Uint8List.fromList(
+    List.generate(32, (i) => bytes[i % bytes.length]),
+  );
 }
 
 Uint8List _decrypt(Uint8List data, Uint8List key) {
@@ -203,20 +206,6 @@ Uint8List _decodeHex(String hex) {
     result[i ~/ 2] = int.parse(byte, radix: 16);
   }
   return result;
-}
-
-Uint8List _deriveDefaultKey() {
-  const passphrase = 'juApp2025';
-  final bytes = utf8.encode(passphrase);
-  if (bytes.length == 32) {
-    return Uint8List.fromList(bytes);
-  }
-
-  final buffer = Uint8List(32);
-  for (var i = 0; i < buffer.length; i++) {
-    buffer[i] = bytes[i % bytes.length];
-  }
-  return buffer;
 }
 
 Future<void> _unzipFile(File zipFile, Map<String, String> params) async {

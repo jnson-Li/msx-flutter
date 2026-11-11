@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -9,11 +10,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_archive/flutter_archive.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_lang_utils.dart';
-import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_tracker/msx_write_txt.dart';
 import 'package:msx/msx_tracker/msx_log_file_store.dart';
 import 'package:msx/msx_tracker/msx_log_queue.dart';
 import 'package:msx/msx_tracker/msx_log_recorder.dart';
+import 'package:msx/msx_tracker/msx_rwa_profit_diagnostics.dart';
 import 'package:sqflite/sqflite.dart' as sqlite;
 import 'package:msx/msx_common/logger.dart';
 import 'package:path/path.dart' as p;
@@ -228,8 +229,36 @@ class MSXUserBehaviorTracker {
         p.join('${root.path}_queue', 'pending.sqlite'), _databaseFactory ?? sqlite.databaseFactory);
   }
 
+  static const _memoryLogLimit = 1000;
+  static const _memoryLogByteLimit = 4 * 1024 * 1024;
+  final _memoryLogs = Queue<MSXBufferedLog>();
+  int _memoryLogBytes = 0;
+  String? _memoryLogAccount;
+
+  void _clearMemoryLogs() {
+    _memoryLogs.clear();
+    _memoryLogBytes = 0;
+  }
+
+  void _syncMemoryLogAccount() {
+    final account = MSXUserInfoManager().userId;
+    if (account == _memoryLogAccount) return;
+    _clearMemoryLogs();
+    _memoryLogAccount = account;
+  }
+
+  bool get isMemoryOnly =>
+      const bool.fromEnvironment('MSX_DIAGNOSTIC_LOGS_MEMORY_ONLY') ||
+      !_isValidArchiveKey(_archiveKeyHex);
+
   /// 启动时主动恢复上次未完成批次；周期任务兼顾内存失败重试、归档和过期清理。
   Future<void> initialize() async {
+    if (isMemoryOnly) {
+      if (_archiveKeyHex.isNotEmpty && !_isValidArchiveKey(_archiveKeyHex)) {
+        logger.w('诊断归档密钥格式无效，日志仅保存在内存');
+      }
+      return;
+    }
     if (kDebugMode && !_debugLogDirectoryPrinted) {
       final logDirectory = await _ensureLogRootDirectory();
       debugPrint('[MSX诊断日志] 行为日志目录: ${logDirectory.path}');
@@ -344,11 +373,14 @@ class MSXUserBehaviorTracker {
     String apiPath, {
     required String method,
     int? statusCode,
+    Object? diagnosticResponse,
     dynamic header,
     dynamic requestData,
     Map<String, dynamic>? extraData,
   }) {
     try {
+      final response =
+          msxRwaProfitListDiagnosticResponse(apiPath, diagnosticResponse);
       final sanitizedExtraData = _withoutApiResponseBodies(extraData);
       final Map<String, dynamic> mergedExtraData = {
         if (sanitizedExtraData is Map<String, dynamic>) ...sanitizedExtraData,
@@ -359,6 +391,7 @@ class MSXUserBehaviorTracker {
         'api_path': apiPath,
         'method': method,
         'status_code': statusCode,
+        if (response != null) 'diagnostic_response': response,
         "requestData": requestData,
         'timestamp': DateTime.now().toIso8601String(),
         'extra_data': mergedExtraData.isEmpty ? null : mergedExtraData,
@@ -373,16 +406,22 @@ class MSXUserBehaviorTracker {
   Future<MSXLogWriteResult> trackApiRequestError(
     String apiPath, {
     required String method,
+    int? statusCode,
+    Object? diagnosticResponse,
     dynamic header,
     dynamic error,
     dynamic requestData,
   }) {
     try {
+      final response =
+          msxRwaProfitListDiagnosticResponse(apiPath, diagnosticResponse);
       final sanitizedError = _withoutApiResponseBodies(error);
       final event = {
         'event_type': 'api_request_error',
         'api_path': apiPath,
         'method': method,
+        if (statusCode != null) 'status_code': statusCode,
+        if (response != null) 'diagnostic_response': response,
         "requestData": requestData,
         'timestamp': DateTime.now().toIso8601String(),
         'error_data': sanitizedError
@@ -481,6 +520,34 @@ class MSXUserBehaviorTracker {
   /// 普通事件默认异步提交，但返回值只有 persisted 才代表已落盘。
   /// 调用方 await 后可明确处理失败；未 await 的调用也会通过 onWriteFailure 被报告。
   Future<MSXLogWriteResult> recordEvent(Map<String, dynamic> event, {bool important = false}) {
+    if (isMemoryOnly) {
+      _syncMemoryLogAccount();
+      final MSXBufferedLog record;
+      try {
+        final rawTime = event['timestamp'];
+        final time = rawTime is String ? DateTime.tryParse(rawTime) : null;
+        record = MSXBufferedLog(event, time?.toLocal() ?? DateTime.now());
+      } catch (_) {
+        return _encodingFailure();
+      }
+      final size = record.bytes.length;
+      if (size > _memoryLogByteLimit) {
+        return Future.value(const MSXLogWriteResult(
+          MSXLogWriteStatus.failed,
+          failure: MSXLogFailure.tooLarge,
+        ));
+      }
+      while (_memoryLogs.length >= _memoryLogLimit ||
+          _memoryLogBytes + size > _memoryLogByteLimit) {
+        _memoryLogBytes -= _memoryLogs.removeFirst().bytes.length;
+      }
+      _memoryLogs.addLast(record);
+      _memoryLogBytes += size;
+      return Future.value(MSXLogWriteResult(
+        MSXLogWriteStatus.memoryOnly,
+        eventId: record.id,
+      ));
+    }
     return _recorder.record(event, important: important);
   }
 
@@ -511,6 +578,7 @@ class MSXUserBehaviorTracker {
   }
 
   Future<void> _flushBufferToFile2() {
+    if (isMemoryOnly) return Future<void>.value();
     if (_flushFuture != null) return _flushFuture!;
     return _flushFuture = _archivePendingLogs().whenComplete(() { _flushFuture = null; });
   }
@@ -624,7 +692,17 @@ class MSXUserBehaviorTracker {
     return file;
   }
 
+  String? _archiveKeyOverride;
+
+  @visibleForTesting
+  void setArchiveKeyForTest(String? keyHex) {
+    _archiveKeyOverride = keyHex;
+  }
+
   Future<File?> _createLogArchiveFile({bool overwriteExisting = true}) async {
+    if (isMemoryOnly) {
+      throw StateError('Diagnostic log archives are disabled for this build');
+    }
     await _flushBufferToFile2();
     return _fileLock.synchronized(() async {
       final rootDir = await _ensureLogRootDirectory();
@@ -639,6 +717,7 @@ class MSXUserBehaviorTracker {
         return null;
       }
 
+      final key = _readArchiveKey();
       final now = DateTime.now();
       // 使用精确到秒的时间戳作为文件名，防止重复
       final fileName = 'user_behavior_logs_${now.year.toString().padLeft(4, '0')}'
@@ -662,19 +741,22 @@ class MSXUserBehaviorTracker {
         }
       }
 
-      // 借助 flutter_archive 将目录打包成 zip
-      if (_zipDirectoryDelegate != null) {
-        await _zipDirectoryDelegate!(sourceDir: rootDir, zipFile: zipFile);
-      } else {
-        await ZipFile.createFromDirectory(
-          sourceDir: rootDir,
-          zipFile: zipFile,
-          recurseSubDirs: true,
-        );
+      try {
+        if (_zipDirectoryDelegate != null) {
+          await _zipDirectoryDelegate!(sourceDir: rootDir, zipFile: zipFile);
+        } else {
+          await ZipFile.createFromDirectory(
+            sourceDir: rootDir,
+            zipFile: zipFile,
+            recurseSubDirs: true,
+          );
+        }
+        return await _encryptArchiveFile(zipFile, key);
+      } finally {
+        if (await zipFile.exists()) {
+          await zipFile.delete();
+        }
       }
-
-      final encrypted = await _encryptArchiveFile(zipFile);
-      return encrypted;
     });
   }
 
@@ -700,8 +782,7 @@ class MSXUserBehaviorTracker {
     } catch (error) {}
   }
 
-  Future<File> _encryptArchiveFile(File zipFile) async {
-    final key = _deriveEncryptionKey();
+  Future<File> _encryptArchiveFile(File zipFile, Uint8List key) async {
     final iv = _generateRandomBytes(12);
 
     final plainBytes = await zipFile.readAsBytes();
@@ -723,25 +804,28 @@ class MSXUserBehaviorTracker {
     final encryptedFile = File('${zipFile.path}.enc');
     await encryptedFile.writeAsBytes(payload.toBytes(), flush: true);
 
-    if (await zipFile.exists()) {
-      await zipFile.delete();
-    }
-
     return encryptedFile;
   }
 
-  Uint8List _deriveEncryptionKey() {
-    const passphrase = 'juApp2025';
-    final bytes = utf8.encode(passphrase);
-    if (bytes.length == 32) {
-      return Uint8List.fromList(bytes);
+  String get _archiveKeyHex =>
+      _archiveKeyOverride ??
+      const String.fromEnvironment('USER_BEHAVIOR_LOG_AES_KEY');
+
+  static final _archiveKeyPattern = RegExp(r'^[0-9a-fA-F]{64}$');
+
+  static bool _isValidArchiveKey(String value) =>
+      value.length == 64 && _archiveKeyPattern.hasMatch(value);
+
+  Uint8List _readArchiveKey() {
+    final hex = _archiveKeyHex;
+    if (!_isValidArchiveKey(hex)) {
+      throw StateError('Diagnostic archive encryption key is missing or invalid');
     }
 
-    final buffer = Uint8List(32);
-    for (var i = 0; i < buffer.length; i++) {
-      buffer[i] = bytes[i % bytes.length];
-    }
-    return buffer;
+    return Uint8List.fromList([
+      for (var i = 0; i < hex.length; i += 2)
+        int.parse(hex.substring(i, i + 2), radix: 16),
+    ]);
   }
 
   Uint8List _generateRandomBytes(int length) {
@@ -755,6 +839,13 @@ class MSXUserBehaviorTracker {
 
   /// 获取所有日志数据
   Future<List<Map<String, dynamic>>> getAllLogs(BuildContext context) async {
+    if (isMemoryOnly) {
+      _syncMemoryLogAccount();
+      return [
+        for (final record in _memoryLogs)
+          jsonDecode(utf8.decode(record.bytes)) as Map<String, dynamic>,
+      ]..sort(_compareLogTimestamp);
+    }
     await _flushBufferToFile2();
 
     try {
@@ -815,51 +906,59 @@ class MSXUserBehaviorTracker {
     }
   }
 
-  /// 将本地行为日志归档上传到服务端，归档生成和网络传输失败都回调失败结果。
+  /// 上传加密诊断归档。uid 仅用于检索，未登录时使用匿名标记。
+  /// 后台明确要求所有 App 环境及包型统一上传到下方唯一地址；域名中的 qa
+  /// 不表示按 App 环境切换服务，不得接入业务环境地址选择或线路切换。
+  /// 该接口按后台契约不鉴权，不携带 Token、Cookie 或公共请求层拦截器；
+  /// uid 不是身份凭证，不可据此认定上传者身份。上传仍须由设置页经用户确认触发。
   Future<void> uploadLogArchive({
-    required String uid,
+    String? uid,
     dio.ProgressCallback? onSendProgress,
     void Function(bool success, File? archiveFile)? onCompleted,
+    dio.HttpClientAdapter? httpClientAdapter,
   }) async {
+    File? uploadedFile;
+    dio.Dio? client;
     try {
       final archiveFile = await _createLogArchiveFile(overwriteExisting: true);
-      if (archiveFile == null || !await archiveFile.exists()) {
-        onCompleted?.call(false, null);
-        return;
+      if (archiveFile != null && await archiveFile.exists()) {
+        final resolvedFileName = p.basename(archiveFile.path);
+        final resolvedUid = uid?.trim() ?? '';
+        // 独立客户端不加载登录凭证、Cookie 或业务请求拦截器。
+        client = dio.Dio(dio.BaseOptions(
+          connectTimeout: const Duration(seconds: 15),
+          sendTimeout: const Duration(seconds: 45),
+          receiveTimeout: const Duration(seconds: 45),
+          followRedirects: false,
+        ));
+        if (httpClientAdapter != null) {
+          client.httpClientAdapter = httpClientAdapter;
+        }
+        final formData = dio.FormData.fromMap({
+          'uid': resolvedUid.isEmpty ? 'anonymous' : resolvedUid,
+          'filename': resolvedFileName,
+          'file': await dio.MultipartFile.fromFile(
+            archiveFile.path,
+            filename: resolvedFileName,
+            contentType: dio.DioMediaType('application', 'octet-stream'),
+          ),
+        });
+        final response = await client.post<dynamic>(
+          'https://mngt-qa.msxzcun.click/api/ex/upload',
+          data: formData,
+          onSendProgress: onSendProgress,
+        );
+        final status = response.statusCode;
+        if (status != null && status >= 200 && status < 300) {
+          uploadedFile = archiveFile;
+        }
       }
-
-      final resolvedFileName = p.basename(archiveFile.path);
-      final client = MSXRequest().createStandaloneDio();
-      client.options = client.options.copyWith(
-        connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 45),
-        headers: {
-          ...client.options.headers,
-        },
-      );
-
-      final formData = dio.FormData.fromMap({
-        'file': await dio.MultipartFile.fromFile(
-          archiveFile.path,
-          filename: resolvedFileName,
-        ),
-        'uid': uid,
-        'filename': resolvedFileName,
-      });
-
-      final response = await client.post<dynamic>(
-        'https://file-prod.judata.online/api/ex/upload',
-        data: formData,
-        options: dio.Options(contentType: 'multipart/form-data'),
-        onSendProgress: onSendProgress,
-      );
-
-      final success = response.statusCode == 200;
-      onCompleted?.call(success, success ? archiveFile : null);
     } catch (error) {
       logger.w('行为日志归档上传失败：${error.runtimeType}');
-      onCompleted?.call(false, null);
+    } finally {
+      client?.close();
     }
+    onCompleted?.call(uploadedFile != null, uploadedFile);
   }
 
   Future<bool> exportLogsToFile({
@@ -895,6 +994,8 @@ class MSXUserBehaviorTracker {
 
   /// 清空所有日志
   Future<void> clearLogs() async {
+    _clearMemoryLogs();
+    if (isMemoryOnly) return;
     await _recorder.beginClear();
     try {
       await _flushFuture;
@@ -911,6 +1012,7 @@ class MSXUserBehaviorTracker {
   }
 
   Future<void> dispose() async {
+    _clearMemoryLogs();
     _flushTimer?.cancel();
     _flushTimer = null;
     await _recorder.close();

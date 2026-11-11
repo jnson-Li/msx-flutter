@@ -11,6 +11,17 @@ def desc(*); end
 def lane(name, &block); ($lanes ||= {})[name.to_s] = block; end
 alias private_lane lane
 load File.join(ARGV[0], 'fastlane/Fastfile')
+# Keep the real CI validation and lane dispatch, but replace the compiler.
+module MSXDiagnosticArchiveBuild
+  def self.flutter(_prefix, args, root:, key:)
+    raise 'Missing fixture key' unless key == ENV[KEY_NAME]
+    fvm_flutter(args)
+  end
+  def self.gradle(args, root:, key:)
+    raise 'Missing fixture key' unless key == ENV[KEY_NAME]
+    sh("android/gradlew", *args)
+  end
+end
 module UI
   def self.message(*); end
   def self.success(*); end
@@ -69,6 +80,8 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
     ], environment: {
       'CI': ci ? 'true' : '',
       'GITLAB_CI': ci ? 'true' : '',
+      'CI_COMMIT_REF_PROTECTED': 'true',
+      'USER_BEHAVIOR_LOG_AES_KEY': List.filled(64, 'a').join(),
       'CI_ANDROID_OPTIMIZE': 'false',
       'MSX_ANDROID_UNSIGNED_AAB': ambientUnsigned,
       'FIXTURE_BUILD_FAILURE': failBuild.toString(),

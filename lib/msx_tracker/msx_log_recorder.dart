@@ -3,7 +3,7 @@ import 'dart:collection';
 
 import 'msx_log_file_store.dart';
 
-enum MSXLogWriteStatus { persisted, bufferedForRetry, failed }
+enum MSXLogWriteStatus { persisted, bufferedForRetry, failed, memoryOnly }
 
 enum MSXLogFailure {
   encoding,

@@ -365,12 +365,14 @@ class MSXRequest {
       checkNetWork();
     }
     final url = _buildUrl(path);
+    int? diagnosticHttpStatus;
     try {
       final response = await _dio.get(url,
           data: data,
           options: Options(headers: headers),
           queryParameters: queryParameters,
           cancelToken: cancelToken);
+      diagnosticHttpStatus = response.statusCode;
       final dataJSON = (responseDecoder ?? MSXDioWrapper.responseWrapper)(response);
       // 成功响应脱敏日志：原始响应体必须经过 msxAuthLogValue 处理，避免 token、邮箱等敏感信息直接输出
       // if (kDebugMode || kEnableDevTool) {
@@ -383,6 +385,7 @@ class MSXRequest {
         await MSXUserBehaviorTracker().trackApiRequest(url,
             method: Request_Api_Get,
             statusCode: response.statusCode,
+            diagnosticResponse: response.data,
             requestData: queryParameters ?? data,
             header: this.headers);
       }
@@ -414,7 +417,8 @@ class MSXRequest {
           isBehaviorTracker: isBehaviorTracker,
           method: Request_Api_Get,
           requestData: queryParameters ?? data,
-          headers: headers);
+          headers: headers,
+          diagnosticHttpStatus: diagnosticHttpStatus);
       rethrow;
     }
   }
@@ -762,7 +766,8 @@ class MSXRequest {
       String? method,
       Map<String, dynamic>? requestData,
       Map<String, dynamic>? headers,
-      bool isBehaviorTracker = false}) {
+      bool isBehaviorTracker = false,
+      int? diagnosticHttpStatus}) {
     // 接口请求失败关闭loading
     MSXLoading.dismiss();
     if (e is DioException) {
@@ -781,11 +786,16 @@ class MSXRequest {
           Map<String, dynamic>? errorMap;
           errorMap = {
             'type': '网络异常错误',
+            'dio_type': e.type.name,
             'message': e.message,
             'error': e.error?.toString(),
           };
           MSXUserBehaviorTracker().trackApiRequestError(url,
-              method: method ?? '', requestData: requestData, error: errorMap);
+              method: method ?? '',
+              requestData: requestData,
+              error: errorMap,
+              statusCode: e.response?.statusCode,
+              diagnosticResponse: e.response?.data);
         } catch (e) {}
       }
       return;
@@ -804,7 +814,11 @@ class MSXRequest {
       }
       if (isBehaviorTracker) {
         MSXUserBehaviorTracker().trackApiRequestError(url,
-            method: method ?? '', requestData: requestData, error: e.toMap());
+            method: method ?? '',
+            requestData: requestData,
+            error: e.toMap(),
+            statusCode: diagnosticHttpStatus,
+            diagnosticResponse: e.responseBody);
       }
 
       if (apiErrorHandler == null) {

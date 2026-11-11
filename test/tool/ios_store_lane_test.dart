@@ -87,6 +87,8 @@ puts JSON.generate(error: error, uploads: $uploads,
         environment: {
           'CI': isCi ? 'true' : '',
           'GITLAB_CI': isCi ? 'true' : '',
+          'CI_COMMIT_REF_PROTECTED': 'true',
+          'USER_BEHAVIOR_LOG_AES_KEY': List.filled(64, 'a').join(),
           'FIXTURE_SYNC_FAILURE': scenario == 'sync failure' ? 'true' : '',
           ...{
             'APP_STORE_CONNECT_KEY_ID': 'fixture',

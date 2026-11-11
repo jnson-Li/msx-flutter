@@ -71,6 +71,8 @@ puts JSON.generate(notifications: $notifications, error: error)
           'FIR_API_TOKEN': 'offline-test-placeholder',
           'CI': scenario == 'ci' ? 'true' : '',
           'GITLAB_CI': scenario == 'gitlab' ? 'true' : '',
+          'CI_COMMIT_REF_PROTECTED': 'true',
+          'USER_BEHAVIOR_LOG_AES_KEY': List.filled(64, 'a').join(),
         },
       );
       expect(result.exitCode, 0, reason: '${result.stderr}');

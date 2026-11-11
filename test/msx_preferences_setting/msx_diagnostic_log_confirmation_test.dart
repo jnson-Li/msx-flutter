@@ -11,6 +11,20 @@ void main() {
     await Lokalise.initMock();
   });
 
+  for (final canArchive in [true, false]) {
+    testWidgets('归档可用=$canArchive 时发送入口显隐正确', (tester) async {
+      await tester.pumpWidget(Directionality(
+        textDirection: TextDirection.ltr,
+        child: DiagnosticLogUploadVisibility(
+          canArchive: canArchive,
+          child: const Text('Send diagnostic logs'),
+        ),
+      ));
+      expect(find.text('Send diagnostic logs'),
+          canArchive ? findsOneWidget : findsNothing);
+    });
+  }
+
   Future<void> openConfirmation(
     WidgetTester tester,
     VoidCallback onConfirm,
@@ -48,7 +62,7 @@ void main() {
 
     expect(
         find.text(
-            'Local diagnostic logs will be sent to MSX to help troubleshoot the issue. Logs may include records of your activity in the app. Before sending, identified account and credential fields are redacted according to filtering rules, and API response bodies are omitted. Send logs?'),
+            'Local diagnostic logs will be sent to MSX to help troubleshoot the issue. Logs may include records of your activity in the app. Before sending, identified account and credential fields are redacted according to filtering rules. Full API response bodies are omitted, but selected trading fields may be included for troubleshooting. Send logs?'),
         findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -66,7 +80,19 @@ void main() {
     expect(uploads, 1);
     expect(
         find.text(
-            'Local diagnostic logs will be sent to MSX to help troubleshoot the issue. Logs may include records of your activity in the app. Before sending, identified account and credential fields are redacted according to filtering rules, and API response bodies are omitted. Send logs?'),
+            'Local diagnostic logs will be sent to MSX to help troubleshoot the issue. Logs may include records of your activity in the app. Before sending, identified account and credential fields are redacted according to filtering rules. Full API response bodies are omitted, but selected trading fields may be included for troubleshooting. Send logs?'),
         findsNothing);
+  });
+
+  testWidgets('系统返回关闭确认框时不触发上传', (tester) async {
+    var uploads = 0;
+    await openConfirmation(tester, () => uploads++);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(uploads, 0);
+    expect(find.text('Send'), findsNothing);
+    expect(find.text('Open'), findsOneWidget);
   });
 }

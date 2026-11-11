@@ -62,6 +62,8 @@ puts JSON.generate(error: error, query: $query, events: $events)
     ], environment: {
       'CI': ciKey == 'CI' ? 'true' : '',
       'GITLAB_CI': ciKey == 'GITLAB_CI' ? 'true' : '',
+      'CI_COMMIT_REF_PROTECTED': 'true',
+      'USER_BEHAVIOR_LOG_AES_KEY': List.filled(64, 'a').join(),
       'APP_STORE_CONNECT_KEY_ID': credentials ? 'fixture' : '',
       'APP_STORE_CONNECT_ISSUER_ID': credentials ? 'fixture' : '',
       'APP_STORE_CONNECT_API_KEY_BASE64':

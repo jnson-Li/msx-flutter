@@ -66,7 +66,8 @@ fi
     expect(rubySetup, contains(r'bundle _${MSX_BUNDLER_VERSION}_ install'));
     expect(setup[1], 'source scripts/prepare_ci_test_ruby.sh');
     expect(setup[2], 'source scripts/prepare_ci_test_java.sh');
-    expect(setup, hasLength(3));
+    expect(setup[3], 'source scripts/prepare_ci_test_python.sh');
+    expect(setup, hasLength(4));
     expect(setup.join('\n'), isNot(contains('ci_test_cache.py')));
     expect(job['cache'], isNull);
     expect(rubySetup, contains('require "xcodeproj"; require "cfpropertylist"'));

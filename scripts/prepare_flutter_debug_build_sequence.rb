@@ -3,6 +3,7 @@
 require "fileutils"
 require "json"
 require "open3"
+require "tempfile"
 
 root = File.expand_path("..", __dir__)
 platform = ARGV.fetch(0, "ios")
@@ -25,5 +26,30 @@ File.open("#{output_path}.lock", File::RDWR | File::CREAT, 0o600) do |lock|
     sequence_script
   )
   abort("failed to allocate local build sequence") unless status.success?
-  File.write(output_path, JSON.generate("MSX_LOCAL_BUILD_SEQUENCE" => sequence.strip))
+  defines = { "MSX_LOCAL_BUILD_SEQUENCE" => sequence.strip }
+  key_name = "USER_BEHAVIOR_LOG_AES_KEY"
+  key_path = File.join(Dir.home, ".config", "msx-fastlane", "#{key_name}.txt")
+  begin
+    key = File.binread(key_path).strip
+    if key.match?(/\A[0-9a-fA-F]{64}\z/)
+      defines[key_name] = key
+    else
+      warn "[MSX Debug] 诊断归档密钥格式无效，诊断日志仅保存在内存，设置页隐藏诊断日志入口。"
+    end
+  rescue SystemCallError, IOError
+    warn "[MSX Debug] 无法读取本机诊断归档密钥，诊断日志仅保存在内存，设置页隐藏诊断日志入口。"
+  end
+
+  # 启动配置仅传文件路径。原子替换也会收紧旧参数文件的权限并清除失效的密钥。
+  begin
+    Tempfile.create(["msx-debug-defines-", ".json"], File.dirname(output_path)) do |file|
+      file.write(JSON.generate(defines))
+      file.close
+      File.rename(file.path, output_path)
+    end
+  rescue SystemCallError, IOError => error
+    # 不能继续使用旧参数文件：旧文件可能仍包含上一把有效密钥。
+    # 只输出异常类型，不输出文件内容、构建参数或可能含秘密的异常消息。
+    abort("[MSX Debug] 无法更新启动参数（#{error.class}），已停止启动，请检查目录权限后重试。")
+  end
 end

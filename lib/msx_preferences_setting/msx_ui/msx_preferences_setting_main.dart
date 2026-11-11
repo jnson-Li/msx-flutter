@@ -33,9 +33,6 @@ import 'package:msx/msx_preferences_setting/msx_ui/msx_currency_set_page.dart';
 import 'package:msx/msx_preferences_setting/msx_ui/msx_diagnostic_log_confirmation.dart';
 import 'package:msx/msx_preferences_setting/msx_ui/msx_lan_change_page.dart';
 
-const bool _isStorePackage =
-    String.fromEnvironment('MSX_PACKAGE_PURPOSE', defaultValue: '') == 'store';
-
 class MSXPreferencesSettingMain extends ConsumerStatefulWidget {
   const MSXPreferencesSettingMain({Key? key}) : super(key: key);
 
@@ -54,6 +51,7 @@ class MSXPreferencesSettingMainState
   String? currentCurrency;
 
   int _cacheSize = 0;
+  bool _diagnosticUploadInProgress = false;
 
   MSXNetworkLine _currentLine = MSXLineSwitchManager().currentLine;
 
@@ -234,12 +232,15 @@ class MSXPreferencesSettingMainState
                 pushToLogin();
               }
             }),
-            if (!_isStorePackage)
-              _buildItem(
+            // 仅在归档可用时提供发送入口，无有效密钥时隐藏诊断日志功能。
+            DiagnosticLogUploadVisibility(
+              canArchive: !MSXUserBehaviorTracker().isMemoryOnly,
+              child: _buildItem(
                 context,
                 leftTitle: context.l10n().send_diagnostic_logs,
                 onTap: () => _confirmDiagnosticLogUpload(context),
               ),
+            ),
             _debugWidget()
           ],
         ),
@@ -290,21 +291,22 @@ class MSXPreferencesSettingMainState
                     }
                   });
             }),
-            _buildItem(context, leftTitle: '生成本地日志', onTap: () {
-              EasyThrottle.throttle(
-                  'app-send-log', const Duration(milliseconds: 1000), () {
-                showBasicDialog(
-                  context: context,
-                  title: context.l10n().hint,
-                  content: context.l10n().send_log_dialog_content,
-                  negativeText: context.l10n().cancel,
-                  positiveText: context.l10n().send,
-                  positiveOnPressed: () {
-                    _generateLocalLog(context);
-                  },
-                );
-              });
-            }),
+            if (!MSXUserBehaviorTracker().isMemoryOnly)
+              _buildItem(context, leftTitle: '生成本地日志', onTap: () {
+                EasyThrottle.throttle(
+                    'app-send-log', const Duration(milliseconds: 1000), () {
+                  showBasicDialog(
+                    context: context,
+                    title: context.l10n().hint,
+                    content: context.l10n().send_log_dialog_content,
+                    negativeText: context.l10n().cancel,
+                    positiveText: context.l10n().send,
+                    positiveOnPressed: () {
+                      _generateLocalLog(context);
+                    },
+                  );
+                });
+              }),
           ],
         ));
   }
@@ -464,16 +466,18 @@ class MSXPreferencesSettingMainState
   }
 
   void _sendLogToServer(BuildContext context) {
-    String? uid = MSXUserInfoManager().getUserInfo()?.userId?.toString();
-    if (uid == null) {
-      pushToLogin();
+    if (!mounted || _diagnosticUploadInProgress) return;
+    if (MSXUserBehaviorTracker().isMemoryOnly) {
+      XCMToast.error(context.l10n().send_log_failure);
       return;
     }
+    final uid = MSXUserInfoManager().userId;
+    _diagnosticUploadInProgress = true;
     MSXLoading.show();
     MSXUserBehaviorTracker().uploadLogArchive(
         uid: uid,
-        onSendProgress: (count, total) {},
         onCompleted: (success, file) {
+          _diagnosticUploadInProgress = false;
           MSXLoading.dismiss();
           if (!mounted) return;
           if (success) {
@@ -486,10 +490,7 @@ class MSXPreferencesSettingMainState
 
   // 上传前必须让用户知情并确认；取消或关闭弹窗时不触发归档生成和网络请求。
   void _confirmDiagnosticLogUpload(BuildContext context) {
-    if (MSXUserInfoManager().getUserInfo()?.userId == null) {
-      pushToLogin();
-      return;
-    }
+    if (_diagnosticUploadInProgress) return;
     EasyThrottle.throttle('app-send-diagnostic-log',
         const Duration(milliseconds: 1000), () {
       showDiagnosticLogUploadConfirmation(

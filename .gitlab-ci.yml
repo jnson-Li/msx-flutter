@@ -4,6 +4,11 @@
 # Runner 建议：
 # - android：macOS/Linux 均可，需安装 FVM、Flutter 3.38.10、JDK 17、Ruby 和 Bundler。
 # - ios：必须使用 macOS Runner，需安装 Xcode、CocoaPods、FVM、Flutter 3.38.10、Ruby 和 Bundler。
+# - 注入诊断归档密钥的发布任务仅供本项目独占 Runner 的专用打包机执行，
+#   主机、Runner 用户及构建工作目录不得与不受信任的项目、任务或交互登录账号共用。
+#   android/ios 标签只负责调度，不证明主机隔离；独占权限须由 Runner 管理配置保证。
+#   Flutter/Gradle 后续编译子进程仍可能在参数中携带 Dart define，0600 临时文件、
+#   输出过滤和关闭构建缓存只能减少暴露，不能隔离同机进程；共享 Runner 不适用。
 #
 # 敏感信息全部通过 GitLab Settings > CI/CD > Variables 配置，不要写入仓库：
 # - APP_STORE_CONNECT_KEY_ID
@@ -17,6 +22,7 @@
 # - lark_notify_robot（打包完成后的飞书/Lark 卡片通知机器人 webhook，格式
 #   https://open.larksuite.com/open-apis/bot/v2/hook/<token>；
 #   本地手动打包时可省略，脚本会回退读取 ~/.config/msx-fastlane/appstore-connect.env 同名变量）
+# - USER_BEHAVIOR_LOG_AES_KEY（诊断归档密钥，64 个十六进制字符，Protected + Masked and hidden）
 # - LARK_FLUTTER_TEST_WEBHOOK（MR 单测失败通知专用机器人 webhook）
 
 workflow:
@@ -63,7 +69,7 @@ default:
   cache:
     key:
       prefix: "ruby-${MSX_RUBY_VERSION}-bundler-${MSX_BUNDLER_VERSION}"
-      files:
+      files: &flutter_dependency_lockfiles
         - pubspec.lock
         - Gemfile.lock
     policy: pull-push
@@ -149,6 +155,15 @@ android_test_fir:
   tags:
     - android
   extends: .flutter_job
+  # 打包工程状态可能包含编译参数，只缓存依赖。
+  # 原始 build/reports 可能记录 dart-defines，不作为失败制品收集；仅保留过滤后的日志。
+  # 不复用工程级 Gradle 构建状态，可能增加构建耗时，尚无耗时实测数据。
+  cache: &package_dependency_cache
+    key:
+      prefix: "package-ruby-${MSX_RUBY_VERSION}-bundler-${MSX_BUNDLER_VERSION}"
+      files: *flutter_dependency_lockfiles
+    paths:
+      - .pub-cache/
   # 打包任务是按需手动触发，构建完成后直接上传 FIR，不上传 GitLab Artifact。
   allow_failure: true
   variables:
@@ -175,11 +190,6 @@ android_test_fir:
           echo "CI job failed: ${CI_JOB_NAME:-unknown}"
           echo "Commit: ${CI_COMMIT_SHA:-unknown}"
           echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
-          if [ -d build/reports ]; then
-            echo "Gradle reports:"
-            find build/reports -type f -maxdepth 5 -print
-            cp -R build/reports ci-failure-logs/gradle-reports
-          fi
         } > ci-failure-logs/diagnostics.txt 2>&1
         echo "WARNING: CI failed; build directory is preserved for inspection"
       else
@@ -205,6 +215,7 @@ android_pre_fir:
   tags:
     - android
   extends: .flutter_job
+  cache: *package_dependency_cache
   allow_failure: true
   variables:
     UPLOAD_GITLAB_ARTIFACTS: "false"
@@ -228,11 +239,6 @@ android_pre_fir:
           echo "CI job failed: ${CI_JOB_NAME:-unknown}"
           echo "Commit: ${CI_COMMIT_SHA:-unknown}"
           echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
-          if [ -d build/reports ]; then
-            echo "Gradle reports:"
-            find build/reports -maxdepth 5 -type f -print
-            cp -R build/reports ci-failure-logs/gradle-reports
-          fi
         } > ci-failure-logs/diagnostics.txt 2>&1
         echo "WARNING: CI failed; build directory is preserved for inspection"
       else
@@ -255,6 +261,7 @@ android_pre_fir:
   tags:
     - ios
   extends: .flutter_job
+  cache: *package_dependency_cache
   # iOS 签名、归档和上传耗时较长，不能因新流水线启动而自动取消当前打包。
   interruptible: false
   before_script:
@@ -392,6 +399,7 @@ android_pre_fir:
           || echo "⚠️ Lark 通知失败（TestFlight 上传已完成，不影响构建结果）"
       fi
   after_script:
+    - rm -f ios/Flutter/Generated.xcconfig ios/Flutter/flutter_export_environment.sh
     # Runner 使用的是临时钥匙串；任务结束后恢复登录钥匙串，避免工作目录删除后留下失效路径。
     - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
     - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
@@ -405,11 +413,6 @@ android_pre_fir:
           echo "CI job failed: ${CI_JOB_NAME:-unknown}"
           echo "Commit: ${CI_COMMIT_SHA:-unknown}"
           echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
-          if [ -d build/reports ]; then
-            echo "Gradle reports:"
-            find build/reports -maxdepth 5 -type f -print
-            cp -R build/reports ci-failure-logs/gradle-reports
-          fi
         } > ci-failure-logs/diagnostics.txt 2>&1
         echo "WARNING: CI failed; build directory is preserved for inspection"
       else
@@ -467,6 +470,7 @@ ios_pre_store_testflight_public:
     - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:pre export_options:ios/ExportOptionsTestFlight.plist upload_testflight:true public_testflight:"${PUBLIC_TESTFLIGHT:-true}" testflight_group:"${TESTFLIGHT_EXTERNAL_GROUP:-}" changelog:"[Pre-release] ${TESTFLIGHT_CHANGELOG:-Improved usability and stability.}"
     - bash scripts/notify_lark_card.sh --platform ios --netenv pre --download-url "https://testflight.apple.com/join/PszZs2Np" || echo "⚠️ Lark 通知失败（不影响构建结果）"
   after_script:
+    - rm -f ios/Flutter/Generated.xcconfig ios/Flutter/flutter_export_environment.sh
     # Runner 使用的是临时钥匙串；任务结束后恢复登录钥匙串，避免工作目录删除后留下失效路径。
     - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
     - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
@@ -480,11 +484,6 @@ ios_pre_store_testflight_public:
           echo "CI job failed: ${CI_JOB_NAME:-unknown}"
           echo "Commit: ${CI_COMMIT_SHA:-unknown}"
           echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
-          if [ -d build/reports ]; then
-            echo "Gradle reports:"
-            find build/reports -maxdepth 5 -type f -print
-            cp -R build/reports ci-failure-logs/gradle-reports
-          fi
         } > ci-failure-logs/diagnostics.txt 2>&1
         echo "WARNING: CI failed; build directory is preserved for inspection"
       else
@@ -558,6 +557,7 @@ ios_test_store_testflight_public:
     # 通知失败不阻断构建结果（打包与 FIR 上传已成功）。
     - bash scripts/notify_lark_card.sh --platform ios --netenv "$FIR_NETENV" || echo "⚠️ Lark 通知失败（iOS ${FIR_NETENV} 包已生成并上传 FIR，不影响构建结果）"
   after_script:
+    - rm -f ios/Flutter/Generated.xcconfig ios/Flutter/flutter_export_environment.sh
     # 仅恢复本机钥匙串搜索路径，并清理当前 Job 创建的临时文件，不删除本机钥匙串。
     - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
     - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
@@ -570,11 +570,6 @@ ios_test_store_testflight_public:
           echo "CI job failed: ${CI_JOB_NAME:-unknown}"
           echo "Commit: ${CI_COMMIT_SHA:-unknown}"
           echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
-          if [ -d build/reports ]; then
-            echo "Gradle reports:"
-            find build/reports -maxdepth 5 -type f -print
-            cp -R build/reports ci-failure-logs/gradle-reports
-          fi
         } > ci-failure-logs/diagnostics.txt 2>&1
         echo "WARNING: CI failed; build directory is preserved for inspection"
       else
@@ -645,6 +640,7 @@ ios_store_testflight:
     # 同秒构建、时钟异常或显式覆盖构建号的冲突，仍由 App Store Connect 在上传时校验。
     - bash scripts/run_ci_logged.sh ci-failure-logs/fastlane.log bundle exec fastlane ios netenv:prd export_options:ios/ExportOptionsTestFlight.plist upload_testflight:true open_output:false
   after_script:
+    - rm -f ios/Flutter/Generated.xcconfig ios/Flutter/flutter_export_environment.sh
     # Runner 使用的是临时钥匙串；任务结束后恢复登录钥匙串，避免工作目录删除后留下失效路径。
     - security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db" "/Library/Keychains/System.keychain" || true
     - security default-keychain -s "$HOME/Library/Keychains/login.keychain-db" || true
@@ -658,11 +654,6 @@ ios_store_testflight:
           echo "CI job failed: ${CI_JOB_NAME:-unknown}"
           echo "Commit: ${CI_COMMIT_SHA:-unknown}"
           echo "Runner: ${CI_RUNNER_DESCRIPTION:-unknown}"
-          if [ -d build/reports ]; then
-            echo "Gradle reports:"
-            find build/reports -maxdepth 5 -type f -print
-            cp -R build/reports ci-failure-logs/gradle-reports
-          fi
         } > ci-failure-logs/diagnostics.txt 2>&1
         echo "WARNING: CI failed; build directory is preserved for inspection"
       else
@@ -774,6 +765,7 @@ flutter-test:
     - !reference [.flutter_check, before_script]
     - source scripts/prepare_ci_test_ruby.sh
     - source scripts/prepare_ci_test_java.sh
+    - source scripts/prepare_ci_test_python.sh
   script:
     - bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded
   after_script:

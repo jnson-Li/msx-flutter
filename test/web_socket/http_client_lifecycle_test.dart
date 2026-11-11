@@ -99,6 +99,7 @@ void main() {
   setUp(() async {
     directory =
         await io.Directory.systemTemp.createTemp('ws_client_lifecycle_');
+    tracker.setArchiveKeyForTest(List.filled(64, 'a').join());
     tracker.setLogDatabaseFactory(databaseFactoryFfi);
     tracker.setApplicationDocumentsDirectoryProvider(() async => directory);
     await tracker.initialize();
@@ -113,6 +114,7 @@ void main() {
     services.clear();
     sockets.clear();
     await tracker.dispose();
+    tracker.setArchiveKeyForTest(null);
     await tracker.debugOverrideLogRootDirectory(null);
     tracker.setApplicationDocumentsDirectoryProvider(null);
     await directory.delete(recursive: true);

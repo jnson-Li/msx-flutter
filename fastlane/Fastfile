@@ -8,6 +8,7 @@ require "shellwords"
 require "yaml"
 require "open3"
 require_relative "devtool_config"
+require_relative "diagnostic_archive_build"
 require_relative "android_store_artifacts"
 require_relative "../scripts/testflight_changelog_formatter"
 
@@ -127,6 +128,14 @@ def fvm_flutter_build(args, signing_mode: nil)
 end
 
 def run_flutter_build(args)
+  key = MSXDiagnosticArchiveBuild.ci_key
+  if key
+    return MSXDiagnosticArchiveBuild.flutter(
+      [*FLUTTER_RUNTIME_ENV, "fvm", "flutter"], args, root: PROJECT_ROOT, key: key
+    )
+  end
+
+  args = MSXDiagnosticArchiveBuild.without_key(args)
   command = [*FLUTTER_RUNTIME_ENV, "fvm", "flutter", *args, "--verbose"].shelljoin
   gitlab_ci = ENV["GITLAB_CI"].to_s == "true"
   # 本地默认使用 verbose：Flutter 工具链的高频明细交给过滤器处理，
@@ -155,6 +164,25 @@ def run_flutter_build(args)
   SHELL
   # 使用非登录 shell 保留 rbenv/Homebrew PATH，避免 CocoaPods 切回系统 Ruby。
   Dir.chdir(PROJECT_ROOT) { sh "bash", "-c", filtered_command }
+end
+
+def android_flutter_build(args)
+  key = MSXDiagnosticArchiveBuild.ci_key
+  return fvm_flutter(MSXDiagnosticArchiveBuild.without_key(args)) unless key
+
+  MSXDiagnosticArchiveBuild.flutter(
+    [*FLUTTER_RUNTIME_ENV, "fvm", "flutter"], args, root: PROJECT_ROOT, key: key
+  )
+end
+
+def android_gradle_build(args)
+  key = MSXDiagnosticArchiveBuild.ci_key
+  unless key
+    args = MSXDiagnosticArchiveBuild.without_key(args, gradle: true)
+    return Dir.chdir(PROJECT_ROOT) { sh "android/gradlew", *args }
+  end
+
+  MSXDiagnosticArchiveBuild.gradle(args, root: PROJECT_ROOT, key: key)
 end
 
 def fvm_dart(args)
@@ -391,6 +419,7 @@ end
 
 desc "构建 iOS ipa（Release/TestFlight 为可切环境内测包，FIR 使用 Ad Hoc 签名）"
 lane :ios do |options|
+  MSXDiagnosticArchiveBuild.check_ci_configuration
   netenv        = resolve_netenv(options[:netenv])
   display_build_sequence = local_display_build_sequence
   msx_env       = MSX_ENV_MAP[netenv]
@@ -532,6 +561,7 @@ end
 # 本地 ios_store 只生成并打开 Store IPA；CI 中构建后上传 TestFlight。
 desc "构建 iOS Store IPA（CI 自动上传 TestFlight）"
 lane :ios_store do |options|
+  MSXDiagnosticArchiveBuild.check_ci_configuration
   load_local_fastlane_env
   ci_upload_testflight = ENV["CI"].to_s == "true" || ENV["GITLAB_CI"].to_s == "true"
   # 开发模式只验证 Store 的生产配置编译、归档和开发 IPA 导出；不得上传商店。
@@ -608,6 +638,7 @@ end
 # ---------- Android 打包 ----------
 desc "打包 Android：正式 AAB 无签名，正式 APK 使用发布签名，internal 输出测试 APK"
 lane :android do |options|
+  MSXDiagnosticArchiveBuild.check_ci_configuration
   load_local_fastlane_env
   netenv      = resolve_netenv(options[:netenv])
   msx_env     = MSX_ENV_MAP[netenv]
@@ -699,7 +730,7 @@ lane :android do |options|
              "--dart-define=MSX_PACKAGE_PURPOSE=store", "--build-number=#{build_number}"]
       cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
       cmd << "--build-name=#{build_name}" if build_name
-      fvm_flutter(cmd)
+      android_flutter_build(cmd)
     elsif build_type == "internal"
       # Flutter CLI 只直接暴露 debug/profile/release 三种模式；Internal 通过 Gradle
       # 自定义 buildType 执行，并将 dart-define 以 Flutter Gradle 插件要求的 Base64 传入。
@@ -721,7 +752,7 @@ lane :android do |options|
       end
       gradle_args << "-Pbuild-name=#{build_name}" if build_name
       gradle_args << "-Pbuild-number=#{build_number}" if build_number
-      Dir.chdir(PROJECT_ROOT) { sh "android/gradlew", *gradle_args }
+      android_gradle_build(gradle_args)
     else
       if split_per_abi
         # CI 拆分包使用 Gradle 直接 assemble，并关闭 Flutter 插件对依赖库的二次混淆；
@@ -739,14 +770,14 @@ lane :android do |options|
         ]
         gradle_args << "-Pbuild-name=#{build_name}" if build_name
         gradle_args << "-Pbuild-number=#{build_number}" if build_number
-        Dir.chdir(PROJECT_ROOT) { sh "android/gradlew", *gradle_args }
+        android_gradle_build(gradle_args)
       else
         cmd = ["build", "apk", "--flavor", flavor, "--dart-define=MSXEnv=#{msx_env}", "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}", "--dart-define=MSX_PACKAGE_PURPOSE=#{push_package_purpose}"]
         cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
         cmd << (build_type == "debug" ? "--debug" : "--release")
         cmd << "--build-name=#{build_name}" if build_name
         cmd << "--build-number=#{build_number}" if build_number
-        fvm_flutter(cmd)
+        android_flutter_build(cmd)
       end
     end
   ensure

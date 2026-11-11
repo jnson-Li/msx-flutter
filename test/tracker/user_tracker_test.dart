@@ -1,11 +1,46 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:dio/dio.dart' as dio;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
+import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
 import 'package:path/path.dart' as p;
 import 'package:pointycastle/export.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+const _testKeyHex =
+    '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
+class _UploadAdapter implements dio.HttpClientAdapter {
+  _UploadAdapter(this.statusCode, {this.failure});
+
+  final int statusCode;
+  final dio.DioExceptionType? failure;
+  final requests = <dio.RequestOptions>[];
+  bool closed = false;
+
+  @override
+  Future<dio.ResponseBody> fetch(
+    dio.RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    await requestStream?.drain<void>();
+    if (failure != null) {
+      throw dio.DioException(requestOptions: options, type: failure!);
+    }
+    return dio.ResponseBody.fromString('', statusCode);
+  }
+
+  @override
+  void close({bool force = false}) => closed = true;
+}
+
+class _UnusedContext extends Fake implements BuildContext {}
 
 final File _testScriptFile = File.fromUri(Platform.script);
 final Directory _testScriptDir = _testScriptFile.parent;
@@ -48,6 +83,7 @@ void main() {
     setUp(() async {
       // 每个测试前创建新的 tracker 实例和测试目录
       tracker = MSXUserBehaviorTracker();
+      tracker.setArchiveKeyForTest(_testKeyHex);
 
       // 使用固定的测试目录：test/tracker/testFiles/
       testFilesDir = _baseTestFilesDir;
@@ -62,6 +98,7 @@ void main() {
       tracker.setTempDirectoryProvider(null);
       tracker.setApplicationDocumentsDirectoryProvider(null);
       tracker.setZipDirectoryDelegate(null);
+      tracker.setArchiveKeyForTest(null);
       await tracker.debugOverrideLogRootDirectory(null);
     });
 
@@ -221,6 +258,192 @@ void main() {
       expect(fileSize, greaterThan(0));
     });
 
+    for (final uid in ['u1001', null]) {
+      test('诊断日志上传使用无凭证 multipart 请求 uid=$uid', () async {
+        await _initializeTrackerFor('上传诊断归档-$uid');
+        await tracker.trackPageView('HomePage');
+        final adapter = _UploadAdapter(201);
+        File? uploaded;
+        var completions = 0;
+
+        await tracker.uploadLogArchive(
+          uid: uid,
+          httpClientAdapter: adapter,
+          onCompleted: (success, file) {
+            completions++;
+            expect(success, isTrue);
+            uploaded = file;
+          },
+        );
+
+        expect(completions, 1);
+        expect(adapter.closed, isTrue);
+        final options = adapter.requests.single;
+        expect(options.method, 'POST');
+        expect(options.uri.toString(),
+            'https://mngt-qa.msxzcun.click/api/ex/upload');
+        expect(options.followRedirects, isFalse);
+        final headerNames = options.headers.keys.map((key) => key.toLowerCase());
+        expect(headerNames, isNot(contains('authorization')));
+        expect(headerNames, isNot(contains('cookie')));
+        expect(options.contentType, startsWith('multipart/form-data;'));
+        final form = options.data as dio.FormData;
+        final filename = p.basename(uploaded!.path);
+        expect(filename, endsWith('.zip.enc'));
+        expect(Map.fromEntries(form.fields),
+            {'uid': uid ?? 'anonymous', 'filename': filename});
+        final part = form.files.single;
+        expect(part.key, 'file');
+        expect(part.value.filename, filename);
+        expect(part.value.contentType.toString(), 'application/octet-stream');
+        expect(part.value.length, greaterThan(0));
+      });
+    }
+
+    // 使用独立传输替身验证拒绝重定向、网络异常和 HTTP 失败，均不访问后台。
+    for (final scenario in {
+      'HTTP 503': _UploadAdapter(503),
+      'HTTP 302': _UploadAdapter(302),
+      '连接超时': _UploadAdapter(
+        200, failure: dio.DioExceptionType.connectionTimeout,
+      ),
+      '发送超时': _UploadAdapter(200, failure: dio.DioExceptionType.sendTimeout),
+      '接收超时': _UploadAdapter(200, failure: dio.DioExceptionType.receiveTimeout),
+      '连接失败': _UploadAdapter(200, failure: dio.DioExceptionType.connectionError),
+    }.entries) {
+      test('上传${scenario.key}时只回调一次失败并关闭客户端', () async {
+        await _initializeTrackerFor('诊断上传-${scenario.key}');
+        await tracker.trackPageView('HomePage');
+        final adapter = scenario.value;
+        var completions = 0;
+        await tracker.uploadLogArchive(
+          httpClientAdapter: adapter,
+          onCompleted: (success, file) {
+            completions++;
+            expect(success, isFalse);
+            expect(file, isNull);
+          },
+        );
+        expect(completions, 1);
+        expect(adapter.requests, hasLength(1));
+        expect(adapter.requests.single.followRedirects, isFalse);
+        expect(adapter.closed, isTrue);
+      });
+    }
+
+    test('缺少或错误配置归档密钥时，不生成明文或加密文件', () async {
+      await _initializeTrackerFor('拒绝无效归档密钥');
+      await tracker.trackPageView('HomePage');
+      for (final value in ['', 'invalid-key']) {
+        tracker.setArchiveKeyForTest(value);
+        await expectLater(tracker.debugCreateLogArchive(), throwsStateError);
+      }
+      expect(
+        await testRunDir.list().where((entry) => entry.path.endsWith('.zip') ||
+            entry.path.endsWith('.zip.enc')).toList(),
+        isEmpty,
+      );
+    });
+
+    for (final keyCase in [
+      '',
+      'invalid-key',
+      'a' * 63,
+      'a' * 65,
+      'z' * 64,
+    ]) {
+      test('无有效密钥时诊断日志仅保存在内存 (case=$keyCase)', () async {
+        tracker.setArchiveKeyForTest(keyCase);
+        var diskAccesses = 0;
+        tracker.setApplicationDocumentsDirectoryProvider(() async {
+          diskAccesses++;
+          throw StateError('无密钥时不应访问日志目录');
+        });
+        tracker.setQueueWriteHook((_) async => fail('无密钥时不应写入队列'));
+        addTearDown(() => tracker.setQueueWriteHook(null));
+
+        await tracker.initialize();
+        final result = await tracker.trackPageView('HomePage');
+        expect(result.status, MSXLogWriteStatus.memoryOnly);
+        expect(result.isDurable, isFalse);
+        await tracker.flushLogs();
+        final logs = await tracker.getAllLogs(_UnusedContext());
+        expect(logs, hasLength(1));
+        expect(jsonEncode(logs.single), contains('HomePage'));
+        await expectLater(tracker.debugCreateLogArchive(), throwsStateError);
+
+        var reported = false;
+        final adapter = _UploadAdapter(200);
+        await tracker.uploadLogArchive(
+          uid: 'fixture-user',
+          httpClientAdapter: adapter,
+          onCompleted: (success, file) {
+            reported = true;
+            expect(success, isFalse);
+            expect(file, isNull);
+          },
+        );
+        expect(reported, isTrue);
+        expect(adapter.requests, isEmpty);
+        await tracker.clearLogs();
+        expect(await tracker.getAllLogs(_UnusedContext()), isEmpty);
+        expect(diskAccesses, 0);
+      });
+    }
+
+    test('切换账号后不再显示上一个账号的内存日志', () async {
+      tracker.setArchiveKeyForTest('');
+      final user = MSXUserInfoCase();
+      final previous = user.getUserInfoCase;
+      addTearDown(() => user.setUserInfoCase = previous);
+
+      user.setUserInfoCase = MSXUserInfoModel(userId: 1);
+      await tracker.recordEvent({'event_name': 'first-account'});
+      expect(await tracker.getAllLogs(_UnusedContext()), hasLength(1));
+
+      user.setUserInfoCase = MSXUserInfoModel(userId: 2);
+      expect(await tracker.getAllLogs(_UnusedContext()), isEmpty);
+      await tracker.recordEvent({'event_name': 'second-account'});
+      final logs = await tracker.getAllLogs(_UnusedContext());
+      expect(logs.single['event_name'], 'second-account');
+    });
+
+    test('内存日志超过条数或字节上限时保留最近事件', () async {
+      tracker.setArchiveKeyForTest('');
+      for (var i = 0; i <= 1000; i++) {
+        await tracker.recordEvent({'index': i});
+      }
+      final logs = await tracker.getAllLogs(_UnusedContext());
+      expect(logs, hasLength(1000));
+      expect(logs.map((entry) => entry['index']), isNot(contains(0)));
+      expect(logs.map((entry) => entry['index']), contains(1000));
+
+      final large = ''.padRight(3 * 1024 * 1024, 'x');
+      await tracker.recordEvent({'index': 1001, 'data': large});
+      await tracker.recordEvent({'index': 1002, 'data': large});
+      expect(
+        (await tracker.getAllLogs(_UnusedContext()))
+            .map((entry) => entry['index']),
+        [1002],
+      );
+      await tracker.dispose();
+      expect(await tracker.getAllLogs(_UnusedContext()), isEmpty);
+    });
+
+    test('内存模式单条超过 4 MiB 时拒绝且保留已有事件', () async {
+      tracker.setArchiveKeyForTest('');
+      await tracker.recordEvent({'event_name': 'retained'});
+      final result = await tracker.recordEvent({
+        'event_name': 'oversized',
+        'data': 'x' * (4 * 1024 * 1024),
+      });
+      expect(result.status, MSXLogWriteStatus.failed);
+      expect(result.failure, MSXLogFailure.tooLarge);
+      final logs = await tracker.getAllLogs(_UnusedContext());
+      expect(logs, hasLength(1));
+      expect(logs.single['event_name'], 'retained');
+    });
+
     test('加密文件格式正确', () async {
       await _initializeTrackerFor('加密文件格式正确');
 
@@ -378,6 +601,38 @@ void main() {
         requestData: {'userId': 123},
       );
 
+      final rwaPath = '/ex/future-u/trade/rwa/entrust/profit-list'
+          '?fixture=${DateTime.now().microsecondsSinceEpoch}';
+      await tracker.trackApiRequest(
+        'https://example.invalid$rwaPath',
+        method: Request_Api_Get,
+        statusCode: 200,
+        diagnosticResponse: {
+          'returnCode': 0,
+          'result': {
+            'total': 21,
+            'items': List.generate(21, (_) => {
+                  'symbol': 'AAPL',
+                  'stopPrice': '350.125',
+                  'state': 'NOT_TRIGGERED',
+                  'uid': 'private-uid-fixture',
+                  'accessToken': 'private-token-fixture',
+                }),
+          },
+        },
+      );
+      await tracker.trackApiRequestError(
+        rwaPath,
+        method: Request_Api_Get,
+        statusCode: 503,
+        diagnosticResponse: {
+          'msgInfo': {
+            'code': 'service_unavailable',
+            'args': ['private-arg-fixture'],
+          },
+        },
+      );
+
       await tracker.flushLogs();
       final inspection = await tracker.debugInspectLogStorage();
       expect(inspection['files']!.length, greaterThan(0));
@@ -401,6 +656,23 @@ void main() {
       expect(requestEvent.containsKey('responseData'), isFalse);
       expect(requestEvent['extra_data']['nested'], isEmpty);
       expect(errorEvent['error_data'], {'code': 'fixture-code'});
+      final rwaSuccess = events.singleWhere(
+        (event) => event['api_path'] == 'https://example.invalid$rwaPath',
+      );
+      final rwaError = events.singleWhere((event) => event['api_path'] == rwaPath);
+      final items = rwaSuccess['diagnostic_response']['result']['items'];
+      expect(items['count'], 21);
+      expect(items['rows'], hasLength(20));
+      expect(items['truncated'], isTrue);
+      expect(items['rows'].first, {
+        'symbol': 'AAPL',
+        'stopPrice': '350.125',
+        'state': 'NOT_TRIGGERED',
+      });
+      expect(rwaError['status_code'], 503);
+      expect(rwaError['diagnostic_response']['msgInfo'],
+          {'code': 'service_unavailable'});
+      expect(jsonEncode([rwaSuccess, rwaError]), isNot(contains('private-')));
       final serializedEvents = jsonEncode([requestEvent, errorEvent]);
       expect(serializedEvents, isNot(contains('success-response-body-fixture')));
       expect(serializedEvents, isNot(contains('error-response-body-fixture')));
@@ -735,20 +1007,11 @@ Uint8List _decryptBytes(Uint8List data, Uint8List key) {
   return cipher.process(cipherInput);
 }
 
-/// 派生测试密钥（与 user_tracker.dart 中逻辑一致）
-Uint8List _deriveTestKey() {
-  const passphrase = 'juApp2025';
-  final bytes = utf8.encode(passphrase);
-  if (bytes.length == 32) {
-    return Uint8List.fromList(bytes);
-  }
-
-  final buffer = Uint8List(32);
-  for (var i = 0; i < buffer.length; i++) {
-    buffer[i] = bytes[i % bytes.length];
-  }
-  return buffer;
-}
+/// 固定的测试夹具，不用于应用构建。
+Uint8List _deriveTestKey() => Uint8List.fromList([
+  for (var i = 0; i < _testKeyHex.length; i += 2)
+    int.parse(_testKeyHex.substring(i, i + 2), radix: 16),
+]);
 
 /// 生成测试用随机字节
 Uint8List _generateTestRandomBytes(int length) {

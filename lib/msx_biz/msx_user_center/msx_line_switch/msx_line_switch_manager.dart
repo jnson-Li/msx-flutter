@@ -371,7 +371,7 @@ extension on MSXLineSwitchManager {
         'line_config_request',
         extraData: data,
       );
-      if (!result.isDurable) {
+      if (!result.isDurable && result.status != MSXLogWriteStatus.memoryOnly) {
         logger.w('线路配置诊断日志未持久化：${result.status.name}');
       }
     } catch (error) {
