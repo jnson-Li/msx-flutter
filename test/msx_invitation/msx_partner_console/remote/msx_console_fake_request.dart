@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:msx/msx_apis/msx_invitation/msx_partner_console_repository.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 
 /// 一次请求的记录。
@@ -117,3 +118,7 @@ class FakeConsoleRequest implements MSXRequest {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+/// 使用假请求对象的合伙人后台 Repository。
+MSXPartnerConsoleRepository fakeConsoleRepository(FakeConsoleRequest request) =>
+    MSXPartnerConsoleRepository(request);
