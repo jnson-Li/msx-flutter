@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>诊断日志阅读器</title>
+<style>pre{white-space:pre-wrap;overflow-wrap:anywhere}body{font:15px system-ui;margin:24px;color:#183040}label{display:inline-block;margin:4px 12px 8px 0}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:6px;border-bottom:1px solid #dbe4eb}button,input,select{font:inherit}</style>
+<h1>诊断日志阅读器</h1>
+<label>路径或事件 <input id="query" type="search"></label>
+<label>事件 <select id="kind"><option value="">全部</option></select></label>
+<label>HTTP <select id="status"><option value="">全部</option><option value="none">无状态码</option></select></label>
+<label>开始 <input id="start" type="datetime-local"></label>
+<label>结束 <input id="end" type="datetime-local"></label>
+<p><button id="prev">上一页</button> <button id="next">下一页</button> <span id="count"></span></p>
+<table><thead><tr><th>时间</th><th>事件</th><th>方法</th><th>路径或页面</th><th>HTTP</th><th>响应 / WS 详情</th></tr></thead><tbody id="rows"></tbody></table>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const get=id=>document.getElementById(id), data=JSON.parse(get('data').textContent);
+const filters=['query','kind','status','start','end'], size=100;
+for(const [id,index] of [['kind',1],['status',4]]){
+  for(const value of [...new Set(data.map(r=>r[index]).filter(Boolean))].sort())
+    get(id).add(new Option(value,value));
+}
+// 本地筛选和分页只处理投影后的字段；所有日志内容使用 textContent 展示。
+let page=0;
+function render(){
+  const [q,kind,status,start,end]=filters.map(id=>get(id).value);
+  const matches=data.filter(r=>(!q||r.slice(1,4).join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+    &&(!kind||r[1]===kind)&&(!status||(status==='none'?!r[4]:String(r[4])===status))
+    &&(!start||r[0]>=start)&&(!end||r[0].slice(0,16)<=end));
+  const pages=Math.max(1,Math.ceil(matches.length/size));
+  get('count').textContent=`匹配 ${matches.length} 条 · ${page+1} / ${pages} 页`;
+  get('prev').disabled=page===0; get('next').disabled=page+1>=pages;
+  get('rows').replaceChildren();
+  for(const row of matches.slice(page*size,(page+1)*size)){
+    const tr=get('rows').insertRow();
+    for(const value of row.slice(0,5)) tr.insertCell().textContent=value||'—';
+    const cell=tr.insertCell();
+    if(row[6]) cell.appendChild(document.createElement('p')).textContent=row[6];
+    if(row[5]!==null){
+      const details=cell.appendChild(document.createElement('details'));
+      details.appendChild(document.createElement('summary')).textContent=row[1]==='WS信息'?'查看 WS 记录':'查看响应';
+      details.appendChild(document.createElement('pre')).textContent=JSON.stringify(row[5],null,2);
+    }else{cell.textContent=row[1].startsWith('api_request')?'未记录响应正文':row[1]==='WS信息'?'无可展示字段':'—';}
+  }
+}
+for(const id of filters) get(id).addEventListener('input',()=>{page=0;render()});
+get('prev').onclick=()=>{page--;render()}; get('next').onclick=()=>{page++;render()};
+render();
+</script></html>
