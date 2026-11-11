@@ -46,12 +46,6 @@ class MSXTransferRepository {
   /// 查询币本位资产
   String get _coinBalance =>
       "/ex/${MSXWalletContractApiType.FUTURES_C_API.value}/user/compat/balance/list";
-  /// 查询JuPay资产
-  String get _msxPayBalance =>
-      "/ex/${MSXWalletContractApiType.JU_PAY.value}/user/compat/balance/list";
-
-  ///juPay支持币种
-  String get _msxPayCoins => '/ex/spot/fund/juPay/compat/coins';
 
   String get _stockCoins => '/ex/spot/fund/equity/compat/coins';
 
@@ -73,17 +67,6 @@ class MSXTransferRepository {
   Future<List<String?>?> getFuturesCoinSupportCoinList() async {
     final result = await MSXRequest().get(
       path: _coinList,
-    );
-    Map<String, dynamic> jsonResult = {"coinList": result};
-    MSXWalletContractAllCoinModel parsedList =
-        MSXWalletContractAllCoinModel.fromJson(jsonResult);
-    return result == null ? null : parsedList.coinList;
-  }
-
-  /// jupay
-  Future<List<String?>?> getMSXPayCoinSupportCoinList() async {
-    final result = await MSXRequest().get(
-      path: _msxPayCoins,
     );
     Map<String, dynamic> jsonResult = {"coinList": result};
     MSXWalletContractAllCoinModel parsedList =
@@ -168,18 +151,6 @@ class MSXTransferRepository {
     return null;
   }
 
-  /// 获取JuPAy
-  Future<List<MSXWalletContractModel?>?> getMSXPayCoinAssetDataList() async {
-    final result = await MSXRequest().get(
-      path: _msxPayBalance,
-    );
-    if (result is List) {
-      return result.map((e) => MSXWalletContractModel.fromJson(e)).toList();
-    }
-    return null;
-  }
-
-
   /// 获取现货单个币种资产
   Future<MSXWalletSpotViewModel?> getSpotSingleAmount(
       String? currency) async {
@@ -197,6 +168,9 @@ class MSXTransferRepository {
 
   ///请求划转
   Future<int?> doTransfer(MSXTransferReq bean) async {
+    if (bean.from == 'JU_PAY' || bean.to == 'JU_PAY') {
+      throw StateError('JuPay transfers are unavailable');
+    }
     // 划转完成时只通知原登录会话；请求期间退出或切账号不能刷新另一账号。
     final userManager = MSXUserInfoManager();
     final session = userManager.isLogin() ? userManager.getUserInfo()?.token : null;
@@ -235,8 +209,6 @@ class MSXTransferRepository {
         return await getFuturesCoinSupportCoinList();
       case "CE_DEFI":
         return await getCeDefiCoinSupportCoinList();
-      case "JU_PAY":
-        return await getMSXPayCoinSupportCoinList();
       case 'EQUITY':
         if (Global.channelConfigModel?.appConfig?.hideStock == false){
           return await getStockCoinSupportCoinList();

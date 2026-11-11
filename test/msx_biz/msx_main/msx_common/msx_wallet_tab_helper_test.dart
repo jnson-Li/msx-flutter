@@ -43,7 +43,6 @@ void main() {
       MSXWalletMainTab.stock,
       MSXWalletMainTab.financial,
       MSXWalletMainTab.onChain,
-      MSXWalletMainTab.funds,
       MSXWalletMainTab.preIpo,
     ]);
   });
@@ -67,8 +66,8 @@ void main() {
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_STOCK), 6);
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_FINANCIA), 7);
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_ONCHAIN), 8);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_FOUNDS), 9);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_PRE_IPO), 10);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_FOUNDS), 0);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_PRE_IPO), 9);
     expect(MSXWalletTabHelper.tabAt(1), MSXWalletMainTab.newFunding);
     expect(MSXWalletTabHelper.tabAt(4), MSXWalletMainTab.spot);
   });

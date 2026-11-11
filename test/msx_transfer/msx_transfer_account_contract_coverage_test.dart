@@ -2,9 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_apis/msx_transfer/msx_transfer_amount_model.dart';
+import 'package:msx/msx_apis/msx_transfer/msx_transfer_repository.dart';
 import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 
 void main() {
+  test('JuPay 作为转入或转出账户均拒绝提交', () async {
+    final repository = MSXTransferRepository();
+    for (final accounts in [['JU_PAY', 'SPOT'], ['SPOT', 'JU_PAY']]) {
+      await expectLater(
+        repository.doTransfer(MSXTransferReq(
+          bizId: 'retired-transfer',
+          from: accounts.first,
+          to: accounts.last,
+          currency: 'usdt',
+          symbol: null,
+          amount: '1',
+        )),
+        throwsA(isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          'JuPay transfers are unavailable',
+        )),
+      );
+    }
+  });
+
   const accounts = {
     'SPOT': MSXTransferAccountTag.Spot,
     'LEVER': MSXTransferAccountTag.Margin,

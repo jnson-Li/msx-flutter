@@ -4,7 +4,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_c
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_contract_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_stock_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_financial_controller.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_fund_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_new_funding_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_pre_ipo_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_rwa_controller.dart';
@@ -19,7 +18,6 @@ class MSXWalletControllerManager {
     Get.lazyPut(() => MSXWalletStockController());
     Get.lazyPut(() => MSXWalletFinancialController());
     Get.lazyPut(() => MSXWalletChainController());
-    Get.lazyPut(() => MSXWalletFundController());
     Get.lazyPut(() => MSXWalletNewFundingController());
     Get.lazyPut(() => MSXWalletPreIpoController());
     Get.lazyPut(
@@ -67,9 +65,6 @@ class MSXWalletControllerManager {
         case MSXWalletMainTab.onChain:
           Get.find<MSXWalletChainController>().gettingStatus();
           break;
-        case MSXWalletMainTab.funds:
-          Get.find<MSXWalletFundController>().gettingStatus();
-          break;
         case MSXWalletMainTab.newFunding:
           Get.find<MSXWalletNewFundingController>().gettingStatus();
           Get.find<MSXWalletNewFundingController>().loadBalance();
@@ -92,7 +87,6 @@ class MSXWalletControllerManager {
       Get.find<MSXWalletStockController>().isWaitingLoad.value = true;
       Get.find<MSXWalletFinancialController>().isWaitingLoad.value = true;
       Get.find<MSXWalletChainController>().isWaitingLoad.value = true;
-      Get.find<MSXWalletFundController>().isWaitingLoad.value = true;
       if (Get.isRegistered<MSXWalletNewFundingController>()) {
         Get.find<MSXWalletNewFundingController>().clearBalance();
       }

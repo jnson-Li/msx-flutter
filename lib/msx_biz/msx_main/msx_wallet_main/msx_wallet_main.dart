@@ -13,7 +13,6 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_controller_manager.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_fund_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_rwa_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_pre_ipo_page.dart';
@@ -97,11 +96,6 @@ class MSXWalletMainPageState extends State<MSXWalletMainPage> {
     if (Global.channelConfigModel?.appConfig?.hideOnChain == false){
       tabs.add(context.l10n().on_chain_title_simple);
       bodyList.add(const MSXWalletChainPage());
-    }
-    //资金
-    if (Global.channelConfigModel?.appConfig?.showFunds == true){
-      tabs.add(context.l10n().wallet_b_msx_pay_account_f);
-      bodyList.add(const MSXWalletFundHomePage());
     }
     // Pre-IPO 固定在最后。总览有对应一行，但不计入头部总资产。
     tabs.add(context.l10n().wallet_pre_ipo_tab);

@@ -12,8 +12,7 @@ enum MSXWalletMainTab {
   stock,
   financial,
   onChain,
-  funds,
-  /// 新资金账户。funds 仍表示 JuPay。
+  /// 资金账户。
   newFunding,
   /// Pre-IPO。总览有一行，不并入头部总资产，放在最后。
   preIpo,
@@ -43,9 +42,6 @@ class MSXWalletTabHelper {
     }
     if (config?.hideOnChain == false) {
       tabs.add(MSXWalletMainTab.onChain);
-    }
-    if (config?.showFunds == true) {
-      tabs.add(MSXWalletMainTab.funds);
     }
     // Pre-IPO 固定在最后，不受渠道隐藏开关影响。总览展示这一行，但不计入头部总资产。
     tabs.add(MSXWalletMainTab.preIpo);
@@ -89,9 +85,7 @@ class MSXWalletTabHelper {
       case WALLET_ONCHAIN:
         tab = MSXWalletMainTab.onChain;
         break;
-      case WALLET_FOUNDS:
-        tab = MSXWalletMainTab.funds;
-        break;
+
       case WALLET_NEW_FUNDING:
         tab = MSXWalletMainTab.newFunding;
         break;
@@ -126,7 +120,7 @@ class MSXWalletTabHelper {
       case 'funds':
       case 'fund':
       case 'jupay':
-        return MSXWalletMainTab.funds;
+        return MSXWalletMainTab.overview;
       case 'new_funding':
         return MSXWalletMainTab.newFunding;
       case 'pre_ipo':

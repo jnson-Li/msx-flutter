@@ -288,7 +288,6 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                 if (_mController.financeShow.value)
                   _buildFinanceAccount(context),
                 if (_mController.onChainShow.value) _buildOnChainAccount(),
-                if (_mController.onMSXPayShow.value) _buildMSXCardAccount(),
                 // Pre-IPO 行用估值接口。失败显示 --，不并入头部总资产。
                 _buildRwaAccount(
                   context.l10n().wallet_pre_ipo_tab,
@@ -671,86 +670,6 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
   }
 
   /// JuCard
-  Widget _buildMSXCardAccount() {
-    return Padding(
-      padding: const EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
-      child: InkWell(
-        onTap: () {
-          setState(() {
-            widget.tabControl.animateTo(
-                MSXWalletTabHelper.walletTypeToIndex(WALLET_FOUNDS));
-          });
-        },
-        child: Row(
-          children: [
-            SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxWalletsWalletAccountFunds,noDark: true),
-              width: MSXUIConstants.px_20,
-              height: MSXUIConstants.px_20,
-              colorFilter: ColorFilter.mode(
-                context.cvColors().textFirst,
-                BlendMode.srcIn,
-              ),
-            ),
-            const SizedBox(
-              width: MSXUIConstants.px_8,
-            ),
-            Text(
-              context.l10n().wallet_b_msx_pay_account_f,
-              style: context.cvColors().textFirst.s16W400,
-            ),
-            // Stack(
-            //   children: [
-            //     InkWell(
-            //       onTap: () {
-            //         showCommonTipsBottomSheetDialog(context,
-            //             title: context.l10n().hint,
-            //             content: context.l10n().fund_account_hint);
-            //       },
-            //       child: Text(
-            //         context.l10n().wallet_b_jupay_account_f,
-            //         style: context.cvColors().textFirst.s16W400,
-            //       ),
-            //     ),
-            //     Positioned(
-            //       left: 0,
-            //       right: 0,
-            //       bottom: -1,
-            //       child: CustomPaint(
-            //         painter: MSXDashedUnderlinePainter(
-            //           color: context.cvColors().textFirst,
-            //           strokeWidth: 2,
-            //           dashWidth: 3,
-            //           dashSpace: 2,
-            //         ),
-            //         size: const Size(double.infinity, 1),
-            //       ),
-            //     )
-            //   ],
-            // ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
-              child: Text(
-                _mController.msxWalletBalanceModel.value.isShowAsset == true
-                    ? '${_mController.msxPayAmount.value} ${_mController.msxWalletBalanceModel.value.coinCovert.toUpperCase()}'
-                    : getHideAssetText(),
-                style: context.cvColors().textSecond.s14W400,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(left: MSXUIConstants.px_8,top: MSXUIConstants.px_1),
-              child: SvgPicture.asset(
-                  context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight,
-                      noDark: true),
-                  colorFilter: ColorFilter.mode(
-                      context.cvColors().textThird, BlendMode.srcIn)),
-            )
-          ],
-        ),
-      ),
-    );
-  }
 
   @override
   void refreshEnded(bool success) {

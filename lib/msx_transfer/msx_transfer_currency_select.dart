@@ -1,5 +1,4 @@
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_apis/msx_pay/msx_pay_respository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
@@ -101,10 +100,6 @@ class MSX_TransferCurrencySelectPageState
         fromCurrencyList =
         await MSXTransferRepository().getCeDefiCoinSupportCoinList();
         break;
-      case "JU_PAY":
-        fromCurrencyList =
-        await MSXTransferRepository().getMSXPayCoinSupportCoinList();
-        break;
     }
   }
 
@@ -129,10 +124,6 @@ class MSX_TransferCurrencySelectPageState
       case "CE_DEFI":
         toCurrencyList =
         await MSXTransferRepository().getCeDefiCoinSupportCoinList();
-        break;
-      case "JU_PAY":
-        toCurrencyList =
-        await MSXTransferRepository().getMSXPayCoinSupportCoinList();
         break;
     }
   }
@@ -237,23 +228,6 @@ class MSX_TransferCurrencySelectPageState
           sortList();
         });
         break;
-      case "JU_PAY":
-        MSXPayRepository().requestAccountBalance().then((value) async{
-          if (value != null && value.isBlank != true) {
-            for (var bean in allList) {
-              var amountItemBean = value.assets?.firstWhereOrNull((element) =>
-              element.currency?.toLowerCase() == bean.currency?.toLowerCase());
-              bean.availableAmount =
-              amountItemBean == null ? "0" : amountItemBean.totalAmount;
-              bean.convertAmount = await MSXTransferRepository()
-                  .getCoinConvertAmountRightNow(amountItemBean?.currency ?? "btc",
-                  amountItemBean?.totalAmount ?? '0.00');
-            }
-          }
-          sortList();
-        }).onError((error, stackTrace) {
-          sortList();
-        });
     }
   }
 

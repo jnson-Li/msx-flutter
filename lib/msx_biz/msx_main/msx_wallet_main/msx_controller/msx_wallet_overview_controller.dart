@@ -66,7 +66,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   RxString marginAmount = "0.00".obs;
   RxString financeAmount = "0.00".obs;
   RxString onChainAmount = "0.00".obs;
-  RxString msxPayAmount = "0.00".obs;
 
   /// 资金账户总览行。失败为 null，页面显示 --，不并入头部总资产。
   final Rx<MSXNewFundingBalanceKind> fundBalanceKind =
@@ -105,7 +104,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
 
   ///理财账户
   RxBool financeShow = false.obs;
-  RxBool onMSXPayShow = false.obs;
   final repository = MSXWalletRepository().obs;
   MSXRefreshListener? refreshListener;
   final profitLossRepository =
@@ -149,7 +147,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     financeShow.value =
         Global.channelConfigModel?.appConfig?.hideWealthManagement == false;
     onChainShow.value = Global.channelConfigModel?.appConfig?.hideOnChain == false;
-    onMSXPayShow.value = Global.channelConfigModel?.appConfig?.showFunds == true;
   }
   /// 处理登录状态变化
   void _handleLoginStatusChange(bool isLoggedIn) {
@@ -340,9 +337,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       financeAmount.value = overViewModel.value.assets?.finance?.netBtcAmount
               ?.toTotalAssetDecimalString() ??
           getBtcZeroAssetText();
-      msxPayAmount.value = overViewModel.value.assets?.jupay?.netBtcAmount
-              ?.toTotalAssetDecimalString() ??
-          getBtcZeroAssetText();
     } else {
       // jubitWalletBalanceModel.value.totalAssetsAmount.value =
       //     overViewModel.value.totalUsdtAmount?.toTotalAssetDecimalString() ??
@@ -368,9 +362,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       financeAmount.value = overViewModel.value.assets?.finance?.totalUsdtAmount
               ?.toTotalAssetDecimalString() ??
           getUSDTZeroAssetText();
-      msxPayAmount.value = overViewModel.value.assets?.jupay?.totalUsdtAmount
-              ?.toTotalAssetDecimalString() ??
-          getUSDTZeroAssetText();
     }
   }
 
@@ -388,7 +379,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       marginAmount.value = "0.00";
       financeAmount.value = "0.00";
       onChainAmount.value = "0.00";
-      msxPayAmount.value = "0.00";
       _clearExtraBalances();
       _clearRwaContractOverview();
       

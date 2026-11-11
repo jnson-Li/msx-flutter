@@ -1,7 +1,7 @@
 /// 资金账户、RWA 现货和 RWA 合约的划转约束。
 /// 资金账户可与币币现货、U 本位合约、RWA 现货、RWA 合约互转。
 /// RWA 现货和 RWA 合约可以互转，也可以和资金账户互转，不和币币现货、U 本位合约互转。
-/// 链上、JuPay、股票仍只和币币现货对向。
+/// 链上、股票仍只和币币现货对向。
 class MSXFundingTransferRule {
   static const fundAccount = 'FUND';
   static const spotAccount = 'SPOT';

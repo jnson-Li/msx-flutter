@@ -38,7 +38,7 @@ void main() {
       ),
     );
     final tabs = MSXWalletTabHelper.visibleTabs;
-    expect(tabs[tabs.length - 2], MSXWalletMainTab.funds);
+    expect(tabs[tabs.length - 2], MSXWalletMainTab.onChain);
     expect(tabs.last, MSXWalletMainTab.preIpo);
   });
 
