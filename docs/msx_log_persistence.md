@@ -14,6 +14,14 @@
 
 `recordImportantEvent` 在入口满时允许有限等待。开启 `isBehaviorTracker` 的成功 HTTP 请求会等待记录结果；非 GET 请求启用重要事件的等待策略。日志失败不会把成功的业务响应改成失败，也不会自动重发业务请求。
 
+## 批量事务写入
+
+不增加攒批等待，首次事件立即提交；写入期间已经排队的事件按每批最多 20 条共享 SQLite 事务。`persisted` 仍只在事务提交后返回，保留 `synchronous=FULL`、批次失败回滚和原 ID 幂等重试。低频逐次等待的日志仍可能每条各占一个事务，入口和等待队列的容量边界保持原约定。
+
+通过 `MSXLogRecorder.maxBatchEvents` 配置每批上限（默认 20，必须大于 0）。合成测试验证 41 条突发事件按 1、20、20 三批提交，不代表真机帧耗时或耗电改善比例。
+
+执行 `fvm flutter test test/tracker/msx_log_batch_test.dart test/tracker/msx_log_queue_test.dart test/tracker/msx_log_recorder_test.dart test/tracker/msx_log_persistence_test.dart` 验证批次确认、上限、回滚、重启恢复、背压和清空；测试结果见本 MR 描述。
+
 ## 容量和保留策略
 
 - 入口最多 1000 条、4 MiB；单条编码后最大 4 MiB。

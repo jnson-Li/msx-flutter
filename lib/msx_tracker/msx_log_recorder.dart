@@ -32,13 +32,15 @@ class _PendingLog {
   Timer? timer;
 }
 
-/// 磁盘优先的有界入口。正常事件不等攒满 20 条才写盘，而是逐条提交 SQLite。
+/// 磁盘优先的有界入口。不等待攒批，已排队事件可在同一事务提交 SQLite。
 /// SQLite 暂时不可写时保留有限缓冲并明确返回非持久化结果；不覆盖已接收事件。
 /// 重要事件在入口拥塞时可等待容量，等待队列本身也有条数/字节/超时约束，
 /// 防止把无界缓存换成无界 Future/Lock 等待队列。普通事件可明确返回 busy。
 class MSXLogRecorder {
   MSXLogRecorder(
       {required this.persist,
+      this.persistBatch,
+      this.maxBatchEvents = 20,
       required this.onFailure,
       this.onPersisted,
       this.maxEvents = 1000,
@@ -46,7 +48,14 @@ class MSXLogRecorder {
       this.maxEventBytes = 4 * 1024 * 1024,
       this.maxWaiters = 16,
       this.maxWaitingBytes = 4 * 1024 * 1024,
-      this.waitTimeout = const Duration(seconds: 5)});
+      this.waitTimeout = const Duration(seconds: 5)}) {
+    if (maxBatchEvents < 1) {
+      throw ArgumentError.value(maxBatchEvents, 'maxBatchEvents', '必须大于 0');
+    }
+  }
+
+  final Future<void> Function(List<MSXBufferedLog>)? persistBatch;
+  final int maxBatchEvents;
 
   final Future<void> Function(MSXBufferedLog) persist;
   final void Function(MSXLogWriteResult) onFailure;
@@ -170,9 +179,16 @@ class MSXLogRecorder {
 
   Future<void> _drain() async {
     while (_pending.isNotEmpty) {
-      final item = _pending.first;
+      // 只合并已经排队的日志，不引入定时等待；提交后才完成各调用方的确认。
+      final batch = _pending
+          .take(persistBatch == null ? 1 : maxBatchEvents).toList();
       try {
-        await persist(item.record);
+        final write = persistBatch;
+        if (write != null) {
+          await write(batch.map((item) => item.record).toList());
+        } else {
+          await persist(batch.single.record);
+        }
       } catch (_) {
         // 写入可能已提交但确认丢失，重试仍使用同一 ID；SQLite 幂等收据防止重复。
         _suspended = true;
@@ -182,10 +198,12 @@ class MSXLogRecorder {
         }
         return;
       }
-      if (_pending.remove(item)) {
-        _bytes -= item.record.bytes.length;
-        _finish(item, MSXLogWriteStatus.persisted);
-        onPersisted?.call();
+      for (final item in batch) {
+        if (_pending.remove(item)) {
+          _bytes -= item.record.bytes.length;
+          _finish(item, MSXLogWriteStatus.persisted);
+          onPersisted?.call();
+        }
       }
       while (_waiting.isNotEmpty && _fits(_waiting.first)) {
         final waiting = _waiting.removeFirst();

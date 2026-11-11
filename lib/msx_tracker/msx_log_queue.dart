@@ -73,26 +73,37 @@ class MSXLogQueue {
     return MSXLogQueue._(database, path);
   }
 
-  Future<void> enqueue(MSXBufferedLog record, int maxPendingBytes) async {
+  Future<void> enqueue(MSXBufferedLog record, int maxPendingBytes) =>
+      enqueueBatch([record], maxPendingBytes);
+
+  /// 同一事务提交已排队事件，减少高频写入的同步次数；失败整批回滚。
+  /// 重试继续核对事件及归档收据，不增加重复 ID 的容量计数。
+  Future<void> enqueueBatch(
+      List<MSXBufferedLog> records, int maxPendingBytes) async {
     await database.transaction((txn) async {
-      final known = await txn.rawQuery(
-          'SELECT id FROM events WHERE id = ? '
-          'UNION ALL SELECT id FROM receipts WHERE id = ? LIMIT 1',
-          [record.id, record.id]);
-      if (known.isNotEmpty) return;
-      final usage = Sqflite.firstIntValue(
+      var usage = Sqflite.firstIntValue(
           await txn.rawQuery('SELECT payload_bytes FROM usage WHERE id = 1'))!;
-      if (usage + record.bytes.length > maxPendingBytes) {
-        throw MSXLogQueueFull();
+      var addedBytes = 0;
+      for (final record in records) {
+        final known = await txn.rawQuery(
+            'SELECT id FROM events WHERE id = ? '
+            'UNION ALL SELECT id FROM receipts WHERE id = ? LIMIT 1',
+            [record.id, record.id]);
+        if (known.isNotEmpty) continue;
+        if (usage + record.bytes.length > maxPendingBytes) {
+          throw MSXLogQueueFull();
+        }
+        await txn.insert('events', {
+          'id': record.id,
+          'timestamp': record.timestamp.toIso8601String(),
+          'payload': record.bytes
+        });
+        usage += record.bytes.length;
+        addedBytes += record.bytes.length;
       }
-      await txn.insert('events', {
-        'id': record.id,
-        'timestamp': record.timestamp.toIso8601String(),
-        'payload': record.bytes
-      });
       await txn.rawUpdate(
           'UPDATE usage SET payload_bytes = payload_bytes + ? WHERE id = 1',
-          [record.bytes.length]);
+          [addedBytes]);
     });
   }
 

@@ -100,6 +100,14 @@ class MSXUserBehaviorTracker {
       final queue = await _ensureQueue();
       await queue.enqueue(record, _maxLogSizeBytes.floor());
     }),
+    // 已排队事件共享事务；仍逐条执行测试/诊断钩子，保持写入失败的可观察性。
+    persistBatch: (records) => _fileLock.synchronized(() async {
+      for (final record in records) {
+        await _beforeQueueWrite?.call(record);
+      }
+      final queue = await _ensureQueue();
+      await queue.enqueueBatch(records, _maxLogSizeBytes.floor());
+    }),
     onFailure: _reportWriteFailure,
     onPersisted: () {
       if (++_acceptedSinceArchive >= 20) {
