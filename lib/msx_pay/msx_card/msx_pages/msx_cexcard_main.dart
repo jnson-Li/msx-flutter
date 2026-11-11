@@ -3,7 +3,6 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
@@ -157,23 +156,6 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
                   )
                 ],
               ),
-              const Spacer(),
-              InkWell(
-                onTap: () {
-                  _mController.msxCardRecharge(context);
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: context.cvColors().main,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  child: Text(
-                    context.l10n().msx_pay_deposit,
-                    style: MSXJCBaseColor.gray1.s14W500,
-                  ),
-                ),
-              )
             ],
           ),
           const SizedBox(height: 24,),
@@ -197,15 +179,6 @@ class MSX_JuCardMainState extends State<MSXCardMain> {
   Widget _msxCardFunction() {
     return Row(
       children: [
-        const SizedBox(width: 8,),
-        //充值
-        Expanded(
-            child: InkWell(
-                onTap: () {
-                  _mController.msxCardRecharge(context);
-                },
-                child: _getFuncationButton(context.l10n().msx_pay_deposit,
-                    MsximageAsset.assetSvgMsxCardJcRecharge))),
         const SizedBox(width: 8,),
         //3ds
         Expanded(

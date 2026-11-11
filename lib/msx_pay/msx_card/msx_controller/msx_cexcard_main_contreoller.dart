@@ -15,7 +15,6 @@ import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_pay/msx_card/msx_common/msx_commons_params.dart';
 import 'package:msx/msx_pay/msx_card/msx_dialog/msx_cexcard_cancel_card.dart';
 import 'package:msx/msx_pay/msx_card/msx_dialog/msx_cexcard_describe.dart';
-import 'package:msx/msx_pay/msx_card/msx_cexcard_routers.dart';
 import 'package:msx/msx_pay/msx_card/msx_model/msx_cexcard_model.dart';
 import 'package:msx/msx_pay/msx_card/msx_repository/msx_cexcard_repository.dart';
 
@@ -138,15 +137,6 @@ class MSXCardMainController extends GetxController {
       }
     });
   }
-  ///充值
-  void msxCardRecharge(BuildContext context) {
-    MSXCardRouters.startMSXCardRecharge(
-        context,
-        mMSXCardDetail.value?.lastLour ?? '',
-        'USDT',
-        mMSXCardDetail.value?.cardId ?? '');
-  }
-
   ///卡片详情
   void queryMSXCardDes(BuildContext context) {
     MSXSecurityCheckFaManager().checkSecurity(context, () {

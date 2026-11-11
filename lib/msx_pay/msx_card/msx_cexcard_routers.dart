@@ -7,9 +7,7 @@ import 'package:msx/msx_pay/msx_card/msx_pages/msx_cexcard_capital_records.dart'
 import 'package:msx/msx_pay/msx_card/msx_pages/msx_cexcard_main.dart';
 import 'package:msx/msx_pay/msx_card/msx_pages/msx_cexcard_new_landing.dart';
 import 'package:msx/msx_pay/msx_card/msx_pages/msx_cexcard_qa_page.dart';
-import 'package:msx/msx_pay/msx_card/msx_pages/msx_cexcard_recharge.dart';
 import 'package:msx/msx_pay/msx_card/msx_pages/msx_cexcard_threeds_authorization.dart';
-import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 
 class MSXCardRouters {
   static const MSX_CARD_MAIN = '/jucard/main';
@@ -19,17 +17,12 @@ class MSXCardRouters {
   static const MSX_CARD_APPLY_SUCCESS = '/jucard/apply_success';
   static const MSX_CARD_LANDING = '/jucard/landing';
   static const MSX_CARD_APPLY_COMPLETE = '/jucard/apply_compelte';
-  static const MSX_CARD_RECHARGE = '/jucard/recharge';
   static const MSX_CARD_TRADE_AUTHORIZATION = '/jucard/authorization';
 
   static const MSX_CARD_QUESTION = '/jucard/question';
 
-  /// 跳转到 JuPay 主页并选中 JuCard Tab（第二个 Tab，index=1）
-  static startMSXCardMainPage(
-    BuildContext context,
-  ) {
-    // 跳转到 MSXPayMainPage 并选中第二个 Tab（MSXCardHomePage）
-    context.push('${MSXPayRouterManifest.msxPayHome}?defaultPageIndex=1');
+  static void startMSXCardMainPage(BuildContext context) {
+    context.push(MSX_CARD_MAIN);
   }
 
   ///JuCard申请页面
@@ -53,24 +46,14 @@ class MSXCardRouters {
     context.push('$MSX_CARD_APPLY_SUCCESS?applicationId=$applicationId');
   }
 
-  /// JuCard 落地页 - 跳转到 JuPay 主页并选中 JuCard Tab（第二个 Tab，index=1）
-  static startMSXCardLanding(BuildContext context) {
-    // 跳转到 MSXPayMainPage 并选中第二个 Tab（MSXCardHomePage）
-    context.push('${MSXPayRouterManifest.msxPayHome}?defaultPageIndex=1');
+  static void startMSXCardLanding(BuildContext context) {
+    context.push(MSX_CARD_LANDING);
   }
 
   ///申请完成
   static startMSXCardApplyComplete(BuildContext context) {
     context.pushReplacement(MSX_CARD_APPLY_COMPLETE);
   }
-  ///充值
-  static startMSXCardRecharge(BuildContext context,String toAccount, String currency,
-      String cardId) {
-    String path =
-        '${MSX_CARD_RECHARGE}?toAccount=$toAccount&currency=$currency&cardId=$cardId';
-    context.push(path);
-  }
-
   static startMSXCardAuthorization(BuildContext context,String cardId,String actionNo){
     context.push('${MSX_CARD_TRADE_AUTHORIZATION}?cardId=$cardId&actionNo=$actionNo');
   }
@@ -121,19 +104,6 @@ class MSXCardRouters {
         path: MSX_CARD_APPLY_COMPLETE,
         builder: (context, state) {
           return MSXCardApplyComplete();
-        }),
-    GoRoute(
-        path: MSX_CARD_RECHARGE,
-        builder: (context, state) {
-
-          String toAccount = state.queryParams['toAccount'] ??'';
-          String cardId = state.queryParams['cardId'] ??'';
-          String currency=state.queryParams['currency']??'';
-          return MSXCardRechargePage(
-            cardId: cardId,
-            currency:currency,
-            toAccount: toAccount,
-          );
         }),
     GoRoute(
         path: MSX_CARD_TRADE_AUTHORIZATION,
