@@ -8,3 +8,14 @@ void msxApplyPlatformHeaders(Map<String, dynamic> headers,
           ? 'android'
           : 'web';
 }
+
+/// 默认请求 JSON；调用方已显式指定 `Accept`（不区分大小写）时保持不变。
+///
+/// 服务端会按 `Accept` 选择响应转换器，文件下载若被强制成 `application/json`，
+/// 二进制内容会被当作文本序列化而损坏。
+void msxApplyDefaultAcceptHeader(Map<String, dynamic> headers) {
+  final hasAccept = headers.keys.any((key) => key.toLowerCase() == 'accept');
+  if (!hasAccept) {
+    headers['Accept'] = 'application/json';
+  }
+}

@@ -48,13 +48,22 @@ extension MSXDashboardPeriodX on MSXDashboardPeriod {
   }
 }
 
-/// 当前返佣比例：概览接口的 currFutureCommissionRate / currSpotCommissionRate，
-/// 与 Web 端一致按接口原值展示，缺失时为空。
+/// 当前返佣比例：概览接口的 partnerFutureSelfCommissionRate、partnerFutureInviteeCommissionRate、
+/// partnerSpotSelfCommissionRate、partnerSpotInviteeCommissionRate，分别是合约、现货下
+/// 「我的」与「好友」的返佣比例，与 Web 数据看板一致。均保留接口原始字符串，缺失时为空；
+/// 展示时由返佣卡片转换为百分比。
 class MSXDashboardRebate {
-  const MSXDashboardRebate({required this.contract, required this.spot});
+  const MSXDashboardRebate({
+    required this.contractSelf,
+    required this.contractFriend,
+    required this.spotSelf,
+    required this.spotFriend,
+  });
 
-  final String contract;
-  final String spot;
+  final String contractSelf;
+  final String contractFriend;
+  final String spotSelf;
+  final String spotFriend;
 }
 
 /// 数据总览 8 项指标，全部为原始十进制字符串。

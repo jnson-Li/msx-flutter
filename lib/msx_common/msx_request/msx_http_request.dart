@@ -506,12 +506,23 @@ class MSXRequest {
     try {
       final response = await _dio.get<List<int>>(url,
           queryParameters: queryParameters,
-          options: Options(responseType: ResponseType.bytes));
+          options: Options(
+            responseType: ResponseType.bytes,
+            // 与 Web 导出一致；默认的 application/json 会让服务端把二进制当文本输出而损坏文件
+            headers: {'Accept': 'application/vnd.ms-excel'},
+          ));
       final bytes = response.data ?? const <int>[];
       final contentType =
           response.headers.value(Headers.contentTypeHeader) ?? '';
-      final looksJson = contentType.contains('json') ||
-          (bytes.isNotEmpty && bytes.first == 0x7b);
+      // xlsx 是 zip（PK\x03\x04 开头），即使响应头标成 json 也不能按 JSON 解码
+      final isZipFile = bytes.length >= 4 &&
+          bytes[0] == 0x50 &&
+          bytes[1] == 0x4b &&
+          bytes[2] == 0x03 &&
+          bytes[3] == 0x04;
+      final looksJson = !isZipFile &&
+          (contentType.contains('json') ||
+              (bytes.isNotEmpty && bytes.first == 0x7b));
       if (looksJson) {
         MSXDioWrapper.responseWrapper(Response(
           requestOptions: response.requestOptions,
@@ -885,10 +896,10 @@ class MSXRequest {
         "my-stonks-lang",
         () => MSXLanguageUtils.getMyStonksLanguageCode(appInfo?.lang ?? "en"),
       );
-      options.headers['Accept'] = 'application/json';
+      // 默认 JSON；文件下载等调用方显式指定的 Accept 不覆盖
+      msxApplyDefaultAcceptHeader(options.headers);
       options.headers["device"] = "app";
       options.headers["client-code"] = appInfo?.deviceId ?? "";
-      options.headers["Accept"] = "application/json";
       options.headers["jc-host"] = baseHost;
       options.headers["app-channel"] = appInfo?.appChannel ?? "";
       options.headers["mobile"] = appInfo?.os ?? "Flutter";
@@ -974,10 +985,9 @@ class MSXRequest {
         "my-stonks-lang",
         () => MSXLanguageUtils.getMyStonksLanguageCode(appInfo?.lang ?? "en"),
       );
-      options.headers['Accept'] = 'application/json';
+      msxApplyDefaultAcceptHeader(options.headers);
       options.headers["device"] = "app";
       options.headers["client-code"] = appInfo?.deviceId ?? "";
-      options.headers["Accept"] = "application/json";
       options.headers["jc-host"] = baseHost;
       options.headers["app-channel"] = appInfo?.appChannel ?? "";
       options.headers["mobile"] = appInfo?.os ?? "Flutter";

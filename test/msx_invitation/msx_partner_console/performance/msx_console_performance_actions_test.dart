@@ -263,7 +263,13 @@ void main() {
       await setUpConsoleTest(tester);
       final source = MSXConsolePromotionMockDataSource();
       await source.createInviteCode(
-          code: 'MSX2026', remark: '', selfRate: '0.3');
+        code: 'MSX2026',
+        remark: '',
+        split: MSXInviteCodeSplit(
+          contract: MSXRebateShare('0.45', 30),
+          spot: MSXRebateShare('0.45', 30),
+        ),
+      );
       await pumpConsoleApp(
         tester,
         Scaffold(

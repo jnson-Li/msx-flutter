@@ -110,17 +110,26 @@ class MSXPartnerConsoleRepository {
 
   Future<dynamic> profileInfo() => _get('/profile/info');
 
+  /// 创建自定义邀请码：与 Web 一致使用四字段协议，合约和现货各提交
+  /// 总返佣率（可分配上限）与我的返佣率，好友返佣率由后端按差值计算。
+  /// 比例均为小数字符串，不经 double 转换。
   Future<dynamic> createCustomInviteCode({
     required String inviteCode,
     required String remark,
-    required String selfCommissionRate,
+    required String futureCommissionRate,
+    required String futureSelfCommissionRate,
+    required String spotCommissionRate,
+    required String spotSelfCommissionRate,
   }) =>
       _request.post(
         path: '$_base/invite-code/custom',
         data: {
           'inviteCode': inviteCode,
           'remark': remark,
-          'selfCommissionRate': selfCommissionRate,
+          'partnerFutureCommissionRate': futureCommissionRate,
+          'partnerFutureSelfCommissionRate': futureSelfCommissionRate,
+          'partnerSpotCommissionRate': spotCommissionRate,
+          'partnerSpotSelfCommissionRate': spotSelfCommissionRate,
         },
         apiErrorHandler: _handleError,
       );

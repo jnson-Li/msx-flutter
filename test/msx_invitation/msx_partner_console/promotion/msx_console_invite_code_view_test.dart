@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_form_sheet.dart';
 import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_invite_code_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/promotion/widgets/msx_create_invite_code_sheet.dart';
-import 'package:msx/msx_invitation/msx_partner_console/promotion/widgets/msx_rebate_split_slider.dart';
 
 import '../msx_console_test_app.dart';
 import 'msx_console_promotion_test_helpers.dart';
@@ -57,7 +56,7 @@ void main() {
       );
     });
 
-    testWidgets('创建邀请码：为空或我的占比为 0 时不可提交，格式错误标红，合法时创建成功', (tester) async {
+    testWidgets('创建邀请码：合约和现货各一个滑块，份额 0~100%，邀请码合法即可创建', (tester) async {
       await setUpConsoleTest(tester);
       var performance = 0;
       await pumpConsoleApp(
@@ -71,43 +70,125 @@ void main() {
 
       await tester.tap(find.byKey(MSXConsoleInviteCodeView.createKey));
       await tester.pumpAndSettle();
+      final l10n = consoleL10n(tester);
       expect(find.byType(MSXCreateInviteCodeSheet), findsOneWidget);
+      // 合约、现货各有独立的滑块和标题
+      expect(find.text(l10n.partner_console_contract_rebate_ratio),
+          findsOneWidget);
+      expect(find.text(l10n.partner_console_spot_rebate_ratio), findsOneWidget);
+      for (final key in [
+        MSXCreateInviteCodeSheet.contractSliderKey,
+        MSXCreateInviteCodeSheet.spotSliderKey,
+      ]) {
+        final slider = tester.widget<Slider>(find.byKey(key));
+        expect(slider.min, 0);
+        expect(slider.max, 100);
+      }
+      // 默认我的 0%，好友 100%（份额规则与 App 一致）
+      expect(find.text('0%'), findsNWidgets(2));
+      expect(find.text('100%'), findsNWidgets(2));
+      // 邀请码为空：不标红、不可创建
       expect(promotionConfirmButton(tester).enabled, isFalse);
-      // 分配说明展示我当前的合约 / 现货返佣比例
-      expect(find.textContaining('45%'), findsNWidgets(2));
-      // 默认我的占比 0%、好友 100%
-      expect(find.text('0%'), findsOneWidget);
-      expect(find.text('100%'), findsOneWidget);
 
+      // 输入不足 4 位：立即标红，仍不可创建，即使拖动滑块
       await tester.enterText(
         promotionField(MSXCreateInviteCodeSheet.codeInputKey),
         'MS',
       );
       await tester.pump();
+      expect(_codeBorderColor(tester), isNot(_inputFillColor(tester)));
+      expect(promotionConfirmButton(tester).enabled, isFalse);
+      tester
+          .widget<Slider>(
+              find.byKey(MSXCreateInviteCodeSheet.contractSliderKey))
+          .onChanged!(18);
+      await tester.pump();
       expect(promotionConfirmButton(tester).enabled, isFalse);
 
+      // 合约、现货滑块互不影响，好友份额 = 100% - 我的份额
+      expect(find.text('18%'), findsOneWidget);
+      expect(find.text('82%'), findsOneWidget);
       tester
-          .widget<Slider>(find.byKey(MSXRebateSplitSlider.sliderKey))
-          .onChanged!(30);
+          .widget<Slider>(find.byKey(MSXCreateInviteCodeSheet.spotSliderKey))
+          .onChanged!(100);
       await tester.pump();
-      expect(find.text('30%'), findsOneWidget);
-      expect(find.text('70%'), findsOneWidget);
-      expect(promotionConfirmButton(tester).enabled, isTrue);
-      await tester.tap(find.byKey(MSXConsoleFormSheet.confirmKey));
-      await tester.pump();
-      expect(find.byType(MSXCreateInviteCodeSheet), findsOneWidget);
+      expect(find.text('100%'), findsOneWidget);
+      expect(find.text('0%'), findsOneWidget);
+      expect(find.text('18%'), findsOneWidget);
+      expect(find.text('82%'), findsOneWidget);
 
+      // 邀请码合法：取消标红；占比不影响创建，拖回 0 仍可创建
       await tester.enterText(
         promotionField(MSXCreateInviteCodeSheet.codeInputKey),
         'msx2026',
       );
       await tester.pump();
+      expect(_codeBorderColor(tester), _inputFillColor(tester));
       expect(find.textContaining('ref=MSX2026'), findsOneWidget);
+      tester
+          .widget<Slider>(
+              find.byKey(MSXCreateInviteCodeSheet.contractSliderKey))
+          .onChanged!(0);
+      tester
+          .widget<Slider>(find.byKey(MSXCreateInviteCodeSheet.spotSliderKey))
+          .onChanged!(0);
+      await tester.pump();
+      expect(promotionConfirmButton(tester).enabled, isTrue);
+
       await tester.tap(find.byKey(MSXConsoleFormSheet.confirmKey));
       await tester.pumpAndSettle();
-
       expect(find.byType(MSXCreateInviteCodeSheet), findsNothing);
       expect(find.text('MSX2026'), findsOneWidget);
     });
+
+    testWidgets('邀请码输入只保留字母和数字并转大写', (tester) async {
+      await setUpConsoleTest(tester);
+      await pumpConsoleApp(
+        tester,
+        Scaffold(body: MSXConsoleInviteCodeView(onPerformance: () {})),
+      );
+      await tester.tap(find.byKey(MSXConsoleInviteCodeView.createKey));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        promotionField(MSXCreateInviteCodeSheet.codeInputKey),
+        'ms-x 20_26',
+      );
+      await tester.pump();
+      expect(
+        tester
+            .widget<TextField>(
+                promotionField(MSXCreateInviteCodeSheet.codeInputKey))
+            .controller!
+            .text,
+        'MSX2026',
+      );
+      expect(promotionConfirmButton(tester).enabled, isTrue);
+    });
   });
+}
+
+/// 邀请码输入框的描边颜色：正常时与底色一致，错误时为错误色。
+Color _codeBorderColor(WidgetTester tester) {
+  final box = tester.widget<Container>(
+    find
+        .descendant(
+          of: find.byKey(MSXCreateInviteCodeSheet.codeInputKey),
+          matching: find.byType(Container),
+        )
+        .first,
+  );
+  return ((box.decoration! as BoxDecoration).border! as Border).top.color;
+}
+
+Color _inputFillColor(WidgetTester tester) {
+  final box = tester.widget<Container>(
+    find
+        .descendant(
+          of: find.byKey(MSXCreateInviteCodeSheet.codeInputKey),
+          matching: find.byType(Container),
+        )
+        .first,
+  );
+  return (box.decoration! as BoxDecoration).color!;
 }

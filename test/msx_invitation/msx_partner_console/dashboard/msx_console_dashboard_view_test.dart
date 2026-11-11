@@ -53,9 +53,11 @@ void main() {
         find.text(l10n.partner_console_rebate_friend_contract), findsOneWidget);
     expect(find.text(l10n.partner_console_rebate_mine_spot), findsOneWidget);
     expect(find.text(l10n.partner_console_rebate_friend_spot), findsOneWidget);
-    expect(find.text('45%'), findsNWidgets(2));
-    expect(find.text('40%'), findsNWidgets(2));
-    expect(find.text('12,486.32'), findsOneWidget);
+    // mock 数据四格各不相同：合约 我的 11.50% / 好友 33.50%，现货 我的 10.00% / 好友 30.00%
+    expect(find.text('11.50%'), findsOneWidget);
+    expect(find.text('33.50%'), findsOneWidget);
+    expect(find.text('10.00%'), findsOneWidget);
+    expect(find.text('30.00%'), findsOneWidget);
     // 与 Web bigFormat(x, 2) 一致：整数不补小数位
     expect(find.text('1,248,632'), findsOneWidget);
     expect(find.text('548'), findsOneWidget);
@@ -88,14 +90,19 @@ void main() {
     expect(find.text(l10n.partner_console_recent_days(30)), findsWidgets);
   });
 
-  testWidgets('返佣比例两行两列：合约行、现货行，好友返佣与 Web 一致复用同一字段', (tester) async {
+  testWidgets('返佣比例两行两列：合约行、现货行，我的与好友各取自己的字段', (tester) async {
     await setUpConsoleTest(tester);
     var refreshed = 0;
     await pumpConsoleApp(
       tester,
       Scaffold(
         body: MSXDashboardRebateCard(
-          rebate: const MSXDashboardRebate(contract: '45%', spot: '40%'),
+          rebate: const MSXDashboardRebate(
+            contractSelf: '0.115',
+            contractFriend: '0.385',
+            spotSelf: '0.1',
+            spotFriend: '0.4',
+          ),
           onRefresh: () => refreshed++,
         ),
       ),
@@ -114,20 +121,37 @@ void main() {
     expect(friendSpot.dy, mineSpot.dy);
     expect(friendSpot.dx, friendContract.dx);
 
-    final contractValues = find.text('45%');
-    final spotValues = find.text('40%');
-    expect(contractValues, findsNWidgets(2));
-    expect(spotValues, findsNWidgets(2));
-    for (var i = 0; i < 2; i++) {
-      expect(tester.getTopLeft(contractValues.at(i)).dy,
-          lessThan(mineContract.dy));
-      final spotDy = tester.getTopLeft(spotValues.at(i)).dy;
-      expect(spotDy, greaterThan(mineContract.dy));
-      expect(spotDy, lessThan(mineSpot.dy));
+    // 四格数值各自唯一：位于对应标签上方，合约行在上、现货行在下，左侧我的、右侧好友
+    Offset value(String text) {
+      expect(find.text(text), findsOneWidget);
+      return tester.getTopLeft(find.text(text));
     }
+
+    final contractSelf = value('11.50%');
+    final contractFriend = value('38.50%');
+    final spotSelf = value('10.00%');
+    final spotFriend = value('40.00%');
+    expect(contractSelf.dy, lessThan(mineContract.dy));
+    // 同一行的左右两格用 FittedBox 缩放，文字顶端允许有小于半行的差异
+    expect((contractFriend.dy - contractSelf.dy).abs(), lessThan(10));
+    expect(contractFriend.dx, greaterThan(contractSelf.dx));
+    expect(spotSelf.dy, greaterThan(mineContract.dy));
+    expect(spotSelf.dy, lessThan(mineSpot.dy));
+    expect((spotFriend.dy - spotSelf.dy).abs(), lessThan(10));
+    expect(spotFriend.dx, greaterThan(spotSelf.dx));
 
     await tester.tap(find.byKey(MSXDashboardRebateCard.refreshKey));
     expect(refreshed, 1);
+  });
+
+  test('返佣比例展示：小数比例精确转百分比，带 % 的值原样展示', () {
+    // 0.58 按 Decimal 乘 100，不能出现 57.99 之类的浮点误差
+    expect(MSXDashboardRebateCard.display('0.58'), '58.00%');
+    expect(MSXDashboardRebateCard.display(' 0.115 '), '11.50%');
+    expect(MSXDashboardRebateCard.display('0'), '0.00%');
+    expect(MSXDashboardRebateCard.display('45%'), '45%');
+    expect(MSXDashboardRebateCard.display(''), MSXConsoleFormat.placeholder);
+    expect(MSXDashboardRebateCard.display('abc'), MSXConsoleFormat.placeholder);
   });
 
   testWidgets('返佣比例缺失时四格都展示占位符', (tester) async {
@@ -136,7 +160,12 @@ void main() {
       tester,
       Scaffold(
         body: MSXDashboardRebateCard(
-          rebate: const MSXDashboardRebate(contract: '', spot: '  '),
+          rebate: const MSXDashboardRebate(
+            contractSelf: '',
+            contractFriend: '  ',
+            spotSelf: '',
+            spotFriend: '',
+          ),
           onRefresh: () {},
         ),
       ),

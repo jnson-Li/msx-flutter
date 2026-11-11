@@ -159,7 +159,10 @@ void main() {
       await repository.createCustomInviteCode(
         inviteCode: 'ABC',
         remark: 'r',
-        selfCommissionRate: '0.1',
+        futureCommissionRate: '0.45',
+        futureSelfCommissionRate: '0.18',
+        spotCommissionRate: '0.3',
+        spotSelfCommissionRate: '0',
       );
       await repository.createShortLink(
         inviteCode: 'ABC',
@@ -174,7 +177,10 @@ void main() {
       expect(custom.data, {
         'inviteCode': 'ABC',
         'remark': 'r',
-        'selfCommissionRate': '0.1',
+        'partnerFutureCommissionRate': '0.45',
+        'partnerFutureSelfCommissionRate': '0.18',
+        'partnerSpotCommissionRate': '0.3',
+        'partnerSpotSelfCommissionRate': '0',
       });
       final link = request.lastCall('/ex/invite/short/website');
       expect(link.method, 'POST');

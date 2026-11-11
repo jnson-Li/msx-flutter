@@ -25,4 +25,19 @@ void main() {
     msxApplyPlatformHeaders(headers, isIOS: true, isAndroid: false);
     expect(headers['tenant-id'], 'fixture-tenant');
   });
+
+  // 普通接口默认请求 JSON；文件下载显式指定的 Accept 不得被覆盖。
+  test('default Accept is JSON when caller does not set one', () {
+    final headers = <String, dynamic>{};
+    msxApplyDefaultAcceptHeader(headers);
+    expect(headers['Accept'], 'application/json');
+  });
+  for (final key in ['Accept', 'accept']) {
+    test('explicit Accept is preserved: $key', () {
+      final headers = <String, dynamic>{key: 'application/vnd.ms-excel'};
+      msxApplyDefaultAcceptHeader(headers);
+      expect(headers[key], 'application/vnd.ms-excel');
+      expect(headers.length, 1);
+    });
+  }
 }

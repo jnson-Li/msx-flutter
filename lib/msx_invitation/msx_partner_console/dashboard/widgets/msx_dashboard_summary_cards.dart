@@ -115,9 +115,9 @@ class _PeriodChip extends StatelessWidget {
 }
 
 /// 当前返佣比例：与 Web 一致两行两列，第一行合约、第二行现货，每行左侧我的返佣、右侧好友返佣，
-/// 中间竖线分隔；数值按接口原值展示。
+/// 中间竖线分隔；我的与好友分别取概览接口各自的字段。
 ///
-/// 概览接口没有单独的好友返佣比例，Web 好友返佣复用同一字段，这里保持一致。
+/// 接口下发小数比例（0.115 表示 11.5%），转换为 11.50%；已带 `%` 的值按 Web 规则原样展示。
 class MSXDashboardRebateCard extends StatelessWidget {
   const MSXDashboardRebateCard({
     super.key,
@@ -152,17 +152,17 @@ class MSXDashboardRebateCard extends StatelessWidget {
           children: [
             _row(
               context,
-              _display(rebate.contract),
+              display(rebate.contractSelf),
               l10n.partner_console_rebate_mine_contract,
-              _display(rebate.contract),
+              display(rebate.contractFriend),
               l10n.partner_console_rebate_friend_contract,
             ),
             const SizedBox(height: MSXUIConstants.spacing16),
             _row(
               context,
-              _display(rebate.spot),
+              display(rebate.spotSelf),
               l10n.partner_console_rebate_mine_spot,
-              _display(rebate.spot),
+              display(rebate.spotFriend),
               l10n.partner_console_rebate_friend_spot,
             ),
           ],
@@ -171,8 +171,16 @@ class MSXDashboardRebateCard extends StatelessWidget {
     );
   }
 
-  static String _display(String raw) =>
-      raw.trim().isEmpty ? MSXConsoleFormat.placeholder : raw.trim();
+  /// 接口小数比例转百分比（Decimal 精确运算，截断两位）；空值或非法值显示占位符，
+  /// 已带 `%` 的值与 Web 一致原样展示。
+  @visibleForTesting
+  static String display(String raw) {
+    final text = raw.trim();
+    if (text.contains('%')) {
+      return text;
+    }
+    return MSXConsoleFormat.percent(text);
+  }
 
   Widget _row(
     BuildContext context,
@@ -220,12 +228,17 @@ class _RateBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: colors.textFirst.s28W600.copyWith(height: 1.3),
+        // 数值区域固定高度：左格有右内边距更窄，长数值（如 11.50%）会被 FittedBox 缩小，
+        // 不固定高度会让同一行左右两格的标签上下错位
+        SizedBox(
+          height: 28 * 1.3,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: colors.textFirst.s28W600.copyWith(height: 1.3),
+            ),
           ),
         ),
         const SizedBox(height: MSXUIConstants.spacing6),

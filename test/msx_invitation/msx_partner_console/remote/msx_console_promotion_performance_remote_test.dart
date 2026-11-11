@@ -17,6 +17,11 @@ import 'msx_console_fake_request.dart';
 const _base = '/ex/invite';
 const _first = MSXConsolePageRequest.first(20);
 
+final _split30 = MSXInviteCodeSplit(
+  contract: MSXRebateShare('0.45', 30),
+  spot: MSXRebateShare('0.45', 30),
+);
+
 MSXJCBizError _bizError(String msg) => MSXJCBizError.jc3(
       requestOptions: RequestOptions(path: '/'),
       code: '500',
@@ -64,22 +69,32 @@ void main() {
       expect(item.remark, '渠道 A');
     });
 
-    test('返佣比例取 profile/info，缺失时用 highCommissionRate', () async {
-      request.responses['$_base/profile/info'] = {
-        'highCommissionRate': '0.4',
-        'futureCommissionRate': 0.45,
+    test('返佣上限取 commission-limit：合约、现货各自独立，缺失按 0', () async {
+      request.responses['$_base/partner/common/commission-limit'] = {
+        'futureMaxCommissionRate': '0.45',
+        'spotMaxCommissionRate': 0.4,
       };
       final allowance = await source.fetchRebateAllowance();
       expect(allowance.contract, '0.45');
       expect(allowance.spot, '0.4');
+
+      request.responses['$_base/partner/common/commission-limit'] = {
+        'spotMaxCommissionRate': '0.3',
+      };
+      final partial = await source.fetchRebateAllowance();
+      expect(partial.contract, '0');
+      expect(partial.spot, '0.3');
     });
 
-    test('创建邀请码：邀请码大写，提交 selfCommissionRate，之后重新拉取列表', () async {
+    test('创建邀请码：邀请码大写，按 Web 的四字段提交合约和现货比例，之后重新拉取列表', () async {
       final controller = MSXConsoleInviteCodeController(dataSource: source);
       final result = await controller.createInviteCode(
         code: ' msx2026 ',
         remark: ' 活动 ',
-        split: MSXInviteCodeSplit(30),
+        split: MSXInviteCodeSplit(
+          contract: MSXRebateShare('0.45', 18),
+          spot: MSXRebateShare('0.3', 0),
+        ),
       );
       expect(result, MSXConsoleSubmitResult.success);
       final call = request.lastCall('$_base/invite-code/custom');
@@ -87,7 +102,10 @@ void main() {
       expect(call.data, {
         'inviteCode': 'MSX2026',
         'remark': '活动',
-        'selfCommissionRate': '0.3',
+        'partnerFutureCommissionRate': '0.45',
+        'partnerFutureSelfCommissionRate': '0.081',
+        'partnerSpotCommissionRate': '0.3',
+        'partnerSpotSelfCommissionRate': '0',
       });
       expect(request.callsTo('$_base/invite-code/list').length, 1);
       expect(controller.codes.single.code, 'JW1SDU');
@@ -100,7 +118,7 @@ void main() {
         await controller.createInviteCode(
           code: 'MSX2026',
           remark: '',
-          split: MSXInviteCodeSplit(30),
+          split: _split30,
         ),
         MSXConsoleSubmitResult.duplicated,
       );
@@ -110,7 +128,7 @@ void main() {
         await controller.createInviteCode(
           code: 'MSX2026',
           remark: '',
-          split: MSXInviteCodeSplit(30),
+          split: _split30,
         ),
         MSXConsoleSubmitResult.failed,
       );

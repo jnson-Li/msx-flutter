@@ -33,8 +33,12 @@ void main() {
         'indirectSubTradeAmount': '482150',
         'directSubDirectUser': 486,
         'directSubPartnerUser': 62,
-        'currFutureCommissionRate': '45%',
-        'currSpotCommissionRate': '40%',
+        'currFutureCommissionRate': '0.5',
+        'currSpotCommissionRate': '0.5',
+        'partnerFutureSelfCommissionRate': '0.115',
+        'partnerFutureInviteeCommissionRate': '0.385',
+        'partnerSpotSelfCommissionRate': 0.1,
+        'partnerSpotInviteeCommissionRate': '0.4',
       };
       request.responses['$_base/partner/common/inviteCode'] = {
         'inviteCode': 'JW1SDU',
@@ -77,8 +81,11 @@ void main() {
         request.lastCall('$_base/partner/data-board/recent-register').query,
         {'days': 30, 'limit': 3, 'direction': 'NEXT'},
       );
-      expect(summary.rebate.contract, '45%');
-      expect(summary.rebate.spot, '40%');
+      // 我的与好友分别取各自字段，不再复用总返佣率 currFutureCommissionRate
+      expect(summary.rebate.contractSelf, '0.115');
+      expect(summary.rebate.contractFriend, '0.385');
+      expect(summary.rebate.spotSelf, '0.1');
+      expect(summary.rebate.spotFriend, '0.4');
       expect(summary.overview.commission, '12486.32');
       expect(summary.overview.selfCommission, '986.54');
       expect(summary.overview.directUsers, '548');

@@ -50,7 +50,12 @@ class MSXConsoleDashboardMockDataSource
     link: 'https://www.msxzcun.click/zh-CN/accounts/register?ref=JW1SDU',
   );
 
-  static const _rebate = MSXDashboardRebate(contract: '45%', spot: '40%');
+  static const _rebate = MSXDashboardRebate(
+    contractSelf: '0.115',
+    contractFriend: '0.335',
+    spotSelf: '0.1',
+    spotFriend: '0.3',
+  );
 
   static final _summary = MSXDashboardSummary(
     rebate: _rebate,

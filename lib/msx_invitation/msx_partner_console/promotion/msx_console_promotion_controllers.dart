@@ -91,13 +91,16 @@ class MSXConsoleInviteCodeController extends _PromotionController {
         return codes.length;
       });
 
-  /// 创建邀请码后重新拉取列表；我的占比为 0 或邀请码不合法时不发起请求。
+  /// 创建邀请码后重新拉取列表；邀请码不合法或上限未就绪（没有可分配返佣）时不发起请求。
+  /// 我的占比允许为 0，与 Web 一致。
   Future<MSXConsoleSubmitResult> createInviteCode({
     required String code,
     required String remark,
     required MSXInviteCodeSplit split,
   }) {
-    if (!split.canSubmit || !MSXPromotionRules.isValidCode(code)) {
+    if (!split.contract.available ||
+        !split.spot.available ||
+        !MSXPromotionRules.isValidCode(code)) {
       return Future.value(MSXConsoleSubmitResult.ignored);
     }
     return submit(
@@ -106,7 +109,7 @@ class MSXConsoleInviteCodeController extends _PromotionController {
         await dataSource.createInviteCode(
           code: code.trim().toUpperCase(),
           remark: remark.trim(),
-          selfRate: split.selfRate,
+          split: split,
         );
         final latest = await dataSource.fetchInviteCodes();
         if (!isClosed) {

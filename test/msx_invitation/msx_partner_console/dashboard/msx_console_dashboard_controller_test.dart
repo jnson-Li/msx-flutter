@@ -37,7 +37,12 @@ class _ManualDataSource implements MSXConsoleDashboardDataSource {
 }
 
 MSXDashboardSummary _summary(String commission) => MSXDashboardSummary(
-      rebate: const MSXDashboardRebate(contract: '45%', spot: '40%'),
+      rebate: const MSXDashboardRebate(
+        contractSelf: '0.115',
+        contractFriend: '0.385',
+        spotSelf: '0.1',
+        spotFriend: '0.4',
+      ),
       overview: MSXDashboardOverview(
         commission: commission,
         selfCommission: '0',

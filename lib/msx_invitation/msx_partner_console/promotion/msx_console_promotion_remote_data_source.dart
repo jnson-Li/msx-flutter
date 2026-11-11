@@ -47,14 +47,14 @@ class MSXConsolePromotionRemoteDataSource
     );
   }
 
-  /// 我当前的现货 / 合约返佣比例，缺失时取 highCommissionRate，与 Web 端一致。
+  /// 可分配给下级的合约 / 现货返佣比例上限，与 Web 创建邀请码的滑块上限同源。
+  /// 上限缺失时按 0 处理，此时滑块不可用。
   @override
   Future<MSXRebateAllowance> fetchRebateAllowance() async {
-    final json = MSXConsoleJson.map(await _repository.profileInfo());
-    final high = json['highCommissionRate'];
+    final json = MSXConsoleJson.map(await _repository.commissionLimit());
     return MSXRebateAllowance(
-      contract: MSXConsoleJson.decimal(json['futureCommissionRate'] ?? high),
-      spot: MSXConsoleJson.decimal(json['spotCommissionRate'] ?? high),
+      contract: MSXConsoleJson.decimal(json['futureMaxCommissionRate']),
+      spot: MSXConsoleJson.decimal(json['spotMaxCommissionRate']),
     );
   }
 
@@ -62,12 +62,15 @@ class MSXConsolePromotionRemoteDataSource
   Future<void> createInviteCode({
     required String code,
     required String remark,
-    required String selfRate,
+    required MSXInviteCodeSplit split,
   }) async {
     await _repository.createCustomInviteCode(
       inviteCode: code.trim().toUpperCase(),
       remark: remark.trim(),
-      selfCommissionRate: selfRate,
+      futureCommissionRate: split.contract.maxRate,
+      futureSelfCommissionRate: split.contract.selfCommissionRate,
+      spotCommissionRate: split.spot.maxRate,
+      spotSelfCommissionRate: split.spot.selfCommissionRate,
     );
   }
 

@@ -50,8 +50,14 @@ class MSXConsoleDashboardRemoteDataSource
     );
     return MSXDashboardSummary(
       rebate: MSXDashboardRebate(
-        contract: MSXConsoleJson.string(overview['currFutureCommissionRate']),
-        spot: MSXConsoleJson.string(overview['currSpotCommissionRate']),
+        contractSelf:
+            MSXConsoleJson.string(overview['partnerFutureSelfCommissionRate']),
+        contractFriend: MSXConsoleJson.string(
+            overview['partnerFutureInviteeCommissionRate']),
+        spotSelf:
+            MSXConsoleJson.string(overview['partnerSpotSelfCommissionRate']),
+        spotFriend:
+            MSXConsoleJson.string(overview['partnerSpotInviteeCommissionRate']),
       ),
       overview: MSXDashboardOverview(
         commission: MSXConsoleJson.decimal(overview['commission']),

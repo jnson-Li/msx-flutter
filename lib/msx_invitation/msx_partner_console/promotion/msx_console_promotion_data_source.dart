@@ -8,13 +8,14 @@ import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_pro
 abstract class MSXConsolePromotionDataSource {
   Future<List<MSXInviteCodeItem>> fetchInviteCodes();
 
+  /// 我可分配的合约 / 现货返佣比例上限
   Future<MSXRebateAllowance> fetchRebateAllowance();
 
-  /// 创建邀请码；[selfRate] 为我的分配比例小数字符串，例如 "0.3"
+  /// 创建邀请码；[split] 为合约和现货各自的上限与我的占比
   Future<void> createInviteCode({
     required String code,
     required String remark,
-    required String selfRate,
+    required MSXInviteCodeSplit split,
   });
 
   Future<void> updateRemark(String id, String remark);
@@ -96,17 +97,19 @@ class MSXConsolePromotionMockDataSource
   Future<void> createInviteCode({
     required String code,
     required String remark,
-    required String selfRate,
+    required MSXInviteCodeSplit split,
   }) {
     return _respond(() {
-      final self = Decimal.parse(selfRate);
+      // 示例数据按合约比例展示列表卡片
+      final self = Decimal.parse(split.contract.selfCommissionRate);
+      final max = Decimal.parse(split.contract.maxRate);
       _codes.insert(
         0,
         MSXInviteCodeItem(
           id: '${_codes.length + 1}',
           code: code.toUpperCase(),
           myRate: self.toString(),
-          friendRate: (Decimal.one - self).toString(),
+          friendRate: (max - self).toString(),
           link: '$_linkBase${code.toUpperCase()}',
           remark: remark,
         ),

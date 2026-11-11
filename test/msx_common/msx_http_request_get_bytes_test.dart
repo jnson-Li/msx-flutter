@@ -59,6 +59,22 @@ void main() {
   // 失败分支会进入通用错误处理，需要 Flutter binding。
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('文件下载请求显式使用 Excel 的 Accept，而不是 application/json', () async {
+    final adapter = _BytesAdapter(_xlsx, headers: _excelHeaders);
+
+    await _request(adapter).getBytes(path: _path, queryParameters: _query);
+
+    expect(adapter.lastOptions?.headers['Accept'], 'application/vnd.ms-excel');
+  });
+
+  test('响应头误标 json 但内容是 xlsx（PK 魔数）：按文件返回，不按 JSON 解码', () async {
+    final adapter = _BytesAdapter(_xlsx, headers: _jsonHeaders);
+
+    final bytes = await _request(adapter).getBytes(path: _path);
+
+    expect(bytes, _xlsx);
+  });
+
   test('成功：按字节请求，原样返回文件内容并携带查询参数', () async {
     final adapter = _BytesAdapter(_xlsx, headers: _excelHeaders);
 
