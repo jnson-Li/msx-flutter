@@ -248,11 +248,11 @@ void main() {
       expect(syncedExpiredState.shownOnce['C_EXHAUSTED'], isTrue);
     });
 
-    test(
-        '跨设备单弹窗冷却边界：nextAvailableTimeMs 大于全局值时保留独立冷却，等于或小于全局值时按启发式归入全局冷却窗口',
+    test('跨设备单弹窗冷却边界：nextAvailableTimeMs 大于全局值时保留独立冷却，等于或小于全局值时按启发式归入全局冷却窗口',
         () {
       const int globalUntilMs = baseNow + 2 * minuteMs; // 全局冷却 2 分钟
-      const int crossDeviceBUntilMs = baseNow + 5 * minuteMs; // B 在其他设备刚展示，单弹窗冷却剩 5 分钟
+      const int crossDeviceBUntilMs =
+          baseNow + 5 * minuteMs; // B 在其他设备刚展示，单弹窗冷却剩 5 分钟
 
       final popupCrossDeviceGt = buildHomePopup(
         id: 'B_GT',

@@ -34,7 +34,6 @@ void main() {
         tester,
         const Scaffold(
           body: MSXAddRecommendCodeDialog(
-            currentSliderValue: 0.6,
             spotCommissionRate: 0.3,
             futureCommissionRate: 0.45,
           ),
@@ -52,7 +51,6 @@ void main() {
         tester,
         const Scaffold(
           body: MSXAddRecommendCodeDialog(
-            currentSliderValue: 0.6,
             spotCommissionRate: 0.58,
             futureCommissionRate: 0.2309,
           ),
@@ -68,7 +66,6 @@ void main() {
         tester,
         const Scaffold(
           body: MSXAddRecommendCodeDialog(
-            currentSliderValue: 0.6,
             futureCommissionRate: 0.45,
           ),
         ),
@@ -82,7 +79,6 @@ void main() {
         tester,
         const Scaffold(
           body: MSXAddRecommendCodeDialog(
-            currentSliderValue: 0.6,
             spotCommissionRate: 0.3,
             futureCommissionRate: 0.45,
           ),
@@ -114,7 +110,7 @@ void main() {
           body: Builder(
             builder: (context) => TextButton(
               onPressed: () =>
-                  showAddDialog(context, 0.6, profileInfo: profileInfo),
+                  showAddDialog(context, null, profileInfo: profileInfo),
               child: const Text('open'),
             ),
           ),

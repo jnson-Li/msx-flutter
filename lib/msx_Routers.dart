@@ -867,7 +867,7 @@ final GoRouter routers = GoRouter(
     GoRoute(
       path: MSXRouterManifest.invitationFriendRecordPath,
       builder: (context, state) {
-        return MSXInvitationFriendRecord();
+        return const MSXInvitationFriendRecord();
       },
     ),
     GoRoute(

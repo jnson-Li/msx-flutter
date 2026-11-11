@@ -256,8 +256,12 @@ class MSX_EditRemarkCodeState extends State<MSXEditRemarkDialog> with WidgetsBin
     _invitationRepository
         .updateRemark(id, _controller.text.toString())
         .then((value) {
+      if (!mounted) return;
       XCMToast.success(context.l10n().success);
       Navigator.of(context).pop({"needRefresh": true});
-    }).onError((error, stackTrace) {});
+    }).onError((error, stackTrace) {
+      // 失败提示由请求层统一弹出，弹窗保持打开便于用户重试
+      debugPrint("修改邀请码备注失败 errorType=${error.runtimeType}");
+    });
   }
 }

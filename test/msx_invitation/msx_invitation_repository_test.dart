@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
@@ -187,12 +188,72 @@ void main() {
       expect(list?.items?.single?.isDefault, isTrue);
     });
 
-    test('addInviteCode 以 POST 提交我的返佣比例', () async {
-      await repository.addInviteCode(0.18);
+    test('addInviteCode 成对提交现货、合约本人份额的十进制字符串', () async {
+      await repository.addInviteCode(
+        spotSelfCommissionRate: Decimal.parse('0.2115'),
+        futureSelfCommissionRate: Decimal.parse('0.216'),
+      );
 
       expect(request.lastCall.method, 'POST');
       expect(request.lastCall.path, '/ex/invite/invite-code');
-      expect(request.lastCall.data, {'selfCommissionRate': 0.18});
+      expect(request.lastCall.data, {
+        'spotSelfCommissionRate': '0.2115',
+        'futureSelfCommissionRate': '0.216',
+      });
+    });
+
+    test('addInviteCode 的 0 与 1 份额按原值提交，不回退旧字段', () async {
+      await repository.addInviteCode(
+        spotSelfCommissionRate: Decimal.zero,
+        futureSelfCommissionRate: Decimal.one,
+      );
+
+      expect(request.lastCall.data, {
+        'spotSelfCommissionRate': '0',
+        'futureSelfCommissionRate': '1',
+      });
+      expect(request.lastCall.data!.containsKey('selfCommissionRate'), isFalse);
+    });
+
+    test('addPartnerInviteCode 按四字段提交两产品总率与本人实际返佣率', () async {
+      await repository.addPartnerInviteCode(
+        spotCommissionRate: Decimal.parse('0.30'),
+        spotSelfCommissionRate: Decimal.zero,
+        futureCommissionRate: Decimal.parse('0.40'),
+        futureSelfCommissionRate: Decimal.parse('0.10'),
+      );
+
+      expect(request.lastCall.method, 'POST');
+      expect(request.lastCall.path, '/ex/invite/invite-code');
+      expect(request.lastCall.data, {
+        'partnerSpotCommissionRate': '0.3',
+        'partnerSpotSelfCommissionRate': '0',
+        'partnerFutureCommissionRate': '0.4',
+        'partnerFutureSelfCommissionRate': '0.1',
+      });
+      // 合伙人不得混入普通双份额或旧单字段
+      expect(request.lastCall.data!.keys,
+          isNot(contains(anyOf('selfCommissionRate', 'spotSelfCommissionRate', 'futureSelfCommissionRate'))));
+    });
+
+    test('getCommissionLimit 请求可分配上限并解析现货/合约总率', () async {
+      request.mockResponse = {
+        'spotMaxCommissionRate': '0.3',
+        'futureMaxCommissionRate': '0.45',
+      };
+
+      final limit = await repository.getCommissionLimit();
+
+      expect(request.lastCall.method, 'GET');
+      expect(request.lastCall.path, '/ex/invite/partner/common/commission-limit');
+      expect(limit?.spotMaxRate, Decimal.parse('0.3'));
+      expect(limit?.futureMaxRate, Decimal.parse('0.45'));
+    });
+
+    test('getCommissionLimit 返回非对象时为 null', () async {
+      request.mockResponse = null;
+
+      expect(await repository.getCommissionLimit(), isNull);
     });
 
     test('updateRemark 以 PUT 提交到对应邀请码 id', () async {

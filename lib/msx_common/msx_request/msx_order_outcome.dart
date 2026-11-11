@@ -29,8 +29,8 @@ bool msxOrderOutcomeIsUnknown(Object? error) {
       // 因此保守提示核对订单，避免用户在请求可能已发送时重复提交。
       const refusedCodes = {61, 111, 10061};
       final code = cause.osError?.errorCode;
-      final message = '${cause.message} ${cause.osError?.message ?? ''}'
-          .toLowerCase();
+      final message =
+          '${cause.message} ${cause.osError?.message ?? ''}'.toLowerCase();
       if (refusedCodes.contains(code) ||
           message.contains('connection refused') ||
           message.contains('failed host lookup') ||
@@ -38,8 +38,19 @@ bool msxOrderOutcomeIsUnknown(Object? error) {
         return false;
       }
       const uncertainCodes = {
-        32, 52, 53, 54, 60, 102, 103, 104, 110,
-        10052, 10053, 10054, 10060,
+        32,
+        52,
+        53,
+        54,
+        60,
+        102,
+        103,
+        104,
+        110,
+        10052,
+        10053,
+        10054,
+        10060,
       };
       return uncertainCodes.contains(code) ||
           message.contains('connection reset') ||

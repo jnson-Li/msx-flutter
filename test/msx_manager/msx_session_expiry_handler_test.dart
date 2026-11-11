@@ -242,8 +242,8 @@ void main() {
         clearLocalAuth: () {},
         clearUserInfo: () {},
         resetCountryPopTime: () {},
-        publishLoggedOut: () => eventBus.fire(
-            MSXUserLoginStatusEvent(isLogin: false, toLoginPage: true)),
+        publishLoggedOut: () => eventBus
+            .fire(MSXUserLoginStatusEvent(isLogin: false, toLoginPage: true)),
         pushToLogin: () {},
         hasLoginPage: () => false,
         markLoginPage: () {},

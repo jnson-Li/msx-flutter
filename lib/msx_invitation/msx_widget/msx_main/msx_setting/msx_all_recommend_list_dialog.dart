@@ -55,14 +55,18 @@ class MSX_RecommendListEditState extends State<MSXRecommendListEditDialog> {
     _getInviteCodeList();
   }
 
+  /// 拉取邀请码列表；失败提示由请求层统一弹出，这里保留已有列表并记录上下文；弹窗关闭后不再刷新
   void _getInviteCodeList() {
     _invitationRepository.getInviteCodeList().then((value) {
+      if (!mounted) return;
       setState(() {
         value?.items?.let((self) {
           _list = self;
         });
       });
-    }).onError((error, stackTrace) {});
+    }).onError((error, stackTrace) {
+      debugPrint("邀请码列表加载失败 errorType=${error.runtimeType}");
+    });
   }
 
   @override
@@ -111,6 +115,7 @@ class MSX_RecommendListEditState extends State<MSXRecommendListEditDialog> {
             Expanded(
                 child: MSXAllRecommendDetailList(
                   list: _list,
+                  isPartner: widget.profileInfo?.isPartner == true,
                   callback: () {
                     _getInviteCodeList();
                     widget.callback();
@@ -137,10 +142,11 @@ class MSX_RecommendListEditState extends State<MSXRecommendListEditDialog> {
                   ? null
                   : () {
                 showAddDialog(
-                    context, _list.last?.selfCommissionRate ?? 0,
+                    context, _list.isEmpty ? null : _list.last,
                     profileInfo: widget.profileInfo)
                     .then((value) {
-                  if (value["needRefresh"] == true) {
+                  // 点关闭或下滑收起时返回 null，只有新增成功才刷新
+                  if (value is Map && value["needRefresh"] == true) {
                     widget.callback();
                     _getInviteCodeList();
                   }

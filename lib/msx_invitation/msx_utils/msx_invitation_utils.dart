@@ -16,8 +16,57 @@ class MSXInvitationUtils {
     if (rate == null || !rate.isFinite) {
       return "--";
     }
-    final percent = Decimal.parse(rate.toString()) * Decimal.fromInt(100);
+    return formatCommissionRateDecimal(Decimal.parse(rate.toString()));
+  }
+
+  /// 与 [formatCommissionRate] 规则一致，直接接收精确的 Decimal 比例，避免再经过 double。
+  static String formatCommissionRateDecimal(Decimal? rate) {
+    if (rate == null) {
+      return "--";
+    }
+    final percent = rate * Decimal.fromInt(100);
     return "${percent.toString().toPercentsString(scale: 2, mode: MSXRoundingMode.truncate) ?? "--"}%";
+  }
+
+  /// 将接口下发的返佣份额（JSON 数值）在解析边界转为 Decimal，并限制在 0～1。
+  /// [rate] 为空或非有限数时返回 null，由调用方决定回退值。
+  static Decimal? toCommissionShare(num? rate) {
+    if (rate == null || !rate.isFinite) {
+      return null;
+    }
+    final share = Decimal.parse(rate.toString());
+    if (share < Decimal.zero) return Decimal.zero;
+    if (share > Decimal.one) return Decimal.one;
+    return share;
+  }
+
+  /// 被邀请人交易量是否达到申请合伙人门槛（金额字符串，Decimal 精确比较）。
+  /// 字段缺失按 0 处理，与原逻辑一致；任一值非法时返回 false，避免误开放申请入口。
+  static bool reachesTradeLimit(String? tradeAmount, String? limitAmount) {
+    final amount = Decimal.tryParse((tradeAmount ?? "0").trim());
+    final limit = Decimal.tryParse((limitAmount ?? "0").trim());
+    if (amount == null || limit == null) return false;
+    return amount >= limit;
+  }
+
+  /// 接口小数位上限（文档：数值或十进制字符串，最多 18 位小数）
+  static const int commissionRateMaxScale = 18;
+
+  /// 合伙人本人实际返佣率 = 总返佣率 × 本人份额。
+  /// 结果向下截断到 18 位小数，保证不超过总返佣率且满足接口精度上限。
+  static Decimal partnerSelfRate(Decimal totalRate, Decimal share) {
+    return (totalRate * share).floor(scale: commissionRateMaxScale);
+  }
+
+  /// 由合伙人本人实际返佣率反推本人份额（0～1），用于滑块默认位置与份额展示。
+  /// 总率缺失或 ≤0 时无法换算，返回 null；本人率超出 0～总率时钳位。
+  static Decimal? partnerShare(Decimal? totalRate, Decimal? selfRate) {
+    if (totalRate == null || totalRate <= Decimal.zero || selfRate == null) {
+      return null;
+    }
+    if (selfRate <= Decimal.zero) return Decimal.zero;
+    if (selfRate >= totalRate) return Decimal.one;
+    return (selfRate / totalRate).toDecimal(scaleOnInfinitePrecision: commissionRateMaxScale);
   }
 
   // 跳转到申请合伙人h5页面

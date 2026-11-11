@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_model/msx_partner_apply_request.dart';
@@ -53,12 +54,40 @@ class MSXInvitationRepository {
     return resultJson == null ? null : MSXInviteCodeList.fromJson(resultJson);
   }
 
-  //新增推荐
-  Future addInviteCode(double selfCommissionRate) async {
-    final resultJsn = await _request.post(
-        path: "/ex/invite/invite-code",
-        data: {"selfCommissionRate": selfCommissionRate});
-    return resultJsn;
+  /// 普通用户新增邀请码：现货、合约本人份额（0～1）必须成对提交。
+  /// 以十进制字符串提交，保留 Decimal 原始精度，不经 double 转换。
+  Future addInviteCode({
+    required Decimal spotSelfCommissionRate,
+    required Decimal futureSelfCommissionRate,
+  }) async {
+    final resultJson = await _request.post(path: "/ex/invite/invite-code", data: {
+      "spotSelfCommissionRate": spotSelfCommissionRate.toString(),
+      "futureSelfCommissionRate": futureSelfCommissionRate.toString(),
+    });
+    return resultJson;
+  }
+
+  /// 渠道/合伙人新增邀请码：后端不接受普通双份额字段，使用四字段协议。
+  /// 每个产品需同时提供总返佣率（>0）与本人实际返佣率（0～总率），好友实际返现率由后端按差值计算。
+  Future addPartnerInviteCode({
+    required Decimal spotCommissionRate,
+    required Decimal spotSelfCommissionRate,
+    required Decimal futureCommissionRate,
+    required Decimal futureSelfCommissionRate,
+  }) async {
+    final resultJson = await _request.post(path: "/ex/invite/invite-code", data: {
+      "partnerSpotCommissionRate": spotCommissionRate.toString(),
+      "partnerSpotSelfCommissionRate": spotSelfCommissionRate.toString(),
+      "partnerFutureCommissionRate": futureCommissionRate.toString(),
+      "partnerFutureSelfCommissionRate": futureSelfCommissionRate.toString(),
+    });
+    return resultJson;
+  }
+
+  /// 渠道/合伙人可分配的返佣比例上限，作为四字段创建邀请码时的现货/合约总返佣率
+  Future<MSXCommissionLimit?> getCommissionLimit() async {
+    final resultJson = await _request.get(path: "/ex/invite/partner/common/commission-limit");
+    return resultJson is Map<String, dynamic> ? MSXCommissionLimit.fromJson(resultJson) : null;
   }
 
   //修改备注

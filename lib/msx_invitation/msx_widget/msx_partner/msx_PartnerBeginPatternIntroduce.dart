@@ -1,5 +1,4 @@
 import 'package:flutter_svg/svg.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -52,7 +51,6 @@ class MSX_PartnerBeginPatternIntroduce
   }
 
   List<Widget> _buildPageList(BuildContext context) {
-    bool isDark = MSXAppInfoManager().appInfo?.themeMode == "dark";
     titles = [
       context.l10n().partner_jc_how_run_title_one,
       context.l10n().partner_jc_how_run_title_two,

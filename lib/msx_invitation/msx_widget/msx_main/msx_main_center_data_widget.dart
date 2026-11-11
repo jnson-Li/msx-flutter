@@ -31,6 +31,10 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
   MSXDataSummary? _dataSummary;
 
   MSXTradeSummary? _tradeSummary;
+
+  // 数据总览请求序号：切换时间 Tab 时可能并发请求，只采用最后一次请求的结果
+  int _dataSummaryRequestId = 0;
+
   @override
   void initState() {
     super.initState();
@@ -39,8 +43,8 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
       if (_tabController.indexIsChanging) {
         setState(() {
           mCurrentIndex = _tabController.index;
-          getDataSummary();
         });
+        getDataSummary();
       }
     });
     getDataSummary();
@@ -53,13 +57,17 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
     super.dispose();
   }
 
+  /// 获取被邀请人交易量与申请门槛；失败提示由请求层统一弹出，这里保留原数据并记录上下文
   void getTradeSummary() async {
     try {
       final result = await _invitationRepository.getTradeSummary();
+      if (!mounted) return;
       setState(() {
         _tradeSummary = result;
       });
-    } catch (e) {}
+    } catch (e) {
+      debugPrint("获取邀请交易量汇总失败 errorType=${e.runtimeType}");
+    }
   }
 
   void getDataSummary() {
@@ -75,11 +83,16 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
         days = 30;
         break;
     }
+    final requestId = ++_dataSummaryRequestId;
     _invitationRepository.getDataSummary(days).then((value) {
+      // 快速切换 Tab 时丢弃旧请求结果，避免旧时间范围的数据覆盖当前选择
+      if (!mounted || requestId != _dataSummaryRequestId) return;
       setState(() {
         _dataSummary = value;
       });
-    }).onError((error, stackTrace) {});
+    }).onError((error, stackTrace) {
+      debugPrint("获取邀请数据总览失败 days=$days errorType=${error.runtimeType}");
+    });
   }
 
   @override
@@ -88,7 +101,6 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
   }
 
   Widget _centerDataWidget(BuildContext context, bool? isPartner) {
-    bool isDark = MSXAppInfoManager().appInfo?.themeMode == "dark";
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -145,10 +157,9 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
     );
     columnList.add(dataLayout);
     if (isPartner != true) {
-      var userAmount = double.parse(_tradeSummary?.inviteesTradeAmount ?? "0");
-      var limitAmount =
-          double.parse(_tradeSummary?.applyChannelTradeLimit ?? "0");
-      var btnCanClick = userAmount >= limitAmount;
+      // 交易量与门槛均为金额字符串，用 Decimal 精确比较；非法数值时不允许申请
+      var btnCanClick = MSXInvitationUtils.reachesTradeLimit(
+          _tradeSummary?.inviteesTradeAmount, _tradeSummary?.applyChannelTradeLimit);
 
       var applyLayout = Column(
         children: [
@@ -176,7 +187,7 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
                             color: context.cvColors().textSecond,
                             fontSize: 13,
                             fontWeight: FontWeight.w400)),
-                    Text("${_tradeSummary?.inviteesTradeAmount} USDT",
+                    Text("${_tradeSummary?.inviteesTradeAmount ?? "--"} USDT",
                         style: TextStyle(
                             color: context.cvColors().textFirst,
                             fontSize: 13,
@@ -229,10 +240,6 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
 
   Widget _rowWidget(
       BuildContext context, int index, String title, String value) {
-    var text = Text(
-        title,
-        style:context.h4().copyWith(
-          color: context.cvColors().textSecond,));
     return Row(
       children: [
         InkWell(
@@ -370,43 +377,5 @@ class MSX_MainCenterDataWidgetState extends State<MSXMainCenterDataWidget> with 
         ],
       );
     });
-  }
-
-  Widget _getTabTextView(
-    BuildContext context,
-    int currentIndex,
-    int tabIndex,
-    String tabContent,
-  ) {
-    var pad = const EdgeInsets.symmetric(vertical: 7, horizontal: 12);
-    var tabText = Text(tabContent,
-        style: context.h3().copyWith(
-            fontSize: 14,
-            fontWeight: MSXUIConstants.fontWeight500,
-            color: currentIndex == tabIndex
-                ? context.cvColors().textFirst
-                : context.cvColors().textThird),
-        overflow: TextOverflow.ellipsis,
-        softWrap: false);
-    return currentIndex == tabIndex
-        ? Container(
-            decoration: BoxDecoration(
-                color: context.cvColors().bgThird,
-                borderRadius: const BorderRadius.all(Radius.circular(8))),
-            padding: pad,
-            child: tabText,
-          )
-        : InkWell(
-            child: Container(
-              padding: pad,
-              child: tabText,
-            ),
-            onTap: () {
-              setState(() {
-                mCurrentIndex = tabIndex;
-                getDataSummary();
-              });
-            },
-          );
   }
 }

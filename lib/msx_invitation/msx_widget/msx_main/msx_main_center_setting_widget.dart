@@ -32,7 +32,6 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
   }
 
   Widget _settingWidget(BuildContext context) {
-    bool isDark = MSXAppInfoManager().appInfo?.themeMode == "dark";
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
@@ -102,14 +101,8 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
                   ),
                   child: Column(
                     children: [
-                      // 根据 isPartner 状态显示不同的返佣比例布局
-                      if (widget.profileInfo?.isPartner == true) ...[
-                        // 合伙人模式：显示现货和合约两行返佣比例
-                        _buildPartnerCommissionSection(context),
-                      ] else ...[
-                        // 普通用户模式：显示原有的单一返佣比例
-                        _buildNormalCommissionSection(context),
-                      ],
+                      // 返佣比例区域：合伙人与普通用户统一展示合约、现货两行（我的/好友）
+                      _buildCommissionSection(context),
                       const SizedBox(height: 16),
                       const MSXCommonDividerLine(),
                       const SizedBox(height: 12),
@@ -204,18 +197,6 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
   }
 
 
-  void _showRateTips(bool isSelf) {
-    String title = isSelf ? context.l10n().my_commission_rebate_ratio : context.l10n().cash_back_ratio_friends;
-    String desc =
-        isSelf ? context.l10n().invitation_your_commission_des : context.l10n().invitation_your_friend_commission_des;
-    showBasicDialog(
-      context: context,
-      title: title,
-      content: desc,
-      positiveText: context.l10n().jc_i_know,
-    );
-  }
-
   Container _buildMiddleMainRow(BuildContext context, String textFirst, String textSecond) {
     return Container(
       height: MSXUIConstants.px_44,
@@ -261,15 +242,6 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
     );
   }
 
-  String _commissionValue(double? value) {
-    return MSXInvitationUtils.formatCommissionRate(value);
-  }
-
-  /// 计算合伙人模式的返佣比例
-  String _calculatePartnerCommissionRate(double? baseRate) {
-    return MSXInvitationUtils.formatCommissionRate(baseRate);
-  }
-
   Text _invitationUrlText(bool isMajor) {
     return Text(
       MSXInvitationUtils.getInvitationUrl(_inviteText().data, isMajor: isMajor),
@@ -282,307 +254,126 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
     );
   }
 
-  /// 构建合伙人模式的返佣比例区域（现货和合约两行）
-  Widget _buildPartnerCommissionSection(BuildContext context) {
+  /// 返佣比例区域：上方合约、下方现货，每行左侧为我的返佣、右侧为好友返佣。
+  /// 取值规则见 [MSXProfileInfo.displayFutureSelfRate] 等 getter，接口缺失时显示 "--"。
+  Widget _buildCommissionSection(BuildContext context) {
+    final info = widget.profileInfo;
     return Column(
       children: [
-        // 现货返佣比例行
-        SizedBox(
-          height: 30.0,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _calculatePartnerCommissionRate(
-                    widget.profileInfo?.partnerSpotSelfCommissionRate,
-                  ),
-                  style: context.h1().copyWith(fontSize: 22, fontWeight: MSXUIConstants.fontWeight700),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  _calculatePartnerCommissionRate(
-                    widget.profileInfo?.partnerSpotInviteeCommissionRate,
-                  ),
-                  style: context.h1().copyWith(fontSize: 22, fontWeight: MSXUIConstants.fontWeight700),
-                ).intoAlign(alignment: Alignment.centerRight),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 4),
-        SizedBox(
-          height: 20.0,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.max,
-            children: [
-              InkWell(
-                onTap: () {
-                  _showPartnerRateTips(true, true); // 我的现货返佣比例
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: RDottedLineBorder(
-                      dottedLength: 3,
-                      dottedSpace: 2,
-                      bottom: BorderSide(
-                        color: context.cvColors().textThird,
-                      ),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n().invitation_my_spot_rate,
-                    softWrap: true,
-                    style: context.font14().copyWith(color: context.cvColors().textSecond),
-                    strutStyle: const StrutStyle(
-                      forceStrutHeight: true,
-                    ),
-                  ),
-                ),
-              ),
-              InkWell(
-                onTap: () {
-                  _showPartnerRateTips(false, true); // 受邀人现货返佣比例
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: RDottedLineBorder(
-                      dottedLength: 3,
-                      dottedSpace: 2,
-                      bottom: BorderSide(
-                        color: context.cvColors().textThird,
-                      ),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n().invitation_other_spot_rate,
-                    textAlign: TextAlign.end,
-                    softWrap: true,
-                    style: context.font14().copyWith(
-                      color: context.cvColors().textSecond,
-                    ),
-                    strutStyle: const StrutStyle(
-                      forceStrutHeight: true,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        _buildRateRow(
+          context,
+          selfRate: info?.displayFutureSelfRate,
+          inviteeRate: info?.displayFutureInviteeRate,
+          selfLabel: context.l10n().invitation_rate_my_future,
+          inviteeLabel: context.l10n().invitation_rate_friend_future,
+          isSpot: false,
         ),
         const SizedBox(height: 16),
-        // 合约返佣比例行
-        SizedBox(
-          height: 30.0,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _calculatePartnerCommissionRate(
-                    widget.profileInfo?.partnerFutureSelfCommissionRate,
-                  ),
-                  style: context.h1().copyWith(fontSize: 22, fontWeight: MSXUIConstants.fontWeight700),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  _calculatePartnerCommissionRate(
-                    widget.profileInfo?.partnerFutureInviteeCommissionRate,
-                  ),
-                  style: context.h1().copyWith(fontSize: 22, fontWeight: MSXUIConstants.fontWeight700),
-                ).intoAlign(alignment: Alignment.centerRight),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 4),
-        SizedBox(
-          height: 20.0,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.max,
-            children: [
-              InkWell(
-                onTap: () {
-                  _showPartnerRateTips(true, false); // 我的合约返佣比例
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: RDottedLineBorder(
-                      dottedLength: 3,
-                      dottedSpace: 2,
-                      bottom: BorderSide(
-                        color: context.cvColors().textThird,
-                      ),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n().invitation_my_future_rate,
-                    softWrap: true,
-                    style: context.font14().copyWith(color: context.cvColors().textSecond),
-                    strutStyle: const StrutStyle(
-                      forceStrutHeight: true,
-                    ),
-                  ),
-                ),
-              ),
-              InkWell(
-                onTap: () {
-                  _showPartnerRateTips(false, false); // 受邀人合约返佣比例
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: RDottedLineBorder(
-                      dottedLength: 3,
-                      dottedSpace: 2,
-                      bottom: BorderSide(
-                        color: context.cvColors().textThird,
-                      ),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n().invitation_other_future_rate,
-                    textAlign: TextAlign.end,
-                    softWrap: true,
-                    style: context.font14().copyWith(
-                      color: context.cvColors().textSecond,
-                    ),
-                    strutStyle: const StrutStyle(
-                      forceStrutHeight: true,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        _buildRateRow(
+          context,
+          selfRate: info?.displaySpotSelfRate,
+          inviteeRate: info?.displaySpotInviteeRate,
+          selfLabel: context.l10n().invitation_rate_my_spot,
+          inviteeLabel: context.l10n().invitation_rate_friend_spot,
+          isSpot: true,
         ),
       ],
     );
   }
 
-  /// 构建普通用户模式的返佣比例区域（原有逻辑）
-  Widget _buildNormalCommissionSection(BuildContext context) {
-    return Column(
+  /// 单个产品的返佣比例行：左右两列等分，左列左对齐展示我的比例，右列右对齐展示好友比例
+  Widget _buildRateRow(
+    BuildContext context, {
+    required num? selfRate,
+    required num? inviteeRate,
+    required String selfLabel,
+    required String inviteeLabel,
+    required bool isSpot,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          height: 30.0,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _commissionValue(widget.profileInfo?.selfCommissionRate),
-                  style: context.h1().copyWith(fontSize: 22, fontWeight: MSXUIConstants.fontWeight700),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  _commissionValue(widget.profileInfo?.inviteeCommissionRate),
-                  style: context.h1().copyWith(fontSize: 22, fontWeight: MSXUIConstants.fontWeight700),
-                ).intoAlign(alignment: Alignment.centerRight),
-              ),
-            ],
+        Expanded(
+          child: _buildRateCell(
+            context,
+            rate: selfRate,
+            label: selfLabel,
+            alignEnd: false,
+            onTap: () => _showPartnerRateTips(true, isSpot),
           ),
         ),
-        const SizedBox(height: 4),
-        SizedBox(
-          height: 20.0,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Flexible(
-                child: InkWell(
-                  onTap: () {
-                    _showRateTips(true);
-                  },
-                  child: Container(
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.4 - 8,
-                    ),
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: IntrinsicWidth(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          border: RDottedLineBorder(
-                            dottedLength: 3,
-                            dottedSpace: 2,
-                            bottom: BorderSide(
-                              color: context.cvColors().textThird,
-                            ),
-                          ),
-                        ),
-                        child: Text(
-                          context.l10n().my_commission_rebate_ratio,
-                          style: context.font14().copyWith(color: context.cvColors().textSecond),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              Flexible(
-                child: InkWell(
-                  onTap: () {
-                    _showRateTips(false);
-                  },
-                  child: Container(
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.4 - 8,
-                    ),
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: IntrinsicWidth(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          border: RDottedLineBorder(
-                            dottedLength: 3,
-                            dottedSpace: 2,
-                            bottom: BorderSide(
-                              color: context.cvColors().textThird,
-                            ),
-                          ),
-                        ),
-                        child: Text(
-                          context.l10n().cash_back_ratio_friends,
-                          style: context.font14().copyWith(
-                            color: context.cvColors().textSecond,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          )
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildRateCell(
+            context,
+            rate: inviteeRate,
+            label: inviteeLabel,
+            alignEnd: true,
+            onTap: () => _showPartnerRateTips(false, isSpot),
+          ),
         ),
       ],
     );
   }
 
-  /// 显示合伙人返佣比例提示
+  /// 比例单元：上方百分比数值，下方带虚线下划线的说明文案，点击文案弹出计算说明
+  Widget _buildRateCell(
+    BuildContext context, {
+    required num? rate,
+    required String label,
+    required bool alignEnd,
+    required VoidCallback onTap,
+  }) {
+    return Column(
+      crossAxisAlignment: alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [
+        Text(
+          MSXInvitationUtils.formatCommissionRate(rate),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.h1().copyWith(fontSize: 22, fontWeight: MSXUIConstants.fontWeight700),
+        ),
+        const SizedBox(height: 4),
+        InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.only(bottom: 2),
+            decoration: BoxDecoration(
+              border: RDottedLineBorder(
+                dottedLength: 3,
+                dottedSpace: 2,
+                bottom: BorderSide(color: context.cvColors().textThird),
+              ),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+              style: context.font14().copyWith(color: context.cvColors().textSecond),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 显示返佣比例计算说明（按我的/好友、现货/合约区分）
   void _showPartnerRateTips(bool isSelf, bool isSpot) {
     String title = "";
     String desc = "";
     
     if (isSelf && isSpot) {
-      title = context.l10n().invitation_my_spot_rate;
+      title = context.l10n().invitation_rate_my_spot;
       desc = context.l10n().invitation_my_spot_rate_tips;
     } else if (!isSelf && isSpot) {
-      title = context.l10n().invitation_other_spot_rate;
+      title = context.l10n().invitation_rate_friend_spot;
       desc = context.l10n().invitation_other_spot_rate_tips;
     } else if (isSelf && !isSpot) {
-      title = context.l10n().invitation_my_future_rate;
+      title = context.l10n().invitation_rate_my_future;
       desc = context.l10n().invitation_my_future_rate_tips;
     } else {
-      title = context.l10n().invitation_other_future_rate;
+      title = context.l10n().invitation_rate_friend_future;
       desc = context.l10n().invitation_other_future_rate_tips;
     }
     

@@ -46,7 +46,7 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
   bool isShowFloatingActionButton = false;
 
   // 登录后展示的最高返佣比例文案，与未登录时的 MSXCommissionLevelHigh.getStringRate 规则一致
-  String _getStringRate(double? value) {
+  String _getStringRate(num? value) {
     return MSXInvitationUtils.formatCommissionRate(value ?? 0);
   }
 
@@ -349,7 +349,10 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
       setState(() {
         _commissionLevelHigh = value;
       });
-    }).onError((error, stackTrace) {});
+    }).onError((error, stackTrace) {
+      // 失败提示由请求层统一弹出，未登录文案保持 "--"
+      debugPrint("获取默认最高返佣比例失败 errorType=${error.runtimeType}");
+    });
   }
 
   //接口获取当前用户返佣信息
@@ -365,9 +368,12 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
         _profileInfo = value;
         highCommissionRate = _getStringRate(_profileInfo?.highCommissionRate);
         ref.read(invitationCommissionRateTextProvider.notifier).state =
-            _profileInfo?.highCommissionRate.toString() ?? "";
+            _profileInfo?.highCommissionRate?.toString() ?? "";
       });
-    }).onError((error, stackTrace) {});
+    }).onError((error, stackTrace) {
+      // 失败提示由请求层统一弹出，保留当前展示的返佣信息
+      debugPrint("邀请返佣主页获取用户返佣信息失败 errorType=${error.runtimeType}");
+    });
   }
 
   // 当前登录身份：以登录 token 区分每次登录，未登录返回 null

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_constants/msx_web_url_const.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -13,6 +15,8 @@ import 'package:msx/msx_invitation/msx_invitation_routers.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_common_faq_widget.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_partner/msx_partner_apply_dialog.dart';
+import 'package:msx/msx_invitation/msx_utils/msx_invitation_profile_request_guard.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
@@ -39,6 +43,13 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
   List<MSXChannelApply>? _applyChannel;
   List<MSXShareConfigItem>? _shareConfigs;
   bool? isClickable = false;
+
+  // 登录状态订阅：页面销毁时取消，避免重复进入页面后累积多个监听
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
+
+  // 用户信息、申请记录请求守卫：退出登录或重复请求时丢弃旧结果，防止回写到当前状态
+  final _profileRequestGuard = MSXInvitationProfileRequestGuard();
+  final _applyRequestGuard = MSXInvitationProfileRequestGuard();
 
   @override
   Widget build(BuildContext context) {
@@ -212,19 +223,42 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
   //监听用户登录
   void observerLogin() {
     /// 用户登录状态
-    eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+    _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
       if (event.isLogin) {
-        // 用户登录
+        // 用户登录：与已登录进入页面一致，申请记录返回前先禁用申请按钮，避免在审核状态未知时重复申请
+        if (mounted) {
+          setState(() {
+            isClickable = false;
+          });
+        }
         getProfileInfo();
         getApplyInfo();
+      } else {
+        // 退出登录：作废未完成的私有请求，清空用户返佣信息与申请记录，恢复未登录时可点击的申请入口
+        _profileRequestGuard.invalidate();
+        _applyRequestGuard.invalidate();
+        if (!mounted) return;
+        setState(() {
+          _userInfo = null;
+          _applyChannel = null;
+          isClickable = true;
+        });
       }
     });
   }
 
+  // 当前登录身份：以登录 token 区分每次登录，未登录返回 null
+  String? _currentLoginIdentity() {
+    final token = MSXUserInfoCase().getUserInfoCase?.token;
+    return (token?.isNotEmpty ?? false) ? token : null;
+  }
+
   @override
   void dispose() {
-    super.dispose();
+    _loginSubscription?.cancel();
+    _scrController.dispose();
     WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override
@@ -254,22 +288,32 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
     }
   }
 
+  /// 获取用户返佣信息（私有接口）：仅接受同一登录身份下最新一次请求的结果
   void getProfileInfo() async {
+    final identity = _currentLoginIdentity();
+    if (identity == null) return;
+    final ticket = _profileRequestGuard.begin(identity);
     try {
       var info = await _invitationRequest.getProfileInfo();
+      if (!mounted || !_profileRequestGuard.accepts(ticket, _currentLoginIdentity())) return;
       setState(() {
         _userInfo = info;
       });
     } catch (e) {
-      logger.e(e.toString());
+      logger.e("获取合伙人页用户返佣信息失败 errorType=${e.runtimeType}");
     }
   }
 
+  /// 获取合伙人申请记录（私有接口）：结果返回后才开放申请按钮，规则同 [getProfileInfo]
   void getApplyInfo() async {
+    final identity = _currentLoginIdentity();
+    if (identity == null) return;
+    final ticket = _applyRequestGuard.begin(identity);
     try {
       var apply = await _invitationRequest.getChannelApply();
-      isClickable = true;
+      if (!mounted || !_applyRequestGuard.accepts(ticket, _currentLoginIdentity())) return;
       setState(() {
+        isClickable = true;
         _applyChannel = apply;
         // _applyChannel = [
         //   // 0 待审核
@@ -296,7 +340,7 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
         // ];
       });
     } catch (e) {
-      logger.e(e.toString());
+      logger.e("获取合伙人申请记录失败 errorType=${e.runtimeType}");
     }
   }
 

@@ -22,12 +22,12 @@ Future showApplyFailDialog(BuildContext context, String remark) {
 
 class MSXApplyFailDialog extends StatefulWidget {
 
-  String remark;
+  final String remark;
 
   @override
   State<MSXApplyFailDialog> createState() => MSXApplyFailDialogState();
 
-  MSXApplyFailDialog(this.remark, {super.key});
+  const MSXApplyFailDialog(this.remark, {super.key});
 }
 
 class MSXApplyFailDialogState extends State<MSXApplyFailDialog> {

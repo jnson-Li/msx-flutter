@@ -15,10 +15,15 @@ class MSXAllRecommendDetailList extends StatelessWidget {
 
   final VoidCallback callback;
 
-  final _invitationRepository = MSXInvitationRepository();
+  /// 合伙人/渠道读取 partner* 实际返佣率，普通用户读取份额字段
+  final bool isPartner;
 
+  final MSXInvitationRepository _invitationRepository;
+
+  /// [repository] 仅用于测试注入，默认使用真实仓库
   MSXAllRecommendDetailList(
-      {super.key, required this.list, required this.callback});
+      {super.key, required this.list, required this.callback, this.isPartner = false, MSXInvitationRepository? repository})
+      : _invitationRepository = repository ?? MSXInvitationRepository();
 
   @override
   Widget build(BuildContext context) {
@@ -128,22 +133,19 @@ class MSXAllRecommendDetailList extends StatelessWidget {
       const SizedBox(
         height: 12,
       ),
-      SizedBox(
-        height: 20,
-        child: Row(
-          children: [
-            Text(
-              context.l10n().my_and_friend,
-              style: context.cvColors().textSecond.s14W400,
-            ),
-            Expanded(
-                child: Text(
-              "${value?.getSelfRate()} / ${value?.getFriendRate()}",
-              style: context.cvColors().textFirst.s14W500,
-              textAlign: TextAlign.right,
-            ))
-          ],
-        ),
+      // 返佣比例：我的、好友各一行，数值按「合约/现货」展示
+      _buildRateRow(
+        context,
+        context.l10n().invitation_plan_my_rebate_future_spot,
+        value?.getSelfFutureSpotRateText(isPartner: isPartner) ?? "--/--",
+      ),
+      const SizedBox(
+        height: 12,
+      ),
+      _buildRateRow(
+        context,
+        context.l10n().invitation_plan_friend_rebate_future_spot,
+        value?.getFriendFutureSpotRateText(isPartner: isPartner) ?? "--/--",
       ),
       const SizedBox(
         height: 12,
@@ -162,7 +164,7 @@ class MSXAllRecommendDetailList extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               softWrap: false,
               _getRecommendStr(value?.inviteCode, isMajor: true),
-              style: context.cvColors().textFirst.s14W500,
+              style: context.cvColors().textThird.s14W400,
               textAlign: TextAlign.right,
             )),
             InkWell(
@@ -210,7 +212,8 @@ class MSXAllRecommendDetailList extends StatelessWidget {
                 // 设置备注
                 showEditRemarkDialog(context, value?.remark ?? "", value?.id)
                     .then((value) {
-                  if (value["needRefresh"] == true) {
+                  // 点关闭或下滑收起时返回 null，只有保存成功才刷新
+                  if (value is Map && value["needRefresh"] == true) {
                     callback();
                   }
                 });
@@ -275,16 +278,42 @@ class MSXAllRecommendDetailList extends StatelessWidget {
     ]);
   }
 
+  /// 比例行：左侧说明文案（过长省略），右侧「合约/现货」比例
+  Widget _buildRateRow(BuildContext context, String label, String rate) {
+    return SizedBox(
+      height: 20,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.cvColors().textSecond.s14W400,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(rate, style: context.cvColors().textFirst.s14W500),
+        ],
+      ),
+    );
+  }
+
   String _getRecommendStr(String? code, {required bool isMajor}) {
     return MSXInvitationUtils.getInvitationUrl(code, isMajor: isMajor);
   }
 
+  /// 设为默认：成功后通知外层刷新列表与邀请卡片（默认邀请码决定卡片展示的比例）。
+  /// 失败提示由请求层统一弹出，这里记录上下文；弹窗已关闭时不再提示。
   void setDefault(BuildContext context, num? id) {
-    //设为默认
+    if (id == null) return;
     _invitationRepository.setDefault(id).then((value) {
+      if (!context.mounted) return;
       XCMToast.success(context.l10n().success);
       callback();
-    }).onError((error, stackTrace) {});
+    }).onError((error, stackTrace) {
+      debugPrint("设为默认邀请码失败 errorType=${error.runtimeType}");
+    });
   }
 
   Widget _getDoWidget(BuildContext context, bool isDefault, num? id) {

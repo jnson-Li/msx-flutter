@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
@@ -84,6 +85,81 @@ void main() {
       expect(item.getRebateRateText(), '0%/0%');
       expect(item.getSpotRateText(), '0%/0%');
       expect(item.getFuturesRateText(), '0%/0%');
+    });
+  });
+
+  group('MSXInvitationUtils Decimal 份额工具', () {
+    test('formatCommissionRateDecimal 与 num 版本规则一致', () {
+      expect(MSXInvitationUtils.formatCommissionRateDecimal(Decimal.parse('0.58')), '58%');
+      expect(MSXInvitationUtils.formatCommissionRateDecimal(Decimal.parse('0.211599')), '21.15%');
+      expect(MSXInvitationUtils.formatCommissionRateDecimal(Decimal.one - Decimal.parse('0.2115')), '78.85%');
+      expect(MSXInvitationUtils.formatCommissionRateDecimal(Decimal.zero), '0%');
+      expect(MSXInvitationUtils.formatCommissionRateDecimal(null), '--');
+    });
+
+    test('toCommissionShare 在解析边界转 Decimal 并限制在 0～1', () {
+      expect(MSXInvitationUtils.toCommissionShare(0.2115), Decimal.parse('0.2115'));
+      expect(MSXInvitationUtils.toCommissionShare(1), Decimal.one);
+      expect(MSXInvitationUtils.toCommissionShare(0), Decimal.zero);
+      expect(MSXInvitationUtils.toCommissionShare(1.5), Decimal.one);
+      expect(MSXInvitationUtils.toCommissionShare(-0.1), Decimal.zero);
+      expect(MSXInvitationUtils.toCommissionShare(null), isNull);
+      expect(MSXInvitationUtils.toCommissionShare(double.nan), isNull);
+    });
+  });
+
+  group('MSXInvitationUtils 合伙人份额换算', () {
+    test('partnerSelfRate = 总率 × 份额，精确且不超过总率', () {
+      expect(MSXInvitationUtils.partnerSelfRate(Decimal.parse('0.45'), Decimal.parse('0.4')), Decimal.parse('0.18'));
+      expect(MSXInvitationUtils.partnerSelfRate(Decimal.parse('0.3'), Decimal.one), Decimal.parse('0.3'));
+      expect(MSXInvitationUtils.partnerSelfRate(Decimal.parse('0.3'), Decimal.zero), Decimal.zero);
+      // 无限小数份额截断到 18 位，结果不超过总率
+      final share = MSXInvitationUtils.partnerShare(Decimal.parse('0.3'), Decimal.parse('0.1'))!;
+      final self = MSXInvitationUtils.partnerSelfRate(Decimal.parse('0.3'), share);
+      expect(self <= Decimal.parse('0.1'), isTrue);
+      expect(self.scale <= 18, isTrue);
+    });
+
+    test('partnerShare 由本人实际返佣率反推份额并钳位', () {
+      expect(MSXInvitationUtils.partnerShare(Decimal.parse('0.4'), Decimal.parse('0.1')), Decimal.parse('0.25'));
+      expect(MSXInvitationUtils.partnerShare(Decimal.parse('0.4'), Decimal.parse('0.5')), Decimal.one);
+      expect(MSXInvitationUtils.partnerShare(Decimal.parse('0.4'), Decimal.zero), Decimal.zero);
+      expect(MSXInvitationUtils.partnerShare(Decimal.zero, Decimal.parse('0.1')), isNull);
+      expect(MSXInvitationUtils.partnerShare(null, Decimal.parse('0.1')), isNull);
+      expect(MSXInvitationUtils.partnerShare(Decimal.parse('0.4'), null), isNull);
+    });
+  });
+
+  group('MSXInvitationUtils.reachesTradeLimit 申请合伙人门槛', () {
+    test('按 Decimal 精确比较，达到或超过门槛可申请', () {
+      expect(MSXInvitationUtils.reachesTradeLimit('100000', '100000'), isTrue);
+      expect(MSXInvitationUtils.reachesTradeLimit('100000.0001', '100000'), isTrue);
+      expect(MSXInvitationUtils.reachesTradeLimit('99999.9999', '100000'), isFalse);
+      // double 下 0.1 + 0.2 != 0.3，Decimal 字符串比较不受影响
+      expect(MSXInvitationUtils.reachesTradeLimit('0.3', '0.30'), isTrue);
+    });
+
+    test('大额与超长小数不丢精度', () {
+      expect(
+          MSXInvitationUtils.reachesTradeLimit(
+              '12345678901234567890.000000000000000001', '12345678901234567890'),
+          isTrue);
+      expect(
+          MSXInvitationUtils.reachesTradeLimit(
+              '12345678901234567889.999999999999999999', '12345678901234567890'),
+          isFalse);
+    });
+
+    test('字段缺失按 0 处理，与原逻辑一致', () {
+      expect(MSXInvitationUtils.reachesTradeLimit(null, null), isTrue);
+      expect(MSXInvitationUtils.reachesTradeLimit(null, '100'), isFalse);
+      expect(MSXInvitationUtils.reachesTradeLimit('100', null), isTrue);
+    });
+
+    test('非法数值不抛异常且不开放申请', () {
+      expect(MSXInvitationUtils.reachesTradeLimit('abc', '100'), isFalse);
+      expect(MSXInvitationUtils.reachesTradeLimit('100', ''), isFalse);
+      expect(MSXInvitationUtils.reachesTradeLimit('1,000', '100'), isFalse);
     });
   });
 }

@@ -77,8 +77,11 @@ void main() {
         final rwa = sortRwaFuturesQuotaList(input, type);
         final tied = double.parse(values.first) == double.parse(values.last);
         for (final result in [ordinary, rwa]) {
-          expect(result.map((row) => row.symbol), tied
-              ? unorderedEquals(['low', 'high']) : orderedEquals(expected));
+          expect(
+              result.map((row) => row.symbol),
+              tied
+                  ? unorderedEquals(['low', 'high'])
+                  : orderedEquals(expected));
           expect({for (final row in result) row.symbol: row.realClose},
               {'low': values.first, 'high': values.last});
           expect({for (final row in result) row.symbol: row.realCr},
@@ -90,22 +93,37 @@ void main() {
     }
   }
   for (final raw in ['', 'bad', 'NaN', 'Infinity', '-Infinity', '1e999']) {
-    for (final type in [MSXQuotaSortTypeEnum.volUp, MSXQuotaSortTypeEnum.volDown,
-      MSXQuotaSortTypeEnum.lastUp, MSXQuotaSortTypeEnum.lastDown,
-      MSXQuotaSortTypeEnum.crUp, MSXQuotaSortTypeEnum.crDown]) {
+    for (final type in [
+      MSXQuotaSortTypeEnum.volUp,
+      MSXQuotaSortTypeEnum.volDown,
+      MSXQuotaSortTypeEnum.lastUp,
+      MSXQuotaSortTypeEnum.lastDown,
+      MSXQuotaSortTypeEnum.crUp,
+      MSXQuotaSortTypeEnum.crDown
+    ]) {
       test('普通/RWA 非有限及非法排序键按零值处理 $raw ${type.name}', () async {
         MSXFuturesQuotaListBean row(String id, String value) =>
-            MSXFuturesQuotaListBean(symbol: id, realClose: value, realCr: value,
-                vol: value, deliveryDate: 0, labels: []);
+            MSXFuturesQuotaListBean(
+                symbol: id,
+                realClose: value,
+                realCr: value,
+                vol: value,
+                deliveryDate: 0,
+                labels: []);
         final input = [row('invalid', raw), row('negative', '-0.1')];
-        final ascending = [MSXQuotaSortTypeEnum.volUp, MSXQuotaSortTypeEnum.lastUp,
-          MSXQuotaSortTypeEnum.crUp].contains(type);
-        final expected = ascending ? ['negative', 'invalid'] : ['invalid', 'negative'];
-        final ordinary = await MSXFuturesQuotaRepo().sortFuturesQuotaList(
-            List.of(input), type, false);
+        final ascending = [
+          MSXQuotaSortTypeEnum.volUp,
+          MSXQuotaSortTypeEnum.lastUp,
+          MSXQuotaSortTypeEnum.crUp
+        ].contains(type);
+        final expected =
+            ascending ? ['negative', 'invalid'] : ['invalid', 'negative'];
+        final ordinary = await MSXFuturesQuotaRepo()
+            .sortFuturesQuotaList(List.of(input), type, false);
         for (final rows in [ordinary, sortRwaFuturesQuotaList(input, type)]) {
           expect(rows.map((row) => row.symbol), expected);
-          expect(rows.firstWhere((row) => row.symbol == 'invalid').realClose, raw);
+          expect(
+              rows.firstWhere((row) => row.symbol == 'invalid').realClose, raw);
         }
       });
     }

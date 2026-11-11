@@ -4,7 +4,6 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 Future showApplyRecordInfo(BuildContext context, List<MSXChannelApply>? applyList) {
   return showModalBottomSheet(
