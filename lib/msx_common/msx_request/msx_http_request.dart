@@ -492,6 +492,70 @@ class MSXRequest {
     }
   }
 
+  /// GET 下载文件内容（例如导出的 Excel），按字节返回，请求头和登录态与 [get] 一致。
+  ///
+  /// 服务端失败时仍可能以 HTTP 200 返回 JSON：响应为 JSON（content-type 或以 `{` 开头）时
+  /// 按 [get] 的业务码规则解包，业务错误抛 [MSXJCBizError]，没有错误码却不是文件时抛
+  /// [FormatException]；空文件同样抛 [FormatException]。日志不输出文件内容。
+  Future<Uint8List> getBytes({
+    required String path,
+    Map<String, dynamic>? queryParameters,
+    ApiErrorHandler? apiErrorHandler,
+  }) async {
+    final url = _buildUrl(path);
+    try {
+      final response = await _dio.get<List<int>>(url,
+          queryParameters: queryParameters,
+          options: Options(responseType: ResponseType.bytes));
+      final bytes = response.data ?? const <int>[];
+      final contentType =
+          response.headers.value(Headers.contentTypeHeader) ?? '';
+      final looksJson = contentType.contains('json') ||
+          (bytes.isNotEmpty && bytes.first == 0x7b);
+      if (looksJson) {
+        MSXDioWrapper.responseWrapper(Response(
+          requestOptions: response.requestOptions,
+          data: msxDecodeJsonBytes(bytes),
+          statusCode: response.statusCode,
+          statusMessage: response.statusMessage,
+          headers: response.headers,
+        ));
+        throw const FormatException('文件接口返回了 JSON 而非文件内容');
+      }
+      if (bytes.isEmpty) {
+        throw const FormatException('文件内容为空');
+      }
+      return Uint8List.fromList(bytes);
+    } catch (error) {
+      if (error is DioException) {
+        _decodeGzipErrorBody(error);
+      }
+      if (error is MSXJCBizError) {
+        logger.e(
+            "==========> ⛔ getBytes url = ${Uri.tryParse(url)?.path} ,error_code = ${msxAuthLogValue(error.code, response: true, key: "code")}, error_type = ${error.runtimeType}, reason = ${error.message}");
+      } else if (error is DioException) {
+        logger.e(
+            "==========> ⛔ getBytes url = ${Uri.tryParse(url)?.path} ,statusCode = ${error.response?.statusCode}, error = ${error.message}");
+      } else {
+        logger.e(
+            "==========> ⛔ getBytes url = ${Uri.tryParse(url)?.path} ,error_type = ${error.runtimeType}");
+      }
+      if (queryParameters != null) {
+        logger.e(
+            "==========> ⛔ getBytes queryParameters = ${msxAuthLogValue(queryParameters)}");
+      }
+      _resolveResponseError(
+          url: url,
+          e: error,
+          apiErrorHandler: apiErrorHandler,
+          isBehaviorTracker: false,
+          method: Request_Api_Get,
+          requestData: queryParameters,
+          headers: null);
+      rethrow;
+    }
+  }
+
   /// put 发送 api 接口请求
   Future put({
     required String path,

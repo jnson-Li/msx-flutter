@@ -147,6 +147,9 @@ class MSXModal extends StatefulWidget {
 
   static Key stepItemKey(int index) => Key('msx_modal_step_$index');
 
+  /// 拖拽条距弹窗顶边的距离，与 App 其他底部弹窗的拖拽条保持一致
+  static const dragHandleTopSpacing = MSXUIConstants.spacing8;
+
   static const closeIcon = 'assets/images/icon/close.svg';
   static const searchIcon = 'assets/images/icon/search.svg';
   static const filterIcon = 'assets/images/icon/filter.svg';
@@ -284,9 +287,11 @@ class _MSXModalState extends State<MSXModal> {
     return Column(
       children: [
         if (widget.showDragHandle)
-          SizedBox(
-            height: MSXUIConstants.spacing12,
-            width: double.infinity,
+          Padding(
+            padding: const EdgeInsets.only(
+              top: MSXModal.dragHandleTopSpacing,
+              bottom: MSXUIConstants.spacing4,
+            ),
             child: Center(
               child: Container(
                 key: MSXModal.dragHandleKey,
