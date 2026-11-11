@@ -50,8 +50,14 @@ void main() {
         'void validateAccountOnTradeTabSelected()', refreshStart);
     expect(source.substring(refreshStart, refreshEnd), contains('_initPageData();'));
     final initStart = source.indexOf('Future<void> _initPageData(');
-    expect(source.substring(initStart, refreshStart), contains(
-        'noCache: forceConfigRefresh || widget.coinType != MSXKlineMarketType.rwaFutures'));
+    // 暖缓存和强刷的实际行为由 msx_rwa_trade_warm_directory_test.dart 验证。
+    expect(
+      source.substring(initStart, refreshStart),
+      matches(RegExp(
+        r'noCache:\s*shouldRefreshFuturesDirectory\(\s*widget\.coinType,\s*'
+        r'forceRefresh:\s*forceConfigRefresh,?\s*\)',
+      )),
+    );
     expect(source, contains('onRetry: () => _initPageData(forceConfigRefresh: true)'));
   });
 }
