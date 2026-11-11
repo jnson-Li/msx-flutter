@@ -12,6 +12,7 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_invitation/msx_invitation_main.dart';
 import 'package:msx/msx_invitation/msx_invitation_routers.dart';
+import 'package:msx/msx_invitation/msx_partner_console/msx_partner_console_feature.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_common_faq_widget.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_partner/msx_partner_apply_dialog.dart';
@@ -518,8 +519,14 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
     //   XCMToast.warning(context.l10n().partner_apply_condition_fail_toast);
     // }else {
     if (isPartner) {
-      // MSXInvitationUtils.getPartnerAdmin();
-      XCMToast.warning(context.l10n().partner_jc_apply_service_background_hint);
+      // 原生后台仅在调试包和测试环境开放，正式环境继续提示前往 Web 端
+      final action = MSXPartnerConsoleFeature.resolveAction(isPartner: true);
+      if (action == MSXPartnerAdminEntryAction.openConsole) {
+        MSXInvitationRouters.startPartnerConsolePage(context);
+      } else {
+        XCMToast.warning(
+            context.l10n().partner_jc_apply_service_background_hint);
+      }
     } else {
       if (_isApplying == false) {
         if (MSXUserInfoManager().isLogin()) {
