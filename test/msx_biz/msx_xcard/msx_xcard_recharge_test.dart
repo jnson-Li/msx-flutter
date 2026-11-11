@@ -2,23 +2,94 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/main.dart';
+import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_recharge_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_recharge_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_verify_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_action_buttons_widget.dart';
+import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
 import 'support/msx_xcard_test_support.dart';
 
 void main() {
+  late MSXChannelConfigModel? previousConfig;
+
   setUp(() async {
     await Lokalise.initMock();
     Get.testMode = true;
     Get.reset();
+    previousConfig = Global.channelConfigModel;
+    Global.channelConfigModel = MSXChannelConfigModel(
+      appConfig: MSXAppConfig(hideTransfer: false),
+    );
   });
 
   tearDown(() {
+    Global.channelConfigModel = previousConfig;
     Get.reset();
+  });
+
+  testWidgets('XCard 余额不足时去划转默认从币币现货转入资金账户',
+      (tester) async {
+    final previousNavigatorKey = Global.navigatorKey;
+    Global.navigatorKey = GlobalKey<NavigatorState>();
+    addTearDown(() => Global.navigatorKey = previousNavigatorKey);
+
+    Map<String, String>? transferParams;
+    final repository = FakeXCardRepository();
+    final router = GoRouter(
+      navigatorKey: Global.navigatorKey,
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => showXCardRechargeDialog(
+                context,
+                'CARD_NO_1210',
+                repository: repository,
+              ),
+              child: const Text('打开充卡'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: MSXRouterManifest.transferMainPath,
+          builder: (_, state) {
+            transferParams = state.queryParams;
+            return const Scaffold(body: Text('内部划转'));
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      locale: const Locale('zh', 'CN'),
+      localizationsDelegates: Lt.localizationsDelegates,
+      supportedLocales: Lt.supportedLocales,
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('打开充卡'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('xcard_recharge_amount_field')),
+      '7000',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('xcard_recharge_go_transfer_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('内部划转'), findsOneWidget);
+    expect(find.byKey(const Key('xcard_recharge_amount_field')), findsNothing);
+    expect(transferParams, containsPair('fromAccount', 'SPOT'));
+    expect(transferParams, containsPair('toAccount', 'FUND'));
+    expect(transferParams, containsPair('currencyName', 'usdt'));
   });
 
   group('MSXXCardActionButtonsWidget - 充卡金刚位点击唤起测试', () {
@@ -135,7 +206,7 @@ void main() {
       expect(find.text('充卡 \$1'), findsOneWidget);
       expect(ctrl.canConfirm, isFalse);
 
-      // 4. 验证状态 04（余额不足）：输入 "7000"，提示“资金账户余额不足，请前往钱包划转”与绿色“去划转”
+      // 4. 验证状态 04（余额不足）：显示内部划转入口，充卡保持禁用。
       await tester.enterText(amountField, '7000');
       await tester.pumpAndSettle();
 

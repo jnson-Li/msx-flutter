@@ -151,7 +151,6 @@ void main() {
       ctrl.setAmount('600');
       expect(ctrl.amountErrorType.value, MSXXCardRechargeErrorType.aboveMax);
       expect(ctrl.amountError.value, '充值金额不能大于最大充值金额 500 USDT');
-      expect(ctrl.showGoTransfer.value, isFalse);
       expect(ctrl.canConfirm, isFalse);
 
       ctrl.onClose();

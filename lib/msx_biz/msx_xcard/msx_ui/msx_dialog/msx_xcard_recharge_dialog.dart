@@ -1,10 +1,10 @@
-import 'package:msx/msx_Routers.dart';
+import 'package:msx/main.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_recharge_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_verify_dialog.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
+import 'package:msx/msx_transfer/msx_funding_transfer_rule.dart';
 
 /// 唤起 XCard 充卡底部弹窗
 ///
@@ -107,6 +107,9 @@ class _MSXXCardRechargeSheetContentState
       final resolvedErrorText = controller.resolveAmountErrorText(context);
       final hasError =
           resolvedErrorText != null && resolvedErrorText.isNotEmpty;
+      final canGoTransfer = controller.amountErrorType.value ==
+              MSXXCardRechargeErrorType.insufficientBalance &&
+          Global.channelConfigModel?.appConfig?.showTransfer == true;
       final isFocused = controller.isAmountFocused.value;
       final hasAmountText = controller.amount.value.isNotEmpty;
       final isLoadFailed = controller.loadError.value;
@@ -347,7 +350,7 @@ class _MSXXCardRechargeSheetContentState
                   ),
                 ),
 
-                // 错误提示与“去划转”内联链接（对齐设计图 04 与 05）
+                // 余额不足时引导用户从币币现货转入资金账户。
                 if (hasError)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -356,16 +359,25 @@ class _MSXXCardRechargeSheetContentState
                       spacing: 4,
                       children: [
                         Text(
-                          resolvedErrorText,
+                          canGoTransfer
+                              ? context.l10n().stonks_xcard_balance_not_enough
+                              : resolvedErrorText,
                           style: context.font12().copyWith(
                                 color: context.cvColors().red,
                                 fontWeight: MSXFontWeightXT.regular,
                               ),
                         ),
-                        if (controller.showGoTransfer.value)
+                        if (canGoTransfer)
                           GestureDetector(
                             key: const Key('xcard_recharge_go_transfer_btn'),
-                            onTap: () => _handleGoTransfer(context),
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              pushToTransfer(
+                                from: MSXFundingTransferRule.spotAccount,
+                                to: MSXFundingTransferRule.fundAccount,
+                                currency: MSXFundingTransferRule.currency,
+                              );
+                            },
                             behavior: HitTestBehavior.opaque,
                             child: Text(
                               context.l10n().stonks_go_transfer,
@@ -544,24 +556,6 @@ class _MSXXCardRechargeSheetContentState
     );
   }
 
-  /// 点击“去划转”：优先校验 GoRouter 宿主挂载状态，关闭当前充卡弹窗后安全跳转资金划转页
-  void _handleGoTransfer(BuildContext context) {
-    final router = GoRouter.maybeOf(context);
-    final path = MSXRouterManifest.transferMain(
-      MSXTransferAccountTag.Spot.value,
-      MSXTransferAccountTag.JuPay.value,
-      'usdt',
-      '',
-    );
-    Navigator.of(context).pop();
-    if (router != null) {
-      router.push(path);
-    } else {
-      debugPrint(
-        '[MSXXCardRechargeDialog] GoRouter not mounted, skip transfer push',
-      );
-    }
-  }
 }
 
 /// 格式化所属卡号：保留前 6 位与后 4 位，中间紧凑拼接 `******`（对齐设计稿 `409636******1210`）

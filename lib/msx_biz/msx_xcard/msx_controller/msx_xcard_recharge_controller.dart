@@ -32,7 +32,6 @@ class MSXXCardRechargeController extends GetxController {
   var amount = ''.obs;
   var amountErrorType = Rx<MSXXCardRechargeErrorType?>(null);
   var amountError = Rx<String?>(null);
-  var showGoTransfer = false.obs;
   var isAmountFocused = false.obs;
 
   /// 请求并发序号，防止慢请求返回覆盖最新的充卡配置与状态
@@ -155,7 +154,6 @@ class MSXXCardRechargeController extends GetxController {
     if (val.isEmpty || !_isDataReady) {
       amountErrorType.value = null;
       amountError.value = null;
-      showGoTransfer.value = false;
       return;
     }
 
@@ -172,20 +170,16 @@ class MSXXCardRechargeController extends GetxController {
 
     if (currentAmount <= Decimal.zero || currentAmount < minAmt) {
       amountErrorType.value = MSXXCardRechargeErrorType.belowMin;
-      showGoTransfer.value = false;
       amountError.value = resolveAmountErrorText(context);
     } else if (maxAmt > Decimal.zero && currentAmount > maxAmt) {
       amountErrorType.value = MSXXCardRechargeErrorType.aboveMax;
-      showGoTransfer.value = false;
       amountError.value = resolveAmountErrorText(context);
     } else if (currentAmount > xcardBal) {
       amountErrorType.value = MSXXCardRechargeErrorType.insufficientBalance;
-      showGoTransfer.value = true;
       amountError.value = resolveAmountErrorText(context);
     } else {
       amountErrorType.value = null;
       amountError.value = null;
-      showGoTransfer.value = false;
     }
   }
 
@@ -213,7 +207,7 @@ class MSXXCardRechargeController extends GetxController {
         ).replaceFirst('{amount}', formatCleanDecimal(maxAmt));
       case MSXXCardRechargeErrorType.insufficientBalance:
         if (context != null) {
-          return context.l10n().stonks_xcard_balance_not_enough;
+          return context.l10n().insufficient_balance;
         }
         return MSXGlobalTransferStrings.tr(
           null,
