@@ -6,6 +6,8 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_asset_cache.dart';
 import 'package:msx/msx_home/msx_new/msx_navigation/msx_home_navigation_action_icons.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 
 void main() {
@@ -87,6 +89,43 @@ void main() {
         MSXHomeNavigationNotifyIcon.iconKey,
         MsximageAsset.assetSvgMsxHomeNavigationNotify,
       );
+    });
+
+    testWidgets('以 const 构造时，运行中切换主题后图标资源同步切换', (tester) async {
+      await MSXAssetCache.init();
+      Future<void> pumpWithTheme(bool dark) async {
+        MSXAppInfoManager().appInfo = MSXAppInfo(
+          themeMode: dark ? 'dark' : 'light',
+        );
+        await tester.pumpWidget(MaterialApp(
+          home: MSXAppTheme(
+            theme: dark ? MSXAppThemeData.dark() : MSXAppThemeData.light(),
+            child: const Scaffold(
+              body: Row(
+                children: [
+                  MSXHomeNavigationHelpIcon(),
+                  MSXHomeNavigationNotifyIcon(),
+                ],
+              ),
+            ),
+          ),
+        ));
+        await tester.pump();
+      }
+
+      await pumpWithTheme(false);
+      _expectIcon(tester, MSXHomeNavigationHelpIcon.iconKey,
+          MsximageAsset.assetSvgMsxUserHelp);
+
+      await pumpWithTheme(true);
+      _expectIcon(tester, MSXHomeNavigationHelpIcon.iconKey,
+          'assets/msxImage/msx_user_help_dark.svg');
+      _expectIcon(tester, MSXHomeNavigationNotifyIcon.iconKey,
+          'assets/msxImage/msx_home_navigation_notify_dark.svg');
+
+      await pumpWithTheme(false);
+      _expectIcon(tester, MSXHomeNavigationNotifyIcon.iconKey,
+          MsximageAsset.assetSvgMsxHomeNavigationNotify);
     });
 
     test('浅色和深色 SVG 使用新图形，并分别使用深色和浅色填充', () async {
