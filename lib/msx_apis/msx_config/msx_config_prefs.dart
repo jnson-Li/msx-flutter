@@ -6,7 +6,6 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_model/msx_p2p_model.dart';
 
 ///sp的存储
 class MSXConfigPrefs {
@@ -130,31 +129,6 @@ class MSXConfigPrefs {
       }
     }
     return list;
-  }
-
-  ///存储OTC市场配置的sp
-  static void setP2pMarketConfig({required dynamic marketConfig}) {
-    String ss = '';
-    try {
-      ss = jsonEncode(marketConfig);
-    } catch (e) {
-      logger.e("$e");
-    }
-    MSXMMKVUtil.setString('p2pMarketConfig', ss);
-  }
-
-  ///获取存储OTC市场配置的sp
-  static List<MSXP2pMarketConfigModel>? getP2pMarketConfig() {
-    String? jsonData = MSXMMKVUtil.getString('p2pMarketConfig');
-
-    List<MSXP2pMarketConfigModel>? leverList;
-    if (jsonData != null) {
-      var js = jsonDecode(jsonData);
-      if (js is List) {
-        leverList = js.map((e) => MSXP2pMarketConfigModel.fromJson(e)).toList();
-      }
-    }
-    return leverList;
   }
 
   ///存储折算价格的sp

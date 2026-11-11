@@ -60,56 +60,6 @@ msxpro://app.com/trade/spot?market=btc_usdt&side=SELL
 
 ---
 
-### P2P
-
-#### P2P买卖页面
-
-- **路由键**: `quick_buy_p2p_trading`
-- **路径**: `/quick-buy/p2p-trading`
-- **模块**: `P2P`
-- **版本**: `1.0`
-- **添加时间**: `2024-01-01`
-- **需要认证**: 是
-- **示例URL**: `msxpro://app.com/quick-buy/p2p-trading?index=sell`
-
-**参数**:
-
-| 参数名 | 类型 | 必填 | 默认值 | 描述 |
-|--------|------|------|--------|------|
-| index | string | 否 | - | 买卖类型（buy：买，sell：卖） |
-
----
-
-#### P2P订单页面
-
-- **路由键**: `quick_buy_order`
-- **路径**: `/quick-buy/order`
-- **模块**: `P2P`
-- **版本**: `1.0`
-- **添加时间**: `2024-01-01`
-- **需要认证**: 是
-- **示例URL**: `msxpro://app.com/quick-buy/order`
-
----
-
-#### P2P订单详情页面
-
-- **路由键**: `p2p_trading_detail`
-- **路径**: `/p2p-trading/detail`
-- **模块**: `P2P`
-- **版本**: `1.0`
-- **添加时间**: `2024-01-01`
-- **需要认证**: 是
-- **示例URL**: `msxpro://app.com/p2p-trading/detail?id=0`
-
-**参数**:
-
-| 参数名 | 类型 | 必填 | 默认值 | 描述 |
-|--------|------|------|--------|------|
-| id | string | 是 | - | 订单ID |
-
----
-
 ### 个人中心
 
 #### 个人中心页面

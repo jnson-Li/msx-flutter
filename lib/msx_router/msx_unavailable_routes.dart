@@ -12,6 +12,15 @@ class MSXUnavailableRoutes {
   static const home = '/';
 
   static const _retiredPaths = {
+    '/ju_pay_home',
+    '/scanpayorder',
+    '/jucard',
+    '/otc/chat',
+    '/p2p-trading/detail',
+    '/quick-buy/p2p-trading',
+    '/quick-buy/third-party-payment',
+    '/quick-buy/order',
+    '/third-pay-order',
     '/red-packet-main', // 红包首页
     '/red-packet-succeed', // 发红包成功与分享页
     '/red-packet-history', // 红包记录
@@ -64,10 +73,27 @@ class MSXUnavailableRoutes {
         '/${uri.pathSegments.where((segment) => segment.isNotEmpty).join('/')}'
             .toLowerCase();
     if (_retiredPaths.contains(path) ||
+        path.startsWith('/p2p/') ||
+        path.startsWith('/ju_pay_home/') ||
+        path.startsWith('/jucard/') ||
         MSXWeb3WalletsRouters.retiredPaths.any(
           (retiredPath) => retiredPath.toLowerCase() == path,
         )) {
       return true;
+    }
+    if (path == '/transfer' ||
+        path == '/transfer_main' ||
+        path == '/transfer_currency' ||
+        path == '/transfer_market') {
+      final params = uri.queryParameters;
+      if ([
+        params['from'],
+        params['to'],
+        params['fromAccount'],
+        params['toAccount'],
+      ].contains('JU_PAY')) {
+        return true;
+      }
     }
     final config = Global.channelConfigModel?.appConfig;
     // /futures/copy-trade-main 是合约跟单首页。

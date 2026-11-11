@@ -8,7 +8,7 @@ import 'package:msx/msx_home/msx_deposit/msx_common/msx_deposit_common.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 import 'package:msx/msx_pay/msx_pay/msx_tool/msx_tools.dart';
-import 'package:msx/msx_pay/msx_third_pay/msx_widget/msx_third_pay_placehold.dart';
+import 'package:msx/msx_pay/msx_widgets/msx_payment_channel_placeholder.dart';
 import 'package:msx/msx_pay/msx_widgets/msx_commonSafeAreaPadding/msx_cexpay_common_safe_area_padding.dart';
 import 'package:msx/msx_pay/msx_widgets/msx_keyboard/msx_cexpay_custom_numeric_keyword.dart';
 import 'package:msx/msx_pay/msx_savo/msx_controller/msx_cexpay_savo_deposit_controller.dart';
@@ -83,7 +83,7 @@ class MSX_SavoDepositPageState extends State<MSXSavoDepositPage> {
 
   Widget _buildContent() {
     if (_mController.isLoading.value) {
-      return const MSXThirdPayPlaceHold();
+      return const MSXPaymentChannelPlaceholder();
     }
     return MSXPayCommonSafeAreaPadding(
       child: Column(

@@ -24,7 +24,6 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_device_info_util.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_module_init_service.dart';
-import 'package:msx/msx_pay/msx_pay/msx_service/msx_pay_service.dart';
 import 'package:msx/msx_app.dart';
 import 'package:msx/msx_local_auth/msx_local_auth_manger.dart';
 import 'package:msx/msx_spot_trade/msx_data/msx_spot_trade_static_data.dart';
@@ -42,7 +41,6 @@ import 'package:msx/msx_dev_tool/msx_environment_restart_app.dart';
 import 'package:msx/msx_dev_tool/msx_vm_service_bridge.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_config/msx_current_user_api_city_code_repository.dart';
-import 'package:msx/msx_apis/msx_config/msx_p2p_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_limit_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
@@ -228,11 +226,6 @@ void main() async {
   // //b本位数据
   // MSXFuturesMarketConfigRepository().getSPMarketConfig(isUFutures: false);
   // MSXFuturesMarketConfigRepository().updateMarketConfig(isUFutures: false);
-  if (Global.channelConfigModel?.appConfig?.hindLegalTender == false) {
-    MSXP2pMarketConfigRepository().getSPP2pMarketConfig();
-    MSXP2pMarketConfigRepository().updateMarketConfig();
-  }
-
   MSXSpotTradeStaticData().getShowIndent();
 
   MSXWalletProvide.initWalletProvide();
@@ -241,8 +234,6 @@ void main() async {
   // 版本检测
   MSXAppVersionManager().checkAudit(isFirst: true);
 
-  //启动 JuPay 相关需要的资源服务
-  MSXPayService.start();
   await MSXHomeModuleInitService.initHomeModule();
 
   // 本地化 delegate 由生成代码依赖 Lokalise 的消息代理；初始化为空的内存代理，

@@ -5,16 +5,61 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/main.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
 import 'package:msx/msx_spot_trade/msx_main_trade_page.dart';
+import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
 import 'package:msx/msx_widgets/msx_modal.dart';
 
 void main() {
   setUp(() async => Lokalise.initMock());
+
+  testWidgets('旧配置开启法币时仍可切到最后一个 RWA 合约 Tab', (tester) async {
+    final previousConfig = Global.channelConfigModel;
+    addTearDown(() => Global.channelConfigModel = previousConfig);
+    Global.channelConfigModel = MSXChannelConfigModel(
+      appConfig: MSXAppConfig(hideFutures: true, hindLegalTender: false),
+    );
+    final symbolController = MSXSymbolChangeController();
+    addTearDown(symbolController.dispose);
+    const rwaFuturesPage = ValueKey('retired_fiat_rwa_futures_page');
+    await tester.pumpWidget(MaterialApp(
+      navigatorObservers: [defaultLifecycleObserver],
+      locale: const Locale('zh', 'CN'),
+      localizationsDelegates: const [
+        Lt.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: Lt.supportedLocales,
+      home: Scaffold(
+        body: MSXMainSpotTradePage(
+          openSpotDrawer: (_) {},
+          symbolChangeController: symbolController,
+          stockNoticeRepository:
+              MSXKlineStockNoticeRepository(fetcher: () async => []),
+          tabPagesOverride: (_) => const [
+            SizedBox(),
+            SizedBox(),
+            ColoredBox(key: rwaFuturesPage, color: Colors.white),
+          ],
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final labels = Lt.of(tester.element(find.byType(MSXMainSpotTradePage)));
+    expect(find.text(labels.legal_tender), findsNothing);
+    await tester.tap(find.text(labels.home_rwa_futures));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 2);
+    expect(find.byKey(rwaFuturesPage).hitTestable(), findsOneWidget);
+  });
 
   group('MSXMainSpotTradePage 底部交易 Tab 休市提醒同步展示与交互测试', () {
     testWidgets('底部交易 Tab 顶部同步展示休市提醒单行标题，点击弹出底部弹框，点击关闭隐藏横幅并在新公告上架时恢复展示',

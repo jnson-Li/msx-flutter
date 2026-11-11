@@ -13,7 +13,7 @@ import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_pay/msx_event/msx_cexpay_clean_event.dart';
 import 'package:msx/msx_pay/msx_savo/msx_widget/msx_cexpay_deposit_input_bg.dart';
 import 'package:msx/msx_pay/msx_savo/msx_widget/msx_cexpay_savo_crypto_list_dialog.dart';
-import 'package:msx/msx_pay/msx_third_pay/msx_widget/msx_third_pay_placehold.dart';
+import 'package:msx/msx_pay/msx_widgets/msx_payment_channel_placeholder.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_common/msx_cexpay_commons.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 import 'package:msx/msx_pay/msx_pay/msx_remittance/msx_controller/msx_cexpay_remittance_controller.dart';
@@ -89,7 +89,7 @@ class MSXJpRemittanceHomeState extends State<MSXJpRemittanceHome> with Automatic
 
   Widget _buildContent() {
     if (_mController.isLoading.value) {
-      return const MSXThirdPayPlaceHold();
+      return const MSXPaymentChannelPlaceholder();
     }
     return SafeArea(
       child: Container(

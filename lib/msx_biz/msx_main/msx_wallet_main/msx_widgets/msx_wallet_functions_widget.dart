@@ -2,7 +2,6 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_transfer_entry.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
@@ -10,7 +9,6 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_home/msx_widget/msx_dialog/msx_home_purchase_dialog.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_common/msx_cexpay_commons.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
@@ -40,7 +38,6 @@ class MSXWalletFunctionsWidget extends StatefulWidget {
 
 class MSXWalletFunctionsWidgetState
     extends State<MSXWalletFunctionsWidget> {
-  MSXWalletRepository _repository = MSXWalletRepository();
   final MSXStockCheckKYCController _checkKYCController = MSXStockCheckKYCController();
 
   @override
@@ -214,21 +211,6 @@ class MSXWalletFunctionsWidgetState
     pushToTransfer(from: entry.from, to: entry.to, currency: entry.currency);
   }
 
-  void bugCoinMakeThirdParty() async {
-    MSXLoading.show();
-    _repository.getIfMakeThirdPartyPayments().then((value) {
-      MSXLoading.dismiss();
-      _bugCoinPopup(context, !(value?.limit ?? false));
-    }).onError((error, stackTrace) {
-      MSXLoading.dismiss();
-    });
-  }
-
-  //买币弹框
-  void _bugCoinPopup(BuildContext context, bool ifShowThird) {
-    // showPurchaseDialog(context, enableThirdParty: ifShowThird);
-    showMSXPurchaseDialog(context, enableThirdParty: false);
-  }
 
   ///钱包方法
   Widget _walletFunction(String title, String icon) {

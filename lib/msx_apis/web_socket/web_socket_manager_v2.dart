@@ -4,9 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/web_socket/jc_web_socket_v2.dart';
 import 'package:msx/msx_common/msx_app_lifecycle_manager.dart';
 import 'package:msx/msx_common/logger.dart';
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
-import 'package:msx/msx_apis/web_socket/p2p_chat_socket_manager.dart';
 
 /// V2 版本的 WebSocket 管理器基类
 /// 
@@ -76,24 +74,6 @@ abstract class WebSocketManagerV2 implements WebSocketListenerV2 {
     }
     if (listeners.length < beforeCount) {
     }
-  }
-
-  /// 订阅 OTC 聊天登录和发送消息
-  void addOtcChat(
-    P2pPrivateEvent method, {
-    String? orderId,
-    String? message,
-    P2pMessageType? type,
-  }) {
-    Map<String, dynamic> methodData = {
-      'method': method.value,
-      'listenKey': MSXUserInfoManager().getUserInfo()?.token
-    };
-    if (orderId != null) {
-      methodData['params'] =
-          {"businessType":"OTC","extra":"{'orderId':'$orderId'}","message":"$message","type":"${type?.value}"};
-    }
-    addChannelParam(methodData, method.value, isCache: false);
   }
 
   /// 订阅频道

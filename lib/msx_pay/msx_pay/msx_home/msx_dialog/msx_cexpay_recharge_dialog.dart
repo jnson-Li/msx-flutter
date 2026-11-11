@@ -118,17 +118,6 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
         Row(
           children: [
             Expanded(
-              child: InkWell(
-                  onTap: ()  {
-                    pushP2pTrading(context);
-                  },
-                  child: getTradeWidget(context, 'C2C', context.l10n().msx_pay_flexible_options_no_fees,
-                      MsximageAsset.assetSvgMsxPayC2c)),
-            ),
-            const SizedBox(
-              width: MSXUIConstants.commonPageMarginPro,
-            ),
-            Expanded(
                 child: InkWell(
                     onTap: ()  {
                        context.push(MSXPayRouterManifest.MSXPaySavoBuy);
@@ -138,6 +127,8 @@ class MSX_TransferConfirmationState extends State<MSXTransferConfirmation> {
                         context.l10n().msx_pay_savo_flat_deposit,
                         context.l10n().msx_pay_pay_fast_revice_more,
                         MsximageAsset.assetSvgMsxWalletsWalletBuy))),
+            const SizedBox(width: MSXUIConstants.commonPageMarginPro),
+            const Expanded(child: SizedBox()),
           ],
         ),
       ],

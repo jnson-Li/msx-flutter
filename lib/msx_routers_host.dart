@@ -34,10 +34,7 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/msx_home/msx_new/msx_dialog/msx_add_founds_dialog.dart';
-import 'package:msx/msx_pay/msx_card/msx_cexcard_routers.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_p2p_enum.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_p2p_routers.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_widget/msx_pdf_screen.dart';
+import 'package:msx/msx_single_webview/msx_pdf_screen.dart';
 import 'package:msx/main.dart';
 
 String? handleWebViewUrl(String? url) {
@@ -162,11 +159,6 @@ void openNFTDetail(BuildContext context, String? price, String? currency,
   context.push(url);
 }
 
-/// 场外交易详情
-void openP2PTradingDetail(String? id) {
-  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/p2p-trading/detail?id=$id');
-}
-
 /// 提现详情
 void openWithdrawDetail(String? id, {bool fromHistory = true}) {
   if (fromHistory) {
@@ -267,25 +259,9 @@ void pushMarginSymbolDetail(BuildContext context, {String? symbol}) {
   context.push(MSXRouterManifest.marginMarketDetailMainPage(symbol));
 }
 
-///跳转到快捷买币-订单
-void pushP2pOrder() {
-  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/quick-buy/order');
-}
-
-///跳转到场外交易:index = buy,sell
-void pushP2pTrading(BuildContext context, {String index = 'buy'}) {
-  MSXP2pRouters.startP2pMainPage(context, index: index);
-}
-
 /// 跳转到现货，杠杆的所有订单页面
 void pushSpotMarginOrder({String? bizType}) {
   MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/spot/spot-margin-order?bizType=$bizType');
-}
-
-///跳转到第三方支付
-Future pushThirdParty(BuildContext context, {String index = 'buy'}) async {
-  await MSXP2pRouters.startP2pMainPage(context,
-      type: MSXP2pType.thridParty.value, index: index);
 }
 
 /// 原生路由uri
@@ -309,12 +285,6 @@ void pushTo(BuildContext context, {String? uri}) async {
   } else if (uri == '$baseUrl/strategy-trading/grid/futures') {
     // 策略网格
     pushToStrategyTrading(context);
-  } else if (uri == '$baseUrl/jucard/landing') {
-    //jucard落地页
-    context.push(MSXCardRouters.MSX_CARD_LANDING);
-  } else if (uri == '$baseUrl/ju_pay_home') {
-    //jupay
-    context.push(MSXRouterManifest.msxPayHome);
   } else {
     // 跟单网格校验
     final isTradeGrid = uri?.contains('/strategy-trading/grid/futures') == true;

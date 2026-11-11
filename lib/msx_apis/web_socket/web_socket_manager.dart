@@ -1,9 +1,7 @@
 import 'dart:convert' as convert;
 
 import 'package:msx/msx_apis/web_socket/jc_web_socket.dart';
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
-import 'package:msx/msx_apis/web_socket/p2p_chat_socket_manager.dart';
 
 abstract class Listener {
   /// 响应报文, [code] 为结果的状态值，`1=成功`、`0=失败`、`2=listenKey无效`；
@@ -46,24 +44,6 @@ abstract class WebSocketManager implements WebSocketListener {
         listeners.removeAt(i);
       }
     }
-  }
-
-  /// 订阅otc聊天登录和发送消息
-  void addOtcChat(
-    P2pPrivateEvent method, {
-    String? orderId,
-    String? message,
-    P2pMessageType? type,
-  }) {
-    Map<String, dynamic> methodData = {
-      'method': method.value,
-      'listenKey': MSXUserInfoManager().getUserInfo()?.token
-    };
-    if (orderId != null) {
-      methodData['params'] =
-          {"businessType":"OTC","extra":"{'orderId':'$orderId'}","message":"$message","type":"${type?.value}"};
-    }
-    addChannelParam(methodData, method.value,isCache: false);
   }
 
   /// 订阅频道

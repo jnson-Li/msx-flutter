@@ -17,7 +17,6 @@ import 'package:msx/msx_home/msx_new/msx_subview/msx_home_vajra_view.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
-import 'package:msx/msx_pay/msx_pay/msx_service/msx_pay_service.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_home_card_model.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_config_service.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_head_widget.dart';
@@ -355,7 +354,6 @@ class MSXHomeCardController extends GetxController {
     _initServices();
     _initSubControllers();
     _setupRefreshController();
-    _initOtherServices();
     // 初始化可见卡片列表
     _updateVisibleCards();
     // 延迟加载卡片，确保服务完全初始化
@@ -394,15 +392,6 @@ class MSXHomeCardController extends GetxController {
     // 检查IM未读消息
   }
 
-  ///其他不是首页的预启动服务
-  void _initOtherServices() {
-    if (isLoggedIn) {
-      try {
-        MSXPayService.start(delCache: true);
-      } catch (e) {}
-    }
-  }
-
   /// 登录状态变化处理（由HomeEventService调用）
   void onLoginStatusChanged(bool isLoggedIn) {
     try {
@@ -415,13 +404,9 @@ class MSXHomeCardController extends GetxController {
         _loadUserSpecificData();
         unawaited(_refreshCommunityData());
 
-        // 启动JuPay相关服务支持首页扫码
-        MSXPayService.start(delCache: true);
       } else {
         // 用户登出：清理用户相关数据
         _clearUserData();
-        // 关闭JuPay 服务
-        MSXPayService.close();
       }
 
       // 强制清除缓存，确保使用最新的登录状态
@@ -665,13 +650,7 @@ class MSXHomeCardController extends GetxController {
         // 兼容历史模式值，独立钱包已退役。
         break;
       case MSXHomeModeSelectionType.pay:
-        if (MSXUserInfoManager().isLogin() == false) {
-          pushToLogin();
-          return;
-        }
-        eventBus.fire(MSXWeb3SwitchEvent(fromWeb3: false, goJuPay: true));
-        context.go(MSXRouterManifest.msxPayHome);
-        currentModeType.value = MSXHomeModeSelectionType.exchange;
+        // 旧模式值保留兼容，JuPay 已退役。
         break;
     }
   }

@@ -96,13 +96,8 @@ import 'package:msx/msx_home/msx_home_login_page.dart';
 import 'package:msx/msx_home/msx_home_vajra_edit_page.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_invitation/msx_invitation_main.dart';
-import 'package:msx/msx_pay/msx_card/msx_cexcard_routers.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/msx_news_point/msx_news_point_routers.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_p2p_routers.dart';
-import 'package:msx/msx_pay/msx_pay/msx_home/msx_pay_home_page.dart';
-import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
-import 'package:msx/msx_pay/msx_third_pay/msx_index.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_kline_configuration/msx_ui/msx_charts/msx_charts_setting.dart';
 import 'package:msx/msx_kline_configuration/msx_ui/msx_charts/msx_kline_land_style.dart';
@@ -806,17 +801,13 @@ final GoRouter routers = GoRouter(
     ...MSXSecurityAuthenticationRouters.routersList,
     ...MSXLoginRouters.routersList,
     ...MSXWalletsRouters.routersList,
-    ...MSXP2pRouters.routersList,
-    ...MSXThirdPayRouters.routersList,
     ...MSXLaunchpadRouters.routersList,
     ...MSXWeb3WalletsRouters.routersList,
     ...MSXApplicationRouters.routersList,
     ...MSXWalletMainRouters.mainRouters,
-    ...MSXCardRouters.routersList,
     ...MSXCouponCenterRouters.routersList,
     ...MSXNewsPointRouters.routersList,
     ...MSXInvitationRouters.routersList,
-    ...MSXPayRouters.msxPayRoutes,
     ...MSXRouteGenerator.generateRoutes(),
     GoRoute(
       path: MSXRouterManifest.mainPage,
@@ -1253,12 +1244,6 @@ final GoRouter routers = GoRouter(
       path: MSXRouterManifest.futuresQuestionnaireFinish,
       builder: (context, state) {
         return const MSXFuturesQuestionnaireSubmittedPage();
-      },
-    ),
-    GoRoute(
-      path: MSXRouterManifest.msxPayHome,
-      builder: (context, state) {
-        return const MSXPayHomePage();
       },
     ),
     GoRoute(

@@ -4,15 +4,17 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 class MSXPdfScreen extends StatelessWidget {
-  const MSXPdfScreen({super.key,required this.pdfPath,required this.title});
+  const MSXPdfScreen({super.key, required this.pdfPath, required this.title});
 
   final String pdfPath;
   final String title;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: MSXJCAppBar(title: title,),
-      body: const PDF().fromUrl(pdfPath,placeholder: (process){
+      appBar: MSXJCAppBar(
+        title: title,
+      ),
+      body: const PDF().fromUrl(pdfPath, placeholder: (process) {
         return Center(
           child: SizedBox(
             width: 30,

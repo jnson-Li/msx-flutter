@@ -1,5 +1,4 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_buy_coin_view.dart';
 import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_list_child_view.dart';
 import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_list_trade_view.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
@@ -25,7 +24,6 @@ List<MSXSpotFundsHistoryTag> spotFundsHistoryTabs(
       if (includeDepositWithdraw) MSXSpotFundsHistoryTag.Withdraw,
       MSXSpotFundsHistoryTag.MSXTransfer,
       // MSXSpotFundsHistoryTag.ExchangeXT,
-      // MSXSpotFundsHistoryTag.OTCBuy,
       // MSXSpotFundsHistoryTag.NFT,
       MSXSpotFundsHistoryTag.Trade,
       // MSXSpotFundsHistoryTag.Distribute,
@@ -104,21 +102,6 @@ class MSX_SpotFundsHistoryMainPageState extends State<MSXSpotFundsHistoryMainPag
                 labelPadding: const EdgeInsets.fromLTRB(0, 0, MSXUIConstants.px_16, 0)),
           ),
           const SizedBox(height: 1),
-          // Expanded(
-          //     child:
-          //     TabBarView(
-          //         controller: _tabController,
-          //         children: _tabItems
-          //             .map((e) => MSXKeepAliveWrapper(
-          //                   child: e == MSXSpotFundsHistoryTag.OTCBuy
-          //                       ? const MSXSpotFundsHistoryBuyCoinView()
-          //                       : e == MSXSpotFundsHistoryTag.Trade
-          //                           ? const MSXSpotFundsHistoryListTradeView()
-          //                           : MSXSpotFundsHistoryListChildView(tag: e),
-          //                 ))
-          //             .toList())
-          // ),
-
           Expanded(
               child: TabBarView(
                   controller: _tabController,
@@ -132,8 +115,6 @@ class MSX_SpotFundsHistoryMainPageState extends State<MSXSpotFundsHistoryMainPag
   // 私有辅助方法
   Widget _buildHistoryView(MSXSpotFundsHistoryTag tag) {
     switch (tag) {
-      case MSXSpotFundsHistoryTag.OTCBuy:
-        return const MSXSpotFundsHistoryBuyCoinView();
       case MSXSpotFundsHistoryTag.Trade:
         return MSXSpotFundsHistoryListTradeView(product: widget.product);
       default:

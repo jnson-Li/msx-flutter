@@ -1,9 +1,4 @@
-import 'package:msx/msx_apis/msx_third_pay/msx_pay_repository.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
-import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_model/msx_c2c_msg_model.dart';
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_spot_funds_history/msx_model/msx_spot_funds_model.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_api_paths.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
@@ -18,7 +13,6 @@ class MSXSpotFundsHistoryRepository {
 
   String get _wallet => "/ex/spot/wallet";
 
-  String get _overTransactions => "/ex/otc/api/app/$REQUEST_VERSION";
 
   /// 充值历史
   String get _depositHistory => "$_wallet/deposit/history";
@@ -32,26 +26,6 @@ class MSXSpotFundsHistoryRepository {
   /// 兑换JC
   String get _exchangeXT => "/ex/fund-trans/fund/convert/list";
 
-  /// 买币 场外交易
-  String get _overTransactionsList => "${_overTransactions}getOrderList";
-
-  /// 买币 第三方支付
-  /// 判断第三方支付是否显示
-  String get _thirdPartyPayments => "/ex/spot/payment/trade/limit";
-
-  /// 获取所有的支付渠道
-  String get _thirdPartyChannels => "/ex/spot/payment/public/channels";
-
-  ///选择器-获取支付渠道
-  String get _thirdPartyChannelsSelecter => "/ex/spot/payment/selector/channels";
-
-
-  /// 第三方支付订单列表
-  String get _thirdPartyList => "/ex/spot/payment/orders";
-
-  /// 点击item更新按钮
-  // String get _thirdPartyStatus => "/exchange-main/api/app/${REQUEST_VERSION}getCreditOrderStatus";
-
   /// 账单列表接口路径（NFT、分发记录）
   String get _bills => "$_balance/balance/bills";
 
@@ -63,9 +37,6 @@ class MSXSpotFundsHistoryRepository {
 
   /// 借贷
   String get _lendList => "$_balance/finance/loan/bills";
-
-  /// c2x消息列表
-  String get _c2cMsgs=>"${_overTransactions}getOrderMessageList";
 
   Future<MSXDepositHistoryModel?> getDepositHistoryList(
     int? page,
@@ -188,50 +159,6 @@ class MSXSpotFundsHistoryRepository {
     return result == null ? null : MSXBillsHistoryModel.fromJson(result);
   }
 
-  Future<MSXThirdPartyPaymentsConfigModel?> getThirdPartyPaymentsConfig() async {
-    final result = await MSXRequest().get(path: _thirdPartyPayments);
-    return result == null
-        ? null
-        : MSXThirdPartyPaymentsConfigModel.fromJson(result);
-  }
-
-  Future<MSXOverTransactionsListModel?> getOverTransactionsList(int page,{int? status=100,String? symbol}) async {
-    Map<String, dynamic> parameters = {
-      "pageNo": page.toString(),
-      "status": status,
-      "isMyself": "1",
-      "pageSize": "10",
-      "lan": MSXAppInfoManager().appInfo?.lang ?? 'en',
-      "token": MSXUserInfoManager().getUserInfo()?.token,
-      "userId": MSXUserInfoManager().getUserInfo()?.userId,
-      "sign": "",
-      "symbol":symbol,
-    };
-    final result = await MSXRequest().get(
-        path: _overTransactionsList,
-        queryParameters: parameters,
-        headers: {"Accept": "application/json"});
-    return result == null ? null : MSXOverTransactionsListModel.fromJson(result);
-  }
-
-  Future<MSXC2cMsgModel?> getC2cMsgs(int status) async {
-    Map<String, dynamic> parameters = {
-      "pageNo":"1",
-      "status":status,
-      "isMyself": "1",
-      "pageSize": "100",
-      "lan": MSXAppInfoManager().appInfo?.lang ?? 'en',
-      "token": MSXUserInfoManager().getUserInfo()?.token,
-      "userId": MSXUserInfoManager().getUserInfo()?.userId,
-      "sign": "",
-    };
-    final result = await MSXRequest().get(
-        path: _c2cMsgs,
-        queryParameters: parameters,
-        headers: {"Accept": "application/json"});
-    return result == null ? null : MSXC2cMsgModel.fromJson(result);
-  }
-
   Future<MSXFinanceHistoryModel?> getFinanceList(
       String? currency,
       String? category,
@@ -304,43 +231,6 @@ class MSXSpotFundsHistoryRepository {
     final result =
         await MSXRequest().get(path: _lendList, queryParameters: parameters);
     return result == null ? null : MSXLendHistoryModel.fromJson(result);
-  }
-
-  Future<List<MSXThirdPartyChannelModel>> getThirdPartyChannel() async {
-    final result = await MSXRequest().get(path: _thirdPartyChannels);
-    if (result != null && result is List) {
-      return result.map((e) {
-        return MSXThirdPartyChannelModel.fromJson(e);
-      }).toList();
-    }
-    return [];
-  }
-
-  Future<List<MSXThirdPartyChannelModelSelector>> getThirdPartyChannelSelecter() async {
-    final result = await MSXRequest().get(path: _thirdPartyChannelsSelecter);
-    if (result != null && result is List) {
-      return result.map((e) {
-        return MSXThirdPartyChannelModelSelector.fromJson(e);
-      }).toList();
-    }
-    return [];
-  }
-
-  Future<MSXThirdPartyListModel?> getThirdPartyList(
-      int? pageIndex,int? channelId, String? orderId,int? fiatId,int? cryptoId,MSXThirdPayStatus? state,MSXThirdPayTradeType? tradeType) async {
-    Map<String, dynamic> parameters = {
-      "pageIndex": pageIndex,
-      "pageSize": "10",
-      "channelId":channelId,
-      "fiatId":fiatId,
-      "state":state?.value,
-      "orderId":orderId,
-      "tradeType":tradeType?.value,
-      "cryptoId":cryptoId
-    };
-    final result =
-        await MSXRequest().get(path: _thirdPartyList, queryParameters: parameters);
-    return result == null ? null : MSXThirdPartyListModel.fromJson(result);
   }
 
   /// 现货成交历史列表。币币与 RWA 的 bizType 都是 SPOT，只能由 product 选择接口路径。

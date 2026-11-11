@@ -11,8 +11,6 @@ enum MSXPayFeatureId {
   remittance,
   order,
   more,
-  c2c,
-  quickBuyCoin,
   financial,
 }
 

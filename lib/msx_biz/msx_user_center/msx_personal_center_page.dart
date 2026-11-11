@@ -54,8 +54,6 @@ enum MSXUserCenterRowType {
   share_app,
   // 帮助中心
   help_center,
-  //快捷买币
-  c2c,
   // 冲币
   coin_deposit,
   // 提币
@@ -86,8 +84,6 @@ enum MSXUserCenterRowType {
       case MSXUserCenterRowType.help_center:
         return context.l10n().jc_help_center;
 
-      case MSXUserCenterRowType.c2c:
-        return context.l10n().quick_buy_coin;
       case MSXUserCenterRowType.coin_deposit:
         return context.l10n().user_center_coin_deposit;
       case MSXUserCenterRowType.coin_withdraw:
@@ -121,8 +117,6 @@ enum MSXUserCenterRowType {
       case MSXUserCenterRowType.help_center:
         return MsximageAsset.assetSvgMsxUserHelpCenter;
 
-      case MSXUserCenterRowType.c2c:
-        return MsximageAsset.assetSvgMsxUserCtoc;
       case MSXUserCenterRowType.coin_deposit:
         return MsximageAsset.assetSvgMsxUserCoinDeposit;
       case MSXUserCenterRowType.coin_withdraw:
@@ -149,7 +143,6 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   final _repository = MSXHomeRepository();
 
   var generalList = [
-    // MSXUserCenterRowType.c2c,
     MSXUserCenterRowType.coin_deposit,
     MSXUserCenterRowType.coin_withdraw,
     MSXUserCenterRowType.spot_trade,
@@ -1053,9 +1046,6 @@ extension on MSXPersonalCenterPageState {
         break;
       case MSXUserCenterRowType.help_center:
         pushToHelpCenter();
-        break;
-      case MSXUserCenterRowType.c2c:
-        pushThirdParty(context);
         break;
       case MSXUserCenterRowType.coin_deposit:
         pushToDeposit();

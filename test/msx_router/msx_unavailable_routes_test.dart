@@ -29,6 +29,94 @@ void main() {
     Global.channelConfigModel = previousConfig;
   });
 
+  test('即使旧渠道开启法币和 C2C，退役链接也回到首页', () {
+    Global.channelConfigModel = MSXChannelConfigModel(
+      appConfig: MSXAppConfig(hideC2C: false, hindLegalTender: false),
+    );
+    for (final path in [
+      '/p2p/main',
+      '/p2p/order-detail?id=10',
+      '/otc/chat?orderId=10',
+      '/p2p-trading/detail?id=10',
+      '/quick-buy/p2p-trading',
+      '/quick-buy/third-party-payment',
+      '/quick-buy/order?index=third-party',
+      'jcappinternal://jcapp.com/otc/chat?orderId=10',
+      'msxpro://app.com/p2p/appeal-page',
+    ]) {
+      expect(MSXUnavailableRoutes.blocks(path), isTrue, reason: path);
+      expect(MSXRedirectRouteHandler.handleInitialRoute(path), '/', reason: path);
+    }
+    for (final path in [
+      '/p2p',
+      '/xcard/main',
+      '/wallets/funding-records?index=OTCBuy',
+      'https://example.com/p2p/main',
+    ]) {
+      expect(MSXUnavailableRoutes.blocks(path), isFalse, reason: path);
+    }
+  });
+
+  test('JuPay 旧链接和划转参数退役，内部资金划转与 XCard 入口保留', () {
+    for (final path in [
+      '/ju_pay_home',
+      '/ju_pay_home/savo_buy',
+      'jcappinternal://jcapp.com/ju_pay_home/qr',
+      'msxpro://app.com/scanPayOrder?prepayid=1',
+      '/transfer?from=SPOT&to=JU_PAY',
+      '/transfer_main?fromAccount=JU_PAY&toAccount=SPOT',
+      '/transfer_currency?fromAccount=SPOT&toAccount=JU_PAY',
+      '/transfer_market?fromAccount=SPOT&toAccount=JU_PAY',
+    ]) {
+      expect(MSXUnavailableRoutes.blocks(path), isTrue, reason: path);
+      expect(MSXRedirectRouteHandler.handleInitialRoute(path), '/',
+          reason: path);
+    }
+    for (final path in [
+      '/xcard',
+      '/xcard/main',
+      '/global-transfer',
+      '/transfer?from=FUND&to=SPOT',
+      '/transfer_main?fromAccount=SPOT&toAccount=FUND',
+      '/transfer_currency?fromAccount=FUND&toAccount=RWA_SPOT',
+      'https://example.com/ju_pay_home',
+    ]) {
+      expect(MSXUnavailableRoutes.blocks(path), isFalse, reason: path);
+    }
+  });
+
+  test('旧 JuCard 入口退役，新版 XCard 和独立国际汇款仍可访问', () {
+    for (final path in [
+      '/jucard',
+      '/jucard/landing',
+      '/jucard/main',
+      '/jucard/apply',
+      '/jucard/records',
+      '/jucard/capital_records?cardId=1',
+      '/jucard/apply_success',
+      '/jucard/apply_compelte',
+      '/jucard/recharge?cardId=1',
+      '/jucard/question',
+      'msxpro://app.com/jucard/authorization?cardId=1&actionNo=2',
+      'jcappinternal://jcapp.com/jucard/landing',
+    ]) {
+      expect(MSXUnavailableRoutes.blocks(path), isTrue, reason: path);
+      expect(MSXRedirectRouteHandler.handleInitialRoute(path), '/',
+          reason: path);
+    }
+    for (final path in [
+      '/xcard',
+      '/xcard/main',
+      '/xcard/apply-card',
+      '/xcard/bind-card',
+      '/xcard/pay-setting',
+      '/global-transfer',
+      'https://example.com/jucard/landing',
+    ]) {
+      expect(MSXUnavailableRoutes.blocks(path), isFalse, reason: path);
+    }
+  });
+
   test('渠道未明确开放时，理财页面及理财资产 Tab 均不可进入', () {
     for (final path in [
       '/saving',
@@ -123,6 +211,35 @@ void main() {
     router.push('/finance/savings');
     await tester.pumpAndSettle();
     expect(find.text('savings'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    router.dispose();
+  });
+
+  testWidgets('冷启动和运行中打开旧 JuCard 链接都回到首页', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/jucard/main',
+      redirect: (_, state) =>
+          MSXRedirectRouteHandler.handleInitialRoute(state.location),
+      routes: [
+        _page('/', 'app-home'),
+        _page('/source', 'source'),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    expect(find.text('app-home'), findsOneWidget);
+
+    router.go('/source');
+    await tester.pumpAndSettle();
+    MSXNativeRouteHandler.handleNativeUri(
+      tester.element(find.text('source')),
+      'msxpro://app.com/jucard/authorization?cardId=1&actionNo=2',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('app-home'), findsOneWidget);
+    expect(router.canPop(), isFalse);
+    expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());
     router.dispose();

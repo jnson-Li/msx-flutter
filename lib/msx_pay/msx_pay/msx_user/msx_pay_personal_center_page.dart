@@ -256,18 +256,6 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
         id: MSXUserCenterFeatureId.fiatDeposit,
         i18nNameBuilder: (context) => context.l10n().msx_pay_home_fiat_deposit,
       ),
-      MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxPayC2cBuy,
-        label: 'c2c_buy',
-        id: MSXUserCenterFeatureId.c2cBuy,
-        i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_c2c_buy,
-      ),
-      MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxPayFastBuy,
-        label: 'quick_buy',
-        id: MSXUserCenterFeatureId.quickBuy,
-        i18nNameBuilder: (context) => context.l10n().quick_buy_coin,
-      ),
     ];
   }
 
@@ -285,18 +273,6 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
         label: 'global_transfer',
         id: MSXUserCenterFeatureId.globalTransfer,
         i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_global_quick_transfer,
-      ),
-      MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxPayC2cSell,
-        label: 'c2c_sell',
-        id: MSXUserCenterFeatureId.c2cSell,
-        i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_c2c_sell,
-      ),
-      MSXUserCenterFeatureItem(
-        iconPath: MsximageAsset.assetSvgMsxPayFastSell,
-        label: 'quick_sell',
-        id: MSXUserCenterFeatureId.quickSell,
-        i18nNameBuilder: (context) => context.l10n().msx_pay_usercenter_quick_sell,
       ),
     ];
   }
@@ -362,22 +338,6 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
         context.push(MSXPayRouterManifest.MSXPayOrderRecordPage);
         break;
 
-      case MSXUserCenterFeatureId.quickBuy:
-        // 快捷买币：直接跳转到快捷买币页面
-        pushThirdParty(context);
-        break;
-      case MSXUserCenterFeatureId.quickSell:
-        // 快捷卖币：直接跳转到快捷卖币页面
-        pushThirdParty(context, index: 'sell');
-        break;
-      case MSXUserCenterFeatureId.c2cBuy:
-        // C2C购买：直接跳转到C2C购买页面
-        pushP2pTrading(context);
-        break;
-      case MSXUserCenterFeatureId.c2cSell:
-        // C2C出售：直接跳转到C2C出售页面
-        pushP2pTrading(context, index: 'sell');
-        break;
       case MSXUserCenterFeatureId.financial:
         // 理财：直接跳转到理财页面
         openFinancingPageNew(context);

@@ -5,14 +5,10 @@ enum MSXUserCenterFeatureId {
   // 转入
   receive, // 收款
   fiatDeposit, // 法币入金
-  c2cBuy, // C2C购买
-  quickBuy, // 快捷买币
 
   // 转出
   transfer, // 转账
   globalTransfer, // 全球速汇
-  c2cSell, // C2C出售
-  quickSell, // 快捷卖币
 
   // 其他
   redPacket, // 红包

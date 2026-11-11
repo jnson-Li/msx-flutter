@@ -13,7 +13,7 @@ import 'package:msx/main.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_pay/msx_krw/msx_model/msx_pay_krw_model.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_commons/msx_p2p_keys.dart';
+import 'package:msx/msx_pay/msx_constants/msx_payment_channel_colors.dart';
 import 'package:msx/msx_pay/msx_pay/msx_cert/msx_cexpay_kyc_sumsub_tool.dart';
 import 'package:msx/msx_pay/msx_pay/msx_cert/msx_cexpay_user_bind_email_tool.dart';
 import 'package:msx/msx_pay/msx_savo/msx_comoon/msx_commons_params.dart';
@@ -167,7 +167,7 @@ class MSXPaySavoDepositController extends MSXPayDepositController {
       }
       for (int i = 0; i < this.fiats.length; i++) {
         MSXSavoCrypto model = this.fiats[i];
-        model.colorCode = colorCodes[i % 5];
+        model.colorCode = msxPaymentChannelColors[i % msxPaymentChannelColors.length];
       }
       var channels = await _repositry.channels(
           this.fiat.value.currency ?? '', this.crypto.value.currency ?? '');

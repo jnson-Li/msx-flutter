@@ -5,7 +5,6 @@ import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_untils/msx_permission_utils.dart';
@@ -14,7 +13,7 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:msx/generated/jc_assets.dart';
 
-import 'package:msx/msx_pay/msx_p2p/msx_utils/msx_p2p_utils.dart';
+import 'package:msx/msx_pay/msx_widgets/msx_payment_attachment.dart';
 import 'package:msx/msx_pay/msx_card/msx_common/msx_commons_params.dart';
 import 'package:msx/msx_pay/msx_card/msx_controller/msx_apply_card_controller.dart';
 import 'package:msx/msx_pay/msx_card/msx_repository/msx_cexcard_repository.dart';
@@ -694,10 +693,10 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
           _mController.imagePickerUtil.value
               .getImageFromGallery()
               .then((value) {
-            MSXP2pTemporaryVariables().checkFileType(value.path).then((type) {
-              type?.let((self) {
+            checkPaymentAttachment(value.path).then((isSupported) {
+              if (isSupported) {
                 setListFile(filePath: value.path, file: value, type: mType);
-              });
+              }
             });
           });
           break;
@@ -707,7 +706,7 @@ class MSX_ApplyJuCardState extends State<MSXApplyJuCard> {
 
   /// 上传图片
   void setListFile({String? filePath, File? file, int? type}) {
-    if (MSXP2pTemporaryVariables().getFileLength(file: file) > 1) {
+    if (exceedsPaymentAttachmentLimit(file, 1)) {
       XCMToast.warning(context.l10n().file_max_size_limit.format(['1M']));
       return;
     }

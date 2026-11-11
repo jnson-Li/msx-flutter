@@ -356,12 +356,6 @@ class MSXPayHomeController extends GetxController {
       case MSXPayFeatureId.order:
         context.push(MSXPayRouterManifest.MSXPayOrderRecordPage);
         break;
-      case MSXPayFeatureId.c2c:
-        pushP2pTrading(context);
-        break;
-      case MSXPayFeatureId.quickBuyCoin:
-        pushThirdParty(context);
-        break;
       case MSXPayFeatureId.financial:
         openFinancingPageNew(context);
         break;

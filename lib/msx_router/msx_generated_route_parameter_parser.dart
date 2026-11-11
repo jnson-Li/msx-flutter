@@ -122,24 +122,6 @@ class MSXRouteParameterParser {
     );
   }
 
-  /// 解析P2P买卖页面参数
-  static MSXQuickBuyP2pTradingParams parseQuickBuyP2pTradingParams(
-      GoRouterState state) {
-    final params = state.queryParams;
-    return MSXQuickBuyP2pTradingParams(
-      index: params['index'],
-    );
-  }
-
-  /// 解析P2P订单详情页面参数
-  static MSXP2pTradingDetailParams parseP2pTradingDetailParams(
-      GoRouterState state) {
-    final params = state.queryParams;
-    return MSXP2pTradingDetailParams(
-      id: params['id'] ?? '',
-    );
-  }
-
   /// 通用解析方法 - 根据路由路径解析参数
   static dynamic parseParamsByPath(String path, GoRouterState state) {
     switch (path) {
@@ -169,10 +151,6 @@ class MSXRouteParameterParser {
         return parseTransferParams(state);
       case '/futures/info':
         return parseFuturesInfoParams(state);
-      case '/quick-buy/p2p-trading':
-        return parseQuickBuyP2pTradingParams(state);
-      case '/p2p-trading/detail':
-        return parseP2pTradingDetailParams(state);
       default:
         return null;
     }

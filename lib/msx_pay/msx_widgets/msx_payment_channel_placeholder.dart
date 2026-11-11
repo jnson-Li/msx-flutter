@@ -1,8 +1,8 @@
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
-class MSXThirdPayPlaceHold extends StatefulWidget {
-  const MSXThirdPayPlaceHold({super.key, this.padding});
+class MSXPaymentChannelPlaceholder extends StatefulWidget {
+  const MSXPaymentChannelPlaceholder({super.key, this.padding});
 
   final EdgeInsets? padding;
 
@@ -12,7 +12,7 @@ class MSXThirdPayPlaceHold extends StatefulWidget {
   }
 }
 
-class MSX_ThirdPayPlaceHold extends State<MSXThirdPayPlaceHold> {
+class MSX_ThirdPayPlaceHold extends State<MSXPaymentChannelPlaceholder> {
   @override
   Widget build(BuildContext context) {
     return Column(

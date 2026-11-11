@@ -24,9 +24,6 @@ import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_router/msx_identity_verification_routers.dart';
-import 'package:msx/msx_pay/msx_card/msx_cexcard_routers.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_p2p_routers.dart';
-import 'msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 
 /// 外链全部订单。product=rwa 进 RWA 现货，缺省和未知值仍是币币现货。
 String msxSpotMarginOrderDeepLink({String? bizType, String? product}) {
@@ -55,19 +52,8 @@ class MSXUriRouter {
         eventBus.fire(event, sticky: true);
         MSXSymbolCallbackModel().setSpotTabSelectEvent(event);
         break;
-      case "/otc/chat":
-        final orderId = queries?['orderId'] ?? '0';
-        MSXP2pRouters.goP2pChat(context, orderId);
-        break;
-      case "/p2p-trading/detail":
-        final id = queries?['id'] ?? '0';
-        MSXP2pRouters.goP2pOrderDetail(context, id);
-        break;
       case "/personal-center":
         context.push(MSXUserCenterRouters.personalCenterPath);
-        break;
-      case "/ju_pay_home/savo_buy":
-        context.push(MSXPayRouterManifest.MSXPaySavoBuy);
         break;
       case "/notifications":
         pushToNotification(context);
@@ -77,28 +63,6 @@ class MSXUriRouter {
         break;
       case "/account/login":
         MSXLoginRouters.startLoginPage(context);
-        break;
-      case "/quick-buy/p2p-trading":
-        String index = queries?['index'] ?? 'buy';
-        MSXP2pRouters.startP2pMainPage(context,
-            index: index, type: 'p2p-trading');
-        break;
-      case "/quick-buy/third-party-payment":
-        String index = queries?['index'] ?? 'buy';
-        MSXP2pRouters.startP2pMainPage(context,
-            index: index, type: 'thrid-party');
-        break;
-      case "/quick-buy/order":
-        if (MSXUserInfoManager().isSubAccount()) {
-          XCMToast.warning(context.l10n().sub_account_no_do_this);
-          return;
-        }
-        if (MSXUserInfoManager().isLogin()) {
-          String index = queries?['index'] ?? 'p2p-trading';
-          MSXP2pRouters.goP2pOrderList(context, index: index);
-        } else {
-          pushToLogin();
-        }
         break;
       case "/finance/overview":
         // context.push(MSXFinanceRouters.financeOverviewPage);
@@ -455,25 +419,8 @@ class MSXUriRouter {
         eventBus.fire(MSXFuturesTabSelectEvent(type: coinType, symbol: symbol),
             sticky: true);
         break;
-      case '/jucard/authorization':
-        String? cardId = queries?['cardId'];
-        String? actionNo = queries?['actionNo'];
-        String? transactionAmount = queries?['transactionAmount'];
-        String? transactionCurrency = queries?['transactionCurrency'];
-        String? merchantName = queries?['merchantName'];
-        String? transactionTime = queries?['transactionTime'];
-        String? cardNumber = queries?['cardNumber'];
-        context.push(
-            '${MSXCardRouters.MSX_CARD_TRADE_AUTHORIZATION}?cardId=$cardId&actionNo=$actionNo&transactionAmount=$transactionAmount&transactionCurrency=$transactionCurrency&merchantName=$merchantName&transactionTime=$transactionTime&cardNumber=$cardNumber');
-        break;
       case '/add-founds':
         pushDepositDialog(context);
-        break;
-      case '/scanPayOrder':
-        String? prepayid = queries?['prepayid'];
-        var baseH5MSXPayGateway = MSXAppInfoManager()
-            .getBaseH5MSXPayGateway('scanPayOrder?prepayid=$prepayid');
-        pushToWebView(url: baseH5MSXPayGateway);
         break;
       case '/welfare-center-h5':
         String wealCenterUrl =

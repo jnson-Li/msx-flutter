@@ -222,9 +222,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
       'msxpro://app.com/withdraw',
       'msxpro://app.com/transfer?from=SPOT&to=FUTURES_C&currency=usdt',
       'msxpro://app.com/futures/info?symbol=btc_usdt',
-      'msxpro://app.com/quick-buy/p2p-trading?index=sell',
-      'msxpro://app.com/quick-buy/order',
-      'msxpro://app.com/p2p-trading/detail?id=0',
     ];
 
     return Column(
@@ -299,9 +296,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     if (url.contains('/withdraw')) return '提币页面';
     if (url.contains('/transfer')) return '划转页面';
     if (url.contains('/futures/info')) return '合约信息页面';
-    if (url.contains('/quick-buy/p2p-trading')) return 'P2P买卖页面';
-    if (url.contains('/quick-buy/order')) return 'P2P订单页面';
-    if (url.contains('/p2p-trading/detail')) return 'P2P订单详情页面';
     return '自定义';
   }
 
@@ -569,33 +563,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'authRequired': false,
         'parameters': 1,
       },
-      {
-        'key': 'quick_buy_p2p_trading',
-        'path': '/quick-buy/p2p-trading',
-        'description': 'P2P买卖页面',
-        'module': 'P2P',
-        'urlExample': 'msxpro://app.com/quick-buy/p2p-trading?index=sell',
-        'authRequired': true,
-        'parameters': 1,
-      },
-      {
-        'key': 'quick_buy_order',
-        'path': '/quick-buy/order',
-        'description': 'P2P订单页面',
-        'module': 'P2P',
-        'urlExample': 'msxpro://app.com/quick-buy/order',
-        'authRequired': true,
-        'parameters': 0,
-      },
-      {
-        'key': 'p2p_trading_detail',
-        'path': '/p2p-trading/detail',
-        'description': 'P2P订单详情页面',
-        'module': 'P2P',
-        'urlExample': 'msxpro://app.com/p2p-trading/detail?id=0',
-        'authRequired': true,
-        'parameters': 1,
-      },
     ];
   }
 
@@ -791,15 +758,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         break;
       case 'futures_info':
         _testFuturesInfoRoute(context);
-        break;
-      case 'quick_buy_p2p_trading':
-        _testQuickBuyP2pTradingRoute(context);
-        break;
-      case 'quick_buy_order':
-        _testQuickBuyOrderRoute(context);
-        break;
-      case 'p2p_trading_detail':
-        _testP2pTradingDetailRoute(context);
         break;
       default:
         _showErrorSnackBar('未找到路由: $routeKey');
@@ -1070,40 +1028,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     }
   }
 
-  /// 测试P2P买卖页面
-  void _testQuickBuyP2pTradingRoute(BuildContext context) {
-    try {
-      // 创建测试参数
-      final params = _createQuickBuyP2pTradingTestParams();
-      MSXGeneratedRouteNavigation.navigateToQuickBuyP2pTrading(context, params);
-      _showSuccessSnackBar('成功跳转到P2P买卖页面');
-    } catch (e) {
-      _showErrorSnackBar('跳转失败: $e');
-    }
-  }
-
-  /// 测试P2P订单页面
-  void _testQuickBuyOrderRoute(BuildContext context) {
-    try {
-      MSXGeneratedRouteNavigation.navigateToQuickBuyOrder(context);
-      _showSuccessSnackBar('成功跳转到P2P订单页面');
-    } catch (e) {
-      _showErrorSnackBar('跳转失败: $e');
-    }
-  }
-
-  /// 测试P2P订单详情页面
-  void _testP2pTradingDetailRoute(BuildContext context) {
-    try {
-      // 创建测试参数
-      final params = _createP2pTradingDetailTestParams();
-      MSXGeneratedRouteNavigation.navigateToP2pTradingDetail(context, params);
-      _showSuccessSnackBar('成功跳转到P2P订单详情页面');
-    } catch (e) {
-      _showErrorSnackBar('跳转失败: $e');
-    }
-  }
-
   /// 创建现货K线页面的测试参数
   MSXKlineSpotParams _createKlineSpotTestParams() {
     return const MSXKlineSpotParams(
@@ -1193,20 +1117,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
   MSXFuturesInfoParams _createFuturesInfoTestParams() {
     return const MSXFuturesInfoParams(
       symbol: 'btc_usdt', // 测试币对（如：btc_usdt）
-    );
-  }
-
-  /// 创建P2P买卖页面的测试参数
-  MSXQuickBuyP2pTradingParams _createQuickBuyP2pTradingTestParams() {
-    return const MSXQuickBuyP2pTradingParams(
-      index: 'sell', // 测试买卖类型（buy：买，sell：卖）
-    );
-  }
-
-  /// 创建P2P订单详情页面的测试参数
-  MSXP2pTradingDetailParams _createP2pTradingDetailTestParams() {
-    return const MSXP2pTradingDetailParams(
-      id: '0', // 测试订单ID
     );
   }
 

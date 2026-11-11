@@ -6,6 +6,24 @@ import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 
 void main() {
   group('资金历史记录 Tab', () {
+    test('旧买币记录链接回退到首个仍可见的记录', () {
+      for (final includeDepositWithdraw in [true, false]) {
+        final tabs = spotFundsHistoryTabs(
+          showFinancial: true,
+          includeDepositWithdraw: includeDepositWithdraw,
+        );
+        expect(tabs, isNot(contains(MSXSpotFundsHistoryTag.OTCBuy)));
+        final index =
+            spotFundsHistoryInitialIndex(tabs, MSXSpotFundsHistoryTag.OTCBuy);
+        expect(
+          tabs[index],
+          includeDepositWithdraw
+              ? MSXSpotFundsHistoryTag.Deposit
+              : MSXSpotFundsHistoryTag.MSXTransfer,
+        );
+      }
+    });
+
     test('不展示分发 Tab，其余 Tab 顺序保持不变', () {
       expect(spotFundsHistoryTabs(showFinancial: true), [
         MSXSpotFundsHistoryTag.Deposit,

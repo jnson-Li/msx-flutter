@@ -3,10 +3,9 @@ import 'dart:io';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:msx/msx_apis/msx_pay/msx_pay_krw_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_pay/msx_krw/msx_appeal/msx_pay_appeal_controller.dart';
-import 'package:msx/msx_pay/msx_p2p/msx_utils/msx_p2p_utils.dart';
+import 'package:msx/msx_pay/msx_widgets/msx_payment_attachment.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_order_model.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_order/msx_arg/msx_pay_order_arg.dart';
 import 'package:msx/msx_untils/msx_permission_utils.dart';
@@ -65,10 +64,10 @@ class MSX_JuPayKrwAppealPageState extends State<MSXPayKrwAppealPage> {
           break;
         case 1:
           controller.imagePickerUtil.value.getImageFromGallery().then((value) {
-            MSXP2pTemporaryVariables().checkFileType(value.path).then((type) {
-              type?.let((self) {
+            checkPaymentAttachment(value.path).then((isSupported) {
+              if (isSupported) {
                 setListFile(filePath: value.path, file: value);
-              });
+              }
             });
           });
           break;
@@ -78,7 +77,7 @@ class MSX_JuPayKrwAppealPageState extends State<MSXPayKrwAppealPage> {
 
   /// 上传图片 不可以大于 10M
   void setListFile({String? filePath, File? file}) {
-    if (MSXP2pTemporaryVariables().getFileLength(file: file) > 10) {
+    if (exceedsPaymentAttachmentLimit(file, 10)) {
       XCMToast.warning(context.l10n().file_max_size_limit.format(['10M']));
       return;
     }

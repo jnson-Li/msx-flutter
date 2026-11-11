@@ -25,9 +25,6 @@ enum MSXGeneratedRoutePaths {
   Withdraw,
   MSXTransfer,
   FuturesInfo,
-  QuickBuyP2pTrading,
-  QuickBuyOrder,
-  P2pTradingDetail,
 }
 
 /// 路由路径扩展
@@ -83,12 +80,6 @@ extension MSXGeneratedRoutePathsExtension on MSXGeneratedRoutePaths {
         return '/transfer';
       case MSXGeneratedRoutePaths.FuturesInfo:
         return '/futures/info';
-      case MSXGeneratedRoutePaths.QuickBuyP2pTrading:
-        return '/quick-buy/p2p-trading';
-      case MSXGeneratedRoutePaths.QuickBuyOrder:
-        return '/quick-buy/order';
-      case MSXGeneratedRoutePaths.P2pTradingDetail:
-        return '/p2p-trading/detail';
     }
   }
 }

@@ -85,17 +85,6 @@ class MSX_FinanceAddBalanceDialogState extends State<MSXFinanceAddBalanceDialog>
                       height: 10,
                     ),
                     getItem(
-                        img: MsximageAsset.assetSvgMsxSpotBuyingCoinsIcon,
-                        title: context.l10n().wallet_buycoin_f, //买币
-                        value: context.l10n().jc_add_coin_buy_value,
-                        clickBack: () {
-                          pushP2pTrading(context);
-                          Navigator.of(context).pop();
-                        }),
-                    const SizedBox(
-                      height: 10,
-                    ),
-                    getItem(
                         img: MsximageAsset.assetSvgMsxWalletsWalletBuy,
                         title: context.l10n().home_trade, //交易
                         value: context.l10n().jc_add_coin_trade_value,

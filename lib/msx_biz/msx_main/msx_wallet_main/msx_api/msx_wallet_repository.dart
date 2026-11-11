@@ -35,7 +35,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_contra
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_hold_product_list.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_lever_model.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_make_third_party_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_onchain_total_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_overview_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
@@ -539,14 +538,6 @@ class MSXWalletRepository {
   Future<List<MSXSpotMarketConfig>> getMarketConfigList() async {
     var list = await MSXSpotMarketConfigRepository().getSpotMarketConfigFromApi();
     return list;
-  }
-
-  //用户是否显示第三方支付
-  Future<MSXWalletMakeThirdPartyModel?> getIfMakeThirdPartyPayments() async {
-    final result = await MSXRequest().get(
-      path: "/ex/spot/payment/trade/limit",
-    );
-    return result == null ? null : MSXWalletMakeThirdPartyModel.fromJson(result);
   }
 
   ///冻结记录

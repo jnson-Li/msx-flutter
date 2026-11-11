@@ -93,36 +93,6 @@ class MSXPayDepositWithdrawBottomSheet extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 15),
-
-                  // 第二行
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildMenuItem(
-                          context: context,
-                          iconPath: MsximageAsset.assetSvgMsxPayC2c,
-                          label: context.l10n().c2c,
-                          onTap: () {
-                            Navigator.pop(context);
-                            onFeatureTap.call(MSXPayFeatureId.c2c);
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 15),
-                      Expanded(
-                        child: _buildMenuItem(
-                          context: context,
-                          iconPath: MsximageAsset.assetSvgMsxPayQuickBuy,
-                          label: context.l10n().quick_buy_coin,
-                          onTap: () {
-                            Navigator.pop(context);
-                            onFeatureTap.call(MSXPayFeatureId.quickBuyCoin);
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
                   const SizedBox(height: 24),
                   // 其他标题
                   Align(

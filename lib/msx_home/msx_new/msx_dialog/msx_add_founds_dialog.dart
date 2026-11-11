@@ -6,9 +6,6 @@ import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 
-import 'package:msx/msx_Routers.dart';
-import 'package:msx/main.dart';
-import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 
 void showHomeAddFoundsBottomSheet(BuildContext context, {String? type}) {
   showModalBottomSheet(
@@ -86,9 +83,7 @@ class MSX_AddFoundSelectionContentState extends State<MSX_AddFoundSelectionConte
                 // 标题
                 Align(
                     child: Text(
-                      widget.type == "1"
-                          ? context.l10n().to_recharge_msx_pay
-                          : context.l10n().existing_digital_assets,
+                      context.l10n().existing_digital_assets,
                       style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
@@ -111,15 +106,6 @@ class MSX_AddFoundSelectionContentState extends State<MSX_AddFoundSelectionConte
                         context.push(MSXWalletsRouters.rechargCoinPath);
                       },
                     ),
-                     _buildC2C(),
-                    // _buildModeItem(
-                    //   svgAsset: MsximageAsset.assetSvgMsxWalletsWalletBuy,
-                    //   title: context.l10n().quick_buy_coin,
-                    //   subtitle: context.l10n().quick_buy_coin_des,
-                    //   isSelected: false,
-                    //   objId: MSXHomeElementIds.expressBuy,
-                    //   onTap: () => pushThirdParty(context),
-                    // ),
                     const SizedBox(height: 16),
                     Platform.isIOS ? const SizedBox(height: 20) : const SizedBox(height: 0),
                   ],
@@ -130,54 +116,6 @@ class MSX_AddFoundSelectionContentState extends State<MSX_AddFoundSelectionConte
         ));
   }
 
-  Widget _buildC2C(){
-    if (Global.channelConfigModel?.appConfig?.hideC2C == true && widget.type != "1") {
-      return const SizedBox();
-    }
-    return Column(
-      children: [
-        // 标题
-        const SizedBox(height: 24), // 内容选项
-        Align(
-            child: Text(
-              context.l10n().future_digital_assets,
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  height: 26 / 18,
-                  color: context.cvColors().textFirst),
-            ),
-            alignment: AlignmentDirectional.centerStart),
-        const SizedBox(height: 16),
-        Padding(
-          padding: const EdgeInsetsGeometry.only(bottom: 16),
-          child:  _buildModeItem(
-            svgAsset: MsximageAsset.assetSvgMsxWalletsWalletC2c,
-            title: widget.type == "1"
-            ? context.l10n().msx_pay_recharge_from_exchange
-                : context.l10n().c2c_trade,
-            subtitle: widget.type == "1"
-            ? context.l10n().msx_pay_recharge_from_exchange_des
-                : context.l10n().c2c_trade_des,
-            isSelected: false,
-            objId: MSXHomeElementIds.p2pTransactions,
-            onTap: () => {
-                if (widget.type == "1"){
-                  context.push(
-                      MSXRouterManifest.transferMain(
-                        MSXTransferAccountTag.Spot.value,
-                        MSXTransferAccountTag.JuPay.value,
-                      "usdt",
-                      ""
-                      )
-                  )
-                }
-                else {pushP2pTrading(context)}
-              }),
-        )
-      ]
-    );
-  }
   void pushPage() {}
 
   Widget _buildModeItem({

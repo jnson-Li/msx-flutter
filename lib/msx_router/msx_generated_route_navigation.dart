@@ -151,25 +151,6 @@ class MSXGeneratedRouteNavigation {
     context.push(path);
   }
 
-  /// 跳转到P2P买卖页面
-  static void navigateToQuickBuyP2pTrading(BuildContext context, MSXQuickBuyP2pTradingParams params) {
-    final queryString = _buildQueryString(params.toMap());
-    final path = '/quick-buy/p2p-trading$queryString';
-    context.push(path);
-  }
-
-  /// 跳转到P2P订单页面
-  static void navigateToQuickBuyOrder(BuildContext context) {
-    context.push(MSXGeneratedRoutePaths.QuickBuyOrder.path);
-  }
-
-  /// 跳转到P2P订单详情页面
-  static void navigateToP2pTradingDetail(BuildContext context, MSXP2pTradingDetailParams params) {
-    final queryString = _buildQueryString(params.toMap());
-    final path = '/p2p-trading/detail$queryString';
-    context.push(path);
-  }
-
   /// 构建查询字符串
   static String _buildQueryString(Map<String, dynamic> params) {
     if (params.isEmpty) return '';

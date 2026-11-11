@@ -11,7 +11,6 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
-import 'package:msx/msx_home/msx_widget/msx_dialog/msx_home_purchase_dialog.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
@@ -376,18 +375,4 @@ class MSXWalletSpotController extends MSXBaseGetxController {
     _searchSelectCoin(value);
   }
 
-  void bugCoinMakeThirdParty() async {
-    MSXLoading.show();
-    _repository.getIfMakeThirdPartyPayments().then((value) {
-      MSXLoading.dismiss();
-      _bugCoinPopup(context, !(value?.limit ?? false));
-    }).onError((error, stackTrace) {
-      MSXLoading.dismiss();
-    });
-  }
-
-  //买币弹框
-  void _bugCoinPopup(BuildContext context, bool ifShowThird) {
-    showMSXPurchaseDialog(context, enableThirdParty: false);
-  }
 }

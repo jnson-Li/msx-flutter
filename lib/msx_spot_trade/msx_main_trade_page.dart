@@ -234,10 +234,6 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
       tabs.add(context.l10n().event_trading);
     }
 
-    if (Global.channelConfigModel?.appConfig?.hindLegalTender == false) {
-      tabs.add(context.l10n().legal_tender);
-    }
-
     return tabs;
   }
 
@@ -417,11 +413,7 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
                 control: jcTabControl,
                 canScroll: false,
                 isShowLine: true,
-                callback: (index) {
-                  if (index == tabs.length - 1) {
-                    pushP2pTrading(context);
-                  }
-                },
+                callback: (_) {},
                 normalCallback: (index) {
                   final changed = jcTabControl.index != index;
                   jcTabControl.index = index;

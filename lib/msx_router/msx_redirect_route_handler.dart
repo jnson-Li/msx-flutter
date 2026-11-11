@@ -108,9 +108,7 @@ class MSXRedirectRouteHandler {
         path == '/futures/coin-m/history-record' ||
         path == '/futures/info' ||
         path == '/copy-trade/follower' ||
-        path == '/p2p-trading/detail' ||
         path == '/notifications' ||
-        path.startsWith('/quick-buy/') ||
         path == '/finance' ||
         path == '/xcard' ||
         path == '/xcard/main' ||
@@ -194,21 +192,6 @@ class MSXRedirectRouteHandler {
       case '/trade/pre-market':
         _fireSpotPreMarketEvent();
         return "/"; // 使用事件处理，不重定向
-
-      case '/p2p-trading/detail':
-        return '/p2p/order-detail?id=${queryParams['id'] ?? '0'}';
-
-      case '/quick-buy/p2p-trading':
-        String index = queryParams['index'] ?? 'buy';
-        return '/p2p/main?index=$index&type=p2p-trading';
-
-      case '/quick-buy/third-party-payment':
-        String index = queryParams['index'] ?? 'buy';
-        return '/p2p/main?index=$index&type=thrid-party';
-
-      case '/quick-buy/order':
-        String index = queryParams['index'] ?? 'p2p-trading';
-        return '/p2p/order-list?index=$index';
 
       case '/finance/overview':
         return MSXFinanceRouters.financeProductHomePage;
