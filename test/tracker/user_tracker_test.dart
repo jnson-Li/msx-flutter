@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:path/path.dart' as p;
 import 'package:pointycastle/export.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -573,7 +574,7 @@ void main() {
       }
     });
 
-    // 通过归档后的事件断言，确保成功/失败路径和附加数据都不会保存响应正文。
+    // 归档保留已允许接口的受控响应，其他路径和附加数据仍不保存响应正文。
     test('API 诊断事件归档时不包含响应正文', () async {
       await _initializeTrackerFor('API 诊断事件归档时不包含响应正文');
       final requestPath =
@@ -633,6 +634,48 @@ void main() {
         },
       );
 
+      final balancePath = '/ex/future-u/user/rwa/balance/detail'
+          '?fixture=${DateTime.now().microsecondsSinceEpoch}';
+      for (final failed in [false, true]) {
+        final response = {
+          'code': failed ? 400 : 200,
+          'data': {
+            'coin': 'USDT',
+            'availableBalance': '123.123456789012345678',
+            'walletBalance': '0',
+            'uid': 'private-balance-uid-fixture',
+            'token': 'private-balance-token-fixture',
+          },
+        };
+        if (failed) {
+          await tracker.trackApiRequestError(
+            balancePath,
+            method: Request_Api_Get,
+            statusCode: 400,
+            diagnosticResponse: response,
+          );
+        } else {
+          // 使用真实 GET 解包与诊断调用链，仅拦截网络；验证响应不被日志改变。
+          final client = dio.Dio();
+          client.interceptors.add(dio.InterceptorsWrapper(
+            onRequest: (options, handler) => handler.resolve(dio.Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: {'biz': 'future', ...response},
+            )),
+          ));
+          try {
+            final result = await MSXRequest.forTesting(
+              client,
+              host: 'example.invalid',
+            ).get(path: balancePath, isBehaviorTracker: true);
+            expect(result, response['data']);
+          } finally {
+            client.close();
+          }
+        }
+      }
+
       await tracker.flushLogs();
       final inspection = await tracker.debugInspectLogStorage();
       expect(inspection['files']!.length, greaterThan(0));
@@ -673,6 +716,20 @@ void main() {
       expect(rwaError['diagnostic_response']['msgInfo'],
           {'code': 'service_unavailable'});
       expect(jsonEncode([rwaSuccess, rwaError]), isNot(contains('private-')));
+      final balances = events.where((event) =>
+          (event['api_path'] as String? ?? '').endsWith(balancePath));
+      expect(balances, hasLength(2));
+      for (final event in balances) {
+        expect(event['diagnostic_response'], {
+          'code': event['status_code'],
+          'data': {
+            'coin': 'USDT',
+            'availableBalance': '123.123456789012345678',
+            'walletBalance': '0',
+          },
+        });
+      }
+      expect(jsonEncode(balances.toList()), isNot(contains('private-')));
       final serializedEvents = jsonEncode([requestEvent, errorEvent]);
       expect(serializedEvents, isNot(contains('success-response-body-fixture')));
       expect(serializedEvents, isNot(contains('error-response-body-fixture')));

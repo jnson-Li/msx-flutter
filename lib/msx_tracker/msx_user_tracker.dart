@@ -15,6 +15,7 @@ import 'package:msx/msx_tracker/msx_log_file_store.dart';
 import 'package:msx/msx_tracker/msx_log_queue.dart';
 import 'package:msx/msx_tracker/msx_log_recorder.dart';
 import 'package:msx/msx_tracker/msx_rwa_profit_diagnostics.dart';
+import 'package:msx/msx_tracker/msx_rwa_balance_diagnostics.dart';
 import 'package:sqflite/sqflite.dart' as sqlite;
 import 'package:msx/msx_common/logger.dart';
 import 'package:path/path.dart' as p;
@@ -380,6 +381,7 @@ class MSXUserBehaviorTracker {
   }) {
     try {
       final response =
+          msxRwaBalanceDiagnosticResponse(apiPath, diagnosticResponse) ??
           msxRwaProfitListDiagnosticResponse(apiPath, diagnosticResponse);
       final sanitizedExtraData = _withoutApiResponseBodies(extraData);
       final Map<String, dynamic> mergedExtraData = {
@@ -414,6 +416,7 @@ class MSXUserBehaviorTracker {
   }) {
     try {
       final response =
+          msxRwaBalanceDiagnosticResponse(apiPath, diagnosticResponse) ??
           msxRwaProfitListDiagnosticResponse(apiPath, diagnosticResponse);
       final sanitizedError = _withoutApiResponseBodies(error);
       final event = {
