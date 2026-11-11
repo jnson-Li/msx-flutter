@@ -5,6 +5,10 @@ import 'package:msx/msx_invitation/msx_partner_console/dashboard/msx_console_das
 import 'package:msx/msx_invitation/msx_partner_console/dashboard/msx_console_dashboard_remote_data_source.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_performance_data_source.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_performance_remote_data_source.dart';
+import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_data_source.dart';
+import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_remote_data_source.dart';
+import 'package:msx/msx_invitation/msx_partner_console/query/msx_console_query_data_source.dart';
+import 'package:msx/msx_invitation/msx_partner_console/query/msx_console_query_remote_data_source.dart';
 import 'package:msx/msx_invitation/msx_partner_console/risk_rule/msx_console_risk_rule_view.dart';
 
 /// 各模块 Controller 未显式传入数据源时使用的默认实现。
@@ -37,4 +41,12 @@ class MSXConsoleDataSources {
   static MSXConsolePerformanceDataSource performance() => _mock
       ? MSXConsolePerformanceMockDataSource()
       : MSXConsolePerformanceRemoteDataSource();
+
+  static MSXConsolePromotionDataSource promotion() => _mock
+      ? MSXConsolePromotionMockDataSource()
+      : MSXConsolePromotionRemoteDataSource();
+
+  static MSXConsoleQueryDataSource query() => _mock
+      ? MSXConsoleQueryMockDataSource()
+      : MSXConsoleQueryRemoteDataSource();
 }

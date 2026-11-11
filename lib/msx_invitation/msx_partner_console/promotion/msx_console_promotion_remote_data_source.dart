@@ -1,0 +1,170 @@
+import 'package:msx/msx_apis/msx_invitation/msx_partner_console_repository.dart';
+import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_json.dart';
+import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_links.dart';
+import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_data_source.dart';
+import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_models.dart';
+
+/// 邀请码、短链接接口实现，参数与校验规则与 Web 合伙人后台一致。
+///
+/// 我的注册页暂未开放（页面隐藏），对应接口尚未接入。
+class MSXConsolePromotionRemoteDataSource
+    implements MSXConsolePromotionDataSource {
+  MSXConsolePromotionRemoteDataSource({
+    MSXPartnerConsoleRepository? repository,
+    String Function(String code)? inviteLink,
+    String Function()? shortLinkDomain,
+  })  : _repository = repository ?? MSXPartnerConsoleRepository(),
+        _inviteLink = inviteLink ?? MSXConsoleLinks.invite,
+        _shortLinkDomain = shortLinkDomain ?? MSXConsoleLinks.shortLinkDomain;
+
+  final MSXPartnerConsoleRepository _repository;
+  final String Function(String code) _inviteLink;
+  final String Function() _shortLinkDomain;
+
+  /// 短链接每页条数与 Web 端一致；最多连续拉取的页数，避免异常数据导致无限请求
+  static const shortLinkPageSize = 20;
+  static const shortLinkMaxPages = 10;
+
+  @override
+  Future<List<MSXInviteCodeItem>> fetchInviteCodes() async {
+    final json = await _repository.inviteCodeList();
+    return [
+      for (final item in MSXConsoleJson.list(MSXConsoleJson.map(json)['items']))
+        _inviteCode(item),
+    ];
+  }
+
+  MSXInviteCodeItem _inviteCode(Map<String, dynamic> item) {
+    final code = MSXConsoleJson.string(item['inviteCode']);
+    return MSXInviteCodeItem(
+      id: MSXConsoleJson.string(item['id']),
+      code: code,
+      myRate: MSXConsoleJson.decimal(item['selfCommissionRate']),
+      friendRate: MSXConsoleJson.decimal(item['inviteeCommissionRate']),
+      link: _inviteLink(code),
+      remark: MSXConsoleJson.string(item['remark']),
+      isDefault: MSXConsoleJson.flag(item['isDefault']),
+    );
+  }
+
+  /// 我当前的现货 / 合约返佣比例，缺失时取 highCommissionRate，与 Web 端一致。
+  @override
+  Future<MSXRebateAllowance> fetchRebateAllowance() async {
+    final json = MSXConsoleJson.map(await _repository.profileInfo());
+    final high = json['highCommissionRate'];
+    return MSXRebateAllowance(
+      contract: MSXConsoleJson.decimal(json['futureCommissionRate'] ?? high),
+      spot: MSXConsoleJson.decimal(json['spotCommissionRate'] ?? high),
+    );
+  }
+
+  @override
+  Future<void> createInviteCode({
+    required String code,
+    required String remark,
+    required String selfRate,
+  }) async {
+    await _repository.createCustomInviteCode(
+      inviteCode: code.trim().toUpperCase(),
+      remark: remark.trim(),
+      selfCommissionRate: selfRate,
+    );
+  }
+
+  @override
+  Future<void> updateRemark(String id, String remark) async {
+    await _repository.updateInviteCodeRemark(id, remark.trim());
+  }
+
+  /// Web 端分页展示短链接，App 一次展示全部：按游标连续拉取直到没有下一页。
+  @override
+  Future<List<MSXShortLinkItem>> fetchShortLinks() async {
+    final all = <MSXShortLinkItem>[];
+    String? cursor;
+    for (var page = 0; page < shortLinkMaxPages; page++) {
+      final json = await _repository.shortLinks(
+        limit: shortLinkPageSize,
+        fromId: cursor,
+      );
+      final result = MSXConsoleJson.cursorPage(json, _shortLink);
+      all.addAll(result.items);
+      if (!result.hasMore) {
+        break;
+      }
+      cursor = result.nextCursor;
+    }
+    return all;
+  }
+
+  MSXShortLinkItem _shortLink(Map<String, dynamic> item) {
+    return MSXShortLinkItem(
+      id: MSXConsoleJson.string(item['id']),
+      name: MSXConsoleJson.string(item['shortUrlName']),
+      shortUrl: MSXConsoleJson.string(item['shortUrl']),
+      targetUrl: MSXConsoleJson.string(item['targetUrl']),
+      inviteCode: MSXConsoleJson.string(item['inviteCode']),
+      createdAt: MSXConsoleJson.time(item['createdTime']) ??
+          MSXConsoleJson.time(item['updatedTime']) ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+      remark: MSXConsoleJson.string(item['remark']),
+    );
+  }
+
+  @override
+  Future<List<String>> fetchShortLinkDomains() async => [_shortLinkDomain()];
+
+  /// 短链接后缀统一转大写后拼在前缀之后，与 Web 端一致。
+  @override
+  Future<void> createShortLink(MSXShortLinkDraft draft) async {
+    await _repository.createShortLink(
+      inviteCode: draft.inviteCode ?? '',
+      shortUrlName: draft.name.trim(),
+      shortUrl: '${draft.domain}${draft.suffix.trim().toUpperCase()}',
+      targetUrl: draft.targetUrl.trim(),
+      remark: draft.remark.trim(),
+    );
+  }
+
+  @override
+  Future<void> setDefaultInviteCode(String id) async {
+    await _repository.setDefaultInviteCode(id);
+  }
+
+  @override
+  Future<void> deleteInviteCode(String id) async {
+    await _repository.deleteInviteCode(id);
+  }
+
+  @override
+  Future<void> updateShortLink(
+    MSXShortLinkItem item, {
+    required String name,
+    required String remark,
+  }) async {
+    await _repository.updateShortLink(
+      item.id,
+      inviteCode: item.inviteCode,
+      shortUrlName: name.trim(),
+      shortUrl: item.shortUrl,
+      targetUrl: item.targetUrl,
+      remark: remark.trim(),
+    );
+  }
+
+  @override
+  Future<void> deleteShortLink(String id) async {
+    await _repository.deleteShortLink(id);
+  }
+
+  @override
+  Future<MSXRegisterProfile> fetchRegisterProfile() async =>
+      throw UnsupportedError('partner console register page');
+
+  @override
+  Future<void> saveRegisterProfile(MSXRegisterProfile profile) async =>
+      throw UnsupportedError('partner console register page');
+
+  @override
+  Future<void> submitRegisterProfile(MSXRegisterProfile profile) async =>
+      throw UnsupportedError('partner console register page');
+}
