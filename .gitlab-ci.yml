@@ -676,8 +676,10 @@ ios_store_testflight:
 # ---- 检查：MR 自动分析及首次测试，后续可选手动 ----
 check-mr-description:
   stage: check
+  # 只检查 MR 描述是否为空，不拉代码、不需要 Flutter/Xcode，也不接触任何密钥。
+  # 放到 Linux 共享 Runner，避免和 Android/iOS 打包任务一起在唯一的 macOS Runner 上排队。
   tags:
-    - android
+    - aws-ci
   cache: []
   variables:
     GIT_STRATEGY: none
