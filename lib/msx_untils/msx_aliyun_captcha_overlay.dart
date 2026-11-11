@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:back_button_interceptor/back_button_interceptor.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -10,6 +9,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:msx/main.dart' show Global;
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_untils/msx_aliyun_captcha_config.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 单次人机验证会话抽象：测试中可替换为纯内存替身，生产环境默认挂载透明 WebView 浮层。
 abstract class MSXAliyunCaptchaSession {
@@ -290,25 +290,23 @@ class _MSXAliyunCaptchaOverlayWidget extends StatelessWidget {
               valueListenable: loadingListenable,
               builder: (context, isLoading, _) {
                 if (!isLoading) return const SizedBox.shrink();
-                return Center(
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: const Color(0xB8000000),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const CupertinoActivityIndicator(
-                      color: Colors.white,
-                    ),
-                  ),
-                );
+                return const MSXAliyunCaptchaLoadingView();
               },
             ),
           ],
         ),
       ),
     );
+  }
+}
+
+/// 验证码 WebView 加载期间的居中 loading，与全局 loading 保持一致：
+/// 使用带底框的 Logo 描边动画（底框与动画均亮/暗色自适应），不再使用固定黑底的 iOS 菊花。
+class MSXAliyunCaptchaLoadingView extends StatelessWidget {
+  const MSXAliyunCaptchaLoadingView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(child: MSXLogoLoadingBox());
   }
 }

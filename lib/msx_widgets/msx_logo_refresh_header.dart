@@ -178,6 +178,10 @@ class MSXLogoRefreshPainter extends CustomPainter {
 
   static final ui.Path _logoPath = _buildLogoPath();
 
+  /// Logo 路径（72×72 设计稿坐标系），仅供测试在像素级校验时取点。
+  @visibleForTesting
+  static ui.Path get logoPath => _logoPath;
+
   /// 对应设计稿 SVG 中 Vector_3 / Vector_4 的路径，含 translate(6.05449, 4.99091)。
   static ui.Path _buildLogoPath() {
     final path = ui.Path()

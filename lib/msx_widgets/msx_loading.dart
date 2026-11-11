@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:back_button_interceptor/back_button_interceptor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 class MSXLoading {
   MSXLoading._internal();
@@ -46,11 +45,12 @@ class MSXLoading {
     EasyLoading.instance
       ..boxShadow = [const BoxShadow(color: Colors.transparent)]
       ..displayDuration = const Duration(milliseconds: 2000)
-      ..indicatorType = Platform.isIOS
-          ? EasyLoadingIndicatorType.ring
-          : EasyLoadingIndicatorType.wave
+      // 全局 loading 统一使用无底框的 Logo 描边动画（动画随亮/暗色切换配色，
+      // 36x36），不再按平台区分 ring / wave 样式。EasyLoading 自身背景保持透明，
+      // 因此页面上只会看到动画本身。
+      ..indicatorWidget = const MSXLogoLoadingIndicator()
       ..loadingStyle = EasyLoadingStyle.custom
-      ..indicatorSize = 24.0
+      ..indicatorSize = MSXLogoLoadingIndicator.defaultSize
       ..radius = 10.0
       ..progressColor = const Color(0xFFBCFF2F)
       ..backgroundColor = Colors.transparent
