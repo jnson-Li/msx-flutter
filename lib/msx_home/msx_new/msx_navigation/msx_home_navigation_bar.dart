@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_new/msx_dialog/msx_mode_selection_dialog.dart';
+import 'package:msx/msx_home/msx_new/msx_navigation/msx_home_navigation_action_icons.dart';
 import 'package:msx/msx_home/msx_new/msx_navigation/msx_home_navigation_controller.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
@@ -300,11 +301,7 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      SvgPicture.asset(MsximageAsset.assetSvgMsxUserHelp,
-                          width: 24,
-                          height: 24,
-                          colorFilter: ColorFilter.mode(
-                              context.cvColors().textFirst, BlendMode.srcATop)),
+                      const MSXHomeNavigationHelpIcon(),
                       // Intercom 未读角标属于客服入口，固定锚定客服图标右上角。
                       Obx(() => Positioned(
                             top: 0,
@@ -337,12 +334,7 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      SvgPicture.asset(
-                        context.asset(
-                            MsximageAsset.assetSvgMsxHomeNavigationNotify),
-                        width: 24,
-                        height: 24,
-                      ),
+                      const MSXHomeNavigationNotifyIcon(),
                       // 通知入口只提示站内通知是否有未读；不展示数量或 IM 未读数。
                       Obx(() {
                         return Positioned(
