@@ -66,8 +66,6 @@ enum MSXUserCenterRowType {
   onChain_trade,
   //pre-IPO
   pre_ipo,
-  // 通用组件展示（开发预览入口）
-  // widget_showcase,
   // 麦点资讯
   news_point,
   // 卡券中心
@@ -96,9 +94,6 @@ enum MSXUserCenterRowType {
         return context.l10n().user_center_onChain_trade;
       case MSXUserCenterRowType.pre_ipo:
         return 'Pre IPO';
-      // 开发预览入口，不对外发布，沿用测试中心的硬编码文案方式，不进本地化资源
-      // case MSXUserCenterRowType.widget_showcase:
-      //   return '组件展示';
       case MSXUserCenterRowType.news_point:
         return context.l10n().personal_center_maipoint;
       case MSXUserCenterRowType.coupon_center:
@@ -158,8 +153,6 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     // MSXUserCenterRowType.coupon_center,
     MSXUserCenterRowType.pre_ipo,
     MSXUserCenterRowType.news_point,
-    // 开发预览入口，排在基础工具第二行第一个
-    // MSXUserCenterRowType.widget_showcase,
   ];
   final unLoginList = [
     // 无合伙人功能，暂时去掉入口

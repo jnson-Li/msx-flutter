@@ -9,9 +9,14 @@ void main() {
     test('MSXNewsPointListController loads sections successfully', () async {
       final mockRepo = MSXNewsPointRepository(
         requestExecutor: ({required path, data, apiErrorHandler}) async {
+          // 聚合模式还会请求精选与首页快讯，这里只让分类置顶接口返回数据
+          if (path != MSXNewsPointRepository.classifyPositionPath) {
+            return {'list': null};
+          }
           return {
             'list': [
               {
+                'class_key': 'k1',
                 'langs': [
                   {'content': '2026年11月'}
                 ],
@@ -59,6 +64,9 @@ void main() {
 
       final mockRepo = MSXNewsPointRepository(
         requestExecutor: ({required path, data, apiErrorHandler}) async {
+          if (path != MSXNewsPointRepository.classifyPositionPath) {
+            return {'list': null};
+          }
           requestCount++;
           if (requestCount == 1) {
             return completer1.future;
@@ -80,6 +88,7 @@ void main() {
       completer2.complete({
         'list': [
           {
+            'class_key': 'k_new',
             'langs': [
               {'content': '最新数据'}
             ],
@@ -97,6 +106,7 @@ void main() {
       completer1.complete({
         'list': [
           {
+            'class_key': 'k_old',
             'langs': [
               {'content': '旧数据'}
             ],

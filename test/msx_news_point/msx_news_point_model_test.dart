@@ -21,9 +21,9 @@ void main() {
       expect(item.ctime, 1761900000000);
     });
 
-    test('MSXNewsPointSection drops sections with empty title or no articles',
-        () {
+    test('MSXNewsPointSection drops untitled or keyless sections only', () {
       final emptyTitleJson = {
+        'class_key': 'k1',
         'langs': [
           {'content': ''}
         ],
@@ -33,15 +33,28 @@ void main() {
       };
       expect(MSXNewsPointSection.fromJson(emptyTitleJson), isNull);
 
+      final noKeyJson = {
+        'langs': [
+          {'content': '财报大事'}
+        ],
+        'article_list': [
+          {'article_id': 1, 'title': 'Valid Title'}
+        ],
+      };
+      expect(MSXNewsPointSection.fromJson(noKeyJson), isNull);
+
+      // 没有文章的分类保留，由首页控制器补齐快讯或丢弃
       final noArticlesJson = {
+        'class_key': 'k1',
         'langs': [
           {'content': '财报大事'}
         ],
         'article_list': [],
       };
-      expect(MSXNewsPointSection.fromJson(noArticlesJson), isNull);
+      expect(MSXNewsPointSection.fromJson(noArticlesJson)!.articleList, isEmpty);
 
       final validJson = {
+        'class_key': 'k1',
         'langs': [
           {'content': '财报大事'}
         ],
@@ -76,7 +89,7 @@ void main() {
         'ctime': 1761900000000,
       };
 
-      final detail = MSXNewsPointDetailModel.fromJson(json);
+      final detail = MSXNewsPointDetailModel.fromJson(json)!;
       expect(detail.id, 202);
       expect(detail.title, '文章主标题');
       expect(detail.abstractText, '核心摘要内容');

@@ -15,9 +15,11 @@ void main() {
           return {
             'list': [
               {
+                'class_key': 'm_point_classify_1',
                 'langs': [
                   {'content': '2026年10月28日'}
                 ],
+                'class_name': 'Markets',
                 'article_list': [
                   {
                     'article_id': 11,
