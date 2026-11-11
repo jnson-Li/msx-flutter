@@ -65,6 +65,22 @@ class FakeBindCardXCardRepository extends MSXXCardRepository {
   }
 
   Map<String, dynamic>? lastCreatedV2Payload;
+  Map<String, dynamic> checkResponse = const {'isInputEmail': false};
+  Map<String, dynamic> b2cAuthResponse = const {
+    'status': 'none',
+    'needAuth': false,
+    'reason': '',
+  };
+
+  @override
+  Future<dynamic> xcardCardV2CreatedCheck(Map<String, dynamic> data) async {
+    return checkResponse;
+  }
+
+  @override
+  Future<dynamic> xcardCardV2B2cAuth(Map<String, dynamic> data) async {
+    return b2cAuthResponse;
+  }
 
   @override
   Future<dynamic> xcardCardV2Created(Map<String, dynamic> data) async {
@@ -397,6 +413,106 @@ void main() {
         'email': 'new@example.com',
       });
       expect(simpleBindCtrl.viewState.value, 'success');
+    });
+
+    testWidgets(
+        'onConfirmBind 当 b2c-auth-status 返回 reviewing 或 rejected 时直接跳转审核结果页',
+        (tester) async {
+      final repo = FakeBindCardXCardRepository()
+        ..b2cAuthResponse = {
+          'status': 'rejected',
+          'needAuth': false,
+          'reason': '证件已过期',
+        };
+      String? targetCard;
+      String? targetStatus;
+      String? targetReason;
+
+      final ctrl = MSXXcardSimpleBindController(
+        repository: repo,
+        onNavigateToResult: (cardNo, {required status, reason}) {
+          targetCard = cardNo;
+          targetStatus = status;
+          targetReason = reason;
+        },
+      );
+      ctrl.onCardInput('8172121225629191');
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () => ctrl.onConfirmBind(ctx),
+              child: const Text('confirm_bind'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('confirm_bind'));
+      await tester.pumpAndSettle();
+
+      expect(targetCard, '8172121225629191');
+      expect(targetStatus, 'rejected');
+      expect(targetReason, '证件已过期');
+    });
+
+    testWidgets(
+        'onConfirmBind 当 needAuth 为 true 且 isInputEmail 为 true 时依次弹出身份验证引导与更换邮箱弹窗并携带新邮箱进入开卡页',
+        (tester) async {
+      final repo = FakeBindCardXCardRepository()
+        ..checkResponse = {
+          'isInputEmail': true,
+          'reason': '当前邮箱已绑定其他卡片',
+        }
+        ..b2cAuthResponse = {
+          'status': 'none',
+          'needAuth': true,
+          'reason': '',
+        };
+      String? openCardNo;
+      String? openCardEmail;
+
+      final ctrl = MSXXcardSimpleBindController(
+        repository: repo,
+        onNavigateToOpenCard: (cardNo, {email}) {
+          openCardNo = cardNo;
+          openCardEmail = email;
+        },
+      );
+      ctrl.onCardInput('8172121225629191');
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () => ctrl.onConfirmBind(ctx),
+              child: const Text('confirm_bind_b2c'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('confirm_bind_b2c'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('开卡前需完成身份验证'), findsOneWidget);
+      await tester
+          .tap(find.byKey(const Key('xcard_identity_verify_confirm_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('当前邮箱已绑定其他卡片'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('xcard_change_email_input')),
+        'b2c@msx.com',
+      );
+      await tester.tap(find.byKey(const Key('xcard_change_email_confirm_btn')));
+      await tester.pumpAndSettle();
+
+      expect(openCardNo, '8172121225629191');
+      expect(openCardEmail, 'b2c@msx.com');
     });
   });
 }

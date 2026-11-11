@@ -1,18 +1,36 @@
 import 'dart:convert';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_identity_verify_sheet.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_result_page.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+
+typedef MSXXCardNavigateOpenCardCallback = void Function(
+  String cardNumber, {
+  String? email,
+});
+
+typedef MSXXCardNavigateResultCallback = void Function(
+  String cardNumber, {
+  required String status,
+  String? reason,
+});
 
 class MSXXcardSimpleBindController extends GetxController {
   MSXXcardSimpleBindController({
     MSXXCardRepository? repository,
     String? initialOldEmail,
+    this.onNavigateToOpenCard,
+    this.onNavigateToResult,
   })  : _repository = repository ?? MSXXCardRepository(),
         _initialOldEmail = initialOldEmail;
 
   final MSXXCardRepository _repository;
   final String? _initialOldEmail;
+  final MSXXCardNavigateOpenCardCallback? onNavigateToOpenCard;
+  final MSXXCardNavigateResultCallback? onNavigateToResult;
 
   // input, success
   final RxString viewState = 'input'.obs;
@@ -52,18 +70,72 @@ class MSXXcardSimpleBindController extends GetxController {
       MSXLoading.show();
     }
     try {
-      final checkRes =
-          await _repository.xcardCardV2CreatedCheck({'cardNumber': cardDigits});
+      final results = await Future.wait<dynamic>([
+        _repository.xcardCardV2CreatedCheck({'cardNumber': cardDigits}),
+        _repository
+            .xcardCardV2B2cAuth({'cardNumber': cardDigits})
+            .catchError((_) => null),
+      ]);
+      final checkRes = results[0];
+      final authRes = results[1];
 
-      // checkRes is the unwrapped data payload
-      bool needEmail = checkRes['isInputEmail'] == true;
-      if (needEmail) {
-        if (!context.mounted) return;
-        showEmailChangeBottomSheet(context, cardDigits);
+      final bool needEmail =
+          checkRes is Map && checkRes['isInputEmail'] == true;
+      final String emailReason =
+          checkRes is Map ? (checkRes['reason'] ?? '').toString().trim() : '';
+      final String authStatus = authRes is Map
+          ? (authRes['status'] ?? '').toString().trim().toLowerCase()
+          : '';
+      final bool needAuth = authRes is Map && authRes['needAuth'] == true;
+      final String authReason =
+          authRes is Map ? (authRes['reason'] ?? '').toString().trim() : '';
+
+      if (!context.mounted) return;
+
+      // 分支 1：正在审核或已驳回，直接进入审核结果页
+      if (authStatus == 'reviewing' || authStatus == 'rejected') {
+        _navigateToResultPage(
+          context,
+          cardDigits,
+          status: authStatus,
+          reason: authReason,
+        );
         return;
       }
 
-      if (!context.mounted) return;
+      // 分支 2 & 3：未认证且需要 B2C 实名认证，先弹出身份验证引导弹窗
+      if ((authStatus == 'none' || authStatus.isEmpty) && needAuth) {
+        showXCardIdentityVerifySheet(
+          context,
+          onConfirm: () {
+            if (!context.mounted) return;
+            if (needEmail) {
+              showEmailChangeBottomSheet(
+                context,
+                cardDigits,
+                reason: emailReason,
+                targetMode: 'open-card',
+              );
+            } else {
+              _navigateToOpenCardPage(context, cardDigits);
+            }
+          },
+        );
+        return;
+      }
+
+      // 分支 4：无需 B2C 实名认证但需更换邮箱
+      if (needEmail) {
+        showEmailChangeBottomSheet(
+          context,
+          cardDigits,
+          reason: emailReason,
+          targetMode: 'bind',
+        );
+        return;
+      }
+
+      // 分支 5：无需实名且无需更换邮箱，直接发起 V2 绑卡
       await _submitBindV2(context, cardDigits);
     } catch (e) {
       if (!context.mounted) return;
@@ -128,14 +200,63 @@ class MSXXcardSimpleBindController extends GetxController {
     return errorMsg;
   }
 
+  /// 跳转至 B2C 开卡实名申请页（优先使用 GoRouter，单测无 GoRouter 时退回 Get.toNamed）
+  void _navigateToOpenCardPage(
+    BuildContext context,
+    String cardNumber, {
+    String? email,
+  }) {
+    if (onNavigateToOpenCard != null) {
+      onNavigateToOpenCard!(cardNumber, email: email);
+      return;
+    }
+    final args = <String, dynamic>{
+      'cardNumber': cardNumber,
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+    };
+    if (context.mounted && GoRouter.maybeOf(context) != null) {
+      context.push(MSXXCardOpenCardPage.routePath, extra: args);
+      return;
+    }
+    Get.toNamed(MSXXCardOpenCardPage.routePath, arguments: args);
+  }
+
+  /// 跳转至 B2C 开卡实名申请审核结果页（优先使用 GoRouter，单测无 GoRouter 时退回 Get.toNamed）
+  void _navigateToResultPage(
+    BuildContext context,
+    String cardNumber, {
+    required String status,
+    String? reason,
+  }) {
+    if (onNavigateToResult != null) {
+      onNavigateToResult!(cardNumber, status: status, reason: reason);
+      return;
+    }
+    final args = <String, dynamic>{
+      'cardNumber': cardNumber,
+      'status': status,
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+    };
+    if (context.mounted && GoRouter.maybeOf(context) != null) {
+      context.push(MSXXCardOpenCardResultPage.routePath, extra: args);
+      return;
+    }
+    Get.toNamed(MSXXCardOpenCardResultPage.routePath, arguments: args);
+  }
+
   /// 弹出更换邮箱底部弹窗：
   /// 整体视觉规范对齐谷歌验证码弹窗（MSXXCardVerifyDialog）：
   /// 顶部圆角 20 + 顶部左右对称标题栏（左侧 20号粗体标题、右侧关闭按钮 ×） + 说明文案 + 邮箱输入框 + 底部双全圆角胶囊按钮（height: 48, radius: 24）
   Future<void> showEmailChangeBottomSheet(
-      BuildContext context, String cardNumber) {
+    BuildContext context,
+    String cardNumber, {
+    String? reason,
+    String targetMode = 'bind',
+  }) {
     String newEmail = '';
     final String oldEmail =
         _initialOldEmail ?? (MSXUserInfoManager().getUserInfo()?.email ?? '');
+    final String customReason = (reason ?? '').trim();
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -194,8 +315,17 @@ class MSXXcardSimpleBindController extends GetxController {
                 ),
                 const SizedBox(height: 16),
 
-                // 2. 副标题与原邮箱占用提示文案
-                if (oldEmail.isNotEmpty) ...[
+                // 2. 副标题与原邮箱占用提示文案（优先展示接口返回的 reason）
+                if (customReason.isNotEmpty) ...[
+                  Text(
+                    customReason,
+                    style: context.font14().copyWith(
+                          fontWeight: MSXFontWeightXT.regular,
+                          color: context.cvColors().textError,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                ] else if (oldEmail.isNotEmpty) ...[
                   Text(
                     context.l10n().xcard_simple_bind_email_used(oldEmail),
                     style: context.font14().copyWith(
@@ -283,7 +413,15 @@ class MSXXcardSimpleBindController extends GetxController {
                             return;
                           }
                           Navigator.pop(ctx);
-                          await _submitBindV2(context, cardNumber, newEmail);
+                          if (targetMode == 'open-card') {
+                            _navigateToOpenCardPage(
+                              context,
+                              cardNumber,
+                              email: newEmail,
+                            );
+                          } else {
+                            await _submitBindV2(context, cardNumber, newEmail);
+                          }
                         },
                         behavior: HitTestBehavior.opaque,
                         child: Container(

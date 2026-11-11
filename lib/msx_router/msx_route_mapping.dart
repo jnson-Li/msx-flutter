@@ -1,6 +1,8 @@
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_simple_bind_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_bind_card_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_pay_setting_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_result_page.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -89,6 +91,34 @@ class MSXRouteMapping {
         final cardNo =
             (extra['card_no'] ?? extra['cardNo'])?.toString() ?? queryCardNo;
         return MSXXCardPaySettingPage(cardNo: cardNo);
+      },
+      requiresAuth: true,
+    ),
+
+    // XCard B2C 开卡实名申请页
+    "/xcard/open-card": MSXRouteConfig(
+      path: "/xcard/open-card",
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        return MSXXCardOpenCardPage(
+          initialCardNumber: extra['cardNumber']?.toString(),
+          initialEmail: extra['email']?.toString(),
+        );
+      },
+      requiresAuth: true,
+    ),
+
+    // XCard B2C 开卡实名申请审核结果页
+    "/xcard/open-card/result": MSXRouteConfig(
+      path: "/xcard/open-card/result",
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        return MSXXCardOpenCardResultPage(
+          initialCardNumber: extra['cardNumber']?.toString(),
+          initialCardId: (extra['cardId'] ?? extra['id'])?.toString(),
+          initialStatus: extra['status']?.toString() ?? 'reviewing',
+          initialReason: extra['reason']?.toString() ?? '',
+        );
       },
       requiresAuth: true,
     ),

@@ -86,6 +86,8 @@ import 'package:msx/msx_biz/msx_system_maintenance_page.dart';
 import 'package:msx/msx_common_page/msx_qr_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_transaction_details_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_pay_setting_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_result_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_result_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_payer_kyc_page.dart';
@@ -277,6 +279,8 @@ class MSXRouterManifest {
   static const xcardBindCardPath = "/xcard/bind-card";
   static const xcardTransactionDetailsPath = "/xcard/transaction-details";
   static const xcardPaySettingPath = "/xcard/pay-setting";
+  static const xcardOpenCardPath = "/xcard/open-card";
+  static const xcardOpenCardResultPath = "/xcard/open-card/result";
   static const globalTransferPath = "/global-transfer";
   static const globalTransferResultPath = "/global-transfer/result";
   static const globalTransferPayerKycPath = "/global-transfer/payer-kyc";
@@ -1299,6 +1303,26 @@ final GoRouter routers = GoRouter(
           final cardNo =
               (extra['card_no'] ?? extra['cardNo'])?.toString() ?? queryCardNo;
           return MSXXCardPaySettingPage(cardNo: cardNo);
+        }),
+    GoRoute(
+        path: MSXRouterManifest.xcardOpenCardPath,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          return MSXXCardOpenCardPage(
+            initialCardNumber: extra['cardNumber']?.toString(),
+            initialEmail: extra['email']?.toString(),
+          );
+        }),
+    GoRoute(
+        path: MSXRouterManifest.xcardOpenCardResultPath,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          return MSXXCardOpenCardResultPage(
+            initialCardNumber: extra['cardNumber']?.toString(),
+            initialCardId: (extra['cardId'] ?? extra['id'])?.toString(),
+            initialStatus: extra['status']?.toString() ?? 'reviewing',
+            initialReason: extra['reason']?.toString() ?? '',
+          );
         }),
     GoRoute(
         path: MSXRouterManifest.globalTransferPath,

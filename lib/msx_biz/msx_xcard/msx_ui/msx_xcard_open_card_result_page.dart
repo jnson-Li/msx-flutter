@@ -1,0 +1,362 @@
+import 'dart:async';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+
+/// XCard B2C 开卡实名申请审核结果页（对齐设计稿 `审核中 · APP.png`、`审核未通过 · APP.png`、`审核通过 · APP.png` 与 Web `result.jsx`）
+///
+/// 审核未通过状态使用设计规范指定的 72x72 `error.svg`（[MSXXCardOpenCardStrings.rejectedSvg]），
+/// 并在 `reviewing` 状态下以 5 秒间隔轮询 `POST /api/xcard/card/v2/b2c-auth-status`，到达终态或组件销毁时立即释放定时器。
+class MSXXCardOpenCardResultPage extends StatefulWidget {
+  static const String routePath = '/xcard/open-card/result';
+
+  final String? initialCardNumber;
+  final String? initialCardId;
+  final String initialStatus;
+  final String initialReason;
+  final MSXXCardRepository? repository;
+  final Duration pollInterval;
+  final void Function(String cardNumber)? onResubmit;
+  final VoidCallback? onBackHome;
+
+  const MSXXCardOpenCardResultPage({
+    super.key,
+    this.initialCardNumber,
+    this.initialCardId,
+    this.initialStatus = 'reviewing',
+    this.initialReason = '',
+    this.repository,
+    this.pollInterval = const Duration(seconds: 5),
+    this.onResubmit,
+    this.onBackHome,
+  });
+
+  @override
+  State<MSXXCardOpenCardResultPage> createState() =>
+      _MSXXCardOpenCardResultPageState();
+}
+
+class _MSXXCardOpenCardResultPageState
+    extends State<MSXXCardOpenCardResultPage> {
+  late final MSXXCardRepository _repository;
+  late String _cardNumber;
+  late String _cardId;
+  late String _status;
+  late String _reason;
+  Timer? _pollTimer;
+  bool _isPollingRequestInFlight = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _repository = widget.repository ?? MSXXCardRepository();
+    _cardNumber = (widget.initialCardNumber ?? '').trim();
+    _cardId = (widget.initialCardId ?? '').trim();
+    _status = _normalizeStatus(widget.initialStatus);
+    _reason = widget.initialReason.trim();
+
+    final args = Get.arguments;
+    if (args is Map) {
+      final argCard = (args['cardNumber'] ?? '').toString().trim();
+      final argId = (args['cardId'] ?? args['id'] ?? '').toString().trim();
+      final argStatus = (args['status'] ?? '').toString().trim();
+      final argReason = (args['reason'] ?? '').toString().trim();
+      if (_cardNumber.isEmpty && argCard.isNotEmpty) {
+        _cardNumber = argCard;
+      }
+      if (_cardId.isEmpty && argId.isNotEmpty) {
+        _cardId = argId;
+      }
+      if (argStatus.isNotEmpty) {
+        _status = _normalizeStatus(argStatus);
+      }
+      if (argReason.isNotEmpty) {
+        _reason = argReason;
+      }
+    }
+
+    if (_cardNumber.isNotEmpty || _cardId.isNotEmpty) {
+      _fetchB2cAuthStatus();
+      _startPollingIfNeeded();
+    }
+  }
+
+  @override
+  void dispose() {
+    _stopPolling();
+    super.dispose();
+  }
+
+  /// 将后端返回的状态码归一化为 reviewing / approved / rejected（兼容 passed / approved）
+  String _normalizeStatus(String? rawStatus) {
+    final lower = (rawStatus ?? '').trim().toLowerCase();
+    if (lower == 'approved' || lower == 'passed') return 'approved';
+    if (lower == 'rejected') return 'rejected';
+    return 'reviewing';
+  }
+
+  /// 当处于审核中状态时启动 5 秒定时轮询
+  void _startPollingIfNeeded() {
+    _stopPolling();
+    if (_status == 'approved' ||
+        _status == 'rejected' ||
+        (_cardNumber.isEmpty && _cardId.isEmpty)) {
+      return;
+    }
+    _pollTimer = Timer.periodic(widget.pollInterval, (_) {
+      _fetchB2cAuthStatus();
+    });
+  }
+
+  /// 停止并释放轮询定时器
+  void _stopPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+  }
+
+  /// 查询当前卡号或卡片 ID 的 B2C 实名认证状态并更新界面
+  Future<void> _fetchB2cAuthStatus() async {
+    if (_isPollingRequestInFlight ||
+        (_cardNumber.isEmpty && _cardId.isEmpty) ||
+        !mounted) {
+      return;
+    }
+    _isPollingRequestInFlight = true;
+    try {
+      final payload = _cardNumber.isNotEmpty
+          ? <String, dynamic>{'cardNumber': _cardNumber}
+          : <String, dynamic>{'id': int.tryParse(_cardId) ?? _cardId};
+      final res = await _repository.xcardCardV2B2cAuth(payload);
+      if (!mounted || res is! Map) return;
+      final nextRawStatus = (res['status'] ?? '').toString().trim();
+      final nextReason = (res['reason'] ?? '').toString().trim();
+      if (nextRawStatus.isNotEmpty && nextRawStatus != 'none') {
+        final normalized = _normalizeStatus(nextRawStatus);
+        setState(() {
+          _status = normalized;
+          _reason = nextReason;
+        });
+        if (normalized == 'approved' || normalized == 'rejected') {
+          _stopPolling();
+        }
+      }
+    } catch (_) {
+      // 轮询网络波动静默忽略，等待下一周期重试
+    } finally {
+      _isPollingRequestInFlight = false;
+    }
+  }
+
+  /// 根据当前审核状态返回对应的 72x72 SVG 字符串
+  String _svgForCurrentStatus() {
+    switch (_status) {
+      case 'approved':
+        return MSXXCardOpenCardStrings.approvedSvg;
+      case 'rejected':
+        return MSXXCardOpenCardStrings.rejectedSvg;
+      case 'reviewing':
+      default:
+        return MSXXCardOpenCardStrings.reviewingSvg;
+    }
+  }
+
+  /// 根据当前审核状态返回标题词条 key
+  String _titleKeyForStatus() {
+    switch (_status) {
+      case 'approved':
+        return 'result_approved_title';
+      case 'rejected':
+        return 'result_rejected_title';
+      case 'reviewing':
+      default:
+        return 'result_reviewing_title';
+    }
+  }
+
+  /// 根据当前审核状态返回副标题词条 key
+  String _descKeyForStatus() {
+    switch (_status) {
+      case 'approved':
+        return 'result_approved_desc';
+      case 'rejected':
+        return 'result_rejected_desc';
+      case 'reviewing':
+      default:
+        return 'result_reviewing_desc';
+    }
+  }
+
+  /// 处理点击「重新上传材料」跳转回开卡申请页
+  void _handleResubmit() {
+    if (widget.onResubmit != null) {
+      widget.onResubmit!(_cardNumber);
+      return;
+    }
+    final args = <String, dynamic>{
+      if (_cardNumber.isNotEmpty) 'cardNumber': _cardNumber,
+      if (_cardId.isNotEmpty) 'id': _cardId,
+    };
+    if (GoRouter.maybeOf(context) != null) {
+      context.pushReplacement(MSXXCardOpenCardPage.routePath, extra: args);
+      return;
+    }
+    Get.offNamed(MSXXCardOpenCardPage.routePath, arguments: args);
+  }
+
+  /// 处理点击底部返回首页或绑定银行卡按钮
+  void _handleBackHome() {
+    if (widget.onBackHome != null) {
+      widget.onBackHome!();
+      return;
+    }
+    if (GoRouter.maybeOf(context) != null && context.canPop()) {
+      context.pop();
+      return;
+    }
+    Navigator.of(context).maybePop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // 审核结果页主体（1:1 还原 `审核中 · APP.png`、`审核未通过 · APP.png`、`审核通过 · APP.png`）：
+    // 顶部无文字返回栏 + 72x72 状态图标 + 主副标题 + 琥珀色警告原因框（未通过时） + 底部单胶囊黑底按钮
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0C111D) : Colors.white,
+      appBar: AppBar(
+        backgroundColor: isDark ? const Color(0xFF0C111D) : Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          key: const Key('xcard_result_back_icon_btn'),
+          icon: Icon(
+            Icons.arrow_back_ios_new,
+            size: 18,
+            color: context.cvColors().textFirst,
+          ),
+          onPressed: _handleBackHome,
+        ),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 48, 16, 20),
+          child: Column(
+            children: [
+              SvgPicture.string(
+                _svgForCurrentStatus(),
+                key: Key('xcard_result_status_svg_$_status'),
+                width: 72,
+                height: 72,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                MSXXCardOpenCardStrings.tr(context, _titleKeyForStatus()),
+                textAlign: TextAlign.center,
+                style: context.font20().copyWith(
+                      color: context.cvColors().textFirst,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  MSXXCardOpenCardStrings.tr(context, _descKeyForStatus()),
+                  textAlign: TextAlign.center,
+                  style: context.font14().copyWith(
+                        color: const Color(0xFF667085),
+                        height: 1.43,
+                      ),
+                ),
+              ),
+              if (_status == 'rejected' && _reason.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                // 未通过原因提示框：琥珀色浅底 (#FFFAEB) + 左侧橙色感叹号图标 + 左对齐深色文案
+                Container(
+                  key: const Key('xcard_result_reject_reason_box'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF2C2212)
+                        : const Color(0xFFFFFAEB),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2),
+                        child: Icon(
+                          Icons.error,
+                          size: 16,
+                          color: Color(0xFFF79009),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${MSXXCardOpenCardStrings.tr(context, 'reject_reason_prefix')}$_reason',
+                          textAlign: TextAlign.left,
+                          style: context.font12().copyWith(
+                                color: isDark
+                                    ? const Color(0xFFFDB022)
+                                    : const Color(0xFF101828),
+                                height: 1.5,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const Spacer(),
+              // 底部全圆角胶囊主按钮：未通过显示「重新上传材料」，已通过显示「绑定银行卡」，审核中显示「返回Xcard首页」
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  key: Key(
+                    _status == 'rejected'
+                        ? 'xcard_result_resubmit_btn'
+                        : 'xcard_result_back_home_btn',
+                  ),
+                  onPressed:
+                      _status == 'rejected' ? _handleResubmit : _handleBackHome,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                        isDark ? Colors.white : const Color(0xFF101828),
+                    foregroundColor:
+                        isDark ? const Color(0xFF101828) : Colors.white,
+                    elevation: 0,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    MSXXCardOpenCardStrings.tr(
+                      context,
+                      _status == 'rejected'
+                          ? 'resubmit_btn'
+                          : (_status == 'approved'
+                              ? 'result_bind_card_btn'
+                              : 'back_to_card_home'),
+                    ),
+                    style: context.font16().copyWith(
+                          color:
+                              isDark ? const Color(0xFF101828) : Colors.white,
+                          fontWeight: FontWeight.w500,
+                        ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
