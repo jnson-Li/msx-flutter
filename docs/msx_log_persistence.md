@@ -50,3 +50,11 @@ fvm flutter test test/tracker/msx_log_recorder_test.dart test/tracker/msx_log_qu
 ```
 
 测试使用本机 SQLite FFI 和模拟 Dio 响应，覆盖接收回执、容量/超时、故障恢复、幂等归档、重启、清空、保留策略、脱敏、导出及原有加密回归。没有访问外部网络；Android/iOS 原生插件仍需真机集成验证。
+
+## WS 重复状态降频
+
+`JCWebSocketV2` 与 `FuturesWsManager` 按实例独立合并 10 秒内连续相同的前后台和连接状态，保留首次记录；真实状态切换和频道数变化仍记录，异常、重连尝试、余额/持仓/委托业务消息不采样，业务通知次数不变。窗口由 `MSXWsDiagnosticLog.window` 配置，默认 10 秒。
+
+下次事件、状态变化、窗口到期后的新记录或释放时，输出 `diagnostic_suppressed` 汇总，包含来源、重复次数、起止时间、队列长度峰值和已有管理器类型；不新增 Timer，重复释放不重复输出。异常退出前尚未汇总的重复次数可能丢失。离线阅读器对汇总字段的展示由独立的阅读器 MR 提供。
+
+执行 `fvm flutter test test/tracker/msx_ws_diagnostic_log_test.dart test/web_socket/http_client_lifecycle_test.dart test/web_socket/futures_ws_url_test.dart` 验证状态窗口、实例隔离、异常不采样、释放和真实连接生命周期。合成测试中 100 次重复后台通知仍执行 100 次业务回调，诊断日志合并为首次状态与计数汇总；不代表真机性能改善比例。

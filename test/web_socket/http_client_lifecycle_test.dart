@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io' as io;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -142,6 +143,34 @@ void main() {
     services.add(service);
     return service;
   }
+
+  test('真实连接实例合并重复后台诊断，不减少业务生命周期回调，释放时汇总', () async {
+    final listener = _Listener();
+    final clients = <_Client>[];
+    final service = makeService(clients, listener: listener);
+    for (var i = 0; i < 100; i++) {
+      service.onAppLifecycleChanged(true);
+    }
+    service.dispose();
+    service.dispose();
+    await tracker.flushLogs();
+    final events = <Map<String, dynamic>>[];
+    await for (final file in directory.list(recursive: true)) {
+      if (file is io.File && file.path.endsWith('.json')) {
+        events.addAll((jsonDecode(await file.readAsString()) as List)
+            .cast<Map<String, dynamic>>());
+      }
+    }
+    final extras = events.map((e) => e['extra_data']).whereType<Map>();
+    final pauses = extras.where((e) => e['action'] == 'app_paused');
+    final summaries = extras.where((e) =>
+        e['action'] == 'diagnostic_suppressed' && e['source_action'] == 'app_paused');
+    expect(pauses.length, lessThan(100));
+    expect(summaries, hasLength(1));
+    expect(pauses.length + (summaries.single['suppressed_count'] as int), 100);
+    expect(listener.changes, 100);
+    expect(clients, isEmpty);
+  });
 
   test('重试等待按配置增长并保持在 60 秒上限，成功后可重置', () {
     final backoff = const ReconnectConfig().createBackoff();

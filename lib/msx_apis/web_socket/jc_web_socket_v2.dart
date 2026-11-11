@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
+import 'package:msx/msx_tracker/msx_ws_diagnostic_log.dart';
 import 'package:web_socket_client/web_socket_client.dart';
 
 import 'owned_web_socket_client.dart';
@@ -156,6 +157,15 @@ class JCWebSocketV2 {
   Future<bool>? _connectFuture;
   int _connectionGeneration = 0;
 
+  // 状态诊断按实例合并，异常和业务通知继续逐次记录，释放时输出剩余计数。
+  late final _diagnosticLog = MSXWsDiagnosticLog(write: (data) {
+    MSXUserBehaviorTracker().trackWebSocketInfo(extraData: data);
+  });
+
+  void _recordDiagnostic({required Map<String, dynamic> extraData}) {
+    _diagnosticLog.record(extraData);
+  }
+
   void _init() {}
 
   /// 释放资源
@@ -165,6 +175,7 @@ class JCWebSocketV2 {
       return;
     }
 
+    _diagnosticLog.close();
     _isDisposed = true;
 
     _reconnectTimer?.cancel();
@@ -204,7 +215,7 @@ class JCWebSocketV2 {
 
   /// App 进入后台
   void _handleAppPaused() {
-    MSXUserBehaviorTracker().trackWebSocketInfo(
+    _recordDiagnostic(
       extraData: {
         'action': 'app_paused',
         'status': _connectStatus.toString(),
@@ -220,7 +231,7 @@ class JCWebSocketV2 {
 
   /// App 恢复前台
   void _handleAppResumed() {
-    MSXUserBehaviorTracker().trackWebSocketInfo(
+    _recordDiagnostic(
       extraData: {
         'action': 'app_resumed',
         'status': _connectStatus.toString(),
@@ -382,7 +393,7 @@ class JCWebSocketV2 {
       final host = _wsHost.call();
       final uri = Uri.parse(host);
 
-      MSXUserBehaviorTracker().trackWebSocketInfo(
+      _recordDiagnostic(
         extraData: {
           'action': 'connect_to_server',
           'scheme': uri.scheme,
@@ -426,7 +437,7 @@ class JCWebSocketV2 {
           }
         },
         onError: (error) {
-          MSXUserBehaviorTracker().trackWebSocketInfo(
+          _recordDiagnostic(
             extraData: {
               'action': 'connection_state_stream_error',
               'error_type': error.runtimeType.toString(),
@@ -439,7 +450,7 @@ class JCWebSocketV2 {
       _messageSubscription = _socket!.messages.listen(
         _onMessage,
         onError: (error) {
-          MSXUserBehaviorTracker().trackWebSocketInfo(
+          _recordDiagnostic(
             extraData: {
               'action': 'message_stream_error',
               'error_type': error.runtimeType.toString(),
@@ -452,7 +463,7 @@ class JCWebSocketV2 {
       return true;
     } catch (e) {
       _closeSocket('连接初始化失败');
-      MSXUserBehaviorTracker().trackWebSocketInfo(
+      _recordDiagnostic(
         extraData: {
           'action': 'connect_failed',
           'error_type': e.runtimeType.toString(),
@@ -471,7 +482,7 @@ class JCWebSocketV2 {
 
     if (state is Connecting) {
       _connectStatus = WSConnectStatus.connecting;
-      MSXUserBehaviorTracker().trackWebSocketInfo(
+      _recordDiagnostic(
         extraData: {
           'state': 'connecting',
           'queue_size': _messageQueue.length,
@@ -481,7 +492,7 @@ class JCWebSocketV2 {
     } else if (state is Connected) {
       _reconnectBackoff.reset();
       _connectStatus = WSConnectStatus.connected;
-      MSXUserBehaviorTracker().trackWebSocketInfo(
+      _recordDiagnostic(
         extraData: {
           'state': 'connected',
           'queue_size': _messageQueue.length,
@@ -495,7 +506,7 @@ class JCWebSocketV2 {
       }
     } else if (state is Reconnecting) {
       _connectStatus = WSConnectStatus.connectFailed;
-      MSXUserBehaviorTracker().trackWebSocketInfo(
+      _recordDiagnostic(
         extraData: {
           'state': 'reconnecting',
           'reconnect_config':
@@ -541,7 +552,7 @@ class JCWebSocketV2 {
         codeMsg = ' (异常关闭-可能网络中断)';
       }
 
-      MSXUserBehaviorTracker().trackWebSocketInfo(
+      _recordDiagnostic(
         extraData: {
           'state': 'disconnected',
           'code': code,

@@ -14,6 +14,7 @@ import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_leader_order_model.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
+import 'package:msx/msx_tracker/msx_ws_diagnostic_log.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_refresh_diagnostics.dart';
 
@@ -274,8 +275,17 @@ class FuturesWsManager extends WebSocketManagerV2
     'profit', 'track_entrust', 'user_profile',
   ];
 
+  // 状态诊断按实例合并，异常和业务通知继续逐次记录，释放时输出剩余计数。
+  late final _diagnosticLog = MSXWsDiagnosticLog(write: (data) {
+    MSXUserBehaviorTracker().trackWebSocketInfo(extraData: data);
+  });
+
+  void _recordDiagnostic({required Map<String, dynamic> extraData}) {
+    _diagnosticLog.record(extraData);
+  }
+
   FuturesWsManager({required this.type, this.isUser = false}) {
-    MSXUserBehaviorTracker().trackWebSocketInfo(
+    _recordDiagnostic(
       extraData: {
         'manager': 'FuturesWsManager',
         'action': 'initialize',
@@ -923,7 +933,7 @@ class FuturesWsManager extends WebSocketManagerV2
   void connectionDidChanged(JCWebSocketV2 service) {
     final isConnected = service.isConnected();
     
-    MSXUserBehaviorTracker().trackWebSocketInfo(
+    _recordDiagnostic(
       extraData: {
         'manager': 'FuturesWsManager',
         'action': 'connection_changed',
@@ -954,7 +964,7 @@ class FuturesWsManager extends WebSocketManagerV2
 
   @override
   void onConnectionError(JCWebSocketV2 service, dynamic error) {
-    MSXUserBehaviorTracker().trackWebSocketInfo(
+    _recordDiagnostic(
       extraData: {
         'manager': 'FuturesWsManager',
         'action': 'connection_error',
@@ -977,7 +987,7 @@ class FuturesWsManager extends WebSocketManagerV2
         listener.didInvalidateFuturesUserListenKey(this);
       }
     }
-    MSXUserBehaviorTracker().trackWebSocketInfo(
+    _recordDiagnostic(
       extraData: {
         'manager': 'FuturesWsManager',
         'action': 'host_changed',
@@ -991,6 +1001,7 @@ class FuturesWsManager extends WebSocketManagerV2
   
   /// 释放资源（如果需要销毁 Manager）
   void dispose() {
+    _diagnosticLog.close();
     MSXHostAppRepository().removeObserver(this);
     wsService.dispose();
     listeners.clear();
