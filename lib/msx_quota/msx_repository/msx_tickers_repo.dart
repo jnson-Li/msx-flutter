@@ -75,6 +75,7 @@ class MSXFuturesTickersRepo extends MSXTickersRepo with FuturesListener {
     // 所有列表从共享缓存接收 HTTP/WS 更新；每个页面仅管理自身订阅生命周期。
     // 重复启动不重复注册，关闭一个列表不会取消其他列表的缓存监听。
     if (_cacheSubscription != null) return;
+    // 通用列表使用 MSXTickerModel，legacy() 面向旧合约模型；两者均复制已计算的涨跌幅。
     _cacheSubscription = MSXFuturesTickerStore.instance
         .watch(_cacheMarket).listen((rows) {
       delegate?.didReceiveFuturesTickersData(

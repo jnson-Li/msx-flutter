@@ -147,23 +147,16 @@ void main() {
     // 补充接线检查；时序、失败重试和并发行为由上面的实际恢复器测试覆盖。
     final source = File('lib/msx_home_futures/msx_futures_page_list.dart')
         .readAsStringSync();
-    expect(source, contains('await _refreshData();'));
+    expect(source, contains('await refreshTradingData();'));
     expect(source, contains('_connectivitySubscription?.cancel()'));
     expect(source, contains('if (_hasUsableConfig) MSXTradeKlineSlot('));
     final chartStart = source.indexOf('Widget _buildBottomMiniKline()');
     final chartEnd = source.indexOf('\n  }\n', chartStart);
     expect(source.substring(chartStart, chartEnd),
         contains('if (!_hasUsableConfig) return const SizedBox.shrink();'));
-    final refresh = source.substring(
-        source.indexOf('Future<void> _refreshData()'),
-        source.indexOf(
-            '// 校验是否开通合约', source.indexOf('Future<void> _refreshData()')));
-    expect(refresh, contains('await _initPageData(forceConfigRefresh: true);'));
-    expect(refresh.indexOf('await _initPageData(forceConfigRefresh: true);'),
-        lessThan(refresh.indexOf('_fetchIndexPrice();')));
     for (final method in [
       '_fetchFundRate',
-      '_fetchIndexPrice',
+      'fetchIndexPrice',
       '_fetchMarkPrice',
       '_fetchSymbolLeverList',
       '_fetchMarketTipsConfig',

@@ -327,6 +327,8 @@ class MSXFuturesQuotaRepo {
     return _tickerStore.loadLegacy(market, refresh: refresh);
   }
 
+  /// 沿用旧入口的缓存优先加载契约，缓存缺失或过期时请求 HTTP。
+  /// 只读快照使用 TickerStore.peek，不能将本入口改为只读而使冷启动列表缺少行情。
   Future<List<MSXFuturesTickerModel>?> obtainFuturesTickersFromCache(
       {required String typeApi}) async {
     return obtainFuturesTickers(typeApi: typeApi);

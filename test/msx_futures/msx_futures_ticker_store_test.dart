@@ -9,6 +9,7 @@ import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_ticker_store.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
+import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 
 MSXFuturesTicker quote(String symbol, String price, {int? time}) =>
     MSXFuturesTicker.fromJson({'s': symbol, 'c': price, 't': time},
@@ -30,6 +31,45 @@ class _AssistPrices implements MSXAssistPriceRepository {
 
 void main() {
   MSXOpenPriceManager.debugSkipPlatformBindings = true;
+
+  // 行情解析后时区今开可能更新，两个列表模型必须沿用该快照已计算的涨跌幅。
+  // 若转换时重复套用新今开，会把同一快照的 0.58 改成 -0.21。
+  for (final rwa in [false, true]) {
+    test('通用和旧合约模型转换均保留快照涨跌幅 rwa=$rwa', () {
+      final manager = MSXOpenPriceManager();
+      addTearDown(manager.debugClearOpenPrices);
+      void setOpen(String price) {
+        final prices = [
+          MSXOpenPriceBean.fromJson({'symbol': 'BTC-USDT', 'openToday': price}),
+        ];
+        if (rwa) {
+          manager.debugReplaceRwaFutureOpenPrices(prices);
+        } else {
+          manager.debugReplaceFutureOpenPrices(prices);
+        }
+      }
+
+      setOpen('100');
+      final row = MSXFuturesTicker.fromJson({
+        's': 'BTC-USDT',
+        'c': '158',
+        'r': '0.01',
+        if (rwa) 'rp': 'rwa',
+      });
+      expect(row.changeRate, '0.58');
+      setOpen('200');
+      final common = row.toTickerModel();
+      final legacy = MSXFuturesTickerStore.legacy(row);
+      expect(common.changeRate, '0.58');
+      expect(legacy.rateChange, '0.58');
+      expect(common.open, '100');
+      expect(legacy.o, '100');
+      expect(common.close, legacy.close);
+      expect(common.symbol, 'BTC-USDT');
+      expect(legacy.symbol, 'BTC-USDT');
+    });
+  }
+
   test('晚订阅立即收到本市场快照，再收到同一交易对的 WS 更新', () async {
     const ordinary = MSXKlineMarketType.uType;
     const rwa = MSXKlineMarketType.rwaFutures;

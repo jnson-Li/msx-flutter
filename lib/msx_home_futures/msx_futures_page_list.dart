@@ -744,8 +744,12 @@ class MSX_JCHomeFuturesPageListState
         _suppressSymbolAutoFetch = false;
       }
     },
-    onReady: _runPhaseBParallelFetches,
+    onReady: loadConfiguredMarketData,
   );
+
+  /// 配置完成后的请求边界，供页面测试隔离网络和账户订阅，恢复时序仍由页面负责。
+  @protected
+  void loadConfiguredMarketData() => _runPhaseBParallelFetches();
 
   /// 外层交易 Tab 重新选中 RWA 合约时刷新配置和依赖当前币对的数据。
   void refreshRwaPageConfig() {
@@ -1642,7 +1646,10 @@ class MSX_JCHomeFuturesPageListState
   /// 刷新所有交易对列表
   bool _isConfigLoading = true;
   bool _configRequestPending = false;
-  bool get _hasUsableConfig => isUsableFuturesConfig(_symbolM);
+  bool get _hasUsableConfig => hasUsableConfiguration;
+
+  @protected
+  bool get hasUsableConfiguration => isUsableFuturesConfig(_symbolM);
 
   // 首次加载和点击重试共用入口，合并并发请求并保证失败后退出加载态。
   Future<void> _refreshAllSymbolList({bool noCache = true}) =>
@@ -1653,7 +1660,7 @@ class MSX_JCHomeFuturesPageListState
     _configRequestPending = true;
     setState(() => _isConfigLoading = true);
     try {
-      await _loadAllSymbolList(noCache: noCache);
+      await loadSymbolDirectory(noCache: noCache);
     } catch (error) {
       debugPrint('Futures config load failed: ${error.runtimeType}');
     } finally {
@@ -1661,6 +1668,11 @@ class MSX_JCHomeFuturesPageListState
       if (mounted) setState(() => _isConfigLoading = false);
     }
   }
+
+  /// 保留页面的加载态、异常收敛和并发门控，仅允许替换目录请求边界。
+  @protected
+  Future<void> loadSymbolDirectory({required bool noCache}) =>
+      _loadAllSymbolList(noCache: noCache);
 
   Future<void> _loadAllSymbolList({bool noCache = true}) async {
     // 模拟盘数据
@@ -1812,8 +1824,7 @@ class MSX_JCHomeFuturesPageListState
   /// 需要下拉刷新的数据都写在这里
   Future<void> _refreshData() async {
     if (!mounted) return;
-    _getBannerList();
-    _fetchBannerAd();
+    refreshTradeBanners();
     // 首次配置未就绪或失败时，重走配置恢复链路；成功前不发币对行情和深度请求。
     if (!_hasUsableConfig) {
       await _initPageData(forceConfigRefresh: true);
@@ -1858,6 +1869,15 @@ class MSX_JCHomeFuturesPageListState
     final symbolList = allPositionList.map((e) => e.symbol).toList();
     _startAllFollow(symbolList: symbolList);
     eventBus.fire(MSXFuturesCouponsRefreshEvent(coinType: widget.coinType));
+  }
+
+  /// 下拉刷新入口和页面 State 回归测试共用同一条实际刷新链路。
+  Future<void> refreshTradingData() => _refreshData();
+
+  @protected
+  void refreshTradeBanners() {
+    _getBannerList();
+    _fetchBannerAd();
   }
 
   // 校验是否开通合约
@@ -1998,7 +2018,10 @@ class MSX_JCHomeFuturesPageListState
   }
 
   /// 指数价格
-  void _fetchIndexPrice() {
+  void _fetchIndexPrice() => fetchIndexPrice();
+
+  @protected
+  void fetchIndexPrice() {
     if (!mounted || !_hasUsableConfig) return;
     _apiServer!.oneIndexPrice(symbol: _symbol).then((value) {
       _stateNotifier.updateIndexPrice(value);
@@ -3369,7 +3392,7 @@ class MSX_JCHomeFuturesPageListState
                             onRefresh: () async {
                               //重置暂未开通合约状态
                               widget.coinType.setIsRefuseOpenFuture(false);
-                              await _refreshData();
+                              await refreshTradingData();
                               await Future.delayed(const Duration(seconds: 2));
                               if (mounted) _refreshController!.refreshCompleted();
                             },

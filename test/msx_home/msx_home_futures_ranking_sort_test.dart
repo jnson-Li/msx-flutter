@@ -35,10 +35,14 @@ void main() {
         );
         final tied = double.parse(values.first) == double.parse(values.last);
         if (tied) {
-          expect(rows.map((row) => row.symbol), unorderedEquals(['low_usdt', 'high_usdt']));
+          expect(rows.map((row) => row.symbol),
+              unorderedEquals(['low_usdt', 'high_usdt']));
         } else {
-          expect(rows.map((row) => row.symbol), type == MSXTopType.up
-              ? ['high_usdt', 'low_usdt'] : ['low_usdt', 'high_usdt']);
+          expect(
+              rows.map((row) => row.symbol),
+              type == MSXTopType.up
+                  ? ['high_usdt', 'low_usdt']
+                  : ['low_usdt', 'high_usdt']);
         }
         expect({for (final row in rows) row.symbol: row.rate},
             {'low_usdt': values.first, 'high_usdt': values.last});
@@ -47,28 +51,29 @@ void main() {
   }
 
   for (final invalid in ['NaN', 'Infinity', '-Infinity', 'bad', '']) {
-  test('非法涨跌幅按零值排序并过滤不可展示合约：$invalid', () async {
-    final rows = await MSXTopMarketNewRepository.filterContractWith(
-      MSXTopType.up,
-      tickers: [
-        MSXTickerModel(symbol: 'invalid', changeRate: invalid),
-        MSXTickerModel(symbol: 'negative', changeRate: '-0.1'),
-        MSXTickerModel(symbol: 'hidden', changeRate: '99'),
-        MSXTickerModel(symbol: 'delivery', changeRate: '100'),
-      ],
-      maxLength: 10,
-      mDecimalSeparator: '.',
-      mGroupingSeparator: ',',
-      futuresUMarketConfigs: {
-        for (final symbol in ['invalid', 'negative', 'hidden', 'delivery'])
-          symbol: MSXFuturesSymbolModel.fromMap({
-            'symbol': symbol,
-            'isDisplay': symbol != 'hidden',
-            'contractType': symbol == 'delivery' ? 'CURRENT_WEEK' : 'PERPETUAL',
-          }),
-      },
-    );
-    expect(rows.map((row) => row.symbol), ['invalid', 'negative']);
-  });
+    test('非法涨跌幅按零值排序并过滤不可展示合约：$invalid', () async {
+      final rows = await MSXTopMarketNewRepository.filterContractWith(
+        MSXTopType.up,
+        tickers: [
+          MSXTickerModel(symbol: 'invalid', changeRate: invalid),
+          MSXTickerModel(symbol: 'negative', changeRate: '-0.1'),
+          MSXTickerModel(symbol: 'hidden', changeRate: '99'),
+          MSXTickerModel(symbol: 'delivery', changeRate: '100'),
+        ],
+        maxLength: 10,
+        mDecimalSeparator: '.',
+        mGroupingSeparator: ',',
+        futuresUMarketConfigs: {
+          for (final symbol in ['invalid', 'negative', 'hidden', 'delivery'])
+            symbol: MSXFuturesSymbolModel.fromMap({
+              'symbol': symbol,
+              'isDisplay': symbol != 'hidden',
+              'contractType':
+                  symbol == 'delivery' ? 'CURRENT_WEEK' : 'PERPETUAL',
+            }),
+        },
+      );
+      expect(rows.map((row) => row.symbol), ['invalid', 'negative']);
+    });
   }
 }
