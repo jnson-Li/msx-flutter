@@ -192,6 +192,7 @@ void main() {
         'en_h5_img_url': '',
         'link_type': 2,
         'link_url': ' https://example.com/news ',
+        'app_link_url': ' msxpro://news/100 ',
         'title': [
           {'lang_key': 'en', 'content': 'RWA'}
         ],
@@ -199,13 +200,29 @@ void main() {
         'alias': '',
       })!;
       expect(banner.title, 'RWA');
-      expect(banner.link, 'https://example.com/news');
+      expect(banner.appLinkUrl, 'msxpro://news/100');
+      expect(banner.linkUrl, 'https://example.com/news');
+      // 跳转链接优先取 app_link_url
+      expect(banner.link, 'msxpro://news/100');
       expect(banner.brand, 'Markets');
       // 中文界面优先中文 H5 图；英文 H5 图为空时回退英文原图
       expect(banner.imageUrlFor(chinese: true),
           'https://cdn.example.com/zh_h5.png');
       expect(
           banner.imageUrlFor(chinese: false), 'https://cdn.example.com/en.png');
+    });
+
+    test('missing app_link_url falls back to link_url', () {
+      final banner = MSXNewsPointBanner.fromJson({
+        'title': [
+          {'content': 'Fallback'}
+        ],
+        'img_url': 'https://cdn.example.com/zh.png',
+        'link_url': 'https://example.com/h5',
+      })!;
+      expect(banner.appLinkUrl, isNull);
+      expect(banner.linkUrl, 'https://example.com/h5');
+      expect(banner.link, 'https://example.com/h5');
     });
 
     test('missing language image falls back to the other language', () {

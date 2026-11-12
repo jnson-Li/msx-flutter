@@ -49,4 +49,31 @@ void main() {
       );
     });
   });
+
+  group('MSXNewsPointHelper.klineSymbol', () {
+    test('lowercases, cuts symbol suffix and appends _usdt', () {
+      final cases = {
+        'NVDA': 'nvda_usdt',
+        'AAPL.M-USDT': 'aapl_usdt',
+        'googl.m': 'googl_usdt',
+        'sol_usdt': 'sol_usdt',
+        'BTC/USDT': 'btc_usdt',
+        ' TSLA-USD ': 'tsla_usdt',
+        'BRK B': 'brk_usdt',
+        // 无分隔符的合约代码去掉末尾 usdt，避免重复拼接
+        'ETHUSDT': 'eth_usdt',
+        'SOLUSDT': 'sol_usdt',
+        'GD001': 'gd001_usdt',
+      };
+      cases.forEach((raw, expected) {
+        expect(MSXNewsPointHelper.klineSymbol(raw), expected, reason: raw);
+      });
+    });
+
+    test('empty or symbol-only input returns empty string', () {
+      expect(MSXNewsPointHelper.klineSymbol(''), '');
+      expect(MSXNewsPointHelper.klineSymbol('  '), '');
+      expect(MSXNewsPointHelper.klineSymbol('.M-USDT'), '');
+    });
+  });
 }

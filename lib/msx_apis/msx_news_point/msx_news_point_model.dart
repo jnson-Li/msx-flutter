@@ -47,7 +47,7 @@ class MSXNewsPointArticleItem {
   /// 从 JSON 数据解析单篇文章，带有容错与图片 CDN 域名映射
   ///
   /// [isFlash] 由调用方按接口来源指定（首页快讯接口的条目没有类型字段）。
-  factory MSXNewsPointArticleItem.fromJson(Map<String, dynamic> json,
+  factory MSXNewsPointArticleItem.fromJson(Map json,
       {bool isFlash = false}) {
     final articleId =
         msxNewsPointParseInt(json['article_id'] ?? json['id']) ?? 0;
@@ -89,7 +89,7 @@ class MSXNewsPointArticleItem {
   }
 
   /// 按优先级取第一个非空字段
-  static String? _firstText(Map<String, dynamic> json, List<String> keys) {
+  static String? _firstText(Map json, List<String> keys) {
     for (final key in keys) {
       final value = _optionalText(json[key]);
       if (value != null) return value;
@@ -107,7 +107,7 @@ class MSXNewsPointArticleItem {
 }
 
 /// 取文章展示时间：`publish_time` 为正数时优先，否则回退 `ctime`（均为毫秒时间戳）
-dynamic msxNewsPointResolveTime(Map<String, dynamic> json) {
+dynamic msxNewsPointResolveTime(Map json) {
   final publishTime = json['publish_time'];
   if (publishTime is num && publishTime > 0) return publishTime;
   return json['ctime'];
@@ -119,8 +119,9 @@ List<MSXNewsPointArticleItem> msxNewsPointParseArticleList(dynamic raw,
   final List<MSXNewsPointArticleItem> items = [];
   if (raw is List) {
     for (final element in raw) {
-      if (element is Map<String, dynamic>) {
-        final item = MSXNewsPointArticleItem.fromJson(element, isFlash: isFlash);
+      if (element is Map) {
+        final item =
+            MSXNewsPointArticleItem.fromJson(element, isFlash: isFlash);
         if (item.title.isNotEmpty) {
           items.add(item);
         }
@@ -167,7 +168,7 @@ class MSXNewsPointSection {
   /// 从 `classify-position` 的分类项解析区块；缺少标题或 key 时返回 null
   ///
   /// 文章为空的区块也会返回，由调用方决定丢弃还是补齐（快讯分类的文章不在该接口内）。
-  static MSXNewsPointSection? fromJson(Map<String, dynamic> json) {
+  static MSXNewsPointSection? fromJson(Map json) {
     final classify = MSXNewsPointClassify.fromJson(json);
     if (classify == null) return null;
     return MSXNewsPointSection(

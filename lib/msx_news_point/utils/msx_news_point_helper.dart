@@ -58,4 +58,24 @@ class MSXNewsPointHelper {
 
     return processedHtml;
   }
+
+  /// 关联标的、富文本行情链接跳转 K 线时使用的 symbol（参考首页行情的 `xxx_usdt` 写法）
+  ///
+  /// 处理步骤：
+  /// 1. 去掉首尾空格并全部转小写，如 `AAPL.M-USDT` → `aapl.m-usdt`；
+  /// 2. 从第一个特殊符号（点 `.`、斜杠 `/`、短横线 `-`、下划线 `_`、空格等非字母数字字符）处截断，
+  ///    去掉符号及其后缀，如 `aapl.m-usdt` → `aapl`、`sol_usdt` → `sol`、`btc/usdt` → `btc`；
+  /// 3. 没有分隔符但以 `usdt` 结尾的合约代码（如 `ethusdt`）去掉末尾 `usdt`，避免拼成 `ethusdt_usdt`；
+  /// 4. 拼接 `_usdt` 后缀，如 `aapl_usdt`、`eth_usdt`。
+  ///
+  /// 处理后为空（输入为空或以特殊符号开头）时返回空字符串，由调用方放弃跳转。
+  static String klineSymbol(String raw) {
+    var base = raw.trim().toLowerCase();
+    final separator = RegExp(r'[^a-z0-9]').firstMatch(base);
+    if (separator != null) base = base.substring(0, separator.start);
+    if (base.length > 4 && base.endsWith('usdt')) {
+      base = base.substring(0, base.length - 4);
+    }
+    return base.isEmpty ? '' : '${base}_usdt';
+  }
 }

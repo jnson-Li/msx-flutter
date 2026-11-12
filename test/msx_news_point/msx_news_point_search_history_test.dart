@@ -30,11 +30,12 @@ void main() {
       store = MSXNewsPointSearchHistoryStore(storage: storage);
     });
 
-    test('adds trimmed keyword to top and de-duplicates', () {
+    test('adds trimmed keyword to top and de-duplicates ignoring case like home search', () {
       store.add('BTC');
       store.add(' MSX ');
-      expect(store.add('BTC'), ['BTC', 'MSX']);
-      expect(store.read(), ['BTC', 'MSX']);
+      // 忽略大小写去重并将最新词置顶，对齐首页搜索逻辑
+      expect(store.add('btc'), ['btc', 'MSX']);
+      expect(store.read(), ['btc', 'MSX']);
     });
 
     test('ignores empty keyword', () {
@@ -42,12 +43,13 @@ void main() {
       expect(store.add('   '), ['BTC']);
     });
 
-    test('keeps at most maxCount entries', () {
+    test('keeps at most maxCount entries (50)', () {
       for (var i = 0; i < MSXNewsPointSearchHistoryStore.maxCount + 5; i++) {
         store.add('k$i');
       }
       final history = store.read();
       expect(history.length, MSXNewsPointSearchHistoryStore.maxCount);
+      expect(history.length, 50);
       expect(history.first, 'k${MSXNewsPointSearchHistoryStore.maxCount + 4}');
     });
 
@@ -56,6 +58,13 @@ void main() {
       expect(MSXNewsPointSearchHistoryStore(storage: storage).read(), ['BTC']);
       store.clear();
       expect(store.read(), isEmpty);
+    });
+
+    test('device-level preference persists across instances regardless of login state', () {
+      store.add('BTC');
+      store.add('ETH');
+      final anotherInstance = MSXNewsPointSearchHistoryStore(storage: storage);
+      expect(anotherInstance.read(), ['ETH', 'BTC']);
     });
 
     test('corrupted storage is treated as empty history', () {

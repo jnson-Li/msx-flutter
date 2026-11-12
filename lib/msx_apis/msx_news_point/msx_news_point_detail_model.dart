@@ -1,4 +1,3 @@
-import 'package:decimal/decimal.dart';
 import 'package:msx/msx_apis/msx_news_point/msx_news_point_classify_model.dart';
 import 'package:msx/msx_apis/msx_news_point/msx_news_point_model.dart';
 import 'package:msx/msx_apis/msx_news_point/msx_news_point_quote_model.dart';
@@ -57,26 +56,6 @@ MSXKlineMarketType msxNewsPointKlineMarketType(MSXNewsPointCoinType type) {
   }
 }
 
-/// 把接口数值字段转为十进制文本，非法值返回 null
-///
-/// `coins` 的价格与涨幅是 JSON number（服务端 float64），这里是唯一的解析边界：
-/// 只取数值序列化后的十进制文本，后续正负判断与格式化全部使用 Decimal，不对 double 做运算。
-/// 该文本只能保留接口返回的数值，无法恢复服务端舍入前的精度（见需求文档 6.6）。
-String? msxNewsPointJsonDecimalText(dynamic raw) {
-  final String text;
-  if (raw is String) {
-    text = raw.trim();
-  } else if (raw is int) {
-    text = raw.toString();
-  } else if (raw is double && raw.isFinite) {
-    text = raw.toString();
-  } else {
-    return null;
-  }
-  // 归一化科学计数法等写法为普通十进制文本
-  return Decimal.tryParse(text)?.toString();
-}
-
 /// 文章关联标的（接口 `coins[]`）
 class MSXNewsPointRelatedSymbol {
   /// 标的代码，接口 `coin` 原值，用于展示、跳转与行情匹配
@@ -94,11 +73,18 @@ class MSXNewsPointRelatedSymbol {
     this.snapshot,
   });
 
-  /// 是否接入 RWA 现货实时行情与自选（仅美股现货）
-  bool get supportsRealtime => coinType == MSXNewsPointCoinType.usStockSpot;
+  /// 是否接入自选（四种类型都支持，分别走各自市场已有的自选体系）；
+  /// 行情轮询同样覆盖全部类型。
+  bool get supportsRealtime => true;
 
-  /// 行情与自选使用的归一化交易对键
+  /// 自选使用的归一化交易对键
   String get symbolKey => msxRwaSpotSymbolKey(symbol);
+
+  /// coin-data 轮询使用的标的（代码 + 类型码）
+  MSXNewsPointCoinRef get coinRef => MSXNewsPointCoinRef(symbol, coinType.code);
+
+  /// 行情缓存键：按类型 + 代码区分，同名的美股现货与美股合约互不覆盖
+  String get quoteKey => coinRef.quoteKey;
 
   /// 解析单个关联标的，缺少代码或类型未知时返回 null
   static MSXNewsPointRelatedSymbol? fromJson(dynamic json) {
@@ -111,30 +97,7 @@ class MSXNewsPointRelatedSymbol {
       symbol: symbol,
       name: name.isEmpty ? symbol : name,
       coinType: coinType,
-      snapshot: _parseSnapshot(json, msxRwaSpotSymbolKey(symbol)),
-    );
-  }
-
-  /// 接口快照：`current_rate` 按百分数值解释（1.5 表示 +1.50%），用 Decimal 除以 100 转为涨跌比；
-  /// 价格与涨幅同时为 0 是接口默认行情模式，视为无行情
-  static MSXNewsPointQuote? _parseSnapshot(Map json, String symbolKey) {
-    final price = msxNewsPointJsonDecimalText(json['current_price']);
-    final ratePercent = msxNewsPointJsonDecimalText(json['current_rate']);
-    final priceValue = price == null ? null : Decimal.parse(price);
-    final rateValue = ratePercent == null ? null : Decimal.parse(ratePercent);
-    if ((priceValue == null || priceValue == Decimal.zero) &&
-        (rateValue == null || rateValue == Decimal.zero)) {
-      return null;
-    }
-    final changeRate = rateValue == null
-        ? null
-        : (rateValue / Decimal.fromInt(100)).toDecimal().toString();
-    final session = (json['market_session'] ?? '').toString().trim();
-    return MSXNewsPointQuote(
-      symbolKey: symbolKey,
-      close: priceValue == null || priceValue == Decimal.zero ? null : price,
-      changeRate: changeRate,
-      marketSession: session.isEmpty ? null : session,
+      snapshot: msxNewsPointQuoteFromCoinData(json),
     );
   }
 }
@@ -198,7 +161,7 @@ class MSXNewsPointDetailModel {
   /// 从接口 JSON 解析文章详情，并完成 HTML 预清洗与 CDN 域名替换
   ///
   /// 文章不存在时接口仍返回成功和全零对象，`id` 不是正数时返回 null，由页面展示错误态。
-  static MSXNewsPointDetailModel? fromJson(Map<String, dynamic> json) {
+  static MSXNewsPointDetailModel? fromJson(Map json) {
     final articleId = msxNewsPointParseInt(json['id']) ?? 0;
     if (articleId <= 0) return null;
 

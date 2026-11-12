@@ -165,8 +165,7 @@ void main() {
       });
     });
 
-    test('掩码占位 card_no 跳过 bind-start 请求，且切卡/登出拦截过期在途响应不脏写不重启 Timer',
-        () {
+    test('掩码占位 card_no 跳过 bind-start 请求，且切卡/登出拦截过期在途响应不脏写不重启 Timer', () {
       fakeAsync((async) {
         final bindCalls = <Map<String, dynamic>?>[];
         final slowCard0B2c = Completer<Map<String, dynamic>>();

@@ -21,7 +21,7 @@ class MSXNewsPointPageResult<T> {
     dynamic result, {
     required int page,
     required int size,
-    required T? Function(Map<String, dynamic> json) itemParser,
+    required T? Function(Map json) itemParser,
   }) {
     List? rawList;
     int? count;
@@ -34,7 +34,7 @@ class MSXNewsPointPageResult<T> {
 
     final items = <T>[];
     for (final raw in rawList ?? const []) {
-      if (raw is Map<String, dynamic>) {
+      if (raw is Map) {
         final item = itemParser(raw);
         if (item != null) items.add(item);
       }

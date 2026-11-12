@@ -47,10 +47,11 @@ class MSXNewsPointHtmlWidget extends StatelessWidget {
 
     return HtmlWidget(
       html,
+      // 正文基础样式：设计稿 14 Regular、行高 1.3
       textStyle: TextStyle(
         color: textColor,
-        fontSize: 16,
-        height: 1.5,
+        fontSize: 14,
+        height: 1.3,
       ),
       onTapUrl: (url) async {
         if (onTapUrl != null) {

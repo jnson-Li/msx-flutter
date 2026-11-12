@@ -22,11 +22,12 @@ class MSXNewsPointMMKVHistoryStorage implements MSXNewsPointHistoryStorage {
 
 /// 麦点搜索历史
 ///
-/// 规则：关键词去首尾空白后去重，最近一次搜索置顶，最多保留 [maxCount] 条。
-/// 历史不区分账号，属于设备级偏好，退出登录不清理。
+/// 规则：
+/// - 对齐首页搜索历史：属于设备级偏好存储，不区分账号，退出登录与切换账号不清理；
+/// - 关键词去首尾空白、忽略大小写去重，最近一次搜索置顶，最多保留 [maxCount]（50）条。
 class MSXNewsPointSearchHistoryStore {
   static const String storageKey = 'msx_news_point_search_history';
-  static const int maxCount = 20;
+  static const int maxCount = 50;
 
   final MSXNewsPointHistoryStorage _storage;
 
@@ -63,13 +64,14 @@ class MSXNewsPointSearchHistoryStore {
     }
   }
 
-  /// 记录一次搜索，返回更新后的历史；空关键词不记录
+  /// 记录一次搜索，返回更新后的历史；空关键词不记录；忽略大小写去重并置顶
   List<String> add(String keyword) {
     final trimmed = keyword.trim();
     final history = read();
     if (trimmed.isEmpty) return history;
+    final lower = trimmed.toLowerCase();
     history
-      ..remove(trimmed)
+      ..removeWhere((e) => e.toLowerCase() == lower)
       ..insert(0, trimmed);
     final result = history.take(maxCount).toList();
     _write(result);

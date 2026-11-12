@@ -5,7 +5,8 @@ void main() {
   group('MSXNewsPoint Entry Tests', () {
     test('MSXNewsPointRouters registers expected list and detail paths', () {
       final routes = MSXNewsPointRouters.routersList;
-      expect(routes.length, 2);
+      // 改版新增 Section 列表页、快讯时间流与搜索页三个路由
+      expect(routes.length, 5);
 
       final paths = routes.map((r) => r.path).toList();
       expect(paths.contains('/news_point'), isTrue);

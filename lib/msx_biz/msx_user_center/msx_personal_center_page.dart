@@ -124,7 +124,7 @@ enum MSXUserCenterRowType {
       case MSXUserCenterRowType.pre_ipo:
         return MsximageAsset.assetSvgMsxUserOnchainTrade;
       case MSXUserCenterRowType.news_point:
-        return MsximageAsset.assetSvgMsxUserHelpCenter;
+        return MsximageAsset.assetSvgMsxUserMaiPoint;
       case MSXUserCenterRowType.coupon_center:
         // 卡券中心专属图片尚未迁移，暂时使用通用占位图标。
         return ImagesIconAsset.assetSvgCoupon;

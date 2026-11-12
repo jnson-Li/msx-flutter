@@ -42,7 +42,7 @@ int? msxNewsPointParseInt(dynamic raw) {
 }
 
 /// 从 `langs` 多语言数组或直接字段中提取分类/标签名称
-String msxNewsPointExtractName(Map<String, dynamic> json,
+String msxNewsPointExtractName(Map json,
     {List<String> fallbackKeys = const ['title', 'name']}) {
   final langs = json['langs'];
   if (langs is List && langs.isNotEmpty) {
@@ -86,6 +86,10 @@ class MSXNewsPointSectionConfig {
   /// 是否为市场快讯分类：More 进入快讯时间流，而不是 Section 列表页
   final bool isMarketFlash;
 
+  /// 是否为精选区块（Featured Insights）：首页区块不展示 More，
+  /// 数据来自精选接口（`article/selected`）而不是分类文章接口
+  final bool isFeatured;
+
   const MSXNewsPointSectionConfig({
     this.displayStyle = MSXNewsPointDisplayStyle.vertical,
     this.maxItems = defaultMaxItems,
@@ -93,16 +97,18 @@ class MSXNewsPointSectionConfig {
     this.listMetaKind = MSXNewsPointMetaKind.relative,
     this.groupedByDate = false,
     this.isMarketFlash = false,
+    this.isFeatured = false,
   });
 
   /// 未知分类使用的默认配置：右图卡、3 条、相对时间
   static const MSXNewsPointSectionConfig fallback = MSXNewsPointSectionConfig();
 
-  /// Featured Insights（精选接口）：横滑卡、5 条
+  /// Featured Insights（精选接口）：横滑卡、5 条，首页不展示 More
   static const MSXNewsPointSectionConfig featured = MSXNewsPointSectionConfig(
     displayStyle: MSXNewsPointDisplayStyle.horizontal,
     maxItems: textGroupMaxItems,
     metaKind: MSXNewsPointMetaKind.compact,
+    isFeatured: true,
   );
 
   /// Market News（快讯）：要闻盒、5 条，More 进入快讯时间流
@@ -177,7 +183,7 @@ class MSXNewsPointClassify {
       classKey: classKey, englishName: englishName);
 
   /// 解析单个分类，缺少 key 或名称时返回 null 以便整体过滤
-  static MSXNewsPointClassify? fromJson(Map<String, dynamic> json) {
+  static MSXNewsPointClassify? fromJson(Map json) {
     final classKey = (json['class_key'] ?? '').toString().trim();
     final englishName = (json['class_name'] ?? '').toString().trim();
     final name =

@@ -1854,6 +1854,7 @@ class MsximageAsset {
   static const String assetSvgMsxWalletsRechargeMaintain = 'assets/msxImage/msx_wallets_recharge_maintain.svg';
   static const String assetSvgMsxKKlineLandDownHollow = 'assets/msxImage/msx_k_kline_land_down_hollow.svg';
   static const String assetSvgMsxUserCustom = 'assets/msxImage/msx_user_custom.svg';
+  static const String assetSvgMsxUserMaiPoint = 'assets/msxImage/msx_user_mai_point.svg';
   static const String assetJsMsxWeb3JcDappTronweb = 'assets/msxImage/msx_web3_jc-dapp-tronweb.js';
   static const String assetSvgMsxIconsNoAssetsIconDark = 'assets/msxImage/msx_icons_no_assets_icon_dark.svg';
   static const String assetSvgMsxSecurityLevel3 = 'assets/msxImage/msx_security_level_3.svg';
@@ -1884,8 +1885,28 @@ class MsximageAsset {
 class LottieAsset {
   LottieAsset._();
 
+  static const String assetJsonMsxTabWalletDarkNormal = 'assets/lottie/msx_tab_wallet_dark_normal.json';
+  static const String assetJsonMsxTabMarketLightNormal = 'assets/lottie/msx_tab_market_light_normal.json';
+  static const String assetJsonMsxTabMsxLightHover = 'assets/lottie/msx_tab_msx_light_hover.json';
+  static const String assetJsonMsxTabAssetsLightHover = 'assets/lottie/msx_tab_assets_light_hover.json';
+  static const String assetJsonMsxTabTradeLightHover = 'assets/lottie/msx_tab_trade_light_hover.json';
   static const String assetJsonBrandLoadingLight = 'assets/lottie/brand_loading_light.json';
+  static const String assetJsonMsxTabMsxDarkHover = 'assets/lottie/msx_tab_msx_dark_hover.json';
+  static const String assetJsonMsxTabMsxLightNormal = 'assets/lottie/msx_tab_msx_light_normal.json';
+  static const String assetJsonMsxTabMarketDarkNormal = 'assets/lottie/msx_tab_market_dark_normal.json';
+  static const String assetJsonMsxTabMarketDarkHover = 'assets/lottie/msx_tab_market_dark_hover.json';
+  static const String assetJsonMsxTabMarketLightHover = 'assets/lottie/msx_tab_market_light_hover.json';
+  static const String assetJsonMsxTabAssetsDarkHover = 'assets/lottie/msx_tab_assets_dark_hover.json';
+  static const String assetJsonMsxTabTradeDarkNormal = 'assets/lottie/msx_tab_trade_dark_normal.json';
+  static const String assetJsonMsxTabTradeLightNormal = 'assets/lottie/msx_tab_trade_light_normal.json';
+  static const String assetJsonMsxTabWalletLightNormal = 'assets/lottie/msx_tab_wallet_light_normal.json';
   static const String assetJsonBrandLoadingDark = 'assets/lottie/brand_loading_dark.json';
+  static const String assetJsonMsxTabMsxDarkNormal = 'assets/lottie/msx_tab_msx_dark_normal.json';
+  static const String assetJsonMsxTabAssetsDarkNormal = 'assets/lottie/msx_tab_assets_dark_normal.json';
+  static const String assetJsonMsxTabTradeDarkHover = 'assets/lottie/msx_tab_trade_dark_hover.json';
+  static const String assetJsonMsxTabWalletLightHover = 'assets/lottie/msx_tab_wallet_light_hover.json';
+  static const String assetJsonMsxTabWalletDarkHover = 'assets/lottie/msx_tab_wallet_dark_hover.json';
+  static const String assetJsonMsxTabAssetsLightNormal = 'assets/lottie/msx_tab_assets_light_normal.json';
 }
 
 class DataXcardAsset {

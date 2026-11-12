@@ -11,6 +11,7 @@ import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
+import 'package:msx/msx_news_point/msx_news_point_routers.dart';
 import 'package:msx/msx_quota/msx_quota_utils.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
@@ -57,6 +58,17 @@ class MSXUriRouter {
         break;
       case "/notifications":
         pushToNotification(context);
+        break;
+      // 麦点首页：msxpro://app.com/news_point（可带 class_key）
+      case MSXNewsPointRouters.newsPointPath:
+      case "/news-point":
+        MSXNewsPointRouters.openFromLink(context, queries);
+        break;
+      // 麦点文章详情：msxpro://app.com/news_point/detail?id=23，ID 非法时不跳转
+      case MSXNewsPointRouters.newsPointDetailPath:
+        if (!MSXNewsPointRouters.openDetailFromLink(context, queries)) {
+          logger.w('[NewsPoint] 文章详情内链缺少有效 id');
+        }
         break;
       case "/account/register":
         MSXLoginRouters.startRegisterPage(context);

@@ -198,7 +198,8 @@ void main() {
     }
     expect(tracker.logPerformance['maintenance_count'], count);
 
-    expect((await tracker.recordImportantEvent('new-archive')).isDurable, isTrue);
+    expect(
+        (await tracker.recordImportantEvent('new-archive')).isDurable, isTrue);
     await tracker.flushLogs(forceMaintenance: false);
     expect(tracker.logPerformance['maintenance_count'], count + 1);
     expect(await tracker.pendingLogCount(), 0);
@@ -247,7 +248,8 @@ void main() {
     final files =
         await root.list(recursive: true).where((f) => f is File).toList();
     expect(files, hasLength(1));
-    final events = jsonDecode(await (files.single as File).readAsString()) as List;
+    final events =
+        jsonDecode(await (files.single as File).readAsString()) as List;
     expect(events.where((e) => e['event_name'] == 'replayed'), hasLength(1));
   });
 

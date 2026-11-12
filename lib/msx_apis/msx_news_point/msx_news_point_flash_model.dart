@@ -22,7 +22,7 @@ class MSXNewsPointFlash {
   });
 
   /// 解析单条快讯，缺少 ID 或标题时返回 null 以便过滤
-  static MSXNewsPointFlash? fromJson(Map<String, dynamic> json) {
+  static MSXNewsPointFlash? fromJson(Map json) {
     final id = msxNewsPointParseInt(json['id'] ?? json['article_id']);
     final title = (json['title'] ?? '').toString().trim();
     if (id == null || id <= 0 || title.isEmpty) return null;

@@ -332,8 +332,10 @@ class MSXEmpty extends StatelessWidget {
 }
 
 /// 把设计稿线稿色映射到当前主题，避免浅色硬编码在暗色下看不见
-class _MSXEmptyColorMapper extends ColorMapper {
-  const _MSXEmptyColorMapper({
+typedef _MSXEmptyColorMapper = MSXEmptyColorMapper;
+
+class MSXEmptyColorMapper extends ColorMapper {
+  const MSXEmptyColorMapper({
     required this.ink,
     required this.paper,
     required this.mark,

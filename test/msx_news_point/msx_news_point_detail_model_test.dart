@@ -34,7 +34,7 @@ void main() {
       })!;
       expect(symbol.name, 'Bitcoin');
       expect(symbol.coinType, MSXNewsPointCoinType.cryptoSpot);
-      expect(symbol.supportsRealtime, isFalse);
+      expect(symbol.supportsRealtime, isTrue);
       expect(symbol.snapshot!.priceText, '67321.5');
       // 1.5 为百分数值：+1.50%
       expect(symbol.snapshot!.changeRate, '0.015');
