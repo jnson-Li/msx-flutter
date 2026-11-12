@@ -69,7 +69,8 @@ enum MSXUserCenterRowType {
   // 麦点资讯
   news_point,
   // 卡券中心
-  coupon_center;
+  coupon_center,
+  xcardApplication;
 
   String getTitle(BuildContext context) {
     switch (this) {
@@ -98,6 +99,8 @@ enum MSXUserCenterRowType {
         return context.l10n().personal_center_maipoint;
       case MSXUserCenterRowType.coupon_center:
         return context.l10n().coupon_center_title;
+      case MSXUserCenterRowType.xcardApplication:
+        return context.l10n().xcard_application_entry;
     }
   }
 
@@ -128,6 +131,8 @@ enum MSXUserCenterRowType {
       case MSXUserCenterRowType.coupon_center:
         // 卡券中心专属图片尚未迁移，暂时使用通用占位图标。
         return ImagesIconAsset.assetSvgCoupon;
+      case MSXUserCenterRowType.xcardApplication:
+        return 'assets/images/xcard/application/entry.svg';
     }
   }
 }
@@ -153,6 +158,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     // MSXUserCenterRowType.coupon_center,
     MSXUserCenterRowType.pre_ipo,
     MSXUserCenterRowType.news_point,
+    MSXUserCenterRowType.xcardApplication,
   ];
   final unLoginList = [
     // 无合伙人功能，暂时去掉入口
@@ -319,7 +325,16 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                   const SizedBox(height: MSXUIConstants.px_20),
                 ],
               )
-            : _unloginListWidget()
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _unloginListWidget(),
+                  _buildSectionTitle(context.l10n().user_center_support_tools),
+                  _buildListWidget(const [
+                    MSXUserCenterRowType.xcardApplication,
+                  ]),
+                ],
+              )
       ],
     );
   }
@@ -1063,6 +1078,9 @@ extension on MSXPersonalCenterPageState {
         break;
       case MSXUserCenterRowType.news_point:
         MSXNewsPointRouters.open(context);
+        break;
+      case MSXUserCenterRowType.xcardApplication:
+        context.push(MSXRouterManifest.xcardApplicationPath);
         break;
     }
   }
