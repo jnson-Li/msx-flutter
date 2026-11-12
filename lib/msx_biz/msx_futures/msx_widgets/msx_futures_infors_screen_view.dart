@@ -215,27 +215,26 @@ class MSX_JCFuturesInforsScreenViewState
     );
   }
 
-  // U本位合约 币本位合约
-  void _contractChooseDialog(BuildContext context) {
-    final int selectedIndex = _coinType.isUBased ? 0 : 1;
-    showItemChooseDialog(context,
-            list: _coinTypeTitles,
-            selectedIndex: selectedIndex,
-            maxShowCount: 5)
-        .then((value) {
-      int index = value["index"];
-      MSXKlineMarketType coinType =
-          index == 0 ? MSXKlineMarketType.uType : MSXKlineMarketType.cType;
-      if (_coinType.isDemoFutures()) {
-        coinType =
-            index == 0 ? MSXKlineMarketType.simUType : MSXKlineMarketType.simCType;
-      }
-      setState(() {
-        _allSymbolList.clear();
-        _coinType = coinType;
-      });
-      widget.coinTypeOnChanged?.call(coinType);
+  // 类型弹窗只提供 U 本位选项；从旧币本位数据进入时仍如实显示原市场，
+  // 只有用户主动选择 U 本位才切换，取消或重复选择不会清空当前配置。
+  Future<void> _contractChooseDialog(BuildContext context) async {
+    final types = futuresInfoSelectableContractTypes(_coinType);
+    if (types.isEmpty) return;
+    final value = await showItemChooseDialog(context,
+        list: [for (final type in types)
+          _coinTypeTitles[futuresInfoContractTypeIndex(type)]],
+        selectedIndex: types.indexOf(_coinType),
+        maxShowCount: 5);
+    if (!mounted || value == null) return;
+    final index = value["index"];
+    if (index is! int || index < 0 || index >= types.length) return;
+    final coinType = types[index];
+    if (coinType == _coinType) return;
+    setState(() {
+      _allSymbolList = [];
+      _coinType = coinType;
     });
+    widget.coinTypeOnChanged?.call(coinType);
   }
 
   // 全部合约 - 选择合约市场

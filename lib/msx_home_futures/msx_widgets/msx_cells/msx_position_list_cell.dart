@@ -585,9 +585,9 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         ref.watch(futuresStateProvider(type: _coinType)
             .select((v) => v.allCoinTickersMap));
 
-        /// 维持保证金率
+        /// 保证金比率：与说明弹窗、跟单持仓共用文案，区别于风险档位的维持保证金率。
         final marginRatePoslist =
-            context.l10n().futures_position_maintenance_margin_rate;
+            context.l10n().futures_margin_rate_posList;
 
         /// 保证金率值
         final marginsRate = _positionMath!.mathMarginsRate();

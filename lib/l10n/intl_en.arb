@@ -3324,8 +3324,8 @@
     "futures_lowest_price_limit": "Lower price cannot be less than %1$sUSDT",
     "futures_margin": "Margin",
     "futures_margin_at_less": "Fixed amount cannot be less than %1$s",
-    "futures_margin_rate_posList": "Margin Rate",
-    "futures_margin_rate_posList_tips": "Margin Rate = Maintenance Margin \/ Margin Balance. Your position will be forced to close when the margin ratio reaches 100%.",
+    "futures_margin_rate_posList": "Margin Ratio",
+    "futures_margin_rate_posList_tips": "Margin Ratio = Maintenance Margin \/ Margin Balance. Your position will be forced to close when the margin ratio reaches 100%.",
     "futures_margin_type": "Margin Mode",
     "@futures_margin_type": {
         "description": "保证金模式"
@@ -3432,7 +3432,7 @@
     "futures_pnl": "Unrealized PnL",
     "futures_position_profit_amount": "Profit",
     "futures_position_size_label": "Position Size",
-    "futures_position_maintenance_margin_rate": "Maintenance Margin Rate",
+    "futures_position_maintenance_margin_rate": "Margin Ratio",
     "futures_position_liquidation_price_label": "Est. Liq. Price",
     "futures_position": "Position",
     "futures_position_long": "Long",

@@ -3324,8 +3324,8 @@
     "futures_lowest_price_limit": "最低价格不能低于%1$sUSDT",
     "futures_margin": "保证金",
     "futures_margin_at_less": "固定保证金不能小于%1$s",
-    "futures_margin_rate_posList": "保证金率",
-    "futures_margin_rate_posList_tips": "保证金率 = 维持保证金\/保证金余额。你的持仓将在保证金比率达到100%时遭到强平。",
+    "futures_margin_rate_posList": "保证金比率",
+    "futures_margin_rate_posList_tips": "保证金比率 = 维持保证金\/保证金余额。你的持仓将在保证金比率达到100%时遭到强平。",
     "futures_margin_type": "保证金模式",
     "@futures_margin_type": {
         "description": "保证金模式"
@@ -3432,7 +3432,7 @@
     "futures_pnl": "未实现盈亏",
     "futures_position_profit_amount": "收益额",
     "futures_position_size_label": "持仓量",
-    "futures_position_maintenance_margin_rate": "维持保证金率",
+    "futures_position_maintenance_margin_rate": "保证金比率",
     "futures_position_liquidation_price_label": "预估强平价",
     "futures_position": "仓位",
     "futures_position_long": "多仓",
