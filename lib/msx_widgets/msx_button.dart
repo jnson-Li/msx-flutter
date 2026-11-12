@@ -216,6 +216,7 @@ class MSXGeneralButton extends StatefulWidget {
     this.loading = false,
     this.maxRadius = true,
     this.expanded = false,
+    this.labelFontSize,
     this.onlyIcon = false,
     this.icon,
     this.prefixIcon,
@@ -230,6 +231,7 @@ class MSXGeneralButton extends StatefulWidget {
   final bool loading;
   final bool maxRadius;
   final bool expanded;
+  final double? labelFontSize;
   final bool onlyIcon;
 
   /// 纯 Icon 按钮使用的图标，业务自行传入任意 Widget / SVG
@@ -334,8 +336,10 @@ class _MSXGeneralButtonState extends State<MSXGeneralButton>
     }
 
     final label = widget.label ?? '';
-    final style = foreground.s16W500
-        .copyWith(fontSize: widget.size.fontSize, height: 1.3);
+    final style = foreground.s16W500.copyWith(
+      fontSize: widget.labelFontSize ?? widget.size.fontSize,
+      height: 1.3,
+    );
     return Row(
       mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,

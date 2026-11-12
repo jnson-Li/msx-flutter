@@ -1,5 +1,6 @@
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_simple_bind_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_apply_card_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_application_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_bind_card_page.dart';
 import 'dart:convert';
 
@@ -274,6 +275,7 @@ BuildContext? getNavigatorContext = _navigatorObserver.navigator?.context;
 class MSXRouterManifest {
   static const mainPage = "/";
   static const xcardMainPath = "/xcard/main";
+  static const xcardApplicationPath = "/xcard/application";
   static const xcardApplyCardPath = "/xcard/apply-card";
   static const xcardSimpleBindPath = "/xcard/simple-bind";
   static const xcardBindCardPath = "/xcard/bind-card";
@@ -1267,6 +1269,10 @@ final GoRouter routers = GoRouter(
           return MSXWebViewPage(initRequest: req);
         }),
     
+    GoRoute(
+      path: MSXRouterManifest.xcardApplicationPath,
+      builder: (context, state) => const MSXXCardApplicationPage(),
+    ),
     GoRoute(
         path: MSXRouterManifest.xcardApplyCardPath,
         builder: (context, state) {
