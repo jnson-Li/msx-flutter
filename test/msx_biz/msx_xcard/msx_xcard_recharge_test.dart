@@ -17,6 +17,7 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
+import 'package:pinput/pinput.dart';
 import 'support/msx_xcard_test_support.dart';
 
 void main() {
@@ -447,6 +448,458 @@ void main() {
       expect(find.text('设置身份验证器App'), findsNothing);
       expect(navigateToBindCalled, isTrue);
       expect(verifyConfirmCalled, isFalse);
+    });
+  });
+
+  group('充卡弹窗与查看敏感信息弹框 - 浅色 / 深色双主题动态适配测试', () {
+    testWidgets(
+        '充卡弹窗中的充值金额输入框、清除按钮、分割线与全部/提交按钮支持浅色与深色动态切换（不依赖 Get.isDarkMode）',
+        (tester) async {
+      final fakeRepo = FakeXCardRepository();
+      final isDarkNotifier = ValueNotifier<bool>(false);
+      addTearDown(isDarkNotifier.dispose);
+
+      await tester.pumpWidget(
+        ValueListenableBuilder<bool>(
+          valueListenable: isDarkNotifier,
+          builder: (_, isDark, __) {
+            final appTheme =
+                isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light();
+            return MSXAppTheme(
+              theme: appTheme,
+              child: MaterialApp(
+                locale: const Locale('zh', 'CN'),
+                localizationsDelegates: Lt.localizationsDelegates,
+                supportedLocales: Lt.supportedLocales,
+                theme: isDark ? MSXJCThemeData.dark : MSXJCThemeData.light,
+                home: Scaffold(
+                  body: Builder(
+                    builder: (context) => ElevatedButton(
+                      key: const Key('open_themed_recharge_btn'),
+                      onPressed: () {
+                        showXCardRechargeDialog(
+                          context,
+                          'CARD_NO_1210',
+                          initialCardNumber: '4096361234561210',
+                          repository: fakeRepo,
+                        );
+                      },
+                      child: const Text('打开充卡'),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('open_themed_recharge_btn')));
+      await tester.pumpAndSettle();
+
+      // 1. 浅色模式初始态（未输入禁用态）
+      expect(Get.isDarkMode, isFalse);
+      final lightColors = MSXColors.light();
+      final darkColors = MSXColors.dark();
+
+      Container sheetContainer() => tester.widget<Container>(
+            find.byKey(const Key('xcard_recharge_sheet_container')),
+          );
+      Container inputContainer() => tester.widget<Container>(
+            find.byKey(const Key('xcard_recharge_input_container')),
+          );
+      TextField amountTextField() => tester.widget<TextField>(
+            find.byKey(const Key('xcard_recharge_amount_field')),
+          );
+      Container dividerContainer() => tester.widget<Container>(
+            find.byKey(const Key('xcard_recharge_input_divider')),
+          );
+      Text useAllText() => tester.widget<Text>(
+            find.descendant(
+              of: find.byKey(const Key('xcard_recharge_use_all_btn')),
+              matching: find.byType(Text),
+            ),
+          );
+      Container submitBtnContainer() => tester.widget<Container>(
+            find.descendant(
+              of: find.byKey(const Key('xcard_recharge_submit_btn')),
+              matching: find.byType(Container),
+            ),
+          );
+      Text submitBtnText() => tester.widget<Text>(
+            find.descendant(
+              of: find.byKey(const Key('xcard_recharge_submit_btn')),
+              matching: find.byType(Text),
+            ),
+          );
+
+      expect(
+        (sheetContainer().decoration as BoxDecoration).color,
+        lightColors.bgFirst,
+      );
+      expect(
+        (inputContainer().decoration as BoxDecoration).color,
+        const Color(0xFFF2F4F6),
+      );
+      expect(amountTextField().style?.color, lightColors.textFirst);
+      expect(amountTextField().cursorColor, const Color(0xFF95CD21));
+      expect(dividerContainer().color, const Color(0xFFD7DADF));
+      expect(useAllText().style?.color, const Color(0xFF7AA61E));
+      expect(
+        (submitBtnContainer().decoration as BoxDecoration).color,
+        const Color(0xFFF2F4F6),
+      );
+      expect(submitBtnText().style?.color, const Color(0xFF9EA4AF));
+
+      // 聚焦并输入有效金额 "20"：校验浅色聚焦边框、清除按钮与可提交按钮样式
+      final amountFieldFinder =
+          find.byKey(const Key('xcard_recharge_amount_field'));
+      await tester.tap(amountFieldFinder);
+      await tester.enterText(amountFieldFinder, '20');
+      await tester.pumpAndSettle();
+
+      expect(
+        ((inputContainer().decoration as BoxDecoration).border as Border)
+            .top
+            .color,
+        lightColors.borderInput,
+      );
+      final lightClearBox = tester.widget<Container>(
+        find.descendant(
+          of: find.byKey(const Key('xcard_recharge_clear_btn')),
+          matching: find.byType(Container),
+        ),
+      );
+      expect(
+        (lightClearBox.decoration as BoxDecoration).color,
+        const Color(0xFF9EA4AF),
+      );
+      expect(
+        (submitBtnContainer().decoration as BoxDecoration).color,
+        lightColors.textFirst,
+      );
+      expect(submitBtnText().style?.color, lightColors.bgFirst);
+
+      // 2. 弹窗保持打开时动态切换至深色模式（Get.isDarkMode 仍为 false）
+      isDarkNotifier.value = true;
+      await tester.pumpAndSettle();
+      expect(Get.isDarkMode, isFalse);
+
+      expect(
+        (sheetContainer().decoration as BoxDecoration).color,
+        darkColors.bgFirst,
+      );
+      expect(
+        (inputContainer().decoration as BoxDecoration).color,
+        const Color(0xFF2B2E33),
+      );
+      expect(amountTextField().style?.color, darkColors.textFirst);
+      expect(amountTextField().cursorColor, const Color(0xFFBCFF2F));
+      expect(
+        ((inputContainer().decoration as BoxDecoration).border as Border)
+            .top
+            .color,
+        darkColors.borderInput,
+      );
+      final darkClearBox = tester.widget<Container>(
+        find.descendant(
+          of: find.byKey(const Key('xcard_recharge_clear_btn')),
+          matching: find.byType(Container),
+        ),
+      );
+      expect(
+        (darkClearBox.decoration as BoxDecoration).color,
+        const Color(0xFF535963),
+      );
+      expect(dividerContainer().color, const Color(0xFF3C4047));
+      expect(useAllText().style?.color, const Color(0xFFBCFF2F));
+      expect(
+        (submitBtnContainer().decoration as BoxDecoration).color,
+        darkColors.textFirst,
+      );
+      expect(submitBtnText().style?.color, darkColors.bgFirst);
+
+      // 3. 深色模式下输入低于最小金额 "1"：校验错误红框与深色禁用态主按钮
+      await tester.enterText(amountFieldFinder, '1');
+      await tester.pumpAndSettle();
+      expect(
+        ((inputContainer().decoration as BoxDecoration).border as Border)
+            .top
+            .color,
+        darkColors.textError,
+      );
+      expect(
+        (submitBtnContainer().decoration as BoxDecoration).color,
+        const Color(0xFF2B2E33),
+      );
+      expect(submitBtnText().style?.color, const Color(0xFF5C626E));
+    });
+
+    testWidgets(
+        '查看敏感信息弹框中的6位验证码输入框与取消/确认按钮支持浅色与深色动态切换（含未绑GA视图与 ThemeData.dark 回退）',
+        (tester) async {
+      final isDarkNotifier = ValueNotifier<bool>(false);
+      addTearDown(isDarkNotifier.dispose);
+
+      await tester.pumpWidget(
+        ValueListenableBuilder<bool>(
+          valueListenable: isDarkNotifier,
+          builder: (_, isDark, __) {
+            final appTheme =
+                isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light();
+            return MSXAppTheme(
+              theme: appTheme,
+              child: MaterialApp(
+                locale: const Locale('zh', 'CN'),
+                localizationsDelegates: Lt.localizationsDelegates,
+                supportedLocales: Lt.supportedLocales,
+                theme: isDark ? MSXJCThemeData.dark : MSXJCThemeData.light,
+                home: Scaffold(
+                  body: Builder(
+                    builder: (context) => Column(
+                      children: [
+                        ElevatedButton(
+                          key: const Key('open_sensitive_bound_btn'),
+                          onPressed: () {
+                            showXCardVerifyDialog(
+                              context,
+                              dialogKey: GlobalKey<MSXXCardVerifyDialogState>(),
+                              title: '查看敏感信息',
+                              subtitle: '请输入谷歌验证码以查看卡号和CVV。',
+                              isGoogleBound: true,
+                              onConfirm: (_) {},
+                            );
+                          },
+                          child: const Text('查看敏感信息(已绑GA)'),
+                        ),
+                        ElevatedButton(
+                          key: const Key('open_sensitive_unbound_btn'),
+                          onPressed: () {
+                            showXCardVerifyDialog(
+                              context,
+                              dialogKey: GlobalKey<MSXXCardVerifyDialogState>(),
+                              title: '查看敏感信息',
+                              subtitle: '请输入谷歌验证码以查看卡号和CVV。',
+                              isGoogleBound: false,
+                              onConfirm: (_) {},
+                            );
+                          },
+                          child: const Text('查看敏感信息(未绑GA)'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final lightColors = MSXColors.light();
+      final darkColors = MSXColors.dark();
+
+      Container verifySheetContainer() => tester.widget<Container>(
+            find.byKey(const Key('xcard_verify_sheet_container')),
+          );
+      Pinput verifyPinput() => tester.widget<Pinput>(
+            find.byKey(const Key('xcard_verify_pinput')),
+          );
+      Container btnContainer(Key btnKey) => tester.widget<Container>(
+            find.descendant(of: find.byKey(btnKey), matching: find.byType(Container)),
+          );
+      Text btnText(Key btnKey) => tester.widget<Text>(
+            find.descendant(of: find.byKey(btnKey), matching: find.byType(Text)),
+          );
+
+      // 1. 打开已绑定 GA 的“查看敏感信息”弹框：校验浅色模式输入框与禁用/可用按钮
+      await tester.tap(find.byKey(const Key('open_sensitive_bound_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(Get.isDarkMode, isFalse);
+      expect(
+        (verifySheetContainer().decoration as BoxDecoration).color,
+        lightColors.bgFirst,
+      );
+      expect(
+        verifyPinput().defaultPinTheme?.decoration?.color,
+        const Color(0xFFF2F4F6),
+      );
+      expect(
+        verifyPinput().defaultPinTheme?.textStyle?.color,
+        lightColors.textFirst,
+      );
+      expect(
+        verifyPinput().focusedPinTheme?.decoration?.color,
+        lightColors.bgFirst,
+      );
+      expect(
+        (verifyPinput().focusedPinTheme?.decoration?.border as Border)
+            .top
+            .color,
+        lightColors.borderInput,
+      );
+      expect(
+        (btnContainer(const Key('xcard_verify_cancel_btn')).decoration
+                as BoxDecoration)
+            .color,
+        const Color(0xFFF2F4F6),
+      );
+      expect(
+        btnText(const Key('xcard_verify_cancel_btn')).style?.color,
+        lightColors.textFirst,
+      );
+      expect(
+        (btnContainer(const Key('xcard_verify_confirm_btn')).decoration
+                as BoxDecoration)
+            .color,
+        const Color(0xFFF2F4F6),
+      );
+      expect(
+        btnText(const Key('xcard_verify_confirm_btn')).style?.color,
+        const Color(0xFF9EA4AF),
+      );
+
+      // 2. 弹窗保持打开时动态切换为深色模式（未满6位禁用态）
+      isDarkNotifier.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(Get.isDarkMode, isFalse);
+      expect(
+        (verifySheetContainer().decoration as BoxDecoration).color,
+        darkColors.bgFirst,
+      );
+      expect(
+        verifyPinput().defaultPinTheme?.decoration?.color,
+        const Color(0xFF2B2E33),
+      );
+      expect(
+        verifyPinput().defaultPinTheme?.textStyle?.color,
+        darkColors.textFirst,
+      );
+      expect(
+        verifyPinput().focusedPinTheme?.decoration?.color,
+        const Color(0xFF2B2E33),
+      );
+      expect(
+        (verifyPinput().focusedPinTheme?.decoration?.border as Border)
+            .top
+            .color,
+        darkColors.borderInput,
+      );
+      expect(
+        (btnContainer(const Key('xcard_verify_cancel_btn')).decoration
+                as BoxDecoration)
+            .color,
+        const Color(0xFF2B2E33),
+      );
+      expect(
+        btnText(const Key('xcard_verify_cancel_btn')).style?.color,
+        darkColors.textFirst,
+      );
+      expect(
+        (btnContainer(const Key('xcard_verify_confirm_btn')).decoration
+                as BoxDecoration)
+            .color,
+        const Color(0xFF2B2E33),
+      );
+      expect(
+        btnText(const Key('xcard_verify_confirm_btn')).style?.color,
+        const Color(0xFF5C626E),
+      );
+
+      // 3. 深色模式下输入满 6 位验证码：确认按钮切换为深色高亮态（浅底深字）
+      await tester.enterText(
+          find.byKey(const Key('xcard_verify_pinput')), '123456');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(
+        (btnContainer(const Key('xcard_verify_confirm_btn')).decoration
+                as BoxDecoration)
+            .color,
+        darkColors.textFirst,
+      );
+      expect(
+        btnText(const Key('xcard_verify_confirm_btn')).style?.color,
+        darkColors.bgFirst,
+      );
+
+      // 关闭弹窗并校验未绑定 GA 引导视图在深色模式下的取消/确认按钮样式
+      await tester.tap(find.byKey(const Key('xcard_verify_cancel_btn')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('open_sensitive_unbound_btn')));
+      await tester.pumpAndSettle();
+      expect(
+        (btnContainer(const Key('xcard_bind_2fa_cancel_btn')).decoration
+                as BoxDecoration)
+            .color,
+        const Color(0xFF2B2E33),
+      );
+      expect(
+        btnText(const Key('xcard_bind_2fa_cancel_btn')).style?.color,
+        darkColors.textFirst,
+      );
+      expect(
+        (btnContainer(const Key('xcard_bind_2fa_confirm_btn')).decoration
+                as BoxDecoration)
+            .color,
+        darkColors.textFirst,
+      );
+      expect(
+        btnText(const Key('xcard_bind_2fa_confirm_btn')).style?.color,
+        darkColors.bgFirst,
+      );
+      await tester.tap(find.byKey(const Key('xcard_bind_2fa_cancel_btn')));
+      await tester.pumpAndSettle();
+
+      // 4. 未挂载 MSXAppTheme 时仅凭 ThemeData.dark() 也能回退深色样式
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          theme: ThemeData.dark(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                key: const Key('open_fallback_dark_verify_btn'),
+                onPressed: () {
+                  showXCardVerifyDialog(
+                    context,
+                    dialogKey: GlobalKey<MSXXCardVerifyDialogState>(),
+                    title: '查看敏感信息',
+                    subtitle: '请输入谷歌验证码以查看卡号和CVV。',
+                    isGoogleBound: true,
+                    onConfirm: (_) {},
+                  );
+                },
+                child: const Text('打开深色回退验证弹窗'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open_fallback_dark_verify_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(
+        verifyPinput().defaultPinTheme?.decoration?.color,
+        const Color(0xFF2B2E33),
+      );
+      expect(
+        (btnContainer(const Key('xcard_verify_cancel_btn')).decoration
+                as BoxDecoration)
+            .color,
+        const Color(0xFF2B2E33),
+      );
     });
   });
 }

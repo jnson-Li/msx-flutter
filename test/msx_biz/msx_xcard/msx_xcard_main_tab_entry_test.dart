@@ -22,13 +22,22 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
-/// 隔离网络的 XCard 仓储测试桩：记录卡列表、卡种与子列表请求次数并支持异步竞态模拟
+/// 隔离网络的 XCard 仓储测试桩：默认拦截全部未显式重写的 GET/POST 请求，记录卡列表、卡种与状态轮询请求次数并支持异步竞态模拟
 class TabEntryTestXCardRepository extends MSXXCardRepository {
-  TabEntryTestXCardRepository({super.postHandler});
+  TabEntryTestXCardRepository({
+    MSXXCardGetHandler? getHandler,
+    MSXXCardPostHandler? postHandler,
+  }) : super(
+          getHandler:
+              getHandler ?? ({required path, queryParameters}) async => null,
+          postHandler: postHandler ?? ({required path, data}) async => null,
+        );
 
   Future<dynamic> Function(Map<String, dynamic> data)? onGetCardListV2;
   int cardListFetchCount = 0;
   int cardTypeFetchCount = 0;
+  int b2cAuthFetchCount = 0;
+  int bindStatusFetchCount = 0;
 
   @override
   Future<dynamic> getCardListV2(Map<String, dynamic> data) async {
@@ -37,6 +46,21 @@ class TabEntryTestXCardRepository extends MSXXCardRepository {
       return onGetCardListV2!(data);
     }
     return <String, dynamic>{'list': <dynamic>[]};
+  }
+
+  @override
+  Future<dynamic> xcardCardV2B2cAuth(Map<String, dynamic> data) async {
+    b2cAuthFetchCount++;
+    return const <String, dynamic>{};
+  }
+
+  @override
+  Future<dynamic> queryCardV2BindStatus({
+    required String cardNo,
+    dynamic id,
+  }) async {
+    bindStatusFetchCount++;
+    return const <String, dynamic>{};
   }
 
   @override
@@ -573,6 +597,8 @@ void main() {
       expect(xcardController.cardList, hasLength(1));
       expect(xcardController.cardList.first['card_no'], 'CARD_NEW_USER');
       expect(find.byType(MSXXCardShowCardsWidget), findsOneWidget);
+      expect(repo.b2cAuthFetchCount, 1);
+      expect(repo.bindStatusFetchCount, 1);
     });
 
     testWidgets('独立路由模式（showBackIcon=true）不开启 PageView 保活，卸载时正常释放自建控制器',

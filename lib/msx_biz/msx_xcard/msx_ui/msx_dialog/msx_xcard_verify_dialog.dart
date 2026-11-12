@@ -1,8 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:pinput/pinput.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
@@ -11,6 +12,27 @@ import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 
 typedef XCardVerifyCallBack = Function(String code);
+
+/// 解析谷歌安全验证弹窗当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
+bool _isDarkVerifySheetTheme(BuildContext context) {
+  final inherited = MSXAppTheme.maybeOf(context);
+  if (inherited != null) {
+    return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+  }
+  return Theme.of(context).brightness == Brightness.dark ||
+      MSXAppInfoManager().isDark() ||
+      Get.isDarkMode;
+}
+
+/// 解析谷歌安全验证弹窗当前上下文对应的浅色 / 深色双主题色板
+MSXColors _resolveVerifySheetColors(BuildContext context, {bool? isDark}) {
+  final inherited = MSXAppTheme.maybeOf(context);
+  if (inherited != null) {
+    return inherited.theme.colors;
+  }
+  final resolvedIsDark = isDark ?? _isDarkVerifySheetTheme(context);
+  return resolvedIsDark ? MSXColors.dark() : MSXColors.light();
+}
 
 /// 唤起 XCard 谷歌验证码底部安全验证弹窗
 ///
@@ -29,12 +51,13 @@ Future showXCardVerifyDialog(
   MSXXCardRepository? repository,
   String? faBizType,
 }) {
+  final callerColors = _resolveVerifySheetColors(context);
   return showModalBottomSheet(
     isScrollControlled: true,
     isDismissible: true,
     context: context,
-    barrierColor: context.cvColors().toastBackground,
-    backgroundColor: context.cvColors().bgFirst,
+    barrierColor: callerColors.bgMask,
+    backgroundColor: Colors.transparent,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -196,13 +219,18 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
     );
   }
 
-  /// 构建未绑定谷歌身份验证器时的引导绑定视图（对齐 Web `PayPassword.jsx` 的 `bind2FaElement`）
+  /// 构建未绑定谷歌身份验证器时的引导绑定视图（对齐 Web `PayPassword.jsx` 的 `bind2FaElement`，支持浅/深双主题）
   Widget _buildBindGooglePrompt(
     BuildContext context, {
-    required bool isDark,
+    required MSXColors colors,
     required double bottomSafe,
   }) {
     return Container(
+      key: const Key('xcard_verify_sheet_container'),
+      decoration: BoxDecoration(
+        color: colors.bgFirst,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       padding: EdgeInsets.only(
         top: 24,
         left: 16,
@@ -223,7 +251,7 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                       context, 'stonks_authenticator_app_setup'),
                   style: context.font20().copyWith(
                         fontWeight: MSXFontWeightXT.bold,
-                        color: context.cvColors().textFirst,
+                        color: colors.textFirst,
                       ),
                 ),
               ),
@@ -236,7 +264,7 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                   child: Icon(
                     Icons.close,
                     size: 22,
-                    color: context.cvColors().textFirst,
+                    color: colors.textFirst,
                   ),
                 ),
               ),
@@ -249,13 +277,13 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
             MSXGlobalTransferStrings.tr(
                 context, 'stonks_authenticator_app_bind_required_tip'),
             style: context.font14().copyWith(
-                  color: const Color(0xFF86909C),
+                  color: colors.textSecond,
                   fontWeight: MSXFontWeightXT.regular,
                 ),
           ),
           const SizedBox(height: 32),
 
-          // 3. 底部操作按钮行：左侧“取消”关闭弹窗，右侧“确认”跳转绑定身份验证器页面
+          // 3. 底部操作按钮行：左侧“取消”次级胶囊按钮，右侧“确认”反色主胶囊按钮（适配浅/深双主题）
           Row(
             children: [
               Expanded(
@@ -267,16 +295,14 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                     height: 48,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF2B2E33)
-                          : const Color(0xFFF2F4F6),
+                      color: colors.bgInput,
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: Text(
                       context.l10n().cancel,
                       style: context.font16().copyWith(
                             fontWeight: MSXFontWeightXT.medium,
-                            color: context.cvColors().textFirst,
+                            color: colors.textFirst,
                           ),
                     ),
                   ),
@@ -292,14 +318,14 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                     height: 48,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: context.cvColors().textFirst,
+                      color: colors.textFirst,
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: Text(
                       context.l10n().confirm,
                       style: context.font16().copyWith(
                             fontWeight: MSXFontWeightXT.bold,
-                            color: context.cvColors().bgFirst,
+                            color: colors.bgFirst,
                           ),
                     ),
                   ),
@@ -314,25 +340,35 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Get.isDarkMode;
+    final isDark = _isDarkVerifySheetTheme(context);
+    final colors = _resolveVerifySheetColors(context, isDark: isDark);
     final bottomSafe = MediaQuery.of(context).padding.bottom;
 
     // 若当前用户未绑定谷歌身份验证器，直接展示“设置身份验证器App”引导弹窗
     if (!_hasBoundGoogleAuth) {
       return _buildBindGooglePrompt(
         context,
-        isDark: isDark,
+        colors: colors,
         bottomSafe: bottomSafe,
       );
     }
 
     final bool canConfirm = _code.length == 6 && !_isLoading;
-    final Color boxFillColor =
-        isDark ? const Color(0xFF1E2026) : const Color(0xFFF2F4F6);
-    final Color errorColor = context.cvColors().red;
+    final Color boxFillColor = colors.bgInput;
+    final Color focusedFillColor = isDark ? colors.bgInput : colors.bgFirst;
+    final Color errorColor = colors.textError;
+    final Color cursorColor =
+        isDark ? const Color(0xFFBCFF2F) : const Color(0xFF95CD21);
+    final Color disabledTextColor =
+        isDark ? const Color(0xFF5C626E) : const Color(0xFF9EA4AF);
 
-    // 谷歌验证码弹窗主体布局：标题栏 -> 副标题 -> 6位验证码输入框 -> 错误提示 -> 底部取消/确认双胶囊按钮
+    // 谷歌安全验证/查看敏感信息弹窗主体布局（支持浅/深双主题动态响应）：标题栏 -> 副标题 -> 6位验证码输入框 -> 错误提示 -> 底部取消/确认双胶囊按钮
     return Container(
+      key: const Key('xcard_verify_sheet_container'),
+      decoration: BoxDecoration(
+        color: colors.bgFirst,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       padding: EdgeInsets.only(
         top: 24,
         left: 16,
@@ -351,7 +387,7 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                 widget.title,
                 style: context.font20().copyWith(
                       fontWeight: MSXFontWeightXT.bold,
-                      color: context.cvColors().textFirst,
+                      color: colors.textFirst,
                     ),
               ),
               GestureDetector(
@@ -363,7 +399,7 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                   child: Icon(
                     Icons.close,
                     size: 22,
-                    color: context.cvColors().textFirst,
+                    color: colors.textFirst,
                   ),
                 ),
               ),
@@ -375,13 +411,13 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
           Text(
             widget.subtitle,
             style: context.font14().copyWith(
-                  color: const Color(0xFF86909C),
+                  color: colors.textSecond,
                   fontWeight: MSXFontWeightXT.regular,
                 ),
           ),
           const SizedBox(height: 24),
 
-          // 3. 6位验证码输入框：聚焦态白底黑框+绿色竖线光标，默认/已输入态浅灰底无边框
+          // 3. 6位验证码输入框：浅色模式浅灰底/聚焦白底黑框，深色模式深灰底/聚焦白框，配品牌绿竖线光标
           LayoutBuilder(
             builder: (context, constraints) {
               final availableWidth =
@@ -397,7 +433,7 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                 height: 56,
                 textStyle: context.font20().copyWith(
                       fontWeight: MSXFontWeightXT.bold,
-                      color: context.cvColors().textFirst,
+                      color: colors.textFirst,
                     ),
                 decoration: BoxDecoration(
                   color: boxFillColor,
@@ -410,12 +446,10 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
 
               final focusedPinTheme = defaultPinTheme.copyWith(
                 decoration: BoxDecoration(
-                  color: context.cvColors().bgFirst,
+                  color: focusedFillColor,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: _errorMsg != null
-                        ? errorColor
-                        : context.cvColors().textFirst,
+                    color: _errorMsg != null ? errorColor : colors.borderInput,
                     width: 1,
                   ),
                 ),
@@ -443,7 +477,7 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                       Container(
                         width: 2,
                         height: 22,
-                        color: const Color(0xFF95CD21),
+                        color: cursorColor,
                       ),
                     ],
                   ),
@@ -468,12 +502,15 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
               padding: const EdgeInsets.only(top: 12),
               child: Text(
                 _errorMsg!,
-                style: context.cvColors().red.s12W400,
+                style: context.font12().copyWith(
+                      color: errorColor,
+                      fontWeight: MSXFontWeightXT.regular,
+                    ),
               ),
             ),
           const SizedBox(height: 32),
 
-          // 4. 底部操作按钮行：左侧“取消”浅灰胶囊，右侧“确认”胶囊（满6位前浅灰禁用，满6位后黑底白字）
+          // 4. 底部操作按钮行：左侧“取消”次级胶囊，右侧“确认”胶囊（满6位前禁用灰字，满6位后反色高亮）
           Row(
             children: [
               Expanded(
@@ -485,16 +522,14 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                     height: 48,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF2B2E33)
-                          : const Color(0xFFF2F4F6),
+                      color: colors.bgInput,
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: Text(
                       context.l10n().cancel,
                       style: context.font16().copyWith(
                             fontWeight: MSXFontWeightXT.medium,
-                            color: context.cvColors().textFirst,
+                            color: colors.textFirst,
                           ),
                     ),
                   ),
@@ -510,11 +545,7 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                     height: 48,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: canConfirm
-                          ? context.cvColors().textFirst
-                          : (isDark
-                              ? const Color(0xFF2B2E33)
-                              : const Color(0xFFF2F4F6)),
+                      color: canConfirm ? colors.textFirst : colors.bgInput,
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: _isLoading
@@ -523,7 +554,7 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: context.cvColors().bgFirst,
+                              color: colors.bgFirst,
                             ),
                           )
                         : Text(
@@ -533,10 +564,8 @@ class MSXXCardVerifyDialogState extends State<MSXXCardVerifyDialog> {
                                       ? MSXFontWeightXT.bold
                                       : MSXFontWeightXT.medium,
                                   color: canConfirm
-                                      ? context.cvColors().bgFirst
-                                      : (isDark
-                                          ? const Color(0xFF5C626E)
-                                          : const Color(0xFF9EA4AF)),
+                                      ? colors.bgFirst
+                                      : disabledTextColor,
                                 ),
                           ),
                   ),
