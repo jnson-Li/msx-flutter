@@ -3,7 +3,10 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import '../msx_repository/msx_xcard_repository.dart';
 
 class MSXXCardApplyCardController extends GetxController {
-  final MSXXCardRepository _repository = MSXXCardRepository();
+  MSXXCardApplyCardController({MSXXCardRepository? repository})
+      : _repository = repository ?? MSXXCardRepository();
+
+  final MSXXCardRepository _repository;
 
   // State
   var currentStep = 0.obs;
