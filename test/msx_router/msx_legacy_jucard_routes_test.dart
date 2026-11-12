@@ -1,55 +1,45 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:msx/msx_pay/msx_card/msx_cexcard_routers.dart';
+import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_router/msx_redirect_route_handler.dart';
+
+Iterable<String> _paths(List<RouteBase> routes, [String parent = '']) sync* {
+  for (final route in routes) {
+    final path = route is GoRoute
+        ? (route.path.startsWith('/') ? route.path : '$parent/${route.path}')
+        : parent;
+    if (route is GoRoute) yield path;
+    yield* _paths(route.routes, path == '/' ? '' : path);
+  }
+}
 
 void main() {
-  test('旧 JuCard 不再注册依赖 JuPay 余额的充值路由', () {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('App 路由表移除旧 JuCard，保留新版 XCard 和国际汇款入口', () {
+    final paths = _paths(routers.routeConfiguration.routes).toSet();
     expect(
-      MSXCardRouters.routersList.map((route) => route.path),
-      isNot(contains('/jucard/recharge')),
+      paths.where(
+          (path) => path == '/jucard' || path.startsWith('/jucard/')),
+      isEmpty,
+    );
+    expect(
+      paths,
+      containsAll([
+        MSXRouterManifest.xcardApplyCardPath,
+        MSXRouterManifest.xcardBindCardPath,
+        MSXRouterManifest.globalTransferPath,
+      ]),
     );
   });
 
-  testWidgets('旧卡入口使用独立卡片路由', (tester) async {
-    final router = GoRouter(routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, _) => Scaffold(
-          body: Column(children: [
-            TextButton(
-              onPressed: () => MSXCardRouters.startMSXCardMainPage(context),
-              child: const Text('card main'),
-            ),
-            TextButton(
-              onPressed: () => MSXCardRouters.startMSXCardLanding(context),
-              child: const Text('card landing'),
-            ),
-          ]),
-        ),
-      ),
-      GoRoute(
-        path: '/jucard/main',
-        builder: (_, __) => const Scaffold(body: Text('main')),
-      ),
-      GoRoute(
-        path: '/jucard/landing',
-        builder: (_, __) => const Scaffold(body: Text('landing')),
-      ),
-      GoRoute(
-        path: '/ju_pay_home',
-        builder: (_, __) => const Scaffold(body: Text('JuPay')),
-      ),
-    ]);
-    addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
-    for (final page in ['main', 'landing']) {
-      await tester.tap(find.text('card $page'));
-      await tester.pumpAndSettle();
-      expect(find.text(page), findsOneWidget);
-      router.pop();
-      await tester.pumpAndSettle();
+  test('退役的旧卡充值和授权深链仍回到首页', () {
+    for (final path in [
+      '/jucard/recharge?cardId=1',
+      'msxpro://app.com/jucard/authorization?cardId=1&actionNo=2',
+    ]) {
+      expect(MSXRedirectRouteHandler.handleInitialRoute(path), '/',
+          reason: path);
     }
   });
 }

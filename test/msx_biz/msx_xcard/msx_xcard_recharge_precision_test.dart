@@ -93,6 +93,29 @@ void main() {
     Get.reset();
   });
 
+  test('XCard 充值配置的字符串费率 0.58 精确用于费用和到账预览', () async {
+    final repository = RechargePrecisionFakeRepository()
+      ..onGetRechargeData = (_) async => <String, dynamic>{
+            'xcardBal': '1000',
+            'minAmt': '10',
+            'maxAmt': '500',
+            'feeRate': '0.58',
+            'fixedFee': '0',
+          };
+    final controller = MSXXCardRechargeController(
+      cardNo: 'fixture-card',
+      repository: repository,
+    );
+    addTearDown(controller.onClose);
+    await controller.fetchRechargeData();
+    controller.setAmount('100');
+
+    expect(controller.formattedFeeRatePercent, '58');
+    expect(controller.fee, Decimal.parse('58'));
+    expect(controller.expectedAmountReceived, Decimal.parse('42'));
+    expect(controller.totalCost, Decimal.parse('158'));
+  });
+
   group('MSXXCardRechargeController & Dialog - 纯 Decimal 精度、最大限额与异常竞态测试', () {
     test('纯 Decimal 向下截断无二进制浮点误差（0.29 不再丢失为 0.28）且费率公式与 Web 一致', () async {
       expect(

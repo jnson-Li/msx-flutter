@@ -5,7 +5,6 @@ import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_deposit/msx_common/msx_deposit_common.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
-import 'package:msx/msx_pay/msx_card/msx_model/msx_cexcard_model.dart';
 
 void main() {
   // 从真实 Model 和缓存入口进入金额工具，防止类型迁移后把合法资产误回落为零。
@@ -29,22 +28,6 @@ void main() {
     expect(msxMoneyDecimal(model.totalUsdtAmount).toString(), amount);
     expect(msxMoneyDecimal(MSXAssetsCommon.totalUsdtAmount).toString(), amount);
     expect(msxMoneyDecimal(model.totalUsdtAmount)! > Decimal.zero, isTrue);
-  });
-
-  // 使用接口解码后的费率计算真实预览，确认不会误用页面缺省的 1% 费率。
-  test('卡费率从 JSON 字符串进入充值预览，0.58 不回落成 0.01', () {
-    final model = MSXSavoExchangeRate.fromJson({'rechargeFee': '0.58'});
-    expect(model.rechargeFee, isA<String>());
-    final rate = msxMoneyDecimal(model.rechargeFee);
-    expect(rate.toString(), '0.58');
-    final preview = msxRechargePreview('1', '1', rate!.toString())!;
-    expect(preview.fee.toString(), '0.58');
-    expect(preview.received.toString(), '0.42');
-    expect(
-        '${msxMoneyRatioFixed((rate * Decimal.fromInt(100)).toString(), '1')}%',
-        '58.00%');
-    expect(() => MSXSavoExchangeRate.fromJson({'rechargeFee': 0.58}),
-        throwsA(isA<TypeError>()));
   });
 
   // 注入内存行情，不初始化网络服务；验证实际持仓数学方法的返回类型与页面比率入口。
