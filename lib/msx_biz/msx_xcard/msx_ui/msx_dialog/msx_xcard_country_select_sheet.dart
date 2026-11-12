@@ -2,6 +2,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 
 /// 展示开卡国籍/居住国/手机区号选择底部弹窗（对齐设计稿 `选择国籍 · 国家列表 · APP.png` 与 Web `CountrySelectSheet.jsx`）
 Future<MSXXCardCountryOption?> showXCardCountrySelectSheet(
@@ -70,27 +71,39 @@ class _MSXXCardCountrySelectSheetState
     super.dispose();
   }
 
-  /// 按输入关键词过滤国家列表（支持中英文名称、二字码与手机区号搜索）
+  /// 按输入关键词过滤国家列表（支持简繁英文名称、二字码与手机区号搜索）
   List<MSXXCardCountryOption> _filteredOptions() {
     final kw = _keyword.trim().toLowerCase();
     if (kw.isEmpty) return widget.options;
     return widget.options.where((item) {
       return item.nameZh.toLowerCase().contains(kw) ||
+          item.nameZhTw.toLowerCase().contains(kw) ||
           item.nameEn.toLowerCase().contains(kw) ||
           item.code.toLowerCase().contains(kw) ||
           item.areaCode.toLowerCase().contains(kw);
     }).toList(growable: false);
   }
 
+  /// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness 与 Get.isDarkMode）
+  bool _isDarkTheme(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    final themeBrightness = Theme.of(context).brightness;
+    if (inherited != null) {
+      return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+    }
+    return themeBrightness == Brightness.dark ||
+        MSXAppInfoManager().isDark() ||
+        Get.isDarkMode;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = _isDarkTheme(context);
     final bgColor = isDark ? const Color(0xFF161B26) : Colors.white;
     final inputBg = isDark ? const Color(0xFF1F242F) : const Color(0xFFF2F4F6);
     final secondaryBtnBg =
         isDark ? const Color(0xFF2B2E33) : const Color(0xFFF2F4F6);
     final lang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
-    final isZh = lang.startsWith('zh');
     final filtered = _filteredOptions();
 
     // 国家/区号底部弹窗主体：顶部左右对称标题栏、全圆角胶囊搜索输入框、国家列表与底部双胶囊按钮
@@ -204,7 +217,7 @@ class _MSXXCardCountrySelectSheetState
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  item.displayName(isZh: isZh),
+                                  item.displayNameForLanguage(lang),
                                   style: context.font16().copyWith(
                                         color: context.cvColors().textFirst,
                                         fontWeight: FontWeight.w400,

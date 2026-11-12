@@ -21,7 +21,7 @@ class MSXXCardNormalizedImage {
 /// - 出生日期：年满 18 周岁且不超过 65 周岁
 /// - 证件签发日：不晚于今天
 /// - 证件到期日：距离今天至少 10 天
-/// - 住址证明签发日（红区）：最近 90 天内且不晚于今天
+/// - 住址证明签发日（红区）：必填且不晚于今天（对齐 Web `poaIssueDateError`）
 /// - 街道地址：6-40 位可见 ASCII 字符
 /// - 邮编：1-10 位字母、数字、空格或连字符
 /// - 手机号：5-20 位纯数字
@@ -161,14 +161,47 @@ class MSXXCardOpenCardValidators {
     return null;
   }
 
-  /// 校验香港身份证签发日期（不能晚于今天）
-  static String? issueDateError(String? value, {DateTime? now}) {
+  /// 计算证件“长期”有效对应的顺延 30 年日期（YYYY-MM-DD，严格对齐 Web `dayjs().add(30, 'year').format('YYYY-MM-DD')`）
+  static String computeLongTermExpiryDate({DateTime? now}) {
+    final current = now ?? DateTime.now();
+    final targetYear = current.year + 30;
+    final targetMonth = current.month;
+    final maxDayInTargetMonth = DateTime(targetYear, targetMonth + 1, 0).day;
+    final targetDay = current.day <= maxDayInTargetMonth
+        ? current.day
+        : maxDayInTargetMonth;
+    final y = targetYear.toString().padLeft(4, '0');
+    final m = targetMonth.toString().padLeft(2, '0');
+    final d = targetDay.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  /// 将内部存储的 `YYYY-MM-DD` 日期格式化为页面展示的 `DD/MM/YYYY`（对齐设计稿 `DD/MM/YYYY` 占位格式）
+  static String formatDateForDisplay(String? raw) {
+    final parsed = _parseDateOnly(raw);
+    if (parsed == null) return (raw ?? '').trim();
+    final d = parsed.day.toString().padLeft(2, '0');
+    final m = parsed.month.toString().padLeft(2, '0');
+    final y = parsed.year.toString().padLeft(4, '0');
+    return '$d/$m/$y';
+  }
+
+  /// 校验证件办理日期（不能晚于今天；若提供生效到期日则须早于到期日，对齐 Web `issueDateError`）
+  static String? issueDateError(
+    String? value, {
+    String? expiryValue,
+    DateTime? now,
+  }) {
     final issue = _parseDateOnly(value);
     if (issue == null) return 'err_issue_after_today';
     final current = now ?? DateTime.now();
     final today = DateTime(current.year, current.month, current.day);
     if (issue.isAfter(today)) {
       return 'err_issue_after_today';
+    }
+    final expiry = _parseDateOnly(expiryValue);
+    if (expiry != null && !issue.isBefore(expiry)) {
+      return 'err_issue_before_expiry';
     }
     return null;
   }
@@ -186,15 +219,14 @@ class MSXXCardOpenCardValidators {
     return null;
   }
 
-  /// 校验红区住址证明签发日期（最近 90 天内且不晚于今天）
+  /// 校验红区住址证明签发日期（对齐 Web `poaIssueDateError`：必填且不能晚于今天）
   static String? poaIssueDateError(String? value, {DateTime? now}) {
     final poaDate = _parseDateOnly(value);
-    if (poaDate == null) return 'err_poa_issue_range';
+    if (poaDate == null) return 'err_poa_issue_required';
     final current = now ?? DateTime.now();
     final today = DateTime(current.year, current.month, current.day);
-    final diffDays = today.difference(poaDate).inDays;
-    if (diffDays < 0 || diffDays > 90) {
-      return 'err_poa_issue_range';
+    if (poaDate.isAfter(today)) {
+      return 'err_poa_issue_future';
     }
     return null;
   }

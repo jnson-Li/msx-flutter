@@ -78,6 +78,37 @@ void main() {
         MSXXCardOpenCardValidators.issueDateError('2026-11-11', now: fixedNow),
         'err_issue_after_today',
       );
+      expect(
+        MSXXCardOpenCardValidators.issueDateError(
+          '2026-11-10',
+          expiryValue: '2026-11-10',
+          now: fixedNow,
+        ),
+        'err_issue_before_expiry',
+      );
+      expect(
+        MSXXCardOpenCardValidators.issueDateError(
+          '2026-11-10',
+          expiryValue: '2056-11-10',
+          now: fixedNow,
+        ),
+        isNull,
+      );
+      expect(
+        MSXXCardOpenCardValidators.computeLongTermExpiryDate(now: fixedNow),
+        '2056-11-10',
+      );
+      expect(
+        MSXXCardOpenCardValidators.computeLongTermExpiryDate(
+          now: DateTime(2024, 2, 29),
+        ),
+        '2054-02-28',
+      );
+      expect(
+        MSXXCardOpenCardValidators.formatDateForDisplay('2056-11-10'),
+        '10/11/2056',
+      );
+      expect(MSXXCardOpenCardValidators.formatDateForDisplay(''), isEmpty);
 
       expect(
         MSXXCardOpenCardValidators.expiryDateError('2026-11-25', now: fixedNow),
@@ -90,17 +121,36 @@ void main() {
 
       expect(
         MSXXCardOpenCardValidators.poaIssueDateError(
-          '2026-10-01',
+          '2026-11-10',
+          now: fixedNow,
+        ),
+        isNull,
+      );
+      // 对齐 Web poaIssueDateError：超过 90 天的历史日期同样合法，不设 90 天上限
+      expect(
+        MSXXCardOpenCardValidators.poaIssueDateError(
+          '2026-06-01',
           now: fixedNow,
         ),
         isNull,
       );
       expect(
         MSXXCardOpenCardValidators.poaIssueDateError(
-          '2026-06-01',
+          '2025-01-15',
           now: fixedNow,
         ),
-        'err_poa_issue_range',
+        isNull,
+      );
+      expect(
+        MSXXCardOpenCardValidators.poaIssueDateError('', now: fixedNow),
+        'err_poa_issue_required',
+      );
+      expect(
+        MSXXCardOpenCardValidators.poaIssueDateError(
+          '2026-11-11',
+          now: fixedNow,
+        ),
+        'err_poa_issue_future',
       );
     });
 

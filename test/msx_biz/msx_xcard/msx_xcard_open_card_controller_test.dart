@@ -55,24 +55,31 @@ void main() {
       expect(ctrl.gender.value, isEmpty);
       expect(ctrl.validateForm(), isFalse);
       expect(ctrl.errors['gender'], 'err_please_complete_form');
-      expect(ctrl.isRedMarketCountry, isTrue);
+      expect(ctrl.isRedMarketCountry, isFalse);
       expect(ctrl.stateOptions.single.name, 'Kowloon');
 
       ctrl.setStateName('Kowloon');
       expect(ctrl.cityOptions.single.name, 'Mong Kok');
 
-      ctrl.updateField('documentType', 'HK_HKID');
+      // 切换至红区国籍（如 US）时开启 POA，再切回 HK / SG 时自动清理 POA，切离 HK 时重置 HK_HKID
+      ctrl.setCountryCode('US');
+      expect(ctrl.isRedMarketCountry, isTrue);
       ctrl.photoUrls['poa'] = 'https://s3/poa.png';
-      ctrl.updateField('poaIssueDate', '2026-10-15');
+      ctrl.updateField('poaIssueDate', '2026-03-15');
 
+      ctrl.setCountryCode('HK');
+      expect(ctrl.isRedMarketCountry, isFalse);
+      expect(ctrl.photoUrls['poa'], isEmpty);
+      expect(ctrl.poaIssueDate.value, isEmpty);
+
+      ctrl.updateField('documentType', 'HK_HKID');
       ctrl.setCountryCode('SG');
       expect(ctrl.isRedMarketCountry, isFalse);
       expect(ctrl.documentType.value, 'PASSPORT');
-      expect(ctrl.photoUrls['poa'], isEmpty);
-      expect(ctrl.poaIssueDate.value, isEmpty);
     });
 
-    test('uploadPhoto 与 submitHolder 组装完整 v2/created 载荷并校验红区 POA', () async {
+    test('uploadPhoto 与 submitHolder 对红区国籍校验并携带 poa，对 HK 等非红区国籍不携带 poa',
+        () async {
       Map<String, dynamic>? capturedPayload;
       final repo = MSXXCardRepository(
         postHandler: (
@@ -100,7 +107,7 @@ void main() {
         repository: repo,
         uploadRepository: uploadRepo,
       );
-      ctrl.setCountryCode('HK');
+      ctrl.setCountryCode('US');
       ctrl.setResidenceCountry('HK');
       ctrl.updateField('firstName', 'San');
       ctrl.updateField('lastName', 'Zhang');
@@ -111,11 +118,12 @@ void main() {
       ctrl.updateField('city', 'Mong Kok');
       ctrl.updateField('stateName', 'Kowloon');
       ctrl.updateField('zip', '999077');
-      ctrl.updateField('documentType', 'HK_HKID');
+      ctrl.updateField('documentType', 'PASSPORT');
       ctrl.updateField('certificateNumber', 'A123456(7)');
       ctrl.updateField('issueDate', '2022-01-10');
       ctrl.updateField('expiryDate', '2030-01-10');
-      ctrl.updateField('poaIssueDate', '2026-10-20');
+      // 超过 90 天的历史账单日期在对齐 Web 后同样通过校验
+      ctrl.updateField('poaIssueDate', '2026-05-20');
 
       final pngBytes = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0x0D]);
       await ctrl.uploadPhoto(
@@ -143,14 +151,24 @@ void main() {
       expect(res.isSuccess, isTrue);
       expect(capturedPayload, isNotNull);
       expect(capturedPayload!['cardNumber'], '8172121225629191');
-      expect(capturedPayload!['idType'], 'HK_HKID');
-      expect(capturedPayload!['nationality'], 'HK');
+      expect(capturedPayload!['idType'], 'PASSPORT');
+      expect(capturedPayload!['nationality'], 'US');
       expect(capturedPayload!['country'], 'HK');
       expect(capturedPayload!['obverse'],
           'https://s3.msx.com/user/xcard/mock.png');
       expect(capturedPayload!['poa'], 'https://s3.msx.com/user/xcard/mock.png');
-      expect(capturedPayload!['poaIssueDate'], '2026-10-20');
+      expect(capturedPayload!['poaIssueDate'], '2026-05-20');
       expect(capturedPayload!['email'], 'user@msx.com');
+
+      // 切换为 HK 后（非红区），支持 HK_HKID 且提交请求体不再包含 poa / poaIssueDate
+      ctrl.setCountryCode('HK');
+      ctrl.updateField('documentType', 'HK_HKID');
+      final hkRes = await ctrl.submitHolder(now: DateTime(2026, 11, 10));
+      expect(hkRes.isSuccess, isTrue);
+      expect(capturedPayload!['nationality'], 'HK');
+      expect(capturedPayload!['idType'], 'HK_HKID');
+      expect(capturedPayload!.containsKey('poa'), isFalse);
+      expect(capturedPayload!.containsKey('poaIssueDate'), isFalse);
     });
 
     test('uploadPhoto 继续复用 uploadXCardFile 并在上传前拦截超 2MB 或非 JPG/PNG 文件',

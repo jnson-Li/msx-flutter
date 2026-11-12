@@ -1,3 +1,4 @@
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_iso_regions_data.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_options_data.dart';
 
 /// 开卡国家/地区与手机区号选项模型
@@ -5,6 +6,7 @@ class MSXXCardCountryOption {
   final String code;
   final String standardCode;
   final String nameZh;
+  final String nameZhTw;
   final String nameEn;
   final String areaCode;
 
@@ -12,12 +14,28 @@ class MSXXCardCountryOption {
     required this.code,
     required this.standardCode,
     required this.nameZh,
+    String? nameZhTw,
     required this.nameEn,
     required this.areaCode,
-  });
+  }) : nameZhTw = nameZhTw ?? nameZh;
 
   /// 根据当前是否为中文环境返回展示名称
   String displayName({required bool isZh}) => isZh ? nameZh : nameEn;
+
+  /// 根据完整语言编码返回本地化国家/地区名称（对齐 Web `Intl.DisplayNames` 的 `zh` / `zh_TW` / `en` 分流）
+  String displayNameForLanguage(String langCode) {
+    final normalized = langCode.trim();
+    if (normalized == 'zh_TW' ||
+        normalized.toLowerCase().contains('hant') ||
+        normalized.toLowerCase().endsWith('_tw') ||
+        normalized.toLowerCase().endsWith('_hk')) {
+      return nameZhTw;
+    }
+    if (normalized.toLowerCase().startsWith('zh')) {
+      return nameZh;
+    }
+    return nameEn;
+  }
 
   /// 将两位 ISO 国家码转换为国旗 Emoji（如 HK -> 🇭🇰）
   String get flagEmoji {
@@ -66,15 +84,33 @@ class MSXXCardTownOption {
   }
 }
 
-/// XCard B2C 开卡国籍、居住地红区规则与州省城市级联解析工具
+/// XCard B2C 开卡国籍、红区规则与州省城市级联解析工具
 ///
 /// 严格对齐 Web 端 `src/view/xcard/open-card/index.jsx`：
-/// - `RED_MARKET_COUNTRIES = new Set(['HK'])`
-/// - 香港籍开放 `HK_HKID`，其他国籍开放 `PASSPORT` / `ID_CARD`
+/// - `RED_MARKET_CODES` 17 国列表（需额外上传 POA 住址证明与签发日期，不含 `HK`）
+/// - 香港籍（`HK`）开放 `HK_HKID`，其他国籍开放 `PASSPORT` / `ID_CARD`
 /// - `countryCodesInTowns` / `statesForCountry` / `resolveTownState` / `cityOptionsForState`
 class MSXXCardOpenCardRegionHelper {
-  /// 红区国家/地区集合（需额外上传 POA 住址证明与签发日期）
-  static const Set<String> redMarketCountries = {'HK'};
+  /// 红区国家/地区集合（严格对齐 Web `RED_MARKET_CODES`，需额外上传 POA 住址证明与签发日期）
+  static const Set<String> redMarketCountries = <String>{
+    'BD',
+    'BY',
+    'CN',
+    'CU',
+    'IN',
+    'ID',
+    'IR',
+    'IQ',
+    'KP',
+    'MA',
+    'NP',
+    'RU',
+    'LK',
+    'SY',
+    'TR',
+    'UA',
+    'US',
+  };
 
   /// 判断国籍或居住国家/地区是否命中红区规则
   static bool isRedMarket(String? countryCode) {
@@ -91,53 +127,70 @@ class MSXXCardOpenCardRegionHelper {
     return const <String>['PASSPORT', 'ID_CARD'];
   }
 
-  /// 构建国家/区号列表；若传入 `allowedIso2Codes` 则仅保留白名单内的国家码
-  static List<MSXXCardCountryOption> buildCountryOptions({
-    Iterable<String>? allowedIso2Codes,
-  }) {
-    final baseMap = <String, MSXXCardCountryOption>{};
-    for (final item in MSXKYCOptionsData.countryList) {
-      final code = (item['code'] ?? '').trim().toUpperCase();
-      if (code.isEmpty) continue;
-      baseMap[code] = MSXXCardCountryOption(
-        code: code,
-        standardCode: (item['standardCode'] ?? code).trim().toUpperCase(),
-        nameZh: (item['nameZh'] ?? code).trim(),
-        nameEn: (item['nameEn'] ?? code).trim(),
-        areaCode: (item['dialCode'] ?? '').trim(),
+  static final RegExp _iso2Pattern = RegExp(r'^[A-Z]{2}$');
+
+  /// 根据单个 ISO 二字码解析完整多语言名称与区号配置（优先全量 ISO 表，兼容 KYC 表，未知代码兜底原值）
+  static MSXXCardCountryOption _resolveSingleIso2(String iso2) {
+    final record = MSXXCardIsoRegionsData.regionsByIso2[iso2];
+    if (record != null) {
+      return MSXXCardCountryOption(
+        code: record.code,
+        standardCode: record.standardCode,
+        nameZh: record.nameZh,
+        nameZhTw: record.nameZhTw,
+        nameEn: record.nameEn,
+        areaCode: record.areaCode,
       );
     }
-
-    if (allowedIso2Codes == null) {
-      return baseMap.values.toList(growable: false);
+    for (final item in MSXKYCOptionsData.countryList) {
+      final code = (item['code'] ?? '').trim().toUpperCase();
+      if (code == iso2) {
+        final zh = (item['nameZh'] ?? iso2).trim();
+        return MSXXCardCountryOption(
+          code: iso2,
+          standardCode: (item['standardCode'] ?? iso2).trim().toUpperCase(),
+          nameZh: zh,
+          nameZhTw: zh,
+          nameEn: (item['nameEn'] ?? iso2).trim(),
+          areaCode: (item['dialCode'] ?? '').trim(),
+        );
+      }
     }
+    return MSXXCardCountryOption(
+      code: iso2,
+      standardCode: iso2,
+      nameZh: iso2,
+      nameZhTw: iso2,
+      nameEn: iso2,
+      areaCode: '',
+    );
+  }
 
+  /// 构建国家/区号列表（对齐 Web `Intl.DisplayNames` 全量映射与 `tel-phone.js` 默认顺序）；
+  /// 若传入非空 `allowedIso2Codes` 则严格按白名单顺序保留并映射完整中英文名称与区号
+  static List<MSXXCardCountryOption> buildCountryOptions({
+    Iterable<String>? allowedIso2Codes,
+    bool onlyWithAreaCode = false,
+  }) {
     final normalizedAllowed = allowedIso2Codes
-        .map((e) => e.trim().toUpperCase())
+        ?.map((e) => e.trim().toUpperCase())
         .where((e) => e.isNotEmpty)
         .toList(growable: false);
-    if (normalizedAllowed.isEmpty) {
-      return baseMap.values.toList(growable: false);
-    }
+
+    final targetCodes =
+        (normalizedAllowed == null || normalizedAllowed.isEmpty)
+            ? MSXXCardIsoRegionsData.webTelPhoneOrder
+            : normalizedAllowed;
 
     final result = <MSXXCardCountryOption>[];
     final seen = <String>{};
-    for (final iso2 in normalizedAllowed) {
+    for (final iso2 in targetCodes) {
       if (!seen.add(iso2)) continue;
-      final existing = baseMap[iso2];
-      if (existing != null) {
-        result.add(existing);
-      } else {
-        result.add(
-          MSXXCardCountryOption(
-            code: iso2,
-            standardCode: iso2,
-            nameZh: iso2,
-            nameEn: iso2,
-            areaCode: '',
-          ),
-        );
+      final option = _resolveSingleIso2(iso2);
+      if (onlyWithAreaCode && option.areaCode.isEmpty) {
+        continue;
       }
+      result.add(option);
     }
     return result;
   }
@@ -146,16 +199,7 @@ class MSXXCardOpenCardRegionHelper {
   static MSXXCardCountryOption? findCountryByCode(String? code) {
     final normalized = (code ?? '').trim().toUpperCase();
     if (normalized.isEmpty) return null;
-    for (final opt in buildCountryOptions()) {
-      if (opt.code == normalized) return opt;
-    }
-    return MSXXCardCountryOption(
-      code: normalized,
-      standardCode: normalized,
-      nameZh: normalized,
-      nameEn: normalized,
-      areaCode: '',
-    );
+    return _resolveSingleIso2(normalized);
   }
 
   /// 将后端 `region-options` 原始列表解析为强类型树结构
@@ -168,16 +212,24 @@ class MSXXCardOpenCardRegionHelper {
         .toList(growable: false);
   }
 
-  /// 从 `region-options` 提取所有去重后的居住国家/地区二字码
+  /// 从 `region-options` 递归提取所有去重后的居住国家/地区合法两位 ISO 码（对齐 Web `countryCodesInTowns`）
   static List<String> countryCodesInTowns(dynamic rawTowns) {
     final towns = decorateTownOptions(rawTowns);
     final codes = <String>[];
     final seen = <String>{};
-    for (final item in towns) {
-      if (item.country.isNotEmpty && seen.add(item.country)) {
-        codes.add(item.country);
+    void walk(List<MSXXCardTownOption> items) {
+      for (final item in items) {
+        final code = item.country.trim().toUpperCase();
+        if (_iso2Pattern.hasMatch(code) && seen.add(code)) {
+          codes.add(code);
+        }
+        if (item.children.isNotEmpty) {
+          walk(item.children);
+        }
       }
     }
+
+    walk(towns);
     return codes;
   }
 

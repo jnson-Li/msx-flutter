@@ -5,9 +5,9 @@ import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_country_select_sheet.dart';
 
-Widget _buildHostApp(Widget home) {
+Widget _buildHostApp(Widget home, {Locale locale = const Locale('zh', 'CN')}) {
   return MaterialApp(
-    locale: const Locale('zh', 'CN'),
+    locale: locale,
     localizationsDelegates: Lt.localizationsDelegates,
     supportedLocales: Lt.supportedLocales,
     home: Scaffold(body: home),
@@ -70,6 +70,118 @@ void main() {
 
       expect(selected?.code, 'SG');
       expect(selected?.areaCode, '65');
+    });
+
+    testWidgets('全量 ISO 国家均展示对应简/繁/英文全称与手机区号，不出现两位英文缩写混排',
+        (tester) async {
+      final options = MSXXCardOpenCardRegionHelper.buildCountryOptions(
+        allowedIso2Codes: ['HK', 'AR', 'PK', 'AT'],
+      );
+
+      // 1. 简体中文模式：展示完整中文名与区号，不渲染裸 AR / PK / AT 缩写
+      await tester.pumpWidget(
+        _buildHostApp(
+          Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () {
+                showXCardCountrySelectSheet(
+                  ctx,
+                  title: '选择国家和地区',
+                  options: options,
+                  initialCode: 'HK',
+                  showAreaCode: true,
+                );
+              },
+              child: const Text('open_zh'),
+            ),
+          ),
+          locale: const Locale('zh', 'CN'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('open_zh'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('中国香港'), findsOneWidget);
+      expect(find.text('阿根廷'), findsOneWidget);
+      expect(find.text('巴基斯坦'), findsOneWidget);
+      expect(find.text('奥地利'), findsOneWidget);
+      expect(find.text('+54'), findsOneWidget);
+      expect(find.text('+92'), findsOneWidget);
+      expect(find.text('+43'), findsOneWidget);
+      expect(find.text('AR'), findsNothing);
+      expect(find.text('PK'), findsNothing);
+      expect(find.text('AT'), findsNothing);
+
+      // 支持通过繁体关键词搜索定位对应国家
+      await tester.enterText(
+        find.byKey(const Key('xcard_country_search_input')),
+        '奧地利',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('奥地利'), findsOneWidget);
+      expect(find.text('阿根廷'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('xcard_country_cancel_btn')));
+      await tester.pumpAndSettle();
+
+      // 2. 繁体中文模式：展示繁体全称
+      await tester.pumpWidget(
+        _buildHostApp(
+          Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () {
+                showXCardCountrySelectSheet(
+                  ctx,
+                  title: '選擇國家和地區',
+                  options: options,
+                  initialCode: 'HK',
+                );
+              },
+              child: const Text('open_tw'),
+            ),
+          ),
+          locale: const Locale('zh', 'TW'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('open_tw'));
+      await tester.pumpAndSettle();
+      expect(find.text('中國香港'), findsOneWidget);
+      expect(find.text('奧地利'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('xcard_country_cancel_btn')));
+      await tester.pumpAndSettle();
+
+      // 3. 英文模式：展示英文全称
+      await tester.pumpWidget(
+        _buildHostApp(
+          Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () {
+                showXCardCountrySelectSheet(
+                  ctx,
+                  title: 'Select Country',
+                  options: options,
+                  initialCode: 'HK',
+                );
+              },
+              child: const Text('open_en'),
+            ),
+          ),
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('open_en'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hong Kong'), findsOneWidget);
+      expect(find.text('Argentina'), findsOneWidget);
+      expect(find.text('Pakistan'), findsOneWidget);
+      expect(find.text('Austria'), findsOneWidget);
     });
   });
 }

@@ -70,6 +70,70 @@ void main() {
         ),
         'Image size cannot exceed 2MB',
       );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'err_poa_issue_required',
+          langOverride: 'zh',
+        ),
+        '请选择地址证明签发日期',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'err_poa_issue_future',
+          langOverride: 'zh_TW',
+        ),
+        '地址證明簽發日期不能晚於今天',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'err_poa_issue_future',
+          langOverride: 'en',
+        ),
+        'POA issue date cannot be later than today',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'expiry_long_term',
+          langOverride: 'zh',
+        ),
+        '长期',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'expiry_long_term',
+          langOverride: 'zh_TW',
+        ),
+        '長期',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'expiry_long_term',
+          langOverride: 'en',
+        ),
+        'Long-term',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(null, 'issue_date', langOverride: 'zh'),
+        '证件办理时间',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(null, 'expiry_date', langOverride: 'zh'),
+        '证件到期时间',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'err_issue_before_expiry',
+          langOverride: 'zh',
+        ),
+        '证件办理时间需早于证件到期时间',
+      );
     });
 
     test('resolveUploadErrorToast 优先解析开卡图片格式与 2MB 提示并兼容全球速汇错误回退', () {
