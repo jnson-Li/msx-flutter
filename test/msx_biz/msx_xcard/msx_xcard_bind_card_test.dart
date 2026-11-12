@@ -69,6 +69,7 @@ class FakeBindCardXCardRepository extends MSXXCardRepository {
   }
 
   Map<String, dynamic>? lastCreatedV2Payload;
+  Object? checkError;
   Map<String, dynamic> checkResponse = const {'isInputEmail': false};
   Map<String, dynamic> b2cAuthResponse = const {
     'status': 'none',
@@ -78,6 +79,9 @@ class FakeBindCardXCardRepository extends MSXXCardRepository {
 
   @override
   Future<dynamic> xcardCardV2CreatedCheck(Map<String, dynamic> data) async {
+    if (checkError != null) {
+      throw checkError!;
+    }
     return checkResponse;
   }
 
@@ -420,24 +424,26 @@ void main() {
     });
 
     testWidgets(
-        'onConfirmBind 当 b2c-auth-status 返回 reviewing 或 rejected 时直接跳转审核结果页',
+        'onConfirmBind 对齐 Web simple-bind-card.jsx：reviewing 跳转审核结果页，rejected 携带 16 位明文卡号直接进入开卡申请页重新上传材料',
         (tester) async {
       final repo = FakeBindCardXCardRepository()
         ..b2cAuthResponse = {
-          'status': 'rejected',
+          'status': 'reviewing',
           'needAuth': false,
-          'reason': '证件已过期',
+          'reason': '',
         };
-      String? targetCard;
-      String? targetStatus;
-      String? targetReason;
+      String? resultCard;
+      String? resultStatus;
+      String? openCardNo;
 
       final ctrl = MSXXcardSimpleBindController(
         repository: repo,
         onNavigateToResult: (cardNo, {required status, reason}) {
-          targetCard = cardNo;
-          targetStatus = status;
-          targetReason = reason;
+          resultCard = cardNo;
+          resultStatus = status;
+        },
+        onNavigateToOpenCard: (cardNo, {email}) {
+          openCardNo = cardNo;
         },
       );
       ctrl.onCardInput('8172121225629191');
@@ -454,12 +460,30 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // 1. reviewing -> 进入审核结果页
       await tester.tap(find.text('confirm_bind'));
       await tester.pumpAndSettle();
 
-      expect(targetCard, '8172121225629191');
-      expect(targetStatus, 'rejected');
-      expect(targetReason, '证件已过期');
+      expect(resultCard, '8172121225629191');
+      expect(resultStatus, 'reviewing');
+      expect(openCardNo, isNull);
+
+      // 2. rejected -> 即使 created-check 报错，仍对齐 Web 优先跳转开卡申请页重新上传材料
+      resultCard = null;
+      resultStatus = null;
+      repo
+        ..checkError = StateError('卡片状态需重传材料')
+        ..b2cAuthResponse = {
+          'status': 'rejected',
+          'needAuth': false,
+          'reason': '证件已过期',
+        };
+
+      await tester.tap(find.text('confirm_bind'));
+      await tester.pumpAndSettle();
+
+      expect(openCardNo, '8172121225629191');
+      expect(resultCard, isNull);
     });
 
     testWidgets(

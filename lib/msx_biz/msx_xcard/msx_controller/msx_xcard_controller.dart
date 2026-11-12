@@ -422,22 +422,27 @@ class MSXXcardController extends GetxController {
         currentCardId?.toString() == expectedCardId?.toString();
   }
 
-  /// 只读查询 B2C 认证状态：记录脱敏异常类型并标记错误态，避免静默吞掉网络或鉴权异常
+  static final RegExp _plainCardDigitsRegExp = RegExp(r'^\d{16}$');
+
+  /// 只读查询 B2C 认证状态（严格对齐 Web `ShowCards.jsx`）：
+  /// 1. `id` 与 `cardNumber` 互斥：有卡片 `id` 时仅传 `{'id': cardId}`，绝不同时附带卡列表中的脱敏掩码卡号（避免触发后端 `12215 卡类型异常`）；
+  /// 2. 仅在无 `id` 且 `cardNumber` 为 16 位纯数字明文时回退传 `{'cardNumber': cleanCardNumber}`；
+  /// 3. 记录脱敏异常类型并标记错误态，避免静默吞掉网络或鉴权异常。
   Future<_CardStatusQueryOutcome> _queryB2cAuthSafely({
     required String cardNumber,
     required dynamic cardId,
   }) async {
-    final hasId = cardId != null && cardId.toString().isNotEmpty;
-    final hasUnmaskedCardNumber =
-        cardNumber.isNotEmpty && !cardNumber.contains('*');
-    if (!hasId && !hasUnmaskedCardNumber) {
+    final hasId = cardId != null && cardId.toString().trim().isNotEmpty;
+    final cleanCardNumber = cardNumber.replaceAll(' ', '');
+    final hasPlain16Digits = _plainCardDigitsRegExp.hasMatch(cleanCardNumber);
+    if (!hasId && !hasPlain16Digits) {
       return const _CardStatusQueryOutcome.ok(null);
     }
     try {
-      final res = await _repository.xcardCardV2B2cAuth(<String, dynamic>{
-        if (hasId) 'id': cardId,
-        if (cardNumber.isNotEmpty) 'cardNumber': cardNumber,
-      });
+      final payload = hasId
+          ? <String, dynamic>{'id': cardId}
+          : <String, dynamic>{'cardNumber': cleanCardNumber};
+      final res = await _repository.xcardCardV2B2cAuth(payload);
       return _CardStatusQueryOutcome.ok(res);
     } catch (e) {
       debugPrint(

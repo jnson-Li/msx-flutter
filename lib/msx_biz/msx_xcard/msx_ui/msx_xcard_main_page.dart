@@ -12,7 +12,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_action_buttons
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_activation_bottom_sheet.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
-import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_result_page.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
@@ -406,22 +406,28 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
             orElse: () => '',
           );
 
+      final cardId = activeCard['id'];
+      final cardIdStr = cardId?.toString().trim() ?? '';
       final banners = <Widget>[];
 
-      // 1. B2C 开卡实名审核状态横幅（1:1 还原设计稿 `审核中.png` 与 `审核失败.png`）
+      // 1. B2C 开卡实名审核状态横幅（对齐 Web `ShowCards.jsx`，按卡片 `id` 跳转 `/xcard/open-card/result`，不传脱敏掩码卡号）
       if (b2cStatus == 'reviewing') {
         banners.add(
           GestureDetector(
             key: const Key('xcard_home_b2c_reviewing_banner'),
             onTap: () {
+              if (cardIdStr.isEmpty) return;
               final args = <String, dynamic>{
-                'cardNumber': cardNumberStr,
+                'id': cardId,
                 'status': 'reviewing',
               };
               if (GoRouter.maybeOf(context) != null) {
-                context.push('/xcard/open-card/result', extra: args);
+                context.push(MSXXCardOpenCardResultPage.routePath, extra: args);
               } else {
-                Get.toNamed('/xcard/open-card/result', arguments: args);
+                Get.toNamed(
+                  MSXXCardOpenCardResultPage.routePath,
+                  arguments: args,
+                );
               }
             },
             child: Container(
@@ -506,11 +512,19 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
           GestureDetector(
             key: const Key('xcard_home_b2c_rejected_banner'),
             onTap: () {
-              final args = <String, dynamic>{'cardNumber': cardNumberStr};
+              if (cardIdStr.isEmpty) return;
+              final args = <String, dynamic>{
+                'id': cardId,
+                'status': 'rejected',
+                if (b2cReason.isNotEmpty) 'reason': b2cReason,
+              };
               if (GoRouter.maybeOf(context) != null) {
-                context.push(MSXXCardOpenCardPage.routePath, extra: args);
+                context.push(MSXXCardOpenCardResultPage.routePath, extra: args);
               } else {
-                Get.toNamed(MSXXCardOpenCardPage.routePath, arguments: args);
+                Get.toNamed(
+                  MSXXCardOpenCardResultPage.routePath,
+                  arguments: args,
+                );
               }
             },
             child: Container(

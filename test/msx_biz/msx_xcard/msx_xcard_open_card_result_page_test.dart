@@ -24,7 +24,9 @@ class _ResultFlowFakeXCardRepository extends MSXXCardRepository {
         );
 
   List<Map<String, dynamic>> currentCards = <Map<String, dynamic>>[];
+  List<Map<String, dynamic>> b2cAuthPayloads = <Map<String, dynamic>>[];
   String b2cStatus = 'reviewing';
+  String b2cReason = '';
   int fetchCardListCount = 0;
 
   @override
@@ -44,11 +46,17 @@ class _ResultFlowFakeXCardRepository extends MSXXCardRepository {
   }
 
   @override
+  Future<dynamic> xcardCardV2CreatedCheck(Map<String, dynamic> data) async {
+    return <String, dynamic>{'isInputEmail': false, 'reason': ''};
+  }
+
+  @override
   Future<dynamic> xcardCardV2B2cAuth(Map<String, dynamic> data) async {
+    b2cAuthPayloads.add(Map<String, dynamic>.from(data));
     return <String, dynamic>{
       'status': b2cStatus,
       'needAuth': false,
-      'reason': '',
+      'reason': b2cReason,
     };
   }
 
@@ -437,6 +445,196 @@ void main() {
       expect(xCardCtrl.cardList.length, 3);
       expect(xCardCtrl.activeCardIndex.value, 0);
       expect(find.textContaining('3333'), findsOneWidget);
+    });
+
+    testWidgets(
+        'MSXXCardOpenCardResultPage 入参对齐 Web authPayload：16 位纯数字传 cardNumber，脱敏掩码+id 仅传整数 id，仅脱敏掩码不发请求',
+        (tester) async {
+      final payloads = <Map<String, dynamic>?>[];
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/b2c-auth-status') {
+            payloads.add(data);
+            return {'status': 'passed', 'needAuth': false, 'reason': ''};
+          }
+          return null;
+        },
+      );
+
+      // 1. 传入卡片 id + 脱敏掩码卡号 -> 仅发送 {'id': 9001}，绝不发送掩码 cardNumber
+      await tester.pumpWidget(
+        _buildHostApp(
+          MSXXCardOpenCardResultPage(
+            key: const ValueKey('result_by_id'),
+            initialCardId: '9001',
+            initialCardNumber: '409636******7549',
+            initialStatus: 'approved',
+            repository: repo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(payloads.length, 1);
+      expect(payloads[0], {'id': 9001});
+      expect(payloads[0]!.containsKey('cardNumber'), isFalse);
+
+      // 2. 传入 16 位明文纯数字卡号 -> 仅发送 {'cardNumber': '8172121225629191'}
+      await tester.pumpWidget(
+        _buildHostApp(
+          MSXXCardOpenCardResultPage(
+            key: const ValueKey('result_by_plain_card'),
+            initialCardNumber: '8172121225629191',
+            initialStatus: 'approved',
+            repository: repo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(payloads.length, 2);
+      expect(payloads[1], {'cardNumber': '8172121225629191'});
+      expect(payloads[1]!.containsKey('id'), isFalse);
+
+      // 3. 仅传入含 * 的脱敏掩码卡号且无 id -> 跳过请求，避免触发后端 12215
+      await tester.pumpWidget(
+        _buildHostApp(
+          MSXXCardOpenCardResultPage(
+            key: const ValueKey('result_masked_only'),
+            initialCardNumber: '409636******7549',
+            initialStatus: 'approved',
+            repository: repo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(payloads.length, 2);
+    });
+
+    testWidgets(
+        'XCard 首页 B2C 横幅与结果页对齐 Web 链路：rejected 横幅按 id 进入审核结果页，点击「重新上传材料」跳转 simple-bind，输入 16 位卡号后进入 open-card',
+        (tester) async {
+      final repo = _ResultFlowFakeXCardRepository()
+        ..b2cStatus = 'rejected'
+        ..b2cReason = '手持证件照不清晰'
+        ..currentCards = <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 9002,
+            'card_no': '409636******7549',
+            'cardNumber': '409636******7549',
+            'status': 'normal',
+            'amount': '0',
+            'level': 'level_silver',
+          },
+        ];
+      final xCardCtrl = Get.put(
+        MSXXcardController(
+          repository: repo,
+          isLoggedIn: () => true,
+        ),
+      );
+
+      Map<String, dynamic>? openCardExtra;
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: <RouteBase>[
+          GoRoute(
+            path: '/',
+            builder: (context, state) => MSXXcardMainPage(
+              showBackIcon: false,
+              controller: xCardCtrl,
+            ),
+          ),
+          GoRoute(
+            path: '/xcard/open-card/result',
+            builder: (context, state) {
+              final extra =
+                  state.extra as Map<String, dynamic>? ?? <String, dynamic>{};
+              return MSXXCardOpenCardResultPage(
+                initialCardNumber: extra['cardNumber']?.toString(),
+                initialCardId: (extra['cardId'] ?? extra['id'])?.toString(),
+                initialStatus: extra['status']?.toString() ?? 'reviewing',
+                initialReason: extra['reason']?.toString() ?? '',
+                repository: repo,
+              );
+            },
+          ),
+          GoRoute(
+            path: '/xcard/simple-bind',
+            builder: (context, state) {
+              Get.put(MSXXcardSimpleBindController(repository: repo));
+              return const MSXSimpleBindCardPage();
+            },
+          ),
+          GoRoute(
+            path: '/xcard/open-card',
+            builder: (context, state) {
+              openCardExtra =
+                  state.extra as Map<String, dynamic>? ?? <String, dynamic>{};
+              return Scaffold(
+                body: Center(
+                  child: Text('open_card_target:${openCardExtra?['cardNumber']}'),
+                ),
+              );
+            },
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MSXAppTheme(
+          theme: MSXAppThemeData.light(),
+          child: MaterialApp.router(
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: Lt.localizationsDelegates,
+            supportedLocales: Lt.supportedLocales,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. 首页拉取卡列表后仅以 {'id': 9002} 查询 b2c-auth-status，展示 rejected 横幅
+      expect(repo.b2cAuthPayloads, [
+        {'id': 9002}
+      ]);
+      expect(
+        find.byKey(const Key('xcard_home_b2c_rejected_banner')),
+        findsOneWidget,
+      );
+
+      // 2. 点击首页 rejected 横幅 -> 携带 id 跳转 /xcard/open-card/result，结果页同样仅发送 {'id': 9002}
+      final rejectedBannerFinder =
+          find.byKey(const Key('xcard_home_b2c_rejected_banner'));
+      await tester.ensureVisible(rejectedBannerFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(rejectedBannerFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MSXXCardOpenCardResultPage), findsOneWidget);
+      expect(find.text('审核未通过'), findsOneWidget);
+      expect(find.text('失败原因：手持证件照不清晰'), findsOneWidget);
+      expect(repo.b2cAuthPayloads.last, {'id': 9002});
+
+      // 3. 点击结果页「重新上传材料」 -> 跳转至 /xcard/simple-bind 输入 16 位明文卡号
+      await tester.tap(find.byKey(const Key('xcard_result_resubmit_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MSXSimpleBindCardPage), findsOneWidget);
+
+      // 4. 在 simple-bind 输入 16 位明文卡号并点击确认 -> b2cStatus=rejected 时携带 16 位明文卡号进入 /xcard/open-card
+      await tester.enterText(find.byType(TextField), '4096360000007549');
+      await tester.pump();
+      await tester.tap(
+        find.text(
+          Lt.of(tester.element(find.byType(MSXSimpleBindCardPage)))
+              .xcard_btn_confirm_bind,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(repo.b2cAuthPayloads.last, {'cardNumber': '4096360000007549'});
+      expect(openCardExtra?['cardNumber'], '4096360000007549');
+      expect(find.text('open_card_target:4096360000007549'), findsOneWidget);
     });
   });
 }

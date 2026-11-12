@@ -72,8 +72,14 @@ class MSXXcardSimpleBindController extends GetxController {
       MSXLoading.show();
     }
     try {
+      Object? checkError;
       final results = await Future.wait<dynamic>([
-        _repository.xcardCardV2CreatedCheck({'cardNumber': cardDigits}),
+        _repository
+            .xcardCardV2CreatedCheck({'cardNumber': cardDigits})
+            .catchError((Object e) {
+          checkError = e;
+          return null;
+        }),
         _repository
             .xcardCardV2B2cAuth({'cardNumber': cardDigits})
             .catchError((_) => null),
@@ -94,8 +100,18 @@ class MSXXcardSimpleBindController extends GetxController {
 
       if (!context.mounted) return;
 
-      // 分支 1：正在审核或已驳回，直接进入审核结果页
-      if (authStatus == 'reviewing' || authStatus == 'rejected') {
+      // 分支 1a：对齐 Web `simple-bind-card.jsx`，已驳回（rejected）直接携带 16 位明文卡号进入开卡页重新上传材料
+      if (authStatus == 'rejected') {
+        _navigateToOpenCardPage(context, cardDigits);
+        return;
+      }
+
+      if (checkError != null) {
+        throw checkError!;
+      }
+
+      // 分支 1b：正在审核（reviewing），直接进入审核结果页
+      if (authStatus == 'reviewing') {
         _navigateToResultPage(
           context,
           cardDigits,

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
-import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
 /// XCard B2C 开卡实名申请审核结果页（对齐设计稿 `审核中 · APP.png`、`审核未通过 · APP.png`、`审核通过 · APP.png` 与 Web `result.jsx`）
@@ -11,6 +10,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 /// 并在 `reviewing` 状态下以 5 秒间隔轮询 `POST /api/xcard/card/v2/b2c-auth-status`，到达终态或组件销毁时立即释放定时器。
 class MSXXCardOpenCardResultPage extends StatefulWidget {
   static const String routePath = '/xcard/open-card/result';
+  static const String simpleBindRoutePath = '/xcard/simple-bind';
 
   /// 绑卡与开卡流程中的中间路由集合，返回首页时需一并出栈以对齐 Web `navigate('/xcard', { replace: true })`
   static const Set<String> _intermediateBindRoutePaths = <String>{
@@ -97,6 +97,9 @@ class _MSXXCardOpenCardResultPageState
   Timer? _pollTimer;
   bool _isPollingRequestInFlight = false;
 
+  static final RegExp _plainCardDigitsRegExp = RegExp(r'^\d{16}$');
+  static final RegExp _numericIdRegExp = RegExp(r'^\d+$');
+
   @override
   void initState() {
     super.initState();
@@ -126,7 +129,7 @@ class _MSXXCardOpenCardResultPageState
       }
     }
 
-    if (_cardNumber.isNotEmpty || _cardId.isNotEmpty) {
+    if (_buildAuthPayload() != null) {
       _fetchB2cAuthStatus();
       _startPollingIfNeeded();
     }
@@ -136,6 +139,31 @@ class _MSXXCardOpenCardResultPageState
   void dispose() {
     _stopPolling();
     super.dispose();
+  }
+
+  /// 组装 `b2c-auth-status` 查询入参（严格对齐 Web `result.jsx` `authPayload`）：
+  /// 1. 仅当卡号为 16 位纯数字明文时传 `{'cardNumber': ...}`；
+  /// 2. 否则按卡片 `id` 传 `{'id': ...}`（数字字符串转为 `int`），绝不上传含 `*` 的脱敏掩码卡号。
+  Map<String, dynamic>? _buildAuthPayload() {
+    final cleanCard = _cardNumber.replaceAll(' ', '');
+    if (_plainCardDigitsRegExp.hasMatch(cleanCard)) {
+      return <String, dynamic>{'cardNumber': cleanCard};
+    }
+    if (_cardId.isNotEmpty) {
+      return <String, dynamic>{
+        'id': _numericIdRegExp.hasMatch(_cardId)
+            ? (int.tryParse(_cardId) ?? _cardId)
+            : _cardId,
+      };
+    }
+    if (cleanCard.isNotEmpty && !cleanCard.contains('*')) {
+      return <String, dynamic>{
+        'id': _numericIdRegExp.hasMatch(cleanCard)
+            ? (int.tryParse(cleanCard) ?? cleanCard)
+            : cleanCard,
+      };
+    }
+    return null;
   }
 
   /// 将后端返回的状态码归一化为 reviewing / approved / rejected（兼容 passed / approved）
@@ -151,7 +179,7 @@ class _MSXXCardOpenCardResultPageState
     _stopPolling();
     if (_status == 'approved' ||
         _status == 'rejected' ||
-        (_cardNumber.isEmpty && _cardId.isEmpty)) {
+        _buildAuthPayload() == null) {
       return;
     }
     _pollTimer = Timer.periodic(widget.pollInterval, (_) {
@@ -167,16 +195,12 @@ class _MSXXCardOpenCardResultPageState
 
   /// 查询当前卡号或卡片 ID 的 B2C 实名认证状态并更新界面
   Future<void> _fetchB2cAuthStatus() async {
-    if (_isPollingRequestInFlight ||
-        (_cardNumber.isEmpty && _cardId.isEmpty) ||
-        !mounted) {
+    final payload = _buildAuthPayload();
+    if (_isPollingRequestInFlight || payload == null || !mounted) {
       return;
     }
     _isPollingRequestInFlight = true;
     try {
-      final payload = _cardNumber.isNotEmpty
-          ? <String, dynamic>{'cardNumber': _cardNumber}
-          : <String, dynamic>{'id': int.tryParse(_cardId) ?? _cardId};
       final res = await _repository.xcardCardV2B2cAuth(payload);
       if (!mounted || res is! Map) return;
       final nextRawStatus = (res['status'] ?? '').toString().trim();
@@ -241,21 +265,17 @@ class _MSXXCardOpenCardResultPageState
     }
   }
 
-  /// 处理点击「重新上传材料」跳转回开卡申请页
+  /// 处理点击「重新上传材料」跳转至输入 16 位明文卡号页（严格对齐 Web `result.jsx` `actionTo: '/xcard/simple-bind'`）
   void _handleResubmit() {
     if (widget.onResubmit != null) {
       widget.onResubmit!(_cardNumber);
       return;
     }
-    final args = <String, dynamic>{
-      if (_cardNumber.isNotEmpty) 'cardNumber': _cardNumber,
-      if (_cardId.isNotEmpty) 'id': _cardId,
-    };
     if (GoRouter.maybeOf(context) != null) {
-      context.pushReplacement(MSXXCardOpenCardPage.routePath, extra: args);
+      context.pushReplacement(MSXXCardOpenCardResultPage.simpleBindRoutePath);
       return;
     }
-    Get.offNamed(MSXXCardOpenCardPage.routePath, arguments: args);
+    Get.offNamed(MSXXCardOpenCardResultPage.simpleBindRoutePath);
   }
 
   /// 处理点击底部返回首页或绑定银行卡按钮

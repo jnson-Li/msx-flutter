@@ -30,20 +30,20 @@ void main() {
                 {
                   'id': 101,
                   'card_no': 'c_101',
-                  'cardNumber': '8172121225629191',
+                  'cardNumber': '409636******0101',
                   'status': 'active',
                 },
                 {
                   'id': 102,
                   'card_no': 'c_102',
-                  'cardNumber': '8172121225629292',
+                  'cardNumber': '409636******0102',
                   'status': 'active',
                 },
               ],
             };
           }
           if (path == '/api/xcard/card/v2/b2c-auth-status') {
-            if (data?['cardNumber'] == '8172121225629191') {
+            if (data?['id'] == 101) {
               return {
                 'status': 'rejected',
                 'needAuth': false,
@@ -92,6 +92,79 @@ void main() {
 
       expect(ctrl.activeCardB2cStatus.value, 'approved');
       expect(ctrl.activeCardBindStatus.value, 1);
+
+      final b2cCalls = calls
+          .where((e) => e['path'] == '/api/xcard/card/v2/b2c-auth-status')
+          .map((e) => e['data'])
+          .toList();
+      expect(b2cCalls, [
+        {'id': 101},
+        {'id': 101},
+        {'id': 102},
+      ]);
+
+      ctrl.onClose();
+    });
+
+    test('b2c-auth-status 入参严格互斥：有 id 仅传 id，无 id 且 16 位纯数字卡号才传 cardNumber，脱敏掩码无 id 不发请求',
+        () async {
+      final b2cPayloads = <Map<String, dynamic>?>[];
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/b2c-auth-status') {
+            b2cPayloads.add(data);
+            return {'status': 'passed', 'needAuth': false, 'reason': ''};
+          }
+          if (path == '/api/xcard/card/v2/bind-start') {
+            return {'statusInformation': 1};
+          }
+          return null;
+        },
+      );
+
+      final ctrl = MSXXcardController(
+        repository: repo,
+        isLoggedIn: () => true,
+      );
+      ctrl.cardList.assignAll([
+        {
+          'id': 501,
+          'card_no': '409636******7549',
+          'cardNumber': '409636******7549',
+          'status': 'normal',
+        },
+        {
+          'id': null,
+          'card_no': 'c_plain_502',
+          'cardNumber': '8172 1212 2562 9502',
+          'status': 'normal',
+        },
+        {
+          'id': '',
+          'card_no': '409636******0000',
+          'cardNumber': '409636******0000',
+          'status': 'wait_process',
+        },
+      ]);
+
+      // 1. 有 id + 脱敏掩码卡号：仅传 {'id': 501}，绝不附带掩码 cardNumber
+      await ctrl.checkActiveCardBindAndB2cStatus();
+      expect(b2cPayloads.length, 1);
+      expect(b2cPayloads[0], {'id': 501});
+      expect(b2cPayloads[0]!.containsKey('cardNumber'), isFalse);
+
+      // 2. 无 id + 16 位明文数字卡号（允许含空格）：仅传 {'cardNumber': '8172121225629502'}
+      ctrl.setActiveCardIndex(1);
+      await Future<void>.delayed(Duration.zero);
+      expect(b2cPayloads.length, 2);
+      expect(b2cPayloads[1], {'cardNumber': '8172121225629502'});
+      expect(b2cPayloads[1]!.containsKey('id'), isFalse);
+
+      // 3. 无 id + 脱敏掩码卡号：跳过请求，不触发后端 12215 卡类型异常
+      ctrl.setActiveCardIndex(2);
+      await Future<void>.delayed(Duration.zero);
+      expect(b2cPayloads.length, 2);
 
       ctrl.onClose();
     });
