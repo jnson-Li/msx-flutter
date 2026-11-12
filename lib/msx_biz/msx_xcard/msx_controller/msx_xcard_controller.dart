@@ -74,10 +74,24 @@ class MSXXcardController extends GetxController {
 
   var activeCardIndex = 0.obs;
 
+  /// 当前激活卡片的 B2C 实名认证状态（none / reviewing / rejected / approved）与原因
+  final RxString activeCardB2cStatus = ''.obs;
+  final RxString activeCardB2cReason = ''.obs;
+
+  /// 当前激活卡片的 V2 绑卡状态（1=成功, 2=处理中, 3=失败, 4=需换绑邮箱）与失败原因
+  final RxnInt activeCardBindStatus = RxnInt(null);
+  final RxString activeCardBindFailReason = ''.obs;
+  Timer? _statusPollTimer;
+  int _statusCheckVersion = 0;
+
   void setActiveCardIndex(int index) {
     if (activeCardIndex.value != index) {
       activeCardIndex.value = index;
       clearPrivacyInfo(); // hide CVV when swiping to another card
+      // 切卡时先失效上一张卡的在途轮询并清空旧横幅状态，避免旧卡响应脏写新卡片或闪烁旧状态
+      _stopStatusPolling();
+      _clearActiveCardStatusState();
+      unawaited(checkActiveCardBindAndB2cStatus());
     }
   }
 
@@ -93,6 +107,7 @@ class MSXXcardController extends GetxController {
 
   @override
   void onClose() {
+    _stopStatusPolling();
     _loginStatusSubscription?.cancel();
     _loginStatusSubscription = null;
     _deleteSubTabControllers();
@@ -136,11 +151,16 @@ class MSXXcardController extends GetxController {
   /// 清空用户私有卡片缓存、隐私信息与请求序列号，使在途旧请求结果自动失效
   void resetUserState() {
     _fetchRequestVersion++;
+    _stopStatusPolling();
     clearPrivacyInfo();
     _deleteSubTabControllers();
     cardList.clear();
     hasLoadedCardList.value = false;
     activeCardIndex.value = 0;
+    activeCardB2cStatus.value = '';
+    activeCardB2cReason.value = '';
+    activeCardBindStatus.value = null;
+    activeCardBindFailReason.value = '';
     cardPrivacyInfo.value = null;
     cardListErrorStatus.value = null;
     isCardListLoading.value = false;
@@ -191,11 +211,19 @@ class MSXXcardController extends GetxController {
         }
         hasLoadedCardList.value = true;
         cardListErrorStatus.value = null;
+        if (nextList.isNotEmpty) {
+          unawaited(checkActiveCardBindAndB2cStatus());
+        } else {
+          _stopStatusPolling();
+          _clearActiveCardStatusState();
+        }
       } else {
         cardList.value = [];
         activeCardIndex.value = 0;
         hasLoadedCardList.value = true;
         cardListErrorStatus.value = null;
+        _stopStatusPolling();
+        _clearActiveCardStatusState();
       }
     } catch (e) {
       if (isClosed || requestVersion != _fetchRequestVersion) {
@@ -329,4 +357,218 @@ class MSXXcardController extends GetxController {
       }
     }
   }
+
+  /// 清空当前激活卡片的 B2C 实名与 V2 绑卡展示状态
+  void _clearActiveCardStatusState() {
+    activeCardB2cStatus.value = '';
+    activeCardB2cReason.value = '';
+    activeCardBindStatus.value = null;
+    activeCardBindFailReason.value = '';
+  }
+
+  /// 停止当前激活卡片的 5 秒状态轮询定时器，并递增版本号使在途请求失效
+  void _stopStatusPolling() {
+    _statusCheckVersion++;
+    _statusPollTimer?.cancel();
+    _statusPollTimer = null;
+  }
+
+  /// 校验当前选中的激活卡片是否仍与发起状态查询时的卡片一致，防止切卡竞态脏写
+  bool _matchesActiveCard({
+    required String expectedCardNo,
+    required dynamic expectedCardId,
+  }) {
+    if (cardList.isEmpty || activeCardIndex.value >= cardList.length) {
+      return false;
+    }
+    final current = cardList[activeCardIndex.value];
+    if (current is! Map) return false;
+    final currentCardNo =
+        (current['card_no'] ?? current['cardNo'] ?? '').toString().trim();
+    final currentCardId = current['id'];
+    return currentCardNo == expectedCardNo &&
+        currentCardId?.toString() == expectedCardId?.toString();
+  }
+
+  /// 只读查询 B2C 认证状态：记录脱敏异常类型并标记错误态，避免静默吞掉网络或鉴权异常
+  Future<_CardStatusQueryOutcome> _queryB2cAuthSafely({
+    required String cardNumber,
+    required dynamic cardId,
+  }) async {
+    final hasId = cardId != null && cardId.toString().isNotEmpty;
+    final hasUnmaskedCardNumber =
+        cardNumber.isNotEmpty && !cardNumber.contains('*');
+    if (!hasId && !hasUnmaskedCardNumber) {
+      return const _CardStatusQueryOutcome.ok(null);
+    }
+    try {
+      final res = await _repository.xcardCardV2B2cAuth(<String, dynamic>{
+        if (hasId) 'id': cardId,
+        if (cardNumber.isNotEmpty) 'cardNumber': cardNumber,
+      });
+      return _CardStatusQueryOutcome.ok(res);
+    } catch (e) {
+      debugPrint(
+        '[MSXXcardController] queryB2cAuthStatus error: ${e.runtimeType}',
+      );
+      return const _CardStatusQueryOutcome.error();
+    }
+  }
+
+  /// 只读查询卡片绑定进度：调用幂等查询封装 `queryCardV2BindStatus`（对应 Web `ShowCards.jsx`
+  /// `requestBindStatus`，仅读取 `{ statusInformation, email }`，发起绑卡写操作走 `/v2/created`）
+  Future<_CardStatusQueryOutcome> _queryBindStatusSafely({
+    required String cardNo,
+    required dynamic cardId,
+  }) async {
+    if (cardNo.isEmpty || cardNo.contains('*')) {
+      return const _CardStatusQueryOutcome.ok(null);
+    }
+    try {
+      final res = await _repository.queryCardV2BindStatus(
+        cardNo: cardNo,
+        id: cardId,
+      );
+      return _CardStatusQueryOutcome.ok(res);
+    } catch (e) {
+      debugPrint(
+        '[MSXXcardController] queryBindStatus error: ${e.runtimeType}',
+      );
+      return const _CardStatusQueryOutcome.error();
+    }
+  }
+
+  /// 单飞只读查询当前选中卡片的 `b2c-auth-status` 与幂等绑卡进度 `queryCardV2BindStatus`：
+  /// 1. 通过 `_statusCheckVersion` 与当前卡片标识双重校验拦截切卡/登出后的过期在途响应；
+  /// 2. 网络抖动报错时记录脱敏日志并保留上一次已知状态，不误关横幅与轮询；
+  /// 3. 仅在当次查询完成后按需调度下一次单次 `Timer`，杜绝慢网下并发重叠轮询。
+  Future<void> checkActiveCardBindAndB2cStatus({
+    Duration pollInterval = const Duration(seconds: 5),
+  }) async {
+    if (isClosed ||
+        cardList.isEmpty ||
+        activeCardIndex.value >= cardList.length) {
+      _stopStatusPolling();
+      _clearActiveCardStatusState();
+      return;
+    }
+    final activeCard = cardList[activeCardIndex.value];
+    if (activeCard is! Map) {
+      _stopStatusPolling();
+      return;
+    }
+
+    _statusPollTimer?.cancel();
+    _statusPollTimer = null;
+    final int checkVersion = ++_statusCheckVersion;
+
+    final cardNo = (activeCard['card_no'] ?? activeCard['cardNo'] ?? '')
+        .toString()
+        .trim();
+    final cardNumber = (activeCard['cardNumber'] ??
+            activeCard['card_number'] ??
+            cardNo)
+        .toString()
+        .trim();
+    final cardId = activeCard['id'];
+
+    final results = await Future.wait<_CardStatusQueryOutcome>([
+      _queryB2cAuthSafely(cardNumber: cardNumber, cardId: cardId),
+      _queryBindStatusSafely(cardNo: cardNo, cardId: cardId),
+    ]);
+
+    if (isClosed ||
+        checkVersion != _statusCheckVersion ||
+        !_matchesActiveCard(
+          expectedCardNo: cardNo,
+          expectedCardId: cardId,
+        )) {
+      return;
+    }
+
+    final b2cOutcome = results[0];
+    final bindOutcome = results[1];
+
+    if (!b2cOutcome.hasError) {
+      final b2cRes = b2cOutcome.data;
+      if (b2cRes is Map) {
+        activeCardB2cStatus.value =
+            (b2cRes['status'] ?? '').toString().trim().toLowerCase();
+        activeCardB2cReason.value = (b2cRes['reason'] ?? '').toString().trim();
+      } else {
+        activeCardB2cStatus.value = '';
+        activeCardB2cReason.value = '';
+      }
+    }
+
+    if (!bindOutcome.hasError) {
+      final bindRes = bindOutcome.data;
+      if (bindRes is Map) {
+        final rawStatus = bindRes['statusInformation'] ??
+            bindRes['status'] ??
+            bindRes['bindStatus'];
+        activeCardBindStatus.value = rawStatus is int
+            ? rawStatus
+            : int.tryParse(rawStatus?.toString() ?? '');
+        activeCardBindFailReason.value =
+            (bindRes['reason'] ?? bindRes['msg'] ?? '').toString().trim();
+      } else {
+        activeCardBindStatus.value = null;
+        activeCardBindFailReason.value = '';
+      }
+    }
+
+    final shouldPoll = activeCardB2cStatus.value == 'reviewing' ||
+        activeCardBindStatus.value == 2;
+    if (shouldPoll) {
+      _statusPollTimer = Timer(pollInterval, () {
+        if (!isClosed && checkVersion == _statusCheckVersion) {
+          unawaited(
+            checkActiveCardBindAndB2cStatus(pollInterval: pollInterval),
+          );
+        }
+      });
+    } else {
+      _statusPollTimer?.cancel();
+      _statusPollTimer = null;
+    }
+  }
+
+  /// 调用 `POST /api/xcard/card/v2/change-email` 为当前处于状态 4 的卡片更换绑定邮箱
+  Future<MSXXCardActionResult> changeBindEmail(String newEmail) async {
+    if (cardList.isEmpty || activeCardIndex.value >= cardList.length) {
+      return const MSXXCardActionResult.failure();
+    }
+    final activeCard = cardList[activeCardIndex.value];
+    if (activeCard is! Map) {
+      return const MSXXCardActionResult.failure();
+    }
+    final cardNo = (activeCard['card_no'] ?? activeCard['cardNo'] ?? '')
+        .toString()
+        .trim();
+    final cardId = activeCard['id'];
+    try {
+      final res = await _repository.xcardCardV2ChangeEmail({
+        'cardNo': cardNo,
+        if (cardId != null) 'id': cardId,
+        'newEmail': newEmail.trim(),
+      });
+      await checkActiveCardBindAndB2cStatus();
+      return MSXXCardActionResult.success(data: res);
+    } catch (e) {
+      return MSXXCardRepository.mapActionException(e);
+    }
+  }
+}
+
+/// 单次只读卡片状态查询结果，区分“接口正常返回（含空数据）”与“请求异常”以保留已展示的轮询状态
+class _CardStatusQueryOutcome {
+  final bool hasError;
+  final dynamic data;
+
+  const _CardStatusQueryOutcome.ok(this.data) : hasError = false;
+
+  const _CardStatusQueryOutcome.error()
+      : hasError = true,
+        data = null;
 }

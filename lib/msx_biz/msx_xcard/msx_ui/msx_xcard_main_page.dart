@@ -11,6 +11,8 @@ import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_show_cards_wid
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_action_buttons_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_activation_bottom_sheet.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXXcardMainPage extends StatefulWidget {
@@ -260,29 +262,39 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
       }
       final activeCard = cardList[activeIndex];
       final status = activeCard['status'];
+      final b2cStatus = _controller.activeCardB2cStatus.value;
+      final b2cReason = _controller.activeCardB2cReason.value;
+      final bindStatus = _controller.activeCardBindStatus.value;
+      final bindFailReason = _controller.activeCardBindFailReason.value;
+      final cardNoStr =
+          (activeCard['card_no'] ?? activeCard['cardNo'])?.toString() ?? '';
+      final cardNumberStr =
+          (activeCard['cardNumber'] ?? activeCard['card_number'] ?? cardNoStr)
+              .toString();
 
-      if (status == 'un_activated') {
-        return Padding(
-          padding: const EdgeInsets.only(top: 12.0),
-          child: GestureDetector(
+      final banners = <Widget>[];
+
+      // 1. B2C 开卡实名审核状态横幅（1:1 还原设计稿 `审核中.png` 与 `审核失败.png`）
+      if (b2cStatus == 'reviewing') {
+        banners.add(
+          GestureDetector(
+            key: const Key('xcard_home_b2c_reviewing_banner'),
             onTap: () {
-              // 弹出激活卡片弹窗（兼容接口返回的 card_no 与 cardNo 字段）
-              final cardNoStr =
-                  (activeCard['card_no'] ?? activeCard['cardNo'])?.toString() ??
-                      '';
-              showXCardActivationBottomSheet(
-                context,
-                cardNumber: (activeCard['cardNumber'] ?? cardNoStr).toString(),
-                cardNo: cardNoStr,
-                onSuccess: () {
-                  _controller.fetchCardList(showLoading: true);
-                },
-              );
+              final args = <String, dynamic>{
+                'cardNumber': cardNumberStr,
+                'status': 'reviewing',
+              };
+              if (GoRouter.maybeOf(context) != null) {
+                context.push('/xcard/open-card/result', extra: args);
+              } else {
+                Get.toNamed('/xcard/open-card/result', arguments: args);
+              }
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: context.cvColors().bgOrange, // Warning background
+                color: context.cvColors().bgOrange,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -292,7 +304,96 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
                     padding: EdgeInsets.only(top: 2.0),
                     child: Icon(
                       Icons.error,
-                      color: Color(0xFFFDB022),
+                      color: Color(0xFFF79009),
+                      size: 16,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              MSXXCardOpenCardStrings.tr(
+                                context,
+                                'home_b2c_reviewing_title',
+                              ),
+                              style: context.font12().copyWith(
+                                    color: context.cvColors().textFirst,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                MSXXCardOpenCardStrings.tr(
+                                  context,
+                                  'home_b2c_reviewing_banner',
+                                ),
+                                style: context.font12().copyWith(
+                                      color: context.cvColors().textSecond,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text(
+                              MSXXCardOpenCardStrings.tr(
+                                context,
+                                'home_b2c_resubmit_action',
+                              ),
+                              style: context.font14().copyWith(
+                                    color: context.cvColors().textFirst,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                            ),
+                            Icon(
+                              Icons.chevron_right,
+                              size: 16,
+                              color: context.cvColors().textFirst,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      } else if (b2cStatus == 'rejected') {
+        banners.add(
+          GestureDetector(
+            key: const Key('xcard_home_b2c_rejected_banner'),
+            onTap: () {
+              final args = <String, dynamic>{'cardNumber': cardNumberStr};
+              if (GoRouter.maybeOf(context) != null) {
+                context.push(MSXXCardOpenCardPage.routePath, extra: args);
+              } else {
+                Get.toNamed(MSXXCardOpenCardPage.routePath, arguments: args);
+              }
+            },
+            child: Container(
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3F2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2.0),
+                    child: Icon(
+                      Icons.error,
+                      color: Color(0xFFF04438),
                       size: 16,
                     ),
                   ),
@@ -302,7 +403,9 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          context.l10n().xcard_card_not_activated,
+                          b2cReason.isNotEmpty
+                              ? '${MSXXCardOpenCardStrings.tr(context, 'home_b2c_rejected_title')} ($b2cReason)'
+                              : '${MSXXCardOpenCardStrings.tr(context, 'home_b2c_rejected_title')} ${MSXXCardOpenCardStrings.tr(context, 'home_b2c_rejected_banner')}',
                           style: context.font12().copyWith(
                                 color: context.cvColors().textFirst,
                               ),
@@ -311,7 +414,10 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
                         Row(
                           children: [
                             Text(
-                              context.l10n().xcard_activate_now,
+                              MSXXCardOpenCardStrings.tr(
+                                context,
+                                'home_b2c_resubmit_action',
+                              ),
                               style: context.font14().copyWith(
                                     color: context.cvColors().textFirst,
                                     fontWeight: FontWeight.w500,
@@ -333,7 +439,154 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
           ),
         );
       }
-      return const SizedBox();
+
+      // 2. V2 绑卡状态轮询提示横幅（2=处理中，3=失败，4=需更换邮箱）
+      if (bindStatus == 2) {
+        banners.add(
+          Container(
+            key: const Key('xcard_home_bind_status_2_banner'),
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: context.cvColors().bgOrange,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.sync, color: Color(0xFFF79009), size: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    MSXXCardOpenCardStrings.tr(
+                      context,
+                      'home_bind_status_processing',
+                    ),
+                    style: context.font12().copyWith(
+                          color: context.cvColors().textFirst,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      } else if (bindStatus == 3 || bindStatus == 4) {
+        banners.add(
+          Container(
+            key: Key('xcard_home_bind_status_${bindStatus}_banner'),
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.error, color: Color(0xFFEF4444), size: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    bindStatus == 4
+                        ? MSXXCardOpenCardStrings.tr(
+                            context,
+                            'home_bind_status_change_email',
+                          )
+                        : (bindFailReason.isNotEmpty
+                            ? bindFailReason
+                            : MSXXCardOpenCardStrings.tr(
+                                context,
+                                'home_bind_status_failed',
+                              )),
+                    style: context.font12().copyWith(
+                          color: const Color(0xFFEF4444),
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+
+      if (status == 'un_activated') {
+        banners.add(
+          Padding(
+            padding: const EdgeInsets.only(top: 12.0),
+            child: GestureDetector(
+              onTap: () {
+                // 弹出激活卡片弹窗（兼容接口返回的 card_no 与 cardNo 字段）
+                showXCardActivationBottomSheet(
+                  context,
+                  cardNumber: cardNumberStr,
+                  cardNo: cardNoStr,
+                  onSuccess: () {
+                    _controller.fetchCardList(showLoading: true);
+                  },
+                );
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: context.cvColors().bgOrange, // Warning background
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2.0),
+                      child: Icon(
+                        Icons.error,
+                        color: Color(0xFFFDB022),
+                        size: 16,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.l10n().xcard_card_not_activated,
+                            style: context.font12().copyWith(
+                                  color: context.cvColors().textFirst,
+                                ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Text(
+                                context.l10n().xcard_activate_now,
+                                style: context.font14().copyWith(
+                                      color: context.cvColors().textFirst,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                              ),
+                              Icon(
+                                Icons.chevron_right,
+                                size: 16,
+                                color: context.cvColors().textFirst,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      if (banners.isEmpty) {
+        return const SizedBox();
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: banners,
+      );
     });
   }
 

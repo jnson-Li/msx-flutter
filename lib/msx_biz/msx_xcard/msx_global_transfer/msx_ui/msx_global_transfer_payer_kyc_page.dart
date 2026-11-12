@@ -13,6 +13,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_glo
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_dynamic_field_helper.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_image_compression_helper.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_options_data.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_kyc_step_widgets.dart';
 
@@ -27,12 +28,14 @@ class MSXGlobalTransferPayerKycPage extends StatefulWidget {
   final Map<String, dynamic>? arguments;
   final MSXGlobalTransferRepository? repository;
   final ImagePicker? imagePicker;
+  final MSXKycImagePrepareHandler? imagePrepareHandler;
 
   const MSXGlobalTransferPayerKycPage({
     Key? key,
     this.arguments,
     this.repository,
     this.imagePicker,
+    this.imagePrepareHandler,
   }) : super(key: key);
 
   @override
@@ -836,7 +839,9 @@ class _MSXGlobalTransferPayerKycPageState
     try {
       final XFile? picked = await _picker.pickImage(
         source: source,
-        imageQuality: 70,
+        maxWidth: MSXKycImageCompressionHelper.maxImageDimension,
+        maxHeight: MSXKycImageCompressionHelper.maxImageDimension,
+        imageQuality: MSXKycImageCompressionHelper.defaultPickImageQuality,
       );
       if (picked == null || !mounted || _uploadSeq[type] != seq) return;
       if (!_isSessionStillOwned()) {
@@ -845,18 +850,31 @@ class _MSXGlobalTransferPayerKycPageState
       }
 
       // 调用 App 网关统一文件上传接口 POST /ex/user/file/upload（type=XCARD），
-      // 先更新本地预览图，上传成功写入远程 S3 URL，失败或过期请求安全清理状态
+      // 先更新本地预览图，超过 2MB 自动按 4080px + 2MB 目标压缩，上传成功写入远程 S3 URL，失败或过期请求安全清理状态
       final file = File(picked.path);
       setState(() {
         _localPhotos[type] = file;
         _uploadingPhotos[type] = true;
       });
 
-      final bytes = await picked.readAsBytes();
-      final fileUrl = await _repository.uploadXCardFile(
-        bytes: bytes,
+      final rawBytes = await picked.readAsBytes();
+      final prepareHandler = widget.imagePrepareHandler ??
+          MSXKycImageCompressionHelper.prepareImageForUpload;
+      final prepared = await prepareHandler(
+        bytes: rawBytes,
         fileName: picked.name,
         mimeType: picked.mimeType,
+      );
+      if (!mounted || _uploadSeq[type] != seq) return;
+      if (!_isSessionStillOwned()) {
+        _handleAccountSessionChanged(shouldPopPage: true);
+        return;
+      }
+
+      final fileUrl = await _repository.uploadXCardFile(
+        bytes: prepared.bytes,
+        fileName: prepared.fileName,
+        mimeType: prepared.mimeType,
       );
       if (!mounted || _uploadSeq[type] != seq) return;
       if (!_isSessionStillOwned()) {
@@ -872,6 +890,7 @@ class _MSXGlobalTransferPayerKycPageState
       } else {
         setState(() {
           _localPhotos.remove(type);
+          _photoPaths['${type}Path'] = '';
         });
         XCMToast.message(
             MSXGlobalTransferStrings.tr(context, 'upload_failed_retry'));
@@ -887,6 +906,7 @@ class _MSXGlobalTransferPayerKycPageState
       if (mounted && _uploadSeq[type] == seq) {
         setState(() {
           _localPhotos.remove(type);
+          _photoPaths['${type}Path'] = '';
         });
         if (!MSXGlobalTransferRepository.isUnauthorizedUploadError(e)) {
           XCMToast.message(

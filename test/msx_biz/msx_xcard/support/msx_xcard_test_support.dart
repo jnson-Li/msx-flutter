@@ -10,11 +10,21 @@ class FakeXCardRepository extends MSXXCardRepository {
   String? last2FaVerifiedCode;
   String? last2FaCodeType;
 
-  FakeXCardRepository() : super(getHandler: _unsupportedGet);
+  FakeXCardRepository()
+      : super(
+          getHandler: _unsupportedGet,
+          postHandler: _unsupportedPost,
+        );
 
   static Future<dynamic> _unsupportedGet({
     required String path,
     Map<String, dynamic>? queryParameters,
+  }) async =>
+      null;
+
+  static Future<dynamic> _unsupportedPost({
+    required String path,
+    Map<String, dynamic>? data,
   }) async =>
       null;
 

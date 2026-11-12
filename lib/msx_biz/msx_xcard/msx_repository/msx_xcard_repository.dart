@@ -52,7 +52,11 @@ class MSXXCardRepository {
               return client.get(path: path, queryParameters: queryParameters);
             }),
         _postHandler = postHandler ??
-            (({required String path, Map<String, dynamic>? data}) {
+            (({required String path, Map<String, dynamic>? data}) async {
+              // 若测试仅注入了无网络 getHandler 且未显式提供 request/postHandler，则对称拦截真实网络调用返回 null
+              if (getHandler != null && request == null) {
+                return null;
+              }
               final client = request ?? MSXRequest();
               return client.post(path: path, data: data);
             });
@@ -196,9 +200,28 @@ class MSXXCardRepository {
     return await _post("/api/xcard/card/v2/created", data);
   }
 
-  /// 绑卡开始 / 状态查询（V2）
+  /// 绑卡状态查询接口（V2，`POST /api/xcard/card/v2/bind-start`）。
+  /// 说明：对齐 Web 端 `src/api/xcard.js` 与 `ShowCards.jsx` `requestBindStatus` 协议约定，
+  /// 发起绑卡写操作走 `/api/xcard/card/v2/created`，而 `/api/xcard/card/v2/bind-start`
+  /// 为后端按 `{ cardNo, id }` 查询当前卡片绑定进度 `{ statusInformation, email }` 的幂等只读查询接口。
   Future<dynamic> xcardCardV2BindStart(Map<String, dynamic> data) async {
     return await _post("/api/xcard/card/v2/bind-start", data);
+  }
+
+  /// 只读查询指定卡片的 V2 绑定进度（对齐 Web `ShowCards.jsx` `requestBindStatus` 幂等轮询契约）。
+  /// 当 `cardNo` 为空或包含掩码 `*`（占位卡）时直接跳过请求返回 `null`，避免无效轮询。
+  Future<dynamic> queryCardV2BindStatus({
+    required String cardNo,
+    dynamic id,
+  }) async {
+    final normalizedCardNo = cardNo.trim();
+    if (normalizedCardNo.isEmpty || normalizedCardNo.contains('*')) {
+      return null;
+    }
+    return await xcardCardV2BindStart(<String, dynamic>{
+      'cardNo': normalizedCardNo,
+      if (id != null && id.toString().isNotEmpty) 'id': id,
+    });
   }
 
   /// 卡绑定流程中更换邮箱（V2）
