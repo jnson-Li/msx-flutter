@@ -46,6 +46,7 @@ import 'package:msx/msx_spot_trade/msx_controller/msx_state_change_controller.da
 import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_tickers_change_controller.dart';
 import 'package:msx/msx_spot_trade/msx_math/msx_spot_limit_amount_math.dart';
+import 'package:msx/msx_spot_trade/msx_math/msx_spot_slider_math.dart';
 import 'package:msx/msx_spot_trade/msx_math/msx_spot_trade_math.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_trade_model.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
@@ -189,6 +190,38 @@ class MSXSpotTradeLeftWidgetState
     showLoading: () => MSXLoading.show(blockTouches: true),
     dismissLoading: () => MSXLoading.dismiss(),
   );
+
+  final _externalListeners = <_SpotPanelListener>[];
+  int _formRevision = 0;
+  String? _observedSymbol;
+
+  void _listenTo(Listenable? Function() source, VoidCallback listener) {
+    final binding = _SpotPanelListener(source, listener)..bind();
+    _externalListeners.add(binding);
+  }
+
+  bool _isCurrentForm(int revision, String? symbol) => mounted &&
+      revision == _formRevision && widget.currentSymbolConfig?.symbol == symbol;
+
+  Future<void> _applyWhenCurrent<T>(Future<T> future, void Function(T) apply) async {
+    final revision = _formRevision;
+    final symbol = widget.currentSymbolConfig?.symbol;
+    final value = await future;
+    if (_isCurrentForm(revision, symbol)) apply(value);
+  }
+
+  @override
+  void didUpdateWidget(covariant MSXSpotTradeLeftWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    for (final listener in _externalListeners) {
+      listener.bind();
+    }
+    final symbol = widget.currentSymbolConfig?.symbol;
+    if (symbol != _observedSymbol || oldWidget.product != widget.product) {
+      _observedSymbol = symbol;
+      _formRevision++;
+    }
+  }
 
   final focusNodePrice = FocusNode();
   final focusNodeAmount = FocusNode();
@@ -338,7 +371,7 @@ class MSXSpotTradeLeftWidgetState
           affinity: TextAffinity.downstream,
           extentOffset: controllerAmount.text.length,
           baseOffset: controllerAmount.text.length);
-      totalTransactionAmount().then((value) {
+      _applyWhenCurrent(totalTransactionAmount(), (value) {
         value?.let((self) {
           controllerVol.text = self;
           controllerVol.selection = TextSelection(
@@ -353,7 +386,8 @@ class MSXSpotTradeLeftWidgetState
   @override
   void initState() {
     super.initState();
-    widget.feeDeductionController?.addListener(_onFeeDeductionChanged);
+    _observedSymbol = widget.currentSymbolConfig?.symbol;
+    _listenTo(() => widget.feeDeductionController, _onFeeDeductionChanged);
     spotTradeController = widget.tradeController ?? Get.find<MSXSpotTradeController>();
     // controllerActivationPrice.addListener(() {
     //   if (controllerActivationPrice.text.isNotEmpty) {
@@ -366,7 +400,7 @@ class MSXSpotTradeLeftWidgetState
     focusNodePrice.addListener(() {
       setState(() {});
     });
-    widget.assetChangeController.addListener(() {
+    _listenTo(() => widget.assetChangeController, () {
       _canBuyOrCanSell();
     });
     focusNodeActivationPrice.addListener(() {
@@ -446,7 +480,7 @@ class MSXSpotTradeLeftWidgetState
     //     }
     //   }
     // });
-    widget.symbolChangeController.addListener(() {
+    _listenTo(() => widget.symbolChangeController, () {
       if (widget.symbolChangeController.bizType == MSXBizType.onChain) {
         return;
       }
@@ -470,7 +504,7 @@ class MSXSpotTradeLeftWidgetState
     state = widget.state;
     _orderType = widget.orderType;
 
-    widget.clearInputController.addListener(() {
+    _listenTo(() => widget.clearInputController, () {
       controllerPrice.text = '';
       controllerAmount.text = '';
       controllerVol.text = '';
@@ -480,18 +514,18 @@ class MSXSpotTradeLeftWidgetState
       clearSlider();
       _mathEstimatedFee();
     });
-    widget.stateChangeController?.addListener(() {
+    _listenTo(() => widget.stateChangeController, () {
       setState(() {
         state = widget.stateChangeController?.side == 'SELL' ? 1 : 0;
       });
     });
-    widget.orderTypeChangeController?.addListener(() {
+    _listenTo(() => widget.orderTypeChangeController, () {
       setState(() {
         _orderType = widget.orderTypeChangeController?.orderType ??
             MSXSpotDoOrderModel.limit;
       });
     });
-    widget.depthClickController.addListener(() {
+    _listenTo(() => widget.depthClickController, () {
       var price = widget.depthClickController.mLastPrice;
       var symbol = widget.depthClickController.mSymbol;
       var amount = widget.depthClickController.mAmount;
@@ -551,7 +585,7 @@ class MSXSpotTradeLeftWidgetState
       if (state == 1) {
         _mathEstimatedFee();
       }
-      totalTransactionAmount().then((value) {
+      _applyWhenCurrent(totalTransactionAmount(), (value) {
         value?.let((self) {
           controllerVol.text = self;
           controllerVol.selection = TextSelection(
@@ -567,7 +601,7 @@ class MSXSpotTradeLeftWidgetState
       if (focusNodeAmount.hasFocus) {
         _mathEstimatedFee();
         clearSlider();
-        totalTransactionAmount().then((value) {
+        _applyWhenCurrent(totalTransactionAmount(), (value) {
           value?.let((self) {
             controllerVol.text = self;
             controllerVol.selection = TextSelection(
@@ -615,7 +649,7 @@ class MSXSpotTradeLeftWidgetState
         }
         controllerAmount.text = _autoAdjustAmount!;
         _mathEstimatedFee();
-        totalTransactionAmount().then((value) {
+        _applyWhenCurrent(totalTransactionAmount(), (value) {
           value?.let((self) {
             controllerVol.text = self;
             controllerVol.selection = TextSelection(
@@ -640,7 +674,7 @@ class MSXSpotTradeLeftWidgetState
         }
         controllerAmount.text = _autoAdjustAmount!;
         _mathEstimatedFee();
-        totalTransactionAmount().then((value) {
+        _applyWhenCurrent(totalTransactionAmount(), (value) {
           value?.let((self) {
             controllerVol.text = self;
             controllerVol.selection = TextSelection(
@@ -655,7 +689,7 @@ class MSXSpotTradeLeftWidgetState
     controllerVol.addListener(() {
       if (focusNodeVol.hasFocus) {
         clearSlider();
-        totalTransactionQuantity().then((value) {
+        _applyWhenCurrent(totalTransactionQuantity(), (value) {
           value?.let((self) {
             controllerAmount.text = self;
             _mathEstimatedFee();
@@ -915,7 +949,7 @@ class MSXSpotTradeLeftWidgetState
           }
           if (_orderType == MSXSpotDoOrderModel.limit ||
               _orderType == MSXSpotDoOrderModel.profitLoss) {
-            totalTransactionAmount().then((value) => value?.let((self) {
+            _applyWhenCurrent(totalTransactionAmount(), (value) => value?.let((self) {
                   controllerVol.text = self;
                   controllerVol.selection = TextSelection(
                       affinity: TextAffinity.downstream,
@@ -928,16 +962,8 @@ class MSXSpotTradeLeftWidgetState
               amountIndex == 1) {
             return;
           }
-          _tickerSizeConform = _spotTradeRepository.tickerSizeConform(
-              input: controllerAmount.text.toString().doubleSubmit(),
-              tickerSize: widget.currentTickerSize);
-          if (!_tickerSizeConform) {
-            _autoAdjustAmount = _spotTradeRepository.autoAdjustAmount(
-                input: controllerAmount.text.toString().doubleSubmit(),
-                tickerSize: widget.currentTickerSize);
-          } else {
-            _autoAdjustAmount = null;
-          }
+          _tickerSizeConform = true;
+          _autoAdjustAmount = null;
         },
       ),
     );
@@ -1354,7 +1380,7 @@ class MSXSpotTradeLeftWidgetState
         controllerAmount.text = self;
         _mathEstimatedFee();
       });
-      totalTransactionAmount().then((value) {
+      _applyWhenCurrent(totalTransactionAmount(), (value) {
         value?.let((self) {
           controllerVol.text = self;
           controllerVol.selection = TextSelection(
@@ -1424,6 +1450,8 @@ class MSXSpotTradeLeftWidgetState
   /// 确认阶段不展示 loading；用户确认后由实际下单请求持有 loading。
   void showSurePopup(bool value) {
     if (!mounted || _orderSubmission.value) return;
+    final formRevision = _formRevision;
+    final formSymbol = widget.currentSymbolConfig?.symbol;
     if (value) {
       var maxPrecision = MSXCurrencyConfigRepository()
               .getCurrencyConfig(
@@ -1460,7 +1488,7 @@ class MSXSpotTradeLeftWidgetState
                   ? controllerAmplitude.text.toDecimalString()
                   : controllerAmplitudeValue.text.toDecimalString())
           .then((value) {
-        if (mounted && value != null && !_orderSubmission.value) {
+        if (_isCurrentForm(formRevision, formSymbol) && value != null && !_orderSubmission.value) {
           doOrder();
 
           /// 现货首页下单按钮点击
@@ -1491,6 +1519,8 @@ class MSXSpotTradeLeftWidgetState
   void doOrder() {
     // 二次确认或风险提示期间可能跨越交易时段，发请求前重新读取最新状态。
     if (!mounted || _orderSubmission.value || !_checkSessionOrder()) return;
+    final formRevision = _formRevision;
+    final formSymbol = widget.currentSymbolConfig?.symbol;
     String? quantity; //数量 (市价买不需要传此字段)
     if (_orderType == MSXSpotDoOrderModel.limit ||
         _orderType == MSXSpotDoOrderModel.profitLoss) {
@@ -1570,12 +1600,14 @@ class MSXSpotTradeLeftWidgetState
               : controllerAmplitudeValue.text.doubleSubmit()
           : null,
     ), onFailure: (error) async {
-      if (!mounted || account != MSXUserInfoManager().getUserInfo()?.token) return;
-      await _handleOrderFailure(error, account);
+      if (!_isCurrentForm(formRevision, formSymbol) || account != MSXUserInfoManager().getUserInfo()?.token) return;
+      await _handleOrderFailure(error, account, formRevision, formSymbol);
     }).then((value) {
       // Repository 的空结果也代表未成功，保留输入；页面退出后不再更新界面。
-      if (!mounted || value == null ||
-          account != MSXUserInfoManager().getUserInfo()?.token) return;
+      if (!mounted || !_isCurrentForm(formRevision, formSymbol) || value == null ||
+          account != MSXUserInfoManager().getUserInfo()?.token) {
+        return;
+      }
       XCMToast.success(context.l10n().delegated_successfully);
       FocusManager.instance.primaryFocus?.unfocus();
       widget.doOrderComplete?.call();
@@ -1597,7 +1629,8 @@ class MSXSpotTradeLeftWidgetState
     });
   }
 
-  Future<void> _handleOrderFailure(Object error, String? account) async {
+  Future<void> _handleOrderFailure(Object error, String? account,
+      int formRevision, String? formSymbol) async {
     logger.e('现货下单失败，异常类型: ${error.runtimeType}');
     if (msxOrderOutcomeIsUnknown(error)) {
       widget.onOrderOutcomeUnknown?.call();
@@ -1622,7 +1655,7 @@ class MSXSpotTradeLeftWidgetState
           if (acknowledged) return;
           acknowledged = true;
           navigator.pop();
-          if (!mounted || account != MSXUserInfoManager().getUserInfo()?.token) return;
+          if (!_isCurrentForm(formRevision, formSymbol) || account != MSXUserInfoManager().getUserInfo()?.token) return;
           controllerPrice.text = '';
           controllerAmount.text = '';
           controllerVol.text = '';
@@ -2313,204 +2346,71 @@ class MSXSpotTradeLeftWidgetState
 
   //滑块的计算
   void warehouseCalculation(int value) {
-    //市价
-    if (_orderType == MSXSpotDoOrderModel.market ||
-        _orderType == MSXSpotDoOrderModel.tracking) {
-      //买入
-      if (state == 0) {
-        if (amountIndex == 0) {
-          //单位是数量
-          Decimal lastPrice =
-              Decimal.parse(widget.spotTicker24h?.close?.doubleSubmit() ?? '0');
-          var percentValue = (Decimal.parse(getAvailableAssets(
-                              coin: widget.currentSymbolConfig?.quoteCurrency)
-                          ?.quoteAvailable
-                          ?.doubleSubmit() ??
-                      '0') *
-                  (Decimal.fromInt(value))) /
-              (Decimal.parse('100') * lastPrice);
-          percentValue
-              .toDouble()
-              .toString()
-              .toDecimalString(
-                  // minDigits:
-                  // widget.currentSymbolConfig?.quantityPrecision ?? 18,
-                  scale: widget.currentSymbolConfig?.quantityPrecision ?? 18,
-                  isNeedGroupSeparator: false,
-                  mode: MSXRoundingMode.floor)
-              ?.let((self) {
-            controllerAmount.text = self;
-            _mathEstimatedFee();
-            controllerAmount.selection = TextSelection(
-                affinity: TextAffinity.downstream,
-                extentOffset: controllerAmount.text.length,
-                baseOffset: controllerAmount.text.length);
-          });
-        }
-        if (amountIndex == 1) {
-          //单位是成交额
-          var percentValue = Decimal.parse(getAvailableAssets(
-                          coin: widget.currentSymbolConfig?.quoteCurrency)
-                      ?.quoteAvailable
-                      ?.doubleSubmit() ??
-                  '0') *
-              (Decimal.fromInt(value)) /
-              Decimal.parse('100');
-          percentValue
-              .toDouble()
-              .toString()
-              .toDecimalString(
-                  scale: _turnoverDecimalDigits(),
-                  isNeedGroupSeparator: false,
-                  mode: MSXRoundingMode.floor)
-              ?.let((self) {
-            controllerAmount.text = self;
-            _mathEstimatedFee();
-            controllerAmount.selection = TextSelection(
-                affinity: TextAffinity.downstream,
-                extentOffset: controllerAmount.text.length,
-                baseOffset: controllerAmount.text.length);
-          });
-        }
-      }
-      //卖出
-      if (state == 1) {
-        if (amountIndex == 0) {
-          //单位是数量
-          var percentValue = Decimal.parse(getAvailableAssets(
-                          coin: widget.currentSymbolConfig?.baseCurrency)
-                      ?.baseAvailable
-                      ?.doubleSubmit() ??
-                  '0') *
-              (Decimal.fromInt(value)) /
-              Decimal.parse('100');
-          percentValue
-              .toDouble()
-              .toString()
-              .toDecimalString(
-                  // minDigits:
-                  // widget.currentSymbolConfig?.quantityPrecision ?? 18,
-                  scale: widget.currentSymbolConfig?.quantityPrecision ?? 18,
-                  isNeedGroupSeparator: false,
-                  mode: MSXRoundingMode.floor)
-              ?.let((self) {
-            controllerAmount.text = self;
-            _mathEstimatedFee();
-            controllerAmount.selection = TextSelection(
-                affinity: TextAffinity.downstream,
-                extentOffset: controllerAmount.text.length,
-                baseOffset: controllerAmount.text.length);
-          });
-        }
-        if (amountIndex == 1) {
-          var availableAsset = Decimal.parse(
-              getAvailableAssets(coin: widget.currentSymbolConfig?.baseCurrency)
-                      ?.baseAvailable
-                      ?.doubleSubmit() ??
-                  '0');
-
-          var quantityPrecision =
-              widget.currentSymbolConfig?.quantityPrecision ?? 18;
-          var result = (Decimal.fromInt(1) /
-                  Decimal.fromInt(10).pow(quantityPrecision).toDecimal())
-              .toDecimal();
-          if (availableAsset < result) {
-            controllerAmount.text = '0';
-            _mathEstimatedFee();
-            return;
-          }
-
-          Decimal lastPrice =
-              Decimal.parse(widget.spotTicker24h?.close?.doubleSubmit() ?? '0');
-          //最大成交额
-          var maxAmount = availableAsset * lastPrice;
-          //百分比的值
-          var percentValueAmount =
-              maxAmount * (Decimal.fromInt(value)) / Decimal.parse('100');
-
-          percentValueAmount
-              .toDouble()
-              .toString()
-              .toDecimalString(
-                  scale: _turnoverDecimalDigits(),
-                  isNeedGroupSeparator: false,
-                  mode: MSXRoundingMode.floor)
-              ?.let((self) {
-            controllerAmount.text = self;
-            _mathEstimatedFee();
-          });
-          controllerAmount.selection = TextSelection(
-              affinity: TextAffinity.downstream,
-              extentOffset: controllerAmount.text.length,
-              baseOffset: controllerAmount.text.length);
-        }
-      }
-    }
-    //限价  可用/价格 * (value / 100)
-    if (_orderType == MSXSpotDoOrderModel.limit ||
-        _orderType == MSXSpotDoOrderModel.profitLoss) {
-      if (state == 0) {
-        var inputPrice = controllerPrice.text.doubleSubmit();
-        if (inputPrice.isNotEmpty) {
-          var percentValue = (Decimal.parse(getAvailableAssets(
-                              coin: widget.currentSymbolConfig?.quoteCurrency)
-                          ?.quoteAvailable
-                          ?.doubleSubmit() ??
-                      '0') *
-                  Decimal.fromInt(value)) /
-              (Decimal.parse(inputPrice) * (Decimal.parse('100')));
-          percentValue
-              .toDouble()
-              .toString()
-              .toDecimalString(
-                  // minDigits:
-                  //     widget.currentSymbolConfig?.quantityPrecision ?? 18,
-                  scale: widget.currentSymbolConfig?.quantityPrecision ?? 18,
-                  isNeedGroupSeparator: false,
-                  mode: MSXRoundingMode.floor)
-              ?.let((self) {
-            controllerAmount.text = self;
-            _mathEstimatedFee();
-            controllerAmount.selection = TextSelection(
-                affinity: TextAffinity.downstream,
-                extentOffset: controllerAmount.text.length,
-                baseOffset: controllerAmount.text.length);
-          });
-        }
-      }
-      if (state == 1) {
-        var percentValue = Decimal.parse(getAvailableAssets(
-                        coin: widget.currentSymbolConfig?.baseCurrency)
-                    ?.baseAvailable
-                    ?.doubleSubmit() ??
-                '0') *
-            (Decimal.fromInt(value)) /
-            Decimal.parse('100');
-        percentValue
-            .toDouble()
-            .toString()
-            .toDecimalString(
-                scale: widget.currentSymbolConfig?.quantityPrecision ?? 18,
-                isNeedGroupSeparator: false,
-                mode: MSXRoundingMode.floor)
-            ?.let((self) {
-          controllerAmount.text = self;
-          _mathEstimatedFee();
-          controllerAmount.selection = TextSelection(
-              affinity: TextAffinity.downstream,
-              extentOffset: controllerAmount.text.length,
-              baseOffset: controllerAmount.text.length);
-        });
-      }
-    }
+    final marketOrder = _orderType == MSXSpotDoOrderModel.market ||
+        _orderType == MSXSpotDoOrderModel.tracking;
+    final isBuy = state == 0;
+    final coin = isBuy ? widget.currentSymbolConfig?.quoteCurrency
+        : widget.currentSymbolConfig?.baseCurrency;
+    final balance = getAvailableAssets(coin: coin);
+    final amount = MSXSpotSliderMath.amount(
+      available: isBuy ? balance?.quoteAvailable : balance?.baseAvailable,
+      price: marketOrder ? widget.spotTicker24h?.close?.doubleSubmit()
+          : controllerPrice.text.doubleSubmit(),
+      percent: value,
+      isBuy: isBuy,
+      quoteInput: marketOrder && amountIndex == 1,
+      quantityScale: widget.currentSymbolConfig?.quantityInputDecimalDigits(
+          tickerSize: widget.currentTickerSize) ?? 18,
+      quoteScale: _turnoverDecimalDigits(),
+      tickerSize: widget.currentTickerSize,
+    );
+    controllerAmount.text = amount ?? '';
+    controllerAmount.selection = TextSelection.collapsed(
+        offset: controllerAmount.text.length);
+    _mathEstimatedFee();
   }
 
   @override
   void dispose() {
     _orderSubmission.dispose();
-    widget.feeDeductionController?.removeListener(_onFeeDeductionChanged);
+    for (final listener in _externalListeners) {
+      listener.dispose();
+    }
+    _externalListeners.clear();
     _priceAnimationController.dispose();
     _amountAnimationController.dispose();
+    _triggerAnimationController.dispose();
+    for (final focus in [focusNodePrice, focusNodeAmount, focusNodeVol,
+        focusNodeTrigger, focusNodeAmplitude, focusNodeAmplitudeValue,
+        focusNodeActivationPrice]) {
+      focus.dispose();
+    }
+    for (final controller in [controllerPrice, controllerAmount, controllerVol,
+        controllerTrigger, controllerAmplitude, controllerAmplitudeValue,
+        controllerActivationPrice]) {
+      controller.dispose();
+    }
     super.dispose();
+  }
+}
+
+// 保存回调引用，支持父组件更换 Controller，同时保证销毁时逐一解绑。
+class _SpotPanelListener {
+  _SpotPanelListener(this.source, this.listener);
+  final Listenable? Function() source;
+  final VoidCallback listener;
+  Listenable? _bound;
+
+  void bind() {
+    final next = source();
+    if (identical(next, _bound)) return;
+    _bound?.removeListener(listener);
+    _bound = next;
+    _bound?.addListener(listener);
+  }
+
+  void dispose() {
+    _bound?.removeListener(listener);
+    _bound = null;
   }
 }
