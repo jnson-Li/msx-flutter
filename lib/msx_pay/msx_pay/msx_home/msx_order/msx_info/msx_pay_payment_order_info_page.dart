@@ -10,7 +10,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_payment_order_model.dart';
-import 'package:msx/msx_pay/msx_pay/msx_tool/msx_time_extension.dart';
+import 'package:msx/msx_extension/msx_timestamp_format_extension.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_pay_home_controller.dart';

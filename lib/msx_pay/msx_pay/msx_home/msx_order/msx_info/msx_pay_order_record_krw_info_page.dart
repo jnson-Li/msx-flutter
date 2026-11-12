@@ -10,7 +10,7 @@ import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_order_model.dart'
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_order/msx_arg/msx_pay_order_arg.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_order/msx_constant/msx_pay_order_record_status.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
-import 'package:msx/msx_pay/msx_pay/msx_tool/msx_time_extension.dart';
+import 'package:msx/msx_extension/msx_timestamp_format_extension.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_order/msx_info/msx_widget/msx_pay_order_record_info_row.dart';

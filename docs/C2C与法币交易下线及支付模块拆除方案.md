@@ -53,7 +53,7 @@
 | `msx_pay/msx_card` | `/jucard/landing`、`/jucard/authorization`、卡服务及国家限制；`/xcard` 和 `/xcard/main` 的 URI 分发会切换到主界面卡片 Tab | 按实际 builder 和 Repository 确认旧 JuCard 路由、卡片余额、交易记录和授权回调的去向。将主界面卡片 Tab、`lib/msx_biz/msx_xcard/` 和 `/global-transfer` 作为保留能力核对，确认其依赖后再拆旧卡。保留公共国家码查询，仅解除旧卡专属限制依赖 |
 | `msx_pay/msx_krw`、`msx_pay/msx_vnd`、`msx_pay/msx_aeon`、`msx_pay/msx_savo`、`msx_pay/msx_deposit`、汇款及活动子目录 | 渠道充值、银行绑定、申诉、扫码、汇款以及 `/ju_pay_home/savo_buy` 等入口；启动支付服务时创建 Aeon 和 KRW 控制器 | 逐个确认入口、SDK、API、订单及回调。在对应服务退役后删除专用 Repository、模型和资源，避免删掉共用充值、活动或原生依赖 |
 | JuPay 资产与划转 | 已移除旧钱包资金页及其控制器。其余涉及资产页与总览、`MSXWalletTabHelper`、`msx_transfer_main.dart`、币种选择、`msx_apis/msx_pay/` | 余额及历史访问方案落实后，统一处理资产 Tab、总览、账户选择、余额查询和提交校验。旧链接带入 JuPay 账户时显示不可用或返回安全页面，避免替换成另一账户后继续提交。保持其余账户的服务端枚举值及默认划转规则 |
-| 公共工具 | 事件交易订单依赖 `msx_pay/msx_pay/msx_tool/msx_time_extension.dart`；其他目录下可能仍有支付常量、数据模型和组件引用 | 迁移事件订单时间格式化并保持日期、时区和空值显示。检查 `msx_constants`、`msx_discover`、`msx_event`、`msx_widgets` 的调用方；仅在保留功能与支付目录解除依赖后删除目录 |
+| 公共工具 | 事件交易订单原先依赖支付目录的时间格式化工具，现已迁至 `msx_extension/msx_timestamp_format_extension.dart`；其他目录下可能仍有支付常量、数据模型和组件引用 | 迁移事件订单时间格式化并保持日期、时区和空值显示。检查 `msx_constants`、`msx_discover`、`msx_event`、`msx_widgets` 的调用方；仅在保留功能与支付目录解除依赖后删除目录 |
 
 上线前由产品、服务端和运营确认各渠道的入口配置、未完成订单与申诉、退款与回调、用户余额和历史记录的访问方式。若仍需提供存量服务，可以按订单或余额只读收口，并给用户明确入口和截止条件。客户端下线后，旧客户端及服务端接口仍需按各自的支持周期处理。若新版本出现旧链接或记录访问问题，回滚对应发布或修复兼容入口；已删入口无法通过旧渠道开关恢复。
 

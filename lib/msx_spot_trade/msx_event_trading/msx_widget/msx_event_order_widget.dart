@@ -2,7 +2,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_spot_trade/msx_event_trading/msx_widget/msx_event_gain_icon.dart';
 import 'package:msx/msx_spot_trade/msx_event_trading/msx_widget/msx_event_time_widget.dart';
-import 'package:msx/msx_pay/msx_pay/msx_tool/msx_time_extension.dart';
+import 'package:msx/msx_extension/msx_timestamp_format_extension.dart';
 import 'package:msx/msx_spot_trade/msx_event_trading/msx_controller/msx_event_trading_controller.dart';
 
 class MSXEventOrderWidget extends StatelessWidget {

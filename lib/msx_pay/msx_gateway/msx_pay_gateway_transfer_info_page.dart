@@ -4,7 +4,7 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_pay/msx_pay/msx_constants/msx_pay_sub_tx_type.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_transfer/msx_widget/msx_pay_transfer_info_row.dart';
-import 'package:msx/msx_pay/msx_pay/msx_tool/msx_time_extension.dart';
+import 'package:msx/msx_extension/msx_timestamp_format_extension.dart';
 
 import 'package:msx/msx_apis/msx_pay/msx_pay_respository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
