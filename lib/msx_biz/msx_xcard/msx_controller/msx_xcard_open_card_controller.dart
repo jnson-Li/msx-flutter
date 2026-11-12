@@ -34,6 +34,7 @@ class MSXXCardOpenCardController extends GetxController {
   /// 表单核心字段
   final RxString countryCode = ''.obs;
   final RxString residenceCountry = ''.obs;
+  final RxString phoneRegion = ''.obs;
   final RxString documentType = 'PASSPORT'.obs;
   final RxString gender = ''.obs;
   final RxString firstName = ''.obs;
@@ -48,6 +49,8 @@ class MSXXCardOpenCardController extends GetxController {
   final RxString certificateNumber = ''.obs;
   final RxString issueDate = ''.obs;
   final RxString expiryDate = ''.obs;
+  final RxBool expiryLongTerm = false.obs;
+  final RxString longTermExpiryDate = ''.obs;
   final RxString poaIssueDate = ''.obs;
 
   /// 已上传图片的 S3 URL（front->obverse, back->reverse, face->holderPhoto, poa->poa）
@@ -72,9 +75,13 @@ class MSXXCardOpenCardController extends GetxController {
     email = initialEmail.trim();
   }
 
-  /// 当前国籍是否命中红区规则（HK 需额外上传 POA 住址证明与签发日期）
+  /// 当前国籍是否命中红区规则（17 国红区需额外上传 POA 住址证明与签发日期）
   bool get isRedMarketCountry =>
       MSXXCardOpenCardRegionHelper.isRedMarket(countryCode.value);
+
+  /// 手机区号可选国家列表（对齐 Web `areaCountries`：跟随国籍列表并过滤含有效国际区号的地区）
+  List<MSXXCardCountryOption> get areaCountries =>
+      countries.where((item) => item.areaCode.isNotEmpty).toList(growable: false);
 
   /// 当前居住国对应的一级州/省选项列表
   List<MSXXCardTownOption> get stateOptions =>
@@ -179,6 +186,7 @@ class MSXXCardOpenCardController extends GetxController {
     countryCode.value = normalized;
     final matched = MSXXCardOpenCardRegionHelper.findCountryByCode(normalized);
     if (matched != null && matched.areaCode.isNotEmpty) {
+      phoneRegion.value = normalized;
       areaCode.value = '+${matched.areaCode}';
     }
     if (normalized != 'HK' && documentType.value == 'HK_HKID') {
@@ -194,6 +202,13 @@ class MSXXCardOpenCardController extends GetxController {
       errors.remove('poa');
       errors.remove('poaIssueDate');
     }
+  }
+
+  /// 更新手机区号及对应地区码（对齐 Web `form.phoneRegion` + `form.areaCode`）
+  void setAreaCountry(MSXXCardCountryOption option) {
+    if (option.areaCode.isEmpty) return;
+    phoneRegion.value = option.code.trim().toUpperCase();
+    updateField('areaCode', '+${option.areaCode}');
   }
 
   /// 更新居住国家/地区并重置下级州省与城市
@@ -271,6 +286,53 @@ class MSXXCardOpenCardController extends GetxController {
         break;
     }
     errors.remove(field);
+  }
+
+  /// 解析当前生效的证件到期日（`YYYY-MM-DD`，对齐 Web `expiryLongTerm ? longTermExpiry || dayjs().add(30, 'year') : form.expiryDate`）
+  String resolveEffectiveExpiryDate({DateTime? now}) {
+    if (expiryLongTerm.value) {
+      final cached = longTermExpiryDate.value.trim();
+      if (cached.isNotEmpty) return cached;
+      return MSXXCardOpenCardValidators.computeLongTermExpiryDate(now: now);
+    }
+    return expiryDate.value.trim();
+  }
+
+  /// 切换证件到期时间“长期”勾选态（对齐 Web `handleExpiryLongTermChange`：勾选时顺延 30 年并清空到期日报错，取消勾选时恢复原所选到期日及校验）
+  void setExpiryLongTerm(bool checked, {DateTime? now}) {
+    if (checked && longTermExpiryDate.value.trim().isEmpty) {
+      longTermExpiryDate.value =
+          MSXXCardOpenCardValidators.computeLongTermExpiryDate(now: now);
+    }
+    expiryLongTerm.value = checked;
+    final effectiveExpiry = resolveEffectiveExpiryDate(now: now);
+
+    if (checked) {
+      errors.remove('expiryDate');
+    } else {
+      final expErr = MSXXCardOpenCardValidators.expiryDateError(
+        expiryDate.value,
+        now: now,
+      );
+      if (expErr != null) {
+        errors['expiryDate'] = expErr;
+      } else {
+        errors.remove('expiryDate');
+      }
+    }
+
+    if (issueDate.value.trim().isNotEmpty) {
+      final issueErr = MSXXCardOpenCardValidators.issueDateError(
+        issueDate.value,
+        expiryValue: effectiveExpiry,
+        now: now,
+      );
+      if (issueErr != null) {
+        errors['issueDate'] = issueErr;
+      } else {
+        errors.remove('issueDate');
+      }
+    }
   }
 
   /// 上传证件或住址证明图片至 S3 并记录返回 URL：
@@ -386,14 +448,21 @@ class MSXXCardOpenCardController extends GetxController {
         certificateNumber.value,
       ),
     );
+    final effectiveExpiry = resolveEffectiveExpiryDate(now: now);
     putIfErr(
       'issueDate',
-      MSXXCardOpenCardValidators.issueDateError(issueDate.value, now: now),
+      MSXXCardOpenCardValidators.issueDateError(
+        issueDate.value,
+        expiryValue: effectiveExpiry,
+        now: now,
+      ),
     );
-    putIfErr(
-      'expiryDate',
-      MSXXCardOpenCardValidators.expiryDateError(expiryDate.value, now: now),
-    );
+    if (!expiryLongTerm.value) {
+      putIfErr(
+        'expiryDate',
+        MSXXCardOpenCardValidators.expiryDateError(expiryDate.value, now: now),
+      );
+    }
     if ((photoUrls['front'] ?? '').isEmpty) {
       nextErrors['front'] = 'err_please_complete_form';
     }
@@ -421,8 +490,11 @@ class MSXXCardOpenCardController extends GetxController {
     return nextErrors.isEmpty;
   }
 
-  /// 构建 `POST /api/xcard/card/v2/created` 请求体（严格对齐 Web `buildCreatedPayload`）
-  Map<String, dynamic> buildCreatedPayload({String? overrideEmail}) {
+  /// 构建 `POST /api/xcard/card/v2/created` 请求体（严格对齐 Web `buildCreatedPayload`，无独立“长期”布尔字段，复用 `idNoExpiryDate` 提交顺延 30 年日期）
+  Map<String, dynamic> buildCreatedPayload({
+    String? overrideEmail,
+    DateTime? now,
+  }) {
     final normalizedArea = areaCode.value.trim().isEmpty
         ? ''
         : (areaCode.value.trim().startsWith('+')
@@ -437,7 +509,7 @@ class MSXXCardOpenCardController extends GetxController {
       'idType': documentType.value.trim(),
       'nationality': countryCode.value.trim(),
       'issueDate': issueDate.value.trim(),
-      'idNoExpiryDate': expiryDate.value.trim(),
+      'idNoExpiryDate': resolveEffectiveExpiryDate(now: now),
       'firstName': firstName.value.trim(),
       'lastName': lastName.value.trim(),
       'gender': gender.value.trim(),
@@ -482,7 +554,7 @@ class MSXXCardOpenCardController extends GetxController {
     isSubmitting.value = true;
     try {
       final res = await repository.xcardCardV2Created(
-        buildCreatedPayload(overrideEmail: overrideEmail),
+        buildCreatedPayload(overrideEmail: overrideEmail, now: now),
       );
       if (res is Map && res.containsKey('code') && res['code'] != 0) {
         return MSXXCardActionResult.failure(

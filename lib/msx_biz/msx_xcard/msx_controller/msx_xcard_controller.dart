@@ -95,6 +95,38 @@ class MSXXcardController extends GetxController {
     }
   }
 
+  /// 绑卡或开卡实名流程变更后刷新首页卡列表并按需重置选中第一张卡（对齐 Web 返回 `/xcard` 重新拉取 `getCardListV2`）：
+  /// - `backgroundOnly: true` 用于尚停留在子页面时的后台静默预刷新；
+  /// - 返回首页时若当前内存卡列表仍为空，则开启 `showLoading: true` 展示骨架屏，避免闪回未绑卡引导页或静默吞掉异常。
+  Future<void> refreshAfterBindOrOpenCard({
+    bool resetToFirstCard = true,
+    bool backgroundOnly = false,
+  }) {
+    if (resetToFirstCard && activeCardIndex.value != 0) {
+      activeCardIndex.value = 0;
+      clearPrivacyInfo();
+      _stopStatusPolling();
+      _clearActiveCardStatusState();
+    }
+    final showLoading = backgroundOnly ? false : cardList.isEmpty;
+    return fetchCardList(showLoading: showLoading);
+  }
+
+  /// 通知已注册的常驻 `MSXXcardController` 同步最新绑卡/开卡卡列表
+  static void notifyBindFlowUpdated({
+    bool resetToFirstCard = true,
+    bool backgroundOnly = false,
+  }) {
+    if (!Get.isRegistered<MSXXcardController>()) return;
+    final controller = Get.find<MSXXcardController>();
+    unawaited(
+      controller.refreshAfterBindOrOpenCard(
+        resetToFirstCard: resetToFirstCard,
+        backgroundOnly: backgroundOnly,
+      ),
+    );
+  }
+
   @override
   void onInit() {
     super.onInit();

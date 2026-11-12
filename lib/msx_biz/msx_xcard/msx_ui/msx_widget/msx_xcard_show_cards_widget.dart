@@ -172,7 +172,18 @@ class _MSXXCardShowCardsWidgetState extends State<MSXXCardShowCardsWidget> {
     context.l10n();
     return Obx(() {
       final cards = widget.controller.cardList;
+      final activeIndex = widget.controller.activeCardIndex.value;
       if (cards.isEmpty) return const SizedBox();
+
+      final targetIndex = activeIndex.clamp(0, cards.length - 1);
+      if (_currentIndex != targetIndex) {
+        _currentIndex = targetIndex;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _pageController.hasClients) {
+            _pageController.jumpToPage(targetIndex);
+          }
+        });
+      }
 
       return Column(
         children: [

@@ -294,5 +294,112 @@ void main() {
       await loadFuture;
       expect(ctrl.isLoadingRegions.value, isFalse);
     });
+
+    test('areaCountries 与 setAreaCountry 对齐 Web 端区号列表并支持独立切换 phoneRegion',
+        () async {
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/nationality-list') {
+            return ['AR', 'AT', 'AN'];
+          }
+          return const <dynamic>[];
+        },
+      );
+
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '4096360800347564',
+        repository: repo,
+      );
+      await ctrl.loadInitialRegions();
+
+      // 默认选中首个国籍 AR，同时联动初始化 phoneRegion 与 +54 区号
+      expect(ctrl.countryCode.value, 'AR');
+      expect(ctrl.phoneRegion.value, 'AR');
+      expect(ctrl.areaCode.value, '+54');
+
+      // areaCountries 仅保留带有效区号的国家（过滤无区号的 AN）
+      expect(ctrl.areaCountries.map((e) => e.code).toList(), ['AR', 'AT']);
+
+      // 独立切换手机区号时更新 phoneRegion 与 areaCode，不改动国籍 countryCode
+      final austria = ctrl.areaCountries.singleWhere((e) => e.code == 'AT');
+      ctrl.setAreaCountry(austria);
+      expect(ctrl.countryCode.value, 'AR');
+      expect(ctrl.phoneRegion.value, 'AT');
+      expect(ctrl.areaCode.value, '+43');
+    });
+
+    test('setExpiryLongTerm 对齐 Web 顺延 30 年复用 idNoExpiryDate 提交且取消勾选恢复原到期日',
+        () async {
+      Map<String, dynamic>? capturedPayload;
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/created') {
+            capturedPayload = data;
+            return {'code': 0, 'msg': 'ok'};
+          }
+          return const <dynamic>[];
+        },
+      );
+
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '8172121225629191',
+        initialEmail: 'user@msx.com',
+        repository: repo,
+      );
+      ctrl.setCountryCode('HK');
+      ctrl.setResidenceCountry('HK');
+      ctrl.updateField('firstName', 'San');
+      ctrl.updateField('lastName', 'Zhang');
+      ctrl.updateField('gender', 'M');
+      ctrl.updateField('birthday', '1995-05-20');
+      ctrl.updateField('mobile', '91234567');
+      ctrl.updateField('street', '123 Nathan Road Kowloon');
+      ctrl.updateField('city', 'Mong Kok');
+      ctrl.updateField('stateName', 'Kowloon');
+      ctrl.updateField('zip', '999077');
+      ctrl.updateField('documentType', 'PASSPORT');
+      ctrl.updateField('certificateNumber', 'A123456(7)');
+      ctrl.updateField('issueDate', '2022-01-10');
+      ctrl.photoUrls['front'] = 'https://s3/front.png';
+      ctrl.photoUrls['back'] = 'https://s3/back.png';
+      ctrl.photoUrls['face'] = 'https://s3/face.png';
+
+      final fixedNow = DateTime(2026, 11, 12);
+
+      // 未填 expiryDate 时校验失败并记录 expiryDate 错误
+      expect(ctrl.validateForm(now: fixedNow), isFalse);
+      expect(ctrl.errors['expiryDate'], 'err_expiry_min_days');
+
+      // 勾选“长期”后立即清除 expiryDate 错误，顺延 30 年并通过校验，请求体复用 idNoExpiryDate 且无冗余字段
+      ctrl.setExpiryLongTerm(true, now: fixedNow);
+      expect(ctrl.expiryLongTerm.value, isTrue);
+      expect(ctrl.errors.containsKey('expiryDate'), isFalse);
+      expect(ctrl.resolveEffectiveExpiryDate(now: fixedNow), '2056-11-12');
+
+      final longTermRes = await ctrl.submitHolder(now: fixedNow);
+      expect(longTermRes.isSuccess, isTrue);
+      expect(capturedPayload!['idNoExpiryDate'], '2056-11-12');
+      expect(capturedPayload!.containsKey('expiryLongTerm'), isFalse);
+      expect(capturedPayload!.containsKey('isLongTerm'), isFalse);
+
+      // 未填手动日期直接取消勾选“长期”时立即恢复到期日必填报错
+      ctrl.setExpiryLongTerm(false, now: fixedNow);
+      expect(ctrl.expiryLongTerm.value, isFalse);
+      expect(ctrl.errors['expiryDate'], 'err_expiry_min_days');
+
+      // 先手动选择到期日，再勾选/取消勾选“长期”，应保留并恢复原手动日期
+      ctrl.updateField('expiryDate', '2031-03-01');
+      ctrl.setExpiryLongTerm(true, now: fixedNow);
+      expect(ctrl.resolveEffectiveExpiryDate(now: fixedNow), '2056-11-12');
+      ctrl.setExpiryLongTerm(false, now: fixedNow);
+      expect(ctrl.errors.containsKey('expiryDate'), isFalse);
+      expect(ctrl.resolveEffectiveExpiryDate(now: fixedNow), '2031-03-01');
+
+      final manualRes = await ctrl.submitHolder(now: fixedNow);
+      expect(manualRes.isSuccess, isTrue);
+      expect(capturedPayload!['idNoExpiryDate'], '2031-03-01');
+    });
   });
 }

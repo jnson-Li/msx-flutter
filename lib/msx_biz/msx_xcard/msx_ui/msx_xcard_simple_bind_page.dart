@@ -1,7 +1,7 @@
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import '../msx_controller/msx_xcard_controller.dart';
 import '../msx_controller/msx_xcard_simple_bind_controller.dart';
+import 'msx_xcard_open_card_result_page.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_widgets/msx_horizontal_steps.dart';
 
@@ -203,14 +203,8 @@ class _MSXSimpleBindCardPageState extends State<MSXSimpleBindCardPage> {
               btnStyle: MSXCommonButtonStyle.black,
               height: 40,
               borderRadius: 20,
-              onTap: () {
-                if (Get.isRegistered<MSXXcardController>()) {
-                  final xCardController = Get.find<MSXXcardController>();
-                  xCardController.fetchCardList(showLoading: false);
-                  xCardController.setActiveCardIndex(0);
-                }
-                context.pop();
-              },
+              onTap: () =>
+                  MSXXCardOpenCardResultPage.popXCardBindFlowToHome(context),
             ),
           ),
         ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
@@ -10,6 +11,55 @@ import 'package:msx/msx_common/msx_common_export.dart';
 /// 并在 `reviewing` 状态下以 5 秒间隔轮询 `POST /api/xcard/card/v2/b2c-auth-status`，到达终态或组件销毁时立即释放定时器。
 class MSXXCardOpenCardResultPage extends StatefulWidget {
   static const String routePath = '/xcard/open-card/result';
+
+  /// 绑卡与开卡流程中的中间路由集合，返回首页时需一并出栈以对齐 Web `navigate('/xcard', { replace: true })`
+  static const Set<String> _intermediateBindRoutePaths = <String>{
+    '/xcard/open-card/result',
+    '/xcard/open-card',
+    '/xcard/simple-bind',
+    '/xcard/bind-card',
+    '/xcard/apply-card',
+  };
+
+  /// 刷新常驻 `MSXXcardController` 卡列表并清空绑卡/开卡中间路由栈，直接回到 XCard 首页
+  static void popXCardBindFlowToHome(
+    BuildContext context, {
+    bool resetToFirstCard = true,
+  }) {
+    MSXXcardController.notifyBindFlowUpdated(
+      resetToFirstCard: resetToFirstCard,
+    );
+
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      if (router.canPop()) {
+        router.pop();
+      }
+      while (router.canPop()) {
+        final matches = router.routerDelegate.currentConfiguration.matches;
+        if (matches.isEmpty) break;
+        final lastRoute = matches.last.route;
+        final topPath =
+            lastRoute is GoRoute ? lastRoute.path : matches.last.subloc;
+        if (!_intermediateBindRoutePaths.contains(topPath)) {
+          break;
+        }
+        router.pop();
+      }
+      return;
+    }
+
+    final nav = Navigator.maybeOf(context);
+    if (nav != null && nav.canPop()) {
+      nav.pop();
+      nav.popUntil((route) {
+        final routeName = route.settings.name;
+        return route.isFirst ||
+            routeName == null ||
+            !_intermediateBindRoutePaths.contains(routeName);
+      });
+    }
+  }
 
   final String? initialCardNumber;
   final String? initialCardId;
@@ -140,6 +190,10 @@ class _MSXXCardOpenCardResultPageState
         if (normalized == 'approved' || normalized == 'rejected') {
           _stopPolling();
         }
+        if (normalized == 'approved') {
+          // 审核变为已通过时提前静默刷新常驻首页卡列表，便于返回首页即刻展示新卡
+          MSXXcardController.notifyBindFlowUpdated(backgroundOnly: true);
+        }
       }
     } catch (_) {
       // 轮询网络波动静默忽略，等待下一周期重试
@@ -207,14 +261,11 @@ class _MSXXCardOpenCardResultPageState
   /// 处理点击底部返回首页或绑定银行卡按钮
   void _handleBackHome() {
     if (widget.onBackHome != null) {
+      MSXXcardController.notifyBindFlowUpdated();
       widget.onBackHome!();
       return;
     }
-    if (GoRouter.maybeOf(context) != null && context.canPop()) {
-      context.pop();
-      return;
-    }
-    Navigator.of(context).maybePop();
+    MSXXCardOpenCardResultPage.popXCardBindFlowToHome(context);
   }
 
   @override

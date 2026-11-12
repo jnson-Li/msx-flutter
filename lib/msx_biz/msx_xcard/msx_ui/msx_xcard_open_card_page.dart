@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:image_picker/image_picker.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_open_card_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
@@ -13,6 +14,9 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_country_select_sheet.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_identity_verify_sheet.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 选择的照片字节与文件名封装模型
 class MSXXCardPickedPhoto {
@@ -36,6 +40,16 @@ typedef MSXXCardPhotoPickCallback = Future<MSXXCardPickedPhoto?> Function(
 class MSXXCardOpenCardPage extends StatefulWidget {
   static const String routePath = '/xcard/open-card';
   static const String resultRoutePath = '/xcard/open-card/result';
+  static const Key expiryLongTermToggleKey =
+      Key('xcard_open_card_expiry_long_term_toggle');
+  static const Key expiryLongTermBoxKey =
+      Key('xcard_open_card_expiry_long_term_box');
+  static const Color lightCheckboxUncheckedBorderColor = Color(0xFFBAC0CA);
+  static const Color darkCheckboxUncheckedBorderColor = Color(0xFF3C4047);
+  static const Color lightCheckboxCheckedColor = Color(0xFF000000);
+  static const Color darkCheckboxCheckedColor = Color(0xFFBCFF2F);
+  static const Color lightCheckboxTickColor = Color(0xFFFFFFFF);
+  static const Color darkCheckboxTickColor = Color(0xFF000000);
   final String? initialCardNumber;
   final String? initialEmail;
   final MSXXCardOpenCardController? controller;
@@ -58,6 +72,12 @@ class MSXXCardOpenCardPage extends StatefulWidget {
 }
 
 class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
+  static const String _longTermCheckSvg = '''
+<svg width="10" height="8" viewBox="0 0 10 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M1 4.2L3.6 6.8L9 1.2" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+''';
+
   late final MSXXCardOpenCardController _controller;
   late final bool _ownsController;
   late final ImagePicker _picker;
@@ -466,6 +486,8 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
     final result = await _controller.submitHolder();
     if (!mounted) return;
     if (result.isSuccess) {
+      // 提交 `v2/created` 成功后提前静默刷新常驻 XCard 首页卡列表
+      MSXXcardController.notifyBindFlowUpdated(backgroundOnly: true);
       if (widget.onSubmittedSuccess != null) {
         widget.onSubmittedSuccess!(_controller.cardNumber);
       } else if (GoRouter.maybeOf(context) != null) {
@@ -513,7 +535,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
   }
 
   /// 构建第一步：选择国籍与开卡资格说明（对齐 `选择国家或地区 · APP.png`，底部「继续」按钮固定在屏幕底部）
-  Widget _buildCountryStep(BuildContext context, bool isDark, bool isZh) {
+  Widget _buildCountryStep(BuildContext context, bool isDark, String lang) {
     final borderColor =
         isDark ? const Color(0xFF333741) : const Color(0xFFEAECF0);
     final cardBg = isDark ? const Color(0xFF1F242F) : const Color(0xFFF2F4F6);
@@ -537,15 +559,14 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
               ),
         ),
         const SizedBox(height: 24),
-        // 国籍选择项（第一步标签无星号；接口未返回前展示 loading 并禁止点击）
+        // 国籍选择项（第一步标签无星号；接口未返回前由页面通用 loading 提示并禁止点击，选择框本身不显示转圈）
         _buildSelectRow(
           context: context,
           rowKey: const Key('xcard_open_card_nationality_selector'),
           label: MSXXCardOpenCardStrings.tr(context, 'nationality'),
           requiredField: false,
-          isLoading: isNationalityLoading,
           leadingEmoji: natOpt?.flagEmoji,
-          valueText: natOpt?.displayName(isZh: isZh) ?? '',
+          valueText: natOpt?.displayNameForLanguage(lang) ?? '',
           placeholderText:
               MSXXCardOpenCardStrings.tr(context, 'please_select_nationality'),
           cardBg: cardBg,
@@ -680,7 +701,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
   }
 
   /// 构建第二步：基础信息、账单地址与身份证明材料三段式表单（对齐 `提交身份证明材料 · APP.png`）
-  Widget _buildDocumentStep(BuildContext context, bool isDark, bool isZh) {
+  Widget _buildDocumentStep(BuildContext context, bool isDark, String lang) {
     final borderColor =
         isDark ? const Color(0xFF333741) : const Color(0xFFEAECF0);
     final cardBg = isDark ? const Color(0xFF1F242F) : const Color(0xFFF2F4F6);
@@ -767,12 +788,14 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                     context,
                     'select_area_code',
                   ),
-                  options: _controller.countries,
-                  initialCode: _controller.countryCode.value,
+                  options: _controller.areaCountries,
+                  initialCode: _controller.phoneRegion.value.isNotEmpty
+                      ? _controller.phoneRegion.value
+                      : _controller.countryCode.value,
                   showAreaCode: true,
                 );
                 if (selected != null && selected.areaCode.isNotEmpty) {
-                  _controller.updateField('areaCode', '+${selected.areaCode}');
+                  _controller.setAreaCountry(selected);
                 }
               },
               child: Container(
@@ -925,10 +948,8 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
           context: context,
           rowKey: const Key('xcard_open_card_residence_selector'),
           label: MSXXCardOpenCardStrings.tr(context, 'country_of_residence'),
-          isLoading: _controller.isLoadingRegions.value &&
-              _controller.residenceCountries.isEmpty,
           leadingEmoji: resOpt?.flagEmoji,
-          valueText: resOpt?.displayName(isZh: isZh) ?? '',
+          valueText: resOpt?.displayNameForLanguage(lang) ?? '',
           placeholderText:
               MSXXCardOpenCardStrings.tr(context, 'country_placeholder'),
           errorKey: _controller.errors['residenceCountry'],
@@ -964,13 +985,16 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
             context: context,
             rowKey: const Key('xcard_open_card_poa_issue_date_selector'),
             label: MSXXCardOpenCardStrings.tr(context, 'poa_issue_date'),
-            valueText: _controller.poaIssueDate.value,
+            valueText: MSXXCardOpenCardValidators.formatDateForDisplay(
+              _controller.poaIssueDate.value,
+            ),
             placeholderText: MSXXCardOpenCardStrings.tr(
               context,
               'poa_issue_date_placeholder',
             ),
             errorKey: _controller.errors['poaIssueDate'],
             cardBg: cardBg,
+            showTrailingArrow: false,
             onTap: () => _showDatePickerForField(context, 'poaIssueDate'),
           ),
         ],
@@ -1038,24 +1062,21 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
           context: context,
           rowKey: const Key('xcard_open_card_issue_date_selector'),
           label: MSXXCardOpenCardStrings.tr(context, 'issue_date'),
-          valueText: _controller.issueDate.value,
+          valueText: MSXXCardOpenCardValidators.formatDateForDisplay(
+            _controller.issueDate.value,
+          ),
           placeholderText:
               MSXXCardOpenCardStrings.tr(context, 'issue_date_placeholder'),
           errorKey: _controller.errors['issueDate'],
           cardBg: cardBg,
+          showTrailingArrow: false,
           onTap: () => _showDatePickerForField(context, 'issueDate'),
         ),
         const SizedBox(height: 16),
-        _buildSelectRow(
+        _buildExpiryDateRow(
           context: context,
-          rowKey: const Key('xcard_open_card_expiry_date_selector'),
-          label: MSXXCardOpenCardStrings.tr(context, 'expiry_date'),
-          valueText: _controller.expiryDate.value,
-          placeholderText:
-              MSXXCardOpenCardStrings.tr(context, 'expiry_date_placeholder'),
-          errorKey: _controller.errors['expiryDate'],
+          isDark: isDark,
           cardBg: cardBg,
-          onTap: () => _showDatePickerForField(context, 'expiryDate'),
         ),
         const SizedBox(height: 16),
         _buildPhotoSlot(
@@ -1085,7 +1106,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
               ),
         ),
         const SizedBox(height: 28),
-        // 第二步底部提交胶囊按钮：提交中禁用重复点击，展示亮/暗双色对比禁用底色与内联转圈指示器
+        // 第二步底部提交胶囊按钮：提交中禁用重复点击，不展示按钮内 loading，统一由页面通用 Logo 动画提示
         SizedBox(
           width: double.infinity,
           height: 48,
@@ -1095,52 +1116,170 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
             style: ElevatedButton.styleFrom(
               backgroundColor: isDark ? Colors.white : const Color(0xFF101828),
               foregroundColor: isDark ? const Color(0xFF101828) : Colors.white,
-              disabledBackgroundColor: isDark
-                  ? const Color(0xB3FFFFFF)
-                  : const Color(0xB3101828),
+              disabledBackgroundColor:
+                  isDark ? const Color(0xFF1F242F) : const Color(0xFFD0D5DD),
               disabledForegroundColor:
-                  isDark ? const Color(0xFF101828) : Colors.white,
+                  isDark ? const Color(0xFF667085) : Colors.white,
               elevation: 0,
               shape: const StadiumBorder(),
             ),
-            child: _controller.isSubmitting.value
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        key: const Key('xcard_open_card_submit_btn_spinner'),
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            isDark ? const Color(0xFF101828) : Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        MSXXCardOpenCardStrings.tr(context, 'submitting'),
-                        style: context.font15().copyWith(
-                              color: isDark
-                                  ? const Color(0xFF101828)
-                                  : Colors.white,
-                              fontWeight: FontWeight.w500,
-                            ),
-                      ),
-                    ],
-                  )
-                : Text(
-                    MSXXCardOpenCardStrings.tr(context, 'submit_application'),
-                    style: context.font15().copyWith(
-                          color:
-                              isDark ? const Color(0xFF101828) : Colors.white,
-                          fontWeight: FontWeight.w500,
-                        ),
+            child: Text(
+              MSXXCardOpenCardStrings.tr(context, 'submit_application'),
+              style: context.font15().copyWith(
+                    color: !_controller.isSubmitting.value
+                        ? (isDark ? const Color(0xFF101828) : Colors.white)
+                        : (isDark ? const Color(0xFF667085) : Colors.white),
+                    fontWeight: FontWeight.w500,
                   ),
+            ),
           ),
         ),
+      ],
+    );
+  }
+
+  /// 构建证件到期时间行（对齐设计稿 `提交身份证明材料 · APP.png` 与 Web `open-card/index.jsx` 的“长期”勾选交互、顺延 30 年只读展示与双主题勾选样式）
+  Widget _buildExpiryDateRow({
+    required BuildContext context,
+    required bool isDark,
+    required Color cardBg,
+  }) {
+    final themeColors = _resolveThemeColors(context, isDark: isDark);
+    final isLongTerm = _controller.expiryLongTerm.value;
+    final rawExpiry = _controller.resolveEffectiveExpiryDate();
+    final formattedValue =
+        MSXXCardOpenCardValidators.formatDateForDisplay(rawExpiry);
+    final hasValue = formattedValue.isNotEmpty;
+    final displayText = hasValue
+        ? formattedValue
+        : MSXXCardOpenCardStrings.tr(context, 'expiry_date_placeholder');
+    final errorKey = _controller.errors['expiryDate'];
+    final hasError = errorKey != null && errorKey.trim().isNotEmpty;
+
+    final checkedColor = isDark
+        ? MSXXCardOpenCardPage.darkCheckboxCheckedColor
+        : MSXXCardOpenCardPage.lightCheckboxCheckedColor;
+    final uncheckedBorderColor = isDark
+        ? MSXXCardOpenCardPage.darkCheckboxUncheckedBorderColor
+        : MSXXCardOpenCardPage.lightCheckboxUncheckedBorderColor;
+    final tickColor = isDark
+        ? MSXXCardOpenCardPage.darkCheckboxTickColor
+        : MSXXCardOpenCardPage.lightCheckboxTickColor;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildRequiredLabel(
+          context,
+          MSXXCardOpenCardStrings.tr(context, 'expiry_date'),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: InkWell(
+                key: const Key('xcard_open_card_expiry_date_selector'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: isLongTerm
+                    ? null
+                    : () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        _showDatePickerForField(context, 'expiryDate');
+                      },
+                child: Container(
+                  height: 48,
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: hasError
+                          ? const Color(0xFFEF4444)
+                          : Colors.transparent,
+                    ),
+                  ),
+                  child: Text(
+                    displayText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.font14().copyWith(
+                          color: isLongTerm
+                              ? themeColors.textSecond
+                              : (hasValue
+                                  ? themeColors.textFirst
+                                  : themeColors.textSecond),
+                          fontWeight:
+                              hasValue ? FontWeight.w500 : FontWeight.w400,
+                        ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            GestureDetector(
+              key: MSXXCardOpenCardPage.expiryLongTermToggleKey,
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                _controller.setExpiryLongTerm(
+                  !_controller.expiryLongTerm.value,
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      key: MSXXCardOpenCardPage.expiryLongTermBoxKey,
+                      width: 16,
+                      height: 16,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isLongTerm ? checkedColor : Colors.transparent,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: isLongTerm
+                              ? checkedColor
+                              : uncheckedBorderColor,
+                          width: 1.2,
+                        ),
+                      ),
+                      child: isLongTerm
+                          ? SvgPicture.string(
+                              _longTermCheckSvg,
+                              width: 10,
+                              height: 8,
+                              colorFilter: ColorFilter.mode(
+                                tickColor,
+                                BlendMode.srcIn,
+                              ),
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      MSXXCardOpenCardStrings.tr(context, 'expiry_long_term'),
+                      style: context.font14().copyWith(
+                            color: themeColors.textFirst,
+                            fontWeight: FontWeight.w400,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (hasError) ...[
+          const SizedBox(height: 4),
+          Text(
+            MSXXCardOpenCardStrings.tr(context, errorKey),
+            style: context.font12().copyWith(color: const Color(0xFFEF4444)),
+          ),
+        ],
       ],
     );
   }
@@ -1151,12 +1290,12 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
     required Key rowKey,
     required String label,
     bool requiredField = true,
-    bool isLoading = false,
     String? leadingEmoji,
     required String valueText,
     String? placeholderText,
     String? errorKey,
     required Color cardBg,
+    bool showTrailingArrow = true,
     required VoidCallback? onTap,
   }) {
     final hasValue = valueText.trim().isNotEmpty;
@@ -1180,7 +1319,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
         InkWell(
           key: rowKey,
           borderRadius: BorderRadius.circular(8),
-          onTap: (isLoading || onTap == null)
+          onTap: onTap == null
               ? null
               : () {
                   FocusManager.instance.primaryFocus?.unfocus();
@@ -1216,18 +1355,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                         ),
                   ),
                 ),
-                if (isLoading)
-                  SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        context.cvColors().textSecond,
-                      ),
-                    ),
-                  )
-                else
+                if (showTrailingArrow)
                   Icon(
                     Icons.keyboard_arrow_down,
                     size: 20,
@@ -1367,11 +1495,30 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
     );
   }
 
+  /// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
+  bool _isDarkTheme(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+    }
+    return Theme.of(context).brightness == Brightness.dark ||
+        MSXAppInfoManager().isDark() ||
+        Get.isDarkMode;
+  }
+
+  /// 解析当前上下文对应的双主题色板
+  MSXColors _resolveThemeColors(BuildContext context, {required bool isDark}) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors;
+    }
+    return isDark ? MSXColors.dark() : MSXColors.light();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = _isDarkTheme(context);
     final lang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
-    final isZh = lang.startsWith('zh');
 
     return Obx(
       () => Scaffold(
@@ -1416,13 +1563,13 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-            child: Column(
+            child: Stack(
               children: [
-                Expanded(
-                  child: _controller.step.value == 0
-                      ? Stack(
-                          children: [
-                            AbsorbPointer(
+                Column(
+                  children: [
+                    Expanded(
+                      child: _controller.step.value == 0
+                          ? AbsorbPointer(
                               absorbing:
                                   _controller.isLoadingNationalities.value,
                               child: SingleChildScrollView(
@@ -1433,34 +1580,11 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                                   horizontal: 20,
                                   vertical: 16,
                                 ),
-                                child: _buildCountryStep(context, isDark, isZh),
+                                child: _buildCountryStep(context, isDark, lang),
                               ),
-                            ),
-                            if (_controller.isLoadingNationalities.value)
-                              Positioned.fill(
-                                child: Container(
-                                  key: const Key(
-                                    'xcard_open_card_step1_loading',
-                                  ),
-                                  color: isDark
-                                      ? const Color(0x730C111D)
-                                      : const Color(0x73FFFFFF),
-                                  alignment: Alignment.center,
-                                  child: const SizedBox(
-                                    width: 32,
-                                    height: 32,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        )
-                      // 第二步材料提交容器：提交申请期间通过 AbsorbPointer 锁定表单操作并叠加居中 loading 遮罩
-                      : Stack(
-                          children: [
-                            AbsorbPointer(
+                            )
+                          // 第二步材料提交容器：提交申请期间通过 AbsorbPointer 锁定表单操作并展示与绑卡页一致的通用 Logo 动画
+                          : AbsorbPointer(
                               absorbing: _controller.isSubmitting.value,
                               child: SingleChildScrollView(
                                 controller: _scrollController,
@@ -1471,33 +1595,34 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                                   vertical: 16,
                                 ),
                                 child:
-                                    _buildDocumentStep(context, isDark, isZh),
+                                    _buildDocumentStep(context, isDark, lang),
                               ),
                             ),
-                            if (_controller.isSubmitting.value)
-                              Positioned.fill(
-                                child: Container(
-                                  key: const Key(
-                                    'xcard_open_card_step2_loading',
-                                  ),
-                                  color: isDark
-                                      ? const Color(0x730C111D)
-                                      : const Color(0x73FFFFFF),
-                                  alignment: Alignment.center,
-                                  child: const SizedBox(
-                                    width: 32,
-                                    height: 32,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                    ),
+                    if (_controller.step.value == 0)
+                      _buildCountryStepBottomBar(context, isDark),
+                  ],
                 ),
-                if (_controller.step.value == 0)
-                  _buildCountryStepBottomBar(context, isDark),
+                if (_controller.step.value == 0 &&
+                    _controller.isLoadingNationalities.value)
+                  Positioned.fill(
+                    child: Container(
+                      key: const Key('xcard_open_card_step1_loading'),
+                      color: Colors.transparent,
+                      alignment: Alignment.center,
+                      child: const MSXLogoLoadingIndicator(),
+                    ),
+                  ),
+                if (_controller.step.value > 0 &&
+                    _controller.isSubmitting.value)
+                  Positioned.fill(
+                    child: Container(
+                      key: const Key('xcard_open_card_step2_loading'),
+                      color: Colors.transparent,
+                      alignment: Alignment.center,
+                      child: const MSXLogoLoadingIndicator(),
+                    ),
+                  ),
               ],
             ),
           ),

@@ -2,16 +2,21 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_open_card_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_validators.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_kyc_step_widgets.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 final Uint8List _samplePngBytes = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
@@ -409,16 +414,42 @@ void main() {
       final btnBottom = tester.getBottomLeft(nextBtnFinder).dy;
       expect(btnBottom, greaterThan(screenHeight - 40));
 
-      // 2. 国籍接口未返回前：展示页面 loading，继续按钮置灰禁用，点击国籍框或继续均不响应
+      // 2. 国籍接口未返回前：展示通用 MSXLogoLoadingIndicator，国家选择器本身不展示转圈，继续按钮置灰禁用
+      final step1LoadingFinder =
+          find.byKey(const Key('xcard_open_card_step1_loading'));
+      final nationalitySelectorFinder =
+          find.byKey(const Key('xcard_open_card_nationality_selector'));
+      expect(step1LoadingFinder, findsOneWidget);
       expect(
-        find.byKey(const Key('xcard_open_card_step1_loading')),
+        find.descendant(
+          of: step1LoadingFinder,
+          matching: find.byType(MSXLogoLoadingIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSize(find.byType(MSXLogoLoadingIndicator)),
+        const Size(36, 36),
+      );
+      expect(
+        find.descendant(
+          of: nationalitySelectorFinder,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: nationalitySelectorFinder,
+          matching: find.byIcon(Icons.keyboard_arrow_down),
+        ),
         findsOneWidget,
       );
       final nextBtnBefore = tester.widget<ElevatedButton>(nextBtnFinder);
       expect(nextBtnBefore.onPressed, isNull);
 
       await tester.tap(
-        find.byKey(const Key('xcard_open_card_nationality_selector')),
+        nationalitySelectorFinder,
         warnIfMissed: false,
       );
       await tester.pump();
@@ -428,15 +459,13 @@ void main() {
       await tester.pump();
       expect(ctrl.step.value, 0);
 
-      // 3. 国籍接口返回（即使省市慢接口仍在加载）：loading 立即消失、显示国家并允许点击继续进入第二步
+      // 3. 国籍接口返回（即使省市慢接口仍在加载）：通用 loading 立即消失、显示国家并允许点击继续进入第二步，且第二步国家选择器同样无转圈
       natCompleter.complete(['SG']);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(
-        find.byKey(const Key('xcard_open_card_step1_loading')),
-        findsNothing,
-      );
+      expect(step1LoadingFinder, findsNothing);
+      expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
       expect(find.text('新加坡'), findsOneWidget);
       final nextBtnAfter = tester.widget<ElevatedButton>(nextBtnFinder);
       expect(nextBtnAfter.onPressed, isNotNull);
@@ -444,13 +473,20 @@ void main() {
       await tester.tap(nextBtnFinder);
       await tester.pump();
       expect(ctrl.step.value, 1);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('xcard_open_card_residence_selector')),
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsNothing,
+      );
 
       // 收尾完成后台省市请求避免残留未决 Future
       townCompleter.complete(const <dynamic>[]);
       await tester.pumpAndSettle();
     });
 
-    testWidgets('第二步提交申请过程中展示页面与按钮 loading 效果、锁定返回与重复提交，并在接口返回后恢复或跳转',
+    testWidgets('第二步提交申请过程中展示通用 Logo loading、去除按钮内 loading，锁定返回与重复提交并在返回后恢复',
         (tester) async {
       final firstSubmitCompleter = Completer<dynamic>();
       final secondSubmitCompleter = Completer<dynamic>();
@@ -510,30 +546,37 @@ void main() {
       final submitBtnFinder =
           find.byKey(const Key('xcard_open_card_submit_btn'));
       await tester.ensureVisible(submitBtnFinder);
-      expect(
-        find.byKey(const Key('xcard_open_card_step2_loading')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const Key('xcard_open_card_submit_btn_spinner')),
-        findsNothing,
-      );
+      final step2LoadingFinder =
+          find.byKey(const Key('xcard_open_card_step2_loading'));
+      expect(step2LoadingFinder, findsNothing);
 
-      // 1. 点击提交后接口未返回：展示页面遮罩 loading 与按钮 spinner +“提交中...”，锁定返回与重复点击
+      // 1. 点击提交后接口未返回：展示通用 MSXLogoLoadingIndicator，按钮内无转圈且保持“确认提交”文案，锁定返回与重复点击
       await tester.tap(submitBtnFinder);
       await tester.pump();
 
       expect(ctrl.isSubmitting.value, isTrue);
       expect(createCallCount, 1);
+      expect(step2LoadingFinder, findsOneWidget);
       expect(
-        find.byKey(const Key('xcard_open_card_step2_loading')),
+        find.descendant(
+          of: step2LoadingFinder,
+          matching: find.byType(MSXLogoLoadingIndicator),
+        ),
         findsOneWidget,
       );
       expect(
-        find.byKey(const Key('xcard_open_card_submit_btn_spinner')),
-        findsOneWidget,
+        tester.getSize(find.byType(MSXLogoLoadingIndicator)),
+        const Size(36, 36),
       );
-      expect(find.text('提交中'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: submitBtnFinder,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsNothing,
+      );
+      expect(find.text('确认提交'), findsOneWidget);
+      expect(find.text('提交中'), findsNothing);
 
       final submitBtnInFlight = tester.widget<ElevatedButton>(submitBtnFinder);
       expect(submitBtnInFlight.onPressed, isNull);
@@ -547,7 +590,7 @@ void main() {
       expect(createCallCount, 1);
       expect(ctrl.step.value, 1);
 
-      // 2. 首次接口返回业务错误（如手机号格式 2001）：loading 立即解除，按钮恢复可点击以便修改重试
+      // 2. 首次接口返回业务错误（如手机号格式 2001）：通用 loading 立即解除，按钮恢复可点击以便修改重试
       firstSubmitCompleter.complete({
         'code': 2001,
         'msg': 'Please enter the correct mobile phone number format',
@@ -556,24 +599,16 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
 
       expect(ctrl.isSubmitting.value, isFalse);
-      expect(
-        find.byKey(const Key('xcard_open_card_step2_loading')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const Key('xcard_open_card_submit_btn_spinner')),
-        findsNothing,
-      );
+      expect(step2LoadingFinder, findsNothing);
+      expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
       expect(tester.widget<ElevatedButton>(submitBtnFinder).onPressed, isNotNull);
       expect(submittedCard, isNull);
 
       // 3. 再次点击提交并成功返回：loading 结束后触发成功回调
       await tester.tap(submitBtnFinder);
       await tester.pump();
-      expect(
-        find.byKey(const Key('xcard_open_card_step2_loading')),
-        findsOneWidget,
-      );
+      expect(step2LoadingFinder, findsOneWidget);
+      expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
 
       secondSubmitCompleter.complete({'code': 0, 'msg': 'success'});
       await tester.pumpAndSettle();
@@ -585,6 +620,205 @@ void main() {
         findsNothing,
       );
       expect(submittedCard, '4096360800347564');
+    });
+
+    testWidgets('第二步仅在红区国籍（如 US/CN）展示 POA 地址证明材料，HK 等非红区国籍不展示', (tester) async {
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/nationality-list') {
+            return ['HK', 'US'];
+          }
+          return const <dynamic>[];
+        },
+      );
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '4096360800347564',
+        repository: repo,
+      );
+      await ctrl.loadInitialRegions();
+      expect(ctrl.countryCode.value, 'HK');
+      ctrl.step.value = 1;
+
+      await tester.pumpWidget(
+        _buildHostApp(
+          MSXXCardOpenCardPage(controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 默认 HK 国籍不属于红区，不渲染 POA 上传框和签发日期选择框
+      expect(find.byKey(const Key('xcard_open_card_photo_poa')), findsNothing);
+      expect(
+        find.byKey(const Key('xcard_open_card_poa_issue_date_selector')),
+        findsNothing,
+      );
+
+      // 切换为红区国籍 US 后，渲染 POA 上传框和签发日期选择框
+      ctrl.setCountryCode('US');
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('xcard_open_card_photo_poa')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('xcard_open_card_poa_issue_date_selector')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('证件到期时间右侧“长期”勾选支持浅色/深色双主题样式、禁用日期选择并顺延 30 年提交',
+        (tester) async {
+      Map<String, dynamic>? capturedPayload;
+      String? submittedCard;
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/nationality-list') {
+            return ['SG'];
+          }
+          if (path == '/api/xcard/card/v2/created') {
+            capturedPayload = data;
+            return {'code': 0, 'msg': 'success'};
+          }
+          return const <dynamic>[];
+        },
+      );
+
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '8172121225629191',
+        initialEmail: 'bind@example.com',
+        repository: repo,
+      );
+      await ctrl.loadInitialRegions();
+      ctrl.setCountryCode('SG');
+      ctrl.setResidenceCountry('SG');
+      ctrl.step.value = 1;
+      ctrl.updateField('lastName', 'Lee');
+      ctrl.updateField('firstName', 'Alex');
+      ctrl.updateField('gender', 'M');
+      ctrl.updateField('birthday', '1992-08-15');
+      ctrl.updateField('certificateNumber', 'E1234567A');
+      ctrl.updateField('issueDate', '2021-03-01');
+      ctrl.updateField('mobile', '81234567');
+      ctrl.updateField('stateName', 'Central');
+      ctrl.updateField('city', 'Singapore');
+      ctrl.updateField('street', '10 Bayfront Avenue');
+      ctrl.updateField('zip', '018956');
+      ctrl.photoUrls['front'] = 'https://s3.msx.com/user/xcard/front.jpg';
+      ctrl.photoUrls['back'] = 'https://s3.msx.com/user/xcard/back.jpg';
+      ctrl.photoUrls['face'] = 'https://s3.msx.com/user/xcard/face.jpg';
+
+      Widget buildThemedApp({required bool isDark}) {
+        return MSXAppTheme(
+          theme: isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light(),
+          child: MaterialApp(
+            theme: isDark ? MSXJCThemeData.dark : MSXJCThemeData.light,
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: Lt.localizationsDelegates,
+            supportedLocales: Lt.supportedLocales,
+            home: MSXXCardOpenCardPage(
+              controller: ctrl,
+              onSubmittedSuccess: (cardNo) => submittedCard = cardNo,
+            ),
+          ),
+        );
+      }
+
+      // 1. 浅色未勾选态：16x16 透明底 + #BAC0CA 边框 + “长期”文案
+      await tester.pumpWidget(buildThemedApp(isDark: false));
+      await tester.pumpAndSettle();
+
+      final toggleFinder =
+          find.byKey(MSXXCardOpenCardPage.expiryLongTermToggleKey);
+      final boxFinder = find.byKey(MSXXCardOpenCardPage.expiryLongTermBoxKey);
+      final expirySelectorFinder =
+          find.byKey(const Key('xcard_open_card_expiry_date_selector'));
+      await tester.ensureVisible(toggleFinder);
+      expect(find.text('证件到期时间'), findsOneWidget);
+      expect(find.text('长期'), findsOneWidget);
+      expect(tester.getSize(boxFinder), const Size(16, 16));
+
+      final lightUncheckedBox =
+          tester.widget<Container>(boxFinder).decoration as BoxDecoration;
+      expect(lightUncheckedBox.color, Colors.transparent);
+      expect(
+        lightUncheckedBox.border?.top.color,
+        const Color(0xFFBAC0CA),
+      );
+      expect(
+        find.descendant(of: boxFinder, matching: find.byType(SvgPicture)),
+        findsNothing,
+      );
+
+      // 2. 点击勾选“长期”（浅色选中态：#000000 黑底边框 + #FFFFFF 白色对勾），禁用手动选日并展示 +30 年 DD/MM/YYYY
+      await tester.tap(toggleFinder);
+      await tester.pumpAndSettle();
+
+      final expectedIsoExpiry = ctrl.resolveEffectiveExpiryDate();
+      final expectedDisplayExpiry =
+          MSXXCardOpenCardValidators.formatDateForDisplay(expectedIsoExpiry);
+      expect(find.text(expectedDisplayExpiry), findsOneWidget);
+
+      final lightCheckedBox =
+          tester.widget<Container>(boxFinder).decoration as BoxDecoration;
+      expect(lightCheckedBox.color, const Color(0xFF000000));
+      expect(lightCheckedBox.border?.top.color, const Color(0xFF000000));
+      final lightTickSvg = tester.widget<SvgPicture>(
+        find.descendant(of: boxFinder, matching: find.byType(SvgPicture)),
+      );
+      expect(
+        lightTickSvg.colorFilter,
+        const ColorFilter.mode(Color(0xFFFFFFFF), BlendMode.srcIn),
+      );
+
+      // 勾选期间点击左侧到期时间框不会弹出 DatePickerDialog
+      await tester.tap(expirySelectorFinder, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsNothing);
+
+      // 3. 切换为深色主题：深色选中态为 #BCFF2F 荧光绿底边框 + #000000 黑色对勾
+      await tester.pumpWidget(buildThemedApp(isDark: true));
+      await tester.pumpAndSettle();
+
+      final darkCheckedBox =
+          tester.widget<Container>(boxFinder).decoration as BoxDecoration;
+      expect(darkCheckedBox.color, const Color(0xFFBCFF2F));
+      expect(darkCheckedBox.border?.top.color, const Color(0xFFBCFF2F));
+      final darkTickSvg = tester.widget<SvgPicture>(
+        find.descendant(of: boxFinder, matching: find.byType(SvgPicture)),
+      );
+      expect(
+        darkTickSvg.colorFilter,
+        const ColorFilter.mode(Color(0xFF000000), BlendMode.srcIn),
+      );
+
+      // 取消勾选验证深色未勾选边框（#3C4047）且日期框恢复可点击弹窗，随后重新勾选提交
+      await tester.tap(toggleFinder);
+      await tester.pumpAndSettle();
+      final darkUncheckedBox =
+          tester.widget<Container>(boxFinder).decoration as BoxDecoration;
+      expect(darkUncheckedBox.color, Colors.transparent);
+      expect(darkUncheckedBox.border?.top.color, const Color(0xFF3C4047));
+
+      await tester.tap(expirySelectorFinder);
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      await tester.tap(find.byType(TextButton).first);
+      await tester.pumpAndSettle();
+
+      await tester.tap(toggleFinder);
+      await tester.pumpAndSettle();
+
+      final submitBtnFinder =
+          find.byKey(const Key('xcard_open_card_submit_btn'));
+      await tester.ensureVisible(submitBtnFinder);
+      await tester.tap(submitBtnFinder);
+      await tester.pumpAndSettle();
+
+      expect(submittedCard, '8172121225629191');
+      expect(capturedPayload!['idNoExpiryDate'], expectedIsoExpiry);
+      expect(capturedPayload!.containsKey('expiryLongTerm'), isFalse);
     });
   });
 }
