@@ -119,7 +119,8 @@ class MSXLogFileStore {
   /// 只清理已确认归档的文件，绝不删除 SQLite 待处理记录或尚未确认的批次。
   /// 首先处理超过 7 天的数据，再按归档时间淘汰最旧文件以满足全局磁盘预算；
   /// 新预算不按小时切割，因此繁忙小时不会单独触发提前删除。
-  Future<void> maintain(
+  /// 返回维护后归档字节数，供调度器增量判断压力，不包含 SQLite 占用。
+  Future<int> maintain(
       {required Directory root,
       required int maxDiskBytes,
       required int queueDiskBytes,
@@ -130,7 +131,7 @@ class MSXLogFileStore {
         .subtract(const Duration(days: 7));
     final files = <_ArchiveFile>[];
     var total = queueDiskBytes;
-    if (!await root.exists()) return;
+    if (!await root.exists()) return 0;
     await for (final entity in root.list(recursive: true, followLinks: false)) {
       if (entity is! File || !entity.path.endsWith('.json')) continue;
       final stat = await entity.stat();
@@ -166,6 +167,7 @@ class MSXLogFileStore {
         await entity.delete();
       }
     }
+    return total - queueDiskBytes;
   }
 }
 

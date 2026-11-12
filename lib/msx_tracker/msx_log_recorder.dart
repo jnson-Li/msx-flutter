@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'msx_log_file_store.dart';
+import 'msx_log_queue.dart';
 
 enum MSXLogWriteStatus { persisted, bufferedForRetry, failed, memoryOnly }
 
@@ -185,13 +186,25 @@ class MSXLogRecorder {
       try {
         final write = persistBatch;
         if (write != null) {
-          await write(batch.map((item) => item.record).toList());
+          try {
+            await write(batch.map((item) => item.record).toList());
+          } on MSXLogQueueFull {
+            if (batch.length == 1) rethrow;
+            // 容量不足已整批回滚；逐条重试并立即确认可接收前缀，避免一起阻塞。
+            // 磁盘 I/O 等其他错误仍走原缓冲路径，不额外重放未知提交结果。
+            for (final item in batch) {
+              await persist(item.record);
+              _acknowledge(item);
+            }
+          }
         } else {
           await persist(batch.single.record);
         }
       } catch (_) {
         // 写入可能已提交但确认丢失，重试仍使用同一 ID；SQLite 幂等收据防止重复。
         _suspended = true;
+        // 前缀确认可能已腾出入口空间；先接收等待者并取消计时，再统一报告缓冲状态。
+        _promoteWaiting();
         for (final pending in _pending) {
           _finish(pending, MSXLogWriteStatus.bufferedForRetry,
               MSXLogFailure.storage);
@@ -199,20 +212,27 @@ class MSXLogRecorder {
         return;
       }
       for (final item in batch) {
-        if (_pending.remove(item)) {
-          _bytes -= item.record.bytes.length;
-          _finish(item, MSXLogWriteStatus.persisted);
-          onPersisted?.call();
-        }
+        _acknowledge(item);
       }
-      while (_waiting.isNotEmpty && _fits(_waiting.first)) {
-        final waiting = _waiting.removeFirst();
-        waiting.timer?.cancel();
-        _waitingBytes -= waiting.record.bytes.length;
-        _pending.add(waiting);
-        _bytes += waiting.record.bytes.length;
-      }
+      _promoteWaiting();
     }
+  }
+
+  void _promoteWaiting() {
+    while (_waiting.isNotEmpty && _fits(_waiting.first)) {
+      final waiting = _waiting.removeFirst();
+      waiting.timer?.cancel();
+      _waitingBytes -= waiting.record.bytes.length;
+      _pending.add(waiting);
+      _bytes += waiting.record.bytes.length;
+    }
+  }
+
+  void _acknowledge(_PendingLog item) {
+    if (!_pending.remove(item)) return;
+    _bytes -= item.record.bytes.length;
+    _finish(item, MSXLogWriteStatus.persisted);
+    onPersisted?.call();
   }
 
   /// 清空是显式操作：先停止接收、取消等待者，再等待在途事务完成；仓库随后删盘。

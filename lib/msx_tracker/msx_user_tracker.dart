@@ -89,25 +89,69 @@ class MSXUserBehaviorTracker {
   int _writeFailures = 0;
   MSXLogWriteResult? lastWriteFailure;
   String? lastArchiveErrorType;
+  DateTime? _lastMaintenanceAt;
+  int? _archiveBytes;
+  int _archiveBytesAtMaintenance = 0;
+  int _queueBytesAtMaintenance = 0;
+  DateTime Function() _maintenanceNow = DateTime.now;
+  Future<void> Function()? _beforeMaintenance;
+  final _performance = <String, int>{};
+
+  /// 仅包含次数与微秒耗时，不含事件正文；write 包含写入锁等待时间。
+  Map<String, int> get logPerformance => Map.unmodifiable(_performance);
+
+  @visibleForTesting
+  void setMaintenanceHooks({DateTime Function()? now,
+      Future<void> Function()? before}) {
+    _maintenanceNow = now ?? DateTime.now;
+    _beforeMaintenance = before;
+    _lastMaintenanceAt = null;
+    _archiveBytes = null;
+    _performance.clear();
+  }
+
+  // 统计执行失败和耗时，不再写回日志链路，避免指标产生递归写入。
+  Future<T> _measureLog<T>(String name, Future<T> Function() action) async {
+    final watch = Stopwatch()..start();
+    var succeeded = false;
+    try {
+      final result = await action();
+      succeeded = true;
+      return result;
+    } finally {
+      watch.stop();
+      final elapsed = watch.elapsedMicroseconds;
+      _performance.update('${name}_count', (v) => v + 1, ifAbsent: () => 1);
+      _performance['${name}_last_us'] = elapsed;
+      if (elapsed > (_performance['${name}_max_us'] ?? -1)) {
+        _performance['${name}_max_us'] = elapsed;
+      }
+      if (!succeeded) {
+        _performance.update('${name}_failures', (v) => v + 1, ifAbsent: () => 1);
+      }
+    }
+  }
 
   /// 即使普通调用没有 await，接入方仍可通过该回调观察存储故障/背压。
   /// 回调只包含事件 ID 和失败类别，不包含日志原文。
   void Function(MSXLogWriteResult)? onWriteFailure;
 
   late final MSXLogRecorder _recorder = MSXLogRecorder(
-    persist: (record) => _fileLock.synchronized(() async {
-      await _beforeQueueWrite?.call(record);
-      final queue = await _ensureQueue();
-      await queue.enqueue(record, _maxLogSizeBytes.floor());
-    }),
+    persist: (record) => _measureLog('write', () =>
+        _fileLock.synchronized(() async {
+          await _beforeQueueWrite?.call(record);
+          final queue = await _ensureQueue();
+          await queue.enqueue(record, _maxLogSizeBytes.floor());
+        })),
     // 已排队事件共享事务；仍逐条执行测试/诊断钩子，保持写入失败的可观察性。
-    persistBatch: (records) => _fileLock.synchronized(() async {
-      for (final record in records) {
-        await _beforeQueueWrite?.call(record);
-      }
-      final queue = await _ensureQueue();
-      await queue.enqueueBatch(records, _maxLogSizeBytes.floor());
-    }),
+    persistBatch: (records) => _measureLog('write', () =>
+        _fileLock.synchronized(() async {
+          for (final record in records) {
+            await _beforeQueueWrite?.call(record);
+          }
+          final queue = await _ensureQueue();
+          await queue.enqueueBatch(records, _maxLogSizeBytes.floor());
+        })),
     onFailure: _reportWriteFailure,
     onPersisted: () {
       if (++_acceptedSinceArchive >= 20) {
@@ -122,6 +166,8 @@ class MSXUserBehaviorTracker {
   @visibleForTesting
   int get bufferedLogBytes => _recorder.bufferedBytes;
   @visibleForTesting
+  int? get cachedArchiveBytesForTest => _archiveBytes;
+  @visibleForTesting
   void setAtomicLogWriter(MSXLogAtomicWriter? writer) => _atomicWriter = writer;
   @visibleForTesting
   void setQueueWriteHook(Future<void> Function(MSXBufferedLog)? hook) => _beforeQueueWrite = hook;
@@ -131,7 +177,14 @@ class MSXUserBehaviorTracker {
   void setLogDatabaseFactory(sqlite.DatabaseFactory factory) => _databaseFactory = factory;
   @visibleForTesting
   Future<int> pendingLogCount() => _fileLock.synchronized(() async => (await _ensureQueue()).pendingCount);
-  Future<void> flushLogs() => _flushBufferToFile2();
+  /// 显式刷新保持立即维护的原契约；周期/批量归档使用低频策略。
+  Future<void> flushLogs({bool forceMaintenance = true}) async {
+    if (forceMaintenance) {
+      await _flushFuture;
+      _lastMaintenanceAt = null;
+    }
+    await _flushBufferToFile2();
+  }
   @visibleForTesting
   Future<MSXLogWriteResult> enqueueLogForTest(Map<String, dynamic> event) => recordEvent(event);
 
@@ -142,6 +195,7 @@ class MSXUserBehaviorTracker {
   set maxLogSize(num megabytes) {
     if (!megabytes.isFinite || megabytes <= 0) throw ArgumentError('Size error');
     _maxLogSizeBytes = megabytes * 1024 * 1024;
+    _lastMaintenanceAt = null;
   }
 
   // 路由观察器（用于自动页面追踪）
@@ -150,8 +204,12 @@ class MSXUserBehaviorTracker {
   /// 获取路由观察器实例
   RouteObserver<PageRoute> get routeObserver => _routeObserver;
 
-  // 文件写入互斥锁，确保跨线程/异步场景下写盘的原子性
+  // SQLite 接收互斥锁；文件归档和清理由独立的 _archiveLock 管理。
   final _fileLock = Lock();
+  // 文件归档和清理独立串行，SQLite 接收不再等待文件写入或目录扫描。
+  final _archiveLock = Lock();
+  Future<T> _withLogFiles<T>(Future<T> Function() action) =>
+      _archiveLock.synchronized(() => _fileLock.synchronized(action));
 
   // 临时目录提供者（用于依赖注入，方便测试）
   Future<Directory> Function()? _tempDirectoryProvider;
@@ -165,10 +223,12 @@ class MSXUserBehaviorTracker {
 
   // 供调试/自测时重定向日志根目录到指定路径
   Future<void> debugOverrideLogRootDirectory(Directory? directory) async {
-    await _fileLock.synchronized(() async {
+    await _withLogFiles(() async {
       await _queue?.close();
       _queue = null;
       _logRootDir = directory;
+      _lastMaintenanceAt = null;
+      _archiveBytes = null;
     });
   }
 
@@ -274,6 +334,8 @@ class MSXUserBehaviorTracker {
       _debugLogDirectoryPrinted = true;
     }
     _recorder.resume();
+    _lastMaintenanceAt = null;
+    _archiveBytes = null;
     await _flushBufferToFile2();
     _flushTimer?.cancel();
     _flushTimer = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -598,23 +660,52 @@ class MSXUserBehaviorTracker {
   /// 在任何步骤退出都可以重放同名批次，避免旧方案“文件已写、确认前退出”造成重复。
   Future<void> _archivePendingLogs() async {
     await _recorder.retry();
-    await _fileLock.synchronized(() async {
+    await _archiveLock.synchronized(() async {
       try {
-        final queue = await _ensureQueue();
+        final queue = await _fileLock.synchronized(_ensureQueue);
         final root = await _ensureLogRootDirectory();
         final store = MSXLogFileStore(writer: _atomicWriter, onMaintenanceError: (error) {
           logger.w('行为日志磁盘预算压力：${error.runtimeType}');
         });
-        while (true) {
-          final batch = await queue.claim(_buildBaseInfoEntry());
-          if (batch == null) break;
-          await store.writeBatch(File(p.join(root.path, batch.path)), batch.encode());
-          await _beforeArchiveAcknowledge?.call(batch.id);
-          await queue.acknowledge(batch.id);
+        await _measureLog('archive', () async {
+          while (true) {
+            final batch = await queue.claim(_buildBaseInfoEntry());
+            if (batch == null) break;
+            final file = File(p.join(root.path, batch.path));
+            final previous = await file.exists() ? await file.length() : 0;
+            final bytes = batch.encode();
+            await store.writeBatch(file, bytes);
+            if (_archiveBytes != null) {
+              _archiveBytes = _archiveBytes! + bytes.length - previous;
+            }
+            await _beforeArchiveAcknowledge?.call(batch.id);
+            await queue.acknowledge(batch.id);
+          }
+        });
+        // 复用扫描结果并累计新归档字节；新增压力不受五分钟维护间隔限制。
+        final now = _maintenanceNow();
+        final diskBytes = await queue.diskBytes;
+        final due = _lastMaintenanceAt == null ||
+            now.isBefore(_lastMaintenanceAt!) ||
+            now.difference(_lastMaintenanceAt!) >= const Duration(minutes: 5);
+        // 队列自身超限且无可淘汰文件时，不因同一份压力每轮扫描/整理。
+        // 分开比较归档和队列：新归档可淘汰，即使数据库缩小也应立即维护。
+        final pressureIncreased = _archiveBytes != null &&
+            _archiveBytes! + diskBytes > _maxLogSizeBytes &&
+            (_archiveBytes! > _archiveBytesAtMaintenance ||
+                diskBytes > _queueBytesAtMaintenance);
+        if (due || _archiveBytes == null || pressureIncreased) {
+          await _measureLog('maintenance', () async {
+            await _beforeMaintenance?.call();
+            await queue.compact();
+            final queueBytes = await queue.diskBytes;
+            _archiveBytes = await store.maintain(root: root, maxDiskBytes: _maxLogSizeBytes.floor(),
+              queueDiskBytes: queueBytes, protectedPaths: await queue.protectedPaths(), now: now);
+            _archiveBytesAtMaintenance = _archiveBytes!;
+            _queueBytesAtMaintenance = queueBytes;
+            _lastMaintenanceAt = now;
+          });
         }
-        await queue.compact();
-        await store.maintain(root: root, maxDiskBytes: _maxLogSizeBytes.floor(),
-          queueDiskBytes: await queue.diskBytes, protectedPaths: await queue.protectedPaths());
         lastArchiveErrorType = null;
       } catch (error) {
         // 归档失败不撤销已提交的持久化收据，也不删除队列，下一次定时任务继续恢复。
@@ -714,8 +805,8 @@ class MSXUserBehaviorTracker {
     if (isMemoryOnly) {
       throw StateError('Diagnostic log archives are disabled for this build');
     }
-    await _flushBufferToFile2();
-    return _fileLock.synchronized(() async {
+    await flushLogs();
+    return _withLogFiles(() async {
       final rootDir = await _ensureLogRootDirectory();
 
       // 队列未完成时不能导出一个看似成功但缺少已接收日志的压缩包。
@@ -1010,12 +1101,14 @@ class MSXUserBehaviorTracker {
     await _recorder.beginClear();
     try {
       await _flushFuture;
-      await _fileLock.synchronized(() async {
+      await _withLogFiles(() async {
         final queue = await _ensureQueue();
         await queue.clear();
         final root = await _ensureLogRootDirectory();
         if (await root.exists()) await root.delete(recursive: true);
         await root.create(recursive: true);
+        _lastMaintenanceAt = null;
+        _archiveBytes = null;
       });
     } finally {
       _recorder.resume();
@@ -1028,7 +1121,7 @@ class MSXUserBehaviorTracker {
     _flushTimer = null;
     await _recorder.close();
     await _flushBufferToFile2();
-    await _fileLock.synchronized(() async {
+    await _withLogFiles(() async {
       await _queue?.close();
       _queue = null;
     });
