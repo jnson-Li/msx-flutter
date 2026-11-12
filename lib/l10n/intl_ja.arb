@@ -3432,7 +3432,7 @@
     "futures_pnl": "未実現損益",
     "futures_position_profit_amount": "損益額",
     "futures_position_size_label": "ポジション量",
-    "futures_position_maintenance_margin_rate": "維持証拠金率",
+    "futures_position_maintenance_margin_rate": "マージン率",
     "futures_position_liquidation_price_label": "推定清算価格",
     "futures_position": "ポジション",
     "futures_position_long": "ロングポジション",

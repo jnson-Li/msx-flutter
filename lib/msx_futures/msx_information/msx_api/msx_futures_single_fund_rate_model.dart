@@ -1,6 +1,9 @@
 class MSXFundingSingleRatesModel {
   String? symbol;
   double? fundingRate;
+  // 规则页按原始十进制格式化费率，不改变既有数值字段的调用契约。
+  String? _rawFundingRate;
+  String get fundingRateText => _rawFundingRate ?? fundingRate?.toString() ?? '';
   int? nextCollectionTime;
 
   MSXFundingSingleRatesModel({
@@ -11,7 +14,8 @@ class MSXFundingSingleRatesModel {
 
   MSXFundingSingleRatesModel.fromJson(Map<String, dynamic> json) {
     symbol = json['symbol'];
-    fundingRate = json['fundingRate'];
+    _rawFundingRate = json['fundingRate']?.toString();
+    fundingRate = double.tryParse(_rawFundingRate ?? '');
     nextCollectionTime = json['nextCollectionTime'];
   }
 

@@ -3432,7 +3432,7 @@
   "futures_pnl": "PNL",
   "futures_position_profit_amount": "Jumlah Keuntungan",
   "futures_position_size_label": "Saiz Posisi",
-  "futures_position_maintenance_margin_rate": "Kadar Margin Penyelenggaraan",
+  "futures_position_maintenance_margin_rate": "Kadar Margin",
   "futures_position_liquidation_price_label": "Anggaran Harga Likuidasi",
   "futures_position": "Posisi",
   "futures_position_long": "Beli",

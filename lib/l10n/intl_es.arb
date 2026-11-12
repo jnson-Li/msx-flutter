@@ -3432,7 +3432,7 @@
   "futures_pnl": "PnL no realizado",
   "futures_position_profit_amount": "Ganancia",
   "futures_position_size_label": "Tamaño de posición",
-  "futures_position_maintenance_margin_rate": "Tasa de margen de mantenimiento",
+  "futures_position_maintenance_margin_rate": "Tasa de margen",
   "futures_position_liquidation_price_label": "Est. Licuado. Precio",
   "futures_position": "Posición",
   "futures_position_long": "Largo",

@@ -3432,7 +3432,7 @@
   "futures_pnl": "PNL chưa thực hiện",
   "futures_position_profit_amount": "Số tiền lợi nhuận",
   "futures_position_size_label": "Khối lượng vị thế",
-  "futures_position_maintenance_margin_rate": "Tỷ lệ ký quỹ duy trì",
+  "futures_position_maintenance_margin_rate": "Tỷ lệ ký quỹ",
   "futures_position_liquidation_price_label": "Giá thanh lý ước tính",
   "futures_position": "Vị thế",
   "futures_position_long": "Long ",

@@ -3432,7 +3432,7 @@
     "futures_pnl": "미실현 손익",
     "futures_position_profit_amount": "수익 금액",
     "futures_position_size_label": "포지션 수량",
-    "futures_position_maintenance_margin_rate": "유지 증거금률",
+    "futures_position_maintenance_margin_rate": "마진율",
     "futures_position_liquidation_price_label": "예상 강제청산가",
     "futures_position": "포지션",
     "futures_position_long": "롱 오픈",

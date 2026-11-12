@@ -3432,7 +3432,7 @@
   "futures_pnl": "Gerçekleşmemiş PnL",
   "futures_position_profit_amount": "Kâr",
   "futures_position_size_label": "Pozisyon Boyutu",
-  "futures_position_maintenance_margin_rate": "Sürdürme Marjı Oranı",
+  "futures_position_maintenance_margin_rate": "Marj Oranı",
   "futures_position_liquidation_price_label": "Avustralya, Brezilya ve Kuzey Amerika ülkelerinin kullandığı saat uygulaması. Sıvı. Fiyat",
   "futures_position": "Konum",
   "futures_position_long": "Uzun",

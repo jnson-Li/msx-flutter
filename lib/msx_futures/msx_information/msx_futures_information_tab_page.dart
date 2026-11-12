@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_widgets/msx_funding_activity.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_futures/msx_information/msx_futures_information_tab_page_index.dart';
@@ -66,10 +67,15 @@ class MSXFuturesInformationTabPage extends StatelessWidget {
       showSelect: showSelect, symbol: symbol, futuresTypeApi: futuresTypeApi,
       interval: interval,
     ));
-    bodyList.add(MSXFuturesInformationTabPageTradingRules(
+    // 旧独立信息页同样按 DefaultTabController 的选择暂停隐藏的资金费行。
+    bodyList.add(MSXFundingTabVisibility(
+      index: 3,
+      child: MSXFuturesInformationTabPageTradingRules(
         showSelect: showSelect,
         symbol: symbol,
-        futuresTypeApi: futuresTypeApi));
+        futuresTypeApi: futuresTypeApi,
+      ),
+    ));
     bodyList.add(MSXFuturesInformationTabPageRiskLimits(
         showSelect: showSelect,
         symbol: symbol,

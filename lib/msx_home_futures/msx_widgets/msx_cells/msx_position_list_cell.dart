@@ -487,7 +487,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     );
   }
 
-  // 持仓数量、保证金及维持保证金率：与收益行保持 8px 间距。
+  // 持仓数量、保证金及保证金比率：与收益行保持 8px 间距。
   Widget _cellDataSecondRow() {
     /// 持仓量
     final futuresSize = context.l10n().futures_position_size_label;
@@ -984,7 +984,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
             }));
   }
 
-  /// 保证金率提示框
+  /// 保证金比率提示框
   void showMarginRatePosListTips() {
     showCommonTipsBottomSheetDialog(
       context,

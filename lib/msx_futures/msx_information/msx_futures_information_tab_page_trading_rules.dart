@@ -1,15 +1,13 @@
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
-import 'dart:async';
+import 'package:msx/msx_home_futures/msx_widgets/msx_trading_rules_funding_countdown.dart';
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
-import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
-import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_futures/msx_enums.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_repository.dart';
 import 'package:msx/msx_futures/msx_information/msx_futures_k_line_information.dart';
@@ -74,10 +72,7 @@ class MSX_FuturesInformationTabPageTradingRules
   late String riskBalance = "";
 
   //是否显示资金费率和倒计时
-  late bool ifShowFeeTime = true;
-
-  //资金费率
-  late String fundsRateTime = "--/--";
+  late bool ifShowFeeTime = false;
 
   final GlobalKey _key0 = GlobalKey();
   final GlobalKey _key1 = GlobalKey();
@@ -103,7 +98,6 @@ class MSX_FuturesInformationTabPageTradingRules
   double? _width9 = 0.0;
   double? _width10 = 0.0;
 
-  Timer? countDownTimer;
   late String _symbol;
   late String _futuresTypeApi;
 
@@ -117,23 +111,28 @@ class MSX_FuturesInformationTabPageTradingRules
     _futuresTypeApi = widget.futuresTypeApi;
     _getSymbolInfo();
     _getRiskFund();
-    widget.controller?.addListener(() {
-      final symbol = widget.controller?.symbol;
-      final futuresTypeApi = widget.controller?.futuresTypeApi;
-      if (symbol != null && futuresTypeApi != null) {
-        _symbol = symbol;
-        _futuresTypeApi = futuresTypeApi;
-        _getSymbolInfo();
-        _getRiskFund();
-      }
+    widget.controller?.addListener(_onSymbolChanged);
+  }
+
+  // 控制器切换标的时先卸载旧费率行，等待新合约配置确认是否为永续。
+  // 监听随页面释放，避免销毁后重新启动请求或保留旧页面引用。
+  void _onSymbolChanged() {
+    if (!mounted) return;
+    final symbol = widget.controller?.symbol;
+    final api = widget.controller?.futuresTypeApi;
+    if (symbol == null || api == null) return;
+    setState(() {
+      _symbol = symbol;
+      _futuresTypeApi = api;
+      ifShowFeeTime = false;
     });
+    _getSymbolInfo();
+    _getRiskFund();
   }
 
   @override
   void dispose() {
-    if (countDownTimer != null) {
-      countDownTimer?.cancel();
-    }
+    widget.controller?.removeListener(_onSymbolChanged);
     super.dispose();
   }
 
@@ -243,52 +242,33 @@ class MSX_FuturesInformationTabPageTradingRules
         }
       }
     });
-    if (ifShowFeeTime) {
-      getFundRate();
-    }
   }
 
-  //获取资金费率
-  void getFundRate() async {
-    MSXFuturesInformationRepository()
-        .getFundRate(
-      futuresTypeApi: _futuresTypeApi,
-      symbol: _symbol,
-    )
-        .then((value) {
-      //处理数据
-      if (value == null || value.fundingRate == null) {
-        setState(() {
-          fundsRateTime = "--/--";
-        });
-      } else {
-        late String fundsRate =
-            "${((value.fundingRate ?? 0.0) * 100).toDecimalString(minDigits: 4, scale: 4)}%";
-        if (countDownTimer != null) {
-          countDownTimer!.cancel();
-          countDownTimer = null;
-        }
-        countDownTimer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
-          late int time = (value.nextCollectionTime! -
-                  DateTime.now().millisecondsSinceEpoch) ~/
-              1000;
-          setState(() {
-            fundsRateTime = "$fundsRate/${getHHmmss(time)}";
-          });
-        });
-        // 定时器取消后重新获取费率
-        Timer(
-            Duration(
-                seconds: value.nextCollectionTime! -
-                    DateTime.now().millisecondsSinceEpoch), () {
-          countDownTimer?.cancel();
-          getFundRate();
-        });
-      }
-    }).onError((error, stackTrace) {
-      logger.e(error.toString());
-    });
+  // K 线信息页与合约信息页共享本地计时和到期刷新，避免毫秒误作秒的旧定时器。
+  Widget _fundingCountdown() {
+    final symbol = _symbol;
+    final api = _futuresTypeApi;
+    return MSXTradingRulesFundingCountdown(
+      symbol: symbol,
+      market: api,
+      load: () async {
+        final rate = await MSXFuturesInformationRepository().getFundRate(
+          futuresTypeApi: api,
+          symbol: symbol,
+        );
+        if (rate == null || rate.fundingRate == null) return null;
+        return MSXTradingRulesFundingSnapshot(
+          symbol: rate.symbol ?? '',
+          fundingRate: rate.fundingRateText,
+          nextCollectionTime: rate.nextCollectionTime ?? 0,
+        );
+      },
+      builder: (context, text) => Text(text,
+          textAlign: TextAlign.right,
+          style: context.cvColors().textFirst.s14W500),
+    );
   }
+
   void showDiaLog(String contentText) {
     showCommonTipsBottomSheetDialog(
         context,
@@ -617,9 +597,7 @@ class MSX_FuturesInformationTabPageTradingRules
                     Text(context.l10n().funds_rate_time,
                         style: context.cvColors().textSecond.s14W400),
                     Expanded(
-                      child: Text(fundsRateTime,
-                          textAlign: TextAlign.right,
-                          style: context.cvColors().textFirst.s14W500),
+                      child: _fundingCountdown(),
                     ),
                   ],
                 ),

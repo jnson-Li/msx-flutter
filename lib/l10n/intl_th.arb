@@ -3432,7 +3432,7 @@
   "futures_pnl": "กำไรขาดทุนที่ยังไม่เกิดขึ้นจริง",
   "futures_position_profit_amount": "จำนวนกำไร",
   "futures_position_size_label": "ขนาดโพซิชัน",
-  "futures_position_maintenance_margin_rate": "อัตรามาร์จิ้นรักษา",
+  "futures_position_maintenance_margin_rate": "อัตรามาร์จิ้น",
   "futures_position_liquidation_price_label": "ราคาลิควิดโดยประมาณ",
   "futures_position": "ตำแหน่ง",
   "futures_position_long": "Long",

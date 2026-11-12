@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_widgets/msx_funding_activity.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -135,9 +136,14 @@ class MSX_JCFuturesInforsPageState extends ConsumerState<MSXJCFuturesInforsPage>
                     symbol: _symbol,
                   ),
                   // 交易规则
-                  MSXJCFuturesTradingRulesList(
-                    coinType: _coinType,
-                    symbol: _symbol,
+                  // 缓存的规则 Tab 只有选中时才允许资金费计时和刷新。
+                  MSXFundingTabVisibility(
+                    controller: _tabController,
+                    index: 3,
+                    child: MSXJCFuturesTradingRulesList(
+                      coinType: _coinType,
+                      symbol: _symbol,
+                    ),
                   ),
                   // 风险限额
                   MSXJCFuturesRiskLimitsList(

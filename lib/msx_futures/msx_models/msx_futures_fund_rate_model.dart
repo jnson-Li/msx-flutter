@@ -10,12 +10,16 @@ class MSXFuturesFundRateModel {
   }
     String symbol = "";
     double fundingRate = 0;
+    // 百分比展示保留接口原始十进制，避免先转换浮点再缩放。
+    final String? rawFundingRate;
+    String get fundingRateText => rawFundingRate ?? fundingRate.toString();
     int nextCollectionTime = 0;
     int collectionInternal = 0;
 
   MSXFuturesFundRateModel({
     required this.symbol,
     required this.fundingRate,
+    this.rawFundingRate,
     required this.nextCollectionTime,
     required this.collectionInternal,
   });
@@ -23,6 +27,7 @@ class MSXFuturesFundRateModel {
   factory MSXFuturesFundRateModel.fromMap(Map<String, dynamic> map) {
     return MSXFuturesFundRateModel(
       symbol: map['symbol'] ?? '',
+      rawFundingRate: map['fundingRate']?.toString(),
       fundingRate: double.tryParse('${map['fundingRate']}') ?? 0.0,
       nextCollectionTime: int.tryParse('${map['nextCollectionTime']}') ?? 0,
       collectionInternal: int.tryParse('${map['collectionInternal']}') ?? 0,

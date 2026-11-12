@@ -3432,7 +3432,7 @@
   "futures_pnl": "PnL yang belum terealisasi",
   "futures_position_profit_amount": "Laba",
   "futures_position_size_label": "Ukuran Posisi",
-  "futures_position_maintenance_margin_rate": "Tingkat Margin Pemeliharaan",
+  "futures_position_maintenance_margin_rate": "Tingkat Margin",
   "futures_position_liquidation_price_label": "Perkiraan. cair. Harga",
   "futures_position": "Posisi",
   "futures_position_long": "Panjang",
