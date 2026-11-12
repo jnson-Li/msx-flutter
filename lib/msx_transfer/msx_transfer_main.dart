@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
@@ -29,6 +31,7 @@ import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 import 'package:msx/msx_transfer/msx_funding_transfer_rule.dart';
+import 'package:msx/msx_transfer/msx_transfer_amount_poller.dart';
 
 class MSXTransferMainPage extends StatefulWidget {
   final String currencyName;
@@ -47,7 +50,20 @@ class MSXTransferMainPage extends StatefulWidget {
   State<MSXTransferMainPage> createState() => MSX_TransferMainPageState();
 }
 
-class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
+class MSX_TransferMainPageState extends State<MSXTransferMainPage>
+    with WidgetsBindingObserver {
+  /// 可转数量请求序号。账户、币种切换或新请求发出后，旧请求的返回结果会被丢弃。
+  int _amountRequestId = 0;
+
+  /// App 是否在前台。切到后台时暂停轮询，回到前台后恢复。
+  bool _appResumed = true;
+
+  /// 可转数量 3 秒轮询。页面销毁时在 dispose 中停止。
+  late final MSXTransferAmountPoller _amountPoller = MSXTransferAmountPoller(
+    refresh: _refreshTransferAmountByPolling,
+    shouldRefresh: _canPollTransferAmount,
+  );
+
   /// 划转传入数据
   late String? currencyName = "btc";
   late String? symbolName = "";
@@ -104,6 +120,9 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
   @override
   void initState() {
     super.initState();
+    // 监听 App 前后台，后台时暂停可转数量轮询。
+    WidgetsBinding.instance.addObserver(this);
+    _amountPoller.start();
     _amountTextFieldController.addListener(_amountAndCountChange);
 
     /// 获取传入数据
@@ -179,6 +198,32 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
     _changeAccount();
   }
 
+  /// App 切后台时暂停轮询，回到前台后立即补刷新一次并恢复。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final resumed = state == AppLifecycleState.resumed;
+    if (resumed == _appResumed) {
+      return;
+    }
+    _appResumed = resumed;
+    if (resumed) {
+      _amountPoller.start(refreshImmediately: true);
+    } else {
+      _amountPoller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    // 页面销毁：停止轮询、移除前后台监听、释放输入框控制器，并让在途请求结果失效。
+    _amountRequestId++;
+    _amountPoller.stop();
+    WidgetsBinding.instance.removeObserver(this);
+    _amountTextFieldController.removeListener(_amountAndCountChange);
+    _amountTextFieldController.dispose();
+    super.dispose();
+  }
+
   /// RWA 合约开通状态，用于账户弹框标签和黄条提示。查询失败保持 null，不把失败当成未开通。
   Future<void> _getRwaContractOpenState() async {
     try {
@@ -223,8 +268,9 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
         _setToAccountData(MSXTransferAccountTag.Fund.value);
       } else if (toAccount == MSXTransferAccountTag.RwaSpot.value ||
           toAccount == MSXTransferAccountTag.RwaContract.value) {
-        // 币币现货不能和 RWA 现货、RWA 合约对向，改到资金账户。
-        _setToAccountData(MSXTransferAccountTag.Fund.value);
+        // 币币现货可直接划转到 RWA 现货、RWA 合约，保留目标账户，币种固定 USDT。
+        currencyName = MSXFundingTransferRule.currency;
+        _setToAccountData(toAccount!);
       } else {
         ///合约是否开通，开通判断是否在U本位，未开通判断是否有杠杆市场
         if (_futuresIsOpen) {
@@ -243,15 +289,16 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
         marginAccount(2);
       }
     } else if (fromAccount == MSXTransferAccountTag.USDTFutures.value) {
-      ///合约之间不能划转
-      if (toAccount == MSXTransferAccountTag.CoinFutures.value ||
-          toAccount == MSXTransferAccountTag.RwaSpot.value ||
-          toAccount == MSXTransferAccountTag.RwaContract.value) {
+      ///合约之间不能划转（RWA 账户除外）
+      if (toAccount == MSXTransferAccountTag.CoinFutures.value) {
         setState(() {
           toAccount = MSXTransferAccountTag.Spot.value;
         });
       }
-      if (toAccount == MSXTransferAccountTag.Fund.value) {
+      if (toAccount == MSXTransferAccountTag.Fund.value ||
+          toAccount == MSXTransferAccountTag.RwaSpot.value ||
+          toAccount == MSXTransferAccountTag.RwaContract.value) {
+        // 资金账户、RWA 现货、RWA 合约只划转 USDT。
         currencyName = MSXFundingTransferRule.currency;
         _getAmount();
       } else if (toAccount == MSXTransferAccountTag.Spot.value) {
@@ -713,175 +760,260 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
         _futuresIsOpenShow = false;
       });
     }
+    // 首次加载：失败时可转数量置 0，避免沿用上一个账户的余额。
+    _loadTransferAmount(delayed: delayed ?? false, polling: false);
+  }
+
+  /// 轮询刷新可转数量：只更新数值，不清输入框、不改账户标签、不拉持仓。
+  /// 失败时保留上一次余额，等待下个周期重试。
+  Future<void> _refreshTransferAmountByPolling() {
+    return _loadTransferAmount(delayed: false, polling: true);
+  }
+
+  /// 判断当前页面是否在最上层且 App 在前台。
+  /// 被币种选择页、历史记录页、账户弹层盖住或 App 切后台时不刷新。
+  bool _canPollTransferAmount() {
+    if (!mounted || !_appResumed) {
+      return false;
+    }
+    return ModalRoute.of(context)?.isCurrent ?? false;
+  }
+
+  /// 请求转出账户的可转数量。
+  /// [polling] 为 true 时来自 3 秒轮询：失败保留旧值，且不拉取持仓列表。
+  /// 每次请求带序号，账户或币种切换后返回的旧请求结果会被丢弃，避免覆盖新结果。
+  Future<void> _loadTransferAmount({
+    required bool delayed,
+    required bool polling,
+  }) async {
+    final requestId = ++_amountRequestId;
+    // 请求发出时的账户和币种，返回后用来确认页面状态没有变化。
+    final requestFrom = fromAccount;
+    final requestCurrency = currencyName;
+    final requestSymbol = symbolName;
+
+    bool isStale() =>
+        !mounted ||
+        requestId != _amountRequestId ||
+        requestFrom != fromAccount ||
+        requestCurrency != currencyName ||
+        requestSymbol != symbolName;
+
+    /// 更新可转数量并按需重新校验已输入的金额。
+    void applyAmount(String? amount, {String? bonus}) {
+      if (isStale()) {
+        return;
+      }
+      setState(() {
+        transferAmount = amount;
+        if (bonus != null) {
+          transferBonus = bonus;
+        }
+      });
+      if (polling) {
+        // 余额变化后重新判断“能否划转”，输入为空时该方法直接返回。
+        _amountAndCountChange();
+      }
+    }
+
+    /// 请求失败：首次加载置 0，轮询保留上一次余额。
+    void applyFailure({bool resetBonus = false}) {
+      if (polling || isStale()) {
+        return;
+      }
+      setState(() {
+        transferAmount = "0";
+        if (resetBonus) {
+          transferBonus = "0";
+        }
+      });
+    }
+
     if (fromAccount == MSXTransferAccountTag.Spot.value) {
-      MSXTransferRepository().getSpotSingleAmount(currencyName).then((value) {
+      try {
+        final value =
+            await MSXTransferRepository().getSpotSingleAmount(currencyName);
         if (value != null &&
             value.assets != null &&
             value.assets?.isNotEmpty == true) {
-          setState(() {
-            transferAmount = value.assets![0]?.availableAmount;
-          });
+          applyAmount(value.assets![0]?.availableAmount);
+        } else if (value == null) {
+          applyFailure();
         } else {
-          setState(() {
-            transferAmount = "0";
-          });
+          applyAmount("0");
         }
-      }).onError((error, stackTrace) => null);
+      } catch (error, stackTrace) {
+        debugPrint(
+          'MSXTransferMainPage spot amount failed: ${error.runtimeType}\n$stackTrace',
+        );
+      }
     } else if (fromAccount == MSXTransferAccountTag.Margin.value) {
-      MSXTransferRepository()
-          .getMarginAssetDataList(ifDelayed: delayed)
-          .then((value) {
+      try {
+        final value = await MSXTransferRepository()
+            .getMarginAssetDataList(ifDelayed: delayed);
         if (value != null &&
             value.assets != null &&
             value.assets?.isNotEmpty == true) {
           var bean = value.assets
               ?.firstOrNullWhere((element) => element?.symbol == symbolName);
           if (bean == null) {
-            setState(() {
-              transferAmount = "0";
-            });
+            applyAmount("0");
           } else {
             if (bean.base?.currency == currencyName) {
-              setState(() {
-                transferAmount = bean.base?.availableAmount;
-              });
+              applyAmount(bean.base?.availableAmount);
             } else if (bean.quote?.currency == currencyName) {
-              setState(() {
-                transferAmount = bean.quote?.availableAmount;
-              });
+              applyAmount(bean.quote?.availableAmount);
             }
           }
+        } else if (value == null) {
+          applyFailure();
         } else {
-          setState(() {
-            transferAmount = "0";
-          });
+          applyAmount("0");
         }
-      }).onError((error, stackTrace) {
-        setState(() {
-          transferAmount = "0";
-        });
-      });
+      } catch (error, stackTrace) {
+        debugPrint(
+          'MSXTransferMainPage margin amount failed: ${error.runtimeType}\n$stackTrace',
+        );
+        applyFailure();
+      }
     } else if (fromAccount == MSXTransferAccountTag.USDTFutures.value) {
-      MSXTransferRepository().getUSDTFuturesAssetDataList().then((value) {
-        _dealFuturesAssetData(value);
-      }).onError((error, stackTrace) {
-        setState(() {
-          transferAmount = "0";
-          transferBonus = "0";
-        });
-      });
+      try {
+        final value = await MSXTransferRepository().getUSDTFuturesAssetDataList();
+        _dealFuturesAssetData(value, applyAmount, isStale, polling);
+      } catch (error, stackTrace) {
+        debugPrint(
+          'MSXTransferMainPage usdt futures amount failed: ${error.runtimeType}\n$stackTrace',
+        );
+        applyFailure(resetBonus: true);
+      }
     } else if (fromAccount == MSXTransferAccountTag.CeDefi.value) {
-      transferAmount = "0";
-      MSXWalletRepository().getOnChainTotalList().then((value) {
+      if (!polling) {
+        transferAmount = "0";
+      }
+      try {
+        final value = await MSXWalletRepository().getOnChainTotalList();
         for (MSXWalletOnchainListModel listModel in value ?? []) {
           if (listModel.symbol!.toLowerCase() == currencyName!.toLowerCase()) {
-            setState(() {
-              transferAmount = listModel.balance;
-            });
+            applyAmount(listModel.balance);
             break;
           }
         }
-      }).onError((error, stackTrace) {
-        setState(() {
-          transferAmount = "0";
-          transferBonus = "0";
-        });
-      });
+      } catch (error, stackTrace) {
+        debugPrint(
+          'MSXTransferMainPage onchain amount failed: ${error.runtimeType}\n$stackTrace',
+        );
+        applyFailure(resetBonus: true);
+      }
     } else if (fromAccount == MSXTransferAccountTag.Fund.value) {
-      MSXWalletRepository().getFundAccountAvailableAmount().then((value) {
-        setState(() {
-          transferAmount = value ?? "0";
-        });
-      }).onError((error, stackTrace) {
-        setState(() {
-          transferAmount = "0";
-        });
-      });
-    } else if (fromAccount == MSXTransferAccountTag.RwaSpot.value) {
-      MSXWalletRepository().getRwaSpotAvailableAmount().then((value) {
-        setState(() {
-          transferAmount = value ?? "0";
-        });
-      }).onError((error, stackTrace) {
-        setState(() {
-          transferAmount = "0";
-        });
-      });
-    } else if (fromAccount == MSXTransferAccountTag.RwaContract.value) {
-      // 可划金额取 RWA 合约 USDT 可用余额。列表失败时按 0，避免把钱包余额划出去。
-      MSXWalletRepository().getRwaContractAvailableAmount().then((value) {
-        setState(() {
-          transferAmount = value ?? "0";
-        });
-      }).onError((error, stackTrace) {
-        setState(() {
-          transferAmount = "0";
-        });
-      });
-    } else if (fromAccount == MSXTransferAccountTag.Stock.value) {
-      MSXStocksApi.getStockAssetData().then((value) {
-        if (value != null &&
-            value.isNotEmpty == true) {
-          var bean = value.firstOrNullWhere((element) =>
-          element.currency == currencyName);
-          if (bean == null) {
-            setState(() {
-              transferAmount = "0";
-            });
-          } else {
-            if (bean.currency == currencyName) {
-              setState(() {
-                transferAmount = bean.transferAmount;
-              });
-            }
-          }
+      try {
+        final value = await MSXWalletRepository().getFundAccountAvailableAmount();
+        if (value == null) {
+          // 接口没有返回余额：首次加载按 0，轮询保留上一次余额。
+          applyFailure();
         } else {
-          setState(() {
-            transferAmount = "0";
-          });
+          applyAmount(value);
         }
-      }).onError((error, stackTree) {
-        setState(() {
-          transferAmount = "0";
-          transferBonus = "0";
-        });
-      });
+      } catch (error, stackTrace) {
+        debugPrint(
+          'MSXTransferMainPage fund amount failed: ${error.runtimeType}\n$stackTrace',
+        );
+        applyFailure();
+      }
+    } else if (fromAccount == MSXTransferAccountTag.RwaSpot.value) {
+      try {
+        final value = await MSXWalletRepository().getRwaSpotAvailableAmount();
+        if (value == null) {
+          // 接口没有返回余额：首次加载按 0，轮询保留上一次余额。
+          applyFailure();
+        } else {
+          applyAmount(value);
+        }
+      } catch (error, stackTrace) {
+        debugPrint(
+          'MSXTransferMainPage rwa spot amount failed: ${error.runtimeType}\n$stackTrace',
+        );
+        applyFailure();
+      }
+    } else if (fromAccount == MSXTransferAccountTag.RwaContract.value) {
+      // 可划金额取 RWA 合约 USDT 的 transferBalance，缺失时退回 availableBalance。
+      // 列表失败时首次按 0，避免把钱包余额划出去；轮询失败保留上一次余额。
+      try {
+        final value =
+            await MSXWalletRepository().getRwaContractAvailableAmount();
+        if (value == null) {
+          // 接口没有返回余额：首次加载按 0，轮询保留上一次余额。
+          applyFailure();
+        } else {
+          applyAmount(value);
+        }
+      } catch (error, stackTrace) {
+        debugPrint(
+          'MSXTransferMainPage rwa contract amount failed: ${error.runtimeType}\n$stackTrace',
+        );
+        applyFailure();
+      }
+    } else if (fromAccount == MSXTransferAccountTag.Stock.value) {
+      try {
+        final value = await MSXStocksApi.getStockAssetData();
+        if (value != null && value.isNotEmpty == true) {
+          var bean = value
+              .firstOrNullWhere((element) => element.currency == currencyName);
+          if (bean == null) {
+            applyAmount("0");
+          } else {
+            applyAmount(bean.transferAmount);
+          }
+        } else if (value == null) {
+          applyFailure(resetBonus: true);
+        } else {
+          applyAmount("0");
+        }
+      } catch (error, stackTrace) {
+        debugPrint(
+          'MSXTransferMainPage stock amount failed: ${error.runtimeType}\n$stackTrace',
+        );
+        applyFailure(resetBonus: true);
+      }
     } else {
-      MSXTransferRepository().getCoinFuturesAssetDataList().then((value) {
-        _dealFuturesAssetData(value);
-      }).onError((error, stackTrace) {
-        setState(() {
-          transferAmount = "0";
-          transferBonus = "0";
-        });
-      });
+      try {
+        final value = await MSXTransferRepository().getCoinFuturesAssetDataList();
+        _dealFuturesAssetData(value, applyAmount, isStale, polling);
+      } catch (error, stackTrace) {
+        debugPrint(
+          'MSXTransferMainPage coin futures amount failed: ${error.runtimeType}\n$stackTrace',
+        );
+        applyFailure(resetBonus: true);
+      }
     }
   }
 
-  /// 处理合约资产数据
-  void _dealFuturesAssetData(List<MSXWalletContractModel?>? value) {
+  /// 处理合约资产数据。
+  /// 可转数量优先取 transferBalance，缺失时退回 amount；轮询时不重复拉取持仓列表。
+  void _dealFuturesAssetData(
+    List<MSXWalletContractModel?>? value,
+    void Function(String? amount, {String? bonus}) applyAmount,
+    bool Function() isStale,
+    bool polling,
+  ) {
     if (value != null) {
       var currencyBean =
-      value.firstOrNullWhere((element) => element?.coin == currencyName);
+          value.firstOrNullWhere((element) => element?.coin == currencyName);
       if (currencyBean != null) {
-        setState(() {
-          transferAmount = currencyBean.amount;
-          transferBonus = currencyBean.bonus.toString();
-        });
+        applyAmount(
+          currencyBean.transferableAmount,
+          bonus: currencyBean.bonus.toString(),
+        );
       } else {
-        setState(() {
-          transferAmount = "0";
-          transferBonus = "0";
-        });
+        applyAmount("0", bonus: "0");
       }
-    } else {
-      setState(() {
-        transferAmount = "0";
-        transferBonus = "0";
-      });
+    } else if (!polling) {
+      // 接口无数据：首次加载置 0；轮询保留上一次余额。
+      applyAmount("0", bonus: "0");
     }
-    // 请求合约持仓接口
-    fetchPositionList();
+    // 请求合约持仓接口，仅首次加载拉取；结果已过期时不再请求。
+    if (!polling && !isStale()) {
+      fetchPositionList();
+    }
   }
 
   /// 持仓列表
@@ -1050,18 +1182,11 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
                 .bgFirst,
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (((type == 1 &&
-                        toAccount != MSXTransferAccountTag.Spot.value) ||
-                    (type == 2 &&
-                        fromAccount != MSXTransferAccountTag.Spot.value)) &&
-                !((type == 1 &&
-                        (toAccount == MSXTransferAccountTag.RwaSpot.value ||
-                            toAccount ==
-                                MSXTransferAccountTag.RwaContract.value)) ||
-                    (type == 2 &&
-                        (fromAccount == MSXTransferAccountTag.RwaSpot.value ||
-                            fromAccount ==
-                                MSXTransferAccountTag.RwaContract.value))))
+            // 币币现货选项：对侧不是币币现货时展示（对侧为 RWA 现货、RWA 合约时同样可选）。
+            if ((type == 1 &&
+                    toAccount != MSXTransferAccountTag.Spot.value) ||
+                (type == 2 &&
+                    fromAccount != MSXTransferAccountTag.Spot.value))
               InkWell(
                 onTap: () {
                   _manualChangeAccount(type, MSXTransferAccountTag.Spot.value);
@@ -1233,14 +1358,8 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
             //       color: context.cvColors().divideSecondLine,
             //     ),
             //   ),
-            if (!((type == 1 &&
-                    (toAccount == MSXTransferAccountTag.RwaSpot.value ||
-                        toAccount == MSXTransferAccountTag.RwaContract.value)) ||
-                (type == 2 &&
-                    (fromAccount == MSXTransferAccountTag.RwaSpot.value ||
-                        fromAccount ==
-                            MSXTransferAccountTag.RwaContract.value))) &&
-                ((type == 1 &&
+            // U 本位合约选项：对侧是 RWA 现货、RWA 合约时同样可选；对侧是合约、链上、股票时隐藏。
+            if ((type == 1 &&
                 toAccount != MSXTransferAccountTag.USDTFutures.value &&
                 toAccount != MSXTransferAccountTag.CoinFutures.value &&
                 toAccount != MSXTransferAccountTag.CeDefi.value &&
@@ -1249,7 +1368,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage> {
                     fromAccount != MSXTransferAccountTag.USDTFutures.value &&
                     fromAccount != MSXTransferAccountTag.CoinFutures.value &&
                     fromAccount != MSXTransferAccountTag.CeDefi.value &&
-                    fromAccount != MSXTransferAccountTag.Stock.value))))
+                    fromAccount != MSXTransferAccountTag.Stock.value)))
               InkWell(
                   onTap: () {
                     _manualChangeAccount(

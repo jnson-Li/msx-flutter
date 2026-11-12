@@ -5,12 +5,14 @@ MSXRwaContractBalance _balance(
   String coin, {
   String? wallet,
   String? available,
+  String? transfer,
   String? notProfit,
 }) {
   return MSXRwaContractBalance(
     coin: coin,
     walletBalance: wallet,
     availableBalance: available,
+    transferBalance: transfer,
     bonus: null,
     coupon: null,
     notProfit: notProfit,
@@ -136,6 +138,63 @@ void main() {
         MSXRwaContractBalanceDisplay.usdtAvailableAmount([_balance('usdt')]),
         '0',
       );
+    });
+
+    test('优先取 transferBalance，与 availableBalance 不同时以 transferBalance 为准', () {
+      expect(
+        MSXRwaContractBalanceDisplay.usdtAvailableAmount([
+          _balance('usdt', available: '100', transfer: '80.12345678'),
+        ]),
+        '80.12345678',
+      );
+    });
+
+    test('transferBalance 为 0 时按 0，不被 availableBalance 覆盖', () {
+      expect(
+        MSXRwaContractBalanceDisplay.usdtAvailableAmount([
+          _balance('usdt', available: '100', transfer: '0'),
+        ]),
+        '0',
+      );
+    });
+
+    test('transferBalance 缺失时退回 availableBalance', () {
+      expect(
+        MSXRwaContractBalanceDisplay.usdtAvailableAmount([
+          _balance('usdt', available: '99.5'),
+        ]),
+        '99.5',
+      );
+    });
+
+    test('transferBalance 和 availableBalance 都不可用时按 0', () {
+      expect(
+        MSXRwaContractBalanceDisplay.usdtAvailableAmount([
+          _balance('usdt', wallet: '10'),
+        ]),
+        '0',
+      );
+    });
+
+    test('只取 USDT 的 transferBalance，其他币种不参与', () {
+      expect(
+        MSXRwaContractBalanceDisplay.usdtAvailableAmount([
+          _balance('btc', available: '1', transfer: '1'),
+          _balance('usdt', available: '5', transfer: '4'),
+        ]),
+        '4',
+      );
+    });
+
+    test('解析 transferBalance：数字转字符串，非法值置为 null', () {
+      final balances = MSXRwaContractBalanceDisplay.tryParseList([
+        {'coin': 'usdt', 'availableBalance': '9', 'transferBalance': 7.5},
+        {'coin': 'eth', 'availableBalance': '9', 'transferBalance': 'abc'},
+        {'coin': 'btc', 'availableBalance': '9'},
+      ])!;
+      expect(balances[0].transferBalance, '7.5');
+      expect(balances[1].transferBalance, isNull);
+      expect(balances[2].transferBalance, isNull);
     });
   });
 

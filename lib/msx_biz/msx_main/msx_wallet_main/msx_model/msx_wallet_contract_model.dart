@@ -43,6 +43,9 @@ class MSXWalletContractModel {
   String? isolatedMargin;
   String? crossedMargin;
   String? amount;
+
+  /// 划转可转数量。老版本后端没有返回该字段时为 null。
+  String? transferBalance;
   String? totalAmount;
   String? profit;
   String? notProfit;
@@ -60,6 +63,17 @@ class MSXWalletContractModel {
   /// 跟单子账户折合BTC数量
   String? copyTradingBalanceConvertBtcAmount;
 
+  /// 划转页展示和“全部”使用的可转数量。
+  /// 优先取后端的 transferBalance；字段缺失或为空时退回 amount，兼容老版本后端。
+  /// 字段存在时（包括 "0"）以它为准，不会被 amount 覆盖。
+  String? get transferableAmount {
+    final value = transferBalance;
+    if (value == null || value.trim().isEmpty) {
+      return amount;
+    }
+    return value;
+  }
+
   MSXWalletContractModel(
       {this.accountId,
       this.userId,
@@ -70,6 +84,7 @@ class MSXWalletContractModel {
       this.isolatedMargin,
       this.crossedMargin,
       this.amount,
+      this.transferBalance,
       this.totalAmount,
       this.profit,
       this.notProfit,
@@ -91,6 +106,7 @@ class MSXWalletContractModel {
     isolatedMargin = json['isolatedMargin'];
     crossedMargin = json['crossedMargin'];
     amount = json['amount'];
+    transferBalance = json['transferBalance'];
     totalAmount = json['totalAmount'];
     profit = json['profit'];
     notProfit = json['notProfit'];
@@ -116,6 +132,7 @@ class MSXWalletContractModel {
     data['isolatedMargin'] = isolatedMargin;
     data['crossedMargin'] = crossedMargin;
     data['amount'] = amount;
+    data['transferBalance'] = transferBalance;
     data['totalAmount'] = totalAmount;
     data['profit'] = profit;
     data['notProfit'] = notProfit;

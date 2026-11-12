@@ -33,6 +33,7 @@ class MSXRwaContractBalance {
     required this.coupon,
     this.notProfit,
     this.amount,
+    this.transferBalance,
   });
 
   final String coin;
@@ -40,6 +41,9 @@ class MSXRwaContractBalance {
   final String? availableBalance;
   final String? bonus;
   final String? coupon;
+
+  /// 划转可转数量。后端尚未返回时为 null，划转取值退回 availableBalance。
+  final String? transferBalance;
 
   /// 未实现盈亏。后端尚未返回时为 null，页面显示 --，不用 0 代替。
   final String? notProfit;
@@ -94,11 +98,16 @@ class MSXRwaContractBalanceDisplay {
     return balances;
   }
 
-  /// 没有 USDT 或可用额不是数字时返回 0，供划转最大可转使用。
+  /// 划转可转数量。优先取 transferBalance；字段缺失或不是数字时退回 availableBalance，
+  /// 都没有可解析的 USDT 时返回 0。字段存在（包括 "0"）时以它为准。
   static String usdtAvailableAmount(List<MSXRwaContractBalance> balances) {
     for (final balance in balances) {
       if (balance.coin.trim().toLowerCase() != 'usdt') {
         continue;
+      }
+      final transferable = balance.transferBalance;
+      if (Decimal.tryParse(transferable ?? '') != null) {
+        return transferable!;
       }
       final amount = balance.availableBalance;
       if (Decimal.tryParse(amount ?? '') == null) {
@@ -174,6 +183,7 @@ class MSXRwaContractBalanceDisplay {
       coupon: _decimalText(json['coupon']),
       notProfit: _decimalText(json['notProfit']),
       amount: _decimalText(json['amount']),
+      transferBalance: _decimalText(json['transferBalance']),
     );
   }
 
