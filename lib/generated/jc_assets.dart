@@ -705,6 +705,7 @@ class MsximageAsset {
   static const String assetSvgMsxWalletsWeb3EmptyListDark = 'assets/msxImage/msx_wallets_web3_empty_list_dark.svg';
   static const String assetPngMsxUserVipLevel3 = 'assets/msxImage/msx_user_vip_level_3.png';
   static const String assetJsonMsxPaySliderButtonSuccess = 'assets/msxImage/msx_pay_slider_button_success.json';
+  static const String assetSvgMsxUserHelpDark = 'assets/msxImage/msx_user_help_dark.svg';
   static const String assetSvgMsxIconsCommonWarningIcon = 'assets/msxImage/msx_icons_common_warning_icon.svg';
   static const String assetSvgMsxIconsNavTabTradeInactiveDark = 'assets/msxImage/msx_icons_nav_tab_trade_inactive_dark.svg';
   static const String assetSvgMsxPayC2c = 'assets/msxImage/msx_pay_c2c.svg';
@@ -1856,6 +1857,7 @@ class MsximageAsset {
   static const String assetSvgMsxUserCustom = 'assets/msxImage/msx_user_custom.svg';
   static const String assetSvgMsxUserMaiPoint = 'assets/msxImage/msx_user_mai_point.svg';
   static const String assetJsMsxWeb3JcDappTronweb = 'assets/msxImage/msx_web3_jc-dapp-tronweb.js';
+  static const String assetPngMsxXcardLogoDark = 'assets/msxImage/msx_xcard_logo_dark.png';
   static const String assetSvgMsxIconsNoAssetsIconDark = 'assets/msxImage/msx_icons_no_assets_icon_dark.svg';
   static const String assetSvgMsxSecurityLevel3 = 'assets/msxImage/msx_security_level_3.svg';
   static const String assetSvgMsxSpotOnlyBuyIconDark = 'assets/msxImage/msx_spot_only_buy_icon_dark.svg';

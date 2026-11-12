@@ -16,6 +16,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_dynam
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_image_compression_helper.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_options_data.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_kyc_step_widgets.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 全球速汇 - 收款人 KYC 录入与编辑页面
 ///
@@ -1334,7 +1335,7 @@ class _MSXGlobalTransferPayeeKycPageState
     if (_isLoadingFields && _dynamicFields.isEmpty) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 64),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: MSXLogoLoadingIndicator()),
       );
     }
 

@@ -1,4 +1,6 @@
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
@@ -7,6 +9,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_payee_step_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_purpose_step_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_global_tabs_widget.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 全球速汇 (Global Transfer) 移动端主页面
 ///
@@ -72,26 +75,46 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
     super.dispose();
   }
 
+  /// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
+  bool _isDarkTheme(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+    }
+    return Theme.of(context).brightness == Brightness.dark ||
+        MSXAppInfoManager().isDark() ||
+        Get.isDarkMode;
+  }
+
+  MSXColors _resolveColors(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors;
+    }
+    return _isDarkTheme(context) ? MSXColors.dark() : MSXColors.light();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final colors = _resolveColors(context);
     return Scaffold(
       // 禁用键盘弹出时 Scaffold 重算底部 Inset，保持底部下一步按钮绝对静止，杜绝键盘收起时的底部弹出/位移动画
       resizeToAvoidBottomInset: false,
-      backgroundColor: context.cvColors().bgFirst,
+      backgroundColor: colors.bgFirst,
       appBar: AppBar(
         title: Text(
           MSXGlobalTransferStrings.tr(context, 'global_transfer'),
           style: context.font18().copyWith(
                 fontWeight: MSXFontWeightXT.bold,
-                color: context.cvColors().textFirst,
+                color: colors.textFirst,
               ),
         ),
         centerTitle: true,
-        backgroundColor: context.cvColors().bgFirst,
+        backgroundColor: colors.bgFirst,
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new,
-              size: 18, color: context.cvColors().textFirst),
+              size: 18, color: colors.textFirst),
           onPressed: () {
             if (controller.currentStep.value > 1) {
               controller.prevStep();
@@ -106,7 +129,7 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
         child: Obx(() {
           if (controller.isLoading.value) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: MSXLogoLoadingIndicator());
           }
 
           final currentStep = controller.currentStep.value;
@@ -138,10 +161,10 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
         }
 
         final currentStep = controller.currentStep.value;
-        final isDark = Get.isDarkMode;
+        final isDark = _isDarkTheme(context);
 
         return Container(
-          color: context.cvColors().bgFirst,
+          color: colors.bgFirst,
           padding: EdgeInsets.only(
             left: 16,
             right: 16,
@@ -303,12 +326,14 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
       activeIndex = 2;
     }
 
-    final isDark = Get.isDarkMode;
-    final activeColor = context.cvColors().textFirst;
-    final inactiveLineColor =
-        isDark ? const Color(0xFF33373E) : const Color(0xFFE5E6EB);
+    final isDark = _isDarkTheme(context);
+    final colors = _resolveColors(context);
+    final activeColor = colors.textFirst;
     final inactiveCircleBg =
-        isDark ? const Color(0xFF33373E) : const Color(0xFFE5E6EB);
+        isDark ? const Color(0xFF33373D) : const Color(0xFFD7DADF);
+    final inactiveLineColor = inactiveCircleBg;
+    final circleContentColor =
+        isDark ? const Color(0xFF0D0E0F) : const Color(0xFFF2F4F6);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -322,6 +347,7 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
           Widget circleBadge;
           if (isCompleted) {
             circleBadge = Container(
+              key: Key('global_transfer_top_step_circle_$index'),
               width: 24,
               height: 24,
               decoration: BoxDecoration(
@@ -332,11 +358,12 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
               child: Icon(
                 Icons.check,
                 size: 14,
-                color: context.cvColors().bgFirst,
+                color: circleContentColor,
               ),
             );
           } else if (isCurrent) {
             circleBadge = Container(
+              key: Key('global_transfer_top_step_circle_$index'),
               width: 24,
               height: 24,
               decoration: BoxDecoration(
@@ -347,7 +374,7 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
               child: Text(
                 '${index + 1}',
                 style: TextStyle(
-                  color: context.cvColors().bgFirst,
+                  color: circleContentColor,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   height: 1.0,
@@ -356,6 +383,7 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
             );
           } else {
             circleBadge = Container(
+              key: Key('global_transfer_top_step_circle_$index'),
               width: 24,
               height: 24,
               decoration: BoxDecoration(
@@ -366,7 +394,7 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
               child: Text(
                 '${index + 1}',
                 style: TextStyle(
-                  color: isDark ? const Color(0xFF86909C) : Colors.white,
+                  color: circleContentColor,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   height: 1.0,
@@ -386,6 +414,7 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
                     // 左半边连接线：首个节点左侧隐藏，其余节点根据是否已走过渲染黑/灰线
                     Expanded(
                       child: Container(
+                        key: Key('global_transfer_top_step_left_line_$index'),
                         height: 2,
                         color: index == 0
                             ? Colors.transparent
@@ -398,6 +427,7 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
                     // 右半边连接线：末尾节点右侧隐藏，其余节点根据下一节点激活状态渲染黑/灰线
                     Expanded(
                       child: Container(
+                        key: Key('global_transfer_top_step_right_line_$index'),
                         height: 2,
                         color: index == stepItems.length - 1
                             ? Colors.transparent
@@ -420,8 +450,8 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
                                 ? FontWeight.w500
                                 : FontWeight.normal),
                         color: (isCurrent || isCompleted)
-                            ? context.cvColors().textFirst
-                            : context.cvColors().textThird,
+                            ? colors.textFirst
+                            : colors.textThird,
                       ),
                 ),
               ],

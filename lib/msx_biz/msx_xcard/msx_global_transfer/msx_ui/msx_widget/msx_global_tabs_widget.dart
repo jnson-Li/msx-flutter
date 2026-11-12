@@ -5,6 +5,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_glo
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_pagination_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_indicator.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 全球速汇 - 首页底部 Tab 视图组件
 ///
@@ -133,7 +134,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         return Container(
           height: 150,
           alignment: Alignment.center,
-          child: const CircularProgressIndicator(),
+          child: const MSXLogoLoadingIndicator(),
         );
       }
       if (list.isEmpty) {
@@ -543,7 +544,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         return Container(
           height: 150,
           alignment: Alignment.center,
-          child: const CircularProgressIndicator(),
+          child: const MSXLogoLoadingIndicator(),
         );
       }
       if (list.isEmpty) {
@@ -798,7 +799,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         return Container(
           height: 150,
           alignment: Alignment.center,
-          child: const CircularProgressIndicator(),
+          child: const MSXLogoLoadingIndicator(),
         );
       }
       if (list.isEmpty) {

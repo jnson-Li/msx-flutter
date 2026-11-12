@@ -1,7 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_verify_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_details_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
@@ -14,6 +17,12 @@ import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_set_cardholder
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 
 class MSXXCardTransactionDetailsPage extends StatefulWidget {
+  static const Key tabsContainerKey = Key('xcard_detail_tabs_container');
+  static const Key brandLogoKey = Key('xcard_detail_brand_logo');
+  static const Key msxLogoKey = Key('xcard_detail_msx_logo');
+  static const Color lightBottomBorderColor = Color(0xFFEBEDF1);
+  static const Color darkBottomBorderColor = Color(0xFF2B2E33);
+
   final String cardNo;
   final String cardNumber;
   final MSXXCardRepository? repository;
@@ -66,22 +75,47 @@ class _MSXXCardTransactionDetailsPageState
     }
   }
 
+  /// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
+  bool _isDarkTheme(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+    }
+    return Theme.of(context).brightness == Brightness.dark ||
+        MSXAppInfoManager().isDark() ||
+        Get.isDarkMode;
+  }
+
+  /// 解析当前上下文对应的双主题色板
+  MSXColors _resolveThemeColors(BuildContext context, {required bool isDark}) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors;
+    }
+    return isDark ? MSXColors.dark() : MSXColors.light();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final outerIsDark = _isDarkTheme(context);
+    final outerColors = _resolveThemeColors(context, isDark: outerIsDark);
     return Scaffold(
-      backgroundColor: context.cvColors().bgFirst,
+      backgroundColor: outerColors.bgFirst,
       appBar: MSXJCAppBar(
         title: context.l10n().xcard_transaction_details,
-        backgroundColor: context.cvColors().bgFirst,
+        backgroundColor: outerColors.bgFirst,
       ),
       body: Obx(() {
         if (_controller.isLoading.value) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: MSXLogoLoadingIndicator());
         }
         return DefaultTabController(
           length: 2,
           child: NestedScrollView(
-            headerSliverBuilder: (context, innerBoxIsScrolled) {
+            headerSliverBuilder: (headerContext, innerBoxIsScrolled) {
+              final isDark = _isDarkTheme(headerContext);
+              final colors =
+                  _resolveThemeColors(headerContext, isDark: isDark);
               return [
                 SliverToBoxAdapter(
                   // NestedScrollView 的 headerSliverBuilder 属于延迟构建回调，不在外层 Obx 的同步依赖收集作用域内；
@@ -89,9 +123,9 @@ class _MSXXCardTransactionDetailsPageState
                   child: Obx(
                     () => Column(
                       children: [
-                        _buildTopCard(context),
-                        _buildActionButtons(context),
-                        _buildBasicInfo(context),
+                        _buildTopCard(headerContext),
+                        _buildActionButtons(headerContext),
+                        _buildBasicInfo(headerContext),
                       ],
                     ),
                   ),
@@ -100,13 +134,17 @@ class _MSXXCardTransactionDetailsPageState
                   pinned: true,
                   delegate: _SliverAppBarDelegate(
                     child: Container(
+                      key: MSXXCardTransactionDetailsPage.tabsContainerKey,
+                      width: double.infinity,
                       decoration: BoxDecoration(
-                        color: context.cvColors().bgFirst,
+                        color: colors.bgFirst,
                         border: Border(
                           bottom: BorderSide(
-                            color: Get.isDarkMode
-                                ? const Color(0xFF2B2E33)
-                                : const Color(0xFFEBEDF1),
+                            color: isDark
+                                ? MSXXCardTransactionDetailsPage
+                                    .darkBottomBorderColor
+                                : MSXXCardTransactionDetailsPage
+                                    .lightBottomBorderColor,
                             width: 1.0,
                           ),
                         ),
@@ -119,10 +157,10 @@ class _MSXXCardTransactionDetailsPageState
                         indicator: FixedUnderlineTabIndicator(
                           width: 16.0,
                           height: 3.0,
-                          color: context.cvColors().textFirst,
+                          color: colors.textFirst,
                         ),
-                        labelColor: context.cvColors().textFirst,
-                        unselectedLabelColor: context.cvColors().textSecond,
+                        labelColor: colors.textFirst,
+                        unselectedLabelColor: colors.textSecond,
                         labelStyle: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w500),
                         unselectedLabelStyle: const TextStyle(
@@ -130,8 +168,11 @@ class _MSXXCardTransactionDetailsPageState
                         dividerColor: Colors.transparent,
                         tabAlignment: TabAlignment.start,
                         tabs: [
-                          Tab(text: context.l10n().xcard_auth_transactions),
-                          Tab(text: context.l10n().xcard_transaction_records),
+                          Tab(text: headerContext.l10n().xcard_auth_transactions),
+                          Tab(
+                              text: headerContext
+                                  .l10n()
+                                  .xcard_transaction_records),
                         ],
                       ),
                     ),
@@ -197,6 +238,19 @@ class _MSXXCardTransactionDetailsPageState
     final brand = info['organizationCode']?.toString() ?? 'VISA';
 
     final isMasterCard = brand.toLowerCase() == 'mastercard';
+    final isDark = _isDarkTheme(context);
+    final colors = _resolveThemeColors(context, isDark: isDark);
+    // 对齐 Web `bankcard-detailtrading.jsx`：顶部左侧卡组织图标与右侧 MSX Logo 按浅色/深色主题切换对应资源
+    final brandAsset = isMasterCard
+        ? (isDark
+            ? MsximageAsset.assetPngMsxXcardMastercardDark
+            : MsximageAsset.assetPngMsxXcardMastercard)
+        : (isDark
+            ? MsximageAsset.assetPngMsxXcardVisaDark
+            : MsximageAsset.assetPngMsxXcardVisa);
+    final msxLogoAsset = isDark
+        ? MsximageAsset.assetPngMsxXcardLogoDark
+        : MsximageAsset.assetPngMsxXcardLogo;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0),
@@ -207,26 +261,26 @@ class _MSXXCardTransactionDetailsPageState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Image.asset(
-                isMasterCard
-                    ? 'assets/msxImage/msx_xcard_mastercard.png'
-                    : 'assets/msxImage/msx_xcard_visa.png',
+                brandAsset,
+                key: MSXXCardTransactionDetailsPage.brandLogoKey,
                 height: 40,
                 errorBuilder: (context, error, stackTrace) => Text(
                   brand,
                   style: context.font24().copyWith(
-                        color: context.cvColors().textFirst,
+                        color: colors.textFirst,
                         fontWeight: FontWeight.w900,
                         fontStyle: FontStyle.italic,
                       ),
                 ),
               ),
               Image.asset(
-                'assets/msxImage/msx_xcard_logo.png',
-                height: 20,
+                msxLogoAsset,
+                key: MSXXCardTransactionDetailsPage.msxLogoKey,
+                height: 22,
                 errorBuilder: (context, error, stackTrace) => Text(
                   'MSX',
                   style: context.font18().copyWith(
-                        color: context.cvColors().textFirst,
+                        color: colors.textFirst,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.0,
                       ),

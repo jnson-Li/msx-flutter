@@ -1,10 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_page.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 全球速汇 - 最后一步第一页：转账记录已生成页面
 ///
@@ -151,7 +154,7 @@ class _MSXGlobalTransferResultPageState
           _buildCompletedStepsHeader(context),
           Expanded(
             child: isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: MSXLogoLoadingIndicator())
                 : SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 24),
@@ -237,14 +240,37 @@ class _MSXGlobalTransferResultPageState
     );
   }
 
-  /// 构建顶部 3 步全完成流程指示器（严格对齐 `速汇转账记录已生成.png`：3 个圆圈全部为黑底白勾，连接线全黑，第 3 步文字高亮加粗）
+  /// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
+  bool _isDarkTheme(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+    }
+    return Theme.of(context).brightness == Brightness.dark ||
+        MSXAppInfoManager().isDark() ||
+        Get.isDarkMode;
+  }
+
+  MSXColors _resolveColors(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors;
+    }
+    return _isDarkTheme(context) ? MSXColors.dark() : MSXColors.light();
+  }
+
+  /// 构建顶部 3 步全完成流程指示器（对齐双主题模式：3 个圆圈为激活色实心圆 + 反色对勾 ✓，第 3 步文字高亮加粗）
   Widget _buildCompletedStepsHeader(BuildContext context) {
     final stepTitles = [
       MSXGlobalTransferStrings.tr(context, 'step_currency_and_rate'),
       MSXGlobalTransferStrings.tr(context, 'step_remittance_info'),
       MSXGlobalTransferStrings.tr(context, 'step_generate_records'),
     ];
-    final activeColor = context.cvColors().textFirst;
+    final isDark = _isDarkTheme(context);
+    final colors = _resolveColors(context);
+    final activeColor = colors.textFirst;
+    final checkIconColor =
+        isDark ? const Color(0xFF0D0E0F) : const Color(0xFFF2F4F6);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -267,6 +293,7 @@ class _MSXGlobalTransferResultPageState
                       ),
                     ),
                     Container(
+                      key: Key('global_transfer_result_step_circle_$index'),
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(
@@ -277,7 +304,7 @@ class _MSXGlobalTransferResultPageState
                       child: Icon(
                         Icons.check,
                         size: 14,
-                        color: context.cvColors().bgFirst,
+                        color: checkIconColor,
                       ),
                     ),
                     Expanded(
@@ -296,8 +323,8 @@ class _MSXGlobalTransferResultPageState
                         fontWeight:
                             isLastStep ? FontWeight.w600 : FontWeight.normal,
                         color: isLastStep
-                            ? context.cvColors().textFirst
-                            : const Color(0xFF86909C),
+                            ? colors.textFirst
+                            : colors.textThird,
                       ),
                 ),
               ],

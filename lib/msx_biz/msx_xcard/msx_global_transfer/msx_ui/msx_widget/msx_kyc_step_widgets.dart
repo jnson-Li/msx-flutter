@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 
 /// 全球速汇 - 顶部双步骤流程进度指示器
@@ -17,14 +19,34 @@ class MSXTwoStepProgressWidget extends StatelessWidget {
     required this.currentStep,
   }) : super(key: key);
 
+  /// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
+  bool _isDarkTheme(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+    }
+    return Theme.of(context).brightness == Brightness.dark ||
+        MSXAppInfoManager().isDark() ||
+        Get.isDarkMode;
+  }
+
+  MSXColors _resolveColors(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors;
+    }
+    return _isDarkTheme(context) ? MSXColors.dark() : MSXColors.light();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeColor = context.cvColors().textFirst;
+    final isDark = _isDarkTheme(context);
+    final colors = _resolveColors(context);
+    final activeColor = colors.textFirst;
     final inactiveColor =
-        isDark ? const Color(0xFF33373B) : const Color(0xFFE5E7EB);
-    final activeTextColor = isDark ? Colors.black : Colors.white;
-    const inactiveTextColor = Color(0xFF9CA3AF);
+        isDark ? const Color(0xFF33373D) : const Color(0xFFD7DADF);
+    final circleTextColor =
+        isDark ? const Color(0xFF0D0E0F) : const Color(0xFFF2F4F6);
 
     // 步骤进度条布局：与全球速汇主页顶部 3 步流程条的首尾圆心宽度完全一致（两侧各 1/6 可用宽度，连接线贯穿圆心），圆圈尺寸统一为 24x24
     return Padding(
@@ -38,6 +60,7 @@ class MSXTwoStepProgressWidget extends StatelessWidget {
               children: [
                 const Expanded(child: SizedBox.shrink()),
                 Container(
+                  key: const Key('global_transfer_kyc_step_circle_1'),
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
@@ -48,7 +71,7 @@ class MSXTwoStepProgressWidget extends StatelessWidget {
                   child: Text(
                     '1',
                     style: TextStyle(
-                      color: activeTextColor,
+                      color: circleTextColor,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       height: 1.0,
@@ -84,6 +107,7 @@ class MSXTwoStepProgressWidget extends StatelessWidget {
                   ),
                 ),
                 Container(
+                  key: const Key('global_transfer_kyc_step_circle_2'),
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
@@ -94,9 +118,7 @@ class MSXTwoStepProgressWidget extends StatelessWidget {
                   child: Text(
                     '2',
                     style: TextStyle(
-                      color: currentStep >= 2
-                          ? activeTextColor
-                          : inactiveTextColor,
+                      color: circleTextColor,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       height: 1.0,

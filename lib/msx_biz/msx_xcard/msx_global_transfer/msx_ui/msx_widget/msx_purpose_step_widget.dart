@@ -12,6 +12,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_optio
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_result_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 全球速汇 - 步骤四：汇款目的动态表单与最终提交
 ///
@@ -49,7 +50,7 @@ class MSXPurposeStepWidget extends StatelessWidget {
             return const Padding(
               padding: EdgeInsets.symmetric(vertical: 36),
               child: Center(
-                child: CircularProgressIndicator(
+                child: MSXLogoLoadingIndicator(
                   key: Key('purpose_fields_loading'),
                 ),
               ),
