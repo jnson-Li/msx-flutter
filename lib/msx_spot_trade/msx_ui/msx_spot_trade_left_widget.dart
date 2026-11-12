@@ -62,6 +62,7 @@ class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
       this.showSessionOrderRejection,
       this.state = 0,
       this.tradeController,
+      this.tradeRepository,
       this.orderType = MSXSpotDoOrderModel.limit,
       required this.keyOrderType,
       required this.onChanged,
@@ -93,6 +94,8 @@ class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
       this.vipModel});
 
   final MSXSpotTradeController? tradeController;
+  // 默认使用产品对应的 Repository；允许测试隔离网络并验证真实面板的提交参数。
+  final MSXSpotTradeRepository? tradeRepository;
 
   final MSXSymbolChangeController symbolChangeController;
   final MSXAvailableChangeController assetChangeController;
@@ -179,7 +182,8 @@ class MSXSpotTradeLeftWidgetState
   late int state; //是否是买入的状态，0：买入按钮点击状态，1：卖出按钮点击状态
   late MSXSpotDoOrderModel _orderType; //限价单 or 市价单，止盈止损，跟踪委托
 
-  late final _spotTradeRepository = MSXSpotTradeRepository(product: widget.product);
+  late final _spotTradeRepository = widget.tradeRepository ??
+      MSXSpotTradeRepository(product: widget.product);
   // 普通现货和 RWA 共用请求状态；页面退出时释放 loading，晚到的回调不再重复关闭。
   final _orderSubmission = MSXSpotOrderSubmission(
     showLoading: () => MSXLoading.show(blockTouches: true),
