@@ -1,3 +1,4 @@
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
@@ -210,9 +211,34 @@ class _MSXXCardCountrySelectSheetState
                           height: 52,
                           child: Row(
                             children: [
-                              Text(
-                                item.flagEmoji,
-                                style: const TextStyle(fontSize: 22),
+                              // 使用项目内置静态 PNG 国旗组件替代系统 Emoji，避免国行 iOS/macOS 屏蔽 TW（中国台湾）旗帜字符导致空白
+                              MSXCountryFlagWidget(
+                                key: Key('xcard_country_flag_${item.code}'),
+                                shortName: item.code,
+                                width: 22,
+                                height: 22,
+                                fit: BoxFit.contain,
+                                isCircle: true,
+                                placeholderWidget: Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF1F242F)
+                                        : const Color(0xFFF2F4F6),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: SvgPicture.asset(
+                                    'assets/images/icon/global_simple.svg',
+                                    width: 14,
+                                    height: 14,
+                                    colorFilter: ColorFilter.mode(
+                                      context.cvColors().textSecond,
+                                      BlendMode.srcIn,
+                                    ),
+                                  ),
+                                ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(

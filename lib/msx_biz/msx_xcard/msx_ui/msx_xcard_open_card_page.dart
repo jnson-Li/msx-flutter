@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:image_picker/image_picker.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_open_card_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper.dart';
@@ -47,7 +48,7 @@ class MSXXCardOpenCardPage extends StatefulWidget {
   static const Color lightCheckboxUncheckedBorderColor = Color(0xFFBAC0CA);
   static const Color darkCheckboxUncheckedBorderColor = Color(0xFF3C4047);
   static const Color lightCheckboxCheckedColor = Color(0xFF000000);
-  static const Color darkCheckboxCheckedColor = Color(0xFFBCFF2F);
+  static const Color darkCheckboxCheckedColor = Color(0xFFFFFFFF);
   static const Color lightCheckboxTickColor = Color(0xFFFFFFFF);
   static const Color darkCheckboxTickColor = Color(0xFF000000);
   final String? initialCardNumber;
@@ -565,7 +566,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
           rowKey: const Key('xcard_open_card_nationality_selector'),
           label: MSXXCardOpenCardStrings.tr(context, 'nationality'),
           requiredField: false,
-          leadingEmoji: natOpt?.flagEmoji,
+          leadingCountryCode: natOpt?.code,
           valueText: natOpt?.displayNameForLanguage(lang) ?? '',
           placeholderText:
               MSXXCardOpenCardStrings.tr(context, 'please_select_nationality'),
@@ -948,7 +949,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
           context: context,
           rowKey: const Key('xcard_open_card_residence_selector'),
           label: MSXXCardOpenCardStrings.tr(context, 'country_of_residence'),
-          leadingEmoji: resOpt?.flagEmoji,
+          leadingCountryCode: resOpt?.code,
           valueText: resOpt?.displayNameForLanguage(lang) ?? '',
           placeholderText:
               MSXXCardOpenCardStrings.tr(context, 'country_placeholder'),
@@ -1138,7 +1139,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
     );
   }
 
-  /// 构建证件到期时间行（对齐设计稿 `提交身份证明材料 · APP.png` 与 Web `open-card/index.jsx` 的“长期”勾选交互、顺延 30 年只读展示与双主题勾选样式）
+  /// 构建证件到期时间行（对齐设计稿 `提交身份证明材料 · APP.png` 的“长期”勾选交互、顺延 30 年只读展示与浅色黑底白勾/深色白底黑勾黑白双主题样式）
   Widget _buildExpiryDateRow({
     required BuildContext context,
     required bool isDark,
@@ -1284,13 +1285,13 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
     );
   }
 
-  /// 构建通用下拉选择或日期选择卡片行（对齐全球速汇添加付款人/收款人的 _buildSelectFieldContainer）
+  /// 构建通用下拉选择或日期选择卡片行（对齐全球速汇添加付款人/收款人的 _buildSelectFieldContainer，国家项通过 MSXCountryFlagWidget 渲染本地静态国旗）
   Widget _buildSelectRow({
     required BuildContext context,
     required Key rowKey,
     required String label,
     bool requiredField = true,
-    String? leadingEmoji,
+    String? leadingCountryCode,
     required String valueText,
     String? placeholderText,
     String? errorKey,
@@ -1338,9 +1339,34 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
             child: Row(
               children: [
                 if (hasValue &&
-                    leadingEmoji != null &&
-                    leadingEmoji.isNotEmpty) ...[
-                  Text(leadingEmoji, style: const TextStyle(fontSize: 18)),
+                    leadingCountryCode != null &&
+                    leadingCountryCode.trim().isNotEmpty) ...[
+                  // 选择国籍/居住国后统一渲染内置 PNG 国旗（含 TW.png），避免国行设备 Emoji 字体屏蔽空白
+                  MSXCountryFlagWidget(
+                    shortName: leadingCountryCode.trim(),
+                    width: 20,
+                    height: 20,
+                    fit: BoxFit.contain,
+                    isCircle: true,
+                    placeholderWidget: Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: context.cvColors().bgThird,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: SvgPicture.asset(
+                        'assets/images/icon/global_simple.svg',
+                        width: 12,
+                        height: 12,
+                        colorFilter: ColorFilter.mode(
+                          context.cvColors().textSecond,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(width: 8),
                 ],
                 Expanded(

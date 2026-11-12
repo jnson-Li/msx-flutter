@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_open_card_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_validators.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
@@ -777,14 +778,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(DatePickerDialog), findsNothing);
 
-      // 3. 切换为深色主题：深色选中态为 #BCFF2F 荧光绿底边框 + #000000 黑色对勾
+      // 3. 切换为深色主题：深色选中态为 #FFFFFF 纯白底边框 + #000000 黑色对勾（黑白双主题反色，不使用荧光绿）
       await tester.pumpWidget(buildThemedApp(isDark: true));
       await tester.pumpAndSettle();
 
       final darkCheckedBox =
           tester.widget<Container>(boxFinder).decoration as BoxDecoration;
-      expect(darkCheckedBox.color, const Color(0xFFBCFF2F));
-      expect(darkCheckedBox.border?.top.color, const Color(0xFFBCFF2F));
+      expect(darkCheckedBox.color, const Color(0xFFFFFFFF));
+      expect(darkCheckedBox.border?.top.color, const Color(0xFFFFFFFF));
       final darkTickSvg = tester.widget<SvgPicture>(
         find.descendant(of: boxFinder, matching: find.byType(SvgPicture)),
       );
@@ -819,6 +820,78 @@ void main() {
       expect(submittedCard, '8172121225629191');
       expect(capturedPayload!['idNoExpiryDate'], expectedIsoExpiry);
       expect(capturedPayload!.containsKey('expiryLongTerm'), isFalse);
+    });
+
+    testWidgets('选择中国台湾(TW)国籍与居住国后，表单选择框使用内置 TW.png 展示国旗图标',
+        (tester) async {
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/nationality-list') {
+            return ['TW', 'HK'];
+          }
+          return const <dynamic>[];
+        },
+      );
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '8172121225629191',
+        repository: repo,
+      );
+      await ctrl.loadInitialRegions();
+      ctrl.setCountryCode('TW');
+      ctrl.setResidenceCountry('TW');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MSXJCThemeData.light,
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXXCardOpenCardPage(controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 第一步国籍选择框展示中国台湾与 TW.png 静态国旗
+      final natSelector =
+          find.byKey(const Key('xcard_open_card_nationality_selector'));
+      expect(
+        find.descendant(of: natSelector, matching: find.text('中国台湾')),
+        findsOneWidget,
+      );
+      final natFlagImg = tester.widget<Image>(
+        find.descendant(
+          of: find.descendant(
+            of: natSelector,
+            matching: find.byType(MSXCountryFlagWidget),
+          ),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(
+        natFlagImg.image,
+        const AssetImage('assets/images/country/TW.png'),
+      );
+
+      // 进入第二步后居住国选择框同样展示中国台湾与 TW.png 静态国旗
+      ctrl.step.value = 1;
+      await tester.pumpAndSettle();
+      final resSelector =
+          find.byKey(const Key('xcard_open_card_residence_selector'));
+      await tester.ensureVisible(resSelector);
+      final resFlagImg = tester.widget<Image>(
+        find.descendant(
+          of: find.descendant(
+            of: resSelector,
+            matching: find.byType(MSXCountryFlagWidget),
+          ),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(
+        resFlagImg.image,
+        const AssetImage('assets/images/country/TW.png'),
+      );
     });
   });
 }

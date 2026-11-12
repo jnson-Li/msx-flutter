@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_country_select_sheet.dart';
 
@@ -182,6 +184,58 @@ void main() {
       expect(find.text('Argentina'), findsOneWidget);
       expect(find.text('Pakistan'), findsOneWidget);
       expect(find.text('Austria'), findsOneWidget);
+    });
+
+    testWidgets('中国台湾(TW)通过内置静态国旗资源 TW.png 渲染国旗图标，不依赖系统 Emoji 字体',
+        (tester) async {
+      final options = MSXXCardOpenCardRegionHelper.buildCountryOptions(
+        allowedIso2Codes: ['HK', 'TW', 'AQ'],
+      );
+
+      await tester.pumpWidget(
+        _buildHostApp(
+          Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () {
+                showXCardCountrySelectSheet(
+                  ctx,
+                  title: '选择国家和地区',
+                  options: options,
+                  initialCode: 'TW',
+                  showAreaCode: true,
+                );
+              },
+              child: const Text('open_tw_flag'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('open_tw_flag'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('中国台湾'), findsOneWidget);
+      expect(find.text('+886'), findsOneWidget);
+
+      final twFlagFinder = find.byKey(const Key('xcard_country_flag_TW'));
+      expect(twFlagFinder, findsOneWidget);
+      final twFlagWidget = tester.widget<MSXCountryFlagWidget>(twFlagFinder);
+      expect(twFlagWidget.shortName, 'TW');
+
+      final twImage = tester.widget<Image>(
+        find.descendant(of: twFlagFinder, matching: find.byType(Image)),
+      );
+      expect(twImage.image, const AssetImage('assets/images/country/TW.png'));
+
+      // 未收录本地 PNG 的小众属地（如南极洲 AQ）降级展示地球矢量占位图标，不出现裸二字码文本
+      final aqFlagFinder = find.byKey(const Key('xcard_country_flag_AQ'));
+      expect(aqFlagFinder, findsOneWidget);
+      expect(
+        find.descendant(of: aqFlagFinder, matching: find.byType(SvgPicture)),
+        findsOneWidget,
+      );
+      expect(find.text('AQ'), findsNothing);
     });
   });
 }
