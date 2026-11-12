@@ -6,9 +6,9 @@ import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_result_page.dart';
 
-Widget _buildHostApp(Widget home) {
+Widget _buildHostApp(Widget home, {Locale locale = const Locale('zh', 'CN')}) {
   return MaterialApp(
-    locale: const Locale('zh', 'CN'),
+    locale: locale,
     localizationsDelegates: Lt.localizationsDelegates,
     supportedLocales: Lt.supportedLocales,
     home: home,
@@ -55,6 +55,10 @@ void main() {
       );
       await tester.pump();
 
+      final appBar = tester.widget<AppBar>(find.byType(AppBar));
+      expect(appBar.centerTitle, isTrue);
+      expect(find.byKey(const Key('xcard_result_nav_title')), findsOneWidget);
+      expect(find.text('开卡申请'), findsOneWidget);
       expect(find.text('审核中'), findsOneWidget);
       expect(
         find.byKey(const Key('xcard_result_status_svg_reviewing')),
@@ -68,6 +72,7 @@ void main() {
 
       await tester.pump(const Duration(seconds: 5));
       expect(pollCount, 3);
+      expect(find.text('开卡申请'), findsOneWidget);
       expect(find.text('审核通过'), findsOneWidget);
       expect(
         find.byKey(const Key('xcard_result_status_svg_approved')),
@@ -106,6 +111,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('开卡申请'), findsOneWidget);
       expect(find.text('审核未通过'), findsOneWidget);
       expect(
         find.byKey(const Key('xcard_result_status_svg_rejected')),
@@ -117,6 +123,32 @@ void main() {
       await tester.pump();
 
       expect(resubmittedCard, '8172121225629191');
+    });
+
+    testWidgets('审核通过页面顶部居中展示多语言 page_title 标题', (tester) async {
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          return {'status': 'passed', 'needAuth': false, 'reason': ''};
+        },
+      );
+
+      await tester.pumpWidget(
+        _buildHostApp(
+          MSXXCardOpenCardResultPage(
+            initialCardNumber: '8172121225629191',
+            initialStatus: 'approved',
+            repository: repo,
+          ),
+          locale: const Locale('en', 'US'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final appBar = tester.widget<AppBar>(find.byType(AppBar));
+      expect(appBar.centerTitle, isTrue);
+      expect(find.text('Card Application'), findsOneWidget);
+      expect(find.text('Approved'), findsOneWidget);
     });
   });
 }

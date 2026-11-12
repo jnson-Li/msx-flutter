@@ -9,6 +9,9 @@ import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_activation_contro
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_simple_bind_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_activation_widget.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 
 /// 模拟 XCard 仓库，返回绑卡激活页面所需的卡片等级与卡段信息
 class FakeBindCardXCardRepository extends MSXXCardRepository {
@@ -513,6 +516,115 @@ void main() {
 
       expect(openCardNo, '8172121225629191');
       expect(openCardEmail, 'b2c@msx.com');
+    });
+
+    testWidgets(
+        '更换邮箱底部弹窗适配浅色与深色双色主题（即使 Get.isDarkMode 为 false，仍基于 MSXAppTheme 正确切换输入框与取消/下一步按钮配色）',
+        (tester) async {
+      final repo = FakeBindCardXCardRepository();
+      final simpleBindCtrl = Get.put(
+        MSXXcardSimpleBindController(
+          repository: repo,
+          initialOldEmail: 'old@example.com',
+        ),
+      );
+
+      Future<void> pumpThemedHost({required bool isDark}) async {
+        await tester.pumpWidget(
+          MSXAppTheme(
+            theme: isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light(),
+            child: MaterialApp(
+              theme: isDark ? MSXJCThemeData.dark : MSXJCThemeData.light,
+              locale: const Locale('zh', 'CN'),
+              localizationsDelegates: Lt.localizationsDelegates,
+              supportedLocales: Lt.supportedLocales,
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => ElevatedButton(
+                    key: const Key('open_themed_email_sheet_btn'),
+                    onPressed: () {
+                      simpleBindCtrl.showEmailChangeBottomSheet(
+                        context,
+                        '4096360000001210',
+                      );
+                    },
+                    child: const Text('打开弹窗'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      void expectSheetColors(MSXColors expected) {
+        final sheetContainer = tester.widget<Container>(
+          find.byKey(const Key('xcard_change_email_sheet_container')),
+        );
+        expect(
+          (sheetContainer.decoration as BoxDecoration).color,
+          expected.bgFirst,
+        );
+
+        final inputContainer = tester.widget<Container>(
+          find.byKey(const Key('xcard_change_email_input_container')),
+        );
+        expect(
+          (inputContainer.decoration as BoxDecoration).color,
+          expected.bgInput,
+        );
+
+        final inputField = tester.widget<TextField>(
+          find.byKey(const Key('xcard_change_email_input')),
+        );
+        expect(inputField.style?.color, expected.textFirst);
+        expect(inputField.cursorColor, expected.textFirst);
+        expect(inputField.decoration?.hintStyle?.color, expected.textSecond);
+
+        final cancelBtn = find.byKey(const Key('xcard_change_email_cancel_btn'));
+        final cancelContainer = tester.widget<Container>(
+          find.descendant(of: cancelBtn, matching: find.byType(Container)),
+        );
+        final cancelText = tester.widget<Text>(
+          find.descendant(of: cancelBtn, matching: find.byType(Text)),
+        );
+        expect(
+          (cancelContainer.decoration as BoxDecoration).color,
+          expected.bgInput,
+        );
+        expect(cancelText.style?.color, expected.textFirst);
+
+        final confirmBtn =
+            find.byKey(const Key('xcard_change_email_confirm_btn'));
+        final confirmContainer = tester.widget<Container>(
+          find.descendant(of: confirmBtn, matching: find.byType(Container)),
+        );
+        final confirmText = tester.widget<Text>(
+          find.descendant(of: confirmBtn, matching: find.byType(Text)),
+        );
+        expect(
+          (confirmContainer.decoration as BoxDecoration).color,
+          expected.bgInversePrimary,
+        );
+        expect(confirmText.style?.color, expected.textInverseMain);
+      }
+
+      // 1. 浅色模式校验
+      await pumpThemedHost(isDark: false);
+      await tester.tap(find.byKey(const Key('open_themed_email_sheet_btn')));
+      await tester.pumpAndSettle();
+      expectSheetColors(MSXColors.light());
+
+      await tester.tap(find.byKey(const Key('xcard_change_email_cancel_btn')));
+      await tester.pumpAndSettle();
+
+      // 2. 深色模式校验（模拟真实 App 中 Get.isDarkMode 恒为 false 的场景）
+      expect(Get.isDarkMode, isFalse);
+      await pumpThemedHost(isDark: true);
+      await tester.tap(find.byKey(const Key('open_themed_email_sheet_btn')));
+      await tester.pumpAndSettle();
+      expectSheetColors(MSXColors.dark());
     });
   });
 }

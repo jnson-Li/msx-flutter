@@ -221,8 +221,8 @@ class _MSXXCardOpenCardResultPageState
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // 审核结果页主体（1:1 还原 `审核中 · APP.png`、`审核未通过 · APP.png`、`审核通过 · APP.png`）：
-    // 顶部无文字返回栏 + 72x72 状态图标 + 主副标题 + 琥珀色警告原因框（未通过时） + 底部单胶囊黑底按钮
+    // 审核结果页主体（对齐 Web `result.jsx` 与设计稿 `审核中 · APP.png`、`审核未通过 · APP.png`、`审核通过 · APP.png`）：
+    // 顶部居中「开卡申请」导航栏 + 72x72 状态图标 + 主副标题 + 琥珀色警告原因框（未通过时） + 底部单胶囊黑底按钮
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0C111D) : Colors.white,
       appBar: AppBar(
@@ -237,6 +237,15 @@ class _MSXXCardOpenCardResultPageState
           ),
           onPressed: _handleBackHome,
         ),
+        title: Text(
+          MSXXCardOpenCardStrings.tr(context, 'page_title'),
+          key: const Key('xcard_result_nav_title'),
+          style: context.font18().copyWith(
+                color: context.cvColors().textFirst,
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        centerTitle: true,
       ),
       body: SafeArea(
         child: Padding(

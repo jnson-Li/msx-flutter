@@ -1085,6 +1085,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
               ),
         ),
         const SizedBox(height: 28),
+        // 第二步底部提交胶囊按钮：提交中禁用重复点击，展示亮/暗双色对比禁用底色与内联转圈指示器
         SizedBox(
           width: double.infinity,
           height: 48,
@@ -1094,21 +1095,50 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
             style: ElevatedButton.styleFrom(
               backgroundColor: isDark ? Colors.white : const Color(0xFF101828),
               foregroundColor: isDark ? const Color(0xFF101828) : Colors.white,
+              disabledBackgroundColor: isDark
+                  ? const Color(0xB3FFFFFF)
+                  : const Color(0xB3101828),
+              disabledForegroundColor:
+                  isDark ? const Color(0xFF101828) : Colors.white,
               elevation: 0,
               shape: const StadiumBorder(),
             ),
-            child: Text(
-              MSXXCardOpenCardStrings.tr(
-                context,
-                _controller.isSubmitting.value
-                    ? 'submitting'
-                    : 'submit_application',
-              ),
-              style: context.font15().copyWith(
-                    color: isDark ? const Color(0xFF101828) : Colors.white,
-                    fontWeight: FontWeight.w500,
+            child: _controller.isSubmitting.value
+                ? Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        key: const Key('xcard_open_card_submit_btn_spinner'),
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            isDark ? const Color(0xFF101828) : Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        MSXXCardOpenCardStrings.tr(context, 'submitting'),
+                        style: context.font15().copyWith(
+                              color: isDark
+                                  ? const Color(0xFF101828)
+                                  : Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
+                      ),
+                    ],
+                  )
+                : Text(
+                    MSXXCardOpenCardStrings.tr(context, 'submit_application'),
+                    style: context.font15().copyWith(
+                          color:
+                              isDark ? const Color(0xFF101828) : Colors.white,
+                          fontWeight: FontWeight.w500,
+                        ),
                   ),
-            ),
           ),
         ),
       ],
@@ -1356,17 +1386,19 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
               size: 18,
               color: context.cvColors().textFirst,
             ),
-            onPressed: () {
-              FocusManager.instance.primaryFocus?.unfocus();
-              if (_controller.step.value > 0) {
-                _controller.step.value = 0;
-                if (_scrollController.hasClients) {
-                  _scrollController.jumpTo(0);
-                }
-              } else {
-                Navigator.of(context).maybePop();
-              }
-            },
+            onPressed: _controller.isSubmitting.value
+                ? null
+                : () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    if (_controller.step.value > 0) {
+                      _controller.step.value = 0;
+                      if (_scrollController.hasClients) {
+                        _scrollController.jumpTo(0);
+                      }
+                    } else {
+                      Navigator.of(context).maybePop();
+                    }
+                  },
           ),
           title: Text(
             MSXXCardOpenCardStrings.tr(
@@ -1425,15 +1457,43 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                               ),
                           ],
                         )
-                      : SingleChildScrollView(
-                          controller: _scrollController,
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 16,
-                          ),
-                          child: _buildDocumentStep(context, isDark, isZh),
+                      // 第二步材料提交容器：提交申请期间通过 AbsorbPointer 锁定表单操作并叠加居中 loading 遮罩
+                      : Stack(
+                          children: [
+                            AbsorbPointer(
+                              absorbing: _controller.isSubmitting.value,
+                              child: SingleChildScrollView(
+                                controller: _scrollController,
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 16,
+                                ),
+                                child:
+                                    _buildDocumentStep(context, isDark, isZh),
+                              ),
+                            ),
+                            if (_controller.isSubmitting.value)
+                              Positioned.fill(
+                                child: Container(
+                                  key: const Key(
+                                    'xcard_open_card_step2_loading',
+                                  ),
+                                  color: isDark
+                                      ? const Color(0x730C111D)
+                                      : const Color(0x73FFFFFF),
+                                  alignment: Alignment.center,
+                                  child: const SizedBox(
+                                    width: 32,
+                                    height: 32,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                 ),
                 if (_controller.step.value == 0)

@@ -449,5 +449,142 @@ void main() {
       townCompleter.complete(const <dynamic>[]);
       await tester.pumpAndSettle();
     });
+
+    testWidgets('第二步提交申请过程中展示页面与按钮 loading 效果、锁定返回与重复提交，并在接口返回后恢复或跳转',
+        (tester) async {
+      final firstSubmitCompleter = Completer<dynamic>();
+      final secondSubmitCompleter = Completer<dynamic>();
+      var createCallCount = 0;
+      String? submittedCard;
+
+      final repo = MSXXCardRepository(
+        postHandler: ({required String path, Map<String, dynamic>? data}) {
+          if (path == '/api/xcard/card/v2/nationality-list') {
+            return Future<dynamic>.value(['SG']);
+          }
+          if (path == '/api/xcard/card/v2/created') {
+            createCallCount += 1;
+            return createCallCount == 1
+                ? firstSubmitCompleter.future
+                : secondSubmitCompleter.future;
+          }
+          return Future<dynamic>.value(const <dynamic>[]);
+        },
+      );
+
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '4096360800347564',
+        initialEmail: 'bind@example.com',
+        repository: repo,
+      );
+      await ctrl.loadInitialRegions();
+      ctrl.setCountryCode('SG');
+      ctrl.setResidenceCountry('SG');
+      ctrl.step.value = 1;
+      ctrl.updateField('lastName', 'Lee');
+      ctrl.updateField('firstName', 'Alex');
+      ctrl.updateField('gender', 'M');
+      ctrl.updateField('birthday', '1992-08-15');
+      ctrl.updateField('certificateNumber', 'E1234567A');
+      ctrl.updateField('issueDate', '2021-03-01');
+      ctrl.updateField('expiryDate', '2031-03-01');
+      ctrl.updateField('mobile', '81234567');
+      ctrl.updateField('stateName', 'Central');
+      ctrl.updateField('city', 'Singapore');
+      ctrl.updateField('street', '10 Bayfront Avenue');
+      ctrl.updateField('zip', '018956');
+      ctrl.photoUrls['front'] = 'https://s3.msx.com/user/xcard/front.jpg';
+      ctrl.photoUrls['back'] = 'https://s3.msx.com/user/xcard/back.jpg';
+      ctrl.photoUrls['face'] = 'https://s3.msx.com/user/xcard/face.jpg';
+
+      await tester.pumpWidget(
+        _buildHostApp(
+          MSXXCardOpenCardPage(
+            controller: ctrl,
+            onSubmittedSuccess: (cardNo) => submittedCard = cardNo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final submitBtnFinder =
+          find.byKey(const Key('xcard_open_card_submit_btn'));
+      await tester.ensureVisible(submitBtnFinder);
+      expect(
+        find.byKey(const Key('xcard_open_card_step2_loading')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('xcard_open_card_submit_btn_spinner')),
+        findsNothing,
+      );
+
+      // 1. 点击提交后接口未返回：展示页面遮罩 loading 与按钮 spinner +“提交中...”，锁定返回与重复点击
+      await tester.tap(submitBtnFinder);
+      await tester.pump();
+
+      expect(ctrl.isSubmitting.value, isTrue);
+      expect(createCallCount, 1);
+      expect(
+        find.byKey(const Key('xcard_open_card_step2_loading')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('xcard_open_card_submit_btn_spinner')),
+        findsOneWidget,
+      );
+      expect(find.text('提交中'), findsOneWidget);
+
+      final submitBtnInFlight = tester.widget<ElevatedButton>(submitBtnFinder);
+      expect(submitBtnInFlight.onPressed, isNull);
+      final backBtnFinder = find.byKey(const Key('xcard_open_card_back_btn'));
+      final backBtnInFlight = tester.widget<IconButton>(backBtnFinder);
+      expect(backBtnInFlight.onPressed, isNull);
+
+      await tester.tap(submitBtnFinder, warnIfMissed: false);
+      await tester.tap(backBtnFinder, warnIfMissed: false);
+      await tester.pump();
+      expect(createCallCount, 1);
+      expect(ctrl.step.value, 1);
+
+      // 2. 首次接口返回业务错误（如手机号格式 2001）：loading 立即解除，按钮恢复可点击以便修改重试
+      firstSubmitCompleter.complete({
+        'code': 2001,
+        'msg': 'Please enter the correct mobile phone number format',
+      });
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+
+      expect(ctrl.isSubmitting.value, isFalse);
+      expect(
+        find.byKey(const Key('xcard_open_card_step2_loading')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('xcard_open_card_submit_btn_spinner')),
+        findsNothing,
+      );
+      expect(tester.widget<ElevatedButton>(submitBtnFinder).onPressed, isNotNull);
+      expect(submittedCard, isNull);
+
+      // 3. 再次点击提交并成功返回：loading 结束后触发成功回调
+      await tester.tap(submitBtnFinder);
+      await tester.pump();
+      expect(
+        find.byKey(const Key('xcard_open_card_step2_loading')),
+        findsOneWidget,
+      );
+
+      secondSubmitCompleter.complete({'code': 0, 'msg': 'success'});
+      await tester.pumpAndSettle();
+
+      expect(createCallCount, 2);
+      expect(ctrl.isSubmitting.value, isFalse);
+      expect(
+        find.byKey(const Key('xcard_open_card_step2_loading')),
+        findsNothing,
+      );
+      expect(submittedCard, '4096360800347564');
+    });
   });
 }

@@ -5,6 +5,8 @@ import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_identity_verif
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_result_page.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
 typedef MSXXCardNavigateOpenCardCallback = void Function(
@@ -244,8 +246,19 @@ class MSXXcardSimpleBindController extends GetxController {
     Get.toNamed(MSXXCardOpenCardResultPage.routePath, arguments: args);
   }
 
+  /// 解析当前上下文对应的双色主题色板（优先读取应用顶层 MSXAppTheme，无挂载时兼容 Theme.brightness 与 Get.isDarkMode）
+  MSXColors _resolveThemeColors(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors;
+    }
+    final isDark =
+        Theme.of(context).brightness == Brightness.dark || Get.isDarkMode;
+    return isDark ? MSXColors.dark() : MSXColors.light();
+  }
+
   /// 弹出更换邮箱底部弹窗：
-  /// 整体视觉规范对齐谷歌验证码弹窗（MSXXCardVerifyDialog）：
+  /// 整体视觉规范对齐谷歌验证码弹窗（MSXXCardVerifyDialog）与绑定页双色主题（MSXColors）：
   /// 顶部圆角 20 + 顶部左右对称标题栏（左侧 20号粗体标题、右侧关闭按钮 ×） + 说明文案 + 邮箱输入框 + 底部双全圆角胶囊按钮（height: 48, radius: 24）
   Future<void> showEmailChangeBottomSheet(
     BuildContext context,
@@ -257,17 +270,18 @@ class MSXXcardSimpleBindController extends GetxController {
     final String oldEmail =
         _initialOldEmail ?? (MSXUserInfoManager().getUserInfo()?.email ?? '');
     final String customReason = (reason ?? '').trim();
+    final callerColors = _resolveThemeColors(context);
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       isDismissible: true,
-      barrierColor: context.cvColors().toastBackground,
-      backgroundColor: context.cvColors().bgFirst,
+      barrierColor: callerColors.bgMask,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (BuildContext ctx) {
-        final isDark = Get.isDarkMode;
+        final colors = _resolveThemeColors(ctx);
         final bottomSafe = MediaQuery.of(ctx).padding.bottom;
 
         return Padding(
@@ -275,6 +289,12 @@ class MSXXcardSimpleBindController extends GetxController {
             bottom: MediaQuery.of(ctx).viewInsets.bottom,
           ),
           child: Container(
+            key: const Key('xcard_change_email_sheet_container'),
+            decoration: BoxDecoration(
+              color: colors.bgFirst,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
             padding: EdgeInsets.only(
               top: 24,
               left: 16,
@@ -291,10 +311,10 @@ class MSXXcardSimpleBindController extends GetxController {
                   children: [
                     Expanded(
                       child: Text(
-                        context.l10n().xcard_simple_bind_change_email_title,
-                        style: context.font20().copyWith(
+                        ctx.l10n().xcard_simple_bind_change_email_title,
+                        style: ctx.font20().copyWith(
                               fontWeight: MSXFontWeightXT.bold,
-                              color: context.cvColors().textFirst,
+                              color: colors.textFirst,
                             ),
                       ),
                     ),
@@ -307,7 +327,7 @@ class MSXXcardSimpleBindController extends GetxController {
                         child: Icon(
                           Icons.close,
                           size: 22,
-                          color: context.cvColors().textFirst,
+                          color: colors.textFirst,
                         ),
                       ),
                     ),
@@ -319,64 +339,63 @@ class MSXXcardSimpleBindController extends GetxController {
                 if (customReason.isNotEmpty) ...[
                   Text(
                     customReason,
-                    style: context.font14().copyWith(
+                    style: ctx.font14().copyWith(
                           fontWeight: MSXFontWeightXT.regular,
-                          color: context.cvColors().textError,
+                          color: colors.textError,
                         ),
                   ),
                   const SizedBox(height: 4),
                 ] else if (oldEmail.isNotEmpty) ...[
                   Text(
-                    context.l10n().xcard_simple_bind_email_used(oldEmail),
-                    style: context.font14().copyWith(
+                    ctx.l10n().xcard_simple_bind_email_used(oldEmail),
+                    style: ctx.font14().copyWith(
                           fontWeight: MSXFontWeightXT.regular,
-                          color: context.cvColors().textError,
+                          color: colors.textError,
                         ),
                   ),
                   const SizedBox(height: 4),
                 ],
                 Text(
-                  context.l10n().xcard_simple_bind_email_change_hint,
-                  style: context.font14().copyWith(
-                        color: const Color(0xFF86909C),
+                  ctx.l10n().xcard_simple_bind_email_change_hint,
+                  style: ctx.font14().copyWith(
+                        color: colors.textSecond,
                         fontWeight: MSXFontWeightXT.regular,
                       ),
                 ),
                 const SizedBox(height: 24),
 
-                // 3. 新邮箱输入框区域
+                // 3. 新邮箱输入框区域（适配浅色/深色双色主题输入背景与光标文字色）
                 Container(
+                  key: const Key('xcard_change_email_input_container'),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF1E2026)
-                        : const Color(0xFFF2F4F6),
+                    color: colors.bgInput,
                     borderRadius: BorderRadius.circular(MSXUIConstants.radius8),
                   ),
                   child: TextField(
                     key: const Key('xcard_change_email_input'),
                     keyboardType: TextInputType.emailAddress,
+                    cursorColor: colors.textFirst,
                     decoration: InputDecoration(
-                      hintText:
-                          context.l10n().xcard_simple_bind_input_new_email,
-                      hintStyle: context.fontTextStyle(
+                      hintText: ctx.l10n().xcard_simple_bind_input_new_email,
+                      hintStyle: ctx.fontTextStyle(
                         fontSize: 16,
                         fontWeight: MSXFontWeightXT.regular,
-                        color: context.cvColors().textSecond,
+                        color: colors.textSecond,
                       ),
                       border: InputBorder.none,
                     ),
-                    style: context.fontTextStyle(
+                    style: ctx.fontTextStyle(
                       fontSize: 16,
                       fontWeight: MSXFontWeightXT.medium,
-                      color: context.cvColors().textFirst,
+                      color: colors.textFirst,
                     ),
                     onChanged: (val) => newEmail = val.trim(),
                   ),
                 ),
                 const SizedBox(height: 32),
 
-                // 4. 底部操作按钮行：左侧“取消”全圆角胶囊按钮，右侧“下一步”全圆角胶囊按钮
+                // 4. 底部操作按钮行：左侧“取消”次要灰底胶囊按钮，右侧“下一步”反色主胶囊按钮（适配浅/深双色主题）
                 Row(
                   children: [
                     Expanded(
@@ -388,16 +407,14 @@ class MSXXcardSimpleBindController extends GetxController {
                           height: 48,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF2B2E33)
-                                : const Color(0xFFF2F4F6),
+                            color: colors.bgInput,
                             borderRadius: BorderRadius.circular(24),
                           ),
                           child: Text(
-                            context.l10n().cancel,
-                            style: context.font16().copyWith(
+                            ctx.l10n().cancel,
+                            style: ctx.font16().copyWith(
                                   fontWeight: MSXFontWeightXT.medium,
-                                  color: context.cvColors().textFirst,
+                                  color: colors.textFirst,
                                 ),
                           ),
                         ),
@@ -409,7 +426,7 @@ class MSXXcardSimpleBindController extends GetxController {
                         key: const Key('xcard_change_email_confirm_btn'),
                         onTap: () async {
                           if (newEmail.isEmpty || !GetUtils.isEmail(newEmail)) {
-                            XCMToast.warning(context.l10n().APP_1018);
+                            XCMToast.warning(ctx.l10n().APP_1018);
                             return;
                           }
                           Navigator.pop(ctx);
@@ -428,14 +445,14 @@ class MSXXcardSimpleBindController extends GetxController {
                           height: 48,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: context.cvColors().textFirst,
+                            color: colors.bgInversePrimary,
                             borderRadius: BorderRadius.circular(24),
                           ),
                           child: Text(
-                            context.l10n().next_step,
-                            style: context.font16().copyWith(
+                            ctx.l10n().next_step,
+                            style: ctx.font16().copyWith(
                                   fontWeight: MSXFontWeightXT.bold,
-                                  color: context.cvColors().bgFirst,
+                                  color: colors.textInverseMain,
                                 ),
                           ),
                         ),
