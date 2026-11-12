@@ -7,6 +7,9 @@ class MSXFuturesBalanceModel {
   /// 可用余额
   String availableBalance = "";
 
+  /// 可用余额（基础值）：合约“可用”计算以此字段为准
+  String availableBalanceBase = "";
+
   /// 可用币种
   String coin = "";
 
@@ -30,6 +33,7 @@ class MSXFuturesBalanceModel {
   
   MSXFuturesBalanceModel({
     required this.availableBalance,
+    this.availableBalanceBase = "",
     required this.coin,
     required this.isolatedMargin,
     required this.crossedMargin,
@@ -42,6 +46,7 @@ class MSXFuturesBalanceModel {
   factory MSXFuturesBalanceModel.fromMap(Map<String, dynamic> map) {
     return MSXFuturesBalanceModel(
       availableBalance: map['availableBalance'] ?? '',
+      availableBalanceBase: map['availableBalanceBase'] ?? '',
       coin: map['coin'] ?? '',
       isolatedMargin: map['isolatedMargin'] ?? '',
       crossedMargin: map['crossedMargin'] ?? '',
@@ -55,6 +60,7 @@ class MSXFuturesBalanceModel {
   Map<String, dynamic> toMap() {
     return {
       'availableBalance': availableBalance,
+      'availableBalanceBase': availableBalanceBase,
       'coin': coin,
       'isolatedMargin': isolatedMargin,
       'crossedMargin': crossedMargin,

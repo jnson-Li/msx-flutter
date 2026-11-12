@@ -42,7 +42,7 @@ void main() {
     notifier.updateBalanceM(MSXFuturesBalanceModel.fromMap({
       'coin': 'usdt',
       'walletBalance': '100000',
-      'availableBalance': '100000',
+      'availableBalanceBase': '100000',
       'crossedMargin': '0',
       'isolatedMargin': '5400',
       'openOrderMarginFrozen': '0',
@@ -134,7 +134,7 @@ void main() {
     notifier.updateBalanceM(MSXFuturesBalanceModel.fromMap({
       'coin': 'usdt',
       'walletBalance': '0',
-      'availableBalance': '0',
+      'availableBalanceBase': '0',
       'crossedMargin': '0',
       'isolatedMargin': '0',
       'openOrderMarginFrozen': '0',
@@ -156,7 +156,7 @@ void main() {
     notifier.updateBalanceM(MSXFuturesBalanceModel.fromMap({
       'coin': 'usdt',
       'walletBalance': '10034796.71',
-      'availableBalance': '10034796.71',
+      'availableBalanceBase': '10034796.71',
       'crossedMargin': '0',
       'isolatedMargin': '0',
       'openOrderMarginFrozen': '0',

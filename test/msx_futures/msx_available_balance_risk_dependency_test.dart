@@ -46,7 +46,7 @@ void main() {
       void balance(String amount) => notifier.updateBalanceModelList([
             MSXFuturesBalanceModel.fromMap({
               'coin': 'usdt',
-              'availableBalance': amount,
+              'availableBalanceBase': amount,
               'walletBalance': '120',
               'crossedMargin': '10',
               'isolatedMargin': '5',
@@ -91,6 +91,32 @@ void main() {
       notifier.updateAllSymbolList([aapl, exactGld], complete: true);
       expect(available(), Decimal.parse('100.008000000000000000008'));
       notifier.updateAllSymbolList([aapl, gld], complete: true);
+      // “可用”只读取 availableBalanceBase；旧字段 availableBalance 不同值时不得参与，缺失 Base 时显示未知。
+      notifier.updateBalanceModelList([
+        MSXFuturesBalanceModel.fromMap({
+          'coin': 'usdt',
+          'availableBalance': '999',
+          'availableBalanceBase': '100',
+          'walletBalance': '120',
+          'crossedMargin': '10',
+          'isolatedMargin': '5',
+          'openOrderMarginFrozen': '5',
+        }),
+      ]);
+      expect(available(), Decimal.parse('100.008'));
+      notifier.updateBalanceModelList([
+        MSXFuturesBalanceModel.fromMap({
+          'coin': 'usdt',
+          'availableBalance': '999',
+          'walletBalance': '120',
+          'crossedMargin': '10',
+          'isolatedMargin': '5',
+          'openOrderMarginFrozen': '5',
+        }),
+      ]);
+      expect(display(), '--');
+      expect(available(), Decimal.zero);
+      balance('100');
       // 非法/缺失余额显示未知，内部可开量仍按零保护；负数和真实零保持数字展示。
       for (final invalid in ['', 'invalid']) {
         balance(invalid);
@@ -132,7 +158,7 @@ void main() {
       notifier.updateBalanceModelList([
         MSXFuturesBalanceModel.fromMap({
           'coin': 'usdt',
-          'availableBalance': '100',
+          'availableBalanceBase': '100',
           'crossedMargin': '0',
           'isolatedMargin': '5',
           'openOrderMarginFrozen': '5',

@@ -143,7 +143,7 @@ void main() {
       });
       final balance = MSXFuturesBalanceModel.fromMap({
         'coin': linear ? 'USDT' : 'BTC',
-        'availableBalance': '100',
+        'availableBalanceBase': '100',
         'walletBalance': linear ? '100' : '1',
         'crossedMargin': '0',
         'isolatedMargin': '0',
@@ -338,7 +338,7 @@ void main() {
     notifier.updateBalanceModelList([
       MSXFuturesBalanceModel.fromMap({
         'coin': 'USDT',
-        'availableBalance': '500',
+        'availableBalanceBase': '500',
         'walletBalance': '500',
         'isolatedMargin': '0',
         'openOrderMarginFrozen': '0',

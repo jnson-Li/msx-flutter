@@ -141,6 +141,25 @@ class MSXFuturesPositionMath {
     return res.toString();
   }
 
+  /// 逐仓仓位可划转（减少）保证金，按标记价口径，仅适用于 U 本位（含 RWA U 本位）：
+  /// Max(0, Min(隔离保证金 - 维持保证金,
+  ///            隔离保证金 + 标记价未实现盈亏 - 标记价 * |持仓数量| / 杠杆))
+  /// 持仓数量 = 张数 * 合约面值；初始保证金率 = 1 / 杠杆。
+  /// 标记价、风险档位、杠杆或保证金未就绪，以及币本位时返回 '0'，不放大可减少额度。
+  String mathIsolatedTransferableMargins() {
+    final risk = _riskPosition;
+    if (!_isUBased || !risk.valid || position.leverage <= 0) return '0';
+    final isolated = Decimal.tryParse(position.isolatedMargin)?.toRational();
+    if (isolated == null) return '0';
+    // 两个上限均以同一标记价计算，避免与最新价混用。
+    final maintenanceLimit = isolated - risk.maintenance(risk.mark);
+    final initialMargin = risk.value(risk.mark) / Rational.fromInt(position.leverage);
+    final initialLimit = isolated + risk.pnl(risk.mark) - initialMargin;
+    final limit = maintenanceLimit < initialLimit ? maintenanceLimit : initialLimit;
+    if (limit <= Rational.zero) return '0';
+    return MSXFuturesMarkRisk.decimalText(limit);
+  }
+
   /// 计算最低仓位保证金
   Decimal _getMinPositionMargin() {
     final risk = _riskPosition;

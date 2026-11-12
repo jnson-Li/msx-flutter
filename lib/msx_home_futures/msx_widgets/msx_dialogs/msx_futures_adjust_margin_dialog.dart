@@ -104,12 +104,17 @@ class MSXJCFuturesAdjustMarginDialogState extends ConsumerState<MSXJCFuturesAdju
 
   bool get _isAdding => _adjustMargin == MSXJCAdjustMargin.addMargin;
 
+  /// 减少保证金上限是否使用“逐仓可划转”新公式（标记价口径，仅 U 本位/RWA U 本位）。
+  /// 联调发现问题时改为 false，即可恢复旧的 mathIsolatedCanReducedMargins 逻辑。
+  static const bool _useTransferableFormula = true;
+
   MSXFuturesMarginAdjustment _readAdjustment() {
     final maximum = _isAdding
         ? MSXFuturesDataCenter.tryGetRealAvailableBalanceValue(
             coinType: _coinType, symbolM: _symbolM)
-        : msxMoneyDecimal(
-            _positionMath.mathIsolatedCanReducedMargins(isMinPNL: true));
+        : msxMoneyDecimal(_useTransferableFormula && _symbolM.isUBased
+            ? _positionMath.mathIsolatedTransferableMargins()
+            : _positionMath.mathIsolatedCanReducedMargins(isMinPNL: true));
     return MSXFuturesMarginAdjustment(
         maximum: maximum, precision: _symbolM.coinPrecision);
   }

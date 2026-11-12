@@ -916,6 +916,9 @@ class MSXFuturesBalance {
   /// 可用余额
   String? availableBalance;
 
+  /// 可用余额（基础值）
+  String? availableBalanceBase;
+
   /// 可用币种
   String? coin;
 
@@ -945,6 +948,7 @@ class MSXFuturesBalance {
 
   MSXFuturesBalance({
     this.availableBalance,
+    this.availableBalanceBase,
     this.coin,
     this.underlyingType,
     this.isolatedMargin,
@@ -958,6 +962,7 @@ class MSXFuturesBalance {
 
   MSXFuturesBalance.fromJson(Map<String, dynamic> json) {
     availableBalance = json['availableBalance'];
+    availableBalanceBase = json['availableBalanceBase'];
     coin = json['coin'];
     underlyingType = json['underlyingType'];
     isolatedMargin = json['isolatedMargin'];
@@ -972,6 +977,7 @@ class MSXFuturesBalance {
   Map<String, dynamic> toMap() {
     return {
       'availableBalance': availableBalance,
+      'availableBalanceBase': availableBalanceBase,
       'coin': coin,
       'underlyingType': underlyingType,
       'isolatedMargin': isolatedMargin,

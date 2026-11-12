@@ -48,7 +48,7 @@ void main() {
       notifier.updateBalanceModelList([
         MSXFuturesBalanceModel.fromMap({
           'coin': 'usdt',
-          'availableBalance': '100',
+          'availableBalanceBase': '100',
           'walletBalance': '100',
           'crossedMargin': '0',
           'isolatedMargin': '0',

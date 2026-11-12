@@ -203,7 +203,7 @@ PNL(最新价格)<PNL(标记价格),则计算时使用最新价格的未实现�
       }
     }
     // 缺失或非法字段不能通过 decimal 的容错转换被伪装成零余额。
-    final available = Decimal.tryParse(balanceM.availableBalance);
+    final available = Decimal.tryParse(balanceM.availableBalanceBase);
     if (available == null) return null;
     // 诊断只记录币种和正负状态，不输出余额、保证金或盈亏金额。
     if (available <= Decimal.zero) {
@@ -232,7 +232,7 @@ PNL(最新价格)<PNL(标记价格),则计算时使用最新价格的未实现�
       MSXFuturesOpenMaxDiagnostics.log(
         key: '${symbolM.symbol}:balance-result',
         message: 'stage=balance-result sourceCoin=${balanceM.coin} '
-            'availablePositive=${balanceM.availableBalance.decimal > Decimal.zero} '
+            'availablePositive=${balanceM.availableBalanceBase.decimal > Decimal.zero} '
             'crossPnlNegative=${float.decimal < Decimal.zero} '
             'bothCross=$isBothCross result=zero',
       );
