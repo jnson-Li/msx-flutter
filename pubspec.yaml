@@ -306,6 +306,7 @@ flutter:
     - assets/images/crypto/
     - assets/images/vip/
     - assets/images/xcard/
+    - assets/images/xcard/application/
     - assets/images/media/
     - assets/images/country/
     - assets/images/currency/
