@@ -9,12 +9,9 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_pay/msx_pay/msx_home/msx_common/msx_cexpay_commons.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 
-import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_feature_item.dart';
-import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stock_check_kyc_controller.dart';
 import 'package:msx/main.dart';
 
@@ -78,21 +75,13 @@ class MSXWalletFunctionsWidgetState
           //   )),
           if (widget.type == WALLET_OVERVIEW ||
               widget.type == WALLET_SPOT ||
-              widget.type == WALLET_FOUNDS ||
               widget.type == WALLET_CONTRACT ||
-              widget.type == WALLET_STOCK ||
-              widget.type == MSX_PAY_ASSETS_DETAIL)
+              widget.type == WALLET_STOCK)
             // 充值
             Expanded(
                 child: InkWell(
                     onTap: () {
-                      if (widget.type == MSX_PAY_ASSETS_DETAIL &&
-                          Global.channelConfigModel?.appConfig?.showTransfer == true) {
-                        _openTransfer(msxPayDetail: true);
-                      } else {
-                        pushDepositDialog(context,
-                            type: widget.type == WALLET_FOUNDS ? '1' : '');
-                      }
+                      pushDepositDialog(context, type: '');
                     },
                     child: _walletFunction(context.l10n().wallet_recharge_f,
                         MsximageAsset.assetSvgMsxWalletsWalletDeposit))),
@@ -111,7 +100,6 @@ class MSXWalletFunctionsWidgetState
               widget.type == WALLET_SPOT ||
               widget.type == WALLET_CONTRACT ||
               widget.type == WALLET_ONCHAIN ||
-              widget.type == WALLET_FOUNDS ||
               widget.type == WALLET_STOCK))
             // 划转
             Expanded(
@@ -168,26 +156,6 @@ class MSXWalletFunctionsWidgetState
                     MsximageAsset.assetSvgMsxWalletsWalletConvert),
               ),
             ),
-          if (widget.type == MSX_PAY_ASSETS_DETAIL)
-            Expanded(
-              child: InkWell(
-                onTap: () async {
-                  context.pop(MSXPayFeatureId.transfer);
-                },
-                child: _walletFunction(context.l10n().msx_pay_transfer,
-                    MsximageAsset.assetSvgMsxPayTransfer),
-              ),
-            ),
-          if (widget.type == MSX_PAY_ASSETS_DETAIL)
-            Expanded(
-              child: InkWell(
-                onTap: () async {
-                  context.push(MSXPayRouterManifest.msxPayQrPage);
-                },
-                child: _walletFunction(
-                    context.l10n().receive, MsximageAsset.assetSvgMsxPayPaymentQr),
-              ),
-            ),
         ],
       ).intoPadding(
           padding: const EdgeInsets.only(
@@ -197,14 +165,7 @@ class MSXWalletFunctionsWidgetState
 
   /// 打开划转。当前账户在「从」，总览和现货仍从现货转到 U 本位。
   void pushTrasfer() {
-    _openTransfer(msxPayDetail: widget.type == MSX_PAY_ASSETS_DETAIL);
-  }
-
-  void _openTransfer({bool msxPayDetail = false}) {
-    final entry = MSXWalletTransferEntry.forWalletType(
-      widget.type,
-      msxPayDetail: msxPayDetail,
-    );
+    final entry = MSXWalletTransferEntry.forWalletType(widget.type);
     if (entry == null) {
       return;
     }

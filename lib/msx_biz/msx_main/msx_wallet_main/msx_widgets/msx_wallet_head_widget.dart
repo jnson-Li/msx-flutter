@@ -19,7 +19,6 @@ import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:msx/msx_home/msx_new/msx_chart/msx_balance_chart_view.dart';
-import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_overview_controller.dart';
 
 /// 币币现货记录弹窗「资产」：资金历史记录。币币现货不承接充提，隐藏充值、提现，默认停在划转。
@@ -299,8 +298,6 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
       pushFinanceFundingRecords(context);
     } else if (widget.type == WALLET_ONCHAIN) {
       pushChainRecords(context);
-    } else if (widget.type == WALLET_FOUNDS) {
-      context.push(MSXPayRouterManifest.MSXPayTransferRecordPage);
     }
   }
 
