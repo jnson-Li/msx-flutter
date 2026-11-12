@@ -141,6 +141,7 @@ void main() {
       expect(find.byKey(const Key('xcard_result_nav_title')), findsOneWidget);
       expect(find.text('开卡申请'), findsOneWidget);
       expect(find.text('审核中'), findsOneWidget);
+      expect(find.text('返回'), findsOneWidget);
       expect(
         find.byKey(const Key('xcard_result_status_svg_reviewing')),
         findsOneWidget,
@@ -155,6 +156,7 @@ void main() {
       expect(pollCount, 3);
       expect(find.text('开卡申请'), findsOneWidget);
       expect(find.text('审核通过'), findsOneWidget);
+      expect(find.text('返回'), findsOneWidget);
       expect(
         find.byKey(const Key('xcard_result_status_svg_approved')),
         findsOneWidget,
@@ -230,10 +232,11 @@ void main() {
       expect(appBar.centerTitle, isTrue);
       expect(find.text('Card Application'), findsOneWidget);
       expect(find.text('Approved'), findsOneWidget);
+      expect(find.text('Back'), findsOneWidget);
     });
 
     testWidgets(
-        '审核通过后点击「绑定银行卡」会一并弹出中间绑卡路由直达保活 XCard 首页，并刷新展示已绑定卡片',
+        '审核通过后底部按钮文案为「返回」，点击会一并弹出中间绑卡路由直达保活 XCard 首页并刷新展示已绑定卡片',
         (tester) async {
       final repo = _ResultFlowFakeXCardRepository();
       Get.put(
@@ -326,9 +329,10 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pump();
       expect(find.text('审核通过'), findsOneWidget);
-      expect(find.text('绑定银行卡'), findsOneWidget);
+      expect(find.text('返回'), findsOneWidget);
+      expect(find.text('绑定银行卡'), findsNothing);
 
-      // 点击「绑定银行卡」返回
+      // 点击「返回」回到 XCard 首页
       await tester.tap(find.byKey(const Key('xcard_result_back_home_btn')));
       await tester.pumpAndSettle();
 
@@ -635,6 +639,175 @@ void main() {
       expect(repo.b2cAuthPayloads.last, {'cardNumber': '4096360000007549'});
       expect(openCardExtra?['cardNumber'], '4096360000007549');
       expect(find.text('open_card_target:4096360000007549'), findsOneWidget);
+    });
+
+    testWidgets(
+        '审核中页面底部按钮文案为「返回」，点击后弹出中间绑卡路由回到 XCard 首页并刷新展示审核中卡片与横幅',
+        (tester) async {
+      final repo = _ResultFlowFakeXCardRepository()..b2cStatus = 'reviewing';
+      Get.put(
+        MSXXCardActivationController(
+          repository: repo,
+          authInfoFetcher: () async => null,
+        ),
+      );
+      final xCardCtrl = Get.put(
+        MSXXcardController(
+          repository: repo,
+          isLoggedIn: () => true,
+        ),
+      );
+
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: <RouteBase>[
+          GoRoute(
+            path: '/',
+            builder: (context, state) => MSXXcardMainPage(
+              showBackIcon: false,
+              controller: xCardCtrl,
+            ),
+          ),
+          GoRoute(
+            path: '/xcard/bind-card',
+            builder: (context, state) => const Scaffold(
+              body: Center(child: Text('bind_card_intermediate')),
+            ),
+          ),
+          GoRoute(
+            path: '/xcard/open-card/result',
+            builder: (context, state) => MSXXCardOpenCardResultPage(
+              initialCardNumber: '8172121225629191',
+              initialStatus: 'reviewing',
+              repository: repo,
+            ),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MSXAppTheme(
+          theme: MSXAppThemeData.light(),
+          child: MaterialApp.router(
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: Lt.localizationsDelegates,
+            supportedLocales: Lt.supportedLocales,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      router.push('/xcard/bind-card');
+      await tester.pumpAndSettle();
+      router.push('/xcard/open-card/result');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('审核中'), findsOneWidget);
+      expect(find.text('返回'), findsOneWidget);
+      expect(find.text('返回Xcard首页'), findsNothing);
+
+      // 模拟提交开卡后后端已在卡列表中生成待处理卡片，审核状态仍为 reviewing
+      repo.currentCards = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': 188,
+          'card_no': '817212 **** 9191',
+          'cardNumber': '8172121225629191',
+          'status': 'wait_process',
+          'amount': '0',
+          'level': 'level_silver',
+        },
+      ];
+
+      await tester.tap(find.byKey(const Key('xcard_result_back_home_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('bind_card_intermediate'), findsNothing);
+      expect(find.byType(MSXXCardShowCardsWidget), findsOneWidget);
+      expect(xCardCtrl.cardList.length, 1);
+      expect(xCardCtrl.activeCardB2cStatus.value, 'reviewing');
+      expect(
+        find.byKey(const Key('xcard_home_b2c_reviewing_banner')),
+        findsOneWidget,
+      );
+
+      xCardCtrl.onClose();
+    });
+
+    testWidgets(
+        '无回退栈直达结果页（router.go）或已有旧横幅状态时，点击「返回」同样导航回 XCard 首页并清理旧横幅刷新最新状态',
+        (tester) async {
+      final repo = _ResultFlowFakeXCardRepository()
+        ..b2cStatus = 'passed'
+        ..currentCards = <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 288,
+            'card_no': '817212 **** 2888',
+            'cardNumber': '8172121225622888',
+            'status': 'normal',
+            'amount': '50',
+            'level': 'level_silver',
+          },
+        ];
+      final xCardCtrl = Get.put(
+        MSXXcardController(
+          repository: repo,
+          isLoggedIn: () => true,
+        ),
+      );
+      // 模拟此前残留旧的 rejected 横幅状态
+      xCardCtrl.activeCardB2cStatus.value = 'rejected';
+      xCardCtrl.activeCardB2cReason.value = '旧原因';
+
+      final router = GoRouter(
+        initialLocation: '/xcard/open-card/result',
+        routes: <RouteBase>[
+          GoRoute(
+            path: '/',
+            builder: (context, state) => MSXXcardMainPage(
+              showBackIcon: false,
+              controller: xCardCtrl,
+            ),
+          ),
+          GoRoute(
+            path: '/xcard/open-card/result',
+            builder: (context, state) => MSXXCardOpenCardResultPage(
+              initialCardNumber: '8172121225622888',
+              initialStatus: 'approved',
+              repository: repo,
+            ),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MSXAppTheme(
+          theme: MSXAppThemeData.light(),
+          child: MaterialApp.router(
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: Lt.localizationsDelegates,
+            supportedLocales: Lt.supportedLocales,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.canPop(), isFalse);
+      expect(find.text('审核通过'), findsOneWidget);
+      expect(find.text('返回'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('xcard_result_back_home_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MSXXcardMainPage), findsOneWidget);
+      expect(find.byType(MSXXCardShowCardsWidget), findsOneWidget);
+      expect(xCardCtrl.activeCardB2cStatus.value, 'passed');
+      expect(
+        find.byKey(const Key('xcard_home_b2c_rejected_banner')),
+        findsNothing,
+      );
     });
   });
 }

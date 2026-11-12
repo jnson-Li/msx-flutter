@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_activation_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_auth_transactions_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_cashback_records_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_records_controller.dart';
@@ -97,19 +98,32 @@ class MSXXcardController extends GetxController {
 
   /// 绑卡或开卡实名流程变更后刷新首页卡列表并按需重置选中第一张卡（对齐 Web 返回 `/xcard` 重新拉取 `getCardListV2`）：
   /// - `backgroundOnly: true` 用于尚停留在子页面时的后台静默预刷新；
-  /// - 返回首页时若当前内存卡列表仍为空，则开启 `showLoading: true` 展示骨架屏，避免闪回未绑卡引导页或静默吞掉异常。
+  /// - 前台返回首页时立即清理旧横幅状态与轮询定时器，确保重拉最新卡列表及 B2C/绑卡状态时不闪烁过期提示；
+  /// - 若当前内存卡列表仍为空，则开启 `showLoading: true` 展示骨架屏，并在仍无卡时同步刷新激活引导页配置与实名状态。
   Future<void> refreshAfterBindOrOpenCard({
     bool resetToFirstCard = true,
     bool backgroundOnly = false,
-  }) {
-    if (resetToFirstCard && activeCardIndex.value != 0) {
-      activeCardIndex.value = 0;
+  }) async {
+    if (resetToFirstCard) {
+      if (activeCardIndex.value != 0) {
+        activeCardIndex.value = 0;
+      }
       clearPrivacyInfo();
+    }
+    if (!backgroundOnly) {
       _stopStatusPolling();
       _clearActiveCardStatusState();
     }
     final showLoading = backgroundOnly ? false : cardList.isEmpty;
-    return fetchCardList(showLoading: showLoading);
+    await fetchCardList(showLoading: showLoading);
+    if (!isClosed &&
+        !backgroundOnly &&
+        cardList.isEmpty &&
+        Get.isRegistered<MSXXCardActivationController>()) {
+      final activationCtrl = Get.find<MSXXCardActivationController>();
+      unawaited(activationCtrl.fetchCardType());
+      unawaited(activationCtrl.fetchIdentityAuthStatus());
+    }
   }
 
   /// 通知已注册的常驻 `MSXXcardController` 同步最新绑卡/开卡卡列表
@@ -269,7 +283,7 @@ class MSXXcardController extends GetxController {
         cardListErrorStatus.value = 'timeout_or_error';
       }
     } finally {
-      if (!isClosed && requestVersion == _fetchRequestVersion && showLoading) {
+      if (!isClosed && requestVersion == _fetchRequestVersion) {
         isCardListLoading.value = false;
       }
     }

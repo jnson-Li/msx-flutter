@@ -134,6 +134,46 @@ void main() {
         ),
         '证件办理时间需早于证件到期时间',
       );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'back_to_card_home',
+          langOverride: 'zh',
+        ),
+        '返回',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'result_bind_card_btn',
+          langOverride: 'zh',
+        ),
+        '返回',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'back_to_card_home',
+          langOverride: 'zh_TW',
+        ),
+        '返回',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'back_to_card_home',
+          langOverride: 'en',
+        ),
+        'Back',
+      );
+      expect(
+        MSXXCardOpenCardStrings.tr(
+          null,
+          'result_bind_card_btn',
+          langOverride: 'en',
+        ),
+        'Back',
+      );
     });
 
     test('resolveUploadErrorToast 优先解析开卡图片格式与 2MB 提示并兼容全球速汇错误回退', () {

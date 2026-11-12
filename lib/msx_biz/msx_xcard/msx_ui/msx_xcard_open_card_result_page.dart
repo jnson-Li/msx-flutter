@@ -3,6 +3,8 @@ import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 
 /// XCard B2C 开卡实名申请审核结果页（对齐设计稿 `审核中 · APP.png`、`审核未通过 · APP.png`、`审核通过 · APP.png` 与 Web `result.jsx`）
 ///
@@ -34,17 +36,21 @@ class MSXXCardOpenCardResultPage extends StatefulWidget {
     if (router != null) {
       if (router.canPop()) {
         router.pop();
-      }
-      while (router.canPop()) {
-        final matches = router.routerDelegate.currentConfiguration.matches;
-        if (matches.isEmpty) break;
-        final lastRoute = matches.last.route;
-        final topPath =
-            lastRoute is GoRoute ? lastRoute.path : matches.last.subloc;
-        if (!_intermediateBindRoutePaths.contains(topPath)) {
-          break;
+        while (router.canPop()) {
+          final matches = router.routerDelegate.currentConfiguration.matches;
+          if (matches.isEmpty) break;
+          final lastRoute = matches.last.route;
+          final topPath =
+              lastRoute is GoRoute ? lastRoute.path : matches.last.subloc;
+          if (!_intermediateBindRoutePaths.contains(topPath)) {
+            break;
+          }
+          router.pop();
         }
-        router.pop();
+      } else {
+        // 无可出栈历史（如深链或替换根栈直达结果页）时，切至 XCard 底部 Tab 并导航回首页
+        eventBus.fire(const MSXXcardTabSelectEvent(), sticky: true);
+        router.go('/');
       }
       return;
     }
@@ -396,7 +402,7 @@ class _MSXXCardOpenCardResultPageState
                 ),
               ],
               const Spacer(),
-              // 底部全圆角胶囊主按钮：未通过显示「重新上传材料」，已通过显示「绑定银行卡」，审核中显示「返回Xcard首页」
+              // 底部全圆角胶囊主按钮：未通过显示「重新上传材料」，审核中与审核通过均显示「返回」并回到 XCard 首页刷新状态
               SizedBox(
                 width: double.infinity,
                 height: 48,
@@ -421,9 +427,7 @@ class _MSXXCardOpenCardResultPageState
                       context,
                       _status == 'rejected'
                           ? 'resubmit_btn'
-                          : (_status == 'approved'
-                              ? 'result_bind_card_btn'
-                              : 'back_to_card_home'),
+                          : 'back_to_card_home',
                     ),
                     style: context.font16().copyWith(
                           color:
