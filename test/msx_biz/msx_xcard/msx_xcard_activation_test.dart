@@ -52,7 +52,7 @@ void main() {
       await tester.tap(find.byKey(const Key('open_activation_btn')));
       await tester.pumpAndSettle();
 
-      // 1. 验证第一步（输入卡号）：标题栏、关闭按钮、三步名称、说明文案、“卡号”标签及“请输入卡号”输入框
+      // 1. 验证第一步（输入卡号）：对齐 Web `ActivationPop.jsx`，自动回填掩码卡号且禁用手动输入，可直接点击“下一步”
       expect(find.text('立即激活'), findsOneWidget);
       expect(
           find.byKey(const Key('xcard_activation_close_btn')), findsOneWidget);
@@ -65,19 +65,14 @@ void main() {
       expect(find.text('取消'), findsOneWidget);
       expect(find.text('下一步'), findsOneWidget);
 
-      // 初始未输入卡号时点击“下一步”不会进入第二步
-      await tester.tap(find.byKey(const Key('xcard_activation_right_btn')));
-      await tester.pumpAndSettle();
-      expect(find.text('请确认实体卡背面信息，并输入卡号以激活卡片。'), findsOneWidget);
-
-      // 输入 16 位卡号，自动按 4 位空格格式化，且“下一步”变为可点击
       final cardField =
           find.byKey(const Key('xcard_activation_card_number_field'));
-      await tester.enterText(cardField, '4937241234560056');
-      await tester.pumpAndSettle();
       final cardTextField = tester.widget<TextField>(cardField);
-      expect(cardTextField.controller?.text, '4937 2412 3456 0056');
+      expect(cardTextField.controller?.text, '493724******0056');
+      expect(cardTextField.enabled, isFalse);
+      expect(cardTextField.readOnly, isTrue);
 
+      // 无需手动输入卡号，直接点击“下一步”即可进入第二步（设置 PIN）
       await tester.tap(find.byKey(const Key('xcard_activation_right_btn')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -275,13 +270,7 @@ void main() {
       await tester.tap(find.byKey(const Key('open_activation_reg_btn')));
       await tester.pumpAndSettle();
 
-      // 第一步输入卡号 -> 第二步输入 PIN（Pinput 含光标闪烁动画，使用固定时长 pump）-> 进入第三步
-      await tester.enterText(
-        find.byKey(const Key('xcard_activation_card_number_field')),
-        '4937241234560056',
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      // 第一步已自动填好卡号，直接点击“下一步” -> 第二步输入 PIN（Pinput 含光标闪烁动画，使用固定时长 pump）-> 进入第三步
       await tester.tap(find.byKey(const Key('xcard_activation_right_btn')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -333,6 +322,96 @@ void main() {
       });
       expect(refreshCount, 1);
       expect(find.text('立即激活'), findsNothing);
+    });
+
+    testWidgets(
+        '第一步卡号回填边界：完整 16 位数字自动按 4 位空格分组，cardNumber 为空时兼容掩码 cardNo 且始终允许直接下一步',
+        (tester) async {
+      final fakeRepo = FakeXCardRepository();
+
+      await tester.pumpWidget(
+        buildXCardTestApp(
+          Builder(
+            builder: (context) => Column(
+              children: [
+                ElevatedButton(
+                  key: const Key('open_full_digits_btn'),
+                  onPressed: () {
+                    showXCardActivationBottomSheet(
+                      context,
+                      cardNumber: '4937241234560056',
+                      cardNo: 'CARD_NO_0056',
+                      repository: fakeRepo,
+                      onSuccess: () {},
+                    );
+                  },
+                  child: const Text('打开纯数字卡号'),
+                ),
+                ElevatedButton(
+                  key: const Key('open_fallback_cardno_btn'),
+                  onPressed: () {
+                    showXCardActivationBottomSheet(
+                      context,
+                      cardNumber: '',
+                      cardNo: '493724 **** 0056',
+                      repository: fakeRepo,
+                      onSuccess: () {},
+                    );
+                  },
+                  child: const Text('打开掩码 cardNo 回退'),
+                ),
+                ElevatedButton(
+                  key: const Key('open_empty_cardnumber_btn'),
+                  onPressed: () {
+                    showXCardActivationBottomSheet(
+                      context,
+                      cardNumber: '',
+                      cardNo: 'CARD_NO_0056',
+                      repository: fakeRepo,
+                      onSuccess: () {},
+                    );
+                  },
+                  child: const Text('打开空卡号'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. 完整 16 位纯数字卡号自动按 4 位空格格式化且只读
+      await tester.tap(find.byKey(const Key('open_full_digits_btn')));
+      await tester.pumpAndSettle();
+      var field = tester.widget<TextField>(
+        find.byKey(const Key('xcard_activation_card_number_field')),
+      );
+      expect(field.controller?.text, '4937 2412 3456 0056');
+      expect(field.enabled, isFalse);
+      await tester.tap(find.byKey(const Key('xcard_activation_close_btn')));
+      await tester.pumpAndSettle();
+
+      // 2. cardNumber 为空且 cardNo 为掩码卡号格式时回退展示 cardNo
+      await tester.tap(find.byKey(const Key('open_fallback_cardno_btn')));
+      await tester.pumpAndSettle();
+      field = tester.widget<TextField>(
+        find.byKey(const Key('xcard_activation_card_number_field')),
+      );
+      expect(field.controller?.text, '493724 **** 0056');
+      await tester.tap(find.byKey(const Key('xcard_activation_close_btn')));
+      await tester.pumpAndSettle();
+
+      // 3. cardNumber 为空且 cardNo 为内部非数字标识时不回填内部 ID，仍可直接点击“下一步”进入设置 PIN（对齐 Web `canProceed`）
+      await tester.tap(find.byKey(const Key('open_empty_cardnumber_btn')));
+      await tester.pumpAndSettle();
+      field = tester.widget<TextField>(
+        find.byKey(const Key('xcard_activation_card_number_field')),
+      );
+      expect(field.controller?.text, '');
+      await tester.tap(find.byKey(const Key('xcard_activation_right_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('这是您的银行卡 PIN 码，请记住。'), findsOneWidget);
     });
   });
 }

@@ -2,6 +2,9 @@ import 'package:msx/msx_common/msx_common_export.dart';
 // import 'package:msx/msx_biz/msx_identity_verification/msx_enum/msx_identity_verification_enum.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_activation_controller.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 class MSXXCardActivationWidget extends StatefulWidget {
   const MSXXCardActivationWidget({
@@ -177,14 +180,38 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
   //   );
   // }
 
+  /// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
+  bool _isDarkTheme(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    final themeBrightness = Theme.of(context).brightness;
+    if (inherited != null) {
+      return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+    }
+    return themeBrightness == Brightness.dark ||
+        MSXAppInfoManager().isDark() ||
+        Get.isDarkMode;
+  }
+
+  /// 解析当前上下文对应的双主题色板
+  MSXColors _resolveThemeColors(BuildContext context, {required bool isDark}) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors;
+    }
+    return isDark ? MSXColors.dark() : MSXColors.light();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = _isDarkTheme(context);
+    final colors = _resolveThemeColors(context, isDark: isDark);
+
     return Obx(() {
       if (_controller.isLoading.value) {
         return const Center(
             child: Padding(
           padding: EdgeInsets.all(32.0),
-          child: CircularProgressIndicator(),
+          child: MSXLogoLoadingIndicator(),
         ));
       }
 
@@ -246,7 +273,7 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _buildPagination(context, displayCards.length),
+                  _buildPagination(context, displayCards.length, colors),
 
                   // 卡片类型标签和组织Logo：对齐 Web 端 CardActivation.jsx，优先结合当前选中卡片默认属性展示实体卡与 Visa/MasterCard 标识
                   Padding(
@@ -264,7 +291,7 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
                                       : 'Virtual'), // Fallback names if l10n missing
                               style: context.font16().copyWith(
                                     fontWeight: FontWeight.w500,
-                                    color: context.cvColors().textFirst,
+                                    color: colors.textFirst,
                                   ),
                             ),
                           ],
@@ -273,7 +300,7 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
                           children: [
                             if (cardOrganization.contains('Visa'))
                               Image.asset(
-                                Theme.of(context).brightness == Brightness.dark
+                                isDark
                                     ? ImagesXcardAsset.assetPngVisaDark
                                     : ImagesXcardAsset.assetPngVisa,
                                 height: 40,
@@ -283,7 +310,7 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
                               const SizedBox(width: 8),
                             if (cardOrganization.contains('MasterCard'))
                               Image.asset(
-                                Theme.of(context).brightness == Brightness.dark
+                                isDark
                                     ? ImagesXcardAsset.assetPngMastercardDark
                                     : ImagesXcardAsset.assetPngMastercard,
                                 height: 40,
@@ -304,17 +331,20 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
                         _buildInfoRow(
                             context,
                             context.l10n().xcard_country_currency,
-                            '${selectedBin?['country'] ?? '--'}/${selectedBin?['cardPriceCurrency'] ?? '--'}'),
+                            '${selectedBin?['country'] ?? '--'}/${selectedBin?['cardPriceCurrency'] ?? '--'}',
+                            colors),
                         const SizedBox(height: 16),
                         _buildInfoRow(
                             context,
                             context.l10n().xcard_recharge_range,
-                            _buildRechargeRangeStr(currentExt, selectedBin)),
+                            _buildRechargeRangeStr(currentExt, selectedBin),
+                            colors),
                         const SizedBox(height: 16),
                         _buildInfoRow(
                             context,
                             context.l10n().xcard_recharge_fee,
-                            _buildRechargeFeeStr(currentExt)),
+                            _buildRechargeFeeStr(currentExt),
+                            colors),
                       ],
                     ),
                   ),
@@ -327,7 +357,7 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
           // 底部固定操作栏：将“绑定”按钮固定在滚动容器外部底部，距离底部 40
           Padding(
             padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 40.0),
-            child: _buildActionButtons(context, selectedBin),
+            child: _buildActionButtons(context, selectedBin, colors),
           ),
         ],
       );
@@ -365,29 +395,34 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
     return '--';
   }
 
-  Widget _buildInfoRow(BuildContext context, String label, String value) {
+  Widget _buildInfoRow(
+    BuildContext context,
+    String label,
+    String value,
+    MSXColors colors,
+  ) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: context.font14().copyWith(color: context.cvColors().textThird),
+          style: context.font14().copyWith(color: colors.textThird),
         ),
         Text(
           value,
-          style: context.font14().copyWith(color: context.cvColors().textFirst),
+          style: context.font14().copyWith(color: colors.textFirst),
         ),
       ],
     );
   }
 
-  Widget _buildPagination(BuildContext context, int count) {
+  Widget _buildPagination(BuildContext context, int count, MSXColors colors) {
     if (count <= 1) return const SizedBox();
     return Container(
       width: count * 12.0,
       height: 4.0,
       decoration: BoxDecoration(
-        color: context.cvColors().bgSecond,
+        color: colors.borderSubtle,
         borderRadius: BorderRadius.circular(1.0),
       ),
       child: Stack(
@@ -400,7 +435,7 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
             child: Container(
               width: 12.0,
               decoration: BoxDecoration(
-                color: context.cvColors().textFirst,
+                color: colors.textFirst,
                 borderRadius: BorderRadius.circular(1.0),
               ),
             ),
@@ -410,15 +445,19 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
     );
   }
 
-  Widget _buildActionButtons(BuildContext context, dynamic selectedBin) {
+  Widget _buildActionButtons(
+    BuildContext context,
+    dynamic selectedBin,
+    MSXColors colors,
+  ) {
     return SizedBox(
       key: const Key('xcard_bind_bottom_btn'),
       width: double.infinity,
       height: 48,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.black,
-          foregroundColor: Colors.white,
+          backgroundColor: colors.bgInversePrimary,
+          foregroundColor: colors.textInverseMain,
           elevation: 0,
           padding: EdgeInsets.zero,
           shape: const StadiumBorder(),
@@ -432,9 +471,10 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
         },
         child: Text(
           context.l10n().xcard_bind,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w500,
+            color: colors.textInverseMain,
           ),
         ),
       ),

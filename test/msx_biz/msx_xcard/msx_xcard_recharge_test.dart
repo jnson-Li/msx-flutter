@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,9 @@ import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_recharge_controll
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_recharge_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_verify_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_action_buttons_widget.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
 import 'support/msx_xcard_test_support.dart';
 
@@ -124,6 +128,101 @@ void main() {
       final rechargeCtrl = Get.find<MSXXCardRechargeController>();
       expect(rechargeCtrl.cardNo, 'CARD_NO_1210');
       expect(find.byKey(const Key('xcard_recharge_close_btn')), findsOneWidget);
+    });
+
+    testWidgets(
+        '绑卡、充卡、全球速汇三个金刚位统一使用灰色圆形背景，并支持浅色 / 深色双主题动态切换（不依赖 Get.isDarkMode）',
+        (tester) async {
+      final fakeRepo = FakeXCardRepository();
+      final ctrl = Get.put(MSXXcardController(repository: fakeRepo));
+      ctrl.cardList.assignAll([
+        {
+          'id': 1,
+          'card_no': 'CARD_NO_1210',
+          'cardNumber': '409636******1210',
+          'status': 'normal',
+          'amount': '272',
+        }
+      ]);
+
+      Widget buildThemedActionButtons({required bool isDark}) {
+        final appTheme =
+            isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light();
+        return MSXAppTheme(
+          theme: appTheme,
+          child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: Lt.localizationsDelegates,
+            supportedLocales: Lt.supportedLocales,
+            theme: isDark ? MSXJCThemeData.dark : MSXJCThemeData.light,
+            home: const Scaffold(
+              body: MSXXCardActionButtonsWidget(),
+            ),
+          ),
+        );
+      }
+
+      void expectActionButtonsTheme(MSXColors expected) {
+        final actionKeys = <Key>[
+          MSXXCardActionButtonsWidget.bindCardActionKey,
+          MSXXCardActionButtonsWidget.rechargeCardActionKey,
+          MSXXCardActionButtonsWidget.globalTransferActionKey,
+        ];
+
+        for (final key in actionKeys) {
+          final itemFinder = find.byKey(key);
+          expect(itemFinder, findsOneWidget);
+
+          final circleContainer = tester.widget<Container>(
+            find.descendant(of: itemFinder, matching: find.byType(Container)),
+          );
+          final decoration = circleContainer.decoration as BoxDecoration;
+          expect(decoration.shape, BoxShape.circle);
+          expect(decoration.color, expected.container);
+
+          final svg = tester.widget<SvgPicture>(
+            find.descendant(of: itemFinder, matching: find.byType(SvgPicture)),
+          );
+          expect(
+            svg.colorFilter,
+            ColorFilter.mode(expected.textFirst, BlendMode.srcIn),
+          );
+
+          final label = tester.widget<Text>(
+            find.descendant(of: itemFinder, matching: find.byType(Text)),
+          );
+          expect(label.style?.color, expected.textFirst);
+        }
+      }
+
+      // 1. 浅色模式：三个金刚位均为浅灰圆形背景（#F2F4F6）+ 深色图标与文字
+      await tester.pumpWidget(buildThemedActionButtons(isDark: false));
+      await tester.pumpAndSettle();
+      expect(Get.isDarkMode, isFalse);
+      expect(MSXColors.light().container, const Color(0xFFF2F4F6));
+      expectActionButtonsTheme(MSXColors.light());
+
+      // 2. 动态切换深色模式（Get.isDarkMode 仍为 false）：三个金刚位均切为深灰圆形背景（#2B2E33）+ 浅色图标与文字
+      await tester.pumpWidget(buildThemedActionButtons(isDark: true));
+      await tester.pumpAndSettle();
+      expect(Get.isDarkMode, isFalse);
+      expect(MSXColors.dark().container, const Color(0xFF2B2E33));
+      expectActionButtonsTheme(MSXColors.dark());
+
+      // 3. 未挂载 MSXAppTheme 时仅凭 ThemeData.dark() 也能回退到深灰背景
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          theme: ThemeData.dark(),
+          home: const Scaffold(
+            body: MSXXCardActionButtonsWidget(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expectActionButtonsTheme(MSXColors.dark());
     });
   });
 

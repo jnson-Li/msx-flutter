@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_enum/msx_identity_verification_enum.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_model/msx_identity_verification_model.dart';
@@ -625,6 +626,110 @@ void main() {
       await tester.tap(find.byKey(const Key('open_themed_email_sheet_btn')));
       await tester.pumpAndSettle();
       expectSheetColors(MSXColors.dark());
+    });
+
+    testWidgets(
+        '底部绑定按钮适配浅色 / 深色双主题模式（对齐 MSXAppTheme 与 Theme.brightness，不依赖 Get.isDarkMode）',
+        (tester) async {
+      final ctrl = Get.put(
+        MSXXCardActivationController(
+          repository: FakeBindCardXCardRepository(),
+          authInfoFetcher: () async => MSXRealAuthInfoVO.fromJson({
+            'userAuthInfoVo': {
+              'advanceAuthStatus': MSXUserAuthStatus.approved.value,
+            },
+          }),
+        ),
+      );
+
+      Widget buildThemedActivation({required bool isDark}) {
+        final appTheme =
+            isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light();
+        return MSXAppTheme(
+          theme: appTheme,
+          child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: Lt.localizationsDelegates,
+            supportedLocales: Lt.supportedLocales,
+            theme: isDark ? MSXJCThemeData.dark : MSXJCThemeData.light,
+            home: Scaffold(
+              backgroundColor: appTheme.colors.bgFirst,
+              body: MSXXCardActivationWidget(controller: ctrl),
+            ),
+          ),
+        );
+      }
+
+      void expectBindButtonTheme(
+        MSXColors expected, {
+        required String expectedVisaAsset,
+      }) {
+        final bindBtnBox = find.byKey(const Key('xcard_bind_bottom_btn'));
+        expect(bindBtnBox, findsOneWidget);
+
+        final elevatedBtn = tester.widget<ElevatedButton>(
+          find.descendant(
+            of: bindBtnBox,
+            matching: find.byType(ElevatedButton),
+          ),
+        );
+        expect(
+          elevatedBtn.style?.backgroundColor?.resolve(const <WidgetState>{}),
+          expected.bgInversePrimary,
+        );
+        expect(
+          elevatedBtn.style?.foregroundColor?.resolve(const <WidgetState>{}),
+          expected.textInverseMain,
+        );
+
+        final btnText = tester.widget<Text>(
+          find.descendant(of: bindBtnBox, matching: find.byType(Text)),
+        );
+        expect(btnText.style?.color, expected.textInverseMain);
+
+        final visaImg = tester.widgetList<Image>(find.byType(Image)).firstWhere(
+              (img) =>
+                  img.image is AssetImage &&
+                  (img.image as AssetImage).assetName.contains('visa'),
+            );
+        expect((visaImg.image as AssetImage).assetName, expectedVisaAsset);
+      }
+
+      // 1. 浅色模式：黑底白字（#111214 / #F2F4F6）+ 浅色 Visa 图标
+      await tester.pumpWidget(buildThemedActivation(isDark: false));
+      await tester.pumpAndSettle();
+      expect(Get.isDarkMode, isFalse);
+      expectBindButtonTheme(
+        MSXColors.light(),
+        expectedVisaAsset: ImagesXcardAsset.assetPngVisa,
+      );
+
+      // 2. 动态切换深色模式（Get.isDarkMode 仍为 false）：白底深字（#FFFFFF / #0D0E0F）+ 深色 Visa 图标
+      await tester.pumpWidget(buildThemedActivation(isDark: true));
+      await tester.pumpAndSettle();
+      expect(Get.isDarkMode, isFalse);
+      expectBindButtonTheme(
+        MSXColors.dark(),
+        expectedVisaAsset: ImagesXcardAsset.assetPngVisaDark,
+      );
+
+      // 3. 未挂载 MSXAppTheme 时仅凭 ThemeData.dark() 也能回退到深色按钮配色
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          theme: ThemeData.dark(),
+          home: Scaffold(
+            body: MSXXCardActivationWidget(controller: ctrl),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expectBindButtonTheme(
+        MSXColors.dark(),
+        expectedVisaAsset: ImagesXcardAsset.assetPngVisaDark,
+      );
     });
   });
 }

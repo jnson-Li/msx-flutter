@@ -2,6 +2,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_auth_transactions
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_pagination_widget.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 class MSXXCardAuthTransactionsWidget extends StatefulWidget {
   final String cardNo;
@@ -46,7 +47,7 @@ class _MSXXCardAuthTransactionsWidgetState
   Widget build(BuildContext context) {
     return Obx(() {
       if (_controller.isLoading.value && _controller.transactions.isEmpty) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(child: MSXLogoLoadingIndicator());
       }
 
       if (_controller.transactions.isEmpty) {

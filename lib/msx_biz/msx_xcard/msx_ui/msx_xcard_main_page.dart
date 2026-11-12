@@ -14,6 +14,9 @@ import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_activation_bot
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class MSXXcardMainPage extends StatefulWidget {
   const MSXXcardMainPage({
@@ -24,6 +27,18 @@ class MSXXcardMainPage extends StatefulWidget {
 
   /// XCard 主页骨架屏组件 Key，便于组件与保活切换状态断言
   static const Key skeletonKey = Key('xcard_main_skeleton');
+
+  /// 骨架屏卡片占位块与部分隔线 Key，便于校验浅色/深色双主题视觉渲染
+  static const Key skeletonCardKey = Key('xcard_skeleton_card');
+  static const Key skeletonDividerKey = Key('xcard_skeleton_tabs_divider');
+
+  /// 浅色主题骨架屏底色与扫光高光色（对应 MSXJCBaseColor.gray3 / gray4）
+  static const Color lightSkeletonBaseColor = Color(0xFFF2F4F6);
+  static const Color lightSkeletonHighlightColor = Color(0xFFEBEDF1);
+
+  /// 深色主题骨架屏底色与扫光高光色（对应 MSXJCBaseColor.gray14 / gray13，避免原 bgSecond 纯黑导致反差异常）
+  static const Color darkSkeletonBaseColor = Color(0xFF222429);
+  static const Color darkSkeletonHighlightColor = Color(0xFF2B2E33);
 
   /// 是否展示顶栏返回按钮（作为主页底部 Tab 嵌入时传 false，独立路由打开时默认 true）
   final bool showBackIcon;
@@ -100,18 +115,44 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
     super.dispose();
   }
 
+  /// 解析当前上下文是否为深色模式（优先响应 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
+  bool _isDarkTheme(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    final themeBrightness = Theme.of(context).brightness;
+    if (inherited != null) {
+      return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+    }
+    return themeBrightness == Brightness.dark ||
+        MSXAppInfoManager().isDark() ||
+        Get.isDarkMode;
+  }
+
+  /// 解析当前上下文对应的双主题色板
+  MSXColors _resolveThemeColors(BuildContext context, {required bool isDark}) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors;
+    }
+    return isDark ? MSXColors.dark() : MSXColors.light();
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final isDark = _isDarkTheme(context);
+    final colors = _resolveThemeColors(context, isDark: isDark);
+
     return Scaffold(
+      backgroundColor: colors.bgFirst,
       appBar: MSXJCAppBar(
         title: context.l10n().xcard_title,
-        backgroundColor: context.cvColors().bgFirst,
+        backgroundColor: colors.bgFirst,
+        isDark: isDark,
         backIconShow: widget.showBackIcon,
       ),
       body: Obx(() {
         if (_controller.isCardListLoading.value) {
-          return _buildSkeleton(context);
+          return _buildSkeleton(context, isDark: isDark, animate: true);
         }
 
         if (_controller.cardListErrorStatus.value != null) {
@@ -121,57 +162,140 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
         // 未完成当前登录态的首轮卡列表加载（如退出登录后的后台保活态）时不挂载激活组件，避免未登录触发实名与卡种请求
         if (!_controller.hasLoadedCardList.value &&
             _controller.cardList.isEmpty) {
-          return _buildSkeleton(context);
+          return _buildSkeleton(context, isDark: isDark, animate: false);
         }
 
         if (_controller.cardList.isEmpty) {
           return _buildCardActivation(context);
         }
 
-        return _buildCardContent(context);
+        return _buildCardContent(context, colors);
       }),
     );
   }
 
-  // 骨架屏加载状态 (等同于 React 中的 loading ? Skeleton)
-  Widget _buildSkeleton(BuildContext context) {
-    return Padding(
+  Widget _buildSkeletonBlock({
+    Key? key,
+    double? width,
+    required double height,
+    required Color color,
+    double radius = 4,
+  }) {
+    return Skeleton.leaf(
+      child: Container(
+        key: key,
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      ),
+    );
+  }
+
+  // 骨架屏加载状态（对齐 Web 端 src/view/xcard/index.jsx 卡片 + 4 功能键 + 列表段落结构，适配深浅双主题与扫光动效）
+  Widget _buildSkeleton(
+    BuildContext context, {
+    required bool isDark,
+    required bool animate,
+  }) {
+    final baseColor = isDark
+        ? MSXXcardMainPage.darkSkeletonBaseColor
+        : MSXXcardMainPage.lightSkeletonBaseColor;
+    final highlightColor = isDark
+        ? MSXXcardMainPage.darkSkeletonHighlightColor
+        : MSXXcardMainPage.lightSkeletonHighlightColor;
+    final dividerColor = isDark
+        ? MSXXcardMainPage.darkSkeletonHighlightColor
+        : MSXXcardMainPage.lightSkeletonHighlightColor;
+
+    return Skeletonizer(
       key: MSXXcardMainPage.skeletonKey,
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Column(
-        children: [
-          const SizedBox(height: 16),
-          // 卡片骨架屏
-          Container(
-            height: 220,
-            decoration: BoxDecoration(
-              color: context.cvColors().bgSecond,
-              borderRadius: BorderRadius.circular(16),
+      enabled: animate,
+      effect: ShimmerEffect(
+        baseColor: baseColor,
+        highlightColor: highlightColor,
+        duration: const Duration(milliseconds: 1200),
+      ),
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 16),
+            // 卡片骨架屏
+            _buildSkeletonBlock(
+              key: MSXXcardMainPage.skeletonCardKey,
+              width: double.infinity,
+              height: 220,
+              color: baseColor,
+              radius: 16,
             ),
-          ),
-          const SizedBox(height: 32),
-          // 底部按钮骨架屏
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(4, (index) {
-              return Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: context.cvColors().bgSecond,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 24),
-          // Tabs骨架屏
-          Expanded(
-            child: Container(
-              color: context.cvColors().bgSecond,
+            const SizedBox(height: 32),
+            // 底部 4 个快捷操作按钮骨架屏
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: List.generate(4, (index) {
+                return _buildSkeletonBlock(
+                  key: Key('xcard_skeleton_action_$index'),
+                  width: 48,
+                  height: 48,
+                  color: baseColor,
+                  radius: 16,
+                );
+              }),
             ),
-          ),
-        ],
+            const SizedBox(height: 28),
+            // Tabs 顶部分割线与列表段落骨架屏
+            Container(
+              key: MSXXcardMainPage.skeletonDividerKey,
+              width: double.infinity,
+              height: 1,
+              color: dividerColor,
+            ),
+            const SizedBox(height: 24),
+            _buildSkeletonBlock(
+              width: 140,
+              height: 16,
+              color: baseColor,
+              radius: 4,
+            ),
+            const SizedBox(height: 16),
+            _buildSkeletonBlock(
+              width: double.infinity,
+              height: 16,
+              color: baseColor,
+              radius: 4,
+            ),
+            const SizedBox(height: 12),
+            _buildSkeletonBlock(
+              width: double.infinity,
+              height: 16,
+              color: baseColor,
+              radius: 4,
+            ),
+            const SizedBox(height: 12),
+            _buildSkeletonBlock(
+              width: double.infinity,
+              height: 16,
+              color: baseColor,
+              radius: 4,
+            ),
+            const SizedBox(height: 12),
+            FractionallySizedBox(
+              widthFactor: 0.62,
+              child: _buildSkeletonBlock(
+                width: double.infinity,
+                height: 16,
+                color: baseColor,
+                radius: 4,
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
       ),
     );
   }
@@ -266,11 +390,21 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
       final b2cReason = _controller.activeCardB2cReason.value;
       final bindStatus = _controller.activeCardBindStatus.value;
       final bindFailReason = _controller.activeCardBindFailReason.value;
-      final cardNoStr =
-          (activeCard['card_no'] ?? activeCard['cardNo'])?.toString() ?? '';
-      final cardNumberStr =
-          (activeCard['cardNumber'] ?? activeCard['card_number'] ?? cardNoStr)
-              .toString();
+      final cardNoStr = [
+        activeCard['card_no'],
+        activeCard['cardNo'],
+      ].map((e) => e?.toString().trim() ?? '').firstWhere(
+            (e) => e.isNotEmpty,
+            orElse: () => '',
+          );
+      final cardNumberStr = [
+        activeCard['cardNumber'],
+        activeCard['card_number'],
+        cardNoStr,
+      ].map((e) => e?.toString().trim() ?? '').firstWhere(
+            (e) => e.isNotEmpty,
+            orElse: () => '',
+          );
 
       final banners = <Widget>[];
 
@@ -590,7 +724,7 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
     });
   }
 
-  Widget _buildCardContent(BuildContext context) {
+  Widget _buildCardContent(BuildContext context, MSXColors colors) {
     return DefaultTabController(
       length: 3,
       child: NestedScrollView(
@@ -615,7 +749,7 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
               pinned: true,
               delegate: _SliverAppBarDelegate(
                 child: Container(
-                  color: context.cvColors().bgFirst,
+                  color: colors.bgFirst,
                   child: const MSXXCardTabsWidget(),
                 ),
               ),

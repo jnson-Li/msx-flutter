@@ -3,22 +3,51 @@ import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_auth_transacti
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_transaction_records_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_cashback_records_widget.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_indicator.dart';
 
 class MSXXCardTabsWidget extends StatelessWidget {
   const MSXXCardTabsWidget({Key? key}) : super(key: key);
 
+  static const Key tabsContainerKey = Key('xcard_tabs_container');
+  static const Color lightBottomBorderColor = Color(0xFFEBEDF1);
+  static const Color darkBottomBorderColor = Color(0xFF2B2E33);
+
+  /// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
+  bool _isDarkTheme(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    final themeBrightness = Theme.of(context).brightness;
+    if (inherited != null) {
+      return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+    }
+    return themeBrightness == Brightness.dark ||
+        MSXAppInfoManager().isDark() ||
+        Get.isDarkMode;
+  }
+
+  /// 解析当前上下文对应的双主题色板
+  MSXColors _resolveThemeColors(BuildContext context, {required bool isDark}) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors;
+    }
+    return isDark ? MSXColors.dark() : MSXColors.light();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = _isDarkTheme(context);
+    final colors = _resolveThemeColors(context, isDark: isDark);
+
     return Container(
+      key: tabsContainerKey,
       width: double.infinity,
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: Get.isDarkMode
-                ? const Color(0xFF2B2E33)
-                : const Color(0xFFEBEDF1),
+            color: isDark ? darkBottomBorderColor : lightBottomBorderColor,
             width: 1.0,
           ),
         ),
@@ -30,10 +59,10 @@ class MSXXCardTabsWidget extends StatelessWidget {
         indicator: FixedUnderlineTabIndicator(
           width: 16.0,
           height: 3.0,
-          color: context.cvColors().textFirst, // match text color
+          color: colors.textFirst, // match text color
         ),
-        labelColor: context.cvColors().textFirst,
-        unselectedLabelColor: context.cvColors().textSecond,
+        labelColor: colors.textFirst,
+        unselectedLabelColor: colors.textSecond,
         labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
         unselectedLabelStyle:
             const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),

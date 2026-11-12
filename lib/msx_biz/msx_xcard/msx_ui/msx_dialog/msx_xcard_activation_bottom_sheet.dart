@@ -8,10 +8,10 @@ import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 
 /// 唤起 XCard 实体卡激活三步底部弹窗
 ///
-/// 严格对齐设计稿 `/Users/may/Downloads/实体卡激活`（`1.png`、`2.png`、`3.png`）：
+/// 对齐 Web `ActivationPop.jsx` 与设计稿：
 /// 1. 顶部栏：左侧粗体标题“立即激活”，右侧关闭按钮 `×`
 /// 2. 步骤指示器：三步依次为“输入卡号”、“设置 PIN”、“邮箱验证”
-/// 3. 第一步（输入卡号）：居中实体卡背面示意图 + 左对齐说明“请确认实体卡背面信息，并输入卡号以激活卡片。” + “卡号”标签与“请输入卡号”输入框 + 底部“取消”/“下一步”双胶囊按钮
+/// 3. 第一步（输入卡号）：居中实体卡背面示意图 + 左对齐说明“请确认实体卡背面信息，并输入卡号以激活卡片。” + “卡号”标签与自动回填且禁用编辑的卡号输入框 + 底部“取消”/“下一步”双胶囊按钮（无需手动输入卡号，直接允许进入下一步）
 /// 4. 第二步（设置 PIN）：左对齐标题说明“这是您的银行卡 PIN 码，请记住。” + 6 位数字明文 PIN 码方格（聚焦态白底黑框+绿色竖线光标 `#95CD21`，未聚焦态浅灰底色无边框）+ 底部提示“如果 ATM 仅支持四位数，请输入前四位。” + 底部“上一步”/“下一步”双胶囊按钮
 /// 5. 第三步（邮箱验证）：左对齐提示“请通过邮件中的激活链接进行确认” + “请输入8位激活码”标签与“请输入激活码”输入框 + 底部“上一步”/“完成”双胶囊按钮
 Future<void> showXCardActivationBottomSheet(
@@ -84,14 +84,42 @@ class _MSXXCardActivationBottomSheetState
   @override
   void initState() {
     super.initState();
-    // 若传入的是完整纯数字卡号（不含掩码 *），初始化填入并按 4 位空格分组
-    final raw = widget.cardNumber.trim();
-    if (raw.isNotEmpty && !raw.contains('*')) {
-      final digits = raw.replaceAll(RegExp(r'\D'), '');
-      if (digits.length >= 12) {
-        _cardNumberController.text = _formatCardInput(digits);
-      }
+    _cardNumberController.text = _resolveDisplayCardNumber();
+  }
+
+  @override
+  void didUpdateWidget(covariant MSXXCardActivationBottomSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cardNumber != widget.cardNumber ||
+        oldWidget.cardNo != widget.cardNo) {
+      _cardNumberController.text = _resolveDisplayCardNumber();
     }
+  }
+
+  /// 解析第一步只读展示的卡号（对齐 Web `ActivationPop.jsx` 中 `value={cardInfo.cardNumber || ''}`）：
+  /// - 优先使用 `cardNumber`（含掩码 `*` 时原样展示，完整纯数字卡号按 4 位空格分组）；
+  /// - 若 `cardNumber` 为空且 `cardNo` 为可展示的掩码/数字卡号格式，则回退展示 `cardNo`。
+  String _resolveDisplayCardNumber() {
+    final rawCardNumber = widget.cardNumber.trim();
+    final rawCardNo = widget.cardNo.trim();
+    final String candidate;
+    if (rawCardNumber.isNotEmpty) {
+      candidate = rawCardNumber;
+    } else if (rawCardNo.isNotEmpty &&
+        RegExp(r'^[\d*\s]+$').hasMatch(rawCardNo)) {
+      candidate = rawCardNo;
+    } else {
+      candidate = '';
+    }
+    if (candidate.isEmpty) return '';
+    if (candidate.contains('*')) {
+      return candidate;
+    }
+    final digits = candidate.replaceAll(RegExp(r'\D'), '');
+    if (digits.length >= 12) {
+      return _formatCardInput(digits);
+    }
+    return candidate;
   }
 
   @override
@@ -223,8 +251,8 @@ class _MSXXCardActivationBottomSheetState
   /// 判断当前步骤主操作按钮（“下一步”/“完成”）是否可点击
   bool _canProceed() {
     if (_currentStep == 0) {
-      final digits = _cardNumberController.text.replaceAll(RegExp(r'\D'), '');
-      return digits.length >= 12;
+      // 对齐 Web `ActivationPop.jsx`：第一步直接填充加密/掩码后的卡号且无需手动输入校验，直接放行进入下一步
+      return true;
     }
     if (_currentStep == 1) {
       return _pinCode.length == 6;
@@ -317,7 +345,7 @@ class _MSXXCardActivationBottomSheetState
     return const SizedBox();
   }
 
-  /// 第一步（输入卡号）：展示实体卡背面示意图、说明文案、“卡号”标签及卡号输入框
+  /// 第一步（输入卡号）：展示实体卡背面示意图、说明文案、“卡号”标签及已自动回填且禁用编辑的卡号输入框
   Widget _buildStep1() {
     final isDark =
         Theme.of(context).brightness == Brightness.dark || Get.isDarkMode;
@@ -366,18 +394,8 @@ class _MSXXCardActivationBottomSheetState
           child: TextField(
             key: const Key('xcard_activation_card_number_field'),
             controller: _cardNumberController,
-            keyboardType: TextInputType.number,
-            cursorColor: const Color(0xFF95CD21),
-            onChanged: (val) {
-              final formatted = _formatCardInput(val);
-              if (formatted != val) {
-                _cardNumberController.value = TextEditingValue(
-                  text: formatted,
-                  selection: TextSelection.collapsed(offset: formatted.length),
-                );
-              }
-              setState(() {});
-            },
+            enabled: false,
+            readOnly: true,
             style: context.fontTextStyle(
               fontSize: 16,
               fontWeight: MSXFontWeightXT.medium,
@@ -391,6 +409,7 @@ class _MSXXCardActivationBottomSheetState
                 color: secondaryGray,
               ),
               border: InputBorder.none,
+              disabledBorder: InputBorder.none,
               isDense: true,
               contentPadding: EdgeInsets.zero,
             ),
