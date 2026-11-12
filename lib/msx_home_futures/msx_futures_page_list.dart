@@ -1,3 +1,5 @@
+import 'package:msx/msx_home_futures/msx_services/msx_perpetual_funding_refresh.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_perpetual_funding_countdown.dart';
 import 'package:msx/msx_fee_deduction/msx_fee_deduction_controller.dart';
 import 'package:msx/msx_fee_deduction/msx_fee_deduction_model.dart';
 import 'package:msx/msx_fee_deduction/msx_fee_deduction_repository.dart';
@@ -3869,9 +3871,24 @@ class MSX_JCHomeFuturesPageListState
             isShowValidCoupons: _isShowValidCoupons &&
                 widget.coinType != MSXKlineMarketType.rwaFutures,
             orderLayoutType: orderLayoutType,
-            fetchSettleTimeCallBack: () {
-              Future.delayed(const Duration(seconds: 2))
-                  .then((value) => _fetchFundRate());
+            fetchSettleTimeCallBack: () async {
+              // 普通、模拟与 RWA 合约共用到点立即刷新规则；API 和 Provider 仍按当前市场隔离。
+              // 请求中切币或页面销毁时丢弃旧响应，交割日期不触发资金费率刷新。
+              if (usesFuturesFundingCountdown(widget.coinType,
+                  isDelivery: _symbolM?.isDelivery == true)) {
+                final symbol = _symbol;
+                final generation = _tickerFetchGeneration;
+                final api = _apiServer;
+                return refreshCurrentPerpetualFundingRate(
+                  symbol: symbol,
+                  fetch: api == null
+                      ? null
+                      : (symbol) => api.symbolFundRate(symbol: symbol),
+                  isCurrent: () => mounted && _hasUsableConfig &&
+                      generation == _tickerFetchGeneration && _symbol == symbol,
+                  apply: (value) => _stateNotifier.updateFundRateM(value),
+                );
+              }
             },
           ));
     }

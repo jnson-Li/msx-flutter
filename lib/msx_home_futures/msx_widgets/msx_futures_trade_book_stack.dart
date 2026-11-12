@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_widgets/msx_perpetual_funding_countdown.dart';
 import 'package:msx/msx_widgets/msx_order_book_depth_area.dart';
 import 'package:msx/msx_widgets/msx_order_book_ratio.dart';
 import 'dart:async';
@@ -49,7 +50,7 @@ class MSXJCFuturesTradeBookStackWidget extends ConsumerStatefulWidget {
   final MSXKlineMarketType coinType;
 
   // 请求结算时间
-  final Function() fetchSettleTimeCallBack;
+  final FutureOr<void> Function() fetchSettleTimeCallBack;
 
   // 宽度
   final double width;
@@ -138,9 +139,6 @@ class MSXJCFuturesTradeBookStackWidgetState
   /// 上一次的交易对
   String _lastSymbol = "";
 
-  ///
-  int _nextCollectionTime = 0;
-
   /// 资金费率
   String _rateText = "--/";
 
@@ -227,11 +225,6 @@ class MSXJCFuturesTradeBookStackWidgetState
     });
     ref.listen(futuresStateProvider(type: _coinType).select((v) => v.fundRateM),
         (previous, next) {
-      int nextCollectionTime = next.nextCollectionTime;
-      if (next.symbol.isNotNullOrEmpty && nextCollectionTime > 0) {
-        _nextCollectionTime = next.nextCollectionTime;
-      }
-
       double fundingRate = next.fundingRate;
       if (next.symbol.isNotNullOrEmpty) {
         _rateText = _symbolM.isDelivery
@@ -543,6 +536,26 @@ class MSXJCFuturesTradeBookStackWidgetState
                 fit: BoxFit.scaleDown,
                 child: Consumer(
                   builder: (context, ref, child) {
+                    // 所有合约的资金费率共用本地倒计时，周期响应返回后立即更新；交割仍显示交割日期。
+                    if (usesFuturesFundingCountdown(_coinType,
+                        isDelivery: _symbolM.isDelivery)) {
+                      final rate = ref.watch(futuresStateProvider(type: _coinType)
+                          .select((state) => state.fundRateM));
+                      final matchesSymbol = rate.symbol == _symbolM.symbol;
+                      final rateText = matchesSymbol
+                          ? "${(rate.fundingRate.decimal * 100.decimal).formatString(digits: 4)}%/"
+                          : "--/";
+                      return MSXPerpetualFundingCountdown(
+                        symbol: _symbolM.symbol,
+                        nextCollectionTime:
+                            matchesSymbol ? rate.nextCollectionTime : 0,
+                        refresh: () async {
+                          await widget.fetchSettleTimeCallBack();
+                        },
+                        builder: (context, text) => Text("$rateText$text",
+                            style: context.cvColors().textFirst.s10W400),
+                      );
+                    }
                     final settleShowText = ref.watch(_settleShowTextProvider);
                     return Text("$_rateText$settleShowText",
                         style: context.cvColors().textFirst.s10W400);
@@ -654,33 +667,14 @@ class MSXJCFuturesTradeBookStackWidgetState
     );
   }
 
-  void _handleSettlementTimerEvent(int tick) {
-    final isDelivery = _symbolM.isDelivery;
-    if (_symbolM.symbol.isNullOrEmpty) {
-      return;
-    }
-    // 交割合约
-    if (isDelivery) {
-      _rateText = "";
-      final settleShowText = _deliveryDateText(_symbolM.deliveryDate);
-      ref
-          .read(_settleShowTextProvider.notifier)
-          .update((state) => settleShowText);
-      return;
-    }
-    // 永续合约
-    final milliseconds =
-        max(DateTime.now().millisecondsSinceEpoch, _nextCollectionTime - tick);
-    final timeText = milliseconds.millisecondsToHHmmss();
-    if (timeText != "00:00:00") {
-      ref.read(_settleShowTextProvider.notifier).update((state) => timeText);
-    }
-    final diff = _nextCollectionTime.timeIntervalSinceNow;
-    if (_nextCollectionTime > 0 && diff <= 0) {
-      ref.read(_settleShowTextProvider.notifier).update((state) => "00:00:00");
-      widget.fetchSettleTimeCallBack();
-      return;
-    }
+  // 交割日期的展示由本地时钟驱动；所有资金费率计时均交给共用组件，
+  // 不再维护第二套 timer.tick 计数或延迟刷新，避免 RWA、模拟盘继续走旧规则。
+  void _handleDeliveryTimerEvent() {
+    if (_symbolM.symbol.isNullOrEmpty || !_symbolM.isDelivery) return;
+    _rateText = "";
+    final settleShowText = _deliveryDateText(_symbolM.deliveryDate);
+    ref.read(_settleShowTextProvider.notifier)
+        .update((state) => settleShowText);
   }
 
   void _initData() {
@@ -689,7 +683,7 @@ class MSXJCFuturesTradeBookStackWidgetState
     _wsHelper = MSXJCFuturesWSHelper();
     _settleTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (mounted) {
-        _handleSettlementTimerEvent(timer.tick);
+        _handleDeliveryTimerEvent();
       }
     });
 
@@ -768,7 +762,6 @@ class MSXJCFuturesTradeBookStackWidgetState
           _depthRevision++;
           ref.read(_listBuyProvider.notifier).update((state) => []);
           ref.read(_listSellProvider.notifier).update((state) => []);
-          _nextCollectionTime = 0;
           ref.read(_settleShowTextProvider.notifier).update((state) => "--");
           _rateText = _symbolM.isDelivery ? "" : "--/";
           _lastSelectedPricePrecision = _symbolM.pricePrecision;
