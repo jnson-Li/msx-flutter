@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_sp.dart';
 
 class MSXDevToolConfig {
 
-  static bool _devOpen = true;
+  static final ValueNotifier<bool> _devOpen = ValueNotifier(true);
 
-  static bool get devOpen => _devOpen;
+  static bool get devOpen => _devOpen.value;
+
+  static ValueListenable<bool> get devOpenListenable => _devOpen;
 
   static String _proxyIp = '';
   static String _proxyPort = '';
@@ -32,13 +35,12 @@ class MSXDevToolConfig {
   }
 
   static set devOpen(bool value) {
-    _devOpen = value;
-    saveDevOpenConfig();
+    setDevOpenForCurrentRun(value);
   }
 
-  // 启动时只更新当前进程状态；包类型限制和配置恢复不能覆盖用户保存的偏好。
+  // 关闭仅影响当前进程，并通知根部工具层立即移除悬浮入口与已打开的面板。
   static void setDevOpenForCurrentRun(bool value) {
-    _devOpen = value;
+    _devOpen.value = value;
   }
 
   static void initDevOpenConfig()  {

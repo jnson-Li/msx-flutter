@@ -3,64 +3,6 @@ import 'package:msx/msx_env_config.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_sp.dart';
 
 void main() {
-  group('resolveDevOpenConfig', () {
-    test(
-        'forces devOpen to true when enableDevToolFromDefine is true even if cached as false',
-        () {
-      expect(
-        resolveDevOpenConfig(
-          enableDevToolFromDefine: true,
-          cachedDevOpen: false,
-        ),
-        isTrue,
-      );
-    });
-
-    test('returns true when enableDevToolFromDefine is true and cached as true',
-        () {
-      expect(
-        resolveDevOpenConfig(
-          enableDevToolFromDefine: true,
-          cachedDevOpen: true,
-        ),
-        isTrue,
-      );
-    });
-
-    test('returns true when enableDevToolFromDefine is true and cached is null',
-        () {
-      expect(
-        resolveDevOpenConfig(
-          enableDevToolFromDefine: true,
-          cachedDevOpen: null,
-        ),
-        isTrue,
-      );
-    });
-
-    test('respects cached false when enableDevToolFromDefine is false', () {
-      expect(
-        resolveDevOpenConfig(
-          enableDevToolFromDefine: false,
-          cachedDevOpen: false,
-        ),
-        isFalse,
-      );
-    });
-
-    test(
-        'defaults to true when enableDevToolFromDefine is false and cached is null',
-        () {
-      expect(
-        resolveDevOpenConfig(
-          enableDevToolFromDefine: false,
-          cachedDevOpen: null,
-        ),
-        isTrue,
-      );
-    });
-  });
-
   group('resolveJcEnv', () {
     test('keeps DevTool environment for the same installed package', () {
       expect(

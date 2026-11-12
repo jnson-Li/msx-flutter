@@ -521,7 +521,7 @@ static MMKV getInstance({required String id, String? cryptKey, ...}) {
 | `api_pip_id` | — | `msx_dev_tool_sp.dart` | 61 | API 管道 ID |
 | `proxy_ip` | — | `msx_dev_tool_sp.dart` | 71 | 代理 IP |
 | `proxy_port` | — | `msx_dev_tool_sp.dart` | 81 | 代理端口 |
-| `dev_tool_open` | — | `msx_dev_tool_sp.dart` | 91 | 开发工具开关 |
+| `dev_tool_open`（历史键，已停用） | — | — | — | 不再读写；关闭调试工具仅本次运行生效，下次进程启动恢复，仍受包类型限制 |
 
 ---
 

@@ -8,51 +8,31 @@ import 'package:msx/msx_dev_tool/msx_dev_tool_sp.dart';
 void main() {
   tearDown(() => MSXDevToolConfig.setDevOpenForCurrentRun(true));
 
-  // 不初始化 MMKV：运行态更新若误走持久化 setter，测试会因访问未初始化存储失败。
-  // 覆盖内部包／Store 禁用后再次启动 Debug，以及显式开启时不覆盖关闭偏好。
-  group('DevTool runtime state does not write preferences', () {
-    for (final cached in <bool?>[null, true, false]) {
-      test('disabled package preserves cached preference $cached', () {
-        MSXDevToolConfig.setDevOpenForCurrentRun(false);
-        expect(MSXDevToolConfig.devOpen, isFalse);
+  // 不初始化 MMKV：本次关闭和下次启动恢复均不得访问旧的持久化开关。
+  test('close is immediate runtime state and startup restores visibility', () {
+    final changes = <bool>[];
+    void listener() => changes.add(MSXDevToolConfig.devOpen);
+    MSXDevToolConfig.devOpenListenable.addListener(listener);
+    addTearDown(() =>
+        MSXDevToolConfig.devOpenListenable.removeListener(listener));
 
-        MSXDevToolConfig.setDevOpenForCurrentRun(resolveDevOpenConfig(
-          enableDevToolFromDefine: false,
-          cachedDevOpen: cached,
-        ));
-        expect(MSXDevToolConfig.devOpen, cached ?? true);
-      });
-    }
+    MSXDevToolConfig.devOpen = false;
+    expect(MSXDevToolConfig.devOpen, isFalse);
+    expect(changes, [false]);
+    MSXDevToolConfig.devOpen = false;
+    expect(changes, [false]);
 
-    test('explicit Debug enable leaves saved close preference effective later',
-        () {
-      MSXDevToolConfig.setDevOpenForCurrentRun(resolveDevOpenConfig(
-        enableDevToolFromDefine: true,
-        cachedDevOpen: false,
-      ));
-      expect(MSXDevToolConfig.devOpen, isTrue);
-
-      MSXDevToolConfig.setDevOpenForCurrentRun(resolveDevOpenConfig(
-        enableDevToolFromDefine: false,
-        cachedDevOpen: false,
-      ));
-      expect(MSXDevToolConfig.devOpen, isFalse);
-    });
+    loadDevOpenConfig();
+    expect(MSXDevToolConfig.devOpen, isTrue);
+    expect(changes, [false, true]);
   });
 
-  test('startup uses runtime state while user close still saves preference',
-      () {
-    final mainSource = File('lib/main.dart').readAsStringSync();
-    final config =
-        File('lib/msx_dev_tool/msx_dev_tool_config.dart').readAsStringSync();
-    final preferences =
-        File('lib/msx_dev_tool/msx_dev_tool_sp.dart').readAsStringSync();
-    expect(mainSource, contains('&& !kIsStorePackage'));
-    expect(mainSource, contains('setDevOpenForCurrentRun(false)'));
-    expect(mainSource, isNot(contains('MSXDevToolConfig.devOpen = false')));
-    expect(
-        preferences, contains('setDevOpenForCurrentRun(resolveDevOpenConfig('));
-    expect(config, contains('saveDevOpenConfig();'));
+  test('startup keeps store and build gates before mounting tools', () {
+    final source = File('lib/main.dart').readAsStringSync();
+    expect(source, contains('&& !kIsStorePackage'));
+    expect(source, contains('setDevOpenForCurrentRun(false)'));
+    expect(source, contains('MSXLineConfigConsole.shouldEnable('));
+    expect(source, contains('runApp(const MSXDevToolHost('));
   });
 
   test('VS Code Debug launches explicitly enable DevTool for old cached false',

@@ -791,23 +791,12 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
-            onPressed: () {
-              setState(() {
-                MSXDevToolConfig.devOpen = false;
-              });
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: const Text('调试工具已关闭，重启应用即可完全退出'),
-                  backgroundColor: Colors.red.shade600,
-                ),
-              );
-            },
+            // 根部监听运行态开关，点击后整层移除；不重启业务树或保存关闭状态。
+            onPressed: MSXDevToolConfig.devOpen
+                ? () => MSXDevToolConfig.devOpen = false
+                : null,
             icon: const Icon(Icons.power_settings_new, size: 18),
-            label: Text(
-              MSXDevToolConfig.devOpen
-                  ? '关闭调试工具'
-                  : '已关闭(重启即可退出)',
-            ),
+            label: const Text('关闭调试工具'),
             style: ElevatedButton.styleFrom(
               backgroundColor: MSXDevToolConfig.devOpen ? Colors.red.shade600 : Colors.grey.shade400,
               foregroundColor: Colors.white,

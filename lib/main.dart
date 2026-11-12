@@ -35,6 +35,7 @@ import 'package:mmkv/mmkv.dart';
 import 'package:rive/rive.dart' as rive;
 import 'package:worker_manager/worker_manager.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_host.dart';
 import 'package:msx/msx_dev_tool/msx_mana_dio_localization.dart';
 import 'package:msx/msx_dev_tool/msx_environment_switch.dart';
 import 'package:msx/msx_dev_tool/msx_environment_restart_app.dart';
@@ -103,7 +104,7 @@ void main() async {
     if ((kDebugMode || kEnableDevTool) && !kIsStorePackage) {
       MSXDevToolConfig.initDevOpenConfig();
     } else {
-      // 当前包禁用调试助手，不持久化为用户主动关闭，避免影响后续 Debug 包。
+      // 当前包禁用调试助手；临时关闭后的启动恢复仅适用于允许启用的包。
       MSXDevToolConfig.setDevOpenForCurrentRun(false);
     }
     // Debug 下保留 worker_manager 的初始化日志，用于区分 worker 池与其他 isolate。
@@ -299,7 +300,7 @@ void main() async {
       MSXShakeEnvSwitcher.init();
     });
 
-    runApp(const ManaWidget(
+    runApp(const MSXDevToolHost(
         child: ProviderScope(
       child: MSXApp(),
     )));

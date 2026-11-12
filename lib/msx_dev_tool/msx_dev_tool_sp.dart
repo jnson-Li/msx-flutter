@@ -11,7 +11,6 @@ const String _jcEnvKey = 'jc_env';
 const String _apiPipIdKey = 'api_pip_id';
 const String _proxyIpKey = 'proxy_ip';
 const String _proxyPortKey = 'proxy_port';
-const String _devToolOpenKey = 'dev_tool_open';
 const String _lastLoadedPackageBuildKey = 'last_loaded_package_build';
 
 /// 启动优先级：store 固定 prd > 新构建的包参数 > 同一构建保存值 > 包默认。
@@ -43,17 +42,6 @@ MSXEnv? _parseJcEnv(String? value) {
     default:
       return null;
   }
-}
-
-/// launch / `--dart-define=ENABLE_DEVTOOL=true` 显式传入时，强制开启 DevTool，不以本地缓存覆盖。
-bool resolveDevOpenConfig({
-  required bool enableDevToolFromDefine,
-  required bool? cachedDevOpen,
-}) {
-  if (enableDevToolFromDefine) {
-    return true;
-  }
-  return cachedDevOpen ?? true;
 }
 
 Future<void> loadJcEnv() async {
@@ -144,16 +132,8 @@ void savePipConfig()  {
    MSXMMKVUtil.setString(_apiPipIdKey, MSXDevToolConfig.pipId);
 }
 
-void saveDevOpenConfig()  {
-
-   MSXMMKVUtil.setBool(_devToolOpenKey, MSXDevToolConfig.devOpen);
-}
-
+// 关闭工具不再持久化；每次进程启动恢复显示，包类型限制仍由 main 统一执行。
+// 忽略旧版本保存的关闭值，避免升级后工具永久消失。
 void loadDevOpenConfig() {
-  const enableDevTool =
-      bool.fromEnvironment('ENABLE_DEVTOOL', defaultValue: false);
-  MSXDevToolConfig.setDevOpenForCurrentRun(resolveDevOpenConfig(
-    enableDevToolFromDefine: enableDevTool,
-    cachedDevOpen: MSXMMKVUtil.getBool(_devToolOpenKey),
-  ));
+  MSXDevToolConfig.setDevOpenForCurrentRun(true);
 }
