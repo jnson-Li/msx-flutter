@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_pay/msx_deposit/msx_controller/msx_pay_deposit_controller.dart';
+import 'package:msx/msx_common/msx_base/msx_base_controller.dart';
 import 'package:msx/msx_pay/msx_savo/msx_comoon/msx_commons_params.dart';
 import 'package:msx/msx_apis/msx_pay/msx_pay_krw_repository.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_model/msx_identity_verification_model.dart';
@@ -15,7 +15,7 @@ import 'package:msx/msx_pay/msx_pay/msx_widget/msx_pay_alert.dart';
 import 'package:msx/msx_pay/msx_krw/msx_bank/msx_model/msx_pay_krw_bank_card_model.dart';
 import 'package:msx/msx_pay/msx_krw/msx_model/msx_pay_krw_model.dart';
 
-class MSXPayKrwController extends MSXPayDepositController {
+class MSXPayKrwController extends MSXBaseController {
   late MSXPayKrwRepository _msxPayKrwRepository;
   Rx<MSXPayKrwModel?> msxPayKrwModel = Rx<MSXPayKrwModel?>(null);
   Rx<MSXPayKrwBankCardModel?> defaultBankCardForPay =

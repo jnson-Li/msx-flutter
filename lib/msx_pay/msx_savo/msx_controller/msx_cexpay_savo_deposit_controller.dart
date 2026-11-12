@@ -3,7 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
-import 'package:msx/msx_pay/msx_deposit/msx_controller/msx_pay_deposit_controller.dart';
+import 'package:msx/msx_common/msx_base/msx_base_controller.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
 import 'package:msx/msx_apis/msx_pay/msx_pay_krw_repository.dart';
 import 'package:msx/msx_apis/msx_pay/msx_pay_respository.dart';
@@ -19,7 +19,7 @@ import 'package:msx/msx_pay/msx_pay/msx_cert/msx_cexpay_user_bind_email_tool.dar
 import 'package:msx/msx_pay/msx_savo/msx_comoon/msx_commons_params.dart';
 import 'package:msx/msx_pay/msx_savo/msx_model/msx_cexpay_savo_model.dart';
 
-class MSXPaySavoDepositController extends MSXPayDepositController {
+class MSXPaySavoDepositController extends MSXBaseController {
   RxList<MSXSavoCrypto> cryptos = <MSXSavoCrypto>[].obs;
   RxList<MSXSavoCrypto> fiats = <MSXSavoCrypto>[].obs;
   Rx<MSXSavoCrypto> crypto = MSXSavoCrypto().obs;

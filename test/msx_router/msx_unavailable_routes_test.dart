@@ -61,6 +61,10 @@ void main() {
     for (final path in [
       '/ju_pay_home',
       '/ju_pay_home/savo_buy',
+      '/ju_pay_home/assets_detail',
+      '/ju_pay_home/transfer',
+      '/ju_pay_home/deposit_confirm_order?channelCode=ALCHEMY',
+      '/ju_pay_home/remittance_home',
       'jcappinternal://jcapp.com/ju_pay_home/qr',
       'msxpro://app.com/scanPayOrder?prepayid=1',
       '/transfer?from=SPOT&to=JU_PAY',
@@ -243,6 +247,34 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     router.dispose();
+  });
+
+  testWidgets('冷启动和运行中打开旧 JuPay 流水都回到首页', (tester) async {
+    const legacyHistory = '/ju_pay_home/transaction_record';
+    final router = GoRouter(
+      initialLocation: legacyHistory,
+      redirect: (_, state) =>
+          MSXRedirectRouteHandler.handleInitialRoute(state.location),
+      routes: [
+        _page('/', 'app-home'),
+        _page('/source', 'source'),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    expect(find.text('app-home'), findsOneWidget);
+
+    router.go('/source');
+    await tester.pumpAndSettle();
+    MSXNativeRouteHandler.handleNativeUri(
+      tester.element(find.text('source')),
+      'jcappinternal://jcapp.com$legacyHistory',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('app-home'), findsOneWidget);
+    expect(router.canPop(), isFalse);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('冷启动进入红包旧地址时显示首页', (tester) async {

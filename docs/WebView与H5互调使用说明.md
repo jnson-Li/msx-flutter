@@ -149,7 +149,7 @@ dsBridge.call('downloadImg', { imageBase64: 'data:image/png;base64,...' }, funct
 | `downloadImg` | `{imageBase64}` | 异步回调 `""`（成功失败同值） | 保存图片到相册，见 5.3.3 |
 | `OuterH5DownloadImg` | `{imageBase64}` | 异步：成功 `"success"`，失败 `"error"` | 外部 H5 专用保存图片 |
 | `requestOuterH5ScanResult` | 无 | 异步：JSON 字符串 | 调起扫码，见 5.3.4 |
-| `juPayFunction` | `{action, qr?}` | 异步：`"success"`/`"error"` | JuPay 支付 H5 专用，见 5.3.5 |
+| `msxPayFunction` | 旧调用参数 | 异步：`"error"` | JuPay 下线后的兼容回调，见 5.3.5 |
 | `track` | 任意 | void | 埋点占位（当前空实现） |
 | `deniedRestrictedAlert` | 任意 | void | 占位（当前空实现） |
 
@@ -211,16 +211,9 @@ dsBridge.call('requestOuterH5ScanResult', '', function (ret) {
   - 二维码内容**不是合法 JSON**：`setProgressData("error")`；
   - ⚠️ **用户取消扫码（未扫码直接返回）：H5 收不到任何回调**（桥层只在返回值是 String 时才回传，`msx_webview_bridge.dart:202-217`），H5 侧需有超时/重试兜底。
 
-#### 5.3.5 `juPayFunction` — JuPay 支付专用
+#### 5.3.5 `msxPayFunction` — JuPay 下线后的兼容回调
 
-实现：`lib/msx_pay/msx_web/msx_pay_js_bridge.dart`。参数支持 JSON 字符串或对象：
-
-| `action` | 附加字段 | 行为 | 返回 |
-|---|---|---|---|
-| `home` | 无 | 返回 JuPay SavoBuy 首页 | `success` |
-| `order_records` | 无 | 打开支付订单记录页 | `success` |
-| `pay` | `qr`（二维码内容字符串） | 未登录：跳登录页并返回 `error`；已登录：`qr` 经 base64 后进入支付流程 | `success` |
-| 其他 | — | 不识别 | `error` |
+`lib/msx_single_webview/msx_js_bridge/msx_webview_bridge.dart` 仍注册该方法，收到调用时直接回传 `complete("error")`。
 
 #### 5.3.6 `hidNav` — 声明原生导航栏显隐
 
@@ -295,7 +288,6 @@ window.jc_h5.postMessage(JSON.stringify({ type: 'webClose' }));
 | `lib/msx_single_webview/msx_webview_page.dart` | 宿主页面、桥与 Channel 注册 |
 | `lib/msx_single_webview/msx_controller/msx_webview_controller.dart` | WebView 配置、Cookie、URL 参数协议、错误页 |
 | `lib/msx_single_webview/msx_js_bridge/msx_webview_bridge.dart` | 全部 DSBridge 函数与 `jc_h5` 分发 |
-| `lib/msx_pay/msx_web/msx_pay_js_bridge.dart` | JuPay 专用桥逻辑 |
 | `lib/msx_routers_host.dart` | `pushToWebView`、URL 占位符替换 |
 | `lib/msx_uri_routers.dart` | `appRoute` 可用的内部路由清单 |
 | `lib/msx_single_webview/msx_common/msx_Constants.dart` | URL 参数常量 |

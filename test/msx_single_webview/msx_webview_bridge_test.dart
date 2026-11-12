@@ -58,10 +58,18 @@ void main() {
 
   testWidgets('旧 JuPay H5 回调返回失败并停留在当前页面', (tester) async {
     await open(tester);
-    final callback = _Callback();
-    bridge.msxPayFunction('{"action":"pay","qrcode":"retired"}', callback);
-    await tester.pumpAndSettle();
-    expect(callback.results, ['error']);
+    final pay = bridge.functionMap['msxPayFunction']!;
+    for (final argument in [
+      '{"action":"pay","qr":"retired"}',
+      {'action': 'order_records'},
+      {'action': 'home'},
+    ]) {
+      final callback = _Callback();
+      pay(argument, callback);
+      await tester.pumpAndSettle();
+      expect(callback.results, ['error']);
+      expect(callback.progress, isEmpty);
+    }
     expect(find.text('web'), findsOneWidget);
     expect(find.text('home'), findsNothing);
   });
