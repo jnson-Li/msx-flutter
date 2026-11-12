@@ -98,6 +98,26 @@ void main() {
     expect(find.byKey(_previewKey), findsNothing);
   });
 
+  testWidgets('普通扫码原样返回旧支付码文本', (tester) async {
+    final results = <String?>[];
+    late ValueChanged<BarcodeCapture> detect;
+    await openScanner(
+      tester,
+      permissionGranted: true,
+      permissionCalls: [],
+      captureDetector: (callback) => detect = callback,
+      onResult: results.add,
+    );
+
+    const payload = 'fixture-704-VN';
+    detect(const BarcodeCapture(barcodes: [Barcode(rawValue: payload)]));
+    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pumpAndSettle();
+
+    expect(results, [payload]);
+    expect(find.text('Open scanner'), findsOneWidget);
+  });
+
   for (final leaveEarly in [false, true]) {
     testWidgets('重复识别或提前退出不会影响上一页 (提前退出=$leaveEarly)', (tester) async {
       final results = <String?>[];

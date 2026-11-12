@@ -10,10 +10,12 @@ import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart' show kGlobalRef;
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_asset_overview_model.dart';
+import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_enter_amount_page_args.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_feature_item.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_qr_result_model.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_pay_home_controller.dart';
 import 'package:msx/msx_pay/msx_pay/msx_routers/msx_pay_routers.dart';
+import 'package:msx/msx_pay/msx_pay/msx_tool/msx_cexpay_qr_parse_tool.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
@@ -68,6 +70,15 @@ void main() {
           builder: (_, __) => const Scaffold(body: Text('payment amount')),
         ),
         GoRoute(
+          path: MSXPayRouterManifest.MSXPayGatewayConfirmPayPage,
+          builder: (_, state) {
+            final args = state.extra as MSXPayEnterAmountPageArgs;
+            return Scaffold(
+              body: Text('${args.fromType.name}:${args.qrCodeResult?.currency}'),
+            );
+          },
+        ),
+        GoRoute(
           path: '/exited',
           builder: (_, __) => const Scaffold(body: Text('exited')),
         ),
@@ -102,6 +113,39 @@ void main() {
     expect(find.text('scanner'), findsOneWidget);
     return router;
   }
+
+  test('Aeon 地区码不再被识别为支付码', () {
+    for (final payload in ['fixture-704-VN', 'fixture-608-PH', '0002-986-BR']) {
+      expect(MSXPayQRParseTool.isPayQR(payload), isFalse, reason: payload);
+    }
+  });
+
+  testWidgets('旧 Aeon 码提示不支持且不进入支付流程', (tester) async {
+    final repository = _PayRepository();
+    final router = await openScanner(tester, repository);
+    router.pop('fixture-704-VN');
+    await tester.pumpAndSettle();
+
+    final context = tester.element(find.text('scan'));
+    expect(find.text(Lt.of(context).msx_pay_scan_supported_qr), findsOneWidget);
+    expect(repository.requests, isEmpty);
+    expect(find.text('payment amount'), findsNothing);
+    expect(EasyLoading.isShow, isFalse);
+  });
+
+  testWidgets('网关扫码仍只解析一次并进入网关确认页', (tester) async {
+    final repository = _PayRepository();
+    final router = await openScanner(tester, repository);
+    router.pop('https://example.invalid/gateway?jupay=1&qr=fixture-gateway');
+    await tester.pumpAndSettle();
+
+    expect(repository.requests, ['fixture-gateway']);
+    repository.result.complete(MSXPayQrResultModel(currency: 'USDT', amount: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.text('gatewayScanPay:USDT'), findsOneWidget);
+    expect(EasyLoading.isShow, isFalse);
+  });
 
   for (final viaCloseButton in [false, true]) {
     testWidgets('取消扫码不解析、不弹窗 (close=$viaCloseButton)', (tester) async {

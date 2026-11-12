@@ -65,6 +65,8 @@ void main() {
       '/ju_pay_home/transfer',
       '/ju_pay_home/deposit_confirm_order?channelCode=ALCHEMY',
       '/ju_pay_home/remittance_home',
+      '/ju_pay_home/aeon_enter_amount',
+      'msxpro://app.com/ju_pay_home/aeon_pay_confirm',
       'jcappinternal://jcapp.com/ju_pay_home/qr',
       'msxpro://app.com/scanPayOrder?prepayid=1',
       '/transfer?from=SPOT&to=JU_PAY',

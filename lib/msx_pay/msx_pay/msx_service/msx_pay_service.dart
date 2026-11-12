@@ -1,4 +1,3 @@
-import 'package:msx/msx_pay/msx_aeon/msx_pay_aeon_controller.dart';
 import 'package:msx/msx_pay/msx_krw/msx_bank/msx_pay_krw_bank_controller.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_pay_asset_overview_model.dart';
 import 'package:get/get.dart';
@@ -21,12 +20,9 @@ class MSXPayService {
 
   // static MSXPayService get instance => _instance;
   MSXPayHomeController? _homeController;
-  MSXJpAeonController? _aeonController;
   MSXPayKrwBankController? _krwController;
 
   static MSXPayHomeController? get homeController => _instance._homeController;
-
-  static MSXJpAeonController? get aeonController => _instance._aeonController;
 
   static MSXPayKrwBankController? get krwController => _instance._krwController;
 
@@ -50,8 +46,6 @@ class MSXPayService {
 
     _instance._homeController =
         initController<MSXPayHomeController>(() => MSXPayHomeController(), delCache: delCache);
-    _instance._aeonController =
-        initController<MSXJpAeonController>(() => MSXJpAeonController(), delCache: delCache);
     _instance._krwController =
         initController<MSXPayKrwBankController>(() => MSXPayKrwBankController(), delCache: delCache);
 
@@ -61,13 +55,11 @@ class MSXPayService {
   static Future<bool> close({bool force = true}) async {
     await Future.wait([
       deInitController<MSXPayHomeController>(force: force),
-      deInitController<MSXJpAeonController>(force: force),
       deInitController<MSXPayKrwBankController>(force: force),
     ]);
 
     _instance.userInfoModelCache = null;
     _instance._homeController = null;
-    _instance._aeonController = null;
     _instance._krwController = null;
 
     return true;

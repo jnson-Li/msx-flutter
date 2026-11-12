@@ -16,13 +16,9 @@ import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_secur
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_pay/msx_aeon/msx_pay_aeon_controller.dart';
 import 'package:msx/msx_pay/msx_constants/msx_pay_network_code.dart';
-import 'package:msx/msx_pay/msx_pay/msx_cert/msx_cexpay_kyc_person_tool.dart';
-import 'package:msx/msx_pay/msx_pay/msx_cert/msx_cexpay_user_bind_email_tool.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_cexpay_transfer_by_model.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_transfer/msx_arg/msx_pay_transfer_arg.dart';
-import 'package:msx/msx_pay/msx_pay/msx_service/msx_pay_service.dart';
 import 'package:msx/msx_pay/msx_pay/msx_tool/msx_cexpay_qr_parse_tool.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
@@ -72,8 +68,6 @@ class MSXPayHomeController extends GetxController {
   RxBool isShowMoreButton = false.obs;
   bool? _userHasPassword;
   bool? isFrozen;
-  bool? _isEmailBind;
-  bool? _isCompletePersonKyc;
   RxInt decimalPlace = 4.obs;
 
   MSXUserInfoModel? userInfoModel;
@@ -91,9 +85,6 @@ class MSXPayHomeController extends GetxController {
 
   //from home qrcode
   String? fromQrcode;
-
-  //handle AEON Controller;
-  MSXJpAeonController? aeonController;
 
   //manage subview controller
   List<MSXPayHomeChildBaseController> _childControllers = [];
@@ -119,12 +110,9 @@ class MSXPayHomeController extends GetxController {
     if (!context.mounted || isClosed) return;
     try {
       final decoded = decodeIfBase64(value) ?? value;
-      final aeonCurrency = MSXPayQRParseTool.isAEONBusiness(decoded);
       if (MSXPayQRParseTool.isMSXPayBusiness(decoded)) {
         if (!_checkUserBeAllowPaymentOrTransfer(context, MSXPayFeatureId.scan)) return;
         await _handleMSXPayQRBusiness(context, decoded);
-      } else if (aeonCurrency != null) {
-        await _handleAEONQRBusiness(context, decoded, aeonCurrency);
       } else {
         final query = MSXPayQRParseTool.isGatewayBusiness(decoded);
         if (query == null) {
@@ -146,46 +134,6 @@ class MSXPayHomeController extends GetxController {
       context: context,
     );
   }
-
-  // void handleScanQrCode(BuildContext context, String value) async {
-  //   //Kyc 认证 判断
-  //   // KYC>支付密码>邮箱
-  //   //区分处理
-  //   String? qrAEON = null;
-  //   if (MSXPayQRParseTool.isJuPayBusiness(value)) {
-  //     if (!_checkUserBeAllowPaymentOrTransfer(context, MSXPayFeatureId.scan)) return;
-  //     _handleJuPayQRBusiness(context, value);
-  //   } else if ((qrAEON = MSXPayQRParseTool.isAEONBusiness(value)).isNotNullOrEmpty) {
-  //     if (_isCompletePersonKyc != true) {
-  //       _isCompletePersonKyc = await MSXPayKycPersonTool()
-  //           .isKycCert(context, (bool success, MSXPayKycPersonErrorType? type, String? error) {});
-  //       if (!_isCompletePersonKyc!) return;
-  //     }
-  //
-  //     if (_isEmailBind == null || _isEmailBind == false) {
-  //       MSXLoading.show();
-  //       bool isEmailBind = await MSXPayUserBindEmailTool().isBindEmailCert(context);
-  //       MSXLoading.dismiss();
-  //       _isEmailBind = isEmailBind;
-  //       if (isEmailBind == false) {
-  //         return;
-  //       }
-  //     }
-  //
-  //     if (!_checkUserBeAllowPaymentOrTransfer(context, MSXPayFeatureId.scan)) return;
-  //
-  //     if (_isEmailBind == true) {
-  //       _handleAEONQRBusiness(context, value, qrAEON!);
-  //     }
-  //   } else {
-  //     showBasicDialog(
-  //       title: context.l10n().tips,
-  //       content: context.l10n().jupay_scan_supported_qr,
-  //       positiveText: context.l10n().i_know,
-  //       context: context,
-  //     );
-  //   }
-  // }
 
   Future<void> _handleMSXPayQRBusiness(BuildContext context, String value) async {
     MSXLoading.show();
@@ -223,43 +171,6 @@ class MSXPayHomeController extends GetxController {
         context.push(MSXPayRouterManifest.msxPayEnterAmount, extra: arg);
       }
     }
-  }
-
-  Future<void> _handleAEONQRBusiness(BuildContext context, String value, String qrAEON) async {
-    //Kyc 认证 判断
-    // KYC>支付密码>邮箱
-    //区分处理
-    if (_isCompletePersonKyc != true) {
-      _isCompletePersonKyc = await MSXPayKycPersonTool()
-          .isKycCert(context, (bool success, MSXPayKycPersonErrorType? type, String? error) {});
-      if (!context.mounted || isClosed || _isCompletePersonKyc != true) return;
-    }
-    if (_isEmailBind == null || _isEmailBind == false) {
-      MSXLoading.show();
-      final bool isEmailBind;
-      try {
-        isEmailBind = await MSXPayUserBindEmailTool().isBindEmailCert(context);
-      } finally {
-        MSXLoading.dismiss();
-      }
-      if (!context.mounted || isClosed) return;
-      _isEmailBind = isEmailBind;
-      if (isEmailBind == false) {
-        return;
-      }
-    }
-    if (!_checkUserBeAllowPaymentOrTransfer(context, MSXPayFeatureId.scan) ||
-        _isEmailBind == false) {
-      return;
-    }
-    if (aeonController == null && (aeonController = MSXPayService.aeonController) == null) {
-      aeonController = MSXPayService.initController<MSXJpAeonController>(
-            () => MSXJpAeonController(),
-        delCache: true,
-        permanent: true,
-      );
-    }
-    aeonController?.handleQrCode(context, value, qrAEON);
   }
 
   Future<void> _handleGatewayQRBusiness(BuildContext context, String value, Map queryParameters) async {

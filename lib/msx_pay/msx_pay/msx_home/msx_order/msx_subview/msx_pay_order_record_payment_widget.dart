@@ -5,7 +5,7 @@ import 'package:msx/msx_biz/msx_finance/msx_order/msx_date_filter_view.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_uis/msx_back_to_top_widget.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_pay/msx_aeon/msx_pay_payment_order_info_page.dart';
+import 'package:msx/msx_pay/msx_pay/msx_home/msx_order/msx_info/msx_pay_payment_order_info_page.dart';
 import 'package:msx/msx_pay/msx_pay/msx_constants/msx_pay_transaction_type.dart';
 import 'package:msx/msx_pay/msx_pay/msx_home/msx_pay_home_controller.dart';
 import 'package:msx/msx_pay/msx_pay/msx_widget/msx_pay_payment_order_cell_widget.dart';

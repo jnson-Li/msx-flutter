@@ -25,8 +25,6 @@ class MSXPayRouterManifest {
   static const MSXPaySavoOrder = '$msxPayHome/savo_order';
   static const MSXPaySavoBankCard = '$msxPayHome/savo_bank_card';
   static const MSXPayCardManagementPage = '$msxPayHome/card_management';
-  static const MSXPayAEONEnterAmountPage = '$msxPayHome/aeon_enter_amount';
-  static const MSXPayAEONPayConfirmPage = '$msxPayHome/aeon_pay_confirm';
   static const MSXPayKrwBankManagePage = '$msxPayHome/krw_manage_bank';
   static const MSXPayKrwAddBankCardPage = '$msxPayHome/krw_add_bank_card';
   static const MSXPayKrwAppealPage = '$msxPayHome/krw_order_appeal';

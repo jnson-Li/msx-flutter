@@ -1,27 +1,8 @@
 import 'dart:convert';
 
-import 'package:dartx/dartx.dart';
-
 class MSXPayQRParseTool {
   static const String MSX_PAY_QR_FLAG = 'jupay';
   static const String MSX_PAY_QR_GATEWAY_FLAG = 'gateway';
-
-  /// 货币映射表（正则表达式 -> 货币名）
-  static final Map<RegExp, String> _currencyPatterns = {
-    RegExp(r"^.*704.*VN.*$"): "VND",
-    RegExp(r"^.*608.*PH.*$"): "PHP",
-    RegExp(r"^0002.*986.*BR.*$"): "BRL",
-  };
-
-  /// 检测匹配
-  static String? detectAEONCurrency(String qrCode) {
-    for (final entry in _currencyPatterns.entries) {
-      if (entry.key.hasMatch(qrCode)) {
-        return entry.value;
-      }
-    }
-    return null; // 未匹配到
-  }
 
   static bool isMSXPayBusiness(String? qrCode) {
     if (qrCode == null) return false;
@@ -29,11 +10,6 @@ class MSXPayQRParseTool {
       return true;
     }
     return false;
-  }
-
-  static String? isAEONBusiness(String? qrCode) {
-    if (qrCode == null) return null;
-    return detectAEONCurrency(qrCode);
   }
 
   static Map? isGatewayBusiness(String? qrCodeBase64) {
@@ -53,7 +29,6 @@ class MSXPayQRParseTool {
   static bool isPayQR(String? qrCode) {
     if (qrCode == null) return false;
     return isMSXPayBusiness(qrCode) ||
-        isAEONBusiness(qrCode).isNotNullOrEmpty ||
         isGatewayBusiness(qrCode) != null;
   }
 }

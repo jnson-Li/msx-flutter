@@ -42,7 +42,8 @@ class MSXPayPaymentOrderInfoPage extends StatefulWidget {
       MSX_JuPayPaymentOrderInfoPageState();
 }
 
-class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPage> {
+class MSX_JuPayPaymentOrderInfoPageState
+    extends State<MSXPayPaymentOrderInfoPage> {
   late MSXPayHomeController payHomeController;
   final networkRepository = MSXPayRepository();
   late MSXPayPaymentOrderModel? _orderModel;
@@ -161,7 +162,8 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
                     maxFontSize: 32,
                   ),
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_20),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: MSXUIConstants.px_20),
                   alignment: Alignment.center,
                 ),
                 // SizedBox(
@@ -184,7 +186,8 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
                 _getOrderStatu(context, _orderDetailModel),
                 const SizedBox(height: MSXUIConstants.px_52),
                 Padding(
-                  padding: const EdgeInsets.only(left: MSXUIConstants.px_20, right: MSXUIConstants.px_20),
+                  padding: const EdgeInsets.only(
+                      left: MSXUIConstants.px_20, right: MSXUIConstants.px_20),
                   child: Column(
                     children: [
                       Row(
@@ -419,7 +422,8 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
         : orderDetailModel.payerName ?? '';
   }
 
-  String _getOrderPayMethod(BuildContext context, MSXPayOrderModel? orderModel) {
+  String _getOrderPayMethod(
+      BuildContext context, MSXPayOrderModel? orderModel) {
     if (orderModel == null) return '';
     final type = orderModel.payMethod?.type;
     if (type.equalsIgnoreCase('bank')) {
@@ -569,7 +573,8 @@ class MSX_JuPayPaymentOrderInfoPageState extends State<MSXPayPaymentOrderInfoPag
 String _formatFiatPerCrypto(String? fiatAmount, String? cryptoAmount) {
   // 汇率只在展示边界向上保留四位小数，避免浮点误差触发额外进位。
   return msxMoneyRatioFixed(fiatAmount ?? '', cryptoAmount ?? '',
-      digits: 4, ceiling: true) ?? '0.00';
+          digits: 4, ceiling: true) ??
+      '0.00';
 }
 
 class MSXItemRowText extends StatelessWidget {

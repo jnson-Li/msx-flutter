@@ -26,7 +26,7 @@
 | 接口路径 | 触发错误码或条件 | 最终显示文案 |
 | --- | --- | --- |
 | POST OTC/doOrder/{buy,sell} | OTC_WITHDRAW_1001，且有冻结明细 | 下单失败！为了您的资产安全，本次出售中部分资产（{金额} USDT等值金额）已被充值锁定或受T+1限制。资产冻结期间，您的站内交易、划转行为不受影响，可正常使用。<br>[msx_p2p_purchase_page](../lib/msx_pay/msx_p2p/msx_ui/msx_purchase/msx_p2p_purchase_page.dart) |
-| POST OTC/qr/createQrCodeOrder | OTC_JU_PAY_041 | 很抱歉，本次交易的金额限制 {最低金额}~{最高金额}{币种}，请重新确认金额。缺少上下限时省略金额区间。<br>[msx_pay_aeon_controller](../lib/msx_pay/msx_aeon/msx_pay_aeon_controller.dart) |
+| POST OTC/qr/createQrCodeOrder | OTC_JU_PAY_041 | 很抱歉，本次交易的金额限制 {最低金额}~{最高金额}{币种}，请重新确认金额。缺少上下限时省略金额区间。<br>旧 Aeon 客户端流程已下线，相关代码已移除。 |
 | POST OTC/{qr/pay,create,transfer} | OTC_JU_PAY_007 | 密码输入错误，连续输入5次错误密码将冻结您的付款及转账功能<br>[msx_pay_network_code](../lib/msx_pay/msx_constants/msx_pay_network_code.dart) |
 | 同上 | OTC_JU_PAY_006 | 您的账户已被冻结24小时<br>[msx_pay_network_code](../lib/msx_pay/msx_constants/msx_pay_network_code.dart) |
 | POST OTC/fiat/recipient/add | RECEIVE_WAY_OVER_LIMIT | 最多添加{数量}个{收款方式}<br>[msx_cexpay_remittance_controller](../lib/msx_pay/msx_pay/msx_remittance/msx_controller/msx_cexpay_remittance_controller.dart) |
