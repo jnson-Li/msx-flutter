@@ -1,226 +1,160 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_biz/msx_futures/msx_pages/msx_futures_trading_rules_list.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_single_fund_rate_model.dart';
+import 'package:msx/msx_futures/msx_information/msx_futures_information_tab_page_trading_rules.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_fund_rate_model.dart';
-import 'package:msx/msx_home_futures/msx_widgets/msx_trading_rules_funding_countdown.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 
+// 挂载两个真实页面的 State，替换非资金费率请求与表格布局；执行页面自身的定时、换周期和释放代码。
 void main() {
-  const epoch = 1800000000000;
-  MSXTradingRulesFundingSnapshot snapshot(int deadline,
-          {String symbol = 'btc_usdt', String rate = '0.58'}) =>
-      MSXTradingRulesFundingSnapshot(
-        symbol: symbol,
-        fundingRate: rate,
-        nextCollectionTime: deadline,
-      );
-
-  test('both repository models preserve raw decimal rates for display', () {
-    for (final entry in {
-      '0.58': '58.0000%',
-      '0.000000000000000001': '0.0000%',
-      '0': '0.0000%',
-      '-0.001234569': '-0.1234%',
-      '123456789012345678.123456': '12345678901234567812.3456%',
-      'invalid': null,
-    }.entries) {
-      final json = <String, dynamic>{
-        'symbol': 'btc_usdt',
-        'fundingRate': entry.key,
-        'nextCollectionTime': epoch,
-      };
-      final trade = MSXFuturesFundRateModel.fromMap(json);
-      final kline = MSXFundingSingleRatesModel.fromJson(json);
-      expect(
-          snapshot(epoch, rate: trade.fundingRateText).percentage, entry.value);
-      expect(
-          snapshot(epoch, rate: kline.fundingRateText).percentage, entry.value);
-    }
-  });
-
-  // 分别模拟两个入口的 Repository 响应模型，验证它们实际观察到的相同计时行为。
-  for (final endpoint in ['trade-rules', 'kline-rules']) {
-    testWidgets(
-        '$endpoint changes cycle immediately with one in-flight request',
-        (tester) async {
+  for (final information in [false, true]) {
+    testWidgets('${information ? '信息页' : '规则列表'} 恢复独立计时且百分比保持十进制精度', (tester) async {
       final started = tester.binding.clock.now();
-      int elapsed() =>
-          tester.binding.clock.now().difference(started).inMilliseconds;
-      var calls = 0;
-      final next = Completer<MSXTradingRulesFundingSnapshot?>();
-      await tester.pumpWidget(MaterialApp(
-        home: MSXTradingRulesFundingCountdown(
-          symbol: 'btc_usdt',
-          market: endpoint,
-          now: () => DateTime.fromMillisecondsSinceEpoch(epoch + elapsed()),
-          elapsedMilliseconds: elapsed,
-          load: () async {
-            calls++;
-            if (calls > 1) return next.future;
-            final json = <String, dynamic>{
-              'symbol': 'btc_usdt',
-              'fundingRate': '0.58',
-              'nextCollectionTime': epoch + 1500,
-            };
-            if (endpoint == 'trade-rules') {
-              final rate = MSXFuturesFundRateModel.fromMap(json);
-              return snapshot(rate.nextCollectionTime,
-                  rate: rate.fundingRateText);
-            }
-            final rate = MSXFundingSingleRatesModel.fromJson(json);
-            return snapshot(rate.nextCollectionTime!,
-                rate: rate.fundingRateText);
-          },
-          builder: (_, text) => Text(text),
-        ),
-      ));
-      await tester.pump();
+      Map<String, dynamic> snapshot() => {'symbol': 'btc_usdt',
+        'fundingRate': '0.58',
+        'nextCollectionTime': started.millisecondsSinceEpoch + 3000};
+      late Widget page;
+      if (information) {
+        final key = GlobalKey<_InformationState>();
+        page = _InformationPage(key: key, now: () => tester.binding.clock.now(),
+          load: () async => MSXFundingSingleRatesModel.fromJson(snapshot()));
+        await tester.pumpWidget(MaterialApp(home: page));
+        await key.currentState!.getFundRate();
+        await tester.pump();
+        expect(find.text('58.0000%/00:00:03'), findsOneWidget);
+      } else {
+        page = _RulesPage(now: () => tester.binding.clock.now(),
+          load: () async => MSXFuturesFundRateModel.fromMap(snapshot()));
+        await tester.pumpWidget(ProviderScope(child: MaterialApp(home: page)));
+      }
+      await tester.pump(const Duration(seconds: 1));
       expect(find.text('58.0000%/00:00:02'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(seconds: 1));
       expect(find.text('58.0000%/00:00:01'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('58.0000%/00:00:00'), findsOneWidget);
-      expect(calls, 2);
-      await tester.pump(const Duration(seconds: 3));
-      expect(calls, 2);
-      next.complete(snapshot(epoch + elapsed() + 3600000));
-      await tester.pump();
-      await tester.pump();
-      expect(find.text('58.0000%/01:00:00'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('58.0000%/00:59:59'), findsOneWidget);
-      expect(calls, 2);
-      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 10));
+      expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets(
-      'empty invalid and failed initial responses retry every two seconds',
-      (tester) async {
-    var calls = 0;
-    await tester.pumpWidget(MaterialApp(
-      home: MSXTradingRulesFundingCountdown(
-        symbol: 'btc_usdt',
-        market: 'rwa',
-        now: () => DateTime.fromMillisecondsSinceEpoch(epoch),
-        load: () async {
+  for (final information in [false, true]) {
+    for (final failure in ['empty', 'error', 'expired', 'wrong-symbol']) {
+      testWidgets('独立页面 information=$information 在 $failure 后限速恢复且销毁后停止', (tester) async {
+        var calls = 0;
+        Map<String, dynamic> response() {
           calls++;
-          if (calls == 1) throw StateError('unavailable');
-          if (calls == 2) return null;
-          if (calls == 3) return snapshot(0);
-          if (calls == 4) return snapshot(epoch + 1000, symbol: 'other');
-          if (calls == 5) return snapshot(epoch + 1000, rate: 'invalid');
-          return snapshot(epoch + 1000);
-        },
-        builder: (_, text) => Text(text),
-      ),
-    ));
-    await tester.pump();
-    expect(find.text('--/--'), findsOneWidget);
-    for (var i = 1; i <= 5; i++) {
-      await tester.pump(const Duration(milliseconds: 1999));
-      expect(calls, i);
-      await tester.pump(const Duration(milliseconds: 1));
-      expect(calls, i + 1);
+          if (calls == 1 && failure == 'error') throw StateError('fixture offline');
+          final now = tester.binding.clock.now().millisecondsSinceEpoch;
+          return {'symbol': calls == 1 && failure == 'wrong-symbol' ? 'eth_usdt' : 'btc_usdt',
+            'fundingRate': '0.58', 'nextCollectionTime': calls > 1 || failure == 'wrong-symbol' ? now + 10000 : (failure == 'expired' ? now - 1000 : 0)};
+        }
+        if (information) {
+          final key = GlobalKey<_InformationState>();
+          await tester.pumpWidget(MaterialApp(home: _InformationPage(key: key,
+            now: () => tester.binding.clock.now(), load: () async => MSXFundingSingleRatesModel.fromJson(response()))));
+          await key.currentState!.getFundRate();
+        } else {
+          await tester.pumpWidget(ProviderScope(child: MaterialApp(home: _RulesPage(
+            now: () => tester.binding.clock.now(), load: () async => MSXFuturesFundRateModel.fromMap(response())))));
+        }
+        await tester.pump(const Duration(milliseconds: 1999));
+        expect(calls, 1);
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.pump();
+        expect(calls, 2);
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('58.0000%/00:00:09'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 10));
+        expect(calls, 2);
+        expect(tester.takeException(), isNull);
+      });
     }
-    expect(find.text('58.0000%/00:00:01'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 10));
-    expect(calls, 6);
-  });
+  }
 
-  testWidgets('dispose cancels the initial empty-data retry timer',
-      (tester) async {
+  testWidgets('信息页按毫秒结算边界补取新周期，销毁后不再请求', (tester) async {
     var calls = 0;
-    await tester.pumpWidget(MaterialApp(
-      home: MSXTradingRulesFundingCountdown(
-        symbol: 'btc_usdt',
-        market: 'u',
-        load: () async {
-          calls++;
-          return null;
-        },
-        builder: (_, text) => Text(text),
-      ),
-    ));
+    final key = GlobalKey<_InformationState>();
+    await tester.pumpWidget(MaterialApp(home: _InformationPage(key: key,
+      now: () => tester.binding.clock.now(), load: () async {
+        calls++;
+        return MSXFundingSingleRatesModel.fromJson({'symbol': 'btc_usdt',
+          'fundingRate': '-0.001234569',
+          'nextCollectionTime': tester.binding.clock.now().millisecondsSinceEpoch + 1000});
+      })));
+    await key.currentState!.getFundRate();
     await tester.pump();
-    expect(calls, 1);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 10));
-    expect(calls, 1);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('expired response and errors use the shared bounded retry',
-      (tester) async {
-    final started = tester.binding.clock.now();
-    int elapsed() =>
-        tester.binding.clock.now().difference(started).inMilliseconds;
-    var calls = 0;
-    await tester.pumpWidget(MaterialApp(
-      home: MSXTradingRulesFundingCountdown(
-        symbol: 'btc_usdt',
-        market: 'sim',
-        now: () => DateTime.fromMillisecondsSinceEpoch(epoch + elapsed()),
-        elapsedMilliseconds: elapsed,
-        load: () async {
-          calls++;
-          if (calls == 3) throw StateError('unavailable');
-          return snapshot(epoch + 1000);
-        },
-        builder: (_, text) => Text(text),
-      ),
-    ));
-    await tester.pump();
+    expect(find.text('-0.1234%/00:00:01'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
     expect(calls, 2);
-    for (var i = 2; i <= 3; i++) {
-      await tester.pump(const Duration(milliseconds: 1999));
-      expect(calls, i);
-      await tester.pump(const Duration(milliseconds: 1));
-      expect(calls, i + 1);
-      expect(find.text('58.0000%/00:00:00'), findsOneWidget);
-    }
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets(
-      'market and symbol switches discard old responses and dispose timers',
-      (tester) async {
-    final requests = <Completer<MSXTradingRulesFundingSnapshot?>>[];
-    Future<void> show(String market, String symbol) async {
-      await tester.pumpWidget(MaterialApp(
-        home: MSXTradingRulesFundingCountdown(
-          symbol: symbol,
-          market: market,
-          now: () => DateTime.fromMillisecondsSinceEpoch(epoch),
-          load: () {
-            final request = Completer<MSXTradingRulesFundingSnapshot?>();
-            requests.add(request);
-            return request.future;
-          },
-          builder: (_, text) => Text(text),
-        ),
-      ));
-    }
-
-    await show('u', 'btc_usdt');
-    await show('rwa', 'btc_usdt');
-    await show('rwa', 'aapl_usdt');
-    requests[0].complete(snapshot(epoch + 1000));
-    requests[1].complete(snapshot(epoch + 2000));
-    await tester.pump();
-    expect(find.text('--/--'), findsOneWidget);
-    requests[2].complete(snapshot(epoch + 3000, symbol: 'aapl_usdt'));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('58.0000%/00:00:03'), findsOneWidget);
-    await show('sim', 'btc_usdt');
-    await tester.pumpWidget(const SizedBox.shrink());
-    requests[3].complete(null);
+    expect(find.text('-0.1234%/00:00:01'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
-    expect(requests, hasLength(4));
+    expect(calls, 2);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('信息页销毁后忽略在途资金费率结果', (tester) async {
+    final response = Completer<MSXFundingSingleRatesModel?>();
+    final key = GlobalKey<_InformationState>();
+    await tester.pumpWidget(MaterialApp(home: _InformationPage(key: key,
+      now: () => tester.binding.clock.now(), load: () => response.future)));
+    final pending = key.currentState!.getFundRate();
+    await tester.pumpWidget(const SizedBox());
+    response.complete(MSXFundingSingleRatesModel.fromJson({'symbol':'btc_usdt',
+      'fundingRate':'0.01', 'nextCollectionTime':1800000000000}));
+    await pending;
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _InformationPage extends MSXFuturesInformationTabPageTradingRules {
+  const _InformationPage({super.key, required this.now, required this.load})
+    : super(showSelect: false, symbol: 'btc_usdt', futuresTypeApi: 'future-u');
+  final DateTime Function() now;
+  final Future<MSXFundingSingleRatesModel?> Function() load;
+  @override
+  _InformationState createState() => _InformationState();
+}
+
+class _InformationState extends MSX_FuturesInformationTabPageTradingRules {
+  @override
+  void loadRuleData() {}
+  @override
+  DateTime fundingNow() => (widget as _InformationPage).now();
+  @override
+  Future<MSXFundingSingleRatesModel?> requestFundingRate() => (widget as _InformationPage).load();
+  @override
+  Widget build(BuildContext context) => Text(fundsRateTime);
+}
+
+class _RulesPage extends MSXJCFuturesTradingRulesList {
+  const _RulesPage({required this.now, required this.load})
+    : super(coinType: MSXKlineMarketType.uType, symbol: 'btc_usdt');
+  final DateTime Function() now;
+  final Future<MSXFuturesFundRateModel> Function() load;
+  @override
+  _RulesState createState() => _RulesState();
+}
+
+class _RulesState extends MSX_JCFuturesTradingRulesListState {
+  String text = '--/--';
+  @override
+  void initializeRuleData() => unawaited(refreshFundingRate());
+  @override
+  bool get showsFunding => true;
+  @override
+  DateTime fundingNow() => (widget as _RulesPage).now();
+  @override
+  Future<MSXFuturesFundRateModel> requestFundingRate() => (widget as _RulesPage).load();
+  @override
+  void updateFundingRow(String value) => setState(() => text = value);
+  @override
+  Widget build(BuildContext context) => Text(text);
 }

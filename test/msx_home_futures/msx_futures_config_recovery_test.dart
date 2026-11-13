@@ -154,14 +154,19 @@ void main() {
     final chartEnd = source.indexOf('\n  }\n', chartStart);
     expect(source.substring(chartStart, chartEnd),
         contains('if (!_hasUsableConfig) return const SizedBox.shrink();'));
+    final fundingStart = source.indexOf('void _fetchFundRate()');
+    final fundingEnd = source.indexOf('\n  }\n', fundingStart);
+    expect(source.substring(fundingStart, fundingEnd),
+        contains('_refreshFundRate().catchError'));
     for (final method in [
-      '_fetchFundRate',
+      '_refreshFundRate',
       'fetchIndexPrice',
       '_fetchMarkPrice',
       '_fetchSymbolLeverList',
       '_fetchMarketTipsConfig',
     ]) {
-      final start = source.indexOf('void $method()');
+      final type = method == '_refreshFundRate' ? 'Future<void>' : 'void';
+      final start = source.indexOf('$type $method()');
       final end = source.indexOf('\n  }\n', start);
       expect(source.substring(start, end), contains('!_hasUsableConfig'),
           reason: method);

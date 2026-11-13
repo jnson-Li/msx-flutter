@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_widgets/msx_futures_page_lifecycle_host.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
@@ -170,14 +171,16 @@ class MSX_JCHomeFuturesPageState extends ConsumerState<MSXJCHomeFuturesPage>
 
   Widget _bodyContainerWidget() {
     if (widget.embedInParentTab) {
-      return PageViewLifecycleWrapper(
-        child: Container(
-          color: context.cvColors().bgFirst,
+      return Container(
+        color: context.cvColors().bgFirst,
+        child: MSXFuturesPageLifecycleHost(
+          embedded: true,
           child: tabPages.isNotEmpty ? tabPages.first : const SizedBox(),
         ),
       );
     }
-    return PageViewLifecycleWrapper(
+    return MSXFuturesPageLifecycleHost(
+      embedded: false,
       child: Container(
         color: context.cvColors().bgFirst,
         child: Stack(

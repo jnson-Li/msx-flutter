@@ -10,5 +10,46 @@ Future<void> refreshCurrentPerpetualFundingRate({
 }) async {
   if (fetch == null || !isCurrent()) return;
   final value = await fetch(symbol);
-  if (isCurrent() && value.symbol == symbol) apply(value);
+  // 不让缺失/非法结算时间覆盖有效周期；到期组件保留旧值并限速补查。
+  if (isCurrent() && value.symbol == symbol && value.nextCollectionTime > 0) {
+    apply(value);
+  }
+}
+
+/// 页面首次加载、手动刷新和倒计时补查共用在途请求。
+/// 切币或配置代次变化后允许新请求，并禁止旧请求写入或清除新请求锁。
+class MSXPerpetualFundingRefreshCoordinator {
+  String? _symbol;
+  int? _generation;
+  int _serial = 0;
+  Future<void>? _pending;
+
+  Future<void> run({
+    required String symbol,
+    required int generation,
+    required Future<MSXFuturesFundRateModel> Function(String symbol)? fetch,
+    required bool Function() isCurrent,
+    required void Function(MSXFuturesFundRateModel value) apply,
+  }) {
+    if (symbol.isEmpty || fetch == null || !isCurrent()) {
+      return Future<void>.value();
+    }
+    if (_symbol == symbol && _generation == generation && _pending != null) {
+      return _pending!;
+    }
+    _symbol = symbol;
+    _generation = generation;
+    final serial = ++_serial;
+    late final Future<void> pending;
+    pending = refreshCurrentPerpetualFundingRate(
+      symbol: symbol,
+      fetch: fetch,
+      isCurrent: () => serial == _serial && isCurrent(),
+      apply: apply,
+    ).whenComplete(() {
+      if (identical(_pending, pending)) _pending = null;
+    });
+    _pending = pending;
+    return pending;
+  }
 }

@@ -1,10 +1,11 @@
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
-import 'package:msx/msx_home_futures/msx_widgets/msx_trading_rules_funding_countdown.dart';
+import 'dart:async';
 
 import 'package:dartx/dartx_io.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_futures_api_repository.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_uis/msx_back_to_top_widget.dart';
+import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -65,15 +66,40 @@ class MSX_JCFuturesTradingRulesListState
   late MSXRiskFundModel _firstRiskFundModel = MSXRiskFundModel.fromJson({});
   //
   final List<MSXJCTradingRulesModel> _dataArray = [];
-  int _fundingRefreshRevision = 0;
   //
   late MSXFuturesSymbolModel _symbolM = MSXFuturesSymbolModel.fromMap({});
+  //
+  Timer? _countDownTimer;
+  bool _fundingLoading = false;
+  int _fundingRetryAt = 0;
+  //
+  late MSXFuturesFundRateModel? _fundRateModel = MSXFuturesFundRateModel.fromMap({});
 
   @override
   void initState() {
     super.initState();
+    initializeRuleData();
+    _startTimer();
+  }
+
+  @protected
+  void initializeRuleData() {
     _initData();
     _refreshData();
+  }
+
+  @protected
+  DateTime fundingNow() => DateTime.now();
+
+  @protected
+  bool get showsFunding => _symbolM.contractType == MSXContractType.PERPETUAL.name;
+
+  @protected
+  void updateFundingRow(String text) {
+    if (_dataArray.isEmpty) return;
+    _dataArray.removeLast();
+    _dataArray.add(MSXJCTradingRulesModel(title: context.l10n().funds_rate_time, value: text));
+    setState(() {});
   }
 
   @override
@@ -82,6 +108,7 @@ class MSX_JCFuturesTradingRulesListState
     super.dispose();
     _refreshController.dispose();
     _controller.dispose();
+    _cancelTimer();
   }
 
   void _initData() {
@@ -158,28 +185,9 @@ class MSX_JCFuturesTradingRulesListState
 
   Widget? _itemBuilder(BuildContext context, int index) {
     final model = _dataArray[index];
-    // 资金费率行独立计时，复用交易页的切周期与限速刷新，不重建整个规则列表。
-    if (model.title == context.l10n().funds_rate_time) {
-      final symbol = _symbol;
-      final api = _apiServer;
-      return MSXTradingRulesFundingCountdown(
-        key: ValueKey(_fundingRefreshRevision),
-        symbol: symbol,
-        market: _coinType.name,
-        load: () async {
-          final rate = await api.symbolFundRate(symbol: symbol);
-          return MSXTradingRulesFundingSnapshot(
-            symbol: rate.symbol,
-            fundingRate: rate.fundingRateText,
-            nextCollectionTime: rate.nextCollectionTime,
-          );
-        },
-        builder: (context, text) => MSXJCFuturesTradingRulesCell(
-          model: MSXJCTradingRulesModel(title: model.title, value: text),
-        ),
-      );
-    }
-    return MSXJCFuturesTradingRulesCell(model: model);
+    return MSXJCFuturesTradingRulesCell(
+      model: model,
+    );
   }
 
   /// shimmer view
@@ -203,8 +211,6 @@ class MSX_JCFuturesTradingRulesListState
   }
 
   void _updateDataArray() {
-    // 手动刷新规则列表时重新加载资金费率；每秒更新仍只发生在费率行内。
-    _fundingRefreshRevision++;
     _dataArray.clear();
     // 合约面值
     late String contractSize = "--";
@@ -329,6 +335,7 @@ class MSX_JCFuturesTradingRulesListState
     ];
 
     if (ifShowFeeTime) {
+      _getFundRate();
       dataArray.add(
         MSXJCTradingRulesModel(
           title: context.l10n().funds_rate_time, // "资金费率/倒计时",
@@ -339,6 +346,30 @@ class MSX_JCFuturesTradingRulesListState
 
     _dataArray.addAll(dataArray);
     setState(() {});
+  }
+
+  void _startTimer() {
+    _cancelTimer();
+    const period = Duration(seconds: 1);
+    _countDownTimer = Timer.periodic(period, (timer) {
+      if (!mounted || !showsFunding) return;
+      final rate = Decimal.tryParse(_fundRateModel?.fundingRateText ?? '');
+      final deadline = _fundRateModel?.nextCollectionTime ?? 0;
+      if (rate == null || deadline <= fundingNow().millisecondsSinceEpoch) {
+        unawaited(refreshFundingRate());
+      }
+      if (rate == null || deadline <= 0) return;
+      final percent = (rate * Decimal.fromInt(100)).shift(4).truncate().shift(-4);
+      final seconds = ((deadline - fundingNow().millisecondsSinceEpoch) ~/ 1000).clamp(0, 2147483647);
+      updateFundingRow('${percent.toStringAsFixed(4)}%/${getHHmmss(seconds)}');
+    });
+  }
+
+  void _cancelTimer() {
+    if (_countDownTimer != null) {
+      _countDownTimer?.cancel();
+      _countDownTimer = null;
+    }
   }
 
   void _refreshData() {
@@ -364,6 +395,31 @@ class MSX_JCFuturesTradingRulesListState
     }).onError((error, stackTrace) {
       _updateDataArray();
     });
+  }
+
+  @protected
+  Future<MSXFuturesFundRateModel> requestFundingRate() =>
+      _apiServer.symbolFundRate(symbol: _symbol);
+
+  // 规则列表沿用自己的周期定时器，不使用交易页倒计时。
+  void _getFundRate() => unawaited(refreshFundingRate());
+
+  @protected
+  Future<void> refreshFundingRate() async {
+    if (!mounted || _fundingLoading || fundingNow().millisecondsSinceEpoch < _fundingRetryAt) return;
+    _fundingLoading = true;
+    final symbol = _symbol;
+    try {
+      final value = await requestFundingRate();
+      if (mounted && symbol == _symbol && value.symbol == symbol && value.nextCollectionTime > 0) {
+        _fundRateModel = value;
+      }
+    } catch (error) {
+      logger.w('Trading rules funding refresh failed: error=${error.runtimeType}');
+    } finally {
+      _fundingLoading = false;
+      _fundingRetryAt = fundingNow().millisecondsSinceEpoch + 2000;
+    }
   }
 
   // 刷新所有交易对列表

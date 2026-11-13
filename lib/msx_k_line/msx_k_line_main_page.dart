@@ -1,4 +1,3 @@
-import 'package:msx/msx_home_futures/msx_widgets/msx_funding_activity.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -484,16 +483,10 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         controller: _coinIntroductionController,
       ));
     } else {
-      // K 线信息 Tab 保留页面状态时，未选中的资金费行仍需停止调度。
-      final informationIndex = contentList.length;
-      contentList.add(MSXFundingTabVisibility(
-        controller: _topTabController,
-        index: informationIndex,
-        child: MSXFuturesKLineInformationPage(
-          symbol: _symbol,
-          futuresTypeApi: _marketType.futuresMarketKey(),
-          controller: _futuresInformationController,
-        ),
+      contentList.add(MSXFuturesKLineInformationPage(
+        symbol: _symbol,
+        futuresTypeApi: _marketType.futuresMarketKey(),
+        controller: _futuresInformationController,
       ));
     }
     return Screenshot(

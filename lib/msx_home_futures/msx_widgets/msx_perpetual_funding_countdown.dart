@@ -87,11 +87,11 @@ class _MSXPerpetualFundingCountdownState
 
   void _schedule() {
     _timer?.cancel();
-    if (!fundingActive || !_valid) return;
+    if (!fundingActive || widget.symbol.isEmpty) return;
     final remaining = widget.nextCollectionTime - _now;
     // 向上取整显示秒数，最后不足一秒仍显示 1；在真实结算时点更新为 0。
-    // 到期时首次立即刷新，旧周期或异常响应按两秒重试，慢请求期间不并发。
-    final delay = remaining > 0
+    // 缺失周期也补查真实接口；旧周期、空响应或异常按两秒重试，慢请求期间不并发。
+    final delay = _valid && remaining > 0
         ? (remaining % 1000 == 0 ? 1000 : remaining % 1000)
         : (_refreshing ? 1000 : (_retryAt - _elapsed).clamp(0, 2000));
     _timer = Timer(Duration(milliseconds: delay), _tick);
@@ -100,8 +100,8 @@ class _MSXPerpetualFundingCountdownState
   void _tick() {
     if (!mounted || !fundingActive) return;
     setState(() {});
-    if (_valid &&
-        widget.nextCollectionTime <= _now &&
+    if (widget.symbol.isNotEmpty &&
+        (!_valid || widget.nextCollectionTime <= _now) &&
         !_refreshing &&
         _elapsed >= _retryAt) {
       unawaited(_refresh());

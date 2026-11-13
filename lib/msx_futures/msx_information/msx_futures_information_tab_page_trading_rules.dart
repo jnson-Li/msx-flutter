@@ -1,13 +1,15 @@
+import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_single_fund_rate_model.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
-import 'package:msx/msx_home_futures/msx_widgets/msx_trading_rules_funding_countdown.dart';
+import 'dart:async';
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
+import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_futures/msx_enums.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_repository.dart';
 import 'package:msx/msx_futures/msx_information/msx_futures_k_line_information.dart';
@@ -72,7 +74,10 @@ class MSX_FuturesInformationTabPageTradingRules
   late String riskBalance = "";
 
   //是否显示资金费率和倒计时
-  late bool ifShowFeeTime = false;
+  late bool ifShowFeeTime = true;
+
+  //资金费率
+  late String fundsRateTime = "--/--";
 
   final GlobalKey _key0 = GlobalKey();
   final GlobalKey _key1 = GlobalKey();
@@ -98,6 +103,9 @@ class MSX_FuturesInformationTabPageTradingRules
   double? _width9 = 0.0;
   double? _width10 = 0.0;
 
+  Timer? countDownTimer;
+  Timer? _fundingRefreshTimer;
+  int _fundingGeneration = 0;
   late String _symbol;
   late String _futuresTypeApi;
 
@@ -105,34 +113,42 @@ class MSX_FuturesInformationTabPageTradingRules
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _getWidth();
+      if (mounted) _getWidth();
     });
     _symbol = widget.symbol;
     _futuresTypeApi = widget.futuresTypeApi;
-    _getSymbolInfo();
-    _getRiskFund();
+    loadRuleData();
     widget.controller?.addListener(_onSymbolChanged);
   }
 
-  // 控制器切换标的时先卸载旧费率行，等待新合约配置确认是否为永续。
-  // 监听随页面释放，避免销毁后重新启动请求或保留旧页面引用。
+  @protected
+  void loadRuleData() {
+    _getSymbolInfo();
+    _getRiskFund();
+  }
+
   void _onSymbolChanged() {
     if (!mounted) return;
     final symbol = widget.controller?.symbol;
     final api = widget.controller?.futuresTypeApi;
     if (symbol == null || api == null) return;
+    _fundingGeneration++;
+    countDownTimer?.cancel();
+    _fundingRefreshTimer?.cancel();
     setState(() {
       _symbol = symbol;
       _futuresTypeApi = api;
-      ifShowFeeTime = false;
+      fundsRateTime = '--/--';
     });
-    _getSymbolInfo();
-    _getRiskFund();
+    loadRuleData();
   }
 
   @override
   void dispose() {
+    _fundingGeneration++;
     widget.controller?.removeListener(_onSymbolChanged);
+    countDownTimer?.cancel();
+    _fundingRefreshTimer?.cancel();
     super.dispose();
   }
 
@@ -242,33 +258,57 @@ class MSX_FuturesInformationTabPageTradingRules
         }
       }
     });
+    if (ifShowFeeTime) {
+      getFundRate();
+    }
   }
 
-  // K 线信息页与合约信息页共享本地计时和到期刷新，避免毫秒误作秒的旧定时器。
-  Widget _fundingCountdown() {
-    final symbol = _symbol;
-    final api = _futuresTypeApi;
-    return MSXTradingRulesFundingCountdown(
-      symbol: symbol,
-      market: api,
-      load: () async {
-        final rate = await MSXFuturesInformationRepository().getFundRate(
-          futuresTypeApi: api,
-          symbol: symbol,
-        );
-        if (rate == null || rate.fundingRate == null) return null;
-        return MSXTradingRulesFundingSnapshot(
-          symbol: rate.symbol ?? '',
-          fundingRate: rate.fundingRateText,
-          nextCollectionTime: rate.nextCollectionTime ?? 0,
-        );
-      },
-      builder: (context, text) => Text(text,
-          textAlign: TextAlign.right,
-          style: context.cvColors().textFirst.s14W500),
-    );
+  @protected
+  DateTime fundingNow() => DateTime.now();
+
+  @protected
+  Future<MSXFundingSingleRatesModel?> requestFundingRate() =>
+      MSXFuturesInformationRepository().getFundRate(
+        futuresTypeApi: _futuresTypeApi, symbol: _symbol);
+
+  // 信息页恢复独立定时器，不引用交易页倒计时；保留监听释放与旧响应保护。
+  Future<void> getFundRate() async {
+    final generation = ++_fundingGeneration;
+    countDownTimer?.cancel();
+    _fundingRefreshTimer?.cancel();
+    try {
+      final value = await requestFundingRate();
+      if (!mounted || generation != _fundingGeneration) return;
+      final rate = Decimal.tryParse(value?.fundingRateText ?? '');
+      final deadline = value?.nextCollectionTime ?? 0;
+      if (rate == null || deadline <= 0 || value?.symbol != _symbol) {
+        setState(() => fundsRateTime = '--/--');
+        _scheduleFundingRefresh(2000, generation);
+        return;
+      }
+      final percentage = (rate * Decimal.fromInt(100)).shift(4).truncate().shift(-4);
+      void update() {
+        if (!mounted || generation != _fundingGeneration) return;
+        final seconds = ((deadline - fundingNow().millisecondsSinceEpoch) ~/ 1000).clamp(0, 2147483647);
+        setState(() => fundsRateTime = '${percentage.toStringAsFixed(4)}%/${getHHmmss(seconds)}');
+      }
+      update();
+      countDownTimer = Timer.periodic(const Duration(seconds: 1), (_) => update());
+      final remaining = deadline - fundingNow().millisecondsSinceEpoch;
+      _scheduleFundingRefresh(remaining > 0 ? remaining : 2000, generation);
+    } catch (error) {
+      logger.w('Information funding refresh failed: error=${error.runtimeType}');
+      _scheduleFundingRefresh(2000, generation);
+    }
   }
 
+  void _scheduleFundingRefresh(int delay, int generation) {
+    if (!mounted || generation != _fundingGeneration) return;
+    _fundingRefreshTimer?.cancel();
+    _fundingRefreshTimer = Timer(Duration(milliseconds: delay), () {
+      if (mounted && generation == _fundingGeneration) unawaited(getFundRate());
+    });
+  }
   void showDiaLog(String contentText) {
     showCommonTipsBottomSheetDialog(
         context,
@@ -597,7 +637,9 @@ class MSX_FuturesInformationTabPageTradingRules
                     Text(context.l10n().funds_rate_time,
                         style: context.cvColors().textSecond.s14W400),
                     Expanded(
-                      child: _fundingCountdown(),
+                      child: Text(fundsRateTime,
+                          textAlign: TextAlign.right,
+                          style: context.cvColors().textFirst.s14W500),
                     ),
                   ],
                 ),

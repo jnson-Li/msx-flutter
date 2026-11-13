@@ -154,15 +154,17 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('missing data never requests a fabricated cycle', (tester) async {
+  testWidgets('missing data retries real snapshots without fabricating a cycle', (tester) async {
     var calls = 0;
     for (final deadline in [0, -1]) {
+      final before = calls;
       await show(tester, deadline: deadline, refresh: () async {
         calls++;
       });
       expect(find.text('--'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
-      expect(calls, 0);
+      expect(calls, greaterThan(before));
+      expect(find.text('--'), findsOneWidget);
     }
     await tester.pumpWidget(const SizedBox.shrink());
   });

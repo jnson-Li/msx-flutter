@@ -384,6 +384,7 @@ class MSX_JCHomeFuturesPageListState
         MSXFuturesHomeListener {
   // 结算时间定时器
   Timer? _settleTimer;
+  final _fundingRefresh = MSXPerpetualFundingRefreshCoordinator();
 
   // 用户ws数据
   MSXFuturesUserRepository? _futuresUserRepository;
@@ -1974,12 +1975,26 @@ class MSX_JCHomeFuturesPageListState
     }
   }
 
-  /// 资金费率
+  /// 首次加载与手动刷新使用相同保护；重试由可见的倒计时组件负责。
   void _fetchFundRate() {
-    if (!mounted || !_hasUsableConfig) return;
-    _apiServer!.symbolFundRate(symbol: _symbol).then((value) {
-      _stateNotifier.updateFundRateM(value);
+    _refreshFundRate().catchError((Object error) {
+      logger.w('Funding initial/manual refresh failed: error=${error.runtimeType}');
     });
+  }
+
+  Future<void> _refreshFundRate() {
+    if (!mounted || !_hasUsableConfig) return Future<void>.value();
+    final symbol = _symbol;
+    final generation = _tickerFetchGeneration;
+    final api = _apiServer;
+    return _fundingRefresh.run(
+      symbol: symbol,
+      generation: generation,
+      fetch: api == null ? null : (symbol) => api.symbolFundRate(symbol: symbol),
+      isCurrent: () => mounted && _hasUsableConfig &&
+          generation == _tickerFetchGeneration && _symbol == symbol,
+      apply: (value) => _stateNotifier.updateFundRateM(value),
+    );
   }
 
   /// 体验金配置
@@ -3877,18 +3892,7 @@ class MSX_JCHomeFuturesPageListState
               // 请求中切币或页面销毁时丢弃旧响应，交割日期不触发资金费率刷新。
               if (usesFuturesFundingCountdown(widget.coinType,
                   isDelivery: _symbolM?.isDelivery == true)) {
-                final symbol = _symbol;
-                final generation = _tickerFetchGeneration;
-                final api = _apiServer;
-                return refreshCurrentPerpetualFundingRate(
-                  symbol: symbol,
-                  fetch: api == null
-                      ? null
-                      : (symbol) => api.symbolFundRate(symbol: symbol),
-                  isCurrent: () => mounted && _hasUsableConfig &&
-                      generation == _tickerFetchGeneration && _symbol == symbol,
-                  apply: (value) => _stateNotifier.updateFundRateM(value),
-                );
+                return _refreshFundRate();
               }
             },
           ));
