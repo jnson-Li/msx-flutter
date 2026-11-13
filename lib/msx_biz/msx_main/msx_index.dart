@@ -9,6 +9,7 @@ import 'package:msx/msx_biz/msx_main/msx_search/msx_search_page.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_stock_controller.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_history_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_stock_bill.dart';
 
 
@@ -44,6 +45,9 @@ class MSXWalletMainRouters {
   /// 小币种兑换ju
   static const walletSmallAssetsExchangePagePath = '/wallet/small/assets/to/ju';
   static const walletSmallAssetsExchangeHistoryPagePath = '/wallet/small/assets/to/ju/history';
+
+  /// 资金记录页面
+  static const walletNewFundingHistoryPath = '/wallet/new-funding/history';
 
   /// 钱包现货账单路由
   static String spotBillPage({required String currency,
@@ -195,6 +199,12 @@ class MSXWalletMainRouters {
       path: walletSmallAssetsExchangeHistoryPagePath,
       builder: (context, state) {
         return const MSXWalletSmallAssetsToJuHistoryPage();
+      },
+    ),
+    GoRoute(
+      path: walletNewFundingHistoryPath,
+      builder: (context, state) {
+        return const MSXWalletNewFundingHistoryPage();
       },
     ),
   ];

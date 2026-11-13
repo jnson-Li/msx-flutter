@@ -2,20 +2,40 @@ import 'package:dartx/dartx.dart';
 import 'package:intl/intl.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_biz/msx_finance/msx_order/msx_date_filter_view.dart';
+import 'package:msx/msx_biz/msx_main/msx_index.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_new_funding_history_controller.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_record.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_bill_detail.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_shared/msx_components/msx_tab_bar/msx_tabSize_indicator.dart';
+import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_widgets/msx_dropdown_button.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
-import 'package:msx/msx_widgets/msx_option_bottom_sheet.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
-/// 新资金账户流水。类型和时间筛选只作用于本页，不改现货账单。
+typedef MSXFundingBillDetailOpener = void Function(
+  BuildContext context, {
+  required String type,
+  required String bizId,
+  required bool fromHistory,
+});
+
+/// 资金记录页面（V2）：提供 9 个横向可滑业务 Tab、胶囊时间筛选及双行四象限流水列表。
 class MSXWalletNewFundingHistoryPage extends StatefulWidget {
-  const MSXWalletNewFundingHistoryPage({super.key});
+  const MSXWalletNewFundingHistoryPage({
+    super.key,
+    this.repository,
+    this.initialTab = MSXFundingHistoryTab.overview,
+    this.onOpenBillDetail,
+  });
+
+  final MSXWalletRepository? repository;
+  final MSXFundingHistoryTab initialTab;
+  final MSXFundingBillDetailOpener? onOpenBillDetail;
 
   @override
   State<MSXWalletNewFundingHistoryPage> createState() =>
@@ -23,45 +43,79 @@ class MSXWalletNewFundingHistoryPage extends StatefulWidget {
 }
 
 class _MSXWalletNewFundingHistoryPageState
-    extends State<MSXWalletNewFundingHistoryPage> {
-  final RefreshController _refreshController =
-      RefreshController(initialRefresh: false);
+    extends State<MSXWalletNewFundingHistoryPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
   late final MSXWalletNewFundingHistoryController _controller;
+
+  /// 各业务 Tab 独立维护下拉刷新与上拉加载控件，避免横滑切换时刷新状态互相串扰。
+  final Map<MSXFundingHistoryTab, RefreshController> _refreshControllers = {
+    for (final tab in MSXFundingHistoryTab.values)
+      tab: RefreshController(initialRefresh: false),
+  };
 
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(
+      length: MSXFundingHistoryTab.values.length,
+      initialIndex: widget.initialTab.index,
+      vsync: this,
+    )..addListener(_handleTabControllerChanged);
     _controller = Get.put(
-      MSXWalletNewFundingHistoryController(onLoadSettled: _onLoadSettled),
+      MSXWalletNewFundingHistoryController(
+        repository: widget.repository,
+        initialTab: widget.initialTab,
+        onLoadSettled: _onLoadSettled,
+      ),
     );
   }
 
   @override
   void dispose() {
+    _tabController.removeListener(_handleTabControllerChanged);
+    _tabController.dispose();
     Get.delete<MSXWalletNewFundingHistoryController>();
-    _refreshController.dispose();
+    for (final refreshController in _refreshControllers.values) {
+      refreshController.dispose();
+    }
     super.dispose();
   }
 
-  /// 请求结束后收起下拉或上拉。过期结果不改控件，避免旧筛选盖住新状态。
+  /// 同步点击 TabBar 与左右横滑 TabBarView 的激活索引，按需触发目标 Tab 懒加载。
+  void _handleTabControllerChanged() {
+    if (!mounted) {
+      return;
+    }
+    final nextTab = MSXFundingHistoryTab.values[_tabController.index];
+    if (_controller.activeTab.value != nextTab) {
+      _controller.selectTab(nextTab);
+    }
+  }
+
+  /// 请求结束后收起对应 Tab 的下拉或上拉控件；已被新筛选或翻页淘汰的结果忽略不改。
   void _onLoadSettled(MSXNewFundingHistoryLoadResult result) {
     if (!mounted || !result.applied) {
       return;
     }
-    if (_refreshController.isRefresh) {
+    final refreshController = _refreshControllers[result.tab];
+    if (refreshController == null) {
+      return;
+    }
+    if (refreshController.isRefresh) {
       if (result.success) {
-        _refreshController.refreshCompleted();
+        refreshController.refreshCompleted();
       } else {
-        _refreshController.refreshFailed();
+        refreshController.refreshFailed();
       }
     }
-    if (_refreshController.isLoading) {
+    if (refreshController.isLoading) {
       if (!result.success) {
-        _refreshController.loadFailed();
+        refreshController.loadFailed();
       } else if (result.hasMore) {
-        _refreshController.loadComplete();
+        refreshController.loadComplete();
       } else {
-        _refreshController.loadNoData();
+        refreshController.loadNoData();
       }
       return;
     }
@@ -69,43 +123,13 @@ class _MSXWalletNewFundingHistoryPageState
       return;
     }
     if (result.hasMore) {
-      _refreshController.resetNoData();
+      refreshController.resetNoData();
     } else {
-      _refreshController.loadNoData();
+      refreshController.loadNoData();
     }
   }
 
-  void _showSideSheet() {
-    // 顺序与 MSXNewFundingRecordSideFilter 的声明一致：全部、收入、支出。
-    final labels = [
-      context.l10n().all,
-      context.l10n().wallet_new_funding_income,
-      context.l10n().wallet_new_funding_expense,
-    ];
-    final selectedIndex = _controller.side.value.index;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: context.cvColors().bgFirst,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-      ),
-      builder: (sheetContext) {
-        return MSXOptionBottomSheet(
-          labels: labels,
-          selectedIndex: selectedIndex,
-          onSelected: (index) {
-            Navigator.of(sheetContext).pop();
-            _controller.changeSide(
-              MSXNewFundingRecordSideFilter.values[index],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  /// 日期弹窗复用近 7/30/90 天筛选。未确认前不改当前查询。
+  /// 日期弹窗复用近 7/30/90 天与自定义范围组件，未确认前不改动当前查询状态。
   void _showDateSheet() {
     final current = _controller.dateFilter.value;
     final range =
@@ -130,182 +154,478 @@ class _MSXWalletNewFundingHistoryPageState
     showJCModalBottomSheet(context, context.l10n().date_filter, content, 330);
   }
 
+  /// 跳转充提账单详情：与旧现货账单页保持一致（充值 type=1，提现 type=2 且带 fromHistory=true）。
+  void _openBillDetail(
+    BuildContext context, {
+    required String type,
+    required String bizId,
+    required bool fromHistory,
+  }) {
+    final customOpener = widget.onOpenBillDetail;
+    if (customOpener != null) {
+      customOpener(
+        context,
+        type: type,
+        bizId: bizId,
+        fromHistory: fromHistory,
+      );
+      return;
+    }
+    if (context.findAncestorWidgetOfExactType<InheritedGoRouter>() != null) {
+      if (type == '1' && !fromHistory) {
+        openDepositDetail(context, bizId);
+      } else {
+        context.push(
+          MSXWalletMainRouters.spotBillDetailPage(
+            type,
+            bizId,
+            fromHistory: fromHistory,
+          ),
+        );
+      }
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MSXWalletSpotBillDetail(
+          type: type,
+          bizId: bizId,
+          fromHistory: fromHistory,
+          neepPopRoot: false,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // 页面整体骨架：顶部导航栏、横向可滑业务 Tab、底部分割线、时间胶囊筛选栏与横滑列表区。
+    final colors = context.cvColors();
     return Scaffold(
-      backgroundColor: context.cvColors().bgFirst,
+      backgroundColor: colors.bgFirst,
       appBar: MSXJCAppBar(
         title: context.l10n().wallet_new_funding_history_title,
       ),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildFilters(context),
+          _buildTabs(context),
           MSXCommonDividerLine(
             lineHeight: 0.5,
-            color: context.cvColors().borderSubtle,
+            color: colors.borderSubtle,
           ),
-          Expanded(child: _buildList(context)),
+          _buildTimeFilterBar(context),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              physics: const BouncingScrollPhysics(),
+              children: [
+                for (final tab in MSXFundingHistoryTab.values)
+                  _FundingHistoryTabBody(
+                    key: PageStorageKey<MSXFundingHistoryTab>(tab),
+                    tab: tab,
+                    controller: _controller,
+                    refreshController: _refreshControllers[tab]!,
+                    itemBuilder: (itemContext, item) =>
+                        _buildHistoryItem(itemContext, item),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  /// 筛选条：左侧类型，右侧时间。下拉图标与合约记录一致。
-  Widget _buildFilters(BuildContext context) {
-    final textStyle = context.cvColors().textFirst.s12W500;
+  /// 顶部业务分类 TabBar：采用 16px 字号、底部居中短横线指示器，支持横向滚动与页面横滑联动。
+  Widget _buildTabs(BuildContext context) {
+    final colors = context.cvColors();
     return SizedBox(
       height: 40,
-      child: Padding(
+      child: TabBar(
+        controller: _tabController,
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        dividerHeight: 0,
+        indicatorWeight: 0.1,
+        indicatorSize: TabBarIndicatorSize.label,
+        overlayColor: WidgetStateProperty.all(Colors.transparent),
         padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
+        labelPadding: const EdgeInsets.only(right: 24),
+        labelColor: colors.textFirst,
+        unselectedLabelColor: colors.textThird,
+        labelStyle: colors.textFirst.s16W600,
+        unselectedLabelStyle: colors.textThird.s16W400,
+        indicator: MSXTabSizeIndicator(
+          wantWidth: 16,
+          borderSide: BorderSide(
+            width: 2,
+            color: colors.textFirst,
+          ),
+        ),
+        tabs: [
+          for (final tab in MSXFundingHistoryTab.values)
+            Tab(text: _tabTitle(context, tab), height: 36),
+        ],
+      ),
+    );
+  }
+
+  /// 时间筛选栏：移除旧版「全部/收支」选择器，仅保留左对齐浅灰圆角胶囊时间筛选按钮。
+  Widget _buildTimeFilterBar(BuildContext context) {
+    final colors = context.cvColors();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        MSXUIConstants.px_16,
+        12,
+        MSXUIConstants.px_16,
+        4,
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
         child: Obx(
-          () => Row(
-            children: [
-              MSXJCDropdownButton(
-                title: _sideTitle(context),
-                textStyle: textStyle,
-                onTap: _showSideSheet,
+          () => Material(
+            color: colors.container,
+            borderRadius: BorderRadius.circular(6),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: _showDateSheet,
+              child: Container(
+                height: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _dateTitle(context),
+                      style: colors.textFirst.s12W500,
+                    ),
+                    const SizedBox(width: 4),
+                    SvgPicture.asset(
+                      context.asset(
+                        MsximageAsset.assetSvgMsxIconsIconArrowDown,
+                        noDark: true,
+                      ),
+                      colorFilter: ColorFilter.mode(
+                        colors.textFirst,
+                        BlendMode.srcIn,
+                      ),
+                      width: 12,
+                      height: 12,
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(width: MSXUIConstants.px_16),
-              MSXJCDropdownButton(
-                title: _dateTitle(context),
-                textStyle: textStyle,
-                onTap: _showDateSheet,
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildList(BuildContext context) {
-    return Obx(() {
-      final kind = _controller.loadKind.value;
-      final items = _controller.records;
-      return SmartRefresher(
-        controller: _refreshController,
-        enablePullDown: true,
-        enablePullUp: items.isNotEmpty,
-        onRefresh: () => _controller.reload(replaceWithLoading: false),
-        onLoading: _controller.loadMore,
-        child: _buildListBody(context, kind, items),
+  /// 将异构流水/充提/划转记录映射为统一的双行四象限视图模型并渲染列表项。
+  Widget _buildHistoryItem(BuildContext context, MSXFundingHistoryItem item) {
+    if (item is MSXFundingHistoryFundItem) {
+      final record = item.record;
+      final category = MSXNewFundingRecordDisplay.categoryOf(record);
+      final title = _fundCategoryTitle(context, category);
+      final amount = MSXNewFundingRecordDisplay.signedAmountText(
+        amount: record.amount,
+        currency: record.currency,
+        sign: MSXNewFundingRecordDisplay.amountSignOfSide(record.side),
       );
-    });
+      final subtitle = MSXNewFundingRecordDisplay.subtitleOf(
+        record,
+        titleText: title,
+        rebatePrefix: context.l10n().wallet_new_funding_remark_rebate,
+        accountName: (kind) => _accountName(context, kind),
+        subBizName: (kind) => _subBizName(context, kind),
+        stateLabel: (kind) => _fundStateLabel(context, kind),
+      );
+      return _buildTwoLineRow(
+        context,
+        title: title,
+        amount: amount,
+        time: MSXNewFundingRecordDisplay.timeText(record.timestamp),
+        subtitle: subtitle,
+      );
+    }
+    if (item is MSXFundingHistoryDepositItem) {
+      final record = item.record;
+      final l10n = context.l10n();
+      final title = record.isInternalTransfer
+          ? l10n.wallet_new_funding_internal_transfer_in
+          : l10n.wallet_recharge;
+      final amount = MSXNewFundingRecordDisplay.signedAmountText(
+        amount: record.amount,
+        currency: record.currency,
+        sign: MSXFundingAmountSign.plus,
+      );
+      final subtitle = _depositSubtitle(context, record);
+      final orderId = record.id;
+      return _buildTwoLineRow(
+        context,
+        title: title,
+        amount: amount,
+        time: MSXNewFundingRecordDisplay.timeText(record.createdTimes),
+        subtitle: subtitle,
+        onTap: orderId != null && orderId.isNotEmpty
+            ? () => _openBillDetail(
+                  context,
+                  type: '1',
+                  bizId: orderId,
+                  fromHistory: false,
+                )
+            : null,
+      );
+    }
+    if (item is MSXFundingHistoryWithdrawItem) {
+      final record = item.record;
+      final l10n = context.l10n();
+      final title = record.isInternalTransfer
+          ? l10n.wallet_new_funding_internal_transfer_out
+          : l10n.wallet_withdrawal;
+      final amount = MSXNewFundingRecordDisplay.signedAmountText(
+        amount: record.amount,
+        currency: record.currency,
+        sign: MSXFundingAmountSign.minus,
+      );
+      final subtitle = _withdrawSubtitle(context, record);
+      final orderId = record.id;
+      return _buildTwoLineRow(
+        context,
+        title: title,
+        amount: amount,
+        time: MSXNewFundingRecordDisplay.timeText(record.createdTimes),
+        subtitle: subtitle,
+        onTap: orderId != null && orderId.isNotEmpty
+            ? () => _openBillDetail(
+                  context,
+                  type: '2',
+                  bizId: orderId,
+                  fromHistory: true,
+                )
+            : null,
+      );
+    }
+    if (item is MSXFundingHistoryTransferItem) {
+      final record = item.record;
+      final title = context.l10n().wallet_transfer;
+      final amount = MSXNewFundingRecordDisplay.signedAmountText(
+        amount: record.amount,
+        currency: record.currency,
+        sign: record.amountSign,
+      );
+      final subtitle = record.bizType == null && record.toBizType == null
+          ? MSXNewFundingRecordDisplay.missing
+          : '${getTransferAccount(context, record.bizType)} > ${getTransferAccount(context, record.toBizType)}';
+      return _buildTwoLineRow(
+        context,
+        title: title,
+        amount: amount,
+        time: MSXNewFundingRecordDisplay.timeText(record.createdTime),
+        subtitle: subtitle,
+      );
+    }
+    return const SizedBox.shrink();
   }
 
-  Widget _buildListBody(
-    BuildContext context,
-    MSXNewFundingHistoryLoadKind kind,
-    List<MSXNewFundingRecord> items,
-  ) {
-    if (kind == MSXNewFundingHistoryLoadKind.loading && items.isEmpty) {
-      return Center(
-        child: SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: context.cvColors().main,
-          ),
-        ),
-      );
-    }
-    if (kind == MSXNewFundingHistoryLoadKind.failed && items.isEmpty) {
-      return InkWell(
-        onTap: () => _controller.reload(replaceWithLoading: true),
-        child: MSXEmptyDataWidget(
-          prompt: context.l10n().wallet_new_funding_load_failed,
-          icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
-        ),
-      );
-    }
-    if (items.isEmpty) {
-      return MSXEmptyDataWidget(
-        prompt: context.l10n().wallet_new_funding_no_record,
-        icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
-      );
-    }
-    return ListView.builder(
-      itemCount: items.length,
-      itemBuilder: (context, index) => _buildRecord(context, items[index]),
-    );
-  }
-
-  /// 单条流水：币种和时间在上，类型、备注、金额左右对齐。不展示状态。
-  Widget _buildRecord(BuildContext context, MSXNewFundingRecord record) {
-    final labelStyle = context.cvColors().textThird.s14W400;
-    final valueStyle = context.cvColors().textFirst.s14W500;
-    return Column(
+  /// 双行四象限列表项布局：
+  /// 第一行左侧 16px 主标题、右侧 14px textFirst 带正负号金额；
+  /// 第二行左侧 12px 时间、右侧 12px 单行省略备注/状态/方向。
+  Widget _buildTwoLineRow(
+    BuildContext context, {
+    required String title,
+    required String amount,
+    required String time,
+    required String subtitle,
+    VoidCallback? onTap,
+  }) {
+    final colors = context.cvColors();
+    final content = Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                MSXNewFundingRecordDisplay.currencyTitle(record.currency),
-                style: context.cvColors().textFirst.s16W500,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: colors.textFirst.s16W500,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    amount,
+                    style: colors.textFirst.s14W500,
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                MSXNewFundingRecordDisplay.timeText(record.timestamp),
-                style: context.cvColors().textThird.s12W400,
-              ),
-              const SizedBox(height: 12),
-              _recordRow(
-                context.l10n().type,
-                _sideValue(context, record.side),
-                labelStyle,
-                valueStyle,
-              ),
-              _recordRow(
-                context.l10n().remark,
-                _remarkValue(context, record),
-                labelStyle,
-                valueStyle,
-              ),
-              _recordRow(
-                context.l10n().amount,
-                MSXNewFundingRecordDisplay.amountText(
-                  record.amount,
-                  record.currency,
-                ),
-                labelStyle,
-                valueStyle,
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Text(
+                    time,
+                    style: colors.textThird.s12W400,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: colors.textThird.s12W400,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
         MSXCommonDividerLine(
           lineHeight: 0.5,
-          color: context.cvColors().borderSubtle,
+          color: colors.borderSubtle,
         ),
       ],
     );
+    if (onTap == null) {
+      return content;
+    }
+    return InkWell(
+      onTap: onTap,
+      child: content,
+    );
   }
 
-  Widget _recordRow(
-    String label,
-    String value,
-    TextStyle labelStyle,
-    TextStyle valueStyle,
+  String _depositSubtitle(BuildContext context, MSXFundingDepositRecord record) {
+    if (record.isInternalTransfer) {
+      final sender = record.address ?? record.memo;
+      if (sender != null && sender.isNotEmpty) {
+        return sender;
+      }
+    }
+    final statusText = getSpotDepositStatus(context, record.status);
+    return statusText.isNotEmpty
+        ? statusText
+        : MSXNewFundingRecordDisplay.missing;
+  }
+
+  String _withdrawSubtitle(
+    BuildContext context,
+    MSXFundingWithdrawRecord record,
   ) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Text(label, style: labelStyle),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value,
-              style: valueStyle,
-              textAlign: TextAlign.end,
-            ),
-          ),
-        ],
-      ),
-    );
+    if (record.isInternalTransfer) {
+      final target = record.address ?? record.memo;
+      if (target != null && target.isNotEmpty) {
+        return context.l10n().wallet_new_funding_transfer_to_target(target);
+      }
+    }
+    final statusText = getSpotWithdrawStatus(context, record.status);
+    return statusText.isNotEmpty
+        ? statusText
+        : MSXNewFundingRecordDisplay.missing;
+  }
+
+  /// 顶部 9 个业务 Tab 标题本地化映射。
+  String _tabTitle(BuildContext context, MSXFundingHistoryTab tab) {
+    final l10n = context.l10n();
+    switch (tab) {
+      case MSXFundingHistoryTab.overview:
+        return l10n.wallet_overview;
+      case MSXFundingHistoryTab.deposit:
+        return l10n.wallet_recharge;
+      case MSXFundingHistoryTab.withdraw:
+        return l10n.wallet_withdrawal;
+      case MSXFundingHistoryTab.transfer:
+        return l10n.wallet_transfer;
+      case MSXFundingHistoryTab.xcard:
+        return l10n.wallet_new_funding_tab_xcard;
+      case MSXFundingHistoryTab.preIpo:
+        return l10n.wallet_new_funding_tab_pre_ipo;
+      case MSXFundingHistoryTab.activityReward:
+        return l10n.wallet_new_funding_remark_activity_reward;
+      case MSXFundingHistoryTab.rebate:
+        return l10n.wallet_new_funding_remark_rebate;
+      case MSXFundingHistoryTab.airdrop:
+        return l10n.launchpad_airdrop;
+    }
+  }
+
+  /// 流水业务分类与左上角主标题的多语言映射。
+  String _fundCategoryTitle(
+    BuildContext context,
+    MSXNewFundingRecordCategory category,
+  ) {
+    final l10n = context.l10n();
+    switch (category) {
+      case MSXNewFundingRecordCategory.transfer:
+        return l10n.wallet_transfer;
+      case MSXNewFundingRecordCategory.chainDeposit:
+        return l10n.wallet_recharge;
+      case MSXNewFundingRecordCategory.chainWithdraw:
+        return l10n.wallet_withdrawal;
+      case MSXNewFundingRecordCategory.internalTransferIn:
+        return l10n.wallet_new_funding_internal_transfer_in;
+      case MSXNewFundingRecordCategory.internalTransferOut:
+        return l10n.wallet_new_funding_internal_transfer_out;
+      case MSXNewFundingRecordCategory.internalTransfer:
+        return l10n.wallet_new_funding_remark_internal_transfer;
+      case MSXNewFundingRecordCategory.xcardRechargeCard:
+        return l10n.wallet_new_funding_xcard_recharge_card_title;
+      case MSXNewFundingRecordCategory.xcardWithdraw:
+        return l10n.wallet_new_funding_xcard_withdraw_title;
+      case MSXNewFundingRecordCategory.xcardGlobalRemittance:
+        return l10n.wallet_new_funding_xcard_global_remittance_title;
+      case MSXNewFundingRecordCategory.xcardManualRecharge:
+        return l10n.wallet_new_funding_xcard_manual_recharge_title;
+      case MSXNewFundingRecordCategory.xcardFirstRecharge:
+        return l10n.wallet_new_funding_xcard_first_recharge_title;
+      case MSXNewFundingRecordCategory.xcardCashback:
+        return l10n.wallet_new_funding_xcard_cashback_title;
+      case MSXNewFundingRecordCategory.xcardSupremeGift:
+        return l10n.wallet_new_funding_xcard_supreme_gift_title;
+      case MSXNewFundingRecordCategory.xcardOther:
+        return l10n.wallet_new_funding_tab_xcard;
+      case MSXNewFundingRecordCategory.ipoSubscribe:
+        return l10n.wallet_new_funding_ipo_subscribe_title;
+      case MSXNewFundingRecordCategory.ipoRedeem:
+        return l10n.wallet_new_funding_ipo_redeem_title;
+      case MSXNewFundingRecordCategory.ipoRefund:
+        return l10n.wallet_new_funding_ipo_refund_title;
+      case MSXNewFundingRecordCategory.ipoOther:
+        return l10n.wallet_new_funding_tab_pre_ipo;
+      case MSXNewFundingRecordCategory.activityReward:
+        return l10n.wallet_new_funding_reward_welfare_title;
+      case MSXNewFundingRecordCategory.rebate:
+        return l10n.wallet_new_funding_rebate_invite_title;
+      case MSXNewFundingRecordCategory.airdrop:
+        return l10n.launchpad_airdrop;
+      case MSXNewFundingRecordCategory.other:
+        return l10n.jc_other;
+    }
+  }
+
+  String _fundStateLabel(
+    BuildContext context,
+    MSXNewFundingRecordStateKind kind,
+  ) {
+    final l10n = context.l10n();
+    switch (kind) {
+      case MSXNewFundingRecordStateKind.pending:
+        return l10n.finance_state_pending;
+      case MSXNewFundingRecordStateKind.success:
+        return l10n.success;
+      case MSXNewFundingRecordStateKind.failure:
+        return l10n.failed;
+      case MSXNewFundingRecordStateKind.unknown:
+        return MSXNewFundingRecordDisplay.missing;
+    }
   }
 
   MSXNewFundingDateFilterKind _dateKind(MSXFilterDateActionData data) {
@@ -319,17 +639,6 @@ class _MSXWalletNewFundingHistoryPageState
       return MSXNewFundingDateFilterKind.last90;
     }
     return MSXNewFundingDateFilterKind.range;
-  }
-
-  String _sideTitle(BuildContext context) {
-    switch (_controller.side.value) {
-      case MSXNewFundingRecordSideFilter.all:
-        return context.l10n().all;
-      case MSXNewFundingRecordSideFilter.income:
-        return context.l10n().wallet_new_funding_income;
-      case MSXNewFundingRecordSideFilter.expense:
-        return context.l10n().wallet_new_funding_expense;
-    }
   }
 
   String _dateTitle(BuildContext context) {
@@ -351,59 +660,6 @@ class _MSXWalletNewFundingHistoryPageState
           return context.l10n().wallet_new_funding_any_time;
         }
         return '${format.format(start)} ${context.l10n().wallet_transfer_to} ${format.format(end)}';
-    }
-  }
-
-  String _sideValue(BuildContext context, String? side) {
-    switch (MSXNewFundingRecordDisplay.sideKindOf(side)) {
-      case MSXNewFundingRecordSideKind.income:
-        return context.l10n().wallet_new_funding_income;
-      case MSXNewFundingRecordSideKind.expense:
-        return context.l10n().wallet_new_funding_expense;
-      case MSXNewFundingRecordSideKind.unknown:
-        return MSXNewFundingRecordDisplay.missing;
-    }
-  }
-
-  String _remarkValue(BuildContext context, MSXNewFundingRecord record) {
-    return MSXNewFundingRecordDisplay.remarkText(
-      record,
-      label: (kind) => _remarkLabel(context, kind),
-      accountName: (kind) => _accountName(context, kind),
-      subBizName: (kind) => _subBizName(context, kind),
-    );
-  }
-
-  String _remarkLabel(
-      BuildContext context, MSXNewFundingRecordRemarkKind kind) {
-    final l10n = context.l10n();
-    switch (kind) {
-      case MSXNewFundingRecordRemarkKind.transfer:
-        return l10n.wallet_transfer;
-      case MSXNewFundingRecordRemarkKind.activityReward:
-        return l10n.wallet_new_funding_remark_activity_reward;
-      case MSXNewFundingRecordRemarkKind.internalTransfer:
-        return l10n.wallet_new_funding_remark_internal_transfer;
-      case MSXNewFundingRecordRemarkKind.chainDeposit:
-        return l10n.wallet_new_funding_remark_chain_deposit;
-      case MSXNewFundingRecordRemarkKind.chainWithdraw:
-        return l10n.wallet_new_funding_remark_withdraw;
-      case MSXNewFundingRecordRemarkKind.globalRemittance:
-        return l10n.wallet_new_funding_remark_global_remittance;
-      case MSXNewFundingRecordRemarkKind.cardWithdraw:
-        return l10n.wallet_new_funding_remark_card_withdraw;
-      case MSXNewFundingRecordRemarkKind.cardTopUp:
-        return l10n.wallet_new_funding_remark_card_top_up;
-      case MSXNewFundingRecordRemarkKind.ipoRedeem:
-        return l10n.wallet_new_funding_remark_ipo_add;
-      case MSXNewFundingRecordRemarkKind.ipoSubscribe:
-        return l10n.wallet_new_funding_remark_ipo_sub;
-      case MSXNewFundingRecordRemarkKind.ipoRefund:
-        return l10n.wallet_new_funding_remark_ipo_refund;
-      case MSXNewFundingRecordRemarkKind.rebate:
-        return l10n.wallet_new_funding_remark_rebate;
-      case MSXNewFundingRecordRemarkKind.other:
-        return l10n.jc_other;
     }
   }
 
@@ -431,5 +687,107 @@ class _MSXWalletNewFundingHistoryPageState
       case MSXNewFundingSubBizKind.invite:
         return context.l10n().wallet_new_funding_remark_sub_biz_invite;
     }
+  }
+}
+
+/// 单个业务 Tab 的列表容器：保活已挂载的滚动位置，响应自身 Tab 的加载、空态、失败重试与列表更新。
+class _FundingHistoryTabBody extends StatefulWidget {
+  const _FundingHistoryTabBody({
+    super.key,
+    required this.tab,
+    required this.controller,
+    required this.refreshController,
+    required this.itemBuilder,
+  });
+
+  final MSXFundingHistoryTab tab;
+  final MSXWalletNewFundingHistoryController controller;
+  final RefreshController refreshController;
+  final Widget Function(BuildContext context, MSXFundingHistoryItem item)
+      itemBuilder;
+
+  @override
+  State<_FundingHistoryTabBody> createState() => _FundingHistoryTabBodyState();
+}
+
+class _FundingHistoryTabBodyState extends State<_FundingHistoryTabBody>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    // TabBarView 横滑将相邻子页推入视口时按需触发懒加载，已加载或请求中时自动跳过。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        widget.controller.ensureLoaded(widget.tab);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    // 监听当前 Tab 专属的加载状态与记录列表，隔离其他 Tab 的状态刷新。
+    return Obx(() {
+      final kind = widget.controller.loadKindOf(widget.tab).value;
+      final items = widget.controller.itemsOf(widget.tab);
+      return SmartRefresher(
+        controller: widget.refreshController,
+        enablePullDown: true,
+        enablePullUp:
+            items.isNotEmpty && widget.tab != MSXFundingHistoryTab.airdrop,
+        onRefresh: () => widget.controller.reload(
+          tab: widget.tab,
+          replaceWithLoading: false,
+        ),
+        onLoading: () => widget.controller.loadMore(tab: widget.tab),
+        child: _buildBody(context, kind, items),
+      );
+    });
+  }
+
+  /// 分支渲染列表区：首屏加载中、加载失败点击重试、空状态「暂无资金记录」与正常列表。
+  Widget _buildBody(
+    BuildContext context,
+    MSXNewFundingHistoryLoadKind kind,
+    List<MSXFundingHistoryItem> items,
+  ) {
+    if (kind == MSXNewFundingHistoryLoadKind.loading && items.isEmpty) {
+      return Center(
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: context.cvColors().main,
+          ),
+        ),
+      );
+    }
+    if (kind == MSXNewFundingHistoryLoadKind.failed && items.isEmpty) {
+      return InkWell(
+        onTap: () => widget.controller.reload(
+          tab: widget.tab,
+          replaceWithLoading: true,
+        ),
+        child: MSXEmptyDataWidget(
+          prompt: context.l10n().wallet_new_funding_load_failed,
+          icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
+        ),
+      );
+    }
+    if (items.isEmpty) {
+      return MSXEmptyDataWidget(
+        prompt: context.l10n().wallet_new_funding_no_record,
+        icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
+      );
+    }
+    return ListView.builder(
+      itemCount: items.length,
+      itemBuilder: (itemContext, index) =>
+          widget.itemBuilder(itemContext, items[index]),
+    );
   }
 }

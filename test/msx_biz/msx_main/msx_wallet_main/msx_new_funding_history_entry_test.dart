@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_biz/msx_main/msx_index.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_new_funding_history_controller.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_record.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_history_page.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
@@ -13,17 +18,108 @@ import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_main.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 
+/// 页面交互测试用内存仓储：隔离网络，提供各业务 Tab 的样例数据。
+class _MockHistoryPageRepository extends MSXWalletRepository {
+  int airdropCalls = 0;
+
+  @override
+  Future<MSXNewFundingRecordPage?> getFundRecords(
+    MSXNewFundingRecordQuery query,
+  ) async {
+    return const MSXNewFundingRecordPage(
+      hasNext: false,
+      items: [
+        MSXNewFundingRecord(
+          id: 'fund-1',
+          currency: 'USDT',
+          amount: '100.00000000',
+          side: 'SUB',
+          type: 'FUND_STD_SUB',
+          bizType: 'FUND',
+          toBizType: null,
+          timestamp: 1791247923000,
+          bizScene: 'XCARD.GLOBAL_REMITTANCE',
+          remark: 'Ryan',
+          state: 'SUCCESS',
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<MSXFundingDepositPage?> getFundingDepositOrders(
+    MSXFundingWalletOrderQuery query,
+  ) async {
+    return const MSXFundingDepositPage(
+      hasNext: false,
+      items: [
+        MSXFundingDepositRecord(
+          id: 'dep-9001',
+          type: 0,
+          currency: 'USDT',
+          amount: '199.90000000',
+          status: 3,
+          createdTimes: 1791247923000,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<MSXFundingWithdrawPage?> getFundingWithdrawOrders(
+    MSXFundingWalletOrderQuery query,
+  ) async {
+    return const MSXFundingWithdrawPage(
+      hasNext: false,
+      items: [
+        MSXFundingWithdrawRecord(
+          id: 'wd-9002',
+          type: 1,
+          currency: 'USDT',
+          amount: '50.00000000',
+          status: 3,
+          createdTimes: 1791247923000,
+          address: '30293920101',
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<MSXFundingTransferPage?> getFundingTransferRecords(
+    MSXFundingTransferQuery query,
+  ) async {
+    return const MSXFundingTransferPage(
+      hasNext: false,
+      items: [
+        MSXFundingTransferRecord(
+          id: 'tr-9003',
+          currency: 'USDT',
+          amount: '25.00000000',
+          bizType: 'FUND',
+          toBizType: 'FUTURES_RWA_U',
+          state: 1,
+          createdTime: 1791247923000,
+        ),
+      ],
+    );
+  }
+}
+
 void main() {
   late MSXUserInfoModel? previousUser;
 
   setUp(() async {
     await Lokalise.initMock();
-    // 未登录时资金流水页直接进入空状态，不发真实请求。
+    // 默认置为未登录，验证空态时不触发真实请求。
     previousUser = MSXUserInfoCase().getUserInfoCase;
     MSXUserInfoCase().setUserInfoCase = null;
   });
 
   tearDown(() {
+    if (Get.isRegistered<MSXWalletNewFundingHistoryController>()) {
+      Get.delete<MSXWalletNewFundingHistoryController>();
+    }
     MSXUserInfoCase().setUserInfoCase = previousUser;
   });
 
@@ -48,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('充值、提现等入口打开资金流水页，而不是旧的资金历史记录页', (tester) async {
+  testWidgets('充值、提现等入口打开资金记录页，移除全部下拉与导出按钮', (tester) async {
     await mountEntry(tester);
 
     await tester.tap(find.text('entry'));
@@ -59,10 +155,13 @@ void main() {
     final strings =
         Lt.of(tester.element(find.byType(MSXWalletNewFundingHistoryPage)));
     expect(find.text(strings.wallet_new_funding_history_title), findsOneWidget);
-    expect(find.text(strings.wallet_new_funding_no_record), findsOneWidget);
+    expect(find.text(strings.wallet_new_funding_any_time), findsOneWidget);
+    expect(find.text(strings.all), findsNothing);
+    expect(find.text('导出'), findsNothing);
+    expect(find.text(strings.wallet_new_funding_no_record), findsWidgets);
   });
 
-  testWidgets('从资金流水页返回后释放页面 Controller', (tester) async {
+  testWidgets('从资金记录页返回后释放页面 Controller', (tester) async {
     await mountEntry(tester);
 
     await tester.tap(find.text('entry'));
@@ -75,5 +174,123 @@ void main() {
 
     expect(find.byType(MSXWalletNewFundingHistoryPage), findsNothing);
     expect(Get.isRegistered<MSXWalletNewFundingHistoryController>(), isFalse);
+  });
+
+  testWidgets('GoRouter 路由表注册资金记录页并支持声明式跳转', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/root',
+      routes: [
+        GoRoute(
+          path: '/root',
+          builder: (context, state) => Scaffold(
+            body: TextButton(
+              onPressed: () => pushNewFundingHistory(context),
+              child: const Text('go-entry'),
+            ),
+          ),
+        ),
+        ...MSXWalletMainRouters.mainRouters,
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(MSXAppTheme(
+      theme: MSXAppThemeData.dark(),
+      child: MaterialApp.router(
+        routerConfig: router,
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('go-entry'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MSXWalletNewFundingHistoryPage), findsOneWidget);
+  });
+
+  testWidgets('展示 9 个业务 Tab、14px textFirst 金额、横滑切换、充提跳转详情与空投空状态',
+      (tester) async {
+    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel()
+      ..userId = 1
+      ..token = 'mock-token';
+    final repository = _MockHistoryPageRepository();
+    final openedDetails = <String>[];
+
+    await tester.pumpWidget(MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: MaterialApp(
+        navigatorObservers: [defaultLifecycleObserver],
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: MSXWalletNewFundingHistoryPage(
+          repository: repository,
+          onOpenBillDetail: (
+            context, {
+            required type,
+            required bizId,
+            required fromHistory,
+          }) {
+            openedDetails.add('$type:$bizId:$fromHistory');
+          },
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final pageContext =
+        tester.element(find.byType(MSXWalletNewFundingHistoryPage));
+    final colors = MSXAppTheme.of(pageContext).colors;
+
+    // 1. 总览双行四象限渲染：右上角金额 14px textFirst，点击总览项不跳转。
+    expect(find.text('Xcard-全球速汇'), findsOneWidget);
+    expect(find.text('Ryan'), findsOneWidget);
+    final overviewAmountFinder = find.text('-100.00000000 USDT');
+    expect(overviewAmountFinder, findsOneWidget);
+    final amountWidget = tester.widget<Text>(overviewAmountFinder);
+    expect(amountWidget.style?.fontSize, 14);
+    expect(amountWidget.style?.color, colors.textFirst);
+
+    await tester.tap(find.text('Xcard-全球速汇'));
+    await tester.pumpAndSettle();
+    expect(openedDetails, isEmpty);
+
+    // 2. 向左横滑 TabBarView 切换到「充值」Tab，点击列表项跳转充值详情（type=1, fromHistory=false）。
+    await tester.drag(find.byType(TabBarView), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('+199.90000000 USDT'), findsOneWidget);
+
+    await tester.tap(find.text('+199.90000000 USDT'));
+    await tester.pumpAndSettle();
+    expect(openedDetails, ['1:dep-9001:false']);
+
+    // 3. 点击「提现」Tab，内部转账转出展示「转账给 ...」，点击列表项跳转提现详情（type=2, fromHistory=true）。
+    await tester.tap(find.widgetWithText(Tab, '提现'));
+    await tester.pumpAndSettle();
+    expect(find.text('内部转账-转出'), findsOneWidget);
+    expect(find.text('转账给 30293920101'), findsOneWidget);
+
+    await tester.tap(find.text('-50.00000000 USDT'));
+    await tester.pumpAndSettle();
+    expect(openedDetails, ['1:dep-9001:false', '2:wd-9002:true']);
+
+    // 4. 点击「划转」Tab，展示方向副文案且点击不跳转。
+    await tester.tap(find.widgetWithText(Tab, '划转'));
+    await tester.pumpAndSettle();
+    expect(find.text('-25.00000000 USDT'), findsOneWidget);
+    await tester.tap(find.text('-25.00000000 USDT'));
+    await tester.pumpAndSettle();
+    expect(openedDetails, hasLength(2));
+
+    // 5. 横滑顶部 TabBar 至末尾「空投」Tab，点击后直接显示「暂无资金记录」。
+    await tester.drag(find.byType(TabBar), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(Tab, '空投'), findsOneWidget);
+    await tester.tap(find.widgetWithText(Tab, '空投'));
+    await tester.pumpAndSettle();
+    expect(find.text('暂无资金记录'), findsWidgets);
   });
 }

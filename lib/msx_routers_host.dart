@@ -199,8 +199,12 @@ void pushFundingRecords(BuildContext context, {MSXSpotFundsHistoryTag? index}) {
   context.push(MSXRouterManifest.spotFundsHistoryMain(type));
 }
 
-/// 资金账户流水，USDT 与 RWA 代币的充值、提现均在此页展示
+/// 资金记录页入口：应用内优先走 GoRouter 声明式路由以支持充提详情页入栈，纯测试环境回退至 Navigator。
 void pushNewFundingHistory(BuildContext context) {
+  if (context.findAncestorWidgetOfExactType<InheritedGoRouter>() != null) {
+    context.push(MSXWalletMainRouters.walletNewFundingHistoryPath);
+    return;
+  }
   Navigator.of(context).push(
     MaterialPageRoute(builder: (_) => const MSXWalletNewFundingHistoryPage()),
   );
