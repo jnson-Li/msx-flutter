@@ -11815,5 +11815,7 @@
     "xcard_application_partner_growth": "Ongoing earnings",
     "xcard_application_partner_growth_desc": "Earn as users pay, trade and invest across the ecosystem",
     "xcard_application_partner_rewards": "Uncapped incentives",
-    "xcard_application_partner_rewards_desc": "Partner once and keep benefiting as the user base grows"
+    "xcard_application_partner_rewards_desc": "Partner once and keep benefiting as the user base grows",
+    "futures_margin_type_unsupported": "This trading pair does not support this margin mode.",
+    "futures_margin_type_config_unavailable": "Margin mode configuration is unavailable. Please refresh and try again."
 }

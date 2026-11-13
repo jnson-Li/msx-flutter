@@ -11853,5 +11853,7 @@
     "xcard_application_partner_growth": "Thu nhập liên tục",
     "xcard_application_partner_growth_desc": "Kiếm thu nhập khi người dùng thanh toán, giao dịch và đầu tư trong hệ sinh thái",
     "xcard_application_partner_rewards": "Ưu đãi không giới hạn",
-    "xcard_application_partner_rewards_desc": "Hợp tác một lần và tiếp tục hưởng lợi khi số lượng người dùng tăng lên"
+    "xcard_application_partner_rewards_desc": "Hợp tác một lần và tiếp tục hưởng lợi khi số lượng người dùng tăng lên",
+    "futures_margin_type_unsupported": "Cặp giao dịch này không hỗ trợ chế độ ký quỹ này.",
+    "futures_margin_type_config_unavailable": "Cấu hình chế độ ký quỹ hiện không khả dụng. Vui lòng làm mới và thử lại."
 }

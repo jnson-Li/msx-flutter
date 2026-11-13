@@ -391,6 +391,15 @@ class MSXFuturesSymbolModel {
   /// 支持仓位类型
   String supportPositionType = "";
 
+  /// 至少识别一种有效类型才视为配置可用，避免把缺失配置误报为币对不支持。
+  bool get hasSupportedPositionTypes =>
+      supportsPositionType('CROSSED') || supportsPositionType('ISOLATED');
+
+  /// 接口使用逗号分隔的完整类型名；缺失或未知配置不授予切换能力。
+  bool supportsPositionType(String type) =>
+      (type == 'CROSSED' || type == 'ISOLATED') &&
+      supportPositionType.split(',').map((value) => value.trim()).contains(type);
+
   /// 币种中文
   String cnName = "";
 

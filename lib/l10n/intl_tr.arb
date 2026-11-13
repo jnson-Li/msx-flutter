@@ -11853,5 +11853,7 @@
     "xcard_application_partner_growth": "Sürekli kazanç",
     "xcard_application_partner_growth_desc": "Kullanıcılar ekosistemde ödeme, alım satım ve yatırım yaptıkça kazanın",
     "xcard_application_partner_rewards": "Üst sınırı olmayan teşvikler",
-    "xcard_application_partner_rewards_desc": "Bir kez iş ortağı olun ve kullanıcı tabanı büyüdükçe avantajlardan yararlanın"
+    "xcard_application_partner_rewards_desc": "Bir kez iş ortağı olun ve kullanıcı tabanı büyüdükçe avantajlardan yararlanın",
+    "futures_margin_type_unsupported": "Bu işlem çifti bu marjin modunu desteklemiyor.",
+    "futures_margin_type_config_unavailable": "Marjin modu yapılandırması kullanılamıyor. Lütfen yenileyip tekrar deneyin."
 }

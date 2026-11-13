@@ -6,6 +6,32 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
 
+// 只隔离网络边界，弹窗校验、成功提交及状态刷新仍走同一条生产链路。
+typedef MarginTypeSubmit =
+    Future<void> Function(
+      MSXKlineMarketType market,
+      String symbol,
+      String positionType,
+      bool allSymbols,
+    );
+final marginTypeSubmitProvider = Provider<MarginTypeSubmit>(
+  (ref) => (market, symbol, type, all) async {
+    await MSXFuturesRepository(type: market).updatePositionType(
+      symbol: symbol,
+      positionSide: 'BOTH',
+      positionType: type,
+      isAllSymbol: all,
+    );
+  },
+);
+final marginTypePositionsLoaderProvider =
+    Provider<
+      Future<List<MSXFuturesPositionModel>> Function(MSXKlineMarketType)
+    >(
+      (ref) =>
+          (market) => MSXFuturesRepository(type: market).allPositionList(),
+    );
+
 /// 保证金模式弹窗
 void showMarginTypeDialog(
   BuildContext context, {
@@ -47,6 +73,7 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
   bool _isSelectedCross = true;
   // 是否选中对所有交易对生效
   bool _isAllSymbol = false;
+  bool _isSubmitting = false;
 
   // 是否可以切换仓位类型
   bool _isHaveAnyPositionOrEntrust() {
@@ -66,44 +93,79 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
     return _body();
   }
 
-  void _fetchUpdate() async {
+  Future<void> _fetchUpdate() async {
     final symbol = widget.symbolM.symbol;
     final pType = _isSelectedCross ? "CROSSED" : "ISOLATED";
+    if (_isSubmitting || !widget.symbolM.supportsPositionType(pType)) return;
+    final allSymbols = _isAllSymbol;
+    final identity = ref.read(leverageAccountProvider);
+    final account = identity();
+    if (account == null) return;
+    final submit = ref.read(marginTypeSubmitProvider);
+    final positions = ref.read(marginTypePositionsLoaderProvider);
+    final notifier = ref.read(
+      futuresStateProvider(type: widget.coinType).notifier,
+    );
+    final mode = ref.read(leverModelProvider(widget.coinType).notifier);
+    setState(() => _isSubmitting = true);
 
     EasyLoading.show();
-    MSXUserBehaviorTracker().trackButtonClick('切换保证金弹框确认按钮点击', screenName: '合约保证金模式切换弹框', extraData: {
-      'symbol': symbol,
-      'positionSide': 'BOTH',
-      'positionType': pType,
-      'isAllSymbol': _isAllSymbol
-    });
+    MSXUserBehaviorTracker().trackButtonClick(
+      '切换保证金弹框确认按钮点击',
+      screenName: '合约保证金模式切换弹框',
+      extraData: {
+        'symbol': symbol,
+        'positionSide': 'BOTH',
+        'positionType': pType,
+        'isAllSymbol': _isAllSymbol,
+      },
+    );
 
-    MSXEventsTrackUtil.track(futuresMarginModeSwitchClick, properties: {
-      'from_mode': widget.isCross ? "CROSSED" : "ISOLATED",
-      'to_mode': pType,
-      'symbol': symbol,
-      'contract_type': widget.coinType.eventTrackType,
-    });
+    MSXEventsTrackUtil.track(
+      futuresMarginModeSwitchClick,
+      properties: {
+        'from_mode': widget.isCross ? "CROSSED" : "ISOLATED",
+        'to_mode': pType,
+        'symbol': symbol,
+        'contract_type': widget.coinType.eventTrackType,
+      },
+    );
 
     try {
-      await MSXFuturesRepository(type: widget.coinType).updatePositionType(
+      await submit(widget.coinType, symbol, pType, allSymbols);
+      if (!mounted || identity() != account) return;
+      // 仅在接口成功后同步空仓回退配置；查询返回 null 时也能展示刚保存的类型。
+      // 持仓与账户模式刷新完成再关闭，查询失败不回滚已成功保存的选择。
+      notifier.applyMarginTypeChange(
         symbol: symbol,
-        positionSide: "BOTH",
         positionType: pType,
-        isAllSymbol: _isAllSymbol,
+        allSymbols: allSymbols,
       );
-    } catch (e) {
+      try {
+        await Future.wait([
+          notifier.refreshPositions(() => positions(widget.coinType)),
+          mode.getLeverageMode(),
+        ]);
+      } catch (error) {
+        logger.w(
+          'Margin type refresh failed: market=${widget.coinType.name}, error=${error.runtimeType}',
+        );
+        if (mounted && identity() == account) {
+          XCMToast.warning(context.l10n().connection_failed_try_again);
+        }
+      }
+      if (mounted && identity() == account) context.pop();
+    } catch (error) {
+      logger.w(
+        'Margin type change failed: market=${widget.coinType.name}, error=${error.runtimeType}',
+      );
+      if (mounted && identity() == account) {
+        XCMToast.error(context.l10n().set_fail);
+      }
+    } finally {
+      EasyLoading.dismiss();
+      if (mounted) setState(() => _isSubmitting = false);
     }
-    // 刷新数据
-    EasyLoading.dismiss();
-
-    final apiServer = MSXFuturesRepository(type: widget.coinType);
-
-    MSXFuturesSateNotifier stateNotifier =
-        ref.read(futuresStateProvider(type: widget.coinType).notifier);
-    stateNotifier.refreshPositions(() => apiServer.allPositionList());
-    ref.read(leverModelProvider(widget.coinType).notifier).getLeverageMode();
-    context.pop();
   }
 
   Widget _body() {
@@ -137,7 +199,8 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
 
   Widget _confirmButton() {
     return InkWell(
-      onTap: () {
+      onTap: _isSubmitting ? null : () {
+        if (!_canSelectPositionType(_isSelectedCross)) return;
         if (_isHaveAnyPositionOrEntrust()) {
           XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
           return;
@@ -168,6 +231,7 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
           Flexible(
             child: InkWell(
               onTap: () {
+                if (_isSubmitting) return;
                 setState(() {
                   _isAllSymbol = !_isAllSymbol;
                 });
@@ -253,6 +317,7 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
     required String subTitle,
     required bool isCross,
   }) {
+    final supported = widget.symbolM.supportsPositionType(isCross ? 'CROSSED' : 'ISOLATED');
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       width: double.infinity,
@@ -263,7 +328,8 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
             : Border.fromBorderSide(BorderSide(color: context.cvColors().borderStrong, width: 1)),
       ),
       child: InkWell(
-        onTap: () {
+        onTap: _isSubmitting ? null : () {
+          if (!_canSelectPositionType(isCross)) return;
           if (_isHaveAnyPositionOrEntrust()) {
             XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
             return;
@@ -277,7 +343,7 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
           children: [
             Text(
               title,
-              style: context.cvColors().textFirst.s16W500,
+              style: supported ? context.cvColors().textFirst.s16W500 : context.cvColors().textThird.s16W500,
             ),
             const SizedBox(height: 8),
             Text(subTitle,
@@ -290,5 +356,16 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
         ),
       ),
     );
+  }
+
+  // 灰色表示不可选，但保留点击反馈；配置不可用与明确不支持分别提示。
+  bool _canSelectPositionType(bool isCross) {
+    if (widget.symbolM.supportsPositionType(isCross ? 'CROSSED' : 'ISOLATED')) {
+      return true;
+    }
+    XCMToast.warning(widget.symbolM.hasSupportedPositionTypes
+        ? context.l10n().futures_margin_type_unsupported
+        : context.l10n().futures_margin_type_config_unavailable);
+    return false;
   }
 }

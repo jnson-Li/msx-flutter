@@ -237,6 +237,30 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
     state = state.copyWith(symbolM: model);
   }
 
+  /// 切换成功后同步空仓配置；全币对设置只更新明确支持目标类型的币对，
+  /// 不修改杠杆、其他市场或持仓。后续查询持仓和账户模式仍以服务端为准。
+  void applyMarginTypeChange({
+    required String symbol,
+    required String positionType,
+    required bool allSymbols,
+  }) {
+    MSXFuturesSymbolModel update(MSXFuturesSymbolModel model) {
+      if ((!allSymbols && model.symbol != symbol) ||
+          !model.supportsPositionType(positionType)) {
+        return model;
+      }
+      return MSXFuturesSymbolModel.fromMap({
+        ...model.toMap(),
+        'initPositionType': positionType,
+      });
+    }
+
+    state = state.copyWith(
+      symbolM: update(state.symbolM),
+      allSymbolList: state.allSymbolList.map(update).toList(),
+    );
+  }
+
   /// 调整杠杆成功后同步本地展示（无持仓时页面读 initLeverage）
   void applyLeverageChange({
     required String symbol,

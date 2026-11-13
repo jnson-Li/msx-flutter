@@ -11853,5 +11853,7 @@
     "xcard_application_partner_growth": "Penghasilan berkelanjutan",
     "xcard_application_partner_growth_desc": "Dapatkan penghasilan saat pengguna melakukan pembayaran, perdagangan, dan investasi di ekosistem",
     "xcard_application_partner_rewards": "Insentif tanpa batas",
-    "xcard_application_partner_rewards_desc": "Bermitra sekali dan terus raih manfaat seiring bertambahnya jumlah pengguna"
+    "xcard_application_partner_rewards_desc": "Bermitra sekali dan terus raih manfaat seiring bertambahnya jumlah pengguna",
+    "futures_margin_type_unsupported": "Pasangan perdagangan ini tidak mendukung mode margin ini.",
+    "futures_margin_type_config_unavailable": "Konfigurasi mode margin tidak tersedia. Muat ulang dan coba lagi."
 }

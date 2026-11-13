@@ -11839,5 +11839,7 @@
     "xcard_application_partner_growth": "全場景持續受益",
     "xcard_application_partner_growth_desc": "隨用戶在生態中支付、交易及投資持續獲益",
     "xcard_application_partner_rewards": "獎勵不設上限",
-    "xcard_application_partner_rewards_desc": "一次合作，共享用戶持續成長紅利"
+    "xcard_application_partner_rewards_desc": "一次合作，共享用戶持續成長紅利",
+    "futures_margin_type_unsupported": "目前交易對不支援此保證金模式",
+    "futures_margin_type_config_unavailable": "保證金模式設定暫不可用，請重新整理後重試"
 }

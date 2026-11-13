@@ -11853,5 +11853,7 @@
     "xcard_application_partner_growth": "Pendapatan berterusan",
     "xcard_application_partner_growth_desc": "Jana pendapatan apabila pengguna membayar, berdagang dan melabur dalam ekosistem",
     "xcard_application_partner_rewards": "Insentif tanpa had",
-    "xcard_application_partner_rewards_desc": "Bekerjasama sekali dan terus raih manfaat apabila bilangan pengguna meningkat"
+    "xcard_application_partner_rewards_desc": "Bekerjasama sekali dan terus raih manfaat apabila bilangan pengguna meningkat",
+    "futures_margin_type_unsupported": "Pasangan dagangan ini tidak menyokong mod margin ini.",
+    "futures_margin_type_config_unavailable": "Konfigurasi mod margin tidak tersedia. Sila muat semula dan cuba lagi."
 }

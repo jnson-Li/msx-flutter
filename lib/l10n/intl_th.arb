@@ -11853,5 +11853,7 @@
     "xcard_application_partner_growth": "รายได้ต่อเนื่อง",
     "xcard_application_partner_growth_desc": "สร้างรายได้เมื่อผู้ใช้ชำระเงิน ซื้อขาย และลงทุนในระบบนิเวศ",
     "xcard_application_partner_rewards": "สิทธิประโยชน์ไม่จำกัด",
-    "xcard_application_partner_rewards_desc": "ร่วมเป็นพันธมิตรครั้งเดียวและรับประโยชน์ต่อเนื่องเมื่อฐานผู้ใช้เติบโต"
+    "xcard_application_partner_rewards_desc": "ร่วมเป็นพันธมิตรครั้งเดียวและรับประโยชน์ต่อเนื่องเมื่อฐานผู้ใช้เติบโต",
+    "futures_margin_type_unsupported": "คู่เทรดนี้ไม่รองรับโหมดมาร์จินนี้",
+    "futures_margin_type_config_unavailable": "ไม่สามารถใช้การตั้งค่าโหมดมาร์จินได้ โปรดรีเฟรชแล้วลองอีกครั้ง"
 }

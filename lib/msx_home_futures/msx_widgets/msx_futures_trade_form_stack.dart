@@ -568,6 +568,9 @@ class MSXJCFuturesTradeFormStackWidgetState
         .select((value) => value.allPositionList));
     ref.watch(futuresStateProvider(type: widget.coinType)
         .select((value) => value.symbolLeverList));
+    // 空仓时顶部类型来自账户模式；持仓先刷新、模式后返回时也要更新文案。
+    ref.watch(leverModelProvider(widget.coinType)
+        .select((value) => value.positionType));
 
     final longLever = _futuresState.getLeverage(MSXLongShortDirection.LONG);
     final shortLever = _futuresState.getLeverage(MSXLongShortDirection.SHORT);

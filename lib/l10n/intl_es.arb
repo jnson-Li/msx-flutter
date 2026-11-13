@@ -11853,5 +11853,7 @@
     "xcard_application_partner_growth": "Ingresos continuos",
     "xcard_application_partner_growth_desc": "Obtén ingresos cuando tus usuarios paguen, operen e inviertan en el ecosistema",
     "xcard_application_partner_rewards": "Incentivos sin límite",
-    "xcard_application_partner_rewards_desc": "Asóciate una vez y sigue beneficiándote a medida que crece la base de usuarios"
+    "xcard_application_partner_rewards_desc": "Asóciate una vez y sigue beneficiándote a medida que crece la base de usuarios",
+    "futures_margin_type_unsupported": "Este par de trading no admite este modo de margen.",
+    "futures_margin_type_config_unavailable": "La configuración del modo de margen no está disponible. Actualiza e inténtalo de nuevo."
 }

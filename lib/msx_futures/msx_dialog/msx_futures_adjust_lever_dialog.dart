@@ -188,6 +188,10 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
   }
 
   void _fetchUpdate() async {
+    if (_oldIsCross != _isSelectedCross &&
+        !widget.symbolM.supportsPositionType(_isSelectedCross ? 'CROSSED' : 'ISOLATED')) {
+      return;
+    }
     EasyLoading.show();
     try {
       await Future.wait([_fetchUpdateMarginType(), _fetchUpdateLeverage()]);
@@ -368,7 +372,8 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
     list.sort((a, b) => Decimal.parse(a.maxLeverage).compareTo(Decimal.parse(b.maxLeverage)));
 
     final maxNominal = list.firstOrNull?.maxNominalValue.decimal ?? 0.decimal;
-    final maxNominalText = maxNominal.toDouble().toDecimalString();
+    // 保留接口十进制精度，避免大额风险限额在转为浮点数后发生变化。
+    final maxNominalText = maxNominal.toString().toDecimalString();
     final coinUnit = widget.symbolM.coinUnit;
 
     return Container(
@@ -413,11 +418,18 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
     required bool isCross,
     required bool isSelected,
   }) {
+    final supported = widget.symbolM.supportsPositionType(isCross ? 'CROSSED' : 'ISOLATED');
     return Flexible(
       child: Stack(
         children: [
           InkWell(
             onTap: () {
+              if (!supported) {
+                XCMToast.warning(widget.symbolM.hasSupportedPositionTypes
+                    ? context.l10n().futures_margin_type_unsupported
+                    : context.l10n().futures_margin_type_config_unavailable);
+                return;
+              }
               if (_isHaveAnyPositionOrEntrust()) {
                 XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
                 return;
@@ -440,7 +452,7 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
               child: Center(
                 child: Text(
                   isCross ? context.l10n().full_warehouse : context.l10n().futures_isolated,
-                  style: context.cvColors().textFirst.s12W600,
+                  style: supported ? context.cvColors().textFirst.s12W600 : context.cvColors().textThird.s12W600,
                 ),
               ),
             ),
