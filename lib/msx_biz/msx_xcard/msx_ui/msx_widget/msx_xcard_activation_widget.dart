@@ -1,6 +1,8 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 // import 'package:msx/msx_biz/msx_identity_verification/msx_enum/msx_identity_verification_enum.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_activation_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_recharge_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
@@ -17,6 +19,27 @@ class MSXXCardActivationWidget extends StatefulWidget {
   final MSXXCardActivationController? controller;
   final VoidCallback? onTapVerify;
   final VoidCallback? onTapBind;
+
+  /// 使用纯 Decimal 格式化卡片充值费率展示文案（禁止使用 double 乘 100 导致 0.58 * 100 或 0.29 * 100 浮点误差）
+  static String formatRechargeFeeText(Map<String, dynamic>? ext) {
+    if (ext == null) return '--';
+    final rateRaw = ext['recharge_card_rate']?.toString().trim();
+    if (rateRaw == null || rateRaw.isEmpty) return '--';
+    final rate = Decimal.tryParse(rateRaw);
+    if (rate == null || rate < Decimal.zero) return '--';
+
+    final fixRateRaw = ext['recharge_card_fix_rate']?.toString().trim() ?? '';
+    final fixRate = Decimal.tryParse(fixRateRaw) ?? Decimal.zero;
+    final pct = MSXXCardRechargeController.floorTo2Decimals(
+      rate * Decimal.fromInt(100),
+    );
+    final pctText = '${pct.toStringAsFixed(2)}%';
+    if (fixRate > Decimal.zero) {
+      final fixText = MSXXCardRechargeController.formatCleanDecimal(fixRate);
+      return '$fixText + $pctText';
+    }
+    return pctText;
+  }
 
   @override
   State<MSXXCardActivationWidget> createState() =>
@@ -287,8 +310,14 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
                               cardType == 'Physical'
                                   ? context.l10n().jccard_entity_card
                                   : (cardType == 'Subscribe'
-                                      ? 'Subscribe'
-                                      : 'Virtual'), // Fallback names if l10n missing
+                                      ? MSXGlobalTransferStrings.tr(
+                                          context,
+                                          'xcard_subscribe_card',
+                                        )
+                                      : MSXGlobalTransferStrings.tr(
+                                          context,
+                                          'xcard_virtual_card',
+                                        )),
                               style: context.font16().copyWith(
                                     fontWeight: FontWeight.w500,
                                     color: colors.textFirst,
@@ -380,19 +409,7 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
   }
 
   String _buildRechargeFeeStr(Map<String, dynamic>? ext) {
-    if (ext == null) return '--';
-    final rateStr = ext['recharge_card_rate'];
-    final fixRateStr = ext['recharge_card_fix_rate'];
-    if (rateStr != null) {
-      final rate = double.tryParse(rateStr.toString()) ?? 0.0;
-      final fixRate = double.tryParse(fixRateStr?.toString() ?? '0') ?? 0.0;
-      if (fixRate > 0) {
-        return '$fixRate + ${(rate * 100).toStringAsFixed(2)}%';
-      } else {
-        return '${(rate * 100).toStringAsFixed(2)}%';
-      }
-    }
-    return '--';
+    return MSXXCardActivationWidget.formatRechargeFeeText(ext);
   }
 
   Widget _buildInfoRow(

@@ -3,6 +3,7 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_kyc_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:msx/msx_common/msx_textfield_widget.dart';
 
@@ -70,7 +71,7 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
       ),
       child: Center(
         child: Text(
-          "\${step + 1}",
+          '${step + 1}',
           style: context.fontTextStyle(
             fontSize: 14,
             fontWeight: MSXFontWeightXT.medium,
@@ -189,7 +190,7 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
           context,
           label: context.l10n().xcard_kyc_select_country,
           controller: TextEditingController(text: controller.countryCode.value),
-          hint: "e.g. US, HK, SG",
+          hint: MSXGlobalTransferStrings.tr(context, 'please_select_country'),
           errorText: controller.countryError.value,
           onChanged: (val) {
             controller.countryCode.value = val;
@@ -201,7 +202,7 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
           context,
           label: context.l10n().xcard_kyc_document_number,
           controller: controller.documentNumberController,
-          hint: "Document Number",
+          hint: context.l10n().xcard_kyc_placeholder_document,
           errorText: controller.documentNumberError.value,
         ),
       ],
@@ -215,20 +216,22 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
       children: [
         _buildPhotoUpload(
           context,
-          title: "Front Photo",
+          title: isPassport
+              ? context.l10n().xcard_kyc_passport_photo
+              : context.l10n().xcard_kyc_id_front_photo,
           type: 1,
           photoFile: controller.frontPhoto.value,
         ),
         if (!isPassport)
           _buildPhotoUpload(
             context,
-            title: "Back Photo",
+            title: context.l10n().xcard_kyc_id_back_photo,
             type: 2,
             photoFile: controller.backPhoto.value,
           ),
         _buildPhotoUpload(
           context,
-          title: "Person Photo",
+          title: context.l10n().xcard_kyc_person_photo,
           type: 3,
           photoFile: controller.personPhoto.value,
         ),
@@ -307,7 +310,9 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
                     children: [
                       ListTile(
                         leading: const Icon(Icons.camera),
-                        title: const Text('Camera'),
+                        title: Text(
+                          MSXGlobalTransferStrings.tr(context, 'take_photo'),
+                        ),
                         onTap: () {
                           Get.back();
                           controller.pickAndUploadPhoto(
@@ -316,7 +321,12 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
                       ),
                       ListTile(
                         leading: const Icon(Icons.photo_album),
-                        title: const Text('Gallery'),
+                        title: Text(
+                          MSXGlobalTransferStrings.tr(
+                            context,
+                            'choose_from_gallery',
+                          ),
+                        ),
                         onTap: () {
                           Get.back();
                           controller.pickAndUploadPhoto(
@@ -481,8 +491,8 @@ class _MSXXCardKycPageState extends State<MSXXCardKycPage> {
             ),
             child: Text(
               controller.birthDate.value != null
-                  ? "\${controller.birthDate.value!.year}-\${controller.birthDate.value!.month.toString().padLeft(2, '0')}-\${controller.birthDate.value!.day.toString().padLeft(2, '0')}"
-                  : "YYYY-MM-DD",
+                  ? '${controller.birthDate.value!.year}-${controller.birthDate.value!.month.toString().padLeft(2, '0')}-${controller.birthDate.value!.day.toString().padLeft(2, '0')}'
+                  : 'YYYY-MM-DD',
               style: context.fontTextStyle(
                 fontSize: 14,
                 fontWeight: MSXFontWeightXT.regular,

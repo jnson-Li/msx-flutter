@@ -100,19 +100,19 @@ class MSXXCardKycController extends GetxController {
     String firstNameLabel = l10n.xcard_label_first_name;
     String lastNameLabel = l10n.xcard_label_last_name;
 
-    // First Name
+    // 校验名与姓（对齐全局开卡多语言错误文案：必填、格式、最小 2 字符、最大 50 字符）
     String fName = firstNameController.text.trim();
     if (fName.isEmpty) {
-      firstNameError.value = "$firstNameLabel is required";
+      firstNameError.value = l10n.xcard_error_field_required(firstNameLabel);
       isValid = false;
     } else if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(fName)) {
-      firstNameError.value = "Invalid format";
+      firstNameError.value = l10n.xcard_error_name_format(firstNameLabel);
       isValid = false;
     } else if (fName.length < 2) {
-      firstNameError.value = "Min length is 2";
+      firstNameError.value = l10n.xcard_error_name_min_length(firstNameLabel);
       isValid = false;
     } else if (fName.length > 50) {
-      firstNameError.value = "Max length is 50";
+      firstNameError.value = l10n.xcard_error_name_max_length(firstNameLabel);
       isValid = false;
     } else {
       firstNameError.value = '';
@@ -121,16 +121,16 @@ class MSXXCardKycController extends GetxController {
     // Last Name
     String lName = lastNameController.text.trim();
     if (lName.isEmpty) {
-      lastNameError.value = "$lastNameLabel is required";
+      lastNameError.value = l10n.xcard_error_field_required(lastNameLabel);
       isValid = false;
     } else if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(lName)) {
-      lastNameError.value = "Invalid format";
+      lastNameError.value = l10n.xcard_error_name_format(lastNameLabel);
       isValid = false;
     } else if (lName.length < 2) {
-      lastNameError.value = "Min length is 2";
+      lastNameError.value = l10n.xcard_error_name_min_length(lastNameLabel);
       isValid = false;
     } else if (lName.length > 50) {
-      lastNameError.value = "Max length is 50";
+      lastNameError.value = l10n.xcard_error_name_max_length(lastNameLabel);
       isValid = false;
     } else {
       lastNameError.value = '';
@@ -146,7 +146,7 @@ class MSXXCardKycController extends GetxController {
 
     // Birth Date
     if (birthDate.value == null) {
-      birthDateError.value = "Birth date is required";
+      birthDateError.value = l10n.xcard_error_birthdate_required;
       isValid = false;
     } else {
       final today = DateTime.now();
@@ -157,10 +157,10 @@ class MSXXCardKycController extends GetxController {
         age--;
       }
       if (age < 18) {
-        birthDateError.value = "Must be at least 18 years old";
+        birthDateError.value = l10n.xcard_error_age_min;
         isValid = false;
       } else if (age > 120) {
-        birthDateError.value = "Invalid birth date";
+        birthDateError.value = l10n.xcard_error_birthdate_invalid;
         isValid = false;
       } else {
         birthDateError.value = '';
@@ -310,7 +310,7 @@ class MSXXCardKycController extends GetxController {
       String birthDateStr = '';
       if (birthDate.value != null) {
         birthDateStr =
-            "\${birthDate.value!.year}-\${birthDate.value!.month.toString().padLeft(2, '0')}-\${birthDate.value!.day.toString().padLeft(2, '0')}";
+            '${birthDate.value!.year}-${birthDate.value!.month.toString().padLeft(2, '0')}-${birthDate.value!.day.toString().padLeft(2, '0')}';
       }
 
       Map<String, dynamic> params = {

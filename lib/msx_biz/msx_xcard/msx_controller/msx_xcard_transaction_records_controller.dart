@@ -1,4 +1,6 @@
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_recharge_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
@@ -81,7 +83,10 @@ class MSXXCardTransactionRecordsController extends GetxController {
   }) async {
     try {
       if ((cardNumber == null || cardNumber.isEmpty) && cardNo.isEmpty) {
-        return 'Card number is required';
+        return MSXGlobalTransferStrings.tr(
+          Get.context,
+          'xcard_err_card_number_required',
+        );
       }
 
       final res = await _repository.xcardCardPrivacy({
@@ -97,7 +102,11 @@ class MSXXCardTransactionRecordsController extends GetxController {
           res['code'] != 200 &&
           res['code'] != '200') {
         final actionRes = MSXXCardRepository.parseActionResponse(res);
-        return actionRes.errorMessage ?? 'Verification failed, please try again';
+        return actionRes.errorMessage ??
+            MSXGlobalTransferStrings.tr(
+              Get.context,
+              'xcard_err_verify_failed_retry',
+            );
       }
 
       holderVisible.value = true;
@@ -107,7 +116,11 @@ class MSXXCardTransactionRecordsController extends GetxController {
         e,
         operation: 'verifyHolderView',
       );
-      return actionRes.errorMessage ?? 'Verification failed, please try again';
+      return actionRes.errorMessage ??
+          MSXGlobalTransferStrings.tr(
+            Get.context,
+            'xcard_err_verify_failed_retry',
+          );
     }
   }
 
@@ -117,11 +130,15 @@ class MSXXCardTransactionRecordsController extends GetxController {
 
   Map<String, dynamic> _transformRecordData(Map<String, dynamic> apiData) {
     try {
+      // 实际到账金额使用纯 Decimal 解析与格式化，禁止调用 toDouble() 产生二进制浮点舍入误差
+      final rawReceived = apiData['received_amount']?.toString().trim() ?? '';
+      final parsedReceived = Decimal.tryParse(rawReceived);
+      final receivedStr = parsedReceived != null
+          ? MSXXCardRechargeController.formatCleanDecimal(parsedReceived)
+          : (rawReceived.isNotEmpty ? rawReceived : '0');
       return {
         'amount': _formatAmount(apiData['amt']),
-        'receivedAmount': _formatAmount(
-            Decimal.tryParse(apiData['received_amount']?.toString() ?? '0')
-                ?.toDouble()),
+        'receivedAmount': _formatAmount(receivedStr),
         'transactionId': apiData['order_no']?.toString().isNotEmpty == true
             ? apiData['order_no']
             : '-',

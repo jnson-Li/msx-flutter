@@ -1,5 +1,6 @@
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_records_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
@@ -94,7 +95,9 @@ class MSXXCardTransactionDetailsController extends GetxController {
           }
         }
       } else {
-        XCMToast.message('Error: Failed to load card details');
+        XCMToast.message(
+          MSXGlobalTransferStrings.tr(Get.context, 'xcard_err_load_card_details'),
+        );
       }
     } catch (e) {
       if (seq != _fetchCardSeq || isClosed) return;
@@ -104,7 +107,11 @@ class MSXXCardTransactionDetailsController extends GetxController {
         operation: 'fetchCardDetail',
       );
       XCMToast.message(
-        actionRes.errorMessage ?? 'Error: Failed to load card details',
+        actionRes.errorMessage ??
+            MSXGlobalTransferStrings.tr(
+              Get.context,
+              'xcard_err_load_card_details',
+            ),
       );
     } finally {
       if (seq == _fetchCardSeq && !isClosed) {
@@ -128,7 +135,10 @@ class MSXXCardTransactionDetailsController extends GetxController {
   }) async {
     try {
       if ((cardNumber == null || cardNumber.isEmpty) && cardNo.isEmpty) {
-        return 'Card number is required';
+        return MSXGlobalTransferStrings.tr(
+          Get.context,
+          'xcard_err_card_number_required',
+        );
       }
 
       final res = await _repository.xcardCardPrivacy({
@@ -144,7 +154,11 @@ class MSXXCardTransactionDetailsController extends GetxController {
           res['code'] != 200 &&
           res['code'] != '200') {
         final actionRes = MSXXCardRepository.parseActionResponse(res);
-        return actionRes.errorMessage ?? 'Verification failed, please try again';
+        return actionRes.errorMessage ??
+            MSXGlobalTransferStrings.tr(
+              Get.context,
+              'xcard_err_verify_failed_retry',
+            );
       }
 
       if (res != null) {
@@ -178,7 +192,11 @@ class MSXXCardTransactionDetailsController extends GetxController {
         e,
         operation: 'verifyCardPrivacy',
       );
-      return actionRes.errorMessage ?? 'Verification failed, please try again';
+      return actionRes.errorMessage ??
+          MSXGlobalTransferStrings.tr(
+            Get.context,
+            'xcard_err_verify_failed_retry',
+          );
     }
   }
 
@@ -231,14 +249,20 @@ class MSXXCardTransactionDetailsController extends GetxController {
     final holderIdStr = cardInfo['holderId']?.toString().trim() ?? '';
     final holderId = int.tryParse(holderIdStr) ?? 0;
     if (holderId <= 0) {
-      return const MSXXCardActionResult.failure(
-        errorMessage: 'Holder information is missing',
+      return MSXXCardActionResult.failure(
+        errorMessage: MSXGlobalTransferStrings.tr(
+          Get.context,
+          'xcard_err_holder_info_missing',
+        ),
       );
     }
     final merchantOrderNo = (await ensureMerchantOrderNo())?.trim() ?? '';
     if (merchantOrderNo.isEmpty) {
-      return const MSXXCardActionResult.failure(
-        errorMessage: 'Merchant order number is missing',
+      return MSXXCardActionResult.failure(
+        errorMessage: MSXGlobalTransferStrings.tr(
+          Get.context,
+          'xcard_err_merchant_order_missing',
+        ),
       );
     }
 

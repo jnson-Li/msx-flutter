@@ -1,3 +1,5 @@
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_recharge_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 
 import '../msx_repository/msx_xcard_repository.dart';
@@ -241,7 +243,7 @@ class MSXXCardApplyCardController extends GetxController {
         for (var i = 0; i < list.length; i++) {
           final h = list[i] as Map<String, dynamic>;
           final key =
-              h['merchantOrderNo'] ?? h['holderId']?.toString() ?? 'i-\$i';
+              h['merchantOrderNo'] ?? h['holderId']?.toString() ?? 'i-$i';
           if (!seen.contains(key)) {
             seen.add(key);
             deduped.add(h);
@@ -297,8 +299,9 @@ class MSXXCardApplyCardController extends GetxController {
       return Get.context!.l10n().xcard_error_birthdate_required;
     }
     final birthDate = DateTime.tryParse(value);
-    if (birthDate == null)
+    if (birthDate == null) {
       return Get.context!.l10n().xcard_error_birthdate_invalid;
+    }
     final today = DateTime.now();
     var age = today.year - birthDate.year;
     if (today.month < birthDate.month ||
@@ -501,14 +504,19 @@ class MSXXCardApplyCardController extends GetxController {
           currentStep.value++;
         } else {
           ongetCardHolders();
-          XCMToast.message('Cardholder review failed');
+          XCMToast.message(Get.context!.l10n().xcard_msg_cardholder_review_failed);
         }
       } finally {
         nextLoading.value = false;
       }
     } else if (isPhysical && !isBind && currentStep.value == 1) {
       if ((shippingAddress['firstName'] ?? '').isEmpty) {
-        XCMToast.message('Please enter shipping first name');
+        XCMToast.message(
+          MSXGlobalTransferStrings.tr(
+            Get.context,
+            'xcard_err_shipping_first_name_required',
+          ),
+        );
         return;
       }
       currentStep.value++;
@@ -531,11 +539,17 @@ class MSXXCardApplyCardController extends GetxController {
   void handleSubmit() async {
     nextLoading.value = true;
     try {
+      // 开卡初始充值金额使用纯 Decimal 解析与序列化，严禁通过 double.tryParse 引入二进制浮点误差
+      final parsedAmount =
+          Decimal.tryParse(initialAmount.value.trim()) ?? Decimal.zero;
+      final dynamic amountPayload = parsedAmount <= Decimal.zero
+          ? 0
+          : MSXXCardRechargeController.formatCleanDecimal(parsedAmount);
       final res = await _repository.cardCreatedCard({
         'holderId': int.tryParse(
                 selectedCardholder.value?['holderId']?.toString() ?? '0') ??
             0,
-        'amount': double.tryParse(initialAmount.value) ?? 0,
+        'amount': amountPayload,
         'buyCardNum': buyCardNum.value,
         'cardTypeId': int.tryParse(
                 selectedCardholder.value?['cardTypeId']?.toString() ?? '0') ??
@@ -547,7 +561,7 @@ class MSXXCardApplyCardController extends GetxController {
         currentStep.value++;
       }
     } catch (e) {
-      XCMToast.message('Submit failed');
+      XCMToast.message(Get.context!.l10n().xcard_msg_submit_failed);
     } finally {
       nextLoading.value = false;
     }

@@ -6,6 +6,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_activation_contro
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_auth_transactions_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_cashback_records_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_records_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
@@ -339,7 +340,10 @@ class MSXXcardController extends GetxController {
   }) async {
     try {
       if ((cardNumber == null || cardNumber.isEmpty) && cardNo.isEmpty) {
-        return 'Card number is required';
+        return MSXGlobalTransferStrings.tr(
+          Get.context,
+          'xcard_err_card_number_required',
+        );
       }
 
       final res = await _repository.xcardCardPrivacy({
@@ -356,7 +360,11 @@ class MSXXcardController extends GetxController {
           res['code'] != 200 &&
           res['code'] != '200') {
         final actionRes = MSXXCardRepository.parseActionResponse(res);
-        return actionRes.errorMessage ?? 'Verification failed, please try again';
+        return actionRes.errorMessage ??
+            MSXGlobalTransferStrings.tr(
+              Get.context,
+              'xcard_err_verify_failed_retry',
+            );
       }
 
       // res contains the privacy data (cvv, expireDate, etc.)
@@ -375,7 +383,11 @@ class MSXXcardController extends GetxController {
         e,
         operation: 'verifyCardPrivacy',
       );
-      return actionRes.errorMessage ?? 'Verification failed, please try again';
+      return actionRes.errorMessage ??
+          MSXGlobalTransferStrings.tr(
+            Get.context,
+            'xcard_err_verify_failed_retry',
+          );
     }
   }
 

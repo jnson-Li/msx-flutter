@@ -1,4 +1,5 @@
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_verify_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_records_controller.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -236,8 +237,11 @@ class _MSXXCardTransactionRecordsWidgetState
                     showXCardVerifyDialog(
                       context,
                       dialogKey: dialogKey,
-                      title: "查看敏感信息",
-                      subtitle: "请输入谷歌验证码以查看持卡人姓名。",
+                      title: context.l10n().xcard_view_sensitive_info_title,
+                      subtitle: MSXGlobalTransferStrings.tr(
+                        context,
+                        'xcard_verify_google_view_holder_desc',
+                      ),
                       repository: _controller.repository,
                       onConfirm: (code) async {
                         final errorMsg = await _controller.verifyHolderView(

@@ -1,5 +1,6 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 
 class MSXBinSelectorBottomSheet extends StatefulWidget {
   final List<dynamic> bins;
@@ -78,6 +79,20 @@ class _MSXBinSelectorBottomSheetState extends State<MSXBinSelectorBottomSheet> {
     );
   }
 
+  /// 按当前语言拼接条款勾选说明文案：中日泰无空格直连，其余空格分词语言以单空格拼接非空片段
+  String _buildAcceptTermsText(BuildContext context) {
+    final l10n = context.l10n();
+    final lang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
+    final noSpace =
+        lang == 'zh' || lang == 'zh_TW' || lang == 'ja' || lang == 'th';
+    final parts = [
+      l10n.xcard_accept_terms.trim(),
+      l10n.xcard_terms_conditions.trim(),
+      l10n.xcard_terms_conditions_full.trim(),
+    ].where((s) => s.isNotEmpty).toList();
+    return parts.join(noSpace ? '' : ' ');
+  }
+
   Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
@@ -85,7 +100,7 @@ class _MSXBinSelectorBottomSheetState extends State<MSXBinSelectorBottomSheet> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            '选择一个 BIN',
+            context.l10n().xcard_select_bin_title,
             style: context.font18().copyWith(
                 fontWeight: FontWeight.w600,
                 color: context.cvColors().textFirst),
@@ -127,7 +142,7 @@ class _MSXBinSelectorBottomSheetState extends State<MSXBinSelectorBottomSheet> {
                     .font14()
                     .copyWith(color: context.cvColors().textFirst),
                 decoration: InputDecoration(
-                  hintText: '搜索 BIN 或商户',
+                  hintText: context.l10n().xcard_search_bin_merchant,
                   hintStyle: context
                       .font14()
                       .copyWith(color: context.cvColors().textThird),
@@ -187,7 +202,7 @@ class _MSXBinSelectorBottomSheetState extends State<MSXBinSelectorBottomSheet> {
             ),
             const SizedBox(height: 12),
             Text(
-              '支持的商户',
+              context.l10n().xcard_supported_merchants,
               style: context
                   .font12()
                   .copyWith(color: context.cvColors().textThird),
@@ -217,7 +232,7 @@ class _MSXBinSelectorBottomSheetState extends State<MSXBinSelectorBottomSheet> {
                     height: 20,
                   ),
                 const Spacer(),
-                Text('查看全部',
+                Text(context.l10n().xcard_view_all,
                     style: context
                         .font12()
                         .copyWith(color: context.cvColors().textFirst)),
@@ -242,7 +257,7 @@ class _MSXBinSelectorBottomSheetState extends State<MSXBinSelectorBottomSheet> {
         color: context.cvColors().bgFirst,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             offset: const Offset(0, -4),
             blurRadius: 8,
           ),
@@ -271,7 +286,7 @@ class _MSXBinSelectorBottomSheetState extends State<MSXBinSelectorBottomSheet> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '我理解并接受卡片申请及激活的条款与条件',
+                  _buildAcceptTermsText(context),
                   style: context
                       .font14()
                       .copyWith(color: context.cvColors().textFirst),
@@ -293,11 +308,12 @@ class _MSXBinSelectorBottomSheetState extends State<MSXBinSelectorBottomSheet> {
                 backgroundColor: context.cvColors().textFirst,
                 foregroundColor: context.cvColors().bgFirst,
                 disabledBackgroundColor:
-                    context.cvColors().textThird.withOpacity(0.5),
+                    context.cvColors().textThird.withValues(alpha: 0.5),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(24)),
               ),
-              child: Text('选择此 BIN',
+              child: Text(
+                  MSXGlobalTransferStrings.tr(context, 'xcard_select_this_bin'),
                   style:
                       context.font16().copyWith(fontWeight: FontWeight.w600)),
             ),

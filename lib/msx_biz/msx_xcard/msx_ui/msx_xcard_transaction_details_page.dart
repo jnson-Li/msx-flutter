@@ -299,7 +299,11 @@ class _MSXXCardTransactionDetailsPageState
                 ),
           ),
           const SizedBox(height: 24),
-          _buildTopRow(context, '有效期', expireDate),
+          _buildTopRow(
+            context,
+            MSXGlobalTransferStrings.tr(context, 'xcard_validity_period'),
+            expireDate,
+          ),
           const SizedBox(height: 12),
           _buildCvvRow(context, 'CVV', cvv),
         ],
@@ -317,7 +321,8 @@ class _MSXXCardTransactionDetailsPageState
           children: [
             Expanded(
               child: MSXGeneralButton(
-                label: '充值',
+                label:
+                    MSXGlobalTransferStrings.tr(context, 'xcard_recharge_btn'),
                 style: MSXGeneralButtonStyle.primary,
                 expanded: true,
                 onTap: () {
@@ -396,11 +401,19 @@ class _MSXXCardTransactionDetailsPageState
           children: [
             Expanded(
               child: MSXGeneralButton(
-                label: '激活卡片',
+                label: MSXGlobalTransferStrings.tr(
+                  context,
+                  'xcard_activate_card_btn',
+                ),
                 style: MSXGeneralButtonStyle.primary,
                 expanded: true,
                 onTap: () {
-                  XCMToast.message('Not implemented yet');
+                  XCMToast.message(
+                    MSXGlobalTransferStrings.tr(
+                      context,
+                      'xcard_feature_not_available',
+                    ),
+                  );
                 },
               ),
             ),
@@ -459,12 +472,13 @@ class _MSXXCardTransactionDetailsPageState
     }
 
     // determine status display
-    String statusText = '正常';
+    String statusText =
+        MSXGlobalTransferStrings.tr(context, 'xcard_status_normal_label');
     Color statusColor = const Color(0xFF4CAF50);
     Color statusBgColor = const Color(0xFFE8F5E9);
 
     if (status == 'freeze') {
-      statusText = '已冻结';
+      statusText = context.l10n().xcard_frozen;
       statusColor = const Color(0xFFF44336);
       statusBgColor = const Color(0xFFFFEBEE);
     } else if (status == 'blocked') {
@@ -472,7 +486,10 @@ class _MSXXCardTransactionDetailsPageState
       statusColor = const Color(0xFFF44336);
       statusBgColor = const Color(0xFFFFEBEE);
     } else if (status == 'un_activated') {
-      statusText = '未激活';
+      statusText = MSXGlobalTransferStrings.tr(
+        context,
+        'xcard_status_unactivated_label',
+      );
       statusColor = const Color(0xFFFF9800);
       statusBgColor = const Color(0xFFFFF3E0);
     }
@@ -486,7 +503,7 @@ class _MSXXCardTransactionDetailsPageState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '基本信息',
+                context.l10n().xcard_kyc_basic_info,
                 style: context.font16().copyWith(
                       color: context.cvColors().textFirst,
                       fontWeight: FontWeight.bold,
@@ -522,7 +539,10 @@ class _MSXXCardTransactionDetailsPageState
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '可用余额',
+                      MSXGlobalTransferStrings.tr(
+                        context,
+                        'xcard_available_balance',
+                      ),
                       style: context.font14().copyWith(
                             color: context.cvColors().textThird,
                           ),
@@ -555,9 +575,22 @@ class _MSXXCardTransactionDetailsPageState
           const SizedBox(height: 24),
           _buildCardholderInfoRow(context, cardHolder),
           const SizedBox(height: 16),
-          _buildInfoRow(context, '邮箱', email, showCopy: false),
+          _buildInfoRow(
+            context,
+            context.l10n().xcard_label_email,
+            email,
+            showCopy: false,
+          ),
           const SizedBox(height: 16),
-          _buildInfoRow(context, '单笔交易额度', limit, showCopy: false),
+          _buildInfoRow(
+            context,
+            MSXGlobalTransferStrings.tr(
+              context,
+              'xcard_single_transaction_limit',
+            ),
+            limit,
+            showCopy: false,
+          ),
         ],
       ),
     );
@@ -647,7 +680,7 @@ class _MSXXCardTransactionDetailsPageState
         SizedBox(
           width: 90,
           child: Text(
-            '持卡人',
+            MSXGlobalTransferStrings.tr(context, 'xcard_cardholder'),
             style: context.font14().copyWith(
                   color: context.cvColors().textThird,
                 ),

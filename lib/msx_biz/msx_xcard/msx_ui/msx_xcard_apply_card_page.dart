@@ -1,3 +1,4 @@
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_textfield_widget.dart';
 
@@ -321,33 +322,36 @@ class MSXXCardApplyCardPage extends StatelessWidget {
     );
   }
 
+  // 新增/编辑持卡人表单区域：按当前多语言展示姓名、性别、出生日期、联系方式、账单地址及正反面证件照上传项
   Widget _buildNewCardholderForm(
       BuildContext context, MSXXCardApplyCardController controller) {
     final colors = context.cvColors();
     final l10n = context.l10n();
+    final notAvailableMsg =
+        MSXGlobalTransferStrings.tr(context, 'xcard_feature_not_available');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildTextField(context,
             label: l10n.xcard_label_first_name,
             controller: controller.tcFirstName,
-            hint: 'First Name',
+            hint: MSXGlobalTransferStrings.tr(context, 'enter_first_name'),
             errorText: controller.newCardholderErrors['firstName']),
         const SizedBox(height: 16),
         _buildTextField(context,
             label: l10n.xcard_label_last_name,
             controller: controller.tcLastName,
-            hint: 'Last Name',
+            hint: MSXGlobalTransferStrings.tr(context, 'enter_last_name'),
             errorText: controller.newCardholderErrors['lastName']),
         const SizedBox(height: 16),
         _buildDropdown(context,
-            label: 'Gender',
+            label: l10n.xcard_label_gender,
             value: controller.newCardholder['gender'] == 0
                 ? null
                 : controller.newCardholder['gender'],
             items: [
-              const DropdownMenuItem(value: 1, child: Text('Male')),
-              const DropdownMenuItem(value: 2, child: Text('Female'))
+              DropdownMenuItem(value: 1, child: Text(l10n.xcard_kyc_male)),
+              DropdownMenuItem(value: 2, child: Text(l10n.xcard_kyc_female))
             ],
             onChanged: (v) => controller.newCardholder['gender'] = v,
             errorText: controller.newCardholderErrors['gender']),
@@ -355,7 +359,10 @@ class MSXXCardApplyCardPage extends StatelessWidget {
         _buildDatePicker(context, controller),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'Country Code',
+            label: MSXGlobalTransferStrings.tr(
+              context,
+              'xcard_country_code_label',
+            ),
             controller: TextEditingController(
                 text: controller.newCardholder['countryCode']?.toString()),
             hint: '+81',
@@ -363,56 +370,56 @@ class MSXXCardApplyCardPage extends StatelessWidget {
             onChanged: (v) => controller.newCardholder['countryCode'] = v),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'Phone',
+            label: l10n.xcard_label_phone,
             controller: controller.tcPhone,
-            hint: 'Phone',
+            hint: l10n.xcard_placeholder_phone,
             errorText: controller.newCardholderErrors['phoneNumber']),
         const SizedBox(height: 16),
         if (controller.emailRequired) ...[
           _buildTextField(context,
-              label: 'Email',
+              label: l10n.xcard_label_email,
               controller: controller.tcEmail,
-              hint: 'Email',
+              hint: l10n.xcard_placeholder_email,
               errorText: controller.newCardholderErrors['email']),
           const SizedBox(height: 16),
         ],
         _buildTextField(context,
-            label: 'Country',
+            label: l10n.xcard_label_country,
             controller: TextEditingController(
                 text: controller.newCardholder['country']?.toString()),
-            hint: 'JP',
+            hint: MSXGlobalTransferStrings.tr(context, 'please_select_country'),
             errorText: controller.newCardholderErrors['country'],
             onChanged: (v) => controller.newCardholder['country'] = v),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'City',
+            label: l10n.xcard_label_city,
             controller: TextEditingController(
                 text: controller.newCardholder['city']?.toString()),
-            hint: 'City',
+            hint: MSXGlobalTransferStrings.tr(context, 'enter_city'),
             errorText: controller.newCardholderErrors['city'],
             onChanged: (v) => controller.newCardholder['city'] = v),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'Address',
+            label: l10n.xcard_label_address,
             controller: controller.tcAddress,
-            hint: 'Address',
+            hint: MSXGlobalTransferStrings.tr(context, 'enter_street_address'),
             errorText: controller.newCardholderErrors['address']),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'Postal Code',
+            label: l10n.xcard_label_postal_code,
             controller: controller.tcPostalCode,
-            hint: 'Postal Code',
+            hint: MSXGlobalTransferStrings.tr(context, 'enter_postal_code'),
             errorText: controller.newCardholderErrors['postalCode']),
         const SizedBox(height: 16),
         _buildPhotoUpload(context,
-            title: 'Obverse Photo',
+            title: l10n.xcard_kyc_id_front_photo,
             imagePath: controller.holderPhotoPaths['obverse'], onTap: () {
-          XCMToast.message('Image picker not implemented');
+          XCMToast.message(notAvailableMsg);
         }),
         _buildPhotoUpload(context,
-            title: 'Reverse Photo',
+            title: l10n.xcard_kyc_id_back_photo,
             imagePath: controller.holderPhotoPaths['reverse'], onTap: () {
-          XCMToast.message('Image picker not implemented');
+          XCMToast.message(notAvailableMsg);
         }),
         const SizedBox(height: 32),
         Row(
@@ -450,6 +457,7 @@ class MSXXCardApplyCardPage extends StatelessWidget {
     );
   }
 
+  // 实体卡收货地址表单区域：按当前多语言展示收件人姓名、电话、邮箱、国家/地区/城市、邮编及详细地址
   Widget _buildStepTwo(
       BuildContext context, MSXXCardApplyCardController controller) {
     final colors = context.cvColors();
@@ -466,63 +474,63 @@ class MSXXCardApplyCardPage extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         _buildTextField(context,
-            label: 'First Name',
+            label: l10n.xcard_label_first_name,
             controller: controller.tcShippingFirstName,
-            hint: 'First Name',
+            hint: MSXGlobalTransferStrings.tr(context, 'enter_first_name'),
             errorText: controller.shippingAddressErrors['firstName']),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'Last Name',
+            label: l10n.xcard_label_last_name,
             controller: controller.tcShippingLastName,
-            hint: 'Last Name',
+            hint: MSXGlobalTransferStrings.tr(context, 'enter_last_name'),
             errorText: controller.shippingAddressErrors['lastName']),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'Phone',
+            label: l10n.xcard_label_phone,
             controller: controller.tcShippingPhone,
-            hint: 'Phone',
+            hint: l10n.xcard_placeholder_phone,
             errorText: controller.shippingAddressErrors['phoneNumber']),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'Email',
+            label: l10n.xcard_label_email,
             controller: controller.tcShippingEmail,
-            hint: 'Email',
+            hint: l10n.xcard_placeholder_email,
             errorText: controller.shippingAddressErrors['email']),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'Country',
+            label: l10n.xcard_label_country,
             controller: TextEditingController(
                 text: controller.shippingAddress['country']?.toString()),
-            hint: 'Country',
+            hint: MSXGlobalTransferStrings.tr(context, 'please_select_country'),
             errorText: controller.shippingAddressErrors['country'],
             onChanged: (v) => controller.shippingAddress['country'] = v),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'Region',
+            label: l10n.xcard_label_region,
             controller: TextEditingController(
                 text: controller.shippingAddress['region']?.toString()),
-            hint: 'Region',
+            hint: MSXGlobalTransferStrings.tr(context, 'enter_state_province'),
             errorText: controller.shippingAddressErrors['region'],
             onChanged: (v) => controller.shippingAddress['region'] = v),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'City',
+            label: l10n.xcard_label_city,
             controller: TextEditingController(
                 text: controller.shippingAddress['city']?.toString()),
-            hint: 'City',
+            hint: MSXGlobalTransferStrings.tr(context, 'enter_city'),
             errorText: controller.shippingAddressErrors['city'],
             onChanged: (v) => controller.shippingAddress['city'] = v),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'Postal Code',
+            label: l10n.xcard_label_postal_code,
             controller: controller.tcShippingPostalCode,
-            hint: 'Postal Code',
+            hint: MSXGlobalTransferStrings.tr(context, 'enter_postal_code'),
             errorText: controller.shippingAddressErrors['postalCode']),
         const SizedBox(height: 16),
         _buildTextField(context,
-            label: 'Address',
+            label: l10n.xcard_label_address,
             controller: controller.tcShippingAddress,
-            hint: 'Address',
+            hint: MSXGlobalTransferStrings.tr(context, 'enter_street_address'),
             errorText: controller.shippingAddressErrors['address']),
         const SizedBox(height: 32),
         Row(
@@ -638,7 +646,7 @@ class MSXXCardApplyCardPage extends StatelessWidget {
         TextField(
           controller: controller.tcBindCardNumber,
           decoration: InputDecoration(
-            labelText: 'Card Number',
+            labelText: l10n.xcard_card_number,
             errorText: controller.bindCardNumberError.value.isEmpty
                 ? null
                 : controller.bindCardNumberError.value,
@@ -852,7 +860,7 @@ class MSXXCardApplyCardPage extends StatelessWidget {
             );
             if (picked != null) {
               controller.newCardholder['birthDate'] =
-                  "\${picked.year}-\${picked.month.toString().padLeft(2, '0')}-\${picked.day.toString().padLeft(2, '0')}";
+                  '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
               controller.newCardholderErrors['birthDate'] = '';
             }
           },
