@@ -366,8 +366,8 @@ extension MSXFuturesPositionMathEx on MSXFuturesPositionMath {
 
   String mathMinPNL_cross({bool? isContainOwn, bool skipUnconfiguredPositions = false}) {
     // 可用余额仅汇总同一结算账户的全仓盈亏；缺价不能按价格零计算虚假亏损。
-    // 最新价按 Web 只取统一 ticker c，缺失时该价格对应的盈亏取零，
-    // 再与标记价盈亏取较小值；不能把缺失当成价格零或切换到成交/标记价。
+    // 普通合约与 RWA 合约统一只按标记价计算未实现盈亏，不再与最新价盈亏取较小值；
+    // 标记价缺失或非法时返回 '--'，由调用方按未知处理。
     // 可用余额调用方在配置完整加载后可跳过列表外的下架仓位；其他风险计算仍保留未知保护。
     var res = Rational.zero;
     final isUBased = _symbolM.isUBased;
@@ -404,8 +404,6 @@ extension MSXFuturesPositionMathEx on MSXFuturesPositionMath {
       if (symbolM.coinUnit != _symbolM.coinUnit) continue;
       final markPrice = MSXFuturesDataCenter.getMathPrice(
           coinType: coinType, symbol: symbolM.symbol, priceType: MSXJCCoinSelectedPrice.MARK);
-      final newPrice = kGlobalRef.read(futuresStateProvider(type: coinType))
-          .balanceTickerPriceFor(symbolM.symbol);
       final par = symbolM.contractSizeString.decimal;
       if (par <= Decimal.zero ||
           (Decimal.tryParse(markPrice) ?? Decimal.zero) <= Decimal.zero ||
@@ -421,11 +419,8 @@ extension MSXFuturesPositionMathEx on MSXFuturesPositionMath {
         return quantity * (m.isLong ? change : -change);
       }
 
-      final markPnl = pnl(markPrice.decimal);
-      final latest = Decimal.tryParse(newPrice);
-      final latestPnl =
-          latest != null && latest > Decimal.zero ? pnl(latest) : Rational.zero;
-      res += markPnl < latestPnl ? markPnl : latestPnl;
+      // 只取标记价盈亏，最新价变化不影响可用余额。
+      res += pnl(markPrice.decimal);
     }
 
     return MSXFuturesMarkRisk.decimalText(res);

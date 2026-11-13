@@ -76,7 +76,8 @@ void main() {
       Decimal balance() => MSXFuturesDataCenter.getRealAvailableBalanceValue(
           coinType: market, symbolM: config);
       final beforeBalance = balance();
-      expect(beforeBalance, Decimal.parse('90'));
+      // 全仓未实现盈亏只按标记价计算：标记价等于开仓价时盈亏为 0，ticker 最新价 90 不影响可用。
+      expect(beforeBalance, Decimal.parse('100'));
       void trade(String price, int time) => notifier.updateLatestTrades([
             MSXFuturesTrade(symbol: symbol, price: price, time: time),
           ]);
@@ -117,15 +118,20 @@ void main() {
           math.mathFloatProfit_isolated(priceType: MSXJCCoinSelectedPrice.NEW),
           '20');
       expect(balance(), beforeBalance);
-      // ticker 可独立改变余额估算，但不能把盘口和盈亏退回 ticker 价格。
+      // ticker 变化不再影响可用余额，盘口和盈亏也不能退回 ticker 价格。
       notifier.updateAllCoinTicker(
           MSXFuturesTickertModel.fromMap({'s': symbol, 'c': '95'}));
       await tester.pump();
       expect(values, ['90', '110', '120']);
-      expect(balance(), beforeBalance + Decimal.parse('5'));
+      expect(balance(), beforeBalance);
       expect(
           math.mathFloatProfit_isolated(priceType: MSXJCCoinSelectedPrice.NEW),
           '20');
+      // 标记价下跌 5：1000 张 × 0.001 × (95 - 100) = -5，可用随之减少。
+      notifier.updateAllMarkPriceList([
+        MSXFuturesPriceModel.fromMap({'s': symbol, 'p': '95'})
+      ]);
+      expect(balance(), beforeBalance - Decimal.parse('5'));
       // 迟到的旧成交不能触发价格回退。
       trade('105', 1500);
       await tester.pump();

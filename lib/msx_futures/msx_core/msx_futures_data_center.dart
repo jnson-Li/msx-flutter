@@ -89,8 +89,7 @@ class MSXFuturesDataCenter {
 3.当用户设置仓位中即包含逐仓又包含全仓,此时使用逐仓可用计算公式
 
 4.可用中全仓未实现盈亏计算规则
-PNL(标记价格)<PNL(最新价格),则计算时使用标记价格的未实现盈亏
-PNL(最新价格)<PNL(标记价格),则计算时使用最新价格的未实现盈亏
+统一使用标记价格计算未实现盈亏，不再与最新价格的未实现盈亏取较小值
 */
   static String getRealAvailableBalance({
     required MSXKlineMarketType coinType,
