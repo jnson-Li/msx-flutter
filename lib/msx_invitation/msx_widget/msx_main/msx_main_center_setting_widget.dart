@@ -108,7 +108,10 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
                       const SizedBox(height: 12),
                       _buildMiddleMainRow(context, context.l10n().referral_code, widget.profileInfo?.inviteCode ?? ""),
                       _buildMiddleMainRow(
-                          context, context.l10n().invitation_link_main, _invitationUrlText(true).data ?? ""),
+                        context,
+                        context.l10n().invitation_link_main,
+                        MSXInvitationUtils.getInvitationUrl(widget.profileInfo?.inviteCode ?? "", isMajor: true),
+                      ),
                       const SizedBox(height: 16),
                       VisibilityDetector(
                         onVisibilityChanged: (visibilityInfo) {
@@ -122,38 +125,16 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
                           }
                         },
                         key: const Key('invitation_friend'),
-                        child: Row(
-                          children: [
-                            Expanded(
-                                child: MSXRoundedButton(
-                                context.l10n().invitation_friend,
-                                borderRadius: 24,
-                                onPressed: () {
-                                  showJcAppShareWidget(context);
-                                },
-                            )),
-                            const SizedBox(width: 10),
-                            InkWell(
-                                onTap: () {
-                                  showJcAppShareWidget(context,code: _inviteText().data);
-                                },
-                                child: Container(
-                                  height: 48,
-                                  width: 48,
-                                  padding: const EdgeInsets.all(MSXUIConstants.px_12),
-                                  decoration: BoxDecoration(
-                                      // color: context.cvColors().bgIconBgBlack,
-                                      border: Border.all(color: context.cvColors().borderSubtle, width: 0.5),
-                                      borderRadius: const BorderRadius.all(Radius.circular(24))),
-                                  child: SvgPicture.asset(
-                                    context.asset(MsximageAsset.assetSvgMsxInvitationLittleVcode,noDark: true),
-                                    width: 20,
-                                    height: 20,
-                                    colorFilter: ColorFilter.mode(
-                                    context.cvColors().textFirst, BlendMode.srcIn)
-                                  ),
-                                )),
-                          ],
+                        // 邀请操作区域仅保留主按钮，铺满卡片内容宽度并打开通用分享弹窗。
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: MSXRoundedButton(
+                            context.l10n().invitation_friend,
+                            borderRadius: 24,
+                            onPressed: () {
+                              showJcAppShareWidget(context);
+                            },
+                          ),
                         ),
                       )
                     ],
@@ -232,25 +213,6 @@ class MSX_MainCenterSettingWidgetState extends ConsumerState<MSXMainCenterSettin
               ))
         ],
       ),
-    );
-  }
-
-  Text _inviteText() {
-    return Text(
-      widget.profileInfo?.inviteCode ?? "",
-      style: context.h8().copyWith(color: context.cvColors().textFirst, fontWeight: FontWeight.w500),
-    );
-  }
-
-  Text _invitationUrlText(bool isMajor) {
-    return Text(
-      MSXInvitationUtils.getInvitationUrl(_inviteText().data, isMajor: isMajor),
-      overflow: TextOverflow.fade,
-      softWrap: false,
-      style: context.h3().copyWith(
-            color: context.cvColors().textFirst,
-            fontWeight: FontWeight.w500,
-          ),
     );
   }
 

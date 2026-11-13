@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_widget/msx_main/msx_main_center_setting_widget.dart';
+import 'package:msx/msx_widgets/msx_button.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 void main() {
@@ -40,6 +43,38 @@ void main() {
       ),
     );
     await tester.pump();
+  }
+
+  // 普通用户与合伙人共用此卡片，操作区域均只保留铺满宽度的邀请好友入口。
+  for (final isPartner in [false, true]) {
+    testWidgets('isPartner=$isPartner 时无二维码入口且邀请好友仍打开分享弹窗', (tester) async {
+      await pumpCard(
+        tester,
+        MSXProfileInfo.fromJson({
+          'isPartner': isPartner,
+          'inviteCode': 'TESTCODE',
+        }),
+      );
+
+      final actions = find.byKey(const Key('invitation_friend'));
+      final inviteButton = find.descendant(
+        of: actions,
+        matching: find.byType(MSXRoundedButton),
+      );
+      expect(inviteButton, findsOneWidget);
+      expect(find.descendant(of: actions, matching: find.byType(SvgPicture)),
+          findsNothing);
+      expect(tester.getSize(inviteButton).width, tester.getSize(actions).width);
+      expect(find.text('TESTCODE'), findsOneWidget);
+
+      await tester.tap(inviteButton);
+      await tester.pumpAndSettle();
+      expect(find.byType(MSXAppShareWidget), findsOneWidget);
+      expect(
+          tester.widget<MSXAppShareWidget>(find.byType(MSXAppShareWidget)).otherCode,
+          isNull);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   group('邀请卡片返佣比例区域', () {
