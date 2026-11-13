@@ -288,7 +288,7 @@ class MSXTransferRepository {
 
   //币种金额转化折合价 同步计算
   String? getCoinConvertAmountRightNow(String coinName, String coinAmount) {
-    return MSXAssistPriceRepository().calculateConvertPriceSting(
+    return MSXAssistPriceRepository().calculateTransferConvertAmount(
         coin: coinName, amount: coinAmount, fiat: MSXConvertRepository().currency);
   }
 }

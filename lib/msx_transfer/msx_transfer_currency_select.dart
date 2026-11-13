@@ -1,5 +1,6 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_transfer/msx_transfer_amount_model.dart';
@@ -15,12 +16,16 @@ class MSXTransferCurrencySelectPage extends StatefulWidget {
   final String fromAccount;
   final String toAccount;
   final String? symbolName;
+  final MSXTransferRepository? transferRepository;
+  final MSXCurrencyConfigRepository? currencyRepository;
 
   const MSXTransferCurrencySelectPage(
       {Key? key,
       required this.fromAccount,
       required this.toAccount,
-      this.symbolName})
+      this.symbolName,
+      this.transferRepository,
+      this.currencyRepository})
       : super(key: key);
 
   @override
@@ -30,6 +35,11 @@ class MSXTransferCurrencySelectPage extends StatefulWidget {
 
 class MSX_TransferCurrencySelectPageState
     extends State<MSXTransferCurrencySelectPage> {
+  MSXTransferRepository get _transferRepository =>
+      widget.transferRepository ?? MSXTransferRepository();
+  MSXCurrencyConfigRepository get _currencyRepository =>
+      widget.currencyRepository ?? MSXCurrencyConfigRepository();
+
   /// 账户币种列表
   late List<String?>? fromCurrencyList = [];
   late List<String?>? toCurrencyList = [];
@@ -46,7 +56,7 @@ class MSX_TransferCurrencySelectPageState
   @override
   void initState() {
     super.initState();
-    listConfig = MSXCurrencyConfigRepository().getAllCurrencyConfig();
+    listConfig = _currencyRepository.getAllCurrencyConfig();
     _getAccountCurrencyList();
   }
 
@@ -82,7 +92,7 @@ class MSX_TransferCurrencySelectPageState
     switch (widget.fromAccount) {
       case "SPOT":
         fromCurrencyList =
-            await MSXTransferRepository().getSpotTransferCurrencyList();
+            await _transferRepository.getSpotTransferCurrencyList();
         break;
       case "LEVER":
         fromCurrencyList?.add(widget.symbolName?.split("_")[0]);
@@ -90,15 +100,15 @@ class MSX_TransferCurrencySelectPageState
         break;
       case "FUTURES_U":
         fromCurrencyList =
-            await MSXTransferRepository().getFuturesUsdtSupportCoinList();
+            await _transferRepository.getFuturesUsdtSupportCoinList();
         break;
       case "FUTURES_C":
         fromCurrencyList =
-            await MSXTransferRepository().getFuturesCoinSupportCoinList();
+            await _transferRepository.getFuturesCoinSupportCoinList();
         break;
       case "CE_DEFI":
         fromCurrencyList =
-        await MSXTransferRepository().getCeDefiCoinSupportCoinList();
+        await _transferRepository.getCeDefiCoinSupportCoinList();
         break;
     }
   }
@@ -107,7 +117,7 @@ class MSX_TransferCurrencySelectPageState
     switch (widget.toAccount) {
       case "SPOT":
         toCurrencyList =
-            await MSXTransferRepository().getSpotTransferCurrencyList();
+            await _transferRepository.getSpotTransferCurrencyList();
         break;
       case "LEVER":
         toCurrencyList?.add(widget.symbolName?.split("_")[0]);
@@ -115,15 +125,15 @@ class MSX_TransferCurrencySelectPageState
         break;
       case "FUTURES_U":
         toCurrencyList =
-            await MSXTransferRepository().getFuturesUsdtSupportCoinList();
+            await _transferRepository.getFuturesUsdtSupportCoinList();
         break;
       case "FUTURES_C":
         toCurrencyList =
-            await MSXTransferRepository().getFuturesCoinSupportCoinList();
+            await _transferRepository.getFuturesCoinSupportCoinList();
         break;
       case "CE_DEFI":
         toCurrencyList =
-        await MSXTransferRepository().getCeDefiCoinSupportCoinList();
+        await _transferRepository.getCeDefiCoinSupportCoinList();
         break;
     }
   }
@@ -131,7 +141,7 @@ class MSX_TransferCurrencySelectPageState
   Future _getFromAmountCurrencyList() async {
     switch (widget.fromAccount) {
       case "SPOT":
-        var assetList = await MSXTransferRepository().getSpotAssetDataList();
+        var assetList = await _transferRepository.getSpotAssetDataList();
         for (var bean in allList) {
           var amountItemBean = assetList?.assets?.firstOrNullWhere(
               (element) => element?.currency == bean.currency);
@@ -140,7 +150,7 @@ class MSX_TransferCurrencySelectPageState
             bean.convertAmount = '0.00';
           } else {
             bean.availableAmount = amountItemBean.availableAmount;
-            bean.convertAmount = await MSXTransferRepository()
+            bean.convertAmount = _transferRepository
                 .getCoinConvertAmountRightNow(amountItemBean.currency ?? "btc",
                     amountItemBean.availableAmount ?? '0.00');
           }
@@ -148,7 +158,7 @@ class MSX_TransferCurrencySelectPageState
         sortList();
         break;
       case "LEVER":
-        MSXTransferRepository().getMarginAssetDataList().then((value) async {
+        _transferRepository.getMarginAssetDataList().then((value) async {
           var amountItemBean = value?.assets?.firstWhereOrNull(
               (element) => element?.symbol == widget.symbolName);
           for (var bean in allList) {
@@ -156,7 +166,7 @@ class MSX_TransferCurrencySelectPageState
               bean.availableAmount = amountItemBean == null
                   ? "0"
                   : amountItemBean.base?.availableAmount;
-              bean.convertAmount = await MSXTransferRepository()
+              bean.convertAmount = _transferRepository
                   .getCoinConvertAmountRightNow(
                       amountItemBean?.base?.currency ?? "btc",
                       amountItemBean?.base?.availableAmount ?? '0.00');
@@ -164,7 +174,7 @@ class MSX_TransferCurrencySelectPageState
               bean.availableAmount = amountItemBean == null
                   ? "0"
                   : amountItemBean.quote?.availableAmount;
-              bean.convertAmount = await MSXTransferRepository()
+              bean.convertAmount = _transferRepository
                   .getCoinConvertAmountRightNow(
                       amountItemBean?.quote?.currency ?? "btc",
                       amountItemBean?.quote?.availableAmount ?? '0.00');
@@ -176,13 +186,13 @@ class MSX_TransferCurrencySelectPageState
         });
         break;
       case "FUTURES_U":
-        MSXTransferRepository().getUSDTFuturesAssetDataList().then((value) async {
+        _transferRepository.getUSDTFuturesAssetDataList().then((value) async {
           for (var bean in allList) {
             var amountItemBean = value?.firstWhereOrNull((element) =>
                 element?.coin?.toLowerCase() == bean.currency?.toLowerCase());
             bean.availableAmount =
                 amountItemBean == null ? "0" : amountItemBean.amount;
-            bean.convertAmount = await MSXTransferRepository()
+            bean.convertAmount = _transferRepository
                 .getCoinConvertAmountRightNow(amountItemBean?.coin ?? "btc",
                     amountItemBean?.amount ?? '0.00');
           }
@@ -192,14 +202,14 @@ class MSX_TransferCurrencySelectPageState
         });
         break;
       case "FUTURES_C":
-        MSXTransferRepository().getCoinFuturesAssetDataList().then((value) async {
+        _transferRepository.getCoinFuturesAssetDataList().then((value) async {
           if (value != null && value.isEmpty != true) {
             for (var bean in allList) {
               var amountItemBean = value.firstWhereOrNull((element) =>
                   element?.coin?.toLowerCase() == bean.currency?.toLowerCase());
               bean.availableAmount =
                   amountItemBean == null ? "0" : amountItemBean.amount;
-              bean.convertAmount = await MSXTransferRepository()
+              bean.convertAmount = _transferRepository
                   .getCoinConvertAmountRightNow(amountItemBean?.coin ?? "btc",
                       amountItemBean?.amount ?? '0.00');
             }
@@ -211,14 +221,14 @@ class MSX_TransferCurrencySelectPageState
         break;
         ///todo
       case "CE_DEFI":
-        MSXTransferRepository().getCoinFuturesAssetDataList().then((value) async {
+        _transferRepository.getCoinFuturesAssetDataList().then((value) async {
           if (value != null && value.isEmpty != true) {
             for (var bean in allList) {
               var amountItemBean = value.firstWhereOrNull((element) =>
               element?.coin?.toLowerCase() == bean.currency?.toLowerCase());
               bean.availableAmount =
               amountItemBean == null ? "0" : amountItemBean.amount;
-              bean.convertAmount = await MSXTransferRepository()
+              bean.convertAmount = _transferRepository
                   .getCoinConvertAmountRightNow(amountItemBean?.coin ?? "btc",
                   amountItemBean?.amount ?? '0.00');
             }
@@ -232,8 +242,9 @@ class MSX_TransferCurrencySelectPageState
   }
 
   void sortList() {
-    allList.sort((a, b) => (b.coinCoverAmountDouble(b.convertAmount))
-        .compareTo((a.coinCoverAmountDouble(a.convertAmount))));
+    Decimal convertedAmount(MSXTransferSelectCurrencyModel coin) =>
+        msxMoneyDecimal(coin.convertAmount?.reverseFormatNormalString()) ?? Decimal.zero;
+    allList.sort((a, b) => convertedAmount(b).compareTo(convertedAmount(a)));
     setState(() {
       coinList = allList;
       rawCoinList = allList;

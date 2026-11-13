@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_biz/msx_finance/msx_repository/msx_pledge_mine_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -118,6 +119,39 @@ class MSXAssistPriceRepository {
       }
     }
     return null;
+  }
+
+  /// 划转列表使用原始十进制折算值，在展示边界按现有有效位数规则处理。
+  String? calculateTransferConvertAmount({
+    required String coin,
+    required String amount,
+    required String fiat,
+  }) {
+    if (!_detectCacheDataIsAvailable()) return null;
+    final rates = _cacheAssistPrice[coin.toLowerCase()];
+    if (rates is! Map) return null;
+    final rate = rates[fiat.toLowerCase()];
+    return formatTransferConvertAmount(rate, amount);
+  }
+
+  @visibleForTesting
+  static String? formatTransferConvertAmount(Object? rate, String amount) {
+    // 汇率缓存兼容接口已解码的数字；字符串和整数全程保留原精度。
+    final price = msxMoneyDecimal(rate is double && rate.isFinite ? rate.toString() : rate);
+    final quantity = msxMoneyDecimal(amount);
+    if (price == null || quantity == null) return null;
+    final converted = price * quantity;
+    if (converted == Decimal.zero) {
+      return converted.toString().toDecimalString(minDigits: 2, scale: 2);
+    }
+    var scale = 2;
+    for (var threshold = Decimal.one;
+        scale < 18 && converted.abs() < threshold;
+        threshold = threshold.shift(-1)) {
+      scale++;
+    }
+    return converted.toString().toDecimalString(
+        scale: scale, mode: MSXRoundingMode.floor);
   }
 
   /// 计算折合价字符串

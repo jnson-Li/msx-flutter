@@ -1,0 +1,298 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/main.dart' show Global;
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
+import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
+import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
+import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
+import 'package:msx/msx_apis/msx_public/msx_futures_public_modal.dart';
+import 'package:msx/msx_apis/msx_public/msx_futures_public_repository.dart';
+import 'package:msx/msx_apis/msx_transfer/msx_transfer_amount_model.dart';
+import 'package:msx/msx_apis/msx_transfer/msx_transfer_repository.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart'
+    show ApiErrorHandler;
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_balance.dart';
+import 'package:msx/msx_transfer/msx_transfer_main.dart';
+import 'package:msx/msx_widgets/msx_common_button_widget.dart';
+
+void main() {
+  final field = find.byType(TextField);
+  final button = find.byType(MSXCommonButton);
+  bool canTransfer(WidgetTester tester) =>
+      tester.widget<MSXCommonButton>(button).enable;
+
+  setUp(() async => Lokalise.initMock());
+
+  testWidgets('资金账户锁定 USDT，校验金额并提交精确的可转余额', (tester) async {
+    final balances = _Wallet()..fund = () async => '12.00000001';
+    final transfers = _Transfers();
+    final strings = await _mount(tester, balances, transfers);
+    expect(find.text(strings.wallet_new_funding_account), findsOneWidget);
+    expect(find.text(strings.wallet_rwa_spot_tab), findsOneWidget);
+    expect(find.text('12.00000001 USDT'), findsOneWidget);
+    expect(find.text('BTC'), findsNothing);
+    await tester.tap(find.text('USDT').first);
+    await tester.pumpAndSettle();
+    expect(field, findsOneWidget);
+
+    for (final invalid in ['', '0', '12.00000002']) {
+      await tester.enterText(field, invalid);
+      await tester.pump();
+      expect(canTransfer(tester), isFalse, reason: 'amount: $invalid');
+    }
+    await tester.tap(find.text(strings.all));
+    await tester.pump();
+    expect(tester.widget<TextField>(field).controller!.text, '12.00000001');
+    expect(canTransfer(tester), isTrue);
+    await tester.tap(button);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+
+    final submitted = transfers.submissions.single;
+    expect(submitted.from, 'FUND');
+    expect(submitted.to, 'RWA_SPOT');
+    expect(submitted.currency, 'usdt');
+    expect(submitted.amount, '12.00000001');
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(canTransfer(tester), isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('轮询保留输入，余额下降后禁用提交，空响应保留上次余额', (tester) async {
+    final balances = _Wallet()..fund = () async => '10';
+    await _mount(tester, balances, _Transfers());
+    await tester.enterText(field, '7');
+    await tester.pump();
+    expect(canTransfer(tester), isTrue);
+
+    balances.fund = () async => '6';
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(find.text('6.00000000 USDT'), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, '7');
+    expect(canTransfer(tester), isFalse);
+
+    balances.fund = () async => null;
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(find.text('6.00000000 USDT'), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, '7');
+    expect(canTransfer(tester), isFalse);
+    expect(balances.fundCalls, 3);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+    expect(balances.fundCalls, 3);
+  });
+
+  testWidgets('切换转出账户后忽略旧余额，未开通提示随划转方向更新', (tester) async {
+    final oldBalance = Completer<String?>();
+    final balances = _Wallet();
+    balances.fund = () => oldBalance.future;
+    balances.rwaSpot = () async => '3';
+    final strings =
+        await _mount(tester, balances, _Transfers(), to: 'FUTURES_RWA_U');
+    expect(balances.fundCalls, 1);
+    expect(find.text(strings.transfer_rwa_futures_error), findsOneWidget);
+
+    await tester.tap(find.text(strings.wallet_new_funding_account));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(strings.wallet_rwa_spot_tab));
+    await tester.pumpAndSettle();
+    expect(find.text('3.00000000 USDT'), findsOneWidget);
+    oldBalance.complete('99');
+    await tester.pump();
+    expect(find.text('3.00000000 USDT'), findsOneWidget);
+    expect(find.text('99.00000000 USDT'), findsNothing);
+
+    await tester.tap(find.text(strings.wallet_rwa_contract_tab));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(strings.wallet_new_funding_account));
+    await tester.pumpAndSettle();
+    expect(find.text(strings.transfer_rwa_futures_error), findsNothing);
+    expect(find.text(strings.wallet_new_funding_account), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('互换划转方向后清空输入并展示新转出账户的余额', (tester) async {
+    final balances = _Wallet();
+    balances.fund = () async => '10';
+    balances.rwaContract = () async => '4';
+    balances.rwaOpened = true;
+    final strings =
+        await _mount(tester, balances, _Transfers(), to: 'FUTURES_RWA_U');
+    expect(find.text(strings.transfer_rwa_futures_error), findsNothing);
+    await tester.enterText(field, '7');
+    await tester.pump();
+    expect(canTransfer(tester), isTrue);
+
+    final swap = find.byWidgetPredicate((widget) {
+      if (widget is! SvgPicture) return false;
+      final loader = widget.bytesLoader;
+      return loader is SvgAssetLoader &&
+          loader.assetName == MsximageAsset.assetSvgMsxIconsTransferIcon;
+    });
+    await tester.tap(swap);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text(strings.wallet_rwa_contract_tab)).dy,
+      lessThan(
+          tester.getTopLeft(find.text(strings.wallet_new_funding_account)).dy),
+    );
+    expect(find.text('4.00000000 USDT'), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(canTransfer(tester), isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('切后台暂停余额轮询，恢复前台立即补一次刷新', (tester) async {
+    final balances = _Wallet()..fund = () async => '10';
+    await _mount(tester, balances, _Transfers());
+    expect(balances.fundCalls, 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(seconds: 6));
+    expect(balances.fundCalls, 1);
+
+    balances.fund = () async => '9';
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(balances.fundCalls, 2);
+    expect(find.text('9.00000000 USDT'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('股票划转按精确最小金额比较，低一位时拒绝提交', (tester) async {
+    final config = Global.channelConfigModel;
+    Global.channelConfigModel =
+        MSXChannelConfigModel(appConfig: MSXAppConfig(hideStock: false));
+    addTearDown(() => Global.channelConfigModel = config);
+    final strings = await _mount(
+      tester,
+      _Wallet(),
+      _Transfers(),
+      from: 'SPOT',
+      to: 'EQUITY',
+      stockTransferLimitLoader: () async => MSXStockTransferLimit.fromJson({
+        'whiteEnabled': false,
+        'transferEnabled': true,
+        'maxPrecision': 18,
+        'minAmount': '0.250000000000000001',
+      }),
+    );
+    expect(find.text(strings.wallet_b_stock_account_f), findsOneWidget);
+    await tester.enterText(field, '0.250000000000000000');
+    await tester.pump();
+    expect(canTransfer(tester), isFalse);
+    expect(find.textContaining('0.250000000000000001 BTC'), findsOneWidget);
+    await tester.enterText(field, '0.250000000000000001');
+    await tester.pump();
+    expect(canTransfer(tester), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('首次余额为空时，全选保持为零且不可提交', (tester) async {
+    final strings = await _mount(tester, _Wallet(), _Transfers());
+    await tester.tap(find.text(strings.all));
+    await tester.pump();
+    expect(tester.widget<TextField>(field).controller!.text, '0');
+    expect(canTransfer(tester), isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+Future<Lt> _mount(
+  WidgetTester tester,
+  _Wallet wallet,
+  _Transfers transfers, {
+  String from = 'FUND',
+  String to = 'RWA_SPOT',
+  Future<MSXStockTransferLimit?> Function()? stockTransferLimitLoader,
+}) async {
+  final currencies = MSXCurrencyConfigRepository.forTest(
+    loader: ({String? version, bool includeHidden = false}) async => {
+      'version': '1',
+      'currencies': [
+        {'currency': 'usdt', 'maxPrecision': 8}
+      ],
+    },
+  );
+  await currencies.updateCurrencyConfig();
+  await tester.pumpWidget(MaterialApp(
+    locale: const Locale('en'),
+    localizationsDelegates: Lt.localizationsDelegates,
+    supportedLocales: Lt.supportedLocales,
+    builder: EasyLoading.init(),
+    home: MSXTransferMainPage(
+      currencyName: 'btc',
+      symbolName: '',
+      fromAccount: from,
+      toAccount: to,
+      transferRepository: transfers,
+      walletRepository: wallet,
+      futuresRepository: _Futures(),
+      currencyRepository: currencies,
+      stockTransferLimitLoader: stockTransferLimitLoader,
+    ),
+  ));
+  await tester.pumpAndSettle();
+  return Lt.of(tester.element(find.byType(TextField)));
+}
+
+class _Wallet extends MSXWalletRepository {
+  Future<String?> Function() fund = () async => null;
+  Future<String?> Function() rwaSpot = () async => null;
+  Future<String?> Function() rwaContract = () async => null;
+  bool rwaOpened = false;
+  int fundCalls = 0;
+
+  @override
+  Future<String?> getFundAccountAvailableAmount() {
+    fundCalls++;
+    return fund();
+  }
+
+  @override
+  Future<String?> getRwaSpotAvailableAmount() => rwaSpot();
+
+  @override
+  Future<String?> getRwaContractAvailableAmount() => rwaContract();
+
+  @override
+  Future<MSXRwaContractAccountInfo?> getRwaContractAccountInfo() async =>
+      MSXRwaContractAccountInfo(open: rwaOpened);
+}
+
+class _Futures extends MSXFuturesPublicRepository {
+  @override
+  Future<MSXContractAccountInfo?> getContractState({
+    required String futuresTypeApi,
+    ApiErrorHandler? apiErrorHandler,
+  }) async =>
+      null;
+}
+
+class _Transfers extends MSXTransferRepository {
+  final submissions = <MSXTransferReq>[];
+
+  @override
+  Future<MSXWalletSpotViewModel?> getSpotSingleAmount(String? currency) async =>
+      MSXWalletSpotViewModel(
+          assets: [MSXAsset(currency: currency, availableAmount: '1')]);
+
+  @override
+  Future<int?> doTransfer(MSXTransferReq bean) async {
+    submissions.add(bean);
+    return 1;
+  }
+}

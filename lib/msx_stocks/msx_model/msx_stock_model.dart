@@ -187,7 +187,7 @@ class MSXStockTransferLimit {
   bool? transferOutEnabled;//转出限制
   int? isWhite;
   int? maxPrecision;
-  double? minAmount;
+  String? minAmount;
 
   /// 是否开启了白名单，并且非白名单用户
   bool get isNonWhiteListUsers {
@@ -202,7 +202,8 @@ class MSXStockTransferLimit {
     whiteEnabled = json.getBool('whiteEnabled');
     isWhite = json.getInt('isWhite');
     maxPrecision = json.getInt('maxPrecision');
-    minAmount = json.getDouble('minAmount');
+    final minimum = json['minAmount'];
+    minAmount = minimum is String || minimum is num ? minimum.toString() : null;
   }
 }
 

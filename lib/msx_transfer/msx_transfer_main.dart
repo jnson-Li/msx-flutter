@@ -38,12 +38,22 @@ class MSXTransferMainPage extends StatefulWidget {
   final String symbolName;
   final String fromAccount;
   final String toAccount;
+  final MSXTransferRepository? transferRepository;
+  final MSXWalletRepository? walletRepository;
+  final MSXFuturesPublicRepository? futuresRepository;
+  final MSXCurrencyConfigRepository? currencyRepository;
+  final Future<MSXStockTransferLimit?> Function()? stockTransferLimitLoader;
 
   const MSXTransferMainPage({Key? key,
     required this.currencyName,
     required this.symbolName,
     required this.fromAccount,
-    required this.toAccount})
+    required this.toAccount,
+    this.transferRepository,
+    this.walletRepository,
+    this.futuresRepository,
+    this.currencyRepository,
+    this.stockTransferLimitLoader})
       : super(key: key);
 
   @override
@@ -52,6 +62,15 @@ class MSXTransferMainPage extends StatefulWidget {
 
 class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     with WidgetsBindingObserver {
+  MSXTransferRepository get _transferRepository =>
+      widget.transferRepository ?? MSXTransferRepository();
+  MSXWalletRepository get _walletRepository =>
+      widget.walletRepository ?? MSXWalletRepository();
+  MSXFuturesPublicRepository get _futuresRepository =>
+      widget.futuresRepository ?? MSXFuturesPublicRepository();
+  MSXCurrencyConfigRepository get _currencyRepository =>
+      widget.currencyRepository ?? MSXCurrencyConfigRepository();
+
   /// 可转数量请求序号。账户、币种切换或新请求发出后，旧请求的返回结果会被丢弃。
   int _amountRequestId = 0;
 
@@ -156,7 +175,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
 
   /// 获取现货币种配置，需要通过接口获取，通过获取本地方法获取首页买币进入获取的为空
   Future<void> getSpotCurrency() async {
-    spotConfig = await MSXCurrencyConfigRepository().asynGetAllCurrencyConfig();
+    spotConfig = await _currencyRepository.asynGetAllCurrencyConfig();
     if (spotConfig != null && spotConfig!.isNotEmpty) {
       for (var element in spotConfig!) {
         spotCurrencyList?.add(element.currency);
@@ -165,7 +184,8 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
   }
 
   Future<void> getStockTransferConfig() async {
-    stockTransferLimit = await MSXStocksApi.getStockTransferLimit();
+    stockTransferLimit = await (widget.stockTransferLimitLoader ??
+        MSXStocksApi.getStockTransferLimit)();
 
     setState(() {
       if (isStockTransferEnable() && widget.toAccount == MSXTransferAccountTag.Stock.value) {
@@ -186,7 +206,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
 
   /// 合约开通币种和杠杆币种
   Future _getCurrencyList() async {
-    final infoBean = await MSXFuturesPublicRepository()
+    final infoBean = await _futuresRepository
         .getContractState(futuresTypeApi: "future-u");
     setState(() {
       if (infoBean == null) {
@@ -227,7 +247,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
   /// RWA 合约开通状态，用于账户弹框标签和黄条提示。查询失败保持 null，不把失败当成未开通。
   Future<void> _getRwaContractOpenState() async {
     try {
-      final account = await MSXWalletRepository().getRwaContractAccountInfo();
+      final account = await _walletRepository.getRwaContractAccountInfo();
       if (!mounted) {
         return;
       }
@@ -357,7 +377,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
   Future<bool> _ifExistUSDTList() async {
     if (usdtCurrencyList == null || usdtCurrencyList?.isEmpty == true) {
       usdtCurrencyList =
-      await MSXTransferRepository().getFuturesUsdtSupportCoinList();
+      await _transferRepository.getFuturesUsdtSupportCoinList();
     }
     return usdtCurrencyList?.contains(currencyName) ?? false;
   }
@@ -366,7 +386,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
   Future<bool> _ifExistCoinList() async {
     if (coinCurrencyList == null || coinCurrencyList?.isEmpty == true) {
       coinCurrencyList =
-      await MSXTransferRepository().getFuturesCoinSupportCoinList();
+      await _transferRepository.getFuturesCoinSupportCoinList();
     }
     return coinCurrencyList?.contains(currencyName) ?? false;
   }
@@ -374,7 +394,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
   /// 币种是否在杠杆中
   Future<bool> _ifExistMarginList() async {
     if (marginCurrencyList == null || marginCurrencyList?.isEmpty == true) {
-      var list = await MSXTransferRepository().getMarginSymbolList();
+      var list = await _transferRepository.getMarginSymbolList();
       list?.forEach((element) {
         marginCurrencyList?.add(element.sellCurrency);
         marginCurrencyList?.add(element.buyCurrency);
@@ -521,9 +541,9 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
         symbolName = "";
       });
       List<String?>? fromCurrencyList =
-      await MSXTransferRepository().getAccountList(fromAccount);
+      await _transferRepository.getAccountList(fromAccount);
       List<String?>? toCurrencyList =
-      await MSXTransferRepository().getAccountList(toAccount);
+      await _transferRepository.getAccountList(toAccount);
       List<String?>? currencyList = fromCurrencyList!
           .where((element) => toCurrencyList!.contains(element))
           .toSet()
@@ -540,15 +560,15 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
   /// 获取杠杆账户的市场
   Future<void> getMarginSymbolName() async {
     // 请求市场
-    var marketList = await MSXTransferRepository().getMarginSymbolList();
+    var marketList = await _transferRepository.getMarginSymbolList();
     // 获取账户币种列表
     List<String?>? currencyList = [];
     if (fromAccount != MSXTransferAccountTag.Margin.value) {
-      currencyList = await MSXTransferRepository().getAccountList(fromAccount);
+      currencyList = await _transferRepository.getAccountList(fromAccount);
     } else {
-      currencyList = await MSXTransferRepository().getAccountList(toAccount);
+      currencyList = await _transferRepository.getAccountList(toAccount);
     }
-    MSXTransferRepository()
+    _transferRepository
         .getMarginAccountMarketList(marketList, currencyList)
         .then((value) {
       if (value != null && value.isNotEmpty) {
@@ -614,16 +634,17 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       });
       return;
     }
-    double input = amountInput.toDouble();
+    final input = msxMoneyDecimal(amountInput);
     if (toAccount == MSXTransferAccountTag.Stock.value) {
-      if (input < (stockTransferLimit?.minAmount ?? 0)) {
+      final minimum = msxMoneyDecimal(stockTransferLimit?.minAmount);
+      if (input != null && minimum != null && input < minimum) {
         setState(() {
           ifCanTransfer = false;
           errorText = context
               .l10n()
               .transfer_stock_min_limit
               .format([
-            '${stockTransferLimit?.minAmount?.toDecimalString()} ${currencyName
+            '${minimum.toString().toDecimalString()} ${currencyName
                 ?.toUpperCase() ?? ''}'
           ]);
         });
@@ -634,7 +655,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     if (transferAmount != null &&
         transferAmount!.isNotEmpty &&
         msxMoneyCovers(transferAmount!, amountInput) &&
-        (msxMoneyDecimal(amountInput) ?? Decimal.zero) > Decimal.zero) {
+        input != null && input > Decimal.zero) {
       setState(() {
         ifCanTransfer = true;
       });
@@ -832,7 +853,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     if (fromAccount == MSXTransferAccountTag.Spot.value) {
       try {
         final value =
-            await MSXTransferRepository().getSpotSingleAmount(currencyName);
+            await _transferRepository.getSpotSingleAmount(currencyName);
         if (value != null &&
             value.assets != null &&
             value.assets?.isNotEmpty == true) {
@@ -849,7 +870,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       }
     } else if (fromAccount == MSXTransferAccountTag.Margin.value) {
       try {
-        final value = await MSXTransferRepository()
+        final value = await _transferRepository
             .getMarginAssetDataList(ifDelayed: delayed);
         if (value != null &&
             value.assets != null &&
@@ -878,7 +899,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       }
     } else if (fromAccount == MSXTransferAccountTag.USDTFutures.value) {
       try {
-        final value = await MSXTransferRepository().getUSDTFuturesAssetDataList();
+        final value = await _transferRepository.getUSDTFuturesAssetDataList();
         _dealFuturesAssetData(value, applyAmount, isStale, polling);
       } catch (error, stackTrace) {
         debugPrint(
@@ -891,7 +912,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
         transferAmount = "0";
       }
       try {
-        final value = await MSXWalletRepository().getOnChainTotalList();
+        final value = await _walletRepository.getOnChainTotalList();
         for (MSXWalletOnchainListModel listModel in value ?? []) {
           if (listModel.symbol!.toLowerCase() == currencyName!.toLowerCase()) {
             applyAmount(listModel.balance);
@@ -906,7 +927,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       }
     } else if (fromAccount == MSXTransferAccountTag.Fund.value) {
       try {
-        final value = await MSXWalletRepository().getFundAccountAvailableAmount();
+        final value = await _walletRepository.getFundAccountAvailableAmount();
         if (value == null) {
           // 接口没有返回余额：首次加载按 0，轮询保留上一次余额。
           applyFailure();
@@ -921,7 +942,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       }
     } else if (fromAccount == MSXTransferAccountTag.RwaSpot.value) {
       try {
-        final value = await MSXWalletRepository().getRwaSpotAvailableAmount();
+        final value = await _walletRepository.getRwaSpotAvailableAmount();
         if (value == null) {
           // 接口没有返回余额：首次加载按 0，轮询保留上一次余额。
           applyFailure();
@@ -939,7 +960,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       // 列表失败时首次按 0，避免把钱包余额划出去；轮询失败保留上一次余额。
       try {
         final value =
-            await MSXWalletRepository().getRwaContractAvailableAmount();
+            await _walletRepository.getRwaContractAvailableAmount();
         if (value == null) {
           // 接口没有返回余额：首次加载按 0，轮询保留上一次余额。
           applyFailure();
@@ -976,7 +997,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       }
     } else {
       try {
-        final value = await MSXTransferRepository().getCoinFuturesAssetDataList();
+        final value = await _transferRepository.getCoinFuturesAssetDataList();
         _dealFuturesAssetData(value, applyAmount, isStale, polling);
       } catch (error, stackTrace) {
         debugPrint(
@@ -1047,7 +1068,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     } else {
       if (spotConfig == null || spotConfig?.isEmpty == true) {
         spotConfig =
-        await MSXCurrencyConfigRepository().asynGetAllCurrencyConfig();
+        await _currencyRepository.asynGetAllCurrencyConfig();
       }
       var bean = spotConfig?.firstWhereOrNull((element) =>
       element.currency?.toLowerCase() == currencyName?.toLowerCase());
@@ -1090,9 +1111,9 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       /// 判断币种是否另外一个账户中
       List<String?>? currencyList = [];
       if (fromAccount != MSXTransferAccountTag.Margin.value) {
-        currencyList = await MSXTransferRepository().getAccountList(fromAccount);
+        currencyList = await _transferRepository.getAccountList(fromAccount);
       } else {
-        currencyList = await MSXTransferRepository().getAccountList(toAccount);
+        currencyList = await _transferRepository.getAccountList(toAccount);
       }
       setState(() {
         symbolName = result.symbol?.toLowerCase();
@@ -1131,7 +1152,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       amount: amountInput,
     );
     EasyLoading.show();
-    MSXTransferRepository().doTransfer(bean).then((value) {
+    _transferRepository.doTransfer(bean).then((value) {
       EasyLoading.dismiss();
       XCMToast.success(context
           .l10n()

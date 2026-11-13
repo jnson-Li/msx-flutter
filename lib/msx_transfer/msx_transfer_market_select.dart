@@ -12,11 +12,15 @@ import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 
 class MSXTransferMarketSelectPage extends StatefulWidget {
   const MSXTransferMarketSelectPage(
-      {Key? key, required this.fromAccount, required this.toAccount})
+      {Key? key,
+      required this.fromAccount,
+      required this.toAccount,
+      this.transferRepository})
       : super(key: key);
 
   final String fromAccount;
   final String toAccount;
+  final MSXTransferRepository? transferRepository;
 
   @override
   State<StatefulWidget> createState() {
@@ -25,6 +29,9 @@ class MSXTransferMarketSelectPage extends StatefulWidget {
 }
 
 class MSX_TransferMarketSelectPage extends State<MSXTransferMarketSelectPage> {
+  MSXTransferRepository get _transferRepository =>
+      widget.transferRepository ?? MSXTransferRepository();
+
   ScrollController controller = ScrollController();
   List<MSXMarginSymbolModel>? marketList = [];
   final TextEditingController searchController = TextEditingController();
@@ -42,18 +49,18 @@ class MSX_TransferMarketSelectPage extends State<MSXTransferMarketSelectPage> {
   void _getMarketList() async {
     try {
       /// 获取杠杆市场
-      var list = await MSXTransferRepository().getMarginSymbolList();
+      var list = await _transferRepository.getMarginSymbolList();
       if (list != null && list.isNotEmpty) {
         /// 获取账户币种列表
         List<String?>? currencyList = [];
         if (widget.fromAccount != MSXTransferAccountTag.Margin.value) {
           currencyList =
-              await MSXTransferRepository().getAccountList(widget.fromAccount);
+              await _transferRepository.getAccountList(widget.fromAccount);
         } else {
           currencyList =
-              await MSXTransferRepository().getAccountList(widget.toAccount);
+              await _transferRepository.getAccountList(widget.toAccount);
         }
-        marketList = await MSXTransferRepository()
+        marketList = await _transferRepository
             .getMarginAccountMarketList(list, currencyList);
         if (marketList != null && marketList!.isNotEmpty) {
           Map<String, List<MSXMarginSymbolModel>> tempSectionMap = {};
