@@ -85,7 +85,8 @@ void main() {
       Global.navigatorKey = GlobalKey<NavigatorState>();
       addTearDown(() => Global.navigatorKey = previousKey);
     }
-    final router = GoRouter(navigatorKey: withToast ? Global.navigatorKey : null, routes: [
+    final router =
+        GoRouter(navigatorKey: withToast ? Global.navigatorKey : null, routes: [
       GoRoute(path: '/', builder: (_, __) => const Scaffold()),
       GoRoute(
           path: '/dialog',
@@ -125,10 +126,16 @@ void main() {
   for (final support in ['ISOLATED', '', 'NOT_CROSSED']) {
     testWidgets('$support 不支持全仓时禁止选择和提交该类型', (tester) async {
       final sent = <String>[];
-      final env = await mount(tester, withToast: true,
-          support: support, submit: (_, __, type, ___) async => sent.add(type));
+      final env = await mount(tester,
+          withToast: true,
+          support: support,
+          submit: (_, __, type, ___) async => sent.add(type));
       final context = tester.element(find.byType(MSXFuturesMarginTypeDialog));
-      expect(tester.widget<Text>(find.text(env.strings.full_warehouse)).style?.color,
+      expect(
+          tester
+              .widget<Text>(find.text(env.strings.full_warehouse))
+              .style
+              ?.color,
           context.cvColors().textThird);
       await tester.tap(find.text(env.strings.full_warehouse));
       await tester.pump();
@@ -141,7 +148,8 @@ void main() {
       await tester.tap(find.text(env.strings.confirm));
       await tester.pumpAndSettle();
       if (support != 'ISOLATED') {
-        expect(find.text(env.strings.futures_margin_type_config_unavailable), findsOneWidget);
+        expect(find.text(env.strings.futures_margin_type_config_unavailable),
+            findsOneWidget);
         await tester.pump(const Duration(seconds: 3));
       }
       expect(sent, support == 'ISOLATED' ? ['ISOLATED'] : isEmpty);
@@ -236,7 +244,8 @@ void main() {
         find.textContaining('9,007,199,254,740,993.12345678'), findsOneWidget);
     await tester.tap(find.text(env.strings.full_warehouse));
     await tester.pump();
-    expect(find.text(env.strings.futures_margin_type_unsupported), findsOneWidget);
+    expect(
+        find.text(env.strings.futures_margin_type_unsupported), findsOneWidget);
     expect(tester.widget<InkWell>(cross).onTap, isNotNull);
     await tester.pump(const Duration(seconds: 3));
     expect(tester.takeException(), isNull);
@@ -247,19 +256,32 @@ void main() {
   for (final advanced in [false, true]) {
     testWidgets('高级=$advanced 不支持逐仓时灰色且点击说明原因', (tester) async {
       var requests = 0;
-      final env = await mount(tester, support: 'CROSSED', isCross: true,
-          advanced: advanced, withToast: true,
-          submit: (_, __, ___, ____) async { requests++; });
-      final context = tester.element(find.byType(advanced
-          ? MSXFuturesAdjustLeverDialog : MSXFuturesMarginTypeDialog));
-      expect(tester.widget<Text>(find.text(env.strings.futures_isolated)).style?.color,
+      final env = await mount(tester,
+          support: 'CROSSED',
+          isCross: true,
+          advanced: advanced,
+          withToast: true, submit: (_, __, ___, ____) async {
+        requests++;
+      });
+      final context = tester.element(find.byType(
+          advanced ? MSXFuturesAdjustLeverDialog : MSXFuturesMarginTypeDialog));
+      expect(
+          tester
+              .widget<Text>(find.text(env.strings.futures_isolated))
+              .style
+              ?.color,
           context.cvColors().textThird);
       await tester.tap(find.text(env.strings.futures_isolated));
       await tester.pump();
-      expect(find.text(env.strings.futures_margin_type_unsupported), findsOneWidget);
+      expect(find.text(env.strings.futures_margin_type_unsupported),
+          findsOneWidget);
       expect(requests, 0);
-      expect(env.container.read(futuresStateProvider(type: MSXKlineMarketType.uType))
-          .symbolM.initPositionType, 'CROSSED');
+      expect(
+          env.container
+              .read(futuresStateProvider(type: MSXKlineMarketType.uType))
+              .symbolM
+              .initPositionType,
+          'CROSSED');
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpWidget(const SizedBox());
     });
@@ -267,13 +289,21 @@ void main() {
 
   for (final support in ['', 'UNKNOWN']) {
     testWidgets('高级模式配置=$support 时提示刷新重试', (tester) async {
-      final env = await mount(tester, advanced: true, withToast: true,
-          support: support, submit: (_, __, ___, ____) async => fail('不应提交'));
+      final env = await mount(tester,
+          advanced: true,
+          withToast: true,
+          support: support,
+          submit: (_, __, ___, ____) async => fail('不应提交'));
       await tester.tap(find.text(env.strings.full_warehouse));
       await tester.pump();
-      expect(find.text(env.strings.futures_margin_type_config_unavailable), findsOneWidget);
-      expect(env.container.read(futuresStateProvider(type: MSXKlineMarketType.uType))
-          .symbolM.initPositionType, 'ISOLATED');
+      expect(find.text(env.strings.futures_margin_type_config_unavailable),
+          findsOneWidget);
+      expect(
+          env.container
+              .read(futuresStateProvider(type: MSXKlineMarketType.uType))
+              .symbolM
+              .initPositionType,
+          'ISOLATED');
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpWidget(const SizedBox());
     });

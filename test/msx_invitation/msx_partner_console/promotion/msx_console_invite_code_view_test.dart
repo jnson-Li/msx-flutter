@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_form_sheet.dart';
 import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_invite_code_view.dart';
+import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_controllers.dart';
+import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_data_source.dart';
+import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_models.dart';
 import 'package:msx/msx_invitation/msx_partner_console/promotion/widgets/msx_create_invite_code_sheet.dart';
 
 import '../msx_console_test_app.dart';
@@ -12,7 +15,7 @@ void main() {
   tearDown(Get.reset);
 
   group('邀请码', () {
-    testWidgets('卡片展示邀请码、两位小数返佣比例和邀请链接', (tester) async {
+    testWidgets('卡片按「合约/现货」拆分展示我的和受邀人返佣比例，保留两位小数', (tester) async {
       await setUpConsoleTest(tester);
       await pumpConsoleApp(
         tester,
@@ -21,10 +24,54 @@ void main() {
       final l10n = consoleL10n(tester);
 
       expect(find.text('JW1SDU'), findsOneWidget);
-      expect(find.text('30.00%'), findsOneWidget);
-      expect(find.text('0.00%'), findsOneWidget);
+      // 示例数据：我的 合约 30% / 现货 50%，受邀人 合约 0% / 现货 20%
+      expect(l10n.partner_console_my_rebate_rate_pair, '我的返佣比例(合约/现货)');
+      expect(l10n.partner_console_invitee_rebate_rate_pair, '受邀人返佣比例(合约/现货)');
+      expect(
+          find.text(l10n.partner_console_my_rebate_rate_pair), findsOneWidget);
+      expect(find.text(l10n.partner_console_invitee_rebate_rate_pair),
+          findsOneWidget);
+      expect(find.text('30.00%/50.00%'), findsOneWidget);
+      expect(find.text('0.00%/20.00%'), findsOneWidget);
       expect(find.textContaining('ref=JW1SDU'), findsOneWidget);
       expect(find.text(l10n.partner_console_copy_invite_link), findsOneWidget);
+    });
+
+    testWidgets('拆分比例缺失回退总比例；0.58 展示为 58.00%，100% 不换行溢出', (tester) async {
+      await setUpConsoleTest(tester);
+      final source = _FixedInviteCodeSource(const [
+        // 无拆分字段：合约、现货都使用总比例
+        MSXInviteCodeItem(
+          id: '1',
+          code: 'AAAA',
+          myRate: '0.58',
+          friendRate: '0.42',
+          link: 'https://a.b/ref=AAAA',
+          isDefault: true,
+        ),
+        MSXInviteCodeItem(
+          id: '2',
+          code: 'FULL',
+          myRate: '1',
+          friendRate: '0',
+          link: 'https://a.b/ref=FULL',
+        ),
+      ]);
+      await pumpConsoleApp(
+        tester,
+        Scaffold(
+          body: MSXConsoleInviteCodeView(
+            onPerformance: () {},
+            create: () => MSXConsoleInviteCodeController(dataSource: source),
+          ),
+        ),
+      );
+
+      expect(find.text('58.00%/58.00%'), findsOneWidget);
+      expect(find.text('42.00%/42.00%'), findsOneWidget);
+      expect(find.text('100.00%/100.00%'), findsOneWidget);
+      expect(find.text('0.00%/0.00%'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('原地编辑备注并保存后展示新备注', (tester) async {
@@ -169,6 +216,16 @@ void main() {
 }
 
 /// 邀请码输入框的描边颜色：正常时与底色一致，错误时为错误色。
+/// 固定邀请码列表的数据源：只重写列表读取，其余沿用示例数据源。
+class _FixedInviteCodeSource extends MSXConsolePromotionMockDataSource {
+  _FixedInviteCodeSource(this.items);
+
+  final List<MSXInviteCodeItem> items;
+
+  @override
+  Future<List<MSXInviteCodeItem>> fetchInviteCodes() async => items;
+}
+
 Color _codeBorderColor(WidgetTester tester) {
   final box = tester.widget<Container>(
     find

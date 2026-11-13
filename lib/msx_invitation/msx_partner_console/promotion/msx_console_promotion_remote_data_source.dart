@@ -36,16 +36,39 @@ class MSXConsolePromotionRemoteDataSource
 
   MSXInviteCodeItem _inviteCode(Map<String, dynamic> item) {
     final code = MSXConsoleJson.string(item['inviteCode']);
+    final myRate = MSXConsoleJson.decimal(item['selfCommissionRate']);
+    final friendRate = MSXConsoleJson.decimal(item['inviteeCommissionRate']);
     return MSXInviteCodeItem(
       id: MSXConsoleJson.string(item['id']),
       code: code,
-      myRate: MSXConsoleJson.decimal(item['selfCommissionRate']),
-      friendRate: MSXConsoleJson.decimal(item['inviteeCommissionRate']),
+      myRate: myRate,
+      friendRate: friendRate,
+      // 合约 / 现货拆分比例：字段缺失（null 或空串）时回退到总比例，与 Web rateOrFallback 一致
+      myFutureRate: _rateOrFallback(
+        item['partnerFutureSelfCommissionRate'],
+        myRate,
+      ),
+      mySpotRate: _rateOrFallback(
+        item['partnerSpotSelfCommissionRate'],
+        myRate,
+      ),
+      friendFutureRate: _rateOrFallback(
+        item['partnerFutureInviteeCommissionRate'],
+        friendRate,
+      ),
+      friendSpotRate: _rateOrFallback(
+        item['partnerSpotInviteeCommissionRate'],
+        friendRate,
+      ),
       link: _inviteLink(code),
       remark: MSXConsoleJson.string(item['remark']),
       isDefault: MSXConsoleJson.flag(item['isDefault']),
     );
   }
+
+  /// 拆分比例缺失或非法时使用 [fallback]（总比例），否则保留接口原始小数。
+  static String _rateOrFallback(dynamic raw, String fallback) =>
+      MSXConsoleJson.decimal(raw, fallback: fallback);
 
   /// 可分配给下级的合约 / 现货返佣比例上限，与 Web 创建邀请码的滑块上限同源。
   /// 上限缺失时按 0 处理，此时滑块不可用。

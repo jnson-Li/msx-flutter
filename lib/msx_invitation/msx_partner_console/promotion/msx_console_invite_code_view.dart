@@ -214,18 +214,20 @@ class _InviteCodeCardState extends State<_InviteCodeCard> {
           const SizedBox(height: MSXUIConstants.spacing12),
           const MSXCommonDividerLine(lineHeight: MSXUIConstants.px_1),
           const SizedBox(height: MSXUIConstants.spacing12),
+          // 返佣比例区域：标题带「合约/现货」，值按「合约%/现货%」展示，与 Web 邀请码列表一致
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: _RateColumn(
-                  label: l10n.partner_console_my_rebate_rate,
-                  value: MSXConsoleFormat.percentRounded(item.myRate),
+                  label: l10n.partner_console_my_rebate_rate_pair,
+                  value: _ratePair(item.myFutureRate, item.mySpotRate),
                 ),
               ),
               Expanded(
                 child: _RateColumn(
-                  label: l10n.partner_console_invitee_rebate_rate,
-                  value: MSXConsoleFormat.percentRounded(item.friendRate),
+                  label: l10n.partner_console_invitee_rebate_rate_pair,
+                  value: _ratePair(item.friendFutureRate, item.friendSpotRate),
                 ),
               ),
             ],
@@ -254,6 +256,11 @@ class _InviteCodeCardState extends State<_InviteCodeCard> {
       ),
     );
   }
+
+  /// 合约 / 现货比例拼接为「合约%/现货%」，复用 Decimal 百分比格式化（0.5 → 50.00%）。
+  String _ratePair(String future, String spot) =>
+      '${MSXConsoleFormat.percentRounded(future)}/'
+      '${MSXConsoleFormat.percentRounded(spot)}';
 
   /// 备注展示行：未填写时展示占位符，右侧编辑图标进入编辑态。
   Widget _remarkRow(BuildContext context) {
@@ -346,7 +353,14 @@ class _RateColumn extends StatelessWidget {
       children: [
         Text(label, style: colors.textThird.s12W400.copyWith(height: 1.3)),
         const SizedBox(height: MSXUIConstants.spacing8),
-        Text(value, style: colors.textFirst.s20W500.copyWith(height: 1.3)),
+        // 「合约%/现货%」两个值较长，半宽列放不下时整体缩小，不换行
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(value,
+              maxLines: 1,
+              style: colors.textFirst.s16W500.copyWith(height: 1.3)),
+        ),
       ],
     );
   }

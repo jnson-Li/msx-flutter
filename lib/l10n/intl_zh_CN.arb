@@ -11495,6 +11495,8 @@
     "partner_console_data_performance": "数据表现",
     "partner_console_my_rebate_rate": "我的返佣比例",
     "partner_console_invitee_rebate_rate": "受邀人返佣比例",
+    "partner_console_my_rebate_rate_pair": "我的返佣比例(合约/现货)",
+    "partner_console_invitee_rebate_rate_pair": "受邀人返佣比例(合约/现货)",
     "partner_console_remark_hint": "请输入备注",
     "partner_console_char_count": "{count} / {max}",
     "partner_console_copy_invite_link": "复制邀请链接",

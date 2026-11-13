@@ -21,7 +21,6 @@ void main() {
       expect(MSXConsoleModule.dashboard.tabs, [MSXConsoleTab.dashboard]);
       expect(MSXConsoleModule.promotion.tabs, [
         MSXConsoleTab.inviteCode,
-        MSXConsoleTab.shortLink,
       ]);
       expect(MSXConsoleModule.commission.tabs, [
         MSXConsoleTab.contractCommission,
@@ -32,7 +31,6 @@ void main() {
         MSXConsoleTab.directClient,
         MSXConsoleTab.partner,
         MSXConsoleTab.performanceInviteCode,
-        MSXConsoleTab.performanceShortLink,
       ]);
       expect(MSXConsoleModule.dataQuery.tabs, [
         MSXConsoleTab.position,
@@ -51,14 +49,32 @@ void main() {
         isNot(contains(MSXConsoleTab.registerPage)),
       );
       expect(MSXConsoleTab.registerPage.visible, MSXConsoleTab.inviteCode);
-      expect(MSXConsoleTab.shortLink.isHidden, isFalse);
-      expect(MSXConsoleTab.shortLink.visible, MSXConsoleTab.shortLink);
+    });
+
+    test('短链接暂时隐藏：推广工具和我的表现都不展示，打开时回落到各自模块默认页', () {
+      expect(MSXConsoleTab.shortLink.isHidden, isTrue);
+      expect(MSXConsoleTab.performanceShortLink.isHidden, isTrue);
+      expect(
+        MSXConsoleModule.promotion.tabs,
+        isNot(contains(MSXConsoleTab.shortLink)),
+      );
+      expect(
+        MSXConsoleModule.performance.tabs,
+        isNot(contains(MSXConsoleTab.performanceShortLink)),
+      );
+      expect(MSXConsoleTab.shortLink.visible, MSXConsoleTab.inviteCode);
+      expect(
+        MSXConsoleTab.performanceShortLink.visible,
+        MSXConsoleTab.directClient,
+      );
     });
 
     test('只有单页的模块不展示二级 Tab', () {
       expect(MSXConsoleModule.dashboard.hasSubTabs, isFalse);
       expect(MSXConsoleModule.riskRule.hasSubTabs, isFalse);
+      // 短链接隐藏后推广工具只剩邀请码，但仍保留二级 Tab 栏
       expect(MSXConsoleModule.promotion.hasSubTabs, isTrue);
+      expect(MSXConsoleModule.performance.hasSubTabs, isTrue);
       expect(MSXConsoleModule.dataQuery.hasSubTabs, isTrue);
     });
 
@@ -110,6 +126,26 @@ void main() {
       expect(
         MSXConsoleTab.resolve(module: 'promotion', tab: 'register_page'),
         MSXConsoleTab.inviteCode,
+      );
+    });
+
+    test('链接指向隐藏的短链接时打开所属模块默认页', () {
+      expect(
+        MSXConsoleTab.resolve(tab: 'short_link'),
+        MSXConsoleTab.inviteCode,
+      );
+      expect(
+        MSXConsoleTab.resolve(module: 'promotion', tab: 'short_link'),
+        MSXConsoleTab.inviteCode,
+      );
+      expect(
+        MSXConsoleTab.resolve(tab: 'performance_short_link'),
+        MSXConsoleTab.directClient,
+      );
+      expect(
+        MSXConsoleTab.resolve(
+            module: 'performance', tab: 'performance_short_link'),
+        MSXConsoleTab.directClient,
       );
     });
 

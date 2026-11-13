@@ -19,8 +19,9 @@ enum MSXConsoleModule {
       .where((tab) => tab.module == this && !tab.isHidden)
       .toList(growable: false);
 
-  /// 只有一个页面的模块（数据看板、风控规则）不展示二级 Tab。
-  bool get hasSubTabs => tabs.length > 1;
+  /// 只有一个页面的模块（数据看板、风控规则）不展示二级 Tab；
+  /// 推广工具虽然短链接暂时隐藏只剩邀请码，仍保留二级 Tab 栏，默认选中邀请码。
+  bool get hasSubTabs => this == MSXConsoleModule.promotion || tabs.length > 1;
 
   MSXConsoleTab get defaultTab => tabs.first;
 
@@ -81,7 +82,12 @@ enum MSXConsoleTab {
 
   /// 暂时隐藏的二级页：不出现在二级 Tab 中，也不能通过路由或跳转打开，页面代码保留。
   /// 恢复展示时从这里移除即可。
-  static const Set<MSXConsoleTab> hidden = {MSXConsoleTab.registerPage};
+  /// 短链接（推广工具、我的表现）按业务需求暂时下线。
+  static const Set<MSXConsoleTab> hidden = {
+    MSXConsoleTab.registerPage,
+    MSXConsoleTab.shortLink,
+    MSXConsoleTab.performanceShortLink,
+  };
 
   bool get isHidden => hidden.contains(this);
 

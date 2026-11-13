@@ -71,6 +71,11 @@ class MSXConsolePromotionMockDataSource
       code: 'JW1SDU',
       myRate: '0.3',
       friendRate: '0',
+      // 示例数据合约、现货比例不同，便于预览「合约/现货」拆分展示
+      myFutureRate: '0.3',
+      mySpotRate: '0.5',
+      friendFutureRate: '0',
+      friendSpotRate: '0.2',
       link: '${_linkBase}JW1SDU',
       isDefault: true,
     ),
@@ -100,9 +105,11 @@ class MSXConsolePromotionMockDataSource
     required MSXInviteCodeSplit split,
   }) {
     return _respond(() {
-      // 示例数据按合约比例展示列表卡片
+      // 示例数据：总比例按合约，合约 / 现货拆分比例各自按所选份额计算
       final self = Decimal.parse(split.contract.selfCommissionRate);
       final max = Decimal.parse(split.contract.maxRate);
+      final spotSelf = Decimal.parse(split.spot.selfCommissionRate);
+      final spotMax = Decimal.parse(split.spot.maxRate);
       _codes.insert(
         0,
         MSXInviteCodeItem(
@@ -110,6 +117,10 @@ class MSXConsolePromotionMockDataSource
           code: code.toUpperCase(),
           myRate: self.toString(),
           friendRate: (max - self).toString(),
+          myFutureRate: self.toString(),
+          mySpotRate: spotSelf.toString(),
+          friendFutureRate: (max - self).toString(),
+          friendSpotRate: (spotMax - spotSelf).toString(),
           link: '$_linkBase${code.toUpperCase()}',
           remark: remark,
         ),

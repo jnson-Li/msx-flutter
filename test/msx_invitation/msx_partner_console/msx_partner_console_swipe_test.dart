@@ -94,15 +94,14 @@ void main() {
       _expectCurrent(tester, MSXConsoleTab.payoutRecord);
     });
 
-    testWidgets('二级 Tab 在末尾时继续左滑带动一级切到下一模块', (tester) async {
+    testWidgets('推广工具只有邀请码一页时继续左滑，直接切到下一模块', (tester) async {
       await setUpConsoleTest(tester);
       await pumpConsoleApp(
         tester,
         const MSXPartnerConsolePage(initialTab: MSXConsoleTab.inviteCode),
       );
 
-      await _swipe(tester, toNext: true);
-      _expectCurrent(tester, MSXConsoleTab.shortLink);
+      // 推广工具只剩邀请码一页（短链接已隐藏），左滑直接进入佣金明细
       await _swipe(tester, toNext: true);
       _expectCurrent(tester, MSXConsoleTab.contractCommission);
     });
@@ -111,14 +110,14 @@ void main() {
       await setUpConsoleTest(tester);
       await pumpConsoleApp(
         tester,
-        const MSXPartnerConsolePage(initialTab: MSXConsoleTab.shortLink),
+        const MSXPartnerConsolePage(initialTab: MSXConsoleTab.inviteCode),
       );
 
       await _swipe(tester, toNext: true);
       _expectCurrent(tester, MSXConsoleTab.contractCommission);
 
       await _swipe(tester, toNext: false);
-      _expectCurrent(tester, MSXConsoleTab.shortLink);
+      _expectCurrent(tester, MSXConsoleTab.inviteCode);
     });
 
     testWidgets('首次滑入的模块落在它的第一个二级页', (tester) async {
@@ -291,11 +290,24 @@ void main() {
       _expectCurrent(tester, MSXConsoleTab.spotCommission);
     });
 
+    testWidgets('二级 Tab 在末尾时继续左滑带动一级切到下一模块', (tester) async {
+      await setUpConsoleTest(tester);
+      await pumpConsoleApp(
+        tester,
+        const MSXPartnerConsolePage(
+            initialTab: MSXConsoleTab.performanceInviteCode),
+      );
+
+      // 我的表现的最后一个可见二级页是邀请码（短链接已隐藏），继续左滑进入数据查询
+      await _swipe(tester, toNext: true);
+      _expectCurrent(tester, MSXConsoleTab.position);
+    });
+
     testWidgets('页面内跳到其他模块的二级页，一级、二级同时切换', (tester) async {
       await setUpConsoleTest(tester);
       await pumpConsoleApp(
         tester,
-        const MSXPartnerConsolePage(initialTab: MSXConsoleTab.shortLink),
+        const MSXPartnerConsolePage(initialTab: MSXConsoleTab.inviteCode),
       );
       await tester.tap(_moduleTab(MSXConsoleModule.dashboard));
       await tester.pumpAndSettle();
@@ -305,7 +317,7 @@ void main() {
 
       await tester.tap(_moduleTab(MSXConsoleModule.promotion));
       await tester.pumpAndSettle();
-      _expectCurrent(tester, MSXConsoleTab.shortLink);
+      _expectCurrent(tester, MSXConsoleTab.inviteCode);
     });
   });
 

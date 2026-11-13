@@ -270,8 +270,8 @@ class MSXUriRouter {
       //划转
       case "/transfer":
         var fromAccount = queries?["from"] ?? "SPOT";
-        var toAccount = queries?["to"] ?? "FUTURES_C";
-        var currencyName = queries?["currency"] ?? "BTC";
+        var toAccount = queries?["to"] ?? "FUTURES_U";
+        var currencyName = queries?["currency"] ?? "USDT";
         var symbolName = queries?["symbol"] ?? "";
         String path = MSXRouterManifest.transferMain(
             fromAccount, toAccount, currencyName, symbolName);

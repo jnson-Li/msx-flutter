@@ -137,7 +137,7 @@ void main() {
       );
     });
 
-    testWidgets('推广工具只展示邀请码和短链接两个二级 Tab', (tester) async {
+    testWidgets('推广工具只展示邀请码一个二级 Tab 且默认选中，短链接和我的注册页都不可见', (tester) async {
       await setUpConsoleTest(tester);
       await pumpConsoleApp(
         tester,
@@ -146,8 +146,60 @@ void main() {
       final l10n = consoleL10n(tester);
       final subTabs = find.byKey(MSXPartnerConsolePage.subTabsKey);
 
-      expect(consoleSubController(tester).length, 2);
+      // 隐藏页回落到邀请码；二级 Tab 栏保留，只有邀请码一项且选中
+      expect(consoleSubController(tester).length, 1);
       expect(consoleSubController(tester).index, 0);
+      expect(
+        find.descendant(
+          of: subTabs,
+          matching: find.text(l10n.partner_console_tab_invite_code),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(
+          MSXPartnerConsolePage.tabSlotKey(MSXConsoleTab.inviteCode),
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.partner_console_tab_short_link), findsNothing);
+      expect(find.text(l10n.partner_console_tab_register_page), findsNothing);
+      for (final hidden in [
+        MSXConsoleTab.shortLink,
+        MSXConsoleTab.registerPage,
+      ]) {
+        expect(
+          find.byKey(
+            MSXPartnerConsolePage.tabSlotKey(hidden),
+            skipOffstage: false,
+          ),
+          findsNothing,
+          reason: '${hidden.id} 不应被创建',
+        );
+      }
+    });
+
+    testWidgets('我的表现只展示直属直客、合伙人、邀请码三个二级 Tab，不展示短链接', (tester) async {
+      await setUpConsoleTest(tester);
+      await pumpConsoleApp(
+        tester,
+        const MSXPartnerConsolePage(
+          initialTab: MSXConsoleTab.performanceShortLink,
+        ),
+      );
+      final l10n = consoleL10n(tester);
+      final subTabs = find.byKey(MSXPartnerConsolePage.subTabsKey);
+
+      // 指向隐藏的短链接表现时回落到我的表现默认页（直属直客）
+      expect(consoleSubController(tester).length, 3);
+      expect(consoleSubController(tester).index, 0);
+      expect(
+        find.byKey(
+          MSXPartnerConsolePage.tabSlotKey(MSXConsoleTab.directClient),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.descendant(
           of: subTabs,
@@ -160,12 +212,11 @@ void main() {
           of: subTabs,
           matching: find.text(l10n.partner_console_tab_short_link),
         ),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.text(l10n.partner_console_tab_register_page), findsNothing);
       expect(
         find.byKey(
-          MSXPartnerConsolePage.tabSlotKey(MSXConsoleTab.registerPage),
+          MSXPartnerConsolePage.tabSlotKey(MSXConsoleTab.performanceShortLink),
           skipOffstage: false,
         ),
         findsNothing,
@@ -194,22 +245,22 @@ void main() {
       await setUpConsoleTest(tester);
       await pumpConsoleApp(
         tester,
-        const MSXPartnerConsolePage(initialTab: MSXConsoleTab.inviteCode),
+        const MSXPartnerConsolePage(initialTab: MSXConsoleTab.directClient),
       );
       final slot = find.byKey(
-        MSXPartnerConsolePage.tabSlotKey(MSXConsoleTab.inviteCode),
+        MSXPartnerConsolePage.tabSlotKey(MSXConsoleTab.directClient),
         skipOffstage: false,
       );
       final stateBefore = tester.state(slot);
 
-      await tester.tap(_subTab(MSXConsoleTab.shortLink));
+      await tester.tap(_subTab(MSXConsoleTab.partner));
       await tester.pumpAndSettle();
       expect(
-        find.byKey(MSXPartnerConsolePage.tabSlotKey(MSXConsoleTab.shortLink)),
+        find.byKey(MSXPartnerConsolePage.tabSlotKey(MSXConsoleTab.partner)),
         findsOneWidget,
       );
 
-      await tester.tap(_subTab(MSXConsoleTab.inviteCode));
+      await tester.tap(_subTab(MSXConsoleTab.directClient));
       await tester.pumpAndSettle();
       expect(identical(tester.state(slot), stateBefore), isTrue);
     });

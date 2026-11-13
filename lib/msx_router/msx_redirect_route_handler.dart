@@ -231,8 +231,8 @@ class MSXRedirectRouteHandler {
 
       case '/transfer':
         var fromAccount = queryParams['from'] ?? 'SPOT';
-        var toAccount = queryParams['to'] ?? 'FUTURES_C';
-        var currencyName = queryParams['currency'] ?? 'BTC';
+        var toAccount = queryParams['to'] ?? 'FUTURES_U';
+        var currencyName = queryParams['currency'] ?? 'USDT';
         var symbolName = queryParams['symbol'] ?? '';
         return MSXRouterManifest.transferMain(
           Uri.encodeQueryComponent(fromAccount),

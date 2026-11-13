@@ -69,6 +69,69 @@ void main() {
       expect(item.remark, '渠道 A');
     });
 
+    test('邀请码列表：合约、现货拆分比例分别解析，保留原始小数', () async {
+      request.responses['$_base/invite-code/list'] = {
+        'items': [
+          {
+            'id': 1,
+            'inviteCode': 'SPLIT',
+            'selfCommissionRate': '0.5',
+            'inviteeCommissionRate': '0.5',
+            'partnerFutureSelfCommissionRate': '0.58',
+            'partnerSpotSelfCommissionRate': 0.3,
+            'partnerFutureInviteeCommissionRate': '0.1',
+            'partnerSpotInviteeCommissionRate': '0.25',
+          },
+        ],
+      };
+      final item = (await source.fetchInviteCodes()).single;
+      expect(item.myFutureRate, '0.58');
+      expect(item.mySpotRate, '0.3');
+      expect(item.friendFutureRate, '0.1');
+      expect(item.friendSpotRate, '0.25');
+      // 总比例不被拆分字段覆盖
+      expect(item.myRate, '0.5');
+      expect(item.friendRate, '0.5');
+    });
+
+    test('邀请码列表：拆分比例为 null、空串、非法或缺失时回退到总比例，真实 0 不回退', () async {
+      request.responses['$_base/invite-code/list'] = {
+        'items': [
+          {
+            'id': 1,
+            'inviteCode': 'FALLBK',
+            'selfCommissionRate': '0.4',
+            'inviteeCommissionRate': '0.6',
+            'partnerFutureSelfCommissionRate': null,
+            'partnerSpotSelfCommissionRate': '',
+            'partnerFutureInviteeCommissionRate': 'abc',
+          },
+          {
+            'id': 2,
+            'inviteCode': 'ZERO',
+            'selfCommissionRate': '0.4',
+            'inviteeCommissionRate': '0.6',
+            'partnerFutureSelfCommissionRate': 0,
+            'partnerSpotSelfCommissionRate': '0',
+            'partnerFutureInviteeCommissionRate': '0.0',
+            'partnerSpotInviteeCommissionRate': 0,
+          },
+        ],
+      };
+      final codes = await source.fetchInviteCodes();
+      final fallback = codes.first;
+      expect(fallback.myFutureRate, '0.4');
+      expect(fallback.mySpotRate, '0.4');
+      expect(fallback.friendFutureRate, '0.6');
+      expect(fallback.friendSpotRate, '0.6');
+
+      final zero = codes.last;
+      expect(zero.myFutureRate, '0');
+      expect(zero.mySpotRate, '0');
+      expect(zero.friendFutureRate, '0.0');
+      expect(zero.friendSpotRate, '0');
+    });
+
     test('返佣上限取 commission-limit：合约、现货各自独立，缺失按 0', () async {
       request.responses['$_base/partner/common/commission-limit'] = {
         'futureMaxCommissionRate': '0.45',

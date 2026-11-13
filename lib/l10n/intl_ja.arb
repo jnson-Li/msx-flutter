@@ -11495,6 +11495,8 @@
     "partner_console_data_performance": "Performance",
     "partner_console_my_rebate_rate": "My rebate rate",
     "partner_console_invitee_rebate_rate": "Invitee rebate rate",
+    "partner_console_my_rebate_rate_pair": "自分の報酬率（先物/現物）",
+    "partner_console_invitee_rebate_rate_pair": "友達の報酬率（先物/現物）",
     "partner_console_remark_hint": "Enter a note",
     "partner_console_char_count": "{count} / {max}",
     "partner_console_copy_invite_link": "Copy invite link",

@@ -34,8 +34,8 @@ void main() {
     expect(target.path, MSXRouterManifest.transferMainPath);
     expect(target.queryParameters, {
       'fromAccount': 'SPOT',
-      'toAccount': 'FUTURES_C',
-      'currencyName': 'BTC',
+      'toAccount': 'FUTURES_U',
+      'currencyName': 'USDT',
       'symbolName': 'RWA&currencyName=OTHER',
     });
   });

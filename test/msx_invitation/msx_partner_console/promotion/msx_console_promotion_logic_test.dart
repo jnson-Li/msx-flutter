@@ -150,6 +150,11 @@ void main() {
       // 合约总率 45%、份额 30%：本人 13.5%，好友 31.5%
       expect(controller.codes.first.myRate, '0.135');
       expect(controller.codes.first.friendRate, '0.315');
+      // 合约、现货拆分比例各按自己的上限和份额：现货总率 45%、份额 20% → 本人 9%，好友 36%
+      expect(controller.codes.first.myFutureRate, '0.135');
+      expect(controller.codes.first.friendFutureRate, '0.315');
+      expect(controller.codes.first.mySpotRate, '0.09');
+      expect(controller.codes.first.friendSpotRate, '0.36');
       expect(controller.codes.first.remark, '活动推广');
     });
 

@@ -1,6 +1,9 @@
 import 'package:decimal/decimal.dart';
 
 /// 一个邀请码。比例为接口下发的小数原始字符串，例如 "0.3" 表示 30%。
+///
+/// [myRate] / [friendRate] 为总比例；合约、现货拆分后的四个比例缺失时回退到总比例，
+/// 与 Web 邀请码列表的「合约/现货」展示规则一致。
 class MSXInviteCodeItem {
   const MSXInviteCodeItem({
     required this.id,
@@ -8,14 +11,29 @@ class MSXInviteCodeItem {
     required this.myRate,
     required this.friendRate,
     required this.link,
+    String? myFutureRate,
+    String? mySpotRate,
+    String? friendFutureRate,
+    String? friendSpotRate,
     this.remark = '',
     this.isDefault = false,
-  });
+  })  : myFutureRate = myFutureRate ?? myRate,
+        mySpotRate = mySpotRate ?? myRate,
+        friendFutureRate = friendFutureRate ?? friendRate,
+        friendSpotRate = friendSpotRate ?? friendRate;
 
   final String id;
   final String code;
   final String myRate;
   final String friendRate;
+
+  /// 我的合约 / 现货返佣比例
+  final String myFutureRate;
+  final String mySpotRate;
+
+  /// 好友（受邀人）的合约 / 现货返佣比例
+  final String friendFutureRate;
+  final String friendSpotRate;
   final String link;
   final String remark;
 
@@ -28,6 +46,10 @@ class MSXInviteCodeItem {
         code: code,
         myRate: myRate,
         friendRate: friendRate,
+        myFutureRate: myFutureRate,
+        mySpotRate: mySpotRate,
+        friendFutureRate: friendFutureRate,
+        friendSpotRate: friendSpotRate,
         link: link,
         remark: remark ?? this.remark,
         isDefault: isDefault ?? this.isDefault,
