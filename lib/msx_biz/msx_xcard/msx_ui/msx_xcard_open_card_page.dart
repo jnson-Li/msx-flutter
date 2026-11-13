@@ -1,6 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:flutter/services.dart'
+    show
+        FilteringTextInputFormatter,
+        LengthLimitingTextInputFormatter,
+        TextInputFormatter;
 import 'package:image_picker/image_picker.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
@@ -8,7 +13,6 @@ import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_open_card_control
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_validators.dart';
-import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_options_data.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_kyc_step_widgets.dart';
@@ -200,23 +204,30 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
     }
   }
 
-  /// 呼出日期选择器（对齐全球速汇添加付款人/收款人的 _showDatePickerForField，支持回显已有 YYYY-MM-DD 日期）
+  /// 呼出日期选择器（对齐 Web `DateField` 可选区间：到期日须晚于今天，出生日期/签发日期不晚于今天，并支持回显已有 YYYY-MM-DD 日期）
   Future<void> _showDatePickerForField(
     BuildContext context,
     String fieldKey,
   ) async {
     FocusManager.instance.primaryFocus?.unfocus();
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
     final isBirth = fieldKey == 'birthday';
     final isExpiry = fieldKey == 'expiryDate';
     final firstDate = isBirth
         ? DateTime(1900, 1, 1)
-        : (isExpiry ? now : DateTime(1950, 1, 1));
-    final lastDate = isExpiry ? DateTime(2099, 12, 31) : now;
+        : (isExpiry ? tomorrow : DateTime(1950, 1, 1));
+    final lastDate = isExpiry ? DateTime(2099, 12, 31) : today;
 
     DateTime initialDate = isBirth
         ? DateTime(1990, 1, 1)
-        : (isExpiry ? DateTime(now.year + 5, now.month, now.day) : now);
+        : (isExpiry ? DateTime(today.year + 5, today.month, today.day) : today);
+    if (initialDate.isBefore(firstDate)) {
+      initialDate = firstDate;
+    } else if (initialDate.isAfter(lastDate)) {
+      initialDate = lastDate;
+    }
     final existing = DateTime.tryParse(_getDateFieldValue(fieldKey));
     if (existing != null &&
         !existing.isBefore(firstDate) &&
@@ -258,6 +269,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
       options: options,
       selectedValue: _controller.stateName.value.trim(),
       enableSearch: options.length > 8,
+      searchHint: MSXXCardOpenCardStrings.tr(context, 'search'),
     );
     if (res != null && mounted) {
       _controller.setStateName(res);
@@ -284,6 +296,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
       options: options,
       selectedValue: _controller.city.value.trim(),
       enableSearch: options.length > 8,
+      searchHint: MSXXCardOpenCardStrings.tr(context, 'search'),
     );
     if (res != null && mounted) {
       _controller.updateField('city', res);
@@ -294,7 +307,10 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
   String _docTypeLabelKey(String docType) {
     switch (docType) {
       case 'ID_CARD':
+      case 'GOVERNMENT_ISSUED_ID_CARD':
         return 'id_card';
+      case 'DLN':
+        return 'driver_license';
       case 'HK_HKID':
         return 'hk_hkid';
       case 'PASSPORT':
@@ -319,7 +335,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
       pickedFileName = picked.fileName;
       pickedMimeType = picked.mimeType;
     } else {
-      // 弹出与全球速汇添加付款人/收款人一致的底部操作表供用户选择拍照或从相册选择
+      // 弹出底部操作表供用户选择拍照或从相册选择（11 语种文案统一读取 MSXXCardOpenCardStrings）
       final source = await showModalBottomSheet<ImageSource>(
         context: context,
         backgroundColor: context.cvColors().bgFirst,
@@ -333,19 +349,19 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
               children: [
                 ListTile(
                   leading: const Icon(Icons.camera_alt),
-                  title: Text(MSXGlobalTransferStrings.tr(ctx, 'take_photo')),
+                  title: Text(MSXXCardOpenCardStrings.tr(ctx, 'take_photo')),
                   onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
                 ),
                 ListTile(
                   leading: const Icon(Icons.photo_library),
                   title: Text(
-                    MSXGlobalTransferStrings.tr(ctx, 'choose_from_gallery'),
+                    MSXXCardOpenCardStrings.tr(ctx, 'choose_from_gallery'),
                   ),
                   onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
                 ),
                 ListTile(
                   leading: const Icon(Icons.close),
-                  title: Text(MSXGlobalTransferStrings.tr(ctx, 'cancel')),
+                  title: Text(MSXXCardOpenCardStrings.tr(ctx, 'cancel')),
                   onTap: () => Navigator.of(ctx).pop(null),
                 ),
               ],
@@ -399,7 +415,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
       if (!mounted || url == null) return;
       if (url.isNotEmpty) {
         XCMToast.message(
-          MSXGlobalTransferStrings.tr(context, 'upload_success'),
+          MSXXCardOpenCardStrings.tr(context, 'msg_upload_success'),
         );
       } else {
         setState(() {
@@ -656,10 +672,9 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
     );
   }
 
-  /// 构建第一步底部常驻固定的全圆角「继续」按钮栏（国籍接口未返回或未选择前禁用点击）
+  /// 构建第一步底部常驻固定的全圆角「继续」按钮栏（国籍列表加载中禁用点击；加载完成后未选国籍点「继续」弹出提示拦截）
   Widget _buildCountryStepBottomBar(BuildContext context, bool isDark) {
-    final canContinue = !_controller.isLoadingNationalities.value &&
-        _controller.countryCode.value.isNotEmpty;
+    final canContinue = !_controller.isLoadingNationalities.value;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -671,6 +686,15 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
           onPressed: canContinue
               ? () {
                   FocusManager.instance.primaryFocus?.unfocus();
+                  if (_controller.countryCode.value.trim().isEmpty) {
+                    XCMToast.message(
+                      MSXXCardOpenCardStrings.tr(
+                        context,
+                        'error_nationality_required',
+                      ),
+                    );
+                    return;
+                  }
                   _controller.step.value = 1;
                   if (_scrollController.hasClients) {
                     _scrollController.jumpTo(0);
@@ -790,9 +814,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                     'select_area_code',
                   ),
                   options: _controller.areaCountries,
-                  initialCode: _controller.phoneRegion.value.isNotEmpty
-                      ? _controller.phoneRegion.value
-                      : _controller.countryCode.value,
+                  initialCode: _controller.phoneRegion.value,
                   showAreaCode: true,
                 );
                 if (selected != null && selected.areaCode.isNotEmpty) {
@@ -810,10 +832,20 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      _controller.areaCode.value,
+                      _controller.areaCode.value.trim().isNotEmpty
+                          ? _controller.areaCode.value
+                          : MSXXCardOpenCardStrings.tr(
+                              context,
+                              'area_code_placeholder',
+                            ),
                       style: context.font14().copyWith(
-                            color: context.cvColors().textFirst,
-                            fontWeight: FontWeight.w500,
+                            color: _controller.areaCode.value.trim().isNotEmpty
+                                ? context.cvColors().textFirst
+                                : context.cvColors().textSecond,
+                            fontWeight:
+                                _controller.areaCode.value.trim().isNotEmpty
+                                    ? FontWeight.w500
+                                    : FontWeight.w400,
                           ),
                     ),
                     const SizedBox(width: 6),
@@ -849,6 +881,10 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                   ),
                   focusNode: _focusNodeFor('mobile'),
                   keyboardType: TextInputType.phone,
+                  inputFormatters: <TextInputFormatter>[
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(20),
+                  ],
                   onTapOutside: (_) =>
                       FocusManager.instance.primaryFocus?.unfocus(),
                   onChanged: (val) => _controller.updateField('mobile', val),
@@ -883,7 +919,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
         Container(height: 1, color: borderColor),
         const SizedBox(height: 24),
 
-        // 2. 账单地址分组
+        // 2. 账单地址分组（严格对齐 Web `open-card/index.jsx` 填写顺序：先选国家/地区 -> 州/省 -> 城市 -> 街道地址 -> 邮政编码 -> 红区地址证明）
         Text(
           MSXXCardOpenCardStrings.tr(context, 'section_address'),
           style: context.font16().copyWith(
@@ -898,51 +934,6 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                 color: context.cvColors().textSecond,
                 height: 1.5,
               ),
-        ),
-        const SizedBox(height: 16),
-        _buildTextField(
-          context: context,
-          fieldKey: 'street',
-          label: MSXXCardOpenCardStrings.tr(context, 'street_address'),
-          placeholder:
-              MSXXCardOpenCardStrings.tr(context, 'street_address_placeholder'),
-          initialValue: _controller.street.value,
-          cardBg: cardBg,
-        ),
-        const SizedBox(height: 16),
-        _buildTextField(
-          context: context,
-          fieldKey: 'city',
-          label: MSXXCardOpenCardStrings.tr(context, 'city'),
-          placeholder: MSXXCardOpenCardStrings.tr(context, 'city_placeholder'),
-          initialValue: _controller.city.value,
-          cardBg: cardBg,
-          onTapSuffix: _controller.cityOptions.isNotEmpty
-              ? () => _showCityPicker(context)
-              : null,
-        ),
-        const SizedBox(height: 16),
-        _buildTextField(
-          context: context,
-          fieldKey: 'stateName',
-          label: MSXXCardOpenCardStrings.tr(context, 'state_province'),
-          placeholder:
-              MSXXCardOpenCardStrings.tr(context, 'state_province_placeholder'),
-          initialValue: _controller.stateName.value,
-          cardBg: cardBg,
-          onTapSuffix: _controller.stateOptions.isNotEmpty
-              ? () => _showStatePicker(context)
-              : null,
-        ),
-        const SizedBox(height: 16),
-        _buildTextField(
-          context: context,
-          fieldKey: 'zip',
-          label: MSXXCardOpenCardStrings.tr(context, 'zip_code'),
-          placeholder:
-              MSXXCardOpenCardStrings.tr(context, 'zip_code_placeholder'),
-          initialValue: _controller.zip.value,
-          cardBg: cardBg,
         ),
         const SizedBox(height: 16),
         _buildSelectRow(
@@ -972,6 +963,51 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                     _controller.setResidenceCountry(selected.code);
                   }
                 },
+        ),
+        const SizedBox(height: 16),
+        _buildTextField(
+          context: context,
+          fieldKey: 'stateName',
+          label: MSXXCardOpenCardStrings.tr(context, 'state_province'),
+          placeholder:
+              MSXXCardOpenCardStrings.tr(context, 'state_province_placeholder'),
+          initialValue: _controller.stateName.value,
+          cardBg: cardBg,
+          onTapSuffix: _controller.stateOptions.isNotEmpty
+              ? () => _showStatePicker(context)
+              : null,
+        ),
+        const SizedBox(height: 16),
+        _buildTextField(
+          context: context,
+          fieldKey: 'city',
+          label: MSXXCardOpenCardStrings.tr(context, 'city'),
+          placeholder: MSXXCardOpenCardStrings.tr(context, 'city_placeholder'),
+          initialValue: _controller.city.value,
+          cardBg: cardBg,
+          onTapSuffix: _controller.cityOptions.isNotEmpty
+              ? () => _showCityPicker(context)
+              : null,
+        ),
+        const SizedBox(height: 16),
+        _buildTextField(
+          context: context,
+          fieldKey: 'street',
+          label: MSXXCardOpenCardStrings.tr(context, 'street_address'),
+          placeholder:
+              MSXXCardOpenCardStrings.tr(context, 'street_address_placeholder'),
+          initialValue: _controller.street.value,
+          cardBg: cardBg,
+        ),
+        const SizedBox(height: 16),
+        _buildTextField(
+          context: context,
+          fieldKey: 'zip',
+          label: MSXXCardOpenCardStrings.tr(context, 'zip_code'),
+          placeholder:
+              MSXXCardOpenCardStrings.tr(context, 'zip_code_placeholder'),
+          initialValue: _controller.zip.value,
+          cardBg: cardBg,
         ),
         if (_controller.isRedMarketCountry) ...[
           const SizedBox(height: 16),
@@ -1057,6 +1093,9 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
           ),
           initialValue: _controller.certificateNumber.value,
           cardBg: cardBg,
+          inputFormatters: <TextInputFormatter>[
+            LengthLimitingTextInputFormatter(64),
+          ],
         ),
         const SizedBox(height: 16),
         _buildSelectRow(
@@ -1107,13 +1146,17 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
               ),
         ),
         const SizedBox(height: 28),
-        // 第二步底部提交胶囊按钮：提交中禁用重复点击，不展示按钮内 loading，统一由页面通用 Logo 动画提示
+        // 第二步底部提交胶囊按钮：图片上传中或提交中禁用重复点击，不展示按钮内 loading，统一由页面通用 Logo 动画提示
         SizedBox(
           width: double.infinity,
           height: 48,
           child: ElevatedButton(
             key: const Key('xcard_open_card_submit_btn'),
-            onPressed: _controller.isSubmitting.value ? null : _handleSubmit,
+            onPressed: (_controller.isSubmitting.value ||
+                    _controller.uploadingKey.value.isNotEmpty ||
+                    _controller.uploadingKeys.isNotEmpty)
+                ? null
+                : _handleSubmit,
             style: ElevatedButton.styleFrom(
               backgroundColor: isDark ? Colors.white : const Color(0xFF101828),
               foregroundColor: isDark ? const Color(0xFF101828) : Colors.white,
@@ -1127,7 +1170,9 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
             child: Text(
               MSXXCardOpenCardStrings.tr(context, 'submit_application'),
               style: context.font15().copyWith(
-                    color: !_controller.isSubmitting.value
+                    color: !(_controller.isSubmitting.value ||
+                            _controller.uploadingKey.value.isNotEmpty ||
+                            _controller.uploadingKeys.isNotEmpty)
                         ? (isDark ? const Color(0xFF101828) : Colors.white)
                         : (isDark ? const Color(0xFF667085) : Colors.white),
                     fontWeight: FontWeight.w500,
@@ -1427,6 +1472,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
       title: label,
       subtitle: subtitle,
       placeholderText: MSXXCardOpenCardStrings.tr(context, 'click_to_upload'),
+      buttonText: MSXXCardOpenCardStrings.tr(context, 'btn_choose_photo'),
       errorText: (errKey != null && errKey.isNotEmpty)
           ? MSXXCardOpenCardStrings.tr(context, errKey)
           : null,
@@ -1449,6 +1495,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
     required String placeholder,
     required String initialValue,
     required Color cardBg,
+    List<TextInputFormatter>? inputFormatters,
     VoidCallback? onTapSuffix,
   }) {
     final errKey = _controller.errors[fieldKey];
@@ -1477,6 +1524,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                   key: Key('xcard_open_card_input_$fieldKey'),
                   controller: textCtrl,
                   focusNode: _focusNodeFor(fieldKey),
+                  inputFormatters: inputFormatters,
                   onTapOutside: (_) =>
                       FocusManager.instance.primaryFocus?.unfocus(),
                   onChanged: (val) => _controller.updateField(fieldKey, val),
@@ -1544,7 +1592,7 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
   @override
   Widget build(BuildContext context) {
     final isDark = _isDarkTheme(context);
-    final lang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
+    final lang = MSXXCardOpenCardStrings.getCurrentLanguageCode(context);
 
     return Obx(
       () => Scaffold(
