@@ -9,6 +9,7 @@ import 'package:msx/msx_k_line/msx_rwa/msx_rwa_financial.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_financial_controller.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_financial_repository.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// RWA 现货、合约 K 线财务三张表。两个市场各自请求最新一期。
 class MSXRwaKlineFinancialPage extends StatefulWidget {
@@ -16,12 +17,16 @@ class MSXRwaKlineFinancialPage extends StatefulWidget {
     super.key,
     required this.symbol,
     required this.isFutures,
+    this.source,
   });
 
   final String symbol;
 
   /// 为 true 时走合约财务接口，否则走现货财务接口。
   final bool isFutures;
+
+  /// 可替换的财务数据源。缺省走公开财务接口。
+  final MSXRwaFinancialSource? source;
 
   @override
   State<MSXRwaKlineFinancialPage> createState() =>
@@ -39,7 +44,7 @@ class _MSXRwaKlineFinancialPageState extends State<MSXRwaKlineFinancialPage>
   void initState() {
     super.initState();
     _controller = MSXRwaFinancialController(
-      source: MSXRwaFinancialRepository(),
+      source: widget.source ?? MSXRwaFinancialRepository(),
       market: msxRwaContentMarketOf(futures: widget.isFutures),
       symbol: widget.symbol,
       onError: _report,
@@ -86,13 +91,8 @@ class _MSXRwaKlineFinancialPageState extends State<MSXRwaKlineFinancialPage>
     super.build(context);
     final latest = _controller.latest;
     if (_controller.loading && latest == null) {
-      return const Center(
-        child: SizedBox(
-          width: 24,
-          height: 24,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      );
+      // 财务首次加载：居中展示全局 Logo 描边 loading（默认 36，无底框）
+      return const Center(child: MSXLogoLoadingIndicator());
     }
     if (_controller.failed && latest == null) {
       return _retry(context, () => unawaited(_controller.reload()));

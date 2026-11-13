@@ -3,6 +3,7 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_interval_enum.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_params_state.dart';
 import 'package:msx/main.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:k_chart/chart_translations.dart';
 import 'package:k_chart/drawing/index.dart';
 import 'package:k_chart/entity/index.dart';
@@ -225,16 +226,8 @@ class MSXKlineChartWidget extends ConsumerWidget {
       chartStyle: charStyle,
       chartColors: chartColors,
       loadingWidget: isLoading
-          ? Center(
-              child: SizedBox(
-                width: 15,
-                height: 15,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.0,
-                  color: context.cvColors().main,
-                ),
-              ),
-            )
+          // K 线加载中：居中展示全局 Logo 描边 loading（无底框，与刷新阶段一致）
+          ? const Center(child: MSXLogoLoadingIndicator())
           : null,
       singleSecondaryChartHeight: singleSecondaryChartHeight,
       drawingLineController: drawingLineController,

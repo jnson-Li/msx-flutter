@@ -8,6 +8,7 @@ import 'package:msx/msx_k_line/msx_rwa/msx_rwa_content_list_controller.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_content_repository.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_content_detail_page.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 /// RWA 现货、合约 K 线新闻。两个市场各自请求，点击进入同一详情页。
@@ -265,18 +266,10 @@ class _MSXRwaKlineContentPageState extends State<MSXRwaKlineContentPage>
 
   Widget _buildFooter(BuildContext context) {
     if (_controller.loadingMore) {
+      // 加载更多：底部居中展示全局 Logo 描边 loading（默认 36，无底框）
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 16),
-        child: SizedBox(
-          height: 18,
-          child: Center(
-            child: SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
-        ),
+        child: Center(child: MSXLogoLoadingIndicator()),
       );
     }
     // 列表项高度有界，失败重试不能用全屏 Center，否则会拿到无限高度。
