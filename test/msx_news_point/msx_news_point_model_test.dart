@@ -51,7 +51,8 @@ void main() {
         ],
         'article_list': [],
       };
-      expect(MSXNewsPointSection.fromJson(noArticlesJson)!.articleList, isEmpty);
+      expect(
+          MSXNewsPointSection.fromJson(noArticlesJson)!.articleList, isEmpty);
 
       final validJson = {
         'class_key': 'k1',

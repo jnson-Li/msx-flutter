@@ -37,7 +37,8 @@ class MSXNewsPointRefresh extends StatefulWidget {
     required this.child,
     this.scrollController,
     this.onScrollNotification,
-  }) : assert(child is ScrollView,
+  }) : assert(
+            child is ScrollView,
             'MSXNewsPointRefresh 的 child 必须是 ScrollView（ListView / CustomScrollView 等），'
             '否则 SmartRefresher 会把它包进 SliverToBoxAdapter，下拉刷新与滚动通知都会失效');
 

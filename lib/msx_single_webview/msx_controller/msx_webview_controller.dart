@@ -164,6 +164,24 @@ MSXWebViewLoginReloadPlan? resolveWebViewLoginReload({
   return MSXWebViewLoginReloadPlan(url: url, immediate: pageVisible);
 }
 
+/// 计算加载 WebView 前需要写入的 Cookie（name → value）。
+///
+/// 业务规则：语言、主题始终写入；平台 token 仅在允许注入平台凭据时写入，
+/// 第三方页面（如 XCard 代理商 H5）关闭注入，避免平台 JWT 随 Cookie 发往第三方域名。
+/// token、主题为空时不写对应 Cookie，保持原有行为。
+Map<String, String> resolveWebViewCookies({
+  required bool injectPlatformCredential,
+  required String lang,
+  String? token,
+  String? theme,
+}) {
+  return {
+    if (injectPlatformCredential && token != null) 'token': token,
+    if (theme != null) 'theme': theme,
+    'lang': lang,
+  };
+}
+
 /// 判断加载错误是否应显示整页重试界面。
 bool shouldShowWebViewErrorPage(
   WebResourceError? error, {
@@ -236,6 +254,9 @@ class MSXWebViewController extends MSXBaseController {
   String? title;
   String? sourceUrl; // 源地址
 
+  /// 是否向页面注入平台登录凭据，页面生命周期内固定；false 时不写 token Cookie。
+  final bool injectPlatformCredential;
+
   RxBool canBack = true.obs;
   RxBool isEnableShare = false.obs;
   RxBool needFullScreen = false.obs;
@@ -246,7 +267,8 @@ class MSXWebViewController extends MSXBaseController {
   /// 入口是否为仅暗黑主题的 H5 页面，页面生命周期内按入口 URL 固定。
   final bool isDarkOnlyPage;
 
-  MSXWebViewController({this.title, this.sourceUrl})
+  MSXWebViewController(
+      {this.title, this.sourceUrl, this.injectPlatformCredential = true})
       : isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl) {
     // 问题1修复：若调用方已传入标题，提前预填 currentTitle，
     // 消除 onPageFinished 之前导航栏标题空白的闪烁。
@@ -384,7 +406,8 @@ class MSXWebViewController extends MSXBaseController {
   }
 
   @visibleForTesting
-  MSXWebViewController.withoutPlatformView({this.sourceUrl})
+  MSXWebViewController.withoutPlatformView(
+      {this.sourceUrl, this.injectPlatformCredential = true})
       : isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl);
 
   @override
@@ -773,7 +796,7 @@ class MSXWebViewController extends MSXBaseController {
     if (target == null) return;
     final sessionHost = _sessionCookieHost(target);
     final domain = getDomain(url);
-    if (sessionHost != null) {
+    if (sessionHost != null && injectPlatformCredential) {
       final token = _sessionToken;
       if (token != null && token.isNotEmpty) {
         final session = _sessionVersion;

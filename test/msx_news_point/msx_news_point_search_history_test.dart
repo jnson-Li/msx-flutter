@@ -30,7 +30,9 @@ void main() {
       store = MSXNewsPointSearchHistoryStore(storage: storage);
     });
 
-    test('adds trimmed keyword to top and de-duplicates ignoring case like home search', () {
+    test(
+        'adds trimmed keyword to top and de-duplicates ignoring case like home search',
+        () {
       store.add('BTC');
       store.add(' MSX ');
       // 忽略大小写去重并将最新词置顶，对齐首页搜索逻辑
@@ -60,7 +62,9 @@ void main() {
       expect(store.read(), isEmpty);
     });
 
-    test('device-level preference persists across instances regardless of login state', () {
+    test(
+        'device-level preference persists across instances regardless of login state',
+        () {
       store.add('BTC');
       store.add('ETH');
       final anotherInstance = MSXNewsPointSearchHistoryStore(storage: storage);

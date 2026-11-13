@@ -9,8 +9,7 @@ void main() {
       '尊敬的用户：\n根据相关交易所假期休市安排及平台规则，平台将于近期进入休市期。\n一、休市与交易时间安排\n1、休市时间：自 2026 年 11 月 1 日起暂停交易。';
 
   group('MSXKlineStockNoticeBanner 点击与 Modal 弹出层交互测试', () {
-    testWidgets('横幅完整展示标题（不使用 ellipsis 省略），点击横幅弹出底部弹框显示完整内容',
-        (tester) async {
+    testWidgets('横幅完整展示标题（不使用 ellipsis 省略），点击横幅弹出底部弹框显示完整内容', (tester) async {
       const notice = MSXKlineStockNoticeItem(
         id: 3,
         title: sampleTitle,

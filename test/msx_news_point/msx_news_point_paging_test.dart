@@ -69,8 +69,7 @@ void main() {
       expect(requests, isEmpty);
     });
 
-    test('featured mode loads selected articles without pagination',
-        () async {
+    test('featured mode loads selected articles without pagination', () async {
       final selectedRequests = <Map?>[];
       final controller = MSXNewsPointSectionController(
         classKey: '',

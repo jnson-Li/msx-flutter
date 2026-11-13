@@ -143,8 +143,8 @@ class _MSXNewsPointSectionPageState extends State<MSXNewsPointSectionPage> {
             return Padding(
               padding: EdgeInsets.fromLTRB(16, index == 0 ? 8 : 16, 16, 8),
               child: Text(
-                MSXNewsPointTimeHelper.formatGroupHeaderLocalized(context,
-                    row.day!,
+                MSXNewsPointTimeHelper.formatGroupHeaderLocalized(
+                    context, row.day!,
                     withWeekday: true),
                 style: TextStyle(
                   color: colors.textFirst,

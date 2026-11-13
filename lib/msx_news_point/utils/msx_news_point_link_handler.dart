@@ -54,7 +54,8 @@ Future<bool> msxNewsPointHandleLinkTap(
   switch (linkResult.type) {
     case MSXNewsPointLinkType.spot:
       // K 线 symbol 统一转为 `xxx_usdt`（小写、截掉符号后缀），规则见 MSXNewsPointHelper.klineSymbol
-      final stockSymbol = MSXNewsPointHelper.klineSymbol(linkResult.symbol ?? '');
+      final stockSymbol =
+          MSXNewsPointHelper.klineSymbol(linkResult.symbol ?? '');
       if (stockSymbol.isNotEmpty) {
         context.push(
           MSXRouterManifest.kLineMainPageV2(
@@ -68,7 +69,8 @@ Future<bool> msxNewsPointHandleLinkTap(
 
     case MSXNewsPointLinkType.contract:
       // K 线 symbol 统一转为 `xxx_usdt`（小写、截掉符号后缀），规则见 MSXNewsPointHelper.klineSymbol
-      final rwaFuturesSymbol = MSXNewsPointHelper.klineSymbol(linkResult.symbol ?? '');
+      final rwaFuturesSymbol =
+          MSXNewsPointHelper.klineSymbol(linkResult.symbol ?? '');
       if (rwaFuturesSymbol.isNotEmpty) {
         context.push(
           MSXRouterManifest.kLineMainPageV2(

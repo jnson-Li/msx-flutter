@@ -346,7 +346,8 @@ void main() {
           reason: '异常时保留已有跑马灯数据，不报错或置空');
     });
 
-    test('pauseTickerPolling and resumeTickerPolling control polling', () async {
+    test('pauseTickerPolling and resumeTickerPolling control polling',
+        () async {
       var fetchCount = 0;
       handlers[MSXNewsPointRepository.tickerSymbolsPath] = (_) {
         fetchCount++;
@@ -373,7 +374,8 @@ void main() {
       controller.onClose();
     });
 
-    test('lifecycle state pauses ticker polling on background and resumes on foreground',
+    test(
+        'lifecycle state pauses ticker polling on background and resumes on foreground',
         () async {
       var fetchCount = 0;
       handlers[MSXNewsPointRepository.tickerSymbolsPath] = (_) {

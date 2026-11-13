@@ -891,6 +891,7 @@ class MsximageAsset {
   static const String assetRivMsxRiveRibbon = 'assets/msxImage/msx_rive_ribbon.riv';
   static const String assetSvgMsxSpotToWeb3Icon = 'assets/msxImage/msx_spot_to_web3_icon.svg';
   static const String assetSvgMsxCardQaUnexpand = 'assets/msxImage/msx_card_qa_unexpand.svg';
+  static const String assetSvgMsxUserXcardAgentCenter = 'assets/msxImage/msx_user_xcard_agent_center.svg';
   static const String assetSvgMsxFuturesOpenBg = 'assets/msxImage/msx_futures_open_bg.svg';
   static const String assetSvgMsxSpotVaultAccountEmpty = 'assets/msxImage/msx_spot_vault_account_empty.svg';
   static const String assetSvgMsxSpotClockLittleIcon = 'assets/msxImage/msx_spot_clock_little_icon.svg';

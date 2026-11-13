@@ -136,7 +136,10 @@ void main() {
     test('仅注入无网络 getHandler 且未传 request/postHandler 时对称拦截 POST 不穿透真实网络',
         () async {
       final repo = MSXXCardRepository(
-        getHandler: ({required String path, Map<String, dynamic>? queryParameters}) async => null,
+        getHandler: (
+                {required String path,
+                Map<String, dynamic>? queryParameters}) async =>
+            null,
       );
 
       final b2cRes = await repo.xcardCardV2B2cAuth({

@@ -47,8 +47,7 @@ class MSXNewsPointArticleItem {
   /// 从 JSON 数据解析单篇文章，带有容错与图片 CDN 域名映射
   ///
   /// [isFlash] 由调用方按接口来源指定（首页快讯接口的条目没有类型字段）。
-  factory MSXNewsPointArticleItem.fromJson(Map json,
-      {bool isFlash = false}) {
+  factory MSXNewsPointArticleItem.fromJson(Map json, {bool isFlash = false}) {
     final articleId =
         msxNewsPointParseInt(json['article_id'] ?? json['id']) ?? 0;
 
@@ -68,9 +67,8 @@ class MSXNewsPointArticleItem {
       ])),
       ctime: msxNewsPointResolveTime(json),
       source: _optionalText(json['source']),
-      authorName: author is Map
-          ? _optionalText(author['name'])
-          : _optionalText(author),
+      authorName:
+          author is Map ? _optionalText(author['name']) : _optionalText(author),
       authorAvatarUrl: author is Map
           ? MSXNewsPointHelper.normalizeImageUrl(
               _optionalText(author['avatar']))

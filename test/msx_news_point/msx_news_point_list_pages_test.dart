@@ -201,9 +201,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       // 通过页面返回按钮回到首页，与用户操作一致（MSXJCAppBar 使用 SVG 返回图标）
-      await tester.tap(find.descendant(
-          of: find.byType(MSXJCAppBar).last,
-          matching: find.byType(SvgPicture)).first);
+      await tester.tap(find
+          .descendant(
+              of: find.byType(MSXJCAppBar).last,
+              matching: find.byType(SvgPicture))
+          .first);
       // 路由转场动画逐帧推进，结束后旧页面才会从树中移除
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));

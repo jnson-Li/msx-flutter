@@ -264,8 +264,7 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
     return SliverList.builder(
       itemCount: sections.length,
       itemBuilder: (context, index) => MSXNewsPointSectionView(
-        key:
-            ValueKey('news_point_section_${sections[index].classKey}_$index'),
+        key: ValueKey('news_point_section_${sections[index].classKey}_$index'),
         section: sections[index],
         onItemTap: _onArticleTap,
         onMore: _moreAction(sections[index]),

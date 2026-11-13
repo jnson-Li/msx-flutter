@@ -316,7 +316,10 @@ void main() {
 
       test('all-zero default quote still has no snapshot', () async {
         final quote = await parse(coin(
-            currentPrice: 0, currentRate: 0, extendedPrice: 0, extendedRate: 0));
+            currentPrice: 0,
+            currentRate: 0,
+            extendedPrice: 0,
+            extendedRate: 0));
         expect(quote, isNull);
       });
     });

@@ -231,7 +231,8 @@ void main() {
               'PATH': '${bin.path}:${Platform.environment['PATH']}',
               'MSX_BUNDLER_VERSION': 'test',
             });
-        expect(result.exitCode, testExit != 0 ? testExit : reportExit, reason: '${result.stderr}');
+        expect(result.exitCode, testExit != 0 ? testExit : reportExit,
+            reason: '${result.stderr}');
         expect(result.stdout, contains('CLEANED\nTEST_RUN'));
         expect(result.stdout, contains('JUNIT_RUN'));
         expect(result.stdout.toString().contains('REPORT_RUN'), testExit == 0);

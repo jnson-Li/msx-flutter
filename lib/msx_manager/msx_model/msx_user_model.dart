@@ -134,6 +134,10 @@ class MSXUserInfoModel {
   /// 账户类型 1: 沙盒账户 0: 非沙盒账户
   int? isSandBox;
 
+  /// XCard 代理商资格展示状态：0-已确认无资格；1-有效资格；2-未确认、关闭或依赖故障。
+  /// 仅用于入口展示，进入代理商中心前服务端签票时会再次核验资格。
+  int? xcardAgentStatus;
+
   int? syncUserFlag;
   String? allCoinContractOpenStatus;
   String? antiFishingCode;
@@ -203,6 +207,7 @@ class MSXUserInfoModel {
     this.existSubAccount,
     this.organizationAppId,
     this.isSandBox,
+    this.xcardAgentStatus,
   });
 
   MSXUserInfoModel.fromJson(Map<String, dynamic> json) {
@@ -269,6 +274,14 @@ class MSXUserInfoModel {
     existSubAccount = json['existSubAccount'];
     organizationAppId = json['organizationAppId'];
     isSandBox = json['isSandBox'];
+    xcardAgentStatus = parseXcardAgentStatus(json['xcardAgentStatus']);
+  }
+
+  /// 兼容整数及数字字符串；缺失或非法值返回 null，按“未确认”处理，不展示代理商入口。
+  static int? parseXcardAgentStatus(dynamic value) {
+    if (value is int) return value;
+    if (value is String) return int.tryParse(value.trim());
+    return null;
   }
 
   Map<String, dynamic> toJson() {
@@ -334,6 +347,7 @@ class MSXUserInfoModel {
     data['existSubAccount'] = existSubAccount;
     data['organizationAppId'] = organizationAppId;
     data['isSandBox'] = isSandBox;
+    data['xcardAgentStatus'] = xcardAgentStatus;
     return data;
   }
 
@@ -350,6 +364,9 @@ class MSXUserInfoModel {
   bool isMasterAccount() {
     return userAccountLevel == 1;
   }
+
+  /// 是否具备有效 XCard 代理商资格（状态 1）；0、2 及缺失均不展示代理商入口。
+  bool get hasXcardAgentQualification => xcardAgentStatus == 1;
 
   /// 是否是沙盒账户
   bool get isSandBoxAccount {

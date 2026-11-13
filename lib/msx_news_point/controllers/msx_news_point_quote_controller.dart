@@ -8,7 +8,8 @@ import 'package:msx/msx_apis/msx_news_point/msx_news_point_repository.dart';
 /// 麦点行情数据源（便于单元测试注入）
 abstract class MSXNewsPointQuoteSource {
   /// 拉取指定标的（代码 + 类型码）的行情与时段快照，轮询由控制器负责
-  Future<List<MSXNewsPointQuote>> fetchQuotes(Iterable<MSXNewsPointCoinRef> coins);
+  Future<List<MSXNewsPointQuote>> fetchQuotes(
+      Iterable<MSXNewsPointCoinRef> coins);
 
   /// 轮询间隔：返回 null 表示只在激活时拉取一次、不轮询
   Duration? get pollInterval;

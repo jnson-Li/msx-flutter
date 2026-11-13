@@ -116,8 +116,8 @@ class _SymbolRow extends StatelessWidget {
               // （如 BTC 现货 vs BTC 合约）。
               const SizedBox(width: 8),
               Obx(() => MSXFavoriteButton(
-                    isFavorite:
-                        watchController.isWatched(symbol.symbol, symbol.coinType),
+                    isFavorite: watchController.isWatched(
+                        symbol.symbol, symbol.coinType),
                     imageWithHeight: 16,
                     margin: EdgeInsets.zero,
                     onTap: onWatchTap,

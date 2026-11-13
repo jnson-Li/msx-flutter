@@ -6,16 +6,23 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_perpetual_funding_countdown
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 
 void main() {
-  test('all futures markets share the funding rule and delivery dates stay separate', () {
+  test(
+      'all futures markets share the funding rule and delivery dates stay separate',
+      () {
     const futuresMarkets = {
-      MSXKlineMarketType.uType, MSXKlineMarketType.cType,
-      MSXKlineMarketType.simUType, MSXKlineMarketType.simCType,
-      MSXKlineMarketType.deUType, MSXKlineMarketType.deCType,
-      MSXKlineMarketType.forceType, MSXKlineMarketType.rwaFutures,
+      MSXKlineMarketType.uType,
+      MSXKlineMarketType.cType,
+      MSXKlineMarketType.simUType,
+      MSXKlineMarketType.simCType,
+      MSXKlineMarketType.deUType,
+      MSXKlineMarketType.deCType,
+      MSXKlineMarketType.forceType,
+      MSXKlineMarketType.rwaFutures,
     };
     for (final market in MSXKlineMarketType.values) {
       expect(usesFuturesFundingCountdown(market, isDelivery: false),
-          futuresMarkets.contains(market), reason: market.name);
+          futuresMarkets.contains(market),
+          reason: market.name);
       expect(usesFuturesFundingCountdown(market, isDelivery: true), isFalse,
           reason: 'delivery date: ${market.name}');
     }
@@ -35,7 +42,8 @@ void main() {
           nextCollectionTime: deadline,
           refresh: refresh,
           now: now ?? tester.binding.clock.now,
-          elapsedMilliseconds: () => tester.binding.clock.now().millisecondsSinceEpoch,
+          elapsedMilliseconds: () =>
+              tester.binding.clock.now().millisecondsSinceEpoch,
           builder: (context, text) => Text(text),
         ),
       ));
@@ -80,7 +88,8 @@ void main() {
           symbol: 'BTCUSDT',
           nextCollectionTime: value,
           now: tester.binding.clock.now,
-          elapsedMilliseconds: () => tester.binding.clock.now().millisecondsSinceEpoch,
+          elapsedMilliseconds: () =>
+              tester.binding.clock.now().millisecondsSinceEpoch,
           refresh: () => request.future,
           builder: (context, text) => Text(text),
         ),

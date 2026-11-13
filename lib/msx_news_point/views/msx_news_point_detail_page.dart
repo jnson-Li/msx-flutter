@@ -88,8 +88,8 @@ class _MSXNewsPointDetailPageState extends State<MSXNewsPointDetailPage> {
     );
     // 详情返回后按关联标的轮询行情：全部类型按各自 coin_type 请求 coin-data
     _detailWorker = ever<MSXNewsPointDetailModel?>(controller.detail, (detail) {
-      quoteController.watchCoins(
-          detail?.relatedSymbols.map((e) => e.coinRef) ?? const []);
+      quoteController
+          .watchCoins(detail?.relatedSymbols.map((e) => e.coinRef) ?? const []);
     });
     controller.loadDetail(widget.articleId);
   }
@@ -146,8 +146,7 @@ class _MSXNewsPointDetailPageState extends State<MSXNewsPointDetailPage> {
   /// 失败时控制器已回滚星标
   Future<void> _toggleWatch(MSXNewsPointRelatedSymbol symbol) async {
     final l10n = context.l10n();
-    final result =
-        await watchController.toggle(symbol.symbol, symbol.coinType);
+    final result = await watchController.toggle(symbol.symbol, symbol.coinType);
     if (!mounted || result == null) return;
     XCMToast.success(
         result ? l10n.collect_success : l10n.cancel_collect_success);

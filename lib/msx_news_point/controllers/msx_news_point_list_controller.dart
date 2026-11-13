@@ -34,7 +34,8 @@ class MSXNewsPointListController extends GetxController
   static const Duration defaultTickerPollInterval = Duration(seconds: 10);
 
   /// 每个分类请求的最大文章数：取各形态上限的最大值，再按分类配置在端上截断
-  static const int requestArticleSize = MSXNewsPointSectionConfig.textGroupMaxItems;
+  static const int requestArticleSize =
+      MSXNewsPointSectionConfig.textGroupMaxItems;
 
   final MSXNewsPointRepository _repository;
   final DateTime Function() _now;
@@ -204,8 +205,8 @@ class MSXNewsPointListController extends GetxController
   /// - 快讯分类的文章不在分类置顶接口内，用首页快讯补齐；分类置顶未返回快讯分类时插在精选之后；
   /// - 补齐后仍没有文章的区块丢弃。
   Future<List<MSXNewsPointSection>> _loadAggregateSections() async {
-    final featuredFuture = _optional(
-        'featured', () => _repository.getSelectedArticles(size: requestArticleSize));
+    final featuredFuture = _optional('featured',
+        () => _repository.getSelectedArticles(size: requestArticleSize));
     final flashFuture = _optional('homeFlashes',
         () => _repository.getHomeMarketFlashes(size: requestArticleSize));
     final positionFuture =
@@ -228,7 +229,8 @@ class MSXNewsPointListController extends GetxController
     for (final section in position) {
       if (section.config.isMarketFlash) {
         flashInserted = true;
-        if (flashes.isNotEmpty) result.add(section.copyWith(articleList: flashes));
+        if (flashes.isNotEmpty)
+          result.add(section.copyWith(articleList: flashes));
       } else if (section.articleList.isNotEmpty) {
         result.add(section);
       }
@@ -278,8 +280,8 @@ class MSXNewsPointListController extends GetxController
   }
 
   /// 辅助区块请求：失败时记录日志并返回空列表，不影响整页
-  Future<List<MSXNewsPointArticleItem>> _optional(
-      String name, Future<List<MSXNewsPointArticleItem>> Function() load) async {
+  Future<List<MSXNewsPointArticleItem>> _optional(String name,
+      Future<List<MSXNewsPointArticleItem>> Function() load) async {
     try {
       return await load();
     } catch (error) {

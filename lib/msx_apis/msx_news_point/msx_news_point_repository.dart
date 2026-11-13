@@ -175,7 +175,8 @@ class MSXNewsPointRepository {
   Future<List<MSXNewsPointArticleItem>> getSelectedArticles(
       {int size = 5}) async {
     if (size <= 0) return const [];
-    final result = await _post(path: selectedArticlesPath, data: {'size': size});
+    final result =
+        await _post(path: selectedArticlesPath, data: {'size': size});
     return msxNewsPointParseArticleList(_extractList(result));
   }
 
@@ -308,8 +309,7 @@ class MSXNewsPointRepository {
       data: {'keyword': limited, 'size': size},
     );
     return MSXNewsPointPageResult<MSXNewsPointArticleItem>(
-      list: msxNewsPointParseArticleList(
-          _extractList(result, key: 'articles')),
+      list: msxNewsPointParseArticleList(_extractList(result, key: 'articles')),
       page: page,
       hasMore: false,
     );

@@ -8,9 +8,7 @@ import 'package:msx/msx_news_point/views/widgets/msx_news_point_category_bar.dar
 /// 分类展示名称：聚合分类统一复用栏目名文案，其余使用后端下发名称
 String msxNewsPointClassifyName(
         BuildContext context, MSXNewsPointClassify classify) =>
-    classify.isAggregate
-        ? context.l10n().news_m_point_title
-        : classify.name;
+    classify.isAggregate ? context.l10n().news_m_point_title : classify.name;
 
 /// 麦点分类弹窗
 ///

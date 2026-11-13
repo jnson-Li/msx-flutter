@@ -16,9 +16,18 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   final BuildContext context;
 
   final MSXWebViewController controller;
+
+  /// 是否向页面暴露平台 token；第三方页面为 false，不注册 token 方法。
+  /// 通过初始化形参赋值，保证父类构造函数调用 register() 时已可读取。
+  final bool injectPlatformCredential;
+
   bool _scanPending = false;
 
-  MSXWebViewBridge({required this.context, required this.controller});
+  MSXWebViewBridge({
+    required this.context,
+    required this.controller,
+    this.injectPlatformCredential = true,
+  });
 
   bool get _active => context.mounted && !controller.isClosed;
 
@@ -26,7 +35,10 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   void register() {
     registerFunction(track);
 
-    registerFunction(userToken);
+    if (injectPlatformCredential) {
+      registerFunction(userToken);
+      registerFunction(appToken);
+    }
     registerFunction(userId);
     registerFunction(userAssistCoin);
 
@@ -39,7 +51,6 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
 
     registerFunction(appRoute);
     registerFunction(appVersion);
-    registerFunction(appToken);
     registerFunction(jsBridgeVersion);
     registerFunction(appPlatform);
     registerFunction(appLang);
@@ -58,6 +69,7 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   /// 获取用户 token
   @pragma('vm:entry-point')
   String userToken(dynamic arg) {
+    if (!injectPlatformCredential) return "";
     var token = MSXUserInfoManager().getUserInfo()?.token ?? "";
     return token;
   }
@@ -192,6 +204,7 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   /// 获取 app token
   @pragma('vm:entry-point')
   String appToken(dynamic arg) {
+    if (!injectPlatformCredential) return "";
     var token = MSXUserInfoManager().getUserInfo()?.token ?? "";
     return token;
   }

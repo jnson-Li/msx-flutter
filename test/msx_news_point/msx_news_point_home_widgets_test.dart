@@ -180,8 +180,8 @@ void main() {
         (tester) async {
       await openAndCollect(tester, () async {
         final panelSize = tester.getSize(find
-            .ancestor(of: find.text('Market News'),
-                matching: find.byType(Material))
+            .ancestor(
+                of: find.text('Market News'), matching: find.byType(Material))
             .first);
         // 测试窗口 800x600，top=100：面板应铺满剩余的 500 高度并占满全宽
         expect(panelSize.height, 500);
@@ -224,8 +224,7 @@ void main() {
       expect(find.byType(MSXCarousel), findsOneWidget);
       expect(find.byType(CarouselSlider), findsOneWidget);
 
-      final slider =
-          tester.widget<CarouselSlider>(find.byType(CarouselSlider));
+      final slider = tester.widget<CarouselSlider>(find.byType(CarouselSlider));
       expect(slider.options.enableInfiniteScroll, isTrue);
       expect(slider.options.autoPlay, isTrue);
 

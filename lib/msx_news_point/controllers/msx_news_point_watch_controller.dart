@@ -85,8 +85,8 @@ class MSXNewsPointRwaFuturesWatchStore implements MSXNewsPointWatchStore {
   Future<void> remove(String symbol) => _repository.remove(symbol);
 
   @override
-  void notifyChanged() =>
-      eventBus.fire(MSXCollectEvent(page: MSXRwaFuturesStarRepository.eventPage));
+  void notifyChanged() => eventBus
+      .fire(MSXCollectEvent(page: MSXRwaFuturesStarRepository.eventPage));
 }
 
 /// 币币现货自选：走 MSXQuotaRepo.changeOptional / obtainOptionalList。
@@ -196,10 +196,14 @@ class MSXNewsPointWatchController extends GetxController {
             (store != null
                 ? {store.coinType: store}
                 : {
-                    MSXNewsPointCoinType.usStockSpot: MSXNewsPointRwaSpotWatchStore(),
-                    MSXNewsPointCoinType.usStockFutures: MSXNewsPointRwaFuturesWatchStore(),
-                    MSXNewsPointCoinType.cryptoSpot: MSXNewsPointSpotWatchStore(),
-                    MSXNewsPointCoinType.cryptoFutures: MSXNewsPointFuturesWatchStore(),
+                    MSXNewsPointCoinType.usStockSpot:
+                        MSXNewsPointRwaSpotWatchStore(),
+                    MSXNewsPointCoinType.usStockFutures:
+                        MSXNewsPointRwaFuturesWatchStore(),
+                    MSXNewsPointCoinType.cryptoSpot:
+                        MSXNewsPointSpotWatchStore(),
+                    MSXNewsPointCoinType.cryptoFutures:
+                        MSXNewsPointFuturesWatchStore(),
                   });
 
   /// 自选使用的 symbol：复用 K 线页的 `klineSymbol` 规则，

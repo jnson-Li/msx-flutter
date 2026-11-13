@@ -637,7 +637,11 @@ void pushToAddressVerification(BuildContext context) {
 }
 
 /// webView
-void pushToWebView({String? url, String? title}) {
+///
+/// [injectPlatformCredential] 为 false 时不向页面写入平台 token Cookie，
+/// 也不在 JS Bridge 暴露 token 方法；打开第三方页面时必须传 false。
+void pushToWebView(
+    {String? url, String? title, bool injectPlatformCredential = true}) {
   url = handleWebViewUrl(url);
   if (url?.toLowerCase().endsWith('.pdf') ?? false) {
     if (Platform.isAndroid) {
@@ -659,7 +663,8 @@ void pushToWebView({String? url, String? title}) {
   BuildContext? context = Global.navigatorKey.currentState?.context;
   context?.let((self) {
     context.push(MSXRouterManifest.webViewPage,
-        extra: MSXInitRequest(url!, title: title));
+        extra: MSXInitRequest(url!,
+            title: title, injectPlatformCredential: injectPlatformCredential));
   });
 }
 

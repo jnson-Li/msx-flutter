@@ -8,6 +8,10 @@ import 'package:msx/msx_biz/msx_user_center/msx_user_center_unlogin_widget.dart'
 import 'package:msx/msx_biz/msx_user_center/msx_manager/msx_user_vip_info_manager.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_personal_center_header_cards.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_agent_center/msx_agent_center_config.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_agent_center/msx_agent_center_launcher.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_agent_center/msx_agent_sso_model.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_agent_center/msx_agent_sso_repository.dart';
 import 'package:msx/msx_common/msx_cache/msx_local_data_store_strategy.dart';
 import 'package:msx/msx_common/msx_events/msx_native_events.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
@@ -70,6 +74,9 @@ enum MSXUserCenterRowType {
   news_point,
   // 卡券中心
   coupon_center,
+  // 代理商中心
+  xcard_agentCenter,
+
   xcardApplication;
 
   String getTitle(BuildContext context) {
@@ -99,6 +106,8 @@ enum MSXUserCenterRowType {
         return context.l10n().personal_center_maipoint;
       case MSXUserCenterRowType.coupon_center:
         return context.l10n().coupon_center_title;
+      case MSXUserCenterRowType.xcard_agentCenter:
+        return context.l10n().user_center_xcard_agent_center;
       case MSXUserCenterRowType.xcardApplication:
         return context.l10n().xcard_application_entry;
     }
@@ -131,6 +140,8 @@ enum MSXUserCenterRowType {
       case MSXUserCenterRowType.coupon_center:
         // 卡券中心专属图片尚未迁移，暂时使用通用占位图标。
         return ImagesIconAsset.assetSvgCoupon;
+      case MSXUserCenterRowType.xcard_agentCenter:
+        return MsximageAsset.assetSvgMsxUserXcardAgentCenter;
       case MSXUserCenterRowType.xcardApplication:
         return 'assets/images/xcard/application/entry.svg';
     }
@@ -141,6 +152,23 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     with LifecycleAware, LifecycleMixin {
   // 网络请求
   final _repository = MSXHomeRepository();
+
+  /// 代理商中心入口：每次点击申请新的一次性免登票据后打开 XCard H5。
+  late final MSXAgentCenterLauncher _agentCenterLauncher =
+      MSXAgentCenterLauncher(
+    repository: MSXAgentSsoRepository(),
+    isLogin: () => MSXUserInfoManager().isLogin(),
+    toLogin: pushToLogin,
+    // 第三方 H5 不注入平台 token，平台 JWT 不得发往第三方。
+    openSsoPage: (url) => pushToWebView(
+      url: url,
+      title: context.l10n().user_center_xcard_agent_center,
+      injectPlatformCredential: false,
+    ),
+    onFailure: (failure) => XCMToast.error(_agentSsoFailureText(failure)),
+    showLoading: () => MSXLoading.show(),
+    hideLoading: MSXLoading.dismiss,
+  );
 
   var generalList = [
     MSXUserCenterRowType.coin_deposit,
@@ -157,6 +185,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     MSXUserCenterRowType.help_center,
     // MSXUserCenterRowType.coupon_center,
     MSXUserCenterRowType.pre_ipo,
+    MSXUserCenterRowType.xcard_agentCenter,
     MSXUserCenterRowType.news_point,
     MSXUserCenterRowType.xcardApplication,
   ];
@@ -794,6 +823,14 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     if (!MSXUserInfoManager().isLogin()) {
       list.remove(MSXUserCenterRowType.safe_center);
     }
+    // 代理商中心仅对有效资格用户且已配置 H5 地址的环境展示。
+    if (!shouldShowAgentCenterEntry(
+      isLogin: MSXUserInfoManager().isLogin(),
+      agentStatus: MSXUserInfoManager().getUserInfo()?.xcardAgentStatus,
+      h5BaseUrl: MSXAgentCenterConfig.h5BaseUrl(),
+    )) {
+      list.remove(MSXUserCenterRowType.xcard_agentCenter);
+    }
     return _buildListWidget(list);
   }
 
@@ -944,6 +981,26 @@ extension on MSXPersonalCenterPageState {
     pushToWebView(url: preIPOUrl, title: "Pre IPO");
   }
 
+  void _onTapAgentCenter() {
+    _agentCenterLauncher.launch(isActive: () => mounted);
+  }
+
+  /// 免登失败提示：按平台返回的拒绝原因展示对应本地化文案。
+  String _agentSsoFailureText(MSXAgentSsoFailure failure) {
+    final l10n = context.l10n();
+    switch (failure) {
+      case MSXAgentSsoFailure.notEligible:
+        return l10n.user_center_xcard_agent_not_eligible;
+      case MSXAgentSsoFailure.emailUnverified:
+        return l10n.user_center_xcard_agent_email_unverified;
+      case MSXAgentSsoFailure.accountRestricted:
+        return l10n.user_center_xcard_agent_account_restricted;
+      case MSXAgentSsoFailure.sessionInvalid:
+      case MSXAgentSsoFailure.serviceUnavailable:
+        return l10n.user_center_xcard_agent_unavailable;
+    }
+  }
+
   void _onTapInvitation() {
     context.push(MSXRouterManifest.invitationCommissionPath);
   }
@@ -1069,6 +1126,9 @@ extension on MSXPersonalCenterPageState {
         break;
       case MSXUserCenterRowType.pre_ipo:
         _onTapPreIPO();
+        break;
+      case MSXUserCenterRowType.xcard_agentCenter:
+        _onTapAgentCenter();
         break;
       case MSXUserCenterRowType.onChain_trade:
         pushToOnChainTrade();

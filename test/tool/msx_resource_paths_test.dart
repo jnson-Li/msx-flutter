@@ -9,7 +9,8 @@ void main() {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
     final bundled = manifest.listAssets().toSet();
     // Card 模块前缀已经包含 card，不再打包重复的 jc_card 中间路径。
-    expect(bundled.where((path) => path.contains('/msx_card_jc_card_')), isEmpty);
+    expect(
+        bundled.where((path) => path.contains('/msx_card_jc_card_')), isEmpty);
     // 逐一验证迁移资源的打包入口，避免仅修改生成常量而遗漏真实文件。
     const paths = <String, String>{
       'assets/msxImage/msx_jupay_jc_discover_movie.svg':
@@ -398,7 +399,8 @@ void main() {
       expect((await rootBundle.load(entry.value)).lengthInBytes, greaterThan(0),
           reason: entry.value);
       if (entry.value.endsWith('_dark.svg')) {
-        expect(bundled, contains(entry.value.replaceFirst('_dark.svg', '.svg')));
+        expect(
+            bundled, contains(entry.value.replaceFirst('_dark.svg', '.svg')));
       }
     }
   });

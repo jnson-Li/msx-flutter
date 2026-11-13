@@ -13,7 +13,12 @@ import 'package:msx/msx_common/msx_base/msx_base_state.dart';
 class MSXInitRequest {
   String? title;
   String url;
-  MSXInitRequest(this.url, {this.title});
+
+  /// 是否向页面注入平台登录凭据（token Cookie 与 JS Bridge 的 token 方法）。
+  /// 默认 true 保持原有行为；第三方页面必须传 false，避免平台 JWT 外泄。
+  final bool injectPlatformCredential;
+
+  MSXInitRequest(this.url, {this.title, this.injectPlatformCredential = true});
 }
 
 class MSXWebViewPage extends StatefulWidget {
@@ -41,11 +46,17 @@ class MSX_DappPageState
 
   @override
   MSXWebViewController? createController() => MSXWebViewController(
-      title: widget.initRequest.title, sourceUrl: widget.initRequest.url);
+      title: widget.initRequest.title,
+      sourceUrl: widget.initRequest.url,
+      injectPlatformCredential: widget.initRequest.injectPlatformCredential);
 
   @override
   void onReady() {
-    final webViewBridge = MSXWebViewBridge(context: context, controller: controller);
+    final webViewBridge = MSXWebViewBridge(
+        context: context,
+        controller: controller,
+        injectPlatformCredential:
+            widget.initRequest.injectPlatformCredential);
     controller.webViewController.addJavaScriptObject(webViewBridge);
     controller.webViewController.addJavaScriptChannel("jc_h5",
         onMessageReceived: (message) {

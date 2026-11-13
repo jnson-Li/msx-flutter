@@ -161,22 +161,32 @@ void main() {
 
     test('loads watched keys normalized', () {
       // 文章接口的 `NVDA`、旧写法 `NVDA.M-USDT` 都与收藏列表的 `nvda_usdt` 匹配
-      expect(controller.isWatched('NVDA', MSXNewsPointCoinType.usStockSpot), isTrue);
-      expect(controller.isWatched('NVDA.M-USDT', MSXNewsPointCoinType.usStockSpot), isTrue);
-      expect(controller.isWatched('AAPL', MSXNewsPointCoinType.usStockSpot), isFalse);
+      expect(controller.isWatched('NVDA', MSXNewsPointCoinType.usStockSpot),
+          isTrue);
+      expect(
+          controller.isWatched('NVDA.M-USDT', MSXNewsPointCoinType.usStockSpot),
+          isTrue);
+      expect(controller.isWatched('AAPL', MSXNewsPointCoinType.usStockSpot),
+          isFalse);
     });
 
     test('legacy stored symbols are normalized when loading', () async {
       store.stored = ['TSLA.M-USDT', 'googl'];
       await controller.load();
-      expect(controller.isWatched('TSLA', MSXNewsPointCoinType.usStockSpot), isTrue);
-      expect(controller.isWatched('GOOGL', MSXNewsPointCoinType.usStockSpot), isTrue);
+      expect(controller.isWatched('TSLA', MSXNewsPointCoinType.usStockSpot),
+          isTrue);
+      expect(controller.isWatched('GOOGL', MSXNewsPointCoinType.usStockSpot),
+          isTrue);
     });
 
     test('toggle updates optimistically, persists and notifies', () async {
       store.gate = Completer();
-      final pending = controller.toggle('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot);
-      expect(controller.isWatched('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot), isTrue, reason: '提交返回前星标已点亮');
+      final pending =
+          controller.toggle('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot);
+      expect(
+          controller.isWatched('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot),
+          isTrue,
+          reason: '提交返回前星标已点亮');
       store.gate!.complete();
       expect(await pending, isTrue);
       // 写入与 K 线页相同的 `xxx_usdt`，不再写入 `aapl.m_usdt` / `aapl`
@@ -184,45 +194,74 @@ void main() {
       expect(store.stored, isNot(contains('aapl.m_usdt')));
       expect(store.notifyCount, 1);
 
-      expect(await controller.toggle('aapl.m_usdt', MSXNewsPointCoinType.usStockSpot), isFalse);
-      expect(controller.isWatched('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot), isFalse);
+      expect(
+          await controller.toggle(
+              'aapl.m_usdt', MSXNewsPointCoinType.usStockSpot),
+          isFalse);
+      expect(
+          controller.isWatched('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot),
+          isFalse);
     });
 
     test('failure rolls back and returns null', () async {
       store.error = Exception('network');
-      expect(await controller.toggle('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot), isNull);
-      expect(controller.isWatched('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot), isFalse);
-      expect(await controller.toggle('NVDA.M-USDT', MSXNewsPointCoinType.usStockSpot), isNull);
-      expect(controller.isWatched('NVDA.M-USDT', MSXNewsPointCoinType.usStockSpot), isTrue);
+      expect(
+          await controller.toggle(
+              'AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot),
+          isNull);
+      expect(
+          controller.isWatched('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot),
+          isFalse);
+      expect(
+          await controller.toggle(
+              'NVDA.M-USDT', MSXNewsPointCoinType.usStockSpot),
+          isNull);
+      expect(
+          controller.isWatched('NVDA.M-USDT', MSXNewsPointCoinType.usStockSpot),
+          isTrue);
       expect(store.notifyCount, 0);
     });
 
     test('repeated tap while submitting is ignored', () async {
       store.gate = Completer();
-      final first = controller.toggle('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot);
-      expect(await controller.toggle('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot), isNull);
+      final first =
+          controller.toggle('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot);
+      expect(
+          await controller.toggle(
+              'AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot),
+          isNull);
       store.gate!.complete();
       await first;
-      expect(controller.isWatched('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot), isTrue);
+      expect(
+          controller.isWatched('AAPL.M-USDT', MSXNewsPointCoinType.usStockSpot),
+          isTrue);
     });
 
     test('load failure preserves existing cached keys for that type', () async {
-      expect(controller.isWatched('NVDA', MSXNewsPointCoinType.usStockSpot), isTrue);
+      expect(controller.isWatched('NVDA', MSXNewsPointCoinType.usStockSpot),
+          isTrue);
       store.listError = Exception('network');
       await controller.load();
       // 读取异常时不覆写为空集合，保留既有缓存
-      expect(controller.isWatched('NVDA', MSXNewsPointCoinType.usStockSpot), isTrue);
+      expect(controller.isWatched('NVDA', MSXNewsPointCoinType.usStockSpot),
+          isTrue);
 
       store.listError = null;
       store.stored = ['aapl_usdt'];
       await controller.load();
-      expect(controller.isWatched('NVDA', MSXNewsPointCoinType.usStockSpot), isFalse);
-      expect(controller.isWatched('AAPL', MSXNewsPointCoinType.usStockSpot), isTrue);
+      expect(controller.isWatched('NVDA', MSXNewsPointCoinType.usStockSpot),
+          isFalse);
+      expect(controller.isWatched('AAPL', MSXNewsPointCoinType.usStockSpot),
+          isTrue);
     });
 
-    test('toggle allows concurrent operations on same symbol across different coin types', () async {
-      final spotStore = FakeWatchStore(['btc_usdt'], MSXNewsPointCoinType.cryptoSpot);
-      final futuresStore = FakeWatchStore([], MSXNewsPointCoinType.cryptoFutures);
+    test(
+        'toggle allows concurrent operations on same symbol across different coin types',
+        () async {
+      final spotStore =
+          FakeWatchStore(['btc_usdt'], MSXNewsPointCoinType.cryptoSpot);
+      final futuresStore =
+          FakeWatchStore([], MSXNewsPointCoinType.cryptoFutures);
       final dualController = MSXNewsPointWatchController(
         stores: {
           MSXNewsPointCoinType.cryptoSpot: spotStore,
@@ -233,14 +272,20 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       spotStore.gate = Completer<void>();
-      final spotPending = dualController.toggle('BTC', MSXNewsPointCoinType.cryptoSpot);
+      final spotPending =
+          dualController.toggle('BTC', MSXNewsPointCoinType.cryptoSpot);
       // 相同类型的防重锁生效
-      expect(await dualController.toggle('BTC', MSXNewsPointCoinType.cryptoSpot), isNull);
+      expect(
+          await dualController.toggle('BTC', MSXNewsPointCoinType.cryptoSpot),
+          isNull);
 
       // 不同类型（cryptoFutures）使用独立 pendingKey，不被 spotPending 阻塞
       futuresStore.gate = Completer<void>();
-      final futuresPending = dualController.toggle('BTC', MSXNewsPointCoinType.cryptoFutures);
-      expect(dualController.isWatched('BTC', MSXNewsPointCoinType.cryptoFutures), isTrue);
+      final futuresPending =
+          dualController.toggle('BTC', MSXNewsPointCoinType.cryptoFutures);
+      expect(
+          dualController.isWatched('BTC', MSXNewsPointCoinType.cryptoFutures),
+          isTrue);
 
       spotStore.gate!.complete();
       futuresStore.gate!.complete();
@@ -256,8 +301,12 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(store.listCount, before + 1);
       // 退出登录后展示本地（新账号）自选，不残留上个账号的状态
-      expect(controller.isWatched('NVDA.M-USDT', MSXNewsPointCoinType.usStockSpot), isFalse);
-      expect(controller.isWatched('TSLA.M-USDT', MSXNewsPointCoinType.usStockSpot), isTrue);
+      expect(
+          controller.isWatched('NVDA.M-USDT', MSXNewsPointCoinType.usStockSpot),
+          isFalse);
+      expect(
+          controller.isWatched('TSLA.M-USDT', MSXNewsPointCoinType.usStockSpot),
+          isTrue);
 
       eventBus.fire(MSXCollectEvent(page: 'rwaSpotList'));
       await Future<void>.delayed(Duration.zero);
@@ -668,7 +717,9 @@ void main() {
         MSXNewsPointQuote(symbolKey: 'googl', close: '110', coinType: 1),
         MSXNewsPointQuote(symbolKey: 'googl', close: '111', coinType: 3),
         MSXNewsPointQuote(
-            symbolKey: 'ethusdt', close: '2102.51', changeRate: '-0.0591',
+            symbolKey: 'ethusdt',
+            close: '2102.51',
+            changeRate: '-0.0591',
             coinType: 2),
       ];
       await tester.pump(const Duration(seconds: 10));
@@ -683,7 +734,8 @@ void main() {
 
     testWidgets('covered detail page pauses quote polling and resumes',
         (tester) async {
-      final quotes = FakeQuoteSource()..pollInterval = const Duration(seconds: 10);
+      final quotes = FakeQuoteSource()
+        ..pollInterval = const Duration(seconds: 10);
       final enabled = ValueNotifier(true);
       await pumpNewsPointApp(
         tester,

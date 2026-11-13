@@ -38,9 +38,12 @@ void main() {
       expect(_quote('a', '458.96', '0.07').signedPriceText, '+458.96');
       expect(_quote('a', '1175638.09', '-0.01').signedPriceText, '-1175638.09');
       expect(_quote('a', '12.5', '0').signedPriceText, '12.5');
-      expect(const MSXNewsPointQuote(symbolKey: 'a', changeRate: '0.1')
-          .signedPriceText, '--');
-      expect(const MSXNewsPointQuote(symbolKey: 'a', close: '9').signedPriceText,
+      expect(
+          const MSXNewsPointQuote(symbolKey: 'a', changeRate: '0.1')
+              .signedPriceText,
+          '--');
+      expect(
+          const MSXNewsPointQuote(symbolKey: 'a', close: '9').signedPriceText,
           '9');
     });
 
@@ -101,8 +104,8 @@ void main() {
         },
       );
       final symbols = await repo.getTickerSymbols();
-      expect(MSXNewsPointRepository.tickerSymbolsPath,
-          '/api/v1/stockhome/hot_us');
+      expect(
+          MSXNewsPointRepository.tickerSymbolsPath, '/api/v1/stockhome/hot_us');
       expect(requestedPath, MSXNewsPointRepository.tickerSymbolsPath);
       expect(symbols.map((e) => e.displaySymbol), ['AAPL', 'NVDA', 'MSFT']);
 
@@ -125,7 +128,8 @@ void main() {
       expect(symbols[2].snapshot, isNull);
     });
 
-    test('MSXNewsPointTickerSymbol sameContentAs compares symbol and snapshot', () {
+    test('MSXNewsPointTickerSymbol sameContentAs compares symbol and snapshot',
+        () {
       const s1 = MSXNewsPointTickerSymbol(
         symbol: 'AAPL',
         zhName: '苹果',
@@ -280,7 +284,8 @@ void main() {
         MSXNewsPointCoinRef('aapl.m_usdt', 1),
         MSXNewsPointCoinRef('tsla.m_usdt', 1),
       ]);
-      await controller.watchCoins(const [MSXNewsPointCoinRef('tsla.m_usdt', 1)]);
+      await controller
+          .watchCoins(const [MSXNewsPointCoinRef('tsla.m_usdt', 1)]);
       expect(controller.quotes.keys, ['tsla.m_usdt']);
 
       await controller.watchCoins(const []);
