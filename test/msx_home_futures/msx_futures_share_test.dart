@@ -143,8 +143,7 @@ void main() {
       expect(find.text('+129.12'), findsNothing);
     });
 
-    testWidgets('同时勾选盈亏和收益率时，盈亏为主值、收益率在下方，并分别按正负着色',
-        (tester) async {
+    testWidgets('同时勾选盈亏和收益率时，盈亏为主值、收益率在下方，并分别按正负着色', (tester) async {
       // 盈利但收益率为负，验证两行颜色各自按自身正负取值
       final model = createMockShareModel(
         floatRealised: '915629.12',
@@ -407,11 +406,13 @@ void main() {
 
       expect(find.text('+129.12'), findsOneWidget);
       expect(find.text('+18.52%'), findsNothing);
-      await tapVisible(tester, find.byKey(const Key('msx_futures_share_checkbox_roi')));
+      await tapVisible(
+          tester, find.byKey(const Key('msx_futures_share_checkbox_roi')));
       await tester.pump();
       expect(find.text('+129.12'), findsOneWidget);
       expect(find.text('+18.52%'), findsOneWidget);
-      await tapVisible(tester, find.byKey(const Key('msx_futures_share_checkbox_pnl')));
+      await tapVisible(
+          tester, find.byKey(const Key('msx_futures_share_checkbox_pnl')));
       await tester.pump();
       expect(find.text('+129.12'), findsNothing);
       expect(find.text('+18.52%'), findsOneWidget);
@@ -491,8 +492,8 @@ void main() {
       expect(find.text('+129.12 USDT'), findsOneWidget);
       expect(find.text('12893.99'), findsOneWidget);
 
-      await tester.tap(
-          find.byKey(const Key('msx_copy_trade_share_checkbox_leverage')));
+      await tester
+          .tap(find.byKey(const Key('msx_copy_trade_share_checkbox_leverage')));
       await tester.pump();
       expect(find.textContaining('20X'), findsNothing);
       expect(find.text('+129.12 USDT'), findsOneWidget);
@@ -512,8 +513,8 @@ void main() {
       expect(find.text('+18.52%'), findsOneWidget);
 
       // 再次点击恢复展示
-      await tester.tap(
-          find.byKey(const Key('msx_copy_trade_share_checkbox_leverage')));
+      await tester
+          .tap(find.byKey(const Key('msx_copy_trade_share_checkbox_leverage')));
       await tester.pump();
       expect(find.textContaining('20X'), findsOneWidget);
     });

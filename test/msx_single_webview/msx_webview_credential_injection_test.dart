@@ -74,8 +74,7 @@ void main() {
 
     testWidgets('关闭注入时不注册 token 方法，其他能力保留', (tester) async {
       await pumpContext(tester);
-      final bridge =
-          MSXWebViewBridge(
+      final bridge = MSXWebViewBridge(
           context: context,
           controller: controller,
           injectPlatformCredential: false);
@@ -87,8 +86,7 @@ void main() {
 
     testWidgets('关闭注入时直接调用 token 方法也返回空字符串', (tester) async {
       await pumpContext(tester);
-      final bridge =
-          MSXWebViewBridge(
+      final bridge = MSXWebViewBridge(
           context: context,
           controller: controller,
           injectPlatformCredential: false);

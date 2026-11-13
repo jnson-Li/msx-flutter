@@ -4,7 +4,7 @@
 /// TermService.jsx / PrivacyProtection.jsx）中的 content 对象保持一致，
 /// 每个语言对应一个 [MSXAgreementSection] 列表。
 class MSXAgreementSection {
-  /// 是否为协议主体信息（主标题 + 更新时间，隐私条款含副标题）
+  /// 是否为协议主体信息（主标题 + 更新时间，隐私协议含副标题）
   final bool isMainTitle;
 
   /// 协议主标题
@@ -13,7 +13,7 @@ class MSXAgreementSection {
   /// 最近更新时间
   final String? updateTime;
 
-  /// 隐私条款副标题
+  /// 隐私协议副标题
   final String? subTitle;
 
   /// 章节标题

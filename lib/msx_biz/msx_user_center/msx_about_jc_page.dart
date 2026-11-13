@@ -24,9 +24,6 @@ import 'package:msx/msx_tracker/msx_user_tracker.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
 
-const _localDisplayBuildSequence =
-    String.fromEnvironment('MSX_LOCAL_BUILD_SEQUENCE');
-
 /// 关于我们
 class MSXAboutJCPage extends StatefulWidget {
   const MSXAboutJCPage({super.key});
@@ -58,22 +55,6 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
   String? bottomVersionTip;
   bool isShowUpgradeRed = false; //小红点
 
-  // Display sequence is separate from the native build number used for update checks.
-  String _formatDisplayedVersion(
-    String versionName,
-    String packageBuildNumber,
-  ) {
-    return formatAboutLogoVersion(
-      versionName,
-      _localDisplayBuildSequence,
-      packageBuildNumber,
-    );
-  }
-
-  String _formatUpdateCheckVersion(String versionName) {
-    return formatMarketingVersion(versionName);
-  }
-
   @override
   void initState() {
     super.initState();
@@ -84,22 +65,16 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
     if (!mounted) return;
     setState(() {
-      currentVersion = _formatDisplayedVersion(
-        packageInfo.version,
-        packageInfo.buildNumber,
-      );
-      updateCheckVersion = _formatUpdateCheckVersion(packageInfo.version);
+      currentVersion = formatMarketingVersion(packageInfo.version);
+      updateCheckVersion = currentVersion;
     });
     MSXUserCenterRepository().getAppVersion().then((value) {
       if (!mounted) return;
       setState(() {
-        currentVersion = _formatDisplayedVersion(
-          MSXAppInfoManager().appInfo?.versionName ?? packageInfo.version,
-          MSXAppInfoManager().appInfo?.versionCode ?? packageInfo.buildNumber,
-        );
-        updateCheckVersion = _formatUpdateCheckVersion(
+        currentVersion = formatMarketingVersion(
           MSXAppInfoManager().appInfo?.versionName ?? packageInfo.version,
         );
+        updateCheckVersion = currentVersion;
         int versionCode =
         (MSXAppInfoManager().appInfo?.versionCode ?? "0").toInt();
         isShowUpgradeRed = (value?.build ?? 0) > versionCode;
@@ -171,7 +146,11 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
                         ),
                       ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
+                  Text(
+                    "MSX",
+                    style: context.cvColors().textFirst.s18W500,
+                  ),
                   Builder(builder: (context) {
                     return Text(
                       currentVersion,
@@ -189,7 +168,7 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
         _rowWidget(
           title: context.l10n().about_jc_user_agreement,
           onTap: () {
-            // 用户协议：进入本地多语言协议展示页
+            // 服务条款：进入本地多语言协议展示页
             Navigator.push(
               context,
               MaterialPageRoute(
@@ -202,7 +181,7 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
         _rowWidget(
           title: context.l10n().about_jc_privacy,
           onTap: () {
-            // 隐私条款：进入本地多语言协议展示页
+            // 隐私协议：进入本地多语言协议展示页
             Navigator.push(
               context,
               MaterialPageRoute(

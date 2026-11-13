@@ -7,7 +7,7 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 /// 本地协议展示页
 ///
-/// 以原生页面展示用户协议 / 隐私条款的分语言文本，内容来自
+/// 以原生页面展示服务条款 / 隐私协议的分语言文本，内容来自
 /// [agreementSectionsByLang]，取代原先跳转 Zendesk WebView 的方式。
 class MSXAgreementPage extends StatelessWidget {
   const MSXAgreementPage({super.key, required this.type});
@@ -47,7 +47,7 @@ class MSXAgreementPage extends StatelessWidget {
 
   Widget _sectionWidget(BuildContext context, MSXAgreementSection section) {
     if (section.isMainTitle) {
-      // 协议主体信息区：主标题 + 更新时间，隐私条款再展示副标题说明
+      // 协议主体信息区：主标题 + 更新时间，隐私协议再展示副标题说明
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
