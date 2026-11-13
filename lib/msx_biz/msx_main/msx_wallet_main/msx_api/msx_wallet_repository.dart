@@ -10,6 +10,7 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_ba
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_spot_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_withdraw_balance_source.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_record.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_pre_ipo_api.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_asset_bill_model.dart';
@@ -234,11 +235,59 @@ class MSXWalletRepository {
   Future<MSXNewFundingRecordPage?> getFundRecords(
     MSXNewFundingRecordQuery query,
   ) async {
-    final result = await MSXRequest().get(
+    final result = await (_balanceRequest ?? MSXRequest()).get(
       path: '$baseUrl/fund/records',
       queryParameters: query.toParameters(),
     );
-    return MSXNewFundingRecordPage.tryParse(result);
+    return MSXNewFundingRecordPage.tryParse(
+      result,
+      page: query.page,
+      pageSize: query.size,
+    );
+  }
+
+  /// 资金记录页「充值」Tab：查询全部账户充值订单列表。解析失败返回 null。
+  Future<MSXFundingDepositPage?> getFundingDepositOrders(
+    MSXFundingWalletOrderQuery query,
+  ) async {
+    final result = await (_balanceRequest ?? MSXRequest()).get(
+      path: '/ex/spot/wallet/deposit/history',
+      queryParameters: query.toParameters(),
+    );
+    return MSXFundingDepositPage.tryParse(
+      result,
+      page: query.page,
+      pageSize: query.size,
+    );
+  }
+
+  /// 资金记录页「提现」Tab：查询全部账户提现订单列表。解析失败返回 null。
+  Future<MSXFundingWithdrawPage?> getFundingWithdrawOrders(
+    MSXFundingWalletOrderQuery query,
+  ) async {
+    final result = await (_balanceRequest ?? MSXRequest()).get(
+      path: '/ex/spot/wallet/withdraw/history',
+      queryParameters: query.toParameters(),
+    );
+    return MSXFundingWithdrawPage.tryParse(
+      result,
+      page: query.page,
+      pageSize: query.size,
+    );
+  }
+
+  /// 资金记录页「划转」Tab：按游标分页查询全部账户划转记录。解析失败返回 null。
+  Future<MSXFundingTransferPage?> getFundingTransferRecords(
+    MSXFundingTransferQuery query,
+  ) async {
+    final result = await (_balanceRequest ?? MSXRequest()).get(
+      path: '$baseUrl/fund/transfer-record',
+      queryParameters: query.toParameters(),
+    );
+    return MSXFundingTransferPage.tryParse(
+      result,
+      limit: query.limit,
+    );
   }
 
   /// Pre-IPO 持仓。解析失败返回 null，页面显示加载失败，不用空列表代替。

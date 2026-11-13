@@ -53,18 +53,21 @@ MSXNewFundingRecord _record({
   String? remark,
   String? bizType = 'FUND',
   String? toBizType,
+  String? side = 'ADD',
+  String? state,
 }) {
   return MSXNewFundingRecord(
     id: '1',
     currency: 'usdt',
     amount: '1',
-    side: 'ADD',
+    side: side,
     type: type,
     bizType: bizType,
     toBizType: toBizType,
     timestamp: 1792489018000,
     remark: remark,
     bizScene: bizScene,
+    state: state,
   );
 }
 
@@ -442,6 +445,231 @@ void main() {
 
     test('has no prefix', () {
       expect(activity('{Invite}{8902}'), isNot(startsWith('活动奖励')));
+    });
+  });
+
+  group('V2 category and subtitle rules', () {
+    const zhState = <MSXNewFundingRecordStateKind, String>{
+      MSXNewFundingRecordStateKind.pending: '处理中',
+      MSXNewFundingRecordStateKind.success: '成功',
+      MSXNewFundingRecordStateKind.failure: '失败',
+      MSXNewFundingRecordStateKind.unknown: '--',
+    };
+
+    String subtitle(MSXNewFundingRecord record, {String titleText = '标题'}) {
+      return MSXNewFundingRecordDisplay.subtitleOf(
+        record,
+        titleText: titleText,
+        rebatePrefix: '返佣',
+        accountName: (kind) => _zhAccounts[kind]!,
+        subBizName: (kind) => _zhSubBiz[kind]!,
+        stateLabel: (kind) => zhState[kind]!,
+      );
+    }
+
+    test('maps XCARD, IPO, WELFARE, REBATE, AIR_DROP and INTERNAL_TRANSFER', () {
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(bizScene: 'XCARD.RECHARGE_CARD', side: 'SUB'),
+        ),
+        MSXNewFundingRecordCategory.xcardRechargeCard,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(bizScene: 'XCARD.CARD_WITHDRAW'),
+        ),
+        MSXNewFundingRecordCategory.xcardWithdraw,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(bizScene: 'XCARD.GLOBAL_REMITTANCE', side: 'SUB'),
+        ),
+        MSXNewFundingRecordCategory.xcardGlobalRemittance,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(bizScene: 'XCARD.MANUAL_RECHARGE'),
+        ),
+        MSXNewFundingRecordCategory.xcardManualRecharge,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(bizScene: 'XCARD.FIRST_RECHARGE'),
+        ),
+        MSXNewFundingRecordCategory.xcardFirstRecharge,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(bizScene: 'XCARD.CASHBACK'),
+        ),
+        MSXNewFundingRecordCategory.xcardCashback,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(bizScene: 'XCARD.SUPREME_GIFT'),
+        ),
+        MSXNewFundingRecordCategory.xcardSupremeGift,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(bizScene: 'IPO.SUBSCRIBE', side: 'SUB'),
+        ),
+        MSXNewFundingRecordCategory.ipoSubscribe,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(bizScene: 'WELFARE.BLIND_BOX'),
+        ),
+        MSXNewFundingRecordCategory.activityReward,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(bizScene: 'INTERNAL_TRANSFER', side: 'ADD'),
+        ),
+        MSXNewFundingRecordCategory.internalTransferIn,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(bizScene: 'INTERNAL_TRANSFER', side: 'SUB'),
+        ),
+        MSXNewFundingRecordCategory.internalTransferOut,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(type: 'AIR_DROP_ADD'),
+        ),
+        MSXNewFundingRecordCategory.airdrop,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.categoryOf(
+          _record(type: 'DEPOSIT', bizScene: null),
+        ),
+        MSXNewFundingRecordCategory.chainDeposit,
+      );
+    });
+
+    test('subtitle formats transfer direction, state fallback and rebate prefix',
+        () {
+      expect(
+        subtitle(
+          _record(
+            type: 'TRANSFER_OUT',
+            bizType: 'FUND',
+            toBizType: 'FUTURES_RWA_U',
+          ),
+          titleText: '划转',
+        ),
+        '资金账户 > RWA合约',
+      );
+      expect(
+        subtitle(
+          _record(
+            type: 'DEPOSIT',
+            bizScene: 'CHAIN_DEPOSIT',
+            state: 'SUCCESS',
+            remark: 'ignored',
+          ),
+          titleText: '充值',
+        ),
+        '成功',
+      );
+      expect(
+        subtitle(
+          _record(
+            bizScene: 'WELFARE.BLIND_BOX',
+            remark: '{BlindBox}{刷卡任务}',
+          ),
+          titleText: '活动奖励-福利中心',
+        ),
+        '盲盒-刷卡任务',
+      );
+      expect(
+        subtitle(
+          _record(bizScene: 'REBATE', remark: '20261005'),
+          titleText: '返佣-邀请返佣',
+        ),
+        '返佣-20261005',
+      );
+      expect(
+        subtitle(
+          _record(bizScene: 'REBATE', remark: '返佣-20261005'),
+          titleText: '返佣-邀请返佣',
+        ),
+        '返佣-20261005',
+      );
+      expect(
+        subtitle(
+          _record(
+            bizScene: 'XCARD.RECHARGE_CARD',
+            remark: '充卡',
+            state: 'INIT',
+          ),
+          titleText: 'Xcard-充卡',
+        ),
+        '处理中',
+      );
+    });
+  });
+
+  group('signedAmountText exact decimal precision', () {
+    test('preserves trailing zeros, tiny/large decimals, zero and invalid input',
+        () {
+      expect(
+        MSXNewFundingRecordDisplay.signedAmountText(
+          amount: '199.90000000',
+          currency: 'usdt',
+          sign: MSXFundingAmountSign.plus,
+        ),
+        '+199.90000000 USDT',
+      );
+      expect(
+        MSXNewFundingRecordDisplay.signedAmountText(
+          amount: '0.00000001',
+          currency: 'btc',
+          sign: MSXFundingAmountSign.minus,
+        ),
+        '-0.00000001 BTC',
+      );
+      expect(
+        MSXNewFundingRecordDisplay.signedAmountText(
+          amount: '999999999999.12345678',
+          currency: 'USDT',
+          sign: MSXFundingAmountSign.plus,
+        ),
+        '+999999999999.12345678 USDT',
+      );
+      expect(
+        MSXNewFundingRecordDisplay.signedAmountText(
+          amount: '0.00000000',
+          currency: 'USDT',
+          sign: MSXFundingAmountSign.minus,
+        ),
+        '0.00000000 USDT',
+      );
+      expect(
+        MSXNewFundingRecordDisplay.signedAmountText(
+          amount: '-50.00000000',
+          currency: 'USDT',
+          sign: MSXFundingAmountSign.minus,
+        ),
+        '-50.00000000 USDT',
+      );
+      expect(
+        MSXNewFundingRecordDisplay.signedAmountText(
+          amount: 'invalid',
+          currency: 'USDT',
+          sign: MSXFundingAmountSign.plus,
+        ),
+        '--',
+      );
+      expect(
+        MSXNewFundingRecordDisplay.signedAmountText(
+          amount: ' ',
+          currency: 'USDT',
+          sign: MSXFundingAmountSign.plus,
+        ),
+        '--',
+      );
     });
   });
 }

@@ -7684,6 +7684,28 @@
     "wallet_new_funding_remark_withdraw": "出金",
     "wallet_new_funding_tab": "資金",
     "wallet_new_funding_total_balance": "総残高",
+    "wallet_new_funding_internal_transfer_in": "内部送金-入金",
+    "wallet_new_funding_internal_transfer_out": "内部送金-出金",
+    "wallet_new_funding_ipo_redeem_title": "Pre IPO-償還",
+    "wallet_new_funding_ipo_refund_title": "Pre IPO-返金",
+    "wallet_new_funding_ipo_subscribe_title": "Pre IPO-申込",
+    "wallet_new_funding_rebate_invite_title": "リベート-招待リベート",
+    "wallet_new_funding_reward_welfare_title": "イベント報酬-特典センター",
+    "wallet_new_funding_tab_pre_ipo": "Pre IPO",
+    "wallet_new_funding_tab_xcard": "Xcard",
+    "wallet_new_funding_transfer_to_target": "{target} へ送金",
+    "@wallet_new_funding_transfer_to_target": {
+        "placeholders": {
+            "target": {"type": "String"}
+        }
+    },
+    "wallet_new_funding_xcard_cashback_title": "Xcard-キャッシュバック",
+    "wallet_new_funding_xcard_first_recharge_title": "Xcard-初回チャージ",
+    "wallet_new_funding_xcard_global_remittance_title": "Xcard-グローバル送金",
+    "wallet_new_funding_xcard_manual_recharge_title": "Xcard-手動チャージ",
+    "wallet_new_funding_xcard_recharge_card_title": "Xcard-カードチャージ",
+    "wallet_new_funding_xcard_supreme_gift_title": "Xcard-スプリームカード特典",
+    "wallet_new_funding_xcard_withdraw_title": "Xcard-カード出金",
     "wallet_no_activated": "アクティベートされていません",
     "wallet_no_asset_tips": "アカウントに資産がありません。 \nすぐに入金して、最初の暗号資産を取得してください",
     "wallet_not_backup": "ウォレットがバックアップされていません",

@@ -7684,6 +7684,28 @@
     "wallet_new_funding_remark_withdraw": "출금",
     "wallet_new_funding_tab": "자금",
     "wallet_new_funding_total_balance": "총 잔액",
+    "wallet_new_funding_internal_transfer_in": "내부 이체-입금",
+    "wallet_new_funding_internal_transfer_out": "내부 이체-출금",
+    "wallet_new_funding_ipo_redeem_title": "Pre IPO-환매",
+    "wallet_new_funding_ipo_refund_title": "Pre IPO-환불",
+    "wallet_new_funding_ipo_subscribe_title": "Pre IPO-청약",
+    "wallet_new_funding_rebate_invite_title": "리베이트-초대 리베이트",
+    "wallet_new_funding_reward_welfare_title": "이벤트 보상-리워드 센터",
+    "wallet_new_funding_tab_pre_ipo": "Pre IPO",
+    "wallet_new_funding_tab_xcard": "Xcard",
+    "wallet_new_funding_transfer_to_target": "{target}(으)로 이체",
+    "@wallet_new_funding_transfer_to_target": {
+        "placeholders": {
+            "target": {"type": "String"}
+        }
+    },
+    "wallet_new_funding_xcard_cashback_title": "Xcard-카드 캐시백",
+    "wallet_new_funding_xcard_first_recharge_title": "Xcard-첫 충전",
+    "wallet_new_funding_xcard_global_remittance_title": "Xcard-글로벌 송금",
+    "wallet_new_funding_xcard_manual_recharge_title": "Xcard-수동 충전",
+    "wallet_new_funding_xcard_recharge_card_title": "Xcard-카드 충전",
+    "wallet_new_funding_xcard_supreme_gift_title": "Xcard-슈프림 카드 보상",
+    "wallet_new_funding_xcard_withdraw_title": "Xcard-카드 출금",
     "wallet_no_activated": "활성화되지 않음",
     "wallet_no_asset_tips": "계정에 자산이 없습니다. \n첫 번째 디지털 통화 자산을 얻으려면 즉시 충전하십시오.",
     "wallet_not_backup": "지갑이 백업되지 않았습니다",

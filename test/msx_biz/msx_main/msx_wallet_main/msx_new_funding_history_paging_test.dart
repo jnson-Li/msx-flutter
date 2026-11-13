@@ -42,10 +42,10 @@ class _FakeFundRecordsRepository extends MSXWalletRepository {
 
 void main() {
   group('资金流水查询参数', () {
-    test('首页只带 page=1 和 size=10，不再带游标参数', () {
+    test('首页只带 page=1 和 size=20，不再带游标参数', () {
       expect(
         const MSXNewFundingRecordQuery().toParameters(),
-        {'page': 1, 'size': 10},
+        {'page': 1, 'size': 20},
       );
     });
 
@@ -58,23 +58,23 @@ void main() {
       );
       expect(query.toParameters(), {
         'page': 3,
-        'size': 10,
+        'size': 20,
         'side': 'ADD',
         'startTime': 1000,
         'endTime': 2000,
       });
     });
 
-    test('服务端没给 hasNext 时，满 10 条才认为还有下一页', () {
+    test('服务端没给 hasNext 时，满 20 条才认为还有下一页', () {
       List<Map<String, Object>> items(int count) => [
             for (var i = 0; i < count; i++) {'id': '$i'},
           ];
       expect(
-        MSXNewFundingRecordPage.tryParse({'items': items(10)})!.hasNext,
+        MSXNewFundingRecordPage.tryParse({'items': items(20)})!.hasNext,
         isTrue,
       );
       expect(
-        MSXNewFundingRecordPage.tryParse({'items': items(9)})!.hasNext,
+        MSXNewFundingRecordPage.tryParse({'items': items(19)})!.hasNext,
         isFalse,
       );
     });
