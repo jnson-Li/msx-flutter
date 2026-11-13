@@ -1783,12 +1783,7 @@ class MSX_JCHomeFuturesPageListState
     required MSXFuturesSymbolModel symbolM,
   }) {
     if (!mounted || !isUsableFuturesConfig(symbolM)) return;
-    if (_symbolM?.symbol != symbolM.symbol) _tickerFetchGeneration++;
-    // 清空上个交易对数据
-    _stateNotifier.clearLastSymbolData(symbolM);
-    _stateNotifier.updateSymbol(symbolM);
-    _stateNotifier.updateOrderSide(_orderSide);
-    _symbolM = symbolM;
+    applySymbolConfiguration(symbolM);
     _fetchTradeDeductionFee();
     // Tab 选中时配置可能尚未返回；在有效配置落地后补查开户，避免首次校验被跳过后不重试。
     // 保活页面已有配置时仍由 Tab 入口立即校验；离页、拒绝和并发去重沿用统一入口。
@@ -1986,16 +1981,35 @@ class MSX_JCHomeFuturesPageListState
     if (!mounted || !_hasUsableConfig) return Future<void>.value();
     final symbol = _symbol;
     final generation = _tickerFetchGeneration;
-    final api = _apiServer;
     return _fundingRefresh.run(
       symbol: symbol,
       generation: generation,
-      fetch: api == null ? null : (symbol) => api.symbolFundRate(symbol: symbol),
+      fetch: fundingRateLoader,
       isCurrent: () => mounted && _hasUsableConfig &&
           generation == _tickerFetchGeneration && _symbol == symbol,
       apply: (value) => _stateNotifier.updateFundRateM(value),
     );
   }
+
+  // 与正常切币共用配置落地和代次更新，允许隔离交易账户请求验证资金费异步边界。
+  @protected
+  void applySymbolConfiguration(MSXFuturesSymbolModel symbolM) {
+    if (!mounted || !isUsableFuturesConfig(symbolM)) return;
+    if (_symbolM?.symbol != symbolM.symbol) _tickerFetchGeneration++;
+    _stateNotifier.clearLastSymbolData(symbolM);
+    _stateNotifier.updateSymbol(symbolM);
+    _stateNotifier.updateOrderSide(_orderSide);
+    _symbolM = symbolM;
+  }
+
+  @protected
+  Future<MSXFuturesFundRateModel> Function(String)? get fundingRateLoader =>
+      _apiServer == null
+          ? null
+          : (symbol) => _apiServer!.symbolFundRate(symbol: symbol);
+
+  @protected
+  Future<void> refreshFundingRate() => _refreshFundRate();
 
   /// 体验金配置
   void _fetchUserBonusConfig() {

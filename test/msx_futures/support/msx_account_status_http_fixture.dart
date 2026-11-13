@@ -4,7 +4,8 @@ import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 
 /// 仅替换网络和埋点存储；状态解包、会话校验和弹窗仍执行生产代码。
 MSXRequest accountStatusClient(dynamic body,
-    {int status = 200, List<RequestOptions>? requests}) {
+    {int status = 200, List<RequestOptions>? requests,
+    void Function(String path, String? topDomain)? onGet}) {
   final dio = Dio()
     ..interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
       requests?.add(options);
@@ -17,12 +18,14 @@ MSXRequest accountStatusClient(dynamic body,
       ));
     }));
   addTearDown(() => dio.close());
-  return _WithoutBehaviorStorage(dio);
+  return _WithoutBehaviorStorage(dio, onGet);
 }
 
 class _WithoutBehaviorStorage extends MSXRequest {
-  _WithoutBehaviorStorage(Dio dio)
+  _WithoutBehaviorStorage(Dio dio, this.onGet)
       : super.forTesting(dio, host: 'example.invalid');
+
+  final void Function(String path, String? topDomain)? onGet;
 
   @override
   Future get({
@@ -36,8 +39,9 @@ class _WithoutBehaviorStorage extends MSXRequest {
     bool showNetError = false,
     bool isBehaviorTracker = false,
     dynamic Function(Response<dynamic>)? responseDecoder,
-  }) =>
-      super.get(
+  }) {
+    onGet?.call(path, topDomain);
+    return super.get(
         path: path,
         data: data,
         queryParameters: queryParameters,
@@ -49,4 +53,5 @@ class _WithoutBehaviorStorage extends MSXRequest {
         isBehaviorTracker: false,
         responseDecoder: responseDecoder,
       );
+  }
 }

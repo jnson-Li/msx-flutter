@@ -158,6 +158,26 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    for (final action in ['logout', 'switch-account']) {
+      testWidgets('${market.name} $action 后旧查询返回已开户仍拒绝放行和写入', (tester) async {
+        final context = await mount(tester);
+        final container = ProviderScope.containerOf(context);
+        final response = Completer<dynamic>();
+        final pending = check(context, market, MSXFuturesAccountRepository(market,
+          request: (_, __, ___, ____) => response.future));
+        MSXUserInfoCase().setUserInfoCase = action == 'logout'
+            ? null : MSXUserInfoModel(token: 'new-session');
+        response.complete({'open': true});
+        expect(await pending, isFalse);
+        await tester.pumpAndSettle();
+        expect(hasOpen, isFalse);
+        expect(container.read(openFutureProvider).isOpenFor(market), isNull);
+        expect(find.text(_message), findsNothing);
+        expect(find.byType(MSXOpenFuturesAccountDialog), findsNothing);
+        await finish(tester);
+      });
+    }
+
     for (final action in ['logout', 'switch-account', 'dispose', 'navigate']) {
       for (final failure in [false, true]) {
         testWidgets(

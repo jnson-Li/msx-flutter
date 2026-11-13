@@ -40,6 +40,8 @@ Future<bool> checkIsOpenFutures({
   }
   final entryContext =
       context ?? getNavigatorContext ?? Global.navigatorKey.currentContext;
+  // 与旧 isOpenFutures 使用相同 account/info 接口和状态解析；改用账户仓库，
+  // 让查询和后续开户共享会话快照，拒绝退出或换账号后的旧响应。
   final account = accountRepository ??
       MSXFuturesAccountRepository(MSXKlineMarketType.uType);
   bool? isOpen;

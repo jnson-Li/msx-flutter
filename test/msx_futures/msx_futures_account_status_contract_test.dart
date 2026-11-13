@@ -14,6 +14,30 @@ void main() {
     MSXKlineMarketType.uType,
     MSXKlineMarketType.rwaFutures
   ]) {
+    test('${market.name} 新旧查询的接口、域名及已开/未开/未知返回一致', () async {
+      for (final opened in <bool?>[true, false, null]) {
+        final routes = <String>[];
+        final domains = <String?>[];
+        final client = accountStatusClient(
+          {'code': 200, 'data': opened == null ? null : {'open': opened}},
+          onGet: (path, domain) {
+            routes.add(path);
+            domains.add(domain);
+          },
+        );
+        final account = MSXFuturesAccountRepository(market,
+            account: () => 'fixture-session', client: client);
+        expect(await account.isOpen(), opened);
+        expect(await MSXFuturesRepository(type: market)
+            .isOpenFutures(request: client), opened);
+        final expectedPath = market == MSXKlineMarketType.rwaFutures
+            ? '/ex/future-u/user/rwa/account/info'
+            : '/ex/future-u/user/account/info';
+        expect(routes, [expectedPath, expectedPath]);
+        expect(domains, [MSXFuturesRepository(type: market).getTopDomain(),
+          MSXFuturesRepository(type: market).getTopDomain()]);
+      }
+    });
     for (final code in [0, 200]) {
       test('${market.name} business code=$code distinguishes empty and opened',
           () async {

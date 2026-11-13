@@ -2,7 +2,6 @@ import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_single_fund_
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'dart:async';
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/logger.dart';
@@ -74,7 +73,7 @@ class MSX_FuturesInformationTabPageTradingRules
   late String riskBalance = "";
 
   //是否显示资金费率和倒计时
-  late bool ifShowFeeTime = true;
+  late bool ifShowFeeTime = false;
 
   //资金费率
   late String fundsRateTime = "--/--";
@@ -106,6 +105,7 @@ class MSX_FuturesInformationTabPageTradingRules
   Timer? countDownTimer;
   Timer? _fundingRefreshTimer;
   int _fundingGeneration = 0;
+  Future<void>? _pendingFunding;
   late String _symbol;
   late String _futuresTypeApi;
 
@@ -124,7 +124,7 @@ class MSX_FuturesInformationTabPageTradingRules
   @protected
   void loadRuleData() {
     _getSymbolInfo();
-    _getRiskFund();
+    loadRiskFund();
   }
 
   void _onSymbolChanged() {
@@ -133,12 +133,14 @@ class MSX_FuturesInformationTabPageTradingRules
     final api = widget.controller?.futuresTypeApi;
     if (symbol == null || api == null) return;
     _fundingGeneration++;
+    _pendingFunding = null;
     countDownTimer?.cancel();
     _fundingRefreshTimer?.cancel();
     setState(() {
       _symbol = symbol;
       _futuresTypeApi = api;
       fundsRateTime = '--/--';
+      ifShowFeeTime = false;
     });
     loadRuleData();
   }
@@ -168,7 +170,8 @@ class MSX_FuturesInformationTabPageTradingRules
     });
   }
 
-  void _getRiskFund() async {
+  @protected
+  void loadRiskFund() async {
     MSXFuturesInformationRepository()
         .getRiskFundList(
             futuresTypeApi: _futuresTypeApi, symbol: _symbol, id: null)
@@ -187,13 +190,18 @@ class MSX_FuturesInformationTabPageTradingRules
     }).onError((error, stackTrace) {});
   }
 
+  @protected
+  Future<MSXFuturesSymbolModel?> requestSymbolInfo(String symbol, String api) =>
+      MSXFuturesMarketDataRepository.instance.resolve(
+          MSXFuturesMarketDataRepository.marketForApi(api), symbol);
+
   // 信息页独立解析市场配置；切换币对/市场或销毁后不应用旧结果。
   void _getSymbolInfo() async {
     final requestedSymbol = _symbol;
     final requestedApi = _futuresTypeApi;
     MSXFuturesSymbolModel? infoBean;
     try {
-      infoBean = await MSXFuturesMarketDataRepository.instance.resolve(MSXFuturesMarketDataRepository.marketForApi(_futuresTypeApi), _symbol);
+      infoBean = await requestSymbolInfo(requestedSymbol, requestedApi);
     } catch (error) {
       logger.w('Futures information config unavailable: error=${error.runtimeType}');
       return;
@@ -217,28 +225,26 @@ class MSX_FuturesInformationTabPageTradingRules
             "${infoBean.minStepPrice.toDecimalString()} ${infoBean.quoteCoin.toUpperCase()}";
 
         //限价订单价格上限/下限比例
-        var upRate = 0.0;
-        upRate = infoBean.multiplierUp.toDouble() * 100;
-        var downRate = 0.0;
-        downRate = infoBean.multiplierDown.toDouble() * 100;
+        final upRate =
+            Decimal.parse('${infoBean.multiplierUp}') * Decimal.fromInt(100);
+        final downRate =
+            Decimal.parse('${infoBean.multiplierDown}') * Decimal.fromInt(100);
         limitOrderPriceRate = "$upRate% / $downRate%";
         //最大挂单数量
         pendingOrdersNumber = infoBean.maxOpenOrders.toDecimalString()!;
         //最大条件单挂单数量
         conditionPendingOrdersNumber = infoBean.maxEntrusts.toDecimalString()!;
         //市价单价格上限/下限比例
-        var priceProtection = 0.0;
-        priceProtection = infoBean.marketTakeBound.toDouble() * 100;
+        final priceProtection =
+            Decimal.parse('${infoBean.marketTakeBound}') * Decimal.fromInt(100);
         priceProtectionThreshold = "$priceProtection%";
         //价差保护阈值
-        var priceDifferenceProtectionThresholdValue = 0.0;
-        priceDifferenceProtectionThresholdValue =
-            infoBean.latestPriceDeviation.toDouble() * 100;
+        final priceDifferenceProtectionThresholdValue =
+            Decimal.parse('${infoBean.latestPriceDeviation}') * Decimal.fromInt(100);
         priceDifferenceProtectionThreshold =
             "$priceDifferenceProtectionThresholdValue%";
         //强平清算费
-        var fees = 0.0;
-        fees = infoBean.liquidationFee.toDouble() * 100;
+        final fees = Decimal.parse(infoBean.liquidationFee) * Decimal.fromInt(100);
         liquidationFees = "$fees%";
         //最小名义价值
         String? unit = "";
@@ -272,7 +278,18 @@ class MSX_FuturesInformationTabPageTradingRules
         futuresTypeApi: _futuresTypeApi, symbol: _symbol);
 
   // 信息页恢复独立定时器，不引用交易页倒计时；保留监听释放与旧响应保护。
-  Future<void> getFundRate() async {
+  Future<void> getFundRate() {
+    final existing = _pendingFunding;
+    if (existing != null) return existing;
+    late final Future<void> pending;
+    pending = _loadFundRate().whenComplete(() {
+      if (identical(_pendingFunding, pending)) _pendingFunding = null;
+    });
+    _pendingFunding = pending;
+    return pending;
+  }
+
+  Future<void> _loadFundRate() async {
     final generation = ++_fundingGeneration;
     countDownTimer?.cancel();
     _fundingRefreshTimer?.cancel();
