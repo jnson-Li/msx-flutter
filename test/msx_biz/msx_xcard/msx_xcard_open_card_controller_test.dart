@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_open_card_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 
@@ -50,18 +51,28 @@ void main() {
       );
       await ctrl.loadInitialRegions();
 
-      expect(ctrl.countryCode.value, 'HK');
-      expect(ctrl.residenceCountry.value, 'HK');
+      // 初始对齐 Web INITIAL_FORM：国籍、居住国、手机区号、证件类型均保持未选择空值
+      expect(ctrl.countryCode.value, isEmpty);
+      expect(ctrl.residenceCountry.value, isEmpty);
+      expect(ctrl.phoneRegion.value, isEmpty);
+      expect(ctrl.areaCode.value, isEmpty);
+      expect(ctrl.documentType.value, isEmpty);
       expect(ctrl.gender.value, isEmpty);
       expect(ctrl.validateForm(), isFalse);
-      expect(ctrl.errors['gender'], 'err_please_complete_form');
+      expect(ctrl.errors['gender'], 'error_gender_required');
+      expect(ctrl.errors['mobile'], 'error_area_required');
+      expect(ctrl.errors['residenceCountry'], 'error_country_required');
+      expect(ctrl.errors['documentType'], 'error_document_type_required');
+
+      ctrl.setCountryCode('HK');
+      ctrl.setResidenceCountry('HK');
       expect(ctrl.isRedMarketCountry, isFalse);
       expect(ctrl.stateOptions.single.name, 'Kowloon');
 
       ctrl.setStateName('Kowloon');
       expect(ctrl.cityOptions.single.name, 'Mong Kok');
 
-      // 切换至红区国籍（如 US）时开启 POA，再切回 HK / SG 时自动清理 POA，切离 HK 时重置 HK_HKID
+      // 切换至红区国籍（如 US）时开启 POA，再切回 HK / SG 时自动清理 POA，切离 HK 时清空 HK_HKID
       ctrl.setCountryCode('US');
       expect(ctrl.isRedMarketCountry, isTrue);
       ctrl.photoUrls['poa'] = 'https://s3/poa.png';
@@ -75,7 +86,7 @@ void main() {
       ctrl.updateField('documentType', 'HK_HKID');
       ctrl.setCountryCode('SG');
       expect(ctrl.isRedMarketCountry, isFalse);
-      expect(ctrl.documentType.value, 'PASSPORT');
+      expect(ctrl.documentType.value, isEmpty);
     });
 
     test('uploadPhoto 与 submitHolder 对红区国籍校验并携带 poa，对 HK 等非红区国籍不携带 poa',
@@ -109,16 +120,19 @@ void main() {
       );
       ctrl.setCountryCode('US');
       ctrl.setResidenceCountry('HK');
+      ctrl.setAreaCountry(
+        MSXXCardOpenCardRegionHelper.findCountryByCode('US')!,
+      );
       ctrl.updateField('firstName', 'San');
       ctrl.updateField('lastName', 'Zhang');
       ctrl.updateField('gender', 'M');
       ctrl.updateField('birthday', '1995-05-20');
-      ctrl.updateField('mobile', '91234567');
+      ctrl.updateField('mobile', '2025550123');
       ctrl.updateField('street', '123 Nathan Road Kowloon');
       ctrl.updateField('city', 'Mong Kok');
       ctrl.updateField('stateName', 'Kowloon');
       ctrl.updateField('zip', '999077');
-      ctrl.updateField('documentType', 'PASSPORT');
+      ctrl.updateField('documentType', 'GOVERNMENT_ISSUED_ID_CARD');
       ctrl.updateField('certificateNumber', 'A123456(7)');
       ctrl.updateField('issueDate', '2022-01-10');
       ctrl.updateField('expiryDate', '2030-01-10');
@@ -151,7 +165,7 @@ void main() {
       expect(res.isSuccess, isTrue);
       expect(capturedPayload, isNotNull);
       expect(capturedPayload!['cardNumber'], '8172121225629191');
-      expect(capturedPayload!['idType'], 'PASSPORT');
+      expect(capturedPayload!['idType'], 'GOVERNMENT_ISSUED_ID_CARD');
       expect(capturedPayload!['nationality'], 'US');
       expect(capturedPayload!['country'], 'HK');
       expect(capturedPayload!['obverse'],
@@ -162,6 +176,10 @@ void main() {
 
       // 切换为 HK 后（非红区），支持 HK_HKID 且提交请求体不再包含 poa / poaIssueDate
       ctrl.setCountryCode('HK');
+      ctrl.setAreaCountry(
+        MSXXCardOpenCardRegionHelper.findCountryByCode('HK')!,
+      );
+      ctrl.updateField('mobile', '91234567');
       ctrl.updateField('documentType', 'HK_HKID');
       final hkRes = await ctrl.submitHolder(now: DateTime(2026, 11, 10));
       expect(hkRes.isSuccess, isTrue);
@@ -281,12 +299,12 @@ void main() {
       expect(ctrl.isLoadingRegions.value, isTrue);
       expect(ctrl.countries, isEmpty);
 
-      // 快接口 nationality-list 先返回：国籍立即就绪且第一步 loading 解除
+      // 快接口 nationality-list 先返回：国籍列表立即就绪且第一步 loading 解除，保持待选状态
       natCompleter.complete(['SG', 'HK']);
       await Future<void>.delayed(Duration.zero);
       expect(ctrl.isLoadingNationalities.value, isFalse);
       expect(ctrl.isLoadingRegions.value, isTrue);
-      expect(ctrl.countryCode.value, 'HK');
+      expect(ctrl.countryCode.value, isEmpty);
       expect(ctrl.countries.length, 2);
 
       // 慢接口 region-options 随后返回：整体加载结束
@@ -313,10 +331,14 @@ void main() {
       );
       await ctrl.loadInitialRegions();
 
-      // 默认选中首个国籍 AR，同时联动初始化 phoneRegion 与 +54 区号
+      // 初始未选择任何国籍与手机区号，选择国籍不会强制覆写手机区号
+      expect(ctrl.countryCode.value, isEmpty);
+      expect(ctrl.phoneRegion.value, isEmpty);
+      expect(ctrl.areaCode.value, isEmpty);
+      ctrl.setCountryCode('AR');
       expect(ctrl.countryCode.value, 'AR');
-      expect(ctrl.phoneRegion.value, 'AR');
-      expect(ctrl.areaCode.value, '+54');
+      expect(ctrl.phoneRegion.value, isEmpty);
+      expect(ctrl.areaCode.value, isEmpty);
 
       // areaCountries 仅保留带有效区号的国家（过滤无区号的 AN）
       expect(ctrl.areaCountries.map((e) => e.code).toList(), ['AR', 'AT']);
@@ -350,6 +372,9 @@ void main() {
       );
       ctrl.setCountryCode('HK');
       ctrl.setResidenceCountry('HK');
+      ctrl.setAreaCountry(
+        MSXXCardOpenCardRegionHelper.findCountryByCode('HK')!,
+      );
       ctrl.updateField('firstName', 'San');
       ctrl.updateField('lastName', 'Zhang');
       ctrl.updateField('gender', 'M');
@@ -370,7 +395,7 @@ void main() {
 
       // 未填 expiryDate 时校验失败并记录 expiryDate 错误
       expect(ctrl.validateForm(now: fixedNow), isFalse);
-      expect(ctrl.errors['expiryDate'], 'err_expiry_min_days');
+      expect(ctrl.errors['expiryDate'], 'error_expiry_required');
 
       // 勾选“长期”后立即清除 expiryDate 错误，顺延 30 年并通过校验，请求体复用 idNoExpiryDate 且无冗余字段
       ctrl.setExpiryLongTerm(true, now: fixedNow);
@@ -387,10 +412,10 @@ void main() {
       // 未填手动日期直接取消勾选“长期”时立即恢复到期日必填报错
       ctrl.setExpiryLongTerm(false, now: fixedNow);
       expect(ctrl.expiryLongTerm.value, isFalse);
-      expect(ctrl.errors['expiryDate'], 'err_expiry_min_days');
+      expect(ctrl.errors['expiryDate'], 'error_expiry_required');
 
       // 先手动选择到期日，再勾选/取消勾选“长期”，应保留并恢复原手动日期
-      ctrl.updateField('expiryDate', '2031-03-01');
+      ctrl.updateField('expiryDate', '2031-03-01', now: fixedNow);
       ctrl.setExpiryLongTerm(true, now: fixedNow);
       expect(ctrl.resolveEffectiveExpiryDate(now: fixedNow), '2056-11-12');
       ctrl.setExpiryLongTerm(false, now: fixedNow);
@@ -400,6 +425,108 @@ void main() {
       final manualRes = await ctrl.submitHolder(now: fixedNow);
       expect(manualRes.isSuccess, isTrue);
       expect(capturedPayload!['idNoExpiryDate'], '2031-03-01');
+    });
+
+    test('updateField、setAreaCountry 与 setStateName 在输入/选择时实时更新错误并联动省市与日期',
+        () async {
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/nationality-list') {
+            return ['HK', 'US'];
+          }
+          if (path == '/api/xcard/card/v2/region-options') {
+            return [
+              {
+                'code': 'HK-KLN',
+                'name': 'Kowloon',
+                'country': 'HK',
+                'parentCode': '0',
+                'children': [
+                  {
+                    'code': 'HK-KLN-01',
+                    'name': 'Mong Kok',
+                    'country': 'HK',
+                    'parentCode': 'HK-KLN',
+                  },
+                ],
+              },
+              {
+                'code': 'HK-HKI',
+                'name': 'Hong Kong Island',
+                'country': 'HK',
+                'parentCode': '0',
+                'children': [
+                  {
+                    'code': 'HK-HKI-01',
+                    'name': 'Central',
+                    'country': 'HK',
+                    'parentCode': 'HK-HKI',
+                  },
+                ],
+              },
+            ];
+          }
+          return const <dynamic>[];
+        },
+      );
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '8172121225629191',
+        repository: repo,
+      );
+      await ctrl.loadInitialRegions();
+      ctrl.setResidenceCountry('HK');
+      ctrl.setAreaCountry(
+        ctrl.areaCountries.singleWhere((e) => e.code == 'HK'),
+      );
+      final fixedNow = DateTime(2026, 11, 12);
+
+      // 1. 姓名、街道、邮编输入非法字符时实时报错，修正后立即消除，清空后报必填
+      ctrl.updateField('lastName', '123');
+      expect(ctrl.errors['lastName'], 'error_last_name_english');
+      ctrl.updateField('lastName', 'Chan');
+      expect(ctrl.errors.containsKey('lastName'), isFalse);
+      ctrl.updateField('lastName', '');
+      expect(ctrl.errors['lastName'], 'error_last_name_required');
+
+      ctrl.updateField('street', 'S' * 41);
+      expect(ctrl.errors['street'], 'error_street_format');
+      ctrl.updateField('street', '88 Queensway');
+      expect(ctrl.errors.containsKey('street'), isFalse);
+
+      ctrl.updateField('zip', '12');
+      expect(ctrl.errors['zip'], 'error_zip_format');
+      ctrl.updateField('zip', '999077');
+      expect(ctrl.errors.containsKey('zip'), isFalse);
+
+      // 2. 手机号输入与切换区号时实时按国家地区重验
+      ctrl.updateField('mobile', '91234567');
+      expect(ctrl.errors.containsKey('mobile'), isFalse);
+      final usOption = ctrl.areaCountries.singleWhere((e) => e.code == 'US');
+      ctrl.setAreaCountry(usOption);
+      expect(ctrl.errors['mobile'], 'error_mobile_format');
+      ctrl.updateField('mobile', '2025550123');
+      expect(ctrl.errors.containsKey('mobile'), isFalse);
+
+      // 3. 州/省输入中文实时报英文错误；从 Kowloon 切换至 Hong Kong Island 时自动清空已选城市
+      ctrl.setStateName('Kowloon');
+      ctrl.updateField('city', 'Mong Kok');
+      expect(ctrl.city.value, 'Mong Kok');
+      ctrl.updateField('stateName', '九龙');
+      expect(ctrl.errors['stateName'], 'error_state_ascii');
+      expect(ctrl.city.value, isEmpty);
+      ctrl.setStateName('Hong Kong Island');
+      expect(ctrl.errors.containsKey('stateName'), isFalse);
+
+      // 4. 证件办理时间与到期时间双向实时联动
+      ctrl.updateField('issueDate', '2026-11-10', now: fixedNow);
+      expect(ctrl.errors.containsKey('issueDate'), isFalse);
+      ctrl.updateField('expiryDate', '2026-11-10', now: fixedNow);
+      expect(ctrl.errors['expiryDate'], 'error_expiry_future');
+      expect(ctrl.errors['issueDate'], 'error_issue_before_expiry');
+      ctrl.updateField('expiryDate', '2026-11-20', now: fixedNow);
+      expect(ctrl.errors.containsKey('expiryDate'), isFalse);
+      expect(ctrl.errors.containsKey('issueDate'), isFalse);
     });
   });
 }

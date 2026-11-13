@@ -31,16 +31,16 @@ class MSXXCardOpenCardController extends GetxController {
       <MSXXCardCountryOption>[].obs;
   final RxList<dynamic> rawTowns = <dynamic>[].obs;
 
-  /// 表单核心字段
+  /// 表单核心字段（初始均为空，对齐 Web `INITIAL_FORM`）
   final RxString countryCode = ''.obs;
   final RxString residenceCountry = ''.obs;
   final RxString phoneRegion = ''.obs;
-  final RxString documentType = 'PASSPORT'.obs;
+  final RxString documentType = ''.obs;
   final RxString gender = ''.obs;
   final RxString firstName = ''.obs;
   final RxString lastName = ''.obs;
   final RxString birthday = ''.obs;
-  final RxString areaCode = '+852'.obs;
+  final RxString areaCode = ''.obs;
   final RxString mobile = ''.obs;
   final RxString street = ''.obs;
   final RxString city = ''.obs;
@@ -136,11 +136,6 @@ class MSXXCardOpenCardController extends GetxController {
           allowedIso2Codes: allowedNat.isEmpty ? null : allowedNat,
         ),
       );
-      if (countryCode.value.isEmpty && countries.isNotEmpty) {
-        final defaultNat = countries.firstWhereOrNull((e) => e.code == 'HK') ??
-            countries.first;
-        setCountryCode(defaultNat.code);
-      }
     }).whenComplete(() {
       isLoadingNationalities.value = false;
     });
@@ -164,12 +159,6 @@ class MSXXCardOpenCardController extends GetxController {
                   townCountryCodes.isEmpty ? null : townCountryCodes,
             ),
           );
-          if (residenceCountry.value.isEmpty && residenceCountries.isNotEmpty) {
-            final defaultRes =
-                residenceCountries.firstWhereOrNull((e) => e.code == 'HK') ??
-                    residenceCountries.first;
-            setResidenceCountry(defaultRes.code);
-          }
         });
 
     try {
@@ -180,17 +169,22 @@ class MSXXCardOpenCardController extends GetxController {
     }
   }
 
-  /// 更新国籍并联动清理非香港籍的 HK_HKID 及非红区的 POA 字段
+  /// 写入或清除指定字段错误码（空字符串或 null 均移除该字段错误）
+  void _setOrClearError(String key, String? errKey) {
+    if (errKey != null && errKey.isNotEmpty) {
+      errors[key] = errKey;
+    } else {
+      errors.remove(key);
+    }
+  }
+
+  /// 更新国籍并联动清理非香港籍的 HK_HKID 及非红区的 POA 字段（对齐 Web `CountrySelectSheet` 选择国籍回调）
   void setCountryCode(String code) {
     final normalized = code.trim().toUpperCase();
     countryCode.value = normalized;
-    final matched = MSXXCardOpenCardRegionHelper.findCountryByCode(normalized);
-    if (matched != null && matched.areaCode.isNotEmpty) {
-      phoneRegion.value = normalized;
-      areaCode.value = '+${matched.areaCode}';
-    }
     if (normalized != 'HK' && documentType.value == 'HK_HKID') {
-      documentType.value = 'PASSPORT';
+      documentType.value = '';
+      errors.remove('documentType');
     }
     if (!MSXXCardOpenCardRegionHelper.isRedMarket(normalized)) {
       _uploadSeq['poa'] = (_uploadSeq['poa'] ?? 0) + 1;
@@ -204,88 +198,228 @@ class MSXXCardOpenCardController extends GetxController {
     }
   }
 
-  /// 更新手机区号及对应地区码（对齐 Web `form.phoneRegion` + `form.areaCode`）
+  /// 更新手机区号及对应地区码（对齐 Web `form.phoneRegion` + `form.areaCode` 并联动重验已填手机号）
   void setAreaCountry(MSXXCardCountryOption option) {
     if (option.areaCode.isEmpty) return;
     phoneRegion.value = option.code.trim().toUpperCase();
-    updateField('areaCode', '+${option.areaCode}');
+    areaCode.value = '+${option.areaCode}';
+    if (mobile.value.trim().isNotEmpty) {
+      _setOrClearError(
+        'mobile',
+        MSXXCardOpenCardValidators.mobileError(
+          mobile.value,
+          phoneRegion: phoneRegion.value,
+        ),
+      );
+    } else {
+      errors.remove('mobile');
+    }
   }
 
-  /// 更新居住国家/地区并重置下级州省与城市
+  /// 更新居住国家/地区并重置下级州省与城市（对齐 Web `sheet === 'residence'` 选择逻辑）
   void setResidenceCountry(String code) {
     final normalized = code.trim().toUpperCase();
+    _setOrClearError(
+      'residenceCountry',
+      RegExp(r'^[A-Za-z]{2}$').hasMatch(normalized)
+          ? null
+          : 'error_country_required',
+    );
     if (normalized == residenceCountry.value) return;
     residenceCountry.value = normalized;
     stateName.value = '';
     city.value = '';
-    errors.remove('residenceCountry');
     errors.remove('stateName');
     errors.remove('city');
   }
 
-  /// 更新州/省并在存在级联子城市时清空已选城市
-  void setStateName(String value) {
-    stateName.value = value.trim();
-    if (stateOptions.isNotEmpty) {
+  /// 更新州/省并按 Web `handleStateChange` 实时校验州省文本、在命中州省变更时清空已选城市
+  void setStateName(String value, {bool fromPicker = true}) {
+    final nextValue = MSXXCardOpenCardValidators.normalizeFieldValue(
+      'stateName',
+      fromPicker ? value.trim() : value,
+    );
+    final prevState = MSXXCardOpenCardRegionHelper.resolveTownState(
+      stateOptions,
+      stateName.value,
+    );
+    final nextState = MSXXCardOpenCardRegionHelper.resolveTownState(
+      stateOptions,
+      nextValue,
+    );
+    final prevCode = prevState?.code ?? '';
+    final nextCode = nextState?.code ?? '';
+    final shouldClearCity = prevCode != nextCode ||
+        (fromPicker &&
+            stateOptions.isNotEmpty &&
+            stateName.value.trim().toLowerCase() !=
+                nextValue.trim().toLowerCase());
+    stateName.value = nextValue;
+    _setOrClearError(
+      'stateName',
+      MSXXCardOpenCardValidators.asciiTextError(
+        nextValue,
+        fieldKey: 'stateName',
+      ),
+    );
+    if (shouldClearCity) {
       city.value = '';
       errors.remove('city');
     }
-    errors.remove('stateName');
   }
 
-  /// 更新单个文本或日期字段并实时归一化与清除对应报错
-  void updateField(String field, String rawValue) {
+  /// 更新单个文本、下拉或日期字段并立即执行与 Web `updateField` 一致的实时校验
+  void updateField(String field, String rawValue, {DateTime? now}) {
+    if (field == 'stateName') {
+      setStateName(rawValue, fromPicker: false);
+      return;
+    }
     final normalized =
         MSXXCardOpenCardValidators.normalizeFieldValue(field, rawValue);
     switch (field) {
       case 'firstName':
         firstName.value = normalized;
+        _setOrClearError(
+          'firstName',
+          MSXXCardOpenCardValidators.englishNameError(
+            normalized,
+            fieldKey: 'firstName',
+          ),
+        );
         break;
       case 'lastName':
         lastName.value = normalized;
+        _setOrClearError(
+          'lastName',
+          MSXXCardOpenCardValidators.englishNameError(
+            normalized,
+            fieldKey: 'lastName',
+          ),
+        );
         break;
       case 'gender':
         gender.value = normalized;
+        _setOrClearError(
+          'gender',
+          normalized.trim().isEmpty ? 'error_gender_required' : null,
+        );
         break;
       case 'birthday':
         birthday.value = normalized;
+        _setOrClearError(
+          'birthday',
+          MSXXCardOpenCardValidators.birthdayError(normalized, now: now),
+        );
         break;
       case 'areaCode':
-        areaCode.value =
-            normalized.startsWith('+') ? normalized : '+$normalized';
+        final trimmedArea = normalized.trim();
+        areaCode.value = trimmedArea.isEmpty
+            ? ''
+            : (trimmedArea.startsWith('+') ? trimmedArea : '+$trimmedArea');
+        final areaErr = MSXXCardOpenCardValidators.areaCodeError(
+          areaCode.value,
+        );
+        if (areaErr != null) {
+          errors['mobile'] = areaErr;
+        } else if (mobile.value.trim().isNotEmpty) {
+          _setOrClearError(
+            'mobile',
+            MSXXCardOpenCardValidators.mobileError(
+              mobile.value,
+              phoneRegion: phoneRegion.value,
+            ),
+          );
+        } else {
+          errors.remove('mobile');
+        }
         break;
       case 'mobile':
         mobile.value = normalized;
+        _setOrClearError(
+          'mobile',
+          MSXXCardOpenCardValidators.mobileError(
+            normalized,
+            phoneRegion: phoneRegion.value,
+          ),
+        );
         break;
       case 'street':
         street.value = normalized;
+        _setOrClearError(
+          'street',
+          MSXXCardOpenCardValidators.streetError(normalized),
+        );
         break;
       case 'city':
         city.value = normalized;
-        break;
-      case 'stateName':
-        stateName.value = normalized;
+        _setOrClearError(
+          'city',
+          MSXXCardOpenCardValidators.asciiTextError(
+            normalized,
+            fieldKey: 'city',
+          ),
+        );
         break;
       case 'zip':
         zip.value = normalized;
+        _setOrClearError(
+          'zip',
+          MSXXCardOpenCardValidators.zipError(normalized),
+        );
         break;
       case 'documentType':
         documentType.value = normalized;
+        _setOrClearError(
+          'documentType',
+          normalized.trim().isEmpty ? 'error_document_type_required' : null,
+        );
         break;
       case 'certificateNumber':
         certificateNumber.value = normalized;
+        _setOrClearError(
+          'certificateNumber',
+          MSXXCardOpenCardValidators.certificateNumberError(normalized),
+        );
         break;
       case 'issueDate':
         issueDate.value = normalized;
+        _setOrClearError(
+          'issueDate',
+          MSXXCardOpenCardValidators.issueDateError(
+            normalized,
+            expiryValue: resolveEffectiveExpiryDate(now: now),
+            now: now,
+          ),
+        );
         break;
       case 'expiryDate':
         expiryDate.value = normalized;
+        if (!expiryLongTerm.value) {
+          _setOrClearError(
+            'expiryDate',
+            MSXXCardOpenCardValidators.expiryDateError(normalized, now: now),
+          );
+        }
+        if (issueDate.value.trim().isNotEmpty ||
+            errors.containsKey('issueDate')) {
+          _setOrClearError(
+            'issueDate',
+            MSXXCardOpenCardValidators.issueDateError(
+              issueDate.value,
+              expiryValue: resolveEffectiveExpiryDate(now: now),
+              now: now,
+            ),
+          );
+        }
         break;
       case 'poaIssueDate':
         poaIssueDate.value = normalized;
+        _setOrClearError(
+          'poaIssueDate',
+          MSXXCardOpenCardValidators.poaIssueDateError(normalized, now: now),
+        );
         break;
     }
-    errors.remove(field);
   }
 
   /// 解析当前生效的证件到期日（`YYYY-MM-DD`，对齐 Web `expiryLongTerm ? longTermExpiry || dayjs().add(30, 'year') : form.expiryDate`）
@@ -310,28 +444,24 @@ class MSXXCardOpenCardController extends GetxController {
     if (checked) {
       errors.remove('expiryDate');
     } else {
-      final expErr = MSXXCardOpenCardValidators.expiryDateError(
-        expiryDate.value,
-        now: now,
+      _setOrClearError(
+        'expiryDate',
+        MSXXCardOpenCardValidators.expiryDateError(
+          expiryDate.value,
+          now: now,
+        ),
       );
-      if (expErr != null) {
-        errors['expiryDate'] = expErr;
-      } else {
-        errors.remove('expiryDate');
-      }
     }
 
     if (issueDate.value.trim().isNotEmpty) {
-      final issueErr = MSXXCardOpenCardValidators.issueDateError(
-        issueDate.value,
-        expiryValue: effectiveExpiry,
-        now: now,
+      _setOrClearError(
+        'issueDate',
+        MSXXCardOpenCardValidators.issueDateError(
+          issueDate.value,
+          expiryValue: effectiveExpiry,
+          now: now,
+        ),
       );
-      if (issueErr != null) {
-        errors['issueDate'] = issueErr;
-      } else {
-        errors.remove('issueDate');
-      }
     }
   }
 
@@ -395,7 +525,7 @@ class MSXXCardOpenCardController extends GetxController {
     errors.remove(key);
   }
 
-  /// 执行全量表单校验（对齐 Web `handleSubmit` 校验矩阵）
+  /// 执行全量表单校验（对齐 Web `handleSubmit` 校验矩阵与页面自上而下展示顺序）
   bool validateForm({DateTime? now}) {
     final nextErrors = <String, String>{};
     void putIfErr(String key, String? errKey) {
@@ -406,41 +536,80 @@ class MSXXCardOpenCardController extends GetxController {
 
     putIfErr(
       'lastName',
-      MSXXCardOpenCardValidators.englishNameError(lastName.value),
+      MSXXCardOpenCardValidators.englishNameError(
+        lastName.value,
+        fieldKey: 'lastName',
+      ),
     );
     putIfErr(
       'firstName',
-      MSXXCardOpenCardValidators.englishNameError(firstName.value),
+      MSXXCardOpenCardValidators.englishNameError(
+        firstName.value,
+        fieldKey: 'firstName',
+      ),
     );
     if (gender.value.trim().isEmpty) {
-      nextErrors['gender'] = 'err_please_complete_form';
+      nextErrors['gender'] = 'error_gender_required';
     }
     putIfErr(
       'birthday',
       MSXXCardOpenCardValidators.birthdayError(birthday.value, now: now),
     );
+
+    final areaErr = MSXXCardOpenCardValidators.areaCodeError(areaCode.value);
+    if (areaErr != null) {
+      nextErrors['mobile'] = areaErr;
+    } else if (mobile.value.trim().isNotEmpty &&
+        !RegExp(r'^[A-Za-z]{2}$').hasMatch(phoneRegion.value.trim())) {
+      nextErrors['mobile'] = 'error_mobile_format';
+    } else {
+      putIfErr(
+        'mobile',
+        MSXXCardOpenCardValidators.mobileError(
+          mobile.value,
+          phoneRegion: phoneRegion.value,
+        ),
+      );
+    }
+
+    if (!RegExp(r'^[A-Za-z]{2}$').hasMatch(residenceCountry.value)) {
+      nextErrors['residenceCountry'] = 'error_country_required';
+    }
     putIfErr(
-      'mobile',
-      MSXXCardOpenCardValidators.mobileError(mobile.value),
+      'stateName',
+      MSXXCardOpenCardValidators.asciiTextError(
+        stateName.value,
+        fieldKey: 'stateName',
+      ),
+    );
+    putIfErr(
+      'city',
+      MSXXCardOpenCardValidators.asciiTextError(
+        city.value,
+        fieldKey: 'city',
+      ),
     );
     putIfErr(
       'street',
       MSXXCardOpenCardValidators.streetError(street.value),
     );
-    putIfErr(
-      'city',
-      MSXXCardOpenCardValidators.asciiTextError(city.value),
-    );
-    putIfErr(
-      'stateName',
-      MSXXCardOpenCardValidators.asciiTextError(stateName.value),
-    );
     putIfErr('zip', MSXXCardOpenCardValidators.zipError(zip.value));
-    if (!RegExp(r'^[A-Za-z]{2}$').hasMatch(residenceCountry.value)) {
-      nextErrors['residenceCountry'] = 'err_please_complete_form';
+
+    if (isRedMarketCountry) {
+      if ((photoUrls['poa'] ?? '').isEmpty) {
+        nextErrors['poa'] = 'error_poa_required';
+      }
+      putIfErr(
+        'poaIssueDate',
+        MSXXCardOpenCardValidators.poaIssueDateError(
+          poaIssueDate.value,
+          now: now,
+        ),
+      );
     }
+
     if (documentType.value.trim().isEmpty) {
-      nextErrors['documentType'] = 'err_please_complete_form';
+      nextErrors['documentType'] = 'error_document_type_required';
     }
     putIfErr(
       'certificateNumber',
@@ -464,26 +633,13 @@ class MSXXCardOpenCardController extends GetxController {
       );
     }
     if ((photoUrls['front'] ?? '').isEmpty) {
-      nextErrors['front'] = 'err_please_complete_form';
+      nextErrors['front'] = 'error_photo_front';
     }
     if ((photoUrls['back'] ?? '').isEmpty) {
-      nextErrors['back'] = 'err_please_complete_form';
+      nextErrors['back'] = 'error_photo_back';
     }
     if ((photoUrls['face'] ?? '').isEmpty) {
-      nextErrors['face'] = 'err_please_complete_form';
-    }
-
-    if (isRedMarketCountry) {
-      if ((photoUrls['poa'] ?? '').isEmpty) {
-        nextErrors['poa'] = 'err_please_complete_form';
-      }
-      putIfErr(
-        'poaIssueDate',
-        MSXXCardOpenCardValidators.poaIssueDateError(
-          poaIssueDate.value,
-          now: now,
-        ),
-      );
+      nextErrors['face'] = 'error_photo_face';
     }
 
     errors.assignAll(nextErrors);
@@ -543,6 +699,11 @@ class MSXXCardOpenCardController extends GetxController {
         uploadingKeys.isNotEmpty) {
       return const MSXXCardActionResult.failure(
         errorMessage: 'submitting',
+      );
+    }
+    if (cardNumber.trim().isEmpty) {
+      return const MSXXCardActionResult.failure(
+        errorMessage: 'error_card_number_missing',
       );
     }
     if (!validateForm(now: now)) {

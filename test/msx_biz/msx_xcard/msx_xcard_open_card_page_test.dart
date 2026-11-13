@@ -112,6 +112,10 @@ void main() {
       await ctrl.loadInitialRegions();
       ctrl.setCountryCode('SG');
       ctrl.setResidenceCountry('SG');
+      ctrl.setAreaCountry(
+        ctrl.areaCountries.singleWhere((e) => e.code == 'SG'),
+      );
+      ctrl.updateField('documentType', 'PASSPORT');
 
       await tester.pumpWidget(
         _buildHostApp(
@@ -467,6 +471,10 @@ void main() {
 
       expect(step1LoadingFinder, findsNothing);
       expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
+      expect(find.text('请选择国籍'), findsOneWidget);
+
+      ctrl.setCountryCode('SG');
+      await tester.pump();
       expect(find.text('新加坡'), findsOneWidget);
       final nextBtnAfter = tester.widget<ElevatedButton>(nextBtnFinder);
       expect(nextBtnAfter.onPressed, isNotNull);
@@ -517,6 +525,10 @@ void main() {
       await ctrl.loadInitialRegions();
       ctrl.setCountryCode('SG');
       ctrl.setResidenceCountry('SG');
+      ctrl.setAreaCountry(
+        ctrl.areaCountries.singleWhere((e) => e.code == 'SG'),
+      );
+      ctrl.updateField('documentType', 'PASSPORT');
       ctrl.step.value = 1;
       ctrl.updateField('lastName', 'Lee');
       ctrl.updateField('firstName', 'Alex');
@@ -638,6 +650,7 @@ void main() {
         repository: repo,
       );
       await ctrl.loadInitialRegions();
+      ctrl.setCountryCode('HK');
       expect(ctrl.countryCode.value, 'HK');
       ctrl.step.value = 1;
 
@@ -694,6 +707,10 @@ void main() {
       await ctrl.loadInitialRegions();
       ctrl.setCountryCode('SG');
       ctrl.setResidenceCountry('SG');
+      ctrl.setAreaCountry(
+        ctrl.areaCountries.singleWhere((e) => e.code == 'SG'),
+      );
+      ctrl.updateField('documentType', 'PASSPORT');
       ctrl.step.value = 1;
       ctrl.updateField('lastName', 'Lee');
       ctrl.updateField('firstName', 'Alex');
