@@ -8,8 +8,8 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 /// 下拉刷新头部：按设计稿「下拉.svg / Loading.svg」的线条 Logo 动画绘制。
 ///
-/// - 下拉阶段：开始下拉后，描边按「下拉.svg」的动画从 0 画到 100%（1.252436s，ease-out），
-///   画满后保持，内容区跟随手指下移；
+/// - 下拉阶段：描边进度与手指下拉距离联动（进度条式填充），下拉到触发距离时刚好画满；
+///   未松手时上推则填充逐步回退，手指停住即保持当前进度；松手未达触发距离则随回弹逐步消失；
 /// - 松手刷新阶段：循环播放「Loading.svg」的描边接力追逐（1.9s）；
 /// - 亮/暗色：动画时长相同，仅轨道色和描边色取设计稿对应的两套颜色。
 ///
@@ -25,8 +25,8 @@ class MSXLogoRefreshHeader extends RefreshIndicator {
   /// 图标尺寸（对应设计稿 72×72 画布缩放后的大小）。
   static const double iconSize = 28;
 
-  /// 下拉描边从 0 画到 100% 的时长，取自「下拉.svg」的 animation 时长。
-  static const Duration pullDuration = Duration(microseconds: 1252436);
+  /// 未能读取全局配置时使用的触发距离，与 RefreshConfiguration 默认值一致。
+  static const double defaultTriggerDistance = 80;
 
   @override
   State<StatefulWidget> createState() => MSXLogoRefreshHeaderState();
@@ -42,29 +42,18 @@ class MSXLogoRefreshHeaderState
   /// 是否处于刷新（Loading）阶段；为 true 时按 [_loopController] 播放 Loading.svg 关键帧。
   final ValueNotifier<bool> loading = ValueNotifier<bool>(false);
 
-  late final AnimationController _pullController;
   late final AnimationController _loopController;
-  late final Animation<double> _pullCurve;
+
+  /// 本轮刷新已结束（completed/failed），回到 idle 时需清零进度。
+  bool _finished = false;
 
   @override
   void initState() {
     super.initState();
-    _pullController = AnimationController(
-      vsync: this,
-      duration: MSXLogoRefreshHeader.pullDuration,
-    );
-    // 下拉.svg 的描边动画为 ease-out
-    _pullCurve =
-        CurvedAnimation(parent: _pullController, curve: Curves.easeOut);
-    _pullCurve.addListener(_onPullTick);
     _loopController = AnimationController(
       vsync: this,
       duration: MSXLogoLoadingFrames.loading.duration,
     );
-  }
-
-  void _onPullTick() {
-    progress.value = _pullCurve.value;
   }
 
   @override
@@ -72,24 +61,18 @@ class MSXLogoRefreshHeaderState
     // 刷新中由 Loading 关键帧驱动；仅在下拉阶段处理
     if (loading.value) return;
     if (mode != RefreshStatus.idle && mode != RefreshStatus.canRefresh) return;
-    if (offset > 0) {
-      // 开始下拉：从 0 起播放一次描边动画，画满后保持
-      if (_pullController.status == AnimationStatus.dismissed) {
-        _pullController.forward();
-      }
-    } else {
-      // 回到顶部：重置，下次下拉重新播放
-      _pullController.reset();
-      progress.value = 0;
-    }
+    // 描边进度 = 下拉距离 / 触发距离：手指下拉填充、上推回退，到达触发距离时刚好画满；
+    // 松手回弹时 offset 逐步减小，填充随之逐步消失
+    final trigger = configuration?.headerTriggerDistance ??
+        MSXLogoRefreshHeader.defaultTriggerDistance;
+    progress.value = (offset / trigger).clamp(0.0, 1.0).toDouble();
   }
 
   @override
   void onModeChange(RefreshStatus? mode) {
     switch (mode) {
       case RefreshStatus.refreshing:
-        // 松手进入刷新：停止下拉动画，从头循环播放 Loading 关键帧
-        _pullController.stop();
+        // 松手进入刷新：从头循环播放 Loading 关键帧
         loading.value = true;
         _loopController.repeat();
         break;
@@ -98,14 +81,16 @@ class MSXLogoRefreshHeaderState
         // 结束时停止循环并保持完整 Logo，随头部收起
         _loopController.stop();
         loading.value = false;
+        _finished = true;
         progress.value = 1;
         break;
       case RefreshStatus.idle:
-        _pullController.reset();
         _loopController.stop();
         _loopController.value = 0;
         loading.value = false;
-        progress.value = 0;
+        // 仅刷新结束收起后才清零；下拉/回弹中的 idle 切换由 onOffsetChange 驱动进度，避免填充突然消失
+        if (_finished) progress.value = 0;
+        _finished = false;
         break;
       default:
         break;
@@ -114,8 +99,6 @@ class MSXLogoRefreshHeaderState
 
   @override
   void dispose() {
-    _pullCurve.removeListener(_onPullTick);
-    _pullController.dispose();
     _loopController.dispose();
     loading.dispose();
     progress.dispose();

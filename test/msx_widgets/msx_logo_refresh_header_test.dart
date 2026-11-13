@@ -34,34 +34,63 @@ void main() {
     return paint.painter! as MSXLogoRefreshPainter;
   }
 
-  /// 手指按住下拉但不松手（不触发刷新），返回手势以便后续释放。
-  Future<TestGesture> holdPull(WidgetTester tester) async {
-    final gesture =
-        await tester.startGesture(tester.getCenter(find.byType(Scrollable)));
-    await gesture.moveBy(const Offset(0, 40));
-    await tester.pump();
-    await gesture.moveBy(const Offset(0, 20));
-    await tester.pump();
-    return gesture;
-  }
-
-  testWidgets('下拉阶段：描边按 1.25s 从 0 画到满并保持，尚未进入 Loading', (tester) async {
+  testWidgets('下拉阶段：描边进度随手指距离联动，上推回退，停手保持，达到触发距离才画满', (tester) async {
     final controller = RefreshController();
     await tester.pumpWidget(buildApp(controller, Brightness.light));
-    final gesture = await holdPull(tester);
-
+    final gesture =
+        await tester.startGesture(tester.getCenter(find.byType(Scrollable)));
+    // 先越过拖动阈值，再测量各位置
+    await gesture.moveBy(const Offset(0, 60));
+    await tester.pump();
     final painter = findPainter(tester);
     expect(painter.loading.value, isFalse);
-    await tester.pump(const Duration(milliseconds: 300));
-    final partial = painter.progress.value;
-    expect(partial, greaterThan(0));
-    expect(partial, lessThan(1), reason: '1.25s 内应处于绘制中');
+    final p1 = painter.progress.value;
+    expect(p1, greaterThan(0));
+    expect(p1, lessThan(1), reason: '未到触发距离不应画满');
 
-    await tester.pump(const Duration(milliseconds: 1200));
-    expect(painter.progress.value, 1, reason: '画满后保持');
+    // 继续下拉：进度增加
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+    final p2 = painter.progress.value;
+    expect(p2, greaterThan(p1));
+
+    // 手指停住：时间流逝进度不变
+    await tester.pump(const Duration(seconds: 1));
+    expect(painter.progress.value, p2);
+
+    // 上推：进度回退
+    await gesture.moveBy(const Offset(0, -40));
+    await tester.pump();
+    expect(painter.progress.value, lessThan(p2));
+
+    // 下拉到触发距离以上：刚好画满
+    await gesture.moveBy(const Offset(0, 300));
+    await tester.pump();
+    expect(painter.progress.value, 1);
     expect(painter.loading.value, isFalse);
     await gesture.up();
     await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('未达触发距离松手：填充随回弹逐步消失，不进入 Loading', (tester) async {
+    final controller = RefreshController();
+    await tester.pumpWidget(buildApp(controller, Brightness.light));
+    final gesture =
+        await tester.startGesture(tester.getCenter(find.byType(Scrollable)));
+    await gesture.moveBy(const Offset(0, 60));
+    await tester.pump();
+    final painter = findPainter(tester);
+    final held = painter.progress.value;
+    expect(held, inExclusiveRange(0, 1));
+
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 150));
+    final mid = painter.progress.value;
+    expect(mid, lessThan(held), reason: '松手后应逐步减少而非瞬间消失或保持');
+    await tester.pump(const Duration(seconds: 3));
+    expect(painter.progress.value, 0);
+    expect(painter.loading.value, isFalse);
   });
 
   testWidgets('松手后进入 Loading 并循环播放，结束后回到初始状态', (tester) async {
