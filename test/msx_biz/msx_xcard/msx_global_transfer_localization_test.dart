@@ -181,14 +181,18 @@ void main() {
   group('MSXGlobalTransferController & Strings - 边界、竞态与契约修复回归测试', () {
     tearDown(() => MSXAppInfoManager().appInfo = null);
 
-    test('未支持语言回退至 en，且新增 CNY 身份证限制与正则报错多语言键完整', () {
+    test('已补齐 ja 等 11 种支持语言，未支持语言（如 fr）回退至 en，且新增多语言键完整', () {
       MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'ja');
+      expect(MSXGlobalTransferStrings.getCurrentLanguageCode(), 'ja');
+      expect(MSXGlobalTransferStrings.tr(null, 'purpose'), '目的');
+
+      MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'fr');
       expect(MSXGlobalTransferStrings.getCurrentLanguageCode(), 'en');
       expect(
           MSXGlobalTransferStrings.tr(null, 'purpose'), 'Remittance Purpose');
       expect(MSXGlobalTransferStrings.tr(null, 'unknown_custom_key'),
           'unknown_custom_key');
-      for (final lang in ['zh_CN', 'zh_TW', 'en']) {
+      for (final lang in MSXGlobalTransferStrings.appSupportedLanguageCodes) {
         MSXAppInfoManager().appInfo = MSXAppInfo(lang: lang);
         expect(
             MSXGlobalTransferStrings.tr(

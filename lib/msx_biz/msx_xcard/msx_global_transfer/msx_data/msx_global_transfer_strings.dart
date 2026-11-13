@@ -1,13 +1,32 @@
 import 'package:flutter/widgets.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_locales_es_tr.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_locales_id_ms.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_locales_ja_ko.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_locales_th_vi.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 
-/// 全球速汇多语言文案字典与解析工具
+/// 全球速汇与 XCard 公共文案 11 语种字典及解析工具
 ///
-/// 严格对齐 Web 端 `src/view/global-transfer/data/translater.json`，
-/// 优先使用传入 key 匹配当前系统语言，并在未配置时自动回退至英语/中文，
-/// 遵守项目规则：用户可见文案不直接硬编码在 Widget 中。
+/// 严格对齐 Web 端 `src/view/global-transfer/data/translater.json` 与 `src/view/xcard/data/translater.json`，
+/// 完整覆盖 App 支持的 11 种语言（`zh`、`zh_TW`、`en`、`es`、`id`、`ja`、`ko`、`ms`、`th`、`tr`、`vi`），
+/// 未收录语种自动回退至英文/中文，遵守用户可见文案不硬编码的规范。
 class MSXGlobalTransferStrings {
+  /// App 全量支持的 11 种标准语言编码（对应 `lib/l10n/intl_*.arb`）
+  static const List<String> appSupportedLanguageCodes = <String>[
+    'zh',
+    'zh_TW',
+    'en',
+    'es',
+    'id',
+    'ja',
+    'ko',
+    'ms',
+    'th',
+    'tr',
+    'vi',
+  ];
+
   static const Map<String, Map<String, String>> _localizedValues = {
     'zh': {
       'transfer_history': '转账记录',
@@ -371,6 +390,31 @@ class MSXGlobalTransferStrings {
       'xcard_complete': '完成',
       'xcard_set_btn': '设置',
       'xcard_blocked': '已锁卡',
+      'more': '更多',
+      'bank_full_name': '银行名称',
+      'rejected_reasons_colon': '未通过原因：',
+      'id_photo': '证件照片',
+      'id_photo_front': '证件正面',
+      'id_photo_back': '证件背面',
+      'xcard_validity_period': '有效期',
+      'xcard_recharge_btn': '充值',
+      'xcard_activate_card_btn': '激活卡片',
+      'xcard_status_normal_label': '正常',
+      'xcard_status_unactivated_label': '未激活',
+      'xcard_available_balance': '可用余额',
+      'xcard_single_transaction_limit': '单笔交易额度',
+      'xcard_verify_google_view_holder_desc': '请输入谷歌验证码以查看持卡人姓名。',
+      'xcard_virtual_card': '虚拟卡',
+      'xcard_subscribe_card': '订阅卡',
+      'xcard_err_load_card_details': '加载卡片详情失败，请稍后重试',
+      'xcard_err_card_number_required': '卡号不能为空',
+      'xcard_err_verify_failed_retry': '验证失败，请重试',
+      'xcard_err_holder_info_missing': '持卡人信息缺失',
+      'xcard_err_merchant_order_missing': '商户订单号缺失',
+      'xcard_err_shipping_first_name_required': '请输入收件人名字',
+      'xcard_feature_not_available': '暂不支持此功能',
+      'xcard_country_code_label': '国家区号',
+      'xcard_select_this_bin': '选择此 BIN',
     },
     'zh_TW': {
       'transfer_history': '轉帳記錄',
@@ -734,6 +778,31 @@ class MSXGlobalTransferStrings {
       'xcard_complete': '完成',
       'xcard_set_btn': '設置',
       'xcard_blocked': '已鎖卡',
+      'more': '更多',
+      'bank_full_name': '銀行名稱',
+      'rejected_reasons_colon': '未通過原因：',
+      'id_photo': '證件照片',
+      'id_photo_front': '證件正面',
+      'id_photo_back': '證件背面',
+      'xcard_validity_period': '有效期',
+      'xcard_recharge_btn': '充值',
+      'xcard_activate_card_btn': '啟用卡片',
+      'xcard_status_normal_label': '正常',
+      'xcard_status_unactivated_label': '未啟用',
+      'xcard_available_balance': '可用餘額',
+      'xcard_single_transaction_limit': '單筆交易額度',
+      'xcard_verify_google_view_holder_desc': '請輸入谷歌驗證碼以查看持卡人姓名。',
+      'xcard_virtual_card': '虛擬卡',
+      'xcard_subscribe_card': '訂閱卡',
+      'xcard_err_load_card_details': '載入卡片詳情失敗，請稍後重試',
+      'xcard_err_card_number_required': '卡號不能為空',
+      'xcard_err_verify_failed_retry': '驗證失敗，請重試',
+      'xcard_err_holder_info_missing': '持卡人資訊缺失',
+      'xcard_err_merchant_order_missing': '商戶訂單號缺失',
+      'xcard_err_shipping_first_name_required': '請輸入收件人名字',
+      'xcard_feature_not_available': '暫不支援此功能',
+      'xcard_country_code_label': '國家區號',
+      'xcard_select_this_bin': '選擇此 BIN',
     },
     'en': {
       'transfer_history': 'Transfer History',
@@ -1141,16 +1210,53 @@ class MSXGlobalTransferStrings {
       'xcard_complete': 'Complete',
       'xcard_set_btn': 'Set',
       'xcard_blocked': 'Blocked',
+      'more': 'More',
+      'bank_full_name': 'Bank Name',
+      'rejected_reasons_colon': 'Rejection Reason: ',
+      'id_photo': 'ID Photo',
+      'id_photo_front': 'ID Front',
+      'id_photo_back': 'ID Back',
+      'xcard_validity_period': 'Valid Thru',
+      'xcard_recharge_btn': 'Recharge',
+      'xcard_activate_card_btn': 'Activate Card',
+      'xcard_status_normal_label': 'Normal',
+      'xcard_status_unactivated_label': 'Unactivated',
+      'xcard_available_balance': 'Available Balance',
+      'xcard_single_transaction_limit': 'Single Transaction Limit',
+      'xcard_verify_google_view_holder_desc':
+          'Please enter Google verification code to view cardholder name.',
+      'xcard_virtual_card': 'Virtual Card',
+      'xcard_subscribe_card': 'Subscription Card',
+      'xcard_err_load_card_details':
+          'Failed to load card details, please try again later',
+      'xcard_err_card_number_required': 'Card number is required',
+      'xcard_err_verify_failed_retry': 'Verification failed, please try again',
+      'xcard_err_holder_info_missing': 'Holder information is missing',
+      'xcard_err_merchant_order_missing': 'Merchant order number is missing',
+      'xcard_err_shipping_first_name_required':
+          'Please enter recipient first name',
+      'xcard_feature_not_available': 'This feature is not available yet',
+      'xcard_country_code_label': 'Country Code',
+      'xcard_select_this_bin': 'Select This BIN',
     },
+    ...msxGlobalTransferLocalesJaKo,
+    ...msxGlobalTransferLocalesIdMs,
+    ...msxGlobalTransferLocalesThVi,
+    ...msxGlobalTransferLocalesEsTr,
   };
 
-  /// 将任意语言标签归一化为字典标准语言码（zh / zh_TW / en），未收录语种统一回退至 en（对齐 Web 端 TRANSLATER[lang] || TRANSLATER.en）
-  static String _normalizeLanguageTag(String rawLang) {
+  /// 返回基准字典（`zh`）收录的全部标准词条 key 集合（供多语言完整性单测核验）
+  static Iterable<String> get allBaseKeys => _localizedValues['zh']!.keys;
+
+  /// 将原始语言标签（含历史 `cn`/`hk`/`in`/`jp`/`kr`/`vn` 及区域后缀）归一化为 11 语种标准码；未知语种统一回退至 `en`
+  static String normalizeLanguageTag(String rawLang) {
     final lower = rawLang.trim().toLowerCase().replaceAll('-', '_');
     if (lower.isEmpty) return '';
-    if (lower.contains('tw') ||
-        lower.contains('hk') ||
-        lower.contains('mo') ||
+    // 优先识别繁中区域与脚本，再匹配简中及东南亚/东亚/欧亚语种别名
+    if (lower == 'hk' ||
+        lower.contains('tw') ||
+        lower.contains('_hk') ||
+        lower.contains('_mo') ||
         lower.contains('hant')) {
       return 'zh_TW';
     }
@@ -1160,11 +1266,34 @@ class MSXGlobalTransferStrings {
         lower.contains('hans')) {
       return 'zh';
     }
-    if (lower.startsWith('en')) {
-      return 'en';
+    if (lower == 'in' ||
+        lower.startsWith('in_') ||
+        lower == 'id' ||
+        lower.startsWith('id_')) {
+      return 'id';
+    }
+    if (lower == 'jp' || lower == 'ja' || lower.startsWith('ja_')) {
+      return 'ja';
+    }
+    if (lower == 'kr' || lower == 'ko' || lower.startsWith('ko_')) {
+      return 'ko';
+    }
+    if (lower == 'vn' || lower == 'vi' || lower.startsWith('vi_')) {
+      return 'vi';
+    }
+    if (lower == 'my' || lower == 'ms' || lower.startsWith('ms_')) {
+      return 'ms';
+    }
+    for (final code in const <String>['en', 'es', 'th', 'tr']) {
+      if (lower == code || lower.startsWith('${code}_')) {
+        return code;
+      }
     }
     return 'en';
   }
+
+  static String _normalizeLanguageTag(String rawLang) =>
+      normalizeLanguageTag(rawLang);
 
   /// 获取当前生效的语言代码（优先级：原生注入应用语言 > 上下文 Localizations > 默认中文）
   static String getCurrentLanguageCode([BuildContext? context]) {
@@ -1185,7 +1314,10 @@ class MSXGlobalTransferStrings {
               sCode == 'hant') {
             return 'zh_TW';
           }
-          return _normalizeLanguageTag(locale.languageCode);
+          final fullTag = cCode.isNotEmpty
+              ? '${locale.languageCode}_$cCode'
+              : locale.languageCode;
+          return _normalizeLanguageTag(fullTag);
         }
       } catch (e) {
         debugPrint(
@@ -1195,6 +1327,22 @@ class MSXGlobalTransferStrings {
     }
 
     return 'zh';
+  }
+
+  /// 按指定语言码直接读取词条（供单测与跨语种标签识别复用）
+  static String trForLang(String rawLang, String key) {
+    final lang = _normalizeLanguageTag(rawLang);
+    if (_localizedValues.containsKey(lang) &&
+        _localizedValues[lang]!.containsKey(key)) {
+      return _localizedValues[lang]![key]!;
+    }
+    if (lang == 'zh_TW' && _localizedValues['zh']!.containsKey(key)) {
+      return _localizedValues['zh']![key]!;
+    }
+    if (lang.contains('zh')) {
+      return _localizedValues['zh']?[key] ?? key;
+    }
+    return _localizedValues['en']?[key] ?? _localizedValues['zh']?[key] ?? key;
   }
 
   /// 获取对应语言文本，按语言代码回退，默认英语或中文
@@ -1312,7 +1460,21 @@ class MSXPurposeFieldL10n {
     return hasAsciiLetter;
   }
 
-  /// 判断是否应采纳服务端动态翻译文本：非中文环境、自定义无本地映射字段或已含非 ASCII 本地化字符时直接采纳
+  /// 判断当前语种在已有标准本地翻译时是否应拒绝服务端回退的纯 ASCII 英文：
+  /// 1. 非拉丁脚本语种（`zh`/`zh_TW`/`ja`/`ko`/`th`）下，纯 ASCII 英文必为未翻译兜底文案；
+  /// 2. `id`/`ms`/`tr` 因全局请求头 `my-stonks-lang` 映射为 `en`，服务端 `fieldsTranslation` 固定返回英文，标准字段优先采用本地多语言字典。
+  static bool prefersLocalOverAsciiServerFallback(String dictLang) {
+    return dictLang == 'zh' ||
+        dictLang == 'zh_TW' ||
+        dictLang == 'ja' ||
+        dictLang == 'ko' ||
+        dictLang == 'th' ||
+        dictLang == 'id' ||
+        dictLang == 'ms' ||
+        dictLang == 'tr';
+  }
+
+  /// 判断是否应采纳服务端动态翻译文本：自定义无本地映射字段或已返回对应语种本地化文本时直接采纳
   static bool _shouldAcceptServerText(
     String serverText, {
     required String dictLang,
@@ -1320,8 +1482,7 @@ class MSXPurposeFieldL10n {
   }) {
     final trimmed = serverText.trim();
     if (trimmed.isEmpty) return false;
-    final preferLocalChinese = dictLang == 'zh' || dictLang == 'zh_TW';
-    if (preferLocalChinese &&
+    if (prefersLocalOverAsciiServerFallback(dictLang) &&
         hasLocalStandardFallback &&
         isPureAsciiEnglishText(trimmed)) {
       return false;
@@ -1668,9 +1829,14 @@ class MSXPurposeFieldL10n {
       return MSXGlobalTransferStrings.tr(context, localHelperKey);
     }
 
-    final bool preferLocalChinese = dictLang == 'zh' || dictLang == 'zh_TW';
+    final bool rejectAsciiFallback =
+        dictLang == 'zh' ||
+        dictLang == 'zh_TW' ||
+        dictLang == 'ja' ||
+        dictLang == 'ko' ||
+        dictLang == 'th';
     if (rawDescKey.isNotEmpty &&
-        !(preferLocalChinese && isPureAsciiEnglishText(rawDescKey))) {
+        !(rejectAsciiFallback && isPureAsciiEnglishText(rawDescKey))) {
       return rawDescKey;
     }
 
@@ -1678,7 +1844,7 @@ class MSXPurposeFieldL10n {
     // 当未知自定义字段的 fieldDescription 为未翻译英文而 fieldsTranslation[name] 已返回本地化字符串时，优先展示本地化翻译
     if (dynamicTrans is String &&
         dynamicTrans.trim().isNotEmpty &&
-        !(preferLocalChinese && isPureAsciiEnglishText(dynamicTrans))) {
+        !(rejectAsciiFallback && isPureAsciiEnglishText(dynamicTrans))) {
       return dynamicTrans.trim();
     }
 

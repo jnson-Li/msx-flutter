@@ -153,6 +153,12 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           locale: Locale('zh'),
+          supportedLocales: [Locale('zh'), Locale('en')],
+          localizationsDelegates: [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: Scaffold(
             body: DefaultTabController(
               initialIndex: 1,
@@ -224,6 +230,12 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           locale: Locale('zh'),
+          supportedLocales: [Locale('zh'), Locale('en')],
+          localizationsDelegates: [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: Scaffold(
             body: DefaultTabController(
               initialIndex: 2,

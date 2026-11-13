@@ -718,7 +718,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          '更多',
+                          MSXGlobalTransferStrings.tr(context, 'more'),
                           style: context.font12().copyWith(
                                 color: context.cvColors().textFirst,
                                 fontWeight: MSXFontWeightXT.medium,
@@ -730,18 +730,38 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                 ),
                 const SizedBox(height: 10),
                 _buildDetailRow(
-                    context, '币种', currency.isNotEmpty ? currency : '--'),
-                _buildDetailRow(context, '手机号', phone),
-                _buildStatusDetailRow(context, '状态', statusLabel, statusColor),
+                    context,
+                    MSXGlobalTransferStrings.tr(context, 'currency'),
+                    currency.isNotEmpty ? currency : '--'),
+                _buildDetailRow(
+                    context,
+                    MSXGlobalTransferStrings.tr(context, 'phone_number'),
+                    phone),
+                _buildStatusDetailRow(
+                    context,
+                    MSXGlobalTransferStrings.tr(context, 'status'),
+                    statusLabel,
+                    statusColor),
                 if (bankName.isNotEmpty && bankName != '--')
-                  _buildDetailRow(context, '银行名称', bankName),
+                  _buildDetailRow(
+                      context,
+                      MSXGlobalTransferStrings.tr(context, 'bank_full_name'),
+                      bankName),
                 if (bankAccount.isNotEmpty && bankAccount != '--')
                   _buildDetailRow(
-                      context, '银行账号', _maskBankAccount(bankAccount)),
+                      context,
+                      MSXGlobalTransferStrings.tr(context, 'bank_account'),
+                      _maskBankAccount(bankAccount)),
                 if (nationality.isNotEmpty && nationality != '--')
-                  _buildDetailRow(context, '国籍', nationality),
+                  _buildDetailRow(
+                      context,
+                      MSXGlobalTransferStrings.tr(context, 'nationality'),
+                      nationality),
                 if (idType.isNotEmpty && idType != '--')
-                  _buildDetailRow(context, '证件类型', idType),
+                  _buildDetailRow(
+                      context,
+                      MSXGlobalTransferStrings.tr(context, 'id_type'),
+                      _formatIdType(context, idType)),
                 // 状态为未通过且包含原因时，展示红色未通过原因列表
                 if (status == 'rejected' && reasons.isNotEmpty) ...[
                   const SizedBox(height: 10),
@@ -758,7 +778,8 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '未通过原因：',
+                          MSXGlobalTransferStrings.tr(
+                              context, 'rejected_reasons_colon'),
                           style: context.font12().copyWith(
                                 color: const Color(0xFFEF4444),
                                 fontWeight: MSXFontWeightXT.medium,
@@ -987,7 +1008,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          '更多',
+                          MSXGlobalTransferStrings.tr(context, 'more'),
                           style: context.font12().copyWith(
                                 color: context.cvColors().textFirst,
                                 fontWeight: MSXFontWeightXT.medium,
@@ -998,13 +1019,25 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                _buildDetailRow(context, '银行账号', maskedAccount),
-                _buildDetailRow(context, '银行', bankName),
-                _buildDetailRow(context, '币种',
+                _buildDetailRow(
+                    context,
+                    MSXGlobalTransferStrings.tr(context, 'bank_account'),
+                    maskedAccount),
+                _buildDetailRow(context,
+                    MSXGlobalTransferStrings.tr(context, 'bank_name'), bankName),
+                _buildDetailRow(
+                    context,
+                    MSXGlobalTransferStrings.tr(context, 'currency'),
                     payeeCurrency.isNotEmpty ? payeeCurrency : '--'),
                 _buildDetailRow(
-                    context, '手机号', phone.isNotEmpty ? phone : '--'),
-                _buildStatusDetailRow(context, '状态', statusLabel, statusColor),
+                    context,
+                    MSXGlobalTransferStrings.tr(context, 'phone_number'),
+                    phone.isNotEmpty ? phone : '--'),
+                _buildStatusDetailRow(
+                    context,
+                    MSXGlobalTransferStrings.tr(context, 'status'),
+                    statusLabel,
+                    statusColor),
                 if (swiftCode.isNotEmpty && swiftCode != '--')
                   _buildDetailRow(context, 'SWIFT', swiftCode),
                 // 状态为未通过且包含原因时，展示红色未通过原因列表
@@ -1023,7 +1056,8 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '未通过原因：',
+                          MSXGlobalTransferStrings.tr(
+                              context, 'rejected_reasons_colon'),
                           style: context.font12().copyWith(
                                 color: const Color(0xFFEF4444),
                                 fontWeight: MSXFontWeightXT.medium,
@@ -1202,7 +1236,8 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         (extData['transferType'] ?? payer['transferType'] ?? 'C2C')
             .toString()
             .toUpperCase();
-    const paymentMethod = '银行转账';
+    final paymentMethod =
+        MSXGlobalTransferStrings.tr(context, 'bank_transfer');
 
     // 2. 合规信息
     final status =
@@ -1305,12 +1340,12 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     final rawGender =
         (extData['senderGender'] ?? extData['gender'] ?? payer['gender'] ?? '')
             .toString();
-    final gender = _formatGender(rawGender);
+    final gender = _formatGender(context, rawGender);
 
     final rawIdType =
         (extData['senderIdType'] ?? extData['idType'] ?? payer['idType'] ?? '')
             .toString();
-    final idType = _formatIdType(rawIdType);
+    final idType = _formatIdType(context, rawIdType);
 
     final rawIdNumber = (extData['senderIdNumber'] ??
             extData['idNumber'] ??
@@ -1401,80 +1436,83 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _buildDetailBottomSheetWrapper(
-        context: ctx,
-        title: '付款人详情',
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 基础信息：包含付款人ID、币种、转账类型、支付方式等
-            _buildSectionHeader(ctx, '基础信息'),
-            _buildModalRow(ctx, '付款人ID', id),
-            _buildModalRow(ctx, '币种', currency),
-            _buildModalRow(ctx, '转账类型', transferType),
-            _buildModalRow(ctx, '支付方式', paymentMethod),
+      builder: (ctx) {
+        String tr(String key) => MSXGlobalTransferStrings.tr(ctx, key);
+        return _buildDetailBottomSheetWrapper(
+          context: ctx,
+          title: tr('payer_detail'),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 基础信息：包含付款人ID、币种、转账类型、支付方式等
+              _buildSectionHeader(ctx, tr('basic_info')),
+              _buildModalRow(ctx, tr('payer_id'), id),
+              _buildModalRow(ctx, tr('currency'), currency),
+              _buildModalRow(ctx, tr('transfer_type'), transferType),
+              _buildModalRow(ctx, tr('payment_method'), paymentMethod),
 
-            // 合规信息：展示带背景色的 KYC 状态标签及被拒绝原因
-            _buildSectionHeader(ctx, '合规信息'),
-            _buildModalKycStatusRow(ctx, 'KYC状态', status, reasons),
+              // 合规信息：展示带背景色的 KYC 状态标签及被拒绝原因
+              _buildSectionHeader(ctx, tr('compliance_info')),
+              _buildModalKycStatusRow(ctx, tr('kyc_status'), status, reasons),
 
-            // 银行信息：完整银行详情
-            _buildSectionHeader(ctx, '银行信息'),
-            _buildModalRow(ctx, '银行ID', bankId),
-            _buildModalRow(ctx, '银行', bankName),
-            _buildModalRow(ctx, '银行代码', bankCode),
-            _buildModalRow(ctx, '分行名称', branchName),
-            _buildModalRow(ctx, '分行代码', branchCode),
-            _buildModalRow(ctx, '银行所在省/州', bankProvince),
-            _buildModalRow(ctx, '银行城市', bankCity),
-            _buildModalRow(ctx, '银行账号', bankAccount),
-            _buildModalRow(ctx, '账户类型', accountType),
-            _buildModalRow(ctx, '账户持有人', accountHolder),
-            if (swiftCode.isNotEmpty && swiftCode != '--')
-              _buildModalRow(ctx, 'SWIFT', swiftCode),
+              // 银行信息：完整银行详情
+              _buildSectionHeader(ctx, tr('bank_info')),
+              _buildModalRow(ctx, tr('bank_id'), bankId),
+              _buildModalRow(ctx, tr('bank_name'), bankName),
+              _buildModalRow(ctx, tr('bank_code'), bankCode),
+              _buildModalRow(ctx, tr('branch_name'), branchName),
+              _buildModalRow(ctx, tr('branch_code'), branchCode),
+              _buildModalRow(ctx, tr('bank_province'), bankProvince),
+              _buildModalRow(ctx, tr('bank_city'), bankCity),
+              _buildModalRow(ctx, tr('bank_account'), bankAccount),
+              _buildModalRow(ctx, tr('account_type'), accountType),
+              _buildModalRow(ctx, tr('account_holder'), accountHolder),
+              if (swiftCode.isNotEmpty && swiftCode != '--')
+                _buildModalRow(ctx, 'SWIFT', swiftCode),
 
-            // 身份信息：姓名、性别、证件类型、证件号码、出生日期、国籍等
-            _buildSectionHeader(ctx, '身份信息'),
-            _buildModalRow(ctx, '姓名', fullName),
-            _buildModalRow(ctx, '本地语言姓名', nativeName),
-            _buildModalRow(ctx, '性别', gender),
-            _buildModalRow(ctx, '证件类型', idType),
-            _buildModalRow(ctx, '证件号码', idNumber),
-            _buildModalRow(ctx, '出生日期', birthDate),
-            _buildModalRow(ctx, '国籍', nationality),
-            _buildModalRow(ctx, '职业', occupation),
+              // 身份信息：姓名、性别、证件类型、证件号码、出生日期、国籍等
+              _buildSectionHeader(ctx, tr('identity_info')),
+              _buildModalRow(ctx, tr('name'), fullName),
+              _buildModalRow(ctx, tr('local_name'), nativeName),
+              _buildModalRow(ctx, tr('gender'), gender),
+              _buildModalRow(ctx, tr('id_type'), idType),
+              _buildModalRow(ctx, tr('id_number'), idNumber),
+              _buildModalRow(ctx, tr('birth_date'), birthDate),
+              _buildModalRow(ctx, tr('nationality'), nationality),
+              _buildModalRow(ctx, tr('occupation'), occupation),
 
-            // 联系方式：邮箱与手机号
-            _buildSectionHeader(ctx, '联系方式'),
-            _buildModalRow(ctx, '邮箱', email),
-            _buildModalRow(ctx, '手机号', phone),
+              // 联系方式：邮箱与手机号
+              _buildSectionHeader(ctx, tr('contact_info')),
+              _buildModalRow(ctx, tr('email'), email),
+              _buildModalRow(ctx, tr('phone_number'), phone),
 
-            // 地址信息：国家/地区、省市区、详细地址及邮编
-            _buildSectionHeader(ctx, '地址信息'),
-            _buildModalRow(ctx, '国家/地区', country),
-            _buildModalRow(ctx, '区域', region),
-            _buildModalRow(ctx, '省/州', state),
-            _buildModalRow(ctx, '城市', city),
-            _buildModalRow(ctx, '详细地址', address),
-            _buildModalRow(ctx, '邮编', postalCode),
-            _buildModalRow(ctx, '本地语言地址', nativeAddress),
+              // 地址信息：国家/地区、省市区、详细地址及邮编
+              _buildSectionHeader(ctx, tr('address_info')),
+              _buildModalRow(ctx, tr('country_region'), country),
+              _buildModalRow(ctx, tr('region'), region),
+              _buildModalRow(ctx, tr('province_state'), state),
+              _buildModalRow(ctx, tr('city'), city),
+              _buildModalRow(ctx, tr('detailed_address'), address),
+              _buildModalRow(ctx, tr('postal_code'), postalCode),
+              _buildModalRow(ctx, tr('local_language_address'), nativeAddress),
 
-            // 证件照片：按需展示正面、背面与人像
-            if (cardFrontUrl.isNotEmpty ||
-                cardBackUrl.isNotEmpty ||
-                cardPersonUrl.isNotEmpty) ...[
-              _buildSectionHeader(ctx, '证件照片'),
-              if (cardFrontUrl.isNotEmpty)
-                _buildPhotoRow(ctx, '证件正面', cardFrontUrl),
-              if (cardBackUrl.isNotEmpty)
-                _buildPhotoRow(ctx, '证件背面', cardBackUrl),
-              if (cardPersonUrl.isNotEmpty)
-                _buildPhotoRow(ctx, '人像照片', cardPersonUrl),
+              // 证件照片：按需展示正面、背面与人像
+              if (cardFrontUrl.isNotEmpty ||
+                  cardBackUrl.isNotEmpty ||
+                  cardPersonUrl.isNotEmpty) ...[
+                _buildSectionHeader(ctx, tr('id_photo')),
+                if (cardFrontUrl.isNotEmpty)
+                  _buildPhotoRow(ctx, tr('id_photo_front'), cardFrontUrl),
+                if (cardBackUrl.isNotEmpty)
+                  _buildPhotoRow(ctx, tr('id_photo_back'), cardBackUrl),
+                if (cardPersonUrl.isNotEmpty)
+                  _buildPhotoRow(ctx, tr('portrait_photo'), cardPersonUrl),
+              ],
+              const SizedBox(height: 16),
             ],
-            const SizedBox(height: 16),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -1500,7 +1538,8 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         (extData['transferType'] ?? payee['transferType'] ?? 'C2C')
             .toString()
             .toUpperCase();
-    const paymentMethod = '银行转账';
+    final paymentMethod =
+        MSXGlobalTransferStrings.tr(context, 'bank_transfer');
 
     // 2. 合规信息
     final status =
@@ -1601,14 +1640,14 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
             payee['gender'] ??
             '')
         .toString();
-    final gender = _formatGender(rawGender);
+    final gender = _formatGender(context, rawGender);
 
     final rawIdType = (extData['receiverIdType'] ??
             extData['idType'] ??
             payee['idType'] ??
             '')
         .toString();
-    final idType = _formatIdType(rawIdType);
+    final idType = _formatIdType(context, rawIdType);
 
     final rawIdNumber = (extData['receiverIdNumber'] ??
             extData['idNumber'] ??
@@ -1699,80 +1738,83 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _buildDetailBottomSheetWrapper(
-        context: ctx,
-        title: '收款人详情',
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 基础信息：包含收款人ID、币种、转账类型、支付方式等
-            _buildSectionHeader(ctx, '基础信息'),
-            _buildModalRow(ctx, '收款人ID', id),
-            _buildModalRow(ctx, '币种', currency),
-            _buildModalRow(ctx, '转账类型', transferType),
-            _buildModalRow(ctx, '支付方式', paymentMethod),
+      builder: (ctx) {
+        String tr(String key) => MSXGlobalTransferStrings.tr(ctx, key);
+        return _buildDetailBottomSheetWrapper(
+          context: ctx,
+          title: tr('payee_detail'),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 基础信息：包含收款人ID、币种、转账类型、支付方式等
+              _buildSectionHeader(ctx, tr('basic_info')),
+              _buildModalRow(ctx, tr('payee_id'), id),
+              _buildModalRow(ctx, tr('currency'), currency),
+              _buildModalRow(ctx, tr('transfer_type'), transferType),
+              _buildModalRow(ctx, tr('payment_method'), paymentMethod),
 
-            // 合规信息：展示带背景色的 KYC 状态标签及被拒绝原因
-            _buildSectionHeader(ctx, '合规信息'),
-            _buildModalKycStatusRow(ctx, 'KYC状态', status, reasons),
+              // 合规信息：展示带背景色的 KYC 状态标签及被拒绝原因
+              _buildSectionHeader(ctx, tr('compliance_info')),
+              _buildModalKycStatusRow(ctx, tr('kyc_status'), status, reasons),
 
-            // 银行信息：完整银行详情
-            _buildSectionHeader(ctx, '银行信息'),
-            _buildModalRow(ctx, '银行ID', bankId),
-            _buildModalRow(ctx, '银行', bankName),
-            _buildModalRow(ctx, '银行代码', bankCode),
-            _buildModalRow(ctx, '分行名称', branchName),
-            _buildModalRow(ctx, '分行代码', branchCode),
-            _buildModalRow(ctx, '银行所在省/州', bankProvince),
-            _buildModalRow(ctx, '银行城市', bankCity),
-            _buildModalRow(ctx, '银行账号', bankAccount),
-            _buildModalRow(ctx, '账户类型', accountType),
-            _buildModalRow(ctx, '账户持有人', accountHolder),
-            if (swiftCode.isNotEmpty && swiftCode != '--')
-              _buildModalRow(ctx, 'SWIFT', swiftCode),
+              // 银行信息：完整银行详情
+              _buildSectionHeader(ctx, tr('bank_info')),
+              _buildModalRow(ctx, tr('bank_id'), bankId),
+              _buildModalRow(ctx, tr('bank_name'), bankName),
+              _buildModalRow(ctx, tr('bank_code'), bankCode),
+              _buildModalRow(ctx, tr('branch_name'), branchName),
+              _buildModalRow(ctx, tr('branch_code'), branchCode),
+              _buildModalRow(ctx, tr('bank_province'), bankProvince),
+              _buildModalRow(ctx, tr('bank_city'), bankCity),
+              _buildModalRow(ctx, tr('bank_account'), bankAccount),
+              _buildModalRow(ctx, tr('account_type'), accountType),
+              _buildModalRow(ctx, tr('account_holder'), accountHolder),
+              if (swiftCode.isNotEmpty && swiftCode != '--')
+                _buildModalRow(ctx, 'SWIFT', swiftCode),
 
-            // 身份信息：姓名、性别、证件类型、证件号码、出生日期、国籍等
-            _buildSectionHeader(ctx, '身份信息'),
-            _buildModalRow(ctx, '姓名', fullName),
-            _buildModalRow(ctx, '本地语言姓名', nativeName),
-            _buildModalRow(ctx, '性别', gender),
-            _buildModalRow(ctx, '证件类型', idType),
-            _buildModalRow(ctx, '证件号码', idNumber),
-            _buildModalRow(ctx, '出生日期', birthDate),
-            _buildModalRow(ctx, '国籍', nationality),
-            _buildModalRow(ctx, '职业', occupation),
+              // 身份信息：姓名、性别、证件类型、证件号码、出生日期、国籍等
+              _buildSectionHeader(ctx, tr('identity_info')),
+              _buildModalRow(ctx, tr('name'), fullName),
+              _buildModalRow(ctx, tr('local_name'), nativeName),
+              _buildModalRow(ctx, tr('gender'), gender),
+              _buildModalRow(ctx, tr('id_type'), idType),
+              _buildModalRow(ctx, tr('id_number'), idNumber),
+              _buildModalRow(ctx, tr('birth_date'), birthDate),
+              _buildModalRow(ctx, tr('nationality'), nationality),
+              _buildModalRow(ctx, tr('occupation'), occupation),
 
-            // 联系方式：邮箱与手机号
-            _buildSectionHeader(ctx, '联系方式'),
-            _buildModalRow(ctx, '邮箱', email),
-            _buildModalRow(ctx, '手机号', phone),
+              // 联系方式：邮箱与手机号
+              _buildSectionHeader(ctx, tr('contact_info')),
+              _buildModalRow(ctx, tr('email'), email),
+              _buildModalRow(ctx, tr('phone_number'), phone),
 
-            // 地址信息：国家/地区、省市区、详细地址及邮编
-            _buildSectionHeader(ctx, '地址信息'),
-            _buildModalRow(ctx, '国家/地区', country),
-            _buildModalRow(ctx, '区域', region),
-            _buildModalRow(ctx, '省/州', state),
-            _buildModalRow(ctx, '城市', city),
-            _buildModalRow(ctx, '详细地址', address),
-            _buildModalRow(ctx, '邮编', postalCode),
-            _buildModalRow(ctx, '本地语言地址', nativeAddress),
+              // 地址信息：国家/地区、省市区、详细地址及邮编
+              _buildSectionHeader(ctx, tr('address_info')),
+              _buildModalRow(ctx, tr('country_region'), country),
+              _buildModalRow(ctx, tr('region'), region),
+              _buildModalRow(ctx, tr('province_state'), state),
+              _buildModalRow(ctx, tr('city'), city),
+              _buildModalRow(ctx, tr('detailed_address'), address),
+              _buildModalRow(ctx, tr('postal_code'), postalCode),
+              _buildModalRow(ctx, tr('local_language_address'), nativeAddress),
 
-            // 证件照片：按需展示正面、背面与人像
-            if (cardFrontUrl.isNotEmpty ||
-                cardBackUrl.isNotEmpty ||
-                cardPersonUrl.isNotEmpty) ...[
-              _buildSectionHeader(ctx, '证件照片'),
-              if (cardFrontUrl.isNotEmpty)
-                _buildPhotoRow(ctx, '证件正面', cardFrontUrl),
-              if (cardBackUrl.isNotEmpty)
-                _buildPhotoRow(ctx, '证件背面', cardBackUrl),
-              if (cardPersonUrl.isNotEmpty)
-                _buildPhotoRow(ctx, '人像照片', cardPersonUrl),
+              // 证件照片：按需展示正面、背面与人像
+              if (cardFrontUrl.isNotEmpty ||
+                  cardBackUrl.isNotEmpty ||
+                  cardPersonUrl.isNotEmpty) ...[
+                _buildSectionHeader(ctx, tr('id_photo')),
+                if (cardFrontUrl.isNotEmpty)
+                  _buildPhotoRow(ctx, tr('id_photo_front'), cardFrontUrl),
+                if (cardBackUrl.isNotEmpty)
+                  _buildPhotoRow(ctx, tr('id_photo_back'), cardBackUrl),
+                if (cardPersonUrl.isNotEmpty)
+                  _buildPhotoRow(ctx, tr('portrait_photo'), cardPersonUrl),
+              ],
+              const SizedBox(height: 16),
             ],
-            const SizedBox(height: 16),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -1999,17 +2041,35 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     );
   }
 
-  /// 性别映射
-  String _formatGender(String raw) {
-    if (raw == 'M') return '男';
-    if (raw == 'F') return '女';
+  /// 性别枚举多语言展示映射（兼容 M/F、1/2 与英文枚举）
+  String _formatGender(BuildContext context, String raw) {
+    final normalized = raw.trim().toUpperCase();
+    if (normalized == 'M' || normalized == '1' || normalized == 'MALE') {
+      return MSXGlobalTransferStrings.tr(context, 'male');
+    }
+    if (normalized == 'F' || normalized == '2' || normalized == 'FEMALE') {
+      return MSXGlobalTransferStrings.tr(context, 'female');
+    }
     return raw.isNotEmpty ? raw : '--';
   }
 
-  /// 证件类型映射
-  String _formatIdType(String raw) {
-    if (raw == '1') return '身份证';
-    if (raw == '2') return '护照';
+  /// 证件类型枚举多语言展示映射（兼容数值枚举与标准英文标识）
+  String _formatIdType(BuildContext context, String raw) {
+    final normalized = raw.trim().toUpperCase();
+    if (normalized == '1' ||
+        normalized == 'ID_CARD' ||
+        normalized == 'IDENTIFICATION') {
+      return MSXGlobalTransferStrings.tr(context, 'id_card');
+    }
+    if (normalized == '2' || normalized == 'PASSPORT') {
+      return MSXGlobalTransferStrings.tr(context, 'passport');
+    }
+    if (normalized == 'WORK_PERMIT') {
+      return MSXGlobalTransferStrings.tr(context, 'work_permit');
+    }
+    if (normalized == 'OTHERS' || normalized == 'OTHER') {
+      return MSXGlobalTransferStrings.tr(context, 'other');
+    }
     return raw.isNotEmpty ? raw : '--';
   }
 

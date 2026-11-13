@@ -256,7 +256,8 @@ class MSXKYCOptionsData {
 
   /// 获取格式化的国家选择项列表
   static List<KycSelectOption<String>> getCountryOptions(BuildContext context) {
-    final isZh = Localizations.localeOf(context).languageCode.contains('zh');
+    final isZh =
+        MSXGlobalTransferStrings.getCurrentLanguageCode(context).startsWith('zh');
     return countryList.map((item) {
       final name = isZh ? item['nameZh']! : item['nameEn']!;
       final code = item['standardCode']!;
@@ -271,7 +272,8 @@ class MSXKYCOptionsData {
   /// 获取格式化的手机区号选择项列表
   static List<KycSelectOption<String>> getAreaCodeOptions(
       BuildContext context) {
-    final isZh = Localizations.localeOf(context).languageCode.contains('zh');
+    final isZh =
+        MSXGlobalTransferStrings.getCurrentLanguageCode(context).startsWith('zh');
     return countryList.map((item) {
       final name = isZh ? item['nameZh']! : item['nameEn']!;
       final dial = item['dialCode']!;
@@ -372,7 +374,8 @@ class MSXKYCOptionsData {
   /// 根据 code 查找国家展示文案
   static String findCountryDisplayName(BuildContext context, String code) {
     if (code.isEmpty) return '';
-    final isZh = Localizations.localeOf(context).languageCode.contains('zh');
+    final isZh =
+        MSXGlobalTransferStrings.getCurrentLanguageCode(context).startsWith('zh');
     final item = countryList.firstWhere(
       (c) =>
           c['standardCode']?.toUpperCase() == code.toUpperCase() ||
@@ -461,6 +464,14 @@ class _KycSelectModalContentState<T> extends State<_KycSelectModalContent<T>> {
         normalizedTitle.contains('國籍') ||
         lowerTitle.contains('nationality')) {
       return MSXGlobalTransferStrings.tr(context, 'search_nationality');
+    }
+    for (final lang in MSXGlobalTransferStrings.appSupportedLanguageCodes) {
+      final localized = MSXGlobalTransferStrings.trForLang(lang, 'nationality')
+          .trim()
+          .toLowerCase();
+      if (localized.isNotEmpty && lowerTitle.contains(localized)) {
+        return MSXGlobalTransferStrings.tr(context, 'search_nationality');
+      }
     }
     return MSXGlobalTransferStrings.tr(context, 'search_country_region');
   }

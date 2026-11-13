@@ -149,6 +149,16 @@ class MSXKycDynamicFieldHelper {
           lowerLabel.contains('nationality')) {
         return true;
       }
+      // 覆盖 11 种应用语言下的“国籍”标题识别，保证多语言弹窗搜索占位文案一致
+      for (final lang in MSXGlobalTransferStrings.appSupportedLanguageCodes) {
+        final localized =
+            MSXGlobalTransferStrings.trForLang(lang, 'nationality')
+                .trim()
+                .toLowerCase();
+        if (localized.isNotEmpty && lowerLabel.contains(localized)) {
+          return true;
+        }
+      }
     }
     return false;
   }
@@ -171,6 +181,21 @@ class MSXKycDynamicFieldHelper {
           lowerLabel.contains('country') ||
           lowerLabel.contains('region')) {
         return true;
+      }
+      // 覆盖 11 种语言下的“国家/地区”“居住国家/地区”“证件签发国”标题识别
+      for (final lang in MSXGlobalTransferStrings.appSupportedLanguageCodes) {
+        for (final key in const <String>[
+          'country_region',
+          'region_residence',
+          'id_issue_country',
+        ]) {
+          final localized = MSXGlobalTransferStrings.trForLang(lang, key)
+              .trim()
+              .toLowerCase();
+          if (localized.isNotEmpty && lowerLabel.contains(localized)) {
+            return true;
+          }
+        }
       }
     }
     return false;
@@ -465,18 +490,30 @@ class MSXKycDynamicFieldHelper {
     }
 
     // 2. 服务端 fieldsTranslation 动态翻译字典（兼容 String 与 {title} Map）
+    // 当 id/ms/tr（请求头回退 en）或非拉丁语种遇到纯 ASCII 英文服务端兜底且本地存在标准字段映射时，优先使用本地 11 语种词条
+    final dictLang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
+    final localKey = _knownFieldLabelKey(name);
     final dynamic trans = fieldsTranslation[name];
+    String? serverTitle;
     if (trans is String && trans.trim().isNotEmpty) {
-      return trans.trim();
+      serverTitle = trans.trim();
+    } else if (trans is Map &&
+        trans['title']?.toString().trim().isNotEmpty == true) {
+      serverTitle = trans['title'].toString().trim();
     }
-    if (trans is Map && trans['title']?.toString().trim().isNotEmpty == true) {
-      return trans['title'].toString().trim();
+    if (serverTitle != null &&
+        !(localKey != null &&
+            MSXPurposeFieldL10n.prefersLocalOverAsciiServerFallback(dictLang) &&
+            MSXPurposeFieldL10n.isPureAsciiEnglishText(serverTitle))) {
+      return serverTitle;
     }
 
     // 3. 本地已知标准字段多语言兜底
-    final localKey = _knownFieldLabelKey(name);
     if (localKey != null) {
       return MSXGlobalTransferStrings.tr(context, localKey);
+    }
+    if (serverTitle != null) {
+      return serverTitle;
     }
 
     // 4. 服务端原始 fieldTitle / fieldLabel 兜底
@@ -917,7 +954,9 @@ class MSXKycDynamicFieldHelper {
   ) {
     final rule = MSXGlobalTransferStrings.tr(context, ruleKey);
     final lang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
-    return lang == 'en' ? '$label: $rule' : '$label$rule';
+    return (lang == 'zh' || lang == 'zh_TW' || lang == 'ja')
+        ? '$label$rule'
+        : '$label: $rule';
   }
 
   static String _resolveRegexErrorMessage({
