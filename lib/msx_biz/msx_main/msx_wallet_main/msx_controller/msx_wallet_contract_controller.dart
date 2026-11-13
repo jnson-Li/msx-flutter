@@ -4,7 +4,9 @@ import 'package:msx/msx_apis/msx_wallest/msx_wallets_profit_loss_repository.dart
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_analysis_profit_loss/msx_utils/msx_analysis_data_utils.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_BaseGetxController.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_balance_poller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_prefs.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_enum/msx_wallet_type_enum.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_analysis_profit_loss_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_balance_model.dart';
@@ -61,6 +63,12 @@ class MSXWalletContractController extends MSXBaseGetxController {
   RefreshController refreshController = RefreshController(initialRefresh: false);
 
   MSXWalletRepository repository = MSXWalletRepository();
+
+  /// 手动刷新代次。每次 [onRefresh] 递增，静默轮询发请求时记录，返回后不一致即丢弃。
+  int _refreshEpoch = 0;
+
+  /// 可见期间的低频轮询，Controller 关闭时兜底释放。
+  MSXWalletBalancePoller? _poller;
 
   final MSXWalletsProfitLossRepository _profitLossFutureCRepository =
       MSXWalletsProfitLossRepository(MSXAnalysisAccountType.futureC);
@@ -193,6 +201,8 @@ class MSXWalletContractController extends MSXBaseGetxController {
 
   /// 刷新
   void onRefresh() {
+    // 手动刷新（下拉、回到前台、切换合约类型）开始后，此前发出的静默轮询结果作废。
+    _refreshEpoch++;
     if (type == MSXWalletContractType.FUTURES_U.value) {
       apiUrl.value = MSXWalletContractApiType.FUTURES_U_API.value;
     } else {
@@ -372,20 +382,25 @@ class MSXWalletContractController extends MSXBaseGetxController {
       (item) => item?.futuresName?.toLowerCase() == element?.coin?.toLowerCase(),
     );
     if (indexBean != null) {
-      indexBean.balanceAmount = element?.walletBalance;
-      indexBean.unrealizedProfitLossAmount = element?.notProfit;
-      indexBean.totalAmount = element?.totalAmount ?? element?.walletBalance;
-      indexBean.amount = element?.amount;
-      indexBean.bonus = element?.bonus;
-      indexBean.coupon = element?.coupon;
-      indexBean.freeMarginAmount = element?.openOrderMarginFrozen;
-      indexBean.copyTradingBalance = element?.copyTradingBalance;
-      if (element?.walletBalance?.isNotNullOrBlank == true) {
-        final amount = repository.calculatePricingCurrency("btc", element?.walletBalance ?? '0');
-        indexBean.convertBtcAmount = amount;
-      } else {
-        indexBean.convertBtcAmount = "0";
-      }
+      _fillCoinModel(indexBean, element);
+    }
+  }
+
+  /// 把接口返回的单币种余额写入资产行。全量刷新和静默轮询共用，保证两条路径展示一致。
+  void _fillCoinModel(MSXWalletContractCoinModel indexBean, MSXWalletContractModel? element) {
+    indexBean.balanceAmount = element?.walletBalance;
+    indexBean.unrealizedProfitLossAmount = element?.notProfit;
+    indexBean.totalAmount = element?.totalAmount ?? element?.walletBalance;
+    indexBean.amount = element?.amount;
+    indexBean.bonus = element?.bonus;
+    indexBean.coupon = element?.coupon;
+    indexBean.freeMarginAmount = element?.openOrderMarginFrozen;
+    indexBean.copyTradingBalance = element?.copyTradingBalance;
+    if (element?.walletBalance?.isNotNullOrBlank == true) {
+      final amount = repository.calculatePricingCurrency("btc", element?.walletBalance ?? '0');
+      indexBean.convertBtcAmount = amount;
+    } else {
+      indexBean.convertBtcAmount = "0";
     }
   }
 
@@ -429,6 +444,120 @@ class MSXWalletContractController extends MSXBaseGetxController {
       refreshController.loadComplete();
     }
   }
+  /// 页面在当前 Tab 可见且位于最上层时开始低频轮询，重复调用不会建出第二个 Timer。
+  void startPolling({Duration? interval}) {
+    if (isClosed) {
+      return;
+    }
+    _poller ??= MSXWalletBalancePoller(
+      onTick: refreshSilently,
+      interval: interval ?? MSXWalletBalancePoller.defaultInterval,
+      debugName: 'futuresWallet',
+    );
+    _poller!.start();
+  }
+
+  /// 离开 Tab、被弹窗或新页面盖住、页面销毁时停止轮询。
+  void stopPolling() {
+    _poller?.stop();
+  }
+
+  /// 轮询是否在运行，供页面和测试确认启停。
+  bool get isPolling => _poller?.isActive ?? false;
+
+  /// 测试用：模拟已开通合约且首次加载完成，跳过真实的开通查询。
+  @visibleForTesting
+  void debugMarkLoaded({required List<MSXWalletContractCoinModel> rows}) {
+    _ifOpenContract.value = true;
+    isWaitingLoad.value = false;
+    oldList.assignAll(rows);
+  }
+
+  /// 测试用：只模拟手动刷新开始时的代次递增。
+  /// 真实 [onRefresh] 还会读取本地存储和请求开通状态，无法在单测里隔离。
+  @visibleForTesting
+  void debugBeginManualRefresh() => _refreshEpoch++;
+
+  @override
+  void onClose() {
+    _poller?.dispose();
+    _poller = null;
+    super.onClose();
+  }
+
+  /// 静默刷新余额列表，只在已完成首次加载且账户已开通时执行。
+  /// 与 [onRefresh] 的区别：
+  /// - 只请求卡券和余额列表，不重新查开通状态、币种配置，也不弹开通弹窗；
+  /// - 不清空列表、不改 loading 和下拉刷新状态，失败时保留旧数据；
+  /// - 响应里没有返回的币种按 0 展示，避免余额清零后停留在旧值；
+  /// - 手动刷新、切换合约类型或退出登录后到达的旧结果直接丢弃。
+  Future<void> refreshSilently() async {
+    if (isClosed ||
+        !_ifOpenContract.value ||
+        isWaitingLoad.value ||
+        oldList.isEmpty ||
+        !MSXUserInfoManager().isLogin()) {
+      return;
+    }
+    final epoch = _refreshEpoch;
+    final urlStr = apiUrl.value;
+    try {
+      final coupon = await repository.fetchCouponBalance();
+      final latest = await repository.getFuturesUOrBHaveAmountCoinList(urlStr: urlStr);
+      if (isClosed || epoch != _refreshEpoch || !MSXUserInfoManager().isLogin()) {
+        return;
+      }
+      if (latest == null) {
+        debugPrint('MSXWalletContractController silent refresh returned empty data');
+        return;
+      }
+      for (final item in latest) {
+        if (item?.coin?.toLowerCase() == 'usdt') {
+          item!.coupon = coupon.toString();
+        }
+      }
+      // 在当前资产行的币种、logo、精度基础上重建，余额全部先置 0，再套用最新数据。
+      final fresh = oldList
+          .whereType<MSXWalletContractCoinModel>()
+          .map(_resetCoinModel)
+          .toList();
+      for (final element in latest) {
+        final target = fresh.firstWhereOrNull(
+          (item) => item.futuresName?.toLowerCase() == element?.coin?.toLowerCase(),
+        );
+        if (target != null) {
+          _fillCoinModel(target, element);
+        }
+      }
+      coinAmountList?.value = latest;
+      _setTotalAmount(latest);
+      // 排序规则与全量刷新一致：有余额的在前，余额为 "0" 的在后。
+      final amountList = fresh.where((e) => e.balanceAmount != '0').toList();
+      final zeroList = fresh.where((e) => e.balanceAmount == '0').toList();
+      oldList.value = assetSortList(amountList, zeroList);
+      filtrationList();
+    } catch (error, stackTrace) {
+      debugPrint(
+        'MSXWalletContractController silent refresh failed: ${error.runtimeType}\n$stackTrace',
+      );
+    }
+  }
+
+  /// 保留币种、logo、排序和精度，余额类字段回到初始 0。
+  MSXWalletContractCoinModel _resetCoinModel(MSXWalletContractCoinModel source) {
+    return MSXWalletContractCoinModel()
+      ..futuresLogo = source.futuresLogo
+      ..futuresName = source.futuresName
+      ..sort = source.sort
+      ..precision = source.precision
+      ..balanceAmount = '0'
+      ..unrealizedProfitLossAmount = '0'
+      ..accountEquityAmount = '0'
+      ..freeMarginAmount = '0'
+      ..bonus = '0'
+      ..coupon = '0';
+  }
+
   Future<void> _getAssetData() async {
     double couponAmount = 0;
     try {

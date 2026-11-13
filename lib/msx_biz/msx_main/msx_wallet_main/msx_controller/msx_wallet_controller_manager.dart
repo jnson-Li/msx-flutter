@@ -84,6 +84,13 @@ class MSXWalletControllerManager {
     try {
       Get.find<MSXWalletSpotController>().isWaitingLoad.value = true;
       Get.find<MSXWalletContractController>().isWaitingLoad.value = true;
+      // 退出登录后不能继续请求私有余额接口。
+      Get.find<MSXWalletContractController>().stopPolling();
+      if (Get.isRegistered<MSXWalletRwaController>(
+          tag: MSXWalletRwaAccountType.contract.tag)) {
+        Get.find<MSXWalletRwaController>(tag: MSXWalletRwaAccountType.contract.tag)
+            .stopContractPolling();
+      }
       Get.find<MSXWalletStockController>().isWaitingLoad.value = true;
       Get.find<MSXWalletFinancialController>().isWaitingLoad.value = true;
       Get.find<MSXWalletChainController>().isWaitingLoad.value = true;

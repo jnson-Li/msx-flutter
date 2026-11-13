@@ -6,6 +6,7 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_reposito
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_spot_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_balance_poller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_prefs.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -80,6 +81,17 @@ class MSXWalletRwaController extends GetxController {
   int _balanceRequestId = 0;
   StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
 
+  /// 合约页可见期间的低频轮询。现货实例不创建。
+  /// Timer 随页面可见性启停，Controller 关闭时兜底释放。
+  MSXWalletBalancePoller? _contractPoller;
+
+  /// 手动加载（进页、下拉、登录后加载）进行中的计数。进行中时静默轮询跳过，
+  /// 避免静默结果和手动结果交错覆盖。
+  int _contractLoadingCount = 0;
+
+  /// 轮询是否在运行，供页面和测试确认启停。
+  bool get isPollingContract => _contractPoller?.isActive ?? false;
+
   @override
   void onInit() {
     super.onInit();
@@ -110,7 +122,81 @@ class MSXWalletRwaController extends GetxController {
   void onClose() {
     _loginStatusSubscription?.cancel();
     _loginStatusSubscription = null;
+    _contractPoller?.dispose();
+    _contractPoller = null;
     super.onClose();
+  }
+
+  /// 合约页可见时开始轮询，重复调用不会建出第二个 Timer。现货实例不轮询。
+  /// 未登录、未开通或查询失败时每次 tick 直接跳过，登录或开通后无需重新启动。
+  void startContractPolling({Duration? interval}) {
+    if (type != MSXWalletRwaAccountType.contract || isClosed) {
+      return;
+    }
+    _contractPoller ??= MSXWalletBalancePoller(
+      onTick: refreshContractSilently,
+      interval: interval ?? MSXWalletBalancePoller.defaultInterval,
+      debugName: 'rwaContract',
+    );
+    _contractPoller!.start();
+  }
+
+  /// 合约页离开、被弹窗盖住或页面销毁时停止轮询。
+  void stopContractPolling() {
+    _contractPoller?.stop();
+  }
+
+  /// 静默刷新合约余额，只在已有成功数据时执行。
+  /// 与 [loadBalance] 的区别：
+  /// - 不重新查开通状态，未开通、失败和已清空状态不轮询；
+  /// - 失败时保留旧数据，不改 [contractKind]，页面不会闪成 --；
+  /// - 只读取请求序号不递增，不会作废进行中的下拉刷新；
+  ///   下拉刷新、清空或登录变化之后到达的静默结果会被丢弃。
+  Future<void> refreshContractSilently() async {
+    if (type != MSXWalletRwaAccountType.contract ||
+        contractKind.value != MSXRwaContractViewKind.success ||
+        _contractLoadingCount > 0) {
+      return;
+    }
+    if (!MSXUserInfoManager().isLogin()) {
+      clearContract();
+      return;
+    }
+    final requestId = _balanceRequestId;
+    try {
+      final balances = await repository.getRwaContractBalances();
+      if (isClosed || requestId != _balanceRequestId) {
+        return;
+      }
+      if (!MSXUserInfoManager().isLogin()) {
+        clearContract();
+        return;
+      }
+      if (balances == null) {
+        debugPrint('MSXWalletRwaController silent refresh returned empty data');
+        return;
+      }
+      // 币种集合变化才重新补 logo，避免每轮都逐币请求币种配置。
+      final coinsChanged = !_sameCoinSet(contractBalances, balances);
+      contractBalances.assignAll(balances);
+      if (coinsChanged) {
+        unawaited(_loadContractLogos(balances, requestId));
+      }
+    } catch (error, stackTrace) {
+      debugPrint(
+        'MSXWalletRwaController silent refresh failed: ${error.runtimeType}\n$stackTrace',
+      );
+    }
+  }
+
+  /// 两份余额的币种集合是否一致，忽略顺序和大小写。
+  bool _sameCoinSet(
+    List<MSXRwaContractBalance> a,
+    List<MSXRwaContractBalance> b,
+  ) {
+    final left = a.map((e) => e.coin.toLowerCase()).toSet();
+    final right = b.map((e) => e.coin.toLowerCase()).toSet();
+    return left.length == right.length && left.containsAll(right);
   }
 
   /// 读取资产金额显隐，供 Tab 切换时同步。
@@ -266,6 +352,7 @@ class MSXWalletRwaController extends GetxController {
       return;
     }
     final requestId = ++_balanceRequestId;
+    _contractLoadingCount++;
     try {
       final account = await repository.getRwaContractAccountInfo();
       if (isClosed || requestId != _balanceRequestId) {
@@ -303,6 +390,9 @@ class MSXWalletRwaController extends GetxController {
       debugPrint(
         'MSXWalletRwaController loadContract failed: ${error.runtimeType}\n$stackTrace',
       );
+    } finally {
+      // 无论成功、失败还是被作废，都要释放手动加载的占用，否则静默轮询会被永久跳过。
+      _contractLoadingCount--;
     }
   }
 

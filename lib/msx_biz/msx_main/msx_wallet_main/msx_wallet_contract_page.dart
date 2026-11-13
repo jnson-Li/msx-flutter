@@ -44,6 +44,13 @@ class MSXWalletContractPageState extends ConsumerState<MSXWalletContractPage> {
     super.initState();
   }
 
+  @override
+  void dispose() {
+    // 页面销毁时兜底停止轮询，Controller 由 GetX 持有，生命周期比页面长。
+    _mController.stopPolling();
+    super.dispose();
+  }
+
   /// 上报停留时长
   void _trackStayTime() {
     if (_visibleTimestamp != null) {
@@ -78,12 +85,16 @@ class MSXWalletContractPageState extends ConsumerState<MSXWalletContractPage> {
         break;
       case LifecycleEvent.invisible:
         _trackStayTime();
+        _mController.stopPolling();
         break;
       case LifecycleEvent.active:
         _mController.onRefresh();
+        // 当前 Tab 可见且位于最上层时才轮询，离开或被盖住时在下面停止。
+        _mController.startPolling();
         break;
       case LifecycleEvent.inactive:
         FocusManager.instance.primaryFocus?.unfocus();
+        _mController.stopPolling();
         break;
       default:
     }

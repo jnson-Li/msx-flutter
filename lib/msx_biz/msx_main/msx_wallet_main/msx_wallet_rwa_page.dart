@@ -88,6 +88,10 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
 
   @override
   void dispose() {
+    // 页面销毁时兜底停止轮询，Controller 由 GetX 持有，生命周期比页面长。
+    if (widget.type == MSXWalletRwaAccountType.contract) {
+      _controller.stopContractPolling();
+    }
     _refreshController.dispose();
     super.dispose();
   }
@@ -108,6 +112,22 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
     if (event == LifecycleEvent.active || event == LifecycleEvent.visible) {
       _controller.gettingStatus();
       _controller.loadBalance();
+    }
+    // 只有 RWA 合约轮询：当前 Tab 可见且位于最上层时运行，
+    // 切走 Tab、被弹窗或新页面盖住（inactive / invisible）时立即停止。
+    if (widget.type != MSXWalletRwaAccountType.contract) {
+      return;
+    }
+    switch (event) {
+      case LifecycleEvent.active:
+        _controller.startContractPolling();
+        break;
+      case LifecycleEvent.inactive:
+      case LifecycleEvent.invisible:
+        _controller.stopContractPolling();
+        break;
+      default:
+        break;
     }
   }
 
