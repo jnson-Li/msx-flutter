@@ -1,12 +1,38 @@
 import 'package:flutter/widgets.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_locales_asia.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_locales_global.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_global_transfer_repository.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
 
-/// XCard B2C 开卡认证、审核结果页及绑卡状态轮询多语言文案与状态图标配置
+/// 带 `{field}` 占位符的字段级错误文案映射规则（对齐 Web `formatField(template, fieldLabel)`）
+class _MSXOpenCardFieldErrorSpec {
+  final String templateKey;
+  final String fieldLabelKey;
+
+  const _MSXOpenCardFieldErrorSpec(this.templateKey, this.fieldLabelKey);
+}
+
+/// XCard B2C 开卡认证、审核结果页及绑卡状态轮询 11 语种完整多语言文案与状态图标配置
 ///
-/// 严格对齐设计稿 `/Users/may/Downloads/MSXXcard` 与 Web 端 `translater.json`，
-/// 审核未通过图标采用设计稿指定的 72x72 `error.svg`。
+/// 严格对齐设计稿与 Web 端 `src/view/xcard/open-card/translater.json`，
+/// 完整覆盖 App 支持的全部 11 种语言（`zh`、`zh_TW`、`en`、`es`、`id`、`ja`、`ko`、`ms`、`th`、`tr`、`vi`）。
 class MSXXCardOpenCardStrings {
+  /// App 全量支持的 11 种标准语言编码（对应 `lib/l10n/intl_*.arb`）
+  static const List<String> appSupportedLanguageCodes = <String>[
+    'zh',
+    'zh_TW',
+    'en',
+    'es',
+    'id',
+    'ja',
+    'ko',
+    'ms',
+    'th',
+    'tr',
+    'vi',
+  ];
+
   /// 审核中状态 72x72 SVG 图标（对齐设计稿 `审核中 · APP.png` 与 Web `Result.jsx` IconUnderReview）
   static const String reviewingSvg = '''
 <svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -34,6 +60,61 @@ class MSXXCardOpenCardStrings {
 </svg>
 ''';
 
+  /// 对齐 Web `formatField(tl.error_*, tl.label_*)` 的合成错误 key 映射表
+  static const Map<String, _MSXOpenCardFieldErrorSpec> _parameterizedErrors = {
+    'error_last_name_required': _MSXOpenCardFieldErrorSpec(
+      'error_required_input',
+      'last_name',
+    ),
+    'error_last_name_english': _MSXOpenCardFieldErrorSpec(
+      'error_english_name',
+      'last_name',
+    ),
+    'error_first_name_required': _MSXOpenCardFieldErrorSpec(
+      'error_required_input',
+      'first_name',
+    ),
+    'error_first_name_english': _MSXOpenCardFieldErrorSpec(
+      'error_english_name',
+      'first_name',
+    ),
+    'error_state_required': _MSXOpenCardFieldErrorSpec(
+      'error_required_input',
+      'state_province',
+    ),
+    'error_state_ascii': _MSXOpenCardFieldErrorSpec(
+      'error_ascii',
+      'state_province',
+    ),
+    'error_city_required': _MSXOpenCardFieldErrorSpec(
+      'error_required_input',
+      'city',
+    ),
+    'error_city_ascii': _MSXOpenCardFieldErrorSpec(
+      'error_ascii',
+      'city',
+    ),
+    'error_street_required': _MSXOpenCardFieldErrorSpec(
+      'error_required_input',
+      'street_address',
+    ),
+  };
+
+  /// 历史旧错误 key 到 Web 对齐标准错误 key 的兼容别名映射
+  static const Map<String, String> _legacyErrorKeyAliases = {
+    'err_poa_issue_required': 'error_poa_issue_required',
+    'err_poa_issue_future': 'error_poa_issue_future',
+    'err_poa_issue_range': 'error_poa_issue_future',
+    'err_issue_after_today': 'error_issue_future',
+    'err_issue_before_expiry': 'error_issue_before_expiry',
+    'err_mobile_invalid': 'error_mobile_format',
+    'err_zip_invalid': 'error_zip_format',
+    'err_cert_invalid': 'error_certificate_length',
+    'err_age_range': 'error_birthday_age',
+    'err_expiry_min_days': 'error_expiry_future',
+    'err_street_length': 'error_street_format',
+  };
+
   static const Map<String, Map<String, String>> _localizedValues = {
     'zh': {
       'page_title': '开卡申请',
@@ -50,7 +131,7 @@ class MSXXCardOpenCardStrings {
       'eligibility_other': '- 其他受认可的境外合法身份证明',
       'eligibility_3': '3. 所有证件须在有效期内，且姓名、出生日期等信息与您填写的信息完全一致。',
       'next_step': '继续',
-      'country_of_residence': '国家 / 地区',
+      'country_of_residence': '国家/地区',
       'country_placeholder': '选择国家',
       'document_type': '证件类型',
       'document_type_note': '签发国家或地区必须与您的国籍一致。',
@@ -72,6 +153,8 @@ class MSXXCardOpenCardStrings {
       'hint_face': '要求：本人正脸、双眼睁开、面部清晰无遮挡，画面中仅需包含本人面部，光线均匀、无明显阴影。',
       'click_to_upload': '上传照片',
       'btn_choose_photo': '选择照片',
+      'take_photo': '拍照',
+      'choose_from_gallery': '从相册选择',
       'reupload': '重新上传',
       'uploading': '正在上传',
       'first_name': '名字（英文）',
@@ -96,8 +179,8 @@ class MSXXCardOpenCardStrings {
       'mobile_placeholder': '请输入手机号',
       'select_area_code': '选择区号',
       'address_section_title': '账单地址',
-      'state_province': '州 / 省',
-      'state_province_placeholder': '州 / 省',
+      'state_province': '州/省',
+      'state_province_placeholder': '州/省',
       'city': '城市',
       'city_placeholder': '城市',
       'street_address': '街道地址',
@@ -117,7 +200,8 @@ class MSXXCardOpenCardStrings {
       'no_data': '未找到相关国家或地区',
       'passport': '护照',
       'id_card': '身份证',
-      'hk_hkid': '香港永久居民身份证',
+      'driver_license': '驾照',
+      'hk_hkid': 'HKID',
       'identity_verify_title': '开卡前需完成身份验证',
       'identity_verify_desc':
           '根据发卡机构合规要求，2026 年 10 月 27 日及之后新开的卡片需先完成身份验证，通过后即可激活。',
@@ -141,24 +225,44 @@ class MSXXCardOpenCardStrings {
       'resubmit_btn': '重新上传材料',
       'result_bind_card_btn': '返回',
       'back_to_card_home': '返回',
-      'err_english_name_only': '仅支持英文字母与空格，长度 1-25 位',
-      'err_ascii_only': '仅支持英文、数字及常用符号',
-      'err_street_length': '详细地址长度需在 6-40 个字符之间',
-      'err_mobile_invalid': '请输入 5-20 位数字手机号',
-      'err_zip_invalid': '请输入有效的邮政编码（1-10 位字母或数字）',
-      'err_cert_invalid': '请输入有效的证件号码（5-20 位字母或数字）',
-      'err_age_range': '申请人年龄需在 18 至 65 周岁之间',
-      'err_expiry_min_days': '证件有效期需大于当前日期至少 10 天',
-      'err_poa_issue_required': '请选择地址证明签发日期',
-      'err_poa_issue_future': '地址证明签发日期不能晚于今天',
-      'err_poa_issue_range': '地址证明签发日期不能晚于今天',
-      'err_issue_after_today': '签发日期不能晚于今天',
-      'err_issue_before_expiry': '证件办理时间需早于证件到期时间',
+      'error_required_input': '请输入{field}',
+      'error_english_name': "{field}需以字母开头，仅支持字母、空格、'、-，且不超过50位",
+      'error_ascii': '{field}请使用英文填写，且不超过100位',
+      'error_street_format': '地址长度要 1-40',
+      'error_mobile_required': '请输入手机号',
+      'error_mobile_format': '请输入有效的手机号',
+      'error_zip_required': '请输入邮政编码',
+      'error_zip_format': '邮编需为4-10位字母或数字',
+      'error_poa_required': '请上传地址证明',
+      'error_poa_issue_required': '请选择地址证明签发日期',
+      'error_poa_issue_future': '地址证明签发日期不能晚于今天',
+      'error_certificate_required': '请输入证件号',
+      'error_certificate_length': '证件号不超过64位',
+      'error_birthday_required': '请选择出生日期',
+      'error_birthday_age': '年龄需为18-79周岁',
+      'error_expiry_required': '请选择证件到期时间',
+      'error_expiry_future': '证件到期时间需晚于今天',
+      'error_issue_required': '请选择证件办理时间',
+      'error_issue_future': '证件办理时间不能晚于今天',
+      'error_issue_before_expiry': '证件办理时间需早于证件到期时间',
+      'error_gender_required': '请选择性别',
+      'error_country_required': '请选择国家/地区',
+      'error_document_type_required': '请选择证件类型',
+      'error_photo_front': '请上传证件正面照片',
+      'error_photo_back': '请上传证件背面照片',
+      'error_photo_face': '请上传人脸照片',
+      'error_area_required': '请选择区号',
+      'error_area_format': '手机区号需为1-4位数字',
+      'error_nationality_required': '请选择国籍',
+      'error_card_number_missing': '缺少卡号',
       'err_please_complete_form': '请完善所有必填项并修正格式错误',
       'msg_image_only': '请上传 JPG 或 PNG 图片',
       'msg_image_exceed_2mb': '单个图片大小不能超过 2MB',
+      'upload_file_empty': '图片内容为空，请重新选择',
+      'msg_upload_success': '上传成功',
       'upload_failed_retry': '上传失败，请重试',
-      'submit_failed_retry': '提交失败，请稍后重试',
+      'msg_submit_failed': '提交失败',
+      'submit_failed_retry': '提交失败，请重试',
       'home_b2c_reviewing_title': '信息审核中',
       'home_b2c_reviewing_banner': '预计3-20分钟，请稍后查看结果',
       'home_b2c_rejected_title': '信息审核失败',
@@ -185,7 +289,7 @@ class MSXXCardOpenCardStrings {
       'eligibility_other': '- 其他受認可的境外合法身份證明',
       'eligibility_3': '3. 所有證件須在有效期內，且姓名、出生日期等資訊與您填寫的資訊完全一致。',
       'next_step': '繼續',
-      'country_of_residence': '國家 / 地區',
+      'country_of_residence': '國家/地區',
       'country_placeholder': '選擇國家',
       'document_type': '證件類型',
       'document_type_note': '簽發國家或地區必須與您的國籍一致。',
@@ -207,6 +311,8 @@ class MSXXCardOpenCardStrings {
       'hint_face': '要求：本人正臉、雙眼睜開、面部清晰無遮擋，畫面中僅需包含本人面部，光線均勻、無明顯陰影。',
       'click_to_upload': '上傳照片',
       'btn_choose_photo': '選擇照片',
+      'take_photo': '拍照',
+      'choose_from_gallery': '從相簿選擇',
       'reupload': '重新上傳',
       'uploading': '正在上傳',
       'first_name': '名字（英文）',
@@ -231,8 +337,8 @@ class MSXXCardOpenCardStrings {
       'mobile_placeholder': '請輸入手機號',
       'select_area_code': '選擇區號',
       'address_section_title': '賬單地址',
-      'state_province': '州 / 省',
-      'state_province_placeholder': '州 / 省',
+      'state_province': '州/省',
+      'state_province_placeholder': '州/省',
       'city': '城市',
       'city_placeholder': '城市',
       'street_address': '街道地址',
@@ -252,7 +358,8 @@ class MSXXCardOpenCardStrings {
       'no_data': '未找到相關國家或地區',
       'passport': '護照',
       'id_card': '身份證',
-      'hk_hkid': '香港永久居民身份證',
+      'driver_license': '駕照',
+      'hk_hkid': 'HKID',
       'identity_verify_title': '開卡前需完成身份驗證',
       'identity_verify_desc':
           '根據發卡機構合規要求，2026 年 10 月 27 日及之後新開的卡片需先完成身份驗證，通過後即可激活。',
@@ -276,24 +383,44 @@ class MSXXCardOpenCardStrings {
       'resubmit_btn': '重新上傳材料',
       'result_bind_card_btn': '返回',
       'back_to_card_home': '返回',
-      'err_english_name_only': '僅支援英文字母與空格，長度 1-25 位',
-      'err_ascii_only': '僅支援英文、數字及常用符號',
-      'err_street_length': '詳細地址長度需在 6-40 個字元之間',
-      'err_mobile_invalid': '請輸入 5-20 位數字手機號',
-      'err_zip_invalid': '請輸入有效的郵政編碼（1-10 位字母或數字）',
-      'err_cert_invalid': '請輸入有效的證件號碼（5-20 位字母或數字）',
-      'err_age_range': '申請人年齡需在 18 至 65 週歲之間',
-      'err_expiry_min_days': '證件有效期需大於當前日期至少 10 天',
-      'err_poa_issue_required': '請選擇地址證明簽發日期',
-      'err_poa_issue_future': '地址證明簽發日期不能晚於今天',
-      'err_poa_issue_range': '地址證明簽發日期不能晚於今天',
-      'err_issue_after_today': '簽發日期不能晚於今天',
-      'err_issue_before_expiry': '證件辦理時間需早於證件到期時間',
+      'error_required_input': '請輸入{field}',
+      'error_english_name': "{field}需以字母開頭，僅支持字母、空格、'、-，且不超過50位",
+      'error_ascii': '{field}請使用英文填寫，且不超過100位',
+      'error_street_format': '地址長度要 1-40',
+      'error_mobile_required': '請輸入手機號',
+      'error_mobile_format': '請輸入有效的手機號',
+      'error_zip_required': '請輸入郵政編碼',
+      'error_zip_format': '郵編需為4-10位字母或數字',
+      'error_poa_required': '請上傳地址證明',
+      'error_poa_issue_required': '請選擇地址證明簽發日期',
+      'error_poa_issue_future': '地址證明簽發日期不能晚於今天',
+      'error_certificate_required': '請輸入證件號',
+      'error_certificate_length': '證件號不超過64位',
+      'error_birthday_required': '請選擇出生日期',
+      'error_birthday_age': '年齡需為18-79周歲',
+      'error_expiry_required': '請選擇證件到期時間',
+      'error_expiry_future': '證件到期時間需晚於今天',
+      'error_issue_required': '請選擇證件辦理時間',
+      'error_issue_future': '證件辦理時間不能晚於今天',
+      'error_issue_before_expiry': '證件辦理時間需早於證件到期時間',
+      'error_gender_required': '請選擇性別',
+      'error_country_required': '請選擇國家/地區',
+      'error_document_type_required': '請選擇證件類型',
+      'error_photo_front': '請上傳證件正面照片',
+      'error_photo_back': '請上傳證件背面照片',
+      'error_photo_face': '請上傳人臉照片',
+      'error_area_required': '請選擇區號',
+      'error_area_format': '手機區號需為1-4位數字',
+      'error_nationality_required': '請選擇國籍',
+      'error_card_number_missing': '缺少卡號',
       'err_please_complete_form': '請完善所有必填項並修正格式錯誤',
       'msg_image_only': '請上傳 JPG 或 PNG 圖片',
       'msg_image_exceed_2mb': '單個圖片大小不能超過 2MB',
+      'upload_file_empty': '圖片內容為空，請重新選擇',
+      'msg_upload_success': '上傳成功',
       'upload_failed_retry': '上傳失敗，請重試',
-      'submit_failed_retry': '提交失敗，請稍後重試',
+      'msg_submit_failed': '提交失敗',
+      'submit_failed_retry': '提交失敗，請重試',
       'home_b2c_reviewing_title': '資訊審核中',
       'home_b2c_reviewing_banner': '預計3-20分鐘，請稍後查看結果',
       'home_b2c_rejected_title': '資訊審核失敗',
@@ -341,7 +468,7 @@ class MSXXCardOpenCardStrings {
       'section_basic': 'Basic Information',
       'section_address': 'Billing Address',
       'hint_address_english':
-          'Please enter in English the address shown on your utility or credit card bill, and make sure it matches the bill. You may use a utility bill, bank statement, credit card statement, government tax bill, or lease agreement.',
+          'Please enter in English the address shown on your utility or credit card bill, and make sure it matches the bill. You may use a utility bill (electricity, water, or gas), bank statement, credit card statement, government tax bill, or lease agreement.',
       'section_documents': 'Identity Documents',
       'hint_documents':
           'Upload the following documents as required. Photos must be clear and complete, with all four corners visible.',
@@ -350,11 +477,13 @@ class MSXXCardOpenCardStrings {
       'upload_id_back_photo': 'Back of Document',
       'upload_poa_photo': 'Proof of Address (POA)',
       'upload_poa_hint':
-          'Please upload a bill image with the same name and this address. JPG/PNG only, within 2MB.',
+          'Please upload a bill image with the same name and this address. JPG/PNG only, and each file must be within 2MB.',
       'hint_face':
-          'Requirements: a front-facing photo of yourself with both eyes open and your face clear and unobstructed.',
+          'Requirements: a front-facing photo of yourself with both eyes open and your face clear and unobstructed. Only your face should be in the frame, with even lighting and no obvious shadows.',
       'click_to_upload': 'Upload Photo',
       'btn_choose_photo': 'Choose Photo',
+      'take_photo': 'Take Photo',
+      'choose_from_gallery': 'Choose from Gallery',
       'reupload': 'Re-upload',
       'uploading': 'Uploading',
       'first_name': 'First Name (English)',
@@ -400,7 +529,8 @@ class MSXXCardOpenCardStrings {
       'no_data': 'No matching country or region',
       'passport': 'Passport',
       'id_card': 'ID Card',
-      'hk_hkid': 'Hong Kong Permanent Identity Card',
+      'driver_license': "Driver's License",
+      'hk_hkid': 'HKID',
       'identity_verify_title':
           'Identity verification is required before opening a card',
       'identity_verify_desc':
@@ -430,28 +560,48 @@ class MSXXCardOpenCardStrings {
       'resubmit_btn': 'Resubmit Documents',
       'result_bind_card_btn': 'Back',
       'back_to_card_home': 'Back',
-      'err_english_name_only': 'English letters and spaces only (1-25 chars)',
-      'err_ascii_only': 'English letters, digits, and standard symbols only',
-      'err_street_length': 'Street address must be 6-40 characters',
-      'err_mobile_invalid': 'Please enter a 5-20 digit phone number',
-      'err_zip_invalid': 'Please enter a valid postal code (1-10 alphanumeric)',
-      'err_cert_invalid':
-          'Please enter a valid document number (5-20 alphanumeric)',
-      'err_age_range': 'Applicant age must be between 18 and 65 years old',
-      'err_expiry_min_days':
-          'Document expiry date must be at least 10 days in the future',
-      'err_poa_issue_required': 'Please select the POA issue date',
-      'err_poa_issue_future': 'POA issue date cannot be later than today',
-      'err_poa_issue_range': 'POA issue date cannot be later than today',
-      'err_issue_after_today': 'Issue date cannot be in the future',
-      'err_issue_before_expiry':
+      'error_required_input': 'Please enter {field}',
+      'error_english_name':
+          "{field} must start with a letter and contain only letters, spaces, ', and -, up to 50 characters",
+      'error_ascii':
+          '{field} must be entered in English and cannot exceed 100 characters',
+      'error_street_format': 'Address must be 1-40 characters',
+      'error_mobile_required': 'Please enter a mobile number',
+      'error_mobile_format': 'Please enter a valid mobile number',
+      'error_zip_required': 'Please enter a postal code',
+      'error_zip_format': 'Postal code must be 4-10 letters or digits',
+      'error_poa_required': 'Please upload a proof of address',
+      'error_poa_issue_required': 'Please select the POA issue date',
+      'error_poa_issue_future': 'POA issue date cannot be later than today',
+      'error_certificate_required': 'Please enter the document number',
+      'error_certificate_length': 'Document number cannot exceed 64 characters',
+      'error_birthday_required': 'Please select a date of birth',
+      'error_birthday_age': 'Age must be 18-79',
+      'error_expiry_required': 'Please select the document expiry date',
+      'error_expiry_future': 'Document expiry date must be later than today',
+      'error_issue_required': 'Please select the document issue date',
+      'error_issue_future': 'Document issue date cannot be later than today',
+      'error_issue_before_expiry':
           'Document issue date must be earlier than the document expiry date',
+      'error_gender_required': 'Please select gender',
+      'error_country_required': 'Please select a country/region',
+      'error_document_type_required': 'Please select a document type',
+      'error_photo_front': 'Please upload the front of the document',
+      'error_photo_back': 'Please upload the back of the document',
+      'error_photo_face': 'Please upload a face photo',
+      'error_area_required': 'Please select an area code',
+      'error_area_format': 'Area code must be 1-4 digits',
+      'error_nationality_required': 'Please select a nationality',
+      'error_card_number_missing': 'Card number is missing',
       'err_please_complete_form':
           'Please complete all required fields and fix errors',
       'msg_image_only': 'Please upload a JPG or PNG image',
       'msg_image_exceed_2mb': 'Image size cannot exceed 2MB',
-      'upload_failed_retry': 'Upload failed, please retry',
-      'submit_failed_retry': 'Submission failed, please try again later',
+      'upload_file_empty': 'The file content is empty',
+      'msg_upload_success': 'Upload successful',
+      'upload_failed_retry': 'Upload failed, please try again',
+      'msg_submit_failed': 'Submission failed',
+      'submit_failed_retry': 'Submission failed, please try again',
       'home_b2c_reviewing_title': 'Information under review',
       'home_b2c_reviewing_banner':
           'Estimated 3–20 minutes. Please check the result later',
@@ -467,24 +617,121 @@ class MSXXCardOpenCardStrings {
       'home_bind_change_email_action': 'Change Email',
       'email_update_success': 'Email updated successfully',
     },
+    ...msxXCardOpenCardAsianLocales,
+    ...msxXCardOpenCardGlobalLocales,
   };
 
-  /// 按当前应用语言或显式传入语言码解析对应多语言文案
+  /// 返回基准字典（`zh`）收录的全部标准词条 key 集合（供多语言完整性单测核验）
+  static Iterable<String> get allBaseKeys => _localizedValues['zh']!.keys;
+
+  /// 将原始语言标签（含历史 `cn`/`hk`/`in` 及 `zh-TW`/`en-US` 等）归一化为字典标准语言码；未知语种回退至 `en`
+  static String normalizeLanguageTag(String rawLang) {
+    final lower = rawLang.trim().toLowerCase().replaceAll('-', '_');
+    if (lower.isEmpty) return '';
+    if (lower == 'hk' ||
+        lower.contains('tw') ||
+        lower.contains('_hk') ||
+        lower.contains('_mo') ||
+        lower.contains('hant')) {
+      return 'zh_TW';
+    }
+    if (lower == 'cn' ||
+        lower.startsWith('cn_') ||
+        lower.startsWith('zh') ||
+        lower.contains('hans')) {
+      return 'zh';
+    }
+    if (lower == 'in' || lower == 'id' || lower.startsWith('id_')) {
+      return 'id';
+    }
+    if (lower == 'jp' || lower == 'ja' || lower.startsWith('ja_')) {
+      return 'ja';
+    }
+    if (lower == 'kr' || lower == 'ko' || lower.startsWith('ko_')) {
+      return 'ko';
+    }
+    if (lower == 'vn' || lower == 'vi' || lower.startsWith('vi_')) {
+      return 'vi';
+    }
+    for (final code in const <String>[
+      'en',
+      'es',
+      'ms',
+      'th',
+      'tr',
+    ]) {
+      if (lower == code || lower.startsWith('${code}_')) {
+        return code;
+      }
+    }
+    return 'en';
+  }
+
+  /// 获取当前生效的语言代码（优先级：原生注入应用语言 > 上下文 Localizations > 默认简体中文 `zh`）
+  static String getCurrentLanguageCode([BuildContext? context]) {
+    final appLang = MSXAppInfoManager().appInfo?.lang;
+    if (appLang != null && appLang.trim().isNotEmpty) {
+      return normalizeLanguageTag(appLang);
+    }
+
+    if (context != null) {
+      try {
+        final locale = Localizations.maybeLocaleOf(context);
+        if (locale != null) {
+          final cCode = (locale.countryCode ?? '').toUpperCase();
+          final sCode = (locale.scriptCode ?? '').toLowerCase();
+          if (cCode == 'TW' ||
+              cCode == 'HK' ||
+              cCode == 'MO' ||
+              sCode == 'hant') {
+            return 'zh_TW';
+          }
+          final fullTag = cCode.isNotEmpty
+              ? '${locale.languageCode}_$cCode'
+              : locale.languageCode;
+          return normalizeLanguageTag(fullTag);
+        }
+      } catch (e) {
+        debugPrint(
+          '[MSXXCardOpenCardStrings] resolve context locale fallback: ${e.runtimeType}',
+        );
+      }
+    }
+
+    return 'zh';
+  }
+
+  /// 解析单个基础词条（不含 `{field}` 展开）
+  static String _lookupRaw(String lang, String key) {
+    final canonicalKey = _legacyErrorKeyAliases[key] ?? key;
+    final dict = _localizedValues[lang] ?? _localizedValues['en']!;
+    return dict[canonicalKey] ??
+        _localizedValues['en']?[canonicalKey] ??
+        _localizedValues['zh']?[canonicalKey] ??
+        key;
+  }
+
+  /// 按当前应用语言或显式传入语言码解析对应多语言文案（自动展开 `{field}` 参数化校验错误与旧错误码兼容别名）
   static String tr(
     BuildContext? context,
     String key, {
     String? langOverride,
   }) {
-    final lang = langOverride ??
-        MSXGlobalTransferStrings.getCurrentLanguageCode(context);
-    final dict = _localizedValues[lang] ?? _localizedValues['en']!;
-    return dict[key] ??
-        _localizedValues['en']?[key] ??
-        _localizedValues['zh']?[key] ??
-        key;
+    final lang = (langOverride != null && langOverride.trim().isNotEmpty)
+        ? normalizeLanguageTag(langOverride)
+        : getCurrentLanguageCode(context);
+
+    final spec = _parameterizedErrors[key];
+    if (spec != null) {
+      final template = _lookupRaw(lang, spec.templateKey);
+      final fieldLabel = _lookupRaw(lang, spec.fieldLabelKey);
+      return template.replaceAll('{field}', fieldLabel);
+    }
+
+    return _lookupRaw(lang, key);
   }
 
-  /// 解析开卡图片上传异常对应的多语言提示文案（优先匹配开卡专属 JPG/PNG 与 2MB 限制词条，其余委托全球速汇统一映射）
+  /// 解析开卡图片上传异常对应的多语言提示文案（优先匹配开卡 11 语种词典，其余委托全球速汇统一映射）
   static String resolveUploadErrorToast(
     BuildContext? context,
     Object error, {
@@ -492,10 +739,11 @@ class MSXXCardOpenCardStrings {
   }) {
     if (error is MSXXCardFileUploadException) {
       final key = error.trKey?.trim() ?? '';
-      if (key.isNotEmpty &&
-          (_localizedValues['en']?.containsKey(key) == true ||
-              _localizedValues['zh']?.containsKey(key) == true)) {
-        return tr(context, key, langOverride: langOverride);
+      final canonicalKey = _legacyErrorKeyAliases[key] ?? key;
+      if (canonicalKey.isNotEmpty &&
+          (_localizedValues['en']?.containsKey(canonicalKey) == true ||
+              _localizedValues['zh']?.containsKey(canonicalKey) == true)) {
+        return tr(context, canonicalKey, langOverride: langOverride);
       }
     }
     return MSXGlobalTransferStrings.resolveUploadErrorToast(context, error);

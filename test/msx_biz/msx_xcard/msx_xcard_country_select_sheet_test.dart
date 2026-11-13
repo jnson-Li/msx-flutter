@@ -37,7 +37,7 @@ void main() {
                   ctx,
                   title: '选择国籍',
                   options: options,
-                  initialCode: 'HK',
+                  initialCode: '',
                   showAreaCode: true,
                 );
               },
@@ -54,6 +54,15 @@ void main() {
       expect(find.text('中国香港'), findsOneWidget);
       expect(find.text('+852'), findsOneWidget);
       expect(find.text('新加坡'), findsOneWidget);
+      // 初始未选择时确定按钮禁用，点选国家后启用
+      expect(
+        tester
+            .widget<ElevatedButton>(
+              find.byKey(const Key('xcard_country_confirm_btn')),
+            )
+            .onPressed,
+        isNull,
+      );
 
       await tester.enterText(
         find.byKey(const Key('xcard_country_search_input')),

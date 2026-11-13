@@ -42,18 +42,18 @@ void main() {
       expect(MSXXCardOpenCardRegionHelper.isRedMarket(''), isFalse);
       expect(MSXXCardOpenCardRegionHelper.isRedMarket(null), isFalse);
 
-      // 证件类型仍仅 HK 开放 HK_HKID
+      // 证件类型对齐 Web DOCUMENT_TYPES，且仅 HK 开放 HK_HKID
       expect(
         MSXXCardOpenCardRegionHelper.documentTypesForNationality('HK'),
-        ['PASSPORT', 'ID_CARD', 'HK_HKID'],
+        ['PASSPORT', 'GOVERNMENT_ISSUED_ID_CARD', 'DLN', 'HK_HKID'],
       );
       expect(
         MSXXCardOpenCardRegionHelper.documentTypesForNationality('US'),
-        ['PASSPORT', 'ID_CARD'],
+        ['PASSPORT', 'GOVERNMENT_ISSUED_ID_CARD', 'DLN'],
       );
       expect(
         MSXXCardOpenCardRegionHelper.documentTypesForNationality('SG'),
-        ['PASSPORT', 'ID_CARD'],
+        ['PASSPORT', 'GOVERNMENT_ISSUED_ID_CARD', 'DLN'],
       );
     });
 
@@ -174,6 +174,23 @@ void main() {
       final citiesByName =
           MSXXCardOpenCardRegionHelper.cityOptionsForState(jpStates, 'Tokyo');
       expect(citiesByName.length, 2);
+
+      // 手输小写州/省名称忽略大小写匹配对应城市列表
+      final citiesByLowerName =
+          MSXXCardOpenCardRegionHelper.cityOptionsForState(jpStates, 'tokyo');
+      expect(
+        citiesByLowerName.map((e) => e.name).toList(),
+        ['Shinjuku', 'Shibuya'],
+      );
+
+      // 无下级 children 的一级地区（如新加坡 Central Region）对齐 Web 回退自身作为城市候选
+      final sgStates =
+          MSXXCardOpenCardRegionHelper.statesForCountry(sampleTowns, 'SG');
+      final sgCities = MSXXCardOpenCardRegionHelper.cityOptionsForState(
+        sgStates,
+        'central region',
+      );
+      expect(sgCities.map((e) => e.name).toList(), ['Central Region']);
     });
   });
 }

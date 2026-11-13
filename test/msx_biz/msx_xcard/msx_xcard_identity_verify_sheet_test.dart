@@ -55,8 +55,10 @@ void main() {
       expect(confirmed, isTrue);
     });
 
-    testWidgets('证件类型选择弹窗对香港籍展示三项证件并返回选中结果', (tester) async {
+    testWidgets('证件类型选择弹窗对齐 Web 四类枚举，未预选时确定按钮禁用且仅香港籍开放 HKID',
+        (tester) async {
       String? selectedResult;
+      String currentNationality = 'HK';
       await tester.pumpWidget(
         _buildHostApp(
           Builder(
@@ -64,8 +66,8 @@ void main() {
               onPressed: () async {
                 selectedResult = await showXCardDocumentTypeSheet(
                   ctx,
-                  nationalityCode: 'HK',
-                  initialType: 'PASSPORT',
+                  nationalityCode: currentNationality,
+                  initialType: '',
                 );
               },
               child: const Text('open_doc'),
@@ -80,15 +82,43 @@ void main() {
 
       expect(find.text('护照'), findsOneWidget);
       expect(find.text('身份证'), findsOneWidget);
-      expect(find.text('香港永久居民身份证'), findsOneWidget);
+      expect(find.text('驾照'), findsOneWidget);
+      expect(find.text('HKID'), findsOneWidget);
+
+      // 初始未选择时确定按钮置灰禁用
+      final confirmBtnFinder =
+          find.byKey(const Key('xcard_doc_type_confirm_btn'));
+      expect(tester.widget<ElevatedButton>(confirmBtnFinder).onPressed, isNull);
 
       await tester.tap(find.byKey(const Key('xcard_doc_type_option_HK_HKID')));
       await tester.pumpAndSettle();
+      expect(
+        tester.widget<ElevatedButton>(confirmBtnFinder).onPressed,
+        isNotNull,
+      );
 
-      await tester.tap(find.byKey(const Key('xcard_doc_type_confirm_btn')));
+      await tester.tap(confirmBtnFinder);
       await tester.pumpAndSettle();
-
       expect(selectedResult, 'HK_HKID');
+
+      // 非香港籍仅展示护照/身份证/驾照三项，并返回 GOVERNMENT_ISSUED_ID_CARD / DLN
+      currentNationality = 'SG';
+      await tester.tap(find.text('open_doc'));
+      await tester.pumpAndSettle();
+      expect(find.text('护照'), findsOneWidget);
+      expect(find.text('身份证'), findsOneWidget);
+      expect(find.text('驾照'), findsOneWidget);
+      expect(find.text('HKID'), findsNothing);
+
+      await tester.tap(
+        find.byKey(
+          const Key('xcard_doc_type_option_GOVERNMENT_ISSUED_ID_CARD'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(confirmBtnFinder);
+      await tester.pumpAndSettle();
+      expect(selectedResult, 'GOVERNMENT_ISSUED_ID_CARD');
     });
   });
 }

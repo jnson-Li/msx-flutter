@@ -86,9 +86,9 @@ class MSXXCardTownOption {
 
 /// XCard B2C 开卡国籍、红区规则与州省城市级联解析工具
 ///
-/// 严格对齐 Web 端 `src/view/xcard/open-card/index.jsx`：
+/// 严格对齐 Web 端 `src/view/xcard/open-card/index.jsx` 与 `DocumentTypeSheet.jsx`：
 /// - `RED_MARKET_CODES` 17 国列表（需额外上传 POA 住址证明与签发日期，不含 `HK`）
-/// - 香港籍（`HK`）开放 `HK_HKID`，其他国籍开放 `PASSPORT` / `ID_CARD`
+/// - 香港籍（`HK`）开放 `PASSPORT` / `GOVERNMENT_ISSUED_ID_CARD` / `DLN` / `HK_HKID`，其他国籍开放前三项
 /// - `countryCodesInTowns` / `statesForCountry` / `resolveTownState` / `cityOptionsForState`
 class MSXXCardOpenCardRegionHelper {
   /// 红区国家/地区集合（严格对齐 Web `RED_MARKET_CODES`，需额外上传 POA 住址证明与签发日期）
@@ -118,13 +118,22 @@ class MSXXCardOpenCardRegionHelper {
     return redMarketCountries.contains(countryCode.trim().toUpperCase());
   }
 
-  /// 根据国籍代码返回可选证件类型列表（仅中国香港籍支持 HK_HKID）
+  /// 根据国籍代码返回可选证件类型列表（对齐 Web `DOCUMENT_TYPES`：仅中国香港籍额外开放 `HK_HKID`）
   static List<String> documentTypesForNationality(String? nationalityCode) {
     final normalized = (nationalityCode ?? '').trim().toUpperCase();
     if (normalized == 'HK') {
-      return const <String>['PASSPORT', 'ID_CARD', 'HK_HKID'];
+      return const <String>[
+        'PASSPORT',
+        'GOVERNMENT_ISSUED_ID_CARD',
+        'DLN',
+        'HK_HKID',
+      ];
     }
-    return const <String>['PASSPORT', 'ID_CARD'];
+    return const <String>[
+      'PASSPORT',
+      'GOVERNMENT_ISSUED_ID_CARD',
+      'DLN',
+    ];
   }
 
   static final RegExp _iso2Pattern = RegExp(r'^[A-Z]{2}$');
@@ -233,7 +242,7 @@ class MSXXCardOpenCardRegionHelper {
     return codes;
   }
 
-  /// 获取指定居住国家/地区下的一级州/省列表（parentCode == '0' 或空）
+  /// 获取指定居住国家/地区下的一级州/省列表（对齐 Web `statesForCountry`：优先 `parentCode == '0'`，无顶级节点时回退含子节点的项）
   static List<MSXXCardTownOption> statesForCountry(
     dynamic rawTowns,
     String? countryCode,
@@ -241,36 +250,80 @@ class MSXXCardOpenCardRegionHelper {
     final target = (countryCode ?? '').trim().toUpperCase();
     if (target.isEmpty) return const <MSXXCardTownOption>[];
     final towns = decorateTownOptions(rawTowns);
-    return towns
-        .where(
-          (item) =>
-              item.country == target &&
-              (item.parentCode.isEmpty || item.parentCode == '0'),
-        )
+    final scoped = towns
+        .where((item) => item.country == target && item.name.isNotEmpty)
+        .toList(growable: false);
+    final top = scoped
+        .where((item) => item.parentCode.isEmpty || item.parentCode == '0')
+        .toList(growable: false);
+    if (top.isNotEmpty) return top;
+    return scoped
+        .where((item) => item.children.isNotEmpty)
         .toList(growable: false);
   }
 
-  /// 根据州/省的 code 或 name 匹配对应的一级节点
+  /// 根据州/省的 code 或 name（忽略大小写）匹配对应的一级节点
   static MSXXCardTownOption? resolveTownState(
     List<MSXXCardTownOption> stateOptions,
-    String? stateCodeOrName,
-  ) {
+    String? stateCodeOrName, {
+    String? preferredCode,
+  }) {
     final target = (stateCodeOrName ?? '').trim();
     if (target.isEmpty) return null;
+    final targetLower = target.toLowerCase();
+    final pref = (preferredCode ?? '').trim();
+    if (pref.isNotEmpty) {
+      for (final item in stateOptions) {
+        if (item.code == pref &&
+            (item.code.toLowerCase() == targetLower ||
+                item.name.toLowerCase() == targetLower)) {
+          return item;
+        }
+      }
+    }
     for (final item in stateOptions) {
-      if (item.code == target || item.name == target) {
+      if (item.code == target) {
         return item;
       }
+    }
+    final nameMatches = stateOptions
+        .where((item) => item.name.toLowerCase() == targetLower)
+        .toList(growable: false);
+    if (nameMatches.length == 1) {
+      return nameMatches.first;
     }
     return null;
   }
 
-  /// 获取当前选中州/省下属的城市选项列表
+  /// 获取当前选中州/省下属的城市选项列表（对齐 Web `cityOptionsForState`：去重，无下级城市时回退州/省自身名称）
   static List<MSXXCardTownOption> cityOptionsForState(
     List<MSXXCardTownOption> stateOptions,
     String? stateCodeOrName,
   ) {
     final matchedState = resolveTownState(stateOptions, stateCodeOrName);
-    return matchedState?.children ?? const <MSXXCardTownOption>[];
+    if (matchedState == null) return const <MSXXCardTownOption>[];
+    final validChildren = matchedState.children
+        .where((item) => item.name.isNotEmpty)
+        .toList(growable: false);
+    if (validChildren.isEmpty) {
+      if (matchedState.name.isEmpty) return const <MSXXCardTownOption>[];
+      return <MSXXCardTownOption>[
+        MSXXCardTownOption(
+          code: '${matchedState.code}::self',
+          name: matchedState.name,
+          country: matchedState.country,
+          parentCode: matchedState.code,
+        ),
+      ];
+    }
+    final seenCodes = <String>{};
+    final deduped = <MSXXCardTownOption>[];
+    for (final child in validChildren) {
+      final key = child.code.isNotEmpty ? child.code : child.name;
+      if (seenCodes.add(key)) {
+        deduped.add(child);
+      }
+    }
+    return deduped;
   }
 }

@@ -247,18 +247,22 @@ class _MSXXCardDocumentTypeSheetState extends State<MSXXCardDocumentTypeSheet> {
     final available = MSXXCardOpenCardRegionHelper.documentTypesForNationality(
       widget.nationalityCode,
     );
-    if (widget.initialType != null && available.contains(widget.initialType)) {
-      _selectedType = widget.initialType!;
+    final initTrimmed = (widget.initialType ?? '').trim();
+    if (initTrimmed.isNotEmpty && available.contains(initTrimmed)) {
+      _selectedType = initTrimmed;
     } else {
-      _selectedType = available.first;
+      _selectedType = '';
     }
   }
 
-  /// 将证件类型枚举码映射为多语言词条 key
+  /// 将证件类型枚举码映射为多语言词条 key（对齐 Web `DOCUMENT_LABEL_KEYS`）
   String _labelKeyForDocType(String docType) {
     switch (docType) {
+      case 'GOVERNMENT_ISSUED_ID_CARD':
       case 'ID_CARD':
         return 'id_card';
+      case 'DLN':
+        return 'driver_license';
       case 'HK_HKID':
         return 'hk_hkid';
       case 'PASSPORT':
@@ -383,20 +387,32 @@ class _MSXXCardDocumentTypeSheetState extends State<MSXXCardDocumentTypeSheet> {
                   height: 44,
                   child: ElevatedButton(
                     key: const Key('xcard_doc_type_confirm_btn'),
-                    onPressed: () => Navigator.of(context).pop(_selectedType),
+                    onPressed: _selectedType.isEmpty
+                        ? null
+                        : () => Navigator.of(context).pop(_selectedType),
                     style: ElevatedButton.styleFrom(
                       backgroundColor:
                           isDark ? Colors.white : const Color(0xFF101828),
                       foregroundColor:
                           isDark ? const Color(0xFF101828) : Colors.white,
+                      disabledBackgroundColor: isDark
+                          ? const Color(0xFF1F242F)
+                          : const Color(0xFFD0D5DD),
+                      disabledForegroundColor:
+                          isDark ? const Color(0xFF667085) : Colors.white,
                       elevation: 0,
                       shape: const StadiumBorder(),
                     ),
                     child: Text(
                       MSXXCardOpenCardStrings.tr(context, 'confirm'),
                       style: context.font14().copyWith(
-                            color:
-                                isDark ? const Color(0xFF101828) : Colors.white,
+                            color: _selectedType.isNotEmpty
+                                ? (isDark
+                                    ? const Color(0xFF101828)
+                                    : Colors.white)
+                                : (isDark
+                                    ? const Color(0xFF667085)
+                                    : Colors.white),
                             fontWeight: FontWeight.w500,
                           ),
                     ),

@@ -146,6 +146,7 @@ class MSXDocumentUploadCard extends StatelessWidget {
   final String title;
   final String? subtitle;
   final String? placeholderText;
+  final String? buttonText;
   final String? errorText;
   final bool isRequired;
   final bool isPortrait;
@@ -163,6 +164,7 @@ class MSXDocumentUploadCard extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.placeholderText,
+    this.buttonText,
     this.errorText,
     this.isRequired = true,
     this.isPortrait = false,
@@ -321,7 +323,9 @@ class MSXDocumentUploadCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                MSXGlobalTransferStrings.tr(context, 'choose_photo'),
+                (buttonText != null && buttonText!.isNotEmpty)
+                    ? buttonText!
+                    : MSXGlobalTransferStrings.tr(context, 'choose_photo'),
                 style: context.font13().copyWith(
                       fontWeight: MSXFontWeightXT.medium,
                       color: context.cvColors().textFirst,

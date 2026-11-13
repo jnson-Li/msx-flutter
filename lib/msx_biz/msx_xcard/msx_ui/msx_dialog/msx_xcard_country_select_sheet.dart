@@ -1,7 +1,6 @@
 import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
-import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 
@@ -56,14 +55,9 @@ class _MSXXCardCountrySelectSheetState
   void initState() {
     super.initState();
     final initUpper = (widget.initialCode ?? '').trim().toUpperCase();
-    final hasMatch = widget.options.any((e) => e.code == initUpper);
-    if (hasMatch) {
-      _selectedCode = initUpper;
-    } else if (widget.options.isNotEmpty) {
-      _selectedCode = widget.options.first.code;
-    } else {
-      _selectedCode = '';
-    }
+    final hasMatch =
+        initUpper.isNotEmpty && widget.options.any((e) => e.code == initUpper);
+    _selectedCode = hasMatch ? initUpper : '';
   }
 
   @override
@@ -104,7 +98,7 @@ class _MSXXCardCountrySelectSheetState
     final inputBg = isDark ? const Color(0xFF1F242F) : const Color(0xFFF2F4F6);
     final secondaryBtnBg =
         isDark ? const Color(0xFF2B2E33) : const Color(0xFFF2F4F6);
-    final lang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
+    final lang = MSXXCardOpenCardStrings.getCurrentLanguageCode(context);
     final filtered = _filteredOptions();
 
     // 国家/区号底部弹窗主体：顶部左右对称标题栏、全圆角胶囊搜索输入框、国家列表与底部双胶囊按钮
@@ -306,29 +300,41 @@ class _MSXXCardCountrySelectSheetState
                   height: 44,
                   child: ElevatedButton(
                     key: const Key('xcard_country_confirm_btn'),
-                    onPressed: () {
-                      MSXXCardCountryOption? matched;
-                      for (final opt in widget.options) {
-                        if (opt.code == _selectedCode) {
-                          matched = opt;
-                          break;
-                        }
-                      }
-                      Navigator.of(context).pop(matched);
-                    },
+                    onPressed: _selectedCode.isEmpty
+                        ? null
+                        : () {
+                            MSXXCardCountryOption? matched;
+                            for (final opt in widget.options) {
+                              if (opt.code == _selectedCode) {
+                                matched = opt;
+                                break;
+                              }
+                            }
+                            Navigator.of(context).pop(matched);
+                          },
                     style: ElevatedButton.styleFrom(
                       backgroundColor:
                           isDark ? Colors.white : const Color(0xFF101828),
                       foregroundColor:
                           isDark ? const Color(0xFF101828) : Colors.white,
+                      disabledBackgroundColor: isDark
+                          ? const Color(0xFF1F242F)
+                          : const Color(0xFFD0D5DD),
+                      disabledForegroundColor:
+                          isDark ? const Color(0xFF667085) : Colors.white,
                       elevation: 0,
                       shape: const StadiumBorder(),
                     ),
                     child: Text(
                       MSXXCardOpenCardStrings.tr(context, 'confirm'),
                       style: context.font14().copyWith(
-                            color:
-                                isDark ? const Color(0xFF101828) : Colors.white,
+                            color: _selectedCode.isNotEmpty
+                                ? (isDark
+                                    ? const Color(0xFF101828)
+                                    : Colors.white)
+                                : (isDark
+                                    ? const Color(0xFF667085)
+                                    : Colors.white),
                             fontWeight: FontWeight.w500,
                           ),
                     ),
