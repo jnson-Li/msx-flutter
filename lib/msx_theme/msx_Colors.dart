@@ -728,7 +728,7 @@ class MSXColors {
     /// 弹窗背景
     layerModel = MSXJCBaseColor.gray14;
     /// 卡片背景
-    layerCard = MSXJCBaseColor.gray13;
+    layerCard = MSXJCBaseColor.gray14;
     /// 其他背景
     layerBg = MSXJCBaseColor.gray9;
     /// 下拉菜单选中

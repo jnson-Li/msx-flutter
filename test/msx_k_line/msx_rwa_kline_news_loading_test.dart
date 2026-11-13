@@ -215,7 +215,7 @@ void main() {
         .widget<Container>(find.byType(Container).first)
         .decoration! as BoxDecoration;
     expect(decoration.color, MSXColors.dark().layerCard);
-    expect(decoration.color, const Color(0xFF2B2E33));
+    expect(decoration.color, const Color(0xFF222429));
   });
 
   testWidgets('新闻详情加载正文时用骨架替换转圈', (tester) async {
