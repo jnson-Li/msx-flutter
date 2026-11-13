@@ -3,7 +3,6 @@ import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/web_socket/stock_web_socket_manager.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_aviable_asset_model.dart';
@@ -168,78 +167,63 @@ class MSXbitStockTradeRepository {
   }
 
   //对比输入的步进是否满足条件
-  bool tickerSizeConform({required String input, required double? tickerSize}) {
+  bool tickerSizeConform({required String input, required String? tickerSize}) {
     if (tickerSize == null || input.isEmpty) {
       return true;
     }
-    if (Decimal.parse(input) < Decimal.parse('$tickerSize')) {
-      return false;
-    }
-    return Decimal.parse(input) % Decimal.parse('$tickerSize') == Decimal.zero;
+    final price = Decimal.tryParse(input);
+    final step = Decimal.tryParse(tickerSize);
+    return price != null && step != null && step > Decimal.zero &&
+        price >= step && price % step == Decimal.zero;
   }
 
   /// 步进映射表，已改为Map结构
-  final Map<String, List<Map<String, double>>> stepMap = {
+  static const Map<String, List<Map<String, String>>> _stepMap = {
     "01": [
-      {"min": 0.01, "max": 0.25, "value": 0.001},
-      {"min": 0.25, "max": 0.5, "value": 0.005},
-      {"min": 0.5, "max": 10, "value": 0.01},
-      {"min": 10, "max": 20, "value": 0.01},
-      {"min": 20, "max": 50, "value": 0.02},
-      {"min": 50, "max": 100, "value": 0.05},
-      {"min": 100, "max": 200, "value": 0.1},
-      {"min": 200, "max": 500, "value": 0.2},
-      {"min": 500, "max": 1000, "value": 0.5},
-      {"min": 1000, "max": 2000, "value": 1.0},
-      {"min": 2000, "max": 5000, "value": 2.0},
-      {"min": 5000, "max": 9995, "value": 5.0},
+      {"min": "0.01", "max": "0.25", "value": "0.001"},
+      {"min": "0.25", "max": "0.5", "value": "0.005"},
+      {"min": "0.5", "max": "10", "value": "0.01"},
+      {"min": "10", "max": "20", "value": "0.01"},
+      {"min": "20", "max": "50", "value": "0.02"},
+      {"min": "50", "max": "100", "value": "0.05"},
+      {"min": "100", "max": "200", "value": "0.1"},
+      {"min": "200", "max": "500", "value": "0.2"},
+      {"min": "500", "max": "1000", "value": "0.5"},
+      {"min": "1000", "max": "2000", "value": "1.0"},
+      {"min": "2000", "max": "5000", "value": "2.0"},
+      {"min": "5000", "max": "9995", "value": "5.0"},
     ],
     "04": [
-      {"min": 0.01, "max": 1, "value": 0.001},
-      {"min": 1, "max": 5, "value": 0.002},
-      {"min": 5, "max": 10, "value": 0.005},
-      {"min": 10, "max": 20, "value": 0.01},
-      {"min": 20, "max": 100, "value": 0.02},
-      {"min": 100, "max": 200, "value": 0.05},
-      {"min": 200, "max": 500, "value": 0.1},
-      {"min": 500, "max": 1000, "value": 0.2},
-      {"min": 1000, "max": 2000, "value": 0.5},
-      {"min": 2000, "max": 9999, "value": 1.0},
+      {"min": "0.01", "max": "1", "value": "0.001"},
+      {"min": "1", "max": "5", "value": "0.002"},
+      {"min": "5", "max": "10", "value": "0.005"},
+      {"min": "10", "max": "20", "value": "0.01"},
+      {"min": "20", "max": "100", "value": "0.02"},
+      {"min": "100", "max": "200", "value": "0.05"},
+      {"min": "200", "max": "500", "value": "0.1"},
+      {"min": "500", "max": "1000", "value": "0.2"},
+      {"min": "1000", "max": "2000", "value": "0.5"},
+      {"min": "2000", "max": "9999", "value": "1.0"},
     ],
   };
 
-  /// 获取TickerSize
-  double? getTickerSize({required String input, MSXStockStateModel? symbolState}) {
-    if (symbolState?.spreadTableCode.isNotNullOrEmpty ?? false) {
-      var stepList = stepMap[symbolState?.spreadTableCode ?? ''];
-      double inputValue = double.tryParse(input) ?? 0.0;
-      var map = stepList?.firstOrNullWhere((step) {
-        return inputValue >= (step['min'] ?? 0.0) && inputValue < (step['max'] ?? 0.0);
-      });
-      if (map != null) {
-        return map['value'];
-      }
-    }
-    return null;
+  /// 按原始十进制价格选择价差档位，价格上界不包含在当前档。
+  String? getTickerSize({required String input, MSXStockStateModel? symbolState}) {
+    final price = Decimal.tryParse(input);
+    if (price == null) return null;
+    final steps = _stepMap[symbolState?.spreadTableCode];
+    final step = steps?.firstOrNullWhere((step) =>
+        price >= Decimal.parse(step['min']!) && price < Decimal.parse(step['max']!));
+    return step?['value'];
   }
 
   //自动填充的价格
   String? autoAdjustPrice({required String input, MSXStockStateModel? symbolState}) {
-    double? tickerSize = getTickerSize(input: input, symbolState: symbolState);
-    if (tickerSize == null) {
-      return input;
-    }
-    if (Decimal.parse(input) < Decimal.parse('$tickerSize')) {
-      return tickerSize.toDecimalString(isNeedGroupSeparator: false)?.doubleSubmit() ?? '';
-    }
-    var s1 = Decimal.parse(input);
-    var s2 = Decimal.parse('$tickerSize');
-    if (s2 == Decimal.zero) {
-      s2 = Decimal.one;
-    }
-    var s3 = s1 / s2;
-    var s4 = s3.toDecimal().floor(scale: 0) * s2;
-    return s4.toString();
+    final tickerSize = getTickerSize(input: input, symbolState: symbolState);
+    if (tickerSize == null) return input;
+    final price = Decimal.parse(input);
+    final step = Decimal.parse(tickerSize);
+    return (price - price % step).toString();
   }
 }
 

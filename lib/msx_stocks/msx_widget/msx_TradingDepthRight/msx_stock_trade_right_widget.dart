@@ -291,11 +291,11 @@ class MSXStockTradeRightWidgetState extends State<MSXStockTradeRightWidget>
       _stepLast = null;
       type = MSXCompare.custom;
     } else {
-      if ((widget.stockTicker24h?.close?.toDoubleOrNull() ?? 0) >
-          (_stepLast?.stepLastPrice?.toDoubleOrNull() ?? 0)) {
+      final price = Decimal.tryParse(widget.stockTicker24h?.close ?? '') ?? Decimal.zero;
+      final previous = Decimal.tryParse(_stepLast?.stepLastPrice ?? '') ?? Decimal.zero;
+      if (price > previous) {
         type = MSXCompare.big;
-      } else if ((widget.stockTicker24h?.close?.toDoubleOrNull() ?? 0) <
-          (_stepLast?.stepLastPrice?.toDoubleOrNull() ?? 0)) {
+      } else if (price < previous) {
         type = MSXCompare.small;
       }
     }
